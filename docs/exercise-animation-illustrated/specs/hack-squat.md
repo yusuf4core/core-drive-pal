@@ -59,17 +59,16 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 - Sled trunk -50 to -25 and bottom hip 55 to 100 depend on the machine.
 - A stable footplate and real sled rails and stops; depth limited by pelvic contact.
 
-View asked for, not added yet (for Yusuf to decide): front view for knee tracking.
+View asked for, after launch (Yusuf, 21 December 2026): front view for knee tracking.
 
 ## Independent review
 
 Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
 
-Verdict: MINOR
-Reviewed: 21 December 2026, against Topend Sports hack squat, Healthline hack squat
-Issues:
-- Woman, end: a stray thin vertical line at the left edge of the panel and an odd white wedge by the rail. Likely a drawing fault, clean it up.
-Notes: Back and shoulders on the pad, heels planted on the platform, near-straight knees at the start without lockout, thighs near parallel with the platform at the end. Quads and glutes tinted. Coach points met.
+Verdict: PASS
+Reviewed: 2026-12-21, against Healthline "Hack squat" and Topend Sports "Hack squat exercise"
+Issues: none
+Notes: Back and shoulders on the pads with hands on the handles, feet flat on a fixed footplate, knees soft but not locked at the top, thighs about parallel to the platform at the bottom with the pelvis still on the pad (hip about 95 to 100). Quads and glutes highlighted. Knee tracking cannot be judged from this side view.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

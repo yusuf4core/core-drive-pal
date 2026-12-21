@@ -115,6 +115,21 @@
   "clip": "incline-push-up"
  },
  {
+  "name": "Prone back extension",
+  "lib": "prone-back-extension",
+  "clip": "prone-back-extension"
+ },
+ {
+  "name": "Reverse snow angel",
+  "lib": "reverse-snow-angel",
+  "clip": "reverse-snow-angel"
+ },
+ {
+  "name": "Prone Y-T-W raise",
+  "lib": "prone-ytw-raise",
+  "clip": "prone-ytw-raise"
+ },
+ {
   "name": "Door frame row",
   "lib": "door-frame-row",
   "clip": "door-frame-row"

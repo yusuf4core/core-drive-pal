@@ -63,7 +63,7 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 - End: arms out in controlled horizontal abduction, the weights about chest height or slightly above; shoulder comfort limits depth.
 - Check the angle against the torso and the horizontal from above or the front and from the side; no pressing by bending the elbows.
 
-View asked for, not added yet (for Yusuf to decide): front or overhead and side views for the angle to the torso and the horizontal.
+View asked for, after launch (Yusuf, 21 December 2026): front or overhead and side views for the angle to the torso and the horizontal.
 
 ## Independent review
 

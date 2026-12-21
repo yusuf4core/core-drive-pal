@@ -70,14 +70,13 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light). Re-reviewed on 19 December 2026 after the pose changed.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
 
 Verdict: MINOR
-Reviewed: 19 December 2026, against Stability Ball Hamstring Curl (ACE), Move of the Month: Slider Hamstring Curls (Craftsbury)
+Reviewed: 21 December 2026, against ACE Stability Ball Hamstring Curl; Craftsbury Move of the Month: Slider Hamstring Curls
 Issues:
-- Both, start: hips sit almost on the floor; the bridge should already be held, hips lifted in line with shoulders and knees (ACE, Craftsbury)
-- Both, end: heels are drawn in but the hips are only moderately high; keep the same bridge height as the start and curl the heels in under it (Craftsbury)
-Notes: Sliders under the heels, toes up, arms flat and hamstrings and glutes tinted are right. It reads as the named exercise.
+- Both, end: the feet sit beside the sliders (only the heel edge touches the rim) and the foot looks planted on the floor; keep the heels on the sliders as they travel in (Craftsbury: pressure through the heels on the slider; coach note)
+Notes: Start: legs nearly straight, pelvis just off the floor, heels over the sliders, toes up. End: hips held up in line with the thighs without a big arch, knees about 85 to 95 degrees, glutes and hamstrings tinted. Matches ACE and the coach note otherwise.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

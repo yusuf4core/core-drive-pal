@@ -41,9 +41,9 @@ const HELD: Record<string, string> = {
     "held: cardio entry. The app’s cue says to use a bike, rower, rope or shuttles, so there is no single movement to " +
     "draw. Needs the same decision as the other cardio entries: what, if anything, to show.",
   "towel-door-row":
-    "held: safety query. Guides disagree on the anchor: StrengthLog says any secure object, including a door; " +
-    "others warn the door or handle can break and say never to anchor to a door, handle or hinge. Needs a decision " +
-    "on what the clip shows (towel over the top of a closed door, a door frame, a post) before it is drawn.",
+    "not for launch: Yusuf, 21 December 2026. The same risk as the door frame row: pulling on a door or its handle, " +
+    "which can give way. Not drawn, and kept out of plans and swaps; bodyweight plans get floor back work instead " +
+    "(prone Y-T-W raise, prone back extension, reverse snow angel).",
 };
 const MODELLED = new Set(["barbell", "dumbbell", "bodyweight", "cable"]);
 

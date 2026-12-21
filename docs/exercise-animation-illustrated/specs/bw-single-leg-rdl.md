@@ -73,7 +73,7 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 - Free hip about 160 to 180 is a line cue, not a forced leg height.
 - Start with the weight clearly on one foot, the other lightly hovering; pelvis square; reach the free heel back while hinging; no lower-back rounding.
 
-View asked for, not added yet (for Yusuf to decide): front view for a level pelvis and knee tracking.
+View asked for, after launch (Yusuf, 21 December 2026): front view for a level pelvis and knee tracking.
 
 ## Independent review
 

@@ -62,7 +62,7 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 - Bottom: elbows near straight, shoulder blades free to rise; pull the elbows down; no neck craning, swinging or big back arch.
 - Reframe the apparatus so the parallel grips and free-hanging feet are visible.
 
-View asked for, not added yet (for Yusuf to decide): reframe the apparatus so the parallel grips and hanging feet show.
+View asked for, after launch (Yusuf, 21 December 2026): reframe the apparatus so the parallel grips and hanging feet show.
 
 ## Independent review
 

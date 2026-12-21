@@ -62,7 +62,7 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 - Elbow 140 to 175 and fixed, shoulders about 70 to 100; measure horizontal abduction and adduction from the front or above.
 - Open only to a comfortable stretch; pelvis and back supported; no shrugging or forced reach back.
 
-View asked for, not added yet (for Yusuf to decide): front or overhead view for horizontal abduction and adduction.
+View asked for, after launch (Yusuf, 21 December 2026): front or overhead view for horizontal abduction and adduction.
 
 ## Independent review
 

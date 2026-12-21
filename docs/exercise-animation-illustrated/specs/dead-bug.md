@@ -63,7 +63,7 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 - Opposite arm overhead, opposite leg out; label the sides or use a camera that makes the pairing clear.
 - Breathe out and keep comfortable low-back contact without arching; no hard lowering depth.
 
-View asked for, not added yet (for Yusuf to decide): a camera (or labels) that makes the opposite arm and leg pairing clear.
+View asked for, after launch (Yusuf, 21 December 2026): a camera (or labels) that makes the opposite arm and leg pairing clear.
 
 ## Independent review
 

@@ -56,6 +56,10 @@ const LIBRARY: Record<string, string> = {
   "hip-abduction": "hip-abduction",
   "single-arm-db-row": "single-arm-db-row",
   "door-frame-row": "door-frame-row",
+  // Added 21 December 2026 on the PR 74 branch (packages/core there); written into the JSON by hand until it merges.
+  "prone-ytw-raise": "prone-ytw-raise",
+  "prone-back-extension": "prone-back-extension",
+  "reverse-snow-angel": "reverse-snow-angel",
   "pike-push-up": "pike-push-up",
   "bw-single-leg-rdl": "bw-single-leg-rdl",
   "single-leg-db-calf-raise": "single-leg-db-calf-raise",

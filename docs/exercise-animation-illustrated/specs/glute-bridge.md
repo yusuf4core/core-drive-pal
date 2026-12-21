@@ -47,7 +47,7 @@ High for the top alignment and foot placement; medium for the trunk angle number
   "symmetric": true,
   "middle": false,
   "muscles": ["glutes", "hamstrings"],
-  "start": {"knee": [75, 100], "hip": [120, 150], "trunk": [-95, -85], "shoulder": [0, 30], "spine": "neutral", "advisory": ["hip"]},
+  "start": {"knee": [65, 100], "hip": [120, 150], "trunk": [-95, -85], "shoulder": [0, 30], "spine": "neutral", "advisory": ["hip"]},
   "end": {"knee": [65, 100], "hip": [165, 180], "trunk": [-125, -105], "shoulder": [0, 40], "spine": "neutral", "advisory": ["trunk"]},
   "confidence": "high",
   "coach_to_check": ["end trunk -105 to -125 is derived from segment geometry (shoulders on the floor, straight shoulder-hip-knee line), not a sourced number", "start hip 120 to 150 is geometry from knee about 90 with feet flat"],

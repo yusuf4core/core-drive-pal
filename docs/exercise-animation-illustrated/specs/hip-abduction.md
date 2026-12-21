@@ -57,18 +57,19 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 - Open the thighs evenly, not by moving only the feet out.
 - Measure femur abduction separately, in the transverse plane.
 
-View asked for, not added yet (for Yusuf to decide): a front or overhead view to show the thighs opening.
+View asked for, after launch (Yusuf, 21 December 2026): a front or overhead view to show the thighs opening.
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
 
 Verdict: MINOR
-Reviewed: 2026-12-18, against Hip Abduction Machine (StrengthLog), Machine seated hip abduction (Weight Training Guide)
+Reviewed: 21 December 2026, against StrengthLog Hip Abduction Machine; Weight Training Guide Machine Seated Hip Abduction
 Issues:
-- Both bodies, both stills: the tint on the hip muscles is tiny, so it hardly reads as the abductors and glutes. Enlarge the glute medius and minimus area (StrengthLog: abductors primary).
-- Both bodies, start: the pads are not visible at the knees, so the set-up (legs inside the pads) is unclear (Weight Training Guide).
-Notes: Seated upright, hands on the handles, legs together at the start and pushed wide at the end. The movement is right.
+- Both, start: no padded levers are drawn against the outer knees; the machine changes shape between start and end. Show the same pads on the outer knees in both stills (Weight Training Guide: knees against the pads; coach note)
+- Both, end: hands rest on top of the leg pads instead of holding the seat handles shown at the start; keep the hands on the handles (StrengthLog, Weight Training Guide: hold the handles)
+- Both, end: the pads sit under the knees rather than clearly on the outside of them; move them to the outer knee or thigh (coach note)
+Notes: Thighs open evenly, about 30 to 35 degrees each side, seat and trunk upright to slightly forward: inside the coach's ranges. Glute and abductor tint is not visible from the front view.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

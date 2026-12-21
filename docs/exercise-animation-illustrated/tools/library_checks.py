@@ -1550,4 +1550,26 @@ def rules(ck):
     R["back-squat"] = _swap(pilot["back-squat"], "Knees track over the toes", track)
     R["romanian-deadlift"] = _swap(pilot["romanian-deadlift"], "Knee angle changes little",
                                    ck.spread("Knee angle changes little (no squatting the weight)", sides(lambda x, s: A(x, f"knee_{s}")), 20))
+    # Written 21 December 2026 from ACE, Fitbod, Physitrack, BodBot and The Prehab Guys: face down on a mat, legs long;
+    # the arms lift just clear of the floor (Y-T-W raise, reverse snow angel) while the chest and hips stay down, or
+    # the chest lifts a few centimetres with the fingertips at the temples (prone back extension). Slow and controlled.
+    prone_floor = [
+        every("Hips stay on the mat (cm gap)", lambda x: X(x, "hips_floor_cm"), -1.0, 1.5),
+        every("Legs long: knee", sides(lambda x, s: A(x, f"knee_{s}")), 0, 20),
+        moved("Legs do not move (cm): knees, ankles", ["knee_l", "knee_r", "ankle_l", "ankle_r"], 1.0),
+        slower_down,
+    ]
+    arms_hover = [
+        every("Chest stays on the mat (cm gap)", lambda x: X(x, "chest_floor_cm"), -1.0, 1.5),
+        every("Hands and forearms never touch the floor (cm)", lambda x: min(X(x, "arm_floor_l_cm"), X(x, "arm_floor_r_cm")), 2, 999),
+        moved("Trunk does not move (cm): pelvis, hips, neck", ["pelvis", "hip_l", "hip_r", "neck"], 0.5),
+    ]
+    R["prone-ytw-raise"] = [*prone_floor, *arms_hover]
+    R["reverse-snow-angel"] = [*prone_floor, *arms_hover,
+                               every("Arms long: elbow", sides(lambda x, s: A(x, f"elbow_{s}")), 0, 30)]
+    R["prone-back-extension"] = [
+        *prone_floor,
+        key("Chest lifted a few centimetres at the hold (cm)", "hold", lambda x: X(x, "chest_floor_cm"), 2, 15),
+        every("Elbows stay bent, fingertips at the temples: elbow", sides(lambda x, s: A(x, f"elbow_{s}")), 100, 165),
+    ]
     return R

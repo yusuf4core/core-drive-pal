@@ -63,7 +63,7 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 - Dumbbells at chest level, controlled stretch, wrists neutral, shoulders supported, feet flat; check front and side.
 - Trunk -95 to -80 is fine.
 
-View asked for, not added yet (for Yusuf to decide): front and side views for the forearm stack.
+View asked for, after launch (Yusuf, 21 December 2026): front and side views for the forearm stack.
 
 ## Independent review
 

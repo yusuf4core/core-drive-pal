@@ -64,7 +64,7 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 - Lift slightly forward of the frontal plane, wrists neutral, elbows lead, no pronounced shrug, lower under control.
 - Neutral or slightly thumbs-up grip; no pouring-the-jug cue.
 
-View asked for, not added yet (for Yusuf to decide): a view that shows the forward scapular-plane angle and wrist orientation (the front view hides them).
+View asked for, after launch (Yusuf, 21 December 2026): a view that shows the forward scapular-plane angle and wrist orientation (the front view hides them).
 
 ## Independent review
 

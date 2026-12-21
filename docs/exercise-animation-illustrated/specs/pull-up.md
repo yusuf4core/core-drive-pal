@@ -59,7 +59,7 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 - Elbow about 25 to 90 and shoulder about 10 to 65 are advisory; test the grip and clearance before accepting 18.
 - Mild lean -25 to +5; straight or bent legs. Fix the rig's symmetry and recheck from the front; no 5 degree rule near straight elbows.
 
-View asked for, not added yet (for Yusuf to decide): front view to recheck symmetry.
+View asked for, after launch (Yusuf, 21 December 2026): front view to recheck symmetry.
 
 ## Independent review
 

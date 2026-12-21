@@ -61,7 +61,7 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 - Elbows stay by the ribs; the hands part slightly at the bottom if the rope allows; wrists neutral; no upper-arm swing.
 - A fixed high pulley.
 
-View asked for, not added yet (for Yusuf to decide): three-quarter view to show the rope separating.
+View asked for, after launch (Yusuf, 21 December 2026): three-quarter view to show the rope separating.
 
 ## Independent review
 

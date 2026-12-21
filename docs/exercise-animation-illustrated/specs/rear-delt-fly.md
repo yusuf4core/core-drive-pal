@@ -67,7 +67,7 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 - Top: upper arms roughly in the scapular plane, about 75 to 100, slight elbow bend.
 - No swinging, no raising above a comfortable shoulder line, neck neutral.
 
-View asked for, not added yet (for Yusuf to decide): front or overhead view to verify symmetry.
+View asked for, after launch (Yusuf, 21 December 2026): front or overhead view to verify symmetry.
 
 ## Independent review
 

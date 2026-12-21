@@ -93,7 +93,10 @@
   "trap-bar-deadlift": "trap-bar-deadlift",
   "cable-seated-row": "cable-seated-row",
   "bench-dip": "bench-dip",
-  "rope-tricep-pushdown": "rope-tricep-pushdown"
+  "rope-tricep-pushdown": "rope-tricep-pushdown",
+  "prone-ytw-raise": "prone-ytw-raise",
+  "prone-back-extension": "prone-back-extension",
+  "reverse-snow-angel": "reverse-snow-angel"
  },
  "back-squat": {
   "gluteal": 1,
@@ -462,5 +465,21 @@
  },
  "rope-tricep-pushdown": {
   "triceps": 1
+ },
+ "prone-ytw-raise": {
+  "upper-back": 1,
+  "back-deltoids": 1,
+  "lower-back": 0.5
+ },
+ "prone-back-extension": {
+  "upper-back": 1,
+  "lower-back": 1,
+  "back-deltoids": 0.5,
+  "gluteal": 0.5
+ },
+ "reverse-snow-angel": {
+  "upper-back": 1,
+  "back-deltoids": 1,
+  "lower-back": 0.5
  }
 }

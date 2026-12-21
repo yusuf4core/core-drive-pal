@@ -62,7 +62,7 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 - A visible gentle posterior pelvic tilt near the top (knees towards the ribs); no swing, elbows straight, feet clear of the floor.
 - Do not force how much the lower back flexes.
 
-View asked for, not added yet (for Yusuf to decide): a view that shows the pelvis and the grip.
+View asked for, after launch (Yusuf, 21 December 2026): a view that shows the pelvis and the grip.
 
 ## Independent review
 

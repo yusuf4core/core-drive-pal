@@ -4,8 +4,8 @@ For a qualified strength and conditioning coach. Each exercise is shown as two f
 
 Every pose is checked against a written spec built from at least three cited sources, and an independent reviewer compared the pictures with those sources. What is left needs a coach's judgement:
 
-1. **Decisions** (16 exercises): two limits that cannot both hold on these bodies, or a choice between versions of the exercise. Each says what was tried and proposes an answer; please confirm or correct it.
-2. **Spec points to confirm** (51 exercises): ranges the spec derived rather than took from a source. The figures pass them; please say if any range is wrong.
+1. **Decisions** (12 exercises): two limits that cannot both hold on these bodies, or a choice between versions of the exercise. Each says what was tried and proposes an answer; please confirm or correct it.
+2. **Spec points to confirm** (60 exercises): ranges the spec derived rather than took from a source. The figures pass them; please say if any range is wrong.
 
 Please answer per exercise: agree, or the range you would use and why.
 
@@ -42,6 +42,7 @@ Each spec has a section with the page's corrections, and its `pose-rules` block 
 |  |  |  | check: Elbows out and a little below the shoulders at the end | -15 to 0 cm | -15 to 5 cm (elbows near shoulder level) |
 |  |  |  | check: Ends pulled apart: hands beside the face | pass/fail | warning only |
 | `glute-bridge` | 10 | REDRAW | start hip | 120 to 150 | 120 to 150 (warning only) |
+|  |  |  | start knee | 75 to 100 | 65 to 100 |
 |  |  |  | end knee | 85 to 110 | 65 to 100 |
 |  |  |  | end trunk | -125 to -105 | -125 to -105 (warning only) |
 |  |  |  | check: Shins upright at the top | 0 to 10 deg | 0 to 15 deg |
@@ -147,7 +148,9 @@ Each spec has a section with the page's corrections, and its `pose-rules` block 
 | `lateral-raise` | 34 | KEEP / REFINE | start elbow | 155 to 180 | 150 to 180 |
 |  |  |  | end elbow | 155 to 180 | 150 to 180 |
 | `dumbbell-curl` | 35 | REDRAW | end elbow | 25 to 60 | 25 to 70 (warning only) |
+|  |  |  | end elbow_other | not set | 150 to 180 |
 |  |  |  | end shoulder | 0 to 30 | 0 to 30 (warning only) |
+|  |  |  | end shoulder_other | not set | 0 to 30 |
 | `dumbbell-rdl` | 36 | KEEP / REFINE | start load_fwd_cm | -5 to 10 | -5 to 10 (warning only) |
 |  |  |  | end hip | 60 to 110 | 60 to 115 |
 |  |  |  | end load_fwd_cm | -5 to 10 | -5 to 10 (warning only) |
@@ -258,7 +261,13 @@ Each spec has a section with the page's corrections, and its `pose-rules` block 
 |  |  |  | end shoulder | 0 to 20 | 0 to 25 |
 |  |  |  | end trunk | 0 to 12 | 0 to 15 |
 
-### Views asked for, not added (for Yusuf to decide)
+### Views asked for
+
+Yusuf, 21 December 2026: the hanging leg raise's camera changes for launch, so the frame's upright no longer hides the body. No other new views for launch: the rest are after launch.
+
+- Changed for launch: `hanging-leg-raise` (page 32): three-quarter camera from the front (azimuth 50, elevation 8): the upright no longer hides the body.
+
+After launch (17):
 
 | Exercise | Page | View asked for |
 | --- | --- | --- |
@@ -268,7 +277,6 @@ Each spec has a section with the page's corrections, and its `pose-rules` block 
 | `dumbbell-bench-press` | 12 | front and side views for the forearm stack |
 | `bw-single-leg-rdl` | 16 | front view for a level pelvis and knee tracking |
 | `pull-up` | 29 | front view to recheck symmetry |
-| `hanging-leg-raise` | 32 | a camera that shows the hands, shoulders and legs |
 | `hack-squat` | 33 | front view for knee tracking |
 | `lateral-raise` | 34 | a view that shows the forward scapular-plane angle and wrist orientation (the front view hides them) |
 | `hip-abduction` | 41 | a front or overhead view to show the thighs opening |
@@ -303,48 +311,51 @@ The ranges and cues of all 29 KEEP / REFINE exercises are applied. These parts w
 
 ## 1. Decisions
 
-### Alternating dumbbell curl (`dumbbell-curl`)
+### Barbell row (`barbell-row`)
 
-**Question.** After the coach review of 21 December 2026 (page 35). Redraw not done: the alternating curl (one arm up, the other down) needs a new pose maker. Ranges updated.
+**Question.** Blocked: rule query, after 4 attempts (the fourth, 21 December 2026: trunk 65, knees 28, bar to 36% up the trunk and hanging 3.5 cm forward, reverted because it failed more). Not in the first coach review. The top needs the elbow 60 to 105 inside and the upper arm 0 to 35 behind the trunk at once, with the bar on the abdomen and the trunk 60 to 80: rowing the bar to the abdomen folds the elbow to 55 and draws the arm back 43 to 47. The bar then sits 5 to 9 cm ahead of the midfoot against at most 6, and grazes the thighs. The independent review gives MINOR (head in line, the tint on her neck).
 
-**Points the spec marks coach to check:** end elbow [25, 60]: derived from a 132 degree mean range starting at about 20 degrees flexion; end shoulder up to 30: allowed small forward elbow drift.
+**Points the spec marks coach to check:** knee 140 to 170; hip 85 to 130; shoulder angles; load_fwd_cm; end elbow 60 to 105.
 
 **Spec.**
 
-- Start position: Standing tall, feet hip width, knees and hips straight (at least 170), trunk vertical, neutral spine, head level, eyes forward. A dumbbell in each hand, arms hanging by the sides, palms facing forward (supinated), wrists straight. Shoulder blades set down and back. In the alternating version the starting frame has both arms down.
-- End position: Working arm: elbow fully flexed, dumbbell at shoulder height in front of the shoulder, palm facing the shoulder, wrist straight, upper arm still by the side (shoulder 0 to 30). Non-working arm still hanging straight by the side, palm forward. Trunk still vertical: no lean back, no hip drive. Shoulders not shrugged.
+- Start position: - Bent over at the hips, trunk about 70 degrees from vertical (50 to 85), spine neutral, head in line with the spine, eyes on the floor a little ahead. - Knees slightly bent (about 140 to 170 inside angle, coach to check), shins near vertical, weight over midfoot. - Arms straight, hanging vertically from the shoulders, bar under the shoulders and over the midfoot, scapulae slightly protracted. - Grip: pronated, slightly wider than shoulder width.
+- End position: - Same trunk angle, hips and knees unchanged (no swing). - Bar touching the upper abdomen, elbows pulled back past the torso, about 60 to 105 degrees at the elbow, scapulae retracted, shoulders not shrugged. - Bar path roughly vertical, staying over the midfoot.
 
 | Position | Joint | Spec | Man | Woman |
 | --- | --- | --- | --- | --- |
-| start | Knee | 170 to 180 | 178 | 178 |
-| start | Hip | 170 to 180 | 179 | 179 |
-| start | Trunk from vertical | -5 to 5 | -0 | -0 |
-| start | Elbow | 160 to 180 | 172 | 178 |
-| start | Upper arm to trunk | 0 to 15 | 10 | 14 |
-| end | Knee | 170 to 180 | 178 | 178 |
-| end | Hip | 170 to 180 | 179 | 179 |
-| end | Trunk from vertical | -5 to 5 | -0 | -0 |
-| end | Elbow | 25 to 70 | 46 | 50 |
-| end | Upper arm to trunk | 0 to 30 | 13 | 16 |
+| start | Knee | 140 to 170 | 147 | 147 |
+| start | Hip | 85 to 130 | 91 | 91 |
+| start | Trunk from vertical | 50 to 85 | 60 | 60 |
+| start | Elbow | 165 to 180 | 174 | 174 |
+| start | Upper arm to trunk | 45 to 90 | 45 | 43 |
+| start | Shin from vertical | 3 to 20 | 4 | 4 |
+| start | Load over midfoot (cm) | -5 to 10 | 5 | 5 |
+| end | Knee | 140 to 170 | 147 | 147 |
+| end | Hip | 85 to 130 | 91 | 91 |
+| end | Trunk from vertical | 50 to 85 | 60 | 60 |
+| end | Elbow | 60 to 105 | 55 | 56 |
+| end | Upper arm to trunk | 0 to 35 | 43 | 47 |
+| end | Shin from vertical | 3 to 20 | 4 | 4 |
+| end | Load over midfoot (cm) | -5 to 10 | 9 | 9 |
 
 Angles in degrees: knee, hip and elbow are inside angles (180 is straight); left / right where they differ. Measured on the stills shown.
 
 **Sources.**
 
-- [Bicep curl, ACE Exercise Library](https://www.acefitness.org/resources/everyone/exercise-library/70/bicep-curl/): palms up, wrists, elbows and shoulders in a line, elbows held beside the torso, chest still so only the arms move.
-- [Seated biceps curl (dumbbell), ACE Exercise Library](https://www.acefitness.org/exerciselibrary/44/seated-dumbbell-bicep-curl): arms hang by the sides palms forward, shoulder blades down and back, no arching, no shrugging, elbows must not move forward in the standard version; a variation lets the elbows drift forward at the top.
-- [Barbell bicep curl, NASM Exercise Library](https://www.nasm.org/resource-center/exercise-library/barbell-bicep-curl): feet hip width, core braced, shoulders back and down, elbows pinned at the sides, curl to the shoulders, faults are swinging, elbows drifting and partial range; primary muscle biceps brachii.
-- [Oliveira et al. 2009, Effect of the shoulder position on the biceps brachii EMG in different dumbbell curls, J Sports Sci Med (PMC)](https://pmc.ncbi.nlm.nih.gov/articles/PMC3737788/): standing dumbbell curl with the arms alongside the body; start about 20 degrees of elbow flexion, mean range about 132 degrees, so the top is about 150 degrees of flexion (inside angle about 30).
-
-ExRx (exrx.net) refused automated access (HTTP 403), so it is not cited.
+- [Exercise Technique module 3.0 to 3.3 (TSAC), NSCA](https://www.nsca.com/contentassets/24f7e187e9aa4a588439c9612231c7fd/tsac-module-3.0--3.3.pdf): bent-over row key points: feet slightly wider than shoulder width, flex at the hip with the torso near parallel to the floor, stationary neutral spine, knees slightly flexed, pull the bar to the upper abdomen. Errors: rounding the back, swinging, shrugging, heels rising. Primary muscles: lats, teres major, middle trapezius, rhomboids, posterior deltoid, elbow flexors.
+- [Bent-Over Row, ACE Exercise Library](https://www.acefitness.org/resources/everyone/exercise-library/12/bent-over-row/): pronated grip, wrists, elbows and shoulders in line, bend forward at the hips with a straight back and slight knee bend, lower until the elbows are straight, pull the bar towards the belly button with a flat back.
+- [Barbell Row: Muscles Worked and Proper Form, StrengthLog](https://strengthlog.com/barbell-row): feet about shoulder width, double overhand grip slightly wider than shoulder width, neutral back, a more horizontal torso targets the mid and upper back, pull to the lower abdomen or low chest, scapulae protract at the bottom and retract at the top, avoid swinging.
+- [Barbell row transcript, University of Nebraska Medical Center](https://www.unmc.edu/cfhl/_documents/barbell_row_transcript.txt): feet under the hips, hands just outside the shoulders, hinge so the chest is "between 40 to 60 degrees", pull the elbows straight back to the upper abdomen, eyes on the floor a short way ahead.
+- [Comparison of different rowing exercises, Fenwick, Brown and McGill, J Strength Cond Res 2009 (full text PDF)](https://www.backfitpro.com/medical-scientific-articles/2009/[80]Fenwick,C.M.J.(2009)Comparison-of-different-rowing-exercises[J.Strength-and-Cond.].pdf): standing bent-over row done with the trunk flexed over the hips and a neutral-spine instruction still showed 22.9 degrees of lumbar flexion and the largest lumbar load of the rows tested. Supports keeping the spine neutral in the images and not showing a rounded back.
 
 **Where the sources disagree.**
 
-- Elbow travel at the top: ACE's standard version and NASM keep the elbows pinned; ACE's variation lets them come forward a little. Standard chosen: elbows stay at the sides, a small forward drift (upper arm up to about 20 to 30 degrees from the trunk) is tolerated at the very top.
-- Bottom: NASM stops just short of full extension; ACE and the study start from the arm hanging (about 160 to 180 inside angle). Range covers both.
-- Stance: NASM hip width; others do not specify. Hip width chosen.
+- Trunk angle: NSCA says near parallel to the floor; UNMC gives 40 to 60 degrees (reference line not stated); StrengthLog says more horizontal for back emphasis. Chosen: clearly bent over, 50 to 85 degrees from vertical, ideal about 70 (between the "45 degree" and "parallel" schools).
+- Stance: NSCA slightly wider than shoulder width, UNMC under the hips, StrengthLog shoulder width. Chosen: about hip to shoulder width.
+- Bar target: upper abdomen (NSCA, UNMC) versus belly button (ACE) versus low chest (StrengthLog). Chosen: upper abdomen / lower ribs.
 
-![Alternating dumbbell curl: man top, woman bottom](coach-review/dumbbell-curl.png)
+![Barbell row: man top, woman bottom](coach-review/barbell-row.png)
 
 ### Barbell hip thrust (`hip-thrust`)
 
@@ -424,9 +435,52 @@ Note: no ACE, NASM, NSCA or peer-reviewed page for the kneeling version was foun
 
 ![Kneeling cable crunch: man top, woman bottom](coach-review/cable-crunch.png)
 
+### Overhead press (`overhead-press`)
+
+**Question.** Blocked: rule query, after 4 attempts (grips 1.22, 1.45 twice, 1.55 and 1.65 times the shoulder joints, and rack heights 3 to 12 cm over the shoulders). Not in the first coach review. The grip check wants at most 1.5 times shoulder width; at 1.5 to 1.6 the rack elbow is 27 to 30 inside against 35 to 75, and narrower grips fold it further (20 to 28 at 1.45 times the joints). Both cannot hold on these bodies. The independent review gives MINOR (plates cut off at the top, the start bar hidden by the plates).
+
+**Points the spec marks coach to check:** start elbow 35 to 75; start shoulder 20 to 60; start trunk lean back to -7.
+
+**Spec.**
+
+- Start position: - Standing tall, feet hip width, knees and hips straight (170 to 180), glutes and abdominals braced, neutral spine. - Bar resting on the front delts / just above the collarbones, over the midfoot. Forearms vertical, elbows slightly in front of the bar, wrists stacked over elbows. - Head neutral, chin slightly drawn back so the bar can pass the face.
+- End position: - Arms locked out vertically overhead, biceps beside the ears, bar over the back of the head / middle of the foot, shoulders shrugged up slightly to support the bar. - Head pushed "through the window" back to neutral, trunk vertical, knees and hips straight. - Bar path is a straight vertical line from start to finish.
+
+| Position | Joint | Spec | Man | Woman |
+| --- | --- | --- | --- | --- |
+| start | Knee | 170 to 180 | 178 | 178 |
+| start | Hip | 170 to 180 | 173 | 174 |
+| start | Trunk from vertical | -7 to 3 | -6 | -6 |
+| start | Elbow | 35 to 75 | 30 | 27 |
+| start | Upper arm to trunk | 20 to 60 | 30 | 21 |
+| start | Load over midfoot (cm) | -3 to 8 | 3 | 4 |
+| end | Knee | 170 to 180 | 178 | 178 |
+| end | Hip | 170 to 180 | 178 | 179 |
+| end | Trunk from vertical | -5 to 5 | -0 | -0 |
+| end | Elbow | 168 to 180 | 176 | 176 |
+| end | Upper arm to trunk | 160 to 180 | 163 | 164 |
+| end | Load over midfoot (cm) | -5 to 5 | -1 | -1 |
+
+Angles in degrees: knee, hip and elbow are inside angles (180 is straight); left / right where they differ. Measured on the stills shown.
+
+**Sources.**
+
+- [Standing Shoulder Press, ACE Exercise Library](https://www.acefitness.org/education-and-resources/lifestyle/exercise-library/71/standing-shoulder-press): rack at shoulder height, hands about shoulder width, bar resting across the front of the shoulders with elbows pointing forward, step back with a straight tall back, press straight overhead, lower to the shoulders.
+- [What is the overhead press, Human Kinetics excerpt from Foundational Strength (J. Flagg)](https://us.humankinetics.com/blogs/excerpt/what-is-the-overhead-press): the bar starts just over the collarbones directly over the midfoot and must travel in a perfectly vertical line; the lifter moves the head around the bar rather than the bar around the face; forward drift near the forehead is the usual failure.
+- [Exercise Technique module 3.0 to 3.3 (TSAC), NSCA](https://www.nsca.com/contentassets/24f7e187e9aa4a588439c9612231c7fd/tsac-module-3.0--3.3.pdf): shoulder press: grip slightly wider than shoulder width, neutral spine; errors: hands, elbows and shoulders not in one vertical plane, low back arching, head out of neutral. Primary muscles: anterior and medial deltoids, trapezius, serratus anterior, triceps.
+- [Resistance training for the older adult: progressions to achieve an overhead press, NSCA Personal Training Quarterly 8.4](https://www.nsca.com/contentassets/308466ea629044a3833935c8a3d5d78d/ptq-8.4.2-resistance-training-for-the-older-adult-progressions-to-achieve-an-overhead-press.pdf): the finished overhead position is the arm vertical with the biceps beside the ear.
+- [Overhead Press: Muscles Worked and Proper Form, StrengthLog](https://www.strengthlog.com/overhead-press/): feet about hip width, grip slightly wider than shoulders, bar unracked onto the front delts, press to straight arms, a slight backward lean is normal, no leg drive; primary front delts, secondary triceps and lateral delts.
+
+**Where the sources disagree.**
+
+- Grip: about shoulder width (ACE) versus slightly wider (NSCA, StrengthLog). Chosen: just outside shoulder width, forearms vertical.
+- Trunk: ACE and NSCA want a straight tall back and warn against arching; StrengthLog accepts a slight backward lean. Chosen: start within a few degrees of vertical, allowing a small lean back to clear the face (to -7), lockout back to vertical.
+
+![Overhead press: man top, woman bottom](coach-review/overhead-press.png)
+
 ### Cable face pull (`face-pull`)
 
-**Question.** After the coach review of 21 December 2026 (page 9), 3 attempts. Hands now beside the face at temple height with a longer rope, elbows 70 and over on the man. Woman end shoulder 69 against 70 to 105. The independent review (MINOR) still reads the hands as cheek height.
+**Question.** After the coach review of 21 December 2026 (page 9), 4 attempts. Every pose and frame check now passes (the woman's hands 1.5 cm higher, end shoulder in range). The independent review still FAILs it: from this camera the near hand stays in front of the face and the rope crosses it, and the anchor reads as shoulder height. A camera change would be a new view, which is after launch.
 
 **Points the spec marks coach to check:** end elbow 70 to 100; end shoulder 80 to 105; trunk lean back allowance to -10; knee lower bound 160 (soft knees).
 
@@ -443,10 +497,10 @@ Note: no ACE, NASM, NSCA or peer-reviewed page for the kneeling version was foun
 | start | Elbow | 160 to 180 | 169 | 168 |
 | start | Upper arm to trunk | 80 to 100 | 94 | 95 |
 | end | Knee | 160 to 180 | 178 | 178 |
-| end | Hip | 170 to 180 | 179 | 180 |
+| end | Hip | 170 to 180 | 180 | 180 |
 | end | Trunk from vertical | -10 to 5 | 0 | 0 |
-| end | Elbow | 70 to 110 | 70 | 72 |
-| end | Upper arm to trunk | 70 to 105 | 76 | 69 |
+| end | Elbow | 70 to 110 | 72 | 72 |
+| end | Upper arm to trunk | 70 to 105 | 78 | 72 |
 
 Angles in degrees: knee, hip and elbow are inside angles (180 is straight); left / right where they differ. Measured on the stills shown.
 
@@ -467,45 +521,9 @@ Angles in degrees: knee, hip and elbow are inside angles (180 is straight); left
 
 ![Cable face pull: man top, woman bottom](coach-review/face-pull.png)
 
-### Seated hip abduction machine (`hip-abduction`)
-
-**Question.** After the coach review of 21 December 2026 (page 41). Redraw not done: pads on the outer thighs and supported feet need new machine geometry. Ranges updated.
-
-**Points the spec marks coach to check:** hip and knee about 90 come from the machine seat, not a measured source; end abduction about 30 to 45 degrees per leg (not a checker key, describe in the pose); trunk [-20, 5]: backrest recline varies by machine.
-
-**Spec.**
-
-- Start position: Seated tall, back and pelvis against the backrest, hands on the side handles. Thighs roughly horizontal on the seat, knees bent about 90 degrees, feet on the foot rests, pads against the outside of the knees or lower thighs. Legs together (or at the narrowest machine setting). Spine neutral, head in line, eyes forward.
-- End position: Same trunk, hip flexion and knee bend. Knees pushed apart as far as is controlled, about 30 to 45 degrees per leg (coach to check: not measured in a source), thighs moving out in the horizontal plane. Pelvis stays on the seat, back stays on the pad. Feet stay on the foot rests and rotate out with the arms of the machine.
-
-| Position | Joint | Spec | Man | Woman |
-| --- | --- | --- | --- | --- |
-| start | Knee | 75 to 115 | 92 | 92 |
-| start | Hip | 75 to 115 | 92 | 92 |
-| start | Trunk from vertical | -20 to 5 | 0 | 0 |
-| end | Knee | 75 to 115 | 92 | 92 |
-| end | Hip | 75 to 115 | 92 | 92 |
-| end | Trunk from vertical | -20 to 5 | 0 | 0 |
-
-Angles in degrees: knee, hip and elbow are inside angles (180 is straight); left / right where they differ. Measured on the stills shown.
-
-**Sources.**
-
-- [Hip Muscle Activity during Isometric Contraction of Hip Abduction, J Phys Ther Sci 2014 (PMC full text)](https://pmc.ncbi.nlm.nih.gov/articles/PMC3944285/): abduction tested at 0 to 80 degrees of hip flexion. Upper and lower gluteus maximus activity rose as hip flexion increased (peak at 80 degrees), tensor fasciae latae fell, gluteus medius stayed about the same. Supports the seated, hip-flexed position working the glutes as well as gluteus medius.
-- [Hip Abduction Machine, StrengthLog](https://www.strengthlog.com/hip-abduction-machine/): adjust the machine, sit, hold the handles, push the pads out as far as possible, return with control. Primary: hip abductors; secondary: glutes.
-- [Machine seated hip abduction, Weight Training Guide](https://weighttraining.guide/exercises/machine-seated-hip-abduction): sit with legs inside the pads, lie back against the pad and hold the handles, push the knees out to full abduction, hold for two, control the return without letting the stack drop. Sit upright or lean slightly forward to bias gluteus maximus, sit back to bias gluteus medius. Synergists: gluteus medius, minimus, maximus, piriformis.
-
-Note: ExRx, ACE and NASM pages for this machine could not be loaded or found (ExRx returned 403). No source gives measured joint angles for the machine itself, so the angles below are mostly set by the machine geometry.
-
-**Where the sources disagree.**
-
-- Trunk: back against the pad (Weight Training Guide default, StrengthLog) versus a slight forward lean to bias gluteus maximus (Weight Training Guide tip, consistent with the PMC study's higher glute max activity at more hip flexion). Chosen: back against the pad, sitting tall, which is the default machine setup.
-
-![Seated hip abduction machine: man top, woman bottom](coach-review/hip-abduction.png)
-
 ### Bodyweight glute bridge (`glute-bridge`)
 
-**Question.** After the coach review of 21 December 2026 (page 10). Shins now within 15 of upright at the top, end knee 68 to 70, as asked. With the same fixed feet, lying flat closes the start knee to 54 to 56 against the spec's 75 to 100; the review asks for fixed feet and near-upright shins, which together allow no more. Woman end shoulder 41 against 0 to 40.
+**Question.** Re-checked against the review's new ranges (21 December 2026, page 10): start knee about 65 to 100, start hip descriptive (a warning now). The start knee is 54 (man) and 56 (woman). With the feet fixed where the top position puts the shins within 15 degrees of upright (end knee 68 to 70, as asked), lying flat closes the knee below 65: both cannot hold on these bodies. Moving the feet out to open the start knee tips the top shins past 15. Rule query for the coach: which one gives. The woman's end shoulder is 41 against 0 to 40.
 
 **Points the spec marks coach to check:** end trunk -105 to -125 is derived from segment geometry (shoulders on the floor, straight shoulder-hip-knee line), not a sourced number; start hip 120 to 150 is geometry from knee about 90 with feet flat.
 
@@ -516,7 +534,7 @@ Note: ExRx, ACE and NASM pages for this machine could not be loaded or found (Ex
 
 | Position | Joint | Spec | Man | Woman |
 | --- | --- | --- | --- | --- |
-| start | Knee | 75 to 100 | 54 | 56 |
+| start | Knee | 65 to 100 | 54 | 56 |
 | start | Hip | 120 to 150 | 97 | 105 |
 | start | Trunk from vertical | -95 to -85 | -88 | -89 |
 | start | Upper arm to trunk | 0 to 30 | 11 | 23 |
@@ -543,7 +561,7 @@ Angles in degrees: knee, hip and elbow are inside angles (180 is straight); left
 
 ### Single-leg glute bridge (`single-leg-bridge`)
 
-**Question.** After the coach review of 21 December 2026 (page 19). Stance shin within 15 at the top, as asked. With the foot fixed, the start knee is 53 to 56 against the review's ~65 to 100: both cannot hold on these bodies.
+**Question.** Re-checked against the review's new ranges (21 December 2026, page 19): start knee about 65 to 100, start hip descriptive. The start knee is 53 (man) and 56 (woman): with the stance foot fixed so the top shin is within 15 degrees of upright, lying flat closes it below 65. Rule query for the coach, as for the glute bridge.
 
 **Points the spec marks coach to check:** start hip 115 to 145; end trunk -135 to -110 (head lower than hips); start knee 65 to 100.
 
@@ -577,48 +595,6 @@ Angles in degrees: knee, hip and elbow are inside angles (180 is straight); left
 - Height: The PMC study uses neutral hip extension; ACE warns against lifting too high. Both agree: stop at a straight line from shoulder to knee, no arching.
 
 ![Single-leg glute bridge: man top, woman bottom](coach-review/single-leg-bridge.png)
-
-### Lat pulldown (`lat-pulldown`)
-
-**Question.** After the coach review of 21 December 2026 (page 22), 3 attempts. Bottom elbow now allowed to 42 inside (review: 40 to 100). The man passes; the woman's bar finishes 1.6 cm under the chin against 2 to 20, and the review says it need not touch where shoulder range limits it.
-
-**Points the spec marks coach to check:** end elbow 50 to 90; end shoulder 10 to 50; hip upper limit 125 when leaning back.
-
-**Spec.**
-
-- Start position: - Seated, thighs under the pad, feet flat, knees about 90 (80 to 110), hips about 80 to 115. - Trunk upright to 30 degrees back, neutral spine, chest up. - Arms straight overhead (elbow 160 to 180), shoulders fully flexed (155 to 180), hands about 1.5 times shoulder width, overhand. - Head in line with the spine, gaze forward and slightly up.
-- End position: - Bar at the upper chest, under the chin. - Elbows down and slightly forward of or beside the trunk (shoulder about 10 to 50), elbow inside angle about 50 to 90, forearms about vertical. Coach to check. - Shoulder blades down and back, chest up; trunk lean the same as the start.
-
-| Position | Joint | Spec | Man | Woman |
-| --- | --- | --- | --- | --- |
-| start | Knee | 80 to 110 | 92 | 92 |
-| start | Hip | 80 to 125 | 96 | 96 |
-| start | Trunk from vertical | -30 to 0 | -4 | -4 |
-| start | Elbow | 160 to 180 | 168 | 168 |
-| start | Upper arm to trunk | 150 to 180 | 153 | 156 |
-| end | Knee | 80 to 110 | 92 | 92 |
-| end | Hip | 80 to 125 | 104 | 105 |
-| end | Trunk from vertical | -30 to 0 | -13 | -13 |
-| end | Elbow | 40 to 100 | 48 | 42 |
-| end | Upper arm to trunk | 10 to 60 | 24 | 36 |
-
-Angles in degrees: knee, hip and elbow are inside angles (180 is straight); left / right where they differ. Measured on the stills shown.
-
-**Sources.**
-
-- [Seated Lat Pulldown, ACE Exercise Library](https://www.acefitness.org/resources/everyone/exercise-library/158/lat-pulldown/): thigh pad firm on the thighs; lean back slightly, no more than 30 degrees; head in line with the spine; shoulder blades down and back, no low-back arch; pull the bar to the upper or mid chest driving the elbows down to the sides; stop when the bar nears the chest or the elbows stop going down; faults: arching, leaning further back during the pull, pulling past the point where the elbows move backwards.
-- [Resistance Training Progressions for the Older Adult: Pulls and Rows, NSCA Personal Training Quarterly 9.4 (PDF)](https://www.nsca.com/contentassets/1cf6f81b246549cfa07473dbd8516ff1/ptq-9.4.3-resistance-training-progressions-for-the-older-adult-pulls-and-rows.pdf): seated or kneeling pulldown starts with the elbows fully extended and shoulders fully flexed, then elbows pulled down to the ribs; cue "elbows to the ribs, not hands to the chin"; lift the chest, do not crunch the trunk; works lats, rhomboids, trapezius, rear deltoid and biceps.
-- [Electromyographic Analysis of Back Muscle Activation During Lat Pulldown: Grip Variations and Forearm Orientation (2025), PMC12452428](https://pmc.ncbi.nlm.nih.gov/articles/PMC12452428/): wide grip 1.5 times shoulder (biacromial) width, narrow 1 times; upright and 30 degree trunk inclination tested; lats the most active muscle in every variant; only the rear deltoid differed (higher with the 30 degree lean).
-- [Variations in muscle activation levels during traditional latissimus dorsi weight training exercises (Lehman et al. 2004), PMC449729](https://pmc.ncbi.nlm.nih.gov/articles/PMC449729): wide grip pulldown at 150 percent of shoulder width; highest lat to biceps ratio of the exercises tested.
-- [Correct Cues for Scapular Motion, ACE Certified News 2012](https://www.acefitness.org/certifiednewsarticle/2384/correct-cues-for-scapular-motion/): do not relax into a shrug at the top; pull the elbows towards the ribs and back with the sternum up to the bar.
-
-**Where the sources disagree.**
-
-- Trunk lean: ACE allows up to 30 degrees back; the 2025 study used upright and 30 degrees; NSCA describes shoulders, hips and knees lined up (upright). Chosen: upright to 30 degrees back, the same at start and end (no extra lean during the pull).
-- Grip width: wide (1.5 times shoulder width) is the common default and gives the best lat to biceps ratio (Lehman). Chosen: overhand, about 1.5 times shoulder width.
-- End point: bar to upper chest (ACE) versus elbows to ribs (NSCA). These agree in practice: elbows down beside the trunk, bar at upper chest height. Behind-the-neck pulling is not used.
-
-![Lat pulldown: man top, woman bottom](coach-review/lat-pulldown.png)
 
 ### Dumbbell pullover (`db-pullover`)
 
@@ -660,43 +636,6 @@ Angles in degrees: knee, hip and elbow are inside angles (180 is straight); left
 - Bench orientation: lengthwise (both studies, ACE) versus across the bench with only the upper back supported (older bodybuilding style). Chosen: lengthwise, as in all three sources.
 
 ![Dumbbell pullover: man top, woman bottom](coach-review/db-pullover.png)
-
-### Sliding leg curl (`sliding-leg-curl`)
-
-**Question.** After the coach review of 21 December 2026 (page 57). Redraw not done: pelvis slightly off the floor and visible sliders need new code. Ranges updated.
-
-**Points the spec marks coach to check:** end knee 60 to 100 (sources say heels to the glutes, no number); trunk values are derived from geometry; start direction: legs straight first, curl as the end.
-
-**Spec.**
-
-- Start position: - On the back, shoulders and head on the floor, arms on the floor by the sides or out at 45 degrees, palms down. - Heels on sliders, toes up, feet hip-width. - Hips lifted so shoulders, hips and heels form a straight line: hip 160 to 180, knee 160 to 180. The body is nearly flat, sloping slightly from hips to shoulders (trunk about -100 to -85). - Neutral spine, ribs down, head on the floor.
-- End position: - Heels pulled in towards the glutes, knee 60 to 100, feet flat or heels down on the sliders. - Hips higher, still extended: shoulders, hips and knees in a straight line, hip 160 to 180, trunk about -130 to -105 (head lower than hips). - No arch, ribs down, shoulders and head on the floor.
-
-| Position | Joint | Spec | Man | Woman |
-| --- | --- | --- | --- | --- |
-| start | Knee | 160 to 180 | 164 | 161 |
-| start | Hip | 160 to 180 | 178 | 179 |
-| start | Trunk from vertical | -100 to -85 | -99 | -99 |
-| end | Knee | 60 to 105 | 97 | 98 |
-| end | Hip | 160 to 180 | 178 | 177 |
-| end | Trunk from vertical | -130 to -105 |  |  |
-
-Angles in degrees: knee, hip and elbow are inside angles (180 is straight); left / right where they differ. Measured on the stills shown.
-
-**Sources.**
-
-- [Stability Ball Hamstring Curl, ACE Exercise Library](https://www.acefitness.org/exercise-library-details/7/59/): the same movement on a ball. Lie on the back, arms out on the floor palms down, abs braced; lift the hips until hips and legs are straight and in line with the torso (not higher, to avoid arching); curl the heels towards the hips, the hips rise further and the torso stays in line with the thighs; lower slowly. Muscles: glutes (hip extension), hamstrings (knee flexion), trunk stabilisers.
-- [Eccentric slideboard leg curl, Tony Gentilcore (strength coach)](https://tonygentilcore.com/?p=3767): start supine in a bridge, toes up, knees bent, feet on the slider; slowly extend the legs until straight; advanced trainees keep the hips extended throughout, beginners drop the hips before curling back; hamstrings flex the knee, glute max holds hip extension isometrically.
-- [Move of the Month: Slider Hamstring Curls, Craftsbury Outdoor Center](https://www.craftsbury.com/blog/move-of-the-month-slider-hamstring-curls): hold a hip bridge throughout; pressure through the heels, not the forefoot; knees fully straight at one end, fully flexed at the other; neutral spine, ribs stacked over the hips.
-- Not opened (paywalled): Taberner, O'Keefe and Cohen, "The Sliding Leg Curl", Strength and Conditioning Journal (NSCA) 2016.
-
-**Where the sources disagree.**
-
-- Hips during the extension: Gentilcore lets beginners drop the hips; ACE and Craftsbury keep the bridge throughout. Chosen: hips stay up the whole time (the standard and harder version).
-- Which end is the "start": ACE starts with legs straight and curls in; Gentilcore starts curled and slides out. Chosen: start with legs straight and hips bridged, end curled in (the concentric curl).
-- Hip height: ACE warns against pushing the hips too high. Chosen: hip at most straight (no arch).
-
-![Sliding leg curl: man top, woman bottom](coach-review/sliding-leg-curl.png)
 
 ### Conventional deadlift (`deadlift`)
 
@@ -859,84 +798,6 @@ Angles in degrees: knee, hip and elbow are inside angles (180 is straight); left
 
 ![Weighted pull-up: man top, woman bottom](coach-review/pull-up.png)
 
-### Hanging straight-leg raise (`hanging-leg-raise`)
-
-**Question.** After the coach review of 21 December 2026. The review asked for a camera change; not made in this pass (a new view is Yusuf's call). The independent review FAILs it: the frame's upright hides the body.
-
-**Points the spec marks coach to check:** end trunk -35 to 5 (backward tilt under the bar, not sourced); hip lower bound 60 (above horizontal allowed, short of toes-to-bar).
-
-**Spec.**
-
-- Start position: - Dead hang, overhand grip about shoulder-width, arms straight (elbow 170 to 180), shoulder 165 to 180, shoulders set down. - Body straight: hip 165 to 180, knee 165 to 180, trunk -10 to 10, legs together, toes pointed. - Neutral spine and head.
-- End position: - Straight legs (knee 160 to 180) raised to at least horizontal: hip 60 to 100. - Pelvis tucked, lower back slightly rounded; torso tilts back to keep balance under the bar: trunk -35 to 5. - Arms straight (elbow 165 to 180), shoulder 145 to 180, no shrug, head neutral.
-
-| Position | Joint | Spec | Man | Woman |
-| --- | --- | --- | --- | --- |
-| start | Knee | 165 to 180 | 174 | 174 |
-| start | Hip | 165 to 180 | 177 | 177 |
-| start | Trunk from vertical | -10 to 10 | -2 | -2 |
-| start | Elbow | 170 to 180 | 178 | 178 |
-| start | Upper arm to trunk | 165 to 180 | 170 | 169 |
-| end | Knee | 160 to 180 | 174 | 174 |
-| end | Hip | 60 to 100 | 89 | 90 |
-| end | Trunk from vertical | -35 to 5 | 3 | 2 |
-| end | Elbow | 165 to 180 | 178 | 178 |
-| end | Upper arm to trunk | 145 to 180 | 169 | 169 |
-
-Angles in degrees: knee, hip and elbow are inside angles (180 is straight); left / right where they differ. Measured on the stills shown.
-
-**Sources.**
-
-- [Hanging Leg Raise, StrengthLog](https://www.strengthlog.com/hanging-leg-raise/): hang with legs fully extended, lift the legs in front as high as you can without swinging, lower with control; abs and hip flexors primary, obliques secondary; bending the knees is the easier knee raise.
-- [Hanging Knee Raises, Healthline (medically reviewed by a NASM-CPT)](https://www.healthline.com/health/fitness/hanging-knee-raises): the straight-leg version raises straight legs until parallel to the floor; toes-to-bar is the harder version; posterior pelvic tilt and light glute squeeze so the lower back does not arch; no swinging.
-- [Hanging Knee Raises, PureGym](https://puregym.com/exercises/abs/hanging-knee-raises): shoulder-width overhand grip, dead hang with shoulders down, pelvis tucked; lats braced with straight arms to stop the swing; straight legs lengthen the lever and make it harder.
-- Supplementary, from search summary only: an EMG study (Escamilla et al. 2006) found hanging knee-ups among the highest for rectus abdominis and obliques, with high rectus femoris (hip flexor) activity.
-
-**Where the sources disagree.**
-
-- Height: legs parallel to the floor (Healthline) versus as high as possible up to toes-to-bar (StrengthLog). Chosen: legs at least parallel: hip 60 to 100. Toes-to-bar is a different, harder variation.
-- Pelvis: tucked (Healthline, PureGym) versus not mentioned (StrengthLog). Chosen: posterior tilt at the top.
-
-![Hanging straight-leg raise: man top, woman bottom](coach-review/hanging-leg-raise.png)
-
-### Hack squat (`hack-squat`)
-
-**Question.** After the coach review of 21 December 2026 (page 33), 2 attempts. Knees 5.5 short of straight at the top (was 10): the woman's top hip is 160, the man's 156 against 160 to 180, set by the 45 degree sled and the foot plate.
-
-**Points the spec marks coach to check:** trunk [-50, -25]: the back lies on the sled, whose angle (often about 45 degrees from the floor) is not sourced; end hip [55, 100]: not sourced, derived from knee about 90 with the trunk on the pad; start knee and hip from 165: sources prefer not locking out, unlike the house rule of 170.
-
-**Spec.**
-
-- Start position: Standing on the platform with the back, hips and shoulders against the sled pads, shoulders under the shoulder pads, hands on the handles. Feet about shoulder width in the middle of the platform, toes slightly out. Knees and hips nearly straight (165 to 180), soft knees. Trunk reclined along the sled's back pad, neutral spine, head back on or in line with the pad.
-- End position: Knees bent to about 90 or slightly deeper, thighs about parallel to the foot platform, knees pushed out in line with the toes, heels flat. Back, hips and shoulders still on the pads (no tail tucking off the pad), neutral spine, head in line.
-
-| Position | Joint | Spec | Man | Woman |
-| --- | --- | --- | --- | --- |
-| start | Knee | 165 to 180 | 174 | 174 |
-| start | Hip | 160 to 180 | 156 | 160 |
-| start | Trunk from vertical | -50 to -25 | -45 | -48 |
-| end | Knee | 60 to 100 | 80 | 80 |
-| end | Hip | 55 to 100 | 90 | 93 |
-| end | Trunk from vertical | -50 to -25 | -45 | -48 |
-
-Angles in degrees: knee, hip and elbow are inside angles (180 is straight); left / right where they differ. Measured on the stills shown.
-
-**Sources.**
-
-- [Hack squat, Healthline (medically reviewed by Daniel Bubnis, MS, NASM-CPT)](https://www.healthline.com/health/fitness-exercise/hack-squat): shoulders and back against the pads, feet shoulder width and not too high on the plate, lower until the knees reach 90 degrees, push through the back of the feet to stand; quads main target, with glutes and hamstrings.
-- [Hack squat exercise, Topend Sports](https://www.topendsports.com/fitness/technique/squats-hack.htm): back and shoulders pressed to the pad throughout, feet shoulder width with toes slightly out, lower until the thighs are about parallel to the platform, knees in line with the toes, do not lock the knees at the top; faults are back rounding or arching, knees out of line, locking out.
-- [Hack squat, Breaking Muscle (Lee Boyce, strength coach)](https://breakingmuscle.com/hack-squat/): feet about hip width in the middle of the platform, heels flat through the whole range, chest proud, hips in contact with the pad, lower until the thigh is about 90 degrees to the hip if pain-free, knees track with the feet, stop just short of full lockout; faults are shallow reps, heels lifting, slouching.
-
-NASM, ACE and ExRx pages for the machine hack squat were not available (NASM 404, ExRx 403), and the one hack squat study found (Clark et al. 2019, trunk muscle activation in back and hack squats) could not be opened. This file rests on coaching sources only.
-
-**Where the sources disagree.**
-
-- Foot width: hip width (Breaking Muscle) versus shoulder width (Healthline, Topend). Chosen: about shoulder width, toes slightly out, feet mid-platform.
-- Depth: knees 90 (Healthline), thighs parallel to the platform (Topend). These are close on most machines. Chosen: knee about 90 or a little deeper (inside 60 to 100).
-- Top: Healthline returns to standing; Topend and Breaking Muscle stop short of lockout. Chosen: knees nearly straight but soft (165 to 180).
-
-![Hack squat: man top, woman bottom](coach-review/hack-squat.png)
-
 ## 2. Spec points to confirm
 
 ### Lateral raise (`lateral-raise`)
@@ -978,6 +839,47 @@ Angles in degrees: knee, hip and elbow are inside angles (180 is straight); left
 - Stance: ACE allows split stance; others hip-width. Chosen: hip-width, parallel feet.
 
 ![Lateral raise: man top, woman bottom](coach-review/lateral-raise.png)
+
+### Alternating dumbbell curl (`dumbbell-curl`)
+
+**Points the spec marks coach to check:** end elbow [25, 60]: derived from a 132 degree mean range starting at about 20 degrees flexion; end shoulder up to 30: allowed small forward elbow drift.
+
+**Spec.**
+
+- Start position: Standing tall, feet hip width, knees and hips straight (at least 170), trunk vertical, neutral spine, head level, eyes forward. A dumbbell in each hand, arms hanging by the sides, palms facing forward (supinated), wrists straight. Shoulder blades set down and back. In the alternating version the starting frame has both arms down.
+- End position: Working arm: elbow fully flexed, dumbbell at shoulder height in front of the shoulder, palm facing the shoulder, wrist straight, upper arm still by the side (shoulder 0 to 30). Non-working arm still hanging straight by the side, palm forward. Trunk still vertical: no lean back, no hip drive. Shoulders not shrugged.
+
+| Position | Joint | Spec | Man | Woman |
+| --- | --- | --- | --- | --- |
+| start | Knee | 170 to 180 | 178 | 178 |
+| start | Hip | 170 to 180 | 179 | 179 |
+| start | Trunk from vertical | -5 to 5 | -0 | -0 |
+| start | Elbow | 160 to 180 | 172 | 178 |
+| start | Upper arm to trunk | 0 to 15 | 10 | 14 |
+| end | Knee | 170 to 180 | 178 | 178 |
+| end | Hip | 170 to 180 | 179 | 179 |
+| end | Trunk from vertical | -5 to 5 | -0 | -0 |
+| end | Elbow | 25 to 70 | 172 / 46 | 178 / 50 |
+| end | Upper arm to trunk | 0 to 30 | 10 / 13 | 14 / 16 |
+
+Angles in degrees: knee, hip and elbow are inside angles (180 is straight); left / right where they differ. Measured on the stills shown.
+
+**Sources.**
+
+- [Bicep curl, ACE Exercise Library](https://www.acefitness.org/resources/everyone/exercise-library/70/bicep-curl/): palms up, wrists, elbows and shoulders in a line, elbows held beside the torso, chest still so only the arms move.
+- [Seated biceps curl (dumbbell), ACE Exercise Library](https://www.acefitness.org/exerciselibrary/44/seated-dumbbell-bicep-curl): arms hang by the sides palms forward, shoulder blades down and back, no arching, no shrugging, elbows must not move forward in the standard version; a variation lets the elbows drift forward at the top.
+- [Barbell bicep curl, NASM Exercise Library](https://www.nasm.org/resource-center/exercise-library/barbell-bicep-curl): feet hip width, core braced, shoulders back and down, elbows pinned at the sides, curl to the shoulders, faults are swinging, elbows drifting and partial range; primary muscle biceps brachii.
+- [Oliveira et al. 2009, Effect of the shoulder position on the biceps brachii EMG in different dumbbell curls, J Sports Sci Med (PMC)](https://pmc.ncbi.nlm.nih.gov/articles/PMC3737788/): standing dumbbell curl with the arms alongside the body; start about 20 degrees of elbow flexion, mean range about 132 degrees, so the top is about 150 degrees of flexion (inside angle about 30).
+
+ExRx (exrx.net) refused automated access (HTTP 403), so it is not cited.
+
+**Where the sources disagree.**
+
+- Elbow travel at the top: ACE's standard version and NASM keep the elbows pinned; ACE's variation lets them come forward a little. Standard chosen: elbows stay at the sides, a small forward drift (upper arm up to about 20 to 30 degrees from the trunk) is tolerated at the very top.
+- Bottom: NASM stops just short of full extension; ACE and the study start from the arm hanging (about 160 to 180 inside angle). Range covers both.
+- Stance: NASM hip width; others do not specify. Hip width chosen.
+
+![Alternating dumbbell curl: man top, woman bottom](coach-review/dumbbell-curl.png)
 
 ### Barbell bench press (`bench-press`)
 
@@ -1287,6 +1189,40 @@ Angles in degrees: knee, hip and elbow are inside angles (180 is straight); left
 
 ![Neutral-grip pull-up: man top, woman bottom](coach-review/neutral-grip-pull-up.png)
 
+### Seated hip abduction machine (`hip-abduction`)
+
+**Points the spec marks coach to check:** hip and knee about 90 come from the machine seat, not a measured source; end abduction about 30 to 45 degrees per leg (not a checker key, describe in the pose); trunk [-20, 5]: backrest recline varies by machine.
+
+**Spec.**
+
+- Start position: Seated tall, back and pelvis against the backrest, hands on the side handles. Thighs roughly horizontal on the seat, knees bent about 90 degrees, feet on the foot rests, pads against the outside of the knees or lower thighs. Legs together (or at the narrowest machine setting). Spine neutral, head in line, eyes forward.
+- End position: Same trunk, hip flexion and knee bend. Knees pushed apart as far as is controlled, about 30 to 45 degrees per leg (coach to check: not measured in a source), thighs moving out in the horizontal plane. Pelvis stays on the seat, back stays on the pad. Feet stay on the foot rests and rotate out with the arms of the machine.
+
+| Position | Joint | Spec | Man | Woman |
+| --- | --- | --- | --- | --- |
+| start | Knee | 75 to 115 | 92 | 92 |
+| start | Hip | 75 to 115 | 92 | 92 |
+| start | Trunk from vertical | -20 to 5 | 0 | 0 |
+| end | Knee | 75 to 115 | 92 | 92 |
+| end | Hip | 75 to 115 | 92 | 92 |
+| end | Trunk from vertical | -20 to 5 | 0 | 0 |
+
+Angles in degrees: knee, hip and elbow are inside angles (180 is straight); left / right where they differ. Measured on the stills shown.
+
+**Sources.**
+
+- [Hip Muscle Activity during Isometric Contraction of Hip Abduction, J Phys Ther Sci 2014 (PMC full text)](https://pmc.ncbi.nlm.nih.gov/articles/PMC3944285/): abduction tested at 0 to 80 degrees of hip flexion. Upper and lower gluteus maximus activity rose as hip flexion increased (peak at 80 degrees), tensor fasciae latae fell, gluteus medius stayed about the same. Supports the seated, hip-flexed position working the glutes as well as gluteus medius.
+- [Hip Abduction Machine, StrengthLog](https://www.strengthlog.com/hip-abduction-machine/): adjust the machine, sit, hold the handles, push the pads out as far as possible, return with control. Primary: hip abductors; secondary: glutes.
+- [Machine seated hip abduction, Weight Training Guide](https://weighttraining.guide/exercises/machine-seated-hip-abduction): sit with legs inside the pads, lie back against the pad and hold the handles, push the knees out to full abduction, hold for two, control the return without letting the stack drop. Sit upright or lean slightly forward to bias gluteus maximus, sit back to bias gluteus medius. Synergists: gluteus medius, minimus, maximus, piriformis.
+
+Note: ExRx, ACE and NASM pages for this machine could not be loaded or found (ExRx returned 403). No source gives measured joint angles for the machine itself, so the angles below are mostly set by the machine geometry.
+
+**Where the sources disagree.**
+
+- Trunk: back against the pad (Weight Training Guide default, StrengthLog) versus a slight forward lean to bias gluteus maximus (Weight Training Guide tip, consistent with the PMC study's higher glute max activity at more hip flexion). Chosen: back against the pad, sitting tall, which is the default machine setup.
+
+![Seated hip abduction machine: man top, woman bottom](coach-review/hip-abduction.png)
+
 ### Dead bug (`dead-bug`)
 
 **Points the spec marks coach to check:** end hip [150, 180]: inferred from a leg hovering a few inches above the floor.
@@ -1513,6 +1449,125 @@ Angles in degrees: knee, hip and elbow are inside angles (180 is straight); left
 - Top lockout: NASM says do not lock the elbows; most cues allow full extension. Chosen: elbows straight or nearly straight (160 to 180).
 
 ![Incline push-up: man top, woman bottom](coach-review/incline-push-up.png)
+
+### Prone back extension (`prone-back-extension`)
+
+**Points the spec marks coach to check:** end trunk 60 to 82: derived from a lift of a few centimetres; not in the first coach review.
+
+**Spec.**
+
+- Start position: Face down, legs long on the toes, forehead over a folded towel, fingertips at the temples, elbows out to the sides.
+- End position: Chest and head lifted a few centimetres (trunk about 60 to 82 from vertical), neck in line, looking at the floor; pelvis and legs stay on the floor; elbows stay out.
+
+| Position | Joint | Spec | Man | Woman |
+| --- | --- | --- | --- | --- |
+| start | Knee | 160 to 180 | 178 | 178 |
+| start | Hip | 160 to 180 | 175 | 177 |
+| start | Trunk from vertical | 82 to 98 | 92 | 86 |
+| start | Elbow | 15 to 80 | 39 | 42 |
+| start | Upper arm to trunk | 60 to 135 | 112 | 95 |
+| end | Knee | 160 to 180 | 178 | 178 |
+| end | Hip | 145 to 180 | 167 | 160 |
+| end | Trunk from vertical | 60 to 82 | 75 | 69 |
+| end | Elbow | 15 to 80 | 39 | 42 |
+| end | Upper arm to trunk | 60 to 135 | 113 | 96 |
+
+Angles in degrees: knee, hip and elbow are inside angles (180 is straight); left / right where they differ. Measured on the stills shown.
+
+**Sources.**
+
+- [Supermans, ACE Exercise Library](https://www.acefitness.org/education-and-resources/lifestyle/exercise-library/9/supermans): face down, lift slowly and lower with control; no jerking; stop with any low-back pain.
+- [Prone upper back extension, Physitrack](https://us.physitrack.com/home-exercise-video/prone-upper-back-extension): face down, lift the head and chest a little off the floor, looking at the floor, then lower with control.
+- [Active prone back extensions, arms in W, Physitrack](https://us.physitrack.com/home-exercise-video/active-prone-back-extensions): trunk extension with the arms bent and the shoulder blades squeezed together; hands come off the floor with the chest.
+- [Prone back extension, arms by your side, Physitrack](https://ca.physitrack.com/home-exercise-video/prone-back-extension---arms-by-your-side) (extra source): a few centimetres of lift, hips and legs stay on the floor.
+
+**Where the sources disagree.**
+
+- Arms: by the sides, in a W or fingertips at the temples. Chosen: fingertips at the temples, elbows out (the app's cues).
+- Height: all keep it small. Chosen: the chest a few centimetres up (trunk about 15 degrees off the floor).
+
+![Prone back extension: man top, woman bottom](coach-review/prone-back-extension.png)
+
+### Reverse snow angel (`reverse-snow-angel`)
+
+**Points the spec marks coach to check:** hover height and the shoulder ranges read from the descriptions; not in the first coach review.
+
+**Spec.**
+
+- Start position: Face down, legs long, forehead over a folded towel. Arms by the sides, palms down, hovering just off the floor (shoulder 0 to 35).
+- End position: Arms overhead, still hovering (shoulder 145 to 180), elbows straight or a little bent.
+
+| Position | Joint | Spec | Man | Woman |
+| --- | --- | --- | --- | --- |
+| start | Knee | 160 to 180 | 178 | 178 |
+| start | Hip | 160 to 180 | 175 | 177 |
+| start | Trunk from vertical | 82 to 98 | 92 | 85 |
+| start | Elbow | 150 to 180 | 172 | 172 |
+| start | Upper arm to trunk | 0 to 35 | 14 | 13 |
+| middle | Trunk from vertical | 82 to 98 | 92 | 86 |
+| middle | Elbow | 150 to 180 | 172 | 172 |
+| middle | Upper arm to trunk | 75 to 110 | 89 | 88 |
+| end | Knee | 160 to 180 | 178 | 178 |
+| end | Hip | 160 to 180 | 174 | 177 |
+| end | Trunk from vertical | 82 to 98 | 92 | 86 |
+| end | Elbow | 150 to 180 | 172 | 172 |
+| end | Upper arm to trunk | 145 to 180 | 164 | 160 |
+
+Angles in degrees: knee, hip and elbow are inside angles (180 is straight); left / right where they differ. Measured on the stills shown.
+
+**Sources.**
+
+- [Reverse snow angels, BodBot](https://www.bodbot.com/Exercises/1098/Reverse-snow-angels): face down, arms just off the floor; sweep them in a wide arc from the sides to overhead and back without touching down; upper back and rear shoulders.
+- [Reverse snow angel, The Prehab Guys](https://library.theprehabguys.com/vimeo-video/reverse-snow-angel/): face down, forehead on a towel; arms hover and sweep from the hips to overhead, shoulder blades back and down, no shrug.
+- [I did a reverse snow angel every day for a week, Tom's Guide](https://www.tomsguide.com/features/i-did-a-reverse-snow-angel-every-day-for-a-week-heres-what-happened): sweep the arms from overhead to the hips and back, hovering; beginners may keep the chest on the floor or bend the elbows slightly; lower and middle trapezius and rhomboids.
+
+**Where the sources disagree.**
+
+- Start: BodBot and Tom's Guide start overhead, The Prehab Guys at the hips. Chosen: at the sides (the still order does not change the movement).
+- Chest: some lift it slightly. Chosen: chest on the floor (the beginner version).
+
+![Reverse snow angel: man top, woman bottom](coach-review/reverse-snow-angel.png)
+
+### Prone Y-T-W raise (`prone-ytw-raise`)
+
+**Points the spec marks coach to check:** all angles read from the letter shapes, not measured; not in the first coach review.
+
+**Spec.**
+
+- Start position: Y: face down on a mat, legs long, forehead over a folded towel. Arms straight overhead, about 30 to 45 degrees out from the line of the body, lifted just off the floor (shoulder about 135 to 150). Chest and hips stay down.
+- End position: W: elbows bent to about 90, upper arms out and down towards the ribs, hands level with the head, all lifted just off the floor; shoulder blades squeezed back and down.
+
+| Position | Joint | Spec | Man | Woman |
+| --- | --- | --- | --- | --- |
+| start | Knee | 160 to 180 | 178 | 178 |
+| start | Hip | 160 to 180 | 174 | 177 |
+| start | Trunk from vertical | 82 to 98 | 92 | 86 |
+| start | Elbow | 155 to 180 | 172 | 172 |
+| start | Upper arm to trunk | 125 to 165 | 139 | 139 |
+| middle | Trunk from vertical | 82 to 98 | 92 | 86 |
+| middle | Elbow | 155 to 180 | 172 | 172 |
+| middle | Upper arm to trunk | 75 to 110 | 90 | 90 |
+| end | Knee | 160 to 180 | 178 | 178 |
+| end | Hip | 160 to 180 | 175 | 177 |
+| end | Trunk from vertical | 82 to 98 | 92 | 86 |
+| end | Elbow | 65 to 115 | 82 | 82 |
+| end | Upper arm to trunk | 25 to 80 | 70 | 77 |
+
+Angles in degrees: knee, hip and elbow are inside angles (180 is straight); left / right where they differ. Measured on the stills shown.
+
+**Sources.**
+
+- [Prone scapular stabilization series (I, Y, T, W, O formation), ACE Exercise Library](https://www.acefitness.org/resources/everyone/exercise-library/249/prone-scapular-shoulder-stabilization-series/): face down, arms placed in each letter shape; the lift comes from the shoulder blades, not the low back, with only mild arching; slow, controlled, a few repetitions of each shape.
+- [Prone Y's, Fitbod](https://fitbod.me/exercises/prone-y-s): face down, arms overhead in a Y, thumbs up; squeeze the shoulder blades to lift the arms just off the floor, pause, lower; head and chest stay still.
+- [Shoulder W raise in prone, Physitrack](https://us.physitrack.com/home-exercise-video/shoulder-w-raise-in-prone): face down, elbows bent to about 90 in a W; squeeze the shoulder blades back and down to lift the arms; small and smooth.
+- [How to do the Y raise, Livestrong](https://livestrong.com/article/13767627-y-raise-exercise) (extra source): lower and middle trapezius and rotator cuff; neck relaxed, not cranked up.
+
+**Where the sources disagree.**
+
+- How many shapes: ACE adds I and O; the others give Y, T and W. Chosen: Y, T, W (the app's name).
+- Head: ACE and Livestrong keep the head down in line; some videos lift it. Chosen: forehead over a folded towel, looking at the floor.
+
+![Prone Y-T-W raise: man top, woman bottom](coach-review/prone-ytw-raise.png)
 
 ### Pike push-up (`pike-push-up`)
 
@@ -2052,6 +2107,46 @@ Angles in degrees: knee, hip and elbow are inside angles (180 is straight); left
 
 ![Seated dumbbell press: man top, woman bottom](coach-review/seated-dumbbell-press.png)
 
+### Lat pulldown (`lat-pulldown`)
+
+**Points the spec marks coach to check:** end elbow 50 to 90; end shoulder 10 to 50; hip upper limit 125 when leaning back.
+
+**Spec.**
+
+- Start position: - Seated, thighs under the pad, feet flat, knees about 90 (80 to 110), hips about 80 to 115. - Trunk upright to 30 degrees back, neutral spine, chest up. - Arms straight overhead (elbow 160 to 180), shoulders fully flexed (155 to 180), hands about 1.5 times shoulder width, overhand. - Head in line with the spine, gaze forward and slightly up.
+- End position: - Bar at the upper chest, under the chin. - Elbows down and slightly forward of or beside the trunk (shoulder about 10 to 50), elbow inside angle about 50 to 90, forearms about vertical. Coach to check. - Shoulder blades down and back, chest up; trunk lean the same as the start.
+
+| Position | Joint | Spec | Man | Woman |
+| --- | --- | --- | --- | --- |
+| start | Knee | 80 to 110 | 92 | 92 |
+| start | Hip | 80 to 125 | 96 | 96 |
+| start | Trunk from vertical | -30 to 0 | -4 | -4 |
+| start | Elbow | 160 to 180 | 168 | 168 |
+| start | Upper arm to trunk | 150 to 180 | 153 | 156 |
+| end | Knee | 80 to 110 | 92 | 92 |
+| end | Hip | 80 to 125 | 104 | 105 |
+| end | Trunk from vertical | -30 to 0 | -13 | -13 |
+| end | Elbow | 40 to 100 | 48 | 40 |
+| end | Upper arm to trunk | 10 to 60 | 24 | 32 |
+
+Angles in degrees: knee, hip and elbow are inside angles (180 is straight); left / right where they differ. Measured on the stills shown.
+
+**Sources.**
+
+- [Seated Lat Pulldown, ACE Exercise Library](https://www.acefitness.org/resources/everyone/exercise-library/158/lat-pulldown/): thigh pad firm on the thighs; lean back slightly, no more than 30 degrees; head in line with the spine; shoulder blades down and back, no low-back arch; pull the bar to the upper or mid chest driving the elbows down to the sides; stop when the bar nears the chest or the elbows stop going down; faults: arching, leaning further back during the pull, pulling past the point where the elbows move backwards.
+- [Resistance Training Progressions for the Older Adult: Pulls and Rows, NSCA Personal Training Quarterly 9.4 (PDF)](https://www.nsca.com/contentassets/1cf6f81b246549cfa07473dbd8516ff1/ptq-9.4.3-resistance-training-progressions-for-the-older-adult-pulls-and-rows.pdf): seated or kneeling pulldown starts with the elbows fully extended and shoulders fully flexed, then elbows pulled down to the ribs; cue "elbows to the ribs, not hands to the chin"; lift the chest, do not crunch the trunk; works lats, rhomboids, trapezius, rear deltoid and biceps.
+- [Electromyographic Analysis of Back Muscle Activation During Lat Pulldown: Grip Variations and Forearm Orientation (2025), PMC12452428](https://pmc.ncbi.nlm.nih.gov/articles/PMC12452428/): wide grip 1.5 times shoulder (biacromial) width, narrow 1 times; upright and 30 degree trunk inclination tested; lats the most active muscle in every variant; only the rear deltoid differed (higher with the 30 degree lean).
+- [Variations in muscle activation levels during traditional latissimus dorsi weight training exercises (Lehman et al. 2004), PMC449729](https://pmc.ncbi.nlm.nih.gov/articles/PMC449729): wide grip pulldown at 150 percent of shoulder width; highest lat to biceps ratio of the exercises tested.
+- [Correct Cues for Scapular Motion, ACE Certified News 2012](https://www.acefitness.org/certifiednewsarticle/2384/correct-cues-for-scapular-motion/): do not relax into a shrug at the top; pull the elbows towards the ribs and back with the sternum up to the bar.
+
+**Where the sources disagree.**
+
+- Trunk lean: ACE allows up to 30 degrees back; the 2025 study used upright and 30 degrees; NSCA describes shoulders, hips and knees lined up (upright). Chosen: upright to 30 degrees back, the same at start and end (no extra lean during the pull).
+- Grip width: wide (1.5 times shoulder width) is the common default and gives the best lat to biceps ratio (Lehman). Chosen: overhand, about 1.5 times shoulder width.
+- End point: bar to upper chest (ACE) versus elbows to ribs (NSCA). These agree in practice: elbows down beside the trunk, bar at upper chest height. Behind-the-neck pulling is not used.
+
+![Lat pulldown: man top, woman bottom](coach-review/lat-pulldown.png)
+
 ### Chest-supported DB row (`chest-supported-row`)
 
 **Points the spec marks coach to check:** end elbow 60 to 110; end shoulder 0 to 45; start shoulder 35 to 70 (arm vertical against a 45 to 60 degree trunk).
@@ -2162,6 +2257,41 @@ Note: ExRx could not be loaded (403).
 - Stance: feet together (ACE blog) versus hip width (ACE library). Chosen: hip width, and the step back keeps that width (no tightrope).
 
 ![Reverse lunge: man top, woman bottom](coach-review/reverse-lunge.png)
+
+### Sliding leg curl (`sliding-leg-curl`)
+
+**Points the spec marks coach to check:** end knee 60 to 100 (sources say heels to the glutes, no number); trunk values are derived from geometry; start direction: legs straight first, curl as the end.
+
+**Spec.**
+
+- Start position: - On the back, shoulders and head on the floor, arms on the floor by the sides or out at 45 degrees, palms down. - Heels on sliders, toes up, feet hip-width. - Hips lifted so shoulders, hips and heels form a straight line: hip 160 to 180, knee 160 to 180. The body is nearly flat, sloping slightly from hips to shoulders (trunk about -100 to -85). - Neutral spine, ribs down, head on the floor.
+- End position: - Heels pulled in towards the glutes, knee 60 to 100, feet flat or heels down on the sliders. - Hips higher, still extended: shoulders, hips and knees in a straight line, hip 160 to 180, trunk about -130 to -105 (head lower than hips). - No arch, ribs down, shoulders and head on the floor.
+
+| Position | Joint | Spec | Man | Woman |
+| --- | --- | --- | --- | --- |
+| start | Knee | 160 to 180 | 164 | 161 |
+| start | Hip | 160 to 180 | 170 | 172 |
+| start | Trunk from vertical | -100 to -85 |  |  |
+| end | Knee | 60 to 105 | 96 | 96 |
+| end | Hip | 160 to 180 | 177 | 175 |
+| end | Trunk from vertical | -130 to -105 |  |  |
+
+Angles in degrees: knee, hip and elbow are inside angles (180 is straight); left / right where they differ. Measured on the stills shown.
+
+**Sources.**
+
+- [Stability Ball Hamstring Curl, ACE Exercise Library](https://www.acefitness.org/exercise-library-details/7/59/): the same movement on a ball. Lie on the back, arms out on the floor palms down, abs braced; lift the hips until hips and legs are straight and in line with the torso (not higher, to avoid arching); curl the heels towards the hips, the hips rise further and the torso stays in line with the thighs; lower slowly. Muscles: glutes (hip extension), hamstrings (knee flexion), trunk stabilisers.
+- [Eccentric slideboard leg curl, Tony Gentilcore (strength coach)](https://tonygentilcore.com/?p=3767): start supine in a bridge, toes up, knees bent, feet on the slider; slowly extend the legs until straight; advanced trainees keep the hips extended throughout, beginners drop the hips before curling back; hamstrings flex the knee, glute max holds hip extension isometrically.
+- [Move of the Month: Slider Hamstring Curls, Craftsbury Outdoor Center](https://www.craftsbury.com/blog/move-of-the-month-slider-hamstring-curls): hold a hip bridge throughout; pressure through the heels, not the forefoot; knees fully straight at one end, fully flexed at the other; neutral spine, ribs stacked over the hips.
+- Not opened (paywalled): Taberner, O'Keefe and Cohen, "The Sliding Leg Curl", Strength and Conditioning Journal (NSCA) 2016.
+
+**Where the sources disagree.**
+
+- Hips during the extension: Gentilcore lets beginners drop the hips; ACE and Craftsbury keep the bridge throughout. Chosen: hips stay up the whole time (the standard and harder version).
+- Which end is the "start": ACE starts with legs straight and curls in; Gentilcore starts curled and slides out. Chosen: start with legs straight and hips bridged, end curled in (the concentric curl).
+- Hip height: ACE warns against pushing the hips too high. Chosen: hip at most straight (no arch).
+
+![Sliding leg curl: man top, woman bottom](coach-review/sliding-leg-curl.png)
 
 ### Lying leg curl (`lying-leg-curl`)
 
@@ -2852,6 +2982,80 @@ Note: ExRx and ACE pages could not be loaded (ExRx 403; no ACE reverse curl page
 - Upper arm: strictly at the sides (Weight Training Guide) versus at the sides or slightly forward (StrengthLog). Chosen: at the sides, a little forward drift at the top is acceptable, never backwards.
 
 ![Barbell reverse curl: man top, woman bottom](coach-review/reverse-curl.png)
+
+### Hanging straight-leg raise (`hanging-leg-raise`)
+
+**Points the spec marks coach to check:** end trunk -35 to 5 (backward tilt under the bar, not sourced); hip lower bound 60 (above horizontal allowed, short of toes-to-bar).
+
+**Spec.**
+
+- Start position: - Dead hang, overhand grip about shoulder-width, arms straight (elbow 170 to 180), shoulder 165 to 180, shoulders set down. - Body straight: hip 165 to 180, knee 165 to 180, trunk -10 to 10, legs together, toes pointed. - Neutral spine and head.
+- End position: - Straight legs (knee 160 to 180) raised to at least horizontal: hip 60 to 100. - Pelvis tucked, lower back slightly rounded; torso tilts back to keep balance under the bar: trunk -35 to 5. - Arms straight (elbow 165 to 180), shoulder 145 to 180, no shrug, head neutral.
+
+| Position | Joint | Spec | Man | Woman |
+| --- | --- | --- | --- | --- |
+| start | Knee | 165 to 180 | 174 | 174 |
+| start | Hip | 165 to 180 | 177 | 177 |
+| start | Trunk from vertical | -10 to 10 | -2 | -2 |
+| start | Elbow | 170 to 180 | 178 | 178 |
+| start | Upper arm to trunk | 165 to 180 | 170 | 169 |
+| end | Knee | 160 to 180 | 174 | 174 |
+| end | Hip | 60 to 100 | 89 | 90 |
+| end | Trunk from vertical | -35 to 5 | 3 | 2 |
+| end | Elbow | 165 to 180 | 178 | 178 |
+| end | Upper arm to trunk | 145 to 180 | 169 | 169 |
+
+Angles in degrees: knee, hip and elbow are inside angles (180 is straight); left / right where they differ. Measured on the stills shown.
+
+**Sources.**
+
+- [Hanging Leg Raise, StrengthLog](https://www.strengthlog.com/hanging-leg-raise/): hang with legs fully extended, lift the legs in front as high as you can without swinging, lower with control; abs and hip flexors primary, obliques secondary; bending the knees is the easier knee raise.
+- [Hanging Knee Raises, Healthline (medically reviewed by a NASM-CPT)](https://www.healthline.com/health/fitness/hanging-knee-raises): the straight-leg version raises straight legs until parallel to the floor; toes-to-bar is the harder version; posterior pelvic tilt and light glute squeeze so the lower back does not arch; no swinging.
+- [Hanging Knee Raises, PureGym](https://puregym.com/exercises/abs/hanging-knee-raises): shoulder-width overhand grip, dead hang with shoulders down, pelvis tucked; lats braced with straight arms to stop the swing; straight legs lengthen the lever and make it harder.
+- Supplementary, from search summary only: an EMG study (Escamilla et al. 2006) found hanging knee-ups among the highest for rectus abdominis and obliques, with high rectus femoris (hip flexor) activity.
+
+**Where the sources disagree.**
+
+- Height: legs parallel to the floor (Healthline) versus as high as possible up to toes-to-bar (StrengthLog). Chosen: legs at least parallel: hip 60 to 100. Toes-to-bar is a different, harder variation.
+- Pelvis: tucked (Healthline, PureGym) versus not mentioned (StrengthLog). Chosen: posterior tilt at the top.
+
+![Hanging straight-leg raise: man top, woman bottom](coach-review/hanging-leg-raise.png)
+
+### Hack squat (`hack-squat`)
+
+**Points the spec marks coach to check:** trunk [-50, -25]: the back lies on the sled, whose angle (often about 45 degrees from the floor) is not sourced; end hip [55, 100]: not sourced, derived from knee about 90 with the trunk on the pad; start knee and hip from 165: sources prefer not locking out, unlike the house rule of 170.
+
+**Spec.**
+
+- Start position: Standing on the platform with the back, hips and shoulders against the sled pads, shoulders under the shoulder pads, hands on the handles. Feet about shoulder width in the middle of the platform, toes slightly out. Knees and hips nearly straight (165 to 180), soft knees. Trunk reclined along the sled's back pad, neutral spine, head back on or in line with the pad.
+- End position: Knees bent to about 90 or slightly deeper, thighs about parallel to the foot platform, knees pushed out in line with the toes, heels flat. Back, hips and shoulders still on the pads (no tail tucking off the pad), neutral spine, head in line.
+
+| Position | Joint | Spec | Man | Woman |
+| --- | --- | --- | --- | --- |
+| start | Knee | 165 to 180 | 174 | 174 |
+| start | Hip | 160 to 180 | 160 | 162 |
+| start | Trunk from vertical | -50 to -25 | -45 | -48 |
+| end | Knee | 60 to 100 | 74 | 77 |
+| end | Hip | 55 to 100 | 90 | 93 |
+| end | Trunk from vertical | -50 to -25 | -45 | -48 |
+
+Angles in degrees: knee, hip and elbow are inside angles (180 is straight); left / right where they differ. Measured on the stills shown.
+
+**Sources.**
+
+- [Hack squat, Healthline (medically reviewed by Daniel Bubnis, MS, NASM-CPT)](https://www.healthline.com/health/fitness-exercise/hack-squat): shoulders and back against the pads, feet shoulder width and not too high on the plate, lower until the knees reach 90 degrees, push through the back of the feet to stand; quads main target, with glutes and hamstrings.
+- [Hack squat exercise, Topend Sports](https://www.topendsports.com/fitness/technique/squats-hack.htm): back and shoulders pressed to the pad throughout, feet shoulder width with toes slightly out, lower until the thighs are about parallel to the platform, knees in line with the toes, do not lock the knees at the top; faults are back rounding or arching, knees out of line, locking out.
+- [Hack squat, Breaking Muscle (Lee Boyce, strength coach)](https://breakingmuscle.com/hack-squat/): feet about hip width in the middle of the platform, heels flat through the whole range, chest proud, hips in contact with the pad, lower until the thigh is about 90 degrees to the hip if pain-free, knees track with the feet, stop just short of full lockout; faults are shallow reps, heels lifting, slouching.
+
+NASM, ACE and ExRx pages for the machine hack squat were not available (NASM 404, ExRx 403), and the one hack squat study found (Clark et al. 2019, trunk muscle activation in back and hack squats) could not be opened. This file rests on coaching sources only.
+
+**Where the sources disagree.**
+
+- Foot width: hip width (Breaking Muscle) versus shoulder width (Healthline, Topend). Chosen: about shoulder width, toes slightly out, feet mid-platform.
+- Depth: knees 90 (Healthline), thighs parallel to the platform (Topend). These are close on most machines. Chosen: knee about 90 or a little deeper (inside 60 to 100).
+- Top: Healthline returns to standing; Topend and Breaking Muscle stop short of lockout. Chosen: knees nearly straight but soft (165 to 180).
+
+![Hack squat: man top, woman bottom](coach-review/hack-squat.png)
 
 ### Rope tricep pushdown (`rope-tricep-pushdown`)
 

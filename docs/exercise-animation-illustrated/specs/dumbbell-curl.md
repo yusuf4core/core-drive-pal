@@ -45,9 +45,10 @@ High for posture, grip and the elbow range. Medium for the exact top elbow angle
   "middle": false,
   "muscles": ["biceps"],
   "start": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral", "elbow": [160, 180], "shoulder": [0, 15]},
-  "end": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral", "elbow": [25, 70], "shoulder": [0, 30], "advisory": ["elbow", "shoulder"]},
+  "end": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral", "elbow": [25, 70], "shoulder": [0, 30], "elbow_other": [150, 180], "shoulder_other": [0, 30], "advisory": ["elbow", "shoulder"]},
   "confidence": "high",
   "coach_to_check": ["end elbow [25, 60]: derived from a 132 degree mean range starting at about 20 degrees flexion", "end shoulder up to 30: allowed small forward elbow drift"],
+  "sides": {"arm": "r"},
   "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 35, "verdict": "REDRAW", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
@@ -64,14 +65,14 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
 
 Verdict: MINOR
-Reviewed: 2026-12-18, against Bicep curl (ACE Exercise Library), Seated biceps curl (dumbbell) (ACE Exercise Library)
+Reviewed: 21 December 2026, against NASM Barbell Bicep Curl; Oliveira et al. 2009, J Sports Sci Med (PMC3737788)
 Issues:
-- Man and woman, end: the far arm's forearm points well forward of the chest, so the elbow looks to have drifted forward. Keep both elbows pinned beside the torso (ACE Bicep curl, ACE Seated biceps curl)
-- Both, end: both arms are curled together, but the clip is titled alternating. Show one arm curled and one lowered, or retitle (ACE Seated biceps curl shows a two-arm curl)
-Notes: Upright stance, arms hanging at the start, biceps tinted. Otherwise acceptable.
+- Both, end: only one arm is shown curled; the opposite phase (other arm up) is not shown, as the coach note asks (coach note)
+- Both, end: the purple patch on the hanging arm sits on the back edge of the upper arm and can read as triceps; keep it on the front of the arm (NASM: primary muscle biceps)
+Notes: Alternating curl reads clearly. Upper arms stay near the sides (working elbow about 20 degrees forward), wrists straight, trunk still, top of the curl near the shoulder. Start shows both arms hanging with a small bend, matching the PMC start of about 20 degrees.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

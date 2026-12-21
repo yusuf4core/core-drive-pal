@@ -1365,7 +1365,9 @@ def dumbbell_gaps(M, pts, cats, r, head_r, head_l, half_len):
     return hand, min(gaps)
 
 
-def make_dumbbell_curl(c, neutral=False):
+def make_dumbbell_curl(c, neutral=False, alternate=False):
+    """alternate: one arm at a time (coach review, 21 December 2026, page 35): u from 0 to 1 is the right arm curling
+    while the left hangs, 0 to -1 the left arm while the right hangs."""
     P, B = c.P, c.B
     toe_out, half = 8.0, B.hip.x * 1.35
     al, ar, _ = p.stance(B, half, toe_out)
@@ -1385,10 +1387,15 @@ def make_dumbbell_curl(c, neutral=False):
         legs_standing(c, al, ar, toe_out)
 
     def arms(u):
-        flex = lerp(BOTTOM, st["top"], u)
-        fwd = FWD * smoothstep(u, 0.35, 1.0)
         out = {}
+        uu = u
         for side, sx in (("l", 1), ("r", -1)):
+            if alternate:
+                u = max(uu, 0.0) if side == "r" else max(-uu, 0.0)
+            elif uu < 0:
+                u = -uu
+            flex = lerp(BOTTOM, st["top"], u)
+            fwd = FWD * smoothstep(u, 0.35, 1.0)
             sh = P.head(f"upperarm_{side}")
             lat = (st["grip_x"] - abs(sh.x)) / c.reach
             du = p.rot_x(-fwd) @ Vector((sx * lat, 0, -math.sqrt(1 - lat * lat)))
@@ -2082,6 +2089,9 @@ def make_lat_pulldown(c):
     # ELBOW 138 (was 130): "bottom elbow about 40 to 100" inside (coach review, 21 December 2026, page 22), so the bar
     # can come down to the upper chest.
     UP, DOWN, FOREARM, ELBOW, DEPRESS = -4.0, -14.0, 23.0, 138.0, 7.0   # DOWN -18 changed nothing (bar 1.5 under the chin on the woman)
+    # Her elbows may bend 2 degrees further, to 40 inside, the coach's limit (21 December 2026, second pass: a 2.0 grip
+    # tripped the grip check).
+    ELBOW = 140.0 if c.female else ELBOW
     UNDER_CHIN = 0.06
     d = straight_reach(c, 166.0)
     face = rigid_points(c, ["head", "neck_01"], kinds=("body", "hair"))
@@ -3126,7 +3136,7 @@ def make_face_pull(c):
     # about 70 to 110 inside, a longer split rope (the hand spread is a warning now). The hands finish at temple
     # height and go out until the elbows open to FACE_ELBOW inside, as far forward of the ears as keeps the rope clear.
     FACE_ELBOW = 72.0
-    st["hz"] = FACE_HZ * k
+    st["hz"] = FACE_HZ * k + 0.015   # 1.5 cm higher (second pass): her end shoulder was 69, the hands read as cheek height
     STRAND = 0.60 * k
 
     def elbow_in():
@@ -3283,7 +3293,10 @@ def make_hack_squat(c):
     def bend_at_level(f):
         st["f"] = f
         st["bot"] = p.bisect(thigh_level, hz0 - 0.70, hz0 - 0.05, iters=14)
-        return knee_bend(st["bot"]) - 100.0
+        # 106 for him, 103 for her (21 December 2026, second pass): his top hip was 156 to 157, hers 159.96 (spec 160 to 180). Bending further at
+        # the level thighs brings his feet back under the hips, which opens the hip at the top; straighter knees did not
+        # (2.5 opened it 1 degree and tripped the knees-not-locked check).
+        return knee_bend(st["bot"]) - (103.0 if c.female else 106.0)
     st["f"] = p.bisect(bend_at_level, 0.45 * k, 0.10 * k, iters=12) if bend_at_level(0.45 * k) < 0 < bend_at_level(0.10 * k) else 0.30 * k
     bend_at_level(st["f"])
     bot = st["bot"]
@@ -3410,7 +3423,10 @@ def make_hip_abduction(c):
     body stays still. Each leg turns as one piece about an upright axis through its hip joint, as the machine's arm it
     rests on does."""
     P, B = c.P, c.B
-    REST = 0.04                    # the foot rests' tops above the floor
+    # Coach review, 21 December 2026 (page 41): padded levers on the outer knees and thighs, feet supported. The
+    # pads now run from the knee up the outer thigh and the foot rests are raised plates on posts.
+    REST = 0.09                    # the foot rests' tops above the floor
+    PAD_BACK, PAD_FRONT = 0.20, 0.05   # the knee pad's reach up the thigh, and forward past the knee
     ank_z = c.ank_z + REST
     hip_z = ank_z + B.shank + 0.01
     toe_out, half = 4.0, B.hip.x * 1.05
@@ -3484,7 +3500,7 @@ def make_hip_abduction(c):
     knee_pad = {}
     for s, sx in (("l", 1), ("r", -1)):
         kn = P.head(f"calf_{s}")
-        band = (cats == "leg") & (np.abs(pts[:, 2] - kn.z) < 0.06) & (np.abs(pts[:, 1] - kn.y) < 0.08) & (pts[:, 0] * sx > 0)
+        band = (cats == "leg") & (np.abs(pts[:, 2] - kn.z) < 0.06) & (pts[:, 1] > kn.y - PAD_FRONT) & (pts[:, 1] < kn.y + PAD_BACK) & (pts[:, 0] * sx > 0)
         q = np.c_[pts[band], np.ones(band.sum())] @ np.array(turn(s, st["a0"]).inverted()).T
         knee_pad[s] = (float(np.abs(q[:, 0]).max()) + 0.004, kn.copy())
     print("ABDUCTION knees start %.1f degrees %s, out %.0f degrees, seat %.2f m, hips %.2f m up" % (
@@ -3507,14 +3523,16 @@ def make_hip_abduction(c):
         a = ank0[s]
         a_rot = turn(s, st["a0"]).inverted()
         k_local = a_rot @ kn
-        made = [box(f"abd_knee_pad_{s}", (0.06, 0.14, 0.16), (sx * (px + 0.03), k_local.y, k_local.z), "pad"),
-                box(f"abd_foot_rest_{s}", (0.14, 0.26, 0.03), (a.x, a.y - 0.03, REST - 0.015), "pad"),
-                box(f"abd_arm_{s}", (0.04, 0.04, k_local.z), (sx * (px + 0.08), k_local.y, k_local.z / 2), "frame")]
+        made = [box(f"abd_knee_pad_{s}", (0.07, PAD_FRONT + PAD_BACK, 0.17), (sx * (px + 0.035), k_local.y + (PAD_BACK - PAD_FRONT) / 2, k_local.z), "pad"),
+                box(f"abd_foot_rest_{s}", (0.15, 0.28, 0.035), (a.x, a.y - 0.03, REST - 0.0175), "pad"),
+                box(f"abd_foot_post_{s}", (0.06, 0.06, REST - 0.035), (a.x, a.y - 0.01, (REST - 0.035) / 2), "frame"),
+                box(f"abd_arm_{s}", (0.04, 0.04, k_local.z), (sx * (px + 0.09), k_local.y, k_local.z / 2), "frame"),
+                box(f"abd_arm_foot_{s}", (abs(px + 0.09 - abs(a.x)) + 0.04, 0.04, 0.04), (sx * (px + 0.09 + abs(a.x)) / 2, a.y - 0.01, 0.02), "frame")]
         for o in made:
             c.props[o.name] = o
     bpy.context.view_layer.update()
     for s in "lr":
-        for n in (f"abd_knee_pad_{s}", f"abd_foot_rest_{s}", f"abd_arm_{s}"):
+        for n in (f"abd_knee_pad_{s}", f"abd_foot_rest_{s}", f"abd_foot_post_{s}", f"abd_arm_{s}", f"abd_arm_foot_{s}"):
             arm_rest[n] = (s, bpy.data.objects[n].matrix_world.copy())
 
     def pose(u, f=None):
@@ -3544,7 +3562,7 @@ def make_hip_abduction(c):
             lg = (cats == "leg") & body & (pts[:, 0] * sx > 0)
             q = np.c_[pts[lg], np.ones(lg.sum())] @ inv.T
             kl_ = turn(s, st["a0"]).inverted() @ kn
-            band = (np.abs(q[:, 2] - kl_.z) < 0.06) & (np.abs(q[:, 1] - kl_.y) < 0.08)
+            band = (np.abs(q[:, 2] - kl_.z) < 0.06) & (q[:, 1] > kl_.y - PAD_FRONT) & (q[:, 1] < kl_.y + PAD_BACK)
             pads.append((px - float(np.abs(q[band, 0]).max())) * 100)
             ft = (cats == "foot") & body & (pts[:, 0] * sx > 0)
             feet.append((float(pts[ft, 2].min()) - REST) * 100)
@@ -7846,7 +7864,7 @@ def walkout(c, lying, legs, arms, st, FLAT, TOP, fx, toe_out, slide=False):
     P, B = c.P, c.B
     KOUT, STEPS, LIFT = 28.0, 3, 0.035
     HZ = 0.001                        # the heel corner on the mat
-    SLIDER_R, SLIDER_T = 0.09, 0.012
+    SLIDER_R, SLIDER_T = (0.10, 0.022) if slide else (0.09, 0.012)   # slide: thicker, to be seen (coach review, 21 December 2026, page 57)
     if slide:
         # Almost straight: knee_bend is measured to where the ankle was asked to go, and the leg falls about 12
         # degrees straighter than that as it reaches. The heel corner a little into the slider's top: the foot's
@@ -7908,7 +7926,9 @@ def walkout(c, lying, legs, arms, st, FLAT, TOP, fx, toe_out, slide=False):
         return p.bisect(ok, TOP, FLAT, iters=14) if ok(FLAT) > 0 else FLAT
 
     # The far point: the hips halfway back down, the knees at KOUT.
-    LEAN_OUT = lerp(TOP, FLAT, 0.6 if slide else 0.5)   # slide: 0.5 left the trunk at -102 (spec -100 to -85)
+    # slide: 0.4, the pelvis clearly off the floor with the legs out (coach review, 21 December 2026, page 57: the start
+    # read as lying flat). The trunk at the far point is advisory now. Was 0.6.
+    LEAN_OUT = lerp(TOP, FLAT, 0.4 if slide else 0.5)
 
     def reach(h):
         pose_at(LEAN_OUT, {"l": h, "r": h}, {"l": 0.0, "r": 0.0})
@@ -8552,6 +8572,171 @@ def make_deadlift(c):
     return pose, None, bar.r
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# Prone floor back work (21 December 2026): bodyweight back exercises with nothing to pull on, for the plans that lost
+# the door and table rows. Face down on a mat, legs long on the toes, forehead over a folded towel.
+#   prone-ytw-raise       arms lifted just off the floor in a Y (u 0), a T (u 0.5), then a W (u 1); chest stays down.
+#   reverse-snow-angel    arms hover by the sides (u 0), sweep out through a T (u 0.5) to overhead (u 1).
+#   prone-back-extension  fingertips by the temples, elbows out; the chest lifts a few centimetres (u 1), pelvis down.
+
+PRONE_TOWEL = (0.24, 0.17, 0.02)
+
+
+def make_prone_floor(c, kind):
+    P, B = c.P, c.B
+    hand_frames(c)
+    balls, PITCH = even_toes(c, B.hip.x * 1.0, 78.0)
+    U = (P.rest["lowerarm_l"].translation - P.rest["upperarm_l"].translation).length
+    F = (P.rest["hand_l"].translation - P.rest["lowerarm_l"].translation).length
+    reach = straight_reach(c, 172.0)
+    LIFT = {"prone-back-extension": 17.0}.get(kind, 0.0)
+    HW = {"prone-ytw-raise": 0.125, "reverse-snow-angel": 0.088}.get(kind, 0.0)
+    st = {"theta": 3.0, "lean": 87.0, "neck": -20.0, "towel": None}
+
+    def trunk(lift, theta=None):
+        prone(c, st["theta"] if theta is None else theta, balls, PITCH, neck=st["neck"], lean=st["lean"] - lift)
+
+    def flat(az, e):
+        return lambda sx: Vector((sx * math.sin(D(az)) * math.cos(e), -math.cos(D(az)) * math.cos(e), math.sin(e)))
+
+    def straight(side, sx, az, hw):
+        sh = P.head(f"upperarm_{side}")
+        e = math.asin(max(-0.95, min(0.95, (hw - sh.z) / reach)))
+        p.arm_ik(P, side, sh + reach * flat(az, e)(sx), Vector((sx * 0.3, 0, 1)))
+
+    def bent(side, sx, az_u, az_f, he, hw):
+        sh = P.head(f"upperarm_{side}")
+        e1 = math.asin(max(-0.95, min(0.95, (he - sh.z) / U)))
+        el = sh + U * flat(az_u, e1)(sx)
+        e2 = math.asin(max(-0.95, min(0.95, (hw - el.z) / F)))
+        return el, el + F * flat(az_f, e2)(sx)
+
+    def arms(u):
+        for side, sx in (("l", 1), ("r", -1)):
+            if kind == "prone-ytw-raise":
+                if u <= 0.5:
+                    straight(side, sx, lerp(40.0, 90.0, u / 0.5), HW)
+                else:
+                    k = smoother((u - 0.5) / 0.5)
+                    sh = P.head(f"upperarm_{side}")
+                    e = math.asin(max(-0.95, min(0.95, (HW - sh.z) / reach)))
+                    el_t = sh + U * flat(90.0, e)(sx)
+                    wr_t = sh + reach * flat(90.0, e)(sx)
+                    el_w, wr_w = bent(side, sx, 128.0, 30.0, HW + 0.02, HW + 0.02)
+                    p.arm_ik(P, side, wr_t.lerp(wr_w, k), (el_t.lerp(el_w, k) - sh) + Vector((0, 0, 0.3)))
+            elif kind == "reverse-snow-angel":
+                straight(side, sx, lerp(168.0, 15.0, u), HW)
+            else:
+                # Fingertips at the temples: the wrist beside the head, the elbow out to the side.
+                t = (P.head("head") - (P.head("thigh_l") + P.head("thigh_r")) / 2).normalized()
+                n = t.cross(Vector((1, 0, 0))).normalized()
+                w = P.head("head") + t * 0.05 + n * 0.01 + Vector((sx * st.get("temple_x", 0.195), 0, 0))
+                p.arm_ik(P, side, w, Vector((sx, 0.6, 0.15)))
+            curl_fingers(P, side)
+
+    def body(u, theta=None):
+        trunk(LIFT * u, theta)
+        arms(u)
+
+    def regions():
+        pts, cats, kinds = points(c)
+        skin = np.isin(kinds, ["body", "top", "shorts"])
+        hy = P.head("thigh_l").y
+        tr = (cats == "trunk") & skin
+        chest = float(pts[tr & (pts[:, 1] < hy - 0.28), 2].min())
+        hips = float(pts[(np.isin(cats, ["trunk", "leg"])) & skin & (pts[:, 1] > hy - 0.12) & (pts[:, 1] < hy + 0.35), 2].min())
+        head = float(pts[cats == "head", 2].min())
+        return chest, hips, head
+
+    for _ in range(3):
+        def tilt(ln):
+            st["lean"] = ln
+            settle(c, lambda: body(0.0))
+            ch, hp, _ = regions()
+            return ch - hp
+        st["lean"] = p.bisect(tilt, 80.0, 96.0, iters=10) if tilt(80.0) * tilt(96.0) < 0 else st["lean"]
+
+        def low(th):
+            settle(c, lambda: body(0.0, th))
+            return min(regions()[:2]) + 0.002
+        st["theta"] = p.bisect(low, -4.0, 12.0, iters=12)
+
+        def nod(n):
+            st["neck"] = n
+            settle(c, lambda: body(0.0))
+            return regions()[2] - (PRONE_TOWEL[2] + 0.002)
+        st["neck"] = p.bisect(nod, -45.0, 20.0, iters=10) if nod(-45.0) * nod(20.0) < 0 else st["neck"]
+    theta0 = st["theta"]
+    theta1 = theta0
+    if LIFT:
+        # The chest lifts about the hips; the front of the pelvis stays on the mat.
+        def low1(th):
+            settle(c, lambda: body(1.0, th))
+            return regions()[1] + 0.002
+        theta1 = p.bisect(low1, theta0 - 8.0, theta0 + 8.0, iters=12)
+    if kind == "prone-back-extension":
+        # The hands beside the head, 1.5 cm clear of it (hair included).
+        from mathutils.kdtree import KDTree
+
+        def clear(u):
+            settle(c, lambda: body(u, lerp(theta0, theta1, u)))
+            pts, cats, kinds = points(c)
+            hd = pts[cats == "head"]
+            t = KDTree(len(hd))
+            for i, q in enumerate(hd):
+                t.insert(q, i)
+            t.balance()
+            return min(t.find(Vector(q))[2] for q in pts[np.isin(cats, ["hand", "forearm"])][::2])
+        for _ in range(12):
+            if min(clear(u) for u in (0.0, 0.5, 1.0)) >= 0.015:
+                break
+            st["temple_x"] = st.get("temple_x", 0.195) + 0.01
+    settle(c, lambda: body(0.0))
+    hp, hc, _ = points(c)
+    hp = hp[hc == "head"]
+    head_y = float(hp[np.argmin(hp[:, 2]), 1])  # under the forehead
+    pts = []
+    for u in (0.0, 0.5, 1.0):
+        settle(c, lambda: body(u, lerp(theta0, theta1, u)))
+        allp, allc, _ = points(c)
+        pts.append(allp)
+    allp = np.concatenate(pts)
+    make_mat(float(allp[:, 1].min()) - 0.12, float(allp[:, 1].max()) + 0.12, max(0.7, 2 * float(np.abs(allp[:, 0]).max()) + 0.14))
+    box("towel", PRONE_TOWEL, (0, head_y, PRONE_TOWEL[2] / 2 - 0.004), "pad")
+    print("PRONE %s lean %.1f theta %.1f to %.1f neck %.0f" % (kind, st["lean"], theta0, theta1, st["neck"]))
+
+    def pose(u, f=None):
+        settle(c, lambda: body(u, lerp(theta0, theta1, u)))
+        return {"hands": 1.0}
+
+    def extra(info, pts, cats, kinds):
+        skin = np.isin(kinds, ["body", "top", "shorts"])
+        hy = P.head("thigh_l").y
+        tr = (cats == "trunk") & skin
+        out = {"chest_floor_cm": float(pts[tr & (pts[:, 1] < hy - 0.28), 2].min()) * 100,
+               "hips_floor_cm": float(pts[np.isin(cats, ["trunk", "leg"]) & skin & (pts[:, 1] > hy - 0.12) & (pts[:, 1] < hy + 0.35), 2].min()) * 100,
+               "head_floor_cm": float(pts[cats == "head", 2].min()) * 100}
+        arm = np.isin(cats, ["hand", "forearm"])
+        for side, sx in (("l", 1), ("r", -1)):
+            out[f"arm_floor_{side}_cm"] = float(pts[arm & (pts[:, 0] * sx > 0), 2].min()) * 100
+        return out
+
+    return pose, extra, 0.014
+
+
+def make_prone_ytw_raise(c):
+    return make_prone_floor(c, "prone-ytw-raise")
+
+
+def make_reverse_snow_angel(c):
+    return make_prone_floor(c, "reverse-snow-angel")
+
+
+def make_prone_back_extension(c):
+    return make_prone_floor(c, "prone-back-extension")
+
+
+
 EXERCISES = {
     "bench-press": {
         "make": lambda c: make_bench_press(c, retract=BENCH_RETRACT - (6.0 if c.female else 0.0)),
@@ -8629,9 +8814,11 @@ EXERCISES.update({
         "camera": (58, 8, 4.3, 50), "target": (0, -0.42, 0.88), "poster": 0.47,
     },
     "dumbbell-curl": {
-        "make": make_dumbbell_curl,
+        # Alternating (coach review, 21 December 2026, page 35): the right arm curls while the left hangs, then the left.
+        "make": lambda c: make_dumbbell_curl(c, alternate=True),
         "steps": [("curl", 1.0, "concentric", 1.0), ("top", 0.3, "hold", 1.0), ("lower", 2.0, "eccentric", 0.0),
-                  ("bottom", 0.3, "hold", 0.0)],
+                  ("curl-left", 1.0, "concentric", -1.0), ("top-left", 0.3, "hold", -1.0),
+                  ("lower-left", 2.0, "eccentric", 0.0), ("bottom", 0.3, "hold", 0.0)],
         "camera": (36, 8, 3.7, 50), "target": (0, 0, 0.95), "poster": 0.3,
     },
     "hip-thrust": {
@@ -8917,6 +9104,24 @@ EXERCISES.update({
         "steps": [("descent", 3.0, "eccentric", 1.0), ("bottom", 1.0, "hold", 1.0), ("press", 1.2, "concentric", 0.0),
                   ("top", 0.4, "hold", 0.0)],
         "camera": (70, 8, 4.0, 50), "target": (0, -0.4, 0.5), "poster": 0.5,
+    },
+    "prone-ytw-raise": {
+        "make": make_prone_ytw_raise,
+        "steps": [("T", 1.2, "concentric", 0.5), ("W", 1.2, "concentric", 1.0), ("hold", 0.6, "hold", 1.0),
+                  ("return", 2.4, "eccentric", 0.0), ("Y", 0.6, "hold", 0.0)],
+        "camera": (50, 28, 4.6, 50), "target": (0, -0.9, 0.15), "poster": 0.0,
+    },
+    "reverse-snow-angel": {
+        "make": make_reverse_snow_angel,
+        "steps": [("sweep", 2.0, "concentric", 1.0), ("overhead", 0.4, "hold", 1.0), ("return", 2.0, "eccentric", 0.0),
+                  ("sides", 0.4, "hold", 0.0)],
+        "camera": (50, 28, 4.6, 50), "target": (0, -0.9, 0.15), "poster": 0.0,
+    },
+    "prone-back-extension": {
+        "make": make_prone_back_extension,
+        "steps": [("lift", 1.2, "concentric", 1.0), ("hold", 1.0, "hold", 1.0), ("lower", 1.6, "eccentric", 0.0),
+                  ("rest", 0.6, "hold", 0.0)],
+        "camera": (62, 14, 4.4, 50), "target": (0, -0.9, 0.15), "poster": 0.0,
     },
     "door-frame-row": {
         "make": make_door_frame_row,

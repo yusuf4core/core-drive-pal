@@ -67,15 +67,15 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 
 Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
 
-Verdict: MINOR
-Reviewed: 21 December 2026, against NASM Face Pull, Human Kinetics Cuban-style face pull; coach note applied
+Verdict: FAIL
+Reviewed: 21 December 2026, against NASM Face Pull; Human Kinetics Cuban-style Face Pull
 Issues:
-- Both, end: the hands finish at chin or cheek height with the rope across the face, not beside the temples or ears. Bring the hands higher and out to the sides (NASM, Human Kinetics)
-- Both, end: the near elbow sits slightly below shoulder height. Raise it to shoulder level with the forearm angled up and back, an L shape (Human Kinetics)
-- Both, end: the rope line crosses in front of the face. The cable should clear the face, so split or lengthen the rope ends (coach note)
-- Both, start: the anchor is at shoulder height, not face height. Raise the anchor a little (NASM)
-- Both, end: no working muscle tint is visible (rear deltoid and upper back). Tint them as at the start (NASM)
-Notes: Stance, soft knees, upright trunk and the straight-arm start at shoulder height are fine. It reads as a face pull.
+- Both, end: the pull is lopsided; the near hand stays in front of the face above the rope join while the far hand is at the ear. Bring both hands beside the temples or ears, elbows out and back level with the shoulders (NASM: drive the elbows back; Human Kinetics: elbows line up with the shoulders, arms in an L; coach note)
+- Both, end: the near upper arm points forward, not out to the side, so no shoulder rotation or shoulder blade squeeze shows (Human Kinetics; coach note)
+- Both, end: the rope runs across the face and neck to the far hand; the cable must clear the face (coach note)
+- Both, end: no working muscle is tinted; show rear deltoid and upper back (NASM: primary posterior deltoid, rhomboids)
+- Both, start and end: the anchor sits at shoulder height, a little low; raise it to about face or eye height (NASM: rope at about eye height; coach note)
+Notes: Start (arms straight forward at shoulder height, soft knees, upright trunk) is acceptable. The end position would teach an uneven, arm-led pull, so it must be redrawn.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

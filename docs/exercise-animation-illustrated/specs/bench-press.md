@@ -64,7 +64,7 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 - Bar to the lower sternum or chest; head and buttocks on the pad, natural arch; no fixed touch distance.
 - Trunk -95 to -80 and lockout shoulder 75 to 100 are geometry, not clinical limits.
 
-View asked for, not added yet (for Yusuf to decide): front and side views to check the wrist stack.
+View asked for, after launch (Yusuf, 21 December 2026): front and side views to check the wrist stack.
 
 ## Independent review
 

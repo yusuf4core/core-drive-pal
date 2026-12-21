@@ -74,7 +74,7 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 - Trunk 25 to 50, hip 40 to 80 and shin 25 to 45 are illustrative windows: do not force the trunk parallel to the shin.
 - Bar about over the midfoot, whole foot planted; 8 cm either way is a rig tolerance, not a balance or safety limit.
 
-View asked for, not added yet (for Yusuf to decide): front or three-quarter view for knee tracking.
+View asked for, after launch (Yusuf, 21 December 2026): front or three-quarter view for knee tracking.
 
 ## Independent review
 

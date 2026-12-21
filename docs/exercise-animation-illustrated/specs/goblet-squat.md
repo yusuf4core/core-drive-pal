@@ -56,7 +56,7 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 - Dumbbell held vertically at the chest with both hands, elbows down, whole foot planted.
 - The load alone is naturally in front: the fixed cm is replaced by a balanced body and load and a close-to-the-chest cue.
 
-View asked for, not added yet (for Yusuf to decide): front view for the knee-to-toe line at depth.
+View asked for, after launch (Yusuf, 21 December 2026): front view for the knee-to-toe line at depth.
 
 ## Independent review
 

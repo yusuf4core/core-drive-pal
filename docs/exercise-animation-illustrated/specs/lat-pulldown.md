@@ -71,11 +71,11 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
 
 Verdict: MINOR
-Reviewed: 21 December 2026, against ACE Seated Lat Pulldown, ACE Correct Cues for Scapular Motion
+Reviewed: 2026-12-21, against ACE Exercise Library "Seated Lat Pulldown" and "Electromyographic Analysis of Back Muscle Activation During Lat Pulldown: Grip Variations and Forearm Orientation" (PMC12452428)
 Issues:
-- Woman, end: bar sits at about chin height. Bring it to the collarbones or upper chest (ACE Seated Lat Pulldown).
-- Both, start and end: lat tint is very small and hard to see. Make the working lats clearer (ACE Seated Lat Pulldown).
-Notes: Front pulldown, thigh pad on the thighs, near-upright trunk with no rocking, wide grip, elbows down and out to the sides, arms fully extended at the start. Coach points met.
+- Woman, end: the bar sits at the base of the neck, just under the chin, and with the hair covering the face it reads as a behind-the-neck pull; lower it to the upper chest or collarbones so it is clearly in front (coach note; ACE)
+- Both, start and end: the camera faces the front, so the lats hardly show and the man has no visible purple at all; a rear three-quarter view would show the working muscles (PMC12452428: lats the most active muscle)
+Notes: Coach points met: front pull, arms near straight at the top, elbows down beside the ribs at the end, trunk near upright with a slight lean, thigh pad on the thighs, wide grip about 1.5 times shoulder width, wrists straight, no rocking. The man's end, bar at the collarbones, is good.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

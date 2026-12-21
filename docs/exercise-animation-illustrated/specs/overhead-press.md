@@ -56,10 +56,13 @@ Medium to high. Lockout and bar path are well sourced; start elbow and shoulder 
 
 Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
 
-Verdict: PASS
-Reviewed: 2026-12-18, against Overhead Press: Muscles Worked and Proper Form (StrengthLog), Standing Shoulder Press (ACE Exercise Library)
-Issues: none
-Notes: End is arms straight with the bar over the head and mid-foot, torso tall, shoulders tinted. In the start the plates cover the elbows, so rack position is hard to read from this side view, but the bar sits at the front of the shoulders.
+Verdict: MINOR
+Reviewed: 2026-12-21, against Human Kinetics "What is the overhead press" and StrengthLog "Overhead Press: Muscles Worked and Proper Form"
+Issues:
+- Both, end: the top of the plates is cut off by the frame; zoom out or lower the camera so the whole bar and plates show
+- Both, start: in a pure side view the plates cover the head, hands and elbows, so the rack position (bar on the front delts, elbows forward) cannot be seen; turn the camera to a three-quarter front view or show the bar without full-size plates (ACE "Standing Shoulder Press"; StrengthLog)
+- Both, start and end: the front delts barely show any purple; most of the tint is behind the head (StrengthLog: front delts primary)
+Notes: Form is right where it can be seen: tall stance with feet about hip width, bar at collarbone height over the midfoot at the start, arms vertical beside the ears and the head through at lockout, bar path vertical over the midfoot, no excess back lean or leg drive.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

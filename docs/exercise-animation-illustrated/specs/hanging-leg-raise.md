@@ -41,7 +41,7 @@ Medium: end height and straight legs are sourced; trunk tilt and lumbar flexion 
 
 ```pose-rules
 {
-  "camera": {"view": "side", "azimuth": 90, "elevation": 0, "why": "Leg height, straight knees, pelvic tuck and swing are sagittal."},
+  "camera": {"view": "front three-quarter", "azimuth": 50, "elevation": 8, "why": "From the pure side the frame's upright stood in front of the body; turned 30 degrees it shows the hands, shoulders, pelvis and legs."},
   "symmetric": true,
   "middle": false,
   "muscles": ["abdominals", "hip flexors", "obliques"],
@@ -63,20 +63,20 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 - Show a controlled posterior pelvic tilt (not only hip flexion), arms overhead, feet off the floor.
 - Change the camera to show the hands, shoulders and legs.
 
-View asked for, not added yet (for Yusuf to decide): a camera that shows the hands, shoulders and legs.
+View changed for launch (Yusuf, 21 December 2026): three-quarter camera from the front (azimuth 50, elevation 8): the upright no longer hides the body.
 
 ## Independent review
 
 Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
 
-Verdict: FAIL
-Reviewed: 21 December 2026, against StrengthLog Hanging Leg Raise, PureGym Hanging Knee Raises
+Verdict: MINOR
+Reviewed: 21 December 2026, against Hanging Leg Raise (StrengthLog); Hanging Knee Raises (PureGym)
 Issues:
-- Both bodies, start and end: a tall grey post runs through the middle of the body and hides the torso, so no pull-up bar, hands or grip can be seen. Change the camera to show the hands on a bar, shoulders and legs (coach note, PureGym)
-- Both bodies, start: the feet sit at the base of the post and look to be on the floor. They must be clearly off the floor in a dead hang with the shoulders down (PureGym, StrengthLog)
-- Both bodies, end: the legs lift to about horizontal, which is right, but the pelvic tuck (posterior tilt) cannot be seen behind the post (coach note, Healthline as listed)
-- Both bodies, start and end: the abs tint is partly hidden by the post
-Notes: The straight-leg raise to parallel is the right movement, but as drawn it reads as someone standing in front of a pole. Not ready for members.
+- Both, start and end: the camera is a rear three-quarter view, so the abs and any posterior pelvic tilt cannot be seen; turn it to a front three-quarter or side view that still shows hands, shoulders and legs (coach note)
+- Both, start and end: the purple sits on the lower back and flanks, which reads as lower back muscles; rectus abdominis and hip flexors, the primary movers, should be the visible tint (StrengthLog, PureGym)
+- Man, start: shoulders look shrugged up to the ears; draw the shoulder blades slightly down for an active hang (PureGym)
+- Both, start: feet hang only just above the base of the rig; a little more clearance would make "feet off the floor" read clearly (coach note)
+Notes: Coach points met where visible: arms overhead with an overhand grip about shoulder width, ankles together, knees straight, legs near parallel at the end (hip about 90 to 100), trunk upright with no swing. Pelvic tilt cannot be judged from this angle.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

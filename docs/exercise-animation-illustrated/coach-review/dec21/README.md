@@ -1,26 +1,36 @@
 # Coach review corrections, 21 December 2026: the changed exercises
 
-For the reviewer of `4Core_Exercise_Form_Review.pdf`, to check the corrections. Not a sign-off of any kind.
-Each picture shows the stills you reviewed (left) and the redrawn ones (right): man on top, woman below.
+For the reviewer of `4Core_Exercise_Form_Review.pdf`, to check the corrections. Not a sign-off of any kind. Each picture shows the stills you reviewed (left) and the redrawn ones (right): man on top, woman below. Exercises marked "not in the first review" are new to you and have only the new stills.
+
+Also changed without a picture: the towel door row is not for launch (the same risk as the door frame row: pulling on a door or its handle). Bodyweight plans get floor back work instead: the prone Y-T-W raise, prone back extension and reverse snow angel below.
 
 | Exercise | Page | Your verdict | Status now | Independent review |
 | --- | --- | --- | --- | --- |
 | [`bench-press`](bench-press.png) | 4 | REDRAW | done | MINOR |
-| [`face-pull`](face-pull.png) | 9 | REDRAW | coach to check | MINOR |
+| [`face-pull`](face-pull.png) | 9 | REDRAW | coach to check | FAIL |
 | [`glute-bridge`](glute-bridge.png) | 10 | REDRAW | coach to check | PASS |
 | [`dumbbell-bench-press`](dumbbell-bench-press.png) | 12 | REDRAW | done | MINOR |
 | [`door-frame-row`](door-frame-row.png) | 15 | VARIANT / SAFETY | not for launch | PASS |
 | [`table-row`](table-row.png) | 17 | VARIANT / SAFETY | not for launch | MINOR |
 | [`single-leg-bridge`](single-leg-bridge.png) | 19 | REDRAW | coach to check | PASS |
-| [`lat-pulldown`](lat-pulldown.png) | 22 | REDRAW | coach to check | MINOR |
+| [`lat-pulldown`](lat-pulldown.png) | 22 | REDRAW | done | MINOR |
 | [`chair-split-squat`](chair-split-squat.png) | 25 | VARIANT / SAFETY | done | PASS |
 | [`trap-bar-deadlift`](trap-bar-deadlift.png) | 26 | REDRAW | done | MINOR |
 | [`bench-dip`](bench-dip.png) | 27 | VARIANT / SAFETY | coach to check | MINOR |
-| [`hack-squat`](hack-squat.png) | 33 | REDRAW | coach to check | MINOR |
+| [`hack-squat`](hack-squat.png) | 33 | REDRAW | done | PASS |
 | [`pike-push-up`](pike-push-up.png) | 44 | REDRAW | done | MINOR |
 | [`forward-lunge`](forward-lunge.png) | 46 | REDRAW | done | PASS |
 | [`hamstring-walkout`](hamstring-walkout.png) | 52 | REDRAW | done | MINOR |
 | [`lying-triceps-extension`](lying-triceps-extension.png) | 67 | REDRAW | done | MINOR |
+| [`dumbbell-curl`](dumbbell-curl.png) | 35 | REDRAW | done | MINOR |
+| [`hip-abduction`](hip-abduction.png) | 41 | REDRAW | done | MINOR |
+| [`sliding-leg-curl`](sliding-leg-curl.png) | 57 | REDRAW | done | MINOR |
+| [`hanging-leg-raise`](hanging-leg-raise.png) | 32 | SPEC CHANGE | done | MINOR |
+| [`prone-ytw-raise`](prone-ytw-raise.png) |  | not in the first review | done | MINOR |
+| [`reverse-snow-angel`](reverse-snow-angel.png) |  | not in the first review | done | MINOR |
+| [`prone-back-extension`](prone-back-extension.png) |  | not in the first review | done | PASS |
+| [`barbell-row`](barbell-row.png) |  | not in the first review | blocked | MINOR |
+| [`overhead-press`](overhead-press.png) |  | not in the first review | blocked | MINOR |
 
 ## Barbell bench press (`bench-press`, page 4)
 
@@ -45,7 +55,7 @@ Issues:
 Notes: Stance, flat feet, head and hips on the pad, straight-arm start over the shoulders and the pec and triceps tint all meet the sources. Grip width is not readable from this view.
 ```
 
-## Cable face pull (cable) (`face-pull`, page 9)
+## Cable face pull (`face-pull`, page 9)
 
 ![face-pull](face-pull.png)
 
@@ -56,20 +66,22 @@ What changed, from your correction:
 - Elbow about 70 to 110, upper arm about 70 to 105, with the shoulder rotation shown.
 - The hand spread in cm is relaxed (a warning); soft knees 160 to 180 and trunk -10 to +5 are fine. The cable clears the face.
 
-Still open: after the coach review of 21 December 2026 (page 9), 3 attempts. Hands now beside the face at temple height with a longer rope, elbows 70 and over on the man. Woman end shoulder 69 against 70 to 105. The independent review (MINOR) still reads the hands as cheek height.
+Second pass: the hands 1.5 cm higher, so the woman's end shoulder is in range.
+
+Still open: coach to check: after the coach review of 21 December 2026 (page 9), 4 attempts. Every pose and frame check now passes (the woman's hands 1.5 cm higher, end shoulder in range). The independent review still FAILs it: from this camera the near hand stays in front of the face and the rope crosses it, and the anchor reads as shoulder height. A camera change would be a new view, which is after launch.
 
 Independent review of the new stills:
 
 ```
-Verdict: MINOR
-Reviewed: 21 December 2026, against NASM Face Pull, Human Kinetics Cuban-style face pull; coach note applied
+Verdict: FAIL
+Reviewed: 21 December 2026, against NASM Face Pull; Human Kinetics Cuban-style Face Pull
 Issues:
-- Both, end: the hands finish at chin or cheek height with the rope across the face, not beside the temples or ears. Bring the hands higher and out to the sides (NASM, Human Kinetics)
-- Both, end: the near elbow sits slightly below shoulder height. Raise it to shoulder level with the forearm angled up and back, an L shape (Human Kinetics)
-- Both, end: the rope line crosses in front of the face. The cable should clear the face, so split or lengthen the rope ends (coach note)
-- Both, start: the anchor is at shoulder height, not face height. Raise the anchor a little (NASM)
-- Both, end: no working muscle tint is visible (rear deltoid and upper back). Tint them as at the start (NASM)
-Notes: Stance, soft knees, upright trunk and the straight-arm start at shoulder height are fine. It reads as a face pull.
+- Both, end: the pull is lopsided; the near hand stays in front of the face above the rope join while the far hand is at the ear. Bring both hands beside the temples or ears, elbows out and back level with the shoulders (NASM: drive the elbows back; Human Kinetics: elbows line up with the shoulders, arms in an L; coach note)
+- Both, end: the near upper arm points forward, not out to the side, so no shoulder rotation or shoulder blade squeeze shows (Human Kinetics; coach note)
+- Both, end: the rope runs across the face and neck to the far hand; the cable must clear the face (coach note)
+- Both, end: no working muscle is tinted; show rear deltoid and upper back (NASM: primary posterior deltoid, rhomboids)
+- Both, start and end: the anchor sits at shoulder height, a little low; raise it to about face or eye height (NASM: rope at about eye height; coach note)
+Notes: Start (arms straight forward at shoulder height, soft knees, upright trunk) is acceptable. The end position would teach an uneven, arm-led pull, so it must be redrawn.
 ```
 
 ## Bodyweight glute bridge (`glute-bridge`, page 10)
@@ -83,7 +95,9 @@ What changed, from your correction:
 - Start hip 120 to 150 and end trunk -105 to -125 are descriptive only.
 - No lower-back overextension. A long-lever version is legitimate but must be labelled.
 
-Still open: after the coach review of 21 December 2026 (page 10). Shins now within 15 of upright at the top, end knee 68 to 70, as asked. With the same fixed feet, lying flat closes the start knee to 54 to 56 against the spec's 75 to 100; the review asks for fixed feet and near-upright shins, which together allow no more. Woman end shoulder 41 against 0 to 40.
+Second pass: re-checked against your new ranges (start knee about 65 to 100, start hip descriptive). Not redrawn: see Still open.
+
+Still open: coach to check: re-checked against the review's new ranges (21 December 2026, page 10): start knee about 65 to 100, start hip descriptive (a warning now). The start knee is 54 (man) and 56 (woman). With the feet fixed where the top position puts the shins within 15 degrees of upright (end knee 68 to 70, as asked), lying flat closes the knee below 65: both cannot hold on these bodies. Moving the feet out to open the start knee tips the top shins past 15. Rule query for the coach: which one gives. The woman's end shoulder is 41 against 0 to 40.
 
 Independent review of the new stills:
 
@@ -128,7 +142,7 @@ What changed, from your correction:
 - Trunk lean about 10 to 45 by foot placement; feet planted, body aligned, no torso rotation; mirror the side in the app.
 - Never pull on decorative trim. The free arm is not checked for symmetry.
 
-Still open: Yusuf, 21 December 2026, from the coach review (page 15, VARIANT / SAFETY): a trim-only door frame may not take the pull. Kept out of plans and swaps. The spec now describes the one-arm version the review would accept only with a secure rated anchor.
+Still open: not for launch: Yusuf, 21 December 2026, from the coach review (page 15, VARIANT / SAFETY): a trim-only door frame may not take the pull. Kept out of plans and swaps. The spec now describes the one-arm version the review would accept only with a secure rated anchor.
 
 Independent review of the new stills:
 
@@ -139,7 +153,7 @@ Issues: none
 Notes: Straight body leaning back with arms extended at the start, body pulled up to the frame with elbows bent and close to the sides at the end, rigid trunk and neutral head, back tinted. Only one hand shows in profile, which is expected.
 ```
 
-## Table inverted row (bodyweight) (`table-row`, page 17)
+## Table inverted row (`table-row`, page 17)
 
 ![table-row](table-row.png)
 
@@ -151,7 +165,7 @@ What changed, from your correction:
 - Advisory: start shoulder 55 to 100, end elbow 40 to 105, end shoulder 0 to 55; trunk depends on the support height.
 - Body rigid, heels down, grip secure, head neutral.
 
-Still open: Yusuf, 21 December 2026, from the coach review (page 17, VARIANT / SAFETY): an ordinary table could tip or fail under the load. Kept out of plans and swaps.
+Still open: not for launch: Yusuf, 21 December 2026, from the coach review (page 17, VARIANT / SAFETY): an ordinary table could tip or fail under the load. Kept out of plans and swaps.
 
 Independent review of the new stills:
 
@@ -164,7 +178,7 @@ Issues:
 Notes: Body stays straight, chest reaches the table edge, back muscles tinted. Right exercise.
 ```
 
-## Single-leg glute bridge (bodyweight) (`single-leg-bridge`, page 19)
+## Single-leg glute bridge (`single-leg-bridge`, page 19)
 
 ![single-leg-bridge](single-leg-bridge.png)
 
@@ -175,7 +189,9 @@ What changed, from your correction:
 - Start hip 115 to 145 and top trunk -135 to -110 are provisional.
 - Free knee near straight, its thigh in line with the stance thigh at the top; stance rules do not apply to the free leg.
 
-Still open: after the coach review of 21 December 2026 (page 19). Stance shin within 15 at the top, as asked. With the foot fixed, the start knee is 53 to 56 against the review's ~65 to 100: both cannot hold on these bodies.
+Second pass: re-checked against your new ranges (start knee about 65 to 100, start hip descriptive). Not redrawn: see Still open.
+
+Still open: coach to check: re-checked against the review's new ranges (21 December 2026, page 19): start knee about 65 to 100, start hip descriptive. The start knee is 53 (man) and 56 (woman): with the stance foot fixed so the top shin is within 15 degrees of upright, lying flat closes it below 65. Rule query for the coach, as for the glute bridge.
 
 Independent review of the new stills:
 
@@ -186,7 +202,7 @@ Issues: none
 Notes: Coach points met: stance shin near upright at the top, stance knee bent about 90, hips level, free leg near straight and in line with the stance thigh at the top, no visible arching. Start holds the free leg vertical, which is acceptable (ACE and Hinge hold it lifted). Glutes and hamstrings tinted.
 ```
 
-## Lat pulldown (cable) (`lat-pulldown`, page 22)
+## Lat pulldown (`lat-pulldown`, page 22)
 
 ![lat-pulldown](lat-pulldown.png)
 
@@ -197,20 +213,20 @@ What changed, from your correction:
 - A slight lean back of about 5 to 25 degrees and a seat hip up to 125 are fine.
 - Grip and seat set for a chest-level path, elbows down, no torso rocking or folded wrists; the bar need not touch if shoulder range limits it.
 
-Still open: after the coach review of 21 December 2026 (page 22), 3 attempts. Bottom elbow now allowed to 42 inside (review: 40 to 100). The man passes; the woman's bar finishes 1.6 cm under the chin against 2 to 20, and the review says it need not touch where shoulder range limits it.
+Second pass: the woman's grip back to 1.9 shoulder widths and her elbows to 40 inside, so the bar clears the chin.
 
 Independent review of the new stills:
 
 ```
 Verdict: MINOR
-Reviewed: 21 December 2026, against ACE Seated Lat Pulldown, ACE Correct Cues for Scapular Motion
+Reviewed: 2026-12-21, against ACE Exercise Library "Seated Lat Pulldown" and "Electromyographic Analysis of Back Muscle Activation During Lat Pulldown: Grip Variations and Forearm Orientation" (PMC12452428)
 Issues:
-- Woman, end: bar sits at about chin height. Bring it to the collarbones or upper chest (ACE Seated Lat Pulldown).
-- Both, start and end: lat tint is very small and hard to see. Make the working lats clearer (ACE Seated Lat Pulldown).
-Notes: Front pulldown, thigh pad on the thighs, near-upright trunk with no rocking, wide grip, elbows down and out to the sides, arms fully extended at the start. Coach points met.
+- Woman, end: the bar sits at the base of the neck, just under the chin, and with the hair covering the face it reads as a behind-the-neck pull; lower it to the upper chest or collarbones so it is clearly in front (coach note; ACE)
+- Both, start and end: the camera faces the front, so the lats hardly show and the man has no visible purple at all; a rear three-quarter view would show the working muscles (PMC12452428: lats the most active muscle)
+Notes: Coach points met: front pull, arms near straight at the top, elbows down beside the ribs at the end, trunk near upright with a slight lean, thigh pad on the thighs, wide grip about 1.5 times shoulder width, wrists straight, no rocking. The man's end, bar at the collarbones, is good.
 ```
 
-## Rear-foot-elevated split squat (bodyweight) (`chair-split-squat`, page 25)
+## Rear-foot-elevated split squat (`chair-split-squat`, page 25)
 
 ![chair-split-squat](chair-split-squat.png)
 
@@ -230,7 +246,7 @@ Issues: none
 Notes: A stable bench (not a chair), rear foot supported, torso upright, front heel planted and knee over the toes, front thigh near parallel, rear knee clear of the floor. Quads and glutes tinted. Rear foot sits near the bench end, so keep it fully on the pad if redrawn.
 ```
 
-## Trap bar deadlift (barbell) (`trap-bar-deadlift`, page 26)
+## Trap bar deadlift (`trap-bar-deadlift`, page 26)
 
 ![trap-bar-deadlift](trap-bar-deadlift.png)
 
@@ -251,7 +267,7 @@ Issues:
 Notes: Hexagonal frame and neutral handles are clear, centred around the feet, arms straight, upright trunk, lockout is tall without leaning back. Hands are on the handles, not through plates. Coach points met.
 ```
 
-## Bench tricep dip (bodyweight) (`bench-dip`, page 27)
+## Bench tricep dip (`bench-dip`, page 27)
 
 ![bench-dip](bench-dip.png)
 
@@ -262,7 +278,7 @@ What changed, from your correction:
 - Limit shoulder extension: stop before the upper arms travel far behind the body (about 45 to 60 degrees at most to start with, not a safety threshold).
 - Palms flat on a stable bench. A close-grip incline push-up is a more accessible triceps option. Never teach a painful end range.
 
-Still open: after the coach review of 21 December 2026 (page 27), bent-knee version drawn in 3 attempts. Knees 112 to 120, feet flat, elbows about 124 at the bottom so the upper arms stay 58 to 62 behind the trunk. The hip ranges (start 95 to 130, end 75 to 105) were written for straight legs: with the knees bent the hip is 84 to 86 at the start and 71 to 74 at the bottom. The review did not revise them. Woman start shoulder 30 to 32 against 0 to 30.
+Still open: coach to check: after the coach review of 21 December 2026 (page 27), bent-knee version drawn in 3 attempts. Knees 112 to 120, feet flat, elbows about 124 at the bottom so the upper arms stay 58 to 62 behind the trunk. The hip ranges (start 95 to 130, end 75 to 105) were written for straight legs: with the knees bent the hip is 84 to 86 at the start and 71 to 74 at the bottom. The review did not revise them. Woman start shoulder 30 to 32 against 0 to 30.
 
 Independent review of the new stills:
 
@@ -275,7 +291,7 @@ Issues:
 Notes: Bent-knee regression, feet flat, hips close to the bench, palms on a stable bench, torso upright and triceps tinted: all as asked. Set-up is right, only the bottom depth needs care.
 ```
 
-## Machine hack squat (`hack-squat`, page 33)
+## Hack squat (`hack-squat`, page 33)
 
 ![hack-squat](hack-squat.png)
 
@@ -287,19 +303,18 @@ What changed, from your correction:
 - Sled trunk -50 to -25 and bottom hip 55 to 100 depend on the machine.
 - A stable footplate and real sled rails and stops; depth limited by pelvic contact.
 
-Still open: after the coach review of 21 December 2026 (page 33), 2 attempts. Knees 5.5 short of straight at the top (was 10): the woman's top hip is 160, the man's 156 against 160 to 180, set by the 45 degree sled and the foot plate.
+Second pass: the feet a little further back on the platform (bottom knee 103 to 106), so the top hip opens to 160 or more on both.
 
 Independent review of the new stills:
 
 ```
-Verdict: MINOR
-Reviewed: 21 December 2026, against Topend Sports hack squat, Healthline hack squat
-Issues:
-- Woman, end: a stray thin vertical line at the left edge of the panel and an odd white wedge by the rail. Likely a drawing fault, clean it up.
-Notes: Back and shoulders on the pad, heels planted on the platform, near-straight knees at the start without lockout, thighs near parallel with the platform at the end. Quads and glutes tinted. Coach points met.
+Verdict: PASS
+Reviewed: 2026-12-21, against Healthline "Hack squat" and Topend Sports "Hack squat exercise"
+Issues: none
+Notes: Back and shoulders on the pads with hands on the handles, feet flat on a fixed footplate, knees soft but not locked at the top, thighs about parallel to the platform at the bottom with the pelvis still on the pad (hip about 95 to 100). Quads and glutes highlighted. Knee tracking cannot be judged from this side view.
 ```
 
-## Pike push-up (bodyweight) (`pike-push-up`, page 44)
+## Pike push-up (`pike-push-up`, page 44)
 
 ![pike-push-up](pike-push-up.png)
 
@@ -341,7 +356,7 @@ Issues: none
 Notes: Reverse lunge shown correctly: the rear leg steps back in the middle still, front knee about 90 with a near vertical shin and flat foot, rear knee low with heel up, torso tall. Meets the coach's points. Display title should stay Reverse Lunge.
 ```
 
-## Hamstring walkout (bodyweight) (`hamstring-walkout`, page 52)
+## Hamstring walkout (`hamstring-walkout`, page 52)
 
 ![hamstring-walkout](hamstring-walkout.png)
 
@@ -363,7 +378,7 @@ Issues:
 Notes: Start is a proper bridge with feet flat, arms by the sides, heels down. Man's end has legs near straight and hips clear of the floor, as asked.
 ```
 
-## EZ-bar skullcrusher (lying triceps extension) (`lying-triceps-extension`, page 67)
+## EZ-bar skullcrusher (`lying-triceps-extension`, page 67)
 
 ![lying-triceps-extension](lying-triceps-extension.png)
 
@@ -386,296 +401,184 @@ Issues:
 Notes: Upper arms stay near vertical, elbows bend to about 50 to 60 degrees at the bottom, wrists neutral, feet flat, triceps tinted. Position is correct, the props need tidying.
 ```
 
----
+## Alternating dumbbell curl (`dumbbell-curl`, page 35)
 
-## Coach review, 21 December 2026
+![dumbbell-curl](dumbbell-curl.png)
 
-From `4Core_Exercise_Form_Review.pdf` (72 pages, all 69 exercises). Its footer says it is an internal production review, not a clinical or professional sign-off, and nothing here claims otherwise. Its verdicts are copied as given: 29 KEEP / REFINE, 19 REDRAW, 17 SPEC CHANGE, 4 VARIANT / SAFETY.
+What changed, from your correction:
 
-Each spec has a section with the page's corrections, and its `pose-rules` block carries the new ranges. Ranges the review calls advisory, descriptive or geometry only are warnings now: measured and reported, never a failure. Pictures of the changed exercises, before and after, are in `coach-review/`.
+- Alternating: one arm curls while the other hangs, with the opposite phase shown too.
+- Active elbow about 25 to 70 and shoulder 0 to 30 are descriptive; no forced flexion.
+- Supinate during the lift if starting neutral; wrists straight, trunk steady, upper arms near the sides.
 
-### Ranges and checks, old and new
+Redrawn: one arm curls while the other hangs, then the other arm.
 
-| Exercise (spec) | Page | Verdict | Range | Old | New |
-| --- | --- | --- | --- | --- | --- |
-| `bench-press` | 4 | REDRAW | start shoulder | 75 to 100 | 75 to 100 (warning only) |
-|  |  |  | start trunk | -95 to -80 | -95 to -80 (warning only) |
-|  |  |  | end trunk | -95 to -80 | -95 to -80 (warning only) |
-|  |  |  | check: Grip a little wider than the shoulders | grip 1.2 to 1.6 joint widths | 1.65 to 2.2 joint widths (1.5 to 2 shoulder breadths, a breadth taken as 1.1 joint widths) |
-|  |  |  | check: Touch point from the shoulder joints | pass/fail | warning only |
-| `back-squat` | 5 | SPEC CHANGE | end ankle | 25 to 45 | 25 to 45 (warning only) |
-|  |  |  | end hip | 40 to 80 | 40 to 80 (warning only) |
-|  |  |  | end load_fwd_cm | -8 to 8 | -8 to 8 (warning only) |
-|  |  |  | end trunk | 25 to 50 | 25 to 50 (warning only) |
-|  |  |  | check: Knees track over the toes | 0 to 12 deg, every frame | 0 to 12 deg, only while the knees are bent 30 deg or more; warning only (side view cannot judge tracking) |
-| `romanian-deadlift` | 6 | SPEC CHANGE | check: Knee angle changes little | at most 12 deg | at most 20 deg, warning only |
-| `cable-crunch` | 7 | SPEC CHANGE | start elbow | 30 to 80 | 45 to 100 |
-|  |  |  | end elbow | 30 to 80 | 45 to 100 |
-|  |  |  | end hip | 95 to 140 | 95 to 140 (warning only) |
-| `neutral-grip-pull-up` | 8 | SPEC CHANGE | start knee | 120 to 180 | 120 to 180 (warning only) |
-|  |  |  | end elbow | 35 to 80 | 25 to 85 (warning only) |
-|  |  |  | end knee | 120 to 180 | 120 to 180 (warning only) |
-|  |  |  | end shoulder | 10 to 50 | 10 to 60 (warning only) |
-| `face-pull` | 9 | REDRAW | end elbow | 70 to 100 | 70 to 110 |
-|  |  |  | end shoulder | 80 to 105 | 70 to 105 |
-|  |  |  | check: Elbows out and a little below the shoulders at the end | -15 to 0 cm | -15 to 5 cm (elbows near shoulder level) |
-|  |  |  | check: Ends pulled apart: hands beside the face | pass/fail | warning only |
-| `glute-bridge` | 10 | REDRAW | start hip | 120 to 150 | 120 to 150 (warning only) |
-|  |  |  | end knee | 85 to 110 | 65 to 100 |
-|  |  |  | end trunk | -125 to -105 | -125 to -105 (warning only) |
-|  |  |  | check: Shins upright at the top | 0 to 10 deg | 0 to 15 deg |
-| `decline-push-up` | 11 | SPEC CHANGE | start shoulder | 80 to 110 | 75 to 110 |
-|  |  |  | start trunk | 82 to 100 | 95 to 110 (warning only) |
-|  |  |  | end elbow | 65 to 100 | 60 to 105 |
-|  |  |  | end trunk | 92 to 112 | 105 to 120 (warning only) |
-| `dumbbell-bench-press` | 12 | REDRAW | end elbow | 60 to 100 | 65 to 105 |
-|  |  |  | end shoulder | 40 to 80 | 40 to 75 |
-|  |  |  | check: Hands wider at the bottom, towards the armpits | 1.4 to 1.8 joint widths | a warning: "hand spacing follows anatomy, not 1.8 times the joint centres" |
-| `push-up` | 13 | SPEC CHANGE | start shoulder | 55 to 85 | 55 to 85 (warning only) |
-|  |  |  | start trunk | 65 to 82 | 65 to 82 (warning only) |
-|  |  |  | end elbow | 70 to 100 | 60 to 105 |
-|  |  |  | end shoulder | 5 to 40 | 5 to 40 (warning only) |
-|  |  |  | end trunk | 78 to 90 | 78 to 90 (warning only) |
-|  |  |  | check: Chest or head just off the surface under the hands at the bottom | 2 to 8 cm | 2 to 10 cm |
-| `incline-push-up` | 14 | SPEC CHANGE | start shoulder | 60 to 95 | 55 to 100 (warning only) |
-|  |  |  | start trunk | 40 to 70 | 40 to 70 (warning only) |
-|  |  |  | end elbow | 70 to 100 | 60 to 105 (warning only) |
-|  |  |  | end shoulder | 25 to 60 | 25 to 60 (warning only) |
-|  |  |  | end trunk | 55 to 80 | 55 to 80 (warning only) |
-|  |  |  | check: Chest or head just off the surface under the hands at the bottom | 2 to 8 cm | 2 to 10 cm |
-| `door-frame-row` | 15 | VARIANT / SAFETY | start shoulder | 70 to 100 | 55 to 100 |
-|  |  |  | start trunk | -45 to -15 | -45 to -10 |
-|  |  |  | end elbow | 60 to 100 | 50 to 100 |
-|  |  |  | end shoulder | 10 to 50 | 0 to 50 |
-|  |  |  | end trunk | -40 to -10 | -45 to -10 |
-|  |  |  | left and right alike | True | False (one arm: {'arm': 'l'}) |
-| `bw-single-leg-rdl` | 16 | SPEC CHANGE | end ankle | 0 to 15 | -10 to 15 |
-|  |  |  | end hip | 75 to 125 | 70 to 125 |
-|  |  |  | end hip_other | not set | 160 to 180 (warning only) |
-| `table-row` | 17 | VARIANT / SAFETY | start shoulder | 70 to 100 | 55 to 100 (warning only) |
-|  |  |  | start trunk | -88 to -72 | -88 to -72 (warning only) |
-|  |  |  | end elbow | 60 to 100 | 40 to 105 (warning only) |
-|  |  |  | end shoulder | 20 to 55 | 0 to 55 (warning only) |
-|  |  |  | end trunk | -80 to -58 | -80 to -58 (warning only) |
-| `single-leg-rdl` | 18 | SPEC CHANGE | start load_fwd_cm | -5 to 10 | -5 to 10 (warning only) |
-|  |  |  | end hip | 80 to 115 | 70 to 120 |
-|  |  |  | end hip_other | not set | 160 to 180 |
-|  |  |  | end knee | 145 to 170 | 145 to 175 |
-|  |  |  | end load_fwd_cm | -5 to 15 | -5 to 15 (warning only) |
-|  |  |  | end shoulder | 70 to 105 | 60 to 105 |
-| `single-leg-bridge` | 19 | REDRAW | start hip | 115 to 145 | 115 to 145 (warning only) |
-|  |  |  | end knee | 80 to 110 | 65 to 100 |
-|  |  |  | end trunk | -135 to -110 | -135 to -110 (warning only) |
-|  |  |  | check: Working shin upright at the top | 0 to 10 deg | 0 to 15 deg |
-| `split-squat` | 20 | SPEC CHANGE | end hip | 75 to 110 | 70 to 115 |
-|  |  |  | end knee | 70 to 100 | 60 to 105 |
-|  |  |  | check: Back knee just off the floor at the bottom | 1 to 12 cm | 1 to 18 cm, warning only |
-| `seated-dumbbell-press` | 21 | SPEC CHANGE | start hip | 80 to 115 | 80 to 115 (warning only) |
-|  |  |  | start knee | 75 to 110 | 75 to 110 (warning only) |
-|  |  |  | start shoulder | 70 to 100 | 65 to 100 |
-|  |  |  | start trunk | -15 to 2 | -15 to 2 (warning only) |
-|  |  |  | end hip | 80 to 115 | 80 to 115 (warning only) |
-|  |  |  | end knee | 75 to 110 | 75 to 110 (warning only) |
-|  |  |  | end trunk | -15 to 2 | -15 to 2 (warning only) |
-|  |  |  | check: Dumbbells start at shoulder level | 0 to 15 cm | 0 to 30 cm |
-|  |  |  | check: Hands shoulder width or a little wider | 1.0 to 1.6 x shoulder width | removed (no absolute grip width at the bottom) |
-| `lat-pulldown` | 22 | REDRAW | start shoulder | 155 to 180 | 150 to 180 |
-|  |  |  | end elbow | 50 to 90 | 40 to 100 |
-|  |  |  | end shoulder | 10 to 50 | 10 to 60 |
-| `cable-chest-fly` | 23 | SPEC CHANGE | start elbow | 145 to 172 | 140 to 175 |
-|  |  |  | start standing rule | knee and hip at least 170 | spec's own ranges |
-|  |  |  | end elbow | 145 to 172 | 140 to 175 |
-|  |  |  | end standing rule | knee and hip at least 170 | spec's own ranges |
-|  |  |  | check: Staggered stance | pass/fail | warning only |
-| `deadlift` | 24 | SPEC CHANGE | start ankle | 5 to 25 | 5 to 30 |
-|  |  |  | start hip | 45 to 85 | 40 to 90 |
-|  |  |  | start knee | 95 to 135 | 90 to 140 |
-|  |  |  | start trunk | 50 to 75 | 45 to 80 |
-| `chair-split-squat` | 25 | VARIANT / SAFETY | end hip | 75 to 110 | 70 to 115 |
-|  |  |  | end knee | 60 to 100 | 60 to 105 |
-|  |  |  | end trunk | 0 to 25 | 0 to 30 |
-|  |  |  | check: Back knee just off the floor at the bottom | 1 to 12 cm | removed (Yusuf, 21 December 2026) |
-| `trap-bar-deadlift` | 26 | REDRAW | (no range change) |  |  |
-| `bench-dip` | 27 | VARIANT / SAFETY | start knee | 80 to 110 | 80 to 120 |
-|  |  |  | end elbow | 80 to 100 | 80 to 125 |
-|  |  |  | end knee | 85 to 120 | 80 to 120 |
-|  |  |  | end shoulder | 55 to 90 | 30 to 60 |
-|  |  |  | check: Legs out in front, knees nearly straight | knee bend 5 to 45 deg | replaced: knees bent, feet flat (knee 80 to 120 inside, every frame) |
-|  |  |  | check: Elbows about 90 degrees at the bottom | flexion 80 to 100 (inside 80 to 100) | flexion 55 to 100 (inside 80 to 125) ("~90 or less depth as comfortable") |
-|  |  |  | check: Upper arms about parallel at the bottom | -5 to 25 deg below level | dropped: it asks for about 90 of shoulder extension, against the 45 to 60 limit |
-| `close-grip-bench` | 28 | SPEC CHANGE | start knee | 60 to 110 | 60 to 110 (warning only) |
-|  |  |  | start trunk | -95 to -82 | -95 to -82 (warning only) |
-|  |  |  | end elbow | 55 to 90 | 50 to 105 |
-|  |  |  | end knee | 60 to 110 | 60 to 110 (warning only) |
-|  |  |  | end trunk | -95 to -82 | -95 to -82 (warning only) |
-|  |  |  | check: Touch point from the shoulder joints | pass/fail | warning only |
-| `pull-up` | 29 | REDRAW | end elbow | 40 to 90 | 25 to 90 (warning only) |
-|  |  |  | end shoulder | 15 to 60 | 10 to 65 (warning only) |
-|  |  |  | start left and right alike | pass/fail | warning only |
-| `barbell-shrug` | 30 | SPEC CHANGE | start load_fwd_cm | -3 to 10 | -3 to 10 (warning only) |
-|  |  |  | start shoulder | 0 to 15 | 0 to 25 (warning only) |
-|  |  |  | end load_fwd_cm | -3 to 10 | -3 to 10 (warning only) |
-|  |  |  | end shoulder | 0 to 15 | 0 to 25 (warning only) |
-| `front-raise` | 31 | SPEC CHANGE | start shoulder | 0 to 20 | 0 to 30 |
-| `hanging-leg-raise` | 32 | SPEC CHANGE | end hip | 60 to 100 | 60 to 100 (warning only) |
-|  |  |  | end trunk | -35 to 5 | -35 to 5 (warning only) |
-| `hack-squat` | 33 | REDRAW | start trunk | -50 to -25 | -50 to -25 (warning only) |
-|  |  |  | end hip | 55 to 100 | 55 to 100 (warning only) |
-|  |  |  | end trunk | -50 to -25 | -50 to -25 (warning only) |
-|  |  |  | check: Knees track over the feet, not caving in | -2 to 99 cm, every frame | -2 to 99 cm, only while the knees are bent 30 deg or more |
-| `lateral-raise` | 34 | KEEP / REFINE | start elbow | 155 to 180 | 150 to 180 |
-|  |  |  | end elbow | 155 to 180 | 150 to 180 |
-| `dumbbell-curl` | 35 | REDRAW | end elbow | 25 to 60 | 25 to 70 (warning only) |
-|  |  |  | end shoulder | 0 to 30 | 0 to 30 (warning only) |
-| `dumbbell-rdl` | 36 | KEEP / REFINE | start load_fwd_cm | -5 to 10 | -5 to 10 (warning only) |
-|  |  |  | end hip | 60 to 110 | 60 to 115 |
-|  |  |  | end load_fwd_cm | -5 to 10 | -5 to 10 (warning only) |
-| `hip-thrust` | 37 | REDRAW | start knee | 60 to 85 | 60 to 95 |
-| `calf-raise` | 38 | KEEP / REFINE | (no range change) |  |  |
-| `incline-dumbbell-press` | 39 | KEEP / REFINE | start shoulder | 110 to 140 | 110 to 145 |
-|  |  |  | end elbow | 65 to 105 | 60 to 105 |
-| `overhead-cable-ext` | 40 | KEEP / REFINE | start elbow | 60 to 100 | 50 to 100 |
-| `hip-abduction` | 41 | REDRAW | start hip | 80 to 110 | 75 to 115 |
-|  |  |  | start knee | 75 to 110 | 75 to 115 |
-|  |  |  | end hip | 80 to 110 | 75 to 115 |
-|  |  |  | end knee | 75 to 110 | 75 to 115 |
-| `dead-bug` | 42 | KEEP / REFINE | end hip_other | not set | 80 to 100 |
-|  |  |  | end knee_other | not set | 80 to 100 |
-| `single-arm-db-row` | 43 | KEEP / REFINE | start hip | 75 to 110 | 75 to 115 |
-|  |  |  | end elbow | 60 to 100 | 60 to 105 |
-|  |  |  | end hip | 75 to 110 | 75 to 115 |
-| `pike-push-up` | 44 | REDRAW | start hip | 60 to 110 | 60 to 110 (warning only) |
-|  |  |  | start shoulder | 150 to 180 | 110 to 180 (warning only) |
-|  |  |  | end elbow | 70 to 100 | 70 to 105 |
-|  |  |  | end hip | 55 to 110 | 55 to 110 (warning only) |
-|  |  |  | end shoulder | 110 to 160 | 110 to 180 (warning only) |
-| `goblet-squat` | 45 | KEEP / REFINE | start load_fwd_cm | 0 to 20 | 0 to 20 (warning only) |
-|  |  |  | end ankle | 20 to 45 | 15 to 45 |
-|  |  |  | end load_fwd_cm | 0 to 25 | 0 to 25 (warning only) |
-| `forward-lunge` | 46 | REDRAW | end ankle | 0 to 25 | 0 to 30 (warning only) |
-|  |  |  | end hip | 70 to 115 | 70 to 115 (warning only) |
-|  |  |  | end knee | 60 to 105 | 60 to 105 (warning only) |
-|  |  |  | end knee_other | not set | 70 to 110 (warning only) |
-|  |  |  | end trunk | 0 to 25 | 0 to 25 (warning only) |
-| `single-leg-db-calf-raise` | 47 | KEEP / REFINE | (no range change) |  |  |
-| `db-overhead-tricep` | 48 | KEEP / REFINE | start load_fwd_cm | -8 to 8 | -8 to 8 (warning only) |
-|  |  |  | end elbow | 55 to 95 | 55 to 100 |
-|  |  |  | end load_fwd_cm | -25 to 0 | -25 to 0 (warning only) |
-| `diamond-push-up` | 49 | KEEP / REFINE | end elbow | 35 to 80 | 50 to 100 |
-| `dumbbell-row` | 50 | KEEP / REFINE | start hip | 80 to 135 | 75 to 135 |
-|  |  |  | start knee | 140 to 170 | 140 to 175 |
-|  |  |  | start load_fwd_cm | -5 to 12 | -5 to 12 (warning only) |
-|  |  |  | end hip | 80 to 135 | 75 to 135 |
-|  |  |  | end knee | 140 to 170 | 140 to 175 |
-|  |  |  | end shoulder | 0 to 35 | 0 to 40 |
-| `rear-delt-fly` | 51 | KEEP / REFINE | start hip | 80 to 125 | 75 to 125 |
-|  |  |  | start knee | 150 to 175 | 145 to 175 |
-|  |  |  | start trunk | 60 to 90 | 45 to 90 |
-|  |  |  | end hip | 80 to 125 | 75 to 125 |
-|  |  |  | end knee | 150 to 175 | 145 to 175 |
-|  |  |  | end trunk | 60 to 90 | 45 to 90 |
-| `hamstring-walkout` | 52 | REDRAW | start trunk | -125 to -105 | -125 to -105 (warning only) |
-|  |  |  | end trunk | -112 to -92 | -112 to -92 (warning only) |
-|  |  |  | middle left and right alike | pass/fail | warning only |
-| `thruster-db` | 53 | KEEP / REFINE | start elbow | 20 to 60 | 20 to 70 |
-|  |  |  | middle ankle | 20 to 45 | 15 to 45 |
-|  |  |  | middle hip | 40 to 85 | 40 to 90 |
-|  |  |  | middle knee | 50 to 95 | 45 to 95 |
-| `chest-supported-row` | 54 | KEEP / REFINE | end elbow | 60 to 110 | 60 to 115 |
-| `db-pullover` | 55 | REDRAW | end shoulder | 155 to 180 | 135 to 180 |
-| `reverse-lunge` | 56 | KEEP / REFINE | end ankle | 0 to 25 | 0 to 30 |
-|  |  |  | end knee_other | not set | 70 to 110 (warning only) |
-|  |  |  | end trunk | 0 to 20 | 0 to 25 |
-| `sliding-leg-curl` | 57 | REDRAW | start trunk | -100 to -85 | -100 to -85 (warning only) |
-|  |  |  | end knee | 60 to 100 | 60 to 105 |
-|  |  |  | end trunk | -130 to -105 | -130 to -105 (warning only) |
-| `lying-leg-curl` | 58 | KEEP / REFINE | (no range change) |  |  |
-| `pec-deck-fly` | 59 | REDRAW | (no range change) |  |  |
-| `leg-extension` | 60 | KEEP / REFINE | start hip | 90 to 120 | 90 to 120 (warning only) |
-|  |  |  | start trunk | -20 to 0 | -20 to 0 (warning only) |
-|  |  |  | end hip | 90 to 120 | 90 to 120 (warning only) |
-|  |  |  | end knee | 165 to 180 | 160 to 180 |
-|  |  |  | end trunk | -20 to 0 | -20 to 0 (warning only) |
-| `leg-curl` | 61 | KEEP / REFINE | start hip | 80 to 110 | 80 to 110 (warning only) |
-|  |  |  | start trunk | -20 to 0 | -20 to 0 (warning only) |
-|  |  |  | end hip | 80 to 110 | 80 to 110 (warning only) |
-|  |  |  | end knee | 50 to 95 | 50 to 100 |
-|  |  |  | end trunk | -20 to 0 | -20 to 0 (warning only) |
-| `db-chest-fly` | 62 | KEEP / REFINE | start elbow | 150 to 175 | 145 to 175 |
-|  |  |  | end elbow | 140 to 165 | 145 to 175 |
-| `hanging-knee-raise` | 63 | KEEP / REFINE | end hip | 40 to 90 | 40 to 100 (warning only) |
-|  |  |  | end trunk | -30 to 5 | -30 to 5 (warning only) |
-| `incline-db-curl` | 64 | KEEP / REFINE | start hip | 110 to 140 | 110 to 140 (warning only) |
-|  |  |  | start knee | 75 to 110 | 75 to 110 (warning only) |
-|  |  |  | end elbow | 25 to 70 | 25 to 75 |
-|  |  |  | end hip | 110 to 140 | 110 to 140 (warning only) |
-|  |  |  | end knee | 75 to 110 | 75 to 110 (warning only) |
-| `pallof-press` | 65 | KEEP / REFINE | start elbow | 35 to 85 | 35 to 90 |
-| `cable-seated-row` | 66 | KEEP / REFINE | start hip | 70 to 110 | 70 to 115 |
-|  |  |  | end elbow | 50 to 100 | 50 to 105 |
-|  |  |  | end hip | 85 to 115 | 70 to 115 |
-| `lying-triceps-extension` | 67 | REDRAW | start knee | 70 to 110 | 70 to 110 (warning only) |
-|  |  |  | end elbow | 35 to 75 | 35 to 90 |
-|  |  |  | end knee | 70 to 110 | 70 to 110 (warning only) |
-| `plank` | 68 | KEEP / REFINE | start shoulder | 70 to 100 | 70 to 100 (warning only) |
-|  |  |  | start trunk | 72 to 88 | 72 to 88 (warning only) |
-|  |  |  | end shoulder | 70 to 100 | 70 to 100 (warning only) |
-|  |  |  | end trunk | 72 to 88 | 72 to 88 (warning only) |
-| `chin-up` | 69 | KEEP / REFINE | end elbow | 25 to 75 | 25 to 85 |
-|  |  |  | end shoulder | 5 to 55 | 5 to 60 |
-| `hammer-curl` | 70 | KEEP / REFINE | start load_fwd_cm | -5 to 10 | -5 to 10 (warning only) |
-|  |  |  | end elbow | 30 to 60 | 25 to 70 |
-|  |  |  | end shoulder | 0 to 20 | 0 to 25 |
-| `reverse-curl` | 71 | KEEP / REFINE | start load_fwd_cm | 0 to 15 | 0 to 15 (warning only) |
-|  |  |  | end elbow | 30 to 65 | 30 to 75 |
-|  |  |  | end load_fwd_cm | 10 to 30 | 10 to 30 (warning only) |
-| `rope-tricep-pushdown` | 72 | KEEP / REFINE | start elbow | 70 to 100 | 65 to 110 |
-|  |  |  | start hip | 160 to 180 | 155 to 180 |
-|  |  |  | start trunk | 0 to 12 | 0 to 15 |
-|  |  |  | end elbow | 165 to 180 | 160 to 180 |
-|  |  |  | end hip | 160 to 180 | 155 to 180 |
-|  |  |  | end shoulder | 0 to 20 | 0 to 25 |
-|  |  |  | end trunk | 0 to 12 | 0 to 15 |
+Independent review of the new stills:
 
-### Views asked for, not added (for Yusuf to decide)
+```
+Verdict: MINOR
+Reviewed: 21 December 2026, against NASM Barbell Bicep Curl; Oliveira et al. 2009, J Sports Sci Med (PMC3737788)
+Issues:
+- Both, end: only one arm is shown curled; the opposite phase (other arm up) is not shown, as the coach note asks (coach note)
+- Both, end: the purple patch on the hanging arm sits on the back edge of the upper arm and can read as triceps; keep it on the front of the arm (NASM: primary muscle biceps)
+Notes: Alternating curl reads clearly. Upper arms stay near the sides (working elbow about 20 degrees forward), wrists straight, trunk still, top of the curl near the shoulder. Start shows both arms hanging with a small bend, matching the PMC start of about 20 degrees.
+```
 
-| Exercise | Page | View asked for |
-| --- | --- | --- |
-| `bench-press` | 4 | front and side views to check the wrist stack |
-| `back-squat` | 5 | front or three-quarter view for knee tracking |
-| `neutral-grip-pull-up` | 8 | reframe the apparatus so the parallel grips and hanging feet show |
-| `dumbbell-bench-press` | 12 | front and side views for the forearm stack |
-| `bw-single-leg-rdl` | 16 | front view for a level pelvis and knee tracking |
-| `pull-up` | 29 | front view to recheck symmetry |
-| `hanging-leg-raise` | 32 | a camera that shows the hands, shoulders and legs |
-| `hack-squat` | 33 | front view for knee tracking |
-| `lateral-raise` | 34 | a view that shows the forward scapular-plane angle and wrist orientation (the front view hides them) |
-| `hip-abduction` | 41 | a front or overhead view to show the thighs opening |
-| `dead-bug` | 42 | a camera (or labels) that makes the opposite arm and leg pairing clear |
-| `goblet-squat` | 45 | front view for the knee-to-toe line at depth |
-| `rear-delt-fly` | 51 | front or overhead view to verify symmetry |
-| `pec-deck-fly` | 59 | front or overhead view for horizontal abduction and adduction |
-| `db-chest-fly` | 62 | front or overhead and side views for the angle to the torso and the horizontal |
-| `hanging-knee-raise` | 63 | a view that shows the pelvis and the grip |
-| `pallof-press` | 65 | overhead view for facing and rotation |
-| `rope-tricep-pushdown` | 72 | three-quarter view to show the rope separating |
+## Seated hip abduction machine (`hip-abduction`, page 41)
 
-### Refinements skipped (KEEP / REFINE)
+![hip-abduction](hip-abduction.png)
 
-The ranges and cues of all 29 KEEP / REFINE exercises are applied. These parts were not, because each needs more than a range or a cue:
+What changed, from your correction:
 
-| Exercise | Page | Skipped, and why |
-| --- | --- | --- |
-| `lateral-raise` | 34 | lift slightly forward of the frontal plane: a new arm path; the front camera cannot show it either |
-| `calf-raise` | 38 | measure the ankle as the foot against the tibia: a new measure in pose_metrics |
-| `single-leg-db-calf-raise` | 47 | the foot-to-tibia measure (new), and showing the whole figure and hand grip (a framing change) |
-| `dead-bug` | 42 | labels or a camera that shows the opposite arm and leg pairing (a new view or labels) |
-| `reverse-lunge` | 56 | a step-back marker or transition still |
-| `cable-seated-row` | 66 | footplates drawn distinct from the base: new machine geometry |
-| `plank` | 68 | one hold image or a labelled timed hold: a layout change in the app |
-| `reverse-curl` | 71 | smaller plates or a camera that shows the overhand grip |
-| `hanging-knee-raise` | 63 | a visible posterior pelvic tilt near the top: a new pose |
-| `incline-dumbbell-press` | 39 | true flare measured apart from the sagittal angle: a new measure |
-| `db-chest-fly` | 62 | the angle to the torso measured from above or the front: a new measure and view |
-| `pallof-press` | 65 | both sides demonstrated: a mirrored clip |
-| `rope-tricep-pushdown` | 72 | the rope ends parting at the bottom: a new rope model |
+- Seat hip and knee about 75 to 115, trunk -20 to +5; abduction about 25 to 45 each side as an adjustable pose target, not a required maximum.
+- Padded levers on the outer knees or thighs, feet supported, pelvis against the pad.
+- Open the thighs evenly, not by moving only the feet out.
+- Measure femur abduction separately, in the transverse plane.
+
+Redrawn: pads run from the outer knee up the thigh, feet on raised supported plates.
+
+Independent review of the new stills:
+
+```
+Verdict: MINOR
+Reviewed: 21 December 2026, against StrengthLog Hip Abduction Machine; Weight Training Guide Machine Seated Hip Abduction
+Issues:
+- Both, start: no padded levers are drawn against the outer knees; the machine changes shape between start and end. Show the same pads on the outer knees in both stills (Weight Training Guide: knees against the pads; coach note)
+- Both, end: hands rest on top of the leg pads instead of holding the seat handles shown at the start; keep the hands on the handles (StrengthLog, Weight Training Guide: hold the handles)
+- Both, end: the pads sit under the knees rather than clearly on the outside of them; move them to the outer knee or thigh (coach note)
+Notes: Thighs open evenly, about 30 to 35 degrees each side, seat and trunk upright to slightly forward: inside the coach's ranges. Glute and abductor tint is not visible from the front view.
+```
+
+## Sliding leg curl (`sliding-leg-curl`, page 57)
+
+![sliding-leg-curl](sliding-leg-curl.png)
+
+What changed, from your correction:
+
+- Legs nearly straight, the pelvis held slightly off the floor, heels on visible sliders, toes up as practical.
+- Curl the heels towards the hips, keep the hips extended without a big arch; end knee about 60 to 105; trunk depends on the foot distance.
+- A controlled return, never dropping the pelvis between frames.
+
+Redrawn: legs nearly straight with the pelvis off the floor at the start, thicker sliders.
+
+Independent review of the new stills:
+
+```
+Verdict: MINOR
+Reviewed: 21 December 2026, against ACE Stability Ball Hamstring Curl; Craftsbury Move of the Month: Slider Hamstring Curls
+Issues:
+- Both, end: the feet sit beside the sliders (only the heel edge touches the rim) and the foot looks planted on the floor; keep the heels on the sliders as they travel in (Craftsbury: pressure through the heels on the slider; coach note)
+Notes: Start: legs nearly straight, pelvis just off the floor, heels over the sliders, toes up. End: hips held up in line with the thighs without a big arch, knees about 85 to 95 degrees, glutes and hamstrings tinted. Matches ACE and the coach note otherwise.
+```
+
+## Hanging straight-leg raise (`hanging-leg-raise`, page 32)
+
+![hanging-leg-raise](hanging-leg-raise.png)
+
+What changed, from your correction:
+
+- Allow 10 degrees between the ankles, or relaxed feet; toes-to-bar is not required.
+- End hip 60 to 100 and lean -35 to +5 are descriptive; regress if swinging.
+- Show a controlled posterior pelvic tilt (not only hip flexion), arms overhead, feet off the floor.
+- Change the camera to show the hands, shoulders and legs.
+
+New camera (front three-quarter), the only view changed for launch: the upright no longer hides the body. The independent reviewer read it as a rear view; it is the front (face, chest, legs coming towards you). The two purple columns are the abdominals and obliques, which as flat shapes can look like the lower back: worth your eye.
+
+Independent review of the new stills:
+
+```
+Verdict: MINOR
+Reviewed: 21 December 2026, against Hanging Leg Raise (StrengthLog); Hanging Knee Raises (PureGym)
+Issues:
+- Both, start and end: the camera is a rear three-quarter view, so the abs and any posterior pelvic tilt cannot be seen; turn it to a front three-quarter or side view that still shows hands, shoulders and legs (coach note)
+- Both, start and end: the purple sits on the lower back and flanks, which reads as lower back muscles; rectus abdominis and hip flexors, the primary movers, should be the visible tint (StrengthLog, PureGym)
+- Man, start: shoulders look shrugged up to the ears; draw the shoulder blades slightly down for an active hang (PureGym)
+- Both, start: feet hang only just above the base of the rig; a little more clearance would make "feet off the floor" read clearly (coach note)
+Notes: Coach points met where visible: arms overhead with an overhand grip about shoulder width, ankles together, knees straight, legs near parallel at the end (hip about 90 to 100), trunk upright with no swing. Pelvic tilt cannot be judged from this angle.
+```
+
+## Prone Y-T-W raise (`prone-ytw-raise`, not in the first review)
+
+![prone-ytw-raise](prone-ytw-raise.png)
+
+Not in the first review: drawn since with the same pipeline and checks, for you to check from scratch. There is no before picture.
+
+Independent review of the new stills:
+
+```
+Verdict: MINOR
+Reviewed: 21 December 2026, against Prone scapular stabilization series (ACE Exercise Library); Shoulder W raise in prone (Physitrack)
+Issues:
+- Both, end (W): elbows sit out near shoulder height, closer to a goalpost than a W; draw the elbows down to about 45 degrees from the sides, hands near the shoulders (ACE; Physitrack)
+Notes: Start Y (arms overhead in a Y) and middle T (straight arms at 90, thumbs up) read well. Head stays on the pad, legs and hips down, upper back highlighted. Arm hover height is hard to judge from this camera but nothing looks over-lifted.
+```
+
+## Reverse snow angel (`reverse-snow-angel`, not in the first review)
+
+![reverse-snow-angel](reverse-snow-angel.png)
+
+Not in the first review: drawn since with the same pipeline and checks, for you to check from scratch. There is no before picture.
+
+Independent review of the new stills:
+
+```
+Verdict: MINOR
+Reviewed: 21 December 2026, against Reverse snow angels (BodBot); Reverse snow angel (The Prehab Guys)
+Issues:
+- Both, end: arms stop in a wide V about 30 to 45 degrees off the head line; carry them further so they finish overhead, close to the ears (The Prehab Guys; BodBot)
+Notes: Start with hands by the hips, middle with straight arms out to the sides, head resting on the pad, hips and legs down, and the upper back and rear shoulders highlighted all match the sources.
+```
+
+## Prone back extension (`prone-back-extension`, not in the first review)
+
+![prone-back-extension](prone-back-extension.png)
+
+Not in the first review: drawn since with the same pipeline and checks, for you to check from scratch. There is no before picture.
+
+Independent review of the new stills:
+
+```
+Verdict: PASS
+Reviewed: 21 December 2026, against Supermans (ACE Exercise Library); Prone upper back extension (Physitrack); Active prone back extensions, arms in W (Physitrack)
+Issues: none
+Notes: Hands by the temples with elbows wide, a small chest lift, head in line looking at the floor, hips and legs on the mat, back extensors highlighted. In the end still the head pad is left uncovered in front of the head; harmless, but it could sit under the forehead at the start only or be removed.
+```
+
+## Barbell row (`barbell-row`, not in the first review)
+
+![barbell-row](barbell-row.png)
+
+Not in the first review: drawn since with the same pipeline and checks, for you to check from scratch. There is no before picture.
+
+Still open: blocked: rule query, after 4 attempts (the fourth, 21 December 2026: trunk 65, knees 28, bar to 36% up the trunk and hanging 3.5 cm forward, reverted because it failed more). Not in the first coach review. The top needs the elbow 60 to 105 inside and the upper arm 0 to 35 behind the trunk at once, with the bar on the abdomen and the trunk 60 to 80: rowing the bar to the abdomen folds the elbow to 55 and draws the arm back 43 to 47. The bar then sits 5 to 9 cm ahead of the midfoot against at most 6, and grazes the thighs. The independent review gives MINOR (head in line, the tint on her neck).
+
+Independent review of the new stills:
+
+```
+Verdict: MINOR
+Reviewed: 2026-12-21, against ACE Exercise Library "Bent-Over Row" and StrengthLog "Barbell Row: Muscles Worked and Proper Form"
+Issues:
+- Man, start and end: chin pushed forward and eyes on the horizon, so the neck is extended; tuck the chin so the head stays in line with the back, eyes on the floor a short way ahead (StrengthLog: neutral back; ACE: straight back)
+- Woman, start and end: the trapezius tint runs up onto the neck and under the hair; keep it on the upper back (cosmetic)
+Notes: Hip hinge with a flat back, trunk about 25 to 30 degrees above horizontal, soft knees, overhand grip just outside the legs, straight arms at the start and the bar at the upper abdomen with elbows behind the trunk at the end, trunk angle unchanged (no swing). Lats, mid traps and rear delts highlighted.
+```
+
+## Overhead press (`overhead-press`, not in the first review)
+
+![overhead-press](overhead-press.png)
+
+Not in the first review: drawn since with the same pipeline and checks, for you to check from scratch. There is no before picture.
+
+Still open: blocked: rule query, after 4 attempts (grips 1.22, 1.45 twice, 1.55 and 1.65 times the shoulder joints, and rack heights 3 to 12 cm over the shoulders). Not in the first coach review. The grip check wants at most 1.5 times shoulder width; at 1.5 to 1.6 the rack elbow is 27 to 30 inside against 35 to 75, and narrower grips fold it further (20 to 28 at 1.45 times the joints). Both cannot hold on these bodies. The independent review gives MINOR (plates cut off at the top, the start bar hidden by the plates).
+
+Independent review of the new stills:
+
+```
+Verdict: MINOR
+Reviewed: 2026-12-21, against Human Kinetics "What is the overhead press" and StrengthLog "Overhead Press: Muscles Worked and Proper Form"
+Issues:
+- Both, end: the top of the plates is cut off by the frame; zoom out or lower the camera so the whole bar and plates show
+- Both, start: in a pure side view the plates cover the head, hands and elbows, so the rack position (bar on the front delts, elbows forward) cannot be seen; turn the camera to a three-quarter front view or show the bar without full-size plates (ACE "Standing Shoulder Press"; StrengthLog)
+- Both, start and end: the front delts barely show any purple; most of the tint is behind the head (StrengthLog: front delts primary)
+Notes: Form is right where it can be seen: tall stance with feet about hip width, bar at collarbone height over the midfoot at the start, arms vertical beside the ears and the head through at lockout, bar path vertical over the midfoot, no excess back lean or leg drive.
+```

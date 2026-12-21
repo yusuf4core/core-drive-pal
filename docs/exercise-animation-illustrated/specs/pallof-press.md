@@ -59,7 +59,7 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 - Cable at sternum height, side-on, hands press straight forward from the chest, hips and ribs square.
 - Check facing and rotation from above; demonstrate both sides.
 
-View asked for, not added yet (for Yusuf to decide): overhead view for facing and rotation.
+View asked for, after launch (Yusuf, 21 December 2026): overhead view for facing and rotation.
 
 ## Independent review
 

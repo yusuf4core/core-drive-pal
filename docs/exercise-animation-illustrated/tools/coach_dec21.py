@@ -17,7 +17,8 @@ Each entry:
 - frame_drop: frame checks taken out, where the review says so.
 - frame_code: frame-check ranges changed in tools/library_checks.py, for the table (old, new).
 - cues: the review's correction as plain cues for the spec.
-- views: a front, three-quarter, overhead or other camera the review asks for (not added yet: listed for Yusuf).
+- views: a front, three-quarter, overhead or other camera the review asks for (after launch, Yusuf 21 December 2026).
+- view_done: the one view changed for launch, the hanging leg raise's.
 """
 import json
 import os
@@ -89,7 +90,7 @@ C["face-pull"] = dict(page=9, verdict="REDRAW",
           "The hand spread in cm is relaxed (a warning); soft knees 160 to 180 and trunk -10 to +5 are fine. The cable clears the face."])
 
 C["glute-bridge"] = dict(page=10, verdict="REDRAW",
-    set={"end.knee": [65, 100]},
+    set={"start.knee": [65, 100], "end.knee": [65, 100]},
     warn=["start.hip", "end.trunk"],
     frame_code={"Shins upright at the top": ("0 to 10 deg", "0 to 15 deg")},
     cues=["Near-vertical shins at the top, within about 15 degrees; knee about 65 to 100 depending on thigh slope, not a compulsory 90.",
@@ -278,13 +279,17 @@ C["front-raise"] = dict(page=31, verdict="SPEC CHANGE",
           "Wrists neutral, ribs stacked, no trunk swing or exaggerated shrug; raise to shoulder height in the sagittal or scapular plane."])
 
 C["hanging-leg-raise"] = dict(page=32, verdict="SPEC CHANGE",
+    # The one camera change allowed for launch (Yusuf, 21 December 2026): from the side the frame's upright hid the body.
+    set={"camera.view": "front three-quarter", "camera.azimuth": 50, "camera.elevation": 8,
+         "camera.why": "From the pure side the frame's upright stood in front of the body; turned 30 degrees it shows the hands, shoulders, pelvis and legs."},
     warn=["end.hip", "end.trunk"],
     sym_tol={"ankle": 10},
     cues=["Allow 10 degrees between the ankles, or relaxed feet; toes-to-bar is not required.",
           "End hip 60 to 100 and lean -35 to +5 are descriptive; regress if swinging.",
           "Show a controlled posterior pelvic tilt (not only hip flexion), arms overhead, feet off the floor.",
           "Change the camera to show the hands, shoulders and legs."],
-    views="a camera that shows the hands, shoulders and legs")
+    views="a camera that shows the hands, shoulders and legs",
+    view_done="three-quarter camera from the front (azimuth 50, elevation 8): the upright no longer hides the body")
 
 C["hack-squat"] = dict(page=33, verdict="REDRAW",
     warn=["start.trunk", "end.trunk", "end.hip"],
@@ -304,8 +309,9 @@ C["lateral-raise"] = dict(page=34, verdict="KEEP / REFINE",
     views="a view that shows the forward scapular-plane angle and wrist orientation (the front view hides them)")
 
 C["dumbbell-curl"] = dict(page=35, verdict="REDRAW",
-    set={"end.elbow": [25, 70], "end.shoulder": [0, 30]},
+    set={"end.elbow": [25, 70], "end.shoulder": [0, 30], "end.elbow_other": [150, 180], "end.shoulder_other": [0, 30]},
     warn=["end.elbow", "end.shoulder"],
+    one_sided={"arm": "r"},
     cues=["Alternating: one arm curls while the other hangs, with the opposite phase shown too.",
           "Active elbow about 25 to 70 and shoulder 0 to 30 are descriptive; no forced flexion.",
           "Supinate during the lift if starting neutral; wrists straight, trunk steady, upper arms near the sides."])
@@ -625,8 +631,10 @@ def section(clip):
            "differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.",
            ""]
     out += [f"- {c}" for c in e["cues"]]
-    if e.get("views"):
-        out += ["", f"View asked for, not added yet (for Yusuf to decide): {e['views']}."]
+    if e.get("view_done"):
+        out += ["", f"View changed for launch (Yusuf, 21 December 2026): {e['view_done']}."]
+    elif e.get("views"):
+        out += ["", f"View asked for, after launch (Yusuf, 21 December 2026): {e['views']}."]
     return "\n".join(out) + "\n"
 
 
@@ -661,11 +669,16 @@ def report():
            "Ranges the review calls advisory, descriptive or geometry only are warnings now: measured and reported, "
            "never a failure. Pictures of the changed exercises, before and after, are in `coach-review/`.", "",
            "### Ranges and checks, old and new", "", table(), "",
-           "### Views asked for, not added (for Yusuf to decide)", "",
-           "| Exercise | Page | View asked for |", "| --- | --- | --- |"]
+           "### Views asked for", "",
+           "Yusuf, 21 December 2026: the hanging leg raise's camera changes for launch, so the frame's upright no "
+           "longer hides the body. No other new views for launch: the rest are after launch.", ""]
     for clip, e in sorted(C.items(), key=lambda kv: kv[1]["page"]):
-        if e.get("views"):
-            out.append(f"| `{clip}` | {e['page']} | {e['views']} |")
+        if e.get("view_done"):
+            out.append(f"- Changed for launch: `{clip}` (page {e['page']}): {e['view_done']}.")
+    later = [(clip, e) for clip, e in sorted(C.items(), key=lambda kv: kv[1]["page"]) if e.get("views") and not e.get("view_done")]
+    out += ["", f"After launch ({len(later)}):", "", "| Exercise | Page | View asked for |", "| --- | --- | --- |"]
+    for clip, e in later:
+        out.append(f"| `{clip}` | {e['page']} | {e['views']} |")
     out += ["", "### Refinements skipped (KEEP / REFINE)", "",
             "The ranges and cues of all 29 KEEP / REFINE exercises are applied. These parts were not, because each "
             "needs more than a range or a cue:", "", "| Exercise | Page | Skipped, and why |", "| --- | --- | --- |"]
