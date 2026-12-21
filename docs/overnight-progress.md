@@ -18,29 +18,10 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 
 ## Notes at the top
 
-**STOPPED: usage limit reached (21 Dec 23:45 UTC). Resume from here.** The lead stopped mid-run. Agents that were
-still running were not told and may have been cut off: trust only what is on GitHub (PR comments, branch heads),
-not this file’s “running” rows. State when the lead stopped:
-- **Merged tonight (7):** #87, #89, #90, #93, #88, #94, #97.
-- **#92 recap and Wrapped** (`a6e6404`): UX review PASS (from source). Third code review was running: look for a
-  “Code review:” comment naming `a6e6404`. If PASS and CI green, the lead may merge (update the branch first). Then
-  a small follow-up PR for the six should-fix items (UX comment 7930295464) and the first on-screen screenshots.
-- **#91 Metrics** (`aa06796`): second code review and UX review were running. Look for their comments.
-- **#96 CSV export:** builder in its second fix round (code comment 7929925770, UX comment 7929975524). If the
-  branch head is still `952fc35`, the round was not pushed: restart it. Then one code and one UX re-review.
-- **#99 accessibility fixes 1:** builder in its fix round (code comment 7930010436, UX comment 7930094196, plus two
-  additions from #94 comment 7930148835: `checked` only on choice segments; the error in the field’s label). If the
-  head is still `68ab7ad`, restart it. Then re-reviews. Never seen on screen.
-- **#95 public share links:** builder in its fix round and **holding the local Supabase stack** (code comment
-  7929355404, UX comment 7929173163, plus the lead’s flag and no-route-maps instructions). Check the branch head
-  and whether the stack is free before any back end work. Waits for Yusuf’s merge in any case.
-- **Timer announcements (A-023):** builder on `claude/a11y-timers`; no PR when the lead stopped.
-- **Site privacy, terms and delete pages (L2):** builder on `claude/site-legal-pages`; no PR when the lead stopped.
-  #97 changed the consent wording after this builder started: the page must match the merged screen.
-- **Animation:** still held; the Meshy session is waiting for Yusuf. Meshy credits used: 0.
-- **Not started:** L3 fix PRs 2 to 5, contact matching, route suggestions, recap pushes, the small back end PR,
-  release checklist, native lane items.
-- The hourly and morning-summary schedules were session-only and end with this session.
+**Usage limit, 21 Dec 23:45 UTC: the lead paused, then carried on.** A usage limit was reached and resume notes
+were written here; the limit lifted and the same session continued, so those notes are replaced by the tables
+below, which are current. If a later session has to resume: trust GitHub (PR comments, branch heads) over this
+file’s “running” rows, and check whether a builder still holds the local Supabase stack before back end work.
 
 **Correction (21 Dec 23:30 UTC).** Until now the lead wrote times in this file from its own estimate, and they ran
 hours ahead of the real clock (entries read “22 Dec 06:35” when it was 21 Dec 23:25). The whole run so far has been
@@ -172,7 +153,7 @@ review links to its PR comment, which carries the real time. From here, times ar
 | Item | Who | Branch or PR | State |
 | --- | --- | --- | --- |
 | G1 Weekly recap and Wrapped | reviewers (third round) | [#92](https://github.com/yusuf4core/core-drive-pal/pull/92) | Second fix round pushed (`a6e6404`): Strava can no longer decide whether a picture exists (a seeded test of 300 periods checks it); progress dots pass contrast in every mode; the card index no longer flicks back; screen reader focus and labels redone; the wording fixes. 3493 tests. **Still not seen on screen by anyone**; the stale screenshots were deleted. A third code review and UX review are running; the UX reviewer will take the simulator if it is free. |
-| L2 Privacy, terms and account deletion pages match the app | builder | `claude/site-legal-pages` | Building from the 30 items in the merged store pack. Touches `apps/site`: **waits for Yusuf and legal.** |
+| L2 Privacy, terms, account deletion and help pages match the app | reviewers | [#100](https://github.com/yusuf4core/core-drive-pal/pull/100) | **PR open** (21 Dec 23:50 UTC, `dad8a40`): 55 changed statements, each with the code line that proves it; new sections on what other members see, how Squad is kept safe, notifications and location; the delete-account table matches what deletion really does. Site tests 50 pass, repo 3368. It was written before #97’s final wording merged, so the AI list must be brought into step. A code review (every statement against main) and a UX review are running. **Touches `apps/site`: waits for Yusuf and a lawyer** (the PR lists 11 points for legal sign-off). |
 | G2 Public share links | builder (fixes; holds the local stack) | [#95](https://github.com/yusuf4core/core-drive-pal/pull/95) | **Both reviews: changes needed.** Code: the rate limit could be bypassed with parallel requests (12 at once all made links), and nobody but the sharer could take a public page down (no admin takedown, no report route, a suspended member’s links stayed public). UX: one tap made a public page with no confirmation; under 18s saw a row they cannot use. The builder is fixing all of it and, on the lead’s instruction, putting the feature behind a flag that is off in the app and on the server, and leaving route maps out. **Waits for Yusuf’s merge, with decisions (Waiting for Yusuf, 1e).** |
 | G4 Metrics screen | reviewers (second round) | [#91](https://github.com/yusuf4core/core-drive-pal/pull/91) | Fixes pushed (21 Dec 23:30 UTC, `aa06796`): part-day steps and energy no longer count as full days (“So far today”), the source line says when it last synced, pull to refresh syncs, a chart scale, the waiting wording. 3416 tests. Seen on the iPhone SE: the list, sleep and activity detail, waiting and empty states. **Seven screenshots are still the old ones** (under 18, one source, recovery, dark, largest text, the Today and Profile rows), and the under-18 dev route showed “Unmatched Route”, unexplained. A second code review and UX review are running. “Metrics” against “Body metrics” is still your call. |
 | R1 Review #85 Maestro | code-reviewer, ux-reviewer | #85 | Both passed. Held for Yusuf (spend). Four fixes to make once its own session is idle. |
@@ -225,6 +206,7 @@ None from this run yet. The latest from main is in `WAITING_FOR_YUSUF.md`.
 | #92 Weekly recap and Wrapped | CHANGES NEEDED twice; third review of `a6e6404` running | CHANGES NEEDED twice, then **PASS at `a6e6404`** (21 Dec 23:40 UTC, [comment](https://github.com/yusuf4core/core-drive-pal/pull/92#issuecomment-7930295464)), from source only; six small should-fix items | Green | Core, api, mobile screens. The lead may merge once both pass. | Waiting for the code review. |
 | #93 One shared Strava check | PASS at `ac9c729` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/93#issuecomment-7928860529)) and at the final `94cb9be` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/93#issuecomment-7928934589)). 3356 tests. | CHANGES NEEDED, then PASS at `94cb9be` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/93#issuecomment-7928921936)) | Green | Core, one mobile line | **Merged by the lead.** Needs the function deploy. |
 | #94 UX and accessibility audit of main | CHANGES NEEDED twice, then PASS at `96a55b9` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/94#issuecomment-7930043340)) | PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/94#issuecomment-7930148835)), by a reviewer who did not write it | Green | Docs only | **Merged by the lead.** |
+| #100 Site legal and help pages | Running on `dad8a40` | Running (in the browser, phone and desktop, light and dark) | Green | **`apps/site`** | Waits for Yusuf and legal. |
 | #99 Accessibility fixes 1 | **CHANGES NEEDED** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/99#issuecomment-7930010436)): one line. 3378 tests. | **CHANGES NEEDED** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/99#issuecomment-7930094196)). All 11 skills; from source only. | Green | Mobile, core language files. The lead may merge once both pass. | Being fixed. |
 | #95 Public share links | **CHANGES NEEDED** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/95#issuecomment-7929355404)). Local stack: share-links 32/32, rls 569/569, functions 86/86, squad 130/130, delete-account 6/6; 3417 unit tests; site 65. | **CHANGES NEEDED** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/95#issuecomment-7929173163)). All 11 skills; from 13 screenshots and source. | Green | **`supabase/`, `apps/site`, native package** | Being fixed. Waits for Yusuf. |
 | #96 CSV export | CHANGES NEEDED twice (first, [second](https://github.com/yusuf4core/core-drive-pal/pull/96#issuecomment-7929925770)). 3441 tests. | CHANGES NEEDED twice (first, [second](https://github.com/yusuf4core/core-drive-pal/pull/96#issuecomment-7929975524)). From 8 screenshots and source. | Green | Core, api, mobile. The lead may merge once both pass. | Being fixed (round 2). |
