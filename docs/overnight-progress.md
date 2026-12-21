@@ -74,6 +74,11 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
    or a watch that cannot be connected yet; the seed’s sleep source is a real one; a new test keeps it so. Core,
    language files and a seed script only. Code review PASS (3333 tests), UX review PASS, CI green.
 
+3. **#90 Strava workouts never reach the AI coach** (21 Dec 22:18 UTC, `7e2398f`). One line in
+   `packages/core/src/coach.ts` and a test that fails on the old code. Code review PASS (3335 tests), UX review PASS
+   (no screens), CI green. **It is not live until the `coach` function is redeployed from main** (Waiting for Yusuf,
+   item 1).
+
 ## In progress
 
 | Item | Who | Branch or PR | State |
@@ -83,7 +88,7 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 | G4 Metrics screen | reviewers | [#91](https://github.com/yusuf4core/core-drive-pal/pull/91) | Built (22 Dec 00:15). Sleep, Recovery (HRV), Activity and Heart cards from `sleep_logs` and `daily_health`, a 30-day chart, 23 core tests, 3385 tests pass. No back end or native change. 13 screenshots in the PR. Code review and UX review running. |
 | R1 Review #85 Maestro | code-reviewer, ux-reviewer | #85 | Both passed. Held for Yusuf (spend). Four fixes to make once its own session is idle. |
 | L1 Store submission pack | builder (fixes) | [#88](https://github.com/yusuf4core/core-drive-pal/pull/88) | UX review passed. **Code review: changes needed**: four statements were false against the code. A second builder is fixing them (started 00:05). Then a fresh code review. |
-| H1 Strava never to the coach (hot-fix) | lead | [#90](https://github.com/yusuf4core/core-drive-pal/pull/90) | **Code review PASS, UX review PASS (no screens).** The defect was real, live since 18 Dec (#75). Being brought up to date with main, then merged once CI passes. The leak only stops after `bun run functions:deploy` from main (Waiting for Yusuf, item 1). |
+| H2 One shared Strava check, and the coach can say why | builder | `claude/strava-one-check` | Building (started 22 Dec 00:35). Core only: one case-insensitive check used by the coach, sharing, AI and XP rules, and a line so the coach can explain that Strava workouts stay private. |
 | P1 CSV export of workouts and food | builder | `claude/csv-export` | Building (started 22 Dec 00:25). Screens lane. Strava workouts are left out of the export (cautious reading of Strava’s agreement): flagged for Yusuf in the PR. |
 | L3 Accessibility and copy audit (part 1: the audit) | ux-reviewer | `claude/ux-audit` | Auditing main from source (started 22 Dec 00:25). Findings go to `docs/ux-audit.md` in a PR; a builder fixes them after. |
 | R2 Review #86 rest and run outside the app | code-reviewer, ux-reviewer | #86 | Both done: **changes needed**. The owning session has been told (for information). Fixes wait for it. |
@@ -126,7 +131,7 @@ None from this run yet. The latest from main is in `WAITING_FOR_YUSUF.md`.
 | #87 Apple Watch scope | PASS | PASS (no screens) | Green | Docs only | **Merged by the lead.** |
 | #88 Store submission pack | **CHANGES NEEDED** (22 Dec 00:00, [comment](https://github.com/yusuf4core/core-drive-pal/pull/88#issuecomment-7928300495)) | PASS (no screens), six wording suggestions | Green | Docs only | Being fixed. |
 | #89 Copy naming unbuilt integrations | PASS (21 Dec 23:55). 3333 tests pass. | PASS | Green | Core, language files, seed script | **Merged by the lead.** |
-| #90 Strava never to the coach | PASS (22 Dec 00:15, [comment](https://github.com/yusuf4core/core-drive-pal/pull/90#issuecomment-7928330331)). 3335 tests pass; the new test fails on main’s code. | PASS (no screens) | Green | Core only | Merging. |
+| #90 Strava never to the coach | PASS (22 Dec 00:15, [comment](https://github.com/yusuf4core/core-drive-pal/pull/90#issuecomment-7928330331)). 3335 tests pass; the new test fails on main’s code. | PASS (no screens) | Green | Core only | **Merged by the lead.** Needs the function deploy. |
 | #91 Metrics screen | Running | Running | Green | Core, api, mobile screens | |
 
 **#85, why it waits for you although the lead could merge it.** Merging switches on an EAS workflow that makes an
