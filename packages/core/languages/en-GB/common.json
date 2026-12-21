@@ -9,7 +9,7 @@
     "record_one": "{{rows}} record",
     "record_other": "{{rows}} records",
     "usageAnalytics": "Usage analytics",
-    "whichScreensAndFeaturesYou": "Which features you use, with a random ID and the app version. Never your health data.",
+    "whichScreensAndFeaturesYou": "Which features you use and how you answer permission requests, with a random ID and the app version. Never your health data.",
     "doneSoFarFileDeletedDeleted_one": "Done so far: {{count}} file deleted; auth user deleted.",
     "doneSoFarFileDeletedDeleted_other": "Done so far: {{count}} files deleted; auth user deleted.",
     "doneSoFarFileDeletedNotDeletedYet_one": "Done so far: {{count}} file deleted; auth user not deleted yet.",

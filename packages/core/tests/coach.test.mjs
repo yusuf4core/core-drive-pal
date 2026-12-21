@@ -75,8 +75,8 @@ describe("consent", () => {
     "Your last 14 days of food, water and sleep totals, and workout names and minutes",
     "Your training plan, experience, equipment and training days",
     "Your daily targets, goal and age group",
-    "Your body metrics, target weight and weekly check-in",
-    "What you type, say, or the meal photo you take, and your recent chat with the coach",
+    "Your weight, body fat, skeletal muscle and waist, target weight and weekly check-in",
+    "What you type or say, any meal photo you take, and your recent chat with the coach",
   ];
   const YOUTH = [...ADULT.slice(0, 3), "Your weight trend (up, down or steady) and skeletal muscle", ADULT[4]];
 
@@ -112,7 +112,11 @@ describe("consent", () => {
         it(`covers every field sent: age ${age}, ${kind} question${hideNumbers ? ", Hide numbers on" : ""}`, () => {
           const list = aiSharedList(age);
           const lines = coachContextLines({ ...full(age), hideNumbers }, needs);
-          expect(lines.map((l) => l.text).join("\n")).toBe(coachContext({ ...full(age), hideNumbers }, needs));
+          const sentText = coachContext({ ...full(age), hideNumbers }, needs);
+          expect(lines.map((l) => l.text).join("\n")).toBe(sentText);
+          // Any change to what is sent, even inside a tagged line, changes this snapshot, so it shows up in review next
+          // to the consent list. Update with -u only after checking the list still covers it.
+          expect(sentText).toMatchSnapshot();
           const fields = new Set([...lines.flatMap((l) => l.fields), ...COACH_REQUEST_FIELDS]);
           for (const line of lines) if (!HEADERS.test(line.text)) expect(line.fields.length).toBeGreaterThan(0);
           for (const field of fields) {

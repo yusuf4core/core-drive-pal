@@ -6,7 +6,7 @@ import { ageOn } from "@4core/core/game-replay";
 import { router, useLocalSearchParams } from "expo-router";
 import { Check, X } from "lucide-react-native";
 import type { ReactNode } from "react";
-import { View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
 import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
 import { useSetAiConsent } from "@/data/coach";
 import { useProfile } from "@/data/queries";
@@ -35,7 +35,7 @@ export default function AiConsentScreen() {
       title={copy.title}
       footer={
         <View style={{ gap: space.sm }}>
-          <Button label={copy.agree} onPress={yes} loading={agree.isPending} waiting={!ageKnown} />
+          <Button label={copy.agree} onPress={yes} loading={agree.isPending} disabled={!ageKnown} />
           <Button label={copy.notNow} variant="ghost" onPress={() => router.back()} />
         </View>
       }
@@ -43,7 +43,14 @@ export default function AiConsentScreen() {
       <Text>{copy.intro}</Text>
       <View style={{ gap: space.sm }}>
         <SectionLabel>{copy.shared}</SectionLabel>
-        {ageKnown && copy.sharedList(age).map((line) => <Line key={line} icon={<Check size={18} color={c.accentText} />} text={line} />)}
+        {ageKnown ? (
+          copy.sharedList(age).map((line) => <Line key={line} icon={<Check size={18} color={c.accentText} />} text={line} />)
+        ) : (
+          // Roughly the list's height, so the rest of the screen does not jump when it arrives.
+          <View style={{ minHeight: 160, alignItems: "center", justifyContent: "center" }} accessible accessibilityRole="progressbar" accessibilityLabel={copy.loading}>
+            <ActivityIndicator color={c.accentText} />
+          </View>
+        )}
       </View>
       <View style={{ gap: space.sm }}>
         <SectionLabel>{copy.never}</SectionLabel>

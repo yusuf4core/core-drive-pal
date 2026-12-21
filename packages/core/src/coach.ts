@@ -66,6 +66,7 @@ export const AI_CONSENT_COPY = {
   get title() { return t("coach:consent.title"); },
   get intro() { return t("coach:consent.intro"); },
   get shared() { return t("coach:consent.shared"); },
+  get loading() { return t("coach:consent.loading"); },
   /** What is sent, for this member's age (aiSharedList). */
   sharedList(age: number) { return aiSharedList(age); },
   get never() { return t("coach:consent.never"); },
