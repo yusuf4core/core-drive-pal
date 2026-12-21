@@ -377,12 +377,17 @@ export type HealthConnectRecords = {
   steps: ReadonlyArray<{ day: string; count: number }>;
   restingHr: ReadonlyArray<{ time: string; bpm: number }>;
   hrv: ReadonlyArray<{ time: string; ms: number }>;
+  /** Smart scale readings: Weight (kg) and BodyFat (%) records. */
+  weights?: ReadonlyArray<{ time: string; kg: number }>;
+  bodyFat?: ReadonlyArray<{ time: string; pct: number }>;
 };
 
 export type ImportBatch = {
   activities: Array<{ activity: ImportedActivity; date: string }>;
   nights: Array<{ sleptOn: string; minutes: number; bedtime: string | null; wakeTime: string | null }>;
   days: Array<{ day: string; steps?: number | null; restingHr?: number | null; hrvMs?: number | null }>;
+  /** The last weight and body fat reading of each day, unchecked: importedReading (body-metrics.ts) checks them. */
+  readings: Array<{ date: string; weightKg: number | null; bodyFatPct: number | null }>;
 };
 
 /** A night needs at least this long asleep: anything shorter is a nap and is left out. */
@@ -445,5 +450,25 @@ export function healthConnectBatch(r: HealthConnectRecords, utcOffsetMin: number
   }
   for (const [day, list] of hrv) at(day).hrvMs = Math.round((list.reduce((a, b) => a + b, 0) / list.length) * 10) / 10;
 
-  return { activities, nights: [...nights.values()], days: [...days.values()].sort((a, b) => a.day.localeCompare(b.day)) };
+  const readings = new Map<string, { date: string; weightKg: number | null; bodyFatPct: number | null; wAt: number; fAt: number }>();
+  const reading = (date: string) => readings.get(date) ?? (readings.set(date, { date, weightKg: null, bodyFatPct: null, wAt: -Infinity, fAt: -Infinity }), readings.get(date)!);
+  for (const w of r.weights ?? []) {
+    const at = Date.parse(w.time);
+    if (!Number.isFinite(at) || !(w.kg > 0)) continue;
+    const d = reading(activityDate(at, utcOffsetMin));
+    if (at >= d.wAt) Object.assign(d, { weightKg: w.kg, wAt: at });
+  }
+  for (const f of r.bodyFat ?? []) {
+    const at = Date.parse(f.time);
+    if (!Number.isFinite(at) || !(f.pct > 0)) continue;
+    const d = reading(activityDate(at, utcOffsetMin));
+    if (at >= d.fAt) Object.assign(d, { bodyFatPct: f.pct, fAt: at });
+  }
+
+  return {
+    activities,
+    nights: [...nights.values()],
+    days: [...days.values()].sort((a, b) => a.day.localeCompare(b.day)),
+    readings: [...readings.values()].map(({ date, weightKg, bodyFatPct }) => ({ date, weightKg, bodyFatPct })).sort((a, b) => a.date.localeCompare(b.date)),
+  };
 }

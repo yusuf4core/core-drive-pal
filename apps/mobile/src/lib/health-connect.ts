@@ -11,7 +11,7 @@ import { FEATURES } from "./features";
 export const healthConnectReady = () => Platform.OS === "android" && FEATURES.healthConnect;
 
 /** The record types 4Core reads. Read only: 4Core never writes to Health Connect. */
-export const HEALTH_CONNECT_PERMISSIONS = ["ExerciseSession", "Distance", "TotalCaloriesBurned", "HeartRate", "RestingHeartRate", "HeartRateVariabilityRmssd", "SleepSession", "Steps"] as const;
+export const HEALTH_CONNECT_PERMISSIONS = ["ExerciseSession", "Distance", "TotalCaloriesBurned", "HeartRate", "RestingHeartRate", "HeartRateVariabilityRmssd", "SleepSession", "Steps", "Weight", "BodyFat"] as const;
 
 export type Reader = {
   /** Shows Android's permission sheet. True if reading was allowed. */

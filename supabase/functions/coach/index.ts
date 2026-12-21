@@ -13,10 +13,11 @@
 // - photo { image }: a JPEG of a meal, as base64. Its metadata is stripped and it is never stored.
 // A refusal is { ok: false, code, message, resetsAt?, support? } with status 200, so the app reads it the same way.
 import { AI_DAILY_CAP, AI_USES_PER_MINUTE, aiConsented, aiResetsAt, COACH_MESSAGE_MAX, coachMaySee, contextNeeds, crisisReply, DESCRIBE_MAX, eatingReply, HISTORY_TURNS, readyPieces, replyBreaks, safeReplacement, sseEvent, usablePlanChanges, usesLeft, type AiUseKind, type CoachEvent, type CoachRefusal, type SupportKind } from "../../../packages/core/src/coach.ts";
-import { CONTEXT_DAYS, coachContext, coachSystemPrompt, DESCRIBE_MEAL_PROMPT, DESCRIBE_WORKOUT_PROMPT, MEAL_SCHEMA, PHOTO_MEAL_PROMPT, PLAN_TOOL, WORKOUT_SCHEMA, type ContextDay } from "../../../packages/core/src/coach-prompt.ts";
+import { CONTEXT_DAYS, coachContext, coachSystemPrompt, type CoachBody, DESCRIBE_MEAL_PROMPT, DESCRIBE_WORKOUT_PROMPT, MEAL_SCHEMA, PHOTO_MEAL_PROMPT, PLAN_TOOL, WORKOUT_SCHEMA, type ContextDay } from "../../../packages/core/src/coach-prompt.ts";
 import { cleanFoodItems, cleanWorkoutItems, matchFoods, matchWorkout } from "../../../packages/core/src/ai-logging.ts";
 import { emptyNutrients, type FoodItem, type Nutrients } from "../../../packages/core/src/foods.ts";
 import { computeTargets } from "../../../packages/core/src/goals.ts";
+import { series, trendChange, trendLine, type BodyEntry } from "../../../packages/core/src/body-metrics.ts";
 import { ageOn, userProfileFromRow } from "../../../packages/core/src/game-replay.ts";
 import { isTestData, moderateText } from "../../../packages/core/src/moderation.ts";
 import { stripJpeg } from "../../../packages/core/src/jpeg.ts";
@@ -48,7 +49,7 @@ async function signedIn(req: Request): Promise<Me | null> {
 type Who = { age: number; consent: boolean; profile: Record<string, unknown> };
 async function member(admin: Admin, id: string): Promise<Who> {
   const [profile, consents] = await Promise.all([
-    admin.from("profiles").select("date_of_birth, sex, height_cm, weight_kg, activity, training_days, diet, goal, experience, equipment, body_response, kcal_adjust").eq("id", id).single(),
+    admin.from("profiles").select("date_of_birth, sex, height_cm, weight_kg, activity, training_days, diet, goal, experience, equipment, body_response, kcal_adjust, body_fat_pct, target_weight_kg, target_date").eq("id", id).single(),
     admin.from("consents").select("kind, granted, created_at").eq("user_id", id).eq("kind", "ai_coach").order("created_at", { ascending: false }).limit(1),
   ]);
   if (profile.error) throw new Error(profile.error.message);
@@ -129,6 +130,44 @@ async function loadPlan(db: ReturnType<typeof userClient>): Promise<Programme | 
   }));
   const p = plan.data;
   return { id: p.programme_id as string, goal: p.goal === "lose" ? "maintain" : (p.goal as Programme["goal"]), name: p.name as string, daysPerWeek: p.days_per_week as number, deloadEvery: p.deload_every as number, summary: (p.summary as string) ?? "", days };
+}
+
+/**
+ * Body metrics and their trends for the coach (coachBodyLines decides what it may see), read as the member. Null
+ * when they have none. Hide numbers comes with it.
+ */
+async function loadBody(db: ReturnType<typeof userClient>, profile: Record<string, unknown>): Promise<{ body: CoachBody | null; hideNumbers: boolean }> {
+  const today = ukDate(Date.now());
+  const from = addDays(today, -60);
+  const [weights, others, settings, checkIns] = await Promise.all([
+    db.from("weigh_ins").select("weighed_on, weight_kg, source").gte("weighed_on", from).limit(500),
+    db.from("body_measurements").select("measured_on, body_fat_pct, muscle_pct, waist_cm, source").gte("measured_on", from).limit(500),
+    db.from("settings").select("hide_numbers").maybeSingle(),
+    db.from("plan_checkins").select("reason, week_of").eq("kind", "nutrition").order("week_of", { ascending: false }).limit(1),
+  ]);
+  for (const r of [weights, others, settings, checkIns]) if (r.error) throw new Error(r.error.message);
+  const entries: BodyEntry[] = [
+    ...(weights.data ?? []).map((w) => ({ date: w.weighed_on as string, weightKg: num(w.weight_kg), source: w.source as BodyEntry["source"] })),
+    ...(others.data ?? []).map((m) => ({ date: m.measured_on as string, bodyFatPct: m.body_fat_pct === null ? null : num(m.body_fat_pct), musclePct: m.muscle_pct === null ? null : num(m.muscle_pct), waistCm: m.waist_cm === null ? null : num(m.waist_cm), source: m.source as BodyEntry["source"] })),
+  ];
+  const hideNumbers = Boolean(settings.data?.hide_numbers);
+  const latest = (metric: "weight" | "bodyFat" | "muscle" | "waist") => series(entries, metric).at(-1)?.value ?? null;
+  const targetKg = profile["target_weight_kg"] === null || profile["target_weight_kg"] === undefined ? null : num(profile["target_weight_kg"]);
+  if (!entries.length && targetKg === null) return { body: null, hideNumbers };
+  const change = trendChange(trendLine(series(entries, "weight")), today);
+  return {
+    hideNumbers,
+    body: {
+      weightKg: latest("weight"),
+      kgPerWeek: change?.perWeek ?? null,
+      bodyFatPct: latest("bodyFat"),
+      musclePct: latest("muscle"),
+      waistCm: latest("waist"),
+      targetKg,
+      targetDate: (profile["target_date"] as string | null) ?? null,
+      checkIn: (checkIns.data?.[0]?.reason as string | undefined) ?? null,
+    },
+  };
 }
 
 /** The last 14 days as totals, read as the member (row level security), so nothing of anyone else's can be in it. */
@@ -216,6 +255,8 @@ async function ask(admin: Admin, me: Me, who: Who, body: Body): Promise<Response
   let days: ContextDay[] = [];
   let history: Array<{ role: string; body: string; support: string | null }> = [];
   let targets = null;
+  let bodyMetrics: CoachBody | null = null;
+  let hideNumbers = false;
   try {
     const [p, d, h] = await Promise.all([
       needs.training ? loadPlan(db) : Promise.resolve(null),
@@ -228,6 +269,9 @@ async function ask(admin: Admin, me: Me, who: Who, body: Body): Promise<Response
     if (needs.nutrition) {
       const tg = computeTargets(userProfileFromRow(who.profile as never), who.age, true);
       targets = { kcal: tg.kcal, protein: tg.protein, carbs: tg.carbs, fat: tg.fat, waterMl: tg.waterMl };
+      const loaded = await loadBody(db, who.profile);
+      bodyMetrics = loaded.body;
+      hideNumbers = loaded.hideNumbers;
     }
   } catch (error) {
     await giveBack(admin, claimed.id);
@@ -235,7 +279,7 @@ async function ask(admin: Admin, me: Me, who: Who, body: Body): Promise<Response
   }
   // Signs of an eating disorder in the last day of the chat: no numbers in any reply.
   const eating = history.some((m) => m.support === "eating");
-  const context = coachContext({ age: who.age, goal: (who.profile["goal"] as string) ?? null, experience: (who.profile["experience"] as string) ?? null, equipment: (who.profile["equipment"] as string) ?? null, trainingDays: (who.profile["training_days"] as number) ?? null, targets, plan, days }, needs);
+  const context = coachContext({ age: who.age, goal: (who.profile["goal"] as string) ?? null, experience: (who.profile["experience"] as string) ?? null, equipment: (who.profile["equipment"] as string) ?? null, trainingDays: (who.profile["training_days"] as number) ?? null, targets, plan, days, body: eating ? null : bodyMetrics, hideNumbers }, needs);
   const messages: ChatMessage[] = [
     { role: "system", content: `${coachSystemPrompt(who.age)}\n\n${context}` },
     ...history.map((m): ChatMessage => ({ role: m.role === "coach" ? "assistant" : "user", content: m.body })),

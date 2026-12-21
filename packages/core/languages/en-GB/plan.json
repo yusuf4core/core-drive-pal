@@ -652,5 +652,46 @@
       "social": "Friends, groups and leagues"
     },
     "footer": "These are never behind a paywall."
+  },
+  "bodyMetrics": {
+    "notUnder18": "Not tracked under 18.",
+    "between": "Between {{lo}} and {{hi}}.",
+    "addOne": "Add at least one reading.",
+    "scalesVary": "Home scales vary from day to day and between makes. The line shows the trend, which matters more than any one reading.",
+    "muscleNote": "Skeletal muscle and waist sit next to weight, so muscle you gain isn’t mistaken for no progress.",
+    "youthNoLoss": "We don’t set weight-loss targets under 18. Your body is still growing, and it needs fuel to train and recover.",
+    "tooLow": "We can’t set a target that low. Your health matters more than any number on a scale.",
+    "wrongWay": "That target goes the other way from your goal.",
+    "datePast": "Pick a date at least a week away.",
+    "tooFastLoss": "That’s more than about 1% of your weight a week. Pick a later date.",
+    "tooFastGain": "Gaining that fast mostly adds fat. Pick a later date."
+  },
+  "checkIn": {
+    "notEnough": "Your check-in needs 2 weeks with at least {{days}} logged days and 2 weigh-ins in each.",
+    "logsLookIncomplete": "Your logs look incomplete this time, so we’ve left your calories as they are.",
+    "trendDown": "down {{kg}} kg a week",
+    "trendUp": "up {{kg}} kg a week",
+    "trendSteady": "steady",
+    "onTrack": "Your weight trend is {{trend}}, and you use about {{estimate}} kcal a day. You’re on track, so nothing needs to change.",
+    "onTrackNoNumbers": "You’re on track, so nothing needs to change.",
+    "whyUp": "That keeps you moving at a steady, safe pace.",
+    "whyDown": "That keeps you moving towards your goal at a steady pace.",
+    "losingFast": "You’re losing more than about 1% of your weight a week, which can cost muscle and energy.",
+    "raise": "Your weight trend is {{trend}}, and you use about {{estimate}} kcal a day. We suggest raising your calories by {{kcal}} kcal. {{why}}",
+    "lower": "Your weight trend is {{trend}}, and you use about {{estimate}} kcal a day. We suggest lowering your calories by {{kcal}} kcal. {{why}}",
+    "raiseNoNumbers": "We suggest eating a little more each day. {{why}}",
+    "lowerNoNumbers": "We suggest eating a little less each day. {{why}}",
+    "appliedUp": "Weekly check-in: calories raised by {{kcal}} kcal.",
+    "appliedDown": "Weekly check-in: calories lowered by {{kcal}} kcal."
+  },
+  "adaptive": {
+    "reduce": "A little lighter: the last 2 sessions missed {{lo}} reps. Build back up from here.",
+    "hold": "Same weight: last time missed {{lo}} reps. Aim for {{lo}} on every set.",
+    "lighterWeekHard": "Lighter this week: your last 2 weeks felt hard.",
+    "lighterRecovery": "Lighter today because your Recovery is low.",
+    "lighterBreak": "Lighter today: it’s been {{days}} days since your last workout.",
+    "muscleBusy": "One set fewer: this muscle did a lot in the last 2 days.",
+    "fewerDays_one": "You’ve trained about {{count}} day a week for 3 weeks, not {{planned}}. A {{count}}-day plan may suit you better.",
+    "fewerDays_other": "You’ve trained about {{count}} days a week for 3 weeks, not {{planned}}. A {{count}}-day plan may suit you better."
   }
 }

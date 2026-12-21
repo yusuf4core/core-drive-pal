@@ -2,6 +2,7 @@
 // which scores the 4 Cores with these targets from scoring version 4. Rules and sources: docs/PLAN_ENGINE.md section 2.
 import { bodyResponseShare, SAFE_MIN_KCAL, type BodyResponse } from "./body-response.ts";
 import type { ActivityLevel, DailyTargets, GoalType, Sex, UserProfile } from "./goals.ts";
+import { leanMassKg, usableBodyFat } from "./body-metrics.ts";
 
 /** The five goals. `lean` is Recover better (maintenance calories); `lose` is Lose fat, adults only. */
 export type PlanGoal = GoalType | "lose";
@@ -9,6 +10,12 @@ export type PlanGoal = GoalType | "lose";
 /** NEAT factor: day-to-day activity without training (Mifflin BMR times this). */
 export const NEAT: Record<ActivityLevel, number> = { sedentary: 1.2, light: 1.35, moderate: 1.5, active: 1.65, athlete: 1.75 };
 export const GOAL_PROTEIN: Record<PlanGoal, number> = { build: 2.0, lean: 1.8, perform: 1.8, maintain: 1.6, lose: 2.2 };
+/**
+ * Protein per kg of lean mass, used when a body fat % is saved: about 1.2 times the per-kg figure, as lean mass is
+ * roughly 80 to 85% of body weight (Helms et al. 2014: 2.3 to 3.1 g per kg of fat-free mass in a deficit).
+ */
+export const LEAN_PROTEIN: Record<PlanGoal, number> = { build: 2.4, lean: 2.2, perform: 2.2, maintain: 1.9, lose: 2.6 };
+export const LEAN_PROTEIN_SHARE = 1.2;
 export const BUILD_SURPLUS = { share: 0.08, cap: 350 };
 /** Lose fat: 15 to 20% under maintenance, at most 500 kcal. */
 export const LOSE_DEFICIT = { share: 0.175, cap: 500 };
@@ -34,6 +41,8 @@ export type NutritionInput = {
   bodyResponse: BodyResponse | null;
   /** What weigh-ins have added to or taken off energy so far. */
   kcalAdjust?: number;
+  /** A measured body fat %, adults only: energy and protein then use lean mass (body-metrics.ts). */
+  bodyFatPct?: number | null;
 };
 
 /** Strength METs a session (2024 Compendium, resistance training with rests). */
@@ -63,23 +72,34 @@ export function profileDayTargets(profile: UserProfile, age: number, trainingDay
       activity: profile.activity,
       bodyResponse: profile.bodyResponse ?? null,
       kcalAdjust: profile.kcalAdjust ?? 0,
+      bodyFatPct: profile.bodyFatPct ?? null,
     },
     trainingDay ? [{ kind: "training", minutes: 60, met }] : [],
   );
 }
 
-/** Mifflin-St Jeor resting energy. Missing height or weight use 175 cm and 75 kg (70 kg for women). */
-export function bmr(a: Pick<NutritionInput, "sex" | "age" | "heightCm" | "weightKg">): number {
+/**
+ * Resting energy. Mifflin-St Jeor; with a measured body fat % (adults), Katch-McArdle from lean mass, which does not
+ * mistake muscle for fat. Missing height or weight use 175 cm and 75 kg (70 kg for women).
+ */
+export function bmr(a: Pick<NutritionInput, "sex" | "age" | "heightCm" | "weightKg" | "bodyFatPct">): number {
   const w = clampWeight(a);
+  const bf = usableBodyFat(a.bodyFatPct, a.age);
+  if (bf !== null && a.weightKg) return 370 + 21.6 * leanMassKg(w, bf);
   const h = Math.max(120, Math.min(240, a.heightCm || (a.sex === "female" ? 163 : 177)));
   const age = Math.max(13, Math.min(99, a.age || 30));
   return 10 * w + 6.25 * h - 5 * age + (a.sex === "male" ? 5 : -161);
 }
 const clampWeight = (a: Pick<NutritionInput, "weightKg" | "sex">) => Math.max(35, Math.min(250, a.weightKg || (a.sex === "female" ? 70 : 80)));
 
-/** Fat-free mass from body fat estimated by BMI, age and sex (Deurenberg, Weststrate and Seidell 1991). */
-export function fatFreeMass(a: Pick<NutritionInput, "sex" | "age" | "heightCm" | "weightKg">): number {
+/**
+ * Fat-free mass: from a measured body fat % when there is one (adults), otherwise from body fat estimated by BMI, age
+ * and sex (Deurenberg, Weststrate and Seidell 1991).
+ */
+export function fatFreeMass(a: Pick<NutritionInput, "sex" | "age" | "heightCm" | "weightKg" | "bodyFatPct">): number {
   const kg = clampWeight(a);
+  const bf = usableBodyFat(a.bodyFatPct, a.age);
+  if (bf !== null && a.weightKg) return leanMassKg(kg, bf);
   const m = Math.max(1.2, Math.min(2.4, (a.heightCm || (a.sex === "female" ? 163 : 177)) / 100));
   const fat = Math.max(8, Math.min(50, 1.2 * (kg / (m * m)) + 0.23 * Math.max(16, a.age) - 10.8 * (a.sex === "male" ? 1 : 0) - 5.4));
   return kg * (1 - fat / 100);
@@ -131,7 +151,11 @@ export function dayTargets(a: NutritionInput, parts: readonly SessionPart[]): Da
   // A deficit never takes energy availability under the REDs floor, nor kcal under the safe minimum.
   const ffm = fatFreeMass(a);
   if (kcal < maintenance) kcal = Math.max(kcal, EA_FLOOR * ffm + exercise, SAFE_MIN_KCAL[a.sex]);
-  const protein = Math.round(kg * (a.goal === "event" ? proteinPerKg(a) : GOAL_PROTEIN[goal]));
+  // With a measured body fat %, protein is set per kg of lean mass, so it is not inflated by body fat.
+  const lean = usableBodyFat(a.bodyFatPct, a.age) !== null && a.weightKg ? ffm : null;
+  const protein = lean !== null
+    ? Math.round(lean * (a.goal === "event" ? proteinPerKg(a) * LEAN_PROTEIN_SHARE : LEAN_PROTEIN[goal]))
+    : Math.round(kg * (a.goal === "event" ? proteinPerKg(a) : GOAL_PROTEIN[goal]));
   const strengthGoal = (a.goal !== "event" && goal !== "perform") || a.strengthEvent === true;
   let carbs = Math.round(kg * carbsPerKg(parts, strengthGoal));
   if (kcal < maintenance) {

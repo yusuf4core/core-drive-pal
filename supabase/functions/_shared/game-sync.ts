@@ -103,7 +103,7 @@ async function allRows<T>(admin: Admin, table: string, columns: string, userId: 
 export async function runGameSync(admin: Admin, userId: string) {
   const nowMs = Date.now();
   const [profile, game, held, foods, water, workouts, exerciseMuscles, knownLifts, xpEvents, sleep, plan] = await Promise.all([
-    admin.from("profiles").select("sex, height_cm, weight_kg, activity, diet, goal, training_days, date_of_birth, body_response, kcal_adjust, time_zone, time_zones").eq("id", userId).maybeSingle(),
+    admin.from("profiles").select("sex, height_cm, weight_kg, activity, diet, goal, training_days, date_of_birth, body_response, kcal_adjust, body_fat_pct, time_zone, time_zones").eq("id", userId).maybeSingle(),
     admin.from("game_state").select("league_tier, level").eq("user_id", userId).maybeSingle(),
     admin.from("user_badges").select("badges(code)").eq("user_id", userId),
     allRows<ReplayRows["foods"][number]>(admin, "food_logs", "id, logged_on, meal, kind, protein, kcal, qty, created_at", userId),

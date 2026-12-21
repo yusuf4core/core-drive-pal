@@ -247,3 +247,12 @@ describe("healthConnectBatch", () => {
     expect(b.days).toEqual([{ day: "2026-12-11", steps: 8123, restingHr: 55, hrvMs: 45 }]);
   });
 });
+
+describe("Health Connect smart scale readings", () => {
+  test("the last weight and body fat of each local day", async () => {
+    const { healthConnectBatch } = await import("../src/activity-sources.ts");
+    const b = healthConnectBatch({ sessions: [], sleeps: [], steps: [], restingHr: [], hrv: [], weights: [{ time: "2026-12-20T07:00:00Z", kg: 80.4 }, { time: "2026-12-20T20:00:00Z", kg: 81 }, { time: "2026-12-21T07:00:00Z", kg: 0 }], bodyFat: [{ time: "2026-12-20T07:00:00Z", pct: 19.5 }] }, 0);
+    expect(b.readings).toEqual([{ date: "2026-12-20", weightKg: 81, bodyFatPct: 19.5 }]);
+    expect(healthConnectBatch({ sessions: [], sleeps: [], steps: [], restingHr: [], hrv: [] }, 0).readings).toEqual([]);
+  });
+});

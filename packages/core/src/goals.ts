@@ -19,6 +19,8 @@ export type UserProfile = {
   bodyResponse?: BodyResponse | null | undefined;
   /** What weigh-ins have added to or taken off their calories so far. */
   kcalAdjust?: number | undefined;
+  /** The latest measured body fat %, adults only (body-metrics.ts). Targets use lean mass with it. */
+  bodyFatPct?: number | null | undefined;
 };
 
 export type DailyTargets = {

@@ -23,7 +23,7 @@ export type ScoringRules = {
   notInLeague: readonly XpEventType[];
   /** Which daily targets the 4 Cores, protein and water XP are scored against: the first formula, or the plan
    * engine's (plan-nutrition.ts). */
-  targets: "v1" | "engine";
+  targets: "v1" | "engine" | "lean";
 };
 
 const today = { xp: XP_RULES, dailyCap: DAILY_EVERYDAY_XP_CAP, milestones: STREAK_MILESTONES, levelUpXp: LEVEL_UP_XP, standards: STRENGTH_STANDARDS };
@@ -57,6 +57,9 @@ export const SCORING_VERSIONS: readonly ScoringRules[] = [
   { version: 5, from: Date.UTC(2026, 11, 17), ...today, xp: oldTogether(XP_RULES), notInLeague: ["muscle_level_up", ...SOCIAL], targets: "engine" },
   // Training together: 20 XP once a day for finishing 20 minutes or more in a session, like finishing a challenge.
   { version: 6, from: Date.UTC(2026, 11, 18), ...today, notInLeague: ["muscle_level_up", ...SOCIAL], targets: "engine" },
+  // Body metrics: with a measured body fat % (adults), energy and protein targets use lean mass (plan-nutrition.ts).
+  // Set `from` to just after the merge deploys, if that is later.
+  { version: 7, from: Date.UTC(2026, 11, 28), ...today, notInLeague: ["muscle_level_up", ...SOCIAL], targets: "lean" },
 ];
 
 /** The rules for a log recorded at this moment. */

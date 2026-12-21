@@ -47,8 +47,9 @@ import { countsInLeague, currentScoring, scoringRulesAt, SCORING_VERSIONS, type 
  * energy of extra activities logged that day (Log activity, capped) is added to calories, as carbohydrate.
  */
 export function targetsBy(rules: Pick<ScoringRules, "targets">, profile: UserProfile, age: number, trainingDay: boolean, activityKcal = 0): DailyTargets {
-  if (rules.targets !== "engine") return computeTargets(profile, age, trainingDay);
-  const t = profileDayTargets(profile, age, trainingDay);
+  if (rules.targets === "v1") return computeTargets(profile, age, trainingDay);
+  // Lean mass from a measured body fat % only from version 7.
+  const t = profileDayTargets(rules.targets === "lean" ? profile : { ...profile, bodyFatPct: null }, age, trainingDay);
   const extra = Math.max(0, Math.round(activityKcal));
   return extra > 0 ? { ...t, kcal: t.kcal + extra, carbs: t.carbs + Math.round(extra / 4) } : t;
 }
@@ -491,6 +492,8 @@ export type ReplayRows = {
     date_of_birth?: string | null;
     body_response?: string | null;
     kcal_adjust?: number | null;
+    /** The latest body fat %, kept by a trigger from body_measurements (adults only). */
+    body_fat_pct?: number | string | null;
     /** IANA zone now, and every zone so far with when it began. */
     time_zone?: string | null;
     time_zones?: unknown;
@@ -633,6 +636,7 @@ export function userProfileFromRow(row: ReplayRows["profile"]): UserProfile {
     goal: (p.goal ?? FRESH_PROFILE.goal) as UserProfile["goal"],
     ...(isBodyResponse(p.body_response) ? { bodyResponse: p.body_response } : {}),
     ...(p.kcal_adjust ? { kcalAdjust: p.kcal_adjust } : {}),
+    ...(p.body_fat_pct !== null && p.body_fat_pct !== undefined && Number.isFinite(Number(p.body_fat_pct)) ? { bodyFatPct: Number(p.body_fat_pct) } : {}),
   };
 }
 

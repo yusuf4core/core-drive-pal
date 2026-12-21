@@ -8,6 +8,7 @@ import { currentUserId, unwrap, unwrapMaybe, type Db } from "./client";
 import { afterGameWrite } from "./game";
 import { workoutToRows } from "./mappers";
 import { t } from "@4core/core/i18n";
+import { importedReading, shouldWriteBodyReading } from "@4core/core/body-metrics";
 
 export type ConnectedApp = {
   provider: Provider;
@@ -88,9 +89,28 @@ export async function dropImportedDuplicates(db: Db, date: string): Promise<numb
 export type HealthConnectBatch = ImportBatch & { days: Array<ImportBatch["days"][number] & { activeKcal?: number | null }> };
 
 /** Writes what the phone read from Health Connect, with the core dedupe rules, then updates XP and the 4 Cores. */
-export async function importHealthConnect(db: Db, batch: HealthConnectBatch): Promise<{ inserted: number; updated: number; skipped: number; nights: number }> {
+export async function importHealthConnect(db: Db, batch: HealthConnectBatch, opts: { age?: number } = {}): Promise<{ inserted: number; updated: number; skipped: number; nights: number; readings: number }> {
   const userId = await currentUserId(db);
-  const counts = { inserted: 0, updated: 0, skipped: 0, nights: 0 };
+  const counts = { inserted: 0, updated: 0, skipped: 0, nights: 0, readings: 0 };
+  // Smart scale readings, never over one entered by hand. Body fat only for adults; an unknown age counts as under 18.
+  for (const raw of batch.readings ?? []) {
+    const r = importedReading(raw, "health_connect", opts.age ?? 0);
+    if (!r) continue;
+    if (r.weightKg != null) {
+      const held = unwrapMaybe(await db.from("weigh_ins").select("source").eq("weighed_on", r.date).maybeSingle()) as { source: string } | null;
+      if (shouldWriteBodyReading("health_connect", held?.source)) {
+        unwrapMaybe(await db.from("weigh_ins").upsert({ user_id: userId, weighed_on: r.date, weight_kg: r.weightKg, source: "health_connect" }, { onConflict: "user_id,weighed_on" }));
+        counts.readings++;
+      }
+    }
+    if (r.bodyFatPct != null) {
+      const held = unwrapMaybe(await db.from("body_measurements").select("source").eq("measured_on", r.date).maybeSingle()) as { source: string } | null;
+      if (shouldWriteBodyReading("health_connect", held?.source)) {
+        unwrapMaybe(await db.from("body_measurements").upsert({ user_id: userId, measured_on: r.date, body_fat_pct: r.bodyFatPct, source: "health_connect" }, { onConflict: "user_id,measured_on" }));
+        counts.readings++;
+      }
+    }
+  }
   for (const { activity, date } of batch.activities) {
     const decision = resolveImport(activity, await heldAround(db, date));
     if (decision.action === "skip") {
@@ -132,7 +152,7 @@ export async function importHealthConnect(db: Db, batch: HealthConnectBatch): Pr
   }
   const now = new Date().toISOString();
   unwrap(await db.from("health_connections").upsert({ user_id: userId, provider: "health_connect", status: "connected", last_synced_at: now }, { onConflict: "user_id,provider" }).select("id"));
-  if (counts.inserted || counts.updated || counts.nights) await afterGameWrite(db);
+  if (counts.inserted || counts.updated || counts.nights || counts.readings) await afterGameWrite(db);
   return counts;
 }
 

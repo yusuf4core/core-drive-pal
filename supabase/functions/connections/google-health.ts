@@ -218,3 +218,47 @@ export async function dailyFigures(token: string, fromDate: string, toDate: stri
   }
   return [...days.values()];
 }
+
+/** Tries each filter in turn; a data type the account or API does not offer gives nothing rather than an error. */
+async function listAny(token: string, type: string, filters: string[]): Promise<DataPoint[]> {
+  for (const f of filters) {
+    try {
+      return await listAll(token, type, f, 1000);
+    } catch (e) {
+      if (e instanceof NotLinkedError || e instanceof TokenError) throw e;
+    }
+  }
+  return [];
+}
+
+/** The first finite number among a value's fields, for fields whose exact name the reference shows two ways. */
+const firstNumber = (v: Record<string, unknown> | undefined, keys: string[]): number => {
+  for (const k of keys) if (v && Number.isFinite(num(v[k]))) return num(v[k]);
+  return NaN;
+};
+
+const sampleDate = (v: Record<string, unknown> | undefined): string | null => {
+  const s = (v?.sampleTime ?? v?.time) as { civilTime?: unknown; physicalTime?: string } | string | undefined;
+  if (typeof s === "string") return s.slice(0, 10);
+  return civilDate(s?.civilTime) ?? (s?.physicalTime ? s.physicalTime.slice(0, 10) : null);
+};
+
+/** Smart scale readings: weight (kg) and body fat (%), the last of each day. Raw: importedReading in core checks them. */
+export async function bodyReadings(token: string, fromIso: string): Promise<Array<{ date: string; weightKg: number | null; bodyFatPct: number | null }>> {
+  const days = new Map<string, { date: string; weightKg: number | null; bodyFatPct: number | null }>();
+  const at = (date: string) => days.get(date) ?? (days.set(date, { date, weightKg: null, bodyFatPct: null }), days.get(date)!);
+  for (const p of await listAny(token, "weight", [`weight.sample_time.physical_time >= "${fromIso}"`, `weight.sampleTime.physicalTime >= "${fromIso}"`])) {
+    const v = p.weight as Record<string, unknown> | undefined;
+    const date = sampleDate(v);
+    const grams = firstNumber(v, ["weightGrams", "weight_grams"]);
+    const kg = Number.isFinite(grams) ? grams / 1000 : firstNumber(v, ["weightKilograms", "kilograms"]);
+    if (date && Number.isFinite(kg)) at(date).weightKg = kg;
+  }
+  for (const p of await listAny(token, "body-fat", [`body_fat.sample_time.physical_time >= "${fromIso}"`, `bodyFat.sampleTime.physicalTime >= "${fromIso}"`])) {
+    const v = p.bodyFat as Record<string, unknown> | undefined;
+    const date = sampleDate(v);
+    const pct = firstNumber(v, ["percentage", "bodyFatPercentage", "percent"]);
+    if (date && Number.isFinite(pct)) at(date).bodyFatPct = pct;
+  }
+  return [...days.values()];
+}
