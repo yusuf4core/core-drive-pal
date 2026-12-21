@@ -17,11 +17,11 @@
   },
   "cores": {
     "eyebrow": "4 Cores closed",
-    "ofWeek_one": "out of {{total}}",
-    "ofWeek_other": "out of {{total}}",
     "perfect_one": "All 4 closed on {{count}} day.",
     "perfect_other": "All 4 closed on {{count}} days.",
-    "noPerfect": "Energy, Performance, Hydration and Recovery."
+    "noPerfect": "Energy, Performance, Hydration and Recovery.",
+    "week_one": "closed that week",
+    "week_other": "closed that week"
   },
   "sessions": {
     "eyebrow": "Sessions",
@@ -36,21 +36,21 @@
     "newBest": "A new personal best.",
     "strongest": {
       "week": "Your strongest set of the week.",
-      "month": "Your strongest set this month."
+      "month": "Your strongest set of the month."
     },
     "progressEyebrow": "Your progress",
     "gain": "+{{weight}}",
     "progressDetail": {
       "week": "Up on your best before that week.",
-      "month": "Up on your best before this month."
+      "month": "Up on your best before that month."
     },
     "setsEyebrow": "Sets done",
     "workingSets_one": "working set",
     "workingSets_other": "working sets",
-    "setsDetail": "Every set builds on the last."
+    "setsDetail": "Counted from your finished sets."
   },
   "streak": {
-    "eyebrow": "Streak today",
+    "eyebrow": "Current streak",
     "title_one": "day in a row",
     "title_other": "days in a row",
     "activeDays_one": "{{count}} day logged that week.",
@@ -125,13 +125,13 @@
     "runTitle_one": "day in a row",
     "runTitle_other": "days in a row",
     "runDetail": "Days in a row with something logged.",
-    "coresTitle_one": "closed this month",
-    "coresTitle_other": "closed this month"
+    "coresTitle_one": "closed that month",
+    "coresTitle_other": "closed that month"
   },
   "food": {
     "eyebrow": "Top food",
     "title": "logged most often",
-    "detail": "Only you see this card."
+    "detail": "Counted from your food log."
   },
   "habit": {
     "eyebrow": "Your habit",
@@ -170,7 +170,11 @@
     "error": "This didn’t load. Check your connection and try again.",
     "retry": "Try again",
     "shareTitle": "Share card",
-    "done": "Done"
+    "done": "Done",
+    "next": "Next card",
+    "previous": "Previous card",
+    "progressHintAndroid": "Use the volume keys for the next card. Next card and Previous card are also in the actions menu.",
+    "lastHint": "The last card. Use Done to close."
   },
   "month": {
     "eyebrow": "Your month"

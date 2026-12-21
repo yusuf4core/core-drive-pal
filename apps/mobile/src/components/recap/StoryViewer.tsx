@@ -1,18 +1,23 @@
-// The weekly recap and Wrapped as full-screen story cards. Swipe or tap the sides to move, progress dots at the top,
-// Close at the top end, and Share (or Done on the last card) at the foot. The cards come from packages/core
-// (recap.ts, wrapped.ts): this only draws them. Swiping is a native paging scroll, so it follows the finger; Reduce
-// Motion makes taps jump straight to the card. A screen reader hears only the current card, as one sentence, and
-// moves with swipe up and down (the adjustable actions), so the Share button always belongs to the card it hears.
+// The weekly recap and Wrapped as full-screen story cards. Swipe or tap the sides to move, progress segments at the
+// top, Close at the top end, and Share and Done at the foot. The cards come from packages/core (recap.ts,
+// wrapped.ts): this only draws them. Swiping is a native paging scroll, so it follows the finger; Reduce Motion makes
+// taps jump straight to the card.
+//
+// A screen reader hears only the current card, as one sentence with its place ("Card 2 of 6"), and moves with the
+// adjustable actions: swipe up and down on iOS, the volume keys or the actions menu on Android. Focus moves to the
+// new card after each move, so the Share button always belongs to the card being read. A double tap on the last card
+// does nothing: Done is the way out.
 import { t } from "@/lib/i18n";
 import type { Story, StoryCard } from "@4core/core/recap";
 import { Share2, X } from "lucide-react-native";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
-import { AccessibilityInfo, findNodeHandle, I18nManager, Pressable, ScrollView, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { AccessibilityInfo, I18nManager, Platform, Pressable, ScrollView, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ShareCardView } from "@/components/share/ShareCardView";
 import { comparisonArt } from "@/components/share/art";
 import { useReduceMotion } from "@/lib/motion";
-import { Button, IconButton, radius, shareColours, space, Text, useColours, useScheme } from "@/ui";
+import { Button, IconButton, radius, shareColours, space, Text, touch, useColours, useScheme } from "@/ui";
+import { useScreenReader } from "@/ui/system-settings";
 import { StoryShareSheet } from "./StoryShareSheet";
 
 type Props = {
@@ -24,13 +29,21 @@ type Props = {
 /** The left part of a card goes back, the rest goes on, as in other story viewers. */
 const BACK_ZONE = 0.3;
 
+type PageRef = ComponentRef<typeof Pressable>;
+
 export function StoryViewer({ story, kind, onClose }: Props) {
   const c = useColours();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const still = useReduceMotion();
+  const reader = useScreenReader();
   const pager = useRef<ComponentRef<typeof ScrollView>>(null);
-  const pages = useRef<Array<ComponentRef<typeof Pressable> | null>>([]);
+  const pages = useRef<Array<PageRef | null>>([]);
+  // The page an animated move is heading for. Scroll events on the way there are ignored, so the index never
+  // flicks back to the card being left.
+  const moving = useRef<number | null>(null);
+  // Set when a move came from a screen reader, so focus follows it once the new card is in the tree.
+  const focusNext = useRef(false);
   const [shown, setAt] = useState(0);
   const [sharing, setSharing] = useState<StoryCard | null>(null);
   const cards = story.cards;
@@ -38,36 +51,57 @@ export function StoryViewer({ story, kind, onClose }: Props) {
   // A new story (another week, a refetch with fewer cards) starts again at its first card.
   const storyKey = `${story.label}|${story.level}|${cards.map((x) => x.id).join(",")}`;
   useEffect(() => {
+    moving.current = null;
     setAt(0);
     pager.current?.scrollTo({ x: 0, animated: false });
   }, [storyKey]);
   const at = Math.min(shown, total - 1);
   const last = at === total - 1;
 
-  const go = (i: number) => {
-    if (i > total - 1) return onClose();
+  useEffect(() => {
+    if (!focusNext.current) return;
+    focusNext.current = false;
+    const page = pages.current[at];
+    if (page) AccessibilityInfo.sendAccessibilityEvent(page, "focus");
+  }, [at]);
+
+  const go = (i: number, fromReader = false) => {
+    if (i > total - 1) {
+      // A tap past the last card closes the story, but never a screen reader's double tap: Done is there for that.
+      if (!fromReader && !reader) onClose();
+      return;
+    }
     const next = Math.max(0, i);
     if (next === at) return;
+    focusNext.current = fromReader || reader;
+    moving.current = still ? null : next;
     setAt(next);
     pager.current?.scrollTo({ x: next * width, animated: !still });
-    // Move the screen reader to the new card, so what it reads and what Share shares stay the same card.
-    requestAnimationFrame(() => {
-      const node = findNodeHandle(pages.current[next] ?? null);
-      if (node) AccessibilityInfo.setAccessibilityFocus(node);
-      else AccessibilityInfo.announceForAccessibility(cards[next]!.sentence);
-    });
   };
-  // Follows the pager as it moves, so the dots and Share change with the card, however it was moved.
-  const follow = (e: NativeSyntheticEvent<NativeScrollEvent>) => setAt(Math.max(0, Math.min(total - 1, Math.round(e.nativeEvent.contentOffset.x / width))));
+  const follow = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const x = e.nativeEvent.contentOffset.x;
+    if (moving.current !== null) {
+      if (Math.abs(x - moving.current * width) >= 1) return;
+      moving.current = null;
+    }
+    setAt(Math.max(0, Math.min(total - 1, Math.round(x / width))));
+  };
+  // A finger on the pager, or the end of its motion, always ends a programmed move, so `moving` can never stick.
+  const release = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    moving.current = null;
+    follow(e);
+  };
   const card = cards[at]!;
   const intro = story.level === "sparse" ? t(kind === "week" ? "recap:screen.sparseWeek" : "recap:screen.sparseMonth") : null;
+  // Room for two buttons on every card of a longer story, so nothing moves when Done appears on the last one.
+  const footer = total > 1 ? touch * 2 + space.sm : touch;
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <View style={{ paddingTop: insets.top + space.sm, paddingHorizontal: space.lg, gap: space.md }}>
         <View accessible accessibilityLabel={t("recap:screen.progress", { n: at + 1, total })} style={{ flexDirection: "row", gap: space.xs }}>
           {cards.map((x, i) => (
-            <View key={x.id} style={{ flex: 1, height: 4, borderRadius: radius.pill, backgroundColor: i <= at ? c.accentText : c.track }} />
+            <View key={x.id} style={{ flex: 1, height: 4, borderRadius: radius.pill, backgroundColor: i <= at ? c.storyFill : c.storyTrack }} />
           ))}
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md }}>
@@ -84,7 +118,8 @@ export function StoryViewer({ story, kind, onClose }: Props) {
         pagingEnabled
         showsHorizontalScrollIndicator={false}
         onScroll={follow}
-        onMomentumScrollEnd={follow}
+        onScrollBeginDrag={release}
+        onMomentumScrollEnd={release}
         scrollEventThrottle={16}
         style={{ flex: 1 }}
         accessibilityElementsHidden={sharing !== null}
@@ -98,22 +133,24 @@ export function StoryViewer({ story, kind, onClose }: Props) {
             card={x}
             width={width}
             current={i === at}
+            place={t("recap:screen.progress", { n: i + 1, total })}
+            lastCard={i === total - 1}
             intro={i === 0 ? intro : null}
             onTap={(side) => go(side === "back" ? at - 1 : at + 1)}
-            onAdjust={(d) => go(Math.min(total - 1, at + d))}
+            onAdjust={(d) => go(Math.min(total - 1, at + d), true)}
           />
         ))}
       </ScrollView>
 
-      <View style={{ paddingHorizontal: space.lg, paddingBottom: insets.bottom + space.lg, paddingTop: space.md, gap: space.sm, minHeight: 48 + space.md }}>
+      <View style={{ paddingHorizontal: space.lg, paddingBottom: insets.bottom + space.lg, paddingTop: space.md, gap: space.sm, minHeight: footer + space.md + insets.bottom + space.lg, justifyContent: "flex-end" }}>
         {card.share ? (
           <Button label={t("recap:screen.shareCard")} icon={<Share2 size={18} color={c.onAccent} />} onPress={() => setSharing(card)} />
         ) : (
-          <Text variant="caption" tone="muted" align="center" style={{ paddingVertical: space.md }}>
+          <Text variant="label" tone="muted" align="center" style={{ paddingVertical: space.md }}>
             {t("recap:screen.notShared")}
           </Text>
         )}
-        {last ? <Button label={t("recap:screen.done")} variant="secondary" onPress={onClose} /> : null}
+        {last ? <Button label={t("recap:screen.done")} variant={card.share ? "secondary" : "primary"} onPress={onClose} /> : null}
       </View>
       <StoryShareSheet share={sharing?.share ?? null} id={`${kind}-${sharing?.id ?? ""}`} onClose={() => setSharing(null)} />
     </View>
@@ -121,22 +158,26 @@ export function StoryViewer({ story, kind, onClose }: Props) {
 }
 
 type PageProps = {
-  ref: (r: ComponentRef<typeof Pressable> | null) => void;
+  ref: (r: PageRef | null) => void;
   card: StoryCard;
   width: number;
   /** Only the current card is in the accessibility tree. */
   current: boolean;
+  /** "Card 2 of 6", spoken as the card's value. */
+  place: string;
+  lastCard: boolean;
   intro: string | null;
   onTap: (side: "back" | "next") => void;
   onAdjust: (d: 1 | -1) => void;
 };
 
-function Page({ ref, card, width, current, intro, onTap, onAdjust }: PageProps) {
+function Page({ ref, card, width, current, place, lastCard, intro, onTap, onAdjust }: PageProps) {
   const c = useColours();
   const scheme = useScheme();
   const ink = shareColours[scheme === "light" ? "light" : "dark"];
   const art = card.art;
   const note = card.stravaLeftOut ? t("recap:screen.stravaNote") : null;
+  const hint = [lastCard ? t("recap:screen.lastHint") : null, Platform.OS === "android" ? t("recap:screen.progressHintAndroid") : t("recap:screen.progressHint")].filter(Boolean).join(" ");
   return (
     <Pressable
       ref={ref}
@@ -149,8 +190,12 @@ function Page({ ref, card, width, current, intro, onTap, onAdjust }: PageProps) 
       importantForAccessibility={current ? "yes" : "no-hide-descendants"}
       accessibilityRole="adjustable"
       accessibilityLabel={[intro, card.sentence, note].filter(Boolean).join(" ")}
-      accessibilityHint={t("recap:screen.progressHint")}
-      accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
+      accessibilityValue={{ text: place }}
+      accessibilityHint={hint}
+      accessibilityActions={[
+        { name: "increment", label: t("recap:screen.next") },
+        { name: "decrement", label: t("recap:screen.previous") },
+      ]}
       onAccessibilityAction={(e) => onAdjust(e.nativeEvent.actionName === "increment" ? 1 : -1)}
       style={{ width }}
     >
@@ -163,9 +208,15 @@ function Page({ ref, card, width, current, intro, onTap, onAdjust }: PageProps) 
         <Text variant="label" tone="accent">
           {card.eyebrow}
         </Text>
-        <Text variant="figure" maxFontSizeMultiplier={1.4} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} style={{ fontVariant: ["tabular-nums"] }}>
-          {card.value}
-        </Text>
+        {/* A word (a habit, a food the member typed) wraps in the heading style; a figure shrinks to fit two lines.
+            No line height on the figure, so a shrunk line keeps its own spacing rather than the full size's gap. */}
+        {/\d/.test(card.value) ? (
+          <Text variant="figure" maxFontSizeMultiplier={1.4} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} style={{ lineHeight: undefined, fontVariant: ["tabular-nums"] }}>
+            {card.value}
+          </Text>
+        ) : (
+          <Text variant="title">{card.value}</Text>
+        )}
         <Text variant="heading">{card.title}</Text>
         {art ? (
           <View style={{ alignSelf: "stretch", aspectRatio: 320 / 170, borderRadius: radius.inner, borderCurve: "continuous", backgroundColor: c.surface, alignItems: "center", justifyContent: "center" }}>

@@ -3,6 +3,7 @@ import { recapToday, isRecapDay, liftComparison, periodStats, recapWeek, weekLab
 import { isWrappedDay, monthRange, previousMonth, wrappedStats, wrappedStory, HABIT_MIN_DAYS } from "../src/wrapped.ts";
 import { emptyNutrients } from "../src/foods.ts";
 import { importedEntry } from "../src/activity-sources.ts";
+import { addDays as addDaysTest } from "../src/goal-phases.ts";
 
 const set = (weightKg, reps, done = true, setType = "working") => ({ weightKg, reps, done, setType, rpe: 7 });
 const lift = (date, sets, exerciseId = "bench-press", name = "Barbell bench press") => ({ id: `w-${date}-${exerciseId}`, date, week: 1, programmeId: "p", dayId: "d", title: "Upper A", durationMin: 45, volumeKg: 99999, prs: [], exercises: [{ exerciseId, name, isLower: false, sets }] });
@@ -214,7 +215,8 @@ describe("Wrapped", () => {
   it("gives a habit label only after enough days to be true", () => {
     const few = wrappedStats({ ...november, xp: november.xp.slice(0, HABIT_MIN_DAYS - 1), workouts: [], cores: [] });
     expect(few.habit).toBeNull();
-    const water = wrappedStats({ ...november, foods: [] });
+    // Hydration Hero counts the core_closed XP events (never Strava), not the saved rings.
+    const water = wrappedStats({ ...november, foods: [], xp: [...november.xp, ...days.map((d) => ({ event_on: d, xp: 10, type: "core_closed", event_key: `core-hydration-${d}` }))] });
     expect(water.habit).toBe("hydrationHero");
     const steady = wrappedStats({ ...november, foods: [], cores: [] });
     expect(steady.habit).toBe("consistent");
@@ -304,10 +306,8 @@ describe("Strava never reaches a picture", () => {
     const without = pictures(wrappedStory(wrappedStats(month), ADULT));
     const withStrava = wrappedStory(wrappedStats({ ...month, workouts: [...month.workouts, ...days.map((d) => strava(d))] }), ADULT);
     expect(pictures(withStrava)).toEqual(without);
-    // On screen the Strava days make a habit; the picture would not, so the card stays on the phone.
-    const habit = withStrava.cards.find((c) => c.id === "habit");
-    expect(habit.value).toBe("The Consistent One");
-    expect(habit.share).toBeNull();
+    // Strava days never make a habit, on screen or on a picture.
+    expect(withStrava.cards.find((c) => c.id === "habit")).toBeUndefined();
   });
 
   it("shares 4 Cores only from XP events, never a Performance ring Strava may have closed", () => {
@@ -341,12 +341,69 @@ describe("no card for a 0", () => {
 
   it("tells the streak as today's", () => {
     const streak = weeklyRecap({ ...fullWeek, who: ADULT, streakDays: 12 }).cards.find((c) => c.id === "streak");
-    expect(streak.eyebrow).toBe("Streak today");
+    expect(streak.eyebrow).toBe("Current streak");
     expect(streak.detail).toBe("5 days logged that week.");
   });
 
   it("counts the days a core closed in its tip", () => {
     const tip = weeklyRecap({ ...fullWeek, who: ADULT, streakDays: 12, plannedDays: 4 }).cards.at(-1);
     expect(tip.title).toBe("Hydration closed on 2 days");
+  });
+});
+
+describe("a Strava import never decides whether a picture exists", () => {
+  it("gives the same habit pictures with or without 3 Strava runs (review case)", () => {
+    // 12 lift days in November, breakfast at 07:00 on 8 of them, nothing else.
+    const liftDays = Array.from({ length: 12 }, (_, i) => `2026-11-${String(i + 1).padStart(2, "0")}`);
+    const month = { month: "2026-11", workouts: liftDays.map((d) => lift(d, [set(60, 8)])), earlier: [], xp: [], cores: [], foods: liftDays.slice(0, 8).map((d) => food(d, "07:00", "Toast")) };
+    const without = wrappedStory(wrappedStats(month), ADULT);
+    const withStrava = wrappedStory(wrappedStats({ ...month, workouts: [...month.workouts, strava("2026-11-20"), strava("2026-11-21"), strava("2026-11-22")] }), ADULT);
+    expect(without.cards.find((c) => c.id === "habit").value).toBe("The Early Riser");
+    expect(pictures(withStrava)).toEqual(pictures(without));
+    expect(withStrava.cards.find((c) => c.id === "habit").share).toBeNull();
+  });
+
+  it("gives no streak picture for a week with only a Strava import (review case)", () => {
+    const story = weeklyRecap({ ...WEEK, workouts: [strava("2026-12-15")], earlier: [], xp: [], cores: [], who: ADULT, streakDays: 3 });
+    expect(pictures(story)).toEqual([]);
+    // On screen the day counts, so the streak card says 1 day, never 0.
+    expect(story.cards.find((c) => c.id === "streak").detail).toBe("1 day logged that week.");
+    const ringOnly = weeklyRecap({ ...WEEK, workouts: [], earlier: [], xp: [], cores: [cores("2026-12-15", 0, 100, 0, 0)], who: ADULT, streakDays: 3 });
+    expect(pictures(ringOnly)).toEqual([]);
+    expect(ringOnly.cards.some((c) => c.detail.startsWith("0 "))).toBe(false);
+  });
+
+  // A seeded mix of rows, with Strava imports in every shape: imported_from in any case, no cardio row, or the cardio
+  // source only. Deleting the Strava workouts must leave every picture, and the set of cards that have one, the same.
+  it("leaves every picture the same with the Strava workouts deleted", () => {
+    let seed = 7;
+    const rand = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+    const pick = (list) => list[Math.floor(rand() * list.length)];
+    const shapes = [
+      (d, i) => strava(d, i),
+      (d, i) => strava(d, i, " STRAVA "),
+      (d, i) => ({ ...strava(d, i), cardio: undefined }),
+      (d, i) => ({ ...strava(d, i), importedFrom: null }),
+    ];
+    const period = (from, length) => Array.from({ length }, (_, i) => addDaysTest(from, i));
+    for (let run = 0; run < 300; run++) {
+      const month = run % 2 === 0;
+      const days = month ? period("2026-11-01", 30) : period(WEEK.from, 7);
+      const own = days.flatMap((d, i) => (rand() < 0.3 ? [lift(d, [set(40 + Math.floor(rand() * 80), 1 + Math.floor(rand() * 8))], pick(["bench-press", "back-squat", "deadlift"]))] : rand() < 0.15 ? [cardio(d, Math.round(rand() * 100) / 10, "GPS")] : []).map((w) => ({ ...w, id: `${w.id}-${i}` })));
+      const fromStrava = days.flatMap((d, i) => (rand() < 0.4 ? [pick(shapes)(d, i)] : []));
+      const xpRows = days.flatMap((d) => (rand() < 0.4 ? [xp(d)] : []));
+      const coreRows = days.flatMap((d) => (rand() < 0.5 ? [cores(d, rand() < 0.5 ? 100 : 40, 100, rand() < 0.5 ? 100 : 20, 50)] : []));
+      const foods = days.flatMap((d) => (rand() < 0.6 ? [food(d, rand() < 0.7 ? "07:00" : "09:30", "Toast")] : []));
+      const earlier = [lift("2026-10-01", [set(70, 5)])];
+      const who = pick([ADULT, TEEN, KID, { firstName: "Max", age: 17 }]);
+      const stripped = (story) => story.cards.map((c) => [c.id, c.share]).filter(([, s]) => s);
+      if (month) {
+        const base = { month: "2026-11", earlier, xp: xpRows, cores: coreRows, foods };
+        expect(stripped(wrappedStory(wrappedStats({ ...base, workouts: [...own, ...fromStrava] }), who))).toEqual(stripped(wrappedStory(wrappedStats({ ...base, workouts: own }), who)));
+      } else {
+        const base = { ...WEEK, earlier, xp: xpRows, cores: coreRows, who, streakDays: Math.floor(rand() * 5), plannedDays: 3 };
+        expect(stripped(weeklyRecap({ ...base, workouts: [...own, ...fromStrava] }))).toEqual(stripped(weeklyRecap({ ...base, workouts: own })));
+      }
+    }
   });
 });

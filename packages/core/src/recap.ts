@@ -407,11 +407,12 @@ export function weeklyRecap(input: RecapInput): Story {
   }
   const streak = Math.max(0, Math.floor(input.streakDays));
   const cards = [
-    pairedCard("cores", coresWords((count) => t("recap:cores.ofWeek", { count, total: n(28) })), s, who, date),
+    pairedCard("cores", coresWords((count) => t("recap:cores.week", { count })), s, who, date),
     pairedCard("sessions", sessionsWords(t("recap:sessions.eyebrow")), s, who, date),
     liftCard(s, who, date, "week"),
     // The streak itself never counts Strava (XP does not); its line counts the days the picture may tell.
-    streak > 0 ? pairedCard("streak", (x) => ({ eyebrow: t("recap:streak.eyebrow"), value: n(streak), title: t("recap:streak.title", { count: streak }), detail: t("recap:streak.activeDays", { count: x.activeDays }) }), s, who, date) : null,
+    // With no day logged (on screen, or without Strava for the picture) there is no card, so never "0 days logged".
+    streak > 0 ? pairedCard("streak", (x) => (x.activeDays > 0 ? { eyebrow: t("recap:streak.eyebrow"), value: n(streak), title: t("recap:streak.title", { count: streak }), detail: t("recap:streak.activeDays", { count: x.activeDays }) } : null), s, who, date) : null,
     s.xp > 0 ? storyCard("xp", { eyebrow: t("recap:xp.eyebrow"), value: n(s.xp), title: t("recap:xp.title"), detail: t("recap:xp.detail") }, { who, date, shareable: true }) : null,
     tipCard(weeklyTip(s, input.plannedDays ?? null)),
   ].filter((c): c is StoryCard => c !== null);

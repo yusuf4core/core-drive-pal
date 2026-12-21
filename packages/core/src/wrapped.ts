@@ -41,11 +41,14 @@ export type WrappedStats = PeriodStats & {
   month: string;
   topFood: string | null;
   earlyDays: number;
-  /** The habit on the member's own screen. */
+  /**
+   * The habit, worked out from the numbers without Strava (so a Strava import never changes it), and the times on
+   * food logs, which can only make it the Early Riser.
+   */
   habit: HabitId | null;
   /**
-   * The habit a picture may name: worked out from the shared numbers, and never the Early Riser, which comes from the
-   * times on food logs (food data never leaves the member).
+   * The habit a picture may name: the same habit unless it is the Early Riser, which comes from food log times and
+   * never leaves the member. Food times can only hold a picture back, and Strava never decides one.
    */
   sharedHabit: HabitId | null;
 };
@@ -71,7 +74,8 @@ export function wrappedStats(input: Omit<PeriodInput, "from" | "to"> & { month: 
   }
   const topFood = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null;
   const earlyDays = [...firstTime.values()].filter((time) => time < "08:00").length;
-  return { ...s, month: input.month, topFood, earlyDays, habit: habitOf(s, earlyDays), sharedHabit: habitOf(s.shared, null) };
+  const habit = habitOf(s.shared, earlyDays);
+  return { ...s, month: input.month, topFood, earlyDays, habit, sharedHabit: habit === "earlyRiser" ? null : habit };
 }
 
 const habitWords = (h: HabitId): CardWords => ({ eyebrow: t("recap:habit.eyebrow"), value: t(`recap:habit.${h}.value`), title: t(`recap:habit.${h}.title`), detail: t(`recap:habit.${h}.detail`) });
@@ -83,8 +87,6 @@ export function wrappedStory(s: WrappedStats, who: Who): Story {
   if (s.activeDays === 0 && !s.coresClosed) {
     return { level: "empty", label: date, cards: [storyCard("empty", { eyebrow: t("recap:month.eyebrow"), value: t("recap:empty.month.value"), title: t("recap:empty.month.title"), detail: t("recap:empty.month.detail") }, { who, date, shareable: false })] };
   }
-  // The habit is shared only when the picture would name the same one the screen does, worked out without Strava.
-  const habitShared = s.habit !== null && s.habit !== "earlyRiser" && s.sharedHabit === s.habit;
   const cards = [
     pairedCard("sessions", sessionsWords(t("recap:wrapped.sessionsEyebrow")), s, who, date),
     pairedCard("moved", (x) => {
@@ -96,7 +98,7 @@ export function wrappedStory(s: WrappedStats, who: Who): Story {
     pairedCard("streak", (x) => (x.longestRun > 1 ? { eyebrow: t("recap:wrapped.runEyebrow"), value: n(x.longestRun), title: t("recap:wrapped.runTitle", { count: x.longestRun }), detail: t("recap:wrapped.runDetail") } : null), s, who, date),
     pairedCard("cores", coresWords((count) => t("recap:wrapped.coresTitle", { count })), s, who, date),
     s.topFood ? storyCard("food", { eyebrow: t("recap:food.eyebrow"), value: s.topFood, title: t("recap:food.title"), detail: t("recap:food.detail") }, { who, date, shareable: false }) : null,
-    s.habit ? storyCard("habit", habitWords(s.habit), { who, date, shareable: habitShared, stravaLeftOut: s.hasPrivate && s.habit !== "earlyRiser" && !habitShared }) : null,
+    s.habit ? storyCard("habit", habitWords(s.habit), { who, date, shareable: s.sharedHabit !== null }) : null,
   ].filter((c): c is StoryCard => c !== null);
   return { level: s.activeDays < WRAPPED_FULL_DAYS ? "sparse" : "full", label: date, cards };
 }
