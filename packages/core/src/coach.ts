@@ -9,6 +9,7 @@ import { estimateSessionMinutes } from "./training-plan.ts";
 import { addDays, dayStart, DEFAULT_TIME_ZONE, ukDate } from "./time-zones.ts";
 import { WEEKDAY_SHORT, patchTemplate, removePlanExercise, setDayWeekday } from "./plan-editor.ts";
 import { repRange } from "./workout-session.ts";
+import { mayGoToAi } from "./activity-sources.ts";
 
 // ---------------------------------------------------------------- The daily cap
 
@@ -99,7 +100,7 @@ export function contextNeeds(message: string): ContextNeeds {
 }
 
 /** A workout from a connected app the coach may see. Strava’s terms keep its data to the member alone. */
-export const coachMaySee = (importedFrom: string | null | undefined): boolean => (importedFrom ?? "").toLowerCase() !== "strava";
+export const coachMaySee = (importedFrom: string | null | undefined): boolean => mayGoToAi(importedFrom);
 
 // ---------------------------------------------------------------- Safety, checked in code
 
