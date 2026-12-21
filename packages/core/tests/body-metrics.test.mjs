@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { importedReading, shouldWriteBodyReading, bmi, checkEntry, checkTarget, goalAllowedFor, leanMassKg, metricsFor, MIN_TARGET_BMI, series, trendChange, trendLine, usableBodyFat } from "../src/body-metrics.ts";
+import { importedReading, shouldWriteBodyReading, bmi, checkEntry, checkTarget, goalAllowedFor, leanMassKg, metricsFor, MIN_TARGET_BMI, series, targetKindOf, targetKinds, trendChange, trendLine, usableBodyFat } from "../src/body-metrics.ts";
 import { dayTargets, fatFreeMass, LEAN_PROTEIN, bmr } from "../src/plan-nutrition.ts";
 import { targetsBy, userProfileFromRow } from "../src/game-replay.ts";
 import { SCORING_VERSIONS } from "../src/scoring.ts";
@@ -104,6 +104,17 @@ describe("target weight and date", () => {
     expect(goalAllowedFor("lose", 18)).toBe(true);
     expect(checkTarget({ ...base, age: 17, goal: "maintain", targetKg: 78 })).toMatchObject({ ok: false, reason: "youth-loss", support: true });
     expect(checkTarget({ ...base, age: 17, goal: "build", targetKg: 82 }).ok).toBe(true);
+  });
+
+  test("under 18s are only offered gaining or keeping steady, never weight loss", () => {
+    for (const age of [0, 16, 17]) expect(targetKinds(age)).toEqual(["none", "gain", "maintain"]);
+    expect(targetKinds(18)).toContain("lose");
+    expect(targetKindOf(null, 60)).toBe("none");
+    expect(targetKindOf(60.4, 60)).toBe("maintain");
+    expect(targetKindOf(64, 60)).toBe("gain");
+    expect(targetKindOf(55, 60)).toBe("lose");
+    // Keeping steady at the current weight passes the target check for a 16-year-old.
+    expect(checkTarget({ goal: "build", targetKg: 60, targetDate: null, currentKg: 60, heightCm: 170, age: 16, today: "2026-12-21" }).ok).toBe(true);
   });
 
   test("loss is capped at about 1% of body weight a week, with the soonest safe date", () => {

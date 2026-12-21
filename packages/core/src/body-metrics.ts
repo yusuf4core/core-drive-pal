@@ -9,7 +9,7 @@ import type { ProfileGoalType } from "./goals.ts";
 
 export const YOUTH_AGE = 18;
 /** Unknown age (0) counts as under 18 here: these rules fail safe. */
-const isYouth = (age: number) => !(age >= YOUTH_AGE);
+export const isYouth = (age: number) => !(age >= YOUTH_AGE);
 
 export type MetricId = "weight" | "bodyFat" | "muscle" | "waist";
 export const METRICS: readonly MetricId[] = ["weight", "bodyFat", "muscle", "waist"];
@@ -169,6 +169,17 @@ export type TargetCheck =
   | { ok: false; reason: TargetRefusal; message: string; /** Show the support line: the coach’s EATING_HELP list (coach.ts). */ support: boolean; /** For too fast: the soonest safe date. */ soonest?: string };
 
 const addDays = (date: string, n: number) => new Date((dayNumber(date) + n) * 86_400_000).toISOString().slice(0, 10);
+
+/** The kinds of target a member is offered. Under 18s are never offered weight loss: only gaining or keeping steady. */
+export type TargetKind = "none" | "gain" | "maintain" | "lose";
+export const targetKinds = (age: number): TargetKind[] => (isYouth(age) ? ["none", "gain", "maintain"] : ["none", "gain", "maintain", "lose"]);
+
+/** Which kind a saved target is, against the current weight (within half a kilo is keeping steady). */
+export function targetKindOf(targetKg: number | null, currentKg: number | null): TargetKind {
+  if (targetKg === null) return "none";
+  if (currentKg === null || Math.abs(targetKg - currentKg) <= 0.5) return "maintain";
+  return targetKg > currentKg ? "gain" : "lose";
+}
 
 /** Whether a goal may have a target below the current weight. Under 18s never aim down. */
 export const goalAllowedFor = (goal: ProfileGoalType, age: number) => !(goal === "lose" && isYouth(age));

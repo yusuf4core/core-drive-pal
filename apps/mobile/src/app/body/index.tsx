@@ -18,6 +18,8 @@ const LABEL: Record<MetricId, () => string> = {
   muscle: () => t("screens:body.muscle"),
   waist: () => t("screens:body.waist"),
 };
+/** Tab labels: short, so every tab keeps the same size of type. */
+const TAB: Record<MetricId, () => string> = { ...LABEL, muscle: () => t("screens:body.muscleTab") };
 
 const dateText = (date: string) => formatDate(new Date(`${date}T12:00:00`), { day: "numeric", month: "short", year: "numeric" });
 
@@ -45,7 +47,7 @@ export default function BodyMetricsScreen() {
   return (
     <Screen header={<Header title={t("screens:body.title")} left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label={t("screens:body.back")} onPress={() => router.back()} />} />}>
       <Text tone="muted">{t("screens:body.onlyYou")}</Text>
-      {allowed.length > 1 ? <SegmentedControl options={allowed.map((m) => ({ value: m, label: LABEL[m]() }))} value={shown} onChange={setMetric} /> : null}
+      {allowed.length > 1 ? <SegmentedControl options={allowed.map((m) => ({ value: m, label: TAB[m]() }))} value={shown} onChange={setMetric} /> : null}
       <Card>
         <View style={{ gap: space.xs }}>
           <Text variant="label" tone="muted">{LABEL[shown]()}</Text>

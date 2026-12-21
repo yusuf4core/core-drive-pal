@@ -1,5 +1,5 @@
 import { t } from "@/lib/i18n";
-import { checkTarget, series } from "@4core/core/body-metrics";
+import { checkTarget, isYouth, series, targetKindOf, targetKinds, type TargetKind } from "@4core/core/body-metrics";
 import { EATING_HELP } from "@4core/core/coach";
 import { localDateKey } from "@4core/core/data";
 import { dayNumber } from "@4core/core/days";
@@ -20,8 +20,9 @@ const addDays = (date: string, n: number) => new Date((dayNumber(date) + n) * 86
 const dateText = (date: string) => formatDate(new Date(`${date}T12:00:00`), { day: "numeric", month: "short", year: "numeric" });
 
 /**
- * A target weight and, if the member likes, a date. Very low targets and under-18 weight loss are refused kindly, with
- * the coach’s support line. A date that needs more than about 1% a week offers the soonest one that works.
+ * A target weight and, if the member likes, a date. Under 18s choose No target, Gain weight or Maintain weight: weight
+ * loss is never offered, and the refusal below stays only as a fallback. Very low targets are refused kindly, with the
+ * coach’s support line. A date that needs more than about 1% a week offers the soonest one that works.
  */
 export default function BodyTargetSheet() {
   const c = useColours();
@@ -35,10 +36,15 @@ export default function BodyTargetSheet() {
   const [text, setText] = useState(held === null ? "" : String(weightValue(held, unit, 1)));
   const [date, setDate] = useState<string | null>(profile?.target_date ?? null);
   const save = useSaveBodyTarget();
+  const youth = isYouth(age);
+  const [kind, setKind] = useState<TargetKind>(() => targetKindOf(held, current));
   const typed = text.trim() === "" ? null : Number(text.replace(",", "."));
-  const targetKg = typed === null || !Number.isFinite(typed) ? null : Math.round(weightToKg(typed, unit) * 10) / 10;
+  const typedKg = typed === null || !Number.isFinite(typed) ? null : Math.round(weightToKg(typed, unit) * 10) / 10;
+  // Under 18s pick a kind: keeping steady is the current weight with no date, and No target saves nothing.
+  const targetKg = !youth ? typedKg : kind === "maintain" ? current : kind === "gain" ? typedKg : null;
+  const targetDate = youth && kind !== "gain" ? null : date;
   const p = profile ? userProfileFromRow(profile) : null;
-  const check = p && targetKg !== null ? checkTarget({ goal: p.goal, targetKg, targetDate: date, currentKg: current, heightCm: p.heightCm || null, age, today }) : null;
+  const check = p && targetKg !== null ? checkTarget({ goal: p.goal, targetKg, targetDate, currentKg: current, heightCm: p.heightCm || null, age, today }) : null;
   const refusal = check && !check.ok ? check : null;
 
   const done = (msg: string) => { toast(msg); router.back(); };
@@ -47,14 +53,31 @@ export default function BodyTargetSheet() {
   return (
     <SheetScreen numberPad
       title={t("screens:body.goal.title")}
-      subtitle={t("screens:body.goal.subtitle")}
+      subtitle={t(youth ? "screens:body.goal.youthSubtitle" : "screens:body.goal.subtitle")}
       footer={
         <>
-          <Button label={t("screens:body.goal.save")} disabled={!check?.ok} loading={save.isPending} onPress={() => targetKg !== null && save.mutate({ targetKg, targetDate: date }, { onSuccess: () => done(t("screens:body.goal.saved")), onError: fail })} />
-          {held !== null ? <Button label={t("screens:body.goal.clear")} variant="ghost" onPress={() => save.mutate({ targetKg: null, targetDate: null }, { onSuccess: () => router.back(), onError: fail })} /> : null}
+          {youth && kind === "none" ? (
+            <Button label={t("screens:body.goal.save")} disabled={held === null} loading={save.isPending} onPress={() => save.mutate({ targetKg: null, targetDate: null }, { onSuccess: () => router.back(), onError: fail })} />
+          ) : (
+            <Button label={t("screens:body.goal.save")} disabled={!check?.ok} loading={save.isPending} onPress={() => targetKg !== null && save.mutate({ targetKg, targetDate }, { onSuccess: () => done(t("screens:body.goal.saved")), onError: fail })} />
+          )}
+          {held !== null && !youth ? <Button label={t("screens:body.goal.clear")} variant="ghost" onPress={() => save.mutate({ targetKg: null, targetDate: null }, { onSuccess: () => router.back(), onError: fail })} /> : null}
         </>
       }
     >
+      {youth ? (
+        <>
+          <Text variant="label" tone="muted">{t("screens:body.goal.kind")}</Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+            {targetKinds(age).map((k) => (
+              <Chip key={k} label={t(`screens:body.goal.kind${k === "none" ? "None" : k === "gain" ? "Gain" : "Maintain"}`)} selected={kind === k} onPress={() => setKind(k)} />
+            ))}
+          </View>
+          {kind === "maintain" ? <Text tone="muted">{current === null ? t("screens:body.goal.maintainNoWeight") : t("screens:body.goal.maintainAt", { weight: formatWeight(current, unit, 1) })}</Text> : null}
+        </>
+      ) : null}
+      {!youth || kind === "gain" ? (
+      <>
       <TextField
         label={t("screens:body.goal.weight", { unit })}
         value={text}
@@ -73,6 +96,8 @@ export default function BodyTargetSheet() {
         })}
       </View>
       {date ? <Text tone="muted">{dateText(date)}</Text> : null}
+      </>
+      ) : null}
       {check?.ok && check.perWeekKg !== null ? <Text tone="muted">{t("screens:body.goal.pace", { weight: formatWeight(Math.abs(check.perWeekKg), unit, 2) })}</Text> : null}
       {refusal?.reason === "too-fast" && refusal.soonest ? (
         <View style={{ gap: space.sm }}>
