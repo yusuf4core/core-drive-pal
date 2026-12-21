@@ -40,7 +40,7 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 
 ## Ready for Yusuf (needs your merge: touches `supabase/`, `apps/site` or native config, or spends money)
 
-1. **#85 Maestro flows on EAS Workflows.** Code review passed; UX review running (it only adds `testID`s). Held
+1. **#85 Maestro flows on EAS Workflows.** Code review and UX review both passed, CI green. Held
    because merging starts spending EAS builds and the test job needs a paid plan. Details and the four fixes to make
    first are in the Review log at the bottom.
 
@@ -56,7 +56,8 @@ Nothing yet.
 | G2 Public share links | builder | `claude/public-share-links` | Building (started 22:10). **Holds the local Supabase stack.** |
 | L1 Store submission pack | builder | `claude/store-submission-pack` | Writing (started 22:10). Docs lane. |
 | G4 Metrics screen | builder | `claude/metrics-screen` | Building (started 22:25). Screens lane. |
-| R1 Review #85 Maestro | code-reviewer | #85 | Code review running (started 22:00). UX review after: it only adds `testID`s. |
+| R1 Review #85 Maestro | code-reviewer, ux-reviewer | #85 | Both passed. Held for Yusuf (spend). Four fixes to make once its own session is idle. |
+| G8 Apple Watch scope | builder | `claude/apple-watch-scope` | Writing (started 22:40). Docs only. |
 | R2 Review #86 rest and run outside the app | code-reviewer, ux-reviewer | #86 | Both running (started 22:25). From screenshots and code: no native build while the other session is building. |
 | A1 Exercise images | animation-lead | #65, #74 | **Held**: the Meshy session is still writing in that worktree. |
 
@@ -92,7 +93,7 @@ None from this run yet. The latest from main is in `WAITING_FOR_YUSUF.md`.
 
 | PR | Code review | UX review | CI | Merge class | Outcome |
 | --- | --- | --- | --- | --- | --- |
-| #85 Maestro flows | PASS (21 Dec 22:30, [comment](https://github.com/yusuf4core/core-drive-pal/pull/85#issuecomment-7927772710)). `bun test` 3331 pass, both typechecks pass. The flows themselves have never run. | Running | Green | No back end, site or native config | **Not merged by the lead, on purpose.** See below. |
+| #85 Maestro flows | PASS (21 Dec 22:30, [comment](https://github.com/yusuf4core/core-drive-pal/pull/85#issuecomment-7927772710)). `bun test` 3331 pass, both typechecks pass. The flows themselves have never run. | PASS, no screens (21 Dec 22:40, [comment](https://github.com/yusuf4core/core-drive-pal/pull/85#issuecomment-7927820187)): the 7 app files only gain a `testID`. | Green | No back end, site or native config | **Not merged by the lead, on purpose.** See below. |
 
 **#85, why it waits for you although the lead could merge it.** Merging switches on an EAS workflow that makes an
 Android preview build on every pull request that touches the app, and its test job needs a paid EAS plan. That is
