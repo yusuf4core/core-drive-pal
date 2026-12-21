@@ -1,5 +1,7 @@
-// Calls to OpenAI for the coach and AI logging. The key is the OPENAI_API_KEY edge function secret and lives nowhere
-// else: the app never sees it. Requests ask OpenAI not to store them (store: false).
+// Calls to OpenAI for the coach and AI logging (describe a meal or workout, meal photos). The key is the
+// OPENAI_COACH_API_KEY edge function secret, kept apart from the moderation key (OPENAI_API_KEY) so the two have their
+// own limits and usage, and moderation keeps working if the coach's runs out. It lives nowhere else: the app never sees
+// it. Without it the coach answers that it can't right now. Requests ask OpenAI not to store them (store: false).
 //
 // Test accounts (app_metadata test_data, set only by our scripts with the secret key) never reach OpenAI: their calls
 // go to fakeOpenAi below, which answers in OpenAI's own request and response format. So test:functions runs every
@@ -10,13 +12,15 @@ const URL = "https://api.openai.com/v1/chat/completions";
 
 export type ChatMessage = { role: "system" | "user" | "assistant"; content: string | Array<Record<string, unknown>> };
 
-export const openAiConfigured = () => Boolean(Deno.env.get("OPENAI_API_KEY"));
+const KEY = "OPENAI_COACH_API_KEY";
+
+export const openAiConfigured = () => Boolean(Deno.env.get(KEY));
 
 /** POSTs a chat completion, to OpenAI or, for test accounts, to the fake. */
 export async function chatCompletion(body: Record<string, unknown>, opts: { fake: boolean; signal?: AbortSignal }): Promise<Response> {
   const request = { model: COACH_MODEL, store: false, ...body };
   if (opts.fake) return fakeOpenAi(request);
-  const key = Deno.env.get("OPENAI_API_KEY");
+  const key = Deno.env.get(KEY);
   if (!key) return new Response(JSON.stringify({ error: { message: "No key" } }), { status: 503 });
   const res = await fetch(URL, {
     method: "POST",

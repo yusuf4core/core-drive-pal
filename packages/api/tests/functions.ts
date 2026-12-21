@@ -9,6 +9,7 @@ import { PROGRAMMES } from "@4core/core/programmes";
 import type { CoachEvent } from "@4core/core/coach";
 import { askCoach, coachStatus, CoachRefused, describeLog, listCoachMessages, photoLog } from "../src/coach";
 import { setConsent } from "../src/account";
+import { joinFuelWaitlist } from "../src/fuel-waitlist";
 import { savePlan } from "../src/plans";
 import { functionsFetch, functionsLocal } from "./local-functions";
 import { pushSendChecks } from "./push-send";
@@ -72,12 +73,14 @@ async function main() {
   // The Play fair pledge, so the export and the delete both have it to cover.
   const promised = await promisePlayFair(a.client);
   check("A promises to play fair", promised !== null);
+  await joinFuelWaitlist(a.client);
 
   const exp = await a.client.functions.invoke("export-data", { body: {} });
   const tables = exp.data?.tables ?? {};
   check("export-data: returns every table", Object.keys(tables).length === 65, Object.keys(tables).length); // 52, health_connections and daily_health (#32), bug_reports, one_on_ones and one_on_one_scores, the 3 together tables, ai_uses and coach_messages, fuel_waitlist, body_measurements and plan_checkins
   check("export-data: includes progress photos, both kinds", tables.progress_photos?.length === 2 && tables.progress_photos.some((p: { local_only: boolean }) => p.local_only));
   check("export-data: includes A's rows", tables.food_logs?.length === 1 && tables.workouts?.length === 1 && tables.workout_sets?.length === 1 && tables.profiles?.[0]?.id === a.id);
+  check("export-data: includes the Fuel waitlist place", tables.fuel_waitlist?.length === 1, tables.fuel_waitlist);
   check("export-data: includes the Play fair promise with its date", tables.profiles?.[0]?.play_fair_at === promised, tables.profiles?.[0]?.play_fair_at);
   check("export-data: contains none of B's rows", !JSON.stringify(exp.data).includes(b.id) && !JSON.stringify(exp.data).includes("B's eggs"));
   const exportFiles: Array<{ bucket: string; url: string | null }> = exp.data?.files ?? [];
@@ -261,7 +264,8 @@ async function coachChecks() {
   check("coach: only an admin can run the OpenAI check", Boolean(notAdmin.error));
   await admin.from("admins").insert({ user_id: d.id });
   const live = await d.client.functions.invoke("coach", { body: { action: "setup" } });
-  const l = live.data as { ok?: boolean; status?: number; model?: string; error?: { code?: string; message?: string } | null } | null;
+  const l = live.data as { ok?: boolean; status?: number; model?: string; keySet?: boolean; error?: { code?: string; message?: string } | null } | null;
+  if (!functionsLocal) check("coach: its own OPENAI_COACH_API_KEY is set (not the moderation key)", l?.keySet === true, l ?? live.error?.message);
   if (!functionsLocal) check("coach: OpenAI answers the coach model (credit on the account)", l?.ok === true, l ?? live.error?.message);
 
   const anon = await createClient(url, publishable, { global: { fetch: functionsFetch } }).functions.invoke("coach", { body: { action: "status" } });

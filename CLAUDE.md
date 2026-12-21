@@ -188,9 +188,9 @@ bunx expo install <package>
 - AI coach and AI logging: rules in `packages/core/src/coach.ts` (cap, consent, safety, plan changes) and `ai-logging.ts`
   (matching to the food database), the model's instructions in `coach-prompt.ts`, calls in `packages/api/src/coach.ts`,
   screens `src/app/coach` and `src/app/log/describe.tsx`. Only the `coach` edge function talks to OpenAI (secret
-  `OPENAI_API_KEY`, model `OPENAI_COACH_MODEL`, default gpt-4.1-mini). 10 uses a day per member across coach, describe
-  and photo (UK date, `claim_ai_use`), 4 a minute, never an upgrade prompt. Off until the member agrees (`consents`
-  kind `ai_coach`, Profile > Privacy and safety). Sends only what the question needs: never Strava, other members, names
+  `OPENAI_COACH_API_KEY`, its own key apart from moderation's `OPENAI_API_KEY`, model `OPENAI_COACH_MODEL`, default
+  gpt-4.1-mini). 10 uses a day per member across coach, describe and photo (UK date, `claim_ai_use`), 4 a minute,
+  never an upgrade prompt. Off until the member agrees (`consents` kind `ai_coach`, Profile > Privacy and safety). Sends only what the question needs: never Strava, other members, names
   or photos of them. Every reply passes `replyBreaks` and moderation before it shows; under 18s get no cutting advice,
   max lifts or sessions over 60 minutes. Calories and macros always come from the database. Plan changes only on Apply.
   Test accounts get a fake OpenAI (`supabase/functions/coach/openai.ts`). Speak is `src/lib/speech.ts`
@@ -245,6 +245,52 @@ bun run build
 ## Back end
 
 Supabase project, linked with `supabase link`. Credentials live in `.env` (see `.env.example`), never in git.
+
+### Local stack
+
+A branch's migrations and edge functions are tested on this machine, in Docker, never on the live project. Needs
+Docker Desktop running (its command line is in `~/.docker/bin`; the scripts add it to `PATH`). The rules are in
+`packages/api/scripts/local-guard.ts` (`local-guard.test.ts`):
+
+- Settings go to `.env.local-stack` (git-ignored), written from `supabase status`. Every run is refused unless it
+  points at `127.0.0.1` and shares no value with the live `.env`.
+- Tests run with `bun --env-file=.env.local-stack`, so Bun never loads `.env`, and every live name is taken out of
+  the environment they inherit.
+- The Supabase command line reads the root `.env` by itself (an `OPENAI_API_KEY` there would reach the local Studio),
+  so it is started with every live name set and empty. Always go through these scripts, not `bunx supabase start`.
+
+Start the stack and apply this branch's migrations to an empty database (also run it after adding a migration):
+
+```bash
+bun run local:start
+```
+
+Serve this branch's edge functions against it (leave it running in its own terminal):
+
+```bash
+bun run functions:local-stack
+```
+
+Run any back end test against it (`rls`, `functions`, `squad`, `fuel`, `workouts`, `onboarding`, `game-sync`,
+`delete-account`); `functions` needs `functions:local-stack` running, and skips the checks that need live secrets:
+
+```bash
+bun run local:test -- rls
+```
+
+```bash
+bun run local:test -- functions
+```
+
+Stop it (the data is kept until the next `local:start`, which resets it):
+
+```bash
+bun run local:stop
+```
+
+Studio for the local stack is at http://127.0.0.1:54323 and caught auth emails at http://127.0.0.1:54324.
+
+### Live project
 
 Apply new migrations (direct Postgres connection):
 
@@ -354,10 +400,9 @@ bun run auth:smtp -- --domain-verified
 
 - While more than one session is running, migrations and edge function deploys go to the live back end only from
   main, after a merge (`bun run db:push`, then `bun run functions:deploy`, from an up-to-date main). Never from a
-  branch: a deploy from one branch overwrites what another put live. Branches test against a local stack:
-  `bunx supabase start`, `bunx supabase db reset` (applies the branch's migrations), `bunx supabase functions serve`,
-  and the tests run with `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY` set to the local
-  values `supabase status` prints.
+  branch: a deploy from one branch overwrites what another put live. Branches test against the local stack
+  (`bun run local:start`, `bun run functions:local-stack`, `bun run local:test -- rls`; see Local stack under Back end),
+  never with the live `.env`.
 - All calculations live in `packages/core`. That covers 4 Cores, nutrition targets, training plans
   and sessions, XP, streaks, social rules, tracking maths and share copy. UI code only renders
   results and dispatches events.
