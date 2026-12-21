@@ -8,7 +8,7 @@ filing. Store questionnaires change often: check every answer against the wordin
 file. No question numbers are given on purpose.
 
 Checked against `main` at `c7d3fac` (21 December 2026), plus pull request #84 (Health Connect, not merged) where
-marked.
+marked. Rechecked after review against `main` at `69be5e9`.
 
 ## Contents
 
@@ -32,8 +32,23 @@ marked.
 | Data export in the app | Profile > Account > Export my data, the `export-data` edge function |
 | Web deletion path | https://app.4corefuel.com/delete-account (`apps/site/pages/delete-account.html`) |
 | Everything in transit is HTTPS | Supabase client, `https://eu.i.posthog.com`, Open Food Facts `https://world.openfoodfacts.org`, Sentry DSN (Unverified: the DSN is an EAS variable, not read here) |
-| Crash reports carry no personal data | `apps/mobile/src/lib/monitoring.ts`: `sendDefaultPii: false`, no screenshots, no view hierarchy, no traces, only navigation and tap breadcrumbs, `event.user` and `event.request` deleted |
+| Crash reports carry no personal data | `apps/mobile/src/lib/monitoring.ts`: `sendDefaultPii: false`, no screenshots, no view hierarchy, no traces, only navigation and tap breadcrumbs, `event.user` and `event.request` deleted. Unverified: whether Sentry stores the sender’s IP on its side (section 8 item 12) |
 | Analytics only for adults who turn it on | `apps/mobile/src/lib/analytics.ts`, `analyticsSends` in core, only the 17 names in `ANALYTICS_EVENTS` (`packages/core/src/account.ts`), no values except a permission prompt’s name and answer |
+
+### What other members and outside services can see
+
+Several answers below depend on this. Each line is what the code does today.
+
+| What | Who sees or gets it | Only when |
+| --- | --- | --- |
+| First name, username, photo, streak, level, league and weekly XP, and the workouts the member posts | Friends | Always, once they are friends (`public_profiles` view; the app’s own line, `screens.json` `friendsSeeYourFirstName`) |
+| Username and weekly XP | Others in the same league | With Hide me in leagues on, they see “Member” instead of the username |
+| Steps from Google Health or Health Connect (#84), as the 1v1 score (the week’s step total, each day capped) | The one opponent | In a steps 1v1 that both friends agreed to, and that needs both to have a health app connected (`one-on-one.ts`; `_shared/game-sync.ts` reads `daily_health.steps` only while a steps 1v1 is live) |
+| A Google Health or Health Connect workout, with its time and distance | The members of that Train together session | Only a workout the member chooses to link with Add from watch or app, never a Strava one (`importChoices` in `together.ts`) |
+| Weigh-ins, body measurements (body fat, muscle, waist), sleep hours, workout titles and minutes, food and water totals, imported readings included | OpenAI, through the `coach` function | Only after the member agrees to the AI coach (`consents` kind `ai_coach`), and only for what a question needs (`coach/index.ts` `loadBody`, `loadDays`; `coachBodyLines` in `coach-prompt.ts` decides what body figures go: only the weight trend’s direction with Hide numbers on, and for under 18s the direction and skeletal muscle only). Never Strava data (see section 8 item 1) |
+| Posts, comments, messages, group names and post photos | OpenAI’s moderation model (`omni-moderation-latest`) | Everything a member posts or sends to others, for every member who uses Squad. Not optional, and not tied to the AI coach agreement (`squad/common.ts` `checkWords`, `squad/index.ts` `checkImageWithAi`) |
+
+In the app, food, body measurements, weight and sleep are not shown to other members. Steps and linked workouts can be, as above. A share card goes only where the member sends it.
 
 ## 1. Apple App Privacy labels
 
@@ -51,21 +66,21 @@ time. Data handled only on the phone, or answered in real time and not kept, is 
 | --- | --- | --- | --- | --- |
 | Contact info: Name | Yes | No | App Functionality | `profiles.first_name` (`20261203100000_identity.sql`); Google sign-in passes a name |
 | Contact info: Email address | Yes | No | App Functionality; Developer’s Advertising or Marketing (only with the offers tick, `notification_settings.offers`, and the 4Core Fuel waitlist, which reads the account email) | Supabase Auth; `fuel_waitlist` keeps no email (`packages/core/src/fuel-waitlist.ts`) |
-| Health and fitness: Health | Yes | No | App Functionality; Product Personalisation (plans and targets are worked out from it) | `profiles` (sex, height, weight), `weigh_ins`, `body_measurements` (body fat, muscle, waist), `sleep_logs`, `daily_health` (resting heart rate, HRV), `progress_photos`, `plan_checkins`; Google Health through `connections` |
-| Health and fitness: Fitness | Yes | No | App Functionality; Product Personalisation | `workouts`, `workout_sets`, `cardio_sessions`, `personal_records`, `session_feedback`, `food_logs`, `water_logs`; Strava and Google Health imports (`supabase/functions/connections`) |
+| Health and fitness: Health | Yes | No | App Functionality; Product Personalisation (plans and targets are worked out from it) | `profiles` (sex, height, weight), `weigh_ins`, `body_measurements` (body fat, muscle, waist), `sleep_logs`, `daily_health` (resting heart rate, HRV), `progress_photos`, `plan_checkins`; Google Health imports through the `connections` edge function, with the link kept in `health_connections` and its tokens in `health_tokens` |
+| Health and fitness: Fitness | Yes | No | App Functionality; Product Personalisation | `workouts`, `workout_sets`, `cardio_sessions`, `personal_records`, `session_feedback`, `food_logs`, `water_logs`, `daily_health` (steps, active energy); Strava and Google Health imports (`supabase/functions/connections`) |
 | Location: Precise location | Yes | No | App Functionality | GPS route points saved in `cardio_sessions.route` (`20261203100200_training.sql`), recorded by `src/lib/gps-recorder.ts` only during a session |
-| User content: Photos or videos | Yes | No | App Functionality | Buckets `avatars`, `progress-photos`, `post-photos`, `bug-screenshots`; meal photos sent through the `coach` function to OpenAI (not stored by 4Core, but OpenAI may keep them up to 30 days, so declare them) |
-| User content: Emails or text messages | Yes | No | App Functionality | In-app chats (`messages`, `chats`, through the `squad` function). Apple’s wording is about email and SMS; declaring in-app chat here is the cautious choice |
+| User content: Photos or videos | Yes | No | App Functionality | Buckets `avatars`, `progress-photos`, `post-photos`, `bug-screenshots`; post photos go to OpenAI moderation before anyone sees them; meal photos sent through the `coach` function to OpenAI (not stored by 4Core, but OpenAI may keep them up to 30 days, so declare them) |
+| User content: Emails or text messages | Yes | No | App Functionality | In-app chats (`messages`, `chats`, through the `squad` function, which sends every message to OpenAI moderation). Apple’s wording is about email and SMS; declaring in-app chat here is the cautious choice |
 | User content: Customer support | Yes | No | App Functionality | `bug_reports` and `feedback`, emailed to support by the `bug-report` function |
-| User content: Other user content | Yes | No | App Functionality | `posts`, `post_comments`, profile `bio`, `coach_messages`, `custom_exercises`, `groups` names, `reports` |
+| User content: Other user content | Yes | No | App Functionality | `posts`, `post_comments`, profile `bio`, `coach_messages`, `custom_exercises`, `groups` names, `reports`. Posts, comments and group names go to OpenAI moderation |
 | Identifiers: User ID | Yes | No | App Functionality | Supabase user ID, `profiles.username` |
-| Identifiers: Device ID | Yes | No | App Functionality | Push token in `devices.push_token` (saved only when a member turns a notification on, removed on sign-out) |
+| Identifiers: Device ID | Yes | No | App Functionality | Push token in `devices.push_token` (saved on launch whenever the phone has allowed notifications, whichever prompt allowed them; removed on sign-out; `registerThisPhone` in `src/lib/push.ts`) |
 | Identifiers: Device ID | No | No | Analytics | PostHog’s random ID (`4core.analytics.id`), made only after an adult turns Usage analytics on, deleted when turned off |
 | Usage data: Product interaction | No | No | Analytics | PostHog, the 17 event names in `ANALYTICS_EVENTS`, adults with consent only |
 | Usage data: Product interaction | No | No | App Functionality | Sentry navigation and tap breadcrumbs, attached only to a crash report |
 | Diagnostics: Crash data | No | No | App Functionality | Sentry (`src/lib/monitoring.ts`), user and request removed in `beforeSend` |
 | Diagnostics: Other diagnostic data | Yes | No | App Functionality | `bug_reports.app_version`, `build`, `device`, `os`, `screen`; `devices.app_version`, `platform` |
-| Other data | Yes | No | App Functionality | `profiles.date_of_birth` (age rules), onboarding answers (goal, experience, equipment, training days) |
+| Other data | Yes | No | App Functionality | `profiles.date_of_birth` (age rules), onboarding answers (goal, experience, equipment, training days), `music_preferences` (the music app and playlist chosen for each session type) |
 
 When Apple asks whether each type is “used to track you”: No, for all.
 
@@ -78,10 +93,10 @@ When Apple asks whether each type is “used to track you”: No, for all.
 | Financial info, Purchases | Nothing is sold (`src/lib/purchases.ts`). The Fuel waitlist takes no money |
 | Sensitive info | Nothing about race, religion, politics, sexual orientation, union membership or biometrics is asked |
 | Contacts | No contacts permission or package. Contact matching (plan item G3) is not built. Change this answer when it ships |
-| User content: Audio data | Speak uses the phone’s own speech service (`src/lib/speech.ts`, expo-speech-recognition). Only the words reach 4Core, and only when sent. The audio is never sent to 4Core |
+| User content: Audio data | Speak uses the phone’s speech recognition (`src/lib/speech.ts`, expo-speech-recognition). 4Core never receives the audio: only the words, and only when the member sends them. On-device recognition is not forced, so Apple’s or Google’s speech service may process the audio on its own servers. Unverified: what each platform does with it. Not collected by 4Core either way |
 | User content: Gameplay content | XP, levels and leagues are worked out from logs by `game-sync`; no saved game content is uploaded |
 | Browsing history | No web views that record browsing |
-| Search history | Food searches go from the phone to Open Food Facts and are answered in real time. 4Core does not keep search words (`packages/api/src/off.ts`). Unverified whether Open Food Facts logs them |
+| Search history | Open Food Facts searches go from the phone to Open Food Facts and are answered in real time. 4Core does not keep search words in its database (`packages/api/src/off.ts`). Unverified: whether Open Food Facts logs them, and searches of 4Core’s own food table reach Supabase as request URLs, which Supabase’s API logs keep for a few days (section 8 item 12) |
 | Usage data: Advertising data | No ads |
 | Diagnostics: Performance data | Sentry `tracesSampleRate: 0`; no performance traces |
 
@@ -89,7 +104,7 @@ When Apple asks whether each type is “used to track you”: No, for all.
 
 - Sentry and PostHog are “not linked”: no user ID is set (`delete event.user`), and PostHog uses its own random ID
   with `personProfiles: "never"`. Unverified: whether Sentry’s SDK adds its own install ID. If it does, it is still not
-  linked to the account.
+  linked to the account. Unverified: whether PostHog and Sentry keep the IP address on their side (section 8 item 12).
 - Under 18s never send analytics, so PostHog data only ever comes from adults who opt in.
 - Once Health Connect (#84) and Apple Health (L5) ship, the Health and Fitness rows already cover them. Recheck the
   label when contact matching (G3) or public share links (G2) ship.
@@ -108,7 +123,7 @@ Play Console > App content > Data safety.
 | Account creation | Username and password, plus Google sign-in (OAuth) | `src/app/(auth)/sign-in.tsx`, `src/lib/social-sign-in.ts` |
 | Delete account URL | https://app.4corefuel.com/delete-account | `apps/site/pages/delete-account.html` |
 | Can users ask for some data to be deleted without deleting the account? | Yes: delete single logs, progress photos, posts and comments, clear coach chats, disconnect a connected app (which deletes what it brought in) | Privacy page, `connections` function |
-| Shared with third parties? | No, for every type | Play does not count service providers acting for 4Core (Supabase, Sentry, PostHog, Expo, Firebase, OpenAI, Resend) or transfers the member starts (sharing a card to Instagram, posting to friends) as sharing |
+| Shared with third parties? | No, for every type | Play does not count service providers acting for 4Core (Supabase, Sentry, PostHog, Expo, Firebase, OpenAI for the coach and for moderation, Resend) or transfers the member starts (sharing a card to Instagram, posting to friends, a steps 1v1, linking a workout to Train together) as sharing. Section 8 asks whether Health Connect’s policy reads the last two the same way |
 
 ### Data types
 
@@ -121,17 +136,19 @@ Play Console > App content > Data safety.
 | Personal info: User IDs | Yes | No | No | Required | App functionality, Account management | Supabase user ID, `profiles.username` |
 | Personal info: Other info | Yes | No | No | Required (date of birth); optional (sex) | App functionality, Fraud prevention, security and compliance (age rules) | `profiles.date_of_birth`, `profiles.sex` |
 | Health and fitness: Health info | Yes | No | No | Optional | App functionality, Personalisation | `weigh_ins`, `body_measurements`, `sleep_logs`, `daily_health`, `progress_photos`; Health Connect reads in #84 |
-| Health and fitness: Fitness info | Yes | No | No | Optional | App functionality, Personalisation | `workouts`, `workout_sets`, `cardio_sessions`, `food_logs`, `water_logs`; Strava, Google Health, Health Connect |
-| Messages: Other in-app messages | Yes | No | No | Optional | App functionality, Fraud prevention, security and compliance (moderation) | `messages`, `squad` function, OpenAI moderation |
-| Photos and videos: Photos | Yes | No | Meal photos for AI logging: yes. Others: no | Optional | App functionality, Fraud prevention, security and compliance (post photos are moderated) | Buckets `avatars`, `progress-photos`, `post-photos`, `bug-screenshots` |
+| Health and fitness: Fitness info | Yes | No | No | Optional | App functionality, Personalisation | `workouts`, `workout_sets`, `cardio_sessions`, `food_logs`, `water_logs`, `daily_health` (steps, active energy); Strava, Google Health, Health Connect |
+| Messages: Other in-app messages | Yes | No | No | Optional | App functionality, Fraud prevention, security and compliance (moderation) | `messages`; every message goes through the `squad` function to OpenAI moderation |
+| Photos and videos: Photos | Yes | No | Meal photos for AI logging: yes. Others: no | Optional | App functionality, Fraud prevention, security and compliance (every post photo goes to OpenAI moderation) | Buckets `avatars`, `progress-photos`, `post-photos`, `bug-screenshots` |
 | App activity: App interactions | Yes | No | No | Optional | Analytics | PostHog, adults who opt in |
-| App activity: Other user-generated content | Yes | No | No | Optional | App functionality | `posts`, `post_comments`, `bio`, `coach_messages`, `bug_reports`, `feedback` |
+| App activity: Other actions | Yes | No | No | Optional | App functionality, Personalisation | `music_preferences` (the music app and playlist chosen for each session type). Trivial; check where the live form wants app settings |
+| App activity: Other user-generated content | Yes | No | No | Optional | App functionality, Fraud prevention, security and compliance (posts, comments and group names go to OpenAI moderation) | `posts`, `post_comments`, `groups` names, `bio`, `coach_messages`, `bug_reports`, `feedback` |
 | App info and performance: Crash logs | Yes | No | No | Required (no switch in the app) | Analytics | Sentry, `src/lib/monitoring.ts` |
 | App info and performance: Diagnostics | Yes | No | No | Optional (sent only with a bug report) | App functionality | `bug_reports` device, OS, version, screen |
 | Device or other IDs | Yes | No | No | Optional | App functionality (push token), Analytics (PostHog random ID) | `devices.push_token`, `src/lib/analytics.ts` |
 | Location: Precise location | Yes | No | No | Optional (only to record a run, walk or ride) | App functionality | `cardio_sessions.route`, `src/lib/gps-recorder.ts` |
 
-Not collected: Financial info, Contacts, Calendar, Audio (speech is turned into words by the phone), Files and docs,
+Not collected: Financial info, Contacts, Calendar, Audio (speech is turned into words by Apple’s or Google’s speech
+service, and the audio is never sent to 4Core; Unverified what that service keeps), Files and docs,
 Web browsing, In-app search history, Installed apps (the app asks the phone whether Spotify or Instagram is installed,
 and sends nothing), Location: Approximate (only precise route points are kept), SMS, Emails, Race and ethnicity,
 Political or religious beliefs, Sexual orientation, Address, Phone number.
@@ -157,13 +174,16 @@ Play Console > App content. Paste the text, then record the demo video on an And
 Answer: 4Core is a health and fitness app. Suggested features to tick (check the live list): Activity and fitness;
 Nutrition and weight management; Sleep management. Not a medical device. No clinical, diagnosis or treatment features.
 
-Text to paste:
+Text to paste (needs legal sign-off before filing: section 8 items 25 and 26):
 
 > 4Core is a fitness and nutrition companion. Members log food, water, workouts, runs, walks and rides, follow a
 > training plan made from their answers, and see four daily rings for Energy, Performance, Hydration and Recovery. It
 > gives general fitness and nutrition guidance. It is not a medical device and does not diagnose or treat any
-> condition. Health data is used only for the member’s own plan, targets and progress. It is never shown to other
-> members, never sold and never used for advertising.
+> condition. Health data is used for the member’s own plan, targets and progress. Food, weight, body measurements and
+> sleep are never shown to other members. Two things are shown only when the member chooses: their step total for a
+> challenge week, to the one friend in a steps challenge they both agreed to, and a workout they link to a group
+> training session, to that group. If the member turns on the AI coach, the readings a question needs are sent to our AI provider to answer
+> it. Health data is never sold and never used for advertising.
 
 ### 3.2 Health Connect permissions (only once #84 is merged)
 
@@ -186,13 +206,23 @@ Text to paste, one per permission:
 | `READ_WEIGHT` | To bring smart scale weigh-ins into the member’s Body metrics and weekly nutrition check-in. |
 | `READ_BODY_FAT` | To bring smart scale body fat readings into the member’s Body metrics, for adults only, so protein targets can use lean mass. Never read for members under 18. |
 
-General description to paste:
+The `READ_STEPS` and `READ_EXERCISE` reasons from #84 name only the member’s own use. Steps can also become a 1v1
+score the opponent sees, and an exercise session can be linked to Train together. Whether the reasons must say so is
+part of section 8 item 26. If they must, add to `READ_STEPS`: “and, if the member agrees to a steps challenge with a
+friend, to show that friend their step total for the week.” and to `READ_EXERCISE`: “and, if the member links one to
+a group training session, to show that group its time and distance.”
+
+General description to paste (needs legal sign-off before filing: section 8 items 25 and 26):
 
 > 4Core reads, and never writes, Health Connect data. It asks only from Profile > Connected apps > Health Connect,
 > after a screen that says what is read and why. Members choose which types to allow on Android’s own sheet. Body fat
-> is never asked for under 18. Readings are used only for the member’s own 4 Cores, plan and Body metrics, are never
-> shown to other members and are never used for advertising. Disconnecting deletes everything brought in from Health
-> Connect. Our privacy policy link opens from Health Connect’s permission screen on every Android version.
+> is never asked for under 18. Readings are used for the member’s own 4 Cores, plan and Body metrics. Weight, body
+> fat, sleep and heart readings are never shown to other members. Two things are shown only when the member chooses:
+> their step total for a challenge week, to the one friend in a steps challenge they both agreed to, and a workout
+> they link to a group training session, with its time and distance, to that group. If the member turns on the AI coach, the readings a
+> question needs are sent to our AI provider to answer it. Nothing is used for advertising. Disconnecting deletes
+> everything brought in from Health Connect. Our privacy policy link opens from Health Connect’s permission screen on
+> every Android version.
 
 Demo video must show: Profile > Connected apps > Health Connect, the primer screen, Continue, Android’s permission
 sheet with read-only types, data appearing in Body metrics and Train history, and Android settings > Health Connect >
@@ -241,18 +271,22 @@ mode. See App Review notes.
 
 `POST_NOTIFICATIONS` is a runtime permission with no Play declaration form. What to know if asked:
 
-> 4Core asks for notification permission only when a member turns a notification on or accepts a friend request,
-> after a one-line explanation. Members under 18 get no social or messaging notifications until they turn one on,
-> and never offers. There is a daily cap of 10 and quiet hours.
+> 4Core asks for notification permission at three moments: when a member turns a notification on, when they accept
+> a friend request, and the first time a rest timer starts in a workout, so the phone can tell them when rest is over.
+> Most come after a one-line explanation. Members under 18 get no social or messaging notifications until they turn
+> one on, and never offers. There is a daily cap of 10 and quiet hours.
 
-Proof: `src/lib/push.ts` (`Notifications.requestPermissionsAsync` only from those paths), rules in
-`packages/core/src/push.ts`.
+Proof: `src/lib/push.ts` `askForPush` (Settings > Notifications, and accepting a friend request in `data/squad.ts`),
+`app/settings/progress.tsx` (turning on the monthly progress photo reminder, which asks straight away with no primer),
+and `src/lib/rest-timer.ts` `askForRestAlerts`, called from `components/LiveWorkoutSync.tsx` after an alert the first
+time a rest timer starts, once only. Rules in `packages/core/src/push.ts`. `CLAUDE.md` states the narrower rule: see
+section 8 item 27.
 
 ### 3.6 Contacts (only once built)
 
 Not in the app today. Contact matching is plan item G3. When it ships, Play treats contacts as personal and sensitive
 data needing a prominent disclosure in the app, and the Data safety form changes (Contacts: collected, ephemeral).
-Draft text:
+Draft text, describing the plan rather than code: check every sentence against the build when G3 ships.
 
 > 4Core asks for contacts only when a member taps Find friends from contacts, after a screen that explains what
 > happens. Email addresses are turned into one-way codes on the phone and matched on our servers. Nothing readable is
@@ -264,7 +298,8 @@ add friends by username.
 ### 3.7 Notification access (only once built)
 
 Not in the app today. Android media controls are plan item G6 and need `BIND_NOTIFICATION_LISTENER_SERVICE`, which Play
-reviews closely. Draft text:
+reviews closely. Draft text, describing the plan rather than code: check every sentence against the build when G6
+ships.
 
 > 4Core asks for notification access only when a member turns on music controls for apps other than Spotify, after a
 > screen that explains why. It reads only the active media session (track name, artist and play state) so the member
@@ -314,7 +349,7 @@ Apple’s questionnaire was rebuilt in 2025 (ratings 4+, 9+, 13+, 16+, 18+). Che
 | Health or wellness topics | Yes | Fitness, nutrition, sleep, body metrics; eating disorder signposts (Beat, Samaritans) |
 | User-generated content | Yes | Posts, comments, photos, group names, with report, block and moderation |
 | Messaging and chat | Yes | Private chats between friends and in groups |
-| Unrestricted web access | No | Only fixed links (help, privacy, Strava and Google sign-in) open in a browser sheet |
+| Unrestricted web access | No | No web view or address bar. Only fixed links open, in a browser sheet or another app: help, privacy, terms, the delete-account page, licences, Strava, Google Health and Spotify sign-in, Google Health setup, the evidence links in Why this plan and How it’s worked out, support lines (Beat, Samaritans, Shout), playlist links, the store pages (Spotify, rating, manage subscriptions) and the support email |
 | Advertising | No |  |
 | Parental controls | No |  |
 | Age assurance | Self-declared date of birth, 16+ enforced | `profiles_minimum_age` |
@@ -373,28 +408,36 @@ second account you make by hand, or you send a friend request to the demo accoun
 > Account deletion: Profile picture > Account > Delete account. It deletes the account and its data and signs out on
 > every device. Profile picture > Account > Export my data gives a copy first. Web: https://app.4corefuel.com/delete-account
 >
-> User-generated content: posts, comments, photos and chats go through a word filter and automated moderation before
-> anyone sees them, and flagged items are held, never posted. Members can report a post, comment, message, group or
-> member from its menu or the member’s profile, and block a member from their profile. Blocked members are listed in
-> Profile picture > Privacy and safety. Reports are reviewed by our team. All members agree to our terms at sign-up.
+> User-generated content: posts, comments, photos, chats and group names go through a word filter and automated
+> moderation (OpenAI’s moderation model, for every member, as our privacy policy and terms describe) before anyone sees
+> them, and flagged items are held, never posted. Members can report a post, comment, message, group or member from
+> its menu or the member’s profile, and block a member from their profile. Blocked members are listed in Profile
+> picture > Privacy and safety. Reports are reviewed by our team. All members agree to our terms at sign-up.
 > Support: support@4corenutrition.com
 >
 > Age: 4Core is for people aged 16 and over. The date of birth is checked at sign-up and by our server.
 >
-> Health data: entered by the member, or read from Google Health and Strava if they connect them. It is used only for
-> their own plan, targets and progress, never shown to other members, never sold and never used for advertising.
-> 4Core does not use HealthKit in this version.
+> Health data: entered by the member, or read from Google Health and Strava if they connect them. It is used for their
+> own plan, targets and progress. Food, weight, body measurements and sleep are never shown to other members. Only
+> when the member chooses: their step total in a steps challenge both friends agreed to is shown to that friend, and a
+> workout they link to a group training session is shown to that group. Strava data is never shown to anyone else
+> (in a group session, a Strava workout shows only as “Logged”). Health data is never sold and never used for
+> advertising. 4Core does not use HealthKit in this version.
 >
-> AI coach: off until the member agrees on a screen that explains what is sent to OpenAI. To try it: Profile picture >
-> Privacy and safety > AI coach and AI logging, agree, then tap the coach button at the top of a tab, or + Log > Ask
-> your coach. Up to 10 uses a day. It gives general guidance, not medical advice. Calories and macros come from our food
-> database, not the AI.
+> Friends see a member’s first name, username, photo, streak, level, league and weekly XP, and the workouts they post.
+>
+> AI coach and AI logging: off until the member agrees on a screen that explains what is sent to OpenAI. With it on,
+> the coach gets only what a question needs from the member’s own logs, which can include weight, body measurements
+> and sleep. To try it: Profile picture > Privacy and safety > AI coach and AI logging, agree, then tap the coach
+> button at the top of a tab, or + Log > Ask your coach. Up to 10 uses a day. It gives general guidance, not medical
+> advice. Calories and macros come from our food database, not the AI.
 >
 > Location: asked only when the first run, walk or ride starts, While Using only. Recording continues with the screen
 > locked (background location mode, with the blue indicator) and spoken splits play over audio (audio background
 > mode). Routes are private.
 >
-> Notifications: asked only when the member turns one on or accepts a friend request.
+> Notifications: asked when the member turns one on, accepts a friend request, or starts their first rest timer in a
+> workout (after a short explanation, once). Logging a workout on the demo account shows this prompt.
 >
 > No in-app purchases. Profile picture > Subscription shows 4Core Plus as Coming soon and a Restore purchases button,
 > which finds nothing.
@@ -406,8 +449,8 @@ second account you make by hand, or you send a friend request to the demo accoun
 | 5.1.1(v) account deletion | In the app, Profile > Account > Delete account | `settings/account.tsx`, `delete-account` function |
 | 1.2 user-generated content | Filter, automated moderation, report, block, published contact, terms agreed at sign-up | `squad` function, `moderation.ts`, `safety-words.ts`, `reportItem` and `blockMember` in `packages/api/src/squad.ts`, `consents` kind `terms` |
 | 4.8 login services | Sign in with Apple is built but off (`FEATURES.appleSignIn`, `APPLE_SIGN_IN=1`), waiting for the Apple account. Google sign-in shows on iOS only when `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` is set. If Google shows on iOS, Apple requires an equivalent option such as Sign in with Apple | `app.config.ts`, `src/lib/social-sign-in.ts`. Decision in section 8 |
-| Third-party AI and personal data (check the current number in 5.1.2) | Explicit consent before anything is sent to OpenAI, recorded with a date, can be withdrawn | `consents` kind `ai_coach`, `coach` function, `packages/core/src/coach.ts` |
-| Health data | Not used for advertising, not sold; no HealthKit in this build | Privacy page, section 1 |
+| Third-party AI and personal data (check the current number in 5.1.2) | The AI coach and AI logging need the member’s agreement first, recorded with a date, and it can be withdrawn. Safety moderation is separate: everything a member posts or sends to others (posts, comments, messages, group names, post photos) goes to OpenAI’s moderation model, for every member who uses Squad. It is not optional. The privacy page’s OpenAI row and the terms (“How we moderate”) describe it, but name only messages and photo posts (section 8 item 29). Whether that meets 5.1.2 is section 8 item 28 | `consents` kind `ai_coach`, `coach` function, `packages/core/src/coach.ts`; `squad/common.ts` `checkWords`, `squad/index.ts` `checkImageWithAi`, `_shared/ai-moderation.ts` |
+| Health data | Not used for advertising, not sold; no HealthKit in this build. Steps and linked workouts can be shown to friends the member chooses (see “What other members and outside services can see”) | Privacy page, section 1 |
 
 ### What the reviewer will not see (behind flags or outside approvals)
 
@@ -439,26 +482,28 @@ screens on a seeded account.
 
 ### Accounts
 
-- **Jake** from `bun run db:seed`: Today, Fuel, Train, logger, coach, badges (two weeks of data).
+- **Jake** from `bun run db:seed`: Today, Fuel, scanner, Train, logger, coach, badges (two weeks of data).
 - **Jake, Sam and Alex** from `bun run test:sim-user -- --three` (all friends): Squad, league, chat, 1v1, Train
   together. These are test data accounts, so the coach uses a fake OpenAI: take coach shots on the `db:seed` Jake.
 - The run screen in the simulator with Features > Location > City Run, on either account.
-- Body metrics: add three weeks of weigh-ins by hand first (the seed adds none).
 
 ### Order and captions
 
 | # | Screen | Caption | Account |
 | --- | --- | --- | --- |
-| 1 | Today, all 4 Cores near full | Four rings. One complete day. | Jake (seed) |
-| 2 | Train tab, this week’s plan | A plan built from your answers. | Jake (seed) |
-| 3 | Workout logger mid-session, a set being logged | Log every set as you lift. | Jake (seed) |
-| 4 | Fuel tab with the day’s food and water | Food and water in one place. | Jake (seed) |
-| 5 | Barcode scanner over a food pack | Scan a barcode to log it. | Jake (seed) |
+| 1 | Today, all 4 Cores near full | Close your four rings every day. | Jake (seed) |
+| 2 | Fuel tab with the day’s food and water | Food and water in one place. | Jake (seed) |
+| 3 | Barcode scanner over a food pack | Scan a barcode to log it. | Jake (seed) |
+| 4 | Train tab, this week’s plan | A plan built from your answers. | Jake (seed) |
+| 5 | Workout logger mid-session, a set being logged | Log every set as you lift. | Jake (seed) |
 | 6 | GPS run in progress, map and splits | Runs, walks and rides, mapped. | Either, City Run |
 | 7 | Squad league table for the week | Weekly leagues with your friends. | Jake, Sam, Alex |
 | 8 | A 1v1 challenge card | Challenge a friend for a week. | Jake, Sam, Alex |
-| 9 | Coach answering a training question | Ask your coach when you want. | Jake (seed), AI agreed |
-| 10 | Badges or Body metrics trend | Every badge you earn, kept. | Jake (seed) |
+| 9 | Coach answering a training question | Ask your coach about training and food. | Jake (seed), AI agreed |
+| 10 | Badges screen | See every badge you’ve earned. | Jake (seed) |
+
+Caption 1 alternative: “Energy, Performance, Hydration, Recovery. Every day.” If shot 8 is a steps 1v1, it shows a
+friend’s step total: use a cores or workouts 1v1 instead.
 
 For Play, use 1 to 8. No caption names Apple Health, Garmin or anything behind a flag. Shot 9 must not show a reply
 that reads like medical advice.
@@ -497,7 +542,7 @@ text only: `docs/store-listing.md` is unchanged.
 
 ### Promotional text (Apple)
 
-`Four rings for every day: Energy, Performance, Hydration and Recovery. Log it, close them, and see your week add up.` (116)
+`Four rings for every day: Energy, Performance, Hydration and Recovery. Log your day, close the rings and watch your week add up.` (128)
 
 ### Keywords (Apple)
 
@@ -521,17 +566,17 @@ Fuel
 - Daily targets for training and rest days.
 
 Recover
-- Log sleep, or bring it in from the apps you already use.
-- See how your week is going at a glance.
+- Log your sleep, or bring it in from a connected app.
+- Your Recovery ring fills from last night’s sleep.
 
 Together
 - Add friends, join groups and climb weekly leagues.
 - Challenge a friend to a week, or train together in the same session.
-- Your food, body and health data stay private. Friends see your first name, streak, level and weekly XP.
+- Friends see your first name, username, photo, streak, level, league, weekly XP and the workouts you post. Never your food or body data.
 
 Coach
-- Ask questions about your training and food, if you choose to turn it on.
-- Off until you agree. Plan changes only when you tap Apply.
+- Ask your coach about training and food.
+- Off until you agree. Your plan changes only when you tap Apply.
 
 Free for everyone
 - Barcode scanning
@@ -573,7 +618,15 @@ shows in onboarding.
    screens. Sentry, not PostHog, keeps navigation and tap breadcrumbs, and only with a crash.
 10. **Google Maps on Android** is not named as a provider. Unverified what the Maps SDK sends.
 11. **Locations named.** The page says “run or ride”; the app records runs, walks and rides (and #84 adds hikes).
-12. **Unverified vendor settings:** Sentry in the EU and 90-day retention for Sentry and PostHog. Check in each dashboard.
+12. **Unverified vendor settings:** check in each dashboard before filing.
+    - Sentry in the EU, and 90-day retention for Sentry and PostHog.
+    - PostHog’s “Discard client IP data” setting. `disableGeoip` stops the lookup, but PostHog may still store the IP
+      address unless that setting is on.
+    - Sentry’s IP handling. `sendDefaultPii: false` and deleting `event.user` stop the SDK sending it, but Sentry can
+      still record the sender’s IP on its servers unless “Prevent storing of IP addresses” is on.
+    - Supabase API logs keep request URLs for a few days. Searches of 4Core’s own food table go as query parameters
+      (`packages/api/src/logs.ts`), so the words are in those logs briefly. That bears on “Search history: not
+      collected” (section 1): if the form counts short-lived server logs, change the answer to collected, not linked.
 
 ### Before filing
 
@@ -603,3 +656,33 @@ shows in onboarding.
     need the privacy URL live and final before review.
 24. **Listing names.** Keep the name as plain “4Core”, and should the listing name Strava and Google Health (Strava has
     brand rules for “Compatible with Strava”)?
+
+### Health data sharing and AI (need an answer before the Health apps and Health Connect texts are filed)
+
+25. **Health Connect data and the AI coach (from #84’s `docs/legal-review.md`).** When the member has turned the AI
+    coach on (`consents` kind `ai_coach`) and asks a question, readings imported from Health Connect can be sent to
+    OpenAI the same way as readings entered by hand: weight and body fat and their trends on nutrition questions
+    (adults only for body fat; under 18s send the direction and muscle only, with no weight figures; nothing but the
+    direction when Hide numbers is on), and on training questions, workouts (title and minutes) and hours of sleep.
+    Never anything from Strava. Confirm this is allowed under Google’s Health Connect permissions policy and the Play
+    User Data policy, and that the coach consent screen covers it. If it is not allowed, the coach must leave out
+    anything with source `health_connect` (and the same question applies to Google Health imports).
+26. **Showing Health Connect data to other members.** Is it “user-initiated sharing” under Google’s Health Connect
+    and Play health data policies when (a) a member’s Health Connect step counts become their 1v1 score, which the one
+    opponent sees, in a steps 1v1 both friends agreed to (`_shared/game-sync.ts`, `one-on-one.ts`), and (b) a Health
+    Connect workout the member links with Add from watch or app is shown, with its time and distance, to everyone in
+    that Train together session (`importChoices` in `together.ts`)? If not, steps 1v1s and Add from watch or app must
+    leave out `health_connect` data, and the texts in sections 3.1 and 3.2 change. The privacy page must also describe
+    both, whatever the answer.
+27. **Notification permission: is `CLAUDE.md` or the app right?** `CLAUDE.md` says permission is asked “only when a
+    member turns a notification on or accepts a friend request”. The app also asks the first time a rest timer starts
+    in a workout (`LiveWorkoutSync.tsx`, `rest-timer.ts`), after its own alert. Turning on the monthly progress photo
+    reminder (`settings/progress.tsx`) also asks at once, with no primer. Which is meant: update `CLAUDE.md` to name
+    these, or change the app to match the rule? Section 3.5 and the App Review notes describe the app as it is.
+28. **Moderation and Apple 5.1.2.** Every member’s posts, comments, messages, group names and post photos go to
+    OpenAI’s moderation model, with no separate agreement, as a safety measure. Does that meet Apple’s rule on sharing
+    personal data with third-party AI (5.1.2(i) at the time of writing), or does moderation need its own disclosure
+    in the app, for example a line on the Squad welcome or before the first post?
+29. **Moderation in the privacy page and terms.** The privacy page’s OpenAI row (“Checking messages and photo posts”)
+    and the terms (“How we moderate”: “messages and photo posts”) leave out post text, comments and group names, which
+    the `squad` function also sends to OpenAI moderation (`checkWords` in `squad/common.ts`). Add them (plan item L2).
