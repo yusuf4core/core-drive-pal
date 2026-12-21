@@ -107,10 +107,10 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 | Item | Who | Branch or PR | State |
 | --- | --- | --- | --- |
 | G1 Weekly recap and Wrapped | builder (fixes) | [#92](https://github.com/yusuf4core/core-drive-pal/pull/92) | **Both reviews: changes needed.** Code: Strava runs fed numbers on shared pictures, and a label worked out from food-log times was shareable. UX: progress dots invisible in dark mode, “0” cards on a quiet week, the screen reader and Share on different cards, one screenshot showing an error. The builder is fixing all of it (started 22 Dec 01:55); then fresh reviews. |
-| G2 Public share links | builder | `claude/public-share-links` | Building (started 22:10). **Holds the local Supabase stack.** |
+| G2 Public share links | reviewers | [#95](https://github.com/yusuf4core/core-drive-pal/pull/95) | Built (22 Dec 02:35). Adults can make a public page `app.4corefuel.com/s/<id>` for a workout or league card: first name, the card and its stats only; never Strava, food, body or photo; deletable in Profile > Privacy and safety > Shared links. A migration, `squad` function actions, a Cloudflare Pages Function, a new native package (`expo-clipboard`). Local stack: share-links 32/32, rls 569/569, functions 86/86, squad 130/130, delete-account 6/6; 3417 unit tests. Code review (with the local stack) and UX review running. **Waits for Yusuf’s merge whatever the verdict** (back end, site and native). |
 | G4 Metrics screen | builder (fixes) | [#91](https://github.com/yusuf4core/core-drive-pal/pull/91) | Code review PASS. **UX review: changes needed** (22 Dec 01:25): five blocking items. The builder is fixing them (started 01:30); then a fresh UX check. |
 | R1 Review #85 Maestro | code-reviewer, ux-reviewer | #85 | Both passed. Held for Yusuf (spend). Four fixes to make once its own session is idle. |
-| L1 Store submission pack | builder (second fix round) | [#88](https://github.com/yusuf4core/core-drive-pal/pull/88) | **Second code review: changes needed** (22 Dec 02:10). The four first fixes hold; five more statements are false (two only because the branch predates #89 and #90). Being fixed; then a third check. |
+| L1 Store submission pack | code-reviewer (third pass) | [#88](https://github.com/yusuf4core/core-drive-pal/pull/88) | Second fix round pushed (`d443910`, 22 Dec 02:35): all five corrected, every absolute claim traced to code or marked Unverified. A third reviewer is checking it. |
 | P1 CSV export of workouts and food | builder | `claude/csv-export` | Building (started 22 Dec 00:25). Screens lane. Strava workouts are left out of the export (cautious reading of Strava’s agreement): flagged for Yusuf in the PR. |
 | L3 Accessibility and copy audit (part 1: the audit) | code-reviewer (verifying findings) | [#94](https://github.com/yusuf4core/core-drive-pal/pull/94) | Audit written (22 Dec 02:10): **35 findings, 3 launch blockers**, 22 should fix, 10 nice to have, all from source (the simulator was in use). A code reviewer is checking every finding against the code before builders act on it. Fixes follow in two or three PRs. |
 | H3 Consent screen and analytics tell the truth | builder | `claude/consent-and-analytics-truth` | Building (started 22 Dec 02:15). Adds body measurements to what the coach consent screen lists; stops PostHog attaching device details to events. No change to what the coach sends. |
@@ -160,6 +160,7 @@ None from this run yet. The latest from main is in `WAITING_FOR_YUSUF.md`.
 | #92 Weekly recap and Wrapped | **CHANGES NEEDED** (22 Dec 01:40, [comment](https://github.com/yusuf4core/core-drive-pal/pull/92#issuecomment-7928768694)). 3442 tests pass. | **CHANGES NEEDED** (22 Dec 01:50, [comment](https://github.com/yusuf4core/core-drive-pal/pull/92#issuecomment-7928820690)). All 11 skills; from 16 screenshots and source, not live. | Green | Core, api, mobile screens. The lead may merge once fixed. | Being fixed. |
 | #93 One shared Strava check | PASS at `ac9c729` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/93#issuecomment-7928860529)) and at the final `94cb9be` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/93#issuecomment-7928934589)). 3356 tests. | CHANGES NEEDED, then PASS at `94cb9be` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/93#issuecomment-7928921936)) | Green | Core, one mobile line | **Merged by the lead.** Needs the function deploy. |
 | #94 UX and accessibility audit of main | Running (verifying all 35 findings) | Written by a ux-reviewer; a code reviewer checks it | Green | Docs only | |
+| #95 Public share links | Running (holds the local stack) | Running | Green | **`supabase/`, `apps/site`, native package** | Waits for Yusuf. |
 
 **#85, why it waits for you although the lead could merge it.** Merging switches on an EAS workflow that makes an
 Android preview build on every pull request that touches the app, and its test job needs a paid EAS plan. That is
@@ -287,3 +288,7 @@ the end of rest is not announced. A-001: the dark-mode purple text (#9b5cff) is 
 focus mark in dark at 1.1 to 1.8:1; raw Supabase error text shown in toasts (about 14 places); white on red at
 2.9:1; form errors never announced; “Join” in a chat message unreachable by VoiceOver; who is ahead in a 1v1 shown
 by colour only. Copy was clean on every rule checked.
+
+**Local stack.** The share links builder released it at 02:35. The code reviewer of #95 holds it now (one user at a
+time). An orphaned functions server from the `priceless-dijkstra-b38530` worktree (the #84 session) still holds
+ports 54401 to 54408; nobody here has stopped it, and #95 adds a port offset setting to work beside it.
