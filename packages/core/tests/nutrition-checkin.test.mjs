@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { CHECKIN_MAX_STEP, CHECKIN_MAX_TOTAL, checkInDue, checkInWeek, weeklyCheckIn } from "../src/nutrition-checkin.ts";
+import { CHECKIN_MAX_STEP, CHECKIN_MAX_TOTAL, PACE_TOLERANCE_KG, checkInDue, checkInWeek, weeklyCheckIn } from "../src/nutrition-checkin.ts";
 import { SAFE_MIN_KCAL } from "../src/body-response.ts";
 
 const TODAY = "2026-12-21"; // a Monday
@@ -96,6 +96,69 @@ describe("weekly check-in: safe limits", () => {
     const r = run({ weighIns: scales(0.5) });
     expect(r.reason).toMatch(/lowering your calories by 150 kcal/);
     expect(r.reason).toMatch(/up 0\.5 kg a week/);
+  });
+});
+
+describe("weekly check-in: the trend against the pace the goal needs", () => {
+  // Jake: 80 kg, target 78 kg in 16 weeks (about 0.11 kg a week), losing 0.4 kg a week on about 2,190 kcal.
+  const jake = (o = {}) => run({ goal: "lose", targetPerWeekKg: -0.11, weighIns: scales(-0.4), intake: intake(2190), ...o });
+
+  test("losing faster than the target needs never lowers calories", () => {
+    for (let kcal = 1500; kcal <= 3500; kcal += 50) expect(jake({ currentKcal: kcal }).change).toBeGreaterThanOrEqual(0);
+  });
+
+  test("faster than needed, calories already allow the pace: kept, and it says to eat up to them", () => {
+    const r = jake({ currentKcal: 2700 });
+    expect(r.status).toBe("on-track");
+    expect(r.change).toBe(0);
+    expect(r.reason).toContain("Eating up to them");
+    expect(r.reason).toContain("down 0.4 kg a week");
+    expect(r.reason).toContain("your goal needs 0.1 kg a week down");
+  });
+
+  test("faster than needed on a target that is too low: raised, within the step", () => {
+    const r = jake({ currentKcal: 2200 });
+    expect(r.status).toBe("change");
+    expect(r.change).toBeGreaterThan(0);
+    expect(r.change).toBeLessThanOrEqual(CHECKIN_MAX_STEP);
+    expect(r.reason).toContain("raising your calories");
+  });
+
+  test("on pace: kept, whatever the target says", () => {
+    for (const kcal of [1800, 2400, 3200]) {
+      const r = jake({ weighIns: scales(-0.11 + PACE_TOLERANCE_KG / 2), currentKcal: kcal });
+      expect(r.change).toBe(0);
+      expect(r.reason).toContain("You’re on track");
+    }
+  });
+
+  test("losing slower than needed: lowered, never raised, within the step and the floor", () => {
+    const slow = (o = {}) => run({ goal: "lose", targetPerWeekKg: -0.5, weighIns: scales(0), intake: intake(2500), ...o });
+    for (let kcal = SAFE_MIN_KCAL.male + CHECKIN_MAX_STEP; kcal <= 3500; kcal += 50) expect(slow({ currentKcal: kcal }).change).toBeLessThanOrEqual(0);
+    const r = slow({ currentKcal: 2500 });
+    expect(r.change).toBe(-CHECKIN_MAX_STEP);
+    expect(r.reason).toContain("lowering your calories");
+    const low = slow({ sex: "female", intake: intake(1300), currentKcal: 1300 });
+    expect(low.suggestedKcal).toBeGreaterThanOrEqual(SAFE_MIN_KCAL.female);
+  });
+
+  test("slower than needed, but already eating over the calories: kept, and it says to stick to them", () => {
+    // Needs 0.5 kg a week down, steady at 2,500 kcal eaten, but the target is already 1,900.
+    const r = run({ goal: "lose", targetPerWeekKg: -0.5, weighIns: scales(0), intake: intake(2500), currentKcal: 1900 });
+    expect(r.change).toBe(0);
+    expect(r.reason).toContain("Sticking to them");
+  });
+
+  test("building: gaining faster than needed never raises, slower never lowers", () => {
+    for (let kcal = 2000; kcal <= 3500; kcal += 100) {
+      expect(run({ goal: "build", weighIns: scales(0.6), intake: intake(3000), currentKcal: kcal }).change).toBeLessThanOrEqual(0);
+      expect(run({ goal: "build", weighIns: scales(-0.2), intake: intake(2500), currentKcal: kcal }).change).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  test("Hide numbers: the keep reasons have no figures", () => {
+    const r = jake({ currentKcal: 2700, hideNumbers: true });
+    expect(r.reason).not.toMatch(/[0-9]/);
   });
 });
 

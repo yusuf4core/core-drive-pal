@@ -19,6 +19,8 @@ export const CHECKIN_MAX_STEP = 150;
 export const CHECKIN_MAX_TOTAL = 1500;
 /** Weight loss aimed at no more than this share of body weight a week. */
 export const CHECKIN_MAX_LOSS_SHARE = 0.01;
+/** A trend this close (kg a week) to the pace the goal needs counts as on pace: home scales cannot tell finer. */
+export const PACE_TOLERANCE_KG = 0.1;
 /** Below this a change is noise. */
 const SMALLEST_CHANGE = 30;
 const KCAL_PER_KG = 7700;
@@ -114,8 +116,13 @@ export function weeklyCheckIn(i: CheckInInput): CheckIn {
   share = Math.max(-CHECKIN_MAX_LOSS_SHARE, Math.min(0.005, share));
   if (youth) share = Math.max(0, share);
   const aim = estimate + (share * kg * KCAL_PER_KG) / 7;
+  // Which way calories may move comes from the trend against the pace the goal needs, never from the maths alone:
+  // weight going down faster (or up slower) than needed is never met with fewer calories, and the other way round.
+  const needKg = share * kg;
+  const pace = kgPerWeek < needKg - PACE_TOLERANCE_KG ? "below" : kgPerWeek > needKg + PACE_TOLERANCE_KG ? "above" : "on";
 
-  let change = Math.max(-CHECKIN_MAX_STEP, Math.min(CHECKIN_MAX_STEP, aim - i.currentKcal));
+  const raw = Math.max(-CHECKIN_MAX_STEP, Math.min(CHECKIN_MAX_STEP, aim - i.currentKcal));
+  let change = pace === "below" ? Math.max(raw, 0) : pace === "above" ? Math.min(raw, 0) : 0;
   const losingFast = kgPerWeek < 0 && -kgPerWeek / kg > CHECKIN_MAX_LOSS_SHARE;
   if (losingFast) change = Math.max(change, 0);
   // Never below the safe minimum, nor below maintenance under 18. A target already under them is raised.
@@ -128,14 +135,18 @@ export function weeklyCheckIn(i: CheckInInput): CheckIn {
 
   const weekOf = checkInWeek(i.today);
   const base = { weekOf, estimateKcal: estimate, currentKcal: i.currentKcal, suggestedKcal: i.currentKcal + change, change, kgPerWeek };
-  const trend = t(kgPerWeek <= -0.05 ? "plan:checkIn.trendDown" : kgPerWeek >= 0.05 ? "plan:checkIn.trendUp" : "plan:checkIn.trendSteady", { kg: formatNumber(Math.abs(kgPerWeek), { maximumFractionDigits: 1 }) });
+  const rate = (kgWeek: number) => t(kgWeek <= -0.05 ? "plan:checkIn.trendDown" : kgWeek >= 0.05 ? "plan:checkIn.trendUp" : "plan:checkIn.trendSteady", { kg: formatNumber(Math.abs(kgWeek), { maximumFractionDigits: 1 }) });
+  const need = t(needKg <= -0.05 ? "plan:checkIn.paceDown" : needKg >= 0.05 ? "plan:checkIn.paceUp" : "plan:checkIn.paceSteady", { kg: formatNumber(Math.abs(needKg), { maximumFractionDigits: 1 }) });
+  const words = { trend: rate(kgPerWeek), need, estimate: formatNumber(estimate) };
   if (change === 0) {
-    return { status: "on-track", ...base, reason: i.hideNumbers ? t("plan:checkIn.onTrackNoNumbers") : t("plan:checkIn.onTrack", { trend, estimate: formatNumber(estimate) }) };
+    // Off pace, but the calories already allow for the right pace: the gap is in what is eaten, not the target.
+    const keep = pace === "on" ? "onTrack" : pace === "below" ? "keepEatUp" : "keepEatLess";
+    return { status: "on-track", ...base, reason: i.hideNumbers ? t(`plan:checkIn.${keep}NoNumbers`) : t(`plan:checkIn.${keep}`, words) };
   }
   const why = losingFast ? t("plan:checkIn.losingFast") : change > 0 ? t("plan:checkIn.whyUp") : t("plan:checkIn.whyDown");
   const reason = i.hideNumbers
     ? t(change > 0 ? "plan:checkIn.raiseNoNumbers" : "plan:checkIn.lowerNoNumbers", { why })
-    : t(change > 0 ? "plan:checkIn.raise" : "plan:checkIn.lower", { trend, estimate: formatNumber(estimate), kcal: formatNumber(Math.abs(change)), why });
+    : t(change > 0 ? "plan:checkIn.raise" : "plan:checkIn.lower", { ...words, kcal: formatNumber(Math.abs(change)), why });
   return { status: "change", ...base, reason };
 }
 
