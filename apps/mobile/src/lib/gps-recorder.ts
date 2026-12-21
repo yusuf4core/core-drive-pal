@@ -13,6 +13,7 @@ import * as TaskManager from "expo-task-manager";
 import { useSyncExternalStore } from "react";
 import { crumb } from "./breadcrumbs";
 import { trackPrompt } from "./analytics";
+import { syncRun } from "./outside-app";
 import { runCuesOn, speakRunCues } from "./run-cues";
 
 export const GPS_TASK = "fourcore-gps-session";
@@ -39,6 +40,8 @@ let saveTimer: ReturnType<typeof setTimeout> | null = null;
 function emit(next: State) {
   state = next;
   for (const l of listeners) l();
+  // The session on the lock screen and in the notification shade (lib/outside-app.ts), from the background task too.
+  if (next.ready) syncRun(next.run);
 }
 
 /** Saves now, or within two seconds when fixes are pouring in. */

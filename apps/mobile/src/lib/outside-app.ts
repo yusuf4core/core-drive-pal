@@ -1,0 +1,128 @@
+// The rest timer and a GPS session outside the app: an ongoing notification on Android
+// (modules/session-notification) and a Live Activity on iPhone (src/widgets). What they show comes from
+// packages/core/src/outside-app.ts; both count the clock themselves, so this posts only when the words change.
+// Removed when the rest or the session ends, and anything left from a closed app is cleared on the next launch.
+import { t } from "@/lib/i18n";
+import { restOutside, runOutside, runOutsideChanged, type RunOutside } from "@4core/core/outside-app";
+import type { GpsRun } from "@4core/core/gps-run";
+import type { LiveWorkout } from "@4core/core/workout-session";
+import { Platform } from "react-native";
+import { SessionNotification } from "../../modules/session-notification";
+import { palette } from "@/ui/tokens";
+import type { LiveActivity, LiveActivityFactory } from "expo-widgets";
+import type { RestActivityProps } from "@/widgets/RestActivity";
+import type { RunActivityProps } from "@/widgets/RunActivity";
+
+const GPS_TASK = "fourcore-gps-session";
+const accent = { light: palette.light.accentText, dark: palette.dark.accentText };
+const channel = () => ({ channelName: t("train:outsideApp.channelName"), channelDescription: t("train:outsideApp.channelDescription") });
+
+/** The Live Activity types, on iPhone builds that have them. Never loaded on Android. */
+function activities(): { rest: LiveActivityFactory<RestActivityProps>; run: LiveActivityFactory<RunActivityProps> } | null {
+  if (Platform.OS !== "ios") return null;
+  try {
+    return { rest: require("@/widgets/RestActivity").default, run: require("@/widgets/RunActivity").default };
+  } catch {
+    // A build from before expo-widgets was added.
+    return null;
+  }
+}
+
+/** Ends every Activity of a type but the one kept. Quiet when iOS says no. */
+function endAll<T extends object>(factory: LiveActivityFactory<T>, keep: LiveActivity<T> | null = null) {
+  for (const a of safe(() => factory.getInstances()) ?? []) if (!keep || a.getId() !== keep.getId()) void a.end("immediate").catch(() => undefined);
+}
+function safe<T>(f: () => T): T | null {
+  try {
+    return f();
+  } catch {
+    return null;
+  }
+}
+
+// ---------------------------------------------------------------- Rest
+
+let rest: LiveActivity<RestActivityProps> | null = null;
+
+/** Shows the rest countdown and the next set, or changes the one showing (-15 s, +15 s, a new rest). */
+export function showRest(w: LiveWorkout): void {
+  const o = restOutside(w);
+  if (!o) return endRest();
+  if (Platform.OS === "android") {
+    safe(() => SessionNotification?.showRest({ title: o.title, label: o.label, next: o.next, endsAt: o.endsAt, url: o.url, ...channel() }));
+    return;
+  }
+  const kinds = activities();
+  if (!kinds) return;
+  const props: RestActivityProps = { title: o.title, label: o.label, next: o.next, over: t("train:outsideApp.restOver"), startedAt: o.startedAt, endsAt: o.endsAt, accent };
+  // Stale from the end of rest: the Activity then says Rest over, even with the app asleep.
+  const stale = new Date(o.endsAt);
+  if (rest) {
+    void rest.update(props, stale).catch(() => {
+      rest = safe(() => kinds.rest.start(props, o.url, stale));
+    });
+  } else {
+    rest = safe(() => kinds.rest.start(props, o.url, stale));
+    endAll(kinds.rest, rest);
+  }
+}
+
+/** Takes the rest timer away: rest is over, skipped, or the workout ended. Also clears one left by a closed app. */
+export function endRest(): void {
+  if (Platform.OS === "android") {
+    safe(() => SessionNotification?.clearRest());
+    return;
+  }
+  const kinds = activities();
+  rest = null;
+  if (kinds) endAll(kinds.rest);
+}
+
+// ---------------------------------------------------------------- Runs, walks and rides
+
+let run: LiveActivity<RunActivityProps> | null = null;
+let shown: RunOutside | null = null;
+
+/** Shows a GPS session, or its changes. Cheap to call on every fix and tick: it posts only when what shows changes. */
+export function syncRun(r: GpsRun | null, now = Date.now()): void {
+  if (!r) return endRun();
+  const o = runOutside(r, now);
+  if (!runOutsideChanged(shown, o)) return;
+  shown = o;
+  if (Platform.OS === "android") {
+    safe(() => SessionNotification?.showRun({ title: o.title, running: o.running, movingMs: o.movingMs, time: o.time, line: o.line, status: o.status, url: o.url, taskName: GPS_TASK, ...channel() }));
+    return;
+  }
+  const kinds = activities();
+  if (!kinds) return;
+  const props: RunActivityProps = {
+    title: o.title,
+    running: o.running,
+    clockFrom: now - o.movingMs,
+    time: o.time,
+    status: o.status,
+    distance: o.distance,
+    distanceUnit: o.distanceUnit,
+    pace: o.pace,
+    paceUnit: o.paceUnit,
+    labels: { time: t("train:outsideApp.time"), distance: t("train:outsideApp.distance"), pace: t("train:outsideApp.pace") },
+    accent,
+  };
+  if (run) void run.update(props).catch(() => undefined);
+  else {
+    run = safe(() => kinds.run.start(props, o.url));
+    endAll(kinds.run, run);
+  }
+}
+
+/** Takes the session away: finished, thrown away, or left from a closed app. */
+export function endRun(): void {
+  shown = null;
+  if (Platform.OS === "android") {
+    safe(() => SessionNotification?.clearRun());
+    return;
+  }
+  const kinds = activities();
+  run = null;
+  if (kinds) endAll(kinds.run);
+}

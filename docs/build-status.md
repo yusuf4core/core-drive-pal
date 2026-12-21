@@ -57,7 +57,7 @@ Needs: **You** (account, key, approval, content or decision) or **Build** (build
 | Workout logger: set saved on tick, reopen, Start set, auto-finish after 30 min | Built | `logger/index.tsx`, `workout-session.ts` (`AUTO_FINISH_AFTER_MS`), `live-saves.ts`, `test:workouts` | | |
 | Swap, finish summary, “How did that feel?” | Built | `logger/swap.tsx`, `session-feedback.ts` | | |
 | Rest timer in the app, with an alert when it ends | Built | `lib/rest-timer.ts` (local notification) | | |
-| Rest timer on the lock screen (Live Activity) | Not built | No `expo-widgets` or widget extension; only a notification when rest ends | Live Activity and Dynamic Island; Android ongoing notification with countdown | Build, then You: Apple account for a device build |
+| Rest timer on the lock screen (Live Activity) | Built | `src/widgets/RestActivity.tsx` (expo-widgets), Android `modules/session-notification` (countdown and next set), words `outside-app.ts` in core | Simulator only until the Apple account; App Group on the App ID | You: Apple account for a device build |
 | Custom exercises | Built | `library/new.tsx`, `custom-exercises.ts`, migration | | |
 | Templates | Built | `templates/*`, `workout-templates.ts` | | |
 | Exercise library and detail | Built | `library/*`, `exercise-library.ts` | | |
@@ -70,7 +70,7 @@ Needs: **You** (account, key, approval, content or decision) or **Build** (build
 | Manual cardio | Built | `log/activity.tsx`, `cardio-entry.ts` | | |
 | GPS run, walk, ride with background location | Built | `run/index.tsx`, `gps-recorder.ts`, `gps-run.ts` (auto-pause, splits), background modes in `app.config.ts` | Locked-phone 3 km walk on real phones not yet done | You: device test |
 | Audio cues every km | Built (branch) | `run-cues.ts`, `lib/run-cues.ts`, `expo-speech` | Locked-phone test on real phones | You: device test, new build |
-| Live Activity for runs | Not built | | Post-launch in the plan | Build |
+| Live Activity for runs | Built | `src/widgets/RunActivity.tsx`; Android takes over the location notification with time, distance and pace | | Device check |
 | Route suggestions | Not built | | Post-launch | |
 
 ## Health and wearables

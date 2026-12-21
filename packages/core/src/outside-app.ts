@@ -1,0 +1,97 @@
+// What the rest timer and a GPS session show outside the app: the Android ongoing notification and the iPhone Live
+// Activity (lock screen and Dynamic Island). Only the session itself: never weights, food or anything about others.
+// The app passes these words and numbers to the notification or the Activity, which count the clock down or up
+// themselves, so nothing has to run every second with the screen locked.
+import { averagePace, formatGpsDistance, formatGpsPace, gpsKind, movingSec, paceUnit, type GpsRun } from "./gps-run.ts";
+import { t as tx } from "./i18n.ts";
+import { focused, type LiveWorkout } from "./workout-session.ts";
+
+/** Where a tap on the notification or the Activity goes. */
+export const OUTSIDE_LINKS = { rest: "fourcore://logger", run: "fourcore://run" } as const;
+
+export type RestOutside = {
+  /** The workout's title, such as “Upper A”. */
+  title: string;
+  /** “Rest”, above the countdown. */
+  label: string;
+  /** “Next: Bench press, set 2 of 3”, or null when nothing is left to do. */
+  next: string | null;
+  startedAt: number;
+  endsAt: number;
+  url: string;
+};
+
+/**
+ * The rest countdown and the set that comes after it. The logger moves its focus to the next set when one is ticked,
+ * so the focused set is the next one. Null when no rest is running.
+ */
+export function restOutside(w: Pick<LiveWorkout, "title" | "rest" | "exercises" | "focus">): RestOutside | null {
+  if (!w.rest) return null;
+  return { title: w.title, label: tx("train:outsideApp.rest"), next: nextSetLine(w), startedAt: w.rest.startedAt, endsAt: w.rest.endsAt, url: OUTSIDE_LINKS.rest };
+}
+
+export function nextSetLine(w: Pick<LiveWorkout, "exercises" | "focus">): string | null {
+  const { exercise, set } = focused(w as LiveWorkout);
+  if (!exercise || !set || set.done) return null;
+  if (set.setType === "warmup") return tx("train:outsideApp.nextWarmUp", { exercise: exercise.name });
+  const working = exercise.sets.filter((s) => s.setType !== "warmup");
+  return tx("train:outsideApp.nextSet", { exercise: exercise.name, n: working.indexOf(set) + 1, total: working.length });
+}
+
+export type RunOutside = {
+  /** “Run”, or the plan day’s title. */
+  title: string;
+  /** Recording or paused: a paused clock stands still. */
+  running: boolean;
+  /** Moving time so far. With running, the clock counts up from now minus this. */
+  movingMs: number;
+  /** Moving time as text, for when the clock cannot count by itself (paused). */
+  time: string;
+  /** “2.31 km · 5:20 /km”, or “2.31 km” before there is a pace. */
+  line: string;
+  /** “Paused” or “Auto-paused”, else null. */
+  status: string | null;
+  distance: string;
+  distanceUnit: string;
+  pace: string;
+  paceUnit: string;
+  url: string;
+};
+
+/** A GPS session's time, distance and average pace. */
+export function runOutside(r: GpsRun, now: number): RunOutside {
+  const seconds = movingSec(r, now);
+  const distance = formatGpsDistance(r.distanceM, r.unit);
+  const pace = formatGpsPace(averagePace(r, now));
+  const hasPace = pace !== "--:--";
+  return {
+    title: r.title || gpsKind(r.kind).label,
+    running: r.status === "recording",
+    movingMs: Math.round(seconds * 1000),
+    time: clock(seconds),
+    line: hasPace ? tx("train:outsideApp.runLine", { distance, unit: r.unit, pace, paceUnit: paceUnit(r.unit) }) : tx("train:outsideApp.runDistance", { distance, unit: r.unit }),
+    status: r.status === "paused" ? tx("train:gpsRun.status.paused") : r.status === "auto-paused" ? tx("train:gpsRun.status.auto-paused") : null,
+    distance,
+    distanceUnit: r.unit,
+    pace,
+    paceUnit: paceUnit(r.unit),
+    url: OUTSIDE_LINKS.run,
+  };
+}
+
+/** “4:05” or “1:02:09”. */
+export function clock(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const ss = String(s % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+}
+
+/**
+ * Whether a run's notification needs a new post: the clock counts by itself, so only a change in status, distance
+ * (each 10 m shown) or pace does. Keeps updates to a few a minute, kind to the battery.
+ */
+export function runOutsideChanged(before: RunOutside | null, after: RunOutside): boolean {
+  return !before || before.running !== after.running || before.status !== after.status || before.distance !== after.distance || before.pace !== after.pace || before.title !== after.title;
+}

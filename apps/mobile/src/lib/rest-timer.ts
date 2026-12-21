@@ -6,6 +6,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 import { trackPrompt } from "./analytics";
+import { endRest, showRest } from "./outside-app";
+import type { LiveWorkout } from "@4core/core/workout-session";
 
 const REST_KIND = "rest-end";
 let scheduledId: string | null = null;
@@ -69,12 +71,10 @@ export async function cancelRestEnd(): Promise<void> {
 }
 
 /**
- * The lock-screen Live Activity for the rest timer arrives in Step 11. The logger already calls these at the right
- * moments, so the Activity only needs to fill them in.
+ * The rest countdown outside the app: the Android ongoing notification and the iPhone Live Activity
+ * (lib/outside-app.ts). The logger calls these when a rest starts or changes, and when it ends.
  */
-export type RestActivityInfo = { workoutTitle: string; endsAt: number; nextUp: string | null };
 export const restActivity = {
-  start: (_info: RestActivityInfo) => undefined,
-  update: (_info: RestActivityInfo) => undefined,
-  end: () => undefined,
+  show: (w: LiveWorkout) => showRest(w),
+  end: () => endRest(),
 };
