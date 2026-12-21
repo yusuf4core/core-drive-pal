@@ -10,11 +10,12 @@
 // - A set ticked without Start set gets no duration, and the rest before it is not counted.
 // - No set for 30 minutes: ask to finish, ending at the last set.
 import { t as tx } from "./i18n.ts";
-import { allExercises, canonicalExerciseId, exerciseById, findExerciseByName, smartSwapAlternatives, type EquipmentType, type Exercise } from "./exercises.ts";
+import { allExercises, canonicalExerciseId, exerciseById, findExerciseByName, smartSwapAlternatives, type EquipmentType, type Exercise, type MuscleZone } from "./exercises.ts";
 import { canRecordLiftPr } from "./exercise-progress.ts";
 import { est1RM, type ExerciseTemplate, type LoggedExercise, type LoggedSet, type Programme, type ProgrammeDay, type WorkoutEntry } from "./programmes.ts";
 import { estimateFromRelated, firstTimeReps, firstTimeText } from "./lift-estimates.ts";
 import { feedbackAdjustment, type SessionFeedback } from "./session-feedback.ts";
+import { missedStreak, muscleMapTrim, REDUCE_AFTER_MISSES, REDUCE_SHARE, type Lighter } from "./adaptive-training.ts";
 import { estimateSessionMinutes, doubleProgression, exerciseTier } from "./training-plan.ts";
 import { workoutCredit, workingSetsDone, type WorkoutCredit } from "./workout-credit.ts";
 import { weightValue, type WeightUnit } from "./units.ts";
@@ -90,6 +91,10 @@ export type PrefillContext = {
   deloadEvery: number;
   /** The member's own defaults from Settings > Training. */
   defaults?: TrainingDefaults | undefined;
+  /** A lighter session from logged feelings, Recovery or a break (adaptive-training.ts). */
+  lighter?: Lighter | null | undefined;
+  /** Working sets per main muscle in the 2 days before today (adaptive-training.ts recentMuscleSets). */
+  recentMuscles?: ReadonlyMap<MuscleZone, number> | undefined;
 };
 /** Settings > Training. Rest is for exercises added in a workout (a plan sets its own); warm-ups go before heavy lifts. */
 export type TrainingDefaults = { restCompoundSec: number; restIsolationSec: number; warmupSets: boolean; autoStartRest: boolean };
@@ -328,6 +333,15 @@ export function prefillSets(template: Pick<ExerciseTemplate, "id" | "name" | "se
       suggestion = loadable ? tx("train:workoutSession.sameWeightAsLastTime") : null;
     } else if (!showsRepsInput(type)) {
       suggestion = tx("train:workoutSession.sameAsLastTime");
+    } else if (loadable && !assisted && weights.some((w) => w > 0) && missedStreak(ctx.history, id, lo) >= REDUCE_AFTER_MISSES) {
+      // Missed the bottom of the range twice running: a step lighter, back to the bottom of the range.
+      weights = weights.map((w) => Math.max(0, roundTo(w - Math.max(step, w * REDUCE_SHARE), step)));
+      reps = reps.map(() => lo);
+      suggestion = tx("plan:adaptive.reduce", { lo });
+    } else if (loadable && missedStreak(ctx.history, id, lo) === 1) {
+      // Missed once: the same weight, aiming for the bottom of the range.
+      reps = reps.map(() => lo);
+      suggestion = tx("plan:adaptive.hold", { lo });
     } else if (doubleProgression(lastReps.slice(0, template.sets), hi, rirFor(template.targetRpe) ?? 2) === "add-load") {
       if (loadable && !(assisted && weights.every((w) => w <= 0))) {
         // Assisted work gets lighter help instead of more load.
@@ -359,9 +373,21 @@ export function prefillSets(template: Pick<ExerciseTemplate, "id" | "name" | "se
     }
   }
 
-  if (ctx.week > 0 && ctx.deloadEvery > 0 && ctx.week % ctx.deloadEvery === 0 && loadable) {
+  const deload = ctx.week > 0 && ctx.deloadEvery > 0 && ctx.week % ctx.deloadEvery === 0;
+  if (deload && loadable) {
     weights = weights.map((w) => (w > 0 ? roundTo(w * 0.75, 2.5) : w));
     suggestion = tx("train:workoutSession.deloadWeekAbout25Lighter");
+  } else if (ctx.lighter && last && loadable && !assisted && weights.some((w) => w > 0)) {
+    weights = weights.map((w) => (w > 0 ? Math.max(step, roundTo(w * ctx.lighter!.share, step)) : w));
+    suggestion = ctx.lighter.reason;
+  }
+
+  // One set fewer for a muscle that did a lot in the last 2 days.
+  const trim = !deload && ctx.recentMuscles ? muscleMapTrim(id, weights.length, ctx.recentMuscles) : null;
+  if (trim) {
+    weights = weights.slice(0, trim.sets);
+    reps = reps.slice(0, trim.sets);
+    suggestion = suggestion ? `${suggestion} ${trim.reason}` : trim.reason;
   }
 
   return { sets: weights.map((weightKg, i) => ({ weightKg, reps: reps[i] ?? lo })), hasHistory: last !== null, suggestion, pickWeight, ...(replacement ? { replacement } : {}) };

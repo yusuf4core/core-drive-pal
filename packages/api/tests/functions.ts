@@ -77,7 +77,7 @@ async function main() {
 
   const exp = await a.client.functions.invoke("export-data", { body: {} });
   const tables = exp.data?.tables ?? {};
-  check("export-data: returns every table", Object.keys(tables).length === 63, Object.keys(tables).length); // 52, health_connections and daily_health (#32), bug_reports, one_on_ones and one_on_one_scores, the 3 together tables, ai_uses, coach_messages and fuel_waitlist
+  check("export-data: returns every table", Object.keys(tables).length === 65, Object.keys(tables).length); // 52, health_connections and daily_health (#32), bug_reports, one_on_ones and one_on_one_scores, the 3 together tables, ai_uses and coach_messages, fuel_waitlist, body_measurements and plan_checkins
   check("export-data: includes progress photos, both kinds", tables.progress_photos?.length === 2 && tables.progress_photos.some((p: { local_only: boolean }) => p.local_only));
   check("export-data: includes A's rows", tables.food_logs?.length === 1 && tables.workouts?.length === 1 && tables.workout_sets?.length === 1 && tables.profiles?.[0]?.id === a.id);
   check("export-data: includes the Fuel waitlist place", tables.fuel_waitlist?.length === 1, tables.fuel_waitlist);

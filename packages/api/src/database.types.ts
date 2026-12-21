@@ -154,6 +154,43 @@ export type Database = {
         }
         Relationships: []
       }
+      body_measurements: {
+        Row: {
+          body_fat_pct: number | null
+          created_at: string
+          id: string
+          measured_on: string
+          muscle_pct: number | null
+          source: string
+          updated_at: string
+          user_id: string
+          waist_cm: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          body_fat_pct?: number | null
+          created_at?: string
+          id?: string
+          measured_on: string
+          muscle_pct?: number | null
+          source?: string
+          updated_at?: string
+          user_id: string
+          waist_cm?: number | null
+        }
+        Update: {
+          body_fat_pct?: number | null
+          created_at?: string
+          id?: string
+          measured_on?: string
+          muscle_pct?: number | null
+          source?: string
+          updated_at?: string
+          user_id?: string
+          waist_cm?: number | null
+        }
+        Relationships: []
+      }
       calorie_adjustments: {
         Row: {
           adjusted_on: string
@@ -1979,6 +2016,43 @@ export type Database = {
           },
         ]
       }
+      plan_checkins: {
+        Row: {
+          change_kcal: number | null
+          created_at: string
+          decision: string
+          estimate_kcal: number | null
+          id: string
+          kind: string
+          reason: string
+          user_id: string
+          week_of: string
+        }
+        ComputedFields: never
+        Insert: {
+          change_kcal?: number | null
+          created_at?: string
+          decision: string
+          estimate_kcal?: number | null
+          id?: string
+          kind: string
+          reason: string
+          user_id: string
+          week_of: string
+        }
+        Update: {
+          change_kcal?: number | null
+          created_at?: string
+          decision?: string
+          estimate_kcal?: number | null
+          id?: string
+          kind?: string
+          reason?: string
+          user_id?: string
+          week_of?: string
+        }
+        Relationships: []
+      }
       plan_sessions: {
         Row: {
           created_at: string
@@ -2266,6 +2340,7 @@ export type Database = {
           avatar_path: string | null
           avatar_status: Database["public"]["Enums"]["avatar_status"]
           bio: string | null
+          body_fat_pct: number | null
           body_response: string | null
           created_at: string
           date_of_birth: string
@@ -2280,6 +2355,8 @@ export type Database = {
           kcal_adjust: number
           play_fair_at: string | null
           sex: Database["public"]["Enums"]["sex"] | null
+          target_date: string | null
+          target_weight_kg: number | null
           time_zone: string
           time_zones: NonNullable<Json>
           training_days: number | null
@@ -2296,6 +2373,7 @@ export type Database = {
           avatar_path?: string | null
           avatar_status?: Database["public"]["Enums"]["avatar_status"]
           bio?: string | null
+          body_fat_pct?: number | null
           body_response?: string | null
           created_at?: string
           date_of_birth: string
@@ -2310,6 +2388,8 @@ export type Database = {
           kcal_adjust?: number
           play_fair_at?: string | null
           sex?: Database["public"]["Enums"]["sex"] | null
+          target_date?: string | null
+          target_weight_kg?: number | null
           time_zone?: string
           time_zones?: NonNullable<Json>
           training_days?: number | null
@@ -2325,6 +2405,7 @@ export type Database = {
           avatar_path?: string | null
           avatar_status?: Database["public"]["Enums"]["avatar_status"]
           bio?: string | null
+          body_fat_pct?: number | null
           body_response?: string | null
           created_at?: string
           date_of_birth?: string
@@ -2339,6 +2420,8 @@ export type Database = {
           kcal_adjust?: number
           play_fair_at?: string | null
           sex?: Database["public"]["Enums"]["sex"] | null
+          target_date?: string | null
+          target_weight_kg?: number | null
           time_zone?: string
           time_zones?: NonNullable<Json>
           training_days?: number | null
@@ -2625,6 +2708,8 @@ export type Database = {
           auto_start_rest: boolean
           bar_weight: number | null
           body_map: string | null
+          body_on_profile: boolean
+          body_on_today: boolean
           burn_back: boolean
           created_at: string
           findable: boolean
@@ -2667,6 +2752,8 @@ export type Database = {
           auto_start_rest?: boolean
           bar_weight?: number | null
           body_map?: string | null
+          body_on_profile?: boolean
+          body_on_today?: boolean
           burn_back?: boolean
           created_at?: string
           findable?: boolean
@@ -2708,6 +2795,8 @@ export type Database = {
           auto_start_rest?: boolean
           bar_weight?: number | null
           body_map?: string | null
+          body_on_profile?: boolean
+          body_on_today?: boolean
           burn_back?: boolean
           created_at?: string
           findable?: boolean
@@ -3058,6 +3147,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          source: string
           user_id: string
           weighed_on: string
           weight_kg: number
@@ -3066,6 +3156,7 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          source?: string
           user_id: string
           weighed_on: string
           weight_kg: number
@@ -3073,6 +3164,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          source?: string
           user_id?: string
           weighed_on?: string
           weight_kg?: number

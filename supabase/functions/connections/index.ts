@@ -10,7 +10,9 @@ import {
   canConnect, GOOGLE_HEALTH_BETA_CAP, GOOGLE_HEALTH_SETUP_URL, PROVIDERS, syncWindow, worthImporting, type Provider,
 } from "../../../packages/core/src/activity-sources.ts";
 import { runGameSync } from "../_shared/game-sync.ts";
-import { deleteActivity, deleteSourceData, dropDuplicates, writeActivity, writeDaily, writeSleep } from "../_shared/health-import.ts";
+import { deleteActivity, deleteSourceData, dropDuplicates, writeActivity, writeBodyReading, writeDaily, writeSleep } from "../_shared/health-import.ts";
+import { importedReading } from "../../../packages/core/src/body-metrics.ts";
+import { ageOn } from "../../../packages/core/src/game-replay.ts";
 import { adminClient, caller, corsHeaders, json } from "../_shared/http.ts";
 import * as google from "./google-health.ts";
 import * as strava from "./strava.ts";
@@ -87,9 +89,15 @@ async function setStatus(admin: Admin, userId: string, provider: Provider, patch
 
 // ---------------------------------------------------------------- Sync
 
+/** The member's age today, for the under-18 rules. 0 when unknown, which counts as under 18. */
+async function memberAge(admin: Admin, userId: string): Promise<number> {
+  const { data } = await admin.from("profiles").select("date_of_birth").eq("id", userId).maybeSingle();
+  return ageOn((data?.date_of_birth as string | null) ?? null, Date.now());
+}
+
 /** Brings in what is new from one service. Returns counts. Marks the connection lost when the grant is gone. */
-async function syncProvider(admin: Admin, userId: string, provider: Remote, lastSyncedAt: number | null): Promise<{ inserted: number; updated: number; skipped: number; nights: number; days: number }> {
-  const counts = { inserted: 0, updated: 0, skipped: 0, nights: 0, days: 0 };
+async function syncProvider(admin: Admin, userId: string, provider: Remote, lastSyncedAt: number | null): Promise<{ inserted: number; updated: number; skipped: number; nights: number; days: number; readings: number }> {
+  const counts = { inserted: 0, updated: 0, skipped: 0, nights: 0, days: 0, readings: 0 };
   const now = Date.now();
   const window = syncWindow(lastSyncedAt, now);
   const fromDate = new Date(window.from).toISOString().slice(0, 10);
@@ -109,6 +117,12 @@ async function syncProvider(admin: Admin, userId: string, provider: Remote, last
       const days = await google.dailyFigures(token, fromDate, new Date(now + 86_400_000).toISOString().slice(0, 10));
       await writeDaily(admin, userId, "google_health", days);
       counts.days = days.length;
+      // Smart scale readings, never over one entered by hand. Body fat only for adults (importedReading).
+      const age = await memberAge(admin, userId);
+      for (const r of await google.bodyReadings(token, new Date(window.from).toISOString())) {
+        const reading = importedReading(r, "google_health", age);
+        if (reading && (await writeBodyReading(admin, userId, reading))) counts.readings++;
+      }
     }
     for (const date of touched) await dropDuplicates(admin, userId, date);
     await setStatus(admin, userId, provider, { status: "connected", last_synced_at: new Date(now).toISOString(), last_error: null });
@@ -124,7 +138,7 @@ async function syncProvider(admin: Admin, userId: string, provider: Remote, last
     await setStatus(admin, userId, provider, { last_error: String(e instanceof Error ? e.message : e).slice(0, 300) });
     throw e;
   }
-  if (counts.inserted || counts.updated || counts.nights) await runGameSync(admin, userId);
+  if (counts.inserted || counts.updated || counts.nights || counts.readings) await runGameSync(admin, userId);
   log("health-sync", { userId, provider, ...counts });
   return counts;
 }

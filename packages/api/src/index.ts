@@ -15,6 +15,7 @@ export * from "./library";
 export * from "./network";
 export * from "./progress";
 export * from "./weight";
+export * from "./body-metrics";
 export * from "./squad";
 export * from "./groups";
 export * from "./chats";

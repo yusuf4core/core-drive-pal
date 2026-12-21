@@ -21,7 +21,6 @@ import { LiveWorkoutSync } from "@/components/LiveWorkoutSync";
 // Also defines the background location task, which must exist before the OS delivers any fix.
 import { GpsSessionSync } from "@/components/GpsSessionSync";
 import { PhotoReminderSync } from "@/components/PhotoReminderSync";
-import { CalorieSync } from "@/components/CalorieSync";
 import { TimeZoneSync } from "@/components/TimeZoneSync";
 import { useGettingStartedState } from "@/data/getting-started";
 import { useActivePlan, useProfile } from "@/data/queries";
@@ -233,6 +232,9 @@ function RootStack() {
           <Stack.Screen name="log/water" options={sheet(c, [0.6, 1])} />
           <Stack.Screen name="log/sleep" options={sheet(c, [0.55, 1])} />
           <Stack.Screen name="log/weight" options={sheet(c, [0.5, 1])} />
+          <Stack.Screen name="body/index" />
+          <Stack.Screen name="body/add" options={sheet(c, [1])} />
+          <Stack.Screen name="body/target" options={sheet(c, [1])} />
           <Stack.Screen name="log/session" options={sheet(c, [0.75, 1])} />
           <Stack.Screen name="log/activity" options={sheet(c, [1])} />
           <Stack.Screen name="log/save-meal" options={sheet(c, [0.5, 1])} />
@@ -312,6 +314,7 @@ function RootStack() {
         {__DEV__ && <Stack.Screen name="dev/one-on-one" />}
         {__DEV__ && <Stack.Screen name="dev/play-fair" />}
         {__DEV__ && <Stack.Screen name="dev/together" />}
+        {__DEV__ && <Stack.Screen name="dev/body" />}
         {__DEV__ && <Stack.Screen name="dev/language" />}
         <Stack.Screen name="invite/[code]" />
         <Stack.Screen name="group/[code]" />
@@ -322,7 +325,6 @@ function RootStack() {
       {step === "home" && uid ? <GpsSessionSync uid={uid} /> : null}
       {step === "home" && uid ? <TimeZoneSync uid={uid} /> : null}
       {step === "home" && uid ? <PhotoReminderSync /> : null}
-      {step === "home" && uid ? <CalorieSync /> : null}
       {step === "home" && uid && !cover ? <Celebrations uid={uid} /> : null}
       {step === "home" && uid && !cover ? <PlayFair /> : null}
       <PrefsSync />

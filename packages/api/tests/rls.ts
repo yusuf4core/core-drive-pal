@@ -16,6 +16,8 @@ const url = need("SUPABASE_URL");
 const publishable = need("SUPABASE_PUBLISHABLE_KEY");
 const admin = createClient(url, need("SUPABASE_SECRET_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });
 const today = new Date().toISOString().slice(0, 10);
+/** Monday of this week (UTC), for plan_checkins.week_of. */
+const monday = new Date(Date.now() - ((new Date().getUTCDay() + 6) % 7) * 86_400_000).toISOString().slice(0, 10);
 const run = Date.now().toString(36);
 
 function need(name: string): string {
@@ -44,6 +46,8 @@ const ownedTables: Array<{ table: string; make?: (u: Ids) => Record<string, unkn
   { table: "daily_progress", make: (u) => ({ user_id: u.user, day: today, energy_pct: 50 }) },
   { table: "weigh_ins", make: (u) => ({ user_id: u.user, weighed_on: today, weight_kg: 80 }) },
   { table: "calorie_adjustments", make: (u) => ({ user_id: u.user, adjusted_on: today, kcal: 100, message: "Test" }) },
+  { table: "body_measurements", make: (u) => ({ user_id: u.user, measured_on: today, body_fat_pct: 20, muscle_pct: 40, waist_cm: 84 }) },
+  { table: "plan_checkins", make: (u) => ({ user_id: u.user, kind: "nutrition", week_of: monday, decision: "kept", reason: "Test", change_kcal: null, estimate_kcal: 2500 }) },
   { table: "plans", make: (u) => ({ id: u.plan, user_id: u.user, source: "generated", programme_id: "tailored-upper-lower", name: "Upper/Lower", goal: "build", days_per_week: 4, is_active: true, goal_type: "hybrid-race", event_date: "2027-02-27", phase: "base" }) },
   { table: "plan_sessions", make: (u) => ({ id: u.session, user_id: u.user, plan_id: u.plan, position: 0, day_id: "tailored-upper-lower-0", day_label: "Mon", title: "Upper A" }) },
   { table: "plan_exercises", make: (u) => ({ user_id: u.user, session_id: u.session, position: 0, exercise_id: "bench-press", name: "Barbell bench press", sets: 3, reps: "6-10", target_rpe: 8, rest_sec: 150 }) },
@@ -523,7 +527,7 @@ async function squad(a: Member, b: Member, c: Member, rowsB: Record<string, Row>
   record("posts", "cannot skip the words filter", (await a.client.from("posts").insert({ user_id: a.id, title: "x", workout: {} })).error?.code === "42501" && (await a.client.from("posts").update({ caption: "x" }).eq("user_id", a.id)).error?.code === "42501");
   const card = await a.client.from("public_profiles").select("*").eq("id", b.id).single();
   record("public_profiles", "a friend's card has only the public columns", !card.error && JSON.stringify(Object.keys(card.data ?? {}).sort()) === JSON.stringify(["avatar_path", "first_name", "id", "level", "streak", "username"]), card.error?.message);
-  for (const table of ["profiles", "settings", "game_state", "food_logs", "water_logs", "weigh_ins", "sleep_logs", "progress_photos", "daily_progress", "workouts", "workout_sets", "muscle_levels", "calorie_adjustments"]) record(table, "a friend still cannot read it", !(await seen(a, table, rowsB[table]!.id)));
+  for (const table of ["profiles", "settings", "game_state", "food_logs", "water_logs", "weigh_ins", "sleep_logs", "progress_photos", "daily_progress", "workouts", "workout_sets", "muscle_levels", "calorie_adjustments", "body_measurements", "plan_checkins"]) record(table, "a friend still cannot read it", !(await seen(a, table, rowsB[table]!.id)));
 
   // Reports and hiding.
   const comment = rowsB["post_comments"]!.id;
@@ -583,6 +587,21 @@ async function squad(a: Member, b: Member, c: Member, rowsB: Record<string, Row>
   record("fuel_waitlist", "a member cannot change their place", moved.error !== null || (moved.data ?? []).length === 0, moved.error?.message);
   const youngJoin = await young.client.from("fuel_waitlist").insert({ user_id: young.id }).select("id");
   record("fuel_waitlist", "under 18s cannot join", youngJoin.error?.code === "42501", youngJoin.error ? youngJoin.error.code : "joined");
+
+  // Body metrics: under 18s track weight and skeletal muscle only, never body fat or waist. The profile keeps the
+  // latest body fat for targets.
+  const youngFat = await young.client.from("body_measurements").insert({ user_id: young.id, measured_on: today, body_fat_pct: 15 }).select("id");
+  record("body_measurements", "under 18s cannot save body fat", youngFat.error !== null, youngFat.error ? youngFat.error.code : "saved");
+  const youngWaist = await young.client.from("body_measurements").insert({ user_id: young.id, measured_on: today, waist_cm: 70 }).select("id");
+  record("body_measurements", "under 18s cannot save a waist", youngWaist.error !== null, youngWaist.error ? youngWaist.error.code : "saved");
+  const youngMuscle = await young.client.from("body_measurements").insert({ user_id: young.id, measured_on: today, muscle_pct: 40 }).select("id");
+  record("body_measurements", "under 18s can save skeletal muscle", !youngMuscle.error && youngMuscle.data?.length === 1, youngMuscle.error?.message);
+  const fat = (await a.client.from("profiles").select("body_fat_pct").eq("id", a.id).single()).data;
+  record("profiles", "the profile keeps the latest body fat", Number(fat?.body_fat_pct) === 20, JSON.stringify(fat));
+  const empty = await a.client.from("body_measurements").insert({ user_id: a.id, measured_on: "2026-01-01" }).select("id");
+  record("body_measurements", "a reading needs at least one value", empty.error !== null, empty.error?.code);
+  const notMonday = await a.client.from("plan_checkins").insert({ user_id: a.id, kind: "fewer-days", week_of: today === monday ? new Date(Date.now() + 86_400_000).toISOString().slice(0, 10) : today, decision: "kept", reason: "Test" }).select("id");
+  record("plan_checkins", "a check-in is for a Monday-based week", notMonday.error !== null, notMonday.error?.code);
 }
 
 /**

@@ -5,6 +5,7 @@ import {
   duplicatesToDrop, importedEntry, resolveImport, shouldWriteSleep, type HeldActivity, type ImportedActivity, type Provider, type SleepSource,
 } from "../../../packages/core/src/activity-sources.ts";
 import type { adminClient } from "./http.ts";
+import { shouldWriteBodyReading, type BodyEntry } from "../../../packages/core/src/body-metrics.ts";
 
 type Admin = ReturnType<typeof adminClient>;
 
@@ -163,6 +164,34 @@ export async function writeSleep(admin: Admin, userId: string, source: SleepSour
   return true;
 }
 
+/**
+ * A day's weight and body fat from an app (importedReading in core has already checked it). Never over a reading
+ * entered by hand. Returns whether anything was written.
+ */
+export async function writeBodyReading(admin: Admin, userId: string, r: BodyEntry): Promise<boolean> {
+  const source = r.source ?? "google_health";
+  let wrote = false;
+  if (r.weightKg != null) {
+    const { data: held, error } = await admin.from("weigh_ins").select("source").eq("user_id", userId).eq("weighed_on", r.date).maybeSingle();
+    if (error) throw new Error(error.message);
+    if (shouldWriteBodyReading(source, held?.source)) {
+      const w = await admin.from("weigh_ins").upsert({ user_id: userId, weighed_on: r.date, weight_kg: r.weightKg, source }, { onConflict: "user_id,weighed_on" });
+      if (w.error) throw new Error(w.error.message);
+      wrote = true;
+    }
+  }
+  if (r.bodyFatPct != null) {
+    const { data: held, error } = await admin.from("body_measurements").select("source").eq("user_id", userId).eq("measured_on", r.date).maybeSingle();
+    if (error) throw new Error(error.message);
+    if (shouldWriteBodyReading(source, held?.source)) {
+      const w = await admin.from("body_measurements").upsert({ user_id: userId, measured_on: r.date, body_fat_pct: r.bodyFatPct, source }, { onConflict: "user_id,measured_on" });
+      if (w.error) throw new Error(w.error.message);
+      wrote = true;
+    }
+  }
+  return wrote;
+}
+
 export type DayFigures = { day: string; steps?: number | null; restingHr?: number | null; hrvMs?: number | null; activeKcal?: number | null };
 
 /** A day's figures from one source. Figures the source did not send are left as they were. */
@@ -188,7 +217,7 @@ export async function deleteSourceData(admin: Admin, userId: string, provider: P
   const steps = [
     admin.from("workouts").delete().eq("user_id", userId).eq("imported_from", source),
     admin.from("cardio_sessions").delete().eq("user_id", userId).eq("source", source),
-    ...(provider === "strava" ? [] : [admin.from("daily_health").delete().eq("user_id", userId).eq("source", provider), admin.from("sleep_logs").delete().eq("user_id", userId).eq("source", provider)]),
+    ...(provider === "strava" ? [] : [admin.from("daily_health").delete().eq("user_id", userId).eq("source", provider), admin.from("sleep_logs").delete().eq("user_id", userId).eq("source", provider), admin.from("weigh_ins").delete().eq("user_id", userId).eq("source", provider), admin.from("body_measurements").delete().eq("user_id", userId).eq("source", provider)]),
   ];
   for (const s of steps) {
     const { error } = await s;

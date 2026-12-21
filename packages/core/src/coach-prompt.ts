@@ -43,15 +43,58 @@ export type CoachContextInput = {
   plan: Programme | null;
   /** Oldest first. Strava workouts are already left out (Strava’s terms). */
   days: ContextDay[];
+  /** Body metrics and their trends (body-metrics.ts), when the member has any. */
+  body?: CoachBody | null;
+  /** Hide numbers on: no body figures at all, only the direction of the trend. */
+  hideNumbers?: boolean;
 };
+
+/** What the coach may see of body metrics. Under 18s never have body fat or waist (body-metrics.ts). */
+export type CoachBody = {
+  weightKg: number | null;
+  /** The smoothed trend, kg a week. Null without enough readings. */
+  kgPerWeek: number | null;
+  bodyFatPct: number | null;
+  musclePct: number | null;
+  waistCm: number | null;
+  targetKg: number | null;
+  targetDate: string | null;
+  /** The latest weekly check-in’s reason, as the member read it. */
+  checkIn: string | null;
+};
+
+/**
+ * Body metrics for the model. Adults: the latest readings, the weekly trend, the target and the check-in. Under 18s:
+ * the direction of the weight trend and skeletal muscle only, never a weight-loss angle. Hide numbers: direction only.
+ */
+export function coachBodyLines(body: CoachBody | null | undefined, age: number, hideNumbers = false): string[] {
+  if (!body) return [];
+  const dir = body.kgPerWeek === null ? "not enough readings for a trend" : body.kgPerWeek <= -0.05 ? "going down" : body.kgPerWeek >= 0.05 ? "going up" : "steady";
+  if (hideNumbers) return [`Weight trend: ${dir}. The member has Hide numbers on: never mention weights, body numbers, calories or targets.`];
+  if (isYouth(age)) {
+    const parts = [`Weight trend: ${dir}.`];
+    if (body.musclePct !== null) parts.push(`Skeletal muscle ${body.musclePct}%.`);
+    return [parts.join(" ") + " Never suggest losing weight or fat."];
+  }
+  const parts: string[] = [];
+  if (body.weightKg !== null) parts.push(`weight ${body.weightKg} kg`);
+  if (body.kgPerWeek !== null) parts.push(`trend ${body.kgPerWeek > 0 ? "+" : ""}${body.kgPerWeek} kg a week`);
+  if (body.bodyFatPct !== null) parts.push(`body fat ${body.bodyFatPct}% (home scale, varies)`);
+  if (body.musclePct !== null) parts.push(`skeletal muscle ${body.musclePct}%`);
+  if (body.waistCm !== null) parts.push(`waist ${body.waistCm} cm`);
+  if (body.targetKg !== null) parts.push(`target ${body.targetKg} kg${body.targetDate ? ` by ${body.targetDate}` : ""}`);
+  const lines = parts.length ? [`Body metrics: ${parts.join(", ")}. Never call any value ideal, healthy or unhealthy, and never suggest a lower target.`] : [];
+  if (body.checkIn) lines.push(`This week’s nutrition check-in: ${body.checkIn}`);
+  return lines;
+}
 
 /** The last 14 days, no more. */
 export const CONTEXT_DAYS = 14;
 
 /**
- * The text the model is given about the member: no name, email, photos, weight or height, other members, or Strava
- * data. Targets and food totals only when the question is about food; the plan and workouts only when it is about
- * training. Plan days and exercises carry their ids, so a suggested change can name them.
+ * The text the model is given about the member: no name, email, photos, height, other members, or Strava data.
+ * Targets, food totals and body metrics only when the question is about food (or neither); the plan and workouts
+ * only when it is about training. Plan days and exercises carry their ids, so a suggested change can name them.
  */
 export function coachContext(input: CoachContextInput, needs: ContextNeeds): string {
   const lines: string[] = ["Member data:"];
@@ -61,6 +104,7 @@ export function coachContext(input: CoachContextInput, needs: ContextNeeds): str
     const tg = input.targets;
     lines.push(`Daily targets: ${tg.kcal} kcal, ${tg.protein} g protein, ${tg.carbs} g carbs, ${tg.fat} g fat, ${tg.waterMl} ml water.`);
   }
+  if (needs.nutrition) lines.push(...coachBodyLines(input.body, input.age, input.hideNumbers));
   if (needs.training && input.plan) {
     lines.push(`Current plan: ${input.plan.name}.`);
     for (const d of input.plan.days) {

@@ -51,7 +51,7 @@ describe("scoring versions", () => {
       dailyCap, workout: WORKOUT_XP, milestones: milestones.map((m) => [m.days, m.xp]), levelUpXp, freezes: MAX_FREEZES, volume: VOLUME_STEPS,
       level10: levelFromXp(4500).level, standards, notInLeague, keyLifts: REGION_KEY_LIFTS,
     }).toMatchSnapshot();
-    expect(SCORING_VERSIONS.map((v) => [v.version, new Date(v.from).toISOString().slice(0, 10)])).toEqual([[1, "1970-01-01"], [2, "2026-12-12"], [3, "2026-12-13"], [4, "2026-12-16"], [5, "2026-12-17"], [6, "2026-12-18"]]);
+    expect(SCORING_VERSIONS.map((v) => [v.version, new Date(v.from).toISOString().slice(0, 10)])).toEqual([[1, "1970-01-01"], [2, "2026-12-12"], [3, "2026-12-13"], [4, "2026-12-16"], [5, "2026-12-17"], [6, "2026-12-18"], [7, "2026-12-28"]]);
     // A challenge win was listed at 50 XP before version 5, when 1v1s made it earnable at 30.
     // Before version 6 training together was listed at up to 2 a day; before version 5 a 1v1 win at 50.
     const oldTogether = { ...XP_RULES, train_together: { ...XP_RULES.train_together, limit: 2 } };

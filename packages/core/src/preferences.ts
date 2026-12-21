@@ -37,6 +37,9 @@ export type Prefs = {
   shakeToReport: boolean;
   /** Fuel shows rings and words, no calorie or macro figures. */
   hideNumbers: boolean;
+  /** Body metrics on Today and on Profile (body-metrics.ts). Hidden, they stay in Body metrics only. */
+  bodyOnToday: boolean;
+  bodyOnProfile: boolean;
   /** Hours between water nudges (notifications.water). */
   waterEveryHours: number;
   /** Default rest, seconds, for heavy compounds and for everything else. A plan’s own rest wins when it has one. */
@@ -81,6 +84,8 @@ export function defaultPrefs(region: string | null | undefined): Prefs {
     reduceAnimations: false,
     shakeToReport: true,
     hideNumbers: false,
+    bodyOnToday: true,
+    bodyOnProfile: true,
     waterEveryHours: 2,
     restCompoundSec: 150,
     restIsolationSec: 75,
@@ -112,6 +117,8 @@ export function readPrefs(raw: unknown, defaults: Prefs): Prefs {
     reduceAnimations: bool(r["reduceAnimations"], defaults.reduceAnimations),
     shakeToReport: bool(r["shakeToReport"], defaults.shakeToReport),
     hideNumbers: bool(r["hideNumbers"], defaults.hideNumbers),
+    bodyOnToday: bool(r["bodyOnToday"], defaults.bodyOnToday),
+    bodyOnProfile: bool(r["bodyOnProfile"], defaults.bodyOnProfile),
     waterEveryHours: WATER_EVERY.includes(Number(r["waterEveryHours"]) as never) ? Number(r["waterEveryHours"]) : defaults.waterEveryHours,
     restCompoundSec: oneOf(r["restCompoundSec"], REST_CHOICES, defaults.restCompoundSec as (typeof REST_CHOICES)[number]),
     restIsolationSec: oneOf(r["restIsolationSec"], REST_CHOICES, defaults.restIsolationSec as (typeof REST_CHOICES)[number]),
@@ -152,6 +159,8 @@ export function prefsToSettings(p: Prefs) {
     reduce_animations: p.reduceAnimations,
     shake_to_report: p.shakeToReport,
     hide_numbers: p.hideNumbers,
+    body_on_today: p.bodyOnToday,
+    body_on_profile: p.bodyOnProfile,
     water_every_hours: p.waterEveryHours,
     rest_compound_sec: p.restCompoundSec,
     rest_isolation_sec: p.restIsolationSec,
@@ -192,6 +201,8 @@ export function prefsFromAccount(settings: Record<string, unknown> | null, notif
       reduceAnimations: s["reduce_animations"],
       shakeToReport: s["shake_to_report"],
       hideNumbers: s["hide_numbers"],
+      bodyOnToday: s["body_on_today"],
+      bodyOnProfile: s["body_on_profile"],
       waterEveryHours: s["water_every_hours"],
       restCompoundSec: s["rest_compound_sec"],
       restIsolationSec: s["rest_isolation_sec"],
