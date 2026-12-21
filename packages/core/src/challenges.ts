@@ -35,7 +35,7 @@ export const CHALLENGES: readonly Challenge[] = [
   { id: "recovery-5", get title() { return t("squad:challenges.closeRecovery5Days"); }, get how() { return t("squad:challenges.logGoodSleepOn5"); }, target: 5, unit: "days", metric: { kind: "core-days", core: "recovery" } },
   { id: "perfect-2", get title() { return t("squad:challenges.n2PerfectDays"); }, get how() { return t("squad:challenges.closeAll4CoresOn"); }, target: 2, unit: "days", metric: { kind: "perfect-days" } },
   { id: "cores-20", get title() { return t("squad:challenges.close20Cores"); }, get how() { return t("squad:challenges.everyCoreYouCloseCounts"); }, target: 20, unit: "cores", metric: { kind: "cores" } },
-  { id: "steps-10k", get title() { return t("squad:challenges.n10000StepsADay"); }, get how() { return t("squad:challenges.comesWithAppleHealthAnd"); }, target: 7, unit: "days", metric: { kind: "steps" }, needsHealth: true },
+  { id: "steps-10k", get title() { return t("squad:challenges.n10000StepsADay"); }, get how() { return t("squad:challenges.stepsFromYourHealthApp"); }, target: 7, unit: "days", metric: { kind: "steps" }, needsHealth: true },
 ];
 
 export const challengeById = (id: string): Challenge | null => CHALLENGES.find((c) => c.id === id) ?? null;
