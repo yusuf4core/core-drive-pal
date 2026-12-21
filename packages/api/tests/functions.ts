@@ -264,7 +264,8 @@ async function coachChecks() {
   check("coach: only an admin can run the OpenAI check", Boolean(notAdmin.error));
   await admin.from("admins").insert({ user_id: d.id });
   const live = await d.client.functions.invoke("coach", { body: { action: "setup" } });
-  const l = live.data as { ok?: boolean; status?: number; model?: string; error?: { code?: string; message?: string } | null } | null;
+  const l = live.data as { ok?: boolean; status?: number; model?: string; keySet?: boolean; error?: { code?: string; message?: string } | null } | null;
+  if (!functionsLocal) check("coach: its own OPENAI_COACH_API_KEY is set (not the moderation key)", l?.keySet === true, l ?? live.error?.message);
   if (!functionsLocal) check("coach: OpenAI answers the coach model (credit on the account)", l?.ok === true, l ?? live.error?.message);
 
   const anon = await createClient(url, publishable, { global: { fetch: functionsFetch } }).functions.invoke("coach", { body: { action: "status" } });

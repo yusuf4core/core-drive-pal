@@ -26,7 +26,7 @@ import type { Programme } from "../../../packages/core/src/programmes.ts";
 import { checkImageWithAi, checkTextWithAi } from "../_shared/ai-moderation.ts";
 import { adminClient, corsHeaders, json, userClient } from "../_shared/http.ts";
 import { speaks, t } from "../_shared/i18n.ts";
-import { chatCompletion, COACH_MODEL, structuredAnswer, streamParts, type ChatMessage } from "./openai.ts";
+import { chatCompletion, COACH_MODEL, openAiConfigured, structuredAnswer, streamParts, type ChatMessage } from "./openai.ts";
 
 type Admin = ReturnType<typeof adminClient>;
 type Me = { id: string; token: string; test: boolean };
@@ -410,7 +410,7 @@ async function setup(admin: Admin, me: Me): Promise<Response> {
   if (!data) return json({ error: t("errors:server.notAllowed") }, 403);
   const res = await chatCompletion({ messages: [{ role: "user", content: "Say OK." }], max_completion_tokens: 5 }, { fake: false });
   const detail = res.ok ? null : ((await res.json().catch(() => null)) as { error?: { message?: string; code?: string } } | null)?.error ?? null;
-  return json({ ok: res.ok, status: res.status, model: COACH_MODEL, error: detail });
+  return json({ ok: res.ok, status: res.status, model: COACH_MODEL, keySet: openAiConfigured(), error: detail });
 }
 
 Deno.serve(speaks(async (req) => {
