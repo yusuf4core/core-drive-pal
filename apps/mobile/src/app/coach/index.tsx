@@ -90,6 +90,7 @@ function Starters({ onPick, disabled }: { onPick: (q: string) => void; disabled:
   return (
     <View style={{ gap: space.md, paddingTop: space.md }}>
       <Text>{t("coach:screen.intro")}</Text>
+      <Text tone="muted">{t("coach:screen.introStrava")}</Text>
       <Text variant="section" tone="muted" accessibilityRole="header">{t("coach:screen.startersTitle")}</Text>
       {starterQuestions().map((q) => (
         <Pressable key={q} disabled={disabled} onPress={() => onPick(q)} accessibilityRole="button" accessibilityLabel={q}
