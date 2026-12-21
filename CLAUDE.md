@@ -124,6 +124,10 @@ bunx expo install <package>
 - After sign-in, the root layout sends the member to the first unfinished step on every launch
   (`nextSignedInStep` in core): new password, plan, username (unless skipped), invite, then Today. A missing plan is
   saved from the answers on the phone, or rebuilt from the profile (`regeneratePlanFromProfile`).
+- End-to-end tests: Maestro flows in `apps/mobile/.maestro` (README there), run on Android by EAS Workflows
+  (`.eas/workflows/e2e-android.yml`) for pull requests to main. Each run makes one throwaway account at Resend’s test inbox,
+  gets its email code from the admin API (`MAESTRO_SUPABASE_URL`, `MAESTRO_SUPABASE_SECRET_KEY` on EAS) and deletes it.
+  Flows find fields by `testID`: keep them.
 - Tabs use Expo Router Native Tabs. + Log is a floating glass button in `src/app/(tabs)/_layout.tsx`.
 - Share cards: the words are `packages/core/src/share-cards.ts`, the drawing is `src/components/share/scene.ts`
   (snapshot-tested), and `lib/share-image.ts` saves the SVG at exactly 1080 x 1920 or 1080 x 1350. After changing a

@@ -1,0 +1,28 @@
+# An empty workout with one set of push-ups, finished.
+appId: com.fourcorenutrition.app
+tags: [train]
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "log-button"
+    timeout: 30000
+- openLink: fourcore://train
+- scrollUntilVisible:
+    element: "Start an empty workout"
+    direction: DOWN
+- tapOn: "Start an empty workout"
+- tapOn: "Add exercise"
+- tapOn:
+    id: "exercise-search"
+- inputText: "Push-up"
+- tapOn: "Add Push-up"
+- tapOn: "Start set"
+- tapOn: "Done"
+- tapOn: "Finish workout"
+- tapOn:
+    text: "Finish"
+    index: -1
+- extendedWaitUntil:
+    visible: "Share workout"
+    timeout: 20000

@@ -28,7 +28,7 @@ export default function AddExerciseSheet() {
   return (
     <SheetScreen title={t("screens:logger.add.addExercise")}>
       <Button label={t("screens:logger.add.createAnExercise")} variant="secondary" onPress={() => router.push("/library/new")} />
-      <TextField label={t("screens:logger.add.search")} value={query} onChangeText={setQuery} placeholder={t("screens:logger.add.nameMuscleOrEquipment")} autoCorrect={false} />
+      <TextField label={t("screens:logger.add.search")} value={query} onChangeText={setQuery} placeholder={t("screens:logger.add.nameMuscleOrEquipment")} autoCorrect={false} testID="exercise-search" />
       {results.length === 0 ? <Text tone="muted">{t("screens:logger.add.nothingMatchesTryAnotherWord")}</Text> : null}
       {results.map((ex) => (
         <Pressable key={ex.id} onPress={() => pick(ex)} accessibilityRole="button" accessibilityLabel={t("screens:logger.add.add", { name: ex.name })} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface2, opacity: pressed ? 0.75 : 1 })}>

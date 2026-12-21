@@ -1,0 +1,102 @@
+# Onboarding from a clean install, the account with its 6-digit email code, then sign out and sign in again.
+appId: com.fourcorenutrition.app
+tags: [account]
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: deny
+- runScript: ../scripts/new-account.js
+- extendedWaitUntil:
+    visible: "Get started"
+    timeout: 30000
+- tapOn: "Get started"
+# Date of birth: the only question that cannot be skipped.
+- tapOn:
+    id: "birthday-d"
+- inputText: "14"
+- tapOn:
+    id: "birthday-m"
+- inputText: "03"
+- tapOn:
+    id: "birthday-y"
+- inputText: "1994"
+- hideKeyboard
+- tapOn: "Continue"
+# Every other question is skipped: that gives the Starter plan.
+- repeat:
+    while:
+      visible: "Skip this question"
+    commands:
+      - tapOn: "Skip this question"
+- extendedWaitUntil:
+    visible: "Looks good"
+    timeout: 15000
+- tapOn: "Looks good"
+# The account, with the health data box ticked.
+- scrollUntilVisible:
+    element: "I agree 4Core uses my health and training data to build my plan."
+    direction: DOWN
+- tapOn: "I agree 4Core uses my health and training data to build my plan."
+- tapOn:
+    id: "signup-first-name"
+- inputText: "Test"
+- tapOn:
+    id: "signup-email"
+- inputText: ${output.email}
+- tapOn:
+    id: "signup-password"
+- inputText: ${output.password}
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Continue with email"
+    direction: DOWN
+- tapOn: "Continue with email"
+- extendedWaitUntil:
+    visible:
+      id: "email-code"
+    timeout: 20000
+- runScript:
+    file: ../scripts/email-code.js
+    env:
+      SUPABASE_URL: ${MAESTRO_SUPABASE_URL}
+      SUPABASE_SECRET_KEY: ${MAESTRO_SUPABASE_SECRET_KEY}
+      EMAIL: ${output.email}
+      PASSWORD: ${output.password}
+- tapOn:
+    id: "email-code"
+- inputText: ${output.code}
+# Signed in: the plan is saved, then the username, which is skipped.
+- extendedWaitUntil:
+    visible: "Skip for now"
+    timeout: 30000
+- tapOn: "Skip for now"
+- extendedWaitUntil:
+    visible:
+      id: "log-button"
+    timeout: 30000
+# Sign out, then sign in with the same account.
+- openLink: fourcore://profile
+- scrollUntilVisible:
+    element: "Sign out"
+    direction: DOWN
+- tapOn: "Sign out"
+- tapOn:
+    text: "Sign out"
+    index: 1
+- extendedWaitUntil:
+    visible: "I already have an account"
+    timeout: 15000
+- tapOn: "I already have an account"
+- tapOn:
+    id: "sign-in-email"
+- inputText: ${output.email}
+- tapOn:
+    id: "sign-in-password"
+- inputText: ${output.password}
+- hideKeyboard
+- tapOn: "Sign in"
+- extendedWaitUntil:
+    visible:
+      id: "log-button"
+    timeout: 30000

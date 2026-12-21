@@ -1,0 +1,20 @@
+# Quick add: calories only, no food search, so the flow does not depend on the food database.
+appId: com.fourcorenutrition.app
+tags: [fuel]
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "log-button"
+    timeout: 30000
+- tapOn:
+    id: "log-button"
+- tapOn: "Quick add"
+- tapOn:
+    id: "quick-add-energy"
+- inputText: "450"
+- hideKeyboard
+- tapOn: "Add to .*"
+- extendedWaitUntil:
+    visible: "Logged to .*"
+    timeout: 10000

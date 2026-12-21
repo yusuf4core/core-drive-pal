@@ -1,0 +1,13 @@
+# Maestro end-to-end flows for the Android preview build, run on EAS Workflows (.eas/workflows/e2e-android.yml).
+# The first flow makes a throwaway test account; the rest use it, signed in. README.md says how to run them.
+flows:
+  - flows/*
+executionOrder:
+  continueOnFailure: false
+  flowsOrder:
+    - 01-sign-up-and-sign-in
+    - 02-log-water
+    - 03-log-food
+    - 04-workout
+    - 05-body-reading
+    - 06-coach

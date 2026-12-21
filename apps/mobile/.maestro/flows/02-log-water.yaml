@@ -1,0 +1,24 @@
+# A glass of water from + Log (250 ml, shown as 0.3 L), and a custom 330 ml (0.6 L in all).
+appId: com.fourcorenutrition.app
+tags: [fuel]
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "log-button"
+    timeout: 30000
+- tapOn:
+    id: "log-button"
+- tapOn:
+    id: "water-250"
+- extendedWaitUntil:
+    visible: "0.3 L( of .*)? today"
+    timeout: 10000
+- tapOn:
+    id: "water-custom"
+- inputText: "330"
+- tapOn: "Add 330 ml"
+- extendedWaitUntil:
+    visible: "0.6 L( of .*)? today"
+    timeout: 10000
+- back

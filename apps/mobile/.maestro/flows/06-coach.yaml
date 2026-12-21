@@ -1,0 +1,22 @@
+# The coach opens from the Today header. A new account is asked first; Agree opens the coach. Nothing is sent to it.
+appId: com.fourcorenutrition.app
+tags: [coach]
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "coach-button"
+    timeout: 30000
+- tapOn:
+    id: "coach-button"
+- extendedWaitUntil:
+    visible: "Before you use AI"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Agree"
+    direction: DOWN
+- tapOn: "Agree"
+- extendedWaitUntil:
+    visible:
+      id: "coach-input"
+    timeout: 15000

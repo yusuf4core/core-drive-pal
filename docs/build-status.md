@@ -172,7 +172,7 @@ Needs: **You** (account, key, approval, content or decision) or **Build** (build
 | PostHog | Partly | Consent gate in `lib/analytics.ts`, `analytics` consent kind, `analytics-gate.test.ts` | SDK not installed, `track()` sends nothing | Build, You: PostHog project key |
 | Unit tests in CI | Built | `.github/workflows/test.yml` (tests, site build, typechecks) | | |
 | Component tests | Not built | No React Native Testing Library | | Build |
-| Maestro end-to-end | Not built | No flows, no EAS workflow | Onboarding, log water, finish workout, add friend, share | Build |
+| Maestro end-to-end | Built | `apps/mobile/.maestro` (sign-up with the email code, sign-in, water, food, workout, Body reading, coach), `.eas/workflows/e2e-android.yml` | Maestro jobs need a paid EAS plan; two `MAESTRO_` variables on EAS | You: plan and variables |
 | EAS builds | Partly | `eas.json` three profiles; dev builds made 15 December | iOS device and store builds need the Apple account; public env vars not on EAS for preview and production | You |
 | EAS Update | Built | `runtimeVersion: fingerprint`, update URL, channels per profile, `docs/updates.md` | | |
 
