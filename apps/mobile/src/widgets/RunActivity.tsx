@@ -79,10 +79,10 @@ const RunActivity = (props: RunActivityProps) => {
       </VStack>
     ),
     expandedBottom: (
-      <HStack modifiers={[padding({ horizontal: 8 })]}>
+      <HStack spacing={6} modifiers={[padding({ horizontal: 8 })]}>
         <Text modifiers={[font({ size: 14 }), muted]}>{props.labels.pace}</Text>
-        <Spacer />
         <Text modifiers={[font({ size: 14, weight: "semibold" }), monospacedDigit()]}>{`${props.pace} ${props.paceUnit}`}</Text>
+        <Spacer />
       </HStack>
     ),
   };
