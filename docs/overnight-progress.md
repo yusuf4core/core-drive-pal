@@ -95,10 +95,10 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 | --- | --- | --- | --- |
 | G1 Weekly recap and Wrapped | reviewers | [#92](https://github.com/yusuf4core/core-drive-pal/pull/92) | Built (22 Dec 00:55). Story screens for the week and the month from real data, still versions for Reduce Motion, share pictures in both sizes with first name only (none under 16), never weight, food or Strava. 3442 tests pass. No back end or native change. 16 screenshots in the PR. The two new Profile rows were not seen on screen (another session took the simulator). Code review and UX review running. The Monday and 1st-of-month pushes are G1b (back end, later). |
 | G2 Public share links | builder | `claude/public-share-links` | Building (started 22:10). **Holds the local Supabase stack.** |
-| G4 Metrics screen | reviewers | [#91](https://github.com/yusuf4core/core-drive-pal/pull/91) | Built (22 Dec 00:15). Sleep, Recovery (HRV), Activity and Heart cards from `sleep_logs` and `daily_health`, a 30-day chart, 23 core tests, 3385 tests pass. No back end or native change. 13 screenshots in the PR. Code review and UX review running. |
+| G4 Metrics screen | builder (fixes) | [#91](https://github.com/yusuf4core/core-drive-pal/pull/91) | Code review PASS. **UX review: changes needed** (22 Dec 01:25): five blocking items. The builder is fixing them (started 01:30); then a fresh UX check. |
 | R1 Review #85 Maestro | code-reviewer, ux-reviewer | #85 | Both passed. Held for Yusuf (spend). Four fixes to make once its own session is idle. |
 | L1 Store submission pack | code-reviewer (second pass) | [#88](https://github.com/yusuf4core/core-drive-pal/pull/88) | Fixed (22 Dec 00:40, `57f9088`): a table of what other members and outside services can see, the OpenAI moderation and consent wording, three notification moments, the friends line, and the UX wording. It now lists 5 more questions for legal (items 25 to 29). A different reviewer is checking every claim against the code again. |
-| H2 One shared Strava check, and the coach can say why | builder | `claude/strava-one-check` | Building (started 22 Dec 00:35). Core only: one case-insensitive check used by the coach, sharing, AI and XP rules, and a line so the coach can explain that Strava workouts stay private. |
+| H2 One shared Strava check, and the coach can say why | reviewers | [#93](https://github.com/yusuf4core/core-drive-pal/pull/93) | Built (22 Dec 01:25). One `isStrava` check in core used by the coach, sharing, AI, XP and Train together rules; a rule so the coach never says a session was missed from its list alone; the line “Not Strava: that stays private to you.” on the coach screen. 3356 tests pass, no XP change. Core and one mobile line. Code review and UX review running. Live for the coach only after the functions are redeployed from main. |
 | P1 CSV export of workouts and food | builder | `claude/csv-export` | Building (started 22 Dec 00:25). Screens lane. Strava workouts are left out of the export (cautious reading of Strava’s agreement): flagged for Yusuf in the PR. |
 | L3 Accessibility and copy audit (part 1: the audit) | ux-reviewer | `claude/ux-audit` | Auditing main from source (started 22 Dec 00:25). Findings go to `docs/ux-audit.md` in a PR; a builder fixes them after. |
 | R2 Review #86 rest and run outside the app | code-reviewer, ux-reviewer | #86 | Both done: **changes needed**. The owning session has been told (for information). Fixes wait for it. |
@@ -143,8 +143,9 @@ None from this run yet. The latest from main is in `WAITING_FOR_YUSUF.md`.
 | #88 Store submission pack | **CHANGES NEEDED** (22 Dec 00:00, [comment](https://github.com/yusuf4core/core-drive-pal/pull/88#issuecomment-7928300495)) | PASS (no screens), six wording suggestions | Green | Docs only | Being fixed. |
 | #89 Copy naming unbuilt integrations | PASS (21 Dec 23:55). 3333 tests pass. | PASS | Green | Core, language files, seed script | **Merged by the lead.** |
 | #90 Strava never to the coach | PASS (22 Dec 00:15, [comment](https://github.com/yusuf4core/core-drive-pal/pull/90#issuecomment-7928330331)). 3335 tests pass; the new test fails on main’s code. | PASS (no screens) | Green | Core only | **Merged by the lead.** Needs the function deploy. |
-| #91 Metrics screen | PASS (22 Dec 00:55, [comment](https://github.com/yusuf4core/core-drive-pal/pull/91#issuecomment-7928584531)). 3385 tests pass; 7 of 8 deliberately broken rules were caught by tests. | Running | Green | Core, api, mobile screens. The lead may merge. | |
+| #91 Metrics screen | PASS (22 Dec 00:55, [comment](https://github.com/yusuf4core/core-drive-pal/pull/91#issuecomment-7928584531)). 3385 tests pass; 7 of 8 deliberately broken rules were caught by tests. | **CHANGES NEEDED** (22 Dec 01:25, [comment](https://github.com/yusuf4core/core-drive-pal/pull/91#issuecomment-7928725141)). All 11 skills used; from screenshots and source, not live. | Green | Core, api, mobile screens. The lead may merge. | Being fixed. |
 | #92 Weekly recap and Wrapped | Running | Running | Green | Core, api, mobile screens | |
+| #93 One shared Strava check | Running | Running | Green | Core, one mobile line | |
 
 **#85, why it waits for you although the lead could merge it.** Merging switches on an EAS workflow that makes an
 Android preview build on every pull request that touches the app, and its test job needs a paid EAS plan. That is
@@ -227,3 +228,15 @@ A follow-up is queued: one shared, case-insensitive Strava check in core for `co
 **#91, non-blocking findings from the code review (for the fix round with the UX findings).** Metrics and the Today
 row can show the old “Last night” for up to 5 minutes after sleep is logged by hand (the save refreshes only Fuel).
 Trend thresholds are not pinned by tests. The detail screen is blank while loading. One raw radius instead of the token.
+
+**#91, what the UX review found (blocking).** 1. Today’s unfinished steps and active energy were counted as a full
+day in the averages, so a morning check could say “lower than your 30-day average” when nothing had changed.
+2. No “synced 2 h ago”, and pull to refresh only re-read the database while the copy said “Pull down to check
+again”. 3. The Today row said “Connect a watch or log your sleep” while loading and after an app was connected.
+4. The chart had no scale or dates, and the heart charts zoom in, so a 6 bpm rise looked like a spike. 5. Five type
+sizes on the detail screen. Contrast, touch targets, VoiceOver and the copy rules passed. One for Yusuf: “Metrics”
+sits next to “Body metrics” in Profile and is easy to confuse; “Daily metrics” was suggested. Not renamed.
+
+**#93, found in `supabase/` and left for a back end PR.** `_shared/game-sync.ts:61` compares the cardio source with
+'Strava' case-sensitively (safe today: the column is an enum). The workout screen’s “Powered by Strava” mark uses
+`source === "Strava"` (display only).
