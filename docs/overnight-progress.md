@@ -3,10 +3,15 @@
 Kept by the lead planner (Fable 5.2). Updated after every step. If a session stops, the next one resumes from here:
 read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 
-## Latest summary (21 December 2026, 22:00)
+## Latest summary (21 December 2026, 23:20)
 
-- **Merged:** nothing yet.
-- **Waiting for you:** one decision, below (the animation session that is already running).
+- **Merged:** #87 Apple Watch scoping document.
+- **Found:** Strava workouts can probably reach the AI coach on main (a capital S: the check compares with
+  `"strava"`, the import saves `"Strava"`). A hot-fix PR is being built now; it only takes effect after
+  `bun run functions:deploy` from main, which is yours to run. See Waiting for Yusuf, item 1.
+- **Waiting for you:** #85 (spend), the animation decision, the monetisation and Apple Watch decisions, and the
+  open questions from the store pack (#88).
+- **Changes needed:** #86 (three code findings and two UX findings block it).
 - **Blocked:** nothing new.
 - **Meshy credits used this run:** 0 of 850 (935 left).
 
@@ -33,7 +38,14 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 
 ## Waiting for Yusuf
 
-1. **Animation: who finishes PRs 65 and 74?** The Meshy session is already doing your last instructions. Either let
+1. **Strava data and the AI coach (privacy).** On main, `coachMaySee` in `packages/core/src/coach.ts` checks for
+   `"strava"`, but imported workouts are saved with `imported_from: "Strava"`, so Strava workout titles and minutes
+   appear to reach the coach and OpenAI. That breaks Strava’s API Agreement and the privacy page. Only members with
+   Strava connected and the coach switched on are affected, and the Strava athlete limit is 1 (you). #84 carries a
+   fix but waits on your phone test, so builder H1 is making the same fix on its own, identical to #84’s so #84
+   still merges cleanly. **Yours to do after it merges: `bun run functions:deploy` from an up-to-date main**, because
+   the `coach` function bundles `packages/core`. This run does not deploy.
+1a. **Animation: who finishes PRs 65 and 74?** The Meshy session is already doing your last instructions. Either let
    it finish and have the animation-lead (Opus 5.6) check and complete what is left (what this run does by default,
    once that session is idle), or stop that session so the animation-lead takes over now. Say which if the default is
    wrong.
@@ -52,7 +64,8 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 
 ## Merged by the lead (CI passed, code-reviewer and ux-reviewer passed, no back end, site or native config)
 
-Nothing yet.
+1. **#87 Apple Watch companion: scoping document** (21 Dec 23:15, `69be5e9`). One file, `docs/apple-watch-scope.md`.
+   Code review PASS, UX review PASS (no screens, with design advice for the watch screens in the PR), CI green.
 
 ## In progress
 
@@ -60,11 +73,12 @@ Nothing yet.
 | --- | --- | --- | --- |
 | G1 Weekly recap and Wrapped | builder | `claude/recap-wrapped` | Building (started 22:10). Screens lane. |
 | G2 Public share links | builder | `claude/public-share-links` | Building (started 22:10). **Holds the local Supabase stack.** |
-| L1 Store submission pack | builder | `claude/store-submission-pack` | Writing (started 22:10). Docs lane. |
 | G4 Metrics screen | builder | `claude/metrics-screen` | Building (started 22:25). Screens lane. |
 | R1 Review #85 Maestro | code-reviewer, ux-reviewer | #85 | Both passed. Held for Yusuf (spend). Four fixes to make once its own session is idle. |
-| G8 Apple Watch scope | builder, then reviewers | [#87](https://github.com/yusuf4core/core-drive-pal/pull/87) | Written (23:00). Docs only. Code review and UX review running. |
-| R2 Review #86 rest and run outside the app | code-reviewer, ux-reviewer | #86 | Both running (started 22:25). From screenshots and code: no native build while the other session is building. |
+| L1 Store submission pack | reviewers | [#88](https://github.com/yusuf4core/core-drive-pal/pull/88) | Written (23:05). Code review and UX review running. |
+| H1 Strava never to the coach (hot-fix) | builder | `claude/strava-never-to-coach` | Building (started 23:15). Core only. |
+| L6 Copy that names unbuilt integrations | builder | `claude/copy-unbuilt-integrations` | Building (started 23:15). “Apple Health” and “Garmin” in `game.json`, `plan.json`, `squad.json` and the seed. |
+| R2 Review #86 rest and run outside the app | code-reviewer, ux-reviewer | #86 | Both done: **changes needed**. The owning session has been told (for information). Fixes wait for it. |
 | A1 Exercise images | animation-lead | #65, #74 | **Held**: the Meshy session is still writing in that worktree. |
 
 Next when a lane frees: L4 release checklist run, L3 accessibility sweep, G8 Apple Watch scope (docs), G7 Apple Music
@@ -100,7 +114,8 @@ None from this run yet. The latest from main is in `WAITING_FOR_YUSUF.md`.
 | PR | Code review | UX review | CI | Merge class | Outcome |
 | --- | --- | --- | --- | --- | --- |
 | #85 Maestro flows | PASS (21 Dec 22:30, [comment](https://github.com/yusuf4core/core-drive-pal/pull/85#issuecomment-7927772710)). `bun test` 3331 pass, both typechecks pass. The flows themselves have never run. | PASS, no screens (21 Dec 22:40, [comment](https://github.com/yusuf4core/core-drive-pal/pull/85#issuecomment-7927820187)): the 7 app files only gain a `testID`. | Green | No back end, site or native config | **Not merged by the lead, on purpose.** See below. |
-| #86 Rest timer and runs outside the app | Running | **CHANGES NEEDED** (21 Dec 22:50, [comment](https://github.com/yusuf4core/core-drive-pal/pull/86#issuecomment-7927844236)). Code-only review: the PR had no screenshots to look at. | Green | Native config: waits for Yusuf | Two blocking fixes, below. |
+| #86 Rest timer and runs outside the app | **CHANGES NEEDED** (21 Dec 23:05, [comment](https://github.com/yusuf4core/core-drive-pal/pull/86#issuecomment-7927967302)). `bun test` 3360 pass. Kotlin read, not compiled. | **CHANGES NEEDED** (21 Dec 22:50, [comment](https://github.com/yusuf4core/core-drive-pal/pull/86#issuecomment-7927844236)). Code-only review: the PR had no screenshots to look at. | Green | Native config: waits for Yusuf | Five blocking fixes, below. |
+| #87 Apple Watch scope | PASS | PASS (no screens) | Green | Docs only | **Merged by the lead.** |
 
 **#85, why it waits for you although the lead could merge it.** Merging switches on an EAS workflow that makes an
 Android preview build on every pull request that touches the app, and its test job needs a paid EAS plan. That is
@@ -122,3 +137,22 @@ fix: “Rest over” will truncate in the expanded island; `--:-- /km` before th
 Android; VoiceOver reads decorative icons and says “slash k m”. Still needs a real iPhone (after the Apple account)
 and an Android phone: the list is in the PR comment. The session that owns #86 is still alive, so the fixes wait for
 it to go idle, then a builder of this run makes them.
+
+**#86, code review findings.** Blocking: (B1) the Android pause and resume notification fault, confirmed in the
+expo-location source; (B2) the “post again only when what shows changes” rule in `packages/core/src/outside-app.ts`
+barely limits updates, because pace is compared to the second: a simulated 10-minute run posted 520 times (fix in
+core with a test: at once on a change of status or title, otherwise at most every 15 to 30 s or every 0.05 km);
+(B3) two versions of the native `@expo/ui` package (expo-widgets 58.0.34 needs `~58.2.0`, the app pins `~58.1.0`).
+Should fix: sign-out leaves the last member’s workout title on the lock screen and a run recording; the run Live
+Activity keeps counting after a force-quit; a stale “Next:” line after a swap during rest; two inaccurate doc edits.
+Lock screen privacy passes: no weights, body, food, health, route or other members. Device checks for you, before
+and after merging, are listed in the PR comment.
+
+**Store pack (#88), what the builder found.** Twelve mismatches between the privacy pages and the code, and a list
+of open questions, are in section 8 of `docs/store-submission.md`. The ones that matter most: the Strava and coach
+defect above; Open Food Facts gets food searches from the phone, not “the barcode only”; Health Connect, body
+measurements, bug reports and the Fuel waitlist are missing from the privacy page; Sign in with Apple is named but
+off; Google sign-in on iOS needs Sign in with Apple (guideline 4.8), so hide Google on iOS for the first release or
+wait; Android picks up `READ_MEDIA_IMAGES` and `ACTIVITY_RECOGNITION` permissions that nothing needs (block them in
+`app.config.ts` or file Play declarations); the demo account has no friends or posts for the reviewer. The legal
+page fixes are work item L2 (`apps/site`, yours to merge), started once #88 has passed review.
