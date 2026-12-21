@@ -1,14 +1,17 @@
 // Makes the picture of a share card and hands it on. The card is drawn a second time off screen, at the size that comes
 // out at exactly its pixels, and saved once its logo and photo have loaded.
 import { t } from "@/lib/i18n";
-import type { ShareSize, ShareStyle } from "@4core/core/share-cards";
-import { Download, Share2 } from "lucide-react-native";
+import { SHARE_SIZES, type ShareSize, type ShareStyle } from "@4core/core/share-cards";
+import { SHARE_LINK_REFUSALS, type ShareLinkInput } from "@4core/core/share-links";
+import { Download, Link2, Share2 } from "lucide-react-native";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Linking, PixelRatio, useWindowDimensions, View } from "react-native";
 import type Svg from "react-native-svg";
 import { haptic } from "@/lib/haptics";
-import { canShareToInstagram, openShareSheet, pointsFor, renderPng, saveToPhotos, shareToInstagram } from "@/lib/share-image";
-import { Button, space, useColours, useToast } from "@/ui";
+import { cardJpegBase64, canShareToInstagram, openShareSheet, pointsFor, renderPng, saveToPhotos, shareToInstagram } from "@/lib/share-image";
+import { copyText } from "@/lib/clipboard";
+import { useMakeShareLink } from "@/data/share-links";
+import { Button, space, Text, useColours, useToast } from "@/ui";
 import { ShareCardView, imagesIn } from "./ShareCardView";
 import type { Scene } from "./scene";
 import { track } from "@/lib/analytics";
@@ -27,6 +30,11 @@ type Card = {
   sticker?: boolean;
   /** Nothing to share yet, such as a photo card with no photo. */
   disabled?: boolean;
+  /**
+   * What a public link for this card carries, when the member may make one (offersCopyLink in core: 18+, a card that
+   * may have a link, never Strava). Null or left out: no Copy link, the picture only.
+   */
+  link?: ShareLinkInput | null;
 };
 
 /** `buttons` go at the foot of the sheet; `picture` goes anywhere in it and is never seen. */
@@ -34,7 +42,10 @@ export function useCardExport(card: Card | null): { buttons: ReactNode; picture:
   const c = useColours();
   const { fontScale } = useWindowDimensions();
   const toast = useToast();
-  const [busy, setBusy] = useState<"save" | "share" | "instagram" | null>(null);
+  const [busy, setBusy] = useState<"save" | "share" | "instagram" | "link" | null>(null);
+  const makeLink = useMakeShareLink();
+  /** Links already made on this screen, by card and size, so a second tap copies the same link. */
+  const made = useRef(new Map<string, string>());
   const [instagram, setInstagram] = useState(false);
   const svg = useRef<Svg>(null);
   /** The name of the picture that svg holds. */
@@ -54,6 +65,7 @@ export function useCardExport(card: Card | null): { buttons: ReactNode; picture:
   const nameAt = (at: ShareSize) => `export-${card?.id ?? ""}-${at}`;
   // A Story fills the screen, so Instagram always gets that size, whichever one is on show.
   const size = busy === "instagram" ? "story" : (card?.size ?? "story");
+  const linkKey = `${card?.id ?? ""}-${card?.size ?? ""}`;
   const name = nameAt(size);
   // Most cards are drawn at once. Only one that takes a moment shows as preparing, so a swipe never flickers, and
   // never for longer than makePng would wait.
@@ -113,6 +125,35 @@ export function useCardExport(card: Card | null): { buttons: ReactNode; picture:
     }
   };
 
+  /** Copy link: makes a public link for the card on show (once), then copies it. */
+  const copyLink = async () => {
+    if (busy || !card.link) return;
+    setBusy("link");
+    try {
+      let url = made.current.get(linkKey);
+      if (!url) {
+        const png = await makePng(card.size);
+        const image = await cardJpegBase64(png, SHARE_SIZES[card.size]);
+        const result = await makeLink.mutateAsync({ ...card.link, image });
+        if (!result.ok) {
+          haptic.warning();
+          toast(result.reason || SHARE_LINK_REFUSALS.held(), "error");
+          return;
+        }
+        url = result.url;
+        made.current.set(linkKey, url);
+      }
+      if (await copyText(url)) {
+        haptic.success();
+        toast(t("links:row.copied"));
+      }
+    } catch {
+      toast(t("links:row.failed"), "error");
+    } finally {
+      setBusy(null);
+    }
+  };
+
   // At large text sizes the two buttons stack, so "Save image" stays on one line beside its icon.
   const stacked = fontScale >= 1.35;
   const half = { flexGrow: 1, flexBasis: stacked ? "100%" : "40%", paddingHorizontal: space.md } as const;
@@ -122,6 +163,12 @@ export function useCardExport(card: Card | null): { buttons: ReactNode; picture:
         {instagram ? <Button label={preparing ? PREPARING : t("screens:share.useCardExport.instagramStories")} onPress={() => void run("instagram")} waiting={preparing} disabled={disabled} style={{ flexGrow: 1, flexBasis: "100%" }} /> : null}
         <Button label={preparing ? PREPARING : t("screens:share.useCardExport.saveImage")} variant="secondary" icon={preparing ? undefined : <Download size={18} color={c.text} />} onPress={() => void run("save")} waiting={preparing} disabled={disabled} style={half} />
         <Button label={preparing ? PREPARING : t("screens:share.useCardExport.share")} variant={instagram ? "secondary" : "primary"} icon={preparing ? undefined : <Share2 size={18} color={instagram ? c.text : c.onAccent} />} onPress={() => void run("share")} waiting={preparing} disabled={disabled} style={half} />
+        {card.link ? (
+          <View style={{ flexBasis: "100%", gap: space.xs }}>
+            <Button label={busy === "link" ? t("links:row.making") : t("links:row.copyLink")} variant="ghost" icon={busy === "link" ? undefined : <Link2 size={18} color={c.text} />} onPress={() => void copyLink()} waiting={busy === "link"} disabled={disabled || (busy !== null && busy !== "link")} />
+            <Text variant="caption" tone="muted" align="center">{t("links:row.hint")}</Text>
+          </View>
+        ) : null}
       </View>
     ),
     picture: (

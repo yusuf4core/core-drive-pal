@@ -32,16 +32,20 @@
   },
   "list": {
     "title": "Shared links",
+    "rowDetail": "Public links to your cards",
     "intro": "Public links to cards you’ve shared. Anyone with a link can see its card until you delete it.",
     "emptyTitle": "No shared links",
     "emptyBody": "Use Copy link when you share a card. Your links show here.",
     "made": "Made {{date}}",
     "copy": "Copy link",
+    "copyFor": "Copy link to {{title}}",
     "delete": "Delete",
+    "deleteFor": "Delete link to {{title}}",
     "deleteTitle": "Delete this link?",
     "deleteBody": "The page will say the link has been removed. Pictures already saved by others stay with them.",
     "deleted": "Link deleted",
     "deleteFailed": "Couldn’t delete the link. Try again.",
+    "loadFailed": "Couldn’t load your links. Check your connection and try again.",
     "cardLabel": "{{title}}, made {{date}}",
     "under18": "Public links are for members 18 and over."
   }

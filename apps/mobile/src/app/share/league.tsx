@@ -2,6 +2,7 @@
 import { t } from "@/lib/i18n";
 import { ageOn } from "@4core/core/game-replay";
 import { freshResult } from "@4core/core/league-week";
+import { offersCopyLink } from "@4core/core/share-links";
 import { leagueShare, SHARE_SIZES, shareFileName, type ShareSize, type ShareStyle } from "@4core/core/share-cards";
 import { useState } from "react";
 import { useWindowDimensions, View } from "react-native";
@@ -24,8 +25,17 @@ export default function ShareLeague() {
   const [style, setStyle] = useState<ShareStyle>(scheme === "light" ? "light" : "dark");
   const result = freshResult(last.data, Date.now());
   const words = result ? leagueShare(result, { firstName: profile?.first_name, age: ageOn(profile?.date_of_birth, Date.now()) }) : null;
+  const linkable = offersCopyLink({ age: ageOn(profile?.date_of_birth, Date.now()), kind: "league", card: "league" });
   const { buttons, picture } = useCardExport(
-    words && { id: `league-${words.tier}-${style}`, sceneAt: (at) => leagueScene(words, { style, size: at }), size, style, fileName: shareFileName(t("screens:share.league.league", { tier: leagueTierName(words.tier) }), "summary"), body: "male" },
+    words && {
+      id: `league-${words.tier}-${style}`,
+      sceneAt: (at) => leagueScene(words, { style, size: at }),
+      size,
+      style,
+      fileName: shareFileName(t("screens:share.league.league", { tier: leagueTierName(words.tier) }), "summary"),
+      body: "male",
+      link: linkable ? { kind: "league", card: "league", workoutId: null, title: words.title, stats: [] } : null,
+    },
   );
   if (!words) return <SheetScreen title={t("screens:share.league.shareLeague")}>{last.isPending ? null : <EmptyState title={t("screens:share.league.noResultToShare")} body={t("screens:share.league.yourNextOneIsOn")} />}</SheetScreen>;
   const frame = SHARE_SIZES[size];

@@ -112,6 +112,7 @@ export default function PrivacyScreen() {
       <ListGroup title={t("screens:settings.privacy.appsAndPhotos")}>
         <ListRow label={t("screens:settings.privacy.connectedApps")} detail={t("screens:settings.privacy.stravaGoogleHealthHealthConnect")} onPress={() => router.push("/settings/connected")} />
         <ListRow label={t("screens:settings.privacy.progressPhotosAndBodyDiagram")} onPress={() => router.push("/settings/progress")} />
+        <ListRow label={t("links:list.title")} detail={t("links:list.rowDetail")} onPress={() => router.push("/settings/shared-links")} />
       </ListGroup>
 
       {consents ? (

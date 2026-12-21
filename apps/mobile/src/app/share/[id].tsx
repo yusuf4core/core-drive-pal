@@ -3,6 +3,7 @@ import { t } from "@/lib/i18n";
 import { sharedWithOthers } from "@4core/core/activity-sources";
 import { ageOn } from "@4core/core/game-replay";
 import { POSE_LABELS } from "@4core/core/progress-photos";
+import { isPublicLinkCard, offersCopyLink } from "@4core/core/share-links";
 import { MAX_PICKED_STATS, SHARE_CARD_LABELS, SHARE_SIZES, defaultPickedStats, shareCards, shareFileName, toggleStat, type ShareCardId, type ShareSize, type ShareStatId, type ShareStyle } from "@4core/core/share-cards";
 import { workoutDateLabel } from "@4core/core/train";
 import { Image } from "expo-image";
@@ -83,6 +84,9 @@ export default function ShareScreen() {
   const [photo, setPhoto] = useState<string | null>(null);
   const current = cards ? cards.ids[Math.min(index, cards.ids.length - 1)]! : "summary";
   const stats = picked ?? (cards ? defaultPickedStats(cards) : []);
+  const age = ageOn(profile.data?.date_of_birth, Date.now());
+  // A public link only for the cards that may have one, 18+ and never Strava (offersCopyLink in core).
+  const linkable = workout !== null && cards !== null && offersCopyLink({ age, kind: "workout", card: current, source: workout.cardio?.source ?? null });
   const { buttons, picture } = useCardExport(
     cards && {
       id: `${current}-${style}-${photo ?? ""}`,
@@ -94,6 +98,7 @@ export default function ShareScreen() {
       photo,
       sticker: current === "sticker",
       disabled: current === "photo" && !photo,
+      link: linkable && workout && isPublicLinkCard("workout", current) ? { kind: "workout", card: current, workoutId: workout.id, title: cards.title, stats: cards.stats.slice(0, 6).map((x) => ({ label: x.label, value: x.value })) } : null,
     },
   );
 
