@@ -3,8 +3,7 @@ import { logButtonClearance, toastDuration, type LogButtonSide } from "@4core/co
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { AccessibilityInfo, Keyboard, Platform, Pressable, View } from "react-native";
 import { FullWindowOverlay } from "react-native-screens";
-import Animated, { FadeIn, FadeInDown, FadeOut, FadeOutDown, ReduceMotion } from "react-native-reanimated";
-import { useReduceMotion } from "@/lib/motion";
+import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useScreenReader } from "./system-settings";
 import { Text } from "./Text";
@@ -30,9 +29,6 @@ const Overlay = Platform.OS === "ios" ? FullWindowOverlay : ({ children }: { chi
 export function ToastProvider({ children, logButtonSide = "right" }: { children: ReactNode; logButtonSide?: LogButtonSide }) {
   const c = useColours();
   const insets = useSafeAreaInsets();
-  // With Reduce Motion (the phone's, or Reduce animations in Appearance) the toast fades in place: no slide, and no
-  // jump either, since the fade alone says something arrived.
-  const still = useReduceMotion();
   const clear = logButtonClearance(logButtonSide, space.lg);
   const [toast, setToast] = useState<ToastState>(null);
   // A refusal while typing (a chat message, a comment) must not hide behind the keyboard.
@@ -79,8 +75,8 @@ export function ToastProvider({ children, logButtonSide = "right" }: { children:
           {toast ? (
             <Animated.View
               key={toast.id}
-              entering={still ? FadeIn.duration(200).reduceMotion(ReduceMotion.Never) : FadeInDown.duration(200)}
-              exiting={still ? FadeOut.duration(160).reduceMotion(ReduceMotion.Never) : FadeOutDown.duration(160)}
+              entering={FadeInDown.duration(200)}
+              exiting={FadeOutDown.duration(160)}
               accessibilityLiveRegion="polite"
               accessibilityRole="alert"
               onAccessibilityEscape={dismiss}
