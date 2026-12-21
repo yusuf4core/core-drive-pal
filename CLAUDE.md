@@ -188,9 +188,9 @@ bunx expo install <package>
 - AI coach and AI logging: rules in `packages/core/src/coach.ts` (cap, consent, safety, plan changes) and `ai-logging.ts`
   (matching to the food database), the model's instructions in `coach-prompt.ts`, calls in `packages/api/src/coach.ts`,
   screens `src/app/coach` and `src/app/log/describe.tsx`. Only the `coach` edge function talks to OpenAI (secret
-  `OPENAI_API_KEY`, model `OPENAI_COACH_MODEL`, default gpt-4.1-mini). 10 uses a day per member across coach, describe
-  and photo (UK date, `claim_ai_use`), 4 a minute, never an upgrade prompt. Off until the member agrees (`consents`
-  kind `ai_coach`, Profile > Privacy and safety). Sends only what the question needs: never Strava, other members, names
+  `OPENAI_COACH_API_KEY`, its own key apart from moderation's `OPENAI_API_KEY`, model `OPENAI_COACH_MODEL`, default
+  gpt-4.1-mini). 10 uses a day per member across coach, describe and photo (UK date, `claim_ai_use`), 4 a minute,
+  never an upgrade prompt. Off until the member agrees (`consents` kind `ai_coach`, Profile > Privacy and safety). Sends only what the question needs: never Strava, other members, names
   or photos of them. Every reply passes `replyBreaks` and moderation before it shows; under 18s get no cutting advice,
   max lifts or sessions over 60 minutes. Calories and macros always come from the database. Plan changes only on Apply.
   Test accounts get a fake OpenAI (`supabase/functions/coach/openai.ts`). Speak is `src/lib/speech.ts`

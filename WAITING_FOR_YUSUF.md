@@ -2,6 +2,15 @@
 
 Things only you can do. Everything else is built around them, behind a flag or placeholder.
 
+## The AI coach’s own OpenAI key
+
+The coach, Describe a meal or workout and meal photos now read `OPENAI_COACH_API_KEY`, not the moderation key
+(`OPENAI_API_KEY`). Until it is set, the coach answers “The coach can’t answer right now” and the use is given back.
+
+1. platform.openai.com > API keys > Create a key in the same project, named `4core-coach`, with a monthly budget limit.
+2. Supabase > Edge Functions > Secrets > Add `OPENAI_COACH_API_KEY`. Never in chat or git.
+3. Check: `bun run test:functions` passes “coach: its own OPENAI_COACH_API_KEY is set”.
+
 ## Install the Android preview build (19 December 2026)
 
 **[Download the APK](https://expo.dev/artifacts/eas/cjCUo9gCOU2kJuaP3x9vlZ9RuFtoFDLgUYkhGCFu1_0.apk)**, link valid until
@@ -27,6 +36,7 @@ run against a project of their own.
    one.
 3. **Function secrets on the test project** (Edge Functions > Secrets), test values only:
    - `OPENAI_API_KEY`: a separate OpenAI key with a low monthly limit, so moderation is really checked.
+   - `OPENAI_COACH_API_KEY`: likewise, for the coach and AI logging (test accounts use the fake, so it can be tiny).
    - `RESEND_API_KEY`, `MODERATION_ALERT_EMAIL`, `MODERATION_ALERT_FROM`, `SUPPORT_EMAIL`, `SUPPORT_FROM`: a Resend key
      limited to sending, and an address of yours (never the team inbox, so test alerts don’t look real).
    - Leave `STRAVA_*`, `GOOGLE_HEALTH_*` and `EXPO_ACCESS_TOKEN` unset: those suites use fakes.
