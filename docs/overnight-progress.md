@@ -94,6 +94,7 @@ None from this run yet. The latest from main is in `WAITING_FOR_YUSUF.md`.
 | PR | Code review | UX review | CI | Merge class | Outcome |
 | --- | --- | --- | --- | --- | --- |
 | #85 Maestro flows | PASS (21 Dec 22:30, [comment](https://github.com/yusuf4core/core-drive-pal/pull/85#issuecomment-7927772710)). `bun test` 3331 pass, both typechecks pass. The flows themselves have never run. | PASS, no screens (21 Dec 22:40, [comment](https://github.com/yusuf4core/core-drive-pal/pull/85#issuecomment-7927820187)): the 7 app files only gain a `testID`. | Green | No back end, site or native config | **Not merged by the lead, on purpose.** See below. |
+| #86 Rest timer and runs outside the app | Running | **CHANGES NEEDED** (21 Dec 22:50, [comment](https://github.com/yusuf4core/core-drive-pal/pull/86#issuecomment-7927844236)). Code-only review: the PR had no screenshots to look at. | Green | Native config: waits for Yusuf | Two blocking fixes, below. |
 
 **#85, why it waits for you although the lead could merge it.** Merging switches on an EAS workflow that makes an
 Android preview build on every pull request that touches the app, and its test job needs a paid EAS plan. That is
@@ -105,3 +106,13 @@ cleanup its own final job; (3) run on `workflow_dispatch` only until the plan is
 can delete the account of another run still going. Likely flow failures: `"Add to .*"` in flow 03 also matches the
 sheet title, and the first-workout celebration may cover Today in flows 05 and 06. The session that owns #85 is
 still alive, so no builder of this run has touched its branch; the fixes go in once that session is idle.
+
+**#86, UX review findings.** Blocking: (1) on Android a paused run's notification disappears, because the paused
+state is posted before the location service stops and Android removes it with the service; on resume two
+notifications show until the next 10 m. Fix: a `refreshRun` in `lib/outside-app.ts`, called after `stopUpdates()` and
+after `startUpdates()` in `gps-recorder.ts`. (2) The Dynamic Island picks its accent from the colour scheme, but the
+island is always black: `#5802AE` on black is 2.0:1. Fix: always use the dark accent in the island regions. Should
+fix: “Rest over” will truncate in the expanded island; `--:-- /km` before the first pace; “Rest” shown twice on
+Android; VoiceOver reads decorative icons and says “slash k m”. Still needs a real iPhone (after the Apple account)
+and an Android phone: the list is in the PR comment. The session that owns #86 is still alive, so the fixes wait for
+it to go idle, then a builder of this run makes them.
