@@ -8,7 +8,8 @@
 // off are dropped, not kept for later. Consent and age are kept in step by useAnalyticsConsentSync
 // (analytics-sync.ts), so screens and data hooks can call track() without importing data hooks from here.
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { analyticsProperties, type AnalyticsEvent, type AnalyticsPermission, type AnalyticsProps } from "@4core/core/account";
+import { analyticsClientOptions, analyticsProperties, type AnalyticsEvent, type AnalyticsPermission, type AnalyticsProps } from "@4core/core/account";
+import Constants from "expo-constants";
 import { randomUUID } from "expo-crypto";
 import PostHog from "posthog-react-native";
 
@@ -45,19 +46,19 @@ async function analyticsId(): Promise<string | null> {
   return id;
 }
 
-/** PostHog, started on first use with our random ID. Kept in memory only: no device, location or app-lifecycle data. */
+/**
+ * PostHog, started on first use with our random ID, kept in memory only. The options are `analyticsClientOptions` in
+ * core: an event carries its name, the random ID, its own random UUID and time, the app version and, for a permission
+ * prompt, the permission and answer. No device model, OS, locale, time zone, screen size or session, no location
+ * lookup, no person profile, and no app lifecycle, screen, replay, flag or error events. The request itself still
+ * reaches PostHog from the phone’s IP address: discarding it is a PostHog project setting.
+ */
 function posthog(id: string): PostHog | null {
   if (!KEY) return null;
   client ??= new PostHog(KEY, {
     host: HOST,
-    persistence: "memory",
     bootstrap: { distinctId: id },
-    personProfiles: "never",
-    disableGeoip: true,
-    captureAppLifecycleEvents: false,
-    enableSessionReplay: false,
-    preloadFeatureFlags: false,
-    disableSurveys: true,
+    ...analyticsClientOptions(Constants.expoConfig?.version ?? null),
   });
   return client;
 }
