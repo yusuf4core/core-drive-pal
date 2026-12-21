@@ -70,6 +70,9 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 
 1. **#87 Apple Watch companion: scoping document** (21 Dec 23:15, `69be5e9`). One file, `docs/apple-watch-scope.md`.
    Code review PASS, UX review PASS (no screens, with design advice for the watch screens in the PR), CI green.
+2. **#89 Copy that named unbuilt integrations** (21 Dec 22:13 UTC). Three strings no longer name Apple Health, Garmin
+   or a watch that cannot be connected yet; the seed’s sleep source is a real one; a new test keeps it so. Core,
+   language files and a seed script only. Code review PASS (3333 tests), UX review PASS, CI green.
 
 ## In progress
 
@@ -77,11 +80,12 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 | --- | --- | --- | --- |
 | G1 Weekly recap and Wrapped | builder | `claude/recap-wrapped` | Building (started 22:10). Screens lane. |
 | G2 Public share links | builder | `claude/public-share-links` | Building (started 22:10). **Holds the local Supabase stack.** |
-| G4 Metrics screen | builder | `claude/metrics-screen` | Building (started 22:25). Screens lane. |
+| G4 Metrics screen | reviewers | [#91](https://github.com/yusuf4core/core-drive-pal/pull/91) | Built (22 Dec 00:15). Sleep, Recovery (HRV), Activity and Heart cards from `sleep_logs` and `daily_health`, a 30-day chart, 23 core tests, 3385 tests pass. No back end or native change. 13 screenshots in the PR. Code review and UX review running. |
 | R1 Review #85 Maestro | code-reviewer, ux-reviewer | #85 | Both passed. Held for Yusuf (spend). Four fixes to make once its own session is idle. |
 | L1 Store submission pack | builder (fixes) | [#88](https://github.com/yusuf4core/core-drive-pal/pull/88) | UX review passed. **Code review: changes needed**: four statements were false against the code. A second builder is fixing them (started 00:05). Then a fresh code review. |
-| H1 Strava never to the coach (hot-fix) | reviewers | [#90](https://github.com/yusuf4core/core-drive-pal/pull/90) | UX review passed (no screens). Code review running. Built (23:35). **The defect was real**, live since the coach merged on 18 Dec (#75). One line in core plus a test that fails on main. Code review and UX review running. |
-| L6 Copy that names unbuilt integrations | lead | [#89](https://github.com/yusuf4core/core-drive-pal/pull/89) | Both reviews passed. Main requires branches to be up to date, so it is being brought up to date, then merged once CI passes again. |
+| H1 Strava never to the coach (hot-fix) | lead | [#90](https://github.com/yusuf4core/core-drive-pal/pull/90) | **Code review PASS, UX review PASS (no screens).** The defect was real, live since 18 Dec (#75). Being brought up to date with main, then merged once CI passes. The leak only stops after `bun run functions:deploy` from main (Waiting for Yusuf, item 1). |
+| P1 CSV export of workouts and food | builder | `claude/csv-export` | Building (started 22 Dec 00:25). Screens lane. Strava workouts are left out of the export (cautious reading of Strava’s agreement): flagged for Yusuf in the PR. |
+| L3 Accessibility and copy audit (part 1: the audit) | ux-reviewer | `claude/ux-audit` | Auditing main from source (started 22 Dec 00:25). Findings go to `docs/ux-audit.md` in a PR; a builder fixes them after. |
 | R2 Review #86 rest and run outside the app | code-reviewer, ux-reviewer | #86 | Both done: **changes needed**. The owning session has been told (for information). Fixes wait for it. |
 | A1 Exercise images | animation-lead | #65, #74 | **Held**: the Meshy session is still writing in that worktree. |
 
@@ -121,8 +125,9 @@ None from this run yet. The latest from main is in `WAITING_FOR_YUSUF.md`.
 | #86 Rest timer and runs outside the app | **CHANGES NEEDED** (21 Dec 23:05, [comment](https://github.com/yusuf4core/core-drive-pal/pull/86#issuecomment-7927967302)). `bun test` 3360 pass. Kotlin read, not compiled. | **CHANGES NEEDED** (21 Dec 22:50, [comment](https://github.com/yusuf4core/core-drive-pal/pull/86#issuecomment-7927844236)). Code-only review: the PR had no screenshots to look at. | Green | Native config: waits for Yusuf | Five blocking fixes, below. |
 | #87 Apple Watch scope | PASS | PASS (no screens) | Green | Docs only | **Merged by the lead.** |
 | #88 Store submission pack | **CHANGES NEEDED** (22 Dec 00:00, [comment](https://github.com/yusuf4core/core-drive-pal/pull/88#issuecomment-7928300495)) | PASS (no screens), six wording suggestions | Green | Docs only | Being fixed. |
-| #89 Copy naming unbuilt integrations | PASS (21 Dec 23:55). 3333 tests pass. | PASS | Green | Core, language files, seed script | Merging. |
-| #90 Strava never to the coach | Running | PASS (no screens) | Green | Core only | |
+| #89 Copy naming unbuilt integrations | PASS (21 Dec 23:55). 3333 tests pass. | PASS | Green | Core, language files, seed script | **Merged by the lead.** |
+| #90 Strava never to the coach | PASS (22 Dec 00:15, [comment](https://github.com/yusuf4core/core-drive-pal/pull/90#issuecomment-7928330331)). 3335 tests pass; the new test fails on main’s code. | PASS (no screens) | Green | Core only | Merging. |
+| #91 Metrics screen | Running | Running | Green | Core, api, mobile screens | |
 
 **#85, why it waits for you although the lead could merge it.** Merging switches on an EAS workflow that makes an
 Android preview build on every pull request that touches the app, and its test job needs a paid EAS plan. That is
@@ -187,3 +192,17 @@ rewrite), CI runs again, then it merges. The lead never uses admin override or a
 **Follow-ups noticed by reviewers (queued, not started).** The “Synced up” badge can never be earned on main
 (`explorer-wearable` is not in `REPLAY_BADGES`): award it on a first connection through game-sync, or hide it. The
 coach cannot explain why it cannot see a Strava run: add one line to the intro and one rule to the coach prompt.
+
+**#90, what the code review checked.** Every path from a Strava workout to OpenAI after the fix: workouts in the
+coach’s 14-day context (closed by this fix), sets and cardio detail (never selected), totals and streaks (the coach
+reads no game rows), sleep and body (Strava writes none), describe and photo logging (the member’s own words or
+photo only), Squad moderation (the app blocks sharing Strava workouts). Two residuals, neither blocking:
+1. **Saved coach chat.** The last 8 coach messages are re-sent with each question. A reply saved before the fix
+   that quoted a Strava title keeps going until it drops out of those 8. At most one member is affected (Strava is
+   Personal tier, one athlete). Clearing that member’s coach history would end it at once: Yusuf’s call (it is a
+   change to live data, so the lead has not done it).
+2. In the `squad` function, the word filter reads a post’s title and caption before the Strava check. These are the
+   member’s own typed words, so nothing of Strava’s is sent; moving the check first is tidier. It is in `supabase/`,
+   so it waits for a back end PR.
+A follow-up is queued: one shared, case-insensitive Strava check in core for `coachMaySee`, `sharedWithOthers`,
+`mayGoToAi` and `earnsXp`, so this cannot come back.
