@@ -47,7 +47,7 @@
     "close20Cores": "Close 20 cores",
     "everyCoreYouCloseCounts": "Every core you close counts, up to 4 a day.",
     "n10000StepsADay": "10,000 steps a day",
-    "comesWithAppleHealthAnd": "Comes with Apple Health and Health Connect.",
+    "stepsFromYourHealthApp": "Steps come from your health app.",
     "of": "{{progress}} of {{target}} {{value}}",
     "startsTomorrow": "Starts tomorrow",
     "endsToday": "Ends today",
