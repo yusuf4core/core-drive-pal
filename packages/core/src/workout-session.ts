@@ -10,7 +10,7 @@
 // - A set ticked without Start set gets no duration, and the rest before it is not counted.
 // - No set for 30 minutes: ask to finish, ending at the last set.
 import { t as tx } from "./i18n.ts";
-import { allExercises, canonicalExerciseId, exerciseById, findExerciseByName, smartSwapAlternatives, type EquipmentType, type Exercise } from "./exercises.ts";
+import { allExercises, canonicalExerciseId, exerciseById, inPlansAndSwaps, findExerciseByName, smartSwapAlternatives, type EquipmentType, type Exercise } from "./exercises.ts";
 import { canRecordLiftPr } from "./exercise-progress.ts";
 import { est1RM, type ExerciseTemplate, type LoggedExercise, type LoggedSet, type Programme, type ProgrammeDay, type WorkoutEntry } from "./programmes.ts";
 import { estimateFromRelated, firstTimeReps, firstTimeText } from "./lift-estimates.ts";
@@ -807,7 +807,7 @@ export function swapAlternatives(exerciseId: string, owned: EquipmentType[] = []
   const sameMuscles = (e: Exercise) => e.id !== current.id && e.type === current.type && e.primaryMuscles.some((m) => current.primaryMuscles.includes(m));
   const ownedSet = new Set<EquipmentType>([current.equipment, ...owned]);
   const smart = smartSwapAlternatives(current.id, [...ownedSet], 30).filter(sameMuscles);
-  const pool = [...smart, ...allExercises().filter((e) => sameMuscles(e) && !smart.includes(e))].filter((e) => ownedSet.has(e.equipment));
+  const pool = [...smart, ...allExercises().filter((e) => sameMuscles(e) && !smart.includes(e))].filter((e) => ownedSet.has(e.equipment) && inPlansAndSwaps(e.id));
   const same = pool.filter((e) => e.equipment === current.equipment);
   const other = pool.filter((e) => e.equipment !== current.equipment);
   return [...same, ...other].slice(0, limit);

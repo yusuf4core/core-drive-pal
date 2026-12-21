@@ -480,7 +480,7 @@ exports[`example members Priya's week and targets 1`] = `
         "incline-push-up 2x8-12 @8",
         "bodyweight-squat 2x8-12 @8",
         "bw-reverse-lunge 2x8-12 @8",
-        "door-frame-row 2x8-12 @8",
+        "towel-door-row 2x8-12 @8",
         "glute-bridge 2x8-12 @8",
         "bw-single-leg-rdl 2x8-12 @8",
         "pike-push-up 2x8-12 @8",
@@ -501,7 +501,7 @@ exports[`example members Priya's week and targets 1`] = `
       "exercises": [
         "decline-push-up 2x8-12 @8",
         "sissy-squat 2x8-12 @8",
-        "table-row 2x8-12 @8",
+        "towel-door-row 2x8-12 @8",
         "single-leg-bridge 2x8-12 @8",
         "hamstring-walkout 2x8-12 @8",
         "pike-push-up 2x8-12 @8",

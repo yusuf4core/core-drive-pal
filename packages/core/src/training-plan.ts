@@ -1,5 +1,5 @@
 import { t } from "./i18n.ts";
-import { EXERCISES, exerciseRuleName, type Exercise, type MuscleZone } from './exercises';
+import { EXERCISES, exerciseRuleName, inPlansAndSwaps, type Exercise, type MuscleZone } from './exercises';
 import type { GoalType } from './goals';
 import { DEMO_CARDIO_DAY } from './cardio-entry';
 import type { Programme, ProgrammeDay, ExerciseTemplate } from './programmes';
@@ -104,7 +104,7 @@ function isHorizontalPull(ex:Exercise):boolean{return ex.pose==='row';}
 /** An exercise as the plan writes it: 3 sets (4 for calves), reps, effort and rest by tier. */
 export function planTemplate(e:Exercise,age:number):ExerciseTemplate{const tier=exerciseTier(e);return {id:e.id,name:e.name,sets:primaryMuscle(e)==='calves'?CALF_SETS:3,reps:REP_OVERRIDES[e.id]??(e.trackingType==='time'?'30':tier===1?'6-10':'8-12'),targetRpe:10-targetRir(e,age),restSec:restForTier(tier),isLower:e.isLower,alternatives:[]};}
 export function allowedPlanExercise(ex:Exercise,p:PlanPreferences,age:number):boolean{
- if(ex.type!=='strength'||ex.event)return false;
+ if(ex.type!=='strength'||ex.event||!inPlansAndSwaps(ex.id))return false;
  if(p.equipment==='dumbbells'&&!['dumbbell','bodyweight'].includes(ex.equipment))return false;
  // Bodyweight: no bar, rings or partner, so no pull-ups, dips or Nordics with a partner. At-home options (a table, a door, a towel) are in.
  if(p.equipment==='bodyweight'&&(ex.equipment!=='bodyweight'||(!ex.home&&/weighted|pull.?up|chin.?up|inverted|dip|nordic|hanging|ab.?wheel/i.test(exerciseRuleName(ex)))))return false;
@@ -118,7 +118,7 @@ export function allowedPlanExercise(ex:Exercise,p:PlanPreferences,age:number):bo
 }
 const preferredA:Record<PlanMuscle,string[]> = {
  chest:['bench-press','cable-chest-fly','db-bench-press','db-chest-fly','push-up','incline-push-up'],
- back:['barbell-row','lat-pulldown','cable-seated-row','single-arm-db-row','chest-supported-row','inverted-row','table-row','door-frame-row'],
+ back:['barbell-row','lat-pulldown','cable-seated-row','single-arm-db-row','chest-supported-row','inverted-row'],
  shoulders:['seated-db-press','lateral-raise','pike-push-up','front-raise-db'],
  biceps:['db-bicep-curl','hammer-curl','cable-bicep-curl','bb-bicep-curl'],
  triceps:['overhead-cable-ext','cable-tricep-pushdown','db-overhead-tricep','bench-dip','diamond-push-up'],
@@ -130,7 +130,7 @@ const preferredA:Record<PlanMuscle,string[]> = {
 };
 const preferredB:Record<PlanMuscle,string[]> = {
  chest:['incline-db','pec-deck-fly','incline-bb-press','high-to-low-fly','floor-press-db','db-chest-fly','decline-push-up','push-up'],
- back:['neutral-pullup','chest-supported-row','assisted-pullup','barbell-row','machine-row','single-arm-db-row','straight-arm-pulldown','towel-door-row','table-row'],
+ back:['neutral-pullup','chest-supported-row','assisted-pullup','barbell-row','machine-row','single-arm-db-row','straight-arm-pulldown','towel-door-row'],
  shoulders:['ohp','lateral-raise','face-pull','rear-delt-fly','machine-shoulder-press','arnold-press','pike-push-up','front-raise-db'],
  biceps:['incline-db-curl','preacher-curl','ez-bar-curl','concentration-curl','hammer-curl'],
  triceps:['skullcrusher','rope-tricep-pushdown','db-overhead-tricep','close-grip-bench','bench-dip','diamond-push-up'],

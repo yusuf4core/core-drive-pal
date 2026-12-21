@@ -139,15 +139,15 @@
     },
     "chair-split-squat": {
       "cues": [
-        "Back foot on a chair or sofa behind you.",
+        "Back foot on a stable bench behind you.",
         "Lower until your front thigh is near level.",
         "Push through the front foot to stand. Swap sides."
       ],
       "mistakes": [
-        "Standing too close to the chair.",
+        "Standing too close to the bench.",
         "Bouncing at the bottom."
       ],
-      "safety": "Put the chair against a wall so it can’t slide. Hold a wall for balance."
+      "safety": "Use a bench that can’t tip or slide. Hold a wall for balance."
     },
     "sissy-squat": {
       "cues": [

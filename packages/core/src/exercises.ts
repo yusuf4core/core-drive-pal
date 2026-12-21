@@ -464,6 +464,17 @@ export function customExercises(): Exercise[] {
 }
 
 /** The library: the member's own exercises first, then the built-in ones. */
+/**
+ * Exercises kept out of plans and swaps (not for launch). Members can still find and log them themselves.
+ * Door frame row and table row: an ordinary door frame or table may not take the pull (coach review, 21 December 2026).
+ */
+export const NOT_IN_PLANS_OR_SWAPS: ReadonlySet<string> = new Set(["door-frame-row", "table-row"]);
+
+/** Whether plans and swaps may offer this exercise. */
+export function inPlansAndSwaps(id: string): boolean {
+  return !NOT_IN_PLANS_OR_SWAPS.has(id);
+}
+
 export function allExercises(): Exercise[] {
   return CUSTOM.length ? [...CUSTOM, ...EXERCISES] : EXERCISES;
 }
@@ -533,7 +544,7 @@ export function smartSwapAlternatives(
   if (!current) return EXERCISES.slice(0, limit);
   const ownedSet = ownedEquipment && ownedEquipment.length > 0 ? new Set(ownedEquipment) : null;
 
-  const scored = allExercises().filter((ex) => ex.id !== current.id)
+  const scored = allExercises().filter((ex) => ex.id !== current.id && inPlansAndSwaps(ex.id))
     .map((ex) => {
       const samePattern = ex.movementPattern === current.movementPattern;
       const sharedPrimary = ex.primaryMuscles.filter((m) => current.primaryMuscles.includes(m)).length;

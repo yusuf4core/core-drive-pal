@@ -2,7 +2,7 @@
 // in docs/PLAN_ENGINE.md; this file is that document as code.
 import { LANGUAGES, t as tx, translate } from "./i18n.ts";
 import { sessionLengthNote } from "./session-length.ts";
-import { EXERCISES, exerciseById } from "./exercises.ts";
+import { EXERCISES, exerciseById, inPlansAndSwaps } from "./exercises.ts";
 import { addDays, layOutWeeks, mondayOf, type Phase, type PlanWeek, type WeekRecord } from "./goal-phases.ts";
 import { goalWeek, KIT, type EventGoal, type Kit } from "./goal-plans.ts";
 import type { BodyResponse } from "./body-response.ts";
@@ -308,7 +308,7 @@ function blockedByInjury(id: string, injuries: readonly Injury[]): boolean {
 function swapFor(t: ExerciseTemplate, injuries: readonly Injury[], equipment: Equipment, used: ReadonlySet<string>): ExerciseTemplate | null {
   const ex = exerciseById(t.id);
   if (!ex) return null;
-  const allowed = (id: string) => !blockedByInjury(id, injuries) && !used.has(id);
+  const allowed = (id: string) => !blockedByInjury(id, injuries) && !used.has(id) && inPlansAndSwaps(id);
   const kit = (e: (typeof EXERCISES)[number]) => equipment === "gym" || (equipment === "dumbbells" ? ["dumbbell", "bodyweight"].includes(e.equipment) : e.equipment === "bodyweight");
   const alt = EXERCISES.find((e) => e.type === "strength" && !e.event && e.primaryMuscles[0] === ex.primaryMuscles[0] && kit(e) && e.difficulty !== "advanced" && allowed(e.id));
   return alt ? { ...t, id: alt.id, name: alt.name } : null;
