@@ -42,7 +42,7 @@ Several answers below depend on this. Each line is what the code does today.
 | What | Who sees or gets it | Only when |
 | --- | --- | --- |
 | First name, username, photo, streak, level, league and weekly XP, and the workouts the member posts | Friends | Always, once they are friends (`public_profiles` view; the app’s own line, `screens.json` `friendsSeeYourFirstName`) |
-| First name and photo; group mates also see username, level, streak and weekly XP | Group mates, and anyone the member is in a chat, challenge or Train together session with | While they share the group, chat, challenge or session (`group_detail` in `20261219100000_groups.sql`; first name and photo in the chats, challenges and `together` migrations) |
+| First name and photo; group mates also see username, level, streak and weekly XP; Train together members also see the live activity, exercise, sets, time and distance (weights only with Show my weights on, `show_weights` in `20261231120000_together.sql`) | Group mates, and anyone the member is in a chat, challenge or Train together session with | While they share the group, chat, challenge or session (`group_detail` in `20261219100000_groups.sql`; first name and photo in the chats, challenges and `together` migrations) |
 | First name, username and photo | Anyone who searches the exact username or a prefix of it | Only members with Squad on, not blocked, and findable or already connected; under 18s only on an exact username (`search_members` in `20261228090000_who_can_find_me.sql`) |
 | Username and weekly XP | Others in the same league | With Hide me in leagues on, they see “Member” instead of the username |
 | Steps from Google Health or Health Connect (#84), as the 1v1 score (the week’s step total, each day capped) | The one opponent | In a steps 1v1 that both friends agreed to, and that needs both to have a health app connected (`one-on-one.ts`; `_shared/game-sync.ts` reads `daily_health.steps` only while a steps 1v1 is live) |
@@ -140,7 +140,7 @@ Play Console > App content > Data safety.
 | Personal info: User IDs | Yes | No | No | Required | App functionality, Account management | Supabase user ID, `profiles.username` |
 | Personal info: Other info | Yes | No | No | Required (date of birth); optional (sex) | App functionality, Fraud prevention, security and compliance (age rules) | `profiles.date_of_birth`, `profiles.sex` |
 | Health and fitness: Health info | Yes | No | No | Optional | App functionality, Personalisation | `weigh_ins`, `body_measurements`, `sleep_logs`, `daily_health`, `progress_photos`; Health Connect reads in #84 |
-| Health and fitness: Fitness info | Yes | No | No | Optional | App functionality, Personalisation | `workouts`, `workout_sets`, `cardio_sessions`, `food_logs`, `water_logs`, `daily_health` (steps, active energy); Strava, Google Health, Health Connect |
+| Health and fitness: Fitness info | Yes | No | No | Optional | App functionality, Personalisation | `workouts`, `workout_sets`, `cardio_sessions`, `food_logs`, `water_logs`, `daily_health` (steps, active energy); Strava, Google Health, Health Connect (#84) |
 | Messages: Other in-app messages | Yes | No | No | Optional | App functionality, Fraud prevention, security and compliance (moderation) | `messages`; every message goes through the `squad` function to OpenAI moderation |
 | Photos and videos: Photos | Yes | No | Meal photos for AI logging: yes. Others: no | Optional | App functionality, Fraud prevention, security and compliance (every post photo and profile photo goes to OpenAI moderation) | Buckets `avatars`, `progress-photos`, `post-photos`, `bug-screenshots` |
 | App activity: App interactions | Yes | No | No | Optional | Analytics | PostHog event names, adults who opt in |
@@ -153,8 +153,9 @@ Play Console > App content > Data safety.
 
 Not collected: Financial info, Contacts, Calendar, Audio (speech is turned into words by Apple’s or Google’s speech
 service, and the audio is never sent to 4Core; Unverified what that service keeps), Files and docs,
-Web browsing, In-app search history, Installed apps (the app asks the phone whether Spotify or Instagram is installed,
-and sends nothing), Location: Approximate (only precise route points are kept), SMS, Emails, Race and ethnicity,
+Web browsing, In-app search history (Unverified: search words reach Open Food Facts and, briefly, Supabase’s API logs; see section 8
+item 12), Installed apps (the app asks the phone which music apps (Spotify, Apple Music, YouTube Music, Amazon Music,
+Audible) and whether Instagram are installed, and sends nothing; `AUDIO_APPS` in `packages/core/src/music-player.ts`), Location: Approximate (only precise route points are kept), SMS, Emails, Race and ethnicity,
 Political or religious beliefs, Sexual orientation, Address, Phone number.
 
 ### SDKs to account for
@@ -280,12 +281,14 @@ mode. See App Review notes.
 > 4Core asks for notification permission at three moments: when a member turns a notification on, when they accept
 > a friend request, and the first time a rest timer starts in a workout, so the phone can tell them when rest is over.
 > Most come after a one-line explanation. Members under 18 get no social or messaging notifications until they turn
-> one on, and never offers. There is a daily cap of 10 and optional quiet hours (warnings skip both).
+> one on, and never offers. There is a daily cap of 10 and optional quiet hours for pushes (warnings skip both).
 
 Proof: `src/lib/push.ts` `askForPush` (Settings > Notifications, and accepting a friend request in `data/squad.ts`),
 `app/settings/progress.tsx` (turning on the monthly progress photo reminder, which asks straight away with no primer),
 and `src/lib/rest-timer.ts` `askForRestAlerts`, called from `components/LiveWorkoutSync.tsx` after an alert the first
-time a rest timer starts, once only. Rules in `packages/core/src/push.ts`. `CLAUDE.md` states the narrower rule: see
+time a rest timer starts, once only. Rules in `packages/core/src/push.ts`. The cap and quiet hours apply to pushes from 4Core; the rest
+timer and the monthly photo reminder are local notifications on the phone and skip both (`rest-timer.ts`,
+`PhotoReminderSync.tsx`). `CLAUDE.md` states the narrower rule: see
 section 8 item 27.
 
 ### 3.6 Contacts (only once built)
@@ -637,7 +640,7 @@ shows in onboarding.
       still record the sender’s IP on its servers unless “Prevent storing of IP addresses” is on.
     - Supabase API logs keep request URLs for a few days. Searches of 4Core’s own food table go as query parameters
       (`packages/api/src/logs.ts`), so the words are in those logs briefly. That bears on “Search history: not
-      collected” (section 1): if the form counts short-lived server logs, change the answer to collected, not linked.
+      collected” (section 1) and “In-app search history” (section 2): if the form counts short-lived server logs, change the answer to collected, not linked.
 
 ### Before filing
 
@@ -704,7 +707,10 @@ shows in onboarding.
     weight trend, body fat, skeletal muscle, waist, a target weight and date, and the week’s check-in
     (`coachBodyLines` in `coach-prompt.ts`, `loadBody` in `coach/index.ts`). On `main` at `7e2398f`, the consent
     screen (`coach.json` `consent.shared*`) and the privacy page’s AI section list only food, water, sleep and workout
-    totals, the plan, targets, goal and age group, and what the member types, says or photographs. Before filing, both
+    totals, the plan, targets, goal and age group, and what the member types, says or photographs. They also leave
+    out experience, equipment and training days (training questions) and recent chat turns, which the coach sends
+    (`coach-prompt.ts`, `coach/index.ts`); these are arguably covered by “Your training plan” and “What you type”, but
+    list them too. PR #97 is changing the consent list: this item describes `main` as it is today. Before filing, both
     must list it, with a line such as “Your weight and body measurements, for food questions”. A separate pull request
     is adding the line to the screen: check it has merged and shipped (it can go as an update). The privacy page is
     plan item L2. File the App Review note on the AI coach only once both are true.
