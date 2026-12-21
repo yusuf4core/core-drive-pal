@@ -2,19 +2,25 @@
 
 Things only you can do. Everything else is built around them, behind a flag or placeholder.
 
-## Install the Android preview build (19 December 2026)
+## Install the Android preview build (21 December 2026)
 
-**[Download the APK](https://expo.dev/artifacts/eas/cjCUo9gCOU2kJuaP3x9vlZ9RuFtoFDLgUYkhGCFu1_0.apk)**, link valid until
-2 January 2027 ([build page](https://expo.dev/accounts/fourcore-nutrition/projects/fourcore/builds/2272df26-9641-4357-b446-d7d660f4c0ad)).
-Built from main at 9ea7454: the AI coach and Describe a meal (#75), push notifications (#73), and the EAS fixes (#76,
-#77). Preview channel, runtime `db46176`. Sentry source maps uploaded for release `com.fourcorenutrition.app@1.0.0+1`.
-Open the link on the phone, allow installs from the browser, and install over the old preview build.
+**[Download the APK](https://expo.dev/artifacts/eas/YLurJBNTvfSaH1VgjgAPEekgcENm4p9uRezMRd0EUNg.apk)**, link valid until
+about 4 January 2027 ([build page](https://expo.dev/accounts/fourcore-nutrition/projects/fourcore/builds/aacb65c3-c7e9-4c07-a9d7-dc420cf7b878)).
+Built from main at 1c46b60: the 4Core Fuel card and waitlist, Free for everyone, spoken splits and the Badges list
+(#79), on top of everything in the 19 December build. Preview channel. Open the link on the phone, allow installs from
+the browser, and install over the old preview build.
+
+To check:
+- Spoken splits: start a run, lock the screen, and walk or run past 1 km (or 1 mile in miles). The switch is on the
+  run's start screen and in Profile > Appearance.
+- The Fuel card: at the bottom of the Fuel tab, on an 18+ account. Join, then leave.
 
 ## A separate Supabase test project (before the friends beta)
 
 The live test suites (`test:rls`, `test:functions`, `test:push`, `test:squad` and the rest) make and delete their own
 members in the live database, and the live cron can see what they queue. Before real members arrive, they should
-run against a project of their own.
+run against a project of their own. Branches already run them against a local Docker stack (`bun run local:test`,
+see Local stack in `CLAUDE.md`); this project is for the checks run from main after a merge.
 
 1. **Make the project.** supabase.com > New project, in the same organisation, named `4core-test`, region London
    (as live). The free plan is enough. Keep its database password in your password manager.

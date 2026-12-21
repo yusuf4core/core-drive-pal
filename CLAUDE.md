@@ -236,6 +236,52 @@ bun run build
 
 Supabase project, linked with `supabase link`. Credentials live in `.env` (see `.env.example`), never in git.
 
+### Local stack
+
+A branch's migrations and edge functions are tested on this machine, in Docker, never on the live project. Needs
+Docker Desktop running (its command line is in `~/.docker/bin`; the scripts add it to `PATH`). The rules are in
+`packages/api/scripts/local-guard.ts` (`local-guard.test.ts`):
+
+- Settings go to `.env.local-stack` (git-ignored), written from `supabase status`. Every run is refused unless it
+  points at `127.0.0.1` and shares no value with the live `.env`.
+- Tests run with `bun --env-file=.env.local-stack`, so Bun never loads `.env`, and every live name is taken out of
+  the environment they inherit.
+- The Supabase command line reads the root `.env` by itself (an `OPENAI_API_KEY` there would reach the local Studio),
+  so it is started with every live name set and empty. Always go through these scripts, not `bunx supabase start`.
+
+Start the stack and apply this branch's migrations to an empty database (also run it after adding a migration):
+
+```bash
+bun run local:start
+```
+
+Serve this branch's edge functions against it (leave it running in its own terminal):
+
+```bash
+bun run functions:local-stack
+```
+
+Run any back end test against it (`rls`, `functions`, `squad`, `fuel`, `workouts`, `onboarding`, `game-sync`,
+`delete-account`); `functions` needs `functions:local-stack` running, and skips the checks that need live secrets:
+
+```bash
+bun run local:test -- rls
+```
+
+```bash
+bun run local:test -- functions
+```
+
+Stop it (the data is kept until the next `local:start`, which resets it):
+
+```bash
+bun run local:stop
+```
+
+Studio for the local stack is at http://127.0.0.1:54323 and caught auth emails at http://127.0.0.1:54324.
+
+### Live project
+
 Apply new migrations (direct Postgres connection):
 
 ```bash
@@ -344,10 +390,9 @@ bun run auth:smtp -- --domain-verified
 
 - While more than one session is running, migrations and edge function deploys go to the live back end only from
   main, after a merge (`bun run db:push`, then `bun run functions:deploy`, from an up-to-date main). Never from a
-  branch: a deploy from one branch overwrites what another put live. Branches test against a local stack:
-  `bunx supabase start`, `bunx supabase db reset` (applies the branch's migrations), `bunx supabase functions serve`,
-  and the tests run with `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY` set to the local
-  values `supabase status` prints.
+  branch: a deploy from one branch overwrites what another put live. Branches test against the local stack
+  (`bun run local:start`, `bun run functions:local-stack`, `bun run local:test -- rls`; see Local stack under Back end),
+  never with the live `.env`.
 - All calculations live in `packages/core`. That covers 4 Cores, nutrition targets, training plans
   and sessions, XP, streaks, social rules, tracking maths and share copy. UI code only renders
   results and dispatches events.
