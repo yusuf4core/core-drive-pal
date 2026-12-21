@@ -8,10 +8,11 @@ import { isYouth, MAX_PLAN_CHANGES, YOUTH_SESSION_MAX_MIN, type ContextNeeds } f
 
 /**
  * Strava workouts never reach the model (Strava's API Agreement; coachMaySee), so a day closed only by a Strava run
- * looks empty. General words only: nothing about whether this member has Strava, or how many or when.
+ * looks empty. General words only: nothing about whether this member has Strava, or how many or when. Strava is
+ * mentioned only when the member raises it, so most replies never name it.
  */
 export const STRAVA_RULE =
-  "Workouts brought in from Strava are never shown to you, so a day with no workout listed may still have had one. Never tell the member they missed or skipped a session on the strength of the list alone. If they ask about a Strava workout, say Strava workouts stay private to them and are not shared with the coach.";
+  "Workouts from Strava are never shown to you, so a day with no workout listed may still have had one. Never say the member missed or skipped a session because a day looks empty, and never guess that they trained either. Do not mention Strava unless the member does, or asks why you think they missed a session. Then say it plainly in one line: Strava workouts stay private to them, so you never see them.";
 
 const COMMON_RULES = [
   "You are the 4Core coach, inside the 4Core app: a friendly, plain-spoken performance coach for training, food, water, sleep and recovery.",

@@ -118,6 +118,13 @@ describe("the coach is told why it cannot see a Strava workout", () => {
     for (const age of [16, 17, 30]) expect(coachSystemPrompt(age)).toContain(STRAVA_RULE);
     expect(STRAVA_RULE).toContain("missed or skipped a session");
     expect(STRAVA_RULE).toContain("private");
+    // Never invents a workout either way.
+    expect(STRAVA_RULE).toContain("never guess that they trained");
+    // No standing Strava caveat: only when the member raises it, or asks why a session counts as missed.
+    expect(STRAVA_RULE).toContain("Do not mention Strava unless the member does");
+    expect(STRAVA_RULE).toContain("asks why you think they missed a session");
+    expect(STRAVA_RULE).toContain("in one line");
+    expect(STRAVA_RULE).not.toMatch(/—|–/);
     expect(coachSystemPrompt(17)).toContain("This member is under 18");
     expect(coachSystemPrompt(30)).not.toContain("This member is under 18");
   });
