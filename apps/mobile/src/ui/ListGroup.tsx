@@ -39,14 +39,16 @@ type RowProps = {
   /** What VoiceOver reads, when the label, value and detail don’t say it well. */
   accessibilityLabel?: string;
   accessibilityHint?: string;
+  /** Shown but not usable for now (for example while something runs): VoiceOver says “dimmed”. */
+  disabled?: boolean;
 };
 
-export function ListRow({ label, detail, value, icon, onPress: press, destructive = false, selected, toggle, accessibilityLabel, accessibilityHint }: RowProps) {
+export function ListRow({ label, detail, value, icon, onPress: press, destructive = false, selected, toggle, accessibilityLabel, accessibilityHint, disabled = false }: RowProps) {
   const choice = selected !== undefined;
   const c = useColours();
   // At large text the value goes under the label, so neither is cut short.
   const stacked = useWindowDimensions().fontScale >= 1.35;
-  const onPress = toggle ? () => toggle.onChange(!toggle.value) : press;
+  const onPress = disabled ? undefined : toggle ? () => toggle.onChange(!toggle.value) : press;
   return (
     <Pressable
       onPress={onPress}
@@ -54,8 +56,8 @@ export function ListRow({ label, detail, value, icon, onPress: press, destructiv
       accessible
       accessibilityLabel={accessibilityLabel ?? [label, value].filter(Boolean).join(", ")}
       accessibilityHint={accessibilityHint ?? detail}
-      accessibilityRole={toggle ? "switch" : choice ? "radio" : onPress ? "button" : "text"}
-      accessibilityState={toggle ? { checked: toggle.value } : choice ? { selected } : undefined}
+      accessibilityRole={toggle ? "switch" : choice ? "radio" : onPress || disabled ? "button" : "text"}
+      accessibilityState={toggle ? { checked: toggle.value, disabled } : choice ? { selected, disabled } : disabled ? { disabled } : undefined}
       style={({ pressed }) => [{ minHeight: 56, paddingHorizontal: space.lg, paddingVertical: space.md, flexDirection: "row", alignItems: "center", gap: space.md }, pressed && { backgroundColor: c.pressed }]}
     >
       {icon}

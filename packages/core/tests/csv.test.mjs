@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { CSV_BOM, clockDuration, csvCell, csvFileName, csvText, EXPORT_KINDS, EXPORT_RANGES, exportDates, foodCsv, foodHeadings, isStrava, workoutHeadings, workoutsCsv, workoutSource, workoutType } from "../src/csv.ts";
+import { isStrava } from "../src/activity-sources.ts";
+import { CSV_BOM, clockDuration, csvCell, csvFileName, csvText, emptyLine, EXPORT_KINDS, EXPORT_RANGES, exportDates, foodCsv, foodHeadings, importNotes, isStravaWorkout, workoutHeadings, workoutsCsv, workoutSource, workoutType } from "../src/csv.ts";
 import { wallClock } from "../src/time-zones.ts";
 import { METRIC } from "../src/units.ts";
 
@@ -71,6 +72,15 @@ describe("CSV cells (RFC 4180)", () => {
     expect(csvCell("\rcmd")).toBe('"\'\rcmd"');
     expect(csvCell("=cmd,x")).toBe('"\'=cmd,x"');
   });
+  it("also catches spaces before a formula and full-width signs", () => {
+    expect(csvCell(" =1+1")).toBe("' =1+1");
+    expect(csvCell("   @SUM(A1)")).toBe("'   @SUM(A1)");
+    expect(csvCell("\uFF1D1+1")).toBe("'\uFF1D1+1");
+    expect(csvCell("\uFF0B44")).toBe("'\uFF0B44");
+    expect(csvCell("\uFF0D2")).toBe("'\uFF0D2");
+    expect(csvCell("\uFF20x")).toBe("'\uFF20x");
+    expect(csvCell(" Oats")).toBe(" Oats");
+  });
   it("only looks at the first character", () => {
     expect(csvCell("Protein + oats")).toBe("Protein + oats");
     expect(csvCell("me@home")).toBe("me@home");
@@ -117,9 +127,33 @@ describe("dates and file names", () => {
 });
 
 describe("Strava", () => {
-  it("is one case-insensitive check", () => {
+  it("uses the one shared check", () => {
     for (const s of ["Strava", "strava", "STRAVA", " Strava "]) expect(isStrava(s)).toBe(true);
     for (const s of ["Google Health", "Health Connect", "GPS", "Manual", "", null, undefined]) expect(isStrava(s)).toBe(false);
+  });
+  it("knows a Strava workout by its own mark or by its cardio", () => {
+    expect(isStravaWorkout({ importedFrom: "Strava" })).toBe(true);
+    expect(isStravaWorkout({ importedFrom: null, cardio: cardio({ source: "STRAVA" }) })).toBe(true);
+    expect(isStravaWorkout({ importedFrom: "Google Health", cardio: cardio({ source: "Google Health" }) })).toBe(false);
+    expect(isStravaWorkout({})).toBe(false);
+  });
+  // As the import writes it: the workout with imported_from, a placeholder set, and the cardio row.
+  const imported = (over = {}) => workout({ id: "s", title: "Morning Run", durationMin: 30, importedFrom: "Strava", exercises: [{ exerciseId: "sport-run", name: "Run", isLower: true, sets: [set(0, 1)] }], cardio: cardio({ source: "Strava", activity: "run" }), ...over });
+  it("leaves out a whole Strava import", () => {
+    const out = workoutsCsv([imported(), workout({ id: "k" })], METRIC);
+    expect(out.leftOut).toBe(1);
+    expect(out.text).not.toContain("Morning Run");
+  });
+  it("leaves out half a Strava import whose cardio row never landed", () => {
+    const out = workoutsCsv([imported({ cardio: undefined })], METRIC);
+    expect(out.leftOut).toBe(1);
+    expect(out.rows).toBe(0);
+    expect(out.text).not.toContain("Morning Run");
+  });
+  it("leaves out older Strava cardio saved on its own, and keeps the rest", () => {
+    const out = workoutsCsv([], METRIC, [{ id: "c1", date: "2026-01-02", source: "Strava", activity: "run", distanceKm: 5, durationSec: 1500 }, { id: "c2", date: "2026-01-03", source: "Manual", activity: "swim", distanceKm: 1, durationSec: 1800 }]);
+    expect(out.leftOut).toBe(1);
+    expect(parse(out.text).slice(1)).toEqual([["2026-01-03", "Swim", "Swim", "4Core", "30", "", "", "", "", "", "1", "0:30:00"]]);
   });
   it("leaves Strava workouts out and counts them", () => {
     const out = workoutsCsv([workout({ id: "s", title: "Morning Run", cardio: cardio({ source: "strava" }) }), workout({ id: "k" })], METRIC);
@@ -133,11 +167,18 @@ describe("Strava", () => {
     expect(out.leftOut).toBe(0);
     expect(rows.slice(1).map((r) => r[3])).toEqual(["Google Health", "Health Connect"]);
   });
+  it("names the source from the workout's own mark when there is no cardio", () => {
+    expect(workoutSource(workout({ importedFrom: "Health Connect" }))).toBe("Health Connect");
+  });
+  it("does not repeat a cardio workout's placeholder set as a set", () => {
+    const g = workout({ id: "g", importedFrom: "Google Health", exercises: [{ exerciseId: "sport-walk", name: "Walk", isLower: true, sets: [set(0, 1)] }], cardio: cardio({ source: "Google Health", activity: "walk" }) });
+    expect(workoutsCsv([g], METRIC).rows).toBe(1);
+  });
 });
 
 describe("workouts", () => {
   it("has headings from the language files, in the member's units", () => {
-    expect(workoutHeadings(METRIC)).toEqual(["Date", "Workout", "Type", "Source", "Minutes", "Exercise", "Set", "Set type", "Reps", "Weight (kg)", "Distance (km)", "Time"]);
+    expect(workoutHeadings(METRIC)).toEqual(["Date", "Workout", "Type", "Source", "Workout minutes", "Exercise", "Set", "Set type", "Reps", "Weight (kg)", "Distance (km)", "Cardio time (h:mm:ss)"]);
     expect(workoutHeadings(IMPERIAL)).toContain("Weight (lb)");
     expect(workoutHeadings(IMPERIAL)).toContain("Distance (mi)");
   });
@@ -194,6 +235,21 @@ describe("workouts", () => {
     const out = workoutsCsv([], METRIC);
     expect(out.rows).toBe(0);
     expect(parse(out.text)).toHaveLength(1);
+  });
+});
+
+describe("screen lines", () => {
+  it("suggests All time only when another range is chosen", () => {
+    expect(emptyLine("all")).toBe("Nothing logged yet.");
+    expect(emptyLine("year")).toBe("Nothing logged in these dates. Try All time.");
+    expect(emptyLine("30d")).toBe("Nothing logged in these dates. Try All time.");
+  });
+  it("shows each import note only to members who linked that app", () => {
+    expect(importNotes([])).toEqual({ strava: false, imports: false });
+    expect(importNotes([{ provider: "strava", status: null }, { provider: "google_health", status: "not_linked" }])).toEqual({ strava: false, imports: false });
+    expect(importNotes([{ provider: "strava", status: "connected" }])).toEqual({ strava: true, imports: false });
+    expect(importNotes([{ provider: "strava", status: "needs_reconnect" }, { provider: "health_connect", status: "connected" }])).toEqual({ strava: true, imports: true });
+    expect(importNotes([{ provider: "google_health", status: "off" }])).toEqual({ strava: false, imports: true });
   });
 });
 

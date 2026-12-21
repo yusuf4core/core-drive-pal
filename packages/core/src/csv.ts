@@ -2,18 +2,19 @@
 //
 // RFC 4180: fields with a comma, quote or line break are quoted, quotes are doubled, lines end in CRLF. The text
 // starts with a UTF-8 byte order mark so Excel reads accents and typographic quotes correctly. Dates are YYYY-MM-DD so
-// a column sorts. Food and workout names are typed by the member, so a text cell that a spreadsheet would run as a
-// formula (=, +, -, @, tab or carriage return first) gets a leading apostrophe. Numbers are written as numbers and
-// never escaped, so a negative number stays a number.
+// a column sorts. Food and workout names are typed by the member, so a text cell that a spreadsheet could run as a
+// formula gets a leading apostrophe. Numbers are written as numbers and never escaped, so a negative number stays a
+// number.
 //
 // Strava: workouts imported from Strava are left out (the cautious reading of Strava's API Agreement, which keeps
-// Strava data to its owner inside the app). Google Health and Health Connect imports are the member's own data and
-// are included, with their source in its own column.
+// Strava data to its owner inside the app). A workout is Strava's when the workout says so (imported_from) or its
+// cardio does, so half an import with no cardio row is still left out. Google Health and Health Connect imports are
+// the member's own data and are included, with their source in its own column.
 import { activityById } from "./activities.ts";
+import { isStrava, type ConnectionStatus, type Provider } from "./activity-sources.ts";
 import { entryPortion } from "./fuel.ts";
 import { hasKey, t } from "./i18n.ts";
 import { MEALS, type LogEntry } from "./log.ts";
-import type { WorkoutEntry } from "./programmes.ts";
 import { wallClock } from "./time-zones.ts";
 import { distanceValue, energyLabel, energyValue, liquidValue, weightValue, type Units } from "./units.ts";
 
@@ -23,8 +24,11 @@ export type CsvCell = string | number | null | undefined;
 export const CSV_BOM = "﻿";
 const CRLF = "\r\n";
 
-/** First characters a spreadsheet may treat as the start of a formula. */
-const FORMULA_START = /^[=+\-@\t\r]/;
+/**
+ * A spreadsheet may run text as a formula when it starts with =, +, - or @ (or their full-width forms), also after
+ * leading spaces, or when it starts with a tab or carriage return.
+ */
+const FORMULA_START = /^(?:[\t\r]|\s*[=+\-@＝＋－＠])/;
 
 /** One cell. Numbers as plain digits (no grouping, "." for decimals); text made safe, then quoted when it needs it. */
 export function csvCell(value: CsvCell): string {
@@ -60,12 +64,45 @@ export function csvFileName(kind: ExportKind, today: string): string {
   return kind === "workouts" ? `4core-workouts-${today}.csv` : `4core-food-and-water-${today}.csv`;
 }
 
-/** The one check for Strava, whatever the case or spacing the source column holds. */
-export const isStrava = (source: string | null | undefined): boolean => typeof source === "string" && source.trim().toLowerCase() === "strava";
+/** The line when nothing matched. Suggests All time only when it is not already chosen, so it never loops. */
+export function emptyLine(range: ExportRange): string {
+  return range === "all" ? t("export:screen.nothingYet") : t("export:screen.nothing");
+}
+
+/**
+ * Which notes about imports apply to this member: the Strava one only with Strava linked (now or before), the
+ * Google Health and Health Connect one only with one of those. A provider never linked has no status or not_linked.
+ */
+export function importNotes(apps: ReadonlyArray<{ provider: Provider; status: ConnectionStatus | null }>): { strava: boolean; imports: boolean } {
+  const linked = (p: Provider) => apps.some((a) => a.provider === p && a.status !== null && a.status !== "not_linked");
+  return { strava: linked("strava"), imports: linked("google_health") || linked("health_connect") };
+}
+
+/** The cardio part of a workout, as much as the file needs. */
+export type ExportCardio = { source: string; distanceKm: number; durationSec: number; activity?: string | undefined };
+export type ExportSet = { weightKg: number; reps: number; done: boolean; setType?: "working" | "warmup" | undefined };
+export type ExportExercise = { exerciseId: string; name: string; sets: ReadonlyArray<ExportSet> };
+/** A logged workout, as much as the file needs. A full WorkoutEntry fits. */
+export type ExportWorkout = {
+  id: string;
+  date: string;
+  title: string;
+  durationMin: number;
+  exercises: ReadonlyArray<ExportExercise>;
+  cardio?: ExportCardio | undefined;
+  startedAt?: number | undefined;
+  /** workouts.imported_from: the service it came from, or null when logged in 4Core. */
+  importedFrom?: string | null | undefined;
+};
+/** An older cardio session saved on its own, with no workout. */
+export type ExportLoneCardio = ExportCardio & { id: string; date: string; startedAt?: number | undefined };
+
+/** Strava's, by the workout's own mark or by its cardio. */
+export const isStravaWorkout = (w: Pick<ExportWorkout, "importedFrom" | "cardio">): boolean => isStrava(w.importedFrom) || isStrava(w.cardio?.source);
 
 /** Where a workout came from, as the Source column says it. */
-export function workoutSource(w: Pick<WorkoutEntry, "cardio">): string {
-  const source = w.cardio?.source;
+export function workoutSource(w: Pick<ExportWorkout, "cardio" | "importedFrom">): string {
+  const source = w.importedFrom || w.cardio?.source;
   if (source === "Google Health") return t("train:activitySources.googleHealth");
   if (source === "Health Connect") return t("train:activitySources.healthConnect");
   if (!source || source === "GPS" || source === "Manual") return t("export:values.app");
@@ -74,7 +111,7 @@ export function workoutSource(w: Pick<WorkoutEntry, "cardio">): string {
 }
 
 /** What kind of workout: an activity's own name, Strength without cardio, Cardio otherwise. */
-export function workoutType(w: Pick<WorkoutEntry, "cardio">): string {
+export function workoutType(w: Pick<ExportWorkout, "cardio">): string {
   if (!w.cardio) return t("export:values.strength");
   const id = w.cardio.activity;
   if (id) {
@@ -107,7 +144,7 @@ export function workoutHeadings(units: Pick<Units, "weight" | "distance">): stri
     t("export:csv.reps"),
     t("export:csv.weight", { unit: units.weight }),
     t("export:csv.distance", { unit: units.distance }),
-    t("export:csv.time"),
+    t("export:csv.cardioTime"),
   ];
 }
 
@@ -115,10 +152,17 @@ export type CsvResult = { text: string; rows: number; leftOut: number };
 
 /**
  * Workouts, oldest first: one line per ticked set, one line for the cardio part (distance and time), and one line
- * for a workout with neither. Strava imports are left out and counted.
+ * for a workout with neither. A cardio workout's placeholder set (a sport-* exercise, which only stands for the
+ * activity) is not repeated as a set. Older cardio saved on its own comes in as a workout of its own. Strava's are
+ * left out and counted.
  */
-export function workoutsCsv(workouts: ReadonlyArray<WorkoutEntry>, units: Pick<Units, "weight" | "distance">): CsvResult {
-  const kept = workouts.filter((w) => !isStrava(w.cardio?.source));
+export function workoutsCsv(workouts: ReadonlyArray<ExportWorkout>, units: Pick<Units, "weight" | "distance">, loneCardio: ReadonlyArray<ExportLoneCardio> = []): CsvResult {
+  const lone: ExportWorkout[] = loneCardio.map((c) => {
+    const cardio: ExportCardio = { source: c.source, distanceKm: c.distanceKm, durationSec: c.durationSec, activity: c.activity };
+    return { id: c.id, date: c.date, title: workoutType({ cardio }), durationMin: c.durationSec / 60, exercises: [], cardio, startedAt: c.startedAt };
+  });
+  const all = [...workouts, ...lone];
+  const kept = all.filter((w) => !isStravaWorkout(w));
   const ordered = [...kept].sort((a, b) => a.date.localeCompare(b.date) || (a.startedAt ?? 0) - (b.startedAt ?? 0) || a.id.localeCompare(b.id));
   const rows: CsvCell[][] = [];
   for (const w of ordered) {
@@ -128,6 +172,7 @@ export function workoutsCsv(workouts: ReadonlyArray<WorkoutEntry>, units: Pick<U
       rows.push([...head, null, null, null, null, null, distanceValue(w.cardio.distanceKm, units.distance, 2) || null, clockDuration(w.cardio.durationSec)]);
     }
     for (const ex of w.exercises) {
+      if (w.cardio && ex.exerciseId.startsWith("sport-")) continue;
       let n = 0;
       for (const s of ex.sets) {
         if (!s.done) continue;
@@ -138,7 +183,7 @@ export function workoutsCsv(workouts: ReadonlyArray<WorkoutEntry>, units: Pick<U
     }
     if (rows.length === before) rows.push(head);
   }
-  return { text: csvText([workoutHeadings(units), ...rows]), rows: rows.length, leftOut: workouts.length - kept.length };
+  return { text: csvText([workoutHeadings(units), ...rows]), rows: rows.length, leftOut: all.length - kept.length };
 }
 
 export type WaterRow = { date: string; ml: number; loggedAt?: number | null };
