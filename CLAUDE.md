@@ -206,6 +206,16 @@ bunx expo install <package>
   (`app.config.ts`). The switch is on the run screen and in Appearance, kept on the phone, on by default.
 - Badges list: `packages/core/src/badge-list.ts`, screen `src/app/badges.tsx` (Profile > Progress > Badges).
 - A class or club run is logged from Log a session (`packages/core/src/own-sessions.ts`) and counts for the plan's day.
+- Body metrics (`packages/core/src/body-metrics.ts`, screens `src/app/body`, preview `fourcore://dev/body?view=body`,
+  `today`, `target`, `add` or `train`, `&age=16` for under 18): weight, body fat, skeletal muscle and waist, one
+  reading a day in `body_measurements` (manual beats imported). BMI is worked out, never asked. Under 18s get no body
+  fat, waist, BMI or weight-loss target (a database trigger refuses them too). Nothing is ever called ideal. Targets
+  below BMI 18.5, 40 kg or faster than 1% a week are refused with the `EATING_HELP` lines. Body fat feeds lean-mass
+  targets from scoring version 7.
+- Weekly check-in (`nutrition-checkin.ts`): weight trend against logged calories, only with 2 weeks of 5 logged days
+  and 2 weigh-ins each. At most 150 kcal a week, never below the safe floor. Apply or Keep, saved in `plan_checkins`;
+  calories never change on their own. Adaptive training (`adaptive-training.ts`): lighter sessions after hard weeks,
+  low recovery or a break, load held or cut after misses, and fewer days only on the member's tap.
 - Our own native code is in `apps/mobile/modules` (Instagram Stories, MusicKit): a change there needs a new build.
 - Profile (`src/app/profile.tsx`, opened from the profile picture) is also the settings screen: header, Progress, the settings
   groups, Help, Subscription, About and Sign out. There is no separate Settings screen; `/settings` redirects to it.
