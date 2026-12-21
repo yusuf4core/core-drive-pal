@@ -201,6 +201,11 @@ bunx expo install <package>
 - Free for everyone list: `packages/core/src/free-forever.ts`, on the onboarding plan screen and in `docs/store-listing.md`
   (the tests keep them identical). The welcome line stays “Free to use. No card needed.” Never “forever” in
   member-facing copy (the test checks every language file and the listing).
+- Home-screen widget (`packages/core/src/home-widget.ts`, `src/widgets/TodayCores.tsx` for iPhone small and medium,
+  `TodayCoresAndroid.tsx` for Android 4 x 2 and 2 x 2, glue `src/lib/home-widget.ts`, `components/HomeWidgetSync.tsx`):
+  today's 4 Cores and the streak, never weight, body metrics, food or messages. A tap opens Today. Redrawn when the
+  Cores or streak change (so after every log); the iPhone timeline clears the Cores at midnight; sign-out leaves no
+  numbers. Props never hold null (App Group storage cannot keep it).
 - Spoken splits on GPS sessions: words in `packages/core/src/run-cues.ts`, voice and switch in `src/lib/run-cues.ts`
   (expo-speech, a native module), spoken from the background location task. iOS needs the `audio` background mode
   (`app.config.ts`). The switch is on the run screen and in Appearance, kept on the phone, on by default.

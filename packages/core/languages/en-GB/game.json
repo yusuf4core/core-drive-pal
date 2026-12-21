@@ -224,5 +224,13 @@
       "Explorer": "Explorer",
       "Social": "Social"
     }
+  },
+  "homeWidget": {
+    "today": "Today",
+    "streak_one": "{{count}} day streak",
+    "streak_other": "{{count}} day streak",
+    "noStreak": "No streak yet",
+    "openApp": "4Core",
+    "signIn": "Sign in to see today’s 4 Cores"
   }
 }
