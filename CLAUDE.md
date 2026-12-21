@@ -212,6 +212,12 @@ bunx expo install <package>
   fat, waist, BMI or weight-loss target (a database trigger refuses them too). Nothing is ever called ideal. Targets
   below BMI 18.5, 40 kg or faster than 1% a week are refused with the `EATING_HELP` lines. Body fat feeds lean-mass
   targets from scoring version 7.
+- Health Connect (Android, read only): `src/lib/health-connect.ts` reads with `react-native-health-connect` (5.x until the
+  SDK has React Native 0.89), `plugins/with-health-connect.js` adds the read permissions and the permission delegate
+  (`tests/health-connect-config.test.ts`). What is read is `HEALTH_CONNECT_READS` in core, never body fat under 18. Settings >
+  Connected apps > Health Connect says what is read and why before Android's sheet (preview `fourcore://dev/health-connect`,
+  `&age=16`, `&status=needs_install`). A day keeps one reading, best source first (`BODY_SOURCE_RANK`: by hand, Google Health,
+  Health Connect); the same session from two apps is one (`collapseSameSessions`). Test: `bun run local:test -- health-connect`.
 - Weekly check-in (`nutrition-checkin.ts`): weight trend against logged calories, only with 2 weeks of 5 logged days
   and 2 weigh-ins each. At most 150 kcal a week, never below the safe floor. Apply or Keep, saved in `plan_checkins`;
   calories never change on their own. Adaptive training (`adaptive-training.ts`): lighter sessions after hard weeks,

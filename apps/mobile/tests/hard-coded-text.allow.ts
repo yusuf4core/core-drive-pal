@@ -25,7 +25,6 @@ export const ALLOWED_TEXT: { file: string; text: string; why: string }[] = [
   { file: "packages/core/src/game.ts", text: "Callum, Priya, Theo", why: "First names of the league’s practice members, which are names." },
   { file: "packages/core/src/cardio-entry.ts", text: "Run, Walk, Cycle, Row, Intervals, Other", why: "Activity codes, used in ids." },
   { file: "packages/core/src/exercise-names.ts", text: "Arnold, Bulgarian, Copenhagen", why: "Proper nouns kept in capitals when exercise names are put in sentence case." },
-  { file: "apps/mobile/src/lib/health-connect.ts", text: "ExerciseSession, Distance, TotalCaloriesBurned", why: "Health Connect record types." },
   { file: "packages/core/src/coach.ts", text: "(?:boost|boosts|improve", why: "Words the coach's health-claims check looks for in a reply, never shown." },
   { file: "packages/api/src/coach.ts", text: "Bearer", why: "The HTTP Authorization scheme." },
   { file: "packages/core/src/data.ts", text: "The Citrus One", why: "Product names, the same in every country." },

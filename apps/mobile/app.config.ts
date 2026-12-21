@@ -143,6 +143,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ["@sentry/react-native", { ...(sentryUpload ? { organization: sentryOrg, project: sentryProject } : {}), disableAutoUpload: !sentryUpload }],
     // Plays the celebration sound. It never records.
     ["expo-audio", { microphonePermission: "4Core uses the microphone when you tap Speak, so you can talk to your coach or say what you ate.", recordAudioAndroid: false, enableBackgroundPlayback: false, enableBackgroundRecording: false }],
+    // Health Connect on Android, read only (src/lib/health-connect.ts). Its plugin adds the privacy policy link, ours
+    // the read permissions and the permission delegate. Health Connect needs Android 8 (API 26) or later.
+    "react-native-health-connect",
+    "./plugins/with-health-connect",
+    ["expo-build-properties", { android: { minSdkVersion: 26 } }],
     [
       "expo-splash-screen",
       {

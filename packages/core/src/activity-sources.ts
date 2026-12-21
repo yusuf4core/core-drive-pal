@@ -6,6 +6,7 @@
 // the shorter one are the same activity. The one kept comes from the best source: 4Core's own GPS recording first,
 // then anything logged by hand in 4Core, then Strava, Google Health and Health Connect.
 import { t as tx } from "./i18n.ts";
+import { metricAllowed } from "./body-metrics.ts";
 import type { WorkoutEntry } from "./programmes.ts";
 import type { CardioSummary } from "./tracking.ts";
 
@@ -370,6 +371,46 @@ export function connectionLine(provider: Provider, status: ConnectionStatus | nu
 
 // ---------------------------------------------------------------- Health Connect records
 
+/** Health Connect record types 4Core reads, and why. Read only: 4Core never writes to Health Connect. */
+export const HEALTH_CONNECT_READS = [
+  { id: "ExerciseSession", why: "workouts" },
+  { id: "Distance", why: "workouts" },
+  { id: "TotalCaloriesBurned", why: "workouts" },
+  { id: "HeartRate", why: "workouts" },
+  { id: "Steps", why: "steps" },
+  { id: "SleepSession", why: "sleep" },
+  { id: "RestingHeartRate", why: "recovery" },
+  { id: "HeartRateVariabilityRmssd", why: "recovery" },
+  { id: "Weight", why: "weight" },
+  { id: "BodyFat", why: "bodyFat" },
+] as const;
+export type HealthConnectRead = (typeof HEALTH_CONNECT_READS)[number]["id"];
+export type HealthConnectReason = (typeof HEALTH_CONNECT_READS)[number]["why"];
+
+/** Under 18 (or an age not known) never reads body fat: it is not asked for, so Android never shows it. */
+export const healthConnectReads = (age: number): HealthConnectRead[] =>
+  HEALTH_CONNECT_READS.filter((r) => r.id !== "BodyFat" || metricAllowed("bodyFat", age)).map((r) => r.id);
+
+/** The reasons to show before Android's permission sheet, in order, once each. */
+export const healthConnectReasons = (age: number): HealthConnectReason[] => {
+  const ids = new Set<string>(healthConnectReads(age));
+  return [...new Set(HEALTH_CONNECT_READS.filter((r) => ids.has(r.id)).map((r) => r.why))];
+};
+
+/** How much a session tells us, to keep the fuller one of two copies. */
+const sessionDetail = (a: ImportedActivity) => (a.distanceKm > 0 ? 4 : 0) + (a.avgHr > 0 ? 2 : 0) + (a.calories > 0 ? 1 : 0);
+
+/**
+ * Health Connect can hold the same session twice, written by two apps (a watch app and a running app). Overlapping
+ * sessions are one: keep the one with the most detail, then the longer, then the earlier id.
+ */
+export function collapseSameSessions<T extends { activity: ImportedActivity }>(items: ReadonlyArray<T>): T[] {
+  const order = [...items].sort((x, y) => sessionDetail(y.activity) - sessionDetail(x.activity) || y.activity.durationSec - x.activity.durationSec || x.activity.externalId.localeCompare(y.activity.externalId));
+  const kept: T[] = [];
+  for (const it of order) if (!kept.some((k) => sameActivity(k.activity, it.activity))) kept.push(it);
+  return kept.sort((x, y) => x.activity.startedAt - y.activity.startedAt);
+}
+
 /** What the phone reads from Health Connect, already summed per session and per day where the platform does it. */
 export type HealthConnectRecords = {
   sessions: ReadonlyArray<{ id: string; exerciseType: number; startTime: string; endTime: string; distanceM?: number | null; kcal?: number | null; avgHr?: number | null; maxHr?: number | null; steps?: number | null }>;
@@ -466,7 +507,7 @@ export function healthConnectBatch(r: HealthConnectRecords, utcOffsetMin: number
   }
 
   return {
-    activities,
+    activities: collapseSameSessions(activities),
     nights: [...nights.values()],
     days: [...days.values()].sort((a, b) => a.day.localeCompare(b.day)),
     readings: [...readings.values()].map(({ date, weightKg, bodyFatPct }) => ({ date, weightKg, bodyFatPct })).sort((a, b) => a.date.localeCompare(b.date)),

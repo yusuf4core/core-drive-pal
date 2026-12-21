@@ -18,6 +18,7 @@
     "test:onboarding": "bun packages/api/tests/onboarding.ts",
     "test:fuel": "bun packages/api/tests/fuel.ts",
     "test:workouts": "bun packages/api/tests/workouts.ts",
+    "test:health-connect": "bun packages/api/tests/health-connect.ts",
     "test:squad": "bun packages/api/tests/squad.ts",
     "test:social-sign-in": "bun packages/api/tests/social-sign-in.ts",
     "test:delete-account": "bun packages/api/tests/delete-account.ts",

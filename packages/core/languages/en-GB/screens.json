@@ -2476,6 +2476,33 @@
       "whatSNew": "What’s new",
       "back": "Back",
       "version": "Version {{version}}"
+    },
+    "healthConnect": {
+      "title": "Health Connect",
+      "lead": "4Core reads from Health Connect on this phone. It never writes to it, and you can stop it at any time.",
+      "whatWeRead": "What 4Core reads",
+      "workouts": "Workouts",
+      "workoutsWhy": "Runs, walks, hikes and rides, with distance and heart rate, for your plan and Performance core.",
+      "steps": "Steps",
+      "stepsWhy": "Your steps each day, for your Performance core.",
+      "sleep": "Sleep",
+      "sleepWhy": "How long you slept, for your Recovery core.",
+      "recovery": "Resting heart rate and HRV",
+      "recoveryWhy": "To see how recovered you are, compared with your own usual. Never with anyone else.",
+      "weight": "Weight",
+      "weightWhy": "Smart scale readings, for Body metrics and your weekly check-in.",
+      "bodyFat": "Body fat",
+      "bodyFatWhy": "Smart scale readings, so protein is worked out from your lean mass.",
+      "youth": "While you’re under 18, 4Core reads your weight but never your body fat.",
+      "private": "What comes in is only for you. It never shows in Squad. Disconnect in Connected apps and 4Core deletes everything it read.",
+      "next": "On the next screen, Android asks which of these to allow. You can allow some and not others.",
+      "continue": "Continue",
+      "getIt": "Get Health Connect",
+      "updateIt": "Update Health Connect",
+      "needsInstall": "Health Connect isn’t on this phone yet. Get it from Google Play, then come back here.",
+      "needsUpdate": "Health Connect needs an update first. Update it on Google Play, then come back here.",
+      "unavailable": "Health Connect isn’t available on this phone.",
+      "notNow": "Not now"
     }
   },
   "strava": {

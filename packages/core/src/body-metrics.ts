@@ -214,10 +214,25 @@ export function checkTarget(i: TargetInput): TargetCheck {
 
 // ---------------------------------------------------------------- Readings from other apps
 
-/** Whether a reading from an app may be written over what is held for that day: never over one entered by hand. */
+/**
+ * Where a day's reading comes from, best first. Google Health often also writes the same scale reading into Health
+ * Connect on the phone, so both can send it: the day keeps one, from the best source, and never flips between them.
+ */
+export const BODY_SOURCE_RANK: readonly MetricSource[] = ["manual", "google_health", "health_connect", "apple_health"];
+
+const bodyRank = (s: string) => {
+  const i = (BODY_SOURCE_RANK as readonly string[]).indexOf(s);
+  return i === -1 ? BODY_SOURCE_RANK.length : i;
+};
+
+/**
+ * Whether a reading may be written over what is held for that day. Never over one entered by hand, and never over one
+ * from a better source; the same source may update its own.
+ */
 export function shouldWriteBodyReading(incoming: MetricSource, held: MetricSource | string | null | undefined): boolean {
-  if (incoming === "manual") return true;
-  return !held || held !== "manual";
+  if (incoming === "manual" || !held) return true;
+  if (held === "manual") return false;
+  return bodyRank(incoming) <= bodyRank(held);
 }
 
 /** A reading from Google Health or Health Connect, made safe: out-of-range values dropped, under-18 rules applied. */

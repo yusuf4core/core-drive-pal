@@ -62,6 +62,8 @@ export default function ConnectedAppsScreen() {
 
   async function onConnect(provider: Provider) {
     haptic.selection();
+    // Health Connect first says what it reads and why, then shows Android's permission sheet.
+    if (provider === "health_connect") return router.push("/settings/health-connect");
     setBusy(provider);
     try {
       const { result, setupUrl } = await connect(provider);

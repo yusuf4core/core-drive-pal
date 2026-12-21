@@ -9,6 +9,7 @@ import { afterGameWrite } from "./game";
 import { workoutToRows } from "./mappers";
 import { t } from "@4core/core/i18n";
 import { importedReading, shouldWriteBodyReading } from "@4core/core/body-metrics";
+import { ageOn } from "@4core/core/game-replay";
 
 export type ConnectedApp = {
   provider: Provider;
@@ -92,9 +93,11 @@ export type HealthConnectBatch = ImportBatch & { days: Array<ImportBatch["days"]
 export async function importHealthConnect(db: Db, batch: HealthConnectBatch, opts: { age?: number } = {}): Promise<{ inserted: number; updated: number; skipped: number; nights: number; readings: number }> {
   const userId = await currentUserId(db);
   const counts = { inserted: 0, updated: 0, skipped: 0, nights: 0, readings: 0 };
-  // Smart scale readings, never over one entered by hand. Body fat only for adults; an unknown age counts as under 18.
+  // Smart scale readings, never over one entered by hand or one from Google Health. Body fat only for adults: the age
+  // comes from the profile, and an unknown age counts as under 18.
+  const age = opts.age ?? (await memberAge(db, userId));
   for (const raw of batch.readings ?? []) {
-    const r = importedReading(raw, "health_connect", opts.age ?? 0);
+    const r = importedReading(raw, "health_connect", age);
     if (!r) continue;
     if (r.weightKg != null) {
       const held = unwrapMaybe(await db.from("weigh_ins").select("source").eq("weighed_on", r.date).maybeSingle()) as { source: string } | null;
@@ -162,8 +165,15 @@ export async function connectHealthConnect(db: Db): Promise<void> {
   unwrap(await db.from("health_connections").upsert({ user_id: userId, provider: "health_connect", status: "connected", connected_at: new Date().toISOString() }, { onConflict: "user_id,provider" }).select("id"));
 }
 
+async function memberAge(db: Db, userId: string): Promise<number> {
+  const p = unwrapMaybe(await db.from("profiles").select("date_of_birth").eq("id", userId).maybeSingle()) as { date_of_birth: string | null } | null;
+  return ageOn(p?.date_of_birth, Date.now());
+}
+
 async function disconnectHealthConnect(db: Db): Promise<void> {
   unwrapMaybe(await db.from("workouts").delete().eq("imported_from", "Health Connect"));
+  unwrapMaybe(await db.from("weigh_ins").delete().eq("source", "health_connect"));
+  unwrapMaybe(await db.from("body_measurements").delete().eq("source", "health_connect"));
   unwrapMaybe(await db.from("cardio_sessions").delete().eq("source", "Health Connect"));
   unwrapMaybe(await db.from("sleep_logs").delete().eq("source", "health_connect"));
   unwrapMaybe(await db.from("daily_health").delete().eq("source", "health_connect"));
