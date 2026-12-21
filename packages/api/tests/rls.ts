@@ -86,7 +86,15 @@ const ownedTables: Array<{ table: string; make?: (u: Ids) => Record<string, unkn
   { table: "coach_messages", make: (u) => ({ user_id: u.user, role: "coach", body: "RLS test reply", plan_changes: [] }) },
   // The Fuel waitlist: join and leave, adults only. Checked further below.
   { table: "fuel_waitlist", make: (u) => ({ user_id: u.user }) },
+  // Public share links: made and deleted by the squad function only; the public reads through public_share_link.
+  { table: "share_links", make: (u) => { const id = linkId(); return { id, user_id: u.user, kind: "league", card: "league", title: "Gold league", image_path: `${id}.jpg`, width: 1080, height: 1920 }; } },
 ];
+
+/** A share link id: 22 letters and digits. */
+function linkId(): string {
+  const abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+  return Array.from(crypto.getRandomValues(new Uint8Array(22)), (b) => abc[b % 62]).join("");
+}
 
 const catalogue = { badge: "", league: "", extraBadge: "", third: "" };
 const results: Array<{ table: string; check: string; pass: boolean; detail?: string }> = [];
@@ -600,6 +608,31 @@ async function squad(a: Member, b: Member, c: Member, rowsB: Record<string, Row>
   record("profiles", "the profile keeps the latest body fat", Number(fat?.body_fat_pct) === 20, JSON.stringify(fat));
   const empty = await a.client.from("body_measurements").insert({ user_id: a.id, measured_on: "2026-01-01" }).select("id");
   record("body_measurements", "a reading needs at least one value", empty.error !== null, empty.error?.code);
+  // Public share links: a member reads their own, but cannot make, change or delete one by hand (only the squad
+  // function, after its checks). Anyone may read a live link through public_share_link, and nothing of a deleted one.
+  const link = (await admin.from("share_links").select("id").eq("user_id", a.id).single()).data as Row;
+  const forged = linkId();
+  const ownLink = await a.client.from("share_links").insert({ id: forged, user_id: a.id, kind: "league", card: "league", image_path: `${forged}.jpg`, width: 1080, height: 1920 }).select("id");
+  record("share_links", "a member cannot make a link by hand", ownLink.error?.code === "42501", ownLink.error ? ownLink.error.code : "inserted");
+  const retitled = await a.client.from("share_links").update({ title: "Changed", deleted_at: null }).eq("id", link.id).select("id");
+  record("share_links", "a member cannot change a link by hand", retitled.error !== null || (retitled.data ?? []).length === 0, retitled.error?.message);
+  const anon = createClient(url, publishable, { auth: { persistSession: false, autoRefreshToken: false } });
+  const anonTable = await anon.from("share_links").select("id").eq("id", link.id);
+  record("share_links", "the public cannot read the table", anonTable.error !== null || (anonTable.data ?? []).length === 0, anonTable.error?.message);
+  const publicRead = await anon.rpc("public_share_link", { link_id: link.id });
+  const shown = (publicRead.data ?? [])[0] as Record<string, unknown> | undefined;
+  record("share_links", "the public reads a live link, its public fields only", !publicRead.error && shown?.["title"] === "Gold league" && !("user_id" in (shown ?? {})) && !("id" in (shown ?? {})), publicRead.error?.message ?? JSON.stringify(shown));
+  record("share_links", "the public link carries the friend code for Join 4Core", typeof shown?.["friend_code"] === "string", JSON.stringify(shown));
+  await admin.from("settings").update({ findable: false }).eq("user_id", a.id);
+  const unfindable = ((await anon.rpc("public_share_link", { link_id: link.id })).data ?? [])[0] as Record<string, unknown> | undefined;
+  record("share_links", "no friend code once they cannot be found", unfindable !== undefined && unfindable["friend_code"] === null, JSON.stringify(unfindable));
+  await admin.from("settings").update({ findable: true }).eq("user_id", a.id);
+  await admin.from("share_links").update({ deleted_at: new Date().toISOString() }).eq("id", link.id);
+  const gone = await anon.rpc("public_share_link", { link_id: link.id });
+  record("share_links", "a deleted link shows nothing", !gone.error && (gone.data ?? []).length === 0, gone.error?.message);
+  const unknown = await anon.rpc("public_share_link", { link_id: "%" });
+  record("share_links", "a pattern is not a link", !unknown.error && (unknown.data ?? []).length === 0, unknown.error?.message);
+
   const notMonday = await a.client.from("plan_checkins").insert({ user_id: a.id, kind: "fewer-days", week_of: today === monday ? new Date(Date.now() + 86_400_000).toISOString().slice(0, 10) : today, decision: "kept", reason: "Test" }).select("id");
   record("plan_checkins", "a check-in is for a Monday-based week", notMonday.error !== null, notMonday.error?.code);
 }

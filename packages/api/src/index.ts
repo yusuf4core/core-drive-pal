@@ -28,3 +28,4 @@ export * from "./account";
 export * from "./auth";
 export * from "./connections";
 export * from "./coach";
+export * from "./share-links";

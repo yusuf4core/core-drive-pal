@@ -2835,6 +2835,66 @@ export type Database = {
         }
         Relationships: []
       }
+      share_links: {
+        Row: {
+          card: string
+          created_at: string
+          deleted_at: string | null
+          first_name: string | null
+          height: number
+          id: string
+          image_path: string
+          kind: string
+          moderation: string
+          stats: Json
+          title: string
+          user_id: string
+          width: number
+          workout_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          card: string
+          created_at?: string
+          deleted_at?: string | null
+          first_name?: string | null
+          height: number
+          id: string
+          image_path: string
+          kind: string
+          moderation?: string
+          stats?: Json
+          title?: string
+          user_id: string
+          width: number
+          workout_id?: string | null
+        }
+        Update: {
+          card?: string
+          created_at?: string
+          deleted_at?: string | null
+          first_name?: string | null
+          height?: number
+          id?: string
+          image_path?: string
+          kind?: string
+          moderation?: string
+          stats?: Json
+          title?: string
+          user_id?: string
+          width?: number
+          workout_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "share_links_workout_id_fkey"
+            columns: ["workout_id"]
+            isOneToOne: false
+            referencedRelation: "workouts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sleep_logs: {
         Row: {
           bedtime: string | null
@@ -3768,6 +3828,21 @@ export type Database = {
       }
       nudge: { Args: { target: string }; Returns: boolean }
       open_direct_chat: { Args: { friend: string }; Returns: string }
+      public_share_link: {
+        Args: { link_id: string }
+        Returns: {
+          card: string
+          created_at: string
+          first_name: string
+          friend_code: string
+          height: number
+          image_path: string
+          kind: string
+          stats: Json
+          title: string
+          width: number
+        }[]
+      }
       push_apply: { Args: { decisions: Json }; Returns: number }
       push_lease: {
         Args: { n: number; test_rows?: boolean }

@@ -1,0 +1,48 @@
+{
+  "page": {
+    "title": "Train with {{name}} on 4Core",
+    "titleNoName": "Train on 4Core",
+    "description": "{{name}} trains with 4Core. Join free and train together.",
+    "descriptionNoName": "Join 4Core free and train together.",
+    "join": "Join 4Core",
+    "alt": "{{name}}’s 4Core card",
+    "altNoName": "A 4Core card",
+    "removedTitle": "This link has been removed",
+    "removedBody": "The person who shared it has taken it down.",
+    "unavailableTitle": "This page isn’t available right now",
+    "unavailableBody": "Try again in a moment."
+  },
+  "row": {
+    "copyLink": "Copy link",
+    "making": "Making link...",
+    "copied": "Link copied",
+    "failed": "Couldn’t make a link. Try again.",
+    "hint": "Anyone with the link can see this card."
+  },
+  "refusal": {
+    "under18": "Public links are for members 18 and over. You can still save or share the picture.",
+    "card": "This card can’t have a public link. Save or share the picture instead.",
+    "strava": "Activities from Strava stay private to you, so they can’t have a public link.",
+    "tooMany": "You’ve made a lot of links today. Try again tomorrow.",
+    "slowDown": "Slow down a little, then try again.",
+    "image": "That picture can’t be used. Try again.",
+    "checkFailed": "We couldn’t check the picture just now. Try again in a moment.",
+    "held": "This card can’t have a public link.",
+    "paused": "Sharing is paused on your account for now."
+  },
+  "list": {
+    "title": "Shared links",
+    "intro": "Public links to cards you’ve shared. Anyone with a link can see its card until you delete it.",
+    "emptyTitle": "No shared links",
+    "emptyBody": "Use Copy link when you share a card. Your links show here.",
+    "made": "Made {{date}}",
+    "copy": "Copy link",
+    "delete": "Delete",
+    "deleteTitle": "Delete this link?",
+    "deleteBody": "The page will say the link has been removed. Pictures already saved by others stay with them.",
+    "deleted": "Link deleted",
+    "deleteFailed": "Couldn’t delete the link. Try again.",
+    "cardLabel": "{{title}}, made {{date}}",
+    "under18": "Public links are for members 18 and over."
+  }
+}
