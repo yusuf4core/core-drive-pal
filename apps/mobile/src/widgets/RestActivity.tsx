@@ -2,7 +2,7 @@
 // only starts it, changes it when the rest changes, and ends it. What it shows comes from restOutside in
 // packages/core/src/outside-app.ts. A 'widget' function runs on its own: everything it uses comes in through props.
 import { HStack, Image, ProgressView, Spacer, Text, VStack } from "@expo/ui/swift-ui";
-import { font, foregroundStyle, monospacedDigit, padding, tint } from "@expo/ui/swift-ui/modifiers";
+import { font, foregroundStyle, labelsHidden, monospacedDigit, padding, tint } from "@expo/ui/swift-ui/modifiers";
 import { createLiveActivity, type LiveActivityEnvironment } from "expo-widgets";
 
 export type RestActivityProps = {
@@ -13,12 +13,13 @@ export type RestActivityProps = {
   over: string;
   startedAt: number;
   endsAt: number;
-  accent: { light: string; dark: string };
+  /** The dark accent: Live Activities sit on a dark panel, and the Dynamic Island is black. */
+  accent: string;
 };
 
 const RestActivity = (props: RestActivityProps, env: LiveActivityEnvironment) => {
   "widget";
-  const accent = env.colorScheme === "dark" ? props.accent.dark : props.accent.light;
+  const accent = props.accent;
   const range = { lower: new Date(props.startedAt), upper: new Date(props.endsAt) };
   const over = env.isStale === true;
   const clock = (size: number) =>
@@ -37,7 +38,7 @@ const RestActivity = (props: RestActivityProps, env: LiveActivityEnvironment) =>
           <Text modifiers={[font({ size: 13 }), foregroundStyle({ type: "hierarchical", style: "secondary" })]}>{props.label}</Text>
         </HStack>
         {clock(40)}
-        {over ? null : <ProgressView timerInterval={range} countsDown modifiers={[tint(accent)]} />}
+        {over ? null : <ProgressView timerInterval={range} countsDown modifiers={[tint(accent), labelsHidden()]} />}
         {props.next ? <Text modifiers={[font({ size: 15 })]}>{props.next}</Text> : null}
       </VStack>
     ),
@@ -53,7 +54,7 @@ const RestActivity = (props: RestActivityProps, env: LiveActivityEnvironment) =>
     expandedTrailing: clock(28),
     expandedBottom: (
       <VStack alignment="leading" spacing={6} modifiers={[padding({ horizontal: 8 })]}>
-        {over ? null : <ProgressView timerInterval={range} countsDown modifiers={[tint(accent)]} />}
+        {over ? null : <ProgressView timerInterval={range} countsDown modifiers={[tint(accent), labelsHidden()]} />}
         {props.next ? <Text modifiers={[font({ size: 14 })]}>{props.next}</Text> : null}
       </VStack>
     ),

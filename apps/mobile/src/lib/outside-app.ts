@@ -14,7 +14,8 @@ import type { RestActivityProps } from "@/widgets/RestActivity";
 import type { RunActivityProps } from "@/widgets/RunActivity";
 
 const GPS_TASK = "fourcore-gps-session";
-const accent = { light: palette.light.accentText, dark: palette.dark.accentText };
+// iOS draws Live Activities on a dark panel and the Dynamic Island is always black, so the dark accent reads in both.
+const accent = palette.dark.accentText;
 const channel = () => ({ channelName: t("train:outsideApp.channelName"), channelDescription: t("train:outsideApp.channelDescription") });
 
 /** The Live Activity types, on iPhone builds that have them. Never loaded on Android. */

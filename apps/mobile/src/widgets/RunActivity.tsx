@@ -3,7 +3,7 @@
 // Never the route or where the member is. A 'widget' function runs on its own: everything it uses comes in props.
 import { HStack, Image, Spacer, Text, VStack } from "@expo/ui/swift-ui";
 import { font, foregroundStyle, monospacedDigit, padding } from "@expo/ui/swift-ui/modifiers";
-import { createLiveActivity, type LiveActivityEnvironment } from "expo-widgets";
+import { createLiveActivity } from "expo-widgets";
 
 export type RunActivityProps = {
   title: string;
@@ -18,12 +18,13 @@ export type RunActivityProps = {
   paceUnit: string;
   /** “Time”, “Distance” and “Pace”. */
   labels: { time: string; distance: string; pace: string };
-  accent: { light: string; dark: string };
+  /** The dark accent: Live Activities sit on a dark panel, and the Dynamic Island is black. */
+  accent: string;
 };
 
-const RunActivity = (props: RunActivityProps, env: LiveActivityEnvironment) => {
+const RunActivity = (props: RunActivityProps) => {
   "widget";
-  const accent = env.colorScheme === "dark" ? props.accent.dark : props.accent.light;
+  const accent = props.accent;
   // Counting up: from clockFrom, to a day later, which no session reaches.
   const range = { lower: new Date(props.clockFrom), upper: new Date(props.clockFrom + 86_400_000) };
   const clock = (size: number) =>
