@@ -93,7 +93,7 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 
 | Item | Who | Branch or PR | State |
 | --- | --- | --- | --- |
-| G1 Weekly recap and Wrapped | reviewers | [#92](https://github.com/yusuf4core/core-drive-pal/pull/92) | Built (22 Dec 00:55). Story screens for the week and the month from real data, still versions for Reduce Motion, share pictures in both sizes with first name only (none under 16), never weight, food or Strava. 3442 tests pass. No back end or native change. 16 screenshots in the PR. The two new Profile rows were not seen on screen (another session took the simulator). Code review and UX review running. The Monday and 1st-of-month pushes are G1b (back end, later). |
+| G1 Weekly recap and Wrapped | reviewers, then builder (fixes) | [#92](https://github.com/yusuf4core/core-drive-pal/pull/92) | **Code review: changes needed** (22 Dec 01:40): Strava runs still fed numbers on shared pictures. UX review still running; the builder gets both sets of findings in one fix round. |
 | G2 Public share links | builder | `claude/public-share-links` | Building (started 22:10). **Holds the local Supabase stack.** |
 | G4 Metrics screen | builder (fixes) | [#91](https://github.com/yusuf4core/core-drive-pal/pull/91) | Code review PASS. **UX review: changes needed** (22 Dec 01:25): five blocking items. The builder is fixing them (started 01:30); then a fresh UX check. |
 | R1 Review #85 Maestro | code-reviewer, ux-reviewer | #85 | Both passed. Held for Yusuf (spend). Four fixes to make once its own session is idle. |
@@ -144,7 +144,7 @@ None from this run yet. The latest from main is in `WAITING_FOR_YUSUF.md`.
 | #89 Copy naming unbuilt integrations | PASS (21 Dec 23:55). 3333 tests pass. | PASS | Green | Core, language files, seed script | **Merged by the lead.** |
 | #90 Strava never to the coach | PASS (22 Dec 00:15, [comment](https://github.com/yusuf4core/core-drive-pal/pull/90#issuecomment-7928330331)). 3335 tests pass; the new test fails on main’s code. | PASS (no screens) | Green | Core only | **Merged by the lead.** Needs the function deploy. |
 | #91 Metrics screen | PASS (22 Dec 00:55, [comment](https://github.com/yusuf4core/core-drive-pal/pull/91#issuecomment-7928584531)). 3385 tests pass; 7 of 8 deliberately broken rules were caught by tests. | **CHANGES NEEDED** (22 Dec 01:25, [comment](https://github.com/yusuf4core/core-drive-pal/pull/91#issuecomment-7928725141)). All 11 skills used; from screenshots and source, not live. | Green | Core, api, mobile screens. The lead may merge. | Being fixed. |
-| #92 Weekly recap and Wrapped | Running | Running | Green | Core, api, mobile screens | |
+| #92 Weekly recap and Wrapped | **CHANGES NEEDED** (22 Dec 01:40, [comment](https://github.com/yusuf4core/core-drive-pal/pull/92#issuecomment-7928768694)). 3442 tests pass. | Running | Green | Core, api, mobile screens. The lead may merge once fixed. | Fix round after the UX review. |
 | #93 One shared Strava check | Running | Running | Green | Core, one mobile line | |
 
 **#85, why it waits for you although the lead could merge it.** Merging switches on an EAS workflow that makes an
@@ -240,3 +240,13 @@ sits next to “Body metrics” in Profile and is easy to confuse; “Daily metr
 **#93, found in `supabase/` and left for a back end PR.** `_shared/game-sync.ts:61` compares the cardio source with
 'Strava' case-sensitively (safe today: the column is an enum). The workout screen’s “Powered by Strava” mark uses
 `source === "Strava"` (display only).
+
+**#92, what the code review found (blocking).** Strava data reached shared pictures. The Strava filter covered the
+session count, weight moved and distance, but active days, the longest run of days, working sets and most trained
+muscle were worked out from every workout. A real Strava import carries one exercise with one finished set, so five
+Strava runs gave an under-18 a shared “5 working sets”, an adult “Something logged on 6 days”, and Wrapped “Calves”
+and “5 days in a row”. The tests passed because their Strava workouts had no exercises. Fix: every number a picture
+can show comes from non-Strava workouts only, tested with Strava runs shaped as imports really are. Also noted: the
+“Early Riser” label is worked out from food-log times and is shareable as a label; food data is otherwise never
+shared, so it needs Yusuf’s sign-off or comes off the shared cards. Week maths, under-18 rules, reads and removed
+code all checked out.
