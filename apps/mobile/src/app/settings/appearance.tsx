@@ -6,7 +6,8 @@ import { router } from "expo-router";
 import { setCelebrationSound, useCelebrationSound } from "@/lib/celebration-sound";
 import { useDisplay } from "@/lib/display";
 import { haptic } from "@/lib/haptics";
-import { setPrefs, usePrefs } from "@/lib/prefs";
+import { setPrefs, usePrefs, useUnits } from "@/lib/prefs";
+import { setRunCues, useRunCues } from "@/lib/run-cues";
 import { ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours, useToast } from "@/ui";
 
 const THEMES: ThemeChoice[] = ["system", "light", "dark"];
@@ -15,6 +16,8 @@ export default function AppearanceScreen() {
   const c = useColours();
   const toast = useToast();
   const sound = useCelebrationSound();
+  const cues = useRunCues();
+  const miles = useUnits().distance === "mi";
   const prefs = usePrefs();
   const { logButtonSide, setLogButtonSide } = useDisplay();
 
@@ -54,6 +57,7 @@ export default function AppearanceScreen() {
         <ListRow label={tx("screens:settings.appearance.haptics")} detail={tx("screens:settings.appearance.smallTapsWhenYouLog")} toggle={{ value: prefs.haptics, onChange: (v) => { setPrefs({ haptics: v }); if (v) haptic.selection(); } }} />
         <ListRow label={tx("screens:settings.appearance.reduceAnimations")} detail={tx("screens:settings.appearance.fadesInsteadOfMovement")} toggle={{ value: prefs.reduceAnimations, onChange: (v) => setPrefs({ reduceAnimations: v }) }} />
         <ListRow label={tx("screens:settings.appearance.celebrationSounds")} detail={tx("screens:settings.appearance.forLevelsStreaksBadgesAnd")} toggle={{ value: sound, onChange: setCelebrationSound }} />
+        <ListRow label={tx("train:runCues.setting")} detail={tx(miles ? "train:runCues.settingHintMiles" : "train:runCues.settingHint")} toggle={{ value: cues, onChange: setRunCues }} />
       </ListGroup>
       <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>{tx("screens:settings.appearance.reduceAnimationsWorksOnTop")}</Text>
     </Screen>

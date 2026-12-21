@@ -641,5 +641,16 @@
   },
   "bandShortfall": {
     "upgrade": "A resistance band is the cheapest upgrade. It costs a few pounds and gives you real rows and curls."
+  },
+  "freeForever": {
+    "title": "Free for everyone",
+    "items": {
+      "barcode": "Barcode scanning",
+      "logging": "All logging: food, water, workouts and runs",
+      "plans": "Generated and custom plans",
+      "logger": "The workout logger",
+      "social": "Friends, groups and leagues"
+    },
+    "footer": "These are never behind a paywall."
   }
 }

@@ -46,6 +46,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     infoPlist: {
       LSApplicationQueriesSchemes: ["audible", "amznmp3", "youtubemusic", "spotify", "music", "instagram-stories"],
       NSAppleMusicUsageDescription: "4Core plays your Apple Music playlists while you train.",
+      // Spoken splits on runs, walks and rides play with the screen locked (lib/run-cues.ts). expo-location adds
+      // "location" to this list; nothing else plays in the background.
+      UIBackgroundModes: ["audio"],
     },
     ...(process.env.APPLE_TEAM_ID ? { appleTeamId: process.env.APPLE_TEAM_ID } : {}),
     // Sign in with Apple needs the capability on the App ID: on with APPLE_SIGN_IN=1 once the account is approved.

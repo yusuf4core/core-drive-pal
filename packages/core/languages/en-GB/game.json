@@ -206,5 +206,23 @@
     "platinum": "Platinum",
     "diamond": "Diamond",
     "core": "Core"
+  },
+  "badgeList": {
+    "title": "Badges",
+    "progress": "{{earned}} of {{total}} earned",
+    "count": "× {{count}}",
+    "earnedA11y_one": "{{name}}, earned. {{how}}.",
+    "earnedA11y_other": "{{name}}, earned {{count}} times. {{how}}.",
+    "lockedA11y": "{{name}}, locked. {{how}} to earn it.",
+    "locked": "Locked",
+    "empty": "No badges yet. Each one below says how to earn it.",
+    "error": "Couldn’t load your badges. Pull to try again.",
+    "family": {
+      "Consistency": "Consistency",
+      "Strength": "Strength",
+      "Fuel": "Fuel",
+      "Explorer": "Explorer",
+      "Social": "Social"
+    }
   }
 }

@@ -587,5 +587,20 @@
       "side": "Side",
       "back": "Back"
     }
+  },
+  "runCues": {
+    "kilometre": "Kilometre {{n}}. Split {{split}}. Total {{total}}.",
+    "mile": "Mile {{n}}. Split {{split}}. Total {{total}}.",
+    "hours_one": "{{count}} hour",
+    "hours_other": "{{count}} hours",
+    "minutes_one": "{{count}} minute",
+    "minutes_other": "{{count}} minutes",
+    "seconds_one": "{{count}} second",
+    "seconds_other": "{{count}} seconds",
+    "setting": "Spoken splits",
+    "settingHint": "Says your time every kilometre on runs, walks and rides.",
+    "settingHintMiles": "Says your time every mile on runs, walks and rides.",
+    "on": "Spoken splits on",
+    "off": "Spoken splits off"
   }
 }

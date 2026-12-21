@@ -1,0 +1,64 @@
+// The badges list in Profile: every badge, earned ones with how many times (“× 5”) and locked ones greyed with how to
+// earn them. Grouped by family in the catalogue’s order. Pure: the counts come from user_badges (written by game-sync
+// and the league reset), the catalogue from BADGES.
+import { t } from "./i18n.ts";
+import { BADGES, type BadgeDef, type BadgeFamily } from "./game.ts";
+
+export type EarnedBadge = { code: string; count: number; firstEarnedAt: string | null };
+
+export type BadgeRow = {
+  id: string;
+  name: string;
+  family: BadgeFamily;
+  /** How to earn it, shown on every row: the goal for a locked one, what it was for once earned. */
+  how: string;
+  earned: boolean;
+  count: number;
+  /** “× 5” from two times up; null for a locked badge or one earned once. */
+  countLabel: string | null;
+  /** The whole row for a screen reader. */
+  accessibilityLabel: string;
+};
+
+export type BadgeSection = { family: BadgeFamily; title: string; rows: BadgeRow[] };
+
+/** The order the families show in. */
+const FAMILY_ORDER: Record<BadgeFamily, number> = { Consistency: 0, Strength: 1, Fuel: 2, Explorer: 3, Social: 4 };
+const FAMILIES = (Object.keys(FAMILY_ORDER) as BadgeFamily[]).sort((a, b) => FAMILY_ORDER[a] - FAMILY_ORDER[b]);
+
+export function familyTitle(family: BadgeFamily): string {
+  return t(`game:badgeList.family.${family}`);
+}
+
+function row(def: BadgeDef, earned: EarnedBadge | undefined): BadgeRow {
+  const count = earned ? Math.max(1, Math.floor(earned.count)) : 0;
+  const countLabel = count >= 2 ? t("game:badgeList.count", { count }) : null;
+  return {
+    id: def.id,
+    name: def.name,
+    family: def.family,
+    how: def.how,
+    earned: count > 0,
+    count,
+    countLabel,
+    accessibilityLabel: count > 0
+      ? t("game:badgeList.earnedA11y", { name: def.name, how: def.how, count })
+      : t("game:badgeList.lockedA11y", { name: def.name, how: def.how }),
+  };
+}
+
+/** Every badge in the catalogue, earned first within each family, then locked, each in catalogue order. */
+export function badgeSections(earned: EarnedBadge[], catalogue: BadgeDef[] = BADGES): BadgeSection[] {
+  const byCode = new Map(earned.map((e) => [e.code, e]));
+  return FAMILIES.map((family) => {
+    const rows = catalogue.filter((b) => b.family === family).map((b) => row(b, byCode.get(b.id)));
+    return { family, title: familyTitle(family), rows: [...rows.filter((r) => r.earned), ...rows.filter((r) => !r.earned)] };
+  }).filter((s) => s.rows.length > 0);
+}
+
+/** “6 of 27 earned”. Counts badges, not times. */
+export function badgeProgress(sections: BadgeSection[]): { earned: number; total: number; line: string } {
+  const rows = sections.flatMap((s) => s.rows);
+  const n = rows.filter((r) => r.earned).length;
+  return { earned: n, total: rows.length, line: t("game:badgeList.progress", { earned: n, total: rows.length }) };
+}

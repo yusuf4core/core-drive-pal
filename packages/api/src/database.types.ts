@@ -919,6 +919,25 @@ export type Database = {
         }
         Relationships: []
       }
+      fuel_waitlist: {
+        Row: {
+          created_at: string
+          id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       game_state: {
         Row: {
           active_days: number

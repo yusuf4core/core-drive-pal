@@ -55,3 +55,12 @@ export async function listBadges(db: Db) {
 export async function listUserBadges(db: Db) {
   return unwrap(await db.from("user_badges").select("*, badges(*)"));
 }
+
+/** The member's badges for the Profile list: code, how many times and when first. Row level security limits it to their own. */
+export async function listEarnedBadges(db: Db): Promise<Array<{ code: string; count: number; firstEarnedAt: string | null }>> {
+  const rows = unwrap(await db.from("user_badges").select("count, first_earned_at, badges(code)"));
+  return rows.flatMap((r) => {
+    const code = (r.badges as { code: string } | null)?.code;
+    return code ? [{ code, count: r.count, firstEarnedAt: r.first_earned_at }] : [];
+  });
+}
