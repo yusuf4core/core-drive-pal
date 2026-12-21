@@ -49,10 +49,20 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 1b. **The notification prompt at the first rest timer.** `CLAUDE.md` says permission is asked only when a member
    turns a notification on or accepts a friend request. The app also asks the first time a rest timer starts. Keep
    the prompt (and correct the rule), or remove it?
-1a. **Animation: who finishes PRs 65 and 74?** The Meshy session is already doing your last instructions. Either let
-   it finish and have the animation-lead (Opus 5.6) check and complete what is left (what this run does by default,
-   once that session is idle), or stop that session so the animation-lead takes over now. Say which if the default is
-   wrong.
+1a. **Exercise images: three answers needed.** The Meshy session finished its pass at 22:19 UTC on 21 Dec and sent
+   `coach-review-dec21.zip`: **62 done, 10 coach to check, 2 blocked** (barbell row and overhead press, a fourth
+   attempt each still fails: the specs ask for two things the body cannot do at once, so each has a rule query for
+   the coach), 4 not for launch plus the towel door row. Both branches are pushed (PR 65 `256ff06`, PR 74 `43a420e`).
+   It is now waiting on you in its own window, so this run has put no second writer in its worktree. It needs:
+   1. Its question: make the gym fix now (a pulldown on the one-day full-body plan) on PR 74?
+   2. The plan gaps (`PLAN_GAPS.md`): 17 of 24 plan groups have one. Bodyweight has no vertical or horizontal pull,
+      dumbbells no vertical pull. Add band rows and pulldowns (to be drawn), or accept floor back work and no
+      vertical pull? Under your rule PR 74 does not merge while a gap remains. PR 74 also conflicts with main.
+   3. Meshy credits: none spent (balance still 935). Equipment and base meshes have not been redrawn with Meshy.
+      A UX review of the stills on the exercise screen is running now and will list which equipment looks crude, as
+      the priority list for that spend. Once you have answered that session (or closed it), the animation-lead takes
+      the list, redraws, re-runs every check and independent review, and rebuilds the zip. Say if you would rather it
+      started in that worktree straight away.
 2. **Monetisation:** six decisions at the end of `docs/monetisation-proposal.md`. Nothing is built until you decide.
 3. **Apple Watch (#87):** the scoping document recommends not building it before launch, and first checking on a
    real watch whether #86’s Live Activity already shows in the Smart Stack (watchOS 11 and later), which may be
@@ -92,7 +102,7 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 | P1 CSV export of workouts and food | builder | `claude/csv-export` | Building (started 22 Dec 00:25). Screens lane. Strava workouts are left out of the export (cautious reading of Strava’s agreement): flagged for Yusuf in the PR. |
 | L3 Accessibility and copy audit (part 1: the audit) | ux-reviewer | `claude/ux-audit` | Auditing main from source (started 22 Dec 00:25). Findings go to `docs/ux-audit.md` in a PR; a builder fixes them after. |
 | R2 Review #86 rest and run outside the app | code-reviewer, ux-reviewer | #86 | Both done: **changes needed**. The owning session has been told (for information). Fixes wait for it. |
-| A1 Exercise images | animation-lead | #65, #74 | **Held**: the Meshy session is still writing in that worktree. |
+| A1 Exercise images | ux-reviewer (stills on the screen); animation-lead held | #65, #74 | The Meshy session finished its pass (62 done, 10 coach to check, 2 blocked, new zip) and is waiting on Yusuf (Waiting for Yusuf, 1a). UX review of the finished stills on the exercise screen started 22 Dec 01:20, read-only, with an equipment redraw priority list. The animation-lead stays held while that session is open in the same worktree. |
 
 Next when a lane frees: L4 release checklist run, L3 accessibility sweep, G8 Apple Watch scope (docs), G7 Apple Music
 (native), then G6, G3, G5, G9, G1b, P1, P2. L5 waits for #84.
@@ -117,6 +127,7 @@ Cap for this run: 850 used (stop with 85 left). Start balance 935 (checked 21 De
 | Time | Tool and model | What for | Credits | Balance after |
 | --- | --- | --- | --- | --- |
 | | | No spend yet | | 935 |
+| 22 Dec 01:20 | Balance check (free) | No spend by this run or by the Meshy session | 0 | 935 |
 
 ## Android preview builds for testing
 
