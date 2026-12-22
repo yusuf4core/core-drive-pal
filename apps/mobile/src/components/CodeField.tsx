@@ -45,7 +45,8 @@ export function CodeField({ value, onChange, onComplete, error = false, autoFocu
                 aspectRatio: 0.82,
                 borderRadius: 14,
                 borderWidth: active ? 2 : 1.5,
-                borderColor: error ? c.danger : active ? c.accent : c.borderStrong,
+                // The box waiting for the next digit: accentMark, 3:1 or more on the box in every mode, and a thicker line.
+                borderColor: error ? c.danger : active ? c.accentMark : c.borderStrong,
                 backgroundColor: c.surface,
                 alignItems: "center",
                 justifyContent: "center",

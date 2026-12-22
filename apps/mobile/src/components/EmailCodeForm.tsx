@@ -2,7 +2,7 @@ import { t } from "@/lib/i18n";
 import { codeSentLine, isCompleteEmailCode, resendLabel, resendSecondsLeft } from "@4core/core/email-code";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
-import { space, Text, useColours } from "@/ui";
+import { ErrorText, space, Text, useColours } from "@/ui";
 import { CodeField } from "./CodeField";
 
 type Props = {
@@ -72,11 +72,11 @@ export function EmailCodeForm({ email, onVerify, onResend, sentAt: initialSentAt
       <View style={{ minHeight: 24, alignItems: "center", justifyContent: "center" }}>
         {checking ? (
           <ActivityIndicator color={c.accentText} />
-        ) : error ? (
-          <Text tone="danger" align="center" accessibilityRole="alert">{error}</Text>
-        ) : note ? (
+        ) : note && !error ? (
           <Text tone="muted" align="center" accessibilityLiveRegion="polite">{note}</Text>
         ) : null}
+        {/* Always mounted, so its Android live region is there before a wrong code comes back. */}
+        <ErrorText variant="body" style={{ textAlign: "center" }}>{checking ? null : error}</ErrorText>
       </View>
       <Pressable
         onPress={resend}

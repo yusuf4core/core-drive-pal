@@ -17,3 +17,16 @@ Work through this before every App Store or Google Play build.
    - the Metro terminal shows no `WARN` or `ERROR` lines except the two silenced in `apps/mobile/src/app/_layout.tsx`
      (`LogBox.ignoreLogs`), each explained there. Any new entry in that list needs a comment saying why it is not a fault.
 4. A require cycle warning (`Require cycle: ...`) always fails: move the shared code into its own file.
+
+## On a phone
+
+1. Password field (Profile > Password, never submit), on a real iPhone with a password manager:
+   - hidden, type, show, Select All, type one letter: only that letter remains;
+   - show, hide, type a letter: the whole password is kept and the letter added;
+   - type, Hide, tap away, tap back, type a letter: the field holds only that letter, as on any iPhone password field;
+   - sign-in with a wrong password, tap back into the field and retype: only the new password is sent;
+   - hidden, Select All, type a letter: only that letter;
+   - hide, Select All, delete, wait, type: only the new letter;
+   - backspace after hiding empties the field and turns Continue off;
+   - autofill, the suggested strong password and paste each fill exactly what they offer.
+2. TalkBack: a field error on blur, on submit and on a second submit, said once.

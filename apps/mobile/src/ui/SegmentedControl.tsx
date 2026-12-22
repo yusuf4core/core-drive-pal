@@ -12,13 +12,20 @@ type Props<T extends string> = {
   options: Array<{ value: T; label: string }>;
   value: T | null;
   onChange: (value: T) => void;
+  /**
+   * "tabs" when the control switches what the screen shows (Squad, Train, progress); "choice" when it answers a
+   * question or sets a value (sex, units, story or post). Screen readers say "tab, 1 of 3" or "radio button, selected".
+   */
+  role?: "tabs" | "choice";
+  /** The question a choice answers, read before the options. Pass the visible label above the control. */
+  accessibilityLabel?: string;
 };
 
 /**
  * Segments with one selection pill that slides to the chosen segment (180 ms, on the UI thread). With Reduce Motion
  * the pill moves at once. A selection tick on each change.
  */
-export function SegmentedControl<T extends string>({ options, value, onChange }: Props<T>) {
+export function SegmentedControl<T extends string>({ options, value, onChange, role = "tabs", accessibilityLabel }: Props<T>) {
   const c = useColours();
   const still = useReduceMotion();
   const [width, setWidth] = useState(0);
@@ -27,9 +34,11 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
   const count = options.length;
   const index = options.findIndex((o) => o.value === value);
   const segment = width > 0 ? (width - pad * 2 - gap * (count - 1)) / count : 0;
+  const choice = role === "choice";
   return (
     <View
-      accessibilityRole="tablist"
+      accessibilityRole={choice ? "radiogroup" : "tablist"}
+      accessibilityLabel={accessibilityLabel}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       style={{
         flexDirection: "row",
@@ -69,8 +78,9 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
               if (!selected) haptic.selection();
               onChange(o.value);
             }}
-            accessibilityRole="tab"
-            accessibilityState={{ selected }}
+            accessibilityRole={choice ? "radio" : "tab"}
+            // A radio says “checked” only: with selected as well, VoiceOver says both.
+            accessibilityState={choice ? { checked: selected } : { selected }}
             style={{
               flex: 1,
               minHeight: touch - space.sm,

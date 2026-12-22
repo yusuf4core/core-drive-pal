@@ -1,7 +1,9 @@
 import { Pressable } from "react-native";
 import { Text } from "./Text";
 import { useColours } from "./theme";
-import { radius, space } from "./tokens";
+import { radius, space, touch } from "./tokens";
+
+const CHIP_HEIGHT = 36;
 
 type Props = { label: string; selected?: boolean; onPress?: () => void };
 
@@ -13,15 +15,17 @@ export function Chip({ label, selected = false, onPress }: Props) {
       disabled={!onPress}
       accessibilityRole={onPress ? "button" : "text"}
       accessibilityState={{ selected }}
+      // 36 tall to look light in a row of filters; the touch area reaches the 48 the app uses everywhere.
+      hitSlop={{ top: (touch - CHIP_HEIGHT) / 2, bottom: (touch - CHIP_HEIGHT) / 2 }}
       style={({ pressed }) => [
         {
-          minHeight: 36,
+          minHeight: CHIP_HEIGHT,
           paddingHorizontal: space.md,
           borderRadius: radius.pill,
           justifyContent: "center",
           backgroundColor: selected ? c.accentSoft : c.surface2,
           borderWidth: 1,
-          borderColor: selected ? c.accentText : "transparent",
+          borderColor: selected ? c.accentMark : "transparent",
         },
         pressed && { opacity: 0.7 },
       ]}

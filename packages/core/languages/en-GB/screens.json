@@ -518,6 +518,12 @@
     },
     "skeleton": {
       "loading": "Loading"
+    },
+    "access": {
+      "showPassword": "Show password",
+      "fieldWithError": "{{name}}. {{error}}",
+      "shareSize": "Picture size",
+      "shareStyle": "Light or dark"
     }
   },
   "data": {
@@ -727,8 +733,7 @@
       "performance": "Performance",
       "hydration": "Hydration",
       "recovery": "Recovery",
-      "percent": "{{name}} {{value}} percent",
-      "n4CoresOf4Closed": "4 Cores. {{closed}} of 4 closed. {{label}}.",
+      "n4CoresOf4Closed": "4 Cores, {{closed}} of 4 closed",
       "count": "{{closed}}/4",
       "closed": "closed"
     },
@@ -985,6 +990,7 @@
       "setsYourEnergyProteinAnd": "Sets your energy, protein and water targets.",
       "sex": "Sex",
       "heightFt": "Height (ft)",
+      "heightIn": "Height (in)",
       "heightInches": "Height, inches",
       "heightCm": "Height (cm)",
       "weightLb": "Weight (lb)",

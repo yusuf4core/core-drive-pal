@@ -23,7 +23,7 @@ export default function CopySheet() {
   const label = SLOTS.find((s) => s.id === slot)?.label ?? "";
   return (
     <SheetScreen title={t("screens:log.copy.copyTo", { label })} subtitle={t("screens:log.copy.pickAnyMealFromThe")}>
-      <SegmentedControl options={SLOTS.map((s) => ({ value: s.id, label: s.label }))} value={slot} onChange={setSlot} />
+      <SegmentedControl role="choice" options={SLOTS.map((s) => ({ value: s.id, label: s.label }))} value={slot} onChange={setSlot} />
       {meals.length === 0 ? <Text tone="muted">{t("screens:log.copy.nothingLoggedInTheLast")}</Text> : null}
       {meals.map((m) => (
         <Pressable

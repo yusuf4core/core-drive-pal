@@ -26,7 +26,7 @@ export function FoodRow({ entry, onEdit, onDelete }: Props) {
   const actions = (progress: SharedValue<number>) => (
     <HiddenAtRest progress={progress}>
       <SwipeAction label={t("screens:fuel.foodRow.edit")} colour={c.accent} icon={<Pencil size={18} color={fixed.white} />} onPress={act(onEdit)} />
-      <SwipeAction label={t("screens:fuel.foodRow.delete")} colour={c.danger} icon={<Trash2 size={18} color={fixed.white} />} onPress={act(onDelete)} />
+      <SwipeAction label={t("screens:fuel.foodRow.delete")} colour={c.dangerSolid} icon={<Trash2 size={18} color={fixed.white} />} onPress={act(onDelete)} />
     </HiddenAtRest>
   );
   const portion = entryPortion(entry);
