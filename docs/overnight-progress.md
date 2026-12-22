@@ -3,7 +3,7 @@
 Kept by the lead planner (Fable 5.2). Updated after every step. If a session stops, the next one resumes from here:
 read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 22 Dec 21:40 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 22 Dec 21:41 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -181,6 +181,18 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **21:41 UTC: STOPPED for the usage limit. Resume from here.** Nothing merged this stretch. Seven agents were still
+  running and will be cut off at some point without reporting; on resume, check each PR for a new comment or head before
+  sending anything again, and check the three lock folders in the scratchpad (`simulator.lock`, `novice-simulator.lock`,
+  `local-stack.lock`): a lock whose owner is no longer running is stale and may be removed, then `bun run local:stop`.
+  In flight: #117 novice test at `d8c8edd` (code and UX pass; merge if it passes); #120 UX confirmation at `0aea644`
+  (code passes; merge only if it passes and the Train tab looks as on main); #118 novice test on the previews at
+  `8e7fc04` (code and UX pass; then one small round, re-stamps, Ready list); #121 builder’s fix round 2 (head `aa92bae`,
+  not yet reported; then both confirmations); #123 UX review at `6bc0818` (code passes; then one round of four
+  should-fixes); #124 UX review at `3dfdcc7` (code passes; then one round that splits the workout Undo out for the
+  owner); X2 builder, PR #125 at `2cc3ac0`, not yet reported, no reviews started. Queued, not started: #122 UX review;
+  #119 novice test with the flag on; a one-word change to #107 (add `coach` to its kind list). On your Ready list since
+  the last summary: item 12, #116 sign-in.
 - **Resumed 22 Dec 17:13 UTC after the usage limit (stopped 14:04 UTC; about three hours lost).** All seven agents had
   been cut off mid-step with nothing posted, and all seven are running again from where they stopped: Plus stage 1L
   (#118, now at `89f02c8`), Today fix round 1 (#119), Follow-ups 5 fix round 2 (#120), the #117 UX review, the #116
