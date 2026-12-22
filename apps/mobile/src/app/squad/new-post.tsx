@@ -14,7 +14,7 @@ import { SquadOff } from "@/components/squad/SquadOff";
 import { showSupport } from "@/components/squad/support";
 import { useSettings, useUpdateSettings } from "@/data/progress";
 import { useCreatePost, useSquadOn, useWorkoutPost } from "@/data/squad";
-import { useWorkoutHistoryList } from "@/data/train";
+import { useHistoryWorkout } from "@/data/train";
 import { getFinished } from "@/lib/live-workout";
 import { Button, fixed, IconButton, ListGroup, ListRow, EmptyState, radius, space, useColours, useToast, Text, TextField, useFieldChain } from "@/ui";
 
@@ -23,7 +23,7 @@ export default function NewPost() {
   const c = useColours();
   const toast = useToast();
   const { workoutId } = useLocalSearchParams<{ workoutId: string }>();
-  const history = useWorkoutHistoryList();
+  const history = useHistoryWorkout(workoutId);
   const settings = useSettings().data;
   const update = useUpdateSettings();
   const on = useSquadOn();

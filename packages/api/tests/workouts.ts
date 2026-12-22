@@ -9,7 +9,7 @@ import { createClient } from "@supabase/supabase-js";
 import type { WorkoutEntry } from "@4core/core/programmes";
 import type { CardioSummary } from "@4core/core/tracking";
 import {
-  createFourCoreClient, discardLiveWorkout, finishWorkout, getGameState, getLiveWorkout, getWorkoutXp, listSessionFeedback, listWorkoutHistory, listWorkoutHistoryPage, saveWorkout,
+  createFourCoreClient, discardLiveWorkout, finishWorkout, getGameState, getLiveWorkout, getWorkoutXp, listSessionFeedback, listWorkoutHistory, listWorkoutHistoryPage, saveWorkout, getWorkout,
   listWorkouts, saveLiveWorkout, saveSessionFeedback, syncGame,
   deleteCustomExercise, deleteTemplate, listCustomExercises, listExerciseMuscles, listTemplates, saveCustomExercise, saveTemplate,
   getActivePlan, goalConfigOf, goalStampOf, refreshGoalPlan, saveGoalPlan,
@@ -201,6 +201,8 @@ try {
   check("a workout saved further back is found when its page is read", read.at(-1) === oldest.id);
   check("a live workout never appears in a page", !read.includes(liveOld));
   check("only the last page has no next, and later pages are not counted again", pages.slice(0, -1).every((p) => p.next !== null) && pages.at(-1)!.next === null && pages.slice(1).every((p) => p.total === null), pages.map((p) => p.workouts.length));
+  // A workout left open after the list dropped back to its first page is read on its own, finished only.
+  check("a finished workout reads by id, a live one does not", (await getWorkout(db, oldest.id))?.id === oldest.id && (await getWorkout(db, liveOld)) === null && (await getWorkout(db, crypto.randomUUID())) === null);
   await discardLiveWorkout(db, liveOld);
 } catch (error) {
   check("ran without errors", false, String(error));

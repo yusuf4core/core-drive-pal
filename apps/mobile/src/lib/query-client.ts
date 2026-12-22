@@ -7,11 +7,13 @@ import { QueryClient } from "@tanstack/react-query";
 import { isHistoryQueryKey, savedWithFirstPageOnly } from "@4core/core/history-pages";
 
 export const DAY = 24 * 60 * 60 * 1000;
+/** How long a read stays fresh before a focus, reconnect or new screen reads it again. */
+export const STALE_TIME = 60_000;
 
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 60_000,
+      staleTime: STALE_TIME,
       // Keep data long enough to be worth persisting, so Today opens with last known numbers.
       gcTime: DAY,
       // A missing profile is an answer, not a blip: the layout sends the account to finish onboarding at once.

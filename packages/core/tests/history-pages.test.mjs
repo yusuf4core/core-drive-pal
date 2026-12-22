@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { isHistoryQueryKey, canLoadMoreHistory, firstPageOnly, HISTORY_FIRST_PAGE, HISTORY_PAGE, historyFooter, historyKnown, historyPageSize, historyTotal, loadedWorkouts, nearListEnd, recentWorkouts, refetchHistoryOnEvent, savedWithFirstPageOnly, upsertIntoPages } from "../src/history-pages.ts";
+import { historyEventAction, historyQueryKey, isHistoryQueryKey, canLoadMoreHistory, firstPageOnly, HISTORY_FIRST_PAGE, HISTORY_PAGE, historyFooter, historyKnown, historyPageSize, historyTotal, loadedWorkouts, nearListEnd, recentWorkouts, savedWithFirstPageOnly, upsertIntoPages } from "../src/history-pages.ts";
 
 const w = (id, date = "2026-12-01") => ({ id, date, week: 1, programmeId: "p", dayId: "d", title: "Upper", durationMin: 40, volumeKg: 0, prs: [], exercises: [] });
 const ids = (list) => list.map((x) => x.id);
@@ -81,10 +81,23 @@ describe("history pages", () => {
     expect(canLoadMoreHistory({ ...ready, isFetchNextPageError: true })).toBe(false);
   });
 
-  test("focus and reconnect refetch history only while it is one page", () => {
-    expect(refetchHistoryOnEvent(0)).toBe(true);
-    expect(refetchHistoryOnEvent(1)).toBe(true);
-    expect(refetchHistoryOnEvent(2)).toBe(false);
+  test("focus, reconnect and mount: a normal refetch at one page, the first page only when longer and stale", () => {
+    expect(historyEventAction(0, true)).toBe("refetch");
+    expect(historyEventAction(1, true)).toBe("refetch");
+    expect(historyEventAction(1, false)).toBe("refetch");
+    expect(historyEventAction(2, true)).toBe("first-page");
+    expect(historyEventAction(5, false)).toBe("none");
+  });
+
+  test("the saved-copy trim recognises the history key, and only it", () => {
+    expect(isHistoryQueryKey(historyQueryKey("u"))).toBe(true);
+    expect(isHistoryQueryKey(historyQueryKey("another-member"))).toBe(true);
+    // Each part of the check is needed: a key one longer, one shorter, or with another last part is not history.
+    expect(isHistoryQueryKey([...historyQueryKey("u"), "extra"])).toBe(false);
+    expect(isHistoryQueryKey(historyQueryKey("u").slice(0, 3))).toBe(false);
+    expect(isHistoryQueryKey(["u", "train", "history", "list"])).toBe(false);
+    expect(isHistoryQueryKey(["u", "train", "feedback", "pages"])).toBe(false);
+    expect(isHistoryQueryKey(["u", "fuel", "history", "pages"])).toBe(false);
   });
 
   test("the copy saved on the phone keeps the first history page only, and every other query whole", () => {

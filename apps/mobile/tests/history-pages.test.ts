@@ -16,10 +16,11 @@ describe("history readers", () => {
     expect(data).toContain("listWorkoutHistoryPage(db, { after: pageParam, limit: historyPageSize(pageParam) })");
   });
 
-  test("screens that open a workout from the list find it on any loaded page", () => {
+  test("screens that open a workout from the list find it on any loaded page, or read it by id once the list drops back", () => {
+    expect(data).toContain("queryFn: () => getWorkout(db, id!), enabled: missing");
     for (const path of ["src/app/workout/[id].tsx", "src/app/share/[id].tsx", "src/app/templates/save.tsx", "src/app/squad/new-post.tsx"]) {
       const src = read(path);
-      expect(src).toContain("const history = useWorkoutHistoryList();");
+      expect(src).toMatch(/const history = useHistoryWorkout\((id|workoutId)\);/);
       expect(src).toContain("history.data?.workouts.find(");
     }
   });
@@ -47,14 +48,17 @@ describe("history readers", () => {
   });
 
   test("refreshes read the first page only, and the saved copy keeps the first page only", () => {
-    expect(data).toContain("client.fetchInfiniteQuery({ ...historyQuery(uid), pages: 1, staleTime: 0 })");
+    expect(data).toContain("return refreshFirstPage(client, historyQuery(uid));");
+    expect(data).toContain("history: historyQueryKey,");
     // After a finish and a body check-in: the first page again, not every loaded page.
     expect(data).toContain("        refreshHistory(client, uid),");
     expect(data).not.toContain("invalidateQueries({ queryKey: trainKeys.history(uid) })");
     expect(read("src/data/body.ts")).toContain("refreshHistory(client, uid).catch(() => undefined)");
     // Focus and reconnect wait while the list is long.
-    expect(data).toContain("refetchOnWindowFocus: (q: { state: { data: HistoryCache | undefined } }) => refetchHistoryOnEvent(");
-    expect(data).toContain("refetchOnReconnect: (q: { state: { data: HistoryCache | undefined } }) => refetchHistoryOnEvent(");
+    expect(data).toContain("refetchOnWindowFocus: onHistoryEvent,");
+    expect(data).toContain("refetchOnMount: onHistoryEvent,");
+    expect(data).toContain("refetchOnReconnect: onHistoryEvent,");
+    expect(data).toContain("historyEventRefetch((uid) => refreshHistory(queryClient, uid), STALE_TIME)");
     expect(read("src/lib/query-client.ts")).toContain("savedWithFirstPageOnly(client.clientState.queries, isHistoryQueryKey)");
   });
 

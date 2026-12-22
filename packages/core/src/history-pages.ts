@@ -87,15 +87,25 @@ export function canLoadMoreHistory(s: { open: boolean; hasNextPage: boolean; isF
 }
 
 /**
- * A focus or reconnect refetch would read every loaded page again, one after another. While the list holds more than
- * the first page it is left to the list, which refreshes the first page only (and drops the rest) when the member
- * leaves it or pulls to refresh.
+ * What a focus, reconnect or mount does to the history, which the rules read too, so it is never left stale:
+ * - one page (or none): TanStack Query's own refetch, when stale, as for any query;
+ * - more than one page and stale: the first page read again and the rest dropped (refreshHistory), never every loaded
+ *   page one after another;
+ * - more than one page and fresh: nothing.
  */
-export function refetchHistoryOnEvent(pageCount: number): boolean {
-  return pageCount <= 1;
+export type HistoryEventAction = "refetch" | "first-page" | "none";
+
+export function historyEventAction(pageCount: number, stale: boolean): HistoryEventAction {
+  if (pageCount <= 1) return "refetch";
+  return stale ? "first-page" : "none";
 }
 
-/** The history cache's key on the phone: [member, "train", "history", "pages"] (trainKeys.history in the app). */
+/** The history cache's key on the phone (trainKeys.history in the app is this). */
+export function historyQueryKey(uid: string) {
+  return [uid, "train", "history", "pages"] as const;
+}
+
+/** Whether a key is historyQueryKey's, for any member. */
 export function isHistoryQueryKey(key: readonly unknown[]): boolean {
   return key.length === 4 && key[1] === "train" && key[2] === "history" && key[3] === "pages";
 }

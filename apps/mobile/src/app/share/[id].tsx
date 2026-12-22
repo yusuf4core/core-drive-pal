@@ -19,7 +19,7 @@ import { localDateKey } from "@4core/core/data";
 import { useTodayCores } from "@/data/fuel";
 import { useBodyMap, usePhotos, usePhotoSources } from "@/data/progress";
 import { useDailyProgress, useGameState, useProfile } from "@/data/queries";
-import { useWorkoutHistoryList } from "@/data/train";
+import { useHistoryWorkout } from "@/data/train";
 import { useGpsSession } from "@/lib/gps-recorder";
 import { haptic } from "@/lib/haptics";
 import { useLiveState } from "@/lib/live-workout";
@@ -37,7 +37,7 @@ export default function ShareScreen() {
   const toast = useToast();
   const scheme = useScheme();
   const window = useWindowDimensions();
-  const history = useWorkoutHistoryList();
+  const history = useHistoryWorkout(id);
   const { finished } = useLiveState();
   const ran = useGpsSession().finished;
   const profile = useProfile();

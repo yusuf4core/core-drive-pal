@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
 import { useSaveTemplate, useTemplates } from "@/data/library";
-import { useWorkoutHistoryList } from "@/data/train";
+import { useHistoryWorkout } from "@/data/train";
 import { haptic } from "@/lib/haptics";
 import { getFinished, getLive } from "@/lib/live-workout";
 import { Button, Text, TextField, useToast } from "@/ui";
@@ -13,7 +13,7 @@ import { Button, Text, TextField, useToast } from "@/ui";
 export default function SaveTemplateSheet() {
   const toast = useToast();
   const { workoutId } = useLocalSearchParams<{ workoutId?: string }>();
-  const history = useWorkoutHistoryList();
+  const history = useHistoryWorkout(workoutId);
   const templates = useTemplates();
   const save = useSaveTemplate();
   const source = useMemo(() => {

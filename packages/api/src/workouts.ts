@@ -101,6 +101,14 @@ export async function listWorkoutHistory(db: Db, limit = 200): Promise<WorkoutEn
   return (await listWorkoutHistoryPage(db, { limit })).workouts;
 }
 
+/** One of the member's finished workouts by id, or null (row level security: only their own). */
+export async function getWorkout(db: Db, id: string): Promise<WorkoutEntry | null> {
+  const row = unwrapMaybe(await db.from("workouts").select("*, workout_sets(*), cardio_sessions(*)").eq("id", id).not("finished_at", "is", null).maybeSingle());
+  if (!row) return null;
+  const { workout_sets, cardio_sessions, ...w } = row;
+  return rowsToWorkout(w, workout_sets, cardio_sessions[0] ?? null);
+}
+
 /**
  * Where a page of history ended: the last workout's day, finish time and id, exactly as the database holds them (a
  * finish time read back as milliseconds could fall between two workouts finished in the same millisecond).
