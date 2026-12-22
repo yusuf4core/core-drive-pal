@@ -25,7 +25,7 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
   #85 Maestro flows (spend; now has conflicts with main), #95 Public share links (behind a switch, five decisions
   first: Waiting for Yusuf 1e), #100 privacy, terms, deletion and help pages (also for a lawyer), **#102 date of birth
   and under-18 body rules in the database (new, 07:20 UTC)**, **#106 small back end fixes and #107 recap and Wrapped
-  pushes (new, 22 Dec 07:42 UTC)**. #100, #106 and #107 need only “Update branch”. **#102 (new head `f839916`) and #95 (new head `02568bd`) are ready again: each was brought up to date with main after #108, and the code and words confirmations of each update passed. #102 needs only “Update branch”; #95 is up to date and merges cleanly now.**
+  pushes (new, 22 Dec 07:42 UTC)**. #100, #106 and #107 need only “Update branch”. **#102 (new head `f839916`) and #95 (new head `02568bd`) are ready again: each was brought up to date with main after #108, and the code and words confirmations of each update passed. All of #95, #100, #102, #106 and #107 are now one or two merges behind main (#105, #110) and need “Update branch”; each merges without a conflict, and a reviewer is running the tests on a trial merge of each with main as it is now (22 Dec 08:53 UTC), so a red CI after “Update branch” does not surprise you.**
 - **Being built, mine to merge if both reviews pass:** Follow-ups 3 (small fixes reviewers found on #104, #105,
   #108 and #110) and the release checklist run (L4). **For you when it passes:** #109 route suggestions (fix
   round 2 running: two UX blockers and a way for one member to pause route fetches for everyone).
@@ -959,3 +959,5 @@ sign-in, reset password and onboarding only. That fix is in #99.
 **22 Dec 08:48 UTC.** #95: both confirmations of the update passed at `02568bd`; its Ready for Yusuf entry (item 2) is updated. Agents running: 4 (#109 builder, #110 UX review, Follow-ups 3 builder, L4 builder).
 
 **22 Dec 08:52 UTC.** #110 merged (`23e160c`): 17 merged by the lead. The #109 and Follow-ups 3 builders are told that main moved, and how #109’s one conflict on the run start screen resolves. Agents running: 3 (#109 builder, Follow-ups 3 builder, L4 builder).
+
+**22 Dec 08:53 UTC.** Trial merges of #95, #100, #102, #106 and #107 with main `23e160c`: all five are textually clean; a reviewer is running the unit tests and typechecks on each merged tree (read-only, nothing pushed). #109 conflicts with main in the run start screen, as expected; its builder has the resolution. Agents running: 4.
