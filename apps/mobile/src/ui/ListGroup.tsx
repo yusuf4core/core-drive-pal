@@ -3,7 +3,7 @@ import { Children, Fragment, type ReactNode } from "react";
 import { Pressable, Switch, useWindowDimensions, View } from "react-native";
 import { Text } from "./Text";
 import { useColours } from "./theme";
-import { radius, space } from "./tokens";
+import { disabledOpacity, radius, space } from "./tokens";
 import { ChevronRight } from "./icons";
 
 /** Grouped rows on one surface with hairline dividers, like the web app's grouped lists. */
@@ -58,7 +58,12 @@ export function ListRow({ label, detail, value, icon, onPress: press, destructiv
       accessibilityHint={accessibilityHint ?? detail}
       accessibilityRole={toggle ? "switch" : choice ? "radio" : onPress || disabled ? "button" : "text"}
       accessibilityState={toggle ? { checked: toggle.value, disabled } : choice ? { selected, disabled } : disabled ? { disabled } : undefined}
-      style={({ pressed }) => [{ minHeight: 56, paddingHorizontal: space.lg, paddingVertical: space.md, flexDirection: "row", alignItems: "center", gap: space.md }, pressed && { backgroundColor: c.pressed }]}
+      style={({ pressed }) => [
+        { minHeight: 56, paddingHorizontal: space.lg, paddingVertical: space.md, flexDirection: "row", alignItems: "center", gap: space.md },
+        pressed && { backgroundColor: c.pressed },
+        // Dimmed on screen as VoiceOver says it is.
+        disabled && { opacity: disabledOpacity },
+      ]}
     >
       {icon}
       <View style={{ flex: 1, minWidth: 0 }}>

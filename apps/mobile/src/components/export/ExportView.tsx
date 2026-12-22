@@ -1,6 +1,6 @@
 // The Export to a spreadsheet screen as a view: what to export, the dates, one Export button and one status line.
 // The screen (settings/export) and the development preview (dev/export) both draw it.
-import { emptyLine, type ExportKind, type ExportRange } from "@4core/core/csv";
+import { emptyLine, importNoteLines, type ExportKind, type ExportRange, type ImportNotes } from "@4core/core/csv";
 import { formatNumber } from "@4core/core/i18n";
 import { router } from "expo-router";
 import { useEffect } from "react";
@@ -9,7 +9,15 @@ import type { ExportStage } from "@/lib/csv-export";
 import { t } from "@/lib/i18n";
 import { Button, ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours } from "@/ui";
 
-export type ExportStatus = { kind: "idle" } | { kind: "busy"; stage: ExportStage } | { kind: "done"; rows: number } | { kind: "empty" } | { kind: "error" } | { kind: "tooMany" };
+export type ExportStatus =
+  | { kind: "idle" }
+  | { kind: "busy"; stage: ExportStage }
+  | { kind: "done"; rows: number }
+  /** leftOut: Strava workouts left out, so the line can say they were all Strava's. */
+  | { kind: "empty"; leftOut: number }
+  | { kind: "error" }
+  | { kind: "shareFailed" }
+  | { kind: "tooMany" };
 
 const KINDS: ReadonlyArray<{ value: ExportKind; label: () => string }> = [
   { value: "workouts", label: () => t("export:screen.workouts") },
@@ -30,9 +38,11 @@ function statusLine(status: ExportStatus, kind: ExportKind, range: ExportRange):
       // The share sheet doesn't say whether anything was sent, so this says only what is true: the file was made.
       return t("export:screen.ready", { count: status.rows, rows: formatNumber(status.rows) });
     case "empty":
-      return emptyLine(range);
+      return emptyLine(kind, range, status.leftOut);
     case "error":
       return t("export:screen.failed");
+    case "shareFailed":
+      return t("export:screen.shareFailed");
     case "tooMany":
       return t("export:screen.tooMany");
     default:
@@ -45,7 +55,7 @@ type Props = {
   range: ExportRange;
   status: ExportStatus;
   /** Which import notes apply to this member, or null while that is not known yet (nothing shows). */
-  notes: { strava: boolean; imports: boolean } | null;
+  notes: ImportNotes | null;
   onKind: (kind: ExportKind) => void;
   onRange: (range: ExportRange) => void;
   onExport: () => void;
@@ -55,11 +65,13 @@ export function ExportView({ kind, range, status, notes, onKind, onRange, onExpo
   const c = useColours();
   const busy = status.kind === "busy";
   const line = statusLine(status, kind, range);
-  const failed = status.kind === "error" || status.kind === "tooMany";
+  const failed = status.kind === "error" || status.kind === "shareFailed" || status.kind === "tooMany";
+  const noteLines = kind === "workouts" && notes ? importNoteLines(notes) : [];
 
-  // Android reads the live region below; iOS has no live regions, so the line is announced as it changes.
+  // Android reads the live region below; iOS has no live regions, so the line is announced as it changes. Queued, so
+  // it waits for VoiceOver to read the button it returns to when the share sheet closes, rather than being cut off.
   useEffect(() => {
-    if (line && Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(line);
+    if (line && Platform.OS === "ios") AccessibilityInfo.announceForAccessibilityWithOptions(line, { queue: true });
   }, [line]);
 
   return (
@@ -67,6 +79,7 @@ export function ExportView({ kind, range, status, notes, onKind, onRange, onExpo
       <View style={{ gap: space.xs, paddingHorizontal: space.xs }}>
         <Text variant="body" tone="muted">{t("export:screen.intro")}</Text>
         <Text variant="body" tone="muted">{t("export:screen.introWhere")}</Text>
+        <Text variant="body" tone="muted">{t("export:screen.introPrivate")}</Text>
       </View>
 
       <ListGroup title={t("export:screen.what")}>
@@ -90,10 +103,11 @@ export function ExportView({ kind, range, status, notes, onKind, onRange, onExpo
       </View>
 
       {/* Below everything, so these arriving once the connected apps load move nothing above them. */}
-      {kind === "workouts" && notes && (notes.strava || notes.imports) ? (
+      {noteLines.length > 0 ? (
         <View style={{ gap: space.xs, paddingHorizontal: space.xs }}>
-          {notes.strava ? <Text variant="caption" tone="muted">{t("export:screen.strava")}</Text> : null}
-          {notes.imports ? <Text variant="caption" tone="muted">{t("export:screen.imports")}</Text> : null}
+          {noteLines.map((note) => (
+            <Text key={note} variant="caption" tone="muted">{note}</Text>
+          ))}
         </View>
       ) : null}
     </Screen>

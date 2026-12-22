@@ -5,7 +5,7 @@ import { importNotes, type ExportKind, type ExportRange } from "@4core/core/csv"
 import { useEffect, useRef, useState } from "react";
 import { ExportView, type ExportStatus } from "@/components/export/ExportView";
 import { useConnectedApps } from "@/data/connections";
-import { shareCsv } from "@/lib/csv-export";
+import { clearOldExports, shareCsv, ShareFailedError } from "@/lib/csv-export";
 import { haptic } from "@/lib/haptics";
 import { useUnits } from "@/lib/prefs";
 
@@ -17,7 +17,14 @@ export default function ExportScreen() {
   const [status, setStatus] = useState<ExportStatus>({ kind: "idle" });
   // Leaving the screen mid-export drops the result: no share sheet opens over the next screen.
   const closed = useRef(false);
-  useEffect(() => () => void (closed.current = true), []);
+  useEffect(() => {
+    closed.current = false;
+    // No export file outlives the visit after it: earlier ones go as the screen opens.
+    clearOldExports();
+    return () => {
+      closed.current = true;
+    };
+  }, []);
 
   const pick = <T,>(set: (v: T) => void) => (value: T) => {
     haptic.selection();
@@ -31,15 +38,15 @@ export default function ExportScreen() {
     try {
       const result = await shareCsv(kind, range, units, (stage) => !closed.current && setStatus({ kind: "busy", stage }), () => closed.current);
       if (!result || closed.current) return;
-      if (result.rows === 0) return setStatus({ kind: "empty" });
+      if (result.rows === 0) return setStatus({ kind: "empty", leftOut: result.leftOut });
       haptic.success();
       setStatus({ kind: "done", rows: result.rows });
     } catch (e) {
-      if (!closed.current) setStatus({ kind: e instanceof ExportTooLargeError ? "tooMany" : "error" });
+      if (!closed.current) setStatus({ kind: e instanceof ExportTooLargeError ? "tooMany" : e instanceof ShareFailedError ? "shareFailed" : "error" });
     }
   };
 
   // Null until the connected apps load, so the notes are decided once and never pop in.
-  const notes = apps.data ? importNotes(apps.data) : apps.isError ? { strava: false, imports: false } : null;
+  const notes = apps.data ? importNotes(apps.data) : apps.isError ? importNotes([]) : null;
   return <ExportView kind={kind} range={range} status={status} notes={notes} onKind={pick(setKind)} onRange={pick(setRange)} onExport={() => void run()} />;
 }

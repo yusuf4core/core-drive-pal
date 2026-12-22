@@ -10,11 +10,13 @@
 // Strava data to its owner inside the app). A workout is Strava's when the workout says so (imported_from) or its
 // cardio does, so half an import with no cardio row is still left out. Google Health and Health Connect imports are
 // the member's own data and are included, with their source in its own column.
-import { activityById } from "./activities.ts";
-import { isStrava, type ConnectionStatus, type Provider } from "./activity-sources.ts";
+import { ACTIVITIES, activityById } from "./activities.ts";
+import { IMPORT_KINDS, isStrava, type ConnectionStatus, type Provider } from "./activity-sources.ts";
 import { entryPortion } from "./fuel.ts";
+import { GPS_KINDS } from "./gps-run.ts";
 import { hasKey, t } from "./i18n.ts";
 import { MEALS, type LogEntry } from "./log.ts";
+import { OWN_KINDS } from "./own-sessions.ts";
 import { wallClock } from "./time-zones.ts";
 import { distanceValue, energyLabel, energyValue, liquidValue, weightValue, type Units } from "./units.ts";
 
@@ -64,18 +66,35 @@ export function csvFileName(kind: ExportKind, today: string): string {
   return kind === "workouts" ? `4core-workouts-${today}.csv` : `4core-food-and-water-${today}.csv`;
 }
 
-/** The line when nothing matched. Suggests All time only when it is not already chosen, so it never loops. */
-export function emptyLine(range: ExportRange): string {
-  return range === "all" ? t("export:screen.nothingYet") : t("export:screen.nothing");
+/**
+ * The line when nothing matched, saying what was empty. Workouts that were all Strava's say so, since the Train tab
+ * shows them. Suggests All time only when it is not already chosen, so it never loops.
+ */
+export function emptyLine(kind: ExportKind, range: ExportRange, leftOut: number): string {
+  if (kind === "workouts" && leftOut > 0) return t("export:screen.onlyStrava");
+  if (range === "all") return kind === "workouts" ? t("export:screen.nothingYetWorkouts") : t("export:screen.nothingYetFood");
+  return kind === "workouts" ? t("export:screen.nothingWorkouts") : t("export:screen.nothingFood");
 }
 
+export type ImportNotes = { strava: boolean; googleHealth: boolean; healthConnect: boolean };
+
 /**
- * Which notes about imports apply to this member: the Strava one only with Strava linked (now or before), the
- * Google Health and Health Connect one only with one of those. A provider never linked has no status or not_linked.
+ * Which notes about imports apply to this member, one per app they linked (now or before). A provider never linked
+ * has no status or not_linked.
  */
-export function importNotes(apps: ReadonlyArray<{ provider: Provider; status: ConnectionStatus | null }>): { strava: boolean; imports: boolean } {
+export function importNotes(apps: ReadonlyArray<{ provider: Provider; status: ConnectionStatus | null }>): ImportNotes {
   const linked = (p: Provider) => apps.some((a) => a.provider === p && a.status !== null && a.status !== "not_linked");
-  return { strava: linked("strava"), imports: linked("google_health") || linked("health_connect") };
+  return { strava: linked("strava"), googleHealth: linked("google_health"), healthConnect: linked("health_connect") };
+}
+
+/** The lines for those notes: what is included first, then the Strava one. Only the apps linked are named. */
+export function importNoteLines(notes: ImportNotes): string[] {
+  const lines: string[] = [];
+  if (notes.googleHealth && notes.healthConnect) lines.push(t("export:screen.imports"));
+  else if (notes.googleHealth) lines.push(t("export:screen.importsGoogleHealth"));
+  else if (notes.healthConnect) lines.push(t("export:screen.importsHealthConnect"));
+  if (notes.strava) lines.push(t("export:screen.strava"));
+  return lines;
 }
 
 /** The cardio part of a workout, as much as the file needs. */
@@ -110,9 +129,33 @@ export function workoutSource(w: Pick<ExportWorkout, "cardio" | "importedFrom">)
   return source;
 }
 
-/** What kind of workout: an activity's own name, Strength without cardio, Cardio otherwise. */
-export function workoutType(w: Pick<ExportWorkout, "cardio">): string {
-  if (!w.cardio) return t("export:values.strength");
+/** The exercise ids 4Core writes for a session counted only in minutes: imports, GPS, Log activity and Log a session. */
+const MINUTES_ONLY: ReadonlySet<string> = new Set([
+  ...Object.values(IMPORT_KINDS).map((k) => k.exerciseId),
+  ...GPS_KINDS.map((k) => k.exerciseId),
+  ...ACTIVITIES.map((a) => a.exerciseId),
+  ...OWN_KINDS.map((k) => k.exerciseId),
+]);
+
+/**
+ * Whether an exercise only stands for the session: a minutes-only exercise (its one set holds the minutes as reps
+ * and 0 kg) in a workout with cardio, which carries the time, or as the workout's only exercise with one set, where
+ * Workout minutes does. The same exercise logged with the workout logger alongside others is kept.
+ */
+export function isPlaceholderSet(w: Pick<ExportWorkout, "cardio" | "exercises">, ex: Pick<ExportExercise, "exerciseId" | "sets">): boolean {
+  if (!MINUTES_ONLY.has(ex.exerciseId)) return false;
+  return !!w.cardio || (w.exercises.length === 1 && ex.sets.length === 1);
+}
+
+/**
+ * What kind of workout: an activity's own name, or Cardio. Without cardio, Strength, or for a session logged only in
+ * minutes (a class from Log a session), that session's name.
+ */
+export function workoutType(w: Pick<ExportWorkout, "cardio"> & { exercises?: ExportWorkout["exercises"] | undefined }): string {
+  if (!w.cardio) {
+    const only = w.exercises?.length === 1 ? w.exercises[0] : undefined;
+    return only && isPlaceholderSet({ exercises: w.exercises! }, only) ? only.name : t("export:values.strength");
+  }
   const id = w.cardio.activity;
   if (id) {
     const known = activityById(id);
@@ -152,8 +195,8 @@ export type CsvResult = { text: string; rows: number; leftOut: number };
 
 /**
  * Workouts, oldest first: one line per ticked set, one line for the cardio part (distance and time), and one line
- * for a workout with neither. A cardio workout's placeholder set (a sport-* exercise, which only stands for the
- * activity) is not repeated as a set. Older cardio saved on its own comes in as a workout of its own. Strava's are
+ * for a workout with neither. A placeholder set (isPlaceholderSet), which only stands for the session, is not
+ * written as a set. Older cardio saved on its own comes in as a workout of its own. Strava's are
  * left out and counted.
  */
 export function workoutsCsv(workouts: ReadonlyArray<ExportWorkout>, units: Pick<Units, "weight" | "distance">, loneCardio: ReadonlyArray<ExportLoneCardio> = []): CsvResult {
@@ -172,7 +215,7 @@ export function workoutsCsv(workouts: ReadonlyArray<ExportWorkout>, units: Pick<
       rows.push([...head, null, null, null, null, null, distanceValue(w.cardio.distanceKm, units.distance, 2) || null, clockDuration(w.cardio.durationSec)]);
     }
     for (const ex of w.exercises) {
-      if (w.cardio && ex.exerciseId.startsWith("sport-")) continue;
+      if (isPlaceholderSet(w, ex)) continue;
       let n = 0;
       for (const s of ex.sets) {
         if (!s.done) continue;
