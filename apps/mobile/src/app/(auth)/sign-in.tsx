@@ -10,7 +10,7 @@ import { authMessage } from "@/lib/auth-errors";
 import { useOnboarding } from "@/lib/onboarding";
 import { continueWith } from "@/lib/social-sign-in";
 import { db } from "@/lib/supabase";
-import { Button, space, Text, TextField, useToast, useFieldChain } from "@/ui";
+import { Button, ErrorText, space, Text, TextField, useToast, useFieldChain } from "@/ui";
 
 export default function SignInScreen() {
   const toast = useToast();
@@ -59,7 +59,8 @@ export default function SignInScreen() {
       <SocialSignIn onPress={social} />
       <TextField label={t("screens:auth.signIn.email")} value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" autoCorrect={false} textContentType="emailAddress" {...field(0)} />
       <TextField label={t("screens:auth.signIn.password")} value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="current-password" textContentType="password" {...field(1)} />
-      {error ? <Text tone="danger" accessibilityRole="alert">{error}</Text> : null}
+      {/* Cleared on every Sign in, so a wrong password is said each time it comes back. */}
+      <ErrorText variant="body">{error}</ErrorText>
       <Button label={t("screens:auth.signIn.signIn")} onPress={signIn} loading={busy} disabled={!email || !password} />
       {unconfirmed ? <Button label={t("screens:auth.signIn.sendACodeToConfirm")} variant="secondary" onPress={resend} /> : null}
       <View style={{ gap: space.md, alignItems: "center", marginTop: space.sm }}>

@@ -1,6 +1,6 @@
 import { t } from "@/lib/i18n";
 import { DEFAULT_GROUP_COLOUR, GROUP_COLOURS, GROUP_DESCRIPTION_MAX, GROUP_NAME_MAX, type GroupColour } from "@4core/core/groups";
-import type { GroupSaved } from "@4core/api";
+import { memberMessage, type GroupSaved } from "@4core/api";
 import { router, useLocalSearchParams } from "expo-router";
 import { Check } from "lucide-react-native";
 import { useState } from "react";
@@ -38,7 +38,7 @@ export default function NewGroup() {
       toast(t("screens:squad.groupNew.isReadyInvitePeopleIn", { name: name.trim() }));
       setTimeout(() => router.push({ pathname: "/squad/group/[id]", params: { id: r.id } }), 350);
     };
-    const failed = (e: Error) => toast(e.message, "error");
+    const failed = (e: Error) => toast(memberMessage(e), "error");
     if (id) update.mutate({ id, ...fields }, { onSuccess: done, onError: failed });
     else playFairFirst("squad", () => create.mutate(fields, { onSuccess: done, onError: failed }));
   };

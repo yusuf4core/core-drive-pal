@@ -518,6 +518,12 @@
     },
     "skeleton": {
       "loading": "Loading"
+    },
+    "access": {
+      "showPassword": "Show password",
+      "fieldWithError": "{{name}}. {{error}}",
+      "shareSize": "Picture size",
+      "shareStyle": "Light or dark"
     }
   },
   "data": {
@@ -626,6 +632,7 @@
       "nothingPlaying": "Nothing playing",
       "chooseAMusicApp": "Choose a music app",
       "opensTheMusicPlayer": "Opens the music player",
+      "opensAudioApps": "Opens your audio apps",
       "pause": "Pause",
       "play": "Play",
       "musicWhileYouTrain": "Music while you train",
@@ -727,8 +734,7 @@
       "performance": "Performance",
       "hydration": "Hydration",
       "recovery": "Recovery",
-      "percent": "{{name}} {{value}} percent",
-      "n4CoresOf4Closed": "4 Cores. {{closed}} of 4 closed. {{label}}.",
+      "n4CoresOf4Closed": "4 Cores, {{closed}} of 4 closed",
       "count": "{{closed}}/4",
       "closed": "closed"
     },
@@ -985,6 +991,7 @@
       "setsYourEnergyProteinAnd": "Sets your energy, protein and water targets.",
       "sex": "Sex",
       "heightFt": "Height (ft)",
+      "heightIn": "Height (in)",
       "heightInches": "Height, inches",
       "heightCm": "Height (cm)",
       "weightLb": "Weight (lb)",
@@ -1193,13 +1200,11 @@
       "copyFromYesterday": "Copy from yesterday",
       "copyAPastMeal": "Copy a past meal",
       "saveAsAMeal": "Save as a meal",
-      "cancel": "Cancel",
       "dailyTargets": "Daily targets",
       "editDailyTargets": "Edit daily targets",
       "edit": "Edit",
       "todaySMeals": "Today’s meals",
       "nothingLoggedYetAddYour": "Nothing logged yet. Add your first meal. Search, quick add or use a saved meal.",
-      "addFood": "{{label}}. {{value}}. Add food",
       "options": "{{label}} options",
       "addTo": "Add to {{label}}",
       "add": "Add",
@@ -1217,7 +1222,8 @@
       "addWater": "Add {{label}} water",
       "energyProtein": "{{energy}}, {{protein}} protein",
       "itemCount_one": "{{count}} item",
-      "itemCount_other": "{{count}} items"
+      "itemCount_other": "{{count}} items",
+      "mealHeading": "{{label}}. {{value}}"
     },
     "squadLayout": {
       "squad": "Squad"
@@ -1288,7 +1294,6 @@
       "keepMealsSteadyDrinkWater": "Keep meals steady, drink water and aim for 8 hours of sleep.",
       "next": "Next: {{title}} {{when}}",
       "viewSession": "View session",
-      "todaySSessionOpensThe": "Today’s session: {{title}}. Opens the session",
       "todaySSession": "Today’s session",
       "min": "{{estMinutes}} min · {{loadLabel}}",
       "done": "Done",
@@ -1300,7 +1305,8 @@
       "statusMissed": "Missed",
       "workoutCount_one": "{{count}} workout",
       "workoutCount_other": "{{count}} workouts",
-      "moreCount": "+ {{count}} more"
+      "moreCount": "+ {{count}} more",
+      "todaySSessionSpoken": "Today’s session: {{title}}, {{duration}}, {{load}}"
     }
   },
   "today": {
@@ -1725,6 +1731,20 @@
       "overAllDone": "Rest over. All sets done.",
       "clock": "Rest, {{duration}} left"
     },
+    "setRow": {
+      "completeSet": "Complete set {{n}}, {{exercise}}",
+      "setDone": "Set {{n}} done, {{exercise}}",
+      "completeWarmUp": "Complete the warm-up set, {{exercise}}",
+      "warmUpDone": "Warm-up set done, {{exercise}}",
+      "startSet": "Start set {{n}}, {{exercise}}",
+      "startWarmUp": "Start the warm-up set, {{exercise}}",
+      "completeSetBare": "Complete set {{n}}",
+      "setDoneBare": "Set {{n}} done",
+      "completeWarmUpBare": "Complete the warm-up set",
+      "warmUpDoneBare": "Warm-up set done",
+      "startSetBare": "Start set {{n}}",
+      "startWarmUpBare": "Start the warm-up set"
+    },
     "add": {
       "addExercise": "Add exercise",
       "createAnExercise": "Create an exercise",
@@ -1797,8 +1817,6 @@
       "warmUpNotCounted": "Warm-up. Not counted.",
       "inProgress": "In progress · {{clock}}",
       "start": "Start",
-      "markSetNotDone": "Mark set not done",
-      "completeSet": "Complete set",
       "addASetTo": "Add a set to {{name}}",
       "rest2": "Rest",
       "rest15SecondsLess": "Rest 15 seconds less",
@@ -1834,7 +1852,13 @@
       "setsTarget_other": "{{count}} sets · {{target}}",
       "setRestTime": "{{clock}} set · {{rest}} rest",
       "setClock": "{{clock}} set",
-      "syncing": "Syncing"
+      "syncing": "Syncing",
+      "restLess": "−15 s",
+      "restMore": "+15 s",
+      "skip": "Skip",
+      "duration": "Duration",
+      "sets": "Sets",
+      "volume": "Volume"
     },
     "swap": {
       "swapExercise": "Swap exercise",
@@ -2000,6 +2024,8 @@
       "tooShortToSave": "Too short to save",
       "sessionsUnderAMinuteOr": "Sessions under a minute or 100 m are not kept.",
       "unfinishedSession": "Unfinished session",
+      "unfinishedAutoPaused": "Unfinished session, auto-paused",
+      "unfinishedPaused": "Unfinished session, paused",
       "pace": "Pace {{paceUnit}}",
       "average": "Average {{paceUnit}}",
       "pausedWhileYouReStill": "Paused while you’re still. It restarts when you move.",
@@ -2019,7 +2045,22 @@
       "timeFastest": "{{time}}  Fastest",
       "miles": "Miles",
       "kilometres": "Kilometres",
-      "syncing": "Syncing"
+      "syncing": "Syncing",
+      "time": "Time",
+      "distance": "Distance",
+      "climb": "Climb",
+      "climbValue": "{{metres}} m"
+    },
+    "figures": {
+      "time": "Time: {{duration}}",
+      "kilometres": "Kilometres: {{value}}",
+      "miles": "Miles: {{value}}",
+      "paceKm": "Pace: {{duration}} per kilometre",
+      "paceMi": "Pace: {{duration}} per mile",
+      "paceNone": "Pace: none yet",
+      "averageKm": "Average pace: {{duration}} per kilometre",
+      "averageMi": "Average pace: {{duration}} per mile",
+      "averageNone": "Average pace: none yet"
     }
   },
   "session": {
@@ -2695,5 +2736,21 @@
     "settingsRowDetail": "Readings, trends and a target",
     "cm": "{{value}} cm",
     "percent": "{{value}}%"
+  },
+  "squadCoachAccess": {
+    "ahead": "Ahead",
+    "youAhead": "You {{scoreText}}, {{firstName}} {{scoreText2}}. You’re ahead.",
+    "themAhead": "You {{scoreText}}, {{firstName}} {{scoreText2}}. {{firstName}} is ahead.",
+    "won": "Won",
+    "youWon": "You {{scoreText}}, {{firstName}} {{scoreText2}}. You won.",
+    "themWon": "You {{scoreText}}, {{firstName}} {{scoreText2}}. {{firstName}} won.",
+    "drawn": "You {{scoreText}}, {{firstName}} {{scoreText2}}. A draw.",
+    "newMessage": "New message. {{from}}: {{body}}",
+    "newNotice": "New message. {{body}}",
+    "andMore_one": "And 1 more message.",
+    "andMore_other": "And {{count}} more messages.",
+    "coachReply": "Coach: {{body}}",
+    "checking": "Checking.",
+    "available": "Available."
   }
 }

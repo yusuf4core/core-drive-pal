@@ -1,5 +1,5 @@
 import { t } from "@/lib/i18n";
-import type { SquadComment } from "@4core/api";
+import { memberMessage, type SquadComment } from "@4core/api";
 import { COMMENT_MAX } from "@4core/core/moderation";
 import { postedAgo } from "@4core/core/squad";
 import { setText } from "@4core/core/workout-session";
@@ -128,7 +128,7 @@ function Composer({ postId, bottom }: { postId: string; bottom: number }) {
         setBody("");
         if (r.support) showSupport(r.support);
       },
-      onError: (e) => toast(e.message, "error"),
+      onError: (e) => toast(memberMessage(e), "error"),
     });
   };
   return (

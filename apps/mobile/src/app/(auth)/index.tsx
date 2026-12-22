@@ -29,6 +29,8 @@ export default function OnboardingScreen() {
   const [underAge, setUnderAge] = useState(false);
   const [busy, setBusy] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  // Raised on every Next that finds an error, so the same error is said again.
+  const [attempt, setAttempt] = useState(0);
   const [codeSentAt, setCodeSentAt] = useState<number | null>(null);
   const toast = useToast();
   const finishing = useAuth().session !== null;
@@ -121,8 +123,10 @@ export default function OnboardingScreen() {
             update(changes);
           }}
           error={birthdayError}
+          attempt={attempt}
           canGo={canGo}
           onNext={() => {
+            setAttempt((n) => n + 1);
             const verdict = checkBirthday(a.dob);
             if (verdict.ok) forward();
             else if (verdict.underAge) {
@@ -181,8 +185,10 @@ export default function OnboardingScreen() {
             update(changes);
           }}
           errors={bodyErrors}
+          attempt={attempt}
           canGo={canGo}
           onNext={() => {
+            setAttempt((n) => n + 1);
             const verdict = checkBodyStats(a);
             if (verdict.ok) forward();
             else setBodyErrors(verdict.errors);
@@ -215,7 +221,7 @@ export default function OnboardingScreen() {
                 // The root layout saves the answers to the account with this email, then moves on to the plan.
                 if (email) setAccountEmail(email);
               } catch (e) {
-                const why = finishProfileError(e instanceof Error ? e.message : String(e));
+                const why = finishProfileError(e);
                 if (why.underAge) {
                   update({ dob: { d: "", m: "", y: "" } });
                   await abandonNewAccount("under-16");

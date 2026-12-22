@@ -17,7 +17,7 @@ const SHOWN: TermId[] = ["rir", "rpe", "pct1rm", "e1rm", "weekly-sets", "deload"
 /** A short list to pick from: the iOS action sheet, or an alert with buttons elsewhere. */
 export function pickFrom<T extends string | number>(title: string, options: readonly T[], label: (o: T) => string, onPick: (o: T) => void) {
   if (Platform.OS === "ios") {
-    ActionSheetIOS.showActionSheetWithOptions({ title, options: [...options.map(label), "Cancel"], cancelButtonIndex: options.length }, (i) => {
+    ActionSheetIOS.showActionSheetWithOptions({ title, options: [...options.map(label), t("screens:lib.choose.cancel")], cancelButtonIndex: options.length }, (i) => {
       if (i < options.length) onPick(options[i]!);
     });
     return;
