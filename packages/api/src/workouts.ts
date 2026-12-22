@@ -98,8 +98,47 @@ export async function listWorkouts(db: Db, from: string, to: string): Promise<Wo
 
 /** The most recent finished workouts, newest first: Train's history, previous weights and PRs. */
 export async function listWorkoutHistory(db: Db, limit = 200): Promise<WorkoutEntry[]> {
-  const rows = unwrap(await db.from("workouts").select("*, workout_sets(*), cardio_sessions(*)").not("finished_at", "is", null).order("performed_on", { ascending: false }).order("finished_at", { ascending: false }).limit(limit));
-  return rows.map(({ workout_sets, cardio_sessions, ...w }) => rowsToWorkout(w, workout_sets, cardio_sessions[0] ?? null));
+  return (await listWorkoutHistoryPage(db, { limit })).workouts;
+}
+
+/**
+ * Where a page of history ended: the last workout's day, finish time and id, exactly as the database holds them (a
+ * finish time read back as milliseconds could fall between two workouts finished in the same millisecond).
+ */
+export type HistoryCursor = { performedOn: string; finishedAt: string; id: string };
+
+export type WorkoutHistoryPage = {
+  workouts: WorkoutEntry[];
+  /** Where the next page starts, or null when this page reached the first workout ever finished. */
+  next: HistoryCursor | null;
+  /** Every finished workout the member has. Counted on the first page only. */
+  total: number | null;
+};
+
+/**
+ * One page of finished workouts, newest first, in the order listWorkoutHistory reads them (day, then finish time, then
+ * id, so two workouts with the same day and finish time always come in the same order). A page starts strictly after
+ * `after`, so a workout saved while the member reads never repeats a row or pushes one out of the next page.
+ */
+export async function listWorkoutHistoryPage(db: Db, opts: { after?: HistoryCursor | null; limit?: number } = {}): Promise<WorkoutHistoryPage> {
+  const limit = opts.limit ?? 200;
+  const after = opts.after ?? null;
+  let query = db.from("workouts").select("*, workout_sets(*), cardio_sessions(*)", after ? undefined : { count: "exact" }).not("finished_at", "is", null);
+  if (after) {
+    // Values are quoted: a timestamp holds the "." and ":" PostgREST reads as separators.
+    const [day, done, id] = [after.performedOn, after.finishedAt, after.id].map((v) => `"${v}"`);
+    query = query.or(`performed_on.lt.${day},and(performed_on.eq.${day},finished_at.lt.${done}),and(performed_on.eq.${day},finished_at.eq.${done},id.lt.${id})`);
+  }
+  // One more than the page, so the last page knows it is the last without another request.
+  const { data, error, count } = await query.order("performed_on", { ascending: false }).order("finished_at", { ascending: false }).order("id", { ascending: false }).limit(limit + 1);
+  const rows = unwrap({ data, error });
+  const page = rows.slice(0, limit);
+  const last = page.at(-1);
+  return {
+    workouts: page.map(({ workout_sets, cardio_sessions, ...w }) => rowsToWorkout(w, workout_sets, cardio_sessions[0] ?? null)),
+    next: rows.length > limit && last ? { performedOn: last.performed_on, finishedAt: last.finished_at!, id: last.id } : null,
+    total: after ? null : (count ?? null),
+  };
 }
 
 export async function deleteWorkout(db: Db, id: string, opts: GameWriteOptions = {}): Promise<void> {

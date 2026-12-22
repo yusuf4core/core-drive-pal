@@ -228,6 +228,12 @@
       "core": "Abs"
     }
   },
+  "historyList": {
+    "loading": "Loading older workouts",
+    "end": "That’s all your workouts.",
+    "couldNotLoad": "Couldn’t load older workouts.",
+    "tryAgain": "Try again"
+  },
   "strengthStandards": {
     "squatBenchPressAndDeadlift": "Squat, bench press and deadlift",
     "vanDenHoekAndOthers": "van den Hoek and others, 2024. 809,986 competition lifts.",

@@ -14,7 +14,7 @@ import { SquadOff } from "@/components/squad/SquadOff";
 import { showSupport } from "@/components/squad/support";
 import { useSettings, useUpdateSettings } from "@/data/progress";
 import { useCreatePost, useSquadOn, useWorkoutPost } from "@/data/squad";
-import { useWorkoutHistory } from "@/data/train";
+import { useWorkoutHistoryList } from "@/data/train";
 import { getFinished } from "@/lib/live-workout";
 import { Button, fixed, IconButton, ListGroup, ListRow, EmptyState, radius, space, useColours, useToast, Text, TextField, useFieldChain } from "@/ui";
 
@@ -23,7 +23,7 @@ export default function NewPost() {
   const c = useColours();
   const toast = useToast();
   const { workoutId } = useLocalSearchParams<{ workoutId: string }>();
-  const history = useWorkoutHistory();
+  const history = useWorkoutHistoryList();
   const settings = useSettings().data;
   const update = useUpdateSettings();
   const on = useSquadOn();
@@ -32,7 +32,7 @@ export default function NewPost() {
   // Title, then caption; the caption takes new lines.
   const field = useFieldChain(2, () => undefined);
   const finished = getFinished()?.entry;
-  const workout = history.data?.find((w) => w.id === workoutId) ?? (finished?.id === workoutId ? finished : null);
+  const workout = history.data?.workouts.find((w) => w.id === workoutId) ?? (finished?.id === workoutId ? finished : null);
   const shared = useMemo(() => (workout ? sharedWorkout(workout) : null), [workout]);
   const [title, setTitle] = useState<string | null>(null);
   const [caption, setCaption] = useState("");

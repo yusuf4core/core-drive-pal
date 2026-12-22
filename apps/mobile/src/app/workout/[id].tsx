@@ -9,7 +9,7 @@ import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { PoweredByStrava } from "@/components/strava/StravaBrand";
-import { useWorkoutHistory } from "@/data/train";
+import { useWorkoutHistoryList } from "@/data/train";
 import { useUnits } from "@/lib/prefs";
 import { formatTonnage } from "@4core/core/units";
 import { Button, Card, EmptyState, radius, space, Text, useColours } from "@/ui";
@@ -23,8 +23,8 @@ export default function WorkoutScreen() {
   const c = useColours();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const history = useWorkoutHistory();
-  const w = history.data?.find((x) => x.id === id) ?? null;
+  const history = useWorkoutHistoryList();
+  const w = history.data?.workouts.find((x) => x.id === id) ?? null;
 
   if (!w) {
     return (

@@ -19,7 +19,7 @@ import { localDateKey } from "@4core/core/data";
 import { useTodayCores } from "@/data/fuel";
 import { useBodyMap, usePhotos, usePhotoSources } from "@/data/progress";
 import { useDailyProgress, useGameState, useProfile } from "@/data/queries";
-import { useWorkoutHistory } from "@/data/train";
+import { useWorkoutHistoryList } from "@/data/train";
 import { useGpsSession } from "@/lib/gps-recorder";
 import { haptic } from "@/lib/haptics";
 import { useLiveState } from "@/lib/live-workout";
@@ -37,7 +37,7 @@ export default function ShareScreen() {
   const toast = useToast();
   const scheme = useScheme();
   const window = useWindowDimensions();
-  const history = useWorkoutHistory();
+  const history = useWorkoutHistoryList();
   const { finished } = useLiveState();
   const ran = useGpsSession().finished;
   const profile = useProfile();
@@ -47,7 +47,7 @@ export default function ShareScreen() {
 
   // A workout or run just finished on the phone first: it is complete (a GPS route included) before the server copy
   // catches up.
-  const workout = [finished?.entry, ran?.entry].find((e) => e?.id === id) ?? history.data?.find((w) => w.id === id) ?? null;
+  const workout = [finished?.entry, ran?.entry].find((e) => e?.id === id) ?? history.data?.workouts.find((w) => w.id === id) ?? null;
   // The rings are the workout's day: live for today, else the row saved that day.
   const isToday = workout?.date === localDateKey();
   const saved = useDailyProgress(workout?.date ?? localDateKey()).data;

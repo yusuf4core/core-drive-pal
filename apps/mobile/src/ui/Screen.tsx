@@ -1,4 +1,5 @@
 import { LOG_BUTTON, logButtonContentPadding } from "@4core/core/display";
+import { nearListEnd } from "@4core/core/history-pages";
 import type { ReactNode } from "react";
 import { RefreshControl, View, type ViewStyle } from "react-native";
 import { SafeAreaView, useSafeAreaInsets, type Edge } from "react-native-safe-area-context";
@@ -24,9 +25,14 @@ type Props = {
    * the system fades it. Clear space after the last item lets it scroll up past the button.
    */
   logButton?: boolean;
+  /**
+   * A long list loaded in pages: called while the member scrolls within about two screens of the end, so the next
+   * page is usually in before they reach it. VoiceOver moving to the last rows scrolls too, so it loads them as well.
+   */
+  onNearEnd?: () => void;
 };
 
-export function Screen({ children, header, scroll = true, refreshing = false, onRefresh, edges = ["top", "left", "right"], contentStyle, nativeHeader = false, logButton = false }: Props) {
+export function Screen({ children, header, scroll = true, refreshing = false, onRefresh, edges = ["top", "left", "right"], contentStyle, nativeHeader = false, logButton = false, onNearEnd }: Props) {
   const c = useColours();
   const { bottom: room } = useLogButtonRoom();
   // Inside a tab, the safe area counts the tab bar, and the scroll view insets its content by that much already.
@@ -44,6 +50,13 @@ export function Screen({ children, header, scroll = true, refreshing = false, on
           contentContainerStyle={[padding, contentStyle]}
           contentInsetAdjustmentBehavior="automatic"
           refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={c.accentText} /> : undefined}
+          onScroll={
+            onNearEnd
+              ? ({ nativeEvent: e }) => {
+                  if (nearListEnd({ offsetY: e.contentOffset.y, viewHeight: e.layoutMeasurement.height, contentHeight: e.contentSize.height })) onNearEnd();
+                }
+              : undefined
+          }
         >
           {children}
         </KeyboardScroll>

@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { linkRowsStack, linkRowTextWidth } from "../src/lib/label-rows";
 import { lineWidth, ringFont } from "../src/lib/ring-label";
 import { t } from "../src/lib/i18n";
+import { space } from "../src/ui/tokens";
 
 const read = (path: string) => readFileSync(join(import.meta.dir, "..", path), "utf8");
 const train = read("src/app/(tabs)/train/index.tsx");
@@ -47,6 +48,54 @@ describe("Train > Workouts rows", () => {
     expect(train).toContain("<LinkRow key={l.label} icon={l.icon} label={l.label} detail={l.detail} stack={stackLinks} onPress={l.onPress} />");
     const row = train.slice(train.indexOf("function LinkRow("));
     expect(row).toContain('<View style={{ flex: 1, minWidth: 0, gap: 2 }}>\n          <Text variant="bodyStrong">{label}</Text>');
+  });
+});
+
+/**
+ * The room the Train screen really gives a link row's text, read from the screen as drawn: Screen's side padding, the
+ * Workouts card's padding, the row's padding, the icon and chevron sizes and the gaps either side of the text. Each is
+ * read from the source, so changing any of them without linkRowTextWidth fails here.
+ */
+function trainLinkRowRoom(sources: { screen: string; train: string }, windowWidth: number): number {
+  const token = (name: string) => {
+    const value = (space as Record<string, number>)[name];
+    if (value === undefined) throw new Error(`unknown space token ${name}`);
+    return value;
+  };
+  const one = (source: string, pattern: RegExp, what: string) => {
+    const found = source.match(pattern);
+    if (!found?.[1]) throw new Error(`could not read ${what}`);
+    return found[1];
+  };
+  const screenSide = token(one(sources.screen, /const padding: ViewStyle = \{ paddingHorizontal: space\.(\w+)/, "Screen's side padding"));
+  const card = sources.train.slice(sources.train.indexOf("{t(\"screens:tabs.train.workouts\")}") - 400, sources.train.indexOf("{t(\"screens:tabs.train.workouts\")}"));
+  const cardPadding = token(one(card, /<Card style=\{\{[^}]*padding: space\.(\w+) \}\}>\s*<Text variant="heading"[^>]*>$/, "the Workouts card's padding"));
+  const row = sources.train.slice(sources.train.indexOf("function LinkRow("));
+  const rowStyle = one(row, /style=\{\(\{ pressed \}\) => \(\{([^}]*)\}\)\}/, "the link row's style");
+  const rowGap = token(one(rowStyle, /gap: space\.(\w+)/, "the row's gap"));
+  const rowPadding = token(one(rowStyle, /padding: space\.(\w+)/, "the row's padding"));
+  const chevron = Number(one(row, /<ChevronRight size=\{(\d+)\}/, "the chevron's size"));
+  const links = sources.train.slice(sources.train.indexOf("const links: {"), sources.train.indexOf("const stackLinks"));
+  const icons = [...links.matchAll(/icon: <\w+ size=\{(\d+)\}/g)].map((m) => Number(m[1]));
+  if (!icons.length || icons.some((s) => s !== icons[0])) throw new Error(`the link icons are not one size: ${icons.join(", ")}`);
+  return windowWidth - 2 * screenSide - 2 * cardPadding - 2 * rowPadding - icons[0]! - chevron - 2 * rowGap;
+}
+
+describe("linkRowTextWidth follows the Train screen", () => {
+  const sources = { screen: read("src/ui/Screen.tsx"), train };
+
+  test("it is the room the screen's own padding, sizes and gaps leave, at every phone width", () => {
+    for (const w of [320, 375, 393, 430, 440, 1024]) expect(linkRowTextWidth(w)).toBe(trainLinkRowRoom(sources, w));
+  });
+
+  test("a change to the screen's padding fails it", () => {
+    const wider = { ...sources, train: train.replace('<Card style={{ gap: space.xs, padding: space.lg }}>\n              <Text variant="heading"', '<Card style={{ gap: space.xs, padding: space.xl }}>\n              <Text variant="heading"') };
+    expect(wider.train).not.toBe(train);
+    expect(trainLinkRowRoom(wider, 375)).not.toBe(linkRowTextWidth(375));
+    const screen = { ...sources, screen: sources.screen.replace("paddingHorizontal: space.lg,", "paddingHorizontal: space.xl,") };
+    expect(trainLinkRowRoom(screen, 375)).not.toBe(linkRowTextWidth(375));
+    const chevron = { ...sources, train: train.replace(/(function LinkRow\([\s\S]*?<ChevronRight size=\{)18/, "$124") };
+    expect(trainLinkRowRoom(chevron, 375)).not.toBe(linkRowTextWidth(375));
   });
 });
 

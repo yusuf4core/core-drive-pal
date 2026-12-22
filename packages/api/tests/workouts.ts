@@ -9,7 +9,7 @@ import { createClient } from "@supabase/supabase-js";
 import type { WorkoutEntry } from "@4core/core/programmes";
 import type { CardioSummary } from "@4core/core/tracking";
 import {
-  createFourCoreClient, discardLiveWorkout, finishWorkout, getGameState, getLiveWorkout, getWorkoutXp, listSessionFeedback, listWorkoutHistory,
+  createFourCoreClient, discardLiveWorkout, finishWorkout, getGameState, getLiveWorkout, getWorkoutXp, listSessionFeedback, listWorkoutHistory, listWorkoutHistoryPage, saveWorkout,
   listWorkouts, saveLiveWorkout, saveSessionFeedback, syncGame,
   deleteCustomExercise, deleteTemplate, listCustomExercises, listExerciseMuscles, listTemplates, saveCustomExercise, saveTemplate,
   getActivePlan, goalConfigOf, goalStampOf, refreshGoalPlan, saveGoalPlan,
@@ -173,6 +173,35 @@ try {
   const savedShort = await finishWorkout(db, shortRun);
   const { data: shortRow } = await db.from("workouts").select("target_share").eq("id", shortRun.id).single();
   check("a short GPS session keeps its share of the plan session", Number(shortRow?.target_share) === 0.204 && savedShort.targetShare === 0.204 && ranTwice.targetShare === undefined, shortRow);
+
+  // Train > History pages through every workout: seeded past one page, with six workouts sharing a day and a finish
+  // time (more than a page of them, so a page must end inside the tie), and workouts saved between pages.
+  const ago = (n: number) => addDays(today, -n);
+  const tieAt = Date.parse(`${ago(20)}T07:30:00.000Z`);
+  const seeded: Array<[string, number]> = [...Array.from({ length: 6 }, () => [ago(20), tieAt] as [string, number]), ...[3, 9, 14, 41, 60, 95].map((n) => [ago(n), Date.parse(`${ago(n)}T18:00:00.000Z`)] as [string, number])];
+  // A finished workout on a past day: started half an hour before it finished, its one set done a minute before.
+  const done = (date: string, finishedAt: number): WorkoutEntry => ({ ...workout(crypto.randomUUID(), [{ ...first, completedAt: finishedAt - 60_000 }]), date, startedAt: finishedAt - 30 * 60_000, finishedAt, durationMin: 30, volumeKg: 640 });
+  for (const [date, finishedAt] of seeded) await saveWorkout(db, done(date, finishedAt), { sync: false });
+  const snapshot = await listWorkoutHistory(db, 1000);
+  const PAGE = 5;
+  const firstPage = await listWorkoutHistoryPage(db, { limit: PAGE });
+  check("the first page is the newest workouts, as listWorkoutHistory reads them", JSON.stringify(firstPage.workouts.map((w) => w.id)) === JSON.stringify(snapshot.slice(0, PAGE).map((w) => w.id)) && JSON.stringify((await listWorkoutHistory(db, PAGE)).map((w) => w.id)) === JSON.stringify(firstPage.workouts.map((w) => w.id)));
+  check("the first page counts every finished workout", firstPage.total === snapshot.length && snapshot.length > 2 * PAGE, { total: firstPage.total, snapshot: snapshot.length });
+  // Saved while the member reads: one newer than everything, one older than everything, and a live one.
+  const newest = await saveWorkout(db, done(today, Date.now()), { sync: false });
+  const oldest = await saveWorkout(db, done(ago(400), Date.parse(`${ago(400)}T09:00:00.000Z`)), { sync: false });
+  const liveOld = crypto.randomUUID();
+  await saveLiveWorkout(db, { ...workout(liveOld, [first]), date: ago(50) });
+  const pages = [firstPage];
+  while (pages.at(-1)!.next && pages.length < 50) pages.push(await listWorkoutHistoryPage(db, { after: pages.at(-1)!.next, limit: PAGE }));
+  const read = pages.flatMap((p) => p.workouts.map((w) => w.id));
+  const expectedIds = (await listWorkoutHistory(db, 1000)).map((w) => w.id).filter((x) => x !== newest.id);
+  check("paging reads every finished workout once, in order, with no gap", JSON.stringify(read) === JSON.stringify(expectedIds) && new Set(read).size === read.length, { read: read.length, expected: expectedIds.length });
+  check("a workout saved above the pages read does not repeat or push one out", !read.includes(newest.id) && snapshot.every((w) => read.includes(w.id)));
+  check("a workout saved further back is found when its page is read", read.at(-1) === oldest.id);
+  check("a live workout never appears in a page", !read.includes(liveOld));
+  check("only the last page has no next, and later pages are not counted again", pages.slice(0, -1).every((p) => p.next !== null) && pages.at(-1)!.next === null && pages.slice(1).every((p) => p.total === null), pages.map((p) => p.workouts.length));
+  await discardLiveWorkout(db, liveOld);
 } catch (error) {
   check("ran without errors", false, String(error));
 } finally {
