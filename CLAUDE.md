@@ -209,7 +209,9 @@ bunx expo install <package>
   iPhone: Live Activities with expo-widgets (`src/widgets/RestActivity.tsx`, `RunActivity.tsx`; `'widget'` functions get
   everything through props, colours included), lock screen and Dynamic Island. Android: `modules/session-notification`
   (Kotlin), an ongoing notification whose chronometer counts by itself; a run takes over the location service's
-  notification so there is only one. Both go when the rest or the session ends. Never weights, routes or food.
+  notification while recording, and is posted again after every start, pause and resume (`refreshRun`). A run posts at
+  once on pause or resume, otherwise at most every 20 s (`runOutsideChanged`). Both go when the rest or the session
+  ends, and on sign-out. Never weights, routes or food.
 - A class or club run is logged from Log a session (`packages/core/src/own-sessions.ts`) and counts for the plan's day.
 - Body metrics (`packages/core/src/body-metrics.ts`, screens `src/app/body`, preview `fourcore://dev/body?view=body`,
   `today`, `target`, `add` or `train`, `&age=16` for under 18): weight, body fat, skeletal muscle and waist, one

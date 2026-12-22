@@ -3,7 +3,7 @@
 // Never the route or where the member is. A 'widget' function runs on its own: everything it uses comes in props.
 import { HStack, Image, Spacer, Text, VStack } from "@expo/ui/swift-ui";
 import { font, foregroundStyle, monospacedDigit, padding } from "@expo/ui/swift-ui/modifiers";
-import { createLiveActivity } from "expo-widgets";
+import { createLiveActivity, type LiveActivityEnvironment } from "expo-widgets";
 
 export type RunActivityProps = {
   title: string;
@@ -22,13 +22,15 @@ export type RunActivityProps = {
   accent: string;
 };
 
-const RunActivity = (props: RunActivityProps) => {
+const RunActivity = (props: RunActivityProps, env: LiveActivityEnvironment) => {
   "widget";
+  // Stale means no word from the app for minutes (it was closed): the time stands still rather than count on.
+  const counting = props.running && env.isStale !== true;
   const accent = props.accent;
   // Counting up: from clockFrom, to a day later, which no session reaches.
   const range = { lower: new Date(props.clockFrom), upper: new Date(props.clockFrom + 86_400_000) };
   const clock = (size: number) =>
-    props.running ? (
+    counting ? (
       <Text timerInterval={range} countsDown={false} modifiers={[font({ size, weight: "semibold" }), monospacedDigit()]} />
     ) : (
       <Text modifiers={[font({ size, weight: "semibold" }), monospacedDigit()]}>{props.time}</Text>

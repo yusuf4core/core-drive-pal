@@ -13,7 +13,7 @@ import * as TaskManager from "expo-task-manager";
 import { useSyncExternalStore } from "react";
 import { crumb } from "./breadcrumbs";
 import { trackPrompt } from "./analytics";
-import { syncRun } from "./outside-app";
+import { refreshRun, syncRun } from "./outside-app";
 import { runCuesOn, speakRunCues } from "./run-cues";
 
 export const GPS_TASK = "fourcore-gps-session";
@@ -165,6 +165,7 @@ export async function beginGpsSession(input: { uid: string; id: string; kind: Gp
     persist(true);
     throw e;
   }
+  refreshRun(() => state.run);
   // The first fix straight away, so the clock and the map have somewhere to start.
   void Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High })
     .then((l) => updateRun((r) => addFix(r, toFix(l))))
@@ -186,6 +187,7 @@ export async function pauseGpsSession(): Promise<void> {
   updateRun((r) => pauseRun(r, Date.now()), true);
   // Paused means no location at all, not just none counted.
   await stopUpdates();
+  refreshRun(() => state.run);
 }
 
 export async function resumeGpsSession(): Promise<void> {
@@ -193,6 +195,7 @@ export async function resumeGpsSession(): Promise<void> {
   emit({ ...state, recovered: false });
   persist(true);
   await startUpdates();
+  refreshRun(() => state.run);
 }
 
 /** Stops recording. With an entry, keeps it for the summary screen; without, the session is thrown away. */

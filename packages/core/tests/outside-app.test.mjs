@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { addFix, pauseRun, startRun } from "../src/gps-run.ts";
-import { clock, nextSetLine, OUTSIDE_LINKS, restOutside, runOutside, runOutsideChanged } from "../src/outside-app.ts";
+import { clock, nextSetLine, OUTSIDE_LINKS, restOutside, RUN_OUTSIDE_EVERY_MS, runOutside, runOutsideChanged } from "../src/outside-app.ts";
+import { tick } from "../src/gps-run.ts";
 
 const set = (id, setType = "working", done = false) => ({ id, setType, done, reps: 8, weightKg: 60 });
 const workout = (focus, rest = { afterSetId: "a1", startedAt: 1000, endsAt: 91_000, totalSec: 90 }) => ({
@@ -69,12 +70,47 @@ describe("a run outside the app", () => {
     expect(o).toMatchObject({ title: "Walk", running: false, movingMs: 65_000, time: "1:05", status: "Paused", line: "0.00 mi" });
   });
 
-  it("posts again only when what it shows changes", () => {
+  it("posts a pause, a resume or a new title at once", () => {
     const r = startRun({ id: "r", kind: "run", unit: "km", now: 0 });
     const a = runOutside(r, 1000);
-    expect(runOutsideChanged(null, a)).toBe(true);
-    expect(runOutsideChanged(a, runOutside(r, 50_000))).toBe(false);
-    expect(runOutsideChanged(a, runOutside(pauseRun(r, 2000), 3000))).toBe(true);
+    expect(runOutsideChanged(null, a, 0, 1000)).toBe(true);
+    expect(runOutsideChanged(a, runOutside(r, 5000), 1000, 5000)).toBe(false);
+    expect(runOutsideChanged(a, runOutside(pauseRun(r, 2000), 3000), 1000, 3000)).toBe(true);
+    expect(runOutsideChanged(a, { ...a, title: "Easy run" }, 1000, 1500)).toBe(true);
+  });
+
+  it("posts new distance at most every 20 seconds, and renews a quiet run each minute", () => {
+    const r = startRun({ id: "r", kind: "run", unit: "km", now: 0 });
+    const a = runOutside(r, 0);
+    const moved = { ...a, distance: "0.05" };
+    expect(runOutsideChanged(a, moved, 0, RUN_OUTSIDE_EVERY_MS - 1)).toBe(false);
+    expect(runOutsideChanged(a, moved, 0, RUN_OUTSIDE_EVERY_MS)).toBe(true);
+    expect(runOutsideChanged(a, a, 0, 59_000)).toBe(false);
+    expect(runOutsideChanged(a, a, 0, 60_000)).toBe(true);
+    const paused = runOutside(pauseRun(r, 1000), 1000);
+    expect(runOutsideChanged(paused, paused, 0, 10 * 60_000)).toBe(false);
+  });
+
+  it("posts no more than 3 times a minute on a steady run", () => {
+    // 10 minutes at 3 m/s, a fix every 2 s and the run screen's 1 s tick: what the review simulated.
+    let r = startRun({ id: "r", kind: "run", unit: "km", now: 0 });
+    let shown = null;
+    let postedAt = 0;
+    const posts = [];
+    for (let now = 1000; now <= 600_000; now += 1000) {
+      if (now % 2000 === 0) r = addFix(r, { lat: 51.5 + (3 * (now / 1000)) / 111_320, lng: -0.1, t: now, accuracy: 5 });
+      r = tick(r, now);
+      const o = runOutside(r, now);
+      if (runOutsideChanged(shown, o, postedAt, now)) {
+        shown = o;
+        postedAt = now;
+        posts.push(now);
+      }
+    }
+    expect(r.status).toBe("recording");
+    for (let m = 0; m < 10; m++) expect(posts.filter((t) => t > m * 60_000 && t <= (m + 1) * 60_000).length).toBeLessThanOrEqual(3);
+    expect(posts.length).toBeLessThanOrEqual(31);
+    expect(posts.length).toBeGreaterThanOrEqual(25);
   });
 });
 

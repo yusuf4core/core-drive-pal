@@ -88,10 +88,23 @@ export function clock(seconds: number): string {
   return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
 }
 
+/** Distance and pace change every fix, so a running session posts them at most this often. */
+export const RUN_OUTSIDE_EVERY_MS = 20_000;
+/** Even with nothing new to show, a running session posts this often, so the iPhone Activity is never marked stale. */
+export const RUN_OUTSIDE_RENEW_MS = 60_000;
+/** With no post for this long (the app was closed), the iPhone Activity stops its clock and shows the last time. */
+export const RUN_OUTSIDE_STALE_MS = 3 * 60_000;
+
 /**
- * Whether a run's notification needs a new post: the clock counts by itself, so only a change in status, distance
- * (each 10 m shown) or pace does. Keeps updates to a few a minute, kind to the battery.
+ * Whether a run's notification or Activity needs a new post. The clock counts by itself, so:
+ * - a change of recording, paused or title posts at once;
+ * - new distance or pace posts at most every 20 s (3 a minute);
+ * - a running session posts each minute anyway, to keep the iPhone Activity fresh.
  */
-export function runOutsideChanged(before: RunOutside | null, after: RunOutside): boolean {
-  return !before || before.running !== after.running || before.status !== after.status || before.distance !== after.distance || before.pace !== after.pace || before.title !== after.title;
+export function runOutsideChanged(before: RunOutside | null, after: RunOutside, postedAt: number, now: number): boolean {
+  if (!before) return true;
+  if (before.running !== after.running || before.status !== after.status || before.title !== after.title) return true;
+  const since = now - postedAt;
+  if ((before.distance !== after.distance || before.pace !== after.pace) && since >= RUN_OUTSIDE_EVERY_MS) return true;
+  return after.running && since >= RUN_OUTSIDE_RENEW_MS;
 }

@@ -3,7 +3,7 @@
 // packages/core/src/outside-app.ts; both count the clock themselves, so this posts only when the words change.
 // Removed when the rest or the session ends, and anything left from a closed app is cleared on the next launch.
 import { t } from "@/lib/i18n";
-import { restOutside, runOutside, runOutsideChanged, type RunOutside } from "@4core/core/outside-app";
+import { restOutside, RUN_OUTSIDE_STALE_MS, runOutside, runOutsideChanged, type RunOutside } from "@4core/core/outside-app";
 import type { GpsRun } from "@4core/core/gps-run";
 import type { LiveWorkout } from "@4core/core/workout-session";
 import { Platform } from "react-native";
@@ -83,13 +83,18 @@ export function endRest(): void {
 
 let run: LiveActivity<RunActivityProps> | null = null;
 let shown: RunOutside | null = null;
+let postedAt = 0;
 
-/** Shows a GPS session, or its changes. Cheap to call on every fix and tick: it posts only when what shows changes. */
-export function syncRun(r: GpsRun | null, now = Date.now()): void {
+/**
+ * Shows a GPS session, or its changes. Cheap to call on every fix and tick: a pause or resume posts at once, new
+ * distance and pace at most every 20 s (runOutsideChanged in core). With force, posts whatever changed.
+ */
+export function syncRun(r: GpsRun | null, now = Date.now(), force = false): void {
   if (!r) return endRun();
   const o = runOutside(r, now);
-  if (!runOutsideChanged(shown, o)) return;
+  if (!force && !runOutsideChanged(shown, o, postedAt, now)) return;
   shown = o;
+  postedAt = now;
   if (Platform.OS === "android") {
     safe(() => SessionNotification?.showRun({ title: o.title, running: o.running, movingMs: o.movingMs, time: o.time, line: o.line, status: o.status, url: o.url, taskName: GPS_TASK, ...channel() }));
     return;
@@ -109,16 +114,34 @@ export function syncRun(r: GpsRun | null, now = Date.now()): void {
     labels: { time: t("train:outsideApp.time"), distance: t("train:outsideApp.distance"), pace: t("train:outsideApp.pace") },
     accent,
   };
-  if (run) void run.update(props).catch(() => undefined);
+  // Stale when the app has been quiet for 3 minutes (closed mid-run): the clock then stops instead of counting on.
+  const stale = new Date(now + RUN_OUTSIDE_STALE_MS);
+  if (run) void run.update(props, stale).catch(() => undefined);
   else {
-    run = safe(() => kinds.run.start(props, o.url));
+    run = safe(() => kinds.run.start(props, o.url, stale));
     endAll(kinds.run, run);
+  }
+}
+
+/**
+ * Posts the session again after location starts or stops. On Android the location service has its own notification,
+ * which ours takes over while recording: it goes when the service stops (pause) and comes a moment after it starts
+ * (begin, resume). Posting now and twice more after puts the session back in one notification either way.
+ */
+export function refreshRun(current: () => GpsRun | null): void {
+  if (Platform.OS !== "android") return;
+  for (const delay of [0, 1500, 5000]) {
+    setTimeout(() => {
+      const r = current();
+      if (r) syncRun(r, Date.now(), true);
+    }, delay);
   }
 }
 
 /** Takes the session away: finished, thrown away, or left from a closed app. */
 export function endRun(): void {
   shown = null;
+  postedAt = 0;
   if (Platform.OS === "android") {
     safe(() => SessionNotification?.clearRun());
     return;

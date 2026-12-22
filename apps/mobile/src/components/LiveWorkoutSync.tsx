@@ -4,6 +4,7 @@
 import { t as tx } from "@/lib/i18n";
 import { ageOn } from "@4core/core/game-replay";
 import { focused, isIdle, lastActivityAt, liveEntry, restRemainingSec, endRestCountdown } from "@4core/core/workout-session";
+import { nextSetLine } from "@4core/core/outside-app";
 import { router, useSegments } from "expo-router";
 import { useEffect, useRef } from "react";
 import { Alert, AppState } from "react-native";
@@ -89,6 +90,13 @@ export function LiveWorkoutSync({ uid }: { uid: string }) {
       ]);
     }).catch(() => undefined);
   }, [endsAt, title]);
+
+  // A change of focus or exercise during a rest changes the next set outside the app too.
+  const nextLine = live?.rest ? nextSetLine(live) : null;
+  useEffect(() => {
+    const w = getLive();
+    if (w?.rest) restActivity.show(w);
+  }, [nextLine]);
 
   // In the app, the logger shows the countdown; here the phone buzzes when it reaches zero.
   useEffect(() => {
