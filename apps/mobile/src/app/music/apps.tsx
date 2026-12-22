@@ -1,5 +1,5 @@
 import { t } from "@/lib/i18n";
-import { AUDIO_APPS, capabilityLine, type AudioAppId } from "@4core/core/music-player";
+import { acceptsAppChoice, AUDIO_APPS, capabilityLine, type AudioAppId } from "@4core/core/music-player";
 import { router } from "expo-router";
 import { Check } from "lucide-react-native";
 import { useState } from "react";
@@ -18,9 +18,11 @@ export default function AudioAppsScreen() {
   const installed = useInstalledApps();
   const problem = useMusicProblem();
   const [busy, setBusy] = useState<AudioAppId | null>(null);
+  // A second tap on the music bar can land on a row as this sheet rises: rows take no taps until it settles.
+  const [openedAt] = useState(() => Date.now());
 
   const choose = async (id: AudioAppId) => {
-    if (busy) return;
+    if (busy || !acceptsAppChoice(openedAt, Date.now())) return;
     haptic.tap();
     setBusy(id);
     const kind = await chooseApp(id);

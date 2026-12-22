@@ -28,6 +28,7 @@ export const ALLOWED_TEXT: { file: string; text: string; why: string }[] = [
   { file: "apps/mobile/src/lib/health-connect.ts", text: "ExerciseSession, Distance, TotalCaloriesBurned", why: "Health Connect record types." },
   { file: "packages/core/src/coach.ts", text: "(?:boost|boosts|improve", why: "Words the coach's health-claims check looks for in a reply, never shown." },
   { file: "packages/api/src/coach.ts", text: "Bearer", why: "The HTTP Authorization scheme." },
+  ...["No generated plan to update", "No event plan to update"].map((text) => ({ file: "packages/core/src/member-error.ts", text, why: "Database refusals matched so a member never sees them: they get the general line." })),
   { file: "packages/core/src/data.ts", text: "The Citrus One", why: "Product names, the same in every country." },
   { file: "packages/core/src/data.ts", text: "The Berry One", why: "Product names, the same in every country." },
   { file: "packages/core/src/data.ts", text: "The Tropical One", why: "Product names, the same in every country." },

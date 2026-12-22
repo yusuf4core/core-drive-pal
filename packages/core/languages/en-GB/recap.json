@@ -17,8 +17,8 @@
   },
   "cores": {
     "eyebrow": "4 Cores",
-    "perfect_one": "All 4 closed on {{count}} day.",
-    "perfect_other": "All 4 closed on {{count}} days.",
+    "perfect_one": "All 4 closed on {{count}}\u00a0day.",
+    "perfect_other": "All 4 closed on {{count}}\u00a0days.",
     "noPerfect": "Energy, Performance, Hydration and Recovery.",
     "week_one": "closed that week",
     "week_other": "closed that week"
@@ -27,8 +27,8 @@
     "eyebrow": "Sessions",
     "title_one": "session finished",
     "title_other": "sessions finished",
-    "activeDays_one": "Something logged on {{count}} day.",
-    "activeDays_other": "Something logged on {{count}} days."
+    "activeDays_one": "Something logged on {{count}}\u00a0day.",
+    "activeDays_other": "Something logged on {{count}}\u00a0days."
   },
   "lift": {
     "eyebrow": "Best lift",
@@ -50,8 +50,8 @@
     "eyebrow": "Current streak",
     "title_one": "day in a row",
     "title_other": "days in a row",
-    "activeDays_one": "{{count}} day logged that week.",
-    "activeDays_other": "{{count}} days logged that week."
+    "activeDays_one": "{{count}}\u00a0day logged that week.",
+    "activeDays_other": "{{count}}\u00a0days logged that week."
   },
   "xp": {
     "eyebrow": "XP earned",
@@ -77,25 +77,25 @@
     },
     "hydration": {
       "value": "Water first",
-      "title_one": "Hydration closed on {{count}} day",
-      "title_other": "Hydration closed on {{count}} days",
+      "title_one": "Hydration closed on {{count}}\u00a0day",
+      "title_other": "Hydration closed on {{count}}\u00a0days",
       "detail": "A glass of water with each meal is an easy start."
     },
     "recovery": {
       "value": "Sleep well",
-      "title_one": "Recovery closed on {{count}} day",
-      "title_other": "Recovery closed on {{count}} days",
+      "title_one": "Recovery closed on {{count}}\u00a0day",
+      "title_other": "Recovery closed on {{count}}\u00a0days",
       "detail": "Log your sleep, and try an earlier night or two."
     },
     "plan": {
       "value": "Same days each week",
       "title": "Fewer sessions than your plan",
-      "detail": "Your plan has {{planned}} days. Training on the same days each week makes them easier to keep."
+      "detail": "Your plan has {{planned}}\u00a0days. Training on the same days each week makes them easier to keep."
     },
     "energy": {
       "value": "Log meals as you eat",
-      "title_one": "Energy closed on {{count}} day",
-      "title_other": "Energy closed on {{count}} days",
+      "title_one": "Energy closed on {{count}}\u00a0day",
+      "title_other": "Energy closed on {{count}}\u00a0days",
       "detail": "Logging meals as you go keeps Energy up to date."
     },
     "steady": {
