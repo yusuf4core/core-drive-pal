@@ -105,8 +105,7 @@
     "refundsGoogle": "Refunds are handled by Google.",
     "refundsApple": "Refunds are handled by Apple.",
     "askRefund": "Ask for a refund",
-    "helpManage": "Manage or cancel 4Core Plus",
-    "deleteNote": "Deleting your account doesn’t cancel 4Core Plus. Cancel it in your store’s subscriptions, or you’ll still be charged."
+    "helpManage": "Manage or cancel 4Core Plus"
   },
   "key": {
     "title": "Before you subscribe",

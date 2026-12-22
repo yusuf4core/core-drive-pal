@@ -169,7 +169,7 @@ in-app route to it and plain words. Refunds: Apple via reportaproblem.apple.com
 | Under 18s (A4-A6) | No store set up, no products fetched, no Plus screens, rows or prices, nothing at 18; the server refuses a purchase record for an under 18 and gives them the free AI limit whatever a store says. | Everywhere | See the answer under question 8. |
 | No pressure (A4.1) | Offered only on a Plus feature tap and from Profile; the coach never mentions Plus | | No countdowns or “limited time”. |
 | Free claims (A4.4) | Free for everyone list never moves behind Plus (tests) | Onboarding, store listing | Confirm wording stays. |
-| Account deletion | Built (stage 1L): while Plus is active, Delete account shows “Deleting your account doesn’t cancel 4Core Plus. Cancel it in your store’s subscriptions, or you’ll still be charged.” with “Manage or cancel”. | Delete account | None. |
+| Account deletion | Built (stage 1L): the Delete account confirm already says “It doesn’t cancel a subscription. Cancel that in your App Store or Google Play settings.”; while Plus is active, the Account screen adds a “Manage or cancel 4Core Plus” row under Delete account, opening the store’s subscriptions. | Delete account | None. |
 | Records (A10.1) | Built (stage 1L): each tap on Subscribe keeps the paywall wording’s version (`PAYWALL_COPY_VERSION`), the product, the price exactly as shown, the store and the server’s time (`plus_purchase_records`); each store event applied is kept with its type, product, price and currency charged, and time (`plus_events`). Members read their own, can never write one for someone else, change one or delete their own. Emails sent: none yet (a later stage). | Server | **Open**: both go with the account when it is deleted and both are in the data export. Records for a dispute may need to outlive the account: decide a retention period (Part C, Privacy, “How long”) and whether to keep them after deletion. |
 
 How the monthly equivalent is worked out (stage 1L): the yearly price the store gives at run time, in the member’s
@@ -252,7 +252,7 @@ equivalent sits smaller beneath it as “That’s £3.17 a month.”
    by an adult on the same Apple ID or Google account, or shared by Apple Family Sharing):
    - The app never sets up the store for them: no RevenueCat call, no products, no prices, and no read of the store
      account, so a Restore or a family-shared subscription is never seen (`startPurchases` in `lib/purchases.ts`).
-   - They see no paywall (it sends them to Profile), no Restore, no Manage row in Help, no line on Delete account and no
+   - They see no paywall (it sends them to Profile), no Restore, no Manage row in Help or on Account and no
      Plus words in Profile; Subscription says only that 4Core is free to use. The tests check each.
    - On the server, a store event names a member only by their own account id, which the app gives only to adults, so
      no Plus row is written for them. If a row existed (for example, a birthday corrected after purchase), the AI limit

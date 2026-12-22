@@ -49,6 +49,7 @@ export default function PlusPreview() {
   if (p) {
     return (
       <PaywallView
+        key={view}
         store={store}
         feature={p.feature ? "aiUses" : null}
         state={p.state}
