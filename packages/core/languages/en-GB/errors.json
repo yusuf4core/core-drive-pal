@@ -316,6 +316,7 @@
     "photoNotUploadedA": "A photo didn’t upload. Check your connection and try again.",
     "connectedApps": "Couldn’t reach connected apps. Check your connection and try again.",
     "noProfile": "This account has no profile yet.",
+    "dateOfBirthLocked": "Your date of birth can’t be changed in the app. To correct it, email support@4corenutrition.com.",
     "photoNotUploaded": "The photo didn’t upload. Check your connection and try again."
   },
   "server": {

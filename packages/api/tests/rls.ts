@@ -472,6 +472,37 @@ async function main() {
 
   await squad(a, b, c, rowsB);
   await squadPartTwo();
+  await dateOfBirth();
+}
+
+/**
+ * The date of birth is set once, at sign-up or by start_profile, and every age rule on the server trusts it. A member
+ * cannot change, clear or backdate it, or delete their profile to make it again: only the service role corrects it.
+ */
+async function dateOfBirth() {
+  const born = `${new Date().getUTCFullYear() - 17}-01-01`;
+  const teen = await createUser("dob", born);
+  users.push(teen.id);
+  const dob = async () => (await admin.from("profiles").select("date_of_birth, age_band").eq("id", teen.id).single()).data;
+
+  const older = await teen.client.from("profiles").update({ date_of_birth: "1990-01-01" }).eq("id", teen.id).select("id");
+  record("profiles", "a member cannot change their date of birth", older.error?.hint === "date_of_birth_locked" && (await dob())?.date_of_birth === born, older.error?.message ?? "changed");
+  const join = await teen.client.from("fuel_waitlist").insert({ user_id: teen.id }).select("id");
+  record("profiles", "an under 18 who tried is still treated as under 18", join.error !== null && (await dob())?.age_band === "16-17", join.error?.code ?? "joined the 18+ waitlist");
+  const cleared = await teen.client.from("profiles").update({ date_of_birth: null as unknown as string }).eq("id", teen.id).select("id");
+  record("profiles", "a member cannot clear their date of birth", cleared.error?.hint === "date_of_birth_locked" && (await dob())?.date_of_birth === born, cleared.error?.message ?? "cleared");
+  const younger = await teen.client.from("profiles").update({ date_of_birth: `${new Date().getUTCFullYear() - 10}-01-01` }).eq("id", teen.id).select("id");
+  record("profiles", "a member cannot set one under 16", younger.error !== null && (await dob())?.date_of_birth === born, younger.error?.message ?? "changed");
+  const upsert = await teen.client.from("profiles").upsert({ id: teen.id, date_of_birth: "1990-01-01", age_band: "18+" }).select("id");
+  record("profiles", "nor by an upsert", upsert.error !== null && (await dob())?.date_of_birth === born, upsert.error?.message ?? "changed");
+  const removed = await teen.client.from("profiles").delete().eq("id", teen.id).select("id");
+  const remade = await teen.client.rpc("start_profile", { p_date_of_birth: "1990-01-01", p_first_name: "Again", p_marketing_consent: false });
+  record("profiles", "a member cannot delete their profile to make it again", (removed.error !== null || removed.data?.length === 0) && (await dob())?.date_of_birth === born, `${removed.error?.message ?? `${removed.data?.length} deleted`} / ${remade.error?.message ?? String(remade.data)}`);
+
+  const fixed = await admin.from("profiles").update({ date_of_birth: "2000-01-01" }).eq("id", teen.id).select("date_of_birth, age_band").single();
+  record("profiles", "the service role can correct it", !fixed.error && fixed.data?.date_of_birth === "2000-01-01" && fixed.data?.age_band === "18+", fixed.error?.message);
+  const other = await teen.client.from("profiles").update({ first_name: "Still works" }).eq("id", teen.id).select("first_name");
+  record("profiles", "other profile changes still save", !other.error && other.data?.[0]?.first_name === "Still works", other.error?.message);
 }
 
 type Member = Awaited<ReturnType<typeof createUser>>;

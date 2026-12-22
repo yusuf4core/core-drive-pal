@@ -3,14 +3,25 @@ import { t } from "@4core/core/i18n";
 
 export type Profile = Tables<"profiles">;
 export type PublicProfile = { id: string; firstName: string; username: string | null; avatarPath: string | null; level: number; streak: number };
-/** Fields a user may change. Age band, avatar status and timestamps are set by the database. */
-export type ProfileUpdate = Omit<TablesUpdate<"profiles">, "id" | "age_band" | "avatar_status" | "friend_code" | "kcal_adjust" | "play_fair_at" | "time_zones" | "username_changed_at" | "created_at" | "updated_at">;
+/**
+ * Fields a user may change. Age band, avatar status and timestamps are set by the database. The date of birth is set
+ * once, at sign-up or by startProfile: the database refuses a member's change, and only support corrects it.
+ */
+export type ProfileUpdate = Omit<TablesUpdate<"profiles">, "id" | "age_band" | "avatar_status" | "date_of_birth" | "friend_code" | "kcal_adjust" | "play_fair_at" | "time_zones" | "username_changed_at" | "created_at" | "updated_at">;
 
 /** A signed-in account with no profile row: a new Google or Apple account that has not finished onboarding. */
 export class NoProfileError extends Error {
   constructor() {
     super(t("errors:api.noProfile"));
     this.name = "NoProfileError";
+  }
+}
+
+/** A member tried to change their date of birth after sign-up. Says how to have it corrected. */
+export class DateOfBirthLockedError extends Error {
+  constructor() {
+    super(t("errors:api.dateOfBirthLocked"));
+    this.name = "DateOfBirthLockedError";
   }
 }
 
@@ -22,8 +33,11 @@ export async function getProfile(db: Db): Promise<Profile> {
 }
 
 export async function updateProfile(db: Db, changes: ProfileUpdate): Promise<Profile> {
+  if ("date_of_birth" in changes) throw new DateOfBirthLockedError();
   const id = await currentUserId(db);
-  return unwrap(await db.from("profiles").update(changes).eq("id", id).select("*").single());
+  const result = await db.from("profiles").update(changes).eq("id", id).select("*").single();
+  if (result.error?.hint === "date_of_birth_locked") throw new DateOfBirthLockedError();
+  return unwrap(result);
 }
 
 export async function getSettings(db: Db) {
