@@ -190,6 +190,15 @@ export async function pauseGpsSession(): Promise<void> {
   refreshRun(() => state.run);
 }
 
+/**
+ * Signed out mid-session: location stops, and the session stays on the phone, paused, for the same member to Resume or
+ * Save when they sign in again (another member's is dropped on load). Nothing shows outside the app meanwhile.
+ */
+export async function parkGpsSession(): Promise<void> {
+  if (state.run && state.run.status !== "paused") updateRun((r) => pauseRun(r, Date.now()), true);
+  await stopUpdates().catch(() => undefined);
+}
+
 export async function resumeGpsSession(): Promise<void> {
   updateRun((r) => resumeRun(r, Date.now()), true);
   emit({ ...state, recovered: false });

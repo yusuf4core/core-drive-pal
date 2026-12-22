@@ -2,7 +2,7 @@
 // only starts it, changes it when the rest changes, and ends it. What it shows comes from restOutside in
 // packages/core/src/outside-app.ts. A 'widget' function runs on its own: everything it uses comes in through props.
 import { HStack, Image, ProgressView, Spacer, Text, VStack } from "@expo/ui/swift-ui";
-import { font, foregroundStyle, labelsHidden, monospacedDigit, padding, tint } from "@expo/ui/swift-ui/modifiers";
+import { accessibilityHidden, accessibilityLabel, font, foregroundStyle, labelsHidden, monospacedDigit, padding, tint } from "@expo/ui/swift-ui/modifiers";
 import { createLiveActivity, type LiveActivityEnvironment } from "expo-widgets";
 
 export type RestActivityProps = {
@@ -28,11 +28,14 @@ const RestActivity = (props: RestActivityProps, env: LiveActivityEnvironment) =>
     ) : (
       <Text timerInterval={range} countsDown modifiers={[font({ size, weight: "semibold" }), monospacedDigit()]} />
     );
+  // The timer icon says what “Rest” beside it already says; the checkmark alone says Rest over.
+  const timer = <Image systemName="timer" color={accent} modifiers={[accessibilityHidden()]} />;
+  const done = <Image systemName="checkmark" color={accent} modifiers={[accessibilityLabel(props.over)]} />;
   return {
     banner: (
       <VStack alignment="leading" spacing={8} modifiers={[padding({ all: 16 })]}>
         <HStack>
-          <Image systemName="timer" color={accent} />
+          {timer}
           <Text modifiers={[font({ size: 15, weight: "semibold" })]}>{props.title}</Text>
           <Spacer />
           <Text modifiers={[font({ size: 13 }), foregroundStyle({ type: "hierarchical", style: "secondary" })]}>{props.label}</Text>
@@ -42,8 +45,8 @@ const RestActivity = (props: RestActivityProps, env: LiveActivityEnvironment) =>
         {props.next ? <Text modifiers={[font({ size: 15 })]}>{props.next}</Text> : null}
       </VStack>
     ),
-    compactLeading: <Image systemName="timer" color={accent} />,
-    compactTrailing: over ? <Image systemName="checkmark" color={accent} /> : <Text timerInterval={range} countsDown modifiers={[monospacedDigit(), foregroundStyle(accent)]} />,
+    compactLeading: timer,
+    compactTrailing: over ? done : <Text timerInterval={range} countsDown modifiers={[monospacedDigit(), foregroundStyle(accent)]} />,
     minimal: <Image systemName="timer" color={accent} />,
     expandedLeading: (
       <VStack alignment="leading" modifiers={[padding({ leading: 8 })]}>
@@ -51,9 +54,11 @@ const RestActivity = (props: RestActivityProps, env: LiveActivityEnvironment) =>
         <Text modifiers={[font({ size: 15, weight: "semibold" })]}>{props.title}</Text>
       </VStack>
     ),
-    expandedTrailing: clock(28),
+    // Over, “Rest over” is too long for the corner: a checkmark there, and the words below at a size that fits.
+    expandedTrailing: over ? done : clock(28),
     expandedBottom: (
       <VStack alignment="leading" spacing={6} modifiers={[padding({ horizontal: 8 })]}>
+        {over ? <Text modifiers={[font({ size: 17, weight: "semibold" })]}>{props.over}</Text> : null}
         {over ? null : <ProgressView timerInterval={range} countsDown modifiers={[tint(accent), labelsHidden()]} />}
         {props.next ? <Text modifiers={[font({ size: 14 })]}>{props.next}</Text> : null}
       </VStack>

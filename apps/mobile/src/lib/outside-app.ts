@@ -41,12 +41,24 @@ function safe<T>(f: () => T): T | null {
   }
 }
 
+// Nothing of a signed-out member shows outside the app (session-sign-out.ts hides it; signing in shows it again).
+let hidden = false;
+export function hideOutside(): void {
+  hidden = true;
+  endRest();
+  endRun();
+}
+export function showOutside(): void {
+  hidden = false;
+}
+
 // ---------------------------------------------------------------- Rest
 
 let rest: LiveActivity<RestActivityProps> | null = null;
 
 /** Shows the rest countdown and the next set, or changes the one showing (-15 s, +15 s, a new rest). */
 export function showRest(w: LiveWorkout): void {
+  if (hidden) return;
   const o = restOutside(w);
   if (!o) return endRest();
   if (Platform.OS === "android") {
@@ -91,6 +103,7 @@ let postedAt = 0;
  */
 export function syncRun(r: GpsRun | null, now = Date.now(), force = false): void {
   if (!r) return endRun();
+  if (hidden) return;
   const o = runOutside(r, now);
   if (!force && !runOutsideChanged(shown, o, postedAt, now)) return;
   shown = o;
@@ -109,8 +122,11 @@ export function syncRun(r: GpsRun | null, now = Date.now(), force = false): void
     status: o.status,
     distance: o.distance,
     distanceUnit: o.distanceUnit,
-    pace: o.pace,
+    // Live Activity props hold no null: an empty pace means none yet.
+    pace: o.pace ?? "",
     paceUnit: o.paceUnit,
+    paceSpoken: o.paceSpoken,
+    stopped: t("train:outsideApp.runStopped"),
     labels: { time: t("train:outsideApp.time"), distance: t("train:outsideApp.distance"), pace: t("train:outsideApp.pace") },
     accent,
   };

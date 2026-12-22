@@ -53,8 +53,11 @@ export type RunOutside = {
   status: string | null;
   distance: string;
   distanceUnit: string;
-  pace: string;
+  /** “5:20”, or null before there is a pace: the pace is then left out rather than shown as --:--. */
+  pace: string | null;
   paceUnit: string;
+  /** “5 minutes 20 seconds per kilometre”, for VoiceOver. Empty before there is a pace. */
+  paceSpoken: string;
   url: string;
 };
 
@@ -62,21 +65,30 @@ export type RunOutside = {
 export function runOutside(r: GpsRun, now: number): RunOutside {
   const seconds = movingSec(r, now);
   const distance = formatGpsDistance(r.distanceM, r.unit);
-  const pace = formatGpsPace(averagePace(r, now));
-  const hasPace = pace !== "--:--";
+  const paceSec = averagePace(r, now);
+  const shown = formatGpsPace(paceSec);
+  const hasPace = shown !== "--:--";
+  const pace = hasPace ? shown : null;
   return {
     title: r.title || gpsKind(r.kind).label,
     running: r.status === "recording",
     movingMs: Math.round(seconds * 1000),
     time: clock(seconds),
-    line: hasPace ? tx("train:outsideApp.runLine", { distance, unit: r.unit, pace, paceUnit: paceUnit(r.unit) }) : tx("train:outsideApp.runDistance", { distance, unit: r.unit }),
+    line: pace ? tx("train:outsideApp.runLine", { distance, unit: r.unit, pace, paceUnit: paceUnit(r.unit) }) : tx("train:outsideApp.runDistance", { distance, unit: r.unit }),
     status: r.status === "paused" ? tx("train:gpsRun.status.paused") : r.status === "auto-paused" ? tx("train:gpsRun.status.auto-paused") : null,
     distance,
     distanceUnit: r.unit,
     pace,
     paceUnit: paceUnit(r.unit),
+    paceSpoken: pace ? spokenPace(paceSec, r.unit) : "",
     url: OUTSIDE_LINKS.run,
   };
+}
+
+/** “5 minutes 20 seconds per kilometre”, as formatGpsPace shows it. */
+export function spokenPace(sec: number, unit: GpsRun["unit"]): string {
+  const total = Math.round(sec);
+  return tx(unit === "mi" ? "train:outsideApp.paceSpokenMi" : "train:outsideApp.paceSpokenKm", { min: Math.floor(total / 60), sec: total % 60 });
 }
 
 /** “4:05” or “1:02:09”. */

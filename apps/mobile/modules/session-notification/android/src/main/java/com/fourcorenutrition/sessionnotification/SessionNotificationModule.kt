@@ -103,14 +103,15 @@ class SessionNotificationModule : Module() {
       return false
     }
     val builder = base(CHANNEL_ID, info.title, info.url, REST_ID)
-      .setContentText(listOfNotNull(info.label, info.next).joinToString(" · "))
+      // “Rest” is already the header (sub text): the line under the title says what comes next.
+      .setContentText(info.next ?: info.label)
       .setSubText(info.label)
       // Counts down to the end of rest by itself, then goes: the end-of-rest alert takes over.
       .setWhen(info.endsAt.toLong())
       .setUsesChronometer(true)
       .setChronometerCountDown(true)
       .setTimeoutAfter(left)
-    info.next?.let { builder.setStyle(NotificationCompat.BigTextStyle().bigText(it)) }
+    builder.setStyle(NotificationCompat.BigTextStyle().bigText(info.next ?: info.label))
     return post(REST_ID, builder)
   }
 

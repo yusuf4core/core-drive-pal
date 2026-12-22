@@ -614,6 +614,9 @@
     "restOver": "Rest over",
     "time": "Time",
     "distance": "Distance",
-    "pace": "Pace"
+    "pace": "Pace",
+    "paceSpokenKm": "{{min}} minutes {{sec}} seconds per kilometre",
+    "paceSpokenMi": "{{min}} minutes {{sec}} seconds per mile",
+    "runStopped": "Open 4Core to carry on"
   }
 }

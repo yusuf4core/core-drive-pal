@@ -1,4 +1,5 @@
 // Account: email, password, how they sign in, their data, and deleting the account.
+import { endGpsSession } from "@/lib/gps-recorder";
 import { t } from "@/lib/i18n";
 import { deleteMyAccount } from "@4core/api";
 import type { UserIdentity } from "@supabase/supabase-js";
@@ -80,6 +81,8 @@ export default function AccountScreen() {
       deleteLocalPhotos();
       // The server removed this phone with the account; forget its token here too.
       await clearThisPhone();
+      // The account is gone, so a run in progress goes with it (signing out then clears the rest).
+      await endGpsSession(null).catch(() => undefined);
       await spotify.disconnect().catch(() => undefined);
       haptic.success();
       // The account is gone on the server; this clears the session and cached data on this phone.

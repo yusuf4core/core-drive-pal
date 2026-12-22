@@ -1,4 +1,5 @@
 import type { Session } from "@supabase/supabase-js";
+import { leaveSessionsOnSignOut, showSessionsOnSignIn } from "@/lib/session-sign-out";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { clearQueryCache } from "./query-client";
 import { db } from "./supabase";
@@ -42,6 +43,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const { error } = await db.auth.getUser();
         if (error && (error.status === 401 || error.status === 403 || /does not exist|not found/i.test(error.message))) {
           await db.auth.signOut({ scope: "local" });
+          void leaveSessionsOnSignOut();
           setState((s) => ({ ...s, session: null, loading: false }));
           return;
         }
@@ -53,7 +55,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data } = db.auth.onAuthStateChange((event, session) => {
       crumb("auth", { event, signedIn: session !== null, held: holds > 0 });
       if (holds > 0) return;
-      if (event === "SIGNED_OUT") void clearQueryCache();
+      if (event === "SIGNED_OUT") {
+        void clearQueryCache();
+        void leaveSessionsOnSignOut();
+      } else if (session) showSessionsOnSignIn();
       setState((s) => ({
         session,
         loading: false,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { addFix, pauseRun, startRun } from "../src/gps-run.ts";
-import { clock, nextSetLine, OUTSIDE_LINKS, restOutside, RUN_OUTSIDE_EVERY_MS, runOutside, runOutsideChanged } from "../src/outside-app.ts";
+import { clock, nextSetLine, OUTSIDE_LINKS, restOutside, RUN_OUTSIDE_EVERY_MS, RUN_OUTSIDE_RENEW_MS, RUN_OUTSIDE_STALE_MS, runOutside, runOutsideChanged, spokenPace } from "../src/outside-app.ts";
 import { tick } from "../src/gps-run.ts";
 
 const set = (id, setType = "working", done = false) => ({ id, setType, done, reps: 8, weightKg: 60 });
@@ -68,6 +68,27 @@ describe("a run outside the app", () => {
     const r = pauseRun(startRun({ id: "r", kind: "walk", unit: "mi", now: 0 }), 65_000);
     const o = runOutside(r, 200_000);
     expect(o).toMatchObject({ title: "Walk", running: false, movingMs: 65_000, time: "1:05", status: "Paused", line: "0.00 mi" });
+  });
+
+  it("leaves the pace out until there is one, and says it in words for VoiceOver", () => {
+    const o = runOutside(startRun({ id: "r", kind: "run", unit: "km", now: 0 }), 1000);
+    expect(o.pace).toBe(null);
+    expect(o.paceSpoken).toBe("");
+    expect(spokenPace(320, "km")).toBe("5 minutes 20 seconds per kilometre");
+    expect(spokenPace(479.6, "mi")).toBe("8 minutes 0 seconds per mile");
+  });
+
+  it("posts a status change, or a pace change after 20 s, on its own", () => {
+    const r = startRun({ id: "r", kind: "run", unit: "km", now: 0 });
+    const a = { ...runOutside(r, 0), pace: "5:20" };
+    expect(runOutsideChanged(a, { ...a, status: "Auto-paused" }, 0, 1000)).toBe(true);
+    expect(runOutsideChanged(a, { ...a, pace: "5:21" }, 0, RUN_OUTSIDE_EVERY_MS - 1)).toBe(false);
+    expect(runOutsideChanged(a, { ...a, pace: "5:21" }, 0, RUN_OUTSIDE_EVERY_MS)).toBe(true);
+  });
+
+  it("renews well inside the iPhone's stale time", () => {
+    expect(RUN_OUTSIDE_STALE_MS).toBe(180_000);
+    expect(RUN_OUTSIDE_RENEW_MS * 2).toBeLessThan(RUN_OUTSIDE_STALE_MS);
   });
 
   it("posts a pause, a resume or a new title at once", () => {
