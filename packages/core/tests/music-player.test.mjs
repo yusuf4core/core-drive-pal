@@ -3,7 +3,7 @@ import { PLAYLISTS } from "../src/music.ts";
 import * as player from "../src/music-player.ts";
 import {
   AUDIO_APPS, AUDIO_APPS_SETTLE_MS, acceptsAppChoice, androidPackages, audioApp, capabilityLine, capabilityOf, isAudioAppId, mediaNowPlaying, playableId, playlistProvider, playlistRows, problemText,
-  SPOTIFY_STORE, toggledNowPlaying, spotifyLinkLabel, spotifyLink,
+  SPOTIFY_STORE, toggledNowPlaying, spotifyLinkLabel,
 } from "../src/music-player.ts";
 
 describe("choosing an audio app", () => {
@@ -103,15 +103,9 @@ describe("Spotify", () => {
     expect(SPOTIFY_STORE.ios).toMatch(/^https:\/\/apps\.apple\.com\/app\/id324684580$/);
     expect(SPOTIFY_STORE.android).toContain("id=com.spotify.music");
   });
-  test("links back only to Spotify", () => {
-    expect(spotifyLink("https://open.spotify.com/episode/2")).toBe("https://open.spotify.com/episode/2");
-    expect(spotifyLink("https://evil.example/open.spotify.com/")).toBe(null);
-    expect(spotifyLink("http://open.spotify.com/track/1")).toBe(null);
-    expect(spotifyLink(undefined)).toBe(null);
-  });
   test("every problem has words", () => {
     for (const k of ["no-device", "signed-out", "no-access", "busy", "offline", "refused"]) expect(problemText(k, "Spotify").length).toBeGreaterThan(5);
-    expect(problemText("no-access", "Spotify")).toBe("Notification access is still off, so 4Core can’t control Spotify. Tap Control again to turn it on.");
-    expect(problemText("signed-out", "Spotify")).toBe("Connect Spotify again to control it here.");
+    expect(problemText("no-access", "Spotify")).toBe("Notification access is still off, so 4Core can’t control Spotify. Tap Control Spotify here to turn it on.");
+    expect(problemText("signed-out", "Spotify")).toBe("Notification access is off. Tap Control Spotify here to turn it back on.");
   });
 });

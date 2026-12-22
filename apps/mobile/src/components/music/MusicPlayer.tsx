@@ -32,7 +32,7 @@ export function useMusicProblem() {
   const toast = useToast();
   const { active } = useMusic();
   return (kind: MusicProblemKind | null, app = active) => {
-    if (kind) toast(problemText(kind, app ? audioApp(app).label : t("screens:music.musicPlayer.theApp")), kind === "no-device" ? "default" : "error");
+    if (kind) toast(problemText(kind, app ? audioApp(app).label : t("screens:music.musicPlayer.theApp")), kind === "no-device" || kind === "no-access" ? "default" : "error");
   };
 }
 

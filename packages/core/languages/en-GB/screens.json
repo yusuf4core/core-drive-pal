@@ -620,9 +620,6 @@
       "sampleBand": "Sample Band",
       "n4core": "4Core {{list}}"
     },
-    "spotify": {
-      "bearer": "Bearer {{token}}"
-    },
     "spotifyLogo": {
       "spotify": "Spotify"
     },
@@ -659,7 +656,8 @@
     "apps": {
       "audioApps": "Audio apps",
       "chooseTheAppYouListen": "Choose the app you listen with.",
-      "n4coreShowsWhatIsPlaying": "4Core shows what is playing. It never saves what you listen to."
+      "n4coreShowsWhatIsPlaying": "4Core shows what is playing. It never saves what you listen to.",
+      "turnOffAccess": "To stop 4Core controlling your music, turn off notification access for 4Core in your phone’s settings."
     },
     "list": {
       "openIn": "Open in {{value}}",
@@ -2306,7 +2304,8 @@
       "forThePlatesOnEach": "For the plates on each side",
       "barbellWeight": "Barbell weight",
       "musicApp": "Music app",
-      "opensFromTheMusicButton": "Opens from the music button in a workout. On Android, any music app can be controlled from 4Core.",
+      "opensFromTheMusicButton": "Opens from the music button in a workout.",
+      "androidControls": "On Android, 4Core can play, pause and skip in any music app.",
       "advancedMode": "Advanced mode",
       "theNumbersBehindYourPlan": "The numbers behind your plan",
       "sessionsShowTheseTapOne": "Sessions show these. Tap one to see what it means.",

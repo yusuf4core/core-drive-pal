@@ -245,7 +245,7 @@ Both are built and off until their keys are set. The app runs normally without t
    controlled through its media session like any other app. You can also delete the app on developer.spotify.com.
 
 2. **Android: check on your phone** with the preview build linked in the pull request. Start a workout, open the music
-   card, pick your music app, tap Connect: a one-line message, then Android’s notification access screen with 4Core in
+   card, pick your music app, tap Control: a short message, then Android’s notification access screen with 4Core in
    it. Allow, come back: play, pause and skip work, and the track shows. Turn access off in Settings: the card offers
    Control again. On Android 13 and later, an APK installed from a file shows “Restricted setting” instead of the
    switch: open Settings > Apps > 4Core, tap the three dots, Allow restricted settings, then try again. Apps from the

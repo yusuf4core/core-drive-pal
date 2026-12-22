@@ -84,9 +84,6 @@ export function playableId(p: Playlist, via: MusicProvider): string | null {
 
 // ---------------------------------------------------------------- Spotify
 
-/** A link back to Spotify, only ever to Spotify's own site. */
-export const spotifyLink = (url: unknown): string | null => (typeof url === "string" && /^https:\/\/open\.spotify\.com\//.test(url) ? url : null);
-
 /** Spotify's own wording for a link back: approved by its design guidelines, in its capitals. Get Spotify Free when
  * the app is not on the phone, which goes to the store. */
 export const spotifyLinkLabel = (installed: boolean) => (installed ? tx("train:musicPlayer.openSpotify") : tx("train:musicPlayer.getSpotifyFree"));

@@ -310,8 +310,9 @@ Android media controls (`modules/media-controls`) use a `NotificationListenerSer
 only what Android asks for before `MediaSessionManager.getActiveSessions`.
 
 > 4Core asks for notification access only when a member turns on music controls, after a one-line message that
-> explains why. It reads only the active media session (track name, artist and play state) so the member
-> can play, pause and skip during a workout. It never reads, stores or sends the content of other notifications, and
+> explains why. It reads only the chosen music app's active media session (title, artist, album, artwork, whether it
+> is playing, and which of play, pause, next and previous the app allows) so the member can play, pause and skip
+> during a workout. The artwork is kept only in the app's cache while it is shown. It never reads, stores or sends the content of other notifications, and
 > never reads listening history.
 
 Demo video: the primer, Android’s Notification access screen, music controls in a workout, and turning it off.

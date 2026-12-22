@@ -8,7 +8,7 @@ import { SheetScreen } from "@/components/fuel/SheetScreen";
 import { AppIcon } from "@/components/music/AppIcon";
 import { useMusicProblem } from "@/components/music/MusicPlayer";
 import { haptic } from "@/lib/haptics";
-import { capability, chooseApp, openApp, useInstalledApps, useMusic } from "@/lib/music";
+import { capability, chooseApp, hasMediaControls, openApp, useInstalledApps, useMusic } from "@/lib/music";
 import { radius, space, Text, useColours } from "@/ui";
 
 /** "Audio apps": pick the one to use. Ones 4Core can control connect; the rest open. */
@@ -52,6 +52,7 @@ export default function AudioAppsScreen() {
         })}
       </View>
       <Text variant="caption" tone="muted">{t("screens:music.apps.n4coreShowsWhatIsPlaying")}</Text>
+      {hasMediaControls ? <Text variant="caption" tone="muted">{t("screens:music.apps.turnOffAccess")}</Text> : null}
     </SheetScreen>
   );
 }

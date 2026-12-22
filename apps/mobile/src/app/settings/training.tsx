@@ -8,7 +8,8 @@ import { ActionSheetIOS, Alert, Platform } from "react-native";
 import { useActivePlan } from "@/data/queries";
 import { setAdvancedMode, useAdvancedMode } from "@/lib/advanced-mode";
 import { haptic } from "@/lib/haptics";
-import { chooseApp, useMusic } from "@/lib/music";
+import { chooseApp, hasMediaControls, useMusic } from "@/lib/music";
+import { useMusicProblem } from "@/components/music/MusicPlayer";
 import { setPrefs, usePrefs } from "@/lib/prefs";
 import { ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours } from "@/ui";
 
@@ -30,6 +31,7 @@ export default function TrainingSettingsScreen() {
   const advanced = useAdvancedMode();
   const prefs = usePrefs();
   const music = useMusic();
+  const problem = useMusicProblem();
   const plan = useActivePlan().data;
   const unit = prefs.units.weight;
   return (
@@ -54,10 +56,10 @@ export default function TrainingSettingsScreen() {
 
       <ListGroup title={t("screens:settings.training.musicApp")}>
         {AUDIO_APPS.map((a) => (
-          <ListRow key={a.id} label={a.label} selected={music.active === a.id} onPress={() => { haptic.selection(); void chooseApp(a.id); }} />
+          <ListRow key={a.id} label={a.label} selected={music.active === a.id} onPress={() => { haptic.selection(); void chooseApp(a.id).then((kind) => problem(kind, a.id)); }} />
         ))}
       </ListGroup>
-      <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>{t("screens:settings.training.opensFromTheMusicButton")}</Text>
+      <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>{hasMediaControls ? `${t("screens:settings.training.opensFromTheMusicButton")} ${t("screens:settings.training.androidControls")}` : t("screens:settings.training.opensFromTheMusicButton")}</Text>
       <ListGroup>
         <ListRow label={t("screens:settings.training.advancedMode")} detail={t("screens:settings.training.theNumbersBehindYourPlan")} toggle={{ value: advanced, onChange: (v) => { haptic.selection(); setAdvancedMode(v); } }} />
       </ListGroup>

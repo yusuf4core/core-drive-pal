@@ -33,6 +33,11 @@ class MediaControlsModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("FourCoreMediaControls")
 
+    // Artwork from before the app last stopped is not needed: the card asks again.
+    OnCreate { clearArtwork() }
+
+    Function("clearArtwork") { clearArtwork() }
+
     Function("hasAccess") { hasAccess() }
 
     Function("openAccessSettings") {
@@ -46,9 +51,15 @@ class MediaControlsModule : Module() {
       intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
       try {
         context.startActivity(intent)
+        true
       } catch (e: Exception) {
         // Some phones have no detail screen: the list has 4Core in it.
-        context.startActivity(Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        try {
+          context.startActivity(Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+          true
+        } catch (e: Exception) {
+          false
+        }
       }
     }
 
@@ -105,7 +116,18 @@ class MediaControlsModule : Module() {
     )
   }
 
-  /** The artwork, small, as a file in the app's cache: one at a time, written again only when the track changes. */
+  /** Deletes every artwork file, the current one and any left from before (prefix now-playing-). */
+  @Synchronized
+  private fun clearArtwork() {
+    artKey = null
+    artFile = null
+    val dir = appContext.reactContext?.cacheDir ?: return
+    dir.listFiles { f -> f.name.startsWith("now-playing-") }?.forEach { it.delete() }
+  }
+
+  /** The artwork, small, as a file in the app's cache: one at a time, written again only when the track changes.
+   * Synchronized: two polls at once would otherwise delete each other's file. */
+  @Synchronized
   private fun artwork(pkg: String, title: String?, artist: String?, meta: MediaMetadata): String? {
     val key = "$pkg|$title|$artist"
     if (key == artKey) return artFile?.let { "file://${it.absolutePath}" }

@@ -15,6 +15,8 @@ import { MusicProblem, type MusicPlayer } from "./types";
 
 /** On Android, every audio app through its media session, once the member gives notification access. */
 const MEDIA_SESSIONS: AudioAppId[] = Platform.OS === "android" && MediaControls ? AUDIO_APPS.map((a) => a.id) : [];
+/** Android with the media controls module: any music app can be played, paused and skipped from 4Core. */
+export const hasMediaControls = MEDIA_SESSIONS.length > 0;
 
 const PLAYERS: Partial<Record<AudioAppId, MusicPlayer>> = services.fakeMusic
   ? { spotify: fakePlayer(services.fakeMusic), "apple-music": fakePlayer(services.fakeMusic) }

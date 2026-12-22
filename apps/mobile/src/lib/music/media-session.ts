@@ -12,7 +12,7 @@ function native() {
   return MediaControls;
 }
 
-/** Access taken back in Settings reads as signed out: the card offers Connect again. */
+/** Access taken back in Settings reads as signed out: the card offers Control again. */
 const ask = async <T>(work: () => Promise<T>): Promise<T> => {
   try {
     return await work();
@@ -30,11 +30,14 @@ const primer = () =>
     ], { cancelable: true, onDismiss: () => done(false) }),
   );
 
-/** Resolves when 4Core is back on screen after Settings, or after 5 minutes. */
+/** Resolves when 4Core is back on screen after Settings. If Settings never covered 4Core within 3 seconds, it did
+ * not open, so there is nothing to wait for (and no listener is left behind). */
 const backFromSettings = () =>
   new Promise<void>((done) => {
     let left = false;
-    const timer = setTimeout(finish, 5 * 60_000);
+    const timer = setTimeout(() => {
+      if (!left) finish();
+    }, 3000);
     const sub = AppState.addEventListener("change", (s) => {
       if (s !== "active") left = true;
       else if (left) finish();
@@ -58,7 +61,7 @@ export function mediaSessionPlayer(id: AudioAppId): MusicPlayer {
       if (native().hasAccess()) return true;
       if (!(await primer())) return false;
       const back = backFromSettings();
-      native().openAccessSettings();
+      if (!native().openAccessSettings()) throw new MusicProblem("refused");
       await back;
       // Back without turning it on: say so, rather than leave the card as it was.
       if (!native().hasAccess()) throw new MusicProblem("no-access");
