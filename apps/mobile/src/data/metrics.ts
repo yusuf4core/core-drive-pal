@@ -2,10 +2,13 @@
 import { listMetricDays } from "@4core/api";
 import { localDateKey } from "@4core/core/data";
 import { previousDay } from "@4core/core/fuel";
-import { metricsView, READ_DAYS, sourceLine, summariesFrom, type HealthDay, type SleepNight } from "@4core/core/metrics";
+import { connectPrompt, lostSources, metricsAppNames, metricsView, READ_DAYS, sourceLine, summariesFrom, type HealthDay, type SleepNight } from "@4core/core/metrics";
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useMemo } from "react";
+import { useLocalSearchParams } from "expo-router";
+import { useCallback, useMemo, useState } from "react";
+import { Platform } from "react-native";
 import { useAuth } from "@/lib/auth";
+import { healthConnectReady } from "@/lib/health-connect";
 import { useUnits } from "@/lib/prefs";
 import { db } from "@/lib/supabase";
 import { useAge } from "./body";
@@ -27,18 +30,34 @@ export function useMetrics() {
   const days = useMetricDays();
   const apps = useConnectedApps();
   const { syncNow } = useConnectionActions();
-  const age = useAge();
+  const realAge = useAge();
+  // Development only: the preview (dev/metrics) passes an age, so the under-18 view can be seen whatever the account.
+  const { previewAge } = useLocalSearchParams<{ previewAge?: string }>();
+  const age = __DEV__ && previewAge ? Number(previewAge) : realAge;
   const energy = useUnits().energy;
+  const [syncFailed, setSyncFailed] = useState(false);
   const view = useMemo(() => {
     const connected = (apps.data ?? []).filter((a) => a.status === "connected").map((a) => a.provider);
     return metricsView({ summaries: summariesFrom(days.data ?? { sleep: [], days: [] }), today: localDateKey(), age, connected });
   }, [days.data, apps.data, age]);
-  /** Where a card’s figures came from, with when its apps last synced. */
+  /** Where a card’s figures came from, with when its apps last synced or that a connection was lost. */
   const sources = useCallback((list: ReadonlyArray<string>) => sourceLine(list, apps.data ?? []), [apps.data]);
-  /** Pull to refresh: asks the connected apps for anything new, then reads again. A failed sync still reads again. */
+  /** Whether an app behind a card needs connecting again, so the card offers Connected apps. */
+  const lost = useCallback((list: ReadonlyArray<string>) => lostSources(list, apps.data ?? []).length > 0, [apps.data]);
+  /** The words that ask the member to connect, naming only the apps this phone can connect. */
+  const connectText = useCallback((key: "row.none" | "empty.body") => connectPrompt(key, metricsAppNames({ android: Platform.OS === "android", healthConnect: healthConnectReady() })), []);
+  /**
+   * Pull to refresh: asks the connected apps for anything new. A finished sync already reads everything again; a failed
+   * one reads Metrics once and says the figures are from the last sync.
+   */
   const refresh = useCallback(async () => {
-    await syncNow().catch(() => undefined);
-    await Promise.all([days.refetch(), apps.refetch()]);
-  }, [syncNow, days, apps]);
-  return { view, energy, sources, loading: days.isPending, error: days.isError, refresh };
+    try {
+      await syncNow();
+      setSyncFailed(false);
+    } catch {
+      setSyncFailed(true);
+      await days.refetch();
+    }
+  }, [syncNow, days]);
+  return { view, energy, sources, lost, connectText, loading: days.isPending, error: days.isError, syncFailed, refresh };
 }

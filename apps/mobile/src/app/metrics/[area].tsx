@@ -7,13 +7,13 @@ import { View } from "react-native";
 import { DayChart } from "@/components/metrics/DayChart";
 import { useMetrics } from "@/data/metrics";
 import { t } from "@/lib/i18n";
-import { Bone, Card, ChevronLeft, EmptyState, Header, IconButton, radius, Screen, space, Text, useColours } from "@/ui";
+import { Bone, Card, ChevronLeft, EmptyState, Header, IconButton, ListGroup, ListRow, radius, Screen, space, Text, useColours } from "@/ui";
 
 export default function MetricAreaScreen() {
   const c = useColours();
   const { area: raw } = useLocalSearchParams<{ area: string }>();
   const area = (AREA_ORDER as ReadonlyArray<string>).includes(raw ?? "") ? (raw as AreaId) : null;
-  const { view, energy, sources, loading, error, refresh } = useMetrics();
+  const { view, energy, sources, lost, loading, error, syncFailed, refresh } = useMetrics();
   const card = view.cards.find((x) => x.area === area) ?? null;
   const [refreshing, setRefreshing] = useState(false);
   const onRefresh = async () => {
@@ -32,6 +32,7 @@ export default function MetricAreaScreen() {
         <EmptyState title={t("metrics:empty.title")} body={t("metrics:detail.none")} action={{ label: t("metrics:detail.backToMetrics"), onPress: () => (router.canGoBack() ? router.back() : router.replace("/metrics")) }} />
       ) : (
         <>
+          {syncFailed ? <Text tone="muted">{t("metrics:syncFailed")}</Text> : null}
           {card.note ? (
             <Card>
               <Text>{card.note}</Text>
@@ -52,6 +53,12 @@ export default function MetricAreaScreen() {
               </Card>
             );
           })}
+          {/* A lost connection is one tap from being connected again. */}
+          {card.metrics.some((s) => lost(s.sources)) ? (
+            <ListGroup>
+              <ListRow label={t("metrics:empty.button")} onPress={() => router.push("/settings/connected")} />
+            </ListGroup>
+          ) : null}
           <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>{t("metrics:guidance")}</Text>
         </>
       )}

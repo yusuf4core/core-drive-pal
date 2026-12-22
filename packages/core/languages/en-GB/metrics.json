@@ -4,8 +4,7 @@
   "back": "Back",
   "row": {
     "label": "Metrics",
-    "detail": "Sleep, recovery, activity and heart",
-    "none": "Connect a watch or log your sleep",
+    "none": "Connect {{apps}} or log your sleep",
     "waiting": "Waiting for the first sync"
   },
   "area": {
@@ -23,10 +22,10 @@
   },
   "about": {
     "sleep": "Time asleep each night, dated by the morning you woke.",
-    "hrv": "The variation between heartbeats, measured by your watch, usually overnight. It differs a lot from person to person, so 4Core only compares it with your own readings.",
-    "restingHr": "Your heart rate at rest, as your watch measures it each day.",
-    "steps": "Steps counted by your phone or watch each day.",
-    "activeKcal": "Energy your watch counts from movement, on top of what your body uses at rest. It doesn’t change your Fuel targets."
+    "hrv": "The variation between heartbeats, measured by your device, usually overnight. It differs a lot from person to person, so 4Core only compares it with your own readings.",
+    "restingHr": "Your heart rate at rest, as your device measures it each day.",
+    "steps": "Steps counted by your phone or device each day.",
+    "activeKcal": "Energy your device counts from movement, on top of what your body uses at rest. It doesn’t change your Fuel targets."
   },
   "value": {
     "sleep": "{{hours}} h {{minutes}} min",
@@ -40,7 +39,9 @@
     "manual": "Logged by you",
     "from": "From {{name}}",
     "other": "From a connected app",
-    "fromTwo": "From {{a}} and {{b}}"
+    "fromTwo": "From {{a}} and {{b}}",
+    "orTwo": "{{a}} or {{b}}",
+    "lost": "{{name}}: connection lost. Connect again."
   },
   "line": {
     "today": "Today: {{value}}",
@@ -68,7 +69,9 @@
     "summary_other": "{{metric}}, last 30 days, {{count}} days with a reading",
     "gaps": "Days with no reading are left blank.",
     "average": "Dashed line: your 30-day average",
-    "today": "Today"
+    "today": "Today",
+    "pointSoFar": "{{date}}, so far: {{value}}",
+    "range": "Lowest {{low}}, highest {{high}}"
   },
   "detail": {
     "open": "Opens the last 30 days",
@@ -77,7 +80,7 @@
   },
   "empty": {
     "title": "No readings yet",
-    "body": "Connect your watch or health app to see sleep, heart rate and steps here. You can also log your sleep in 4Core.",
+    "body": "Connect {{apps}} to see your sleep, heart rate and steps here. You can also log your sleep in 4Core.",
     "button": "Connected apps"
   },
   "waiting": {
@@ -85,5 +88,6 @@
     "body": "Your figures show here after the next sync. Pull down to check again."
   },
   "guidance": "Figures from devices are estimates. Guidance, not medical advice.",
-  "couldNotLoad": "Couldn’t load your metrics. Pull down to try again."
+  "couldNotLoad": "Couldn’t load your metrics. Pull down to try again.",
+  "syncFailed": "Couldn’t sync just now. These are from the last sync."
 }

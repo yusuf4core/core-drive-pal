@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
-  AREA_ORDER, averageLine, chartScale, chartStartLabel, chartSummary, hasGaps, sourceLine, formatMetric, metricStats, metricsFor, metricsView, pickBest, pointLabel, recoveryNote,
+  AREA_ORDER, averageLine, chartScale, connectPrompt, defaultChartDay, isPartPoint, lostSources, metricsAppNames, chartStartLabel, chartSummary, hasGaps, sourceLine, formatMetric, metricStats, metricsFor, metricsView, pickBest, pointLabel, recoveryNote,
   sourceLabel, sourceOrder, summariesFrom, todayLine, trendOf, trendText, WINDOW_DAYS,
 } from "../src/metrics.ts";
 import { RESOURCES } from "../src/language-files.ts";
@@ -53,7 +53,7 @@ describe("metrics: which source wins", () => {
     expect(sourceLine(["manual"])).toBe("Logged by you");
     expect(sourceLine(["google_health", "health_connect"])).toBe("From Google Health and Health Connect");
     expect(sourceLine(["manual", "oura"])).toBe("Logged by you · From a connected app");
-    const apps = [{ provider: "google_health", lastSyncedAt: "2026-12-21T10:00:00Z" }, { provider: "health_connect", lastSyncedAt: null }, { provider: "strava", lastSyncedAt: "2026-12-21T11:59:00Z" }];
+    const apps = [{ provider: "google_health", status: "connected", lastSyncedAt: "2026-12-21T10:00:00Z" }, { provider: "health_connect", status: "connected", lastSyncedAt: null }, { provider: "strava", status: "connected", lastSyncedAt: "2026-12-21T11:59:00Z" }];
     expect(sourceLine(["google_health"], apps, now)).toBe("From Google Health · Synced 2 h ago");
     // Logged by hand only: no sync time, even with apps connected.
     expect(sourceLine(["manual"], apps, now)).toBe("Logged by you");
@@ -233,7 +233,8 @@ describe("metrics: words", () => {
     expect(trendText("up")).toBe("Last 7 days: above your 30-day average");
     expect(trendText("steady")).toBe("Last 7 days: in line with your 30-day average");
     expect(chartSummary(st)).toContain("Time asleep, last 30 days, 20 days with a reading");
-    expect(pointLabel({ date: "2026-12-19", value: null }, "sleep")).toBe("Sat 19 Dec: no reading");
+    const gap = { ...st, days: [{ date: "2026-12-19", value: null }] };
+    expect(pointLabel(gap, 0)).toBe("Sat 19 Dec: no reading");
   });
 
   test("sleep on the hour reads without minutes", () => {
@@ -256,5 +257,86 @@ describe("metrics: words", () => {
     expect(NAMESPACES).toContain("metrics");
     const text = JSON.stringify(RESOURCES["en-GB"].metrics);
     for (const word of [/ideal/i, /healthy/i, /good for/i, /bad/i, /poor/i, /diagnos/i, /—/, /forever/i]) expect(text).not.toMatch(word);
+  });
+
+  test("the chart’s screen reader summary gives the lowest and highest reading", () => {
+    const st = { metric: "sleep", today: null, latest: null, avg7: null, avg30: null, count7: 0, count30: 2, readings: 2, trend: null, sources: [], days: [{ date: back(1), value: 400 }, { date: back(0), value: 485 }] };
+    expect(chartSummary(st)).toContain("Lowest 6 h 40 min, highest 8 h 5 min");
+    expect(chartSummary({ ...st, days: [{ date: back(0), value: 400 }] })).not.toContain("Lowest");
+  });
+});
+
+describe("metrics: today’s part day on the chart", () => {
+  const stats = (metric, values) => ({ metric, today: values.at(-1), latest: null, avg7: null, avg30: null, count7: 0, count30: 0, readings: 0, trend: null, sources: [], days: values.map((value, i) => ({ date: back(values.length - 1 - i), value })) });
+
+  test("steps and energy: today is a part day, read “so far”", () => {
+    const st = stats("steps", [9000, 10200, 3240]);
+    expect(isPartPoint(st, 2)).toBe(true);
+    expect(isPartPoint(st, 1)).toBe(false);
+    expect(pointLabel(st, 2)).toBe("Mon 21 Dec, so far: 3,240 steps");
+    expect(pointLabel(st, 1)).toBe("Sun 20 Dec: 10,200 steps");
+    expect(pointLabel(stats("activeKcal", [400, 140]), 1)).toBe("Mon 21 Dec, so far: 140 kcal");
+  });
+
+  test("steps and energy: the chart starts on the last whole day, not today", () => {
+    expect(defaultChartDay(stats("steps", [9000, 10200, 3240]))).toBe(1);
+    expect(defaultChartDay(stats("activeKcal", [400, null, 140]))).toBe(0);
+    // Today is the only reading: it is chosen, and still read “so far”.
+    expect(defaultChartDay(stats("steps", [null, null, 3240]))).toBe(2);
+  });
+
+  test("sleep and heart figures are whole readings and keep today", () => {
+    for (const metric of ["sleep", "restingHr", "hrv"]) {
+      const st = stats(metric, [50, 52, 49]);
+      expect(isPartPoint(st, 2)).toBe(false);
+      expect(defaultChartDay(st)).toBe(2);
+    }
+    expect(pointLabel(stats("restingHr", [58, 61]), 1)).toBe("Mon 21 Dec: 61 bpm");
+    // A gap today: the newest reading is chosen.
+    expect(defaultChartDay(stats("sleep", [400, 410, null]))).toBe(1);
+  });
+});
+
+describe("metrics: the connection behind a card", () => {
+  const now = Date.parse("2026-12-21T12:00:00Z");
+  const gh = (status, lastSyncedAt) => ({ provider: "google_health", status, lastSyncedAt });
+  const hc = (status, lastSyncedAt) => ({ provider: "health_connect", status, lastSyncedAt });
+
+  test("a lost connection says so, never a sync time", () => {
+    const apps = [gh("needs_reconnect", "2026-12-17T12:00:00Z")];
+    expect(sourceLine(["google_health"], apps, now)).toBe("From Google Health · Connection lost. Connect again.");
+    expect(lostSources(["google_health"], apps)).toEqual(["google_health"]);
+    expect(lostSources(["manual"], apps)).toEqual([]);
+  });
+
+  test("two apps, one lost: the lost one is named, the time is the one still connected", () => {
+    const apps = [gh("connected", "2026-12-21T11:59:00Z"), hc("needs_reconnect", "2026-12-18T12:00:00Z")];
+    expect(sourceLine(["google_health", "health_connect"], apps, now)).toBe("From Google Health and Health Connect · Synced just now · Health Connect: connection lost. Connect again.");
+  });
+
+  test("two apps connected: the oldest sync, so one fresh app never makes the card fresh", () => {
+    const apps = [gh("connected", "2026-12-21T11:59:00Z"), hc("connected", "2026-12-20T10:00:00Z")];
+    expect(sourceLine(["google_health", "health_connect"], apps, now)).toBe("From Google Health and Health Connect · Synced yesterday");
+  });
+
+  test("a switched-off app adds nothing", () => {
+    expect(sourceLine(["google_health"], [gh("off", "2026-12-21T11:00:00Z")], now)).toBe("From Google Health");
+  });
+});
+
+describe("metrics: what to connect", () => {
+  test("names only the apps there are to connect, never a watch", () => {
+    expect(metricsAppNames({ android: false, healthConnect: true })).toEqual(["Google Health"]);
+    expect(metricsAppNames({ android: true, healthConnect: false })).toEqual(["Google Health"]);
+    expect(metricsAppNames({ android: true, healthConnect: true })).toEqual(["Google Health", "Health Connect"]);
+    expect(connectPrompt("row.none", ["Google Health"])).toBe("Connect Google Health or log your sleep");
+    expect(connectPrompt("empty.body", ["Google Health"])).toBe("Connect Google Health to see your sleep, heart rate and steps here. You can also log your sleep in 4Core.");
+    expect(connectPrompt("row.none", ["Google Health", "Health Connect"])).toBe("Connect Google Health or Health Connect or log your sleep");
+  });
+
+  test("the words never name a watch, or Health Connect while it is not live", () => {
+    const text = JSON.stringify(RESOURCES["en-GB"].metrics);
+    expect(text).not.toMatch(/watch/i);
+    expect(text).not.toMatch(/Health Connect/i);
   });
 });

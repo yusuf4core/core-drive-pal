@@ -26,6 +26,7 @@ import { ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Tex
 import { locale } from "@4core/core/i18n";
 import { badgeProgress } from "@4core/core/badge-list";
 import { useBadgeSections } from "@/data/badges";
+import { MetricsListRow } from "@/components/today/MetricsRow";
 import { languagePickerShown, useLanguageName } from "@/components/LanguageList";
 
 export default function ProfileScreen() {
@@ -85,7 +86,7 @@ export default function ProfileScreen() {
       <ListGroup title={t("screens:app.profile.progress")}>
         <ListRow label={t("screens:app.profile.muscleMap")} detail={t("screens:app.profile.yourLevelForEachMuscle")} onPress={() => router.push({ pathname: "/progress", params: { tab: "map" } })} />
         <ListRow label={t("screens:app.profile.progressPhotos")} detail={t("screens:app.profile.privateToYou")} onPress={() => router.push({ pathname: "/progress", params: { tab: "photos" } })} />
-        <ListRow label={t("metrics:row.label")} detail={t("metrics:row.detail")} onPress={() => router.push("/metrics")} />
+        <MetricsListRow />
         {prefs.bodyOnProfile ? <ListRow label={t("screens:body.profileRow")} detail={t("screens:body.profileRowDetail")} onPress={() => router.push("/body")} /> : null}
         {game ? <ListRow label={t("screens:app.profile.level", { level: game.level, levelTitle })} detail={HOW_TITLE()} value={t("screens:app.profile.xp", { xp: game.xp.toLocaleString(locale()) })} onPress={() => router.push({ pathname: "/how/[topic]", params: { topic: "xp" } })} /> : null}
         <ListRow label={t("game:badgeList.title")} {...(badges.data ? { value: badgeProgress(badges.data).line } : {})} onPress={() => router.push("/badges")} />

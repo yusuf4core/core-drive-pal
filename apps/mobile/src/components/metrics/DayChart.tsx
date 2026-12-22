@@ -2,10 +2,11 @@
 // gap stays a gap. A dashed line marks the member’s own 30-day average. The top and bottom values sit at the start
 // edge and the first date and Today under the chart, so the shape has a scale. Tap a day, or with VoiceOver swipe up
 // or down, to read its value. The chosen day is larger and ringed, and its value is written under the chart, so colour
-// is never the only cue. Time runs the reading way, so the chart mirrors in a right-to-left language.
-import { chartScale, chartStartLabel, chartSummary, formatMetric, hasGaps, isPartDay, pointLabel, type MetricStats } from "@4core/core/metrics";
+// is never the only cue. Time runs the reading way, so the chart mirrors in a right-to-left language. Today’s steps and
+// energy are still counting: the dot is hollow, it is read “so far”, and the chart starts on the last whole day.
+import { chartScale, chartStartLabel, chartSummary, defaultChartDay, formatMetric, hasGaps, isPartPoint, pointLabel, type MetricStats } from "@4core/core/metrics";
 import type { EnergyUnit } from "@4core/core/units";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { I18nManager, Pressable, View } from "react-native";
 import Svg, { Circle, Line } from "react-native-svg";
 import { t } from "@/lib/i18n";
@@ -19,8 +20,9 @@ export function DayChart({ stats, energy, height = 180 }: Props) {
   const reader = useScreenReader();
   const [width, setWidth] = useState(0);
   const days = stats.days;
-  const lastWithValue = days.reduce((at, d, i) => (d.value !== null ? i : at), days.length - 1);
-  const [chosen, setChosen] = useState(lastWithValue);
+  const [chosen, setChosen] = useState(() => defaultChartDay(stats));
+  // New figures (a refresh, a sync): back to the newest whole day.
+  useEffect(() => setChosen(defaultChartDay(stats)), [stats]);
   if (!days.some((d) => d.value !== null)) return null;
 
   const { min, max } = chartScale(stats);
@@ -48,7 +50,7 @@ export function DayChart({ stats, energy, height = 180 }: Props) {
         accessible
         accessibilityRole="adjustable"
         accessibilityLabel={chartSummary(stats, energy)}
-        accessibilityValue={{ text: pointLabel(current, stats.metric, energy) }}
+        accessibilityValue={{ text: pointLabel(stats, chosen, energy) }}
         accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
         onAccessibilityAction={(e) => move(e.nativeEvent.actionName === "increment" ? 1 : -1)}
         style={{ height }}
@@ -61,10 +63,15 @@ export function DayChart({ stats, energy, height = 180 }: Props) {
               {days.map((d, i) => {
                 const next = days[i + 1];
                 // Today’s steps and energy are part of a day: a dot on its own, not a drop in the line.
-                const partToday = isPartDay(stats.metric) && i + 1 === days.length - 1;
+                const partToday = isPartPoint(stats, i + 1);
                 return d.value !== null && next?.value != null && !partToday ? <Line key={`l${d.date}`} x1={x(i)} y1={y(d.value)} x2={x(i + 1)} y2={y(next.value)} stroke={c.accentText} strokeWidth={2.5} strokeLinecap="round" /> : null;
               })}
-              {days.map((d, i) => (d.value === null ? null : <Circle key={d.date} cx={x(i)} cy={y(d.value)} r={i === chosen ? 6 : 3.5} fill={c.accentText} stroke={i === chosen ? c.surface : undefined} strokeWidth={i === chosen ? 2 : 0} />))}
+              {days.map((d, i) => {
+                if (d.value === null) return null;
+                // Today’s part day: a hollow dot, so it never reads as a drop.
+                if (isPartPoint(stats, i)) return <Circle key={d.date} cx={x(i)} cy={y(d.value)} r={i === chosen ? 6 : 4} fill={c.surface} stroke={c.accentText} strokeWidth={2} />;
+                return <Circle key={d.date} cx={x(i)} cy={y(d.value)} r={i === chosen ? 6 : 3.5} fill={c.accentText} stroke={i === chosen ? c.surface : undefined} strokeWidth={i === chosen ? 2 : 0} />;
+              })}
               {current.value !== null ? <Circle cx={x(chosen)} cy={y(current.value)} r={10} fill="none" stroke={c.accentText} strokeWidth={1.5} /> : <Line x1={x(chosen)} x2={x(chosen)} y1={inset} y2={height - inset} stroke={c.textMuted} strokeWidth={1.5} strokeDasharray="2 4" />}
             </Svg>
           </View>
@@ -77,7 +84,7 @@ export function DayChart({ stats, energy, height = 180 }: Props) {
           <Text variant="caption" tone="muted">{t("metrics:chart.today")}</Text>
         </View>
       </View>
-      <Text variant="bodyStrong" importantForAccessibility="no" accessibilityElementsHidden>{pointLabel(current, stats.metric, energy)}</Text>
+      <Text variant="bodyStrong" importantForAccessibility="no" accessibilityElementsHidden>{pointLabel(stats, chosen, energy)}</Text>
       {stats.avg30 !== null ? <Text variant="caption" tone="muted">{t("metrics:chart.average")}</Text> : null}
       {hasGaps(stats) ? <Text variant="caption" tone="muted">{t("metrics:chart.gaps")}</Text> : null}
     </View>

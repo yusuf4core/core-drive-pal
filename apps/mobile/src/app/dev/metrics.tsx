@@ -1,8 +1,9 @@
 // Development only: Metrics with sample figures, to check light, dark and large text before a device is connected.
-// Open fourcore://dev/metrics?view=all (or one, empty, waiting, youth), with &area=sleep (recovery, activity, heart) to
+// Open fourcore://dev/metrics?view=all (or one, empty, waiting, youth, lost), with &area=sleep (recovery, activity, heart) to
 // open one area’s detail. all: Google Health and Health Connect both report, with sleep logged by you and a low
-// Recovery today. one: sleep logged by you only. youth: all, as a 16 year old (no calorie burn). It fills the cache on
-// this phone for a minute and saves nothing.
+// Recovery today. one: sleep logged by you only. youth: all, as a 16 year old (no calorie burn), passed to the screen as
+// a development-only age, so the real profile cannot load over it. lost: all, with Google Health needing to be connected
+// again. It fills the cache on this phone for a minute and saves nothing.
 import type { ConnectedApp } from "@4core/api";
 import { localDateKey } from "@4core/core/data";
 import { previousDay } from "@4core/core/fuel";
@@ -12,11 +13,11 @@ import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef } from "react";
 import { connectionKeys } from "@/data/connections";
 import { metricsKeys, type MetricDays } from "@/data/metrics";
-import { queryKeys, useProfile } from "@/data/queries";
+import { useProfile } from "@/data/queries";
 import { useAuth } from "@/lib/auth";
 import { Screen } from "@/ui";
 
-type View = "all" | "one" | "empty" | "waiting" | "youth";
+type View = "all" | "one" | "empty" | "waiting" | "youth" | "lost";
 
 /** A month of nights, with a few nights not logged: they show as gaps. */
 function nights(today: string, source: string): SleepNight[] {
@@ -38,7 +39,7 @@ function watchDays(today: string): HealthDay[] {
   return out;
 }
 
-const app = (provider: ConnectedApp["provider"], status: ConnectedApp["status"]): ConnectedApp => ({ provider, name: provider, what: "", platform: "all", available: true, status, lastSyncedAt: status === "connected" ? new Date(Date.now() - 2 * 3_600_000).toISOString() : null });
+const app = (provider: ConnectedApp["provider"], status: ConnectedApp["status"]): ConnectedApp => ({ provider, name: provider, what: "", platform: "all", available: true, status, lastSyncedAt: status === null ? null : new Date(Date.now() - (status === "connected" ? 2 : 96) * 3_600_000).toISOString() });
 
 export default function MetricsPreview() {
   const uid = useAuth().session?.user.id ?? null;
@@ -57,14 +58,15 @@ export default function MetricsPreview() {
       : view === "one" ? { sleep: nights(today, "manual"), days: [] }
       : { sleep: nights(today, "manual"), days: watchDays(today) };
     // Today may still be reading the real figures: stop that first, so it cannot write over the sample.
-    const connected = view === "all" || view === "youth" || view === "waiting";
-    const apps = [app("google_health", connected ? "connected" : null), app("strava", null), app("health_connect", connected && view !== "waiting" ? "connected" : null)];
+    const connected = view === "all" || view === "youth" || view === "waiting" || view === "lost";
+    const apps = [app("google_health", view === "lost" ? "needs_reconnect" : connected ? "connected" : null), app("strava", null), app("health_connect", connected && view !== "waiting" ? "connected" : null)];
     const fill = () => {
       client.setQueryData(metricsKeys.days(uid, today), data);
       client.setQueryData(connectionKeys.list(uid), apps);
-      client.setQueryData(queryKeys.profile(uid), { ...profile.data, date_of_birth: view === "youth" ? `${new Date().getFullYear() - 16}-03-01` : "1994-03-01" });
-      router.replace("/metrics");
-      if (params.area) router.push({ pathname: "/metrics/[area]", params: { area: params.area } });
+      // The age goes to the screen as a development-only param: a cached profile would be reloaded over it.
+      const previewAge = view === "youth" ? "16" : "30";
+      router.replace({ pathname: "/metrics", params: { previewAge } });
+      if (params.area) router.push({ pathname: "/metrics/[area]", params: { area: params.area, previewAge } });
     };
     void Promise.all([client.cancelQueries({ queryKey: metricsKeys.days(uid, today) }), client.cancelQueries({ queryKey: connectionKeys.list(uid) })]).then(fill);
   }, [uid, profile.data, client, view, params.area]);

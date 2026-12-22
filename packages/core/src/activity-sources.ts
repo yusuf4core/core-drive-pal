@@ -376,7 +376,9 @@ export function connectionLine(provider: Provider, status: ConnectionStatus | nu
   if (mins < 2) return tx("train:activitySources.syncedJustNow");
   if (mins < 60) return tx("train:activitySources.syncedMinAgo", { mins });
   const hours = Math.round(mins / 60);
-  return hours < 24 ? tx("train:activitySources.syncedHAgo", { hours }) : tx("train:activitySources.syncedDAgo", { value: Math.round(hours / 24) });
+  if (hours < 24) return tx("train:activitySources.syncedHAgo", { hours });
+  const days = Math.round(hours / 24);
+  return days === 1 ? tx("train:activitySources.syncedYesterday") : tx("train:activitySources.syncedDAgo", { value: days });
 }
 
 // ---------------------------------------------------------------- Health Connect records

@@ -7,7 +7,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { useMetrics } from "@/data/metrics";
 import { t } from "@/lib/i18n";
-import { Bone, Card, ChevronLeft, ChevronRight, EmptyState, Header, IconButton, radius, Screen, space, Text, useColours } from "@/ui";
+import { Bone, Card, ChevronLeft, ChevronRight, EmptyState, Header, IconButton, ListGroup, ListRow, radius, Screen, space, Text, useColours } from "@/ui";
 
 function AreaCardView({ card, energy, source }: { card: AreaCard; energy: EnergyUnit; source: string }) {
   const c = useColours();
@@ -35,7 +35,7 @@ function AreaCardView({ card, energy, source }: { card: AreaCard; energy: Energy
 
 export default function MetricsScreen() {
   const c = useColours();
-  const { view, energy, sources, loading, error, refresh } = useMetrics();
+  const { view, energy, sources, lost, connectText, loading, error, syncFailed, refresh } = useMetrics();
   const [refreshing, setRefreshing] = useState(false);
   // Pull to refresh asks the connected apps for anything new first, then reads again.
   const onRefresh = async () => {
@@ -48,17 +48,24 @@ export default function MetricsScreen() {
   return (
     <Screen header={<Header title={t("metrics:title")} left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label={t("metrics:back")} onPress={() => router.back()} />} />} refreshing={refreshing} onRefresh={onRefresh}>
       <Text tone="muted">{t("metrics:onlyYou")}</Text>
+      {syncFailed ? <Text tone="muted">{t("metrics:syncFailed")}</Text> : null}
       {loading ? (
         <View style={{ gap: space.lg }}>{[0, 1].map((i) => <Bone key={i} height={140} radius={radius.card} />)}</View>
       ) : error ? (
         <Text tone="danger">{t("metrics:couldNotLoad")}</Text>
       ) : view.state === "empty" ? (
-        <EmptyState title={t("metrics:empty.title")} body={t("metrics:empty.body")} action={connect} />
+        <EmptyState title={t("metrics:empty.title")} body={connectText("empty.body")} action={connect} />
       ) : view.state === "waiting" ? (
         <EmptyState title={t("metrics:waiting.title")} body={t("metrics:waiting.body")} action={connect} />
       ) : (
         <>
           {view.cards.map((card) => <AreaCardView key={card.area} card={card} energy={energy} source={sources(card.headline.sources)} />)}
+          {/* A lost connection is one tap from being connected again. */}
+          {view.cards.some((card) => lost(card.headline.sources)) ? (
+            <ListGroup>
+              <ListRow label={connect.label} onPress={connect.onPress} />
+            </ListGroup>
+          ) : null}
           <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>{t("metrics:guidance")}</Text>
         </>
       )}

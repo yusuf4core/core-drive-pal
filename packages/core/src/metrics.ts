@@ -1,4 +1,4 @@
-// Metrics: the member’s own figures from their watch, phone or their own sleep log, as one card per area (Sleep,
+// Metrics: the member’s own figures from their device, phone or their own sleep log, as one card per area (Sleep,
 // Recovery, Activity, Heart). Pure.
 //
 // - Every source becomes one daily summary per metric (date, metric, value, unit, source). When two sources report the
@@ -10,7 +10,7 @@
 // - Words describe, they never judge: higher, lower or in line with the member’s own 30-day average. The only note
 //   about training is the lighter version of today’s session, as the adaptive-training rules already offer.
 // - Private to the member. It changes no ring, XP, streak or league.
-import { connectionLine, PROVIDERS, readinessFromVitals, SLEEP_RANK, vitalsBaseline } from "./activity-sources.ts";
+import { connectionLine, PROVIDERS, readinessFromVitals, SLEEP_RANK, vitalsBaseline, type ConnectionStatus, type Provider } from "./activity-sources.ts";
 import { LOW_RECOVERY } from "./adaptive-training.ts";
 import { dayNumber } from "./days.ts";
 import { formatDate, formatNumber, t } from "./i18n.ts";
@@ -256,11 +256,20 @@ export function sourceLabel(source: string): string {
 
 const appName = (source: string) => PROVIDERS.find((p) => p.id === source)?.name ?? null;
 
+export type SourceApp = { provider: string; status: ConnectionStatus | null; lastSyncedAt: string | null };
+
+/** The apps behind a card whose connection was lost, so the card can offer Connected apps. */
+export function lostSources(sources: ReadonlyArray<string>, apps: ReadonlyArray<SourceApp> = []): Provider[] {
+  return apps.filter((a) => sources.includes(a.provider) && a.status === "needs_reconnect").map((a) => a.provider as Provider);
+}
+
 /**
  * Where the figures came from, as one line: “Logged by you”, “From Google Health”, “From Google Health and Health
- * Connect”, and for a connected app, when it last synced (“Synced 2h ago”, the words Connected apps uses).
+ * Connect”, then the words Connected apps uses for the connection. A lost connection says so (“Connection lost.
+ * Connect again.”), named when the card has more than one app. The sync time is the oldest among the apps still
+ * connected, so one fresh app never makes the whole card read as fresh.
  */
-export function sourceLine(sources: ReadonlyArray<string>, apps: ReadonlyArray<{ provider: string; lastSyncedAt: string | null }> = [], now = Date.now()): string {
+export function sourceLine(sources: ReadonlyArray<string>, apps: ReadonlyArray<SourceApp> = [], now = Date.now()): string {
   const names = sources.filter((s) => s !== "manual").flatMap((s) => (appName(s) ? [appName(s)!] : []));
   const unnamed = sources.some((s) => s !== "manual" && appName(s) === null);
   const parts: string[] = [];
@@ -268,9 +277,24 @@ export function sourceLine(sources: ReadonlyArray<string>, apps: ReadonlyArray<{
   if (names.length === 2) parts.push(t("metrics:source.fromTwo", { a: names[0], b: names[1] }));
   else parts.push(...names.map((name) => t("metrics:source.from", { name })));
   if (unnamed) parts.push(t("metrics:source.other"));
-  const synced = apps.filter((a) => sources.includes(a.provider) && a.lastSyncedAt).map((a) => Date.parse(a.lastSyncedAt!)).filter(Number.isFinite);
-  if (synced.length) parts.push(connectionLine("google_health", "connected", Math.max(...synced), now));
+  const shown = apps.filter((a) => sources.includes(a.provider));
+  const synced = shown.filter((a) => a.status === "connected" && a.lastSyncedAt).map((a) => Date.parse(a.lastSyncedAt!)).filter(Number.isFinite);
+  if (synced.length) parts.push(connectionLine("google_health", "connected", Math.min(...synced), now));
+  const lost = lostSources(sources, apps);
+  const many = names.length + (unnamed ? 1 : 0) > 1;
+  for (const provider of lost) parts.push(many && appName(provider) ? t("metrics:source.lost", { name: appName(provider) }) : connectionLine(provider, "needs_reconnect", null, now));
   return parts.join(" · ");
+}
+
+/** The apps that can bring in Metrics’ figures on this phone: Google Health, and Health Connect on Android once it is live. */
+export function metricsAppNames(opts: { android: boolean; healthConnect: boolean }): string[] {
+  return PROVIDERS.filter((p) => p.id === "google_health" || (p.id === "health_connect" && opts.android && opts.healthConnect)).map((p) => p.name);
+}
+
+/** The Today row and empty screen name the apps there are to connect, never a watch. */
+export function connectPrompt(key: "row.none" | "empty.body", names: ReadonlyArray<string>): string {
+  const apps = names.length === 2 ? t("metrics:source.orTwo", { a: names[0], b: names[1] }) : (names[0] ?? "");
+  return t(`metrics:${key}`, { apps });
 }
 
 const dateText = (date: string) => formatDate(new Date(`${date}T12:00:00Z`), { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
@@ -293,14 +317,39 @@ export function trendText(trend: Trend | null): string | null {
   return trend ? t(`metrics:trend.${trend}`) : null;
 }
 
-/** For a screen reader on each chart point: “Mon 3 Mar: 7 h 10 min”, or “no reading”. */
-export function pointLabel(p: DayPoint, metric: MetricId, energy: EnergyUnit = "kcal"): string {
-  return t("metrics:chart.point", { date: dateText(p.date), value: p.value === null ? t("metrics:chart.noReading") : formatMetric(metric, p.value, energy) });
+/** Whether a chart point is today’s part day: steps and energy still counting, so drawn hollow and read “so far”. */
+export function isPartPoint(s: MetricStats, index: number): boolean {
+  return isPartDay(s.metric) && index === s.days.length - 1;
 }
 
-/** The whole chart in one sentence, for a screen reader. */
+/**
+ * The day the chart chooses first: the newest whole day with a reading. For steps and energy that is not today, which
+ * is still counting, unless today is the only reading. Sleep and heart figures are whole readings and keep today.
+ */
+export function defaultChartDay(s: MetricStats): number {
+  let at = -1;
+  s.days.forEach((d, i) => {
+    if (d.value !== null && !isPartPoint(s, i)) at = i;
+  });
+  if (at >= 0) return at;
+  return Math.max(0, s.days.length - 1);
+}
+
+/** For a screen reader on each chart point: “Mon 3 Mar: 7 h 10 min”, “Tue 4 Mar, so far: 3,240 steps” or “no reading”. */
+export function pointLabel(s: MetricStats, index: number, energy: EnergyUnit = "kcal"): string {
+  const p = s.days[index];
+  if (!p) return "";
+  const date = dateText(p.date);
+  if (p.value === null) return t("metrics:chart.point", { date, value: t("metrics:chart.noReading") });
+  const value = formatMetric(s.metric, p.value, energy);
+  return t(isPartPoint(s, index) ? "metrics:chart.pointSoFar" : "metrics:chart.point", { date, value });
+}
+
+/** The whole chart in one sentence, for a screen reader, with the lowest and highest reading so the range is not only drawn. */
 export function chartSummary(s: MetricStats, energy: EnergyUnit = "kcal"): string {
-  return [t("metrics:chart.summary", { metric: metricName(s.metric), count: s.count30 }), averageLine(s, 30, energy), trendText(s.trend)].filter(Boolean).join(". ");
+  const values = s.days.flatMap((d) => (d.value === null ? [] : [d.value]));
+  const range = values.length > 1 ? t("metrics:chart.range", { low: formatMetric(s.metric, Math.min(...values), energy), high: formatMetric(s.metric, Math.max(...values), energy) }) : null;
+  return [t("metrics:chart.summary", { metric: metricName(s.metric), count: s.count30 }), range, averageLine(s, 30, energy), trendText(s.trend)].filter(Boolean).join(". ");
 }
 
 // ---------------------------------------------------------------- The chart’s scale
