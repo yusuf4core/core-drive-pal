@@ -5,7 +5,8 @@ import { importNotes, type ExportKind, type ExportRange } from "@4core/core/csv"
 import { useEffect, useRef, useState } from "react";
 import { ExportView, type ExportStatus } from "@/components/export/ExportView";
 import { useConnectedApps } from "@/data/connections";
-import { clearOldExports, shareCsv, ShareFailedError } from "@/lib/csv-export";
+import { shareCsv, ShareFailedError } from "@/lib/csv-export";
+import { clearExportFiles } from "@/lib/export-files";
 import { haptic } from "@/lib/haptics";
 import { useUnits } from "@/lib/prefs";
 
@@ -19,8 +20,9 @@ export default function ExportScreen() {
   const closed = useRef(false);
   useEffect(() => {
     closed.current = false;
-    // No export file outlives the visit after it: earlier ones go as the screen opens.
-    clearOldExports();
+    // Earlier export files go as the screen opens, apart from one made in the last few minutes (Android may still be
+    // reading it).
+    clearExportFiles(false);
     return () => {
       closed.current = true;
     };
