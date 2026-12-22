@@ -52,11 +52,14 @@ function NativeLoops({ loops, selected, dark, showsMe, numbered }: { loops: Read
   };
   const coords = (route: ReadonlyArray<RoutePoint>) => route.map(([latitude, longitude]) => ({ latitude, longitude }));
   // Every line, its order, key and points come from routeMapLines in core, a pure function of the selection: nothing
-  // here is kept from an earlier one, so a new choice draws every line afresh with the right route on top.
+  // here is kept from an earlier one. The map itself is keyed on the selection too: on Apple Maps (react-native-maps
+  // 1.29 under the new architecture) new polylines with new keys were not enough, as the first switch after the map
+  // opened left the first route drawn as chosen (seen in the simulator). A fresh map per choice always draws right.
   const drawn = routeMapLines(loops, selected);
   const start = drawn.at(-1)!.points[0]!;
   return (
     <MapView
+      key={`map-${selected}`}
       style={{ flex: 1 }}
       provider={Platform.OS === "android" ? PROVIDER_GOOGLE : PROVIDER_DEFAULT}
       initialRegion={region}

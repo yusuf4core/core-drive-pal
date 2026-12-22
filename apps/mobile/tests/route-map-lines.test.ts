@@ -18,6 +18,10 @@ describe("the route map's lines", () => {
     for (const hook of ["useMemo", "useRef", "useState", "useCallback", "memo("]) expect(source.includes(hook)).toBe(false);
   });
 
+  test("the map itself is drawn afresh for each selection", () => {
+    expect(source).toContain("key={`map-${selected}`}");
+  });
+
   test("the start pin and the numbers are keyed on the selection too", () => {
     expect(source).toContain("key={`start-${selected}`}");
     expect(source).toContain("key={`n-${i}-${selected}`}");
