@@ -892,4 +892,4 @@ sign-in, reset password and onboarding only. That fix is in #99.
 
 **22 Dec 08:38 UTC.** Fix round 1 pushed on #109 (`82fa68b`) and #110 (`0a603d8`). Agents running: 7, the cap (#109 UX review at the first head, #109 code confirmation, #110 code confirmation, #110 UX review, #95 update, #102 code confirmation, #102 words check). The local stack is shared in turn by the #95 update, the #109 confirmation and, if it needs it, the #102 confirmation; the simulator by the two UX reviews.
 
-**22 Dec 08:40 UTC.** #95’s update with main is pushed (`02568bd`); #102’s words check passed. Agents running: 7 (#109 UX review, #109 code confirmation, #110 code confirmation, #110 UX review, #102 code confirmation with #95’s queued behind it, #95 words check; the #109 UX reviewer counts once).
+**22 Dec 08:40 UTC.** #95’s update with main is pushed (`02568bd`); #102’s words check passed. Agents running: 6 (#109 UX review, #109 code confirmation, #110 code confirmation, #110 UX review, #102 code confirmation with #95’s queued behind it, #95 words check).
