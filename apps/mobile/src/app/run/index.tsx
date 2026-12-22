@@ -2,7 +2,7 @@ import { t as tx } from "@/lib/i18n";
 import { averagePace, currentPace, distanceUnitFor, formatGpsDistance, formatGpsPace, GPS_KINDS, GPS_STATUS_TEXT, gpsKind, gpsMusicSession, movingSec, paceUnit, runStats, runSummaryTitle, splitRows, type GpsKind, type GpsRun } from "@4core/core/gps-run";
 import { sessionTypeFor } from "@4core/core/music";
 import { cuesForKind } from "@4core/core/run-cues";
-import { runFigureSizes, runFiguresRoom, runGiveWay, runNotesHeight, runStatusLine, RUN_FIXED, RUN_NOTE, RUN_PANEL_GAP, spokenRunDistance, spokenRunPace, spokenRunTime, type RunGiveWay } from "@4core/core/run-figures";
+import { runFigureSizes, runFiguresRoom, runGiveWay, runNotesHeight, runStatusLine, RUN_FIXED, RUN_START, RUN_NOTE, RUN_PANEL_GAP, spokenRunDistance, spokenRunPace, spokenRunTime, type RunGiveWay } from "@4core/core/run-figures";
 import { formatDuration } from "@4core/core/tracking";
 import { entryCredit, performanceLine } from "@4core/core/workout-credit";
 import { randomUUID } from "expo-crypto";
@@ -25,9 +25,11 @@ import { useMusic } from "@/lib/music";
 import { useUnits } from "@/lib/prefs";
 import { setRunCues, useRunCues } from "@/lib/run-cues";
 import { TogetherStrip } from "@/components/together/TogetherStrip";
-import { fixed, immersive, touch, radius, space, useColours, Text } from "@/ui";
+import { runKindsFitOneRow } from "@/lib/label-rows";
+import { useBoldText } from "@/ui/system-settings";
+import { fixed, immersive, KeyboardScroll, touch, radius, space, useColours, Text } from "@/ui";
 
-const DARK = { bg: immersive.bg, surface: immersive.surface, text: immersive.text, muted: immersive.muted, accent: immersive.accent, line: "rgba(255,255,255,0.24)" };
+const DARK = { bg: immersive.bg, surface: immersive.surface, text: immersive.text, muted: immersive.muted, accent: immersive.accent, line: immersive.hairlineStrong };
 
 /** Record a run, walk or ride with GPS: the start, the live screen and the finish summary. */
 export default function RunScreen() {
@@ -79,6 +81,8 @@ function Start() {
   const units = useUnits();
   const c = useColours();
   const insets = useSafeAreaInsets();
+  const { width: windowWidth, fontScale } = useWindowDimensions();
+  const bold = useBoldText();
   const uid = useAuth().session?.user.id ?? null;
   const params = useLocalSearchParams<{ dayId?: string; kind?: GpsKind }>();
   const plan = useActivePlan();
@@ -114,55 +118,64 @@ function Start() {
   };
 
   const blocked = access === "denied" || access === "off";
+  const oneRow = runKindsFitOneRow(GPS_KINDS.map((k) => k.label), windowWidth - 2 * space.xl, space.sm, fontScale, bold);
+  // The content scrolls and Start is pinned under it (RUN_START), so Start stays on screen at every text size, for
+  // every activity. At the default size the content fits and the screen looks as it always has.
   return (
-    <View style={{ flex: 1, padding: space.xl, paddingTop: insets.top + space.lg, paddingBottom: insets.bottom + space.xl, gap: space.xl }}>
-      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-        <Text variant="label" style={{ color: DARK.muted }}>{day ? day.title : tx("screens:run.index.recordASession")}</Text>
-        <Pressable onPress={() => router.back()} accessibilityRole="button" hitSlop={12}>
-          <Text variant="bodyStrong" style={{ color: DARK.accent }}>{tx("screens:run.index.close")}</Text>
-        </Pressable>
-      </View>
-      <Text variant="display" style={{ color: DARK.text }}>{gpsKind(kind).label}</Text>
-      <View style={{ flexDirection: "row", gap: space.sm }}>
-        {GPS_KINDS.map((k) => (
-          <Pressable
-            key={k.id}
-            onPress={() => { haptic.selection(); setKind(k.id); }}
-            accessibilityRole="button"
-            accessibilityState={{ selected: kind === k.id }}
-            style={{ flex: 1, minHeight: touch, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: kind === k.id ? fixed.white : DARK.surface }}
-          >
-            <Text variant="bodyStrong" style={{ color: kind === k.id ? fixed.black : DARK.text }}>{k.label}</Text>
+    <View style={{ flex: 1 }}>
+      <KeyboardScroll style={{ flex: 1 }} indicatorStyle="white" contentContainerStyle={{ flexGrow: 1, padding: space.xl, paddingTop: insets.top + space.lg, paddingBottom: 0, gap: space.xl }}>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: space.md }}>
+          <Text variant="label" style={{ color: DARK.muted, flexShrink: 1 }}>{day ? day.title : tx("screens:run.index.recordASession")}</Text>
+          <Pressable onPress={() => router.back()} accessibilityRole="button" hitSlop={12}>
+            <Text variant="bodyStrong" style={{ color: DARK.accent }}>{tx("screens:run.index.close")}</Text>
           </Pressable>
-        ))}
-      </View>
-      <View style={{ flex: 1 }} />
-      <View style={{ backgroundColor: DARK.surface, borderRadius: radius.card, padding: space.lg, gap: space.sm }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-          <MapPin size={18} color={DARK.accent} />
-          <Text variant="label" style={{ color: DARK.text }}>{blocked ? (access === "off" ? tx("screens:run.index.locationServicesAreOff") : tx("screens:run.index.locationIsOffFor4core")) : tx("screens:run.index.yourLocationOnlyWhileYou")}</Text>
         </View>
-        <Text style={{ color: DARK.muted }}>
-          {blocked
-            ? tx("screens:run.index.turnItOnInSettings")
-            : tx("screens:run.index.n4coreUsesItToMeasure")}
-        </Text>
+        <Text variant="display" style={{ color: DARK.text }}>{gpsKind(kind).label}</Text>
+        {/* One row of equal columns while every word fits whole (as always at the default size); past that, each
+            choice as wide as its name, wrapping onto more rows, so no name is ever broken into letters. */}
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+          {GPS_KINDS.map((k) => (
+            <Pressable
+              key={k.id}
+              onPress={() => { haptic.selection(); setKind(k.id); }}
+              accessibilityRole="button"
+              accessibilityState={{ selected: kind === k.id }}
+              style={[oneRow ? { flex: 1 } : { flexGrow: 1, paddingHorizontal: space.md, paddingVertical: space.xs }, { minHeight: touch, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: kind === k.id ? fixed.white : DARK.surface }]}
+            >
+              <Text variant="bodyStrong" align="center" style={{ color: kind === k.id ? fixed.black : DARK.text }}>{k.label}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <View style={{ flex: 1 }} />
+        <View style={{ backgroundColor: DARK.surface, borderRadius: radius.card, padding: space.lg, gap: space.sm }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+            <MapPin size={18} color={DARK.accent} />
+            <Text variant="label" style={{ color: DARK.text, flexShrink: 1 }}>{blocked ? (access === "off" ? tx("screens:run.index.locationServicesAreOff") : tx("screens:run.index.locationIsOffFor4core")) : tx("screens:run.index.yourLocationOnlyWhileYou")}</Text>
+          </View>
+          <Text style={{ color: DARK.muted }}>
+            {blocked
+              ? tx("screens:run.index.turnItOnInSettings")
+              : tx("screens:run.index.n4coreUsesItToMeasure")}
+          </Text>
+        </View>
+        {cuesForKind(kind) ? <CuesRow /> : null}
+        {error ? <Text style={{ color: immersive.error }} accessibilityRole="alert">{error}</Text> : null}
+      </KeyboardScroll>
+      <View style={{ paddingHorizontal: space.xl, paddingTop: RUN_START.gap, paddingBottom: insets.bottom + space.xl }}>
+        {blocked ? (
+          <Pill label={tx("screens:run.index.openSettings")} solid onPress={() => void Linking.openSettings()} />
+        ) : (
+          <Pressable
+            onPress={() => void start()}
+            disabled={busy || access === null}
+            accessibilityRole="button"
+            accessibilityLabel={tx("screens:run.index.start", { label: gpsKind(kind).label.toLowerCase() })}
+            style={({ pressed }) => ({ alignSelf: "center", width: RUN_START.button, height: RUN_START.button, borderRadius: RUN_START.button / 2, backgroundColor: c.accent, alignItems: "center", justifyContent: "center", opacity: pressed || busy ? 0.8 : 1 })}
+          >
+            <Text variant="heading" maxFontSizeMultiplier={RUN_START.labelMaxScale} numberOfLines={1} style={{ color: fixed.white }}>{tx("screens:run.index.start2")}</Text>
+          </Pressable>
+        )}
       </View>
-      {cuesForKind(kind) ? <CuesRow /> : null}
-      {error ? <Text style={{ color: immersive.error }} accessibilityRole="alert">{error}</Text> : null}
-      {blocked ? (
-        <Pill label={tx("screens:run.index.openSettings")} solid onPress={() => void Linking.openSettings()} />
-      ) : (
-        <Pressable
-          onPress={() => void start()}
-          disabled={busy || access === null}
-          accessibilityRole="button"
-          accessibilityLabel={tx("screens:run.index.start", { label: gpsKind(kind).label.toLowerCase() })}
-          style={({ pressed }) => ({ alignSelf: "center", width: 112, height: 112, borderRadius: 56, backgroundColor: c.accent, alignItems: "center", justifyContent: "center", opacity: pressed || busy ? 0.8 : 1 })}
-        >
-          <Text variant="heading" style={{ color: fixed.white }}>{tx("screens:run.index.start2")}</Text>
-        </Pressable>
-      )}
     </View>
   );
 }
@@ -178,7 +191,7 @@ function CuesRow() {
         <Text variant="label" style={{ color: DARK.text }}>{tx("train:runCues.setting")}</Text>
         <Text variant="caption" style={{ color: DARK.muted }}>{tx(miles ? "train:runCues.settingHintMiles" : "train:runCues.settingHint")}</Text>
       </View>
-      <Switch value={on} onValueChange={(v) => { haptic.selection(); setRunCues(v); }} trackColor={{ true: immersive.accent }} accessibilityLabel={tx("train:runCues.setting")} />
+      <Switch value={on} onValueChange={(v) => { haptic.selection(); setRunCues(v); }} trackColor={{ true: immersive.accentMark }} accessibilityLabel={tx("train:runCues.setting")} />
     </View>
   );
 }
@@ -194,7 +207,7 @@ function CuesButton() {
       accessibilityState={{ checked: on }}
       accessibilityLabel={tx("train:runCues.setting")}
       hitSlop={8}
-      style={({ pressed }) => ({ width: 40, height: 40, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: DARK.surface, borderWidth: 1, borderColor: "rgba(255,255,255,0.16)", opacity: pressed ? 0.7 : 1 })}
+      style={({ pressed }) => ({ width: 40, height: 40, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: DARK.surface, borderWidth: 1, borderColor: immersive.hairline, opacity: pressed ? 0.7 : 1 })}
     >
       <Icon size={20} color={on ? DARK.text : DARK.muted} />
     </Pressable>
@@ -238,6 +251,7 @@ function Live({ run, onLeave }: { run: GpsRun; onLeave: () => void }) {
   const pace = currentPace(run);
   const avg = averagePace(run, now);
   const sec = movingSec(run, now);
+  const status = runStatusLine({ status: run.status, words: GPS_STATUS_TEXT[run.status], recovered });
 
   const finish = () => {
     Alert.alert(tx("screens:run.index.finish", { label: gpsKind(run.kind).label.toLowerCase() }), undefined, [
@@ -295,9 +309,9 @@ function Live({ run, onLeave }: { run: GpsRun; onLeave: () => void }) {
           <Text variant="label" style={{ color: DARK.muted }} numberOfLines={1}>{run.title}</Text>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs, minWidth: 0 }}>
             <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: run.status === "recording" ? immersive.live : immersive.paused }} />
-            {/* One line whatever it says (RUN_FIXED), so a stop never changes the header's height. A screen reader still
-                hears the whole text, shrunk or cut short. */}
-            <Text variant="bodyStrong" numberOfLines={RUN_FIXED.statusLines} adjustsFontSizeToFit minimumFontScale={RUN_FIXED.statusMinScale} style={{ color: DARK.text, flexShrink: 1 }} accessibilityLiveRegion="polite">{runStatusLine({ status: run.status, words: GPS_STATUS_TEXT[run.status], recovered })}</Text>
+            {/* One line whatever it says (RUN_FIXED), so a stop never changes the header's height. Short, with the session's
+                own word first, so a line cut short still reads; a screen reader hears the whole of it (runStatusLine). */}
+            <Text variant="bodyStrong" numberOfLines={RUN_FIXED.statusLines} adjustsFontSizeToFit minimumFontScale={RUN_FIXED.statusMinScale} style={{ color: DARK.text, flexShrink: 1 }} accessibilityLabel={status.spoken} accessibilityLiveRegion="polite">{status.shown}</Text>
           </View>
         </View>
         {cuesForKind(run.kind) ? <CuesButton /> : null}
@@ -400,7 +414,7 @@ function Summary({ f }: { f: RunFinished }) {
         {stat(tx("screens:run.index.xpEarned"), xp === null ? tx("screens:run.index.syncing") : tx("screens:run.index.xp", { xp }), true)}
       </View>
       {entry.prs.length > 0 ? (
-        <View style={{ backgroundColor: "rgba(88,2,174,0.28)", borderRadius: radius.card, padding: space.lg, gap: space.xs }}>
+        <View style={{ backgroundColor: immersive.accentGround, borderRadius: radius.card, padding: space.lg, gap: space.xs }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
             <Trophy size={18} color={immersive.accentSoft} />
             <Text variant="label" style={{ color: immersive.accentSoft }}>{tx("screens:run.index.newPersonalBest")}</Text>

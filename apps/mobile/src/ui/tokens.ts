@@ -182,6 +182,11 @@ export const immersive = {
   dim: "#d8d8d8",
   muted: "#c4c4c4",
   accent: "#c9a6ff",
+  /**
+   * A mark with no text in it on the dark ground: a switch that is on. The dark theme's accentMark, as `accent` is too
+   * light for the white switch thumb (about 1.9:1); this keeps 3:1 under the thumb, on the ground and against off.
+   */
+  accentMark: "#a378fc",
   accentSoft: "#e5d4ff",
   label: "#d8bfff",
   frame: "#9b5cff",
