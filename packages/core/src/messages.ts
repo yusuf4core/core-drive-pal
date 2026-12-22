@@ -88,3 +88,15 @@ export function canSend(input: { kind: ChatKind; member: boolean; friends?: bool
   if (input.kind === "direct" && (!input.friends || input.blocked || input.otherMessagingOn === false)) return { ok: false, reason: tx("squad:messages.youCanTMessageThis") };
   return { ok: true };
 }
+
+/**
+ * Messages from others that arrived since the newest one already seen, oldest first, so a screen reader can say each
+ * one once. `list` is newest first, as the chat shows it. Nothing on the first load (no newest seen yet), nothing of
+ * the member's own, and nothing if the one seen has gone from the list (a refresh), so old messages are never re-read.
+ */
+export function arrivedFromOthers<M extends { id: string; userId: string | null }>(list: readonly M[], seenNewest: string | null | undefined, me: string): M[] {
+  if (!seenNewest) return [];
+  const seen = list.findIndex((m) => m.id === seenNewest);
+  if (seen <= 0) return [];
+  return list.slice(0, seen).filter((m) => m.userId !== me).reverse();
+}

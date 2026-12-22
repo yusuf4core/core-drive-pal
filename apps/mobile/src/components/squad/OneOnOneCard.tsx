@@ -3,7 +3,7 @@ import type { OneOnOne } from "@4core/api";
 import { awardLine, inviteTimeLeft, oneOnOneMetric, oneOnOneStage, oneOnOneTimeLeft, resultTitle, scoreText } from "@4core/core/one-on-one";
 import { ukDate } from "@4core/core/time-zones";
 import { router } from "expo-router";
-import { Share2, Swords } from "lucide-react-native";
+import { ArrowUp, Share2, Swords } from "lucide-react-native";
 import { useWindowDimensions, View } from "react-native";
 import { useOneOnOneActions } from "@/data/one-on-ones";
 import { usePlayFairFirst } from "@/data/play-fair";
@@ -92,13 +92,21 @@ function HeadToHead({ item: x }: { item: OneOnOne }) {
     { key: "me", name: t("screens:squad.oneOnOneCard.you"), path: null as string | null, score: x.myScore, ahead: x.myScore > x.theirScore },
     { key: "them", name: x.them.firstName, path: x.them.avatarPath, score: x.theirScore, ahead: x.theirScore > x.myScore },
   ];
+  const spokenKey = x.myScore > x.theirScore ? "screens:squadCoachAccess.youAhead" : x.theirScore > x.myScore ? "screens:squadCoachAccess.themAhead" : "screens:squad.oneOnOneCard.you2";
   return (
-    <View accessible accessibilityLabel={t("screens:squad.oneOnOneCard.you2", { scoreText: scoreText(x.metric, x.myScore), firstName: x.them.firstName, scoreText2: scoreText(x.metric, x.theirScore) })} style={{ flexDirection: stacked ? "column" : "row", gap: space.sm }}>
+    <View accessible accessibilityLabel={t(spokenKey, { scoreText: scoreText(x.metric, x.myScore), firstName: x.them.firstName, scoreText2: scoreText(x.metric, x.theirScore) })} style={{ flexDirection: stacked ? "column" : "row", gap: space.sm }}>
       {sides.map((s) => (
-        <View key={s.key} style={{ flex: stacked ? undefined : 1, minWidth: 0, backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.md, gap: space.xs, alignItems: "center", borderWidth: 2, borderColor: s.ahead ? c.accent : c.surface2 }}>
+        <View key={s.key} style={{ flex: stacked ? undefined : 1, minWidth: 0, backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.md, gap: space.xs, alignItems: "center", borderWidth: 2, borderColor: s.ahead ? c.accentMark : c.surface2 }}>
           {s.key === "them" ? <Avatar name={s.name} path={s.path} size={32} /> : <MeDot />}
           <Text variant="label" tone={s.ahead ? "accent" : "muted"} numberOfLines={1}>{s.name}</Text>
           <Text variant="display" style={{ fontVariant: ["tabular-nums"] }} numberOfLines={1} adjustsFontSizeToFit>{s.score.toLocaleString(locale())}</Text>
+          {/* Who is ahead in words too, not only by the border, which can be hard to see. */}
+          {s.ahead ? (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+              <ArrowUp size={14} color={c.accentText} />
+              <Text variant="caption" tone="accent">{t("screens:squadCoachAccess.ahead")}</Text>
+            </View>
+          ) : null}
         </View>
       ))}
     </View>

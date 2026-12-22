@@ -2701,5 +2701,14 @@
     "settingsRowDetail": "Readings, trends and a target",
     "cm": "{{value}} cm",
     "percent": "{{value}}%"
+  },
+  "squadCoachAccess": {
+    "ahead": "Ahead",
+    "youAhead": "You {{scoreText}}, {{firstName}} {{scoreText2}}. You’re ahead.",
+    "themAhead": "You {{scoreText}}, {{firstName}} {{scoreText2}}. {{firstName}} is ahead.",
+    "newMessage": "New message. {{from}}: {{body}}",
+    "coachReply": "Coach: {{body}}",
+    "checking": "Checking.",
+    "available": "Available."
   }
 }
