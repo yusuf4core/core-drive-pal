@@ -11,7 +11,7 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
   minute ago “You’ve trained about 2 days a week for 3 weeks, not 3” and offers to cut their plan.** That and six
   other small fixes are being built now (“Ease-of-use fixes 1”). **Today does not tie Train and Fuel together** (its
   words: “rings and a checklist, not ‘here’s your day’”): the Today proposal (S5) is being built on a branch for you.
-  Three more findings are big changes I have not started and need your word on (Waiting for Yusuf, item 2b): the
+  Three more findings are big changes, to be built as proposals for you as lanes free (Waiting for Yusuf, item 2b): the
   goal is hard to change, onboarding is full of jargon and asks a walker how much they run, and a beginner’s first
   workout is a “Hard session” of 10 exercises. Screenshots: `docs/screenshots/novice-main-2026-12-22/`. The full
   report is in the notes at the end of this file.
@@ -356,8 +356,10 @@ review links to its PR comment, which carries the real time. From here, times ar
      RevenueCat’s paywall builder (not used; the app draws its own paywall in the 4Core design); the Test Store SDK
      key for development builds (I did not read it; say if I may, it is the key shown on the Apps page).
 
-2b. **Three big changes the novice run points to, not started (22 Dec 13:25 UTC). Say which you want built as
-   proposals.** Each would come as a branch with light and dark screenshots, unmerged.
+2b. **Three big changes the novice run points to (22 Dec 13:25 UTC).** By your rule each is built as a proposal
+   on a branch, with light and dark screenshots on your Ready list, unmerged. Order: onboarding first (once the
+   sign-in builder is out of the same files), then the goal row (after Ease-of-use fixes 1), then the beginner’s
+   first week. Tell me if you want one dropped or done differently.
    - **Changing the goal.** A beginner looked in Train > “Edit or switch plan” and it is not there: it is Profile >
      Training > Plan answers, where “Rebuild my plan” sits two screens below the goal, so leaving early looks like
      it saved. Proposal: a Goal row on Train’s plan card and the rebuild button pinned. (Train’s layout: big.)
