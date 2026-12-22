@@ -34,12 +34,12 @@ const TodayCores = (props: TodayCoresProps, env: WidgetEnvironment) => {
     </ZStack>
   );
   // Small: one row per Core, its full name and a large number, so it reads without colour or a legend (a tinted home
-  // screen draws everything in one tint). Four rings would leave room only for letters.
+  // screen draws everything in one tint). No colour mark: “Performance” needs the room on the smallest phones. Four
+  // rings would leave room only for letters.
   const row = (core: HomeWidgetCore) => (
     <HStack spacing={4}>
-      <Image systemName="circle.fill" color={c.core[core.id]} size={6} />
       <Text modifiers={[font({ size: 13, weight: "medium" }), foregroundStyle(c.text), lineLimit(1), minimumScaleFactor(0.85)]}>{core.label}</Text>
-      <Spacer />
+      <Spacer minLength={0} />
       <Text modifiers={[font({ size: 15, weight: "semibold" }), monospacedDigit(), foregroundStyle(c.text), lineLimit(1)]}>{core.text}</Text>
     </HStack>
   );

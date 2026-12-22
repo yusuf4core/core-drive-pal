@@ -5,7 +5,7 @@
 // The 2 x 2 has the short weekday beside the streak for the same reason. TalkBack reads the text: each Core's name
 // beside its percentage, and the streak.
 import { Box, CircularProgressIndicator, Column, Row, Text } from "@expo/ui/jetpack-compose";
-import { background, cornerRadius, fillMaxSize, paddingAll, size, width } from "@expo/ui/jetpack-compose/modifiers";
+import { background, cornerRadius, fillMaxSize, padding, paddingAll, size, width, wrapContentWidth } from "@expo/ui/jetpack-compose/modifiers";
 import type { HomeWidgetCore } from "@4core/core/home-widget";
 import { createWidget, type WidgetEnvironment } from "expo-widgets";
 import type { TodayCoresProps } from "./TodayCores";
@@ -37,9 +37,9 @@ const TodayCoresAndroid = (props: TodayCoresProps, env: WidgetEnvironment) => {
       </Row>
       <Row verticalAlignment="top" modifiers={[paddingAll(2)]}>
         {props.cores.map((core) => (
-          <Column key={core.id} horizontalAlignment="center" modifiers={[width(64), paddingAll(2)]}>
+          <Column key={core.id} horizontalAlignment="center" modifiers={[width(66), paddingAll(1)]}>
             {ring(core)}
-            <Text color={c.muted} maxLines={1} style={{ fontSize: 12 }}>{core.label}</Text>
+            <Text color={c.muted} maxLines={1} style={{ fontSize: 11 }}>{core.label}</Text>
           </Column>
         ))}
       </Row>
@@ -51,13 +51,14 @@ const TodayCoresSmallAndroid = (props: TodayCoresProps, env: WidgetEnvironment) 
   "widget";
   const c = env.colorScheme === "dark" ? props.colours.dark : props.colours.light;
   const open = { $type: "openURL", url: props.url };
-  // One row per Core: a small ring, the number in a fixed column, then the full name, which takes what is left and is
-  // the part cut short on a narrow phone, never the number. Colour alone never tells the Cores apart, and four big
-  // rings would leave room only for letters. 14 + 46 + about 74 dp for “Performance”, inside the 150 dp minimum.
+  // One row per Core: a small ring, the number, then the full name. The number takes its own width, which grows with
+  // the phone's font size, so it is never cut; the name takes what is left and is the part cut short on a narrow
+  // phone or at a large font. Colour alone never tells the Cores apart, and four big rings would leave room only for
+  // letters.
   const row = (core: HomeWidgetCore) => (
-    <Row verticalAlignment="center" modifiers={[paddingAll(1)]}>
+    <Row verticalAlignment="center" modifiers={[padding(0, 1, 0, 1)]}>
       <CircularProgressIndicator progress={core.pct / 100} color={c.core[core.id]} trackColor={c.track[core.id]} modifiers={[size(14, 14)]} />
-      <Text color={c.text} maxLines={1} modifiers={[width(46), paddingAll(3)]} style={{ fontSize: 15, fontWeight: "bold" }}>{core.text}</Text>
+      <Text color={c.text} maxLines={1} modifiers={[wrapContentWidth(), padding(5, 0, 5, 0)]} style={{ fontSize: 15, fontWeight: "bold" }}>{core.text}</Text>
       <Text color={c.text} maxLines={1} style={{ fontSize: 12 }}>{core.label}</Text>
     </Row>
   );

@@ -153,8 +153,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         groupIdentifier: "group.com.fourcorenutrition.app",
         enableAndroid: true,
         widgets: [
-          { name: "TodayCores", displayName: "4 Cores", description: "Today’s 4 Cores and your streak.", ios: { supportedFamilies: ["systemSmall", "systemMedium"] }, android: { targetCellWidth: 4, targetCellHeight: 2, minWidth: 290, minHeight: 110, resizeMode: "none" } },
-          { name: "TodayCoresSmall", displayName: "4 Cores", description: "Today’s 4 Cores and your streak.", ios: null, android: { targetCellWidth: 2, targetCellHeight: 2, minWidth: 150, minHeight: 130, resizeMode: "none" } },
+          { name: "TodayCores", displayName: "4 Cores", description: "Today’s 4 Cores and your streak.", ios: { supportedFamilies: ["systemSmall", "systemMedium"] }, android: { targetCellWidth: 4, targetCellHeight: 2, minWidth: 300, minHeight: 110, resizeMode: "none" } },
+          { name: "TodayCoresSmall", displayName: "4 Cores", description: "Today’s 4 Cores and your streak.", ios: null, android: { targetCellWidth: 2, targetCellHeight: 2, minWidth: 160, minHeight: 130, resizeMode: "none" } },
         ],
       },
     ],
