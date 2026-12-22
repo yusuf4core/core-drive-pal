@@ -18,7 +18,8 @@ import { comparisonArt } from "@/components/share/art";
 import { useReduceMotion } from "@/lib/motion";
 import { Button, IconButton, radius, shareColours, space, Text, useColours, useScheme } from "@/ui";
 import { useBoldText, useScreenReader } from "@/ui/system-settings";
-import { storyArtWidth, storyFooter } from "@4core/core/story-layout";
+import { storyArtWidth, storyFooter, storyMoreBelow, storyOverflows, storyTap } from "@4core/core/story-layout";
+import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { figureLayout } from "./figure";
 import { StoryShareSheet } from "./StoryShareSheet";
 
@@ -28,9 +29,7 @@ type Props = {
   onClose: () => void;
 };
 
-/** The left part of a card goes back, the rest goes on, as in other story viewers. */
-const BACK_ZONE = 0.3;
-
+// The start of a card (STORY_BACK_ZONE) goes back, the rest goes on, as in other story viewers (storyTap in core).
 type PageRef = ComponentRef<typeof Pressable>;
 
 export function StoryViewer({ story, kind, onClose }: Props) {
@@ -193,69 +192,124 @@ function Page({ ref, card, width, height, bottomInset, current, place, lastCard,
   // One hint per card. The value already says "Card 5 of 5", so the last card only says how to leave or go back.
   const android = Platform.OS === "android";
   const hint = lastCard ? t(android ? "recap:screen.lastHintAndroid" : "recap:screen.lastHint") : t(android ? "recap:screen.progressHintAndroid" : "recap:screen.progressHint");
+  // A card taller than its page scrolls. The tap target sits inside the ScrollView, so the scroll wins: iOS and Android
+  // cancel a touch inside a scroll view once it starts to scroll. storyTap also drops any touch that moved, so a drag
+  // never advances, goes back or closes, even on a card too short to scroll.
+  const still = useReduceMotion();
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const down = useRef({ x: 0, y: 0 });
+  const scrolled = useRef(0);
+  const [sizes, setSizes] = useState({ content: 0, page: 0 });
+  const [more, setMore] = useState(false);
+  const overflows = storyOverflows(sizes.content, sizes.page);
+  useEffect(() => {
+    setMore(storyMoreBelow(sizes.content, sizes.page, scrolled.current));
+  }, [sizes.content, sizes.page]);
+  // The scroll bar flashes once when an overflowing card comes on screen; the fade below the text says so still.
+  useEffect(() => {
+    if (current && overflows && !still) scroller.current?.flashScrollIndicators();
+  }, [current, overflows, still]);
   return (
     <View style={{ width, height }} accessibilityElementsHidden={!current} importantForAccessibility={current ? "auto" : "no-hide-descendants"}>
-      <Pressable
-        ref={ref}
-        onPress={(e) => {
-          const x = I18nManager.isRTL ? width - e.nativeEvent.locationX : e.nativeEvent.locationX;
-          onTap(x < width * BACK_ZONE ? "back" : "next");
-        }}
-        accessible={current}
-        importantForAccessibility={current ? "yes" : "no"}
-        accessibilityRole="adjustable"
-        accessibilityLabel={[intro, card.sentence, note].filter(Boolean).join(" ")}
-        accessibilityValue={{ text: place }}
-        accessibilityHint={hint}
-        accessibilityActions={[
-          { name: "increment", label: t("recap:screen.next") },
-          { name: "decrement", label: t("recap:screen.previous") },
-        ]}
-        onAccessibilityAction={(e) => onAdjust(e.nativeEvent.actionName === "increment" ? 1 : -1)}
-        style={{ flex: 1 }}
-      >
-        <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", paddingHorizontal: space.xxl, paddingVertical: space.xxl, gap: space.md }} showsVerticalScrollIndicator>
-          {intro ? (
-            <Text variant="body" tone="muted">
-              {intro}
-            </Text>
-          ) : null}
-          <Text variant="label" tone="accent">
-            {card.eyebrow}
-          </Text>
-          {/* A word (a habit, a food the member typed) wraps in the heading style. A figure sits on one line when a small
-              cut is enough, else wraps only at a space, one Text per line so the lines sit close; it is made smaller
-              only when one word would not fit the card (figure.ts). Its size already includes the text size, so the
-              Text does not scale it again. */}
-          {figure ? (
-            <View>
-              {/* A negative margin, not gap: Yoga ignores a negative gap. */}
-              {figure.lines.map((line, i) => (
-                <Text key={i} variant="figure" allowFontScaling={false} style={{ fontSize: figure.fontSize, lineHeight: figure.lineHeight, marginTop: i > 0 ? figure.lineGap : 0, fontVariant: ["tabular-nums"] }}>
-                  {line}
+      <View style={{ flex: 1 }}>
+        <ScrollView
+          ref={scroller}
+          style={{ flex: 1 }}
+          contentContainerStyle={{ flexGrow: 1 }}
+          showsVerticalScrollIndicator
+          alwaysBounceVertical={false}
+          onLayout={(e) => {
+            const page = e.nativeEvent.layout.height;
+            setSizes((was) => (was.page === page ? was : { ...was, page }));
+          }}
+          onContentSizeChange={(_, content) => setSizes((was) => (was.content === content ? was : { ...was, content }))}
+          onScroll={(e) => {
+            scrolled.current = e.nativeEvent.contentOffset.y;
+            const m = storyMoreBelow(sizes.content, sizes.page, scrolled.current);
+            setMore((was) => (was === m ? was : m));
+          }}
+          scrollEventThrottle={32}
+        >
+          <Pressable
+            ref={ref}
+            onPressIn={(e) => {
+              down.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY };
+            }}
+            onPress={(e) => {
+              const up = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY };
+              // Each page fills the screen's width, so the touch's x on screen is its x on the card.
+              const side = storyTap(down.current, up, up.x, width, I18nManager.isRTL);
+              if (side) onTap(side);
+            }}
+            accessible={current}
+            importantForAccessibility={current ? "yes" : "no"}
+            accessibilityRole="adjustable"
+            accessibilityLabel={[intro, card.sentence, note].filter(Boolean).join(" ")}
+            accessibilityValue={{ text: place }}
+            accessibilityHint={hint}
+            accessibilityActions={[
+              { name: "increment", label: t("recap:screen.next") },
+              { name: "decrement", label: t("recap:screen.previous") },
+            ]}
+            onAccessibilityAction={(e) => onAdjust(e.nativeEvent.actionName === "increment" ? 1 : -1)}
+            style={{ flexGrow: 1, justifyContent: "center", paddingHorizontal: space.xxl, paddingVertical: space.xxl, gap: space.md }}
+          >
+              {intro ? (
+                <Text variant="body" tone="muted">
+                  {intro}
                 </Text>
-              ))}
-            </View>
-          ) : (
-            <Text variant="title">{card.value}</Text>
-          )}
-          <Text variant="heading">{card.title}</Text>
-          {art ? (
-            // Smaller at large text, so the words around it still fit (storyArtWidth).
-            <View style={{ width: artWidth, aspectRatio: 320 / 170, borderRadius: radius.inner, borderCurve: "continuous", backgroundColor: c.surface, alignItems: "center", justifyContent: "center" }}>
-              <ShareCardView scene={{ width: 320, height: 150, nodes: comparisonArt(art, { main: ink.accent, shade: ink.soft, cut: c.surface as string, dark: ink.art }) }} width={artWidth * 0.8} body="male" name={`art-${card.id}`} />
-            </View>
-          ) : null}
-          <Text variant="body" tone="muted">
-            {card.detail}
-          </Text>
-          {note ? (
-            <Text variant="body" tone="muted">
-              {note}
-            </Text>
-          ) : null}
+              ) : null}
+              <Text variant="label" tone="accent">
+                {card.eyebrow}
+              </Text>
+              {/* A word (a habit, a food the member typed) wraps in the heading style. A figure sits on one line when a small
+                  cut is enough, else wraps only at a space, one Text per line so the lines sit close; it is made smaller
+                  only when one word would not fit the card (figure.ts). Its size already includes the text size, so the
+                  Text does not scale it again. */}
+              {figure ? (
+                <View>
+                  {/* A negative margin, not gap: Yoga ignores a negative gap. */}
+                  {figure.lines.map((line, i) => (
+                    <Text key={i} variant="figure" allowFontScaling={false} style={{ fontSize: figure.fontSize, lineHeight: figure.lineHeight, marginTop: i > 0 ? figure.lineGap : 0, fontVariant: ["tabular-nums"] }}>
+                      {line}
+                    </Text>
+                  ))}
+                </View>
+              ) : (
+                <Text variant="title">{card.value}</Text>
+              )}
+              <Text variant="heading">{card.title}</Text>
+              {art ? (
+                // Smaller at large text, so the words around it still fit (storyArtWidth).
+                <View style={{ width: artWidth, aspectRatio: 320 / 170, borderRadius: radius.inner, borderCurve: "continuous", backgroundColor: c.surface, alignItems: "center", justifyContent: "center" }}>
+                  <ShareCardView scene={{ width: 320, height: 150, nodes: comparisonArt(art, { main: ink.accent, shade: ink.soft, cut: c.surface as string, dark: ink.art }) }} width={artWidth * 0.8} body="male" name={`art-${card.id}`} />
+                </View>
+              ) : null}
+              <Text variant="body" tone="muted">
+                {card.detail}
+              </Text>
+              {note ? (
+                <Text variant="body" tone="muted">
+                  {note}
+                </Text>
+              ) : null}
+          </Pressable>
         </ScrollView>
-      </Pressable>
+        {more ? (
+          // A still fade at the foot of the card while more of it is below.
+          <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: "absolute", start: 0, end: 0, bottom: 0, height: space.huge }}>
+            <Svg width="100%" height="100%">
+              <Defs>
+                <LinearGradient id={`more-${card.id}`} x1="0" y1="0" x2="0" y2="1">
+                  <Stop offset="0" stopColor={c.bg as string} stopOpacity={0} />
+                  <Stop offset="1" stopColor={c.bg as string} stopOpacity={1} />
+                </LinearGradient>
+              </Defs>
+              <Rect width="100%" height="100%" fill={`url(#more-${card.id})`} />
+            </Svg>
+          </View>
+        ) : null}
+      </View>
       {/* The card's own footer (storyFooter): Done comes in with the last card, so nothing moves when it appears. */}
       <View style={{ paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: bottomInset + space.lg, gap: space.sm }}>
         {footer.share ? (

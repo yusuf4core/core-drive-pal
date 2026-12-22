@@ -39,3 +39,34 @@ export function storyArtWidth(column: number, fontScale: number): number {
   );
   return Math.round(full * (1 - along * (1 - STORY_ART_MIN_SHARE)));
 }
+
+/** How far a finger may move, in points, and still count as a tap on a card. Further, it is a drag (a scroll or a swipe). */
+export const STORY_TAP_SLOP = 10;
+/** The share of the card's width, from the start edge, where a tap goes back a card. */
+export const STORY_BACK_ZONE = 0.3;
+
+type Point = { x: number; y: number };
+
+/**
+ * What a touch on a card does, from where it went down and where it lifted (screen points): "back" in the first 30%
+ * from the start edge, "next" elsewhere, or nothing when the finger moved more than STORY_TAP_SLOP, so a drag never
+ * advances, goes back or closes. `x` is measured on the card, from its left edge.
+ */
+export function storyTap(down: Point, up: Point, x: number, width: number, rtl = false): "back" | "next" | null {
+  if (Math.hypot(up.x - down.x, up.y - down.y) > STORY_TAP_SLOP) return null;
+  const fromStart = rtl ? width - x : x;
+  return fromStart < width * STORY_BACK_ZONE ? "back" : "next";
+}
+
+/** How close to the end, in points, still counts as having reached it. */
+export const STORY_END_SLACK = 4;
+
+/** Whether a card is taller than its page, so it scrolls. */
+export function storyOverflows(contentHeight: number, pageHeight: number): boolean {
+  return pageHeight > 0 && contentHeight - pageHeight > STORY_END_SLACK;
+}
+
+/** Whether to show the cue that more of the card is below: it overflows and has not been scrolled to its end. */
+export function storyMoreBelow(contentHeight: number, pageHeight: number, scrolled: number): boolean {
+  return storyOverflows(contentHeight, pageHeight) && scrolled + pageHeight < contentHeight - STORY_END_SLACK;
+}

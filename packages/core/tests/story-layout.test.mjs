@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { storyArtWidth, storyFooter } from "../src/story-layout.ts";
+import { STORY_TAP_SLOP, storyArtWidth, storyFooter, storyMoreBelow, storyOverflows, storyTap } from "../src/story-layout.ts";
 
 // iPhone SE: 375 pt wide, less the card's 24 pt padding on both sides.
 const SE = 327;
@@ -44,5 +44,55 @@ describe("story picture at large text", () => {
 
   it("never draws a negative width", () => {
     expect(storyArtWidth(-10, 3)).toBe(0);
+  });
+});
+
+describe("tap or drag on a card", () => {
+  const W = 375;
+  const at = (x, y = 300) => ({ x, y });
+  it("a tap in the first 30% goes back, elsewhere next", () => {
+    expect(storyTap(at(50), at(50), 50, W)).toBe("back");
+    expect(storyTap(at(300), at(300), 300, W)).toBe("next");
+    expect(storyTap(at(112), at(112), 112, W)).toBe("back");
+    expect(storyTap(at(113), at(113), 113, W)).toBe("next");
+  });
+
+  it("goes the other way round in right to left", () => {
+    expect(storyTap(at(50), at(50), 50, W, true)).toBe("next");
+    expect(storyTap(at(330), at(330), 330, W, true)).toBe("back");
+  });
+
+  it("a small wobble is still a tap", () => {
+    expect(storyTap(at(300, 300), at(306, 308), 306, W)).toBe("next");
+    expect(STORY_TAP_SLOP).toBe(10);
+  });
+
+  it("a drag up or down never advances, goes back or closes", () => {
+    for (const x of [50, 300]) {
+      expect(storyTap(at(x, 600), at(x, 300), x, W)).toBeNull();
+      expect(storyTap(at(x, 300), at(x, 600), x, W)).toBeNull();
+      expect(storyTap(at(x, 300), at(x, 311), x, W)).toBeNull();
+    }
+  });
+
+  it("a sideways drag is not a tap either (the pager swipes)", () => {
+    expect(storyTap(at(300), at(100), 100, W)).toBeNull();
+  });
+});
+
+describe("cue that more of the card is below", () => {
+  it("shows only when the card is taller than its page", () => {
+    expect(storyOverflows(500, 600)).toBe(false);
+    expect(storyOverflows(603, 600)).toBe(false);
+    expect(storyOverflows(700, 600)).toBe(true);
+    expect(storyOverflows(700, 0)).toBe(false);
+  });
+
+  it("shows until the card is scrolled to its end", () => {
+    expect(storyMoreBelow(700, 600, 0)).toBe(true);
+    expect(storyMoreBelow(700, 600, 50)).toBe(true);
+    expect(storyMoreBelow(700, 600, 97)).toBe(false);
+    expect(storyMoreBelow(700, 600, 100)).toBe(false);
+    expect(storyMoreBelow(500, 600, 0)).toBe(false);
   });
 });
