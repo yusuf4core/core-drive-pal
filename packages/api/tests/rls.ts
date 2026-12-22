@@ -84,6 +84,8 @@ const ownedTables: Array<{ table: string; make?: (u: Ids) => Record<string, unkn
   // The AI coach. Both are written by the coach edge function only.
   { table: "ai_uses", make: (u) => ({ user_id: u.user, kind: "coach", used_on: today }) },
   { table: "coach_messages", make: (u) => ({ user_id: u.user, role: "coach", body: "RLS test reply", plan_changes: [] }) },
+  // Route suggestions: the use counter, written by the routes edge function only. Who and when, never where.
+  { table: "route_uses", make: (u) => ({ user_id: u.user, used_on: today }) },
   // The Fuel waitlist: join and leave, adults only. Checked further below.
   { table: "fuel_waitlist", make: (u) => ({ user_id: u.user }) },
 ];
@@ -176,6 +178,13 @@ async function main() {
   const clearUses = await a.client.from("ai_uses").delete().eq("user_id", a.id).select("id");
   const usesLeft = await admin.from("ai_uses").select("id").eq("user_id", a.id);
   record("ai_uses", "a member cannot clear their own uses", (clearUses.error !== null || (clearUses.data ?? []).length === 0) && (usesLeft.data ?? []).length === 1, clearUses.error?.message);
+  const ownRoute = await a.client.from("route_uses").insert({ user_id: a.id, used_on: today }).select("id");
+  record("route_uses", "a member cannot add their own uses", ownRoute.error !== null, ownRoute.error?.message ?? "insert allowed");
+  const clearRoutes = await a.client.from("route_uses").delete().eq("user_id", a.id).select("id");
+  const routesLeft = await admin.from("route_uses").select("id").eq("user_id", a.id);
+  record("route_uses", "a member cannot clear their own uses", (clearRoutes.error !== null || (clearRoutes.data ?? []).length === 0) && (routesLeft.data ?? []).length === 1, clearRoutes.error?.message);
+  const claimRoute = await a.client.rpc("claim_route_use", { p_user: a.id, p_cap: 1000, p_per_minute: 1000 });
+  record("route_uses", "a member cannot call claim_route_use", claimRoute.error !== null, claimRoute.error?.message ?? "called");
   const ownReply = await a.client.from("coach_messages").insert({ user_id: a.id, role: "coach", body: "Forged reply" }).select("id");
   record("coach_messages", "a member cannot write a coach reply", ownReply.error !== null, ownReply.error?.message ?? "insert allowed");
   const mineMsg = rowsA["coach_messages"]!;

@@ -13,6 +13,7 @@ import { joinFuelWaitlist } from "../src/fuel-waitlist";
 import { savePlan } from "../src/plans";
 import { functionsFetch, functionsLocal } from "./local-functions";
 import { pushSendChecks } from "./push-send";
+import { routesChecks } from "./routes";
 
 const url = process.env["SUPABASE_URL"]!;
 const publishable = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
@@ -77,7 +78,7 @@ async function main() {
 
   const exp = await a.client.functions.invoke("export-data", { body: {} });
   const tables = exp.data?.tables ?? {};
-  check("export-data: returns every table", Object.keys(tables).length === 65, Object.keys(tables).length); // 52, health_connections and daily_health (#32), bug_reports, one_on_ones and one_on_one_scores, the 3 together tables, ai_uses and coach_messages, fuel_waitlist, body_measurements and plan_checkins
+  check("export-data: returns every table", Object.keys(tables).length === 66, Object.keys(tables).length); // 52, health_connections and daily_health (#32), bug_reports, one_on_ones and one_on_one_scores, the 3 together tables, ai_uses and coach_messages, fuel_waitlist, body_measurements and plan_checkins, route_uses
   check("export-data: includes progress photos, both kinds", tables.progress_photos?.length === 2 && tables.progress_photos.some((p: { local_only: boolean }) => p.local_only));
   check("export-data: includes A's rows", tables.food_logs?.length === 1 && tables.workouts?.length === 1 && tables.workout_sets?.length === 1 && tables.profiles?.[0]?.id === a.id);
   check("export-data: includes the Fuel waitlist place", tables.fuel_waitlist?.length === 1, tables.fuel_waitlist);
@@ -145,6 +146,9 @@ async function main() {
 
   // push-send: the sender against a fake Expo on this machine, with its own members (push-send.ts).
   await pushSendChecks(url, publishable, admin, check);
+
+  // routes: route suggestions against a fake Overpass on this machine, with its own members (routes.ts).
+  await routesChecks(url, publishable, admin, check);
 }
 
 type Member = Awaited<ReturnType<typeof user>>;

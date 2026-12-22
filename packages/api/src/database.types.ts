@@ -2580,6 +2580,28 @@ export type Database = {
         }
         Relationships: []
       }
+      route_uses: {
+        Row: {
+          created_at: string
+          id: string
+          used_on: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          used_on: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          used_on?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       saved_foods: {
         Row: {
           barcode: string | null
@@ -3540,6 +3562,10 @@ export type Database = {
           p_per_minute: number
           p_user: string
         }
+        Returns: Json
+      }
+      claim_route_use: {
+        Args: { p_cap: number; p_per_minute: number; p_user: string }
         Returns: Json
       }
       group_by_code: {
