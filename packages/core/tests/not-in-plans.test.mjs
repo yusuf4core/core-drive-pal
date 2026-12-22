@@ -65,6 +65,20 @@ describe("plan gaps the member's kit can fill", () => {
       expect(week.some((id) => ["lat-pulldown", "neutral-grip-pull-up", "chin-up", "neutral-pullup"].includes(id))).toBe(true);
     }
   });
+  test("one full-body day a week in a gym keeps a row and a vertical pull when the barbell row and pulldown are held back", async () => {
+    const { NOT_IN_PLANS_OR_SWAPS, exerciseById } = await import("../src/exercises.ts");
+    const held = ["barbell-row", "lat-pulldown"];
+    held.forEach((id) => NOT_IN_PLANS_OR_SWAPS.add(id));
+    try {
+      for (const goal of ["perform", "lean", "maintain"]) for (const age of [30, 17]) {
+        const poses = ids({ goal, days: 2, equipment: "gym", experience: "intermediate", age }).map((id) => exerciseById(id)?.pose);
+        expect(poses).toContain("row");
+        expect(poses.some((p) => p === "pulldown" || p === "pullup")).toBe(true);
+      }
+    } finally {
+      held.forEach((id) => NOT_IN_PLANS_OR_SWAPS.delete(id));
+    }
+  });
   test("a bodyweight plan with a band rows every week, and never uses a door", () => {
     for (const goal of ["build", "perform", "lose", "maintain"]) for (const days of [2, 3, 4, 5]) {
       const week = ids({ goal, days, equipment: "bodyweight", bands: true, experience: "intermediate", age: 30 });

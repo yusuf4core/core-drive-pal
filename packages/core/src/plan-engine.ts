@@ -355,8 +355,8 @@ function strengthDays(kinds: readonly StrengthKind[], a: PlanAnswers, goal: Plan
       return swap ? [swap] : [];
     });
     // One full-body day a week in a gym: its day of the two-day rotation has a row but no vertical pull, so the lat
-    // pulldown joins it, after the row (third-pass review, 22 December 2026: no gap the member's own kit could fill).
-    if (k === "full" && n("full") === 1 && a.equipment === "gym") addVerticalPull(exercises, a, used);
+    // pulldown joins it, after the row; a missing row is added the same way (third-pass review, 22 December 2026: no gap the member's own kit could fill).
+    if (k === "full" && n("full") === 1 && a.equipment === "gym") addMissingPulls(exercises, a, used);
     return { ...day, title: STRENGTH_TITLES[k], exercises };
   });
   // A bodyweight plan with a band: the week rows at least once (the seated band row), on the first day that trains
@@ -375,19 +375,25 @@ function strengthDays(kinds: readonly StrengthKind[], a: PlanAnswers, goal: Plan
 }
 
 const VERTICAL_PULLS = ["lat-pulldown", "neutral-grip-pull-up", "chin-up"];
+const ROWS = ["chest-supported-row", "cable-seated-row", "single-arm-db-row"];
 
-function addVerticalPull(exercises: ExerciseTemplate[], a: PlanAnswers, used: Set<string>): void {
-  const pose = (id: string) => exerciseById(id)?.pose;
-  if (exercises.some((t) => pose(t.id) === "pulldown" || pose(t.id) === "pullup")) return;
+function addMissingPulls(exercises: ExerciseTemplate[], a: PlanAnswers, used: Set<string>): void {
+  const pose = (t: ExerciseTemplate) => exerciseById(t.id)?.pose;
+  const isRow = (t: ExerciseTemplate) => pose(t) === "row";
+  const isVertical = (t: ExerciseTemplate) => pose(t) === "pulldown" || pose(t) === "pullup";
   const prefs: PlanPreferences = { split: "full-body", experience: a.experience, equipment: a.equipment, minutes: a.sessionMinutes, injuries: planInjuries(a.injuries) };
-  for (const id of VERTICAL_PULLS) {
-    const ex = exerciseById(id);
-    if (!ex || used.has(id) || !inPlansAndSwaps(id) || blockedByInjury(id, a.injuries) || !allowedPlanExercise(ex, prefs, a.age)) continue;
-    const row = exercises.findIndex((t) => pose(t.id) === "row");
-    exercises.splice(row >= 0 ? row + 1 : exercises.length, 0, planTemplate(ex, a.age));
-    used.add(id);
-    return;
-  }
+  const add = (ids: readonly string[], at: () => number): void => {
+    for (const id of ids) {
+      const ex = exerciseById(id);
+      if (!ex || used.has(id) || !inPlansAndSwaps(id) || blockedByInjury(id, a.injuries) || !allowedPlanExercise(ex, prefs, a.age)) continue;
+      exercises.splice(at(), 0, planTemplate(ex, a.age));
+      used.add(id);
+      return;
+    }
+  };
+  // A row goes before the vertical pull, and a vertical pull after the row.
+  if (!exercises.some(isRow)) add(ROWS, () => { const v = exercises.findIndex(isVertical); return v >= 0 ? v : exercises.length; });
+  if (!exercises.some(isVertical)) add(VERTICAL_PULLS, () => { const r = exercises.findIndex(isRow); return r >= 0 ? r + 1 : exercises.length; });
 }
 
 /**
