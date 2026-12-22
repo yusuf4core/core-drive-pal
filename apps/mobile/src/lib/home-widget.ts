@@ -3,7 +3,7 @@
 // it changes, since iOS budgets widget reloads.
 import { homeWidgetChanged, homeWidgetTimeline, signedOutHomeWidget, type HomeWidgetData } from "@4core/core/home-widget";
 import { Platform } from "react-native";
-import { coreColours, palette } from "@/ui/tokens";
+import { coreColours, coreTextColours, palette } from "@/ui/tokens";
 import type { TodayCoresProps, WidgetColours } from "@/widgets/TodayCores";
 import type { Widget } from "expo-widgets";
 
@@ -16,6 +16,8 @@ const colours = (mode: "light" | "dark"): WidgetColours => {
     text: palette[mode].text,
     muted: palette[mode].textMuted,
     streak: core.energy,
+    // The darker Energy used for text: 5:1 on the light surface, where the ring colour is under 4.5:1.
+    streakText: coreTextColours[mode].energy,
     core: { ...core },
     track: { energy: faint(core.energy), performance: faint(core.performance), hydration: faint(core.hydration), recovery: faint(core.recovery) },
   };

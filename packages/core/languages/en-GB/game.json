@@ -227,9 +227,15 @@
   },
   "homeWidget": {
     "today": "Today",
-    "streak_one": "{{count}} day streak",
-    "streak_other": "{{count}} day streak",
     "noStreak": "No streak yet",
+    "short": {
+      "energy": "E",
+      "performance": "P",
+      "hydration": "H",
+      "recovery": "R"
+    },
+    "spokenCore": "{{label}} {{value}}",
+    "spoken": "4 Cores. {{cores}}. {{streak}}.",
     "openApp": "4Core",
     "signIn": "Sign in to see today’s 4 Cores"
   }
