@@ -10,7 +10,7 @@
 // Env: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY, optional GOOGLE_ID_TOKEN.
 import { createClient } from "@supabase/supabase-js";
 import { TEST_DATA } from "@4core/core/moderation";
-import { createFourCoreClient, deleteMyAccount, getProfile, hasProfile, NoProfileError, signInWithIdToken, startProfile } from "../src/index";
+import { createFourCoreClient, deleteMyAccount, getProfile, hasProfile, NoProfileError, signInWithIdToken, startProfile, UnderAgeError } from "../src/index";
 
 const url = need("SUPABASE_URL");
 const admin = createClient(url, need("SUPABASE_SECRET_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });
@@ -43,7 +43,7 @@ try {
     check("getProfile says it has no profile", await getProfile(db).then(() => false, (err: unknown) => err instanceof NoProfileError));
     const young = new Date();
     young.setFullYear(young.getFullYear() - 15);
-    const refused = await startProfile(db, { dateOfBirth: young.toISOString().slice(0, 10), firstName: "Sam", marketingConsent: false }).then(() => false, (err: Error) => /16 or over/.test(err.message));
+    const refused = await startProfile(db, { dateOfBirth: young.toISOString().slice(0, 10), firstName: "Sam", marketingConsent: false }).then(() => false, (err: unknown) => err instanceof UnderAgeError);
     check("start_profile refuses under 16", refused);
     check("start_profile makes the profile", (await startProfile(db, { dateOfBirth: "2000-02-02", firstName: "Sam", marketingConsent: true })) === true);
     check("only once", (await startProfile(db, { dateOfBirth: "1990-01-01", firstName: "Other", marketingConsent: false })) === false);

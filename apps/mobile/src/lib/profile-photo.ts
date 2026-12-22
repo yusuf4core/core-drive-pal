@@ -48,8 +48,8 @@ export function useProfilePhoto() {
       toast(t("screens:lib.profilePhoto.photoSaved"));
       await refresh();
     } catch (e) {
-      // Only our own words reach the member, never a raw network or storage message (A-010). Switches to
-      // memberMessage(e) from packages/api once that lands.
+      // Only our own words reach the member, never a raw network or storage message (A-010): a MemberError's words,
+      // or the plain Error words setProfilePhoto throws today (profile.ts). memberMessage(e) once those are MemberErrors.
       const ours = [t("errors:api.photoNotUploaded"), t("errors:api.tryAgain")];
       const fallback = t("errors:lib.profilePhoto.thatDidnTWorkTry");
       const words = ownErrorWords(e, ours, fallback);

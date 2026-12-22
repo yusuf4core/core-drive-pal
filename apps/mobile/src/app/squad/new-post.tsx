@@ -1,4 +1,5 @@
 import { t } from "@/lib/i18n";
+import { memberMessage } from "@4core/api";
 import { CAPTION_MAX, TITLE_MAX } from "@4core/core/moderation";
 import { DEFAULT_POST_VISIBILITY, MAX_POST_PHOTOS, POST_VISIBILITIES, sharedWorkout, type PostVisibility } from "@4core/core/squad";
 import { Image } from "expo-image";
@@ -68,7 +69,7 @@ export default function NewPost() {
         router.back();
         if (r.support) showSupport(r.support);
       },
-      onError: (e) => toast(e.message, "error"),
+      onError: (e) => toast(memberMessage(e), "error"),
     });
 
   return (

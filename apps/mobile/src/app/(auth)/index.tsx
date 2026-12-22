@@ -221,7 +221,7 @@ export default function OnboardingScreen() {
                 // The root layout saves the answers to the account with this email, then moves on to the plan.
                 if (email) setAccountEmail(email);
               } catch (e) {
-                const why = finishProfileError(e instanceof Error ? e.message : String(e));
+                const why = finishProfileError(e);
                 if (why.underAge) {
                   update({ dob: { d: "", m: "", y: "" } });
                   await abandonNewAccount("under-16");
