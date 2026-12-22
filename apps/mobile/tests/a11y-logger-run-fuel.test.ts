@@ -145,7 +145,7 @@ describe("A-025 and the run figures' spoken labels", () => {
   const live = fn(run, "Live");
 
   test("the figures fit the room they have, never cover the controls and never grow with text size", () => {
-    expect(live).toContain("runFigureSizes(room ?? 0, fontScale)");
+    expect(live).toContain("runFiguresBudget({ room: room ?? 0,");
     expect(live).toContain("onLayout={(e) => setRoom(e.nativeEvent.layout.height)}");
     expect(live).toContain('minHeight: 0, overflow: "hidden"');
     expect(live).toContain("maxFontSizeMultiplier={1}");
@@ -163,9 +163,9 @@ describe("A-025 and the run figures' spoken labels", () => {
   test("the music panel's words stay small here, and it gives way to its bar before the figures shrink further", () => {
     const panel = elementAt(live, live.indexOf("<MusicPanel"));
     expect(panel).toContain("textCap={1.3}");
-    expect(panel).toContain("held={barHeld}");
+    expect(panel).toContain("held={giveWay.barHeld}");
     expect(panel).toContain("onShape={setPanel}");
-    expect(live).toContain("musicBarHeld({ room, fontScale, held, panelFull: panel.full, panelHeight: panel.height, fullHeight: full })");
+    expect(live).toContain("setGiveWay((state) => runGiveWay({ budget, fontScale, state, notesReserve, panel: panelNow }));");
     // Every word in the panel takes the cap.
     const player = read("src/components/music/MusicPlayer.tsx");
     for (const part of ["SlimBar", "FullPanel", "Pill"]) {
@@ -173,8 +173,30 @@ describe("A-025 and the run figures' spoken labels", () => {
       expect(texts.length).toBeGreaterThan(0);
       for (const t of texts) expect(t).toMatch(/maxFontSizeMultiplier=\{(cap|cap \?\? 1\.5)\}/);
     }
-    // Held, the bar does not open, and does not say it does.
+    // Held, the bar shows; a tap does what musicBarTap says (play and pause stay, or the audio apps open).
     expect(fn(player, "MusicPanel")).toContain("const showFull = !held && (full || active === null);");
+    const bar = fn(player, "SlimBar");
+    expect(bar).toContain("const tap = musicBarTap({ held, canControl: control });");
+    expect(bar).toContain('const onTap = tap === "expand" ? onExpand : tap === "chooseApp" ? () => router.push("/music/apps") : null;');
+  });
+
+  test("the notes under the figures are capped, at most 2 lines, planned for, and give way last", () => {
+    const notes = elementAt(live, live.indexOf("{notes.map("));
+    expect(notes).toContain("maxFontSizeMultiplier={RUN_NOTE.maxScale}");
+    expect(notes).toContain("numberOfLines={RUN_NOTE.lines}");
+    // Both notes go through the one capped list, nowhere else.
+    for (const key of ["screens:run.index.pausedWhileYouReStill", "screens:run.index.n4coreWasClosedDuringThis"]) expect(live.match(new RegExp(key.replace(/\./g, "\\."), "g"))).toHaveLength(1);
+    expect(live).toContain("const notesShown = notes.length > 0 && !giveWay.notesHidden;");
+    // The figures are sized from the budget, which always keeps room for the auto-pause note.
+    expect(live).toContain("const sizes = runFigureSizes(budget, fontScale);");
+    expect(live).toContain("const notesReserve = runNotesHeight(recovered ? 2 : 1, fontScale);");
+    expect(live).toContain("possibleNotes: recovered ? 2 : 1, notesHidden: giveWay.notesHidden, fontScale");
+    const figures = elementAt(live, live.indexOf("onLayout={(e) => setRoom("));
+    expect(figures).not.toContain("notes.map");
+  });
+
+  test("Finish and Resume labels are capped so the pills keep the side padding", () => {
+    expect(fn(run, "Pill")).toMatch(/<Text variant="bodyStrong" maxFontSizeMultiplier=\{1\.5\} numberOfLines=\{1\}/);
   });
 
   test("Pause, Finish and Resume sit below the figures, outside their area, at 48 pt or more", () => {

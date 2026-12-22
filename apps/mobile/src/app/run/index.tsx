@@ -2,7 +2,7 @@ import { t as tx } from "@/lib/i18n";
 import { averagePace, currentPace, distanceUnitFor, formatGpsDistance, formatGpsPace, GPS_KINDS, GPS_STATUS_TEXT, gpsKind, gpsMusicSession, movingSec, paceUnit, runStats, runSummaryTitle, splitRows, type GpsKind, type GpsRun } from "@4core/core/gps-run";
 import { sessionTypeFor } from "@4core/core/music";
 import { cuesForKind } from "@4core/core/run-cues";
-import { musicBarHeld, runFigureSizes, spokenRunDistance, spokenRunPace, spokenRunTime } from "@4core/core/run-figures";
+import { runFigureSizes, runFiguresBudget, runGiveWay, runNotesHeight, RUN_NOTE, spokenRunDistance, spokenRunPace, spokenRunTime, type RunGiveWay } from "@4core/core/run-figures";
 import { formatDuration } from "@4core/core/tracking";
 import { entryCredit, performanceLine } from "@4core/core/workout-credit";
 import { randomUUID } from "expo-crypto";
@@ -67,7 +67,8 @@ function Pill({ label, onPress, solid = false, icon, wide = false }: { label: st
       style={({ pressed }) => ({ minHeight: touch + 8, flexGrow: wide ? 1 : 0, paddingHorizontal: space.xl, borderRadius: radius.pill, flexDirection: "row", gap: space.sm, alignItems: "center", justifyContent: "center", backgroundColor: solid ? fixed.white : "transparent", borderWidth: solid ? 0 : 1, borderColor: DARK.line, opacity: pressed ? 0.8 : 1 })}
     >
       {icon}
-      <Text variant="bodyStrong" style={{ color: solid ? fixed.black : DARK.text }}>{label}</Text>
+      {/* Capped, so Finish and Resume side by side keep the screen's side padding at the largest text size. */}
+      <Text variant="bodyStrong" maxFontSizeMultiplier={1.5} numberOfLines={1} style={{ color: solid ? fixed.black : DARK.text, flexShrink: 1 }}>{label}</Text>
     </Pressable>
   );
 }
@@ -207,10 +208,11 @@ function Live({ run, onLeave }: { run: GpsRun; onLeave: () => void }) {
   const { fontScale } = useWindowDimensions();
   // The height left for the figures, measured: it shrinks when the music panel or the together strip opens.
   const [room, setRoom] = useState<number | null>(null);
-  // The music panel as last laid out, its height when it was last full, and whether it is held to its bar.
+  // The music panel as last laid out, its height when it was last full, and what has given way so the figures fit
+  // (runGiveWay in core).
   const [panel, setPanel] = useState<{ full: boolean; height: number } | null>(null);
   const [fullHeight, setFullHeight] = useState<number | null>(null);
-  const [barHeld, setBarHeld] = useState(false);
+  const [giveWay, setGiveWay] = useState<RunGiveWay>({ barHeld: false, notesHidden: false });
   const now = useNow();
   const finishRun = useFinishRun();
   const plan = useActivePlan();
@@ -249,16 +251,23 @@ function Live({ run, onLeave }: { run: GpsRun; onLeave: () => void }) {
     ]);
   };
 
-  // Fitted to the room they have, and never larger with the text size (they are already past the largest), so Pause
-  // and Finish are never covered. The live screen never scrolls. Labels follow the text size, never past the pace.
-  const sizes = runFigureSizes(room ?? 0, fontScale);
-  // Below the figures' smallest size, the music panel gives way to its bar first (musicBarHeld in core).
+  // The figures are fitted to the room they have, and never larger with the text size (they are already past the
+  // largest), so Pause and Finish are never covered. The live screen never scrolls. Labels follow the text size, never
+  // past the pace. The notes under the figures. The auto-pause note comes and goes at every stop, so the figures always keep room for
+  // it, and a stop changes nothing on screen. If they still do not fit, the notes give way after the music panel.
+  const notes = [run.status === "auto-paused" ? tx("screens:run.index.pausedWhileYouReStill") : null, recovered ? tx("screens:run.index.n4coreWasClosedDuringThis") : null].filter((n): n is string => n !== null);
+  const notesShown = notes.length > 0 && !giveWay.notesHidden;
+  const notesReserve = runNotesHeight(recovered ? 2 : 1, fontScale);
+  const budget = runFiguresBudget({ room: room ?? 0, shownNotes: notesShown ? runNotesHeight(notes.length, fontScale) : 0, possibleNotes: recovered ? 2 : 1, notesHidden: giveWay.notesHidden, fontScale });
+  const sizes = runFigureSizes(budget, fontScale);
+  const panelNow = music && panel ? { ...panel, fullHeight: panel.full ? panel.height : fullHeight } : null;
   useEffect(() => {
-    if (room === null || panel === null || !music) return;
-    const full = panel.full ? panel.height : fullHeight;
-    if (panel.full) setFullHeight(panel.height);
-    setBarHeld((held) => musicBarHeld({ room, fontScale, held, panelFull: panel.full, panelHeight: panel.height, fullHeight: full }));
-  }, [room, panel, music, fontScale, fullHeight]);
+    if (panel?.full) setFullHeight(panel.height);
+  }, [panel]);
+  useEffect(() => {
+    if (room === null) return;
+    setGiveWay((state) => runGiveWay({ budget, fontScale, state, notesReserve, panel: panelNow }));
+  }, [room, budget, fontScale, notesReserve, panelNow?.full, panelNow?.height, panelNow?.fullHeight]); // eslint-disable-line react-hooks/exhaustive-deps
   // Read when focused, in words (“Time: 12 minutes 34 seconds”). A timer, never a live region: it changes every second.
   const big = (value: string, label: string, size: number, spoken: string, timer: boolean) => (
     <View style={{ alignItems: "center" }} accessible accessibilityRole={timer ? "timer" : "text"} accessibilityLabel={spoken}>
@@ -281,7 +290,7 @@ function Live({ run, onLeave }: { run: GpsRun; onLeave: () => void }) {
         {cuesForKind(run.kind) ? <CuesButton /> : null}
         <MusicButton open={music} onPress={() => setMusic(!music)} />
       </View>
-      {music ? <MusicPanel sessionType={day ? sessionTypeFor(day) : gpsMusicSession(run.kind)} textCap={1.3} held={barHeld} onShape={setPanel} /> : null}
+      {music ? <MusicPanel sessionType={day ? sessionTypeFor(day) : gpsMusicSession(run.kind)} textCap={1.3} held={giveWay.barHeld} onShape={setPanel} /> : null}
       <TogetherStrip onDark workoutId={run.id} line={{ elapsedSec: sec, distanceM: run.distanceM }} />
 
       <View onLayout={(e) => setRoom(e.nativeEvent.layout.height)} style={{ flex: 1, minHeight: 0, overflow: "hidden", justifyContent: "center", gap: sizes.gap, opacity: room === null ? 0 : 1 }}>
@@ -292,9 +301,14 @@ function Live({ run, onLeave }: { run: GpsRun; onLeave: () => void }) {
           <View style={{ flex: 1 }}>{big(formatGpsPace(avg), tx("screens:run.index.average", { paceUnit: paceUnit(run.unit) }), sizes.pace, spokenRunPace(avg, run.unit, true), true)}</View>
         </View>
       </View>
-      {/* Outside the figures, so their room is measured without them. */}
-      {run.status === "auto-paused" ? <Text align="center" style={{ color: DARK.muted }}>{tx("screens:run.index.pausedWhileYouReStill")}</Text> : null}
-      {recovered ? <Text align="center" style={{ color: DARK.muted }}>{tx("screens:run.index.n4coreWasClosedDuringThis")}</Text> : null}
+      {/* Outside the figures, so their room is measured without them. Capped and never over 2 lines, as runNotesHeight counts. */}
+      {notesShown ? (
+        <View style={{ gap: RUN_NOTE.between }}>
+          {notes.map((n) => (
+            <Text key={n} align="center" maxFontSizeMultiplier={RUN_NOTE.maxScale} numberOfLines={RUN_NOTE.lines} style={{ color: DARK.muted }}>{n}</Text>
+          ))}
+        </View>
+      ) : null}
 
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.lg }}>
         {paused ? (

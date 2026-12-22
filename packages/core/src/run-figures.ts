@@ -6,7 +6,7 @@
 // panel and the buttons. So the figures are fitted to the height their area actually has: full size when there is
 // room, smaller in step when there is not. They are already larger than the largest Dynamic Type size, so they never
 // grow with text size (the screen sets maxFontSizeMultiplier to 1 on them). At the very smallest, the music panel gives
-// way to its slim bar first (musicBarHeld).
+// way to its slim bar first, then the notes under the figures (runGiveWay).
 //
 // Spoken labels: a clock read as digits with colons is read badly (“12:34” as “twelve thirty-four”), so time and pace
 // are said in words, “Time: 12 minutes 34 seconds”. They are read when focused, never as a live region.
@@ -66,15 +66,70 @@ export function runFiguresFit(available: number, fontScale = 1): boolean {
 }
 
 /**
- * Whether the music panel on the live screen is held to its slim bar, so the figures keep their room. The panel gives
- * way before the figures shrink any further: it is held when the full panel is open and the figures no longer fit at
- * their smallest, and let go once the full panel would fit again. `room` is the height the figures have now, `held` the
- * current answer, `panelHeight` the panel’s height now and `fullHeight` the full panel’s last measured height.
+ * A note under the figures (“Paused while you’re still…”, “4Core was closed during this session…”): body text (16 on
+ * 22), its text size capped at `maxScale`, never more than `lines` lines. `gap` is the screen’s gap above it (space.lg)
+ * and `between` the gap between two notes (space.xs).
  */
-export function musicBarHeld(o: { room: number; fontScale: number; held: boolean; panelFull: boolean; panelHeight: number; fullHeight: number | null }): boolean {
-  if (!o.held) return o.panelFull && !runFiguresFit(o.room, o.fontScale);
-  if (o.fullHeight === null) return true;
-  return !runFiguresFit(o.room - (o.fullHeight - o.panelHeight), o.fontScale);
+export const RUN_NOTE = { line: 22, maxScale: 1.3, lines: 2, gap: 16, between: 4 } as const;
+
+/** The most height `count` notes can take at this text size, with the gap above them. 0 for none. */
+export function runNotesHeight(count: number, fontScale = 1): number {
+  if (!(count > 0)) return 0;
+  const line = Math.ceil(RUN_NOTE.line * (Number.isFinite(fontScale) && fontScale > 0 ? Math.min(fontScale, RUN_NOTE.maxScale) : 1));
+  // 1 point a note for the line rounding on screen.
+  return count * (RUN_NOTE.lines * line + 1) + (count - 1) * RUN_NOTE.between + RUN_NOTE.gap;
+}
+
+/**
+ * The height the figures plan on. The notes that can appear are counted as if they were always showing (`possibleNotes`,
+ * the auto-pause note and, after a crash, the unfinished-session note), so a stop at a kerb, which brings the
+ * auto-pause note, changes nothing: no figure resizes and the music panel does not switch. `room` is the measured
+ * height of the figures’ area and `shownNotes` runNotesHeight for the notes on screen (0 for none).
+ * Once the notes have given way (`notesHidden`), nothing is kept for them.
+ */
+export function runFiguresBudget(o: { room: number; shownNotes: number; possibleNotes: number; notesHidden: boolean; fontScale: number }): number {
+  return o.room + o.shownNotes - (o.notesHidden ? 0 : runNotesHeight(o.possibleNotes, o.fontScale));
+}
+
+/** What has given way on the live screen so the figures fit: the music panel held to its slim bar, then the notes. */
+export type RunGiveWay = { barHeld: boolean; notesHidden: boolean };
+
+/**
+ * One step of the live screen’s give-way rule. When the figures do not fit `budget` even at their smallest, the full
+ * music panel gives way to its slim bar first, then the notes (the status line above still says Auto-paused or
+ * Unfinished session). When they fit, the last thing to give way comes back first, and only if the figures would
+ * still fit with it, so nothing switches back and forth. `notesReserve` is runNotesHeight for the notes that can
+ * appear; `panel` is the music panel as laid out (null when closed), with the full panel’s last measured height.
+ */
+export function runGiveWay(o: {
+  budget: number;
+  fontScale: number;
+  state: RunGiveWay;
+  notesReserve: number;
+  panel: { full: boolean; height: number; fullHeight: number | null } | null;
+}): RunGiveWay {
+  const fit = (h: number) => runFiguresFit(h, o.fontScale);
+  const barHeld = o.panel ? o.state.barHeld : false;
+  const notesHidden = o.state.notesHidden;
+  if (!fit(o.budget)) {
+    if (o.panel?.full && !barHeld) return { barHeld: true, notesHidden };
+    if (!notesHidden && o.notesReserve > 0) return { barHeld, notesHidden: true };
+    return { barHeld, notesHidden };
+  }
+  if (notesHidden) return { barHeld, notesHidden: !fit(o.budget - o.notesReserve) };
+  if (barHeld && o.panel && o.panel.fullHeight !== null && fit(o.budget - (o.panel.fullHeight - o.panel.height))) return { barHeld: false, notesHidden };
+  return { barHeld, notesHidden };
+}
+
+/**
+ * What a tap on the music panel’s slim bar does. Normally it opens the full panel. Held (runGiveWay), it keeps what
+ * the member needs from it: with an app it can control, play and pause stay on the bar and the tap does nothing more;
+ * with nothing to control (no app chosen, or one 4Core can only open), the tap opens the list of audio apps, so an app
+ * can still be chosen from the run screen.
+ */
+export function musicBarTap(o: { held: boolean; canControl: boolean }): "expand" | "chooseApp" | "none" {
+  if (!o.held) return "expand";
+  return o.canControl ? "none" : "chooseApp";
 }
 
 /** “Time: 12 minutes 34 seconds”. */

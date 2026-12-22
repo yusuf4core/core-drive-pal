@@ -2,6 +2,7 @@
 // the full panel.
 import { t } from "@/lib/i18n";
 import type { SessionType } from "@4core/core/music";
+import { musicBarTap } from "@4core/core/run-figures";
 import { audioApp, problemText, spotifyLinkLabel, unavailableText, type MusicProblemKind, type PlayerControl } from "@4core/core/music-player";
 import { Image } from "expo-image";
 import { router } from "expo-router";
@@ -13,7 +14,7 @@ import { useReduceMotion } from "@/lib/motion";
 import { haptic } from "@/lib/haptics";
 import { FEATURES } from "@/lib/features";
 import { canConnect, canControl, chooseApp, command, openNowPlaying, openSpotifyStore, useInstalledApps, useMusic, useNowPlayingPolling, type Command } from "@/lib/music";
-import { fixed, IconButton, immersive, touch, radius, space, useToast, Text } from "@/ui";
+import { ChevronRight, fixed, IconButton, immersive, touch, radius, space, useToast, Text } from "@/ui";
 import { AppIcon } from "./AppIcon";
 import { SpotifyLogo } from "./SpotifyLogo";
 
@@ -69,7 +70,7 @@ type PanelProps = {
   collapseKey?: string | null;
   /** The largest text size the panel’s words grow to (the live run screen keeps them small, so its figures fit). */
   textCap?: number;
-  /** Held to the bar, with no way to open it from there: the screen has no room for the full panel. */
+  /** Held to the bar: the screen has no room for the full panel. A tap then does what musicBarTap in core says. */
   held?: boolean;
   /** Told whether the full panel shows, and how tall the panel is, each time it lays out. */
   onShape?: (shape: { full: boolean; height: number }) => void;
@@ -86,13 +87,13 @@ export function MusicPanel({ sessionType, collapseKey = null, textCap, held = fa
   const showFull = !held && (full || active === null);
   return (
     <View onLayout={onShape ? (e) => onShape({ full: showFull, height: e.nativeEvent.layout.height }) : undefined}>
-      {showFull ? <FullPanel sessionType={sessionType} cap={textCap} onCollapse={() => setFull(false)} /> : <SlimBar cap={textCap} onExpand={held ? null : () => setFull(true)} />}
+      {showFull ? <FullPanel sessionType={sessionType} cap={textCap} onCollapse={() => setFull(false)} /> : <SlimBar cap={textCap} held={held} onExpand={() => setFull(true)} />}
     </View>
   );
 }
 
-/** Artwork, track and play or pause, on one line. Tapping it opens the full panel, unless `onExpand` is null. */
-function SlimBar({ onExpand, cap }: { onExpand: (() => void) | null; cap?: number | undefined }) {
+/** Artwork, track and play or pause, on one line. Tapping it opens the full panel, or when held, as musicBarTap says. */
+function SlimBar({ onExpand, held, cap }: { onExpand: () => void; held: boolean; cap?: number | undefined }) {
   const music = useMusic();
   const problem = useMusicProblem();
   useNowPlayingPolling(true);
@@ -100,21 +101,23 @@ function SlimBar({ onExpand, cap }: { onExpand: (() => void) | null; cap?: numbe
   const app = active ? audioApp(active) : null;
   const control = canControl(music);
   const track = control ? (now?.title ?? t("screens:music.musicPlayer.nothingPlaying")) : (app?.label ?? t("screens:music.musicPlayer.chooseAMusicApp"));
+  const tap = musicBarTap({ held, canControl: control });
+  const onTap = tap === "expand" ? onExpand : tap === "chooseApp" ? () => router.push("/music/apps") : null;
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 52, paddingHorizontal: space.sm, borderRadius: radius.inner, backgroundColor: D.panel }}>
       <Pressable
         onPress={
-          onExpand
+          onTap
             ? () => {
                 haptic.tap();
-                onExpand();
+                onTap();
               }
             : undefined
         }
         accessible
-        accessibilityRole={onExpand ? "button" : "text"}
+        accessibilityRole={onTap ? "button" : "text"}
         accessibilityLabel={`${track}${control && now?.artist ? `, ${now.artist}` : ""}`}
-        accessibilityHint={onExpand ? t("screens:music.musicPlayer.opensTheMusicPlayer") : undefined}
+        accessibilityHint={tap === "expand" ? t("screens:music.musicPlayer.opensTheMusicPlayer") : tap === "chooseApp" ? t("screens:music.musicPlayer.opensAudioApps") : undefined}
         style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: touch, flexDirection: "row", alignItems: "center", gap: space.sm, opacity: pressed ? 0.75 : 1 })}
       >
         {control && now?.artworkUrl ? (
@@ -126,7 +129,7 @@ function SlimBar({ onExpand, cap }: { onExpand: (() => void) | null; cap?: numbe
         )}
         <Text variant="label" numberOfLines={1} maxFontSizeMultiplier={cap ?? 1.5} style={{ color: D.text, flex: 1 }}>{track}</Text>
         {control && app ? <AppIcon id={app.id} size={LOGO} /> : null}
-        {onExpand ? <ChevronDown size={18} color={D.muted} /> : null}
+        {tap === "expand" ? <ChevronDown size={18} color={D.muted} /> : tap === "chooseApp" ? <ChevronRight size={18} color={D.muted} /> : null}
       </Pressable>
       {control ? (
         <IconButton

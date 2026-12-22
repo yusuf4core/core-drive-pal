@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { musicBarHeld, runFigureSizes, runFiguresFit, spokenRunDistance, spokenRunPace, spokenRunTime } from "../src/run-figures.ts";
+import { musicBarTap, runFigureSizes, runFiguresBudget, runFiguresFit, runGiveWay, runNotesHeight, spokenRunDistance, spokenRunPace, spokenRunTime } from "../src/run-figures.ts";
 
 // Every expected size below is worked out by hand from the rule, not from the module:
 //   label line = ceil(18 x min(text size, 1.5)); room = available - 3 x label line - 3
@@ -70,22 +70,78 @@ describe("live run figure sizes", () => {
   });
 });
 
-describe("the music panel gives way before the figures shrink further", () => {
-  it("holds the full panel to its bar when the figures no longer fit at their smallest", () => {
-    expect(musicBarHeld({ room: 195, fontScale: 3.1, held: false, panelFull: true, panelHeight: 260, fullHeight: 260 })).toBe(true);
-    expect(musicBarHeld({ room: 300, fontScale: 1.5, held: false, panelFull: true, panelHeight: 260, fullHeight: 260 })).toBe(false);
+describe("notes under the figures", () => {
+  it("takes at most 2 lines of body text, capped at 1.3 times, with the gap above", () => {
+    // 2 x 22 + 1 + 16 at the default size; 2 x ceil(22 x 1.3 = 28.6) + 1 + 16 at any size from 1.3 up.
+    expect(runNotesHeight(1)).toBe(61);
+    expect(runNotesHeight(1, 3.1)).toBe(75);
+    expect(runNotesHeight(1, 1.3)).toBe(75);
+    // Two notes: 2 x 59, 4 between them, 16 above.
+    expect(runNotesHeight(2, 3.1)).toBe(138);
+    expect(runNotesHeight(0, 3.1)).toBe(0);
+    expect(runNotesHeight(Number.NaN)).toBe(0);
+    expect(runNotesHeight(1, Number.NaN)).toBe(61);
   });
 
-  it("leaves the bar alone when it is already a bar", () => {
-    expect(musicBarHeld({ room: 195, fontScale: 3.1, held: false, panelFull: false, panelHeight: 52, fullHeight: null })).toBe(false);
+  it("plans the figures as if the auto-pause note were showing, so a stop changes nothing", () => {
+    const moving = runFiguresBudget({ room: 300, shownNotes: 0, possibleNotes: 1, notesHidden: false, fontScale: 3.1 });
+    const stopped = runFiguresBudget({ room: 225, shownNotes: 75, possibleNotes: 1, notesHidden: false, fontScale: 3.1 });
+    expect(moving).toBe(225);
+    expect(stopped).toBe(225);
+    expect(runFigureSizes(moving, 3.1)).toEqual(runFigureSizes(stopped, 3.1));
+    // Once the notes have given way, nothing is kept for them.
+    expect(runFiguresBudget({ room: 300, shownNotes: 0, possibleNotes: 1, notesHidden: true, fontScale: 3.1 })).toBe(300);
+  });
+});
+
+describe("what gives way so the figures fit", () => {
+  const none = { barHeld: false, notesHidden: false };
+
+  it("holds the full music panel to its bar first, when the figures do not fit at their smallest (248 points)", () => {
+    const full = { full: true, height: 260, fullHeight: 260 };
+    expect(runGiveWay({ budget: 247, fontScale: 3.1, state: none, notesReserve: 75, panel: full })).toEqual({ barHeld: true, notesHidden: false });
+    expect(runGiveWay({ budget: 248, fontScale: 3.1, state: none, notesReserve: 75, panel: full })).toEqual(none);
   });
 
-  it("lets go only once the full panel would fit again, so it does not flick between the two", () => {
-    // Bar 52, full 300: the figures would have 400 - 248 = 152 points, under the 248 they need.
-    expect(musicBarHeld({ room: 400, fontScale: 3.1, held: true, panelFull: false, panelHeight: 52, fullHeight: 300 })).toBe(true);
-    // Full 150: 302 points, and at the 1.5 text size the figures need 72 + 60 + 33 + 52 + 54 = 271.
-    expect(musicBarHeld({ room: 400, fontScale: 3.1, held: true, panelFull: false, panelHeight: 52, fullHeight: 150 })).toBe(false);
-    expect(musicBarHeld({ room: 400, fontScale: 3.1, held: true, panelFull: false, panelHeight: 52, fullHeight: null })).toBe(true);
+  it("then the notes, when the bar is already held, the panel is a bar or music is closed", () => {
+    const bar = { full: false, height: 52, fullHeight: 260 };
+    expect(runGiveWay({ budget: 230, fontScale: 3.1, state: { barHeld: true, notesHidden: false }, notesReserve: 75, panel: bar })).toEqual({ barHeld: true, notesHidden: true });
+    expect(runGiveWay({ budget: 230, fontScale: 3.1, state: none, notesReserve: 75, panel: null })).toEqual({ barHeld: false, notesHidden: true });
+    // With no notes that could appear, there is nothing more to give.
+    expect(runGiveWay({ budget: 230, fontScale: 3.1, state: none, notesReserve: 0, panel: null })).toEqual(none);
+  });
+
+  it("brings back the last to give way first, and only when the figures would still fit with it", () => {
+    const bar = { full: false, height: 52, fullHeight: 260 };
+    const both = { barHeld: true, notesHidden: true };
+    // The notes need 75: back at 323 (248 + 75), not at 322.
+    expect(runGiveWay({ budget: 322, fontScale: 3.1, state: both, notesReserve: 75, panel: bar })).toEqual(both);
+    expect(runGiveWay({ budget: 323, fontScale: 3.1, state: both, notesReserve: 75, panel: bar })).toEqual({ barHeld: true, notesHidden: false });
+    // The full panel is 208 taller than the bar: let go at 456 (248 + 208), not at 455.
+    const held = { barHeld: true, notesHidden: false };
+    expect(runGiveWay({ budget: 455, fontScale: 3.1, state: held, notesReserve: 75, panel: bar })).toEqual(held);
+    expect(runGiveWay({ budget: 456, fontScale: 3.1, state: held, notesReserve: 75, panel: bar })).toEqual(none);
+    // Never let go without knowing how tall the full panel is.
+    expect(runGiveWay({ budget: 900, fontScale: 3.1, state: held, notesReserve: 75, panel: { ...bar, fullHeight: null } })).toEqual(held);
+  });
+
+  it("does not switch back and forth: after giving way, the next step keeps it", () => {
+    const full = { full: true, height: 260, fullHeight: 260 };
+    const first = runGiveWay({ budget: 230, fontScale: 3.1, state: none, notesReserve: 75, panel: full });
+    // Held: the bar frees 208 points, so the budget is now 438. It fits, and letting go would not.
+    const next = runGiveWay({ budget: 438, fontScale: 3.1, state: first, notesReserve: 75, panel: { full: false, height: 52, fullHeight: 260 } });
+    expect(next).toEqual(first);
+  });
+
+  it("a held bar keeps play and pause, or opens the audio apps when there is nothing to control", () => {
+    expect(musicBarTap({ held: false, canControl: true })).toBe("expand");
+    expect(musicBarTap({ held: false, canControl: false })).toBe("expand");
+    expect(musicBarTap({ held: true, canControl: true })).toBe("none");
+    expect(musicBarTap({ held: true, canControl: false })).toBe("chooseApp");
+  });
+
+  it("forgets the hold when music is closed", () => {
+    expect(runGiveWay({ budget: 500, fontScale: 1, state: { barHeld: true, notesHidden: false }, notesReserve: 61, panel: null })).toEqual(none);
   });
 });
 
