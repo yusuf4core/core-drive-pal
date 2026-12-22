@@ -140,6 +140,9 @@ export const radius = { detail: 2, inner: 20, card: 28, hero: 32, sheet: 32, pil
 /** Smallest touch target, as the web app's 48px button floor. */
 export const touch = 48;
 
+/** A Button's height at the default text size. Layouts that keep room for buttons reserve this, not `touch`. */
+export const control = 52;
+
 /** A control shown but not usable for now, as Button draws it. */
 export const disabledOpacity = 0.45;
 

@@ -19,7 +19,7 @@ const CLEAR_AFTER_MS = 5000;
  * Android: a live region only speaks when its text changes, so setting the same words again says nothing. The region
  * is emptied first and the line set this long after, so a repeated line is a change and is said.
  */
-const REPEAT_GAP_MS = 100;
+const REPEAT_GAP_MS = 300;
 
 export function SpokenCue({ cue }: { cue: Cue | null }) {
   const [text, setText] = useState("");

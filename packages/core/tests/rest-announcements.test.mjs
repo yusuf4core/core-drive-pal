@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { ADJUST_SETTLE_MS, focusAfterCue, restAnnouncement, restClockLabel, restCue, restDurationWords, restSnapshot, scheduleCue, settleCue } from "../src/rest-announcements.ts";
+import { ADJUST_SETTLE_MS, focusAfterCue, keepPending, restAnnouncement, restClockLabel, restCue, restDurationWords, restSnapshot, scheduleCue, settleCue } from "../src/rest-announcements.ts";
 import { addWarmupSet, adjustRest, endRestCountdown, focusExercise, focusSet, skipRest, startSet, startWorkout, tickSet } from "../src/workout-session.ts";
 
 const T = Date.parse("2026-12-10T18:00:00Z");
@@ -270,5 +270,28 @@ describe("cues for the app", () => {
     const over = { kind: "over", text: "Rest over. Next: set 2.", focusSetId: "s2" };
     expect(scheduleCue(waiting, over, 100)).toEqual({ say: over, pending: null });
     expect(settleCue(null, 1000)).toEqual({ say: null, pending: null });
+  });
+  // PR #101 confirmation: +15 s, then Start set or an untick within ADJUST_SETTLE_MS. Neither change has a cue of its
+  // own, so the waiting line must go with the rest, never be said after it.
+  it("drop a waiting time when the rest goes with no cue of its own (Start set, untick)", () => {
+    const w0 = start();
+    const w1 = tickSet(w0, setId(w0, 0, 0), s(0));
+    const w2 = adjustRest(w1, 15, s(10));
+    const cue = restCue(restSnapshot(w1, s(10)), restSnapshot(w2, s(10)));
+    expect(cue.kind).toBe("left");
+    const waiting = scheduleCue(null, cue, s(10)).pending;
+    expect(keepPending(waiting, restSnapshot(w2, s(10)))).toBe(waiting);
+
+    const started = startSet(w2, setId(w2, 0, 1), s(10.3));
+    expect(restCue(restSnapshot(w2, s(10.3)), restSnapshot(started, s(10.3)))).toBeNull();
+    expect(keepPending(waiting, restSnapshot(started, s(10.3)))).toBeNull();
+
+    const unticked = tickSet(w2, setId(w2, 0, 0), s(10.3));
+    expect(restCue(restSnapshot(w2, s(10.3)), restSnapshot(unticked, s(10.3)))).toBeNull();
+    expect(keepPending(waiting, restSnapshot(unticked, s(10.3)))).toBeNull();
+
+    // Nothing waiting stays nothing; a waiting line with the rest still running is kept for settleCue.
+    expect(keepPending(null, restSnapshot(w2, s(10.3)))).toBeNull();
+    expect(settleCue(keepPending(waiting, restSnapshot(started, s(11))), s(11))).toEqual({ say: null, pending: null });
   });
 });
