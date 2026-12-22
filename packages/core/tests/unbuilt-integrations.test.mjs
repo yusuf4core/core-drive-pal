@@ -28,6 +28,12 @@ describe("Apps 4Core does not connect to yet", () => {
     expect(found).toEqual([]);
   });
 
+  it("Metrics names no watch and no fixed app: the apps to connect come from metricsAppNames, so Health Connect shows only once it is live", () => {
+    const metrics = readFileSync(new URL("../languages/en-GB/metrics.json", import.meta.url), "utf8");
+    expect(metrics).not.toMatch(/watch/i);
+    expect(metrics).not.toMatch(/Health Connect|Google Health|Strava/);
+  });
+
   it("the Synced up badge, the steps challenge and the getting started item ask for any connected app", () => {
     expect(BADGES.find((b) => b.id === "explorer-wearable")?.how).toBe("Connect a watch or app");
     expect(CHALLENGES.find((c) => c.id === "steps-10k")?.how).toBe("Steps come from your health app.");
