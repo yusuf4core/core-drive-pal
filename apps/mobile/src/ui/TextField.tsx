@@ -1,6 +1,6 @@
 import { t } from "@/lib/i18n";
 import { Eye, EyeOff } from "lucide-react-native";
-import { type ComponentProps, useState } from "react";
+import { type ComponentProps, type ComponentRef, useRef, useState } from "react";
 import { TextInput, View } from "react-native";
 import { useAnnounce } from "./announce";
 import { IconButton } from "./IconButton";
@@ -12,21 +12,30 @@ type Props = ComponentProps<typeof TextInput> & {
   label: string;
   hint?: string;
   error?: string | null;
-  /** Raise it each time the member tries to send the form, so an error that has not changed is said again. */
+  /** The form's submit count: on a submit, an error here moves screen reader focus to this field. */
   attempt?: number;
+  /** Another field's error comes first on this submit (`firstError`), so this one keeps quiet. */
+  quiet?: boolean;
 };
 
 /**
  * A labelled text field. An error replaces the hint on screen and joins the field's spoken label, so VoiceOver and
- * TalkBack say it with the field even with hints off. It is also said once on its own: while the member is typing,
- * only after a pause; at once when they leave the field or submit. A password field has a switch at the end to show
- * what was typed.
+ * TalkBack say it with the field even with hints off; the red line itself is hidden from them, so it is not read
+ * twice. While the member types the error is said after a pause; on leaving the field or Return at once; on a submit
+ * screen reader focus moves to the field (announcer.ts). A password field has a switch at the end to show it.
  */
-export function TextField({ label, hint, error, attempt, style, secureTextEntry, accessibilityLabel, accessibilityHint, onFocus, onBlur, onSubmitEditing, ...rest }: Props) {
+export function TextField({ label, hint, error, attempt, quiet, style, secureTextEntry, accessibilityLabel, accessibilityHint, onFocus, onBlur, onSubmitEditing, ref, ...rest }: Props) {
   const c = useColours();
+  // Our own handle on the input (for screen reader focus), passed on to a caller's ref (useFieldChain) as well.
+  const input = useRef<ComponentRef<typeof TextInput> | null>(null);
+  const setRef = (node: ComponentRef<typeof TextInput> | null) => {
+    input.current = node;
+    if (typeof ref === "function") ref(node);
+    else if (ref) (ref as { current: ComponentRef<typeof TextInput> | null }).current = node;
+  };
   const [shown, setShown] = useState(false);
   const [focused, setFocused] = useState(false);
-  const { flush } = useAnnounce(error, { focused, input: rest.value, attempt });
+  const { flush, region } = useAnnounce(error, { focused, input: rest.value, attempt, quiet, field: input });
   const password = !!secureTextEntry;
   const name = accessibilityLabel ?? label;
   return (
@@ -34,6 +43,7 @@ export function TextField({ label, hint, error, attempt, style, secureTextEntry,
       <Text variant="label">{label}</Text>
       <View style={{ justifyContent: "center" }}>
         <TextInput
+          ref={setRef}
           placeholderTextColor={c.textMuted}
           maxFontSizeMultiplier={2}
           style={[
@@ -43,7 +53,7 @@ export function TextField({ label, hint, error, attempt, style, secureTextEntry,
           ]}
           {...rest}
           accessibilityLabel={error ? t("screens:ui.access.fieldWithError", { name, error }) : name}
-          accessibilityHint={accessibilityHint ?? hint}
+          accessibilityHint={error ? undefined : (accessibilityHint ?? hint)}
           secureTextEntry={password && !shown}
           onFocus={(e) => {
             setFocused(true);
@@ -70,10 +80,14 @@ export function TextField({ label, hint, error, attempt, style, secureTextEntry,
         ) : null}
       </View>
       {error ? (
-        <Text variant="caption" tone="danger">{error}</Text>
+        // Already in the field's label: hidden from screen readers so a swipe does not read it a second time.
+        <Text variant="caption" tone="danger" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          {error}
+        </Text>
       ) : hint ? (
         <Text variant="caption" tone="muted">{hint}</Text>
       ) : null}
+      {region}
     </View>
   );
 }

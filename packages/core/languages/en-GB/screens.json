@@ -521,7 +521,9 @@
     },
     "access": {
       "showPassword": "Show password",
-      "fieldWithError": "{{name}}. {{error}}"
+      "fieldWithError": "{{name}}. {{error}}",
+      "shareSize": "Picture size",
+      "shareStyle": "Light or dark"
     }
   },
   "data": {

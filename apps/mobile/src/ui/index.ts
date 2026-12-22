@@ -16,6 +16,8 @@ export * from "./Toast";
 export * from "./EmptyState";
 export * from "./TextField";
 export * from "./announce";
+export { firstError, TYPING_PAUSE_MS } from "./announcer";
+export * from "./ErrorText";
 export * from "./keyboard";
 export * from "./motion";
 export * from "./PressableScale";

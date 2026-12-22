@@ -163,6 +163,13 @@ Fix: give the error `Text` `accessibilityLiveRegion="assertive"`. On iOS, call
 `BigField` (`components/onboarding/parts.tsx:221`) takes `error` as a boolean and has no message to speak. The
 announcement belongs in `ErrorStrip` (`parts.tsx:238`), which has `accessibilityRole="alert"` but says nothing on iOS.
 Announce its text there when it mounts or changes.
+Departure in PR #99 (fix rounds two and three): the error goes into the field’s spoken label, not its hint, and the
+red line is hidden from screen readers. It is spoken one way per platform, never both. On iOS it is a queued
+announcement. On Android it is a live region that stays mounted and changes its words (`ui/announce.tsx`), not
+`announceForAccessibility`: Android 16 (API 36) deprecates announcements (`announceForAccessibility` and
+`TYPE_ANNOUNCEMENT`), says services may ignore them, and names live regions for changes to critical UI. React Native’s
+docs give no Android caveat for either. When it is said, and which error of several, is in `ui/announcer.ts`. Check on
+TalkBack before a store build: field error on blur, on submit, on a second submit, and that nothing is said twice.
 
 **A-006 · Should fix · source only**
 `apps/mobile/src/ui/ListGroup.tsx:55-56`.

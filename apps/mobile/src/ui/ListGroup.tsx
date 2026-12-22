@@ -57,7 +57,7 @@ export function ListRow({ label, detail, value, icon, onPress: press, destructiv
       accessibilityLabel={accessibilityLabel ?? [label, value, detail].filter(Boolean).join(", ")}
       accessibilityHint={accessibilityHint}
       accessibilityRole={toggle ? "switch" : choice ? "radio" : onPress ? "button" : "text"}
-      accessibilityState={toggle ? { checked: toggle.value } : choice ? { selected } : undefined}
+      accessibilityState={toggle ? { checked: toggle.value } : choice ? { checked: selected } : undefined}
       style={({ pressed }) => [{ minHeight: 56, paddingHorizontal: space.lg, paddingVertical: space.md, flexDirection: "row", alignItems: "center", gap: space.md }, pressed && { backgroundColor: c.pressed }]}
     >
       {icon}

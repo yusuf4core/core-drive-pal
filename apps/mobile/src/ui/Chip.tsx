@@ -25,7 +25,7 @@ export function Chip({ label, selected = false, onPress }: Props) {
           justifyContent: "center",
           backgroundColor: selected ? c.accentSoft : c.surface2,
           borderWidth: 1,
-          borderColor: selected ? c.accentText : "transparent",
+          borderColor: selected ? c.accentMark : "transparent",
         },
         pressed && { opacity: 0.7 },
       ]}

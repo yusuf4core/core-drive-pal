@@ -39,7 +39,7 @@ import { BestLiftsForm } from "@/components/progress/BestLiftsForm";
 import { knownLiftsFromForm } from "@4core/core/muscle-map";
 import { FourMark } from "@/components/FourMark";
 import { HexRing } from "@/components/HexRing";
-import { Button, Chip, fixed, radius, SegmentedControl, Sheet, space, useColours, Text, TextField, useFieldChain } from "@/ui";
+import { Button, Chip, ErrorText, firstError, fixed, radius, SegmentedControl, Sheet, space, useColours, Text, TextField, useFieldChain } from "@/ui";
 import { useUnits, useWeekSetting } from "@/lib/prefs";
 import { dayLabelToWeekday } from "@4core/core/programmes";
 import { inWeekOrder } from "@4core/core/week-start";
@@ -87,7 +87,7 @@ export function WelcomeStep({ frame, invite, onStart, onSignIn }: { frame: Frame
   );
 }
 
-export function BirthdayStep({ frame, a, update, error, onNext, canGo }: { frame: Frame; a: OnboardingAnswers; update: Update; error: string; onNext: () => void; canGo: boolean }) {
+export function BirthdayStep({ frame, a, update, error, attempt, onNext, canGo }: { frame: Frame; a: OnboardingAnswers; update: Update; error: string; attempt?: number; onNext: () => void; canGo: boolean }) {
   const parts = [
     { key: "d", label: tx("screens:onboarding.steps.day"), placeholder: "DD", max: 2, flex: 1 },
     { key: "m", label: tx("screens:onboarding.steps.month"), placeholder: "MM", max: 2, flex: 1 },
@@ -118,7 +118,7 @@ export function BirthdayStep({ frame, a, update, error, onNext, canGo }: { frame
             </View>
           ))}
         </View>
-        {error ? <ErrorStrip>{error}</ErrorStrip> : null}
+        {error ? <ErrorStrip attempt={attempt}>{error}</ErrorStrip> : null}
         <InfoNote>{tx("screens:onboarding.steps.under18SocialAndOffers")}</InfoNote>
       </>
     </StepFrame>
@@ -359,7 +359,9 @@ export function CardioStep({ frame, a, update, onNext, canGo }: { frame: Frame; 
   );
 }
 
-export function BodyStep({ frame, a, update, errors, onNext, canGo }: { frame: Frame; a: OnboardingAnswers; update: Update; errors: Partial<Record<"sex" | "heightCm" | "weightKg", string>>; onNext: () => void; canGo: boolean }) {
+export function BodyStep({ frame, a, update, errors, attempt, onNext, canGo }: { frame: Frame; a: OnboardingAnswers; update: Update; errors: Partial<Record<"sex" | "heightCm" | "weightKg", string>>; attempt?: number; onNext: () => void; canGo: boolean }) {
+  // Sex comes first on screen, then height and weight: only the first error is said on Next.
+  const first = firstError([errors.sex, errors.heightCm || errors.weightKg]);
   const decimal = (t: string) => t.replace(",", ".").replace(/[^\d.]/g, "");
   const units = useUnits();
   // Imperial entries are typed here and saved in metric, as the answers always are.
@@ -393,25 +395,25 @@ export function BodyStep({ frame, a, update, errors, onNext, canGo }: { frame: F
             value={a.sex}
             onChange={(sex) => update({ sex })}
           />
-          {errors.sex ? <FieldError>{errors.sex}</FieldError> : null}
+          {errors.sex ? <FieldError attempt={attempt}>{errors.sex}</FieldError> : null}
         </View>
         <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 10 }}>
           {imperial ? (
             <>
-              <BigField label={tx("screens:onboarding.steps.heightFt")} value={ft} onChangeText={(t) => setHeight(t.replace(/\D/g, ""), inch)} keyboardType="number-pad" maxLength={1} {...field(0)} error={!!errors.heightCm} />
-              <BigField label={tx("screens:onboarding.steps.heightIn")} value={inch} onChangeText={(t) => setHeight(ft, t.replace(/\D/g, ""))} keyboardType="number-pad" maxLength={2} {...field(1)} error={!!errors.heightCm} accessibilityLabel={tx("screens:onboarding.steps.heightInches")} />
+              <BigField label={tx("screens:onboarding.steps.heightFt")} value={ft} onChangeText={(t) => setHeight(t.replace(/\D/g, ""), inch)} keyboardType="number-pad" maxLength={1} {...field(0)} error={errors.heightCm} />
+              <BigField label={tx("screens:onboarding.steps.heightIn")} value={inch} onChangeText={(t) => setHeight(ft, t.replace(/\D/g, ""))} keyboardType="number-pad" maxLength={2} {...field(1)} error={errors.heightCm} accessibilityLabel={tx("screens:onboarding.steps.heightInches")} />
             </>
           ) : (
-            <BigField label={tx("screens:onboarding.steps.heightCm")} value={a.heightCm} onChangeText={(t) => update({ heightCm: decimal(t) })} keyboardType="decimal-pad" maxLength={5} {...field(0)} error={!!errors.heightCm} />
+            <BigField label={tx("screens:onboarding.steps.heightCm")} value={a.heightCm} onChangeText={(t) => update({ heightCm: decimal(t) })} keyboardType="decimal-pad" maxLength={5} {...field(0)} error={errors.heightCm} />
           )}
           {units.weight === "lb" ? (
-            <BigField label={tx("screens:onboarding.steps.weightLb")} value={lb} onChangeText={(t) => { const v = decimal(t); setLb(v); update({ weightKg: v ? String(Math.round(weightToKg(Number(v), "lb") * 10) / 10) : "" }); }} keyboardType="decimal-pad" maxLength={5} {...field(w)} error={!!errors.weightKg} />
+            <BigField label={tx("screens:onboarding.steps.weightLb")} value={lb} onChangeText={(t) => { const v = decimal(t); setLb(v); update({ weightKg: v ? String(Math.round(weightToKg(Number(v), "lb") * 10) / 10) : "" }); }} keyboardType="decimal-pad" maxLength={5} {...field(w)} error={errors.weightKg} />
           ) : (
-            <BigField label={tx("screens:onboarding.steps.weightKg")} value={a.weightKg} onChangeText={(t) => update({ weightKg: decimal(t) })} keyboardType="decimal-pad" maxLength={5} {...field(w)} error={!!errors.weightKg} />
+            <BigField label={tx("screens:onboarding.steps.weightKg")} value={a.weightKg} onChangeText={(t) => update({ weightKg: decimal(t) })} keyboardType="decimal-pad" maxLength={5} {...field(w)} error={errors.weightKg} />
           )}
         </View>
         {errors.heightCm || errors.weightKg ? (
-          <FieldError>{[errors.heightCm, errors.weightKg].filter(Boolean).join(" ")}</FieldError>
+          <FieldError attempt={attempt} quiet={first !== 1}>{[errors.heightCm, errors.weightKg].filter(Boolean).join(" ")}</FieldError>
         ) : (
           <Text variant="caption" tone="muted">{tx("screens:onboarding.steps.optionalAddThemNowOr")}</Text>
         )}
@@ -566,10 +568,14 @@ export function SaveStep({ a, age, update, busy, serverError, onSubmit, onSocial
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<Partial<Record<SignUpField, string>>>({});
+  const [attempt, setAttempt] = useState(0);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const disabled = !a.healthConsent;
+  // On Continue only the first field with an error speaks, and screen reader focus moves to it.
+  const first = firstError([errors.firstName, errors.email, errors.password]);
 
   const submit = () => {
+    setAttempt((n) => n + 1);
     const verdict = validateSignUp({ firstName, email, password, dateOfBirth: { day: a.dob.d, month: a.dob.m, year: a.dob.y } });
     if (!verdict.ok) {
       setErrors(verdict.errors);
@@ -603,10 +609,10 @@ export function SaveStep({ a, age, update, busy, serverError, onSubmit, onSocial
         {/* Google first: it needs no typing. */}
         <SocialSignIn onPress={onSocial} disabled={disabled} divider="after" />
         <View style={{ gap: space.md }}>
-          <TextField label={tx("screens:onboarding.steps.firstName")} value={firstName} onChangeText={setFirstName} error={errors.firstName} autoCapitalize="words" autoCorrect={false} autoComplete="given-name" textContentType="givenName" {...field(0)} />
-          <TextField label={tx("screens:onboarding.steps.email")} value={email} onChangeText={setEmail} error={errors.email} autoCapitalize="none" autoCorrect={false} autoComplete="email" keyboardType="email-address" textContentType="emailAddress" {...field(1)} />
-          <TextField label={tx("screens:onboarding.steps.password")} value={password} onChangeText={setPassword} error={errors.password} hint={tx("screens:onboarding.steps.atLeast8Characters")} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="new-password" textContentType="newPassword" passwordRules="minlength: 8;" {...field(2)} />
-          {serverError ? <Text tone="danger" accessibilityRole="alert">{serverError}</Text> : null}
+          <TextField label={tx("screens:onboarding.steps.firstName")} value={firstName} onChangeText={setFirstName} error={errors.firstName} attempt={attempt} quiet={first !== 0} autoCapitalize="words" autoCorrect={false} autoComplete="given-name" textContentType="givenName" {...field(0)} />
+          <TextField label={tx("screens:onboarding.steps.email")} value={email} onChangeText={setEmail} error={errors.email} attempt={attempt} quiet={first !== 1} autoCapitalize="none" autoCorrect={false} autoComplete="email" keyboardType="email-address" textContentType="emailAddress" {...field(1)} />
+          <TextField label={tx("screens:onboarding.steps.password")} value={password} onChangeText={setPassword} error={errors.password} attempt={attempt} quiet={first !== 2} hint={tx("screens:onboarding.steps.atLeast8Characters")} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="new-password" textContentType="newPassword" passwordRules="minlength: 8;" {...field(2)} />
+          <ErrorText variant="body">{serverError}</ErrorText>
         </View>
         <Sheet visible={privacyOpen} onClose={() => setPrivacyOpen(false)} title={tx("screens:onboarding.steps.privacyAndTerms")}>
           <Text>
@@ -651,7 +657,7 @@ export function FinishProfileStep({ a, age, update, busy, serverError, onFinish,
           <CheckRow label={tx("screens:onboarding.steps.iAgree4coreUsesMy")} checked={a.healthConsent} onChange={(v) => update({ healthConsent: v })} />
           {showMarketingConsent(age) ? <CheckRow label={tx("screens:onboarding.steps.sendMeOffersAndNews")} checked={a.marketingConsent} onChange={(v) => update({ marketingConsent: v })} muted /> : null}
         </View>
-        {serverError ? <Text tone="danger" accessibilityRole="alert">{serverError}</Text> : null}
+        <ErrorText variant="body">{serverError}</ErrorText>
         <Sheet visible={privacyOpen} onClose={() => setPrivacyOpen(false)} title={tx("screens:onboarding.steps.privacyAndTerms")}>
           <Text>
             {tx("screens:onboarding.steps.n4coreUsesYourTrainingAnd")}</Text>

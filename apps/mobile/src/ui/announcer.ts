@@ -1,30 +1,60 @@
-// When a message such as a field's error is spoken. Pure, with the timer passed in, so tests/announcer.test.ts can
-// drive it: no React Native here.
+// When an error is spoken, and which one. Pure, with the timers and the speech passed in, so tests/announcer.test.ts
+// can drive it: no React Native here.
+//
+// - A new submit attempt (`attempt` changed) speaks at once, even the same words as before. A field that can take
+//   screen reader focus moves it there instead: its label already carries the error, so it is said once.
+// - An error that appears or changes without the member typing (a button press, a check on the server, leaving the
+//   field) speaks at once.
+// - While the member types in the field, the error waits for a pause (TYPING_PAUSE_MS), restarting on each keystroke,
+//   and is dropped if the error clears: typing “120” must not hear “too low” at “12”. Leaving the field or pressing
+//   Return (`flush`) says a waiting error at once.
+// - When several fields fail on one submit, only the first speaks (`firstError`); the others stay `quiet`, and they
+//   are not said later unless their words change or the member submits again.
+// - Nothing is said after the field has gone (`dispose`).
 
-/** How long a field waits, while it has focus, before it says an error: typing “120” must not hear “too low” at “12”. */
+/** How long a field waits, while the member types, before it says an error. */
 export const TYPING_PAUSE_MS = 1200;
 
 type Timers = { set: (fn: () => void, ms: number) => unknown; clear: (handle: unknown) => void };
 
+export type AnnounceState = {
+  /** The error now, if any. */
+  message: string | null | undefined | false;
+  /** The field has focus. */
+  focused?: boolean;
+  /** What is typed in the field. A change means the member is typing. */
+  input?: string;
+  /** Raised on every submit, so an error is said again even if its words have not changed. */
+  attempt?: number;
+  /** Another field's error is said for this submit, so this one keeps quiet. */
+  quiet?: boolean;
+};
+
 export type Announcer = {
-  /**
-   * The message now, whether its field has focus, and what is typed in it. Called whenever any of them changes. While
-   * the field has focus the message waits for a pause in typing, and each change to the input starts the wait again.
-   */
-  update: (message: string | null | undefined | false, focused: boolean, input?: string) => void;
-  /** Say a waiting message now: the field lost focus or the form was sent. */
+  /** Called whenever anything in the state changes. */
+  update: (state: AnnounceState) => void;
+  /** Say a waiting error now: the member pressed Return. */
   flush: () => void;
-  /** Say the message again, even if it was said: the member tried to send the form again. */
-  repeat: (message: string | null | undefined | false) => void;
-  /** Stop any waiting message, so nothing is said after the field has gone. */
+  /** Stop any waiting error, so nothing is said after the field has gone. */
   dispose: () => void;
 };
 
-export function createAnnouncer(say: (message: string) => void, timers: Timers, pauseMs = TYPING_PAUSE_MS): Announcer {
+/** Which of a form's errors is said on submit: the first one, in the order the fields are on screen. -1 for none. */
+export function firstError(errors: ReadonlyArray<string | null | undefined | false>): number {
+  return errors.findIndex((e) => !!e);
+}
+
+export function createAnnouncer(
+  say: (message: string) => void,
+  timers: Timers,
+  { focus, pauseMs = TYPING_PAUSE_MS }: { focus?: () => void; pauseMs?: number } = {},
+): Announcer {
   let said: string | null = null;
   let pending: string | null = null;
   let handle: unknown = null;
   let typed: string | undefined;
+  let lastAttempt: number | undefined;
+  let started = false;
   const cancel = () => {
     if (handle !== null) timers.clear(handle);
     handle = null;
@@ -36,21 +66,36 @@ export function createAnnouncer(say: (message: string) => void, timers: Timers, 
     say(message);
   };
   return {
-    update(message, focused, input) {
+    update({ message, focused = false, input, attempt, quiet = false }) {
       const now = message || null;
-      const changed = input !== typed;
+      const typing = started && input !== typed;
+      const submitted = started && attempt !== lastAttempt;
       typed = input;
+      lastAttempt = attempt;
+      started = true;
       if (!now) {
         cancel();
         said = null;
+        return;
+      }
+      if (quiet) {
+        // Counted as said: it speaks again only when its words change or on the next submit.
+        cancel();
+        said = now;
+        return;
+      }
+      if (submitted) {
+        cancel();
+        said = now;
+        if (focus) focus();
+        else say(now);
         return;
       }
       if (now === said) {
         cancel();
         return;
       }
-      if (!focused) return speak(now);
-      if (now === pending && !changed) return;
+      if (!focused || !typing) return speak(now);
       cancel();
       pending = now;
       handle = timers.set(() => {
@@ -62,13 +107,6 @@ export function createAnnouncer(say: (message: string) => void, timers: Timers, 
     },
     flush() {
       if (pending) speak(pending);
-    },
-    repeat(message) {
-      if (message) speak(message);
-      else {
-        cancel();
-        said = null;
-      }
     },
     dispose: cancel,
   };

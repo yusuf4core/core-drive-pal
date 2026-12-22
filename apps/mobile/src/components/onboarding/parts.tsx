@@ -5,7 +5,7 @@ import { useState, type ReactNode } from "react";
 import { Pressable, TextInput, View, type TextInputProps } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
-import { palette, ChevronLeft, fixed, fonts, KeyboardScroll, NumberPadToolbar, radius, space, Text, useAnnounce, useColours, useFooterInForm, useKeyboardOpen } from "@/ui";
+import { palette, ChevronLeft, ErrorText, fixed, fonts, KeyboardScroll, NumberPadToolbar, radius, space, Text, useAnnounce, useColours, useFooterInForm, useKeyboardOpen } from "@/ui";
 
 /** Display heading: Saira bold, as the web h1. */
 export function Title({ children }: { children: ReactNode }) {
@@ -126,7 +126,7 @@ export function OptionCard({ label, desc, selected, onPress }: { label: string; 
       accessibilityState={{ checked: selected }}
       accessibilityLabel={desc ? `${label}. ${desc}` : label}
       style={({ pressed }) => [
-        { padding: 18, borderRadius: radius.card, borderWidth: selected ? 2 : 1, borderColor: selected ? c.accentText : c.border, backgroundColor: selected ? c.accentSoft : c.surface, gap: space.xs },
+        { padding: 18, borderRadius: radius.card, borderWidth: selected ? 2 : 1, borderColor: selected ? c.accentMark : c.border, backgroundColor: selected ? c.accentSoft : c.surface, gap: space.xs },
         pressed && { opacity: 0.85 },
       ]}
     >
@@ -146,7 +146,7 @@ export function PillRow({ label, value, selected, onPress }: { label: string; va
       accessibilityState={{ checked: selected }}
       accessibilityLabel={value ? `${label}, ${value}` : label}
       style={({ pressed }) => [
-        { minHeight: 52, paddingVertical: 14, paddingHorizontal: space.lg, borderRadius: radius.pill, borderWidth: selected ? 2 : 1, borderColor: selected ? c.accentText : c.border, backgroundColor: selected ? c.accentSoft : c.surface, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
+        { minHeight: 52, paddingVertical: 14, paddingHorizontal: space.lg, borderRadius: radius.pill, borderWidth: selected ? 2 : 1, borderColor: selected ? c.accentMark : c.border, backgroundColor: selected ? c.accentSoft : c.surface, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
         pressed && { opacity: 0.85 },
       ]}
     >
@@ -217,15 +217,19 @@ export function CheckRow({ label, checked, onChange, muted = false }: { label: s
   );
 }
 
-/** A big centred number field, as the web birthday inputs. */
-export function BigField({ label, error, ...props }: TextInputProps & { label: string; error?: boolean }) {
+/**
+ * A big centred number field, as the web birthday inputs. `error` is the words when the field has them (they join
+ * its spoken label, as in TextField), or true when the error is said for the whole row below it.
+ */
+export function BigField({ label, error, ...props }: TextInputProps & { label: string; error?: string | boolean | null }) {
   const c = useColours();
+  const name = props.accessibilityLabel ?? label;
   return (
     <View style={{ flex: 1, gap: 6, minWidth: 0 }}>
       <Text variant="label" tone="muted">{label}</Text>
       <TextInput
         {...props}
-        accessibilityLabel={props.accessibilityLabel ?? label}
+        accessibilityLabel={typeof error === "string" && error ? t("screens:ui.access.fieldWithError", { name, error }) : name}
         placeholderTextColor={c.textMuted}
         maxFontSizeMultiplier={1.5}
         style={{ minHeight: 60, borderRadius: radius.inner, borderWidth: 1, borderColor: error ? c.danger : c.borderStrong, backgroundColor: c.inputBg, color: c.text, fontFamily: fonts.bodySemi, fontSize: 22, textAlign: "center", fontVariant: ["tabular-nums"], paddingHorizontal: space.sm }}
@@ -234,19 +238,18 @@ export function BigField({ label, error, ...props }: TextInputProps & { label: s
   );
 }
 
-/** A small red line under a question that has an error, read out as soon as it appears. */
-export function FieldError({ children }: { children: string }) {
-  useAnnounce(children);
-  return <Text variant="caption" tone="danger">{children}</Text>;
+/** A small red line under a question that has an error, said when it appears and on every Next (`attempt`). */
+export function FieldError({ children, attempt, quiet }: { children: string; attempt?: number; quiet?: boolean }) {
+  return <ErrorText attempt={attempt} quiet={quiet}>{children}</ErrorText>;
 }
 
-/** The red alert strip the web shows under the birthday fields. */
-export function ErrorStrip({ children }: { children: string }) {
-  // Read out as soon as it appears, through useAnnounce on both platforms.
-  useAnnounce(children);
+/** The red alert strip the web shows under the birthday fields, said when it appears and on every Next. */
+export function ErrorStrip({ children, attempt }: { children: string; attempt?: number }) {
+  const { region } = useAnnounce(children, { attempt });
   return (
-    <View accessibilityRole="alert" style={{ backgroundColor: palette.light.dangerSolid, paddingVertical: 10, paddingHorizontal: 12, borderRadius: radius.inner }}>
+    <View style={{ backgroundColor: palette.light.dangerSolid, paddingVertical: 10, paddingHorizontal: 12, borderRadius: radius.inner }}>
       <Text variant="label" style={{ color: fixed.white }}>{children}</Text>
+      {region}
     </View>
   );
 }
