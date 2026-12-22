@@ -473,6 +473,54 @@ async function main() {
   await squad(a, b, c, rowsB);
   await squadPartTwo();
   await dateOfBirth();
+  await youthBody();
+}
+
+/**
+ * Under 18s on the profile itself, as core's checkTarget and checkEntry have it: no weight target below their current
+ * weight (or with a lose goal), and no body fat. Clearing either is always allowed, and adults are not affected.
+ */
+async function youthBody() {
+  const teen = await createUser("youth-body", `${new Date().getUTCFullYear() - 17}-01-01`);
+  const adult = await createUser("adult-body");
+  users.push(teen.id, adult.id);
+  const profile = async (id: string) => (await admin.from("profiles").select("target_weight_kg, body_fat_pct").eq("id", id).single()).data;
+  for (const m of [teen, adult]) {
+    await m.client.from("profiles").update({ goal: "build", weight_kg: 70 }).eq("id", m.id);
+    await m.client.from("weigh_ins").insert({ user_id: m.id, weighed_on: today, weight_kg: 60 });
+  }
+
+  const down = await teen.client.from("profiles").update({ target_weight_kg: 55 }).eq("id", teen.id).select("id");
+  record("profiles", "under 18s cannot set a target below their weight", down.error !== null && (await profile(teen.id))?.target_weight_kg === null, down.error?.message ?? "saved");
+  const up = await teen.client.from("profiles").update({ target_weight_kg: 63, target_date: "2027-12-01" }).eq("id", teen.id).select("id");
+  record("profiles", "under 18s can aim to gain", !up.error && Number((await profile(teen.id))?.target_weight_kg) === 63, up.error?.message);
+  const steady = await teen.client.from("profiles").update({ target_weight_kg: 60, target_date: null }).eq("id", teen.id).select("id");
+  record("profiles", "under 18s can aim to keep steady", !steady.error && Number((await profile(teen.id))?.target_weight_kg) === 60, steady.error?.message);
+  const lose = await teen.client.from("profiles").update({ goal: "lose", target_weight_kg: 61 }).eq("id", teen.id).select("id");
+  record("profiles", "under 18s cannot hold a target with a lose goal", lose.error !== null && Number((await profile(teen.id))?.target_weight_kg) === 60, lose.error?.message ?? "saved");
+  const clear = await teen.client.from("profiles").update({ target_weight_kg: null, target_date: null }).eq("id", teen.id).select("id");
+  record("profiles", "under 18s can clear a target", !clear.error && (await profile(teen.id))?.target_weight_kg === null, clear.error?.message);
+  const adultDown = await adult.client.from("profiles").update({ goal: "lose", target_weight_kg: 57 }).eq("id", adult.id).select("id");
+  record("profiles", "adults can aim to lose", !adultDown.error && Number((await profile(adult.id))?.target_weight_kg) === 57, adultDown.error?.message);
+
+  const fat = await teen.client.from("profiles").update({ body_fat_pct: 15 }).eq("id", teen.id).select("id");
+  record("profiles", "under 18s cannot write body fat on the profile", fat.error !== null && (await profile(teen.id))?.body_fat_pct === null, fat.error?.message ?? "saved");
+  const muscle = await teen.client.from("body_measurements").insert({ user_id: teen.id, measured_on: today, muscle_pct: 40 }).select("id");
+  record("profiles", "under 18s still save skeletal muscle", !muscle.error, muscle.error?.message);
+  // A support correction can make someone under 18 who has body fat saved: it stays, and clearing it still works.
+  const corrected = await createUser("corrected");
+  users.push(corrected.id);
+  await admin.from("body_measurements").insert({ user_id: corrected.id, measured_on: today, body_fat_pct: 20 });
+  await admin.from("profiles").update({ date_of_birth: `${new Date().getUTCFullYear() - 17}-01-01` }).eq("id", corrected.id);
+  const held = (await profile(corrected.id))?.body_fat_pct;
+  const kept = await corrected.client.from("profiles").update({ first_name: "Kept" }).eq("id", corrected.id).select("id");
+  const stillThere = (await profile(corrected.id))?.body_fat_pct;
+  const cleared = await corrected.client.from("profiles").update({ body_fat_pct: null }).eq("id", corrected.id).select("id");
+  record("profiles", "a saved body fat is left alone, and can be cleared", Number(held) === 20 && !kept.error && Number(stillThere) === 20 && !cleared.error && (await profile(corrected.id))?.body_fat_pct === null, kept.error?.message ?? cleared.error?.message ?? `${held} ${stillThere}`);
+  const fatAgain = await admin.from("profiles").update({ body_fat_pct: 22 }).eq("id", corrected.id).select("id");
+  record("profiles", "nor can an import write it for an under 18", fatAgain.error !== null, fatAgain.error?.message ?? "saved");
+  const adultFat = await adult.client.from("body_measurements").insert({ user_id: adult.id, measured_on: today, body_fat_pct: 18 }).select("id");
+  record("profiles", "adults' body fat still reaches the profile", !adultFat.error && Number((await profile(adult.id))?.body_fat_pct) === 18, adultFat.error?.message);
 }
 
 /**

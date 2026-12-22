@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { DateOfBirthLockedError, updateProfile, type ProfileUpdate } from "../src/profile";
+import { saveBodyTarget } from "../src/body-metrics";
 import type { Db } from "../src/client";
 
 /** A client whose profile update answers as given, recording whether it was sent. */
@@ -30,5 +31,19 @@ describe("the date of birth after sign-up", () => {
   it("leaves other changes and errors as they were", async () => {
     expect(await updateProfile(fake({ data: { first_name: "Sam" }, error: null }).db, { first_name: "Sam" })).toEqual({ first_name: "Sam" } as never);
     await expect(updateProfile(fake({ data: null, error: { message: "Other problem." } }).db, { first_name: "Sam" })).rejects.toThrow("Other problem.");
+  });
+});
+
+describe("an under 18's weight target", () => {
+  const db = (error: { message: string; hint?: string } | null) => ({
+    auth: { getUser: async () => ({ data: { user: { id: "me" } }, error: null }) },
+    from: () => ({ update: () => ({ eq: async () => ({ data: null, error }) }) }),
+  }) as unknown as Db;
+
+  it("turns the database's refusal into core's own words", async () => {
+    await expect(saveBodyTarget(db({ message: "raw", hint: "youth_target" }), { targetKg: 50, targetDate: null })).rejects.toThrow("We don’t set weight-loss targets under 18.");
+  });
+  it("saves as before otherwise", async () => {
+    await expect(saveBodyTarget(db(null), { targetKg: 65, targetDate: null })).resolves.toBeUndefined();
   });
 });
