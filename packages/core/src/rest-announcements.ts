@@ -137,6 +137,14 @@ export function scheduleCue(_pending: PendingCue | null, next: RestCue, now: num
   return { say: next, pending: null };
 }
 
+/**
+ * A waiting “left” line is dropped once its rest has gone (Start set, an untick), even when that change has no cue of
+ * its own, so it is never said after the rest. Check it on every change, before anything else.
+ */
+export function keepPending(pending: PendingCue | null, cur: RestSnapshot): PendingCue | null {
+  return pending && cur.rest ? pending : null;
+}
+
 /** The waiting line, once it is due. */
 export function settleCue(pending: PendingCue | null, now: number): CueStep {
   if (pending && now >= pending.dueAt) return { say: pending.cue, pending: null };

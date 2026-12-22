@@ -1,14 +1,15 @@
 // The spreadsheet export: reads the member's own logs through packages/api, has core turn them into CSV text, writes
 // the file to this phone's cache and opens the share sheet. Nothing is uploaded and no analytics are sent. The file
-// holds health data, so it is kept no longer than the share needs: see removeFile and clearOldExports.
+// holds health data, so it is kept no longer than the share needs: see lib/export-files.ts.
 import { exportFoodLogs, exportLoneCardio, exportWater, exportWorkouts } from "@4core/api";
 import { csvFileName, exportDates, foodCsv, workoutsCsv, type CsvResult, type ExportKind, type ExportRange } from "@4core/core/csv";
 import { localDateKey } from "@4core/core/data";
 import type { Units } from "@4core/core/units";
-import { Directory, File, Paths } from "expo-file-system";
+import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import { Platform } from "react-native";
 import { t } from "@/lib/i18n";
+import { removeFile } from "./export-files";
 import { db } from "./supabase";
 
 export type ExportStage = "reading" | "making";
@@ -22,26 +23,6 @@ export class ShareFailedError extends Error {
   }
 }
 
-const EXPORT_FILE = /^4core-.*\.csv$/;
-
-function removeFile(file: File) {
-  try {
-    if (file.exists) file.delete();
-  } catch {
-    // Left for clearOldExports next time; the cache is the app's own.
-  }
-}
-
-/** Deletes every export file left in the cache, from an earlier export. Run when the screen opens. */
-export function clearOldExports() {
-  try {
-    for (const item of new Directory(Paths.cache).list()) {
-      if (item instanceof File && EXPORT_FILE.test(item.name)) removeFile(item);
-    }
-  } catch {
-    // Nothing to clear, or the cache can't be listed: nothing to do.
-  }
-}
 
 /**
  * Builds the CSV and hands it to the share sheet. Returns what went in, so the screen can say so, or null when
@@ -81,7 +62,8 @@ export async function shareCsv(kind: ExportKind, range: ExportRange, units: Unit
     throw new ShareFailedError();
   } finally {
     // iOS resolves once the sheet has closed and the receiving app has its copy. On Android the app it went to may
-    // still be reading it, so there it goes when the screen next opens (clearOldExports).
+    // still be reading it, so there it goes later: once a few minutes old, at app start or when Export opens, or on
+    // sign-out (lib/export-files.ts).
     if (Platform.OS === "ios") removeFile(file);
   }
   return result;

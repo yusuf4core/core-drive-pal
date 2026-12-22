@@ -1,12 +1,12 @@
 // The weekly recap and Wrapped as full-screen story cards. Swipe or tap the sides to move, progress segments at the
 // top, Close at the top end, and Share and Done at the foot. The cards come from packages/core (recap.ts,
-// wrapped.ts): this only draws them. Swiping is a native paging scroll, so it follows the finger; Reduce Motion makes
-// taps jump straight to the card.
+// wrapped.ts): this only draws them. Swiping is a native paging scroll, so it follows the finger; with Reduce Motion
+// or a screen reader on, taps jump straight to the card.
 //
 // A screen reader hears only the current card, as one sentence with its place ("Card 2 of 6"), and moves with the
-// adjustable actions: swipe up and down on iOS, the volume keys or the actions menu on Android. Focus moves to the
-// new card after each move, so the Share button always belongs to the card being read. A double tap on the last card
-// does nothing: Done is the way out.
+// adjustable actions: swipe up and down on iOS, the actions menu on Android. Focus moves to the new card after each
+// move, so the Share button always belongs to the card being read. A double tap on the last card does nothing: Done
+// is the way out.
 import { t } from "@/lib/i18n";
 import type { Story, StoryCard } from "@4core/core/recap";
 import { Share2, X } from "lucide-react-native";
@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ShareCardView } from "@/components/share/ShareCardView";
 import { comparisonArt } from "@/components/share/art";
 import { useReduceMotion } from "@/lib/motion";
-import { Button, IconButton, radius, shareColours, space, Text, touch, useColours, useScheme } from "@/ui";
+import { Button, control, IconButton, radius, shareColours, space, Text, useColours, useScheme } from "@/ui";
 import { useScreenReader } from "@/ui/system-settings";
 import { StoryShareSheet } from "./StoryShareSheet";
 
@@ -30,6 +30,10 @@ type Props = {
 const BACK_ZONE = 0.3;
 
 type PageRef = ComponentRef<typeof Pressable>;
+
+const NBSP = " ";
+/** Display only: a number keeps its unit ("100 kg") and a sign keeps what follows it ("× 6"), so a big figure wraps between them. */
+const keepTogether = (value: string) => value.replace(/(\d) (?=\p{L})/gu, `$1${NBSP}`).replace(/× (?=\d)/g, `×${NBSP}`);
 
 export function StoryViewer({ story, kind, onClose }: Props) {
   const c = useColours();
@@ -74,9 +78,12 @@ export function StoryViewer({ story, kind, onClose }: Props) {
     const next = Math.max(0, i);
     if (next === at) return;
     focusNext.current = fromReader || reader;
-    moving.current = still ? null : next;
+    // No slide with a screen reader on either: focus would land on a card still moving in, and the reader scrolls to
+    // what it focuses anyway.
+    const slide = !(still || reader || fromReader);
+    moving.current = slide ? next : null;
     setAt(next);
-    pager.current?.scrollTo({ x: next * width, animated: !still });
+    pager.current?.scrollTo({ x: next * width, animated: slide });
   };
   const follow = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const x = e.nativeEvent.contentOffset.x;
@@ -94,7 +101,7 @@ export function StoryViewer({ story, kind, onClose }: Props) {
   const card = cards[at]!;
   const intro = story.level === "sparse" ? t(kind === "week" ? "recap:screen.sparseWeek" : "recap:screen.sparseMonth") : null;
   // Room for two buttons on every card of a longer story, so nothing moves when Done appears on the last one.
-  const footer = total > 1 ? touch * 2 + space.sm : touch;
+  const footer = total > 1 ? control * 2 + space.sm : control;
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
@@ -177,7 +184,9 @@ function Page({ ref, card, width, current, place, lastCard, intro, onTap, onAdju
   const ink = shareColours[scheme === "light" ? "light" : "dark"];
   const art = card.art;
   const note = card.stravaLeftOut ? t("recap:screen.stravaNote") : null;
-  const hint = [lastCard ? t("recap:screen.lastHint") : null, Platform.OS === "android" ? t("recap:screen.progressHintAndroid") : t("recap:screen.progressHint")].filter(Boolean).join(" ");
+  // One hint per card. The value already says "Card 5 of 5", so the last card only says how to leave or go back.
+  const android = Platform.OS === "android";
+  const hint = lastCard ? t(android ? "recap:screen.lastHintAndroid" : "recap:screen.lastHint") : t(android ? "recap:screen.progressHintAndroid" : "recap:screen.progressHint");
   return (
     <Pressable
       ref={ref}
@@ -208,11 +217,12 @@ function Page({ ref, card, width, current, place, lastCard, intro, onTap, onAdju
         <Text variant="label" tone="accent">
           {card.eyebrow}
         </Text>
-        {/* A word (a habit, a food the member typed) wraps in the heading style; a figure shrinks to fit two lines.
-            No line height on the figure, so a shrunk line keeps its own spacing rather than the full size's gap. */}
+        {/* A word (a habit, a food the member typed) wraps in the heading style. A figure wraps at its own size, never
+            shrunk, so its lines keep the spacing made for that size; a number stays with its unit and "× 6" stays
+            together, so a line breaks only between "100 kg" and "× 6". */}
         {/\d/.test(card.value) ? (
-          <Text variant="figure" maxFontSizeMultiplier={1.4} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} style={{ lineHeight: undefined, fontVariant: ["tabular-nums"] }}>
-            {card.value}
+          <Text variant="figure" maxFontSizeMultiplier={1.4} style={{ fontVariant: ["tabular-nums"] }}>
+            {keepTogether(card.value)}
           </Text>
         ) : (
           <Text variant="title">{card.value}</Text>
