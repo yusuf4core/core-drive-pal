@@ -1,10 +1,11 @@
 import { describe, expect, it } from "bun:test";
 import {
-  AI_DAILY_CAP, AI_USES_PER_MINUTE, aiAllowance, aiConsented, aiDay, aiResetsAt, applyPlanChange, capReachedText, coachMaySee, contextNeeds, crisisReply,
+  AI_CONSENT_COPY, AI_DAILY_CAP, AI_USES_PER_MINUTE, aiSharedList, aiAllowance, COACH_FIELD_LINES, COACH_REQUEST_FIELDS, consentLineFor, aiConsented, aiDay, aiResetsAt, applyPlanChange, capReachedText, coachMaySee, contextNeeds, crisisReply,
   eatingReply, isYouth, parsePlanChange, planChangeTitle, readyPieces, replyBreaks, safeReplacement, sseEvent, sseReader, usablePlanChanges, usesLeft, usesLeftText,
 } from "../src/coach.ts";
-import { coachContext, coachSystemPrompt, MEAL_SCHEMA, PLAN_TOOL } from "../src/coach-prompt.ts";
+import { coachContext, coachContextLines, coachSystemPrompt, MEAL_SCHEMA, PLAN_TOOL } from "../src/coach-prompt.ts";
 import { currentConsents } from "../src/account.ts";
+import { t } from "../src/i18n.ts";
 
 const at = (iso) => Date.parse(iso);
 
@@ -66,6 +67,91 @@ describe("consent", () => {
       { kind: "ai_coach", granted: false, created_at: "2026-12-18T10:00:00Z" },
     ]);
     expect(aiConsented(withdrawn)).toBe(false);
+  });
+
+  const body = { weightKg: 82.4, kgPerWeek: -0.3, bodyFatPct: 21, musclePct: 38, waistCm: 88, targetKg: 78, targetDate: "2027-04-01", checkIn: "Weight is steady on 2400 kcal." };
+
+  const ADULT = [
+    "Your last 14 days of food, water and sleep totals, and workout names and minutes",
+    "Your training plan, experience, equipment and training days",
+    "Your daily targets, goal and age group",
+    "Your weight, body fat, skeletal muscle and waist, target weight and weekly check-in",
+    "What you type or say, any meal photo you take, and your recent chat with the coach",
+  ];
+  const YOUTH = [...ADULT.slice(0, 3), "Your weight trend (up, down or steady) and skeletal muscle", ADULT[4]];
+
+  it("lists, word for word, what is sent for an adult and for a 16 or 17 year old", () => {
+    expect(aiSharedList(30)).toEqual(ADULT);
+    expect(aiSharedList(16)).toEqual(YOUTH);
+    expect(aiSharedList(17)).toEqual(YOUTH);
+    expect(AI_CONSENT_COPY.sharedList(30)).toEqual(ADULT);
+  });
+
+  it("gives an unknown age the adult list, which says more", () => {
+    expect(aiSharedList(0)).toEqual(ADULT);
+  });
+
+  // Every field filled in, so every line coachContextLines can send is sent.
+  const full = (age) => ({
+    age, goal: "build", experience: "intermediate", equipment: "full_gym", trainingDays: 3,
+    targets: { kcal: 2600, protein: 160, carbs: 300, fat: 80, waterMl: 3000 },
+    plan: { id: "p", goal: "build", name: "Build", daysPerWeek: 1, deloadEvery: 6, summary: "", days: [{ id: "p-d1", dayLabel: "Mon", title: "Upper A", estMinutes: 40, load: "moderate", exercises: [{ id: "bench-press", name: "Bench press", sets: 3, reps: "8-10", targetRpe: 8, restSec: 90, isLower: false, alternatives: [] }] }] },
+    days: [{ date: "2026-12-20", kcal: 2400, protein: 150, waterMl: 2500, sleepHours: 7.5, workouts: [{ title: "Upper A", minutes: 45 }] }],
+    body,
+  });
+  const QUESTIONS = {
+    food: contextNeeds("How much protein should I eat?"),
+    general: contextNeeds("How am I doing?"),
+    training: contextNeeds("Can I swap squats for something?"),
+  };
+  const HEADERS = /^(Member data:|Last \d+ days, oldest first:)$/;
+
+  for (const age of [16, 17, 30, 0]) {
+    for (const [kind, needs] of Object.entries(QUESTIONS)) {
+      for (const hideNumbers of [false, true]) {
+        it(`covers every field sent: age ${age}, ${kind} question${hideNumbers ? ", Hide numbers on" : ""}`, () => {
+          const list = aiSharedList(age);
+          const lines = coachContextLines({ ...full(age), hideNumbers }, needs);
+          const sentText = coachContext({ ...full(age), hideNumbers }, needs);
+          expect(lines.map((l) => l.text).join("\n")).toBe(sentText);
+          // Any change to what is sent, even inside a tagged line, changes this snapshot, so it shows up in review next
+          // to the consent list. Update with -u only after checking the list still covers it.
+          expect(sentText).toMatchSnapshot();
+          const fields = new Set([...lines.flatMap((l) => l.fields), ...COACH_REQUEST_FIELDS]);
+          for (const line of lines) if (!HEADERS.test(line.text)) expect(line.fields.length).toBeGreaterThan(0);
+          for (const field of fields) {
+            const key = consentLineFor(field, age);
+            if (key === null) throw new Error(`${field} is sent at age ${age}, but is never meant to be`);
+            expect(list).toContain(t(key));
+          }
+        });
+      }
+    }
+  }
+
+  it("a general question sends body metrics, as food questions do; a training-only one never does", () => {
+    expect(QUESTIONS.general).toEqual({ nutrition: true, training: true });
+    const fieldsOf = (age, needs) => new Set(coachContextLines(full(age), needs).flatMap((l) => l.fields));
+    for (const f of ["weight", "weightTrend", "bodyFat", "skeletalMuscle", "waist", "targetWeight", "checkIn"]) {
+      expect(fieldsOf(30, QUESTIONS.general).has(f)).toBe(true);
+      expect(fieldsOf(30, QUESTIONS.food).has(f)).toBe(true);
+    }
+    for (const f of ["weight", "weightTrend", "weightTrendDirection", "bodyFat", "skeletalMuscle", "waist", "targetWeight", "checkIn"]) {
+      expect(fieldsOf(30, QUESTIONS.training).has(f)).toBe(false);
+      expect(fieldsOf(16, QUESTIONS.training).has(f)).toBe(false);
+    }
+    expect(coachContext(full(30), QUESTIONS.training)).not.toMatch(/Body metrics|Weight trend|check-in/);
+    expect([...fieldsOf(16, QUESTIONS.general)].filter((f) => COACH_FIELD_LINES[f].youth === "sharedBodyYouth").sort()).toEqual(["skeletalMuscle", "weightTrendDirection"]);
+    const youthText = coachContext(full(16), QUESTIONS.general);
+    for (const part of ["82.4", "21%", "88 cm", "78 kg", "2027-04-01", "check-in"]) expect(youthText).not.toContain(part);
+  });
+
+  it("names a consent line for every field, and none of the adult-only body fields for under 18s", () => {
+    for (const [field, lines] of Object.entries(COACH_FIELD_LINES)) {
+      expect(ADULT).toContain(t(`coach:consent.${lines.adult}`));
+      if (lines.youth) expect(YOUTH).toContain(t(`coach:consent.${lines.youth}`));
+      else expect(["weight", "weightTrend", "bodyFat", "waist", "targetWeight", "checkIn"]).toContain(field);
+    }
   });
 });
 
