@@ -3,6 +3,7 @@ import { t } from "@/lib/i18n";
 import { Alert } from "react-native";
 import { signOutOfProviders } from "@/lib/social-sign-in";
 import { forgetThisPhone } from "@/lib/push";
+import { stopPurchases } from "@/lib/purchases";
 import { db } from "@/lib/supabase";
 
 export function confirmSignOut(failed: () => void) {
@@ -15,6 +16,8 @@ export function confirmSignOut(failed: () => void) {
         await signOutOfProviders();
         // This phone stops getting their pushes, while the session can still say so.
         await forgetThisPhone();
+        // The store forgets them on this phone too (does nothing while 4Core Plus is off).
+        await stopPurchases();
         const { error } = await db.auth.signOut();
         if (error) failed();
       },

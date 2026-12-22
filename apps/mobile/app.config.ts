@@ -160,6 +160,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   extra: {
     ...config.extra,
     eas: { projectId: "8430cb0c-8a6d-4a33-be2c-f04bfa5defed" },
+    // 4Core Plus: RevenueCat's public SDK keys (public by design: they can only read offers and start purchases; the
+    // secret key never goes in the app). Read by src/lib/purchases.ts, which does nothing while FEATURES.plus is off.
+    // iOS stays empty until the App Store app exists in RevenueCat (it needs the Apple developer account).
+    revenuecat: {
+      iosKey: process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY ?? "",
+      androidKey: process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY || "goog_NzpKVzxQrbWIhCUxSuzgNkbrfBy",
+    },
   },
   experiments: {
     typedRoutes: true,

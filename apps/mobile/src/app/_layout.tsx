@@ -26,6 +26,7 @@ import { useGettingStartedState } from "@/data/getting-started";
 import { useActivePlan, useProfile } from "@/data/queries";
 import { loadMusic } from "@/lib/music";
 import { useAnalyticsConsentSync } from "@/lib/analytics-sync";
+import { usePurchasesSync } from "@/data/plus";
 import { withMonitoring } from "@/lib/monitoring";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { AdvancedModeSync } from "@/lib/advanced-mode";
@@ -82,6 +83,7 @@ function RootStack() {
   const c = useColours();
   const { session, loading, recovering } = useAuth();
   useAnalyticsConsentSync();
+  usePurchasesSync();
   const profile = useProfile();
   const plan = useActivePlan();
   const onboarding = useOnboarding();
@@ -217,6 +219,7 @@ function RootStack() {
           <Stack.Screen name="settings/help" />
           <Stack.Screen name="settings/report" options={sheet(c, [1])} />
           <Stack.Screen name="settings/subscription" />
+          <Stack.Screen name="plus" options={sheet(c, [1])} />
           <Stack.Screen name="settings/about" />
           <Stack.Screen name="settings/licences" />
           <Stack.Screen name="settings/whats-new" />
@@ -320,6 +323,7 @@ function RootStack() {
         {__DEV__ && <Stack.Screen name="dev/play-fair" />}
         {__DEV__ && <Stack.Screen name="dev/together" />}
         {__DEV__ && <Stack.Screen name="dev/body" />}
+        {__DEV__ && <Stack.Screen name="dev/plus" />}
         {__DEV__ && <Stack.Screen name="dev/metrics" />}
         {__DEV__ && <Stack.Screen name="dev/recap" />}
         {__DEV__ && <Stack.Screen name="dev/wrapped" />}

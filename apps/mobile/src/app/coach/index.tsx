@@ -101,7 +101,7 @@ export default function CoachScreen() {
         renderItem={({ item }) => <Bubble row={item} />}
         ListEmptyComponent={messages.isPending ? <ActivityIndicator color={c.accentText} /> : <Starters onPick={(q) => void coach.ask(q)} disabled={capped || coach.busy} />}
       />
-      {capped && resetsAt ? <CapNote resetsAt={resetsAt} bottom={insets.bottom} /> : <Composer bottom={insets.bottom} busy={coach.busy} onSend={(q) => void coach.ask(q)} onStop={coach.stop} />}
+      {capped && resetsAt ? <CapNote resetsAt={resetsAt} cap={status.data?.cap} bottom={insets.bottom} /> : <Composer bottom={insets.bottom} busy={coach.busy} onSend={(q) => void coach.ask(q)} onStop={coach.stop} />}
       {spoken}
     </KeyboardAvoidingView>
   );
@@ -207,13 +207,14 @@ function PlanChanges({ row }: { row: Row }) {
   );
 }
 
-function CapNote({ resetsAt, bottom }: { resetsAt: number; bottom: number }) {
+// The limit comes from the server (10, or 40 with Plus); the words are the same for both and never mention Plus.
+function CapNote({ resetsAt, cap, bottom }: { resetsAt: number; cap?: number; bottom: number }) {
   const c = useColours();
   const time = formatDate(resetsAt, { hour: "2-digit", minute: "2-digit" });
   return (
     <View accessibilityLiveRegion="polite" style={{ paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: Math.max(bottom, space.md), borderTopWidth: 1, borderTopColor: c.border, gap: space.xs }}>
       <Text variant="bodyStrong">{t("coach:screen.capTitle")}</Text>
-      <Text tone="muted">{capReachedText(time)}</Text>
+      <Text tone="muted">{capReachedText(time, cap)}</Text>
     </View>
   );
 }

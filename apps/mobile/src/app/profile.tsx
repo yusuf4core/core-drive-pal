@@ -14,6 +14,8 @@ import { SettingsIcon } from "@/components/settings/SettingsIcon";
 import { ProfileSkeleton } from "@/components/Skeletons";
 import { Avatar } from "@/components/squad/Avatar";
 import { useGameState, useProfile } from "@/data/queries";
+import { FEATURES } from "@/lib/features";
+import { isAdultOn } from "@4core/core/plus";
 import { useLastLeague } from "@/data/squad";
 import { useAdvancedMode } from "@/lib/advanced-mode";
 import { useAuth } from "@/lib/auth";
@@ -38,6 +40,8 @@ export default function ProfileScreen() {
   const game = gameQuery.data;
   const email = useAuth().session?.user.email ?? "";
   const photo = useProfilePhoto();
+  // With 4Core Plus on, an under 18 sees no Plus words anywhere, this row included.
+  const plusWords = !FEATURES.plus || isAdultOn(profileQuery.data?.date_of_birth, Date.now());
   const prefs = usePrefs();
   const languageName = useLanguageName();
   const advanced = useAdvancedMode();
@@ -108,7 +112,7 @@ export default function ProfileScreen() {
 
       <ListGroup>
         <ListRow icon={<SettingsIcon icon={CircleHelp} />} label={t("screens:app.profile.helpAndFeedback")} detail={t("screens:app.profile.reportABugIdeasContact")} onPress={() => router.push("/settings/help")} />
-        <ListRow icon={<SettingsIcon icon={CreditCard} />} label={t("screens:app.profile.subscription")} detail={t("screens:app.profile.n4corePlus")} onPress={() => router.push("/settings/subscription")} />
+        <ListRow icon={<SettingsIcon icon={CreditCard} />} label={t("screens:app.profile.subscription")} detail={plusWords ? t("screens:app.profile.n4corePlus") : undefined} onPress={() => router.push("/settings/subscription")} />
         <ListRow icon={<SettingsIcon icon={Info} />} label={t("screens:app.profile.about")} detail={t("screens:app.profile.versionTermsAndLicences")} onPress={() => router.push("/settings/about")} />
       </ListGroup>
 
