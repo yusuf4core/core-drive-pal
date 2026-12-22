@@ -37,7 +37,7 @@ const TodayCoresAndroid = (props: TodayCoresProps, env: WidgetEnvironment) => {
       </Row>
       <Row verticalAlignment="top" modifiers={[paddingAll(2)]}>
         {props.cores.map((core) => (
-          <Column key={core.id} horizontalAlignment="center" modifiers={[width(68), paddingAll(2)]}>
+          <Column key={core.id} horizontalAlignment="center" modifiers={[width(64), paddingAll(2)]}>
             {ring(core)}
             <Text color={c.muted} maxLines={1} style={{ fontSize: 12 }}>{core.label}</Text>
           </Column>
@@ -51,13 +51,14 @@ const TodayCoresSmallAndroid = (props: TodayCoresProps, env: WidgetEnvironment) 
   "widget";
   const c = env.colorScheme === "dark" ? props.colours.dark : props.colours.light;
   const open = { $type: "openURL", url: props.url };
-  // One row per Core: a small ring, the full name and a large number. Colour alone never tells them apart, and four
-  // big rings would leave room only for letters.
+  // One row per Core: a small ring, the number in a fixed column, then the full name, which takes what is left and is
+  // the part cut short on a narrow phone, never the number. Colour alone never tells the Cores apart, and four big
+  // rings would leave room only for letters. 14 + 46 + about 74 dp for “Performance”, inside the 150 dp minimum.
   const row = (core: HomeWidgetCore) => (
-    <Row verticalAlignment="center" modifiers={[paddingAll(2)]}>
-      <CircularProgressIndicator progress={core.pct / 100} color={c.core[core.id]} trackColor={c.track[core.id]} modifiers={[size(16, 16)]} />
-      <Text color={c.text} maxLines={1} modifiers={[width(84), paddingAll(4)]} style={{ fontSize: 13 }}>{core.label}</Text>
-      <Text color={c.text} maxLines={1} style={{ fontSize: 16, fontWeight: "bold" }}>{core.text}</Text>
+    <Row verticalAlignment="center" modifiers={[paddingAll(1)]}>
+      <CircularProgressIndicator progress={core.pct / 100} color={c.core[core.id]} trackColor={c.track[core.id]} modifiers={[size(14, 14)]} />
+      <Text color={c.text} maxLines={1} modifiers={[width(46), paddingAll(3)]} style={{ fontSize: 15, fontWeight: "bold" }}>{core.text}</Text>
+      <Text color={c.text} maxLines={1} style={{ fontSize: 12 }}>{core.label}</Text>
     </Row>
   );
   if (!props.signedIn) {
@@ -69,7 +70,7 @@ const TodayCoresSmallAndroid = (props: TodayCoresProps, env: WidgetEnvironment) 
     );
   }
   return (
-    <Column verticalAlignment="center" modifiers={[fillMaxSize(), background(c.bg), cornerRadius(20), paddingAll(10), open]}>
+    <Column verticalAlignment="center" modifiers={[fillMaxSize(), background(c.bg), cornerRadius(20), paddingAll(8), open]}>
       {props.cores.map((core) => (
         <Box key={core.id}>{row(core)}</Box>
       ))}

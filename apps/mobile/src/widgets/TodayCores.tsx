@@ -36,11 +36,11 @@ const TodayCores = (props: TodayCoresProps, env: WidgetEnvironment) => {
   // Small: one row per Core, its full name and a large number, so it reads without colour or a legend (a tinted home
   // screen draws everything in one tint). Four rings would leave room only for letters.
   const row = (core: HomeWidgetCore) => (
-    <HStack spacing={6}>
-      <Image systemName="circle.fill" color={c.core[core.id]} size={9} />
+    <HStack spacing={4}>
+      <Image systemName="circle.fill" color={c.core[core.id]} size={6} />
       <Text modifiers={[font({ size: 13, weight: "medium" }), foregroundStyle(c.text), lineLimit(1), minimumScaleFactor(0.85)]}>{core.label}</Text>
       <Spacer />
-      <Text modifiers={[font({ size: 16, weight: "semibold" }), monospacedDigit(), foregroundStyle(c.text), lineLimit(1)]}>{core.text}</Text>
+      <Text modifiers={[font({ size: 15, weight: "semibold" }), monospacedDigit(), foregroundStyle(c.text), lineLimit(1)]}>{core.text}</Text>
     </HStack>
   );
   const flame = <Image systemName="flame.fill" color={props.streakDays > 0 ? c.streak : c.muted} size={small ? 12 : 14} />;
@@ -62,7 +62,7 @@ const TodayCores = (props: TodayCoresProps, env: WidgetEnvironment) => {
 
   if (small) {
     return (
-      <VStack alignment="leading" spacing={5} modifiers={root}>
+      <VStack alignment="leading" spacing={4} modifiers={root}>
         {props.cores.map((core) => (
           <VStack key={core.id}>{row(core)}</VStack>
         ))}
