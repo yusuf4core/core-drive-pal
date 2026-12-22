@@ -80,15 +80,21 @@ export function runNotesHeight(count: number, fontScale = 1): number {
   return count * (RUN_NOTE.lines * line + 1) + (count - 1) * RUN_NOTE.between + RUN_NOTE.gap;
 }
 
+/** The gap under the music panel and under the together strip (space.lg). */
+export const RUN_PANEL_GAP = 16;
+
 /**
- * The height the figures plan on. The notes that can appear are counted as if they were always showing (`possibleNotes`,
- * the auto-pause note and, after a crash, the unfinished-session note), so a stop at a kerb, which brings the
- * auto-pause note, changes nothing: no figure resizes and the music panel does not switch. `room` is the measured
- * height of the figures’ area and `shownNotes` runNotesHeight for the notes on screen (0 for none).
- * Once the notes have given way (`notesHidden`), nothing is kept for them.
+ * The height of the figures’ area, worked out rather than measured, so it never depends on whether a note is showing
+ * or how long it is. `area` is the measured height of the part of the screen that holds the music panel, the figures
+ * and the notes (it does not change when any of them do). `panelHeight` is the music panel’s measured height (null
+ * when music is closed) and `strip` the together strip’s (0 when there is none). The notes area is always laid out at runNotesHeight for the notes that can appear
+ * (`possibleNotes`: the auto-pause note, and the unfinished-session note after a crash), empty or not, until the notes
+ * give way (`notesHidden`). So a stop at a kerb, which brings the auto-pause note, changes nothing: no figure resizes
+ * and the music panel does not switch. And the room changes in the same step as the panel, never a frame apart.
  */
-export function runFiguresBudget(o: { room: number; shownNotes: number; possibleNotes: number; notesHidden: boolean; fontScale: number }): number {
-  return o.room + o.shownNotes - (o.notesHidden ? 0 : runNotesHeight(o.possibleNotes, o.fontScale));
+export function runFiguresRoom(o: { area: number; panelHeight: number | null; strip: number; possibleNotes: number; notesHidden: boolean; fontScale: number }): number {
+  const above = (o.panelHeight === null ? 0 : o.panelHeight + RUN_PANEL_GAP) + (o.strip > 0 ? o.strip + RUN_PANEL_GAP : 0);
+  return o.area - above - (o.notesHidden ? 0 : runNotesHeight(o.possibleNotes, o.fontScale));
 }
 
 /** What has given way on the live screen so the figures fit: the music panel held to its slim bar, then the notes. */
@@ -102,6 +108,7 @@ export type RunGiveWay = { barHeld: boolean; notesHidden: boolean };
  * appear; `panel` is the music panel as laid out (null when closed), with the full panel’s last measured height.
  */
 export function runGiveWay(o: {
+  /** runFiguresRoom: the figures’ height as things stand. */
   budget: number;
   fontScale: number;
   state: RunGiveWay;
@@ -111,6 +118,8 @@ export function runGiveWay(o: {
   const fit = (h: number) => runFiguresFit(h, o.fontScale);
   const barHeld = o.panel ? o.state.barHeld : false;
   const notesHidden = o.state.notesHidden;
+  // The bar was just held and the panel has not laid out as a bar yet: wait for it, so nothing else gives way early.
+  if (barHeld && o.panel?.full) return { barHeld, notesHidden };
   if (!fit(o.budget)) {
     if (o.panel?.full && !barHeld) return { barHeld: true, notesHidden };
     if (!notesHidden && o.notesReserve > 0) return { barHeld, notesHidden: true };
@@ -130,6 +139,25 @@ export function runGiveWay(o: {
 export function musicBarTap(o: { held: boolean; canControl: boolean }): "expand" | "chooseApp" | "none" {
   if (!o.held) return "expand";
   return o.canControl ? "none" : "chooseApp";
+}
+
+/** How a screen reader hears the slim bar: a button only when a tap does something, with a hint saying what. */
+export function musicBarA11y(tap: "expand" | "chooseApp" | "none"): { role: "button" | "text"; hint: string | undefined } {
+  if (tap === "expand") return { role: "button", hint: t("screens:music.musicPlayer.opensTheMusicPlayer") };
+  if (tap === "chooseApp") return { role: "button", hint: t("screens:music.musicPlayer.opensAudioApps") };
+  return { role: "text", hint: undefined };
+}
+
+/**
+ * The status line at the top of the live screen: `words` is the session’s own (Recording, Paused, Auto-paused). After a
+ * crash it says so, and still says when the session is paused or auto-paused, because the auto-pause note under the
+ * figures can give way (runGiveWay) and the dot’s colour is not heard: “Unfinished session, auto-paused”.
+ */
+export function runStatusLine(o: { status: "recording" | "paused" | "auto-paused"; words: string; recovered: boolean }): string {
+  if (!o.recovered) return o.words;
+  if (o.status === "auto-paused") return t("screens:run.index.unfinishedAutoPaused");
+  if (o.status === "paused") return t("screens:run.index.unfinishedPaused");
+  return t("screens:run.index.unfinishedSession");
 }
 
 /** “Time: 12 minutes 34 seconds”. */

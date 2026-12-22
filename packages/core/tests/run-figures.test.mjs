@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { musicBarTap, runFigureSizes, runFiguresBudget, runFiguresFit, runGiveWay, runNotesHeight, spokenRunDistance, spokenRunPace, spokenRunTime } from "../src/run-figures.ts";
+import { musicBarA11y, musicBarTap, runFigureSizes, runFiguresFit, runFiguresRoom, runGiveWay, runNotesHeight, runStatusLine, RUN_NOTE, spokenRunDistance, spokenRunPace, spokenRunTime } from "../src/run-figures.ts";
 
 // Every expected size below is worked out by hand from the rule, not from the module:
 //   label line = ceil(18 x min(text size, 1.5)); room = available - 3 x label line - 3
@@ -83,14 +83,142 @@ describe("notes under the figures", () => {
     expect(runNotesHeight(1, Number.NaN)).toBe(61);
   });
 
-  it("plans the figures as if the auto-pause note were showing, so a stop changes nothing", () => {
-    const moving = runFiguresBudget({ room: 300, shownNotes: 0, possibleNotes: 1, notesHidden: false, fontScale: 3.1 });
-    const stopped = runFiguresBudget({ room: 225, shownNotes: 75, possibleNotes: 1, notesHidden: false, fontScale: 3.1 });
-    expect(moving).toBe(225);
-    expect(stopped).toBe(225);
-    expect(runFigureSizes(moving, 3.1)).toEqual(runFigureSizes(stopped, 3.1));
+  it("works out the figures’ room from the area, the panel, the strip and the reserved notes area, never from the notes shown", () => {
+    // 600 - (260 + 16) - (40 + 16) - 61 at the default size, with one note possible.
+    expect(runFiguresRoom({ area: 600, panelHeight: 260, strip: 40, possibleNotes: 1, notesHidden: false, fontScale: 1 })).toBe(207);
+    // Music closed and no strip: only the notes area. A crash makes room for two notes: 600 - 138 at 3.1.
+    expect(runFiguresRoom({ area: 600, panelHeight: null, strip: 0, possibleNotes: 1, notesHidden: false, fontScale: 1 })).toBe(539);
+    expect(runFiguresRoom({ area: 600, panelHeight: null, strip: 0, possibleNotes: 2, notesHidden: false, fontScale: 3.1 })).toBe(462);
     // Once the notes have given way, nothing is kept for them.
-    expect(runFiguresBudget({ room: 300, shownNotes: 0, possibleNotes: 1, notesHidden: true, fontScale: 3.1 })).toBe(300);
+    expect(runFiguresRoom({ area: 600, panelHeight: null, strip: 0, possibleNotes: 2, notesHidden: true, fontScale: 3.1 })).toBe(600);
+  });
+
+  it("keeps the reserve whole when the note is shorter than it, or there is no note: a stop changes nothing", () => {
+    // The reviewer’s case: default text, a full panel of 260, a 562 point area, a one-line auto-pause note.
+    const room = runFiguresRoom({ area: 562, panelHeight: 260, strip: 0, possibleNotes: 1, notesHidden: false, fontScale: 1 });
+    expect(room).toBe(562 - 276 - 61);
+    const oneLine = 22 + 1;
+    const reserve = runNotesHeight(1, 1) - RUN_NOTE.gap;
+    // The notes area is laid out at its reserved height, so the room measured on screen is the same with no note
+    // (moving), a one-line note or a two-line note (stopped).
+    for (const content of [0, oneLine, reserve]) expect(562 - 276 - RUN_NOTE.gap - Math.max(reserve, content)).toBe(room);
+    // 225 is under the 248 the figures need, so the panel is held to its bar (52): 562 - 68 - 61 = 433. Letting it go
+    // would need 248 + 208, so it stays held, the same moving or stopped, at every stop.
+    const held = runGiveWay({ budget: room, fontScale: 1, state: { barHeld: false, notesHidden: false }, notesReserve: 61, panel: { full: true, height: 260, fullHeight: 260 } });
+    expect(held).toEqual({ barHeld: true, notesHidden: false });
+    const asBar = runFiguresRoom({ area: 562, panelHeight: 52, strip: 0, possibleNotes: 1, notesHidden: false, fontScale: 1 });
+    expect(asBar).toBe(433);
+    for (let i = 0; i < 4; i++) expect(runGiveWay({ budget: asBar, fontScale: 1, state: held, notesReserve: 61, panel: { full: false, height: 52, fullHeight: 260 } })).toEqual(held);
+  });
+});
+
+describe("the live screen settles, and auto-pause never moves anything (sweep)", () => {
+  // A model of the screen: an area of `height` holds the music panel (full, bar or closed), the figures and the notes
+  // area. The notes area is a fixed box (runNotesHeight less the gap above it) whatever the notes in it; the figures get
+  // what is left, as measured on screen. The panel lays out one step after a hold, as it does on the phone.
+  const lineAt = (fs) => Math.ceil(RUN_NOTE.line * Math.min(fs, RUN_NOTE.maxScale));
+  const contentHeight = (notes, fs) => (notes.length === 0 ? 0 : notes.reduce((a, lines) => a + lines * lineAt(fs) + 1, 0) + (notes.length - 1) * RUN_NOTE.between);
+  const BAR = 52;
+  const FULL = 260;
+
+  function screen(height, fs, mode, recovered, notes, state, laidOut) {
+    const possible = recovered ? 2 : 1;
+    const reserve = runNotesHeight(possible, fs);
+    const box = reserve - RUN_NOTE.gap;
+    const content = contentHeight(notes, fs);
+    expect(content).toBeLessThanOrEqual(box);
+    const panelHeight = laidOut === null ? null : laidOut.height;
+    const measured = height - (panelHeight === null ? 0 : panelHeight + 16) - (state.notesHidden ? 0 : RUN_NOTE.gap + Math.max(box, content));
+    const room = runFiguresRoom({ area: height, panelHeight, strip: 0, possibleNotes: possible, notesHidden: state.notesHidden, fontScale: fs });
+    expect(measured).toBe(room);
+    return { room, reserve };
+  }
+
+  function layout(mode, state) {
+    if (mode === "closed") return null;
+    const full = mode === "full" && !state.barHeld;
+    return { full, height: full ? FULL : BAR, fullHeight: FULL };
+  }
+
+  function settle(height, fs, mode, recovered, notes, start) {
+    let state = start ?? { barHeld: false, notesHidden: false };
+    let laidOut = layout(mode, state);
+    for (let i = 0; i < 6; i++) {
+      const { room, reserve } = screen(height, fs, mode, recovered, notes, state, laidOut);
+      const next = runGiveWay({ budget: room, fontScale: fs, state, notesReserve: reserve, panel: laidOut });
+      const nextLaidOut = layout(mode, next);
+      if (JSON.stringify(next) === JSON.stringify(state) && JSON.stringify(nextLaidOut) === JSON.stringify(laidOut)) {
+        return { state, laidOut, room, reserve, sizes: runFigureSizes(room, fs) };
+      }
+      state = next;
+      laidOut = nextLaidOut;
+    }
+    throw new Error(`did not settle: ${height} ${fs} ${mode}`);
+  }
+
+  it("over heights 120 to 770, text sizes 0.82 to 3.12, the panel full, bar or closed, and 0 to 2 notes of 1 or 2 lines", () => {
+    const scales = [0.82, 0.88, 1, 1.12, 1.23, 1.3, 1.35, 1.5, 1.76, 2, 2.35, 2.76, 3.12];
+    let cases = 0;
+    for (let height = 120; height <= 770; height += 1) {
+      for (const fs of scales) {
+        for (const mode of ["full", "bar", "closed"]) {
+          for (const recovered of [false, true]) {
+            const crashNote = recovered ? [[1], [2]] : [[]];
+            for (const crash of crashNote) {
+              for (const pauseLines of [1, 2]) {
+                const moving = crash;
+                const stopped = [pauseLines, ...crash];
+                const a = settle(height, fs, mode, recovered, moving);
+                // Stop, then start again, from the settled screen: nothing changes.
+                const b = settle(height, fs, mode, recovered, stopped, a.state);
+                const c = settle(height, fs, mode, recovered, moving, b.state);
+                for (const x of [b, c]) {
+                  expect(x.state).toEqual(a.state);
+                  expect(x.laidOut).toEqual(a.laidOut);
+                  expect(x.sizes).toEqual(a.sizes);
+                }
+                // Give and release are never both true once settled.
+                const fit = (h) => runFiguresFit(h, fs);
+                const give = !fit(a.room) && ((a.laidOut?.full && !a.state.barHeld) || (!a.state.notesHidden && a.reserve > 0));
+                const release = (a.state.notesHidden && fit(a.room - a.reserve)) || (!a.state.notesHidden && a.state.barHeld && a.laidOut !== null && fit(a.room - (FULL - a.laidOut.height)));
+                expect(give && release).toBe(false);
+                expect(give || release).toBe(false);
+                cases++;
+              }
+            }
+          }
+        }
+      }
+    }
+    expect(cases).toBe(651 * 13 * 3 * 3 * 2);
+  });
+
+  it("waits for the panel to lay out as a bar before anything else gives way", () => {
+    const held = { barHeld: true, notesHidden: false };
+    // The hold is set, but the panel still reports full: nothing more gives way yet, even with no room.
+    expect(runGiveWay({ budget: 10, fontScale: 1, state: held, notesReserve: 61, panel: { full: true, height: 260, fullHeight: 260 } })).toEqual(held);
+    // Once it is a bar, the rule goes on.
+    expect(runGiveWay({ budget: 10, fontScale: 1, state: held, notesReserve: 61, panel: { full: false, height: 52, fullHeight: 260 } })).toEqual({ barHeld: true, notesHidden: true });
+  });
+});
+
+describe("how the slim bar is heard", () => {
+  it("is a button only when a tap does something, with a hint saying what", () => {
+    expect(musicBarA11y("expand")).toEqual({ role: "button", hint: "Opens the music player" });
+    expect(musicBarA11y("chooseApp")).toEqual({ role: "button", hint: "Opens your audio apps" });
+    // Held with an app it can control: play and pause stay, the tap does nothing, so it is not announced as a button.
+    expect(musicBarA11y("none")).toEqual({ role: "text", hint: undefined });
+    expect(musicBarA11y(musicBarTap({ held: true, canControl: true }))).toEqual({ role: "text", hint: undefined });
+    expect(musicBarA11y(musicBarTap({ held: true, canControl: false })).hint).toBe("Opens your audio apps");
+  });
+});
+
+describe("the status line", () => {
+  it("says the session’s own word, and after a crash still says paused or auto-paused", () => {
+    expect(runStatusLine({ status: "auto-paused", words: "Auto-paused", recovered: false })).toBe("Auto-paused");
+    expect(runStatusLine({ status: "recording", words: "Recording", recovered: true })).toBe("Unfinished session");
+    expect(runStatusLine({ status: "auto-paused", words: "Auto-paused", recovered: true })).toBe("Unfinished session, auto-paused");
+    expect(runStatusLine({ status: "paused", words: "Paused", recovered: true })).toBe("Unfinished session, paused");
   });
 });
 

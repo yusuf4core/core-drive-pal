@@ -145,9 +145,10 @@ describe("A-025 and the run figures' spoken labels", () => {
   const live = fn(run, "Live");
 
   test("the figures fit the room they have, never cover the controls and never grow with text size", () => {
-    expect(live).toContain("runFiguresBudget({ room: room ?? 0,");
-    expect(live).toContain("onLayout={(e) => setRoom(e.nativeEvent.layout.height)}");
-    expect(live).toContain('minHeight: 0, overflow: "hidden"');
+    // The room is worked out in core from the measured area, never measured around the figures themselves.
+    expect(live).toContain("const room = runFiguresRoom({ area: area ?? 0, panelHeight, strip, possibleNotes, notesHidden: giveWay.notesHidden, fontScale });");
+    expect(live).toContain("onLayout={(e) => setArea(e.nativeEvent.layout.height)}");
+    expect(live).toContain('minHeight: 0, overflow: "hidden", justifyContent: "center", gap: sizes.gap');
     expect(live).toContain("maxFontSizeMultiplier={1}");
     expect(live).not.toMatch(/, (96|80|44)\)\}/);
     // The live screen never scrolls.
@@ -165,7 +166,12 @@ describe("A-025 and the run figures' spoken labels", () => {
     expect(panel).toContain("textCap={1.3}");
     expect(panel).toContain("held={giveWay.barHeld}");
     expect(panel).toContain("onShape={setPanel}");
-    expect(live).toContain("setGiveWay((state) => runGiveWay({ budget, fontScale, state, notesReserve, panel: panelNow }));");
+    expect(live).toContain("setGiveWay((state) => runGiveWay({ budget: room, fontScale, state, notesReserve, panel: panelNow }));");
+    // Nothing gives way until an open panel has been measured; closed, its height is forgotten.
+    expect(live).toContain("const settled = area !== null && (!music || panel !== null);");
+    expect(live).toContain("if (!settled) return;");
+    expect(live).toContain("if (!music) setPanel(null);");
+    expect(live).toContain("const panelHeight = music ? (panel?.height ?? null) : null;");
     // Every word in the panel takes the cap.
     const player = read("src/components/music/MusicPlayer.tsx");
     for (const part of ["SlimBar", "FullPanel", "Pill"]) {
@@ -178,6 +184,17 @@ describe("A-025 and the run figures' spoken labels", () => {
     const bar = fn(player, "SlimBar");
     expect(bar).toContain("const tap = musicBarTap({ held, canControl: control });");
     expect(bar).toContain('const onTap = tap === "expand" ? onExpand : tap === "chooseApp" ? () => router.push("/music/apps") : null;');
+    // Heard as musicBarA11y says: a button with its hint only when a tap does something.
+    expect(bar).toContain("const a11y = musicBarA11y(tap);");
+    const pressable = elementAt(bar, bar.indexOf("accessibilityRole="));
+    expect(prop(pressable, "accessibilityRole")).toBe("a11y.role");
+    expect(prop(pressable, "accessibilityHint")).toBe("a11y.hint");
+  });
+
+  test("the status line still says paused or auto-paused after a crash", () => {
+    const status = elementAt(live, live.indexOf('accessibilityLiveRegion="polite"'));
+    expect(status).toContain("{runStatusLine({ status: run.status, words: GPS_STATUS_TEXT[run.status], recovered })}");
+    expect(live).not.toContain('recovered ? tx("screens:run.index.unfinishedSession")');
   });
 
   test("the notes under the figures are capped, at most 2 lines, planned for, and give way last", () => {
@@ -186,12 +203,14 @@ describe("A-025 and the run figures' spoken labels", () => {
     expect(notes).toContain("numberOfLines={RUN_NOTE.lines}");
     // Both notes go through the one capped list, nowhere else.
     for (const key of ["screens:run.index.pausedWhileYouReStill", "screens:run.index.n4coreWasClosedDuringThis"]) expect(live.match(new RegExp(key.replace(/\./g, "\\."), "g"))).toHaveLength(1);
-    expect(live).toContain("const notesShown = notes.length > 0 && !giveWay.notesHidden;");
-    // The figures are sized from the budget, which always keeps room for the auto-pause note.
-    expect(live).toContain("const sizes = runFigureSizes(budget, fontScale);");
-    expect(live).toContain("const notesReserve = runNotesHeight(recovered ? 2 : 1, fontScale);");
-    expect(live).toContain("possibleNotes: recovered ? 2 : 1, notesHidden: giveWay.notesHidden, fontScale");
-    const figures = elementAt(live, live.indexOf("onLayout={(e) => setRoom("));
+    // The notes area is laid out at its reserved height whether a note shows or not, so a stop changes nothing.
+    expect(live).toContain("const possibleNotes = recovered ? 2 : 1;");
+    expect(live).toContain("const notesReserve = runNotesHeight(possibleNotes, fontScale);");
+    expect(live).toContain("const sizes = runFigureSizes(room, fontScale);");
+    const area = elementAt(notes, 0);
+    expect(area).toContain("marginTop: RUN_NOTE.gap, height: notesReserve - RUN_NOTE.gap, overflow: \"hidden\"");
+    expect(live).toContain("{giveWay.notesHidden ? null : (");
+    const figures = elementAt(live, live.indexOf("gap: sizes.gap }}>"));
     expect(figures).not.toContain("notes.map");
   });
 
@@ -200,7 +219,7 @@ describe("A-025 and the run figures' spoken labels", () => {
   });
 
   test("Pause, Finish and Resume sit below the figures, outside their area, at 48 pt or more", () => {
-    const figures = elementAt(live, live.indexOf("onLayout={(e) => setRoom("));
+    const figures = elementAt(live, live.indexOf("onLayout={(e) => setArea("));
     for (const control of ['tx("screens:run.index.finish2")} icon', 'tx("screens:run.index.resume")} solid', 'accessibilityLabel={tx("screens:run.index.pause")}']) {
       expect(figures).not.toContain(control);
       expect(live.indexOf(control)).toBeGreaterThan(live.indexOf(figures) + figures.length);

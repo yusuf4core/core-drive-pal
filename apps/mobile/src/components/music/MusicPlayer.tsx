@@ -2,7 +2,7 @@
 // the full panel.
 import { t } from "@/lib/i18n";
 import type { SessionType } from "@4core/core/music";
-import { musicBarTap } from "@4core/core/run-figures";
+import { musicBarA11y, musicBarTap } from "@4core/core/run-figures";
 import { audioApp, problemText, spotifyLinkLabel, unavailableText, type MusicProblemKind, type PlayerControl } from "@4core/core/music-player";
 import { Image } from "expo-image";
 import { router } from "expo-router";
@@ -102,6 +102,7 @@ function SlimBar({ onExpand, held, cap }: { onExpand: () => void; held: boolean;
   const control = canControl(music);
   const track = control ? (now?.title ?? t("screens:music.musicPlayer.nothingPlaying")) : (app?.label ?? t("screens:music.musicPlayer.chooseAMusicApp"));
   const tap = musicBarTap({ held, canControl: control });
+  const a11y = musicBarA11y(tap);
   const onTap = tap === "expand" ? onExpand : tap === "chooseApp" ? () => router.push("/music/apps") : null;
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 52, paddingHorizontal: space.sm, borderRadius: radius.inner, backgroundColor: D.panel }}>
@@ -115,9 +116,9 @@ function SlimBar({ onExpand, held, cap }: { onExpand: () => void; held: boolean;
             : undefined
         }
         accessible
-        accessibilityRole={onTap ? "button" : "text"}
+        accessibilityRole={a11y.role}
         accessibilityLabel={`${track}${control && now?.artist ? `, ${now.artist}` : ""}`}
-        accessibilityHint={tap === "expand" ? t("screens:music.musicPlayer.opensTheMusicPlayer") : tap === "chooseApp" ? t("screens:music.musicPlayer.opensAudioApps") : undefined}
+        accessibilityHint={a11y.hint}
         style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: touch, flexDirection: "row", alignItems: "center", gap: space.sm, opacity: pressed ? 0.75 : 1 })}
       >
         {control && now?.artworkUrl ? (

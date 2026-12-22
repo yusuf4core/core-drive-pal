@@ -2024,6 +2024,8 @@
       "tooShortToSave": "Too short to save",
       "sessionsUnderAMinuteOr": "Sessions under a minute or 100 m are not kept.",
       "unfinishedSession": "Unfinished session",
+      "unfinishedAutoPaused": "Unfinished session, auto-paused",
+      "unfinishedPaused": "Unfinished session, paused",
       "pace": "Pace {{paceUnit}}",
       "average": "Average {{paceUnit}}",
       "pausedWhileYouReStill": "Paused while you’re still. It restarts when you move.",
