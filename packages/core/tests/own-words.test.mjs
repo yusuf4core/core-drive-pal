@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { ownErrorWords } from "../src/own-words.ts";
+import { MemberError, memberErrorFrom } from "../src/member-error.ts";
 
 const ours = ["The photo did not upload. Try again.", "Try again."];
 const fallback = "That didn’t work. Try again.";
@@ -13,6 +14,13 @@ describe("only our own words reach a member when something fails", () => {
     for (const raw of ["new row violates row-level security policy", "Network request failed", "TypeError: undefined is not an object", ""]) {
       expect(ownErrorWords(new Error(raw), ours, fallback)).toBe(fallback);
     }
+  });
+
+  it("keeps a MemberError's words, as memberMessage does, and refuses raw text through it", () => {
+    expect(ownErrorWords(new MemberError("You’re signed out. Sign in again to carry on."), ours, fallback)).toBe("You’re signed out. Sign in again to carry on.");
+    expect(ownErrorWords(memberErrorFrom({ code: "", message: "TypeError: Network request failed" }, "table"), ours, fallback)).toBe("You’re offline or the signal dropped. Try again when you’re connected.");
+    expect(ownErrorWords(memberErrorFrom({ code: "42501", message: "new row violates row-level security policy" }, "table"), ours, fallback)).toBe("That didn’t work. Try again in a moment.");
+    expect(ownErrorWords(new MemberError("  "), ours, fallback)).toBe(fallback);
   });
 
   it("gives the fallback for anything that is not an Error", () => {

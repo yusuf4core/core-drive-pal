@@ -2,7 +2,7 @@
 // are written by game-sync from each member's own logs, and the hourly job settles the result
 // (supabase/migrations/20261231091500_one_on_ones.sql). The rules are packages/core/src/one-on-one.ts.
 import type { OneOnOneMetric, OneOnOneOutcome, OneOnOneStatus } from "@4core/core/one-on-one";
-import { unwrap, unwrapMaybe, type Db } from "./client";
+import { unwrapRpc, unwrapRpcMaybe, type Db } from "./client";
 import { said } from "./squad-call";
 import { t } from "@4core/core/i18n";
 
@@ -29,7 +29,7 @@ export type OneOnOne = {
 const ms = (iso: string | null) => (iso ? Date.parse(iso) : null);
 
 export async function listOneOnOnes(db: Db): Promise<OneOnOne[]> {
-  return unwrap(await db.rpc("my_one_on_ones")).map((r) => ({
+  return unwrapRpc(await db.rpc("my_one_on_ones")).map((r) => ({
     id: r.id,
     metric: r.metric as OneOnOneMetric,
     status: r.status as OneOnOneStatus,
@@ -67,5 +67,5 @@ export async function answerOneOnOne(db: Db, id: string, accept: boolean): Promi
 
 /** Takes back an invite the member sent, while nobody has answered it. */
 export async function cancelOneOnOne(db: Db, id: string): Promise<void> {
-  unwrapMaybe(await db.rpc("cancel_one_on_one", { c: id }));
+  unwrapRpcMaybe(await db.rpc("cancel_one_on_one", { c: id }));
 }
