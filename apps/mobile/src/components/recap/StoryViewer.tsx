@@ -11,7 +11,7 @@ import { t } from "@/lib/i18n";
 import type { Story, StoryCard } from "@4core/core/recap";
 import { Share2, X } from "lucide-react-native";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
-import { AccessibilityInfo, I18nManager, Platform, Pressable, ScrollView, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { AccessibilityInfo, I18nManager, Platform, Pressable, ScrollView, useWindowDimensions, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ShareCardView } from "@/components/share/ShareCardView";
 import { comparisonArt } from "@/components/share/art";
@@ -97,8 +97,16 @@ export function StoryViewer({ story, kind, onClose }: Props) {
   };
   const card = cards[at]!;
   const intro = story.level === "sparse" ? t(kind === "week" ? "recap:screen.sparseWeek" : "recap:screen.sparseMonth") : null;
-  // Room for two buttons on every card of a longer story, so nothing moves when Done appears on the last one.
-  const footer = total > 1 ? control * 2 + space.sm : control;
+  // Room for the footer's two rows on every card of a longer story, so nothing moves when Done appears on the last
+  // one. The rows are measured at the member's text size (a Button grows past `control` at the largest sizes) by a
+  // hidden copy below, which is never seen, read or touched.
+  const [rows, setRows] = useState({ button: control, note: control });
+  const measure = (key: "button" | "note") => (e: LayoutChangeEvent) => {
+    const h = Math.ceil(e.nativeEvent.layout.height);
+    setRows((r) => (r[key] === h ? r : { ...r, [key]: h }));
+  };
+  const first = Math.max(rows.button, rows.note);
+  const footer = total > 1 ? first + space.sm + rows.button : first;
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
@@ -155,6 +163,14 @@ export function StoryViewer({ story, kind, onClose }: Props) {
           </Text>
         )}
         {last ? <Button label={t("recap:screen.done")} variant={card.share ? "secondary" : "primary"} onPress={onClose} /> : null}
+        <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: "absolute", start: space.lg, end: space.lg, top: 0, opacity: 0 }}>
+          <View onLayout={measure("button")}>
+            <Button label={t("recap:screen.shareCard")} icon={<Share2 size={18} color={c.onAccent} />} onPress={() => {}} />
+          </View>
+          <Text variant="label" align="center" onLayout={measure("note")} style={{ paddingVertical: space.md }}>
+            {t("recap:screen.notShared")}
+          </Text>
+        </View>
       </View>
       <StoryShareSheet share={sharing?.share ?? null} id={`${kind}-${sharing?.id ?? ""}`} onClose={() => setSharing(null)} />
     </View>
@@ -217,13 +233,18 @@ function Page({ ref, card, width, current, place, lastCard, intro, onTap, onAdju
         <Text variant="label" tone="accent">
           {card.eyebrow}
         </Text>
-        {/* A word (a habit, a food the member typed) wraps in the heading style. A figure wraps only at a space, and is
-            made smaller only when one word would not fit the card (figure.ts). Its size already includes the text
-            size, so the Text does not scale it again. */}
+        {/* A word (a habit, a food the member typed) wraps in the heading style. A figure sits on one line when a small
+            cut is enough, else wraps only at a space, one Text per line so the lines sit close; it is made smaller
+            only when one word would not fit the card (figure.ts). Its size already includes the text size, so the
+            Text does not scale it again. */}
         {figure ? (
-          <Text variant="figure" allowFontScaling={false} style={{ fontSize: figure.fontSize, lineHeight: figure.lineHeight, fontVariant: ["tabular-nums"] }}>
-            {figure.text}
-          </Text>
+          <View style={{ gap: figure.lineGap }}>
+            {figure.lines.map((line, i) => (
+              <Text key={i} variant="figure" allowFontScaling={false} style={{ fontSize: figure.fontSize, lineHeight: figure.lineHeight, fontVariant: ["tabular-nums"] }}>
+                {line}
+              </Text>
+            ))}
+          </View>
         ) : (
           <Text variant="title">{card.value}</Text>
         )}

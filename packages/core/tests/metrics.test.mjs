@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import {
-  AREA_ORDER, averageLine, chartScale, connectPrompt, lostRowDetail, MIN_SPAN, metricsStatus, showsPartDay, defaultChartDay, isPartPoint, lostSources, metricsAppNames, chartStartLabel, chartSummary, hasGaps, sourceLine, formatMetric, metricStats, metricsFor, metricsView, pickBest, pointLabel, recoveryNote,
+  AREA_ORDER, averageLine, chartScale, connectPrompt, lostRowDetail, MIN_SPAN, metricsStatus, syncFailedStill, syncFailureFrom, showsPartDay, defaultChartDay, isPartPoint, lostSources, metricsAppNames, chartStartLabel, chartSummary, hasGaps, sourceLine, formatMetric, metricStats, metricsFor, metricsView, pickBest, pointLabel, recoveryNote,
   sourceLabel, sourceOrder, summariesFrom, todayLine, trendOf, trendText, WINDOW_DAYS,
 } from "../src/metrics.ts";
 import { RESOURCES } from "../src/language-files.ts";
@@ -377,6 +377,42 @@ describe("metrics: what the screen shows", () => {
   });
 });
 
+describe("metrics: “Couldn’t sync just now” goes once a sync works", () => {
+  const app = (provider, lastSyncedAt, status = "connected") => ({ provider, status, lastSyncedAt });
+  const before = [app("google_health", "2026-12-21T08:00:00Z"), app("strava", "2026-12-21T07:00:00Z")];
+
+  test("no failure, no line", () => {
+    expect(syncFailedStill(null, before)).toBe(false);
+  });
+
+  test("it stays while nothing has synced since the failed pull", () => {
+    const failure = syncFailureFrom(before);
+    expect(syncFailedStill(failure, before)).toBe(true);
+    expect(syncFailedStill(failure, [app("google_health", "2026-12-21T08:00:00Z")])).toBe(true);
+  });
+
+  test("it goes when the sync on open (or a later pull) brings any app up to date", () => {
+    const failure = syncFailureFrom(before);
+    expect(syncFailedStill(failure, [app("google_health", "2026-12-21T09:30:00Z"), before[1]])).toBe(false);
+    expect(syncFailedStill(failure, [before[0], app("strava", "2026-12-21T09:30:00Z")])).toBe(false);
+  });
+
+  test("an app that had never synced counts once it syncs; a lost or older one does not", () => {
+    const failure = syncFailureFrom([app("google_health", null)]);
+    expect(syncFailedStill(failure, [app("google_health", "2026-12-21T09:30:00Z")])).toBe(false);
+    expect(syncFailedStill(failure, [app("google_health", null)])).toBe(true);
+    const later = syncFailureFrom(before);
+    expect(syncFailedStill(later, [app("google_health", "2026-12-21T09:30:00Z", "needs_reconnect"), before[1]])).toBe(true);
+    expect(syncFailedStill(later, [app("google_health", "2026-12-20T09:30:00Z"), before[1]])).toBe(true);
+  });
+
+  test("metricsStatus then shows the figures without the line", () => {
+    const failure = syncFailureFrom(before);
+    const synced = [app("google_health", "2026-12-21T09:30:00Z"), before[1]];
+    expect(metricsStatus({ pending: false, failed: false, hasData: true, syncFailed: syncFailedStill(failure, synced) })).toEqual({ show: "figures", syncFailed: false });
+  });
+});
+
 describe("metrics: the line at the top is true", () => {
   test("it never says the readings leave the cores alone, while core feeds sleep and heart readings into Recovery", () => {
     const fuel = readFileSync(new URL("../src/fuel.ts", import.meta.url), "utf8");
@@ -389,6 +425,9 @@ describe("metrics: the line at the top is true", () => {
 
   test("it says steps count in challenges while game-sync reads daily steps for them", () => {
     const sync = readFileSync(new URL("../../../supabase/functions/_shared/game-sync.ts", import.meta.url), "utf8");
-    if (/"daily_health",\s*"day, steps"/.test(sync)) expect(RESOURCES["en-GB"].metrics.onlyYou).toMatch(/Steps count in steps challenges/);
+    // If game-sync stops reading daily steps, or reads them another way, this fails, so someone looks at the line again.
+    const readsSteps = /"daily_health",\s*"day, steps"/.test(sync);
+    expect(readsSteps).toBe(true);
+    expect(RESOURCES["en-GB"].metrics.onlyYou).toMatch(/Steps count in steps challenges/);
   });
 });
