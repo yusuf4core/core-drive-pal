@@ -30,7 +30,7 @@
 <ul>
   <li>We never sell your data or use it for advertising.</li>
   <li>Other members never see your food, body metrics, weight or sleep.</li>
-  <li>Posts, comments, messages, group names, your bio and your photos are checked before anyone sees them: words by our own word filter and then OpenAI’s moderation service, photos by OpenAI’s.</li>
+  <li>Posts, comments, messages, group names, your bio, photos you post and your profile photo are checked before anyone sees them: words by our own word filter and then OpenAI’s moderation service, photos by OpenAI’s.</li>
   <li>The AI coach is off until you agree. When it is on, it can send OpenAI some of your body metrics.</li>
   <li>You can get a copy of your data, or delete your account, from Profile &gt; Account.</li>
 </ul>
@@ -48,7 +48,7 @@
   <thead><tr><th scope="col">Data</th><th scope="col">Where it comes from</th><th scope="col">What we use it for</th><th scope="col">Lawful basis</th></tr></thead>
   <tbody>
     <tr><td>Account: first name, email, username, password (stored only as a secure hash), date of birth, profile photo, bio</td><td>You, at sign-up and in Profile; Google if you sign in with it</td><td>Running your account, signing you in, showing your profile to friends</td><td>Contract</td></tr>
-    <tr><td>Body and goals: sex, height, activity level, goals, best lifts you enter. Body metrics: weight, body fat, skeletal muscle and waist, and a target weight and date if you set one. Body fat, waist and weight-loss targets are for members aged 18 and over only</td><td>You; Google Health if you connect it (weight, and body fat for adults)</td><td>Working out your plan, targets, muscle map levels, trends and weekly check-in</td><td>Explicit consent (health data)</td></tr>
+    <tr><td>Body and goals: sex, height, activity level, goals, best lifts, and body metrics (weight, body fat, skeletal muscle, waist, target weight and date)</td><td>You (body fat, waist and weight-loss targets only if you are 18 or over); Google Health if you connect it (weight, and body fat for adults)</td><td>Working out your plan, targets, muscle map levels, trends and weekly check-in</td><td>Explicit consent (health data)</td></tr>
     <tr><td>Training: workouts, sets, reps, weights, timings, rest, how sessions felt, custom exercises, plans and templates</td><td>You, as you train</td><td>Your training log, progress, plan adjustments, XP and streaks</td><td>Contract; explicit consent where it reveals health</td></tr>
     <tr><td>Nutrition and hydration: food and drink logs, portions, barcodes scanned, the words you search for foods</td><td>You</td><td>Your Fuel tab, targets and the Energy and Hydration cores, and finding foods for you</td><td>Explicit consent (health data)</td></tr>
     <tr><td>Progress photos</td><td>You, with the camera or your photo library</td><td>Letting you compare your progress. Private to you</td><td>Explicit consent (health data)</td></tr>
@@ -84,7 +84,7 @@
   <caption class="visually-hidden">Connected apps and what we read</caption>
   <thead><tr><th scope="col">Service</th><th scope="col">What we read</th><th scope="col">How</th></tr></thead>
   <tbody>
-    <tr><td>Google Health (Fitbit, Pixel Watch)</td><td>Workouts such as runs, walks and rides; daily steps; resting heart rate and heart rate variability; sleep; weight, and body fat (kept only for members aged 18 and over)</td><td>Google sign-in with read-only access. The access tokens are kept on our servers only, never on your phone</td></tr>
+    <tr><td>Google Health (Fitbit, Pixel Watch)</td><td>Workouts such as runs, walks and rides, with their time, distance, heart rate, calories, steps and elevation; daily steps; resting heart rate and heart rate variability; sleep; weight, and body fat (kept only for members aged 18 and over)</td><td>Google sign-in with read-only access. The access tokens are kept on our servers only, never on your phone</td></tr>
     <tr><td>Strava</td><td>Runs, rides and walks, with their name, distance, time, elevation, heart rate and calories</td><td>Strava sign-in with read-only access to your activities. New activities arrive when you save them on Strava. The access tokens are kept on our servers only</td></tr>
   </tbody>
 </table>
@@ -121,7 +121,8 @@
   <li>photos on posts</li>
   <li>your bio and profile photo, even if Squad is off</li>
 </ul>
-<p>Usernames are checked in the app only against our own list of words that aren’t allowed. How we check:</p>
+<p>Usernames are checked in the app only against our own list of words that aren’t allowed.</p>
+<p>How we check:</p>
 <ul>
   <li>Words go through our own word filter first, then OpenAI’s moderation service. Photos go to OpenAI’s moderation service.</li>
   <li>If OpenAI’s service can’t be reached, words are checked by our word filter alone, and photos aren’t posted.</li>
@@ -145,10 +146,10 @@
     </ul>
     <p>Only what each question needs is sent:</p>
     <ul>
-      <li>Every question: your goal and age group.</li>
-      <li>A training question: your plan, experience, equipment, training days, workouts and sleep.</li>
-      <li>A food question: your targets, food and water totals and body metrics.</li>
-      <li>A question about neither: both.</li>
+      <li>Every question: your goal and age group</li>
+      <li>A training question: your plan, experience, equipment, training days, workouts and sleep</li>
+      <li>A food question: your targets, food and water totals and body metrics</li>
+      <li>A question about neither: both</li>
     </ul>
     <p>For members aged 18 and over, the weight comes with its weekly trend, and the target weight with its date if you set one. With Hide numbers on, the only body metric sent is whether your weight is going up, down or steady. Readings from Google Health are sent the same way as ones you enter.</p>
   </li>
@@ -233,9 +234,9 @@
     <tr><td>Your phone’s push token</td><td>Until you sign out on that phone or delete your account</td></tr>
     <tr><td>4Core Fuel waitlist</td><td>Until you leave the waitlist or delete your account</td></tr>
     <tr><td>Bug reports</td><td>While your account is open. The email to our support team stays in our support inbox</td></tr>
-    <tr><td>Crash reports and usage analytics</td><td>90 days</td></tr>
+    <tr><td>Crash reports and usage analytics</td><td>90 days, under our settings with Sentry and PostHog</td></tr>
     <tr><td>Records of your consent</td><td>While your account is open, then deleted with it</td></tr>
-    <tr><td>Reports, items our checks held back, and moderation records</td><td>Kept for our safety records. No time limit is set yet. After you delete your account they are no longer linked to it</td></tr>
+    <tr><td>Reports, items our checks held back, and moderation records</td><td>Kept for our safety records. No time limit is set yet. After you delete your account they are no longer linked to it, but they keep what was reported or held</td></tr>
   </tbody>
 </table>
 </div>
@@ -244,7 +245,13 @@
 <h2 id="rights">Your rights</h2>
 <p>Under UK data protection law you can:</p>
 <ul>
-  <li><strong>Get a copy</strong> of your data. Tap your profile picture, then Account &gt; Export my data. You get a file straight away with your profile, logs, plans, settings, and the posts and messages you sent. Your photos are in it as links that work for one hour. It leaves out friend requests, 1v1 challenges and group invites that others sent you, reports, and anything our checks held back. For those, or anything else we hold about you, email us. You can also take your workouts, or your food and water, as a spreadsheet: tap your profile picture, then Account &gt; Export to a spreadsheet. The file is made on your phone from your own logs, and you choose where to send it. Strava workouts are not included.</li>
+  <li><strong>Get a copy</strong> of your data:
+    <ul>
+      <li>Tap your profile picture, then Account &gt; Export my data. You get a file straight away with your profile, logs, plans, settings, and the posts and messages you sent. Your photos are in it as links that work for one hour.</li>
+      <li>It leaves out friendships, 1v1 challenges and group invites that others started, reports about you, and anything our checks held back. For those, or anything else we hold about you, email us.</li>
+      <li>To take your workouts, or your food and water, as a spreadsheet, tap Account &gt; Export to a spreadsheet. The file is made on your phone from your own logs, and you choose where to send it. Strava workouts are not included.</li>
+    </ul>
+  </li>
   <li><strong>Correct</strong> anything that’s wrong, in the app or by asking us.</li>
   <li><strong>Delete</strong> your account and data. Tap your profile picture, then Account &gt; Delete account to do it in the app. Your chats with friends are deleted too, for your friend as well. See <a href="/delete-account">Delete your 4Core account</a>.</li>
   <li><strong>Withdraw consent</strong> for health data, AI, analytics or marketing at any time: tap your profile picture, then Privacy and safety.</li>

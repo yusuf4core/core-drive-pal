@@ -81,6 +81,7 @@ td:first-child { min-width: 9rem; }
    so no column is ever off screen, even at 200% text. */
 @media (max-width: 40rem) {
   td:first-child { min-width: 0; }
+  table.stack, table.stack tbody { display: block; }
   table.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   table.stack tr { display: block; padding: 0.4rem 0; border-bottom: 1px solid var(--border); }
   table.stack tbody tr:last-child { border-bottom: 0; }
@@ -92,6 +93,8 @@ td:first-child { min-width: 9rem; }
 }
 /* A heading reached from a link keeps some space above it. */
 [id] { scroll-margin-top: 1.5rem; }
+/* A word longer than the line (large text on a narrow screen) breaks instead of pushing the page sideways. */
+main { overflow-wrap: break-word; }
 /* Long email addresses wrap at large text sizes instead of pushing the page sideways. */
 main a[href^="mailto:"] { overflow-wrap: anywhere; }
 

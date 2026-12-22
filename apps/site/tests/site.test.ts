@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 // @ts-expect-error plain JavaScript build script
 import { appleAppSiteAssociation, assetLinks, build, labelTables, readConfig, storeButtons } from "../build.mjs";
+import { aiImageVerdict, aiTextVerdict } from "../../../packages/core/src/moderation.ts";
 
 const site = join(import.meta.dir, "..");
 const repo = join(site, "..", "..");
@@ -139,8 +140,12 @@ describe("legal pages", () => {
     expect(readFileSync(join(repo, "supabase/functions/squad/messages.ts"), "utf8")).toContain("checkWords(raw, MESSAGE_MAX");
     const html = read("privacy.html");
     for (const words of ["<li>post titles and captions, and the workout and exercise names on a post</li>", "<li>comments and messages</li>", "<li>group names and descriptions</li>", "<li>photos on posts</li>", "<li>your bio and profile photo, even if Squad is off</li>"]) expect(html).toContain(words);
-    // Only OpenAI’s sexual/minors category makes an item urgent (packages/core/src/moderation.ts), so the page names only that.
-    expect(readFileSync(join(repo, "packages/core/src/moderation.ts"), "utf8")).toContain('urgent: Boolean(c["sexual/minors"])');
+    // Only OpenAI’s sexual/minors category makes an item urgent, for words and for photos, so the page names only that.
+    for (const verdict of [aiTextVerdict, aiImageVerdict]) {
+      for (const category of ["sexual/minors", "sexual", "violence", "violence/graphic", "harassment", "harassment/threatening", "hate", "hate/threatening", "illicit", "illicit/violent", "self-harm", "self-harm/intent", "self-harm/instructions"]) {
+        expect(verdict({ [category]: true }).urgent, `${verdict.name} ${category}`).toBe(category === "sexual/minors");
+      }
+    }
     expect(html).toContain("If OpenAI’s check suggests sexual content involving a child, it is held, our team is told at once");
     // Not everything is checked: the page must never say so.
     for (const file of ["privacy.html", "terms.html", "help.html"]) expect(read(file)).not.toMatch(/everything (you|members) post|are all checked/i);
@@ -169,6 +174,36 @@ describe("legal pages", () => {
       for (const [i, line] of list.entries()) expect(at[i], line).toBeGreaterThan(-1);
       expect(at).toEqual([...at].sort((a, b) => a - b));
     }
+  });
+
+  test("the never-sent list says height, and the coach sends none", () => {
+    // Height is read for targets only. Neither what the coach is given about the member nor the call that builds it has it.
+    expect(read("privacy.html")).toContain("<li>Your height</li>");
+    const prompt = readFileSync(join(repo, "packages/core/src/coach-prompt.ts"), "utf8");
+    for (const type of ["export type CoachContextInput = {", "export type CoachBody = {", "export type ContextDay = {"]) {
+      const at = prompt.indexOf(type);
+      expect(at, type).toBeGreaterThan(-1);
+      expect(prompt.slice(at, prompt.indexOf("};", at))).not.toMatch(/height/i);
+    }
+    expect(prompt).toContain("export function coachSystemPrompt(age: number, language");
+    const fn = readFileSync(join(repo, "supabase/functions/coach/index.ts"), "utf8");
+    const call = fn.split("\n").filter((line) => line.includes("coachContext({"));
+    expect(call.length).toBeGreaterThan(0);
+    for (const line of call) expect(line).not.toMatch(/height/i);
+  });
+
+  test("Google Health reads, as the connection code reads them", () => {
+    const google = readFileSync(join(repo, "supabase/functions/connections/google-health.ts"), "utf8");
+    for (const field of ["caloriesKcal", "distanceMillimeters", "averageHeartRateBeatsPerMinute", "steps", "elevationGainMillimeters"]) expect(google).toContain(field);
+    expect(read("privacy.html")).toContain("with their time, distance, heart rate, calories, steps and elevation");
+  });
+
+  test("the copy of your data names what it leaves out, the same on privacy and Help", () => {
+    const leaves = "It leaves out friendships, 1v1 challenges and group invites that others started, reports about you, and anything our checks held back.";
+    for (const file of ["privacy.html", "help.html"]) expect(read(file)).toContain(leaves);
+    const tables = readFileSync(join(repo, "supabase/functions/_shared/http.ts"), "utf8");
+    for (const one of ['["friendships", "requester_id"]', '["one_on_ones", "challenger_id"]', '["group_invites", "from_id"]', '["reports", "user_id"]']) expect(tables).toContain(one);
+    expect(tables).not.toContain('"held_items"');
   });
 
   test.each([...legal, "help.html"])("%s names no health app 4Core has not built", (file) => {
