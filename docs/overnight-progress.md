@@ -3,7 +3,7 @@
 Kept by the lead planner (Fable 5.2). Updated after every step. If a session stops, the next one resumes from here:
 read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 22 Dec 22:52 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 22 Dec 22:59 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -181,6 +181,11 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **22:59 UTC: #121’s UX reviewer stalled twice on being resumed** (its session had grown too large to carry on;
+  it had done nothing and held no lock), so **a new UX reviewer was started for UX confirmation 2 at `4741d57`**, with
+  the earlier comments as its starting point. Watch for the same on other long-running agents when their turn for
+  the simulator comes (#120’s UX reviewer is the largest): if one stalls, start a fresh one with the full brief
+  instead of resuming it again.
 - **22:52 UTC: #118 (4Core Plus stage 1) fix round pushed, head `7e1b541`; three re-stamps sent** (code, UX on
   the SE previews, novice from the committed screenshots and the words). Checked by the lead: CI green, CLEAN, the
   flag still off, nothing under supabase/, the site, native config, package.json or bun.lock in this round. Builder’s
