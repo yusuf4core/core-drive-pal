@@ -3,7 +3,7 @@
 Kept by the lead planner (Fable 5.2). Updated after every step. If a session stops, the next one resumes from here:
 read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 22 Dec 21:38 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 22 Dec 21:40 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -177,6 +177,10 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
   Undo makes it one tap. Changing it is a scoring change, so it is your call.
 - **21:38 UTC: after the sleep,** #124’s reviewer finished and freed the local stack; #121’s builder and #118’s novice
   tester have been told to carry on and free their simulators.
+- **21:40 UTC hourly check: all seven agents are working again after the sleep** (checked from their logs: #121’s
+  builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
+  simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
+  the animation-lead stays held. No new PRs. No lane is free.
 - **Resumed 22 Dec 17:13 UTC after the usage limit (stopped 14:04 UTC; about three hours lost).** All seven agents had
   been cut off mid-step with nothing posted, and all seven are running again from where they stopped: Plus stage 1L
   (#118, now at `89f02c8`), Today fix round 1 (#119), Follow-ups 5 fix round 2 (#120), the #117 UX review, the #116
