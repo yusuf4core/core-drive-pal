@@ -64,7 +64,9 @@ export default function BodyPreview() {
       ...(youth ? { date_of_birth: `${new Date().getFullYear() - 16}-03-01`, target_weight_kg: null, target_date: null } : { target_weight_kg: 78, target_date: previousDay(today, -16 * 7) }),
     });
     if (params.view === "session") {
-      client.setQueryData(trainKeys.history(uid), historyCacheOf(workouts(today)));
+      const seeded = historyCacheOf(workouts(today));
+      client.setQueryData(trainKeys.recent(uid), seeded.recent);
+      client.setQueryData(trainKeys.history(uid), seeded.list);
       client.setQueryData(trainKeys.feedback(uid), []);
     }
     router.replace(PATHS[params.view ?? "body"]);

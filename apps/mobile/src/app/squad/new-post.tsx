@@ -14,6 +14,7 @@ import { SquadOff } from "@/components/squad/SquadOff";
 import { showSupport } from "@/components/squad/support";
 import { useSettings, useUpdateSettings } from "@/data/progress";
 import { useCreatePost, useSquadOn, useWorkoutPost } from "@/data/squad";
+import { WorkoutLookup } from "@/components/train/WorkoutLookup";
 import { useHistoryWorkout } from "@/data/train";
 import { getFinished } from "@/lib/live-workout";
 import { Button, fixed, IconButton, ListGroup, ListRow, EmptyState, radius, space, useColours, useToast, Text, TextField, useFieldChain } from "@/ui";
@@ -47,7 +48,7 @@ export default function NewPost() {
       </SheetScreen>
     );
   }
-  if (!workout || !shared) return <SheetScreen title={t("screens:squad.newPost.postToSquad")}>{history.isPending ? null : <EmptyState title={t("screens:squad.newPost.workoutNotFound")} body={t("screens:squad.newPost.pullToRefreshOnTrain")} />}</SheetScreen>;
+  if (!workout || !shared) return <SheetScreen title={t("screens:squad.newPost.postToSquad")}><WorkoutLookup state={workout || history.state === "shown" ? "not-found" : history.state} onRetry={history.retry} /></SheetScreen>;
   if (already.data && !create.isPending && !create.isSuccess) {
     const id = already.data;
     return <SheetScreen title={t("screens:squad.newPost.postToSquad")}><EmptyState title={t("screens:squad.newPost.alreadyPosted")} body={t("screens:squad.newPost.youVePostedThisWorkout")} action={{ label: t("screens:squad.newPost.seeThePost"), onPress: () => { router.back(); router.push({ pathname: "/squad/post/[id]", params: { id } }); } }} /></SheetScreen>;

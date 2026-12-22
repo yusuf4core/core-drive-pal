@@ -4,9 +4,8 @@
 // never lands before the sets it follows.
 import { t } from "@/lib/i18n";
 import { discardLiveWorkout, finishWorkout, getWorkoutXp, getWorkout, goalConfigOf, listSessionFeedback, listWorkoutHistoryPage, saveLiveWorkout, saveSessionFeedback, syncGame, type GameSyncResult, type HistoryCursor, type SavedPlan, type WorkoutHistoryPage } from "@4core/api";
-import { firstPageOnly, historyKnown, historyPageSize, historyQueryKey, historyTotal, loadedWorkouts, recentWorkouts, upsertIntoPages } from "@4core/core/history-pages";
-import { historyEventRefetch, refreshFirstPage } from "@/lib/history-refresh";
-import { queryClient, STALE_TIME } from "@/lib/query-client";
+import { firstPageOnly, historyKnown, historyPageSize, historyQueryKey, historyTotal, loadedWorkouts, upsertIntoPages } from "@4core/core/history-pages";
+import { historyListOptions, pickHistoryWorkout, recentHistoryKey, recentHistoryOptions, workoutLookupState } from "@/lib/history-refresh";
 import { localDateKey } from "@4core/core/data";
 import { ageOn } from "@4core/core/game-replay";
 import { goalPlanState } from "@4core/core/goal-plans";
@@ -17,7 +16,7 @@ import { doneSets, finishLiveWorkout, liveEntry, startWorkout, type PrefillConte
 import { templateFromLive } from "@4core/core/workout-templates";
 import { randomUUID } from "expo-crypto";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData, type QueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useAuth } from "@/lib/auth";
 import { crumbSave } from "@/lib/breadcrumbs";
 import { liveSaves } from "@/lib/live-saves";
@@ -31,113 +30,103 @@ import { queryKeys, useActivePlan, useProfile } from "./queries";
 import { track } from "@/lib/analytics";
 
 export const trainKeys = {
-  // Finished workouts in pages (history-pages.ts in core). Not the key of the single list it replaced, so a list an
-  // older version saved on the phone is never read as pages.
+  // The History list in pages (history-pages.ts in core). The rules read `recent` (lib/history-refresh.ts).
   history: historyQueryKey,
+  recent: recentHistoryKey,
   feedback: (uid: string) => [uid, "train", "feedback"] as const,
 };
 
 const useUid = () => useAuth().session?.user.id ?? null;
 
-/** The phone's cache of finished workouts: the most recent 200, then a page at a time as the History list scrolls. */
+/** The History list's cache: pages of finished workouts, the first merged from each read of the most recent 200. */
 export type HistoryCache = InfiniteData<WorkoutHistoryPage, HistoryCursor | null>;
 
-const historyQuery = (uid: string | null) => ({
-  queryKey: trainKeys.history(uid ?? "-"),
-  queryFn: ({ pageParam }: { pageParam: HistoryCursor | null }) => listWorkoutHistoryPage(db, { after: pageParam, limit: historyPageSize(pageParam) }),
-  initialPageParam: null as HistoryCursor | null,
-  getNextPageParam: (last: WorkoutHistoryPage) => last.next ?? undefined,
-  enabled: uid !== null,
-  // The rules read this query too, so a return to the app, a reconnect or a screen mounting always freshens it, as
-  // before paging. With later pages loaded that is the first page only (refreshHistory), never every page in turn.
-  refetchOnWindowFocus: onHistoryEvent,
-  refetchOnReconnect: onHistoryEvent,
-  refetchOnMount: onHistoryEvent,
-});
+const readPage = (after: HistoryCursor | null) => listWorkoutHistoryPage(db, { after, limit: historyPageSize(after) });
 
-/**
- * Reads the first page again and drops the rest, in one step, after cancelling any read in flight: a refresh always
- * happens, and never re-reads every page the list loaded, one after another. Older pages come back as the member
- * scrolls.
- */
-export function refreshHistory(client: QueryClient, uid: string) {
-  return refreshFirstPage(client, historyQuery(uid));
-}
-
-function onHistoryEvent(query: Parameters<ReturnType<typeof historyEventRefetch>>[0]): boolean {
-  return historyEvent(query);
-}
-const historyEvent = historyEventRefetch((uid) => refreshHistory(queryClient, uid), STALE_TIME);
-
-/** refreshHistory for the signed-in member: Train's pull to refresh. */
-export function useRefreshHistory() {
-  const uid = useUid();
-  const client = useQueryClient();
-  return useCallback(async () => {
-    if (uid) await refreshHistory(client, uid);
-  }, [uid, client]);
-}
-
-// Module level, so a select runs again only when the pages change, and readers' memos hold.
-const selectRecent = (d: HistoryCache) => recentWorkouts(d.pages);
+// Module level, so a select runs again only when the data changes, and readers' memos hold.
+const selectRecent = (d: WorkoutHistoryPage) => d.workouts;
 const selectLoaded = (d: HistoryCache) => ({ workouts: loadedWorkouts(d.pages), total: historyTotal(d.pages), known: historyKnown(d.pages) });
 
 /**
  * The most recent 200 finished workouts, newest first: what every rule reads (previous weights, PRs, the muscle map,
- * adaptive training, event plans, benchmarks). Always the first page, however far the History list has scrolled.
+ * adaptive training, event plans, benchmarks). Its own query, refreshed on mount, focus and reconnect when stale, as
+ * before paging, whatever the History list holds. Each read also freshens the list's first page.
  */
 export function useWorkoutHistory() {
-  return useInfiniteQuery({ ...historyQuery(useUid()), select: selectRecent });
+  const client = useQueryClient();
+  return useQuery({ ...recentHistoryOptions(client, useUid(), readPage, (id) => finishOnItsWay(client, id)), select: selectRecent });
+}
+
+/** Whether a finish for this workout is queued or running, so its save has not reached the server yet. */
+function finishOnItsWay(client: QueryClient, id: string): boolean {
+  return client.getMutationCache().findAll({ mutationKey: K.finish, status: "pending" }).some((m) => (m.state.variables as LiveVars | undefined)?.entry.id === id);
 }
 
 /**
- * Every finished workout loaded so far, for the History list and the screens it opens (a workout, its share card,
- * saving it as a template, posting it). fetchNextPage reads the next 50.
+ * Every finished workout the History list has loaded, for the list and the screens it opens a workout in.
+ * fetchNextPage reads the next 50. It never drops pages: mounting it also mounts the most recent 200, whose reads keep
+ * its first page fresh.
  */
 export function useWorkoutHistoryList() {
-  return useInfiniteQuery({ ...historyQuery(useUid()), select: selectLoaded });
+  useWorkoutHistory();
+  return useInfiniteQuery({ ...historyListOptions(useUid(), readPage), select: selectLoaded });
+}
+
+/**
+ * Train's pull to refresh: the most recent 200 again, merged into the list's first page. The pages the member has
+ * scrolled through stay.
+ */
+export function useRefreshHistory() {
+  const uid = useUid();
+  const client = useQueryClient();
+  return useCallback(async () => {
+    if (uid) await client.refetchQueries({ queryKey: recentHistoryKey(uid), exact: true }, { throwOnError: true });
+  }, [uid, client]);
 }
 
 /**
  * For a screen showing one workout from the list (the workout, its share card, Save as template, Post to Squad): the
- * list's shape, holding that workout. One from an older page stays found after a refresh drops the list back to its
- * first page: it is read on its own by id (getWorkout, the member's own rows only).
+ * list's shape, holding that workout, and where it is. A workout the list no longer holds is read on its own by id
+ * (getWorkout, the member's own rows only); one already shown stays shown, whatever the list does afterwards.
  */
 export function useHistoryWorkout(id: string | null | undefined) {
   const uid = useUid();
   const list = useWorkoutHistoryList();
+  const shown = useRef<{ id: string; workout: WorkoutEntry } | null>(null);
   const inList = id ? (list.data?.workouts.find((w) => w.id === id) ?? null) : null;
-  const missing = Boolean(uid && id && list.isSuccess && !inList);
-  const single = useQuery({ queryKey: [uid ?? "-", "train", "workout", id ?? "-"], queryFn: () => getWorkout(db, id!), enabled: missing });
-  const found = inList ?? (missing ? (single.data ?? null) : null);
-  const hasList = list.data !== undefined;
-  const data = useMemo(() => (hasList ? { workouts: found ? [found] : [] } : undefined), [hasList, found]);
-  return { data, isPending: list.isPending || (missing && single.isPending) };
+  const listReady = list.data !== undefined;
+  const before = pickHistoryWorkout({ id, inList, single: undefined, shown: shown.current, listReady });
+  const single = useQuery({ queryKey: [uid ?? "-", "train", "workout", id ?? "-"], queryFn: () => getWorkout(db, id!), enabled: Boolean(uid) && before.needsSingle });
+  const { workout, needsSingle } = pickHistoryWorkout({ id, inList, single: single.data, shown: shown.current, listReady });
+  if (id && workout) shown.current = { id, workout };
+  const state = workoutLookupState({ found: workout !== null, listPending: list.isPending, listError: list.isError, needsSingle, singlePending: single.isPending, singleError: single.isError });
+  const data = useMemo(() => (listReady || workout ? { workouts: workout ? [workout] : [] } : undefined), [listReady, workout]);
+  const { refetch: refetchList } = list;
+  const { refetch: refetchSingle } = single;
+  const listFailed = list.isError;
+  const retry = useCallback(() => void (listFailed ? refetchList() : refetchSingle()), [listFailed, refetchList, refetchSingle]);
+  return { data, state, isPending: state === "loading", retry };
 }
 
 /**
- * Drops the later pages when the History list goes, so a refetch stays the size it has always been: the most recent
- * 200. If the copy is stale (a focus or reconnect refetch was held back while the list was long), the first page is
- * read again. Older pages are read again if the list is scrolled again.
+ * Drops the later pages when the History list goes, so the list stays small in memory. They are read again if the
+ * list is scrolled again.
  */
 export function useTrimHistoryOnLeave() {
   const uid = useUid();
   const client = useQueryClient();
   useEffect(
     () => () => {
-      if (!uid) return;
-      const key = trainKeys.history(uid);
-      const stale = client.getQueryCache().find({ queryKey: key, exact: true })?.isStale() ?? false;
-      if (stale) void refreshHistory(client, uid).catch(() => undefined);
-      else client.setQueryData<HistoryCache>(key, (d) => firstPageOnly(d));
+      if (uid) client.setQueryData<HistoryCache>(trainKeys.history(uid), (d) => firstPageOnly(d));
     },
     [uid, client],
   );
 }
 
-/** A list of workouts as the history cache holds it: one page with nothing after it. For previews. */
-export function historyCacheOf(workouts: WorkoutEntry[]): HistoryCache {
-  return { pages: [{ workouts, next: null, total: workouts.length }], pageParams: [null] };
+/** A list of workouts as the history caches hold them: one page with nothing after it. For previews. */
+export function historyCacheOf(workouts: WorkoutEntry[]): { recent: WorkoutHistoryPage; list: HistoryCache } {
+  const page = { workouts, next: null, total: workouts.length };
+  return { recent: page, list: { pages: [page], pageParams: [null] } };
 }
 
 export function useSessionFeedback() {
@@ -223,6 +212,8 @@ export function registerTrainMutations(client: QueryClient, onFinished?: (id: st
       // Today and Train count the workout straight away, offline too.
       await client.cancelQueries({ queryKey: [uid, "workouts"] });
       for (const [key] of client.getQueriesData<WorkoutEntry[]>({ queryKey: [uid, "workouts"] })) client.setQueryData<WorkoutEntry[]>(key, (old) => upsertWorkout(old, entry));
+      await client.cancelQueries({ queryKey: trainKeys.recent(uid), exact: true });
+      client.setQueryData<WorkoutHistoryPage>(trainKeys.recent(uid), (old) => (old ? { ...old, workouts: upsertWorkout(old.workouts, entry), total: old.total === null ? null : old.total + (old.workouts.some((w) => w.id === entry.id) ? 0 : 1) } : { workouts: [entry], next: null, total: null }));
       client.setQueryData<HistoryCache>(trainKeys.history(uid), (old) => ({ pages: upsertIntoPages(old?.pages, entry), pageParams: old?.pageParams ?? [null] }));
     },
     onSuccess: (result: { sync: GameSyncResult | null; xp: number | null }, { uid, entry }: LiveVars) => {
@@ -232,7 +223,7 @@ export function registerTrainMutations(client: QueryClient, onFinished?: (id: st
     onSettled: (_d, _e, { uid }: LiveVars) => {
       void Promise.allSettled([
         client.invalidateQueries({ queryKey: [uid, "workouts"] }),
-        refreshHistory(client, uid),
+        client.invalidateQueries({ queryKey: trainKeys.recent(uid), exact: true }),
         client.invalidateQueries({ queryKey: queryKeys.gameState(uid) }),
       ]).then(() => refreshTodayProgress(client, uid));
     },

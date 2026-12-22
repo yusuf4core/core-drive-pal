@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { historyEventAction, historyQueryKey, isHistoryQueryKey, canLoadMoreHistory, firstPageOnly, HISTORY_FIRST_PAGE, HISTORY_PAGE, historyFooter, historyKnown, historyPageSize, historyTotal, loadedWorkouts, nearListEnd, recentWorkouts, savedWithFirstPageOnly, upsertIntoPages } from "../src/history-pages.ts";
+import { historyQueryKey, isHistoryQueryKey, canLoadMoreHistory, firstPageOnly, HISTORY_FIRST_PAGE, HISTORY_PAGE, historyFooter, historyKnown, historyPageSize, historyTotal, loadedWorkouts, mergeFreshFirstPage, nearListEnd, newerWorkout, savedWithFirstPageOnly, upsertIntoPages, withUnsavedFirst } from "../src/history-pages.ts";
 
 const w = (id, date = "2026-12-01") => ({ id, date, week: 1, programmeId: "p", dayId: "d", title: "Upper", durationMin: 40, volumeKg: 0, prs: [], exercises: [] });
 const ids = (list) => list.map((x) => x.id);
@@ -16,11 +16,6 @@ describe("history pages", () => {
     expect(historyPageSize(undefined)).toBe(200);
     expect(historyPageSize({ performedOn: "2026-01-01", finishedAt: "x", id: "y" })).toBe(HISTORY_PAGE);
     expect(HISTORY_PAGE).toBeLessThan(HISTORY_FIRST_PAGE);
-  });
-
-  test("rules read the first page only, however far the list has been scrolled", () => {
-    expect(ids(recentWorkouts(pages()))).toEqual(["a", "b"]);
-    expect(recentWorkouts(undefined)).toEqual([]);
   });
 
   test("the list reads every loaded page, in order, each workout once", () => {
@@ -53,9 +48,9 @@ describe("history pages", () => {
     expect(historyTotal(undefined)).toBe(0);
   });
 
-  test("the row under the list: loading, a retry, the end, or nothing while there is more", () => {
+  test("the row under the list: loading while there is more, a retry, or the end", () => {
     const base = { hasNextPage: true, isFetchingNextPage: false, isFetchNextPageError: false, count: 200, known: true, isFetching: false };
-    expect(historyFooter(base)).toBe(null);
+    expect(historyFooter(base)).toBe("loading");
     expect(historyFooter({ ...base, isFetchingNextPage: true })).toBe("loading");
     expect(historyFooter({ ...base, isFetchNextPageError: true })).toBe("error");
     expect(historyFooter({ ...base, hasNextPage: false })).toBe("end");
@@ -79,14 +74,6 @@ describe("history pages", () => {
     expect(canLoadMoreHistory({ ...ready, open: false })).toBe(false);
     expect(canLoadMoreHistory({ ...ready, hasNextPage: false })).toBe(false);
     expect(canLoadMoreHistory({ ...ready, isFetchNextPageError: true })).toBe(false);
-  });
-
-  test("focus, reconnect and mount: a normal refetch at one page, the first page only when longer and stale", () => {
-    expect(historyEventAction(0, true)).toBe("refetch");
-    expect(historyEventAction(1, true)).toBe("refetch");
-    expect(historyEventAction(1, false)).toBe("refetch");
-    expect(historyEventAction(2, true)).toBe("first-page");
-    expect(historyEventAction(5, false)).toBe("none");
   });
 
   test("the saved-copy trim recognises the history key, and only it", () => {
@@ -129,5 +116,43 @@ describe("history pages", () => {
     expect(firstPageOnly(undefined)).toBe(undefined);
     const one = { pages: [pages()[0]], pageParams: [null] };
     expect(firstPageOnly(one)).toBe(one);
+  });
+
+  test("newer workouts: later day, then later finish, then id, as the server orders them", () => {
+    const at = (id, date, finishedAt) => ({ ...w(id, date), finishedAt });
+    expect(newerWorkout(at("a", "2026-12-02", 1), at("b", "2026-12-01", 9))).toBe(true);
+    expect(newerWorkout(at("a", "2026-12-01", 9), at("b", "2026-12-01", 1))).toBe(true);
+    expect(newerWorkout(at("b", "2026-12-01", 5), at("a", "2026-12-01", 5))).toBe(true);
+    expect(newerWorkout(at("a", "2026-12-01", 5), at("b", "2026-12-01", 5))).toBe(false);
+  });
+
+  test("a fresh first page goes into the list: later pages stay, pushed-off workouts stay, deleted ones go", () => {
+    const at = (id, day) => ({ ...w(id, `2026-12-${String(day).padStart(2, "0")}`), finishedAt: day });
+    const old = { workouts: [at("e", 10), at("d", 9), at("c", 8), at("b", 7)], next: "after-b", total: 9 };
+    // Since the old read: "f" arrived on the server, "d" went, and "b" was pushed off the first page.
+    const fresh = { workouts: [at("f", 11), at("e", 10), at("c", 8)], next: "after-c", total: 9 };
+    const merged = mergeFreshFirstPage(old, fresh);
+    expect(ids(merged.workouts)).toEqual(["f", "e", "c", "b"]);
+    // The second page starts after the old first page's last workout, so the cursor stays with it.
+    expect(merged.next).toBe("after-b");
+    expect(merged.total).toBe(9);
+    // Nothing pushed off: the fresh page as read.
+    expect(mergeFreshFirstPage({ ...old, workouts: [at("e", 10)] }, fresh)).toEqual(fresh);
+    // Nothing after the fresh read: older ones the phone held are gone from the server.
+    expect(ids(mergeFreshFirstPage(old, { ...fresh, next: null }).workouts)).toEqual(["f", "e", "c"]);
+    expect(mergeFreshFirstPage(undefined, fresh)).toBe(fresh);
+    expect(mergeFreshFirstPage(old, { ...fresh, workouts: [] }).workouts).toEqual([]);
+  });
+
+  test("a finish still on its way stays on top of a read that landed first; a finish that failed does not", () => {
+    const at = (id, day) => ({ ...w(id, `2026-12-${String(day).padStart(2, "0")}`), finishedAt: day });
+    const phone = { workouts: [at("just", 12), at("e", 10)], next: null, total: 2 };
+    const fresh = { workouts: [at("e", 10)], next: null, total: 1 };
+    const kept = withUnsavedFirst(phone, fresh, (id) => id === "just");
+    expect(ids(kept.workouts)).toEqual(["just", "e"]);
+    expect(kept.total).toBe(2);
+    expect(withUnsavedFirst(phone, fresh, () => false)).toBe(fresh);
+    expect(ids(mergeFreshFirstPage(phone, fresh, (id) => id === "just").workouts)).toEqual(["just", "e"]);
+    expect(ids(mergeFreshFirstPage(phone, fresh).workouts)).toEqual(["e"]);
   });
 });

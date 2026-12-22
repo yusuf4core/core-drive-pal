@@ -9,6 +9,7 @@ import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { PoweredByStrava } from "@/components/strava/StravaBrand";
+import { WorkoutLookup } from "@/components/train/WorkoutLookup";
 import { useHistoryWorkout } from "@/data/train";
 import { useUnits } from "@/lib/prefs";
 import { formatTonnage } from "@4core/core/units";
@@ -30,7 +31,7 @@ export default function WorkoutScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: c.bg, padding: space.lg, justifyContent: "center" }}>
         <Stack.Screen options={{ title: t("screens:workout.id.workout") }} />
-        {history.isPending ? null : <EmptyState title={t("screens:workout.id.workoutNotFound")} body={t("screens:workout.id.pullToRefreshOnTrain")} />}
+        <WorkoutLookup state={history.state === "shown" ? "not-found" : history.state} onRetry={history.retry} />
       </View>
     );
   }

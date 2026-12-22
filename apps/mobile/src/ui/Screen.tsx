@@ -1,6 +1,6 @@
 import { LOG_BUTTON, logButtonContentPadding } from "@4core/core/display";
 import { nearListEnd } from "@4core/core/history-pages";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { RefreshControl, View, type ViewStyle } from "react-native";
 import { SafeAreaView, useSafeAreaInsets, type Edge } from "react-native-safe-area-context";
 import { KeyboardScroll } from "./keyboard";
@@ -41,6 +41,12 @@ export function Screen({ children, header, scroll = true, refreshing = false, on
   // Cards run the full width at every text size, as the tab bar does. The + button floats over the list, and the
   // space after the last item lets any row scroll up clear of it.
   const padding: ViewStyle = { paddingHorizontal: space.lg, paddingBottom: bottom, gap: space.lg };
+  // Where the last scroll left the list. A flick can stop near the end while the next page cannot start yet; when the
+  // screen renders again (onNearEnd is new each render), it is asked again, so the list never just stops.
+  const near = useRef(false);
+  useEffect(() => {
+    if (onNearEnd && near.current) onNearEnd();
+  }, [onNearEnd]);
   return (
     <SafeAreaView edges={nativeHeader ? ["left", "right"] : edges} style={{ flex: 1, backgroundColor: c.bg }}>
       {header}
@@ -53,7 +59,8 @@ export function Screen({ children, header, scroll = true, refreshing = false, on
           onScroll={
             onNearEnd
               ? ({ nativeEvent: e }) => {
-                  if (nearListEnd({ offsetY: e.contentOffset.y, viewHeight: e.layoutMeasurement.height, contentHeight: e.contentSize.height })) onNearEnd();
+                  near.current = nearListEnd({ offsetY: e.contentOffset.y, viewHeight: e.layoutMeasurement.height, contentHeight: e.contentSize.height });
+                  if (near.current) onNearEnd();
                 }
               : undefined
           }

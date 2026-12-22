@@ -1,7 +1,8 @@
 // Train > History in pages: the rules for the phone's cache of a member's finished workouts, read a page at a time
 // (listWorkoutHistoryPage in packages/api). The first page is the most recent HISTORY_FIRST_PAGE workouts, which is
 // what every rule that reads history (previous weights, PRs, the muscle map, adaptive training, event plans,
-// benchmarks) has always read, and still reads: only the History list and the screens it opens see later pages.
+// benchmarks) has always read, and still reads, as its own query on the phone: only the History list and the screens
+// it opens see later pages. Each read of the most recent workouts is merged into the list (mergeFreshFirstPage).
 import type { WorkoutEntry } from "./programmes";
 
 /** The first page: the most recent workouts, as every reader of history has read them. */
@@ -15,11 +16,6 @@ export type HistoryPageLike = { workouts: WorkoutEntry[]; total: number | null }
 /** How many workouts a page reads: the first page (no cursor) is the larger one. */
 export function historyPageSize(after: unknown): number {
   return after == null ? HISTORY_FIRST_PAGE : HISTORY_PAGE;
-}
-
-/** What the rules read: the first page alone, never more because the member scrolled the list. */
-export function recentWorkouts(pages: readonly HistoryPageLike[] | undefined): WorkoutEntry[] {
-  return pages?.[0]?.workouts ?? [];
 }
 
 /** Every workout loaded so far, newest first, each once (a workout saved on the phone can sit on two pages). */
@@ -50,6 +46,54 @@ export function upsertIntoPages<P extends HistoryPageLike>(pages: readonly P[] |
   }));
 }
 
+/** Whether workout a comes before b in the list: newest day, then latest finish, then id, as the server orders them. */
+export function newerWorkout(a: WorkoutEntry, b: WorkoutEntry): boolean {
+  if (a.date !== b.date) return a.date > b.date;
+  const fa = a.finishedAt ?? 0;
+  const fb = b.finishedAt ?? 0;
+  if (fa !== fb) return fa > fb;
+  return a.id > b.id;
+}
+
+/**
+ * The list's first page after the most recent workouts were read again, keeping every later page as it is, so the
+ * member never loses their place. From the old first page it keeps what the fresh read could not know about:
+ * - workouts newer than all of it whose finish is still on its way to the server (`unsaved`);
+ * - workouts older than all of it (pushed off the first page by new ones), so no workout falls between the first page
+ *   and the second, which starts where the old first page ended.
+ * Workouts within the fresh read's range that it no longer has are gone from the server, so they go.
+ */
+export function mergeFreshFirstPage<P extends HistoryPageLike & { next: unknown }>(old: P | undefined, fresh: P, unsaved: (id: string) => boolean = () => false): P {
+  if (!old || fresh.workouts.length === 0) return fresh;
+  const ids = new Set(fresh.workouts.map((w) => w.id));
+  const newest = fresh.workouts[0]!;
+  const oldest = fresh.workouts.at(-1)!;
+  const above = old.workouts.filter((w) => !ids.has(w.id) && newerWorkout(w, newest) && unsaved(w.id));
+  // With nothing after the fresh read, the server has nothing older, so there is nothing to keep below it.
+  const below = fresh.next == null ? [] : old.workouts.filter((w) => !ids.has(w.id) && newerWorkout(oldest, w));
+  return {
+    ...fresh,
+    workouts: [...above, ...fresh.workouts, ...below],
+    next: below.length ? old.next : fresh.next,
+    total: fresh.total === null ? null : fresh.total + above.length,
+  };
+}
+
+/**
+ * A fresh read of the most recent workouts, with any workout the phone holds that is newer than all of it kept first:
+ * one just finished whose save is still on its way (`unsaved`: its finish is queued or running). So a read that lands
+ * between the finish on the phone and the save on the server never takes the workout away; a finish that failed for
+ * good is not kept.
+ */
+export function withUnsavedFirst<P extends HistoryPageLike>(old: P | undefined, fresh: P, unsaved: (id: string) => boolean): P {
+  const newest = fresh.workouts[0];
+  if (!old || !newest) return fresh;
+  const ids = new Set(fresh.workouts.map((w) => w.id));
+  const above = old.workouts.filter((w) => !ids.has(w.id) && newerWorkout(w, newest) && unsaved(w.id));
+  if (!above.length) return fresh;
+  return { ...fresh, workouts: [...above, ...fresh.workouts], total: fresh.total === null ? null : fresh.total + above.length };
+}
+
 /** How many workouts the list says the member has: the server's count, and never fewer than the list shows. */
 export function historyTotal(pages: readonly HistoryPageLike[] | undefined): number {
   return Math.max(pages?.[0]?.total ?? 0, loadedWorkouts(pages).length);
@@ -57,7 +101,8 @@ export function historyTotal(pages: readonly HistoryPageLike[] | undefined): num
 
 /**
  * The row under the last workout in the list: loading the next page, a retry after a page failed, the end once the
- * oldest workout is in, or nothing while there is more to load but nothing is happening yet.
+ * oldest workout is in. While there is more, it always says loading: it sits under the last row, so the member sees it
+ * only near the end, where the next page is on its way (a fast flick can stop there before the read starts).
  */
 export type HistoryFooter = "loading" | "error" | "end" | null;
 
@@ -65,7 +110,7 @@ export function historyFooter(s: { hasNextPage: boolean; isFetchingNextPage: boo
   if (s.count === 0) return null;
   if (s.isFetchingNextPage) return "loading";
   if (s.isFetchNextPageError) return "error";
-  if (s.hasNextPage) return null;
+  if (s.hasNextPage) return "loading";
   // Only a page the server sent can say it is the last: a workout just finished on the phone, before the first read,
   // is one page with nothing after it, which proves nothing.
   if (!s.known) return s.isFetching ? "loading" : null;
@@ -84,20 +129,6 @@ export function historyKnown(pages: readonly HistoryPageLike[] | undefined): boo
  */
 export function canLoadMoreHistory(s: { open: boolean; hasNextPage: boolean; isFetching: boolean; isFetchNextPageError: boolean }): boolean {
   return s.open && s.hasNextPage && !s.isFetching && !s.isFetchNextPageError;
-}
-
-/**
- * What a focus, reconnect or mount does to the history, which the rules read too, so it is never left stale:
- * - one page (or none): TanStack Query's own refetch, when stale, as for any query;
- * - more than one page and stale: the first page read again and the rest dropped (refreshHistory), never every loaded
- *   page one after another;
- * - more than one page and fresh: nothing.
- */
-export type HistoryEventAction = "refetch" | "first-page" | "none";
-
-export function historyEventAction(pageCount: number, stale: boolean): HistoryEventAction {
-  if (pageCount <= 1) return "refetch";
-  return stale ? "first-page" : "none";
 }
 
 /** The history cache's key on the phone (trainKeys.history in the app is this). */

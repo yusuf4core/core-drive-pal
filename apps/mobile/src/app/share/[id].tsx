@@ -19,6 +19,7 @@ import { localDateKey } from "@4core/core/data";
 import { useTodayCores } from "@/data/fuel";
 import { useBodyMap, usePhotos, usePhotoSources } from "@/data/progress";
 import { useDailyProgress, useGameState, useProfile } from "@/data/queries";
+import { WorkoutLookup } from "@/components/train/WorkoutLookup";
 import { useHistoryWorkout } from "@/data/train";
 import { useGpsSession } from "@/lib/gps-recorder";
 import { haptic } from "@/lib/haptics";
@@ -109,7 +110,7 @@ export default function ShareScreen() {
   if (!workout || !cards) {
     return (
       <SheetScreen title={t("screens:share.id.shareWorkout")}>
-        {history.isPending ? null : <EmptyState title={t("screens:share.id.workoutNotFound")} body={t("screens:share.id.itMayStillBeSaving")} />}
+        <WorkoutLookup state={history.state === "shown" ? "not-found" : history.state} onRetry={history.retry} notFound={{ title: t("screens:share.id.workoutNotFound"), body: t("screens:share.id.itMayStillBeSaving") }} />
       </SheetScreen>
     );
   }

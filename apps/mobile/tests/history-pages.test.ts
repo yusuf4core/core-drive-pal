@@ -8,20 +8,27 @@ const read = (path: string) => readFileSync(join(import.meta.dir, "..", path), "
 const data = read("src/data/train.ts");
 
 describe("history readers", () => {
-  test("useWorkoutHistory is the first page alone, and the list hook every loaded page", () => {
-    expect(data).toContain("const selectRecent = (d: HistoryCache) => recentWorkouts(d.pages);");
-    expect(data).toMatch(/export function useWorkoutHistory\(\) \{\n\s+return useInfiniteQuery\(\{ \.\.\.historyQuery\(useUid\(\)\), select: selectRecent \}\);/);
-    expect(data).toMatch(/export function useWorkoutHistoryList\(\) \{\n\s+return useInfiniteQuery\(\{ \.\.\.historyQuery\(useUid\(\)\), select: selectLoaded \}\);/);
+  test("useWorkoutHistory is its own query of the most recent 200; the list hook is the pages", () => {
+    expect(data).toContain("const selectRecent = (d: WorkoutHistoryPage) => d.workouts;");
+    expect(data).toMatch(/export function useWorkoutHistory\(\) \{\n\s+const client = useQueryClient\(\);\n\s+return useQuery\(\{ \.\.\.recentHistoryOptions\(client, useUid\(\), readPage, /);
+    expect(data).toMatch(/export function useWorkoutHistoryList\(\) \{\n\s+useWorkoutHistory\(\);\n\s+return useInfiniteQuery\(\{ \.\.\.historyListOptions\(useUid\(\), readPage\), select: selectLoaded \}\);/);
     // The first page is the 200 the rules always read.
-    expect(data).toContain("listWorkoutHistoryPage(db, { after: pageParam, limit: historyPageSize(pageParam) })");
+    expect(data).toContain("listWorkoutHistoryPage(db, { after, limit: historyPageSize(after) })");
+    // Refreshed the normal way: no refetch options of its own.
+    const recent = read("src/lib/history-refresh.ts");
+    const options = recent.slice(recent.indexOf("export function recentHistoryOptions"), recent.indexOf("export function historyListOptions"));
+    expect(options).not.toMatch(/refetchOn|staleTime/);
   });
 
-  test("screens that open a workout from the list find it on any loaded page, or read it by id once the list drops back", () => {
-    expect(data).toContain("queryFn: () => getWorkout(db, id!), enabled: missing");
+  test("screens that open a workout from the list find it on any loaded page, or read it by id, and show loading or a failed read", () => {
+    expect(data).toContain("queryFn: () => getWorkout(db, id!), enabled: Boolean(uid) && before.needsSingle");
     for (const path of ["src/app/workout/[id].tsx", "src/app/share/[id].tsx", "src/app/templates/save.tsx", "src/app/squad/new-post.tsx"]) {
       const src = read(path);
       expect(src).toMatch(/const history = useHistoryWorkout\((id|workoutId)\);/);
       expect(src).toContain("history.data?.workouts.find(");
+      expect(src).toContain("<WorkoutLookup state=");
+      expect(src).toContain("onRetry={history.retry}");
+      expect(src).not.toContain("history.isPending ? null");
     }
   });
 
@@ -47,18 +54,19 @@ describe("history readers", () => {
     expect(end).toContain("{still ? null : <ActivityIndicator");
   });
 
-  test("refreshes read the first page only, and the saved copy keeps the first page only", () => {
-    expect(data).toContain("return refreshFirstPage(client, historyQuery(uid));");
+  test("refreshes read the most recent 200 again, never the list's pages, and the saved list keeps its first page", () => {
     expect(data).toContain("history: historyQueryKey,");
-    // After a finish and a body check-in: the first page again, not every loaded page.
-    expect(data).toContain("        refreshHistory(client, uid),");
-    expect(data).not.toContain("invalidateQueries({ queryKey: trainKeys.history(uid) })");
-    expect(read("src/data/body.ts")).toContain("refreshHistory(client, uid).catch(() => undefined)");
-    // Focus and reconnect wait while the list is long.
-    expect(data).toContain("refetchOnWindowFocus: onHistoryEvent,");
-    expect(data).toContain("refetchOnMount: onHistoryEvent,");
-    expect(data).toContain("refetchOnReconnect: onHistoryEvent,");
-    expect(data).toContain("historyEventRefetch((uid) => refreshHistory(queryClient, uid), STALE_TIME)");
+    expect(data).toContain("recent: recentHistoryKey,");
+    // After a finish and a body check-in: the most recent 200 again, merged into the list.
+    expect(data).toContain("        client.invalidateQueries({ queryKey: trainKeys.recent(uid), exact: true }),");
+    expect(data).not.toContain("queryKey: trainKeys.history(uid) })");
+    expect(read("src/data/body.ts")).toContain("trainKeys.recent(uid)].map((queryKey) => client.invalidateQueries({ queryKey }))");
+    // Pull to refresh, too.
+    expect(data).toContain("client.refetchQueries({ queryKey: recentHistoryKey(uid), exact: true }, { throwOnError: true })");
+    // The list itself never reads on mount, focus or reconnect.
+    const lib = read("src/lib/history-refresh.ts");
+    const list = lib.slice(lib.indexOf("export function historyListOptions"), lib.indexOf("export function pickHistoryWorkout"));
+    for (const line of ["staleTime: Infinity,", "refetchOnMount: false,", "refetchOnWindowFocus: false,", "refetchOnReconnect: false,"]) expect(list).toContain(line);
     expect(read("src/lib/query-client.ts")).toContain("savedWithFirstPageOnly(client.clientState.queries, isHistoryQueryKey)");
   });
 
