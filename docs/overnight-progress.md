@@ -3,7 +3,7 @@
 Kept by the lead planner (Fable 5.2). Updated after every step. If a session stops, the next one resumes from here:
 read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 22 Dec 23:35 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 22 Dec 23:40 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -181,6 +181,16 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23:40 UTC: #117 code re-stamp: PASS at `554e240`**
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/117#issuecomment-7972117227)): 4,179 tests, typecheck
+  clean, 18 of 22 mutations caught. ml members see no change for any amount from 1 to 6,000 ml; fl oz members never
+  see ml; the toast matches the button (“8 fl oz”); typed 2 to 67 fl oz read back as typed. Doubled units went from
+  1,056 to 0 across 16,622 planned amounts, strength untouched, display only. Should-fix, tests only: two guards in
+  `targetText` have no test (“5 km” and “AMRAP” are kept as written today). **After #117 merges, two open PRs break
+  and must be brought up to date in their next round:** #124’s `undo-logs.test.ts` looks for the removed key
+  `addedMlWater` (the merge is clean but the test fails); #125’s `FuelDayLayout.tsx` uses four removed keys (it would
+  show raw key text), its water button has no spoken label, its water sheet gives fl oz members the ml message, and
+  `log/index.tsx` conflicts. #119 and #121 merge cleanly. Waiting for the novice on-screen re-check, then UX.
 - **23:35 UTC: #117 (Ease-of-use fixes 1) fix round pushed, head `554e240`** (one commit, 12 files; checked by the
   lead: CI green, CLEAN, nothing restricted in the whole PR, `Screen.tsx` and `keyboard.tsx` unchanged). Water now
   reads in one unit: the toasts with Undo, the glass chips, the cans line, the VoiceOver labels and the water sheet’s
