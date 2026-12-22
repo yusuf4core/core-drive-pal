@@ -346,7 +346,7 @@
     "previewFrom": "{{firstName}}: {{words}}"
   },
   "moderation": {
-    "alertMinorsModerationService": "A {{what}} was held because the moderation service (OpenAI) flagged it as possibly involving sexual content and a child. It was not shown to anyone, and went nowhere but that service.",
+    "alertMinorsModerationService": "A {{what}} was held because the moderation service (OpenAI) flagged it as possibly involving sexual content and a child. It was not shown to anyone. It was sent only to that service, for the check.",
     "alertMinorsUnknown": "A {{what}} was held because it may involve sexual content and a child. It was not shown to anyone.",
     "youReNotOnYour": "You’re not on your own",
     "ifThingsFeelHardRight": "If things feel hard right now, talking can help. These are free, day or night.",

@@ -51,7 +51,8 @@ describe("a Strava post is refused before anything leaves the function", () => {
     expect(block).toContain('stravaPostSupport(text(body["caption"]), who.age)');
     expect(block).toContain('no(t("errors:server.stravaPrivate")');
     expect(block).toContain("clearUploads()");
-    for (const never of ["checkWords", "checkTextWithAi", "checkImageWithAi", "hold(", "raiseSupport", "alertTeam", ".insert(", ".upload(", "fetch(", 'body["title"]', "workout.data.title"]) {
+    // Nothing logged either: every logging call the functions use (console.*, or writing to Deno's stdout or stderr).
+    for (const never of ["checkWords", "checkTextWithAi", "checkImageWithAi", "hold(", "raiseSupport", "alertTeam", ".insert(", ".upload(", "fetch(", 'body["title"]', "workout.data.title", "console.", "Deno.stdout", "Deno.stderr"]) {
       expect(block).not.toContain(never);
     }
   });

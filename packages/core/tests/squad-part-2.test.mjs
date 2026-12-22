@@ -381,7 +381,7 @@ describe("moderation alerts: the child safety line says truly where the item wen
   const NEUTRAL = "A post was held because it may involve sexual content and a child. It was not shown to anyone.";
   test("found by the moderation service: says it went there, and nowhere else", () => {
     const line = minorsAlertLine("photo", "moderation-service");
-    expect(line).toBe("A photo was held because the moderation service (OpenAI) flagged it as possibly involving sexual content and a child. It was not shown to anyone, and went nowhere but that service.");
+    expect(line).toBe("A photo was held because the moderation service (OpenAI) flagged it as possibly involving sexual content and a child. It was not shown to anyone. It was sent only to that service, for the check.");
     expect(line).not.toContain("not sent to any other service");
   });
   test("an unknown or missing source gets the neutral line, which claims nothing about where it went", () => {
