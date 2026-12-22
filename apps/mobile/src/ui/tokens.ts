@@ -37,6 +37,10 @@ export const palette = {
     accentSoft: "#f5eeff",
     onAccent: "#ffffff",
     track: "#e8e8e8",
+    // Story card progress (the weekly recap and Wrapped): fill against track, and each against the page, at 3:1 or
+    // more in every mode, Increase Contrast included (it does not change them).
+    storyFill: "#5802ae",
+    storyTrack: "#8e8e8e",
     bar: "#000000",
     // Fuel macro bars: protein fills the Energy core, so it takes the Energy colour; carbs and fat take the text colour,
     // softened. Not the track grey, so they never look switched off. At least 3:1 against the card and the track.
@@ -74,6 +78,9 @@ export const palette = {
     accentSoft: "rgba(155,92,255,0.16)",
     onAccent: "#ffffff",
     track: "#2a2a2a",
+    // Story card progress: see the light palette.
+    storyFill: "#d8bfff",
+    storyTrack: "#666666",
     bar: "#d8d8d8",
     macroNeutral: "rgba(255,255,255,0.6)",
     inputBg: "#1f1f1f",
@@ -109,6 +116,8 @@ export const fonts = {
 } as const;
 
 export const type = {
+  // The one big figure on a story card (the weekly recap and Wrapped).
+  figure: { fontFamily: fonts.display, fontSize: 56, lineHeight: 76 },
   display: { fontFamily: fonts.display, fontSize: 32, lineHeight: 44 },
   title: { fontFamily: fonts.display, fontSize: 26, lineHeight: 36 },
   heading: { fontFamily: fonts.displaySemi, fontSize: 20, lineHeight: 27 },
