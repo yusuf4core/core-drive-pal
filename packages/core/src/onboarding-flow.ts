@@ -913,9 +913,18 @@ export function liftsFormShown(a: Pick<OnboardingAnswers, "experience" | "goal" 
 /** Birthday boxes: day and month take 2 digits, the year 4. A full box moves on to the next one by itself. */
 export const DOB_PART_LENGTH = { d: 2, m: 2, y: 4 } as const;
 
-/** Whether typing this filled the box, so focus moves on. Only on the keystroke that fills it, never on a delete. */
-export function dobPartFilled(part: keyof typeof DOB_PART_LENGTH, before: string, after: string): boolean {
-  return part !== "y" && after.length === DOB_PART_LENGTH[part] && before.length < after.length;
+/** The birthday after typing in one box: digits only, no more than the box holds. */
+export function typeIntoDob(dob: Dob, part: keyof typeof DOB_PART_LENGTH, typed: string): Dob {
+  return { ...dob, [part]: typed.replace(/\D/g, "").slice(0, DOB_PART_LENGTH[part]) };
+}
+
+/**
+ * Which box to move to after typing in `part` (1 month, 2 year), or null to stay. Only a keystroke that fills the day or
+ * month moves on: never the year, a delete, or a box still short.
+ */
+export function dobFocusAfter(part: keyof typeof DOB_PART_LENGTH, before: string, after: string): number | null {
+  if (part === "y" || after.length <= before.length || after.length < DOB_PART_LENGTH[part]) return null;
+  return part === "d" ? 1 : 2;
 }
 
 export type BodyUnits = { height: "cm" | "ft-in"; weight: "kg" | "lb" };

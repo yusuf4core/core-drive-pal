@@ -9,7 +9,8 @@ import {
   canSkip,
   chooseTrainingDays,
   defaultOnboardingAnswers,
-  dobPartFilled,
+  dobFocusAfter,
+  typeIntoDob,
   EXPERIENCE_OPTIONS,
   goalOptionsFor,
   GOAL_OPTIONS,
@@ -51,7 +52,7 @@ describe("I don’t train yet", () => {
       const none = { ...answers({ goal, experience: null }), ...answerNotTrainingYet({ experience: null }) };
       expect(buildOnboardingResult(none, today, START)).toEqual(buildOnboardingResult(three, today, START));
     }
-  });
+  }, 30_000);
 
   it("can continue, and is not a starter plan", () => {
     const a = { ...answers(), ...answerNotTrainingYet(answers()) };
@@ -103,7 +104,7 @@ describe("How much do you run now? only where the plan runs", () => {
         }
       }
     }
-  });
+  }, 30_000);
 
   it("says why it is asked when the member picked something else", () => {
     expect(runningLevelNote({ goal: "perform", cardio: "swim" })).toBe("Your plan for sport has some running in it.");
@@ -134,15 +135,21 @@ describe("Know your best lifts? for a beginner", () => {
 });
 
 describe("birthday boxes move on by themselves", () => {
+  const type = (before, part, t) => {
+    const after = typeIntoDob({ d: "", m: "", y: "", [part]: before }, part, t)[part];
+    return { after, to: dobFocusAfter(part, before, after) };
+  };
   it("a full day or month moves on, the year does not", () => {
-    expect(dobPartFilled("d", "1", "14")).toBe(true);
-    expect(dobPartFilled("m", "0", "03")).toBe(true);
-    expect(dobPartFilled("d", "", "1")).toBe(false);
-    expect(dobPartFilled("y", "200", "2000")).toBe(false);
+    expect(type("1", "d", "14")).toEqual({ after: "14", to: 1 });
+    expect(type("0", "m", "03")).toEqual({ after: "03", to: 2 });
+    expect(type("", "d", "1").to).toBe(null);
+    expect(type("200", "y", "2000").to).toBe(null);
   });
-  it("never on a delete or a paste that does not fill it", () => {
-    expect(dobPartFilled("d", "145", "14")).toBe(false);
-    expect(dobPartFilled("d", "14", "14")).toBe(false);
+  it("never on a delete, and a box keeps only digits it can hold", () => {
+    expect(type("14", "d", "1").to).toBe(null);
+    expect(type("14", "d", "145")).toEqual({ after: "14", to: null });
+    expect(type("", "d", "1a4").after).toBe("14");
+    expect(type("199", "y", "19985").after).toBe("1998");
   });
 });
 

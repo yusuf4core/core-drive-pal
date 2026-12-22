@@ -9,13 +9,14 @@ import {
   answerNotTrainingYet,
   asksRunningLevel,
   chooseTrainingDays,
-  dobPartFilled,
+  dobFocusAfter,
   EQUIPMENT_OPTIONS,
   liftsFormShown,
   onboardingBodyUnits,
   otherBodyUnits,
   runningLevelNote,
   SPLIT_PLAIN,
+  typeIntoDob,
   splitChoiceShown,
   EXPERIENCE_OPTIONS,
   eventLevelQuestions,
@@ -120,10 +121,11 @@ export function BirthdayStep({ frame, a, update, error, attempt, onNext, canGo }
                 accessibilityLabel={tx("screens:onboarding.steps.birthday", { label: p.label.toLowerCase() })}
                 value={a.dob[p.key]}
                 onChangeText={(t) => {
-                  const typed = t.replace(/\D/g, "");
                   // A full day or month moves on to the next box by itself.
-                  if (dobPartFilled(p.key, a.dob[p.key], typed)) field.focus(i + 1);
-                  update((cur) => ({ dob: { ...cur.dob, [p.key]: typed } }));
+                  const value = typeIntoDob(a.dob, p.key, t)[p.key];
+                  const to = dobFocusAfter(p.key, a.dob[p.key], value);
+                  if (to !== null) field.focus(to);
+                  update((cur) => ({ dob: typeIntoDob(cur.dob, p.key, t) }));
                 }}
                 placeholder={p.placeholder}
                 keyboardType="number-pad"
