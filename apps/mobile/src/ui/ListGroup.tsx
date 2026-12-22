@@ -12,7 +12,7 @@ export function ListGroup({ title, children }: { title?: string; children: React
   const rows = Children.toArray(children);
   return (
     <View style={{ gap: space.sm }}>
-      {title ? <Text variant="label" tone="muted" style={{ paddingHorizontal: space.xs }}>{title}</Text> : null}
+      {title ? <Text variant="label" tone="muted" accessibilityRole="header" style={{ paddingHorizontal: space.xs }}>{title}</Text> : null}
       <View style={{ backgroundColor: c.surface, borderRadius: radius.card, overflow: "hidden" }}>
         {rows.map((row, i) => (
           <Fragment key={i}>
@@ -38,6 +38,7 @@ type RowProps = {
   toggle?: { value: boolean; onChange: (next: boolean) => void };
   /** What VoiceOver reads, when the label, value and detail don’t say it well. */
   accessibilityLabel?: string;
+  /** What happens on activation, when the label doesn’t make it clear. */
   accessibilityHint?: string;
   /** Shown but not usable for now (for example while something runs): VoiceOver says “dimmed”. */
   disabled?: boolean;
@@ -54,10 +55,11 @@ export function ListRow({ label, detail, value, icon, onPress: press, destructiv
       onPress={onPress}
       disabled={!onPress}
       accessible
-      accessibilityLabel={accessibilityLabel ?? [label, value].filter(Boolean).join(", ")}
-      accessibilityHint={accessibilityHint ?? detail}
+      // The detail often says what a setting means, so it is part of the label: hints come after a pause, or not at all.
+      accessibilityLabel={accessibilityLabel ?? [label, value, detail].filter(Boolean).join(", ")}
+      accessibilityHint={accessibilityHint}
       accessibilityRole={toggle ? "switch" : choice ? "radio" : onPress || disabled ? "button" : "text"}
-      accessibilityState={toggle ? { checked: toggle.value, disabled } : choice ? { selected, disabled } : disabled ? { disabled } : undefined}
+      accessibilityState={toggle ? { checked: toggle.value, disabled } : choice ? { checked: selected, disabled } : disabled ? { disabled } : undefined}
       style={({ pressed }) => [
         { minHeight: 56, paddingHorizontal: space.lg, paddingVertical: space.md, flexDirection: "row", alignItems: "center", gap: space.md },
         pressed && { backgroundColor: c.pressed },
@@ -74,7 +76,7 @@ export function ListRow({ label, detail, value, icon, onPress: press, destructiv
       {/* Long languages: the label and value wrap to two lines rather than cutting each other short. */}
       {value && !stacked ? <Text variant="body" tone="muted" numberOfLines={2} style={{ maxWidth: "45%", flexShrink: 1 }}>{value}</Text> : null}
       {choice ? (selected ? <Check size={20} color={c.accentText} /> : <View style={{ width: 20 }} />) : null}
-      {toggle ? <Switch value={toggle.value} onValueChange={toggle.onChange} trackColor={{ true: c.accent }} importantForAccessibility="no" accessibilityElementsHidden /> : null}
+      {toggle ? <Switch value={toggle.value} onValueChange={toggle.onChange} trackColor={{ true: c.accentMark }} importantForAccessibility="no" accessibilityElementsHidden /> : null}
       {onPress && !destructive && !choice && !toggle ? <ChevronRight size={18} color={c.textMuted} /> : null}
     </Pressable>
   );
