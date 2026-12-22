@@ -22,6 +22,8 @@ import { trainedWithLabel } from "@4core/core/together";
 import { useTemplates } from "@/data/library";
 import { useMemo, useState } from "react";
 import { Pressable, useWindowDimensions, View } from "react-native";
+import { linkRowsStack, linkRowTextWidth } from "@/lib/label-rows";
+import { useBoldText } from "@/ui/system-settings";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { useActivePlan, useWeekWorkouts } from "@/data/queries";
 import { useWorkoutHistory } from "@/data/train";
@@ -43,6 +45,8 @@ export default function TrainScreen() {
   const weekSetting = useWeekSetting();
   const history = useWorkoutHistory();
   const live = useLive();
+  const { width: windowWidth, fontScale } = useWindowDimensions();
+  const bold = useBoldText();
 
   const programme = plan.data?.programme ?? null;
   const startedAt = plan.data?.plan.created_at ?? null;
@@ -67,6 +71,18 @@ export default function TrainScreen() {
     setRefreshing(false);
     if (results.some((r) => r.status === "rejected" || ("isError" in r.value && r.value.isError))) toast(t("errors:tabs.train.couldNotRefreshCheckYour"), "error");
   };
+
+  // The Workouts card's rows. Where any label and its detail do not fit side by side (the iPhone SE at the default
+  // size), every detail goes under its label, so a label never breaks inside a word (linkRowsStack).
+  const links: { icon: ReactNode; label: string; detail?: string | undefined; onPress: () => void }[] = [
+    { icon: <Play size={16} color={c.accentText} />, label: t("screens:tabs.train.startAnEmptyWorkout"), onPress: () => begin(EMPTY_DAY, FREE_PROGRAMME) },
+    { icon: <Users size={16} color={c.accentText} />, label: t("screens:tabs.train.trainTogether2"), detail: t("screens:tabs.train.withUpTo7Friends"), onPress: () => router.push("/together") },
+    { icon: <Timer size={16} color={c.accentText} />, label: t("screens:tabs.train.logActivity"), detail: t("screens:tabs.train.swimPadelYogaAndMore"), onPress: () => router.push("/log/activity") },
+    { icon: <LayoutTemplate size={16} color={c.accentText} />, label: t("screens:tabs.train.templates"), detail: templates.data?.length ? t("screens:tabs.train.saved", { data: templates.data.length }) : undefined, onPress: () => router.push("/templates") },
+    { icon: <BookOpen size={16} color={c.accentText} />, label: t("screens:tabs.train.exerciseLibrary"), onPress: () => router.push("/library") },
+    { icon: <Activity size={16} color={c.accentText} />, label: t("screens:tabs.train.progress"), detail: t("screens:tabs.train.muscleMapAndPhotos"), onPress: () => router.push("/progress") },
+  ];
+  const stackLinks = linkRowsStack(links.map((l) => ({ label: l.label, value: l.detail ?? null })), linkRowTextWidth(windowWidth), fontScale, bold);
 
   const openDay = (item: WeekItem) => {
     if (item.workoutId) router.push({ pathname: "/workout/[id]", params: { id: item.workoutId } });
@@ -157,12 +173,9 @@ export default function TrainScreen() {
 
             <Card style={{ gap: space.xs, padding: space.lg }}>
               <Text variant="heading" style={{ paddingHorizontal: space.xs, paddingBottom: space.xs }}>{t("screens:tabs.train.workouts")}</Text>
-              <LinkRow icon={<Play size={16} color={c.accentText} />} label={t("screens:tabs.train.startAnEmptyWorkout")} onPress={() => begin(EMPTY_DAY, FREE_PROGRAMME)} />
-              <LinkRow icon={<Users size={16} color={c.accentText} />} label={t("screens:tabs.train.trainTogether2")} detail={t("screens:tabs.train.withUpTo7Friends")} onPress={() => router.push("/together")} />
-              <LinkRow icon={<Timer size={16} color={c.accentText} />} label={t("screens:tabs.train.logActivity")} detail={t("screens:tabs.train.swimPadelYogaAndMore")} onPress={() => router.push("/log/activity")} />
-              <LinkRow icon={<LayoutTemplate size={16} color={c.accentText} />} label={t("screens:tabs.train.templates")} detail={templates.data?.length ? t("screens:tabs.train.saved", { data: templates.data.length }) : undefined} onPress={() => router.push("/templates")} />
-              <LinkRow icon={<BookOpen size={16} color={c.accentText} />} label={t("screens:tabs.train.exerciseLibrary")} onPress={() => router.push("/library")} />
-              <LinkRow icon={<Activity size={16} color={c.accentText} />} label={t("screens:tabs.train.progress")} detail={t("screens:tabs.train.muscleMapAndPhotos")} onPress={() => router.push("/progress")} />
+              {links.map((l) => (
+                <LinkRow key={l.label} icon={l.icon} label={l.label} detail={l.detail} stack={stackLinks} onPress={l.onPress} />
+              ))}
             </Card>
           </>
         )
@@ -222,7 +235,7 @@ function TodayCard({ next }: { next: NonNullable<ReturnType<typeof nextUpSession
       {/* Wraps at large text sizes, so the length pill never runs off the card. */}
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.sm }}>
         <Text variant="label" style={{ color: immersive.label }}>{t("screens:tabs.train.todaySSession")}</Text>
-        <View style={{ paddingHorizontal: space.md, paddingVertical: 4, borderRadius: radius.pill, borderWidth: 1, borderColor: "rgba(255,255,255,0.24)" }}>
+        <View style={{ paddingHorizontal: space.md, paddingVertical: 4, borderRadius: radius.pill, borderWidth: 1, borderColor: immersive.hairlineStrong }}>
           <Text variant="caption" style={{ color: immersive.dim }}>{t("screens:tabs.train.min", { estMinutes: day.estMinutes, loadLabel: loadLabel(day.load, true) })}</Text>
         </View>
       </View>
@@ -290,7 +303,7 @@ function WeekRow({ item, onPress }: { item: WeekItem; onPress: () => void }) {
   );
 }
 
-function LinkRow({ icon, label, detail, onPress }: { icon: ReactNode; label: string; detail?: string | undefined; onPress: () => void }) {
+function LinkRow({ icon, label, detail, stack, onPress }: { icon: ReactNode; label: string; detail?: string | undefined; stack: boolean; onPress: () => void }) {
   const c = useColours();
   return (
     <Pressable
@@ -300,8 +313,17 @@ function LinkRow({ icon, label, detail, onPress }: { icon: ReactNode; label: str
       style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface2, opacity: pressed ? 0.75 : 1 })}
     >
       {icon}
-      <Text variant="bodyStrong" style={{ flex: 1 }}>{label}</Text>
-      {detail ? <Text variant="caption" tone="muted">{detail}</Text> : null}
+      {stack ? (
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <Text variant="bodyStrong">{label}</Text>
+          {detail ? <Text variant="caption" tone="muted">{detail}</Text> : null}
+        </View>
+      ) : (
+        <>
+          <Text variant="bodyStrong" style={{ flex: 1 }}>{label}</Text>
+          {detail ? <Text variant="caption" tone="muted">{detail}</Text> : null}
+        </>
+      )}
       <ChevronRight size={18} color={c.textMuted} />
     </Pressable>
   );

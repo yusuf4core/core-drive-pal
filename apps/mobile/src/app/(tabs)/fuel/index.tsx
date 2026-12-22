@@ -146,7 +146,7 @@ export default function FuelScreen() {
                   <Pressable onPress={() => menu(s)} accessibilityRole="button" accessibilityLabel={t("screens:tabs.fuel.options", { label: s.label })} hitSlop={6} style={({ pressed }) => [{ width: 44, height: 44, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" }, pressed && { backgroundColor: c.pressed }]}>
                     <Ellipsis size={22} color={c.textMuted} />
                   </Pressable>
-                  <Pressable onPress={() => router.push({ pathname: "/log/food", params: { meal: s.slot } })} accessibilityRole="button" accessibilityLabel={t("screens:tabs.fuel.addTo", { label: s.label })} style={({ pressed }) => [{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
+                  <Pressable onPress={() => router.push({ pathname: "/log/food", params: { meal: s.slot } })} accessibilityRole="button" accessibilityLabel={t("screens:tabs.fuel.addTo", { label: s.label })} style={({ pressed }) => [{ minHeight: touch, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
                     <Plus size={16} color={c.text} />
                     <Text variant="label">{t("screens:tabs.fuel.add")}</Text>
                   </Pressable>

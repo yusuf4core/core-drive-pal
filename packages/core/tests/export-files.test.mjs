@@ -29,7 +29,10 @@ describe("export files in the cache", () => {
       { name: "4core-data-2026-12-01.json", modifiedMs: NOW - 10 * MIN },
       { name: "4core-data-2026-12-22.json", modifiedMs: NOW - 10 * MIN + 1 },
       { name: "share-card.png", modifiedMs: NOW - 99 * MIN },
+      // A share-card picture is also "4core-…": however old, it is never an export.
+      { name: shareFileName("Upper A", SHARE_CARD_IDS[0]), modifiedMs: NOW - 99 * MIN },
     ];
+    expect(shareFileName("Upper A", SHARE_CARD_IDS[0])).toMatch(/^4core-.*\.png$/);
     expect(exportFilesToDelete(files, NOW, false)).toEqual(["4core-food-and-water-2026-12-21.csv", "4core-data-2026-12-01.json"]);
   });
 
@@ -38,6 +41,7 @@ describe("export files in the cache", () => {
       { name: "4core-workouts-2026-12-22.csv", modifiedMs: NOW },
       { name: "4core-data-2026-12-22.json", modifiedMs: NOW - MIN },
       { name: "avatar.jpg", modifiedMs: NOW - 99 * MIN },
+      ...SHARE_CARD_IDS.map((id) => ({ name: shareFileName("Workouts 2026-12-22", id), modifiedMs: NOW - 99 * MIN })),
     ];
     expect(exportFilesToDelete(files, NOW, true)).toEqual(["4core-workouts-2026-12-22.csv", "4core-data-2026-12-22.json"]);
   });

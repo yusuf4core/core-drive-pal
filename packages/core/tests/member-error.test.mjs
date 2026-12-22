@@ -4,6 +4,20 @@ import { isNetworkFailure, isUnderAgeRefusal, isUniqueViolation, MemberError, me
 const TRY = "That didn’t work. Try again in a moment.";
 const OFFLINE = "You’re offline or the signal dropped. Try again when you’re connected.";
 
+describe("refusals written for us, not for members", () => {
+  test("the plan functions' “No generated plan to update” and “No event plan to update” become the general line", () => {
+    for (const message of ["No generated plan to update", "No event plan to update"]) {
+      expect(trustedWords({ code: "42501", message }, "rpc")).toBeNull();
+      const e = memberErrorFrom({ code: "42501", message }, "rpc");
+      expect(e.message).toBe(TRY);
+      expect(memberMessage(e)).toBe(TRY);
+      expect(memberMessage(e, "Your own words")).toBe(TRY);
+    }
+    // Other rpc refusals keep their words.
+    expect(trustedWords({ code: "42501", message: "Admins only." }, "rpc")).toBe("Admins only.");
+  });
+});
+
 describe("trusted database words", () => {
   test("P0001 and P0002 are the database's words for members, on any path", () => {
     for (const path of ["table", "rpc"]) {

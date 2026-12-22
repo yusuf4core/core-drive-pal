@@ -4,7 +4,7 @@
 // Every check runs in all four modes: light, dark, and each with Increase Contrast laid over it, as useColours does.
 // Translucent colours are blended over the ground they sit on before they are measured.
 import { describe, expect, test } from "bun:test";
-import { fixed, increasedContrast, palette, tabIconColours, type Colours } from "../src/ui/tokens";
+import { fixed, immersive, increasedContrast, palette, tabIconColours, type Colours } from "../src/ui/tokens";
 
 // iOS draws a switch's off track in systemFill, which is not one of our tokens.
 const IOS_SWITCH_OFF = { light: "rgba(120,120,128,0.2)", dark: "rgba(120,120,128,0.36)" } as const;
@@ -130,6 +130,18 @@ describe("accents and marks", () => {
     for (const scheme of ["light", "dark"] as const) expect(contrast(tabIconColours.paper, tabIconColours.purple[scheme])).toBeGreaterThanOrEqual(3);
     // In dark the hexagon is the mark purple, close to the label's accentText.
     expect(tabIconColours.purple.dark).toBe(palette.dark.accentMark);
+  });
+
+  test("a switch that is on reads on the always-dark ground (run start, together strip on a run): on its row, against off, under its thumb", () => {
+    // The run screen's spoken-splits row sits on immersive.surface, the together strip's on immersive.ground, in both
+    // themes. iOS draws the off track in the systemFill of the phone's theme, light or dark, over that ground.
+    for (const row of [immersive.surface, immersive.ground]) {
+      expect(contrast(immersive.accentMark, row)).toBeGreaterThanOrEqual(3);
+      for (const fill of [IOS_SWITCH_OFF.light, IOS_SWITCH_OFF.dark]) expect(contrast(immersive.accentMark, blend(fill, row))).toBeGreaterThanOrEqual(3);
+    }
+    expect(contrast(fixed.white, immersive.accentMark)).toBeGreaterThanOrEqual(3);
+    // The lighter immersive.accent, used for words and icons there, is too light under the white thumb.
+    expect(contrast(fixed.white, immersive.accent)).toBeLessThan(3);
   });
 
   test("blend lays a translucent colour over its ground", () => {

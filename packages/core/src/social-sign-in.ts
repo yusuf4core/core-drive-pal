@@ -44,6 +44,16 @@ export function keepNewAccount(exit: NewAccountExit): boolean {
   return exit === "finished";
 }
 
+/**
+ * After a provider sign-in failed part way: whether the account it signed in to must be removed, and why. Only a new
+ * account whose profile the server refused as under 16 (an UnderAgeError while making it from the onboarding answers)
+ * is removed, the same way as one that onboarding finds under 16. An account that already had a profile, or any other
+ * failure, is only signed out on the phone.
+ */
+export function abandonAfterSignInError(step: SocialSignInStep | null, e: unknown): Exclude<NewAccountExit, "finished"> | null {
+  return step === "create-profile" && e instanceof UnderAgeError ? "under-16" : null;
+}
+
 const OFFLINE_WORDS = /network|fetch|offline|timed? ?out/i;
 const said = (e: unknown) => (e instanceof Error ? e.message : String(e));
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { finishProfileError, keepNewAccount, providerFirstName, socialSignInError, socialSignInMessage, socialSignInStep } from "../src/social-sign-in.ts";
+import { abandonAfterSignInError, finishProfileError, keepNewAccount, providerFirstName, socialSignInError, socialSignInMessage, socialSignInStep } from "../src/social-sign-in.ts";
 import { MemberError, memberErrorFrom, OfflineError, UnderAgeError } from "../src/member-error.ts";
 
 describe("after a Google sign-in", () => {
@@ -38,6 +38,25 @@ describe("after a Google sign-in", () => {
     expect(keepNewAccount("finished")).toBe(true);
     expect(keepNewAccount("under-16")).toBe(false);
     expect(keepNewAccount("cancelled")).toBe(false);
+  });
+  it("removes a new account the server refused as under 16 while making its profile from the answers", () => {
+    const refused = memberErrorFrom({ code: "23514", message: "You must be 16 or over to use 4Core." }, "rpc");
+    expect(abandonAfterSignInError("create-profile", refused)).toBe("under-16");
+    expect(abandonAfterSignInError("create-profile", new UnderAgeError())).toBe("under-16");
+    expect(keepNewAccount(abandonAfterSignInError("create-profile", refused))).toBe(false);
+  });
+  it("only signs out on the phone for anything else: an account with a profile is never removed", () => {
+    // An existing account (a linked password account too) is never removed, whatever went wrong.
+    expect(abandonAfterSignInError("signed-in", new UnderAgeError())).toBeNull();
+    // A sign-in that failed before the step was known.
+    expect(abandonAfterSignInError(null, new UnderAgeError())).toBeNull();
+    // Kept for onboarding, which removes it itself if they are under 16.
+    expect(abandonAfterSignInError("finish-profile", new UnderAgeError())).toBeNull();
+    // Other failures, and the age words without the type, keep the account.
+    expect(abandonAfterSignInError("create-profile", new OfflineError())).toBeNull();
+    expect(abandonAfterSignInError("create-profile", new Error("boom"))).toBeNull();
+    expect(abandonAfterSignInError("create-profile", new MemberError("You must be 16 or over to use 4Core."))).toBeNull();
+    expect(abandonAfterSignInError("create-profile", memberErrorFrom({ code: "23514", message: "A date of birth is required to use 4Core." }, "rpc"))).toBeNull();
   });
 });
 

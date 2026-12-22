@@ -21,11 +21,11 @@ export { KeyboardProvider, KeyboardStickyView, KeyboardAvoidingView } from "reac
  */
 export const KEYBOARD_GAP = space.xxl + 52 + space.xxl;
 
-/** A KeyboardScroll's handle: what a screen may do with it, such as scrolling something into view. */
+/** What a ref on KeyboardScroll holds: the scroll view (scrollTo and the rest). */
 export type KeyboardScrollRef = KeyboardAwareScrollViewRef;
 
-/** The scroll view for any screen with fields. A drop-in for ScrollView. */
-export function KeyboardScroll({ children, ref, ...props }: KeyboardAwareScrollViewProps & { children?: ReactNode; ref?: Ref<KeyboardScrollRef> }) {
+/** The scroll view for any screen with fields. A drop-in for ScrollView, ref included (scrollTo). */
+export function KeyboardScroll({ children, ref, ...props }: KeyboardAwareScrollViewProps & { children?: ReactNode; ref?: Ref<KeyboardAwareScrollViewRef> }) {
   return (
     <KeyboardAwareScrollView ref={ref} bottomOffset={KEYBOARD_GAP} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...props}>
       {children}
