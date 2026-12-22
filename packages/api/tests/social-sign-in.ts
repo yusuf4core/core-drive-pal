@@ -101,7 +101,10 @@ try {
   //    project until the owner switches it on), so a token is refused with words the app turns into "Apple sign-in
   //    isn't switched on yet", and the Android web flow's first step is refused the same way.
   const apple = client();
-  const refusedApple = await signInWithIdToken(apple, "apple", "not-an-apple-token").then(() => null, (err: unknown) => err);
+  // Shaped like Apple's (issuer appleid.apple.com), unsigned: Supabase stops at the provider being off.
+  const part = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
+  const appleShaped = [part({ alg: "RS256", kid: "test" }), part({ iss: "https://appleid.apple.com", aud: "com.fourcorenutrition.app", sub: "001.test", exp: Math.floor(Date.now() / 1000) + 600 }), "sig"].join(".");
+  const refusedApple = await signInWithIdToken(apple, "apple", appleShaped).then(() => null, (err: unknown) => err);
   check("Apple: a token is refused while Apple is off", refusedApple instanceof Error, refusedApple instanceof Error ? refusedApple.message : refusedApple);
   check("Apple: the app says Apple sign-in isn't switched on", socialSignInError(refusedApple, "apple") === "Apple sign-in isn’t switched on yet.", refusedApple instanceof Error ? refusedApple.message : refusedApple);
 
@@ -127,7 +130,7 @@ try {
         const { data: u, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: TEST_DATA, user_metadata: { first_name: "Sam", date_of_birth: "1995-05-05" } });
         if (error || !u.user) throw new Error(`Could not make ${label}: ${error?.message}`);
         made.push(u.user.id);
-        if (appleSub) await sql`insert into auth.identities (provider_id, user_id, identity_data, provider, created_at, updated_at) values (${appleSub}, ${u.user.id}, ${JSON.stringify({ sub: appleSub, email })}::jsonb, 'apple', now(), now())`;
+        if (appleSub) await sql`insert into auth.identities (provider_id, user_id, identity_data, provider, created_at, updated_at) values (${appleSub}, ${u.user.id}, jsonb_build_object('sub', ${appleSub}::text, 'email', ${email}::text), 'apple', now(), now())`;
         const db = createFourCoreClient(url, need("SUPABASE_PUBLISHABLE_KEY"), { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: functionsFetch } });
         const { error: e } = await db.auth.signInWithPassword({ email, password });
         if (e) throw e;
@@ -147,8 +150,7 @@ try {
       const r5 = await deleting("refused", `${sub}5`, { apple: { client: "native", authorizationCode: "fake-bad" } });
       check("Apple revoke: Apple refusing the code never stops the deletion", r5.apple === "failed" && r5.deleted, r5);
       const r6 = await deleting("none", null, { apple: { client: "native", authorizationCode: `fake:${sub}` } });
-      check("Apple revoke: an account without Apple sign-in sends nothing to Apple", r6.apple === "none" && r6.deleted, r6);
-    } finally {
+      check("Apple revoke: an account without Apple sign-in sends nothing to Apple", r6.apple === "none" && r6.deleted, r6);    } finally {
       await sql.close();
     }
   }
