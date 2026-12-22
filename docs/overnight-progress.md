@@ -3,8 +3,20 @@
 Kept by the lead planner (Fable 5.2). Updated after every step. If a session stops, the next one resumes from here:
 read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 22 Dec 13:00 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 22 Dec 13:12 UTC)
 
+- **RevenueCat is set up as far as it goes without you (22 Dec 13:10 UTC).** Your project “4Core Nutrition Ltd” already
+  had an entitlement “4Core Plus” (`4core_plus`), a `default` offering and two Test Store products, so I used them
+  rather than making a second project or a second entitlement: **the app uses `4core_plus`, not `plus`.** Added: the
+  Android app (`com.fourcorenutrition.app`) and the Play products `plus:monthly` and `plus:annual`, attached to the
+  entitlement and to the monthly and annual packages. Only the Android **public** SDK key was read (for app config).
+  **Yours to do** (exact steps come in `WAITING_FOR_YUSUF.md` on the Plus PR; summary under Waiting for Yusuf, item
+  2a): the Play subscription and its two base plans, the Play service account file, the iOS app (it needs an App Store
+  Connect key, so it waits for the Apple account), the webhook and its secret. Nothing accepted, no plan or billing
+  touched, no secret key or API keys page opened.
+- **What free members see in history views: proposal on your Ready list (item 8),** full text in
+  `docs/history-views-proposal.md`. Recommended: every record, entry, photo and the export stay free with no date
+  limit; trend charts show 30 days free and Plus adds 90 days and 1 year. A free member loses nothing they see today.
 - **4Core Plus is in the plan (22 Dec 13:00 UTC), as you approved it:** £4.99 a month, £37.99 a year, no trial; 2 streak
   freezes a month, 40 coach messages a day, all cosmetic packs (also £1.99 each), advanced metrics, session insights,
   longer history views and meal ideas; your rules on under 18s, where Plus may be offered, the paywall’s terms and the
@@ -315,6 +327,25 @@ review links to its PR comment, which carries the real time. From here, times ar
       the list, redraws, re-runs every check and independent review, and rebuilds the zip. Say if you would rather it
       started in that worktree straight away.
 2. **Monetisation:** six decisions at the end of `docs/monetisation-proposal.md`. Nothing is built until you decide.
+2a. **4Core Plus: what only you can do (22 Dec 13:12 UTC).** Exact click-by-click steps will be in
+   `WAITING_FOR_YUSUF.md` on the Plus PR; this is the list.
+   - **Play Console:** one subscription with product ID `plus`, two base plans: `monthly` (auto-renewing, 1 month,
+     £4.99) and `annual` (auto-renewing, 1 year, £37.99). Activate both. No offer or trial.
+   - **Play service account for RevenueCat:** make it in Google Cloud, grant it in Play Console, and upload the JSON
+     in RevenueCat > Apps > “4Core Nutrition Ltd (Play Store)” > Service account credentials. Then connect Google
+     developer notifications on the same page. (A credentials file: never mine to handle.)
+   - **App Store Connect, once the Apple account exists:** subscription group “4Core Plus” with `plus_monthly`
+     (1 month, £4.99) and `plus_annual` (1 year, £37.99); an in-app purchase key; then in RevenueCat add the App
+     Store app (bundle `com.fourcorenutrition.app`) with that key, add the two products, attach them to
+     `4core_plus` and to the two packages in `default`, and give me the iOS public SDK key.
+   - **RevenueCat webhook, after the Plus PR is merged and its function deployed from main:** Integrations >
+     Webhooks, the function’s URL, an authorisation value you choose, and the same value as the function secret
+     `REVENUECAT_WEBHOOK_AUTH` in Supabase. If the function needs it: put the RevenueCat secret key in Supabase as
+     `REVENUECAT_SECRET_KEY`.
+   - **Your call:** the entitlement stays `4core_plus` (yours) unless you want `plus`; a free trial (none built);
+     RevenueCat’s paywall builder (not used; the app draws its own paywall in the 4Core design); the Test Store SDK
+     key for development builds (I did not read it; say if I may, it is the key shown on the Apps page).
+
 3. **Apple Watch (#87):** the scoping document recommends not building it before launch, and first checking on a
    real watch whether #86’s Live Activity already shows in the Smart Stack (watchOS 11 and later), which may be
    enough for the first months. Seven decisions are at the end of `docs/apple-watch-scope.md`: when to build, whether
@@ -532,6 +563,34 @@ review links to its PR comment, which carries the real time. From here, times ar
    - **Follow-ups, not blocking:** the held row’s spoken label is joined in code rather than one sentence in the
      language file; two small gaps in the `routeMapLines` tests; a half-hidden route row does not scroll into view
      when chosen; badge numbers stay one size.
+
+8. **What free members see in history views (your decision for 4Core Plus; no PR, 22 Dec 13:08 UTC).** Full text and
+   the table of all 27 views: `docs/history-views-proposal.md` (read-only survey of main `7cf6a97`).
+   - **Recommended rule:** “Everything you log stays yours, with every entry, record, photo and export free, and
+     Plus adds 90-day and 1-year trends to Metrics, exercise progress and Fuel, where free shows the last 30 days.”
+     Records (workouts, runs, personal bests, benchmarks, photos, badges, export, Squad) have no date limit for
+     anyone. Trend charts are 30 days free; Plus adds 90 days and 1 year. The body metrics chart keeps its 1 year
+     for everyone (it is the only place a past body reading can be seen). **A free member loses nothing they see
+     today**, which is your 30 days applied to charts only.
+   - **Other options:** (a) strict 30 days everywhere: breaks “Free for everyone” and puts a member’s own old
+     entries behind Plus, not recommended; (b) 30 days on every chart, the body chart too: needs a free list of
+     readings first, and is only painless if decided before launch; (c) nothing existing changes and only new
+     long-range views are Plus: free members then get no new exercise or Fuel charts at all.
+   - **How locked ranges show (big design change, comes with the Plus PR’s screenshots):** 90 days and 1 year carry
+     a small lock in the chart’s range picker, adults only; a tap opens the paywall. No banner, no blurred chart,
+     nothing on Today, in the coach, while logging or in a session. Under 18s see one range and no lock.
+   - **Three things found on the way, each yours to decide:**
+     1. **The workout list stops at the last 200** (not a date limit). Someone training 5 times a week cannot reach
+        workouts older than about 9 months in the app. Paging it, free, should come before a paywall says records
+        are unlimited. Planned as a small item unless you say otherwise.
+     2. **The proposal’s “exercise charts are free today” describes the retired web demo.** They are not in the
+        native app (the maths is in core, unused). Under the recommended rule they are new: 30 days free, longer
+        on Plus.
+     3. **Under 18s see an estimated 1RM** on the library exercise screen and the muscle detail, in kg, at every
+        age. The rules say no max lifts under 18. True on main before today; a fix is planned as a small change
+        (hide it under 18) unless you want it kept.
+   - **Until you answer, M3 (history, metrics, insights) is built to the recommended rule**, on the Plus branch,
+     unmerged, with the window as one number in core so another choice is one line.
 
 ## Merged by the lead (CI passed, code-reviewer and ux-reviewer passed, no back end, site or native config)
 
@@ -785,8 +844,8 @@ review links to its PR comment, which carries the real time. From here, times ar
 | S3 Novice run of the whole app (first run, also proves the set-up) | novice-tester, started 22 Dec 12:52 UTC; holds the local stack and its own simulator | main `099f93a` | **Running.** Own simulator “4Core Novice (iPhone 17)” (`163FCCF5-F3ED-4D95-B1AF-CCCEA1B3B112`, made by the lead, development app copied from the SE’s install), local Supabase stack, a throwaway member signed up there. Nine tasks: sign up, set a goal, log a meal, log water, start and finish a workout, ask the coach, check progress, join a squad, change a setting. Screenshots to the scratchpad `novice-main-2026-12-22/`. Never the SE, never Yusuf’s account, never the live back end. |
 | S1 Sign-in: Google on Android, Sign in with Apple behind its flag | builder, started 22 Dec 12:52 UTC; waits for the local stack after the novice run; simulator only for a preview of the buttons, look-only | branch `claude/sign-in-apple-google`, PR to come | **Started.** Auth, native config and likely `supabase/`: **Yusuf’s to merge**, and a change to onboarding (big). Steps for Yusuf go into `WAITING_FOR_YUSUF.md` in the PR. No provider setting or secret is entered by any agent. May start one Android preview build if EAS is already signed in. |
 | M1 4Core Plus, stage 1: entitlement, paywall, coach cap | builder, started 22 Dec 13:00 UTC; waits its turn for the local stack; simulator only for its previews, look-only | branch `claude/plus`, PR to come | **Started.** Behind `FEATURES.plus` (off). Core rules, a `plus_entitlements` table written only by a RevenueCat webhook function (inert without its secret), the coach’s cap from the server (10 or 40), the RevenueCat SDK in one file, our own paywall, Plus in Profile, nothing for under 18s, Yusuf’s steps for Play, App Store and RevenueCat in `WAITING_FOR_YUSUF.md`. **Yusuf’s to merge; big design change; never merged by the lead.** |
-| M3a What free members see in history views (proposal) | read-only agent, started 22 Dec 13:00 UTC | no PR; goes to Ready for Yusuf | **Running.** Every history view with what a free member sees today, and where 30 days would take something away. |
-| M0 RevenueCat set-up | the lead, in Chrome | RevenueCat | **Next.** Project, two apps, the `plus` entitlement, the `default` offering with monthly and annual packages. No secret key read, no terms, no billing, no store credentials: those are listed for Yusuf. |
+| M3a What free members see in history views (proposal) | read-only agent, done 22 Dec 13:08 UTC | no PR; `docs/history-views-proposal.md` | **Done: Ready for Yusuf, item 8.** 27 views listed. Only the body metrics chart shows more than 30 days today (up to a year). Three findings beyond the tier question are in item 8. |
+| M0 RevenueCat set-up | the lead, in Chrome; done 22 Dec 13:10 UTC | RevenueCat | **Done as far as it goes without Yusuf.** In the existing project “4Core Nutrition Ltd” (made by Yusuf today, with entitlement `4core_plus`, offering `default`, packages `$rc_monthly` and `$rc_annual`, Test Store products `monthly` and `yearly`). **Made by the lead:** the Play Store app (`com.fourcorenutrition.app`); products `plus:monthly` (“4Core Plus monthly”) and `plus:annual` (“4Core Plus annual”); both attached to `4core_plus`; both set as the Play product of their package in `default`. **Tried and not made:** an App Store app (refused without the in-app purchase key) and a `plus` entitlement (refused: the display name “4Core Plus” exists, so the existing `4core_plus` is used). **Read:** the Android public SDK key only (sent to the Plus builder for app config). **Not opened:** the API keys page, Project settings, billing. **Not made:** a RevenueCat paywall (the app draws its own, your call), a webhook, anything in Play Console or App Store Connect. Store status of the two products shows “Could not check” until the Play products and the service account file exist. |
 | A1 Exercise images | animation-lead held; UX review of the stills done | #65, #74 | **UX review of the stills on the exercise screen: changes needed** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/74#issuecomment-7929148405)). Of 62 bundled exercises: 29 good, 23 acceptable for launch, 10 not good enough. Redraw priority list below. The Meshy session is still waiting on Yusuf (Waiting for Yusuf, 1a), so nothing has been redrawn. |
 
 Next when a lane frees (22 Dec 08:44 UTC): the last two accessibility fix PRs (4: A-033, A-009, A-035; 5: the stricter
@@ -1208,3 +1267,5 @@ sign-in, reset password and onboarding only. That fix is in #99.
 **22 Dec 12:54 UTC.** The other session pushed fixes to #113 (`dd1d4b4`) and sent three Android preview build links (recorded under Android preview builds): sent #113 back to both of its reviewers. It also said a simulator was on an onboarding screen and that there was no memory for a second one. I looked at the SE again (screenshot viewed and deleted): it is on Today, signed in, so the onboarding screen is on one of the two simulators that are not mine. **Memory:** with four simulators booted and Docker running the Mac was using over 8 GB of swap, so I shut the SE down (`xcrun simctl shutdown`; nothing is lost, it boots again signed in) while no agent of mine needs it; agents that need it boot it and shut it down after. The novice-tester holds its own simulator and the local stack since 12:49 UTC. Agents running: 5 (novice run, spec audit, sign-in builder, two #113 confirmations).
 
 **22 Dec 13:00 UTC. Yusuf approved monetisation (4Core Plus) with decisions.** In the plan: the offer, rules, product IDs and stages M0 to M5; the shared brief carries the rules to every agent. Started the stage 1 builder and the history-views proposal. The spec gap audit came back (copied to `docs/spec-gaps.md`; 28 gaps, now items X1 to X13 in the plan); its sign-in findings went to the sign-in builder. #113 confirmations: code PASS, UX CHANGES NEEDED (small-size text too small); sent to its session. Agents running: 4 (novice run, sign-in builder, Plus stage 1 builder, history-views proposal). Meshy credits used: 0.
+
+**22 Dec 13:12 UTC. RevenueCat set-up (M0) done in Yusuf’s Chrome.** One tab opened and closed. Made: the Play Store app, products `plus:monthly` and `plus:annual`, both attached to the existing entitlement `4core_plus` and to the packages of offering `default`. Two saves were refused by RevenueCat and changed nothing: an App Store app without the in-app purchase key, and an entitlement `plus` (its display name was taken). Read only the Android public SDK key. The Plus builder has the identifiers. The history-views proposal came back and is Ready for Yusuf item 8 (`docs/history-views-proposal.md`). Agents running: 3 (novice run, sign-in builder, Plus stage 1 builder).
