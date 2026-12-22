@@ -54,7 +54,7 @@ export function abandonAfterSignInError(step: SocialSignInStep | null, e: unknow
   return step === "create-profile" && e instanceof UnderAgeError ? "under-16" : null;
 }
 
-const OFFLINE_WORDS =/network|fetch|offline|timed? ?out/i;
+const OFFLINE_WORDS = /network|fetch|offline|timed? ?out/i;
 const said = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /**

@@ -1,5 +1,5 @@
 import { describe, expect, it, test } from "bun:test";
-import { DEFAULT_LOG_BUTTON_SIDE, LOG_BUTTON, LOG_BUTTON_SIDE_LABEL, LOG_BUTTON_SIDES, logButtonClearance, logButtonContentPadding, logButtonListBottom, logButtonSide, LOG_BUTTON_LIFT, ACCESSIBILITY_TEXT_SCALE, tileColumns, stackBesideFigure, logButtonRowInset, toastDuration, BOLDER_FONT, fitSheetDetents, stackLabelRows, LIST_END_GAP } from "../src/display.ts";
+import { DEFAULT_LOG_BUTTON_SIDE, LOG_BUTTON, LOG_BUTTON_SIDE_LABEL, LOG_BUTTON_SIDES, logButtonClearance, logButtonContentPadding, logButtonListBottom, logButtonSide, LOG_BUTTON_LIFT, ACCESSIBILITY_TEXT_SCALE, tileColumns, stackBesideFigure, MINIMAL_BACK_FROM, minimalBackButton, logButtonRowInset, toastDuration, BOLDER_FONT, fitSheetDetents, stackLabelRows, LIST_END_GAP } from "../src/display.ts";
 
 describe("log button side", () => {
   it("defaults to the right", () => {
@@ -152,5 +152,24 @@ describe("stackLabelRows", () => {
   test("rows with no value, and an unmeasured width, never stack", () => {
     expect(stackLabelRows([{ label: 400, value: 0 }], 300, 8)).toBe(false);
     expect(stackLabelRows([{ label: 400, value: 400 }], 0, 8)).toBe(false);
+  });
+});
+
+describe("minimalBackButton", () => {
+  it("keeps the back title up to xLarge, where it still fits", () => {
+    expect(minimalBackButton(0.82)).toBe(false);
+    expect(minimalBackButton(1)).toBe(false);
+    expect(minimalBackButton(1.118)).toBe(false);
+  });
+
+  it("shows the chevron alone from xxLarge (1.235) and at every larger size, so nothing reads as an ellipsis", () => {
+    expect(minimalBackButton(MINIMAL_BACK_FROM)).toBe(true);
+    expect(minimalBackButton(1.235)).toBe(true);
+    expect(minimalBackButton(1.353)).toBe(true);
+    expect(minimalBackButton(3.571)).toBe(true);
+  });
+
+  it("starts before the accessibility sizes, where the figure beside the coach's line also stacks", () => {
+    expect(MINIMAL_BACK_FROM).toBeLessThan(ACCESSIBILITY_TEXT_SCALE);
   });
 });
