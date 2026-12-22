@@ -123,15 +123,31 @@ export const FEWER_DAYS_WEEKS = 3;
 /**
  * Fewer training days, when each of the last 3 full weeks was at least one session short of the plan. Only a
  * suggestion: the member taps Apply or Not now. Never under 2 days.
+ *
+ * Only weeks the member could have trained on this plan count: `since` is the day the plan was made (null when not
+ * known), and every week looked at must start on or after it. A member who joined today, or part way through those
+ * weeks, gets no suggestion. Nothing logged at all gets none either: the app cannot tell a break from training it
+ * did not see.
  */
-export function bigChange(i: { today: string; planDays: number; history: readonly WorkoutEntry[]; /** Weeks already answered with Not now (their Monday). */ dismissed?: readonly string[] }): BigChange | null {
-  if (i.planDays <= 2) return null;
+export function bigChange(i: { today: string; planDays: number; history: readonly WorkoutEntry[]; /** The day this plan was made (YYYY-MM-DD). */ since: string | null; /** Weeks already answered with Not now (their Monday). */ dismissed?: readonly string[] }): BigChange | null {
+  if (i.planDays <= 2 || !i.since) return null;
+  const now = dayNumber(i.today);
+  const thisMonday = now - ((now + 3) % 7);
+  const firstLookedAt = thisMonday - 7 * FEWER_DAYS_WEEKS;
+  const since = dayNumber(i.since);
+  if (!Number.isFinite(since) || since > firstLookedAt) return null;
   const done = Array.from({ length: FEWER_DAYS_WEEKS }, (_, w) => new Set(i.history.filter((x) => weekIndex(x.date, i.today) === w + 1).map((x) => x.date)).size);
   if (!done.every((n) => n <= i.planDays - 1)) return null;
-  const to = Math.max(2, Math.round(done.reduce((a, n) => a + n, 0) / done.length));
+  const total = done.reduce((a, n) => a + n, 0);
+  if (total === 0) return null;
+  const average = Math.round(total / done.length);
+  const to = Math.max(2, average);
   if (to >= i.planDays) return null;
-  const now = dayNumber(i.today);
-  const monday = new Date((now - ((now + 3) % 7)) * 86_400_000).toISOString().slice(0, 10);
+  const monday = new Date(thisMonday * 86_400_000).toISOString().slice(0, 10);
   if (i.dismissed?.includes(monday)) return null;
-  return { kind: "fewer-days", from: i.planDays, to, reason: t("plan:adaptive.fewerDays", { count: to, planned: i.planDays }) };
+  // “About n days” only when n is what they did. Under 2 a week, the words say fewer than planned instead.
+  const reason = average === to
+    ? t("plan:adaptive.fewerDays", { count: to, planned: i.planDays })
+    : t("plan:adaptive.fewerDaysFewer", { count: to, planned: i.planDays });
+  return { kind: "fewer-days", from: i.planDays, to, reason };
 }

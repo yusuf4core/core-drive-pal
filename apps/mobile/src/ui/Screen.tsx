@@ -1,4 +1,5 @@
 import { LOG_BUTTON, logButtonContentPadding } from "@4core/core/display";
+import { useIsFocused } from "expo-router";
 import type { ReactNode } from "react";
 import { RefreshControl, View, type ViewStyle } from "react-native";
 import { SafeAreaView, useSafeAreaInsets, type Edge } from "react-native-safe-area-context";
@@ -28,6 +29,9 @@ type Props = {
 
 export function Screen({ children, header, scroll = true, refreshing = false, onRefresh, edges = ["top", "left", "right"], contentStyle, nativeHeader = false, logButton = false }: Props) {
   const c = useColours();
+  // Only the screen in front follows the keyboard. A sheet over it (Add friends over Squad) has its own fields:
+  // without this, the screen behind scrolled for them too and was left scrolled, its segment bar under the header.
+  const focused = useIsFocused();
   const { bottom: room } = useLogButtonRoom();
   // Inside a tab, the safe area counts the tab bar, and the scroll view insets its content by that much already.
   const tabInsets = useSafeAreaInsets();
@@ -41,6 +45,7 @@ export function Screen({ children, header, scroll = true, refreshing = false, on
       {scroll ? (
         // Keyboard aware: a focused field always sits clear above the keyboard, and a tap outside it closes it.
         <KeyboardScroll
+          enabled={focused}
           contentContainerStyle={[padding, contentStyle]}
           contentInsetAdjustmentBehavior="automatic"
           refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={c.accentText} /> : undefined}

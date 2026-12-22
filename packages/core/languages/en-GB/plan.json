@@ -407,6 +407,7 @@
   },
   "nextUp": {
     "ofDoneThisWeek": "{{planName}}. {{doneThisWeek}} of {{sessionsThisWeek}} done this week.",
+    "ofDoneFirstWeek": "{{planName}}. {{doneThisWeek}} of {{sessionsThisWeek}} done in your first week.",
     "aboutMin": "About {{estMinutes}} min",
     "km": "{{value}} km",
     "aboutMin2": "{{distance}} · about {{estMinutes}} min",
@@ -428,6 +429,14 @@
       "saturday": "Saturday",
       "sunday": "Sunday",
       "tomorrowLower": "tomorrow"
+    },
+    "logTile": {
+      "start": "Start workout",
+      "resume": "Resume workout",
+      "empty": "Empty workout",
+      "today": "Today: {{title}}",
+      "next": "Rest day. Next up: {{title}}",
+      "catchUp": "Catch up: {{title}}"
     }
   },
   "onboarding": {
@@ -699,6 +708,7 @@
     "lighterBreak": "Lighter today: it’s been {{days}} days since your last workout.",
     "muscleBusy": "One set fewer: this muscle did a lot in the last 2 days.",
     "fewerDays_one": "You’ve trained about {{count}} day a week for 3 weeks, not {{planned}}. A {{count}}-day plan may suit you better.",
-    "fewerDays_other": "You’ve trained about {{count}} days a week for 3 weeks, not {{planned}}. A {{count}}-day plan may suit you better."
+    "fewerDays_other": "You’ve trained about {{count}} days a week for 3 weeks, not {{planned}}. A {{count}}-day plan may suit you better.",
+    "fewerDaysFewer": "For 3 weeks you’ve logged fewer than {{planned}} workouts a week. A {{count}}-day plan may be easier to keep to."
   }
 }

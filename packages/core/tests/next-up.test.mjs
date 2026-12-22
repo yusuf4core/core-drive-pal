@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { isTrainingDay, nextUpLine, nextUpSession, weekRange } from "../src/next-up.ts";
+import { isTrainingDay, logWorkoutTile, nextUpLine, nextUpSession, weekRange } from "../src/next-up.ts";
 
 const day = (id, dayLabel) => ({ id, dayLabel, title: id, estMinutes: 50, load: "moderate", exercises: [] });
 const prog = { id: "ul", goal: "strength", name: "Upper Lower", daysPerWeek: 3, deloadEvery: 5, summary: "", days: [day("upper-a", "Mon"), day("lower-a", "Wed"), day("upper-b", "Fri")] };
@@ -124,6 +124,17 @@ describe("a plan that began this week", async () => {
     expect(nextUpLine({ doneThisWeek: 0, sessionsThisWeek: 0, when: "Next week" }, "Marathon")).toBe("Marathon. Your plan starts next week.");
   });
 
+  it("says a part week is the first week, so 0 of 2 never reads as wrong against a 3-day plan", () => {
+    // Began Tuesday 8 December: Monday’s session came before it, so this week holds 2 of the plan’s 3.
+    const tue = new Date(2026, 11, 8, 12, 0);
+    const next = nextUpSession(prog, [], tue, at(8));
+    expect(next).toMatchObject({ sessionsThisWeek: 2, doneThisWeek: 0, firstWeek: true });
+    expect(nextUpLine(next, "Build muscle")).toBe("Build muscle. 0 of 2 done in your first week.");
+    // A full week has no first-week words.
+    expect(nextUpSession(prog, [], tue, at(1)).firstWeek).toBeUndefined();
+    expect(nextUpLine(nextUpSession(prog, [], tue, at(1)), "Build muscle")).toBe("Build muscle. 0 of 3 done this week.");
+  });
+
   it("shows a plan begun mid-week from its first day, and when it starts", () => {
     const sun = new Date(2026, 11, 13, 9, 0);
     const late = trainWeek(prog, [], sun, at(13));
@@ -162,5 +173,25 @@ describe("a plan that began this week", async () => {
         }
       }
     }
+  });
+});
+
+describe("the Start workout tile in + Log", () => {
+  const day = { id: "d2", title: "Lower body" };
+  it("opens today’s planned session by name", () => {
+    expect(logWorkoutTile({ day, when: "Today", isToday: true, todayDone: false }, null)).toEqual({ kind: "today", dayId: "d2", title: "Start workout", detail: "Today: Lower body" });
+  });
+  it("on a rest day offers the next planned session by name", () => {
+    expect(logWorkoutTile({ day, when: "Tomorrow", isToday: false, todayDone: false }, null)).toEqual({ kind: "next", dayId: "d2", title: "Start workout", detail: "Rest day. Next up: Lower body" });
+  });
+  it("offers a missed session to catch up", () => {
+    expect(logWorkoutTile({ day, when: "Catch up", isToday: false, todayDone: false }, null)).toMatchObject({ kind: "catch-up", dayId: "d2", detail: "Catch up: Lower body" });
+  });
+  it("starts an empty workout with no plan, or once today’s session is done", () => {
+    expect(logWorkoutTile(null, null)).toEqual({ kind: "empty", dayId: null, title: "Start workout", detail: "Empty workout" });
+    expect(logWorkoutTile({ day, when: "Tomorrow", isToday: false, todayDone: true }, null).kind).toBe("empty");
+  });
+  it("resumes a workout already running", () => {
+    expect(logWorkoutTile({ day, when: "Today", isToday: true, todayDone: false }, { title: "Push" })).toEqual({ kind: "resume", dayId: null, title: "Resume workout", detail: "Push" });
   });
 });

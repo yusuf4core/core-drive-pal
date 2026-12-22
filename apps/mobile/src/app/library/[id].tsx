@@ -7,6 +7,7 @@ import { useMemo } from "react";
 import { Alert, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
+import { useAge } from "@/data/body";
 import { useCustomExercises, useDeleteCustomExercise } from "@/data/library";
 import { useWorkoutHistory } from "@/data/train";
 import { useFormat } from "@/lib/units";
@@ -23,11 +24,13 @@ export default function ExerciseScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const custom = useCustomExercises();
   const history = useWorkoutHistory();
+  // Under 18s see no estimated 1RM (exerciseStats leaves it out).
+  const age = useAge();
   const remove = useDeleteCustomExercise();
   // custom.data: a member's own exercise is in the registry once it loads.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const ex = useMemo(() => exerciseById(id ?? ""), [id, custom.data]);
-  const stats = useMemo(() => (ex ? exerciseStats(ex, history.data ?? []) : null), [ex, history.data]);
+  const stats = useMemo(() => (ex ? exerciseStats(ex, history.data ?? [], age) : null), [ex, history.data, age]);
 
   if (!ex) {
     return (

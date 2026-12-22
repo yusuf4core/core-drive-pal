@@ -3,12 +3,18 @@ import { formatLitres } from "@4core/core/cores";
 import { localDateKey } from "@4core/core/data";
 import { draftFromEntry, draftFromFood, draftsFromEntries, logSheetSearch, logSheetStart, slotForHour, yesterdaySlots, type LogResult } from "@4core/core/fuel";
 import { fmtInt } from "@4core/core/simple";
+import { logWorkoutTile, nextUpSession } from "@4core/core/next-up";
+import { EMPTY_DAY, FREE_PROGRAMME } from "@4core/core/workout-templates";
 import { router, type Href } from "expo-router";
 import { BedDouble, Camera, Copy, Droplet, Dumbbell, Footprints, MessageSquareText, PenLine, ScanBarcode, Scale, Search, Sparkles, Timer, Utensils } from "lucide-react-native";
 import { useMemo, useState, type ReactNode } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
+import { useBeginWorkout } from "@/components/train/useBeginWorkout";
 import { useAiGate } from "@/data/coach";
+import { useActivePlan, useWeekWorkouts } from "@/data/queries";
+import { useLive } from "@/lib/live-workout";
+import { useWeekSetting } from "@/lib/prefs";
 import { useFoodLog, useFuelActions, useSavedFoods, useSavedMeals, useTodayCores, useWater } from "@/data/fuel";
 import { FEATURES } from "@/lib/features";
 import { openConfirm } from "@/lib/log-draft";
@@ -32,12 +38,27 @@ export default function LogSheet() {
   const { cores } = useTodayCores();
   const actions = useFuelActions();
   const ai = useAiGate();
+  const plan = useActivePlan();
+  const week = useWeekWorkouts();
+  const weekSetting = useWeekSetting();
+  const live = useLive();
+  const begin = useBeginWorkout();
 
   const log = food.data ?? [];
   const start = useMemo(() => logSheetStart({ log, savedMeals: savedMeals.data ?? [] }), [log, savedMeals.data]);
   const results = useMemo(() => logSheetSearch(query, { log, savedMeals: savedMeals.data ?? [], savedFoods: savedFoods.data ?? [] }), [query, log, savedMeals.data, savedFoods.data]);
   const yesterday = useMemo(() => yesterdaySlots(log, today), [log, today]);
   const waterMl = (water.data ?? []).reduce((n, w) => n + w.amount_ml, 0);
+  // What Start workout does, said on the tile: today’s session, the next one on a rest day, or an empty workout.
+  const programme = plan.data?.programme ?? null;
+  const next = programme ? nextUpSession(programme, week.data ?? [], new Date(), plan.data?.plan.created_at ?? null, weekSetting) : null;
+  const workout = logWorkoutTile(next, live ? { title: live.title } : null);
+  const startWorkout = () => {
+    router.dismissAll();
+    if (workout.kind === "resume") router.push("/logger");
+    else if (workout.kind === "empty") begin(EMPTY_DAY, FREE_PROGRAMME);
+    else if (workout.dayId) router.push({ pathname: "/session/[dayId]", params: { dayId: workout.dayId } });
+  };
 
   const go = (href: Href) => router.push(href);
   const pick = (r: LogResult) => {
@@ -116,7 +137,7 @@ export default function LogSheet() {
             <Tile icon={<PenLine size={22} color={c.accentText} />} title={t("screens:log.index.quickAdd")} detail={t("screens:log.index.caloriesAndMacros")} onPress={() => go({ pathname: "/log/food", params: { meal, tab: "quick" } })} />
             <Tile icon={<Copy size={22} color={c.accentText} />} title={t("screens:log.index.copyAMeal")} detail={t("screens:log.index.yesterdayOrEarlier")} onPress={() => go({ pathname: "/log/copy", params: { slot: meal } })} />
             <Tile icon={<Utensils size={22} color={c.accentText} />} title={t("screens:log.index.searchFood")} detail={t("screens:log.index.ukFoodsAndBarcodes")} onPress={() => go({ pathname: "/log/food", params: { meal } })} />
-            <Tile icon={<Dumbbell size={22} color={c.core.performance} />} title={t("screens:log.index.startWorkout")} detail={t("screens:log.index.todaySSession")} onPress={() => { router.dismissAll(); router.navigate("/train"); }} />
+            <Tile icon={<Dumbbell size={22} color={c.core.performance} />} title={workout.title} detail={workout.detail} testID="log-start-workout" onPress={startWorkout} />
             <Tile icon={<Footprints size={22} color={c.core.performance} />} title={t("screens:log.index.recordARun")} detail={t("screens:log.index.runWalkOrRideWith")} onPress={() => { router.dismissAll(); router.push("/run"); }} />
             <Tile icon={<Timer size={22} color={c.core.performance} />} title={t("screens:log.index.logActivity")} detail={t("screens:log.index.swimPadelYogaAndMore")} onPress={() => go("/log/activity")} />
             <Tile icon={<BedDouble size={22} color={c.core.recovery} />} title={t("screens:log.index.logSleep")} detail={t("screens:log.index.lastNight")} onPress={() => go("/log/sleep")} />
@@ -166,10 +187,10 @@ function Pill({ label, onPress, primary = false, onSheet = false, testID, access
   );
 }
 
-function Tile({ icon, title, detail, onPress }: { icon: ReactNode; title: string; detail: string; onPress: () => void }) {
+function Tile({ icon, title, detail, onPress, testID }: { icon: ReactNode; title: string; detail: string; onPress: () => void; testID?: string }) {
   const c = useColours();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${title}. ${detail}`} style={({ pressed }) => [{ flexGrow: 1, flexBasis: "45%", minHeight: 84, borderRadius: radius.inner, backgroundColor: c.surface2, padding: space.md, gap: space.sm, justifyContent: "space-between" }, pressed && { opacity: 0.75 }]}>
+    <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={`${title}. ${detail}`} style={({ pressed }) => [{ flexGrow: 1, flexBasis: "45%", minHeight: 84, borderRadius: radius.inner, backgroundColor: c.surface2, padding: space.md, gap: space.sm, justifyContent: "space-between" }, pressed && { opacity: 0.75 }]}>
       {icon}
       <View>
         <Text variant="bodyStrong">{title}</Text>

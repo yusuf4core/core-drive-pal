@@ -78,7 +78,8 @@
     "sessionDone": "Session done",
     "trainingDayLogYourWorkout": "Training day. Log your workout",
     "restDay": "Rest day",
-    "logLastNightSSleep": "Log last night’s sleep"
+    "logLastNightSSleep": "Log last night’s sleep",
+    "waterForTraining": "Includes {{amount}} for today’s training."
   },
   "mealIdeas": {
     "ideasHigherInCalories": "Ideas, higher in calories",

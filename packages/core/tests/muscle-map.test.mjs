@@ -241,6 +241,22 @@ describe("this week", () => {
     expect(line(bench(4), [session("done", "bench-press"), session("upcoming", "calf-raise")])).toBe("On track. 1 muscle still to come.");
     expect(line([], [session("missed", "bench-press", "back-squat", "barbell-row", "conv-deadlift"), session("today", "calf-raise")])).toMatch(/^Behind after a missed session: [a-z ,]+ and \d+ more\. 1 muscle still to come\.$/);
   });
+
+  it("is never on track when a done session left planned muscles with no sets", () => {
+    const line = (sets, sessions) => weekSummary(weekByRegion(sets, sessions, TODAY));
+    // One set of squats from a full-body session: the other muscles it planned are not on track.
+    const squat = [set("2026-12-14", "back-squat", 20, 15)];
+    const fullBody = session("done", "back-squat", "bench-press", "barbell-row");
+    const week = weekByRegion(squat, [fullBody, session("upcoming", "calf-raise")], TODAY);
+    expect(chest(week)).toMatchObject({ status: "none", skipped: true });
+    expect(week.find((w) => w.region === "quadriceps").skipped).toBe(false);
+    const text = line(squat, [fullBody, session("upcoming", "calf-raise")]);
+    expect(text).not.toMatch(/On track/);
+    expect(text).toMatch(/^Planned but not trained yet: [a-z0-9 ,]+\. 1 muscle still to come\.$/);
+    expect(text).toContain("chest");
+    // Every planned muscle with sets, some short: still on track, as before.
+    expect(line(bench(2), [session("done", "bench-press")])).toBe("On track. Every planned muscle trained.");
+  });
 });
 
 describe("level colours", () => {

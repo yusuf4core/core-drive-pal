@@ -1127,7 +1127,8 @@
       "setNone_other": "{{count}} sets",
       "setAbout_one": "About {{count}} set",
       "setAbout_other": "About {{count}} sets",
-      "liftLine": "Est. 1RM {{kg}} kg, {{ratio}} x bodyweight. {{source}}."
+      "liftLine": "Est. 1RM {{kg}} kg, {{ratio}} x bodyweight. {{source}}.",
+      "liftLineNoMax": "{{source}}."
     },
     "photosAdd": {
       "savedOnThisPhoneOnly": "Saved on this phone only.",
@@ -1217,6 +1218,7 @@
       "drinks": "Drinks",
       "n400MgCaffeine": "{{caffeine}} / 400 mg caffeine",
       "tapAGlassToRemove": "Tap a glass to remove it.",
+      "removesThisGlass": "Removes this glass. You can undo it.",
       "ml": "{{amount_ml}} ml · {{localeTimeString}}",
       "customWaterAmount": "Custom water amount",
       "addWater": "Add {{label}} water",
@@ -1605,8 +1607,6 @@
       "yesterdayOrEarlier": "Yesterday or earlier",
       "searchFood": "Search food",
       "ukFoodsAndBarcodes": "UK foods and barcodes",
-      "startWorkout": "Start workout",
-      "todaySSession": "Today’s session",
       "recordARun": "Record a run",
       "runWalkOrRideWith": "Run, walk or ride with GPS",
       "logActivity": "Log activity",
@@ -1698,7 +1698,7 @@
       "add2": "Add",
       "flOz": "{{v}} fl oz",
       "ml": "{{v}} ml",
-      "each4coreCanAddsOf": "Each 4Core can adds {{liquid}} of fluid. Caffeine never fills a core.",
+      "each4coreCanAddsOf": "Each 4Core can adds {{liquid}} of fluid. Caffeine never fills a Core.",
       "typedFlOz": "{{value}} fl oz",
       "typedMl": "{{value}} ml",
       "customAmountFlOz": "Custom amount (fl oz)",

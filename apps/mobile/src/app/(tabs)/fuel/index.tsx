@@ -1,7 +1,7 @@
 import { t } from "@/lib/i18n";
 import { canFluidMl, ENERGY_FILLS, formatLitres } from "@4core/core/cores";
 import { caffeineState, localDateKey, longDate } from "@4core/core/data";
-import { draftFromEntry, draftsFromEntries, fuelDay, slotEntries, previousDay, type SlotSummary } from "@4core/core/fuel";
+import { draftFromEntry, draftsFromEntries, fuelDay, slotEntries, previousDay, waterTargetLine, type SlotSummary } from "@4core/core/fuel";
 import { goalLabel, type GoalType } from "@4core/core/goals";
 import { actionSheetOptions, alertPicks, mealMenu, pickedKey, type MealMenuKey } from "@4core/core/meal-menu";
 import type { LogEntry } from "@4core/core/log";
@@ -48,6 +48,8 @@ export default function FuelScreen() {
   const canMl = canFluidMl(todayEntries);
   const targets = cores?.targets;
   const hydrationTotal = waterMl + canMl;
+  // Why today’s target is above the rest-day one, so a moving target is never a surprise.
+  const waterReason = cores ? waterTargetLine(cores.waterTrainingMl, fmt.liquid(cores.waterTrainingMl)) : null;
   const waterPct = targets ? Math.min(100, (hydrationTotal / targets.waterMl) * 100) : 0;
   const drinks = todayEntries.filter((e) => e.kind === "4core" || e.nutrients.caffeine > 0 || e.unit === "ml");
   const caffeine = todayEntries.reduce((n, e) => n + e.nutrients.caffeine, 0);
@@ -178,6 +180,7 @@ export default function FuelScreen() {
           <Text variant="label" tone="accent">{t("screens:tabs.fuel.ofTarget", { waterPct: Math.floor(waterPct) })}</Text>
         </View>
         <Text variant="title">{fmt.liquidTotal(hydrationTotal)} <Text variant="caption" tone="muted">/ {fmt.liquidTotal(targets?.waterMl ?? 0)}</Text></Text>
+        {waterReason ? <Text variant="caption" tone="muted">{waterReason}</Text> : null}
         <Bar pct={waterPct} colour={c.core.hydration} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
           <WaterButton label={t("screens:tabs.fuel.n250Ml")} onPress={() => actions.addWater(250)} />
@@ -203,7 +206,7 @@ export default function FuelScreen() {
             <Text variant="caption" tone="muted">{t("screens:tabs.fuel.tapAGlassToRemove")}</Text>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
               {(water.data ?? []).map((w) => (
-                <Chip key={w.id} label={t("screens:tabs.fuel.ml", { amount_ml: w.amount_ml, localeTimeString: new Date(w.logged_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) })} onPress={() => actions.removeWater(w)} />
+                <Chip key={w.id} label={t("screens:tabs.fuel.ml", { amount_ml: w.amount_ml, localeTimeString: new Date(w.logged_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) })} accessibilityHint={t("screens:tabs.fuel.removesThisGlass")} onPress={() => actions.removeWater(w)} />
               ))}
             </View>
           </View>

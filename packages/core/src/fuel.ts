@@ -559,7 +559,17 @@ export type LiveCores = {
   eaten: { kcal: number; protein: number };
   /** One line per core on where it stands, such as “1,530 of 3,390 kcal”. */
   details: Record<CoreId, string>;
+  /** The part of today’s water target added for training, in ml: 0 on a rest day. See waterTargetLine. */
+  waterTrainingMl: number;
 };
+
+/**
+ * Why today’s water target is what it is, when it differs from the rest-day base: the part added for training.
+ * `amount` is that part already formatted in the member’s units. Null on a rest day.
+ */
+export function waterTargetLine(waterTrainingMl: number, amount: string): string | null {
+  return waterTrainingMl > 0 ? tx("fuel:fuel.waterForTraining", { amount }) : null;
+}
 
 /**
  * The day's 4 Cores worked out from what was logged, so Today moves the moment food or water is added.
@@ -568,6 +578,7 @@ export type LiveCores = {
  */
 export function liveCores(input: LiveCoresInput): LiveCores {
   const base = profileDayTargets(input.profile, input.age, input.trainingDay);
+  const restWaterMl = input.trainingDay ? profileDayTargets(input.profile, input.age, false).waterMl : base.waterMl;
   // Session calories put on the day go to carbs, the fuel for training. Protein and fat stay as set.
   const extra = importedKcalAdded({ enabled: input.addImported === true, age: input.age, importedKcal: input.importedKcal ?? 0 }) + Math.max(0, Math.round(input.activityKcal ?? 0));
   const targets = extra ? { ...base, kcal: base.kcal + extra, carbs: base.carbs + Math.round(extra / 4) } : base;
@@ -606,5 +617,6 @@ export function liveCores(input: LiveCoresInput): LiveCores {
       hydration: detail("hydration"),
       recovery: input.sleep ? detail("recovery") : tx("fuel:fuel.logLastNightSSleep"),
     },
+    waterTrainingMl: Math.max(0, targets.waterMl - restWaterMl),
   };
 }

@@ -16,6 +16,7 @@ import {
   fuelDay,
   isValidBarcode,
   liveCores,
+  waterTargetLine,
   logSheetSearch,
   logSheetStart,
   manualFood,
@@ -360,6 +361,19 @@ describe("Open Food Facts", () => {
 
 describe("live 4 Cores", () => {
   const base = { profile: JAKE_PROFILE, age: 30, entries: [], waterMl: 0, trainingDay: false, workoutLoggedToday: false, fallbackRecovery: 64 };
+
+  it("says why today’s water target is higher than the rest-day base, and only then", () => {
+    const rest = liveCores(base);
+    const training = liveCores({ ...base, trainingDay: true });
+    expect(rest.waterTrainingMl).toBe(0);
+    expect(training.waterTrainingMl).toBe(training.targets.waterMl - rest.targets.waterMl);
+    expect(training.waterTrainingMl).toBeGreaterThan(0);
+    expect(waterTargetLine(rest.waterTrainingMl, "0 ml")).toBeNull();
+    expect(waterTargetLine(training.waterTrainingMl, "500 ml")).toBe("Includes 500 ml for today’s training.");
+    // Under 18 the same: the line follows the target, whatever it is.
+    const teen = liveCores({ ...base, age: 16, trainingDay: true });
+    expect(teen.waterTrainingMl).toBe(teen.targets.waterMl - liveCores({ ...base, age: 16 }).targets.waterMl);
+  });
 
   it("adds connected app and watch calories only with the switch on, capped, and never under 18", () => {
     const plain = liveCores(base).targets;
