@@ -3,7 +3,7 @@
 Kept by the lead planner (Fable 5.2). Updated after every step. If a session stops, the next one resumes from here:
 read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 22 Dec 09:16 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 22 Dec 09:18 UTC)
 
 - **Please read first: the simulator account.** The iPhone SE simulator my reviewers have used all night is signed in
   to an account with your first name and a hand-picked username (Level 1, 0 XP, no workouts), not to a seeded test
@@ -1051,3 +1051,12 @@ sign-in, reset password and onboarding only. That fix is in #99.
 **22 Dec 09:16 UTC.** #111 merged (`099f93a`): 19 merged by the lead. All six open PR branches (#95, #100, #102, #106, #107, #109) merge with the new main without a textual conflict; a reviewer is running the tests on each merged tree. Agents running: 2 (#109 UX confirmation on the simulator, the trial-merge check).
 
 **22 Dec 09:18 UTC.** Follow-ups 4 builder started. Agents running: 3 (#109 UX confirmation on the simulator, the trial-merge check, Follow-ups 4 builder).
+
+**Stopped on the usage limit (22 Dec 09:18 UTC).** State at this moment, for the next session:
+- **Merged by the lead this morning since 08:30 UTC:** #105 (`87181e3`), #110 (`23e160c`), #112 (`881ccf4`), #111 (`099f93a`). 19 in all. Main is `099f93a`.
+- **Ready for Yusuf, each needs “Update branch”:** #95 (`02568bd`), #100 (`a92a487`), #102 (`f839916`), #106 (`0b88e43`), #107 (`d24eada`). All five passed every test on a trial merge with main `23e160c`; the same check against `099f93a` was running when this stopped (agent ac71562eb17aaf705, read-only) and its result is not in. All six open branches merge with `099f93a` without a textual conflict.
+- **#109 route suggestions** (head `7a64e68`): code confirmation 2 PASS. The UX confirmation (agent a421198a32c530bb8) held the simulator lock from 09:12 UTC and may have been cut off part way: on resume check `simulator.lock` in the session scratchpad, any Metro it left (`ps aux | grep "expo start"`), a copied `apps/mobile/.env` in its worktree, and that the SE is back to light, default text size, Bold Text off, on Today. If its comment is on the PR and says PASS, #109 goes to Ready for Yusuf (touches `supabase/`); it must be brought up to date with main first (clean by `git merge-tree`; tests on the merged tree not yet confirmed).
+- **Follow-ups 4** (agent abb03dd7f1e7c39b3, branch `claude/follow-ups-4`): started 09:18 UTC and stopped by me at the limit, nothing pushed that I know of. Restart it from its brief (the in-progress row lists the items).
+- **Not started:** nothing else. Back end lanes are held until some of Yusuf’s six merge. The last two accessibility fix PRs wait for #95.
+- **Waiting for Yusuf, new this morning:** 1j (the crash reporting warning: navigation breadcrumbs very likely lost; four options).
+- No deploys, no live migrations, no EAS updates. Meshy credits used: 0.
