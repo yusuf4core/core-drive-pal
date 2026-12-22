@@ -3,7 +3,7 @@
 Kept by the lead planner (Fable 5.2). Updated after every step. If a session stops, the next one resumes from here:
 read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 22 Dec 18:24 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 22 Dec 18:25 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -102,6 +102,10 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
   price change and “4Core Plus terms”, and none of the three exists yet (the builder’s claim that those lines were gone or
   true was wrong). The code confirmation is still queued for the local stack.
 - **18:24 UTC: started** #122’s code review and #117’s code stamp at `d8c8edd`. #123’s UX review takes the next lane.
+- **18:25 UTC hourly check.** The Meshy session is working again (a Blender render started about 18:19 UTC in its
+  worktree, more spec files changed), so the animation-lead stays held and nothing of its is touched; Meshy credits used
+  by me: 0. No new PRs since #123. All seven lanes are in use, so no new plan item started; queued for the next lanes:
+  #123 UX review, #122 UX review, #120 UX confirmation after its round 4, novice passes for #117 and #119.
 - **Resumed 22 Dec 17:13 UTC after the usage limit (stopped 14:04 UTC; about three hours lost).** All seven agents had
   been cut off mid-step with nothing posted, and all seven are running again from where they stopped: Plus stage 1L
   (#118, now at `89f02c8`), Today fix round 1 (#119), Follow-ups 5 fix round 2 (#120), the #117 UX review, the #116
