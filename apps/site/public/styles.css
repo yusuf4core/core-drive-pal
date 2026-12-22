@@ -77,8 +77,8 @@ th, td { text-align: left; vertical-align: top; padding: 0.7rem 0.85rem; border-
 th { font-weight: 600; color: var(--muted); background: var(--surface); }
 tbody tr:last-child td { border-bottom: 0; }
 td:first-child { min-width: 9rem; }
-/* Phones: two-column tables wrap at their natural width; wider ones (class="stack", from build.mjs) become one card
-   per row, each value under its column heading, so no column is ever off screen. */
+/* Phones: every table (class="stack", from build.mjs) becomes one card per row, each value under its column heading,
+   so no column is ever off screen, even at 200% text. */
 @media (max-width: 40rem) {
   td:first-child { min-width: 0; }
   table.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -86,6 +86,9 @@ td:first-child { min-width: 9rem; }
   table.stack tbody tr:last-child { border-bottom: 0; }
   table.stack td { display: block; border: 0; padding: 0.25rem 0.85rem; }
   table.stack td::before { content: attr(data-label); display: block; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+  /* The first value is the card's title, so its column label is not repeated on every card. */
+  table.stack td:first-child { font-weight: 600; }
+  table.stack td:first-child::before { content: none; }
 }
 /* A heading reached from a link keeps some space above it. */
 [id] { scroll-margin-top: 1.5rem; }

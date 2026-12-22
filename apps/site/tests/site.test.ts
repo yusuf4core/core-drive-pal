@@ -1,7 +1,7 @@
 // app.4corefuel.com: every route is built, the link files are what iOS and Android expect, link
 // pages are private, and copy follows the house rules.
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 // @ts-expect-error plain JavaScript build script
@@ -138,15 +138,21 @@ describe("legal pages", () => {
     for (const fn of ["addPost", "addComment", "createGroup", "updateGroup", "setBio", "setAvatar"]) expect(squad).toContain(`async function ${fn}(`);
     expect(readFileSync(join(repo, "supabase/functions/squad/messages.ts"), "utf8")).toContain("checkWords(raw, MESSAGE_MAX");
     const html = read("privacy.html");
-    for (const words of ["post titles and captions", "the workout and exercise names on a post", "comments", "messages", "group names and descriptions", "your bio", "Your bio and profile photo are checked even if Squad is off"]) expect(html).toContain(words);
+    for (const words of ["<li>post titles and captions, and the workout and exercise names on a post</li>", "<li>comments and messages</li>", "<li>group names and descriptions</li>", "<li>photos on posts</li>", "<li>your bio and profile photo, even if Squad is off</li>"]) expect(html).toContain(words);
+    // Only OpenAI’s sexual/minors category makes an item urgent (packages/core/src/moderation.ts), so the page names only that.
+    expect(readFileSync(join(repo, "packages/core/src/moderation.ts"), "utf8")).toContain('urgent: Boolean(c["sexual/minors"])');
+    expect(html).toContain("If OpenAI’s check suggests sexual content involving a child, it is held, our team is told at once");
     // Not everything is checked: the page must never say so.
     for (const file of ["privacy.html", "terms.html", "help.html"]) expect(read(file)).not.toMatch(/everything (you|members) post|are all checked/i);
   });
 
-  test("the privacy anchors the docs link to, and the contents list, exist", () => {
+  test("the privacy anchors the docs link to exist, and On this page lists every section by its heading", () => {
     const html = read("privacy.html");
-    for (const id of ["ai", "spotify", "collect", "others", "moderation", "sharing", "storage", "rights", "under-18", "notifications", "location", "short"]) expect(html).toContain(`id="${id}"`);
-    for (const id of ["short", "collect", "others", "moderation", "ai", "sharing", "storage", "rights", "under-18"]) expect(html).toContain(`<a href="#${id}">`);
+    for (const id of ["ai", "spotify", "others", "moderation", "notifications", "location", "rights", "under-18"]) expect(html).toContain(`id="${id}"`);
+    const sections = [...html.matchAll(/<h2 id="([^"]+)">([^<]+)<\/h2>/g)].filter((m) => m[1] !== "contents").map((m) => `<li><a href="#${m[1]}">${m[2]}</a></li>`);
+    const nav = html.slice(html.indexOf("<nav"), html.indexOf("</nav>"));
+    expect(sections.length).toBeGreaterThan(10);
+    expect([...nav.matchAll(/<li>.*<\/li>/g)].map((m) => m[0])).toEqual(sections);
     expect(read("terms.html")).toContain('href="/privacy#moderation"');
     expect(read("help.html")).toContain('href="/privacy#under-18"');
   });
@@ -196,11 +202,16 @@ describe("legal pages", () => {
 });
 
 describe("phone layout", () => {
-  test("tables with three or more columns stack, each cell labelled with its heading", () => {
+  test("every table stacks on a phone, each cell labelled with its heading", () => {
     const html = labelTables("<table><thead><tr><th scope=\"col\">A</th><th scope=\"col\">B</th><th scope=\"col\">C</th></tr></thead><tbody><tr><td>1</td><td>2</td><td>3</td></tr></tbody></table>");
     expect(html).toContain('<table class="stack">');
     expect(html).toContain('<td data-label="A">1</td><td data-label="B">2</td><td data-label="C">3</td>');
-    expect(labelTables("<table><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table>")).not.toContain("stack");
+    // Two columns too: at 200% text on a phone their longest words no longer fit side by side.
+    expect(labelTables("<table><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table>")).toBe('<table class="stack"><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td data-label="A">1</td><td data-label="B">2</td></tr></tbody></table>');
+    for (const file of ["privacy.html", "delete-account.html"]) {
+      const html = read(file);
+      expect((html.match(/<table class="stack">/g) ?? []).length).toBe((html.match(/<table/g) ?? []).length);
+    }
   });
 
   test("no table is forced wider than a phone, and stacked cells show their heading", () => {
@@ -208,6 +219,7 @@ describe("phone layout", () => {
     expect(css).not.toContain("min-width: 36rem");
     expect(css).toContain("table.stack td::before { content: attr(data-label)");
     expect(read("privacy.html")).toContain('<td data-label="Lawful basis">');
+    expect(css).toContain("table.stack td:first-child::before { content: none; }");
   });
 
   test("links have room: anchors, long email addresses and footer targets", () => {
@@ -218,8 +230,18 @@ describe("phone layout", () => {
   });
 
   test("the Cloudflare build reads nothing outside apps/site", () => {
-    const source = readFileSync(join(site, "build.mjs"), "utf8");
-    expect(source).not.toMatch(/\.\.\/|packages\/|supabase\//);
+    // Cloudflare Pages builds with root apps/site. Copy only that folder into an empty temporary one, build there, and
+    // expect the same pages: any read of ../ (packages, supabase, the repo) has nothing to find and fails.
+    const alone = mkdtempSync(join(tmpdir(), "4core-site-alone-"));
+    const copy = join(alone, "site");
+    try {
+      for (const part of ["build.mjs", "package.json", "site.config.json", "pages", "public"]) cpSync(join(site, part), join(copy, part), { recursive: true });
+      const run = Bun.spawnSync(["node", "build.mjs"], { cwd: copy, env: { PATH: process.env.PATH ?? "" } });
+      expect(run.exitCode, run.stderr.toString()).toBe(0);
+      for (const page of pages) expect(readFileSync(join(copy, "dist", page), "utf8")).toBe(read(page));
+    } finally {
+      rmSync(alone, { recursive: true, force: true });
+    }
   });
 });
 

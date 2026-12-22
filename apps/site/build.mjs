@@ -67,13 +67,13 @@ export function pageMeta(source) {
 }
 
 /**
- * Tables with three or more columns stack as cards on a phone: each cell gets its column heading as data-label (shown
- * above the value by styles.css) and the table gets class="stack". Two-column tables are left to wrap.
+ * Every table with two or more columns stacks as cards on a phone: each cell gets its column heading as data-label (shown
+ * above the value by styles.css) and the table gets class="stack". Two columns cannot both fit at 200% text on a phone, so they stack too.
  */
 export function labelTables(html) {
   return html.replace(/<table>([\s\S]*?)<\/table>/g, (whole, inner) => {
     const heads = [...inner.matchAll(/<th[^>]*>([\s\S]*?)<\/th>/g)].map((m) => m[1].replace(/<[^>]+>/g, "").trim());
-    if (heads.length < 3) return whole;
+    if (heads.length < 2) return whole;
     const rows = inner.replace(/<tr>([\s\S]*?)<\/tr>/g, (row, cells) => {
       let i = 0;
       return `<tr>${cells.replace(/<td>/g, () => `<td data-label="${heads[i++] ?? ""}">`)}</tr>`;
@@ -87,7 +87,7 @@ export function renderPage(source, config) {
   const noindex = meta.robots === "noindex";
   const banner = meta.banner === "app" && config.appStoreId ? `\n<meta name="apple-itunes-app" content="app-id=${config.appStoreId}">` : "";
   const html = labelTables(body)
-    .replaceAll("{{logohome}}", `<a class="home" href="/">${LOGO}</a>`)
+    .replaceAll("{{logohome}}", `<a class="home" href="/" aria-label="4Core home">${LOGO}</a>`)
     .replaceAll("{{logo}}", LOGO)
     .replaceAll("{{stores}}", storeButtons(config));
   return `<!doctype html>
