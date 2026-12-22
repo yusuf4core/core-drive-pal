@@ -48,7 +48,7 @@ $$;
  * show (Monday to Saturday).
  */
 create function private.recap_push_days(type text, period text, units jsonb, out from_day date, out to_day date)
-language plpgsql immutable set search_path = '' as $$
+language plpgsql stable set search_path = '' as $$
 declare
   monday date;
   start text := units ->> 'weekStart';
@@ -86,7 +86,7 @@ language sql stable security definer set search_path = '' as $$
       select 1 from public.workouts w
       where w.user_id = member and w.finished_at is not null and w.performed_on between from_day and to_day
         and not private.is_strava(w.imported_from)
-        and not exists (select 1 from public.cardio_sessions c where c.workout_id = w.id and private.is_strava(c.source::text))
+        and not exists (select 1 from public.cardio_sessions c where c.user_id = member and c.workout_id = w.id and private.is_strava(c.source::text))
     );
 $$;
 

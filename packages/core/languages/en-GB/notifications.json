@@ -75,8 +75,8 @@
       "body": "Something new for you. Tap to see it."
     },
     "recapWeek": {
-      "title": "Your week is ready",
-      "body": "See how it went."
+      "title": "Your weekly recap is ready",
+      "body": "See how last week went."
     },
     "recapMonth": {
       "title": "Your Wrapped is ready",
@@ -91,6 +91,7 @@
   "primer": {
     "title": "Turn on notifications?",
     "body": "So we can tell you when friends message you or challenge you.",
+    "bodySettings": "So 4Core can send the notifications you turn on. You can change them any time.",
     "allow": "Continue",
     "notNow": "Not now",
     "off": "Notifications are off for 4Core. Turn them on in your phone’s Settings."

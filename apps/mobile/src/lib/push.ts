@@ -3,7 +3,8 @@
 // sign-out, and opening the right screen when a push is tapped. What may be sent, and when, is decided on the server
 // (packages/core/src/push.ts, run by the push-send edge function).
 import { registerDevice, sendTestPush, togetherSessionOpen, unregisterDevice } from "@4core/api";
-import { isPushPath } from "@4core/core/push";
+import { isPushPath, primerKey, type PushAskReason } from "@4core/core/push";
+import type { NotificationType } from "@4core/core/preferences";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Constants from "expo-constants";
 import * as Notifications from "expo-notifications";
@@ -68,7 +69,7 @@ export async function clearThisPhone(): Promise<void> {
  * Asks for permission to send pushes, the first time it matters: a one-line primer, then the phone's own prompt. Does
  * nothing once allowed (beyond making sure the token is saved) or once the phone will not ask again.
  */
-export async function askForPush(): Promise<boolean> {
+export async function askForPush(reason: PushAskReason = "friends", type?: NotificationType): Promise<boolean> {
   if (!native) return false;
   const current = await Notifications.getPermissionsAsync();
   if (current.granted) {
@@ -77,7 +78,7 @@ export async function askForPush(): Promise<boolean> {
   }
   if (!current.canAskAgain) return false;
   const go = await new Promise<boolean>((resolve) =>
-    Alert.alert(t("notifications:primer.title"), t("notifications:primer.body"), [
+    Alert.alert(t("notifications:primer.title"), t(primerKey(reason, type)), [
       { text: t("notifications:primer.notNow"), style: "cancel", onPress: () => resolve(false) },
       { text: t("notifications:primer.allow"), onPress: () => resolve(true) },
     ], { cancelable: true, onDismiss: () => resolve(false) }),

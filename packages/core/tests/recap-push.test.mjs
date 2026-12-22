@@ -1,13 +1,13 @@
 import { describe, expect, it } from "bun:test";
-import { DEFAULT_NOTIFICATIONS, NOTIFICATION_TYPES, prefsFromAccount, prefsToNotificationSettings, defaultPrefs } from "../src/preferences.ts";
-import { decidePush, isPushPath, pushLink, pushMaxAgeHours, pushSwitch, QUEUE_KINDS, SOCIAL_TYPES, switchOn, chooseSwitch } from "../src/push.ts";
+import { accountColumns, accountHasSwitch, DEFAULT_NOTIFICATIONS, NEWER_NOTIFICATION_COLUMNS, NOTIFICATION_TYPES, notificationSettingsToSave, prefsFromAccount, prefsToNotificationSettings, defaultPrefs } from "../src/preferences.ts";
+import { decidePush, isPushPath, primerKey, pushLink, pushMaxAgeHours, pushSwitch, QUEUE_KINDS, SOCIAL_TYPES, switchOn, chooseSwitch } from "../src/push.ts";
 import { pushText } from "../src/push-text.ts";
 import { isRecapPush, RECAP_PUSH_DAYS, RECAP_PUSH_HOUR, recapPushDays, recapPushesDue, recapPushWorthIt, savedWeekSetting } from "../src/recap-push.ts";
 import { recapWeek, weeklyRecap } from "../src/recap.ts";
 import { monthRange, wrappedStats, wrappedStory } from "../src/wrapped.ts";
 import { importedEntry } from "../src/activity-sources.ts";
 import { addDays, weekdayOfDate } from "../src/goal-phases.ts";
-import { LANGUAGES } from "../src/i18n.ts";
+import { LANGUAGES, translate } from "../src/i18n.ts";
 
 const set = (weightKg, reps) => ({ weightKg, reps, done: true, setType: "working", rpe: 7 });
 const lift = (date) => ({ id: `w-${date}`, date, week: 1, programmeId: "p", dayId: "d", title: "Upper A", durationMin: 45, volumeKg: 0, prs: [], exercises: [{ exerciseId: "bench-press", name: "Barbell bench press", isLower: false, sets: [set(60, 8)] }] });
@@ -208,7 +208,7 @@ describe("the recap push's words", () => {
   const loaded = { type: "week", period: "2027-01-04", sessions: 5, cores: 12, weight: 82.5, kcal: 2400, steps: 10432, from: "u2", name: "Sam" };
 
   it("are fixed: the week and Wrapped", () => {
-    expect(pushText("recap", { type: "week", period: "2027-01-04" }, {}, "en-GB")).toEqual({ title: "Your week is ready", body: "See how it went." });
+    expect(pushText("recap", { type: "week", period: "2027-01-04" }, {}, "en-GB")).toEqual({ title: "Your weekly recap is ready", body: "See how last week went." });
     expect(pushText("recap", { type: "month", period: "2026-12" }, {}, "en-GB")).toEqual({ title: "Your Wrapped is ready", body: "See how last month went." });
   });
 
@@ -229,5 +229,52 @@ describe("the recap push's words", () => {
       const week = pushText("recap", { type: "week", period: addDays("2027-01-04", d * 7) }, {}, "en-GB");
       expect(week).toEqual(pushText("recap", { type: "week", period: "2027-01-04" }, {}, "en-GB"));
     }
+  });
+});
+
+describe("saving switches to an account that may not have the recaps column yet", () => {
+  const ORIGINAL = ["challenges", "friend_requests", "fuel", "league_results", "likes_comments", "offers", "quiet_hours_enabled", "quiet_hours_end", "quiet_hours_start", "session_reminders", "social_chosen", "squad_messages", "streak_at_risk"];
+  const oldRow = Object.fromEntries([...ORIGINAL, "id", "user_id", "created_at"].map((c) => [c, null]));
+  const newRow = { ...oldRow, recaps: false };
+
+  it("never sends a newer column the account has not shown, and always sends every other switch", () => {
+    const n = { ...DEFAULT_NOTIFICATIONS, recaps: true, newsOffers: false, quietHours: false };
+    for (const columns of [null, [], accountColumns(oldRow)]) {
+      const out = notificationSettingsToSave(n, columns);
+      expect("recaps" in out).toBe(false);
+      expect(Object.keys(out).sort()).toEqual(ORIGINAL);
+      expect(out.offers).toBe(false);
+      expect(out.quiet_hours_enabled).toBe(false);
+    }
+    expect(notificationSettingsToSave(n, accountColumns(newRow))).toEqual(prefsToNotificationSettings(n));
+  });
+
+  it("sends, unseen, only columns the oldest server has", () => {
+    // A new switch column must be listed in NEWER_NOTIFICATION_COLUMNS, or this fails.
+    expect(Object.keys(notificationSettingsToSave(DEFAULT_NOTIFICATIONS, null)).sort()).toEqual(ORIGINAL);
+    expect(Object.values(NEWER_NOTIFICATION_COLUMNS)).toEqual(["recaps"]);
+  });
+
+  it("shows the switch only once the account has its column; the original switches always", () => {
+    expect(accountHasSwitch("recaps", null)).toBe(false);
+    expect(accountHasSwitch("recaps", accountColumns(oldRow))).toBe(false);
+    expect(accountHasSwitch("recaps", accountColumns(newRow))).toBe(true);
+    for (const { id } of NOTIFICATION_TYPES) if (id !== "recaps") expect(accountHasSwitch(id, null)).toBe(true);
+  });
+
+  it("sits with the personal switches, after Streak at risk, before the social ones", () => {
+    const ids = NOTIFICATION_TYPES.map((x) => x.id);
+    expect(ids.indexOf("recaps")).toBe(ids.indexOf("streakAtRisk") + 1);
+    for (const s of SOCIAL_TYPES) expect(ids.indexOf(s)).toBeGreaterThan(ids.indexOf("recaps"));
+  });
+});
+
+describe("the permission primer's line", () => {
+  it("speaks of friends only where that is true", () => {
+    expect(primerKey("friends")).toBe("notifications:primer.body");
+    for (const s of SOCIAL_TYPES) expect(primerKey("settings", s)).toBe("notifications:primer.body");
+    for (const s of ["recaps", "workoutReminders", "water", "streakAtRisk", "leagueResults"]) expect(primerKey("settings", s)).toBe("notifications:primer.bodySettings");
+    expect(translate("en-GB", "notifications:primer.body")).toBe("So we can tell you when friends message you or challenge you.");
+    expect(translate("en-GB", "notifications:primer.bodySettings")).toBe("So 4Core can send the notifications you turn on. You can change them any time.");
   });
 });

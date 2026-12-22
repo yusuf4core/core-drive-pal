@@ -5,6 +5,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { TEST_DATA } from "@4core/core/moderation";
 import { recapPushDays, recapPushesDue, savedWeekSetting } from "@4core/core/recap-push";
+import { accountColumns, DEFAULT_NOTIFICATIONS, notificationSettingsToSave, prefsToNotificationSettings } from "@4core/core/preferences";
 import { addDays, mondayOf } from "@4core/core/goal-phases";
 import { ukDate } from "@4core/core/time-zones";
 import { drain } from "../../../supabase/functions/push-send/drain";
@@ -36,7 +37,49 @@ async function agreementChecks(admin: SupabaseClient, check: Check): Promise<voi
   check(`recap push: the database agrees with core on periods and days (${moments.length * settings.length} cases)`, differ.length === 0, differ.slice(0, 3));
 }
 
+/**
+ * The app's save of the switches, against whichever schema this database has. Without the recaps column (main before
+ * this migration) the guarded save still saves every other switch, and the old all-in-one update is refused; with it,
+ * recaps saves too once the row has shown the column. Returns whether the column is there.
+ */
+async function switchSaveChecks(url: string, publishable: string, admin: SupabaseClient, check: Check): Promise<boolean> {
+  const run = Date.now().toString(36);
+  const email = `recap-save-${run}@example.com`;
+  const password = `Recap-${run}-${crypto.randomUUID()}`;
+  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: TEST_DATA, user_metadata: { first_name: "Sav", date_of_birth: "1990-01-01" } });
+  if (error) throw error;
+  try {
+    const me = createClient(url, publishable, { auth: { persistSession: false, autoRefreshToken: false } });
+    const signIn = await me.auth.signInWithPassword({ email, password });
+    if (signIn.error) throw signIn.error;
+    const read = await me.from("notification_settings").select("*").eq("user_id", data.user.id).single();
+    const columns = accountColumns(read.data as Record<string, unknown> | null);
+    const has = columns.includes("recaps");
+    const label = has ? "with the recaps column" : "without the recaps column (main's schema)";
+    // The member turns News and offers off and Recap and Wrapped on, before the phone knows the account's columns.
+    const n = { ...DEFAULT_NOTIFICATIONS, newsOffers: false, squadMessages: false, recaps: true };
+    const first = await me.from("notification_settings").update(notificationSettingsToSave(n, null)).eq("user_id", data.user.id).select("*").single();
+    check(`switch save ${label}: every other switch saves before the columns are known`, first.error === null && first.data?.offers === false && first.data?.squad_messages === false, first.error?.message);
+    const seen = accountColumns(first.data as Record<string, unknown> | null);
+    const second = await me.from("notification_settings").update(notificationSettingsToSave(n, seen)).eq("user_id", data.user.id).select("*").single();
+    const stored = (second.data as Record<string, unknown> | null)?.["recaps"];
+    check(`switch save ${label}: once the row is seen, the save still works and recaps is ${has ? "saved" : "left out"}`, second.error === null && (has ? stored === true : stored === undefined), second.error?.message ?? stored);
+    if (!has) {
+      const all = await me.from("notification_settings").update(prefsToNotificationSettings(n)).eq("user_id", data.user.id);
+      check("switch save without the recaps column: the old all-in-one update would have been refused", all.error !== null, all.error?.code);
+    }
+    return has;
+  } finally {
+    await admin.auth.admin.deleteUser(data.user.id);
+  }
+}
+
 export async function recapPushChecks(url: string, publishable: string, admin: SupabaseClient, check: Check): Promise<void> {
+  const migrated = await switchSaveChecks(url, publishable, admin, check);
+  if (!migrated) {
+    check("recap push: this database has no recap migration, so only the switch save was checked", true);
+    return;
+  }
   await agreementChecks(admin, check);
   // The rest queues pushes for chosen moments, past and future: never on the live project, where they would reach
   // real members with the switch on. Live runs check only the agreement above, which reads nothing.
@@ -111,7 +154,10 @@ export async function recapPushChecks(url: string, publishable: string, admin: S
     const monty = await member("Monty", "1990-01-01", { units: { weight: "kg", weekStart: "monday" } });
     const nora = await member("Nora");
     const xavi = await member("Xavi");
-    const all = [ada, nia, sol, off, minOn, minOff, quinn, cap, sunny, monty, nora, xavi];
+    const rowOnly = await member("Rowan");
+    const cardioOnly = await member("Carla");
+    const unfinished = await member("Una");
+    const all = [ada, nia, sol, off, minOn, minOff, quinn, cap, sunny, monty, nora, xavi, rowOnly, cardioOnly, unfinished];
 
     for (const id of [ada, off, minOn, minOff, quinn, cap]) await workout(id, midweek);
     await workout(sol, midweek, true);
@@ -120,6 +166,17 @@ export async function recapPushChecks(url: string, publishable: string, admin: S
     await workout(monty, sundayBefore);
     // No saved week start: the last Sunday is in only one of the two weeks, so it never earns a push on its own.
     await workout(nora, lastSunday);
+    // Strava marked only on the workout, only on its cardio session, and a workout never finished: no push for any.
+    const odd = async (user_id: string, onWorkout: boolean, onCardio: boolean, finished: boolean) => {
+      const id = crypto.randomUUID();
+      const w = await admin.from("workouts").insert({ id, user_id, programme_id: "free", day_id: "import", title: "Run", performed_on: midweek, duration_min: 30, finished_at: finished ? new Date().toISOString() : null, ...(onWorkout ? { imported_from: "Strava" } : {}) });
+      if (w.error) throw new Error(`workouts: ${w.error.message}`);
+      const c = await admin.from("cardio_sessions").insert({ user_id, workout_id: id, performed_on: midweek, tracking_type: "cardio", activity: "run", duration_sec: 1800, distance_km: 6, source: onCardio ? "Strava" : "GPS" });
+      if (c.error) throw new Error(`cardio_sessions: ${c.error.message}`);
+    };
+    await odd(rowOnly, true, false, true);
+    await odd(cardioOnly, false, true, true);
+    await odd(unfinished, false, false, false);
     const xp = await admin.from("xp_events").insert({ user_id: xavi, type: "water_target_hit", xp: 10, event_on: midweek, week_key: "2026-W01", month_key: midweek.slice(0, 7) });
     if (xp.error) throw new Error(`xp_events: ${xp.error.message}`);
 
@@ -136,6 +193,9 @@ export async function recapPushChecks(url: string, publishable: string, admin: S
     check("recap push: nothing with the switch off", count(off) === 0 && count(minOff) === 0);
     check("recap push: an under 18 with the switch on gets one", count(minOn) === 1);
     check("recap push: XP alone counts", count(xavi) === 1);
+    check("recap push: nothing for Strava marked only on the workout", count(rowOnly) === 0);
+    check("recap push: nothing for Strava marked only on its cardio session", count(cardioOnly) === 0);
+    check("recap push: nothing for a workout never finished", count(unfinished) === 0);
     check("recap push: a Sunday start looks at the Sunday week", count(sunny) === 1 && count(monty) === 0, { sunny: count(sunny), monty: count(monty) });
     check("recap push: with no saved start, only the days both weeks share", count(nora) === 0);
 
@@ -176,7 +236,7 @@ export async function recapPushChecks(url: string, publishable: string, admin: S
     rows = await recapRows(all);
     const state = (id: string) => rows.find((r) => r.user_id === id);
     const toAda = sent.filter((s) => s.to === tokens("Ada"));
-    check("recap push: sent once, with the fixed words", toAda.length === 1 && toAda[0]!.title === "Your week is ready" && toAda[0]!.body === "See how it went.", toAda);
+    check("recap push: sent once, with the fixed words", toAda.length === 1 && toAda[0]!.title === "Your weekly recap is ready" && toAda[0]!.body === "See how last week went.", toAda);
     check("recap push: a tap opens the weekly recap", toAda[0]?.data.url === "/recap" && toAda[0]?.data.kind === "recap", toAda[0]?.data);
     check("recap push: the words carry no number", sent.filter((s) => s.data.kind === "recap").every((s) => !/\d/.test(`${s.title} ${s.body}`)));
     check("recap push: quiet hours hold it", state(quinn)?.state === "held" && state(quinn)?.send_after !== null, state(quinn));
@@ -192,10 +252,22 @@ export async function recapPushChecks(url: string, publishable: string, admin: S
     const toMin = sent.filter((s) => s.to === tokens("Min"));
     check("recap push: an under 18 with the switch on gets it, and Wrapped opens Wrapped", teen.error === null && toMin.length === 1 && toMin[0]!.data.url === "/wrapped" && toMin[0]!.title === "Your Wrapped is ready", toMin);
 
-    // Members cannot queue one or run the job.
-    const self = createClient(url, publishable, { auth: { persistSession: false, autoRefreshToken: false } });
-    const anonRun = await self.rpc("run_recap_pushes", {});
-    check("recap push: only the server can run the job", anonRun.error !== null);
+    // Members cannot queue one, run the job or read the plan, signed out or signed in.
+    const anon = createClient(url, publishable, { auth: { persistSession: false, autoRefreshToken: false } });
+    const anonRun = await anon.rpc("run_recap_pushes", {});
+    const email = `recap-ada2-${run}@example.com`;
+    const password = `Recap-${run}-${crypto.randomUUID()}`;
+    const made = await admin.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: TEST_DATA, user_metadata: { first_name: "Eve", date_of_birth: "1990-01-01" } });
+    if (made.error) throw made.error;
+    users.push(made.data.user.id);
+    const eve = createClient(url, publishable, { auth: { persistSession: false, autoRefreshToken: false } });
+    await eve.auth.signInWithPassword({ email, password });
+    const eveRun = await eve.rpc("run_recap_pushes", { at });
+    const evePlan = await eve.rpc("recap_push_plan", { at });
+    const eveQueue = await eve.from("notification_queue").insert({ user_id: made.data.user.id, kind: "recap", payload: { type: "week", period: "2099-01-05" } });
+    check("recap push: only the server can run the job", anonRun.error !== null && eveRun.error !== null, { anon: anonRun.error?.message, member: eveRun.error?.message });
+    check("recap push: a member cannot read the job's plan", evePlan.error !== null);
+    check("recap push: a member cannot queue a recap push", eveQueue.error !== null);
   } finally {
     fake.stop(true);
     for (const id of users) await admin.auth.admin.deleteUser(id);

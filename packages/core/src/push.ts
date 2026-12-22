@@ -253,6 +253,18 @@ export function expoErrorAction(error: string | undefined): "remove-device" | "r
   return "give-up";
 }
 
+/** Why the phone is being asked for permission: friends (a request or Squad), or a switch on the Notifications screen. */
+export type PushAskReason = "friends" | "settings";
+
+/**
+ * The primer's line before the phone asks. The friends line only where it is true: from Squad, or a switch about
+ * other people. Any other switch (reminders, water, streak, recaps) gets the neutral line.
+ */
+export function primerKey(reason: PushAskReason, type?: NotificationType): "notifications:primer.body" | "notifications:primer.bodySettings" {
+  if (reason === "friends") return "notifications:primer.body";
+  return type && SOCIAL_TYPES.includes(type) ? "notifications:primer.body" : "notifications:primer.bodySettings";
+}
+
 /**
  * Turning a switch on or off on the Notifications screen. An under 18's first social switch turns on only that one:
  * the rest stay off until they turn them on too.
