@@ -50,7 +50,7 @@ export function MusicButton({ open, onPress, size = 40 }: ButtonProps) {
         haptic.tap();
         onPress();
       }}
-      style={{ backgroundColor: D.panel, borderWidth: 1, borderColor: open ? D.accent : "rgba(255,255,255,0.16)" }}
+      style={{ backgroundColor: D.panel, borderWidth: 1, borderColor: open ? D.accent : immersive.hairline }}
     />
   );
 }

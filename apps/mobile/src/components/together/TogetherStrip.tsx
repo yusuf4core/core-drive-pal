@@ -60,8 +60,8 @@ export function StripView({ members, restUntil, onDark = false, onPress, setting
     return () => clearInterval(t);
   }, [restUntil]);
   const tone = onDark
-    ? { bg: immersive.surface, tile: immersive.ground, text: immersive.text, muted: immersive.muted, accent: immersive.accent, line: immersive.raised }
-    : { bg: c.surface, tile: c.surface2, text: c.text, muted: c.textMuted, accent: c.accentText, line: c.border };
+    ? { bg: immersive.surface, tile: immersive.ground, text: immersive.text, muted: immersive.muted, accent: immersive.accent, mark: immersive.accentMark, line: immersive.raised }
+    : { bg: c.surface, tile: c.surface2, text: c.text, muted: c.textMuted, accent: c.accentText, mark: c.accentMark, line: c.border };
   const me = members.find((m) => m.me) ?? null;
   const others = members.filter((m) => !m.me);
   const twoUp = fontScale <= 1.3 && boxWidth >= TWO_UP_MIN_WIDTH;
@@ -88,7 +88,7 @@ export function StripView({ members, restUntil, onDark = false, onPress, setting
             <Text variant="bodyStrong" style={{ color: tone.text }}>{tx("screens:together.togetherStrip.showMyWeights")}</Text>
             <Text variant="caption" style={{ color: tone.muted }}>{tx("screens:together.togetherStrip.friendsHereSeeTheLast")}</Text>
           </View>
-          <Switch value={settings.showWeights} onValueChange={settings.onShowWeights} trackColor={{ true: tone.accent }} accessibilityLabel={tx("screens:together.togetherStrip.showMyWeights")} />
+          <Switch value={settings.showWeights} onValueChange={settings.onShowWeights} trackColor={{ true: tone.mark }} accessibilityLabel={tx("screens:together.togetherStrip.showMyWeights")} />
         </View>
       ) : null}
       {me ? (
