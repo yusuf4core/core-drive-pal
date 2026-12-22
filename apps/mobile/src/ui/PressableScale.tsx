@@ -24,7 +24,11 @@ type Props = Omit<PressableProps, "style" | "children"> & {
  * Press feedback for every tappable surface: a slight scale on press-in, back on release, 120 ms. A CSS transition
  * on the UI thread, so it never waits on JavaScript. With Reduce Motion it dims a little instead of moving.
  */
-/** Style keys that place the button among its siblings: they go on the touch area, the rest on what scales. */
+/**
+ * Style keys that place the button among its siblings: they go on the touch area, the rest on what scales. Every
+ * position key is here, start and end included (tests/pressable-scale.test.ts): one left out lands on the inner view as
+ * a nudge, and an absolute button jumps to the leading edge.
+ */
 const OUTER = new Set([
   "flex",
   "flexGrow",
@@ -39,6 +43,14 @@ const OUTER = new Set([
   "marginBottom",
   "marginStart",
   "marginEnd",
+  "marginLeft",
+  "marginRight",
+  "marginBlock",
+  "marginBlockStart",
+  "marginBlockEnd",
+  "marginInline",
+  "marginInlineStart",
+  "marginInlineEnd",
   "marginHorizontal",
   "marginVertical",
   "position",
@@ -46,6 +58,15 @@ const OUTER = new Set([
   "left",
   "right",
   "bottom",
+  "start",
+  "end",
+  "inset",
+  "insetBlock",
+  "insetBlockStart",
+  "insetBlockEnd",
+  "insetInline",
+  "insetInlineStart",
+  "insetInlineEnd",
   "zIndex",
 ]);
 

@@ -70,7 +70,7 @@ export function GettingStartedCard({ view }: { view: NonNullable<GettingStartedV
               accessibilityLabel={`${item.label}: ${item.value}`}
               style={({ pressed }) => [{ flex: 1, flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.sm, paddingHorizontal: space.xs, minHeight: 48 }, pressed && { opacity: 0.6 }]}
             >
-              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.accent }} />
+              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.accentMark }} />
               <View style={{ flex: 1, gap: 2 }}>
                 <Text variant="bodyStrong">{item.label}</Text>
                 <Text variant="caption" tone="muted">{item.value}</Text>

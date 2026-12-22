@@ -31,6 +31,8 @@ export default function UnitsScreen() {
           <View key={r.key} style={{ gap: space.sm }} accessibilityLabel={`${r.label}: ${r.options.find((o) => o.value === units[r.key])?.label}`}>
             <Text variant="label" tone="muted" style={{ paddingHorizontal: space.xs }}>{r.label}</Text>
             <SegmentedControl
+              role="choice"
+              accessibilityLabel={r.label}
               options={[...r.options] as Array<{ value: string; label: string }>}
               value={units[r.key]}
               onChange={(v) => {

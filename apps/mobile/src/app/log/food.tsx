@@ -22,7 +22,7 @@ import { openConfirm } from "@/lib/log-draft";
 import { db } from "@/lib/supabase";
 import { useFormat } from "@/lib/units";
 import { kjToKcal } from "@4core/core/units";
-import { Button, Chip, fixed, fonts, radius, SegmentedControl, space, useColours, useToast, Text, TextField } from "@/ui";
+import { Button, Chip, ErrorText, firstError, fixed, fonts, radius, SegmentedControl, space, useColours, useToast, Text, TextField } from "@/ui";
 
 type Tab = "search" | "quick" | "saved";
 type Hit = { food: FoodItem; shared: boolean; entry?: LogEntry };
@@ -165,15 +165,18 @@ function QuickAddTab({ meal }: { meal: MealType }) {
   const toast = useToast();
   const actions = useFuelActions();
   const [form, setForm] = useState({ name: "", kcal: "", protein: "", carbs: "", fat: "" });
-  const [tried, setTried] = useState(false);
+  // The submit count: 0 until the first try, then raised on each, so the same error is said again.
+  const [tried, setTried] = useState(0);
   const fmt = useFormat();
   // Typed in kJ when the member uses kJ: the log is always kcal.
   const inKcal = { ...form, kcal: fmt.units.energy === "kj" && form.kcal.trim() && Number.isFinite(Number(form.kcal)) ? String(Math.round(kjToKcal(Number(form.kcal)))) : form.kcal };
   const errors = quickAddErrors(inKcal);
+  // Energy first, then the macros line: only the first error is said on Add.
+  const first = firstError([errors.kcal, errors.macros]);
   const set = (k: keyof typeof form) => (t: string) => setForm((f) => ({ ...f, [k]: t }));
   const label = slotLabel(slotOf(meal));
   const add = () => {
-    setTried(true);
+    setTried((n) => n + 1);
     const draft = quickAddDraft(inKcal);
     if (!draft) return;
     actions.logFood([draftToEntry(draft, { id: randomUUID(), date: localDateKey(), time: clockTime(new Date()), meal })]);
@@ -183,13 +186,13 @@ function QuickAddTab({ meal }: { meal: MealType }) {
   const numeric = { keyboardType: "decimal-pad" as const, returnKeyType: "next" as const };
   return (
     <View style={{ gap: space.md }}>
-      <TextField label={tx("screens:log.food.energy", { energyUnit: fmt.energyUnit })} value={form.kcal} onChangeText={set("kcal")} {...numeric} error={tried ? errors.kcal : null} autoFocus placeholder={fmt.units.energy === "kj" ? "1900" : "450"} />
+      <TextField label={tx("screens:log.food.energy", { energyUnit: fmt.energyUnit })} value={form.kcal} onChangeText={set("kcal")} {...numeric} error={tried ? errors.kcal : null} attempt={tried} quiet={first !== 0} autoFocus placeholder={fmt.units.energy === "kj" ? "1900" : "450"} />
       <View style={{ flexDirection: "row", gap: space.sm }}>
         <View style={{ flex: 1 }}><TextField label={tx("screens:log.food.proteinG")} value={form.protein} onChangeText={set("protein")} {...numeric} placeholder={tx("screens:log.food.optional")} /></View>
         <View style={{ flex: 1 }}><TextField label={tx("screens:log.food.carbsG")} value={form.carbs} onChangeText={set("carbs")} {...numeric} placeholder={tx("screens:log.food.optional")} /></View>
         <View style={{ flex: 1 }}><TextField label={tx("screens:log.food.fatG")} value={form.fat} onChangeText={set("fat")} {...numeric} placeholder={tx("screens:log.food.optional")} /></View>
       </View>
-      {tried && errors.macros ? <Text variant="caption" tone="danger">{errors.macros}</Text> : null}
+      <ErrorText attempt={tried} quiet={first !== 1}>{tried ? errors.macros : null}</ErrorText>
       <TextField label={tx("screens:log.food.nameOptional")} value={form.name} onChangeText={set("name")} placeholder={tx("screens:log.food.postRunShake")} returnKeyType="done" onSubmitEditing={add} />
       <Button label={tx("screens:log.food.addTo", { label })} onPress={add} disabled={!form.kcal.trim()} />
     </View>
@@ -214,7 +217,7 @@ function SavedTab({ meal }: { meal: MealType }) {
         const t = mealTotals(m.items);
         return (
           <ReanimatedSwipeable key={m.id} overshootRight={false} rightThreshold={40} renderRightActions={() => (
-            <Pressable onPress={() => actions.deleteMeal(m)} accessibilityRole="button" accessibilityLabel={tx("screens:log.food.delete", { name: m.name })} style={{ width: 80, marginStart: space.sm, borderRadius: radius.inner, backgroundColor: c.danger, alignItems: "center", justifyContent: "center", gap: 2 }}>
+            <Pressable onPress={() => actions.deleteMeal(m)} accessibilityRole="button" accessibilityLabel={tx("screens:log.food.delete", { name: m.name })} style={{ width: 80, marginStart: space.sm, borderRadius: radius.inner, backgroundColor: c.dangerSolid, alignItems: "center", justifyContent: "center", gap: 2 }}>
               <Trash2 size={18} color={fixed.white} />
               <Text variant="caption" style={{ color: fixed.white }}>{tx("screens:log.food.delete2")}</Text>
             </Pressable>

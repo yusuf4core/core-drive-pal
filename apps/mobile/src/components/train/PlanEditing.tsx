@@ -140,7 +140,7 @@ function ExerciseRow({ e, index, count, open, onToggle, dragging, dropHere, tran
         backgroundColor: c.surface2,
         borderTopWidth: dropHere === "above" ? 3 : 0,
         borderBottomWidth: dropHere === "below" ? 3 : 0,
-        borderColor: c.accent,
+        borderColor: c.accentMark,
         shadowColor: fixed.black,
         shadowOpacity: dragging ? 0.25 : 0,
         shadowRadius: 12,
