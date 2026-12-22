@@ -60,7 +60,9 @@ export function mediaSessionPlayer(id: AudioAppId): MusicPlayer {
       const back = backFromSettings();
       native().openAccessSettings();
       await back;
-      return native().hasAccess();
+      // Back without turning it on: say so, rather than leave the card as it was.
+      if (!native().hasAccess()) throw new MusicProblem("no-access");
+      return true;
     },
     // Access is the phone's to take back, in Settings.
     disconnect: async () => undefined,

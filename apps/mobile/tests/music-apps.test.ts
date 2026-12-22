@@ -19,11 +19,16 @@ describe("Audio apps sheet", () => {
 
   test("has no Spotify sign-in, client ID or Web API anywhere in the app", () => {
     const root = join(import.meta.dir, "..");
+    const core = join(root, "..", "..", "packages", "core", "src");
     const hits: string[] = [];
-    for (const f of new Glob("{src,modules}/**/*.{ts,tsx,kt,swift}").scanSync(root)) {
-      const text = readFileSync(join(root, f), "utf8");
-      if (/EXPO_PUBLIC_SPOTIFY_CLIENT_ID|spotifyClientId|accounts\.spotify\.com|api\.spotify\.com|spotify-callback/.test(text)) hits.push(f);
-    }
+    const scan = (dir: string, pattern: string) => {
+      for (const f of new Glob(pattern).scanSync(dir)) {
+        const text = readFileSync(join(dir, f), "utf8");
+        if (/EXPO_PUBLIC_SPOTIFY_CLIENT_ID|spotifyClientId|accounts\.spotify\.com|api\.spotify\.com|spotify-callback|SPOTIFY_SCOPES/.test(text)) hits.push(join(dir, f));
+      }
+    };
+    scan(root, "{src,modules}/**/*.{ts,tsx,kt,swift}");
+    scan(core, "**/*.ts");
     expect(hits).toEqual([]);
     expect(readFileSync(join(root, ".env.example"), "utf8")).not.toContain("SPOTIFY");
   });

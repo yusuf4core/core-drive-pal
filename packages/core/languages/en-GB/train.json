@@ -559,6 +559,7 @@
     "connectAgainToControlIt": "Connect {{app}} again to control it here.",
     "isBusyTryAgainIn": "{{app}} is busy. Try again in a moment.",
     "noConnectionTryAgainIn": "No connection. Try again in a moment.",
+    "accessStillOff": "Notification access is still off, so 4Core can’t control {{app}}. Tap Control again to turn it on.",
     "couldNotDoThat": "{{app}} could not do that."
   },
   "progressPhotos": {

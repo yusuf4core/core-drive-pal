@@ -110,8 +110,10 @@ class MediaControlsModule : Module() {
     val key = "$pkg|$title|$artist"
     if (key == artKey) return artFile?.let { "file://${it.absolutePath}" }
     artFile?.delete()
-    artKey = key
     artFile = null
+    artKey = null
+    // Apps often send the title before the picture: the key is kept only once a picture is written, so it is tried
+    // again on the next poll.
     val bitmap = meta.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: meta.getBitmap(MediaMetadata.METADATA_KEY_ART) ?: meta.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON) ?: return null
     return try {
       val side = 256
@@ -120,6 +122,7 @@ class MediaControlsModule : Module() {
       val file = File(context.cacheDir, "now-playing-${key.hashCode().toUInt()}.jpg")
       FileOutputStream(file).use { small.compress(Bitmap.CompressFormat.JPEG, 85, it) }
       artFile = file
+      artKey = key
       "file://${file.absolutePath}"
     } catch (e: Exception) {
       null

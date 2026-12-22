@@ -45,8 +45,13 @@ describe("audio apps", () => {
     expect(isAudioAppId("tidal")).toBe(false);
     expect(audioApp("amazon-music").label).toBe("Amazon Music");
     expect(playlistProvider("audible")).toBe(null);
-    expect(androidPackages("spotify")).toEqual(["com.spotify.music"]);
-    expect(androidPackages("youtube-music")).toEqual(["com.google.android.apps.youtube.music"]);
+    expect(Object.fromEntries(AUDIO_APPS.map((a) => [a.id, androidPackages(a.id)]))).toEqual({
+      spotify: ["com.spotify.music"],
+      "apple-music": ["com.apple.android.music"],
+      audible: ["com.audible.application"],
+      "amazon-music": ["com.amazon.mp3"],
+      "youtube-music": ["com.google.android.apps.youtube.music"],
+    });
     for (const a of AUDIO_APPS) expect(a.android.length).toBeGreaterThan(0);
   });
 });
@@ -105,7 +110,8 @@ describe("Spotify", () => {
     expect(spotifyLink(undefined)).toBe(null);
   });
   test("every problem has words", () => {
-    for (const k of ["no-device", "signed-out", "busy", "offline", "refused"]) expect(problemText(k, "Spotify").length).toBeGreaterThan(5);
+    for (const k of ["no-device", "signed-out", "no-access", "busy", "offline", "refused"]) expect(problemText(k, "Spotify").length).toBeGreaterThan(5);
+    expect(problemText("no-access", "Spotify")).toBe("Notification access is still off, so 4Core can’t control Spotify. Tap Control again to turn it on.");
     expect(problemText("signed-out", "Spotify")).toBe("Connect Spotify again to control it here.");
   });
 });

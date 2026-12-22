@@ -119,8 +119,9 @@ export function mediaNowPlaying(info: MediaSessionInfo | null): NowPlaying | nul
   return { title, artist: info.artist?.trim() || info.album?.trim() || "", artworkUrl: art, isPlaying: info.isPlaying === true, link: null, blocked };
 }
 
-/** Why a player could not do as asked. "signed-out": access was taken back (Settings), so connect again. */
-export type MusicProblemKind = "no-device" | "signed-out" | "busy" | "offline" | "refused";
+/** Why a player could not do as asked. "signed-out": access was taken back (Settings), so connect again. "no-access":
+ * the member went to Android settings and came back without turning access on. */
+export type MusicProblemKind = "no-device" | "signed-out" | "no-access" | "busy" | "offline" | "refused";
 
 /** What to tell the member. */
 export function problemText(kind: MusicProblemKind, app: string): string {
@@ -129,6 +130,8 @@ export function problemText(kind: MusicProblemKind, app: string): string {
       return tx("train:musicPlayer.openingStartASongThen", { app });
     case "signed-out":
       return tx("train:musicPlayer.connectAgainToControlIt", { app });
+    case "no-access":
+      return tx("train:musicPlayer.accessStillOff", { app });
     case "busy":
       return tx("train:musicPlayer.isBusyTryAgainIn", { app });
     case "offline":

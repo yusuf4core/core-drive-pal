@@ -247,7 +247,9 @@ Both are built and off until their keys are set. The app runs normally without t
 2. **Android: check on your phone** with the preview build linked in the pull request. Start a workout, open the music
    card, pick your music app, tap Connect: a one-line message, then Android’s notification access screen with 4Core in
    it. Allow, come back: play, pause and skip work, and the track shows. Turn access off in Settings: the card offers
-   Connect again.
+   Control again. On Android 13 and later, an APK installed from a file shows “Restricted setting” instead of the
+   switch: open Settings > Apps > 4Core, tap the three dots, Allow restricted settings, then try again. Apps from the
+   Play Store are not restricted.
 
 3. **Apple Music controls through MusicKit (Apple list).** Waits for the Apple developer account: turn on MusicKit for
    the App ID `com.fourcorenutrition.app`, then set `FEATURES.appleMusicKit` to true and make an iPhone build. The
