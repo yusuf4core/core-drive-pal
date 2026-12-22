@@ -1,7 +1,7 @@
 import { t } from "@/lib/i18n";
 import { SUSPENDED_NOTE, WARNING_NOTE } from "@4core/core/moderation";
 import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { MessageCircle } from "lucide-react-native";
+import { MessagesSquare } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { HeaderActions } from "@/components/TabStack";
@@ -95,7 +95,8 @@ function ChatsButton() {
   const badge = useUnreadBadge();
   return (
     <Pressable onPress={() => router.push("/squad/chats")} accessibilityRole="button" accessibilityLabel={badge ? t("screens:tabs.squad.chatsUnread", { badge }) : t("screens:tabs.squad.chats")} hitSlop={6} style={({ pressed }) => ({ width: 36, height: 36, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>
-      <MessageCircle size={22} color={c.text} />
+      {/* Two bubbles: conversations. The coach button beside it is one bubble with a question mark. */}
+      <MessagesSquare size={22} color={c.text} />
       {badge ? (
         // White on dangerSolid reads in both modes. 12 pt at least, growing a little with the text size, and the badge
         // grows with it.

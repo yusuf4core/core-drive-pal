@@ -1,5 +1,5 @@
 import { RATE_LIMITED, type ReportContext, type ReportKind } from "@4core/core/bug-report";
-import { currentUserId, type Db } from "./client";
+import { currentUserId, MemberError, type Db } from "./client";
 import { t } from "@4core/core/i18n";
 
 export type SentReport = { id: string; emailed: boolean };
@@ -14,7 +14,7 @@ export async function sendReport(db: Db, r: { id: string; kind: ReportKind; body
   if (r.screenshot) {
     screenshotPath = `${uid}/${r.id}.jpg`;
     const up = await db.storage.from("bug-screenshots").upload(screenshotPath, r.screenshot, { contentType: "image/jpeg" });
-    if (up.error) throw new Error(t("errors:api.screenshotNotUploaded"));
+    if (up.error) throw new MemberError(t("errors:api.screenshotNotUploaded"));
   }
   const saved = await db.from("bug_reports").insert({
     id: r.id, kind: r.kind, body: r.body.trim(), screenshot_path: screenshotPath,
@@ -22,7 +22,7 @@ export async function sendReport(db: Db, r: { id: string; kind: ReportKind; body
   });
   if (saved.error) {
     if (screenshotPath) await db.storage.from("bug-screenshots").remove([screenshotPath]);
-    throw new Error(/rate|a lot of reports/i.test(saved.error.message) ? RATE_LIMITED() : t("errors:api.notSent"));
+    throw new MemberError(/rate|a lot of reports/i.test(saved.error.message) ? RATE_LIMITED() : t("errors:api.notSent"));
   }
   const { data } = await db.functions.invoke<{ ok: boolean; emailed: boolean }>("bug-report", { body: { id: r.id } });
   return { id: r.id, emailed: data?.emailed ?? false };

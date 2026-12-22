@@ -1,7 +1,7 @@
 // Report a bug or send an idea: what happened, an optional screenshot, and the app version, phone and screen attached
 // automatically. Saved to the member's account, then emailed to support.
 import { t } from "@/lib/i18n";
-import { sendReport } from "@4core/api";
+import { memberMessage, sendReport } from "@4core/api";
 import { contextLine, REPORT_BODY_MAX, REPORT_COPY, reportBodyError, type ReportKind } from "@4core/core/bug-report";
 import { randomUUID } from "expo-crypto";
 import { File } from "expo-file-system";
@@ -59,7 +59,7 @@ export default function ReportSheet() {
       toast(copy.sent);
       router.back();
     } catch (e) {
-      toast(e instanceof Error ? e.message : t("errors:settings.report.thatDidnTSendTry"), "error");
+      toast(memberMessage(e, t("errors:settings.report.thatDidnTSendTry")), "error");
     } finally {
       setBusy(false);
     }

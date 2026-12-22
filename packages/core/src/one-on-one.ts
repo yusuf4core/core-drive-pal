@@ -152,6 +152,29 @@ export function resultTitle(outcome: OneOnOneOutcome, theirName: string): string
   return outcome === "draw" ? t("squad:oneOnOne.aDraw") : outcome === "win" ? t("squad:oneOnOne.youWon") : t("squad:oneOnOne.won", { theirName });
 }
 
+/** How one side of the head-to-head is marked: "ahead" while it runs, "won" once settled, or nothing. */
+export type HeadToHeadMark = "ahead" | "won" | null;
+
+/**
+ * What the head-to-head shows and says at each stage. While it runs (live or finishing) the leader is marked "Ahead";
+ * once settled the winner is marked "Won", never "Ahead"; level scores and a draw mark nobody. `spoken` is the one line a
+ * screen reader reads for both tiles.
+ */
+export function headToHead(stage: OneOnOneStage, metric: OneOnOneMetric, mine: number, theirs: number, theirName: string): {
+  me: HeadToHeadMark; them: HeadToHeadMark; caption: string; spoken: string;
+} {
+  const settled = stage === "settled";
+  const mark: HeadToHeadMark = settled ? "won" : "ahead";
+  const me = mine > theirs ? mark : null;
+  const them = theirs > mine ? mark : null;
+  const slots = { scoreText: scoreText(metric, mine), firstName: theirName, scoreText2: scoreText(metric, theirs) };
+  const key = settled
+    ? (me ? "youWon" : them ? "themWon" : "drawn")
+    : (me ? "youAhead" : them ? "themAhead" : null);
+  const spoken = key ? t(`screens:squadCoachAccess.${key}`, slots) : t("screens:squad.oneOnOneCard.you2", slots);
+  return { me, them, caption: settled ? t("screens:squadCoachAccess.won") : t("screens:squadCoachAccess.ahead"), spoken };
+}
+
 /** What the member earned, in one line: "+40 XP: win and finish", "+20 XP for finishing", or what to do next time. */
 export function awardLine(outcome: OneOnOneOutcome, mine: number, xp = ONE_ON_ONE_XP): string {
   const a = oneOnOneAwards(outcome, mine);

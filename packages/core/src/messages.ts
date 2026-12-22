@@ -88,3 +88,35 @@ export function canSend(input: { kind: ChatKind; member: boolean; friends?: bool
   if (input.kind === "direct" && (!input.friends || input.blocked || input.otherMessagingOn === false)) return { ok: false, reason: tx("squad:messages.youCanTMessageThis") };
   return { ok: true };
 }
+
+/**
+ * Messages from others that arrived since the newest one already seen, oldest first, so a screen reader can say each
+ * one once. `list` is newest first, as the chat shows it. Nothing on the first load (no newest seen yet), nothing of
+ * the member's own, and nothing if the one seen has gone from the list (a refresh), so old messages are never re-read.
+ */
+export function arrivedFromOthers<M extends { id: string; userId: string | null }>(list: readonly M[], seenNewest: string | null | undefined, me: string): M[] {
+  // The chat had loaded with nothing in it: everything now in it is new.
+  if (seenNewest === NOTHING_SEEN) return list.filter((m) => m.userId !== me).reverse();
+  if (!seenNewest) return [];
+  const seen = list.findIndex((m) => m.id === seenNewest);
+  if (seen <= 0) return [];
+  return list.slice(0, seen).filter((m) => m.userId !== me).reverse();
+}
+
+/** The newest seen, for a chat that has loaded and is empty, so its first message is still said. Never a message id. */
+export const NOTHING_SEEN = "\u0000nothing-seen";
+
+/** At most this many arrivals are said in full; the rest are counted. */
+export const ARRIVALS_SAID = 3;
+
+/**
+ * One line for a screen reader for the messages that just arrived (oldest first): each as "New message. Sam: ...", a
+ * notice with no sender as just its words, and after a long gap only the newest few, then how many more.
+ */
+export function arrivalLine(fresh: readonly { userId: string | null; firstName: string; body: string }[], max = ARRIVALS_SAID): string {
+  const said = fresh.slice(-max).map((m) => m.userId
+    ? tx("screens:squadCoachAccess.newMessage", { from: m.firstName, body: m.body })
+    : tx("screens:squadCoachAccess.newNotice", { body: m.body }));
+  const more = fresh.length - said.length;
+  return [...said, ...(more > 0 ? [tx("screens:squadCoachAccess.andMore", { count: more })] : [])].join(" ");
+}

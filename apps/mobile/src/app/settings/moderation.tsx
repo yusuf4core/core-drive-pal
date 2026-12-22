@@ -4,6 +4,7 @@ import { listParts, t } from "@/lib/i18n";
 import type { QueueItem } from "@4core/api";
 import { confirmAction, heldRepeatLabel, itemWords, logLine, QUEUE_ACTIONS, queueOrder, type QueueAction } from "@4core/core/moderation";
 import { postedAgo } from "@4core/core/squad";
+import { memberMessage } from "@4core/api";
 import { router } from "expo-router";
 import { ShieldAlert } from "lucide-react-native";
 import { useState } from "react";
@@ -63,7 +64,7 @@ function Item({ x }: { x: QueueItem }) {
   const photo = useHeldPhoto(x.source === "held" && x.kind === "photo" && !x.urgent ? x.id : null);
   const run = (action: QueueAction) => {
     const spec = QUEUE_ACTIONS.find((q) => q.id === action)!;
-    const go = () => act.mutate({ item: x, action }, { onSuccess: () => toast(logLine({ action, source: x.source, kind: x.kind, memberName: x.memberName })), onError: (e) => toast(e.message, "error") });
+    const go = () => act.mutate({ item: x, action }, { onSuccess: () => toast(logLine({ action, source: x.source, kind: x.kind, memberName: x.memberName })), onError: (e) => toast(memberMessage(e), "error") });
     if (!spec.confirm || (action !== "delete" && action !== "suspend")) return go();
     const ask = confirmAction(action, x);
     Alert.alert(ask.title, ask.body, [
