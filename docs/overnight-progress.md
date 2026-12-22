@@ -25,7 +25,7 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
   #85 Maestro flows (spend; now has conflicts with main), #95 Public share links (behind a switch, five decisions
   first: Waiting for Yusuf 1e), #100 privacy, terms, deletion and help pages (also for a lawyer), **#102 date of birth
   and under-18 body rules in the database (new, 07:20 UTC)**, **#106 small back end fixes and #107 recap and Wrapped
-  pushes (new, 22 Dec 07:42 UTC)**. #100, #106 and #107 need only “Update branch”. **#102 (new head `f839916`) and #95 (new head `02568bd`) are ready again: each was brought up to date with main after #108, and the code and words confirmations of each update passed. All of #95, #100, #102, #106 and #107 are now one or two merges behind main (#105, #110) and need “Update branch”; each merges without a conflict, and a reviewer is running the tests on a trial merge of each with main as it is now (22 Dec 08:53 UTC), so a red CI after “Update branch” does not surprise you.**
+  pushes (new, 22 Dec 07:42 UTC)**. #100, #106 and #107 need only “Update branch”. **#102 (new head `f839916`) and #95 (new head `02568bd`) are ready again: each was brought up to date with main after #108, and the code and words confirmations of each update passed. All of #95, #100, #102, #106 and #107 need “Update branch” (main has #105 and #110 since). A reviewer merged each with main `23e160c` in a scratch copy and ran everything (22 Dec 08:55 UTC): all five pass (unit tests 4236, 4117, 4113, 4136, 4136; both typechecks; the site tests and build for #95 and #100), so CI should be green after “Update branch”.**
 - **Being built, mine to merge if both reviews pass:** Follow-ups 3 (small fixes reviewers found on #104, #105,
   #108 and #110) and the release checklist run (L4). **For you when it passes:** #109 route suggestions (fix
   round 2 running: two UX blockers and a way for one member to pause route fetches for everyone).
@@ -963,3 +963,5 @@ sign-in, reset password and onboarding only. That fix is in #99.
 **22 Dec 08:53 UTC.** Trial merges of #95, #100, #102, #106 and #107 with main `23e160c`: all five are textually clean; a reviewer is running the unit tests and typechecks on each merged tree (read-only, nothing pushed). #109 conflicts with main in the run start screen, as expected; its builder has the resolution. Agents running: 4.
 
 **22 Dec 08:55 UTC.** #111 Follow-ups 3 opened (`964464b`); code review and UX review started. Agents running: 5 (#109 builder, L4 builder, the trial-merge check, #111 code review, #111 UX review).
+
+**22 Dec 08:55 UTC.** Trial merges with main `23e160c`, tests run on each merged tree, nothing pushed: #102 4113 pass, #95 4236 pass (site 77, builds), #106 4136 pass, #107 4136 pass, #100 4117 pass (site 61, builds); both typechecks clean on all five. Agents running: 4 (#109 builder, L4 builder, #111 code review, #111 UX review).
