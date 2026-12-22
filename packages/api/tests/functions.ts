@@ -313,7 +313,7 @@ async function sendEvent(event: Record<string, unknown>, auth: string | null) {
   return { status: res.status, body: (await res.json().catch(() => null)) as Record<string, unknown> | null };
 }
 
-const plusRow = async (id: string) => (await admin.from("plus_entitlements").select("active, product, period_end, store, updated_at").eq("user_id", id).maybeSingle()).data;
+const plusRow = async (id: string) => (await admin.from("plus_entitlements").select("active, product, period_end, store, will_renew, updated_at").eq("user_id", id).maybeSingle()).data;
 
 async function revenueCatChecks() {
   const auth = process.env["REVENUECAT_WEBHOOK_AUTH"] ?? "";
@@ -350,9 +350,15 @@ async function revenueCatChecks() {
   await sendEvent({ ...purchase, type: "RENEWAL", event_timestamp_ms: T + 1000, expiration_at_ms: T + 2 * month }, auth);
   check("revenuecat: a renewal moves the end on", Date.parse((await plusRow(g.id))!.period_end!) === T + 2 * month);
   await sendEvent({ ...purchase, type: "CANCELLATION", cancel_reason: "UNSUBSCRIBE", event_timestamp_ms: T + 2000, expiration_at_ms: T + 2 * month }, auth);
-  check("revenuecat: a cancellation keeps Plus to the end of the paid time", (await plusRow(g.id))?.active === true);
+  const cancelled = await plusRow(g.id);
+  check("revenuecat: a cancellation keeps Plus to the end of the paid time, and says it won't renew", cancelled?.active === true && cancelled.will_renew === false, cancelled);
   await sendEvent({ ...purchase, type: "BILLING_ISSUE", event_timestamp_ms: T + 3000, expiration_at_ms: T + 2 * month }, auth);
   check("revenuecat: a billing issue keeps Plus in the grace period", (await plusRow(g.id))?.active === true);
+  // The paid-for time already past, the store's grace period still running: Plus stays until the grace period ends.
+  await sendEvent({ ...purchase, type: "BILLING_ISSUE", event_timestamp_ms: T + 3500, expiration_at_ms: T - 1000, grace_period_expiration_at_ms: T + 6 * 864e5 }, auth);
+  const grace = await plusRow(g.id);
+  const { data: graceCap } = await admin.rpc("ai_daily_cap", { p_user: g.id });
+  check("revenuecat: in the grace period Plus and the 40 a day stay until it ends", grace?.active === true && Date.parse(grace.period_end!) === T + 6 * 864e5 && graceCap === 40, { grace, graceCap });
   await sendEvent({ ...purchase, type: "EXPIRATION", event_timestamp_ms: T + 4000, expiration_at_ms: T + 4000 }, auth);
   check("revenuecat: expiry ends Plus", (await plusRow(g.id))?.active === false);
   await sendEvent({ ...purchase, type: "RENEWAL", event_timestamp_ms: T + 5000, expiration_at_ms: T + month }, auth);
@@ -365,6 +371,18 @@ async function revenueCatChecks() {
   const gAfter = await plusRow(g.id);
   const hAfter = await plusRow(h.id);
   check("revenuecat: a transfer moves Plus to the new account", moved.status === 200 && gAfter?.active === false && hAfter?.active === true && Date.parse(hAfter.period_end!) === T + month, { moved, gAfter, hAfter });
+
+  // A transfer from someone with no Plus (no row, or an anonymous id) leaves the new owner's own Plus alone.
+  const k = await user("plus-k");
+  const nobody = await user("plus-n");
+  await sendEvent({ ...purchase, app_user_id: k.id, product_id: "plus:annual", event_timestamp_ms: T + 8100, expiration_at_ms: T + 12 * month }, auth);
+  await sendEvent({ type: "TRANSFER", transferred_from: [nobody.id], transferred_to: [k.id], event_timestamp_ms: T + 8200, entitlement_ids: null }, auth);
+  const kAfter = await plusRow(k.id);
+  check("revenuecat: a transfer from a member with no Plus leaves the receiver's own Plus", kAfter?.active === true && kAfter.product === "plus:annual", kAfter);
+  await sendEvent({ type: "TRANSFER", transferred_from: ["$RCAnonymousID:abc"], transferred_to: [k.id], event_timestamp_ms: T + 8300, entitlement_ids: null }, auth);
+  const kAnon = await plusRow(k.id);
+  const { data: kCap } = await admin.rpc("ai_daily_cap", { p_user: k.id });
+  check("revenuecat: a transfer from an anonymous id leaves the receiver's own Plus", kAnon?.active === true && kCap === 40, { kAnon, kCap });
 
   // The fake RevenueCat REST answer wins for a test account that has one (as the real one does with the secret key).
   await admin.auth.admin.updateUserById(h.id, { app_metadata: { ...TEST_DATA, fake_revenuecat: "none" } });

@@ -2112,6 +2112,7 @@ export type Database = {
           store: string | null
           updated_at: string
           user_id: string
+          will_renew: boolean
         }
         ComputedFields: never
         Insert: {
@@ -2121,6 +2122,7 @@ export type Database = {
           store?: string | null
           updated_at?: string
           user_id: string
+          will_renew?: boolean
         }
         Update: {
           active?: boolean
@@ -2129,6 +2131,7 @@ export type Database = {
           store?: string | null
           updated_at?: string
           user_id?: string
+          will_renew?: boolean
         }
         Relationships: []
       }
@@ -3647,6 +3650,7 @@ export type Database = {
           p_product: string
           p_store: string
           p_user: string
+          p_will_renew?: boolean
         }
         Returns: string
       }

@@ -1,6 +1,8 @@
 -- 4Core Plus, stage 1: who has Plus, and the AI coach's daily cap from it. Additive, plus a replaced function.
 -- 1. plus_entitlements: one row per member who has ever had Plus. Only what the app needs: active or not, which
---    product, when the paid-for time ends, which store, and the time of the RevenueCat event the row reflects
+--    product, when the paid-for time ends (the grace period's end during a billing issue), whether it will renew (so
+--    a phone on the other store can say “Plus ends on” after a cancel), which store, and the time of the RevenueCat
+--    event the row reflects
 --    (updated_at), so events that arrive twice or out of order never undo a newer one. No receipts, no payment details.
 --    Members read their own row and can never write it. Only the revenuecat edge function writes it, through
 --    apply_plus_event.
@@ -16,6 +18,7 @@ create table public.plus_entitlements (
   product text check (product is null or char_length(product) <= 100),
   period_end timestamptz,
   store text check (store is null or store in ('play_store', 'app_store', 'promotional', 'other')),
+  will_renew boolean not null default true,
   updated_at timestamptz not null default now()
 );
 
@@ -27,17 +30,18 @@ create policy "Own: select" on public.plus_entitlements for select to authentica
 
 -- Writes one RevenueCat event's result, only if it is newer than what the row holds. Returns 'applied', 'older'
 -- (a repeat or an out-of-order event: nothing changed) or 'unknown' (no such member). Only the webhook may call it.
-create function public.apply_plus_event(p_user uuid, p_active boolean, p_product text, p_period_end timestamptz, p_store text, p_event_at timestamptz)
+create function public.apply_plus_event(p_user uuid, p_active boolean, p_product text, p_period_end timestamptz, p_store text, p_event_at timestamptz, p_will_renew boolean default true)
 returns text
 language plpgsql security definer set search_path = '' as $$
 begin
   if not exists (select 1 from auth.users where id = p_user) then
     return 'unknown';
   end if;
-  insert into public.plus_entitlements as e (user_id, active, product, period_end, store, updated_at)
-  values (p_user, p_active, p_product, p_period_end, p_store, p_event_at)
+  insert into public.plus_entitlements as e (user_id, active, product, period_end, store, will_renew, updated_at)
+  values (p_user, p_active, p_product, p_period_end, p_store, coalesce(p_will_renew, true), p_event_at)
   on conflict (user_id) do update
-    set active = excluded.active, product = excluded.product, period_end = excluded.period_end, store = excluded.store, updated_at = excluded.updated_at
+    set active = excluded.active, product = excluded.product, period_end = excluded.period_end, store = excluded.store,
+        will_renew = excluded.will_renew, updated_at = excluded.updated_at
     where e.updated_at < excluded.updated_at;
   if found then
     return 'applied';
@@ -45,8 +49,8 @@ begin
   return 'older';
 end;
 $$;
-revoke all on function public.apply_plus_event(uuid, boolean, text, timestamptz, text, timestamptz) from public, anon, authenticated;
-grant execute on function public.apply_plus_event(uuid, boolean, text, timestamptz, text, timestamptz) to service_role;
+revoke all on function public.apply_plus_event(uuid, boolean, text, timestamptz, text, timestamptz, boolean) from public, anon, authenticated;
+grant execute on function public.apply_plus_event(uuid, boolean, text, timestamptz, text, timestamptz, boolean) to service_role;
 
 -- AI uses a day for a member: 40 with active Plus at 18 or over (UK date), else 10.
 create function public.ai_daily_cap(p_user uuid)

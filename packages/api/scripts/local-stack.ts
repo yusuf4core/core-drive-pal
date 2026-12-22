@@ -49,6 +49,8 @@ async function writeLocal() {
     PUSH_SEND_SECRET: `local-${crypto.randomUUID()}`,
     // The revenuecat webhook's Authorization value, for the local stack only (the live one is the owner's to choose).
     REVENUECAT_WEBHOOK_AUTH: `local-${crypto.randomUUID()}`,
+    // The webhook applies store test purchases (SANDBOX) only with this; the local tests send them.
+    REVENUECAT_SANDBOX: "allow",
   };
   const problem = localStackProblem(local, live);
   if (problem) throw new Error(problem);

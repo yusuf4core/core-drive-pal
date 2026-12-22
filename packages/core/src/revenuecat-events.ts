@@ -16,7 +16,11 @@ export type RevenueCatEvent = {
   product_id?: string | null;
   entitlement_ids?: string[] | null;
   expiration_at_ms?: number | null;
+  /** During a billing issue, when the store's grace period ends: Plus stays on until then. */
+  grace_period_expiration_at_ms?: number | null;
   event_timestamp_ms?: number | null;
+  /** "PRODUCTION", or "SANDBOX" for a store test purchase (Play licence testers, TestFlight). */
+  environment?: string | null;
   store?: string | null;
   cancel_reason?: string | null;
   transferred_from?: string[] | null;
@@ -28,14 +32,14 @@ export type RevenueCatEvent = {
 export type StoreCode = "play_store" | "app_store" | "promotional" | "other";
 
 /** One row write: the member, and the row as it should read after this event. */
-export type PlusRowWrite = { userId: string; active: boolean; product: string | null; periodEnd: string | null; store: StoreCode | null; eventAt: string };
+export type PlusRowWrite = { userId: string; active: boolean; product: string | null; periodEnd: string | null; store: StoreCode | null; eventAt: string; willRenew: boolean };
 
 /** What the webhook does with an event. */
 export type EventPlan =
   | { kind: "write"; rows: PlusRowWrite[] }
   /** A transfer: the old owners lose Plus, the new ones take over the row the old owner had (or ask RevenueCat). */
   | { kind: "transfer"; from: string[]; to: string[]; eventAt: string }
-  | { kind: "ignore"; reason: "test" | "not-plus" | "no-member" | "unhandled" | "bad-event" };
+  | { kind: "ignore"; reason: "test" | "sandbox" | "not-plus" | "no-member" | "unhandled" | "bad-event" };
 
 export type WebhookAuth = "ok" | "not-configured" | "denied";
 
@@ -88,10 +92,24 @@ const GRANTS = new Set(["INITIAL_PURCHASE", "RENEWAL", "UNCANCELLATION", "PRODUC
 /** Events after which the member keeps Plus only until the expiry: cancelled (not refunded), a billing issue in its grace period, paused. */
 const UNTIL_EXPIRY = new Set(["CANCELLATION", "BILLING_ISSUE", "SUBSCRIPTION_PAUSED"]);
 
-/** What to write for one event. `now` is only a fallback for an event with no time of its own. */
-export function planForEvent(e: RevenueCatEvent | null | undefined, now: number): EventPlan {
+/** Events after which the subscription will not renew by itself. */
+const WONT_RENEW = new Set(["CANCELLATION", "SUBSCRIPTION_PAUSED", "EXPIRATION", "NON_RENEWING_PURCHASE", "TEMPORARY_ENTITLEMENT_GRANT"]);
+
+/**
+ * Whether a store test purchase may change a member's Plus. Only when the function setting REVENUECAT_SANDBOX is
+ * exactly "allow" (the owner's, for the Android test purchases before launch; the local stack sets it). Otherwise a
+ * licence tester or TestFlight purchase never gives real Plus on the live project.
+ */
+export const sandboxAllowed = (setting: string | null | undefined): boolean => setting === "allow";
+
+/**
+ * What to write for one event. `now` is only a fallback for an event with no time of its own. `opts.sandbox`: whether
+ * store test purchases count (sandboxAllowed).
+ */
+export function planForEvent(e: RevenueCatEvent | null | undefined, now: number, opts: { sandbox?: boolean } = {}): EventPlan {
   if (!e || typeof e !== "object" || typeof e.type !== "string") return { kind: "ignore", reason: "bad-event" };
   if (e.type === "TEST") return { kind: "ignore", reason: "test" };
+  if (typeof e.environment === "string" && e.environment.toUpperCase() === "SANDBOX" && !opts.sandbox) return { kind: "ignore", reason: "sandbox" };
   const at = typeof e.event_timestamp_ms === "number" && e.event_timestamp_ms > 0 ? e.event_timestamp_ms : now;
   const eventAt = new Date(at).toISOString();
   if (e.type === "TRANSFER") {
@@ -103,7 +121,10 @@ export function planForEvent(e: RevenueCatEvent | null | undefined, now: number)
   if (!isPlusEvent(e)) return { kind: "ignore", reason: "not-plus" };
   const ids = memberIds(e);
   if (!ids.length) return { kind: "ignore", reason: "no-member" };
-  const expires = typeof e.expiration_at_ms === "number" && e.expiration_at_ms > 0 ? e.expiration_at_ms : null;
+  const expiry = typeof e.expiration_at_ms === "number" && e.expiration_at_ms > 0 ? e.expiration_at_ms : null;
+  const grace = typeof e.grace_period_expiration_at_ms === "number" && e.grace_period_expiration_at_ms > 0 ? e.grace_period_expiration_at_ms : null;
+  // In a billing issue the store keeps retrying until the grace period ends, and the member keeps Plus until then.
+  const expires = e.type === "BILLING_ISSUE" && grace !== null ? Math.max(grace, expiry ?? 0) : expiry;
   const periodEnd = expires ? new Date(expires).toISOString() : null;
   let active: boolean;
   if (GRANTS.has(e.type)) active = expires === null || expires > at;
@@ -112,20 +133,51 @@ export function planForEvent(e: RevenueCatEvent | null | undefined, now: number)
   else if (UNTIL_EXPIRY.has(e.type)) active = expires !== null && expires > at;
   else if (e.type === "EXPIRATION") active = false;
   else return { kind: "ignore", reason: "unhandled" };
-  const row = { active, product: e.product_id ?? null, periodEnd, store: storeCode(e.store), eventAt };
+  const row = { active, product: e.product_id ?? null, periodEnd, store: storeCode(e.store), eventAt, willRenew: active && !WONT_RENEW.has(e.type) };
   // The app user id is the member; the other ids are only a way to find them if it is anonymous.
   return { kind: "write", rows: [{ userId: ids[0]!, ...row }] };
 }
 
+type SubscriberBody = {
+  subscriber?: {
+    entitlements?: Record<string, { expires_date?: string | null; grace_period_expires_date?: string | null; product_identifier?: string | null }>;
+    subscriptions?: Record<string, { unsubscribe_detected_at?: string | null }>;
+  };
+};
+
 /**
  * The plus entitlement in RevenueCat's REST answer (GET /v1/subscribers/{id}), when the webhook can check with the
- * secret key. Null if the member has none.
+ * secret key. Null if the member has none. A grace period's end counts as the end; it will not renew once RevenueCat
+ * has seen the member unsubscribe.
  */
-export function entitlementFromSubscriber(body: unknown, now: number): { active: boolean; product: string | null; periodEnd: string | null } | null {
-  const ent = (body as { subscriber?: { entitlements?: Record<string, { expires_date?: string | null; product_identifier?: string | null }> } } | null)?.subscriber?.entitlements?.[PLUS_ENTITLEMENT_ID];
+export function entitlementFromSubscriber(body: unknown, now: number): { active: boolean; product: string | null; periodEnd: string | null; willRenew: boolean } | null {
+  const sub = (body as SubscriberBody | null)?.subscriber;
+  const ent = sub?.entitlements?.[PLUS_ENTITLEMENT_ID];
   if (!ent) return null;
-  const end = ent.expires_date ?? null;
-  return { active: end === null || Date.parse(end) > now, product: ent.product_identifier ?? null, periodEnd: end };
+  const ends = [ent.expires_date, ent.grace_period_expires_date].filter((x): x is string => typeof x === "string" && !Number.isNaN(Date.parse(x)));
+  const end = ent.expires_date === null || ent.expires_date === undefined ? null : ends.sort((a, b) => Date.parse(b) - Date.parse(a))[0] ?? null;
+  const active = end === null || Date.parse(end) > now;
+  const product = ent.product_identifier ?? null;
+  const unsubscribed = Boolean(product && sub?.subscriptions?.[product]?.unsubscribe_detected_at);
+  return { active, product, periodEnd: end, willRenew: active && !unsubscribed };
+}
+
+/** The row a transfer moves: the old owner's, as plus_entitlements holds it. */
+export type MovedRow = { active: boolean; product: string | null; period_end: string | null; store: string | null; will_renew?: boolean | null } | null;
+
+/**
+ * What a transfer writes. The old owners lose Plus. A new owner takes the old owner's row only when it is active and
+ * still in date: if the old owner had nothing (no row, an ended one, or an anonymous RevenueCat id), a new owner's own
+ * Plus is left alone, and RevenueCat's answer (when the webhook can ask) decides.
+ */
+export function transferRows(from: string[], to: string[], moved: MovedRow, eventAt: string, now: number): PlusRowWrite[] {
+  const store = (moved?.store ?? null) as StoreCode | null;
+  const product = moved?.product ?? null;
+  const end = moved?.period_end ?? null;
+  const rows: PlusRowWrite[] = from.map((userId) => ({ userId, active: false, product, periodEnd: end, store, eventAt, willRenew: false }));
+  const live = Boolean(moved?.active) && (end === null || Date.parse(end) > now);
+  if (live) for (const userId of to) rows.push({ userId, active: true, product, periodEnd: end, store, eventAt, willRenew: moved?.will_renew ?? true });
+  return rows;
 }
 
 /** One applied event as plus_events keeps it, for a dispute: what happened, to what, for how much, and when. */

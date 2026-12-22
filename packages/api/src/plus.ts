@@ -4,13 +4,13 @@
 import { plusAccess, type PlusAccess, type PlusServerState } from "@4core/core/plus";
 import { currentUserId, unwrap, unwrapMaybe, type Db } from "./client";
 
-export type PlusRow = { active: boolean; product: string | null; periodEnd: string | null; store: string | null; updatedAt: string };
+export type PlusRow = { active: boolean; product: string | null; periodEnd: string | null; store: string | null; willRenew: boolean; updatedAt: string };
 
 /** The member's own plus_entitlements row, or null if they have never had Plus. */
 export async function getPlusRow(db: Db): Promise<PlusRow | null> {
   const id = await currentUserId(db);
-  const row = unwrapMaybe(await db.from("plus_entitlements").select("active, product, period_end, store, updated_at").eq("user_id", id).maybeSingle());
-  return row ? { active: row.active, product: row.product, periodEnd: row.period_end, store: row.store, updatedAt: row.updated_at } : null;
+  const row = unwrapMaybe(await db.from("plus_entitlements").select("active, product, period_end, store, will_renew, updated_at").eq("user_id", id).maybeSingle());
+  return row ? { active: row.active, product: row.product, periodEnd: row.period_end, store: row.store, willRenew: row.will_renew, updatedAt: row.updated_at } : null;
 }
 
 /** What the server says, with the date of birth the rule needs. */

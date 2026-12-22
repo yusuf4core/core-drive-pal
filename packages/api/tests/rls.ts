@@ -605,6 +605,9 @@ async function squad(a: Member, b: Member, c: Member, rowsB: Record<string, Row>
   const extend = await a.client.from("plus_entitlements").update({ period_end: "2099-01-01T00:00:00Z" }).eq("user_id", a.id).select("user_id");
   const afterExtend = (await admin.from("plus_entitlements").select("period_end").eq("user_id", a.id).single()).data;
   record("plus_entitlements", "a member cannot change their own row", (extend.error !== null || (extend.data ?? []).length === 0) && Date.parse(afterExtend?.period_end ?? "") === Date.parse(end), extend.error?.message);
+  const stopRenew = await a.client.from("plus_entitlements").update({ will_renew: false }).eq("user_id", a.id).select("user_id");
+  const afterStop = (await admin.from("plus_entitlements").select("will_renew").eq("user_id", a.id).single()).data;
+  record("plus_entitlements", "a member cannot change whether it renews", (stopRenew.error !== null || (stopRenew.data ?? []).length === 0) && afterStop?.will_renew === true, stopRenew.error?.message);
   const dropPlus = await a.client.from("plus_entitlements").delete().eq("user_id", a.id).select("user_id");
   const afterDrop = (await admin.from("plus_entitlements").select("user_id").eq("user_id", a.id)).data ?? [];
   record("plus_entitlements", "a member cannot delete their row", (dropPlus.error !== null || (dropPlus.data ?? []).length === 0) && afterDrop.length === 1, dropPlus.error?.message);
