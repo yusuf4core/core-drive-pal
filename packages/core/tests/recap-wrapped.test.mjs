@@ -407,3 +407,61 @@ describe("a Strava import never decides whether a picture exists", () => {
     }
   });
 });
+
+describe("Strava in the workouts before the period (recap.ts, the `earlier` filter)", () => {
+  // A Strava import as the stress case: a loaded lift heavier than anything the member logged, so a best before the
+  // period would exist only because of Strava. Real imports carry a 0 kg set, but the picture must not depend on that.
+  const heavyStrava = (date, importedFrom = "Strava") => ({ ...strava(date, 0, importedFrom), exercises: [{ exerciseId: "back-squat", name: "Back squat", isLower: true, sets: [set(300, 5)] }] });
+  const shapes = [
+    (d) => heavyStrava(d),
+    (d) => heavyStrava(d, " STRAVA "),
+    (d) => ({ ...heavyStrava(d), cardio: undefined }),
+    (d) => ({ ...heavyStrava(d), importedFrom: null }),
+  ];
+  const week = { ...WEEK, workouts: [lift("2026-12-15", [set(120, 5)], "back-squat", "Back squat")], earlier: [lift("2026-12-01", [set(100, 5)], "back-squat", "Back squat")], xp: [xp("2026-12-15")], cores: [] };
+
+  it("leaves every picture as if the Strava workout were not there", () => {
+    for (const shape of shapes)
+      for (const who of [ADULT, TEEN]) {
+        const without = weeklyRecap({ ...week, who, streakDays: 2 });
+        const withStrava = weeklyRecap({ ...week, earlier: [...week.earlier, shape("2026-12-08")], who, streakDays: 2 });
+        expect(pictures(withStrava)).toEqual(pictures(without));
+      }
+  });
+
+  it("still calls the week's lift a new personal best on the picture", () => {
+    const story = weeklyRecap({ ...week, earlier: [...week.earlier, heavyStrava("2026-12-08")], who: ADULT, streakDays: 2 });
+    const card = story.cards.find((c) => c.id === "lift");
+    // On the member's own screen the Strava lift counts, so 120 × 5 is not a best there.
+    expect(card.detail).toBe("Your strongest set of the week.");
+    expect(card.share.detail).toBe("A new personal best.");
+  });
+
+  it("never makes a recap, or a picture, from Strava before the period alone", () => {
+    const quiet = { ...WEEK, workouts: [], xp: [], cores: [], who: ADULT, streakDays: 0 };
+    const story = weeklyRecap({ ...quiet, earlier: shapes.map((shape, i) => shape(addDaysTest("2026-12-01", i))) });
+    expect(story.level).toBe("empty");
+    expect(story).toEqual(weeklyRecap({ ...quiet, earlier: [] }));
+    expect(pictures(story)).toEqual([]);
+  });
+});
+
+describe("best lift ties", () => {
+  // est1RM rounds, so different lifts can tie: the lower exercise id wins whatever the row order.
+  it("picks the same best lift in any order", () => {
+    const bench = lift("2026-12-15", [set(100, 1)]);
+    const squat = lift("2026-12-16", [set(100, 1)], "back-squat", "Back squat");
+    for (const workouts of [[bench, squat], [squat, bench]]) {
+      expect(periodStats({ ...WEEK, workouts, earlier: [], xp: [], cores: [] }).bestLift).toMatchObject({ exerciseId: "back-squat", weightKg: 100, reps: 1 });
+    }
+  });
+
+  it("picks the same most improved lift in any order", () => {
+    const earlier = [lift("2026-12-01", [set(80, 5)]), lift("2026-12-02", [set(90, 5)], "back-squat", "Back squat")];
+    const bench = lift("2026-12-15", [set(85, 5)]);
+    const squat = lift("2026-12-16", [set(95, 5)], "back-squat", "Back squat");
+    for (const workouts of [[bench, squat], [squat, bench]]) {
+      expect(periodStats({ ...WEEK, workouts, earlier, xp: [], cores: [] }).mostImproved).toMatchObject({ exerciseId: "back-squat", gainKg: 5 });
+    }
+  });
+});

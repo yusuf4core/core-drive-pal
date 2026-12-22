@@ -176,8 +176,10 @@ function tally(workouts: readonly WorkoutEntry[], xpDays: readonly string[], clo
   for (const [id, s] of now) {
     const old = before.get(id);
     const lift: BestLift = { exerciseId: id, name: s.name, weightKg: s.weightKg, reps: s.reps, isBest: !!old && s.e1rm > old.e1rm, gainKg: old ? Math.round((s.heaviest - old.heaviest) * 10) / 10 : null };
-    if (!bestLift || s.e1rm > (now.get(bestLift.exerciseId)?.e1rm ?? 0)) bestLift = lift;
-    if (lift.gainKg !== null && lift.gainKg > 0 && (!mostImproved || lift.gainKg > (mostImproved.gainKg ?? 0))) mostImproved = lift;
+    // est1RM rounds, so two lifts can tie: the lower exercise id wins, so the best never depends on row order.
+    const top = bestLift ? (now.get(bestLift.exerciseId)?.e1rm ?? 0) : 0;
+    if (!bestLift || s.e1rm > top || (s.e1rm === top && id < bestLift.exerciseId)) bestLift = lift;
+    if (lift.gainKg !== null && lift.gainKg > 0 && (!mostImproved || lift.gainKg > (mostImproved.gainKg ?? 0) || (lift.gainKg === mostImproved.gainKg && id < mostImproved.exerciseId))) mostImproved = lift;
   }
 
   const muscles = new Map<MuscleRegion, number>();
@@ -333,7 +335,7 @@ export function liftWords(x: Tally, who: Who, period: "week" | "month"): CardWor
   const units = who.units ?? METRIC;
   if (who.age > 0 && who.age < 18) {
     const up = x.mostImproved;
-    if (up && up.gainKg) return { eyebrow: t("recap:lift.progressEyebrow"), value: t("recap:lift.gain", { weight: `${formatNumber(weightValue(up.gainKg, units.weight, 1))} ${units.weight}` }), title: up.name, detail: t(`recap:lift.progressDetail.${period}`) };
+    if (up && up.gainKg) return { eyebrow: t("recap:lift.progressEyebrow"), value: t("recap:lift.gain", { weight: `${formatNumber(weightValue(up.gainKg, units.weight, 1))} ${units.weight}` }), title: up.name, detail: t("recap:lift.progressDetail") };
     if (!x.workingSets) return null;
     return { eyebrow: t("recap:lift.setsEyebrow"), value: n(x.workingSets), title: t("recap:lift.workingSets", { count: x.workingSets }), detail: t("recap:lift.setsDetail") };
   }
