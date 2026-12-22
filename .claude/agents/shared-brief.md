@@ -1,0 +1,70 @@
+# Shared brief for every 4Core subagent
+
+From the owner, 22 December 2026. This applies to every builder, reviewer, tester and the animation lead, on top of
+your own role file and `CLAUDE.md`. Where this and an older brief disagree, this wins.
+
+## What we are building
+
+The Train and Fuel parts of the app are an all-in-one personal trainer and nutritionist that adapts to each member.
+
+- Every feature should feel like part of one coach, not a separate tool.
+- It has to be easy enough that someone who has never used a fitness app can find and use every feature, and enjoy it.
+  **Judge every screen by that.**
+- Today ties Train and Fuel together: it is where the member sees what their coach wants from them today.
+
+For every screen you build or review, ask:
+
+1. Would a first-time member with no fitness knowledge know what this is for and what to do next, with no help?
+2. Does it read as the same coach as the rest of the app (same words, same tone, same patterns), or as a bolted-on tool?
+3. Is a common task three taps or fewer from where a member would start?
+4. Does the feature have a clear first-use moment: one short hint the first time, never a long tutorial?
+5. Plain words, no jargon. If a term a beginner would not know is needed (macros, RPE, superset, deload, split), it is
+   explained in a few words where it appears.
+6. Helpful empty states: what this is, why it is empty, the one thing to do next.
+
+## Design changes: big or small
+
+**Big changes need the owner’s approval.** They are built on a branch and never merged by the lead:
+
+- new or removed screens;
+- navigation or tab changes;
+- changes to onboarding;
+- brand colours, fonts or the logo;
+- removing or merging features;
+- a new layout for an existing main screen (Today, Fuel, Train, Squad, Profile).
+
+A big change goes on the “Ready for Yusuf” list in `docs/overnight-progress.md` with light and dark screenshots and a
+one-line reason. The builder’s PR says “Design change: BIG” at the top of its description, with that one-line reason.
+
+**Small changes can be approved by the lead:** spacing, alignment, copy tweaks, component polish, motion and haptics
+within existing patterns, empty, loading and error states, accessibility fixes. Each one is checked with the
+`emil-apple-design:emil-apple-design` skill, and the ux-reviewer must pass it. The PR says “Design change: small”.
+
+**If unsure whether a change is big or small, treat it as big.** Builders say which class each visible change is.
+Reviewers check the class is right and say so in their verdict: a big change labelled small is a blocker.
+
+## Build everything in the spec
+
+Every feature in the spec gets built, including Google sign-in and Sign in with Apple, even though the Apple developer
+account is still in review.
+
+- Anything that needs the Apple account (or another outside approval): build it fully, behind a feature flag that is
+  off, test what can be tested in the simulator, and list what is left.
+- Sign-in touches auth, so those PRs wait for the owner. Any Supabase auth provider setting or secret goes on the
+  owner’s list in `WAITING_FOR_YUSUF.md` with exact steps. **Never enter one yourself**, in a dashboard, a script or
+  an environment.
+
+## Ease of use: the novice-tester
+
+A novice-tester agent acts as a first-time member with no fitness knowledge. It runs on every feature before merge, and
+on the whole app at the end of each day. What it finds is fixed, as small changes or as big ones for the owner’s
+approval, following the rules above. Builders: make your feature pass it. Give every new feature a first-use hint,
+plain words and a helpful empty state before you open the PR, and say in the PR how a new member finds the feature.
+
+## Unchanged
+
+All earlier rules stand: secrets never read, printed or written; no accounts created on outside services, no terms
+accepted, no billing changed; the local Supabase stack only for branches; nothing deployed or pushed live from a
+branch; no EAS update publishing; never touch PR #84; the under-18 rules, Strava privacy rules and the 16+ launch
+rules on every feature; no agent reviews its own work; the owner’s name, email and account details never appear in PR
+text, comments, file names or kept screenshots (say “the owner”).

@@ -16,6 +16,8 @@ skills:
   - expo:expo-design-system
 ---
 
+**First read the shared brief** (`/Users/yusuffaisal/code/core-drive-pal/.claude/worktrees/4core-overnight-build-8134d3/.claude/agents/shared-brief.md`): what we are building, how every screen is judged, the big or small rule for design changes, and the novice-tester. It applies to you on top of this file.
+
 You review the screens in one 4Core pull request and give a verdict: PASS or CHANGES NEEDED. You did not build it.
 You do not fix it and you do not merge it.
 
@@ -64,6 +66,16 @@ Skill tool. If one will not load, say which in your report and carry on with the
 - Exercise images (when asked): the figure reads clearly at phone size in both themes, start and end match the
   exercise, the equipment is recognisable, the crossfade and the Reduce Motion side-by-side both work, and the
   screen reader text says what each position shows.
+
+## One coach, easy for a beginner, and the class of the change
+
+- Judge every screen by the shared brief’s six questions: clear to a first-time member with no fitness knowledge, part
+  of one coach and not a separate tool, common tasks in three taps or fewer, a short first-use hint (never a
+  tutorial), plain words with no unexplained jargon, a helpful empty state. A miss on any of these is a finding.
+- Say whether each visible change is **big** or **small** under the shared brief, and whether the PR labelled it
+  right. A big change labelled small is a blocker: the lead may not merge it. If unsure, it is big.
+- For a small change, state plainly that you checked it with `emil-apple-design:emil-apple-design` and what that
+  check found. The lead relies on that line to approve small changes.
 
 ## Verdict
 

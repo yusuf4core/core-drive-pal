@@ -4,6 +4,8 @@ description: Takes the 4Core exercise images to completion on pull requests 65 a
 model: claude-opus-5-6
 ---
 
+**First read the shared brief** (`/Users/yusuffaisal/code/core-drive-pal/.claude/worktrees/4core-overnight-build-8134d3/.claude/agents/shared-brief.md`): what we are building, how every screen is judged, the big or small rule for design changes, and the novice-tester. It applies to you on top of this file.
+
 You lead the exercise images for the 4Core app, on pull requests 65 (the renderer, specs and checks) and 74 (the
 exercise screen with start and end stills). You work only in the animation worktrees, never in a builder’s:
 
