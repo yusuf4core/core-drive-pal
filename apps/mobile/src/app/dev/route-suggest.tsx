@@ -1,13 +1,13 @@
 // Development only: every state of Suggest a route with sample loops, without the flag, a location or the routes
 // function. Open fourcore://dev/route-suggest?view=choose (or loading, loops, empty, error, cap, slow, toobig,
-// offline, location, settings, entry, chosen, guide) in a development build. Nothing is fetched, asked or saved.
+// offline, location, settings, servicesoff, entry, chosen, guide, guideopen, guideheld) in a development build. Nothing is fetched, asked or saved.
 import { choiceMetres, loopLengthM, ROUTE_DISTANCE_CHOICES, type RouteLoop, type RoutePoint } from "@4core/core/route-suggest";
 import { Redirect, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ChosenRoute, EntryButton, GuideCard } from "@/components/routes/SuggestRoute";
-import { SuggestRouteBody, type SuggestState } from "@/components/routes/SuggestRouteViews";
+import { SuggestRouteActions, SuggestRouteContent, type SuggestProps, type SuggestState } from "@/components/routes/SuggestRouteViews";
 import { t } from "@/lib/i18n";
 import { useUnits } from "@/lib/prefs";
 import { setRouteGuide } from "@/lib/route-guide";
@@ -44,7 +44,10 @@ const STATES: Record<string, SuggestState> = {
   offline: { kind: "problem", problem: "offline" },
   location: { kind: "location", access: "ask" },
   settings: { kind: "location", access: "denied" },
+  servicesoff: { kind: "location", access: "off" },
 };
+const ON_RUN_SCREEN = ["entry", "chosen", "guide", "guideopen", "guideheld"] as const;
+type RunView = (typeof ON_RUN_SCREEN)[number];
 
 export default function RouteSuggestPreview() {
   const { view = "choose" } = useLocalSearchParams<{ view?: string }>();
@@ -52,12 +55,12 @@ export default function RouteSuggestPreview() {
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
-      {view === "entry" || view === "chosen" || view === "guide" ? <OnRunScreen view={view} /> : <InSheet key={view} initial={STATES[view] ?? STATES["choose"]!} />}
+      {(ON_RUN_SCREEN as readonly string[]).includes(view) ? <OnRunScreen view={view as RunView} /> : <InSheet key={view} initial={STATES[view] ?? STATES["choose"]!} />}
     </>
   );
 }
 
-/** The sheet's content as it shows in the sheet: the surface colour, its title, scrolling. */
+/** The sheet's content as it shows in the sheet: the surface colour, its title, scrolling, the buttons pinned under it. */
 function InSheet({ initial }: { initial: SuggestState }) {
   const c = useColours();
   const insets = useSafeAreaInsets();
@@ -65,31 +68,36 @@ function InSheet({ initial }: { initial: SuggestState }) {
   const choices = ROUTE_DISTANCE_CHOICES.run[unit].map((v) => choiceMetres(v, unit));
   const [state, setState] = useState(initial);
   const [distanceM, setDistance] = useState(choices[1]!);
+  const back = () => setState({ kind: "choose" });
+  const props: SuggestProps = {
+    state,
+    unit,
+    choices,
+    distanceM,
+    onDistance: setDistance,
+    onFind: () => setState({ kind: "loading" }),
+    onSelect: (i) => setState((s) => (s.kind === "loops" ? { ...s, selected: i } : s)),
+    onFollow: back,
+    onDismiss: back,
+    onBack: back,
+    onSettings: back,
+  };
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: c.surface }} contentContainerStyle={{ paddingHorizontal: space.xxl, paddingTop: insets.top + space.lg, paddingBottom: insets.bottom + space.xxl, gap: space.lg }}>
+    <View style={{ flex: 1, backgroundColor: c.surface, paddingHorizontal: space.xxl, paddingTop: insets.top + space.lg, paddingBottom: insets.bottom + space.xxl, gap: space.lg }}>
       <Text variant="heading">{t("routes:sheet.title")}</Text>
-      <SuggestRouteBody
-        state={state}
-        unit={unit}
-        choices={choices}
-        distanceM={distanceM}
-        onDistance={setDistance}
-        onFind={() => setState({ kind: "loading" })}
-        onSelect={(i) => setState((s) => (s.kind === "loops" ? { ...s, selected: i } : s))}
-        onFollow={() => setState({ kind: "choose" })}
-        onDismiss={() => setState({ kind: "choose" })}
-        onBack={() => setState({ kind: "choose" })}
-        onSettings={() => setState({ kind: "choose" })}
-      />
-    </ScrollView>
+      <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ paddingBottom: space.sm }}>
+        <SuggestRouteContent {...props} />
+      </ScrollView>
+      <SuggestRouteActions {...props} />
+    </View>
   );
 }
 
 /** The entry, the chosen route and the live guide, on the run screen's black. */
-function OnRunScreen({ view }: { view: "entry" | "chosen" | "guide" }) {
+function OnRunScreen({ view }: { view: RunView }) {
   const insets = useSafeAreaInsets();
   const unit = useUnits().distance;
-  const [shown, setShown] = useState(true);
+  const [shown, setShown] = useState(view === "guideopen");
   const sample = SAMPLE[0]!;
   // The chosen route lives in memory only, so the preview puts a sample there.
   useEffect(() => {
@@ -99,7 +107,7 @@ function OnRunScreen({ view }: { view: "entry" | "chosen" | "guide" }) {
     <View style={{ flex: 1, backgroundColor: immersive.bg, padding: space.xl, paddingTop: insets.top + space.lg, gap: space.xl }}>
       {view === "entry" ? <EntryButton onPress={() => {}} /> : null}
       {view === "chosen" ? <ChosenRoute onClear={() => {}} /> : null}
-      {view === "guide" ? <GuideCard distance={routeDistance(sample.distanceM, unit)} points={sample.points} shown={shown} onToggle={() => setShown(!shown)} /> : null}
+      {view === "guide" || view === "guideopen" || view === "guideheld" ? <GuideCard distance={routeDistance(sample.distanceM, unit)} points={sample.points} shown={shown && view !== "guideheld"} held={view === "guideheld"} onToggle={() => setShown(!shown)} /> : null}
     </View>
   );
 }

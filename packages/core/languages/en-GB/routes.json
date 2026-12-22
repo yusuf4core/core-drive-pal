@@ -1,18 +1,21 @@
 {
+  "distance": {
+    "km": "{{value}} km",
+    "mi": "{{value}} mi",
+    "m": "{{value}} m"
+  },
   "entry": {
     "suggest": "Suggest a route",
-    "hint": "Loops near you from open map data",
-    "chosen": "{{distance}} route",
-    "fromYou": "Starts {{distance}} from you",
-    "clear": "Clear route",
+    "hint": "Finds routes near you from open map data",
+    "chosen": "{{distance}} route, starts {{start}} from you",
+    "chosenHere": "{{distance}} route, starts where you are",
     "clearLabel": "Clear the suggested route"
   },
   "sheet": {
     "title": "Suggest a route",
-    "intro": "Pick a distance and we’ll find loops that start and finish near you.",
-    "privacy": "Your location is rounded to about 500 m before it leaves your phone. Where you are and the route are never saved.",
+    "intro": "Pick a distance and we’ll find routes that start and finish near you.",
+    "privacy": "Your location is rounded to about {{distance}} before it leaves your phone. Where you are and the route are never saved.",
     "distance": "Distance",
-    "distanceOption": "{{distance}}",
     "find": "Find routes",
     "follow": "Follow this route",
     "notNow": "Not now",
@@ -21,14 +24,15 @@
     "close": "Close"
   },
   "loading": {
-    "title": "Finding loops near you",
+    "title": "Finding routes near you",
     "body": "This can take a few seconds."
   },
   "loops": {
     "title_one": "{{count}} route near you",
     "title_other": "{{count}} routes near you",
     "name": "Route {{n}}",
-    "distance": "{{distance}}",
+    "rowTitle": "{{name}}  {{distance}}",
+    "rowDetail": "{{closeness}}. {{surface}}",
     "longer": "{{percent}}% longer",
     "shorter": "{{percent}}% shorter",
     "spotOn": "Right on distance",
@@ -36,12 +40,13 @@
     "roads": "Mostly streets",
     "mixed": "Paths and streets",
     "rowLabel": "{{name}}, {{distance}}, {{closeness}}, {{surface}}",
-    "guide": "A guide only. Ways change, so follow signs and your own judgement.",
-    "mapLabel": "Map of the suggested routes. The chosen one is highlighted."
+    "spokenSelected": "Selected: {{label}}",
+    "guide": "A guide from open map data. Paths can be closed or private, and some cross busy roads. Follow signs and your own judgement.",
+    "mapLabel": "Map of the suggested routes, numbered as in the list. {{name}} is highlighted."
   },
   "empty": {
     "title": "No route found near you",
-    "body": "There’s no loop of that distance on the paths and streets nearby. Try another distance."
+    "body": "There’s no route of that distance on the paths and streets nearby. Try another distance."
   },
   "error": {
     "unavailable": {
@@ -57,7 +62,7 @@
       "body": "You can find more tomorrow."
     },
     "tooBig": {
-      "title": "Too much map here",
+      "title": "Too many paths to search here",
       "body": "Try a shorter distance."
     }
   },
@@ -66,17 +71,20 @@
     "body": "Route suggestions need a connection. Your session still records without one."
   },
   "location": {
+    "notYet": "Location isn’t allowed yet",
+    "notYetBody": "Suggestions start from where you are. Start a session once and allow location, while using the app only. Then come back for a route.",
     "title": "Location is off for 4Core",
-    "body": "Suggestions start from where you are. Location is asked for when you start your first session, while using the app only.",
     "servicesOff": "Location services are off",
+    "body": "Suggestions start from where you are. Turn location on in Settings, while using the app only.",
     "settings": "Open Settings"
   },
   "guide": {
-    "title": "Route guide",
+    "heading": "Route guide  {{distance}}",
     "show": "Show",
     "hide": "Hide",
     "showLabel": "Show the route guide",
     "hideLabel": "Hide the route guide",
+    "held": "No room for the map right now",
     "mapLabel": "Map of your route guide, {{distance}}"
   },
   "attribution": "\u00a9 OpenStreetMap contributors"

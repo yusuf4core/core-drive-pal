@@ -167,7 +167,9 @@ describe("A-025 and the run figures' spoken labels", () => {
     expect(panel).toContain("textCap={1.3}");
     expect(panel).toContain("held={giveWay.barHeld}");
     expect(panel).toContain("onShape={setPanel}");
-    expect(live).toContain("setGiveWay((state) => runGiveWay({ budget: room, fontScale, state, notesReserve, panel: panelNow }));");
+    // Through runGiveWayWithGuide (route suggestions), which folds the route guide first and then applies runGiveWay.
+    expect(live).toContain("setGiveWay((state) => runGiveWayWithGuide({ budget: room, fontScale, state, notesReserve, panel: panelNow, guideHeld: state.guideHeld, guide: guideNow }));");
+    expect(live).toContain("<RouteGuide held={giveWay.guideHeld} onShape={setGuide} />");
     // Nothing gives way until an open panel has been measured; closed, its height is forgotten.
     expect(live).toContain("const settled = area !== null && (!music || panel !== null);");
     expect(live).toContain("if (!settled) return;");

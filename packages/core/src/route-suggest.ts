@@ -629,6 +629,25 @@ export function loopFromNearest(points: readonly RoutePoint[], here: LatLng): { 
   return { points: [...turned, turned[0]!], toStartM: bestD };
 }
 
+/**
+ * Where a route's number sits on the map: its point farthest from where it starts, so the numbers of routes that
+ * share a start sit apart, out on each route. Null for a route with no points.
+ */
+export function loopLabelPoint(points: readonly RoutePoint[]): RoutePoint | null {
+  const first = points[0];
+  if (!first) return null;
+  let best: RoutePoint = first;
+  let bestD = -1;
+  for (const p of points) {
+    const d = haversineM({ lat: first[0], lng: first[1] }, { lat: p[0], lng: p[1] });
+    if (d > bestD) {
+      bestD = d;
+      best = p;
+    }
+  }
+  return best;
+}
+
 /** A loop's length in metres from its points (the same maths as a recorded route). */
 export const loopLengthM = (points: readonly RoutePoint[]) => pathLengthM(points.map(([lat, lng]) => ({ lat, lng })));
 

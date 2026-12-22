@@ -225,3 +225,34 @@ export function spokenRunPace(sec: number, unit: DistanceUnit, average = false):
   if (unit === "mi") return t(average ? "screens:run.figures.averageMi" : "screens:run.figures.paceMi", { duration });
   return t(average ? "screens:run.figures.averageKm" : "screens:run.figures.paceKm", { duration });
 }
+
+// ---------------------------------------------------------------- The route guide (route suggestions)
+
+/**
+ * The route guide on the live screen (components/routes/SuggestRoute.tsx), as laid out: `wanted` is whether the member
+ * has it open, `open` whether it is laid out open now, `height` its measured height and `openHeight` its height when it
+ * was last laid out open (null until then). Null when there is no guide.
+ */
+export type RunGuide = { wanted: boolean; open: boolean; height: number; openHeight: number | null } | null;
+
+/**
+ * runGiveWay with the route guide in it. The guide starts folded to one row; opened, its map is the first thing to
+ * give way when the figures do not fit even at their smallest (`guideHeld`: folded to its row, Show unavailable), before
+ * the music panel and the notes. It opens again last, only once nothing else has given way and the figures would still
+ * fit with it open, so nothing switches back and forth.
+ */
+export function runGiveWayWithGuide(o: Parameters<typeof runGiveWay>[0] & { guideHeld: boolean; guide: RunGuide }): RunGiveWay & { guideHeld: boolean } {
+  const fit = (h: number) => runFiguresFit(h, o.fontScale);
+  const g = o.guide;
+  if (!g || !g.wanted) return { ...runGiveWay(o), guideHeld: false };
+  // Just held and not laid out folded yet: wait for it, so nothing else gives way early.
+  if (o.guideHeld && g.open) return { ...o.state, guideHeld: true };
+  if (!o.guideHeld && g.open && !fit(o.budget)) return { ...o.state, guideHeld: true };
+  const rest = runGiveWay(o);
+  // Only from a step where nothing else was given way, so the guide is the last to come back, a step after the rest.
+  const back = o.guideHeld && !o.state.barHeld && !o.state.notesHidden && !rest.barHeld && !rest.notesHidden && g.openHeight !== null && fit(o.budget) && fit(o.budget - (g.openHeight - g.height));
+  return { ...rest, guideHeld: o.guideHeld && !back };
+}
+
+/** Whether the guide's map shows: the member opened it and it has not given way. */
+export const runGuideOpen = (o: { wanted: boolean; held: boolean }) => o.wanted && !o.held;

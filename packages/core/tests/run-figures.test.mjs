@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { musicBarA11y, musicBarTap, RUN_START, runKindsOneRow, runKindWords, runFigureSizes, runFiguresFit, runFiguresRoom, runGiveWay, runNotesHeight, runStatusLine, RUN_FIXED, RUN_NOTE, spokenRunDistance, spokenRunPace, spokenRunTime } from "../src/run-figures.ts";
+import { musicBarA11y, musicBarTap, RUN_START, runKindsOneRow, runKindWords, runFigureSizes, runFiguresFit, runFiguresRoom, runGiveWay, runGiveWayWithGuide, runGuideOpen, runNotesHeight, runStatusLine, RUN_FIXED, RUN_NOTE, spokenRunDistance, spokenRunPace, spokenRunTime } from "../src/run-figures.ts";
 
 // Every expected size below is worked out by hand from the rule, not from the module:
 //   label line = ceil(18 x min(text size, 1.5)); room = available - 3 x label line - 3
@@ -388,5 +388,44 @@ describe("the start screen's activity choices", () => {
     expect(runKindsOneRow({ words: words(61), width: 335, gap: 8 })).toBe(false);
     // Not measured yet: one row, as before.
     expect(runKindsOneRow({ words: words(200), width: 0, gap: 8 })).toBe(true);
+  });
+});
+
+describe("the route guide gives way first", () => {
+  // At text size 3.1 the figures fit 248 points at their smallest and not 247 (see “gives way” above).
+  const none = { barHeld: false, notesHidden: false };
+  const full = { full: true, height: 260, fullHeight: 260 };
+  const open = { wanted: true, open: true, height: 200, openHeight: 200 };
+  const folded = { wanted: true, open: false, height: 48, openHeight: 200 };
+  const ask = (budget, state, guideHeld, guide, panel = full) => runGiveWayWithGuide({ budget, fontScale: 3.1, state, notesReserve: 75, panel, guideHeld, guide });
+
+  it("folds the open guide before the music panel or the notes give way", () => {
+    expect(ask(247, none, false, open)).toEqual({ ...none, guideHeld: true });
+    expect(ask(248, none, false, open)).toEqual({ ...none, guideHeld: false });
+  });
+
+  it("waits for the guide to fold before anything else gives way", () => {
+    expect(ask(10, none, true, open)).toEqual({ ...none, guideHeld: true });
+    // Folded and still short: the panel goes to its bar next, then the notes.
+    expect(ask(10, none, true, folded)).toEqual({ barHeld: true, notesHidden: false, guideHeld: true });
+    expect(ask(10, { barHeld: true, notesHidden: false }, true, folded, { full: false, height: 52, fullHeight: 260 })).toEqual({ barHeld: true, notesHidden: true, guideHeld: true });
+  });
+
+  it("opens again last, only when the figures would still fit with it open", () => {
+    // The open guide is 152 taller than its row: let go at 400 (248 + 152), not at 399.
+    expect(ask(399, none, true, folded, null)).toEqual({ ...none, guideHeld: true });
+    expect(ask(400, none, true, folded, null)).toEqual({ ...none, guideHeld: false });
+    // Not while the panel is still held as a bar.
+    expect(ask(900, { barHeld: true, notesHidden: false }, true, folded, { full: false, height: 52, fullHeight: 260 }).guideHeld).toBe(true);
+    // Never without knowing how tall it is open.
+    expect(ask(900, none, true, { ...folded, openHeight: null }, null).guideHeld).toBe(true);
+  });
+
+  it("holds nothing when there is no guide or the member folded it", () => {
+    expect(ask(247, none, true, null)).toEqual({ barHeld: true, notesHidden: false, guideHeld: false });
+    expect(ask(247, none, true, { ...folded, wanted: false })).toEqual({ barHeld: true, notesHidden: false, guideHeld: false });
+    expect(runGuideOpen({ wanted: true, held: false })).toBe(true);
+    expect(runGuideOpen({ wanted: true, held: true })).toBe(false);
+    expect(runGuideOpen({ wanted: false, held: false })).toBe(false);
   });
 });
