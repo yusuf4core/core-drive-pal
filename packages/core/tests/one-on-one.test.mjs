@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { replayGame, socialAwardsFromRows } from "../src/game-replay.ts";
 import { JAKE_PROFILE } from "../src/goals.ts";
 import {
-  awardLine, canAccept, headToHead, canChallenge, halfwayAt, holdsPlace, inviteExpiresAt, inviteTimeLeft, ONE_ON_ONE_ACTIVE_MAX, ONE_ON_ONE_METRICS, ONE_ON_ONE_XP,
+  awardLine, canAccept, headToHead, headToHeadLayout, HEAD_TO_HEAD_STACK_FROM, canChallenge, halfwayAt, holdsPlace, inviteExpiresAt, inviteTimeLeft, ONE_ON_ONE_ACTIVE_MAX, ONE_ON_ONE_METRICS, ONE_ON_ONE_XP,
   oneOnOneAwards, oneOnOneEndsOn, oneOnOneMetricsFor, oneOnOneOutcome, oneOnOneScore, oneOnOneStage, oneOnOneTimeLeft, oneOnOneWinner, pushText,
   resultTitle, scoreText, settlesAt, STEPS_DAY_MAX,
 } from "../src/one-on-one.ts";
@@ -10,6 +10,28 @@ import {
 const at = (iso) => Date.parse(iso);
 const day = (cores, workouts = 0, steps = 0) => ({ cores, workouts, steps });
 const ALL = ["energy", "performance", "hydration", "recovery"];
+
+describe("1v1 head-to-head at each text size", () => {
+  test("side by side up to 1.6x, stacked from there", () => {
+    expect(HEAD_TO_HEAD_STACK_FROM).toBe(1.6);
+    expect(headToHeadLayout(1).stacked).toBe(false);
+    expect(headToHeadLayout(1.59).stacked).toBe(false);
+    expect(headToHeadLayout(1.6).stacked).toBe(true);
+    expect(headToHeadLayout(3.1).stacked).toBe(true);
+  });
+  test("the mark's icon grows with its caption, to 2x at most", () => {
+    expect(headToHeadLayout(1).icon).toBe(14);
+    expect(headToHeadLayout(1.5).icon).toBe(21);
+    expect(headToHeadLayout(3.1).icon).toBe(28);
+  });
+  test("a new text size measures the score again, and back again works the same as the first time", () => {
+    expect(headToHeadLayout(3.1).fit).not.toBe(headToHeadLayout(1).fit);
+    expect(headToHeadLayout(1)).toEqual(headToHeadLayout(1));
+    // Not a number from a broken reading: the default size.
+    expect(headToHeadLayout(Number.NaN)).toEqual(headToHeadLayout(1));
+    expect(headToHeadLayout(0)).toEqual(headToHeadLayout(1));
+  });
+});
 
 describe("1v1 metrics", () => {
   test("four metrics, steps only when both have a health app connected", () => {

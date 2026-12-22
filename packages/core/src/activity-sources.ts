@@ -385,7 +385,8 @@ export function connectionLine(provider: Provider, status: ConnectionStatus | nu
   // sync at 23:00 two nights ago is not “yesterday” at 09:00.
   const days = calendarDay(now) - calendarDay(lastSyncedAt);
   const hours = Math.round(mins / 60);
-  // The same day never rounds up to a full day's hours.
+  // The same day never rounds up to a full day's hours. It can still say 24 h on the UK's 25-hour day in October, once
+  // 24 hours have really passed: that is true, and "yesterday" would not be.
   if (days <= 0) return tx("train:activitySources.syncedHAgo", { hours: hours >= 24 ? Math.floor(mins / 60) : hours });
   if (hours < 24) return tx("train:activitySources.syncedHAgo", { hours });
   return days === 1 ? tx("train:activitySources.syncedYesterday") : tx("train:activitySources.syncedDAgo", { value: days });

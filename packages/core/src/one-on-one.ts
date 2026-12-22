@@ -152,6 +152,19 @@ export function resultTitle(outcome: OneOnOneOutcome, theirName: string): string
   return outcome === "draw" ? t("squad:oneOnOne.aDraw") : outcome === "win" ? t("squad:oneOnOne.youWon") : t("squad:oneOnOne.won", { theirName });
 }
 
+/** From this text size the two head-to-head tiles stack, one above the other. */
+export const HEAD_TO_HEAD_STACK_FROM = 1.6;
+
+/**
+ * How the head-to-head tiles sit at the phone's text size, worked out again on every change: side by side (each tile
+ * an equal share of the row) or stacked (each as tall as its words), and the mark's icon, which grows with its caption
+ * up to 2x. `fit` changes with the text size, so a tile that fits its score to its width measures again.
+ */
+export function headToHeadLayout(fontScale: number): { stacked: boolean; icon: number; fit: string } {
+  const scale = Number.isFinite(fontScale) && fontScale > 0 ? fontScale : 1;
+  return { stacked: scale >= HEAD_TO_HEAD_STACK_FROM, icon: Math.round(14 * Math.min(scale, 2)), fit: `fit-${scale}` };
+}
+
 /** How one side of the head-to-head is marked: "ahead" while it runs, "won" once settled, or nothing. */
 export type HeadToHeadMark = "ahead" | "won" | null;
 

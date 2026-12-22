@@ -200,7 +200,7 @@ describe("A-025 and the run figures' spoken labels", () => {
   test("the status line still says paused or auto-paused after a crash, on one line whatever it says", () => {
     const status = elementAt(live, live.indexOf('accessibilityLiveRegion="polite"'));
     expect(live).toContain("const status = runStatusLine({ status: run.status, words: GPS_STATUS_TEXT[run.status], recovered });");
-    // Shown short, with the session's own word first; heard whole (runStatusLine in core).
+    // Shown short, with the session's own word first; heard as the same words (runStatusLine in core).
     expect(status).toContain("{status.shown}</Text>");
     expect(prop(status, "accessibilityLabel")).toBe("status.spoken");
     // A wrap would change the header's height at a stop, and with it the figures' area (runFiguresRoom).
@@ -270,6 +270,16 @@ describe("A-002: switches on the always-dark screens use the immersive mark purp
 
 describe("the run start screen: Start is always on screen", () => {
   const start = fn(run, "Start");
+
+  test("scrolled content never runs under the status bar: a plain view the height of the top inset covers it", () => {
+    const scrollEnd = start.indexOf("</KeyboardScroll>");
+    const cover = elementAt(start, start.indexOf('<View pointerEvents="none"', scrollEnd));
+    // After the scroll, so it is drawn over it; before the pinned footer.
+    expect(start.indexOf(cover)).toBeGreaterThan(scrollEnd);
+    expect(start.indexOf(cover)).toBeLessThan(start.indexOf("onPress={() => void start()}"));
+    expect(prop(cover, "style")).toBe("{ position: \"absolute\", top: 0, start: 0, end: 0, height: insets.top, backgroundColor: immersive.bg }");
+    expect(cover).toContain("accessibilityElementsHidden");
+  });
 
   test("the content scrolls in the app's scroll view, and Start is pinned below it, outside the scroll", () => {
     const scroll = elementAt(start, start.indexOf("<KeyboardScroll"));

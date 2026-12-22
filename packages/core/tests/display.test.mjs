@@ -1,5 +1,5 @@
 import { describe, expect, it, test } from "bun:test";
-import { DEFAULT_LOG_BUTTON_SIDE, LOG_BUTTON, LOG_BUTTON_SIDE_LABEL, LOG_BUTTON_SIDES, logButtonClearance, logButtonContentPadding, logButtonListBottom, logButtonSide, LOG_BUTTON_LIFT, ACCESSIBILITY_TEXT_SCALE, tileColumns, logButtonRowInset, toastDuration, BOLDER_FONT, fitSheetDetents, stackLabelRows, LIST_END_GAP } from "../src/display.ts";
+import { DEFAULT_LOG_BUTTON_SIDE, LOG_BUTTON, LOG_BUTTON_SIDE_LABEL, LOG_BUTTON_SIDES, logButtonClearance, logButtonContentPadding, logButtonListBottom, logButtonSide, LOG_BUTTON_LIFT, ACCESSIBILITY_TEXT_SCALE, tileColumns, stackBesideFigure, logButtonRowInset, toastDuration, BOLDER_FONT, fitSheetDetents, stackLabelRows, LIST_END_GAP } from "../src/display.ts";
 
 describe("log button side", () => {
   it("defaults to the right", () => {
@@ -58,6 +58,17 @@ describe("rows the + button must not cover", async () => {
   });
   it("adds nothing when the row is already clear", () => {
     expect(logButtonRowInset("right", 200)).toEqual({ left: 0, right: 0 });
+  });
+});
+
+describe("stackBesideFigure", () => {
+  test("words and a figure share a row at everyday sizes", () => {
+    expect(stackBesideFigure(1)).toBe(false);
+    expect(stackBesideFigure(1.3)).toBe(false);
+  });
+  test("the words take the full width from the first accessibility size", () => {
+    expect(stackBesideFigure(ACCESSIBILITY_TEXT_SCALE)).toBe(true);
+    expect(stackBesideFigure(3.1)).toBe(true);
   });
 });
 

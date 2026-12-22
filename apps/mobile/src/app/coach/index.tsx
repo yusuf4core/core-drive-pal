@@ -3,6 +3,7 @@
 // the member taps Apply, and each says why. Not a tab: opened from the round button on each tab, or the Log sheet.
 import type { CoachMessage } from "@4core/api";
 import { applyPlanChange, capReachedText, COACH_MESSAGE_MAX, CRISIS_HELP, EATING_HELP, planChangeTitle, starterQuestions, usesLeftText, type PlanChange, type SupportKind } from "@4core/core/coach";
+import { stackBesideFigure } from "@4core/core/display";
 import { exerciseById } from "@4core/core/exercises";
 import { formatDate, weekdayName } from "@4core/core/i18n";
 import { WEEKDAY_SHORT } from "@4core/core/plan-editor";
@@ -12,7 +13,7 @@ import { Stack } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { Ellipsis, Mic, Square } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Alert, FlatList, Linking, Pressable, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, FlatList, Linking, Pressable, TextInput, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAskCoach, useClearCoach, useCoachMessages, useCoachStatus, useMarkApplied, type LiveReply } from "@/data/coach";
 import { useSaveCustomPlan } from "@/data/library";
@@ -39,6 +40,7 @@ export default function CoachScreen() {
   const toast = useToast();
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
+  const stackHeader = stackBesideFigure(useWindowDimensions().fontScale);
   const status = useCoachStatus();
   const messages = useCoachMessages();
   const clear = useClearCoach();
@@ -81,8 +83,10 @@ export default function CoachScreen() {
   return (
     <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={headerHeight} style={{ flex: 1, backgroundColor: c.bg }}>
       <Stack.Screen options={{ title: t("coach:screen.title"), headerRight: rows.length ? () => <IconButton icon={<Ellipsis size={20} color={c.text} />} label={t("coach:screen.options")} variant="plain" size={36} onPress={menu} /> : undefined }} />
-      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: space.lg, paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: c.border }}>
-        <Text variant="caption" tone="muted" style={{ flex: 1 }}>{t("coach:screen.notAdvice")}</Text>
+      {/* At accessibility text sizes the uses left go under the line, so the line takes the full width. Both layouts set
+          every flex value, so a change of text size while the screen is open leaves nothing stale. */}
+      <View style={{ flexDirection: stackHeader ? "column" : "row", justifyContent: "space-between", alignItems: stackHeader ? "flex-start" : "center", gap: stackHeader ? space.xs : space.md, paddingHorizontal: space.lg, paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: c.border }}>
+        <Text variant="caption" tone="muted" style={{ flexGrow: stackHeader ? 0 : 1, flexShrink: 1, flexBasis: stackHeader ? "auto" : 0 }}>{t("coach:screen.notAdvice")}</Text>
         {status.data ? <Text variant="label" accessibilityLiveRegion="polite" style={{ color: status.data.left ? c.accentText : c.textMuted }}>{usesLeftText(status.data.left)}</Text> : null}
       </View>
       <FlatList

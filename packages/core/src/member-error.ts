@@ -70,6 +70,12 @@ const NEUTRAL: Record<string, () => string> = {
   "Under 18s can only challenge friends who have accepted.": () => t("errors:member.friendsOnly"),
 };
 
+/**
+ * Database refusals with trusted codes whose words were written for us, not for members (apply_plan_week and
+ * apply_goal_week raise them as 42501). A member gets our general words instead. No screen shows them today.
+ */
+const NOT_FOR_MEMBERS: ReadonlySet<string> = new Set(["No generated plan to update", "No event plan to update"]);
+
 /** Our general words, for anything that is not a network failure: it does not blame the connection. */
 export const TRY_AGAIN = () => t("errors:member.general");
 
@@ -89,7 +95,7 @@ export function isNetworkFailure(e: unknown): boolean {
 export function trustedWords(error: DbError | null | undefined, path: ErrorPath): string | null {
   if (!error?.code || !TRUSTED[path].includes(error.code)) return null;
   const words = (error.message ?? "").trim();
-  if (!words || TECHNICAL.some((r) => r.test(words))) return null;
+  if (!words || NOT_FOR_MEMBERS.has(words) || TECHNICAL.some((r) => r.test(words))) return null;
   return NEUTRAL[words]?.() ?? words;
 }
 
