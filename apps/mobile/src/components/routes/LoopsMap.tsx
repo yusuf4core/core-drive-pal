@@ -1,20 +1,22 @@
 import { t } from "@/lib/i18n";
-import { loopLabelPoint, type RoutePoint } from "@4core/core/route-suggest";
+import { loopLabelPoint, routeMapLines, type RoutePoint } from "@4core/core/route-suggest";
 import { Platform, View } from "react-native";
 import MapView, { Marker, Polyline, PROVIDER_DEFAULT, PROVIDER_GOOGLE } from "react-native-maps";
 import { RouteOutline } from "@/components/run/RouteMap";
 import { services } from "@/lib/env";
-import { fixed, immersive, mapColours, palette, radius, space, Text } from "@/ui";
+import { fixed, immersive, mapColours, palette, radius, routeLines, space, Text } from "@/ui";
 
 /**
- * The route colours on a map, from the tokens. Light: the brand purple (accentMark) on a white halo, so it reads on
- * any tile (10.3:1 against its halo); the other routes in a light, thin grey under it. Dark: the dark ground's
- * accentMark, with the other routes a faint white.
+ * The route colours on a map, from the tokens (routeLines). In both themes the chosen route is the mark purple on a
+ * halo (white in light, black in dark), so it reads on any tile, parks included; the other routes are thinner and
+ * quieter under it. Badges carry each route's number.
  */
 const lines = {
-  light: { chosen: palette.light.accentMark, halo: palette.light.surface, other: palette.light.borderStrong, badge: palette.light.surface, badgeText: palette.light.text, onChosen: palette.light.onAccent },
-  dark: { chosen: immersive.accentMark, halo: null, other: immersive.hairlineStrong, badge: immersive.surface, badgeText: immersive.text, onChosen: fixed.black },
+  light: { ...routeLines.light, badge: palette.light.surface, badgeText: palette.light.text, onChosen: palette.light.onAccent },
+  dark: { ...routeLines.dark, badge: immersive.surface, badgeText: immersive.text, onChosen: fixed.black },
 } as const;
+
+const WIDTH = { other: 3, halo: 9, chosen: 5 } as const;
 
 /**
  * Suggested routes on a map: the chosen one on top in the route colour, the others thinner and quieter beneath it,
@@ -49,7 +51,10 @@ function NativeLoops({ loops, selected, dark, showsMe, numbered }: { loops: Read
     longitudeDelta: Math.max(0.004, (Math.max(...lngs) - Math.min(...lngs)) * 1.3),
   };
   const coords = (route: ReadonlyArray<RoutePoint>) => route.map(([latitude, longitude]) => ({ latitude, longitude }));
-  const chosen = coords(loops[selected] ?? loops[0]!);
+  // Every line, its order, key and points come from routeMapLines in core, a pure function of the selection: nothing
+  // here is kept from an earlier one, so a new choice draws every line afresh with the right route on top.
+  const drawn = routeMapLines(loops, selected);
+  const start = drawn.at(-1)!.points[0]!;
   return (
     <MapView
       style={{ flex: 1 }}
@@ -62,11 +67,10 @@ function NativeLoops({ loops, selected, dark, showsMe, numbered }: { loops: Read
       rotateEnabled={false}
       toolbarEnabled={false}
     >
-      {loops.map((route, i) => (i === selected ? null : <Polyline key={`other-${i}-${selected}`} coordinates={coords(route)} strokeColor={colours.other} strokeWidth={3} lineCap="round" lineJoin="round" />))}
-      {/* Keyed on the selected route, so the map redraws the chosen line every time the choice changes. */}
-      {colours.halo ? <Polyline key={`halo-${selected}`} coordinates={chosen} strokeColor={colours.halo} strokeWidth={9} lineCap="round" lineJoin="round" /> : null}
-      <Polyline key={`chosen-${selected}`} coordinates={chosen} strokeColor={colours.chosen} strokeWidth={5} lineCap="round" lineJoin="round" />
-      <Marker coordinate={chosen[0]!} pinColor={mapColours.start} title={t("screens:run.routeMap.start")} tracksViewChanges={false} />
+      {drawn.map((line) => (
+        <Polyline key={line.key} coordinates={coords(line.points)} strokeColor={colours[line.role]} strokeWidth={WIDTH[line.role]} lineCap="round" lineJoin="round" />
+      ))}
+      <Marker key={`start-${selected}`} coordinate={{ latitude: start[0], longitude: start[1] }} pinColor={mapColours.start} title={t("screens:run.routeMap.start")} tracksViewChanges={false} />
       {numbered
         ? loops.map((route, i) => {
             const at = loopLabelPoint(route);

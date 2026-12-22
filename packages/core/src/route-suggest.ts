@@ -648,6 +648,23 @@ export function loopLabelPoint(points: readonly RoutePoint[]): RoutePoint | null
   return best;
 }
 
+/** One line on the map of suggested routes, in the order it is drawn (later on top). */
+export type RouteMapLine = { key: string; route: number; role: "other" | "halo" | "chosen"; points: readonly RoutePoint[] };
+
+/**
+ * The lines to draw for `routes` with `selected` chosen, and nothing else: the other routes first, then the chosen
+ * route's halo and the chosen route on top. Every key carries the selection, so a new choice draws every line afresh
+ * (Apple Maps keeps an overlay's first drawing while it stays on the map), and the chosen line's points are always the
+ * selected route's. A selection out of range falls back to the first route.
+ */
+export function routeMapLines(routes: ReadonlyArray<readonly RoutePoint[]>, selected: number): RouteMapLine[] {
+  if (routes.length === 0) return [];
+  const chosen = Number.isInteger(selected) && selected >= 0 && selected < routes.length ? selected : 0;
+  const others = routes.flatMap((points, i): RouteMapLine[] => (i === chosen ? [] : [{ key: `s${chosen}-other-${i}`, route: i, role: "other", points }]));
+  const points = routes[chosen]!;
+  return [...others, { key: `s${chosen}-halo-${chosen}`, route: chosen, role: "halo", points }, { key: `s${chosen}-chosen-${chosen}`, route: chosen, role: "chosen", points }];
+}
+
 /** A loop's length in metres from its points (the same maths as a recorded route). */
 export const loopLengthM = (points: readonly RoutePoint[]) => pathLengthM(points.map(([lat, lng]) => ({ lat, lng })));
 

@@ -123,10 +123,11 @@ export function GuideCard({ distance, points, shown, held = false, onToggle, sho
   return (
     <View style={{ backgroundColor: immersive.surface, borderRadius: radius.card, borderCurve: "continuous", paddingHorizontal: space.md, paddingBottom: shown ? space.sm : 0, gap: space.xs }}>
       {held ? (
-        // No room for the map: the row stays, says why, and is not a button.
-        <View accessible accessibilityLabel={heading} accessibilityHint={t("routes:guide.held")} style={{ minHeight: touch, flexDirection: "row", alignItems: "center", gap: space.sm }}>
-          <RouteIcon size={18} color={immersive.accent} />
-          <Text variant="label" maxFontSizeMultiplier={TEXT_CAP} numberOfLines={1} style={{ flex: 1, color: immersive.text }}>{heading}</Text>
+        // No room for the map: still one row, which says why in place of the heading (read with it), and is not a button.
+        // Its measured height goes into the give-way rule like any other (runGiveWayWithGuide).
+        <View accessible accessibilityLabel={`${heading}. ${t("routes:guide.held")}`} style={{ minHeight: touch, flexDirection: "row", alignItems: "center", gap: space.sm }}>
+          <RouteIcon size={18} color={immersive.muted} />
+          <Text variant="label" maxFontSizeMultiplier={TEXT_CAP} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ flex: 1, color: immersive.muted }}>{t("routes:guide.held")}</Text>
         </View>
       ) : (
         <Pressable onPress={onToggle} accessibilityRole="button" accessibilityLabel={shown ? t("routes:guide.hideLabel") : t("routes:guide.showLabel")} accessibilityState={{ expanded: shown }} style={{ minHeight: touch, flexDirection: "row", alignItems: "center", gap: space.sm }}>

@@ -207,6 +207,17 @@ export const immersive = {
 /** Route maps: the line, start and finish pins, and the ground under an outline when there is no map. */
 export const mapColours = { line: "#b98bff", start: "#34c759", finish: "#ff3b30", ground: { light: "#f4effa", dark: "#151515" } } as const;
 
+/**
+ * Suggested routes on a map (components/routes/LoopsMap). The chosen route is the mark purple on a wider halo of the
+ * ground it would sit on (white in light, the run screen's black in dark), so it reads at 3:1 on any tile, parks
+ * included; the other routes are thinner and quieter under it, light enough not to read as footpaths in dark.
+ * Checked against measured Apple Maps tiles in tests/text-contrast.test.ts.
+ */
+export const routeLines = {
+  light: { chosen: palette.light.accentMark, halo: palette.light.surface, other: palette.light.borderStrong },
+  dark: { chosen: immersive.accentMark, halo: immersive.bg, other: "rgba(255,255,255,0.4)" },
+} as const;
+
 /** Other companies' marks, in their own colours as their guidelines ask. */
 export const brandMarks = {
   google: {

@@ -1,6 +1,42 @@
 import { describe, expect, it } from "bun:test";
 import { chosenLine, closenessText, locationText, loopRows, mapLabel, privacyLine, problemAction, problemText, routeDistance, routeEntryShows, routesFoundSpoken, routeShortDistance, surfaceText } from "../src/route-suggest-text.ts";
-import { loopLabelPoint } from "../src/route-suggest.ts";
+import { loopLabelPoint, routeMapLines } from "../src/route-suggest.ts";
+
+describe("the lines on the map of suggested routes", () => {
+  const a = [[51.5, -0.1], [51.51, -0.1], [51.5, -0.1]];
+  const b = [[51.5, -0.1], [51.5, -0.12], [51.5, -0.1]];
+  const c = [[51.5, -0.1], [51.49, -0.1], [51.5, -0.1]];
+  const routes = [a, b, c];
+  const chosenOf = (lines) => lines.filter((l) => l.role === "chosen");
+
+  it("draws the chosen route's own points, on top, over its halo, for every selection", () => {
+    for (const [i, points] of routes.entries()) {
+      const lines = routeMapLines(routes, i);
+      expect(lines.map((l) => l.role)).toEqual(["other", "other", "halo", "chosen"]);
+      expect(chosenOf(lines)).toHaveLength(1);
+      expect(lines.at(-1).points).toBe(points);
+      expect(lines.at(-2).points).toBe(points);
+      expect(lines.filter((l) => l.role === "other").map((l) => l.route)).toEqual([0, 1, 2].filter((r) => r !== i));
+    }
+  });
+
+  it("changes every key, and the chosen line's points, when the selection changes (Route 1 to Route 2 included)", () => {
+    const one = routeMapLines(routes, 0);
+    const two = routeMapLines(routes, 1);
+    expect(chosenOf(one)[0].points).toBe(a);
+    expect(chosenOf(two)[0].points).toBe(b);
+    const keysOne = new Set(one.map((l) => l.key));
+    for (const l of two) expect(keysOne.has(l.key)).toBe(false);
+    expect(new Set(two.map((l) => l.key)).size).toBe(two.length);
+  });
+
+  it("falls back to the first route for a selection out of range, and draws nothing with no routes", () => {
+    expect(chosenOf(routeMapLines(routes, 7))[0].points).toBe(a);
+    expect(chosenOf(routeMapLines(routes, -1))[0].points).toBe(a);
+    expect(routeMapLines([], 0)).toEqual([]);
+    expect(routeMapLines([a], 0).map((l) => l.role)).toEqual(["halo", "chosen"]);
+  });
+});
 
 describe("route words", () => {
   it("writes distances in the member’s unit", () => {

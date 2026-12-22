@@ -428,6 +428,16 @@ describe("the route guide gives way first", () => {
     expect(ask(900, none, true, { ...folded, openHeight: null }, null).guideHeld).toBe(true);
   });
 
+  it("counts the held row as measured, whatever its height (the row that says why there is no map)", () => {
+    // A held row two lines tall at a large text size (64, not 48): it opens again only when the open guide's extra
+    // height over that row fits, 248 + (200 - 64) = 384, not at 383.
+    const heldTall = { ...folded, height: 64 };
+    expect(ask(383, none, true, heldTall, null)).toEqual({ ...none, guideHeld: true });
+    expect(ask(384, none, true, heldTall, null)).toEqual({ ...none, guideHeld: false });
+    // Still short with the held row in place: the rest gives way as before.
+    expect(ask(10, none, true, heldTall)).toEqual({ barHeld: true, notesHidden: false, guideHeld: true });
+  });
+
   it("holds nothing when there is no guide or the member folded it", () => {
     expect(ask(247, none, true, null)).toEqual({ barHeld: true, notesHidden: false, guideHeld: false });
     expect(ask(247, none, true, { ...folded, wanted: false })).toEqual({ barHeld: true, notesHidden: false, guideHeld: false });
