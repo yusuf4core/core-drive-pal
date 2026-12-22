@@ -1,0 +1,97 @@
+{
+  "heading": {
+    "day": "Here’s your day",
+    "new": "Here’s your first day",
+    "allDone": "You’re done for today"
+  },
+  "line": {
+    "new": "Start with any of these. Each one fills one of your 4 Cores.",
+    "noPlan": "Get your plan, then your coach can guide each day.",
+    "before": "Your session is today. Food and water keep you going.",
+    "inProgress": "Your workout is still open. Pick up where you left off.",
+    "trained": "Session done. Nice work. Now refuel.",
+    "rest": "No session today. Keep eating and drinking well.",
+    "allDoneTrained": "You trained, ate and drank well. Rest up, and see you tomorrow.",
+    "allDoneRest": "You ate and drank well on your rest day. See you tomorrow."
+  },
+  "resume": {
+    "line": "Every set so far is saved.",
+    "action": "Resume"
+  },
+  "session": {
+    "line": "Your session for today.",
+    "action": "Start"
+  },
+  "rest": {
+    "title": "Rest day",
+    "line": "Rest days are part of your plan.",
+    "action": "See plan"
+  },
+  "plan": {
+    "title": "No plan yet",
+    "line": "Answer a few questions and your coach builds one.",
+    "action": "Get plan"
+  },
+  "food": {
+    "titleCalories": "{{amount}} calories left",
+    "titleKj": "{{amount}} kJ left",
+    "titleWords": "Food for today",
+    "next": {
+      "breakfast": "Breakfast is next.",
+      "lunch": "Lunch is next.",
+      "dinner": "Dinner is next.",
+      "snack": "A snack is next."
+    },
+    "afterSession": {
+      "breakfast": "Breakfast is next. Refuel after your session.",
+      "lunch": "Lunch is next. Refuel after your session.",
+      "dinner": "Dinner is next. Refuel after your session.",
+      "snack": "A snack is next. Refuel after your session."
+    },
+    "action": {
+      "breakfast": "Log breakfast",
+      "lunch": "Log lunch",
+      "dinner": "Log dinner",
+      "snack": "Log a snack"
+    }
+  },
+  "water": {
+    "title": "{{amount}} of {{target}} water",
+    "titleWords": "Water for today",
+    "first": "Have your first glass now.",
+    "line": "Have another glass now.",
+    "action": "Add a glass"
+  },
+  "sleep": {
+    "title": "How did you sleep?",
+    "line": "Log last night to fill Recovery.",
+    "action": "Log sleep"
+  },
+  "suggestion": {
+    "repeat": {
+      "breakfast": "Same breakfast as yesterday?",
+      "lunch": "Same lunch as yesterday?",
+      "dinner": "Same dinner as yesterday?",
+      "snack": "Same snack as yesterday?"
+    },
+    "repeatAction": "Log it again",
+    "water": "You’re a little behind on water.",
+    "sleep": "Log last night’s sleep to fill Recovery."
+  },
+  "coresHint": {
+    "title": "Your 4 Cores",
+    "body": "They’re the score of your day. Food fills Energy, training fills Performance, water fills Hydration and sleep fills Recovery. A Core closes when it’s full.",
+    "dismiss": "Got it"
+  },
+  "screen": {
+    "planLabel": "From your coach",
+    "suggestionLabel": "Coach’s tip",
+    "askCoach": "Ask your coach",
+    "askCoachHint": "Opens the coach. Ask about today’s food or training.",
+    "coresScore": "The score of today’s plan.",
+    "protein": "Protein: {{eaten}} of {{target}} g",
+    "rowLabel": "{{title}}. {{line}}",
+    "glassAdded": "Glass of water added",
+    "dismissHint": "Hides this tip"
+  }
+}

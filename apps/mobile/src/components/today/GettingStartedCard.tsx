@@ -7,6 +7,8 @@ import { router } from "expo-router";
 import { Droplet, X } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
+import { logButtonRowInset } from "@4core/core/display";
+import { useDisplay } from "@/lib/display";
 import { useDismissGettingStarted, useLogFirstWater, type GettingStartedView } from "@/data/getting-started";
 import { haptic } from "@/lib/haptics";
 import { Button, Card, ChevronRight, space, Text, useColours, useToast } from "@/ui";
@@ -19,15 +21,24 @@ function open(item: GettingStartedItem) {
   else router.push({ pathname: "/plan/fine-tune", params: { item: item.id } });
 }
 
-export function GettingStartedCard({ view }: { view: NonNullable<GettingStartedView> }) {
+/**
+ * `clearLogButton` (the brief layout on Today) keeps every row's end clear of the floating + button, so it never covers
+ * the close X. `preview` (the dev preview) makes every control do nothing, so a preview saves nothing.
+ */
+export function GettingStartedCard({ view, clearLogButton = false, preview = false }: { view: NonNullable<GettingStartedView>; clearLogButton?: boolean; preview?: boolean }) {
   const c = useColours();
+  const { logButtonSide } = useDisplay();
+  // Screen and card padding already keep the row this far from the edge.
+  const inset = clearLogButton ? logButtonRowInset(logButtonSide, space.lg + space.lg) : { left: 0, right: 0 };
+  const rowInset = { paddingStart: inset.left, paddingEnd: inset.right };
   const toast = useToast();
   const dismiss = useDismissGettingStarted();
   const logWater = useLogFirstWater();
   const [busy, setBusy] = useState(false);
-  const hide = (ids: GettingStartedItem["id"][]) => void dismiss(ids).catch(() => toast(t("errors:today.gettingStartedCard.couldNotSaveThatCheck"), "error"));
+  const hide = (ids: GettingStartedItem["id"][]) => preview ? undefined : void dismiss(ids).catch(() => toast(t("errors:today.gettingStartedCard.couldNotSaveThatCheck"), "error"));
 
   const water = async () => {
+    if (preview) return;
     setBusy(true);
     try {
       await logWater();
@@ -42,7 +53,7 @@ export function GettingStartedCard({ view }: { view: NonNullable<GettingStartedV
 
   return (
     <Card style={{ gap: space.sm, padding: space.lg }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.xs }}>
+      <View style={[{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.xs }, clearLogButton && rowInset]}>
         <Text variant="heading" style={{ flex: 1 }}>{t("screens:today.gettingStartedCard.gettingStarted")}</Text>
         <Pressable onPress={() => hide(view.items.map((i) => i.id))} accessibilityRole="button" accessibilityLabel={t("screens:today.gettingStartedCard.closeGettingStarted")} hitSlop={10} style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}>
           <X size={20} color={c.textMuted} />
@@ -52,7 +63,7 @@ export function GettingStartedCard({ view }: { view: NonNullable<GettingStartedV
       {view.items.map((item) =>
         item.id === "water" ? (
           <View key={item.id} style={{ gap: space.sm, paddingVertical: space.sm, paddingHorizontal: space.xs }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+            <View style={[{ flexDirection: "row", alignItems: "center", gap: space.md }, rowInset]}>
               <Droplet size={18} color={c.accentText} />
               <View style={{ flex: 1, gap: 2 }}>
                 <Text variant="bodyStrong">{item.label}</Text>
@@ -63,9 +74,9 @@ export function GettingStartedCard({ view }: { view: NonNullable<GettingStartedV
             <Button label={t("screens:today.gettingStartedCard.logAGlassOfWater")} variant="secondary" loading={busy} disabled={busy} onPress={() => void water()} />
           </View>
         ) : (
-          <View key={item.id} style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
+          <View key={item.id} style={[{ flexDirection: "row", alignItems: "center", gap: space.xs }, rowInset]}>
             <Pressable
-              onPress={() => open(item)}
+              onPress={() => (preview ? undefined : open(item))}
               accessibilityRole="button"
               accessibilityLabel={`${item.label}: ${item.value}`}
               style={({ pressed }) => [{ flex: 1, flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.sm, paddingHorizontal: space.xs, minHeight: 48 }, pressed && { opacity: 0.6 }]}

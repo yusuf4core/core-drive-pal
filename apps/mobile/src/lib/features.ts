@@ -11,4 +11,6 @@ export const FEATURES = {
   /** The 4Core playlist list (Show list on the music card). On once every playlist has a real Spotify and Apple Music link
    * in `packages/core/src/music-playlists.ts`, so nobody can open a placeholder. */
   musicPlaylists: false,
+  /** Today as the coach's daily brief (a proposal for the owner): the day's plan across Train and Fuel first, then the 4 Cores. */
+  todayBrief: false,
 } as const;
