@@ -141,3 +141,62 @@ export function analyticsProperties(event: AnalyticsEvent, props?: AnalyticsProp
   if (event !== "permission_prompt" || !props) return {};
   return { permission: props.permission, result: props.result };
 }
+
+/**
+ * The only properties an analytics event may carry: the app version, a permission prompt's two words, and the flag
+ * that tells PostHog not to look up a location from the IP address. The event name, the random ID, the event's own
+ * random UUID and its time travel outside the properties. Everything else the SDK adds (device model, maker, OS and
+ * version, locale, time zone, screen size, app language, session ID, SDK name, feature flags, replay debug keys) is
+ * removed before the event is queued.
+ */
+export const ANALYTICS_KEPT_PROPERTIES = ["$app_version", "$geoip_disable", "permission", "result"] as const;
+
+/** An event as PostHog's before_send hook sees it (posthog-react-native's CaptureEvent). */
+export type AnalyticsOutgoingEvent = {
+  event: string;
+  properties?: Record<string, unknown>;
+  $set?: Record<string, unknown>;
+  $set_once?: Record<string, unknown>;
+};
+
+/**
+ * PostHog's before_send hook: drops any event that is not one of ours (app lifecycle, screens, exceptions, flags),
+ * keeps only ANALYTICS_KEPT_PROPERTIES, never sets person properties, and always turns the location lookup off.
+ */
+export function analyticsBeforeSend<T extends AnalyticsOutgoingEvent>(event: T): T | null {
+  if (!(ANALYTICS_EVENTS as readonly string[]).includes(event.event)) return null;
+  const from = event.properties ?? {};
+  const properties: Record<string, unknown> = {};
+  for (const key of ANALYTICS_KEPT_PROPERTIES) {
+    const value = from[key];
+    if (typeof value === "string" && value) properties[key] = value;
+  }
+  properties["$geoip_disable"] = true;
+  return { ...event, properties, $set: undefined, $set_once: undefined };
+}
+
+/**
+ * How the PostHog client is set up (posthog-react-native 5.x option names, checked against its source). In memory
+ * only, no person profiles, no location lookup, no app lifecycle events, autocapture, session replay, surveys,
+ * feature flags or error capture. The app properties are the app version and nothing else, so the SDK never reads
+ * the device model, maker, OS, locale or time zone; before_send then strips what the SDK adds itself.
+ */
+export function analyticsClientOptions(appVersion: string | null) {
+  return {
+    persistence: "memory" as const,
+    personProfiles: "never" as const,
+    disableGeoip: true,
+    captureAppLifecycleEvents: false,
+    enableSessionReplay: false,
+    disableSurveys: true,
+    preloadFeatureFlags: false,
+    disableRemoteFeatureFlags: true,
+    sendFeatureFlagEvent: false,
+    setDefaultPersonProperties: false,
+    errorTracking: { autocapture: false },
+    // An object, not a function: the SDK then never builds its own device properties. A null time zone also keeps
+    // the phone's time zone off any request.
+    customAppProperties: { $app_version: appVersion, $timezone: null },
+    before_send: analyticsBeforeSend,
+  };
+}
