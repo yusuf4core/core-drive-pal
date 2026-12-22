@@ -18,10 +18,13 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 
 ## Notes at the top
 
-**Usage limit, 21 Dec 23:45 UTC: the lead paused, then carried on.** A usage limit was reached and resume notes
-were written here; the limit lifted and the same session continued, so those notes are replaced by the tables
-below, which are current. If a later session has to resume: trust GitHub (PR comments, branch heads) over this
-file’s “running” rows, and check whether a builder still holds the local Supabase stack before back end work.
+**Usage limit: everything stopped from about 21 Dec 23:45 to 22 Dec 02:00 UTC.** The account’s 5-hour usage limit
+was reached with nine or ten agents running at once, and every agent was cut off mid-task. Nothing was lost: each
+agent’s work was saved and Yusuf restarted the run at 02:00. The lead resumed the same agents where they stopped
+(seven first: the #92 and #91 reviews, and the builders on #99, #96, #95 and the timer announcements; the two #100
+reviews follow). From here the lead runs at most seven agents at once to make the limit last longer. If it is
+reached again, the agents stop the same way and need a message to continue: trust GitHub (PR comments, branch
+heads) over this file’s “running” rows, and check whether a builder still holds the local Supabase stack.
 
 **Correction (21 Dec 23:30 UTC).** Until now the lead wrote times in this file from its own estimate, and they ran
 hours ahead of the real clock (entries read “22 Dec 06:35” when it was 21 Dec 23:25). The whole run so far has been
@@ -206,7 +209,7 @@ None from this run yet. The latest from main is in `WAITING_FOR_YUSUF.md`.
 | #92 Weekly recap and Wrapped | CHANGES NEEDED twice; third review of `a6e6404` running | CHANGES NEEDED twice, then **PASS at `a6e6404`** (21 Dec 23:40 UTC, [comment](https://github.com/yusuf4core/core-drive-pal/pull/92#issuecomment-7930295464)), from source only; six small should-fix items | Green | Core, api, mobile screens. The lead may merge once both pass. | Waiting for the code review. |
 | #93 One shared Strava check | PASS at `ac9c729` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/93#issuecomment-7928860529)) and at the final `94cb9be` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/93#issuecomment-7928934589)). 3356 tests. | CHANGES NEEDED, then PASS at `94cb9be` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/93#issuecomment-7928921936)) | Green | Core, one mobile line | **Merged by the lead.** Needs the function deploy. |
 | #94 UX and accessibility audit of main | CHANGES NEEDED twice, then PASS at `96a55b9` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/94#issuecomment-7930043340)) | PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/94#issuecomment-7930148835)), by a reviewer who did not write it | Green | Docs only | **Merged by the lead.** |
-| #100 Site legal and help pages | Running on `dad8a40` | Running (in the browser, phone and desktop, light and dark) | Green | **`apps/site`** | Waits for Yusuf and legal. |
+| #100 Site legal and help pages | Cut off by the usage limit before it reported; resumes when a slot frees | Cut off likewise; resumes when a slot frees | Green | **`apps/site`** | Waits for Yusuf and legal. |
 | #99 Accessibility fixes 1 | **CHANGES NEEDED** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/99#issuecomment-7930010436)): one line. 3378 tests. | **CHANGES NEEDED** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/99#issuecomment-7930094196)). All 11 skills; from source only. | Green | Mobile, core language files. The lead may merge once both pass. | Being fixed. |
 | #95 Public share links | **CHANGES NEEDED** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/95#issuecomment-7929355404)). Local stack: share-links 32/32, rls 569/569, functions 86/86, squad 130/130, delete-account 6/6; 3417 unit tests; site 65. | **CHANGES NEEDED** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/95#issuecomment-7929173163)). All 11 skills; from 13 screenshots and source. | Green | **`supabase/`, `apps/site`, native package** | Being fixed. Waits for Yusuf. |
 | #96 CSV export | CHANGES NEEDED twice (first, [second](https://github.com/yusuf4core/core-drive-pal/pull/96#issuecomment-7929925770)). 3441 tests. | CHANGES NEEDED twice (first, [second](https://github.com/yusuf4core/core-drive-pal/pull/96#issuecomment-7929975524)). From 8 screenshots and source. | Green | Core, api, mobile. The lead may merge once both pass. | Being fixed (round 2). |
