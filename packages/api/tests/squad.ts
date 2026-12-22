@@ -359,7 +359,7 @@ async function oneOnOnes(a: Member, b: Member) {
   await admin.from("settings").update({ squad_on: false }).eq("user_id", young.id);
   await admin.from("friendships").insert({ requester_id: b.id, addressee_id: young.id, status: "pending" });
   // The same refusals for an adult friend: what a member reads never says the friend is under 18.
-  const grown = await user("Uma");
+  const grown = await user("Ivy");
   await admin.from("settings").update({ squad_on: false }).eq("user_id", grown.id);
   await admin.from("friendships").insert({ requester_id: b.id, addressee_id: grown.id, status: "pending" });
   const pending = await startOneOnOne(b.db, young.id, "cores");
