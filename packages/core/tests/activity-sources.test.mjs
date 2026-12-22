@@ -210,6 +210,14 @@ describe("privacy and connecting", () => {
     expect(connectionLine("strava", "connected", at(20, 8), at(21, 9))).toBe("Synced yesterday");
     expect(connectionLine("strava", "connected", at(19, 23), at(21, 9))).toBe("Synced 2 days ago");
     expect(connectionLine("strava", "connected", at(16, 12), at(21, 9))).toBe("Synced 5 days ago");
+    // Either side of midnight: the same day reads in hours, even when they round to 24.
+    const atMin = (day, hour, minute) => new Date(2026, 11, day, hour, minute).getTime();
+    expect(connectionLine("strava", "connected", atMin(21, 0, 10), atMin(21, 23, 50))).toBe("Synced 23 h ago");
+    expect(connectionLine("strava", "connected", atMin(20, 23, 50), atMin(21, 0, 10))).toBe("Synced 20 min ago");
+    expect(connectionLine("strava", "connected", atMin(20, 22, 0), atMin(21, 9, 0))).toBe("Synced 11 h ago");
+    // Exactly 24 hours across a day boundary is yesterday.
+    expect(connectionLine("strava", "connected", atMin(20, 23, 50), atMin(21, 23, 50))).toBe("Synced yesterday");
+    expect(connectionLine("strava", "connected", atMin(20, 0, 10), atMin(21, 0, 10))).toBe("Synced yesterday");
     expect(connectionLine("strava", "needs_reconnect", T0, T0)).toBe("Connection lost. Connect again.");
   });
 });
