@@ -29,3 +29,4 @@ export * from "./csv-export";
 export * from "./auth";
 export * from "./connections";
 export * from "./coach";
+export * from "./recap";
