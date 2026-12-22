@@ -28,7 +28,7 @@ async function agreementChecks(admin: SupabaseClient, check: Check): Promise<voi
   for (const units of settings) {
     const results = await Promise.all(moments.map((t) => admin.rpc("recap_push_plan", { at: new Date(t).toISOString(), units })));
     moments.forEach((t, i) => {
-      const db = (results[i]!.data ?? []).map((r) => ({ type: r.type, period: r.period, from: r.from_day, to: r.to_day }));
+      const db = ((results[i]!.data ?? []) as Array<{ type: string; period: string; from_day: string; to_day: string }>).map((r) => ({ type: r.type, period: r.period, from: r.from_day, to: r.to_day }));
       const core = recapPushesDue(t).map((p) => ({ ...p, ...recapPushDays(p, savedWeekSetting(units)) }));
       if (results[i]!.error || JSON.stringify(db) !== JSON.stringify(core)) differ.push({ at: new Date(t).toISOString(), units, db, core, error: results[i]!.error?.message });
     });
@@ -129,7 +129,8 @@ export async function recapPushChecks(url: string, publishable: string, admin: S
     // This week's pushes. When this Monday is the 1st or 2nd, a Wrapped push may be queued too: that has its own check.
     const count = (id: string) => rows.filter((r) => r.user_id === id && r.payload.type === "week" && r.payload.period === monday).length;
     check("recap push: a member with a recap gets exactly one", count(ada) === 1 && rows.find((r) => r.user_id === ada)?.payload.period === monday, rows.filter((r) => r.user_id === ada));
-    check("recap push: the payload is only its type and period", JSON.stringify(rows.find((r) => r.user_id === ada)?.payload) === JSON.stringify({ period: monday, type: "week" }), rows.find((r) => r.user_id === ada)?.payload);
+    const adaPayload = rows.find((r) => r.user_id === ada)?.payload as Record<string, unknown> | undefined;
+    check("recap push: the payload is only its type and period", !!adaPayload && Object.keys(adaPayload).sort().join() === "period,type" && adaPayload["type"] === "week" && adaPayload["period"] === monday, adaPayload);
     check("recap push: nothing for a member with nothing last week", count(nia) === 0);
     check("recap push: nothing for Strava alone", count(sol) === 0);
     check("recap push: nothing with the switch off", count(off) === 0 && count(minOff) === 0);
