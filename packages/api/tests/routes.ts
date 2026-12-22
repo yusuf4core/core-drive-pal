@@ -240,7 +240,7 @@ export async function routesChecks(url: string, publishable: string, admin: Supa
     mode = "ok";
     const afterSlow = await ask(cy.token, { activity: "run", distanceM: 5000, start: elsewhere });
     check("routes: member A’s timed-out box does not stop member B in another tile", afterSlow.status === 200 && afterSlow.body.code !== "unavailable" && seen.length === fetched + 2 && (await usesOf(cy.id)).length === 1, { fetched: seen.length - fetched, code: afterSlow.body.code });
-    const sameTileOther = await ask(cy.token, { activity: "walk", distanceM: 5000, start: precise });
+    const sameTileOther = await ask(cy.token, { activity: "run", distanceM: 12000, start: precise });
     check("routes: nor member B in the same tile with another box", sameTileOther.body.code !== "unavailable" && seen.length === fetched + 3, { fetched: seen.length - fetched, code: sameTileOther.body.code });
     await resetUses(cy.id);
 
