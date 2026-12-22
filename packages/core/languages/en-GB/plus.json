@@ -1,0 +1,101 @@
+{
+  "name": "4Core Plus",
+  "store": {
+    "play": "Google Play",
+    "appStore": "the App Store"
+  },
+  "benefits": {
+    "aiUses": {
+      "title": "{{uses}} AI uses a day",
+      "body": "Instead of {{free}}. For the coach, describing a meal or workout, and meal photos."
+    },
+    "streakFreezes": {
+      "title": "{{freezes}} streak freezes a month",
+      "body": "A freeze keeps your streak going on a day you miss. It earns no XP or league points."
+    },
+    "advancedMetrics": {
+      "title": "Longer trends",
+      "body": "Sleep, recovery and activity over 90 days and a year, and two periods side by side."
+    },
+    "longerHistory": {
+      "title": "Longer history views",
+      "body": "Look back over 90 days or a whole year. Everything you log is always kept, Plus or not."
+    },
+    "sessionInsights": {
+      "title": "Session insights",
+      "body": "A few plain lines after each workout or run, worked out from your own logs."
+    },
+    "mealIdeas": {
+      "title": "Meal ideas",
+      "body": "Ideas that fit what’s left of your day’s targets, your diet and your allergies."
+    },
+    "cosmetics": {
+      "title": "Every look pack",
+      "body": "Extra colours, app icons and share card styles. Looks only: they change nothing else."
+    }
+  },
+  "paywall": {
+    "title": "4Core Plus",
+    "fromFeature": "{{feature}} is part of 4Core Plus.",
+    "intro": "Everything you use now stays free. Plus adds a few extras on top.",
+    "includes": "What you get",
+    "choose": "Choose a plan",
+    "chooseFirst": "Choose monthly or yearly first.",
+    "monthly": "Monthly",
+    "annual": "Yearly",
+    "perMonth": "{{price}} a month",
+    "perYear": "{{price}} a year",
+    "saving": "{{percent}}% less than paying monthly for a year",
+    "renewsMonthly": "Renews every month until you cancel.",
+    "renewsAnnual": "Renews every year until you cancel.",
+    "subscribe": "Subscribe",
+    "subscribeMonthly": "Subscribe for {{price}} a month",
+    "subscribeAnnual": "Subscribe for {{price}} a year",
+    "payment": "Payment is taken by {{store}} when you confirm, and on each renewal.",
+    "cancelPlay": "Cancel any time in Google Play, under Subscriptions. You keep Plus until the end of the time you’ve paid for.",
+    "cancelAppStore": "Cancel any time in your App Store subscriptions, at least 24 hours before it renews. You keep Plus until the end of the time you’ve paid for.",
+    "openPlay": "Open Google Play subscriptions",
+    "openAppStore": "Open App Store subscriptions",
+    "restore": "Restore purchases",
+    "terms": "Terms of use",
+    "privacy": "Privacy policy",
+    "freeNote": "4Core is free to use without Plus.",
+    "close": "Close",
+    "selected": "Selected",
+    "notSelected": "Not selected"
+  },
+  "state": {
+    "loading": "Getting prices from {{store}}",
+    "offline": "Can’t reach {{store}} right now. Check your connection and try again.",
+    "tryAgain": "Try again",
+    "unavailable": "Plus isn’t available on this phone yet.",
+    "subscribed": "You have 4Core Plus.",
+    "cancelled": "Nothing was bought.",
+    "failed": "That didn’t go through. Try again, or check your account in {{store}}.",
+    "pending": "Waiting for {{store}} to confirm the payment. Plus starts once it does.",
+    "done": "You have 4Core Plus. Thank you.",
+    "restored": "Your purchases are restored.",
+    "nothingToRestore": "No purchases to restore.",
+    "restoreFailed": "Couldn’t reach the store. Try again in a moment.",
+    "restoring": "Restoring"
+  },
+  "subscription": {
+    "yourPlan": "Your plan",
+    "free": "Free",
+    "plus": "4Core Plus",
+    "plusMonthly": "4Core Plus, monthly",
+    "plusAnnual": "4Core Plus, yearly",
+    "freeToUse": "4Core is free to use.",
+    "youth": "4Core is free to use.",
+    "whatPlusIs": "Everything you use now is free. 4Core Plus adds more AI uses a day and other extras.",
+    "seePlus": "See what Plus includes",
+    "renewsOn": "Renews on {{date}}.",
+    "endsOn": "Cancelled. Plus ends on {{date}}.",
+    "billingIssue": "Your last payment didn’t go through in {{store}}. Update your payment details there to keep Plus.",
+    "fixPayment": "Update payment details",
+    "manage": "Manage subscription",
+    "manageHint": "Opens your store’s subscriptions page, where you can change or cancel",
+    "cancelPlay": "Cancel or change it in Google Play, under Subscriptions.",
+    "cancelAppStore": "Cancel or change it in your App Store subscriptions."
+  }
+}

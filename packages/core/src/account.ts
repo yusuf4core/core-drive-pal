@@ -129,6 +129,11 @@ export const ANALYTICS_EVENTS = [
   "group_joined",
   "coach_asked",
   "permission_prompt",
+  // 4Core Plus (adults only: analyticsSends already keeps under 18s out). Names only: never a price, plan or store.
+  "plus_paywall_seen",
+  "plus_purchase_started",
+  "plus_purchase_done",
+  "plus_restore",
 ] as const;
 export type AnalyticsEvent = (typeof ANALYTICS_EVENTS)[number];
 
