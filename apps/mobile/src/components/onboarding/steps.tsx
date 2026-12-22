@@ -10,6 +10,7 @@ import {
   cardioShown,
   chooseTrainingDays,
   continueHint,
+  DOB_DIGITS,
   dobProblem,
   dobText,
   EQUIPMENT_OPTIONS,
@@ -104,6 +105,16 @@ export function BirthdayStep({ frame, a, update, error, attempt, onNext, canGo }
   // digit can be lost, and a whole date can be pasted. Tapping it selects what is there, to type it again.
   const field = useFieldChain(1, () => canGo && onNext(), "next");
   const problem = dobProblem(a.dob);
+  // When the box keeps different digits from those typed (the digits after a middle edit dropped, or a key refused),
+  // the cursor goes to the end, so the next key types on from there. It is let go as soon as the member moves it.
+  // Typing at the end is left alone, so fast typing never meets a cursor being set.
+  const [cursor, setCursor] = useState<{ start: number; end: number } | undefined>(undefined);
+  const type = (typed: string) => {
+    const shown = dobText(typeDob(a.dob, typed));
+    const changed = shown.replace(/\D/g, "") !== typed.replace(/\D/g, "").slice(0, DOB_DIGITS);
+    setCursor(changed ? { start: shown.length, end: shown.length } : undefined);
+    update((cur) => ({ dob: typeDob(cur.dob, typed) }));
+  };
   return (
     <StepFrame {...frame} numberPad footer={<ContinueFooter onPress={onNext} disabled={!canGo} hint={problem ? null : continueHint("birthday", a)} />}>
       <>
@@ -117,7 +128,11 @@ export function BirthdayStep({ frame, a, update, error, attempt, onNext, canGo }
             label={tx("screens:onboarding.steps.dayMonthYear")}
             accessibilityLabel={tx("screens:onboarding.steps.birthdayField")}
             value={dobText(a.dob)}
-            onChangeText={(t) => update((cur) => ({ dob: typeDob(cur.dob, t) }))}
+            onChangeText={type}
+            selection={cursor}
+            onSelectionChange={(e) => {
+              if (cursor && e.nativeEvent.selection.start !== cursor.start) setCursor(undefined);
+            }}
             placeholder={tx("screens:onboarding.steps.birthdayPlaceholder")}
             keyboardType="number-pad"
             autoFocus={!dobText(a.dob)}
