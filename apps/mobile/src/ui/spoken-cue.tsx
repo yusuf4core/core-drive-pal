@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { AccessibilityInfo, Platform, Text, View } from "react-native";
+import { AccessibilityInfo, Platform, View } from "react-native";
+import { Text } from "./Text";
 
 // A spoken cue for screen readers at a moment that matters (the rest timer's start, skip, 10 seconds and end), never
 // on every tick of a clock. One way per platform, never both, or it is read twice:
