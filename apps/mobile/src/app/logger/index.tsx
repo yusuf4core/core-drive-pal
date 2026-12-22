@@ -41,7 +41,7 @@ import {
   type LiveWorkout,
 } from "@4core/core/workout-session";
 import type { SessionFeeling } from "@4core/core/session-feedback";
-import { restAnnouncement, restClockLabel, restDurationWords, restSnapshot, type RestSnapshot } from "@4core/core/rest-announcements";
+import { focusAfterCue, restClockLabel, restCue, restDurationWords, restSnapshot, scheduleCue, settleCue, type PendingCue, type RestCue, type RestSnapshot } from "@4core/core/rest-announcements";
 import { finishAnywayTitle, performanceLine, workingSetsDone, workoutCredit } from "@4core/core/workout-credit";
 import { LoggerTogether } from "@/components/together/TogetherStrip";
 import { useFormat } from "@/lib/units";
@@ -52,11 +52,12 @@ import { useMusic } from "@/lib/music";
 import { router, Stack } from "expo-router";
 import { Check, ChevronDown, Minus, MoreHorizontal, Play, Plus, Share2, Trophy } from "lucide-react-native";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useRef, useState } from "react";
-import { ActionSheetIOS, Alert, Pressable, ScrollView, TextInput, useWindowDimensions, View } from "react-native";
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
+import { AccessibilityInfo, ActionSheetIOS, Alert, Pressable, ScrollView, TextInput, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PerformanceRing, useCountUp, useSummaryPlays } from "@/components/celebrate/FinishMoments";
 import { SpokenCue, type Cue } from "@/ui/spoken-cue";
+import { useScreenReader } from "@/ui/system-settings";
 import { useDiscardWorkout, useFinishWorkout, useTrainActions } from "@/data/train";
 import { useCelebrations } from "@/lib/celebrations";
 import { useTrainingView } from "@/lib/advanced-mode";
@@ -474,6 +475,10 @@ function SetRow({ w, e, s, index, now }: { w: LiveWorkout; e: LiveExercise; s: L
   const label = setLabel(e, index);
   return (
     <Pressable
+      ref={(node) => {
+        if (node) setRows.set(s.id, node);
+        else setRows.delete(s.id);
+      }}
       onPress={() => apply((x) => setView(focusSet(x, s.id), "focus"))}
       onLongPress={() => setOptions(e, s)}
       accessibilityRole="button"
@@ -567,15 +572,48 @@ function RestBar({ w, now, onHeight }: { w: LiveWorkout; now: number; onHeight: 
  */
 function RestCues({ w, now }: { w: LiveWorkout; now: number }) {
   const prev = useRef<RestSnapshot | null>(null);
+  const pending = useRef<PendingCue | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const screenReader = useScreenReader();
+  const reader = useRef(screenReader);
+  reader.current = screenReader;
   const [cue, setCue] = useState<Cue | null>(null);
+
+  const say = useCallback((c: RestCue) => {
+    // The rest bar has just gone: move focus to the next set first, so the member is not dropped at the top of the
+    // screen, then speak (queued after the row is read).
+    const target = focusAfterCue(c, { screenReader: reader.current, typing: TextInput.State.currentlyFocusedInput() != null });
+    const node = target ? setRows.get(target) : undefined;
+    if (node) AccessibilityInfo.sendAccessibilityEvent(node, "focus");
+    setCue((old) => ({ text: c.text, id: (old?.id ?? 0) + 1 }));
+  }, []);
+
   useEffect(() => {
     const cur = restSnapshot(w, Date.now());
-    const line = restAnnouncement(prev.current, cur);
+    const next = restCue(prev.current, cur);
     prev.current = cur;
-    if (line) setCue((c) => ({ text: line, id: (c?.id ?? 0) + 1 }));
-  }, [w, now]);
+    if (!next) return;
+    const step = scheduleCue(pending.current, next, Date.now());
+    pending.current = step.pending;
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    if (step.say) say(step.say);
+    if (step.pending) {
+      timer.current = setTimeout(() => {
+        const due = settleCue(pending.current, Date.now());
+        pending.current = due.pending;
+        if (due.say) say(due.say);
+      }, Math.max(0, step.pending.dueAt - Date.now()));
+    }
+  }, [w, now, say]);
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
   return <SpokenCue cue={cue} />;
 }
+
+/** Each set row's view, by set id, so focus can move to the next set when the rest ends. */
+const setRows = new Map<string, ComponentRef<typeof View>>();
 
 // ---------------------------------------------------------------- Finish
 

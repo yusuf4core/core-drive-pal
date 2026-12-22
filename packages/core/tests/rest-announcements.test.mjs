@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { restAnnouncement, restClockLabel, restDurationWords, restSnapshot } from "../src/rest-announcements.ts";
-import { addWarmupSet, adjustRest, endRestCountdown, skipRest, startSet, startWorkout, tickSet } from "../src/workout-session.ts";
+import { ADJUST_SETTLE_MS, focusAfterCue, restAnnouncement, restClockLabel, restCue, restDurationWords, restSnapshot, scheduleCue, settleCue } from "../src/rest-announcements.ts";
+import { addWarmupSet, adjustRest, endRestCountdown, focusExercise, focusSet, skipRest, startSet, startWorkout, tickSet } from "../src/workout-session.ts";
 
 const T = Date.parse("2026-12-10T18:00:00Z");
 const s = (n) => T + n * 1000;
@@ -68,13 +68,13 @@ describe("what is said about the rest timer", () => {
     const w0 = start();
     const w1 = tickSet(w0, setId(w0, 0, 0), s(0));
     const lines = spoken([[w0, s(0)], ...seconds(w1, 0, 90)]);
-    expect(lines).toEqual(["Set 1 done. Rest 1 minute 30 seconds.", "10 seconds."]);
+    expect(lines).toEqual(["Set 1 done. Rest 1 minute 30 seconds.", "10 seconds left."]);
   });
 
   it("still says 10 seconds when a slow second skips past it, but not at zero", () => {
     const w0 = start();
     const w1 = tickSet(w0, setId(w0, 0, 0), s(0));
-    expect(spoken([[w0, s(0)], [w1, s(0)], [w1, s(78)], [w1, s(81)]])).toEqual(["Set 1 done. Rest 1 minute 30 seconds.", "10 seconds."]);
+    expect(spoken([[w0, s(0)], [w1, s(0)], [w1, s(78)], [w1, s(81)]])).toEqual(["Set 1 done. Rest 1 minute 30 seconds.", "10 seconds left."]);
     expect(spoken([[w1, s(78)], [w1, s(90)]])).toEqual([]);
   });
 
@@ -106,11 +106,11 @@ describe("what is said about the rest timer", () => {
     expect(spoken([[w1, s(29)], [skipped, s(30)], [skipped, s(31)]])).toEqual(["Rest skipped."]);
   });
 
-  it("says the next exercise and set when the rest is over", () => {
+  it("says the next set when the rest is over, without the exercise when it is the same one", () => {
     const w0 = start();
     const w1 = tickSet(w0, setId(w0, 0, 0), s(0));
     const over = endRestCountdown(w1);
-    expect(spoken([[w1, s(89)], [over, s(90)], [over, s(91)]])).toEqual([`Rest over. Next: ${w0.exercises[0].name}, set 2.`]);
+    expect(spoken([[w1, s(89)], [over, s(90)], [over, s(91)]])).toEqual(["Rest over. Next: set 2."]);
   });
 
   it("moves to the next exercise after its last set", () => {
@@ -120,20 +120,20 @@ describe("what is said about the rest timer", () => {
     expect(spoken([[w1, s(189)], [over, s(190)]])).toEqual([`Rest over. Next: ${w0.exercises[1].name}, set 1.`]);
   });
 
-  it("says when no sets are left", () => {
+  it("says all sets done only when every set is done", () => {
     const w0 = start();
     let w = w0;
     for (const [ex, i] of [[0, 0], [0, 1]]) w = endRestCountdown(tickSet(w, setId(w0, ex, i), s(0)));
     const last = tickSet(w, setId(w0, 1, 0), s(200));
     const over = endRestCountdown(last);
-    expect(spoken([[last, s(219)], [over, s(220)]])).toEqual(["Rest over. No sets left."]);
+    expect(spoken([[last, s(219)], [over, s(220)]])).toEqual(["Rest over. All sets done."]);
   });
 
   it("says rest over when -15 s takes the rest to zero", () => {
     const w0 = start();
     const w1 = tickSet(w0, setId(w0, 0, 0), s(0));
     const gone = adjustRest(w1, -15, s(80));
-    expect(spoken([[w1, s(79)], [gone, s(80)]])).toEqual([`Rest over. Next: ${w0.exercises[0].name}, set 2.`]);
+    expect(spoken([[w1, s(79)], [gone, s(80)]])).toEqual(["Rest over. Next: set 2."]);
   });
 
   it("says nothing on Start set or an untick: the member pressed the button", () => {
@@ -161,6 +161,114 @@ describe("what is said about the rest timer", () => {
     const w0 = start();
     const long = adjustRest(adjustRest(tickSet(w0, setId(w0, 0, 0), s(0)), 15, s(0)), 15, s(0));
     const lines = spoken([[long, s(0)], ...seconds(long, 1, 120)]);
-    expect(lines).toEqual(["10 seconds."]);
+    expect(lines).toEqual(["10 seconds left."]);
+  });
+});
+
+/** A workout whose first exercise has the given rest, ticked at 0: the rest under test. */
+function restOf(sec) {
+  const w0 = start();
+  const w = { ...w0, exercises: w0.exercises.map((e, i) => (i === 0 ? { ...e, restSec: sec } : e)) };
+  return [w, tickSet(w, setId(w, 0, 0), s(0))];
+}
+
+describe("the 10 seconds cue, pinned", () => {
+  it("is said in a rest of exactly 30 seconds", () => {
+    const [w0, w1] = restOf(30);
+    expect(spoken([[w0, s(0)], ...seconds(w1, 0, 30)])).toEqual(["Set 1 done. Rest 30 seconds.", "10 seconds left."]);
+  });
+
+  it("is not said in a rest of 29 seconds", () => {
+    const [w0, w1] = restOf(29);
+    expect(spoken([[w0, s(0)], ...seconds(w1, 0, 29)])).toEqual(["Set 1 done. Rest 29 seconds."]);
+  });
+
+  it("lands at 10 seconds left, not 11", () => {
+    const [, w1] = restOf(90);
+    expect(restAnnouncement(restSnapshot(w1, s(78)), restSnapshot(w1, s(79)))).toBeNull(); // 12 to 11 left
+    expect(restAnnouncement(restSnapshot(w1, s(79)), restSnapshot(w1, s(80)))).toBe("10 seconds left."); // 11 to 10
+    expect(restAnnouncement(restSnapshot(w1, s(80)), restSnapshot(w1, s(81)))).toBeNull(); // 10 to 9
+  });
+});
+
+describe("what comes next when the rest is over", () => {
+  it("is the next set to do, not “all sets done”, when focus sits on a done set", () => {
+    const w0 = start();
+    const w1 = tickSet(w0, setId(w0, 0, 0), s(0));
+    // The member opens the set just done to check it.
+    const checking = focusSet(w1, setId(w1, 0, 0));
+    const over = endRestCountdown(checking);
+    expect(spoken([[checking, s(89)], [over, s(90)]])).toEqual(["Rest over. Next: set 2."]);
+  });
+
+  it("is the next exercise when focus sits on a fully done exercise", () => {
+    const w0 = start();
+    const w1 = tickSet(tickSet(w0, setId(w0, 0, 0), s(0)), setId(w0, 0, 1), s(100));
+    // Tapping the done exercise falls back to its set 1, which is done.
+    const checking = focusExercise(w1, w1.exercises[0].key);
+    expect(checking.focus).toEqual({ exIdx: 0, setIdx: 0 });
+    const over = endRestCountdown(checking);
+    expect(spoken([[checking, s(189)], [over, s(190)]])).toEqual([`Rest over. Next: ${w0.exercises[1].name}, set 1.`]);
+  });
+
+  it("names a warm-up next, without the exercise when it is the same one", () => {
+    const base = start();
+    const w0 = addWarmupSet(base, base.exercises[1].key);
+    // Finish exercise 1, then rest before exercise 2’s warm-up.
+    const w1 = tickSet(tickSet(w0, setId(w0, 0, 0), s(0)), setId(w0, 0, 1), s(100));
+    expect(spoken([[w1, s(189)], [endRestCountdown(w1), s(190)]])).toEqual([`Rest over. Next: ${w0.exercises[1].name}, warm-up set.`]);
+    const w2 = addWarmupSet(base, base.exercises[0].key);
+    const w3 = tickSet(w2, setId(w2, 0, 0), s(0)); // the first warm-up
+    const w4 = addWarmupSet(w3, w3.exercises[0].key); // a second warm-up, now next
+    expect(spoken([[w4, s(89)], [endRestCountdown(w4), s(90)]])).toEqual(["Rest over. Next: warm-up set."]);
+  });
+
+  it("says nothing when another set is ticked with auto rest off during a rest", () => {
+    const w0 = start();
+    const w1 = tickSet(w0, setId(w0, 0, 0), s(0));
+    // Auto rest off: the new tick clears the running rest and moves the rest clock to set 2. Not “Rest over”.
+    const w2 = tickSet(w1, setId(w1, 0, 1), s(30), { autoRest: false });
+    expect(w2.rest).toBeNull();
+    expect(spoken([[w1, s(29)], [w2, s(30)]])).toEqual([]);
+  });
+});
+
+describe("cues for the app", () => {
+  it("carry the next set for focus, only when the rest bar goes", () => {
+    const w0 = start();
+    const w1 = tickSet(w0, setId(w0, 0, 0), s(0));
+    const start1 = restCue(restSnapshot(w0, s(0)), restSnapshot(w1, s(0)));
+    expect(start1.kind).toBe("start");
+    const over = restCue(restSnapshot(w1, s(89)), restSnapshot(endRestCountdown(w1), s(90)));
+    expect(over).toEqual({ kind: "over", text: "Rest over. Next: set 2.", focusSetId: setId(w0, 0, 1) });
+    const skipped = restCue(restSnapshot(w1, s(29)), restSnapshot(skipRest(w1, s(30)), s(30)));
+    expect(skipped.focusSetId).toBe(setId(w0, 0, 1));
+    const on = { screenReader: true, typing: false };
+    expect(focusAfterCue(over, on)).toBe(setId(w0, 0, 1));
+    expect(focusAfterCue(skipped, on)).toBe(setId(w0, 0, 1));
+    expect(focusAfterCue(start1, on)).toBeNull();
+    expect(focusAfterCue(over, { screenReader: false, typing: false })).toBeNull();
+    expect(focusAfterCue(over, { screenReader: true, typing: true })).toBeNull();
+  });
+
+  it("say only the final time after quick -15 s / +15 s taps", () => {
+    const left = (text) => ({ kind: "left", text, focusSetId: null });
+    let step = scheduleCue(null, left("Rest 1 minute 45 seconds left."), 0);
+    expect(step.say).toBeNull();
+    step = scheduleCue(step.pending, left("Rest 2 minutes left."), 300);
+    expect(settleCue(step.pending, 600).say).toBeNull();
+    step = scheduleCue(step.pending, left("Rest 2 minutes 15 seconds left."), 600);
+    expect(settleCue(step.pending, 600 + ADJUST_SETTLE_MS - 1).say).toBeNull();
+    const done = settleCue(step.pending, 600 + ADJUST_SETTLE_MS);
+    expect(done.say.text).toBe("Rest 2 minutes 15 seconds left.");
+    expect(done.pending).toBeNull();
+    expect(ADJUST_SETTLE_MS).toBe(700);
+  });
+
+  it("say other lines at once, dropping a waiting time that is out of date", () => {
+    const waiting = scheduleCue(null, { kind: "left", text: "Rest 5 seconds left.", focusSetId: null }, 0).pending;
+    const over = { kind: "over", text: "Rest over. Next: set 2.", focusSetId: "s2" };
+    expect(scheduleCue(waiting, over, 100)).toEqual({ say: over, pending: null });
+    expect(settleCue(null, 1000)).toEqual({ say: null, pending: null });
   });
 });

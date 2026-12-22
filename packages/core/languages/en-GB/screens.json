@@ -1717,10 +1717,12 @@
       "started": "Rest {{duration}}.",
       "left": "Rest {{duration}} left.",
       "skipped": "Rest skipped.",
-      "tenSeconds": "10 seconds.",
+      "tenSeconds": "10 seconds left.",
       "overNext": "Rest over. Next: {{exercise}}, set {{n}}.",
+      "overNextSame": "Rest over. Next: set {{n}}.",
       "overNextWarmUp": "Rest over. Next: {{exercise}}, warm-up set.",
-      "overNoSetsLeft": "Rest over. No sets left.",
+      "overNextWarmUpSame": "Rest over. Next: warm-up set.",
+      "overAllDone": "Rest over. All sets done.",
       "clock": "Rest, {{duration}} left"
     },
     "add": {
@@ -1784,7 +1786,7 @@
       "eachSide": "Each side: {{plates}} {{unit}}",
       "justTheBar": "Just the {{barWeight}} {{unit}} bar",
       "short": "{{plates}}, {{leftover}} {{unit}} short",
-      "setTime": "Set time {{clock}}",
+      "setTime": "Set time, {{clock}}",
       "done": "Done",
       "startSet": "Start set",
       "completeSetWithoutTiming": "Complete set without timing",
