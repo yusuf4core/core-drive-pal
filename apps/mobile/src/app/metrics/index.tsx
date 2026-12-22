@@ -35,7 +35,7 @@ function AreaCardView({ card, energy, source }: { card: AreaCard; energy: Energy
 
 export default function MetricsScreen() {
   const c = useColours();
-  const { view, energy, sources, lost, connectText, loading, error, syncFailed, refresh } = useMetrics();
+  const { view, energy, sources, lost, connectText, status, refresh } = useMetrics();
   const [refreshing, setRefreshing] = useState(false);
   // Pull to refresh asks the connected apps for anything new first, then reads again.
   const onRefresh = async () => {
@@ -43,15 +43,16 @@ export default function MetricsScreen() {
     await refresh();
     setRefreshing(false);
   };
+  const lostDetail = view.cards.map((card) => lost(card.headline.sources)).find(Boolean) ?? null;
   const connect = { label: t("metrics:empty.button"), onPress: () => router.push("/settings/connected") };
 
   return (
     <Screen header={<Header title={t("metrics:title")} left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label={t("metrics:back")} onPress={() => router.back()} />} />} refreshing={refreshing} onRefresh={onRefresh}>
       <Text tone="muted">{t("metrics:onlyYou")}</Text>
-      {syncFailed ? <Text tone="muted">{t("metrics:syncFailed")}</Text> : null}
-      {loading ? (
+      {status.syncFailed ? <Text tone="muted">{t("metrics:syncFailed")}</Text> : null}
+      {status.show === "loading" ? (
         <View style={{ gap: space.lg }}>{[0, 1].map((i) => <Bone key={i} height={140} radius={radius.card} />)}</View>
-      ) : error ? (
+      ) : status.show === "error" ? (
         <Text tone="danger">{t("metrics:couldNotLoad")}</Text>
       ) : view.state === "empty" ? (
         <EmptyState title={t("metrics:empty.title")} body={connectText("empty.body")} action={connect} />
@@ -61,9 +62,9 @@ export default function MetricsScreen() {
         <>
           {view.cards.map((card) => <AreaCardView key={card.area} card={card} energy={energy} source={sources(card.headline.sources)} />)}
           {/* A lost connection is one tap from being connected again. */}
-          {view.cards.some((card) => lost(card.headline.sources)) ? (
+          {lostDetail ? (
             <ListGroup>
-              <ListRow label={connect.label} onPress={connect.onPress} />
+              <ListRow label={connect.label} detail={lostDetail} onPress={connect.onPress} />
             </ListGroup>
           ) : null}
           <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>{t("metrics:guidance")}</Text>

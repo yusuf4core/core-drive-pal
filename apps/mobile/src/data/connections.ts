@@ -19,10 +19,10 @@ export function useConnectedApps() {
   return useQuery({ queryKey: connectionKeys.list(uid ?? "-"), queryFn: () => listConnections(db), enabled: uid !== null });
 }
 
-/** Everything an import can change: workouts, sleep, the Cores, XP. */
 /** The sync now running from Sync now or pull to refresh, shared by every screen. */
 let syncing: Promise<void> | null = null;
 
+/** Everything an import can change: workouts, sleep, the Cores, XP. */
 function refreshAfterImport(client: QueryClient, uid: string) {
   return Promise.allSettled([client.invalidateQueries({ queryKey: [uid] })]);
 }

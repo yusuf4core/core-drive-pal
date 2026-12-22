@@ -9,8 +9,8 @@ import { ListGroup, ListRow } from "@/ui";
  * connect. Nothing while it loads.
  */
 export function MetricsListRow() {
-  const { view, loading, connectText } = useMetrics();
-  const detail = loading ? undefined : view.state === "cards" ? listParts(view.cards.map((c) => areaName(c.area))) : view.state === "waiting" ? t("metrics:row.waiting") : connectText("row.none");
+  const { view, status, connectText } = useMetrics();
+  const detail = status.show === "loading" ? undefined : view.state === "cards" ? listParts(view.cards.map((c) => areaName(c.area))) : view.state === "waiting" ? t("metrics:row.waiting") : connectText("row.none");
   return <ListRow label={t("metrics:row.label")} {...(detail ? { detail } : {})} onPress={() => router.push("/metrics")} />;
 }
 

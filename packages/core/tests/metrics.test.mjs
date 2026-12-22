@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import {
-  AREA_ORDER, averageLine, chartScale, connectPrompt, defaultChartDay, isPartPoint, lostSources, metricsAppNames, chartStartLabel, chartSummary, hasGaps, sourceLine, formatMetric, metricStats, metricsFor, metricsView, pickBest, pointLabel, recoveryNote,
+  AREA_ORDER, averageLine, chartScale, connectPrompt, lostRowDetail, MIN_SPAN, metricsStatus, showsPartDay, defaultChartDay, isPartPoint, lostSources, metricsAppNames, chartStartLabel, chartSummary, hasGaps, sourceLine, formatMetric, metricStats, metricsFor, metricsView, pickBest, pointLabel, recoveryNote,
   sourceLabel, sourceOrder, summariesFrom, todayLine, trendOf, trendText, WINDOW_DAYS,
 } from "../src/metrics.ts";
 import { RESOURCES } from "../src/language-files.ts";
@@ -246,7 +247,15 @@ describe("metrics: words", () => {
     const stats = (metric, values, avg30 = null) => ({ metric, today: null, latest: null, avg7: null, avg30, count7: 0, count30: 0, readings: 0, trend: null, sources: [], days: values.map((value, i) => ({ date: back(values.length - 1 - i), value })) });
     expect(chartScale(stats("sleep", [400, null, 470], 430))).toEqual({ min: 0, max: 540 });
     expect(chartScale(stats("steps", [8000, 10400]))).toEqual({ min: 0, max: 11000 });
-    expect(chartScale(stats("restingHr", [55, 63], 57))).toEqual({ min: 53, max: 65 });
+    expect(chartScale(stats("restingHr", [55, 63], 57))).toEqual({ min: 49, max: 69 });
+    // A steady member: a 2 bpm wobble sits in a 20 bpm chart, centred, not across the whole height.
+    expect(chartScale(stats("restingHr", [56, 58, 57], 57))).toEqual({ min: 47, max: 67 });
+    expect(chartScale(stats("hrv", [60, 62], 61))).toEqual({ min: 46, max: 76 });
+    // A wide range keeps its own scale.
+    const wide = chartScale(stats("restingHr", [45, 80], 60));
+    expect(wide.max - wide.min).toBeGreaterThan(MIN_SPAN.restingHr);
+    expect(wide.min).toBeLessThanOrEqual(45);
+    expect(wide.max).toBeGreaterThanOrEqual(80);
     expect(chartScale(stats("hrv", [])).max).toBeGreaterThan(0);
     expect(chartStartLabel(stats("sleep", [400, 410]))).toBe("20 Dec");
     expect(hasGaps(stats("sleep", [400, null]))).toBe(true);
@@ -263,6 +272,10 @@ describe("metrics: words", () => {
     const st = { metric: "sleep", today: null, latest: null, avg7: null, avg30: null, count7: 0, count30: 2, readings: 2, trend: null, sources: [], days: [{ date: back(1), value: 400 }, { date: back(0), value: 485 }] };
     expect(chartSummary(st)).toContain("Lowest 6 h 40 min, highest 8 h 5 min");
     expect(chartSummary({ ...st, days: [{ date: back(0), value: 400 }] })).not.toContain("Lowest");
+    // Today’s part day is not the lowest: at 9 am, 3,240 steps is a morning, not a low.
+    const steps = { ...st, metric: "steps", days: [{ date: back(2), value: 9000 }, { date: back(1), value: 10200 }, { date: back(0), value: 3240 }] };
+    expect(chartSummary(steps)).toContain("Lowest 9,000 steps, highest 10,200 steps");
+    expect(chartSummary(steps)).not.toContain("3,240");
   });
 });
 
@@ -283,6 +296,12 @@ describe("metrics: today’s part day on the chart", () => {
     expect(defaultChartDay(stats("activeKcal", [400, null, 140]))).toBe(0);
     // Today is the only reading: it is chosen, and still read “so far”.
     expect(defaultChartDay(stats("steps", [null, null, 3240]))).toBe(2);
+  });
+
+  test("the open dot is explained only when today is a part day with a reading", () => {
+    expect(showsPartDay(stats("steps", [9000, 3240]))).toBe(true);
+    expect(showsPartDay(stats("steps", [9000, null]))).toBe(false);
+    expect(showsPartDay(stats("sleep", [400, 410]))).toBe(false);
   });
 
   test("sleep and heart figures are whole readings and keep today", () => {
@@ -307,6 +326,8 @@ describe("metrics: the connection behind a card", () => {
     expect(sourceLine(["google_health"], apps, now)).toBe("From Google Health · Connection lost. Connect again.");
     expect(lostSources(["google_health"], apps)).toEqual(["google_health"]);
     expect(lostSources(["manual"], apps)).toEqual([]);
+    expect(lostRowDetail(["google_health"], apps)).toBe("Connect Google Health again");
+    expect(lostRowDetail(["manual"], apps)).toBeNull();
   });
 
   test("two apps, one lost: the lost one is named, the time is the one still connected", () => {
@@ -338,5 +359,36 @@ describe("metrics: what to connect", () => {
     const text = JSON.stringify(RESOURCES["en-GB"].metrics);
     expect(text).not.toMatch(/watch/i);
     expect(text).not.toMatch(/Health Connect/i);
+  });
+});
+
+describe("metrics: what the screen shows", () => {
+  test("figures stay after a failed refresh, under the line that says so", () => {
+    expect(metricsStatus({ pending: false, failed: true, hasData: true, syncFailed: true })).toEqual({ show: "figures", syncFailed: true });
+    expect(metricsStatus({ pending: false, failed: false, hasData: true, syncFailed: false })).toEqual({ show: "figures", syncFailed: false });
+  });
+
+  test("the load error only when there is nothing to show, and no sync line over it", () => {
+    expect(metricsStatus({ pending: false, failed: true, hasData: false, syncFailed: true })).toEqual({ show: "error", syncFailed: false });
+  });
+
+  test("bones while the first read runs", () => {
+    expect(metricsStatus({ pending: true, failed: false, hasData: false, syncFailed: false })).toEqual({ show: "loading", syncFailed: false });
+  });
+});
+
+describe("metrics: the line at the top is true", () => {
+  test("it never says the readings leave the cores alone, while core feeds sleep and heart readings into Recovery", () => {
+    const fuel = readFileSync(new URL("../src/fuel.ts", import.meta.url), "utf8");
+    const line = RESOURCES["en-GB"].metrics.onlyYou;
+    const feedsRecovery = /sleepHours:\s*input\.sleep/.test(fuel) && /input\.watchReadiness/.test(fuel);
+    expect(feedsRecovery).toBe(true);
+    expect(line).not.toMatch(/never change/i);
+    expect(line).toContain("Recovery core");
+  });
+
+  test("it says steps count in challenges while game-sync reads daily steps for them", () => {
+    const sync = readFileSync(new URL("../../../supabase/functions/_shared/game-sync.ts", import.meta.url), "utf8");
+    if (/"daily_health",\s*"day, steps"/.test(sync)) expect(RESOURCES["en-GB"].metrics.onlyYou).toMatch(/Steps count in steps challenges/);
   });
 });

@@ -1,6 +1,6 @@
 {
   "title": "Metrics",
-  "onlyYou": "Only you see these. They never change your 4 Cores, XP or league.",
+  "onlyYou": "Only you see this screen. Sleep and heart readings also fill your Recovery core. Steps count in steps challenges you join.",
   "back": "Back",
   "row": {
     "label": "Metrics",
@@ -41,7 +41,9 @@
     "other": "From a connected app",
     "fromTwo": "From {{a}} and {{b}}",
     "orTwo": "{{a}} or {{b}}",
-    "lost": "{{name}}: connection lost. Connect again."
+    "lost": "{{name}}: connection lost. Connect again.",
+    "lostRow": "Connect {{name}} again",
+    "andTwo": "{{a}} and {{b}}"
   },
   "line": {
     "today": "Today: {{value}}",
@@ -71,11 +73,12 @@
     "average": "Dashed line: your 30-day average",
     "today": "Today",
     "pointSoFar": "{{date}}, so far: {{value}}",
-    "range": "Lowest {{low}}, highest {{high}}"
+    "range": "Lowest {{low}}, highest {{high}}",
+    "partDay": "Open dot: today so far"
   },
   "detail": {
     "open": "Opens the last 30 days",
-    "none": "No readings here in the last 30 days.",
+    "none": "Readings for this area show here after your next sync.",
     "backToMetrics": "Back to Metrics"
   },
   "empty": {

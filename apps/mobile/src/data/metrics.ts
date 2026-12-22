@@ -2,7 +2,7 @@
 import { listMetricDays } from "@4core/api";
 import { localDateKey } from "@4core/core/data";
 import { previousDay } from "@4core/core/fuel";
-import { connectPrompt, lostSources, metricsAppNames, metricsView, READ_DAYS, sourceLine, summariesFrom, type HealthDay, type SleepNight } from "@4core/core/metrics";
+import { connectPrompt, lostRowDetail, metricsAppNames, metricsStatus, metricsView, READ_DAYS, sourceLine, summariesFrom, type HealthDay, type SleepNight } from "@4core/core/metrics";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
@@ -42,8 +42,8 @@ export function useMetrics() {
   }, [days.data, apps.data, age]);
   /** Where a card’s figures came from, with when its apps last synced or that a connection was lost. */
   const sources = useCallback((list: ReadonlyArray<string>) => sourceLine(list, apps.data ?? []), [apps.data]);
-  /** Whether an app behind a card needs connecting again, so the card offers Connected apps. */
-  const lost = useCallback((list: ReadonlyArray<string>) => lostSources(list, apps.data ?? []).length > 0, [apps.data]);
+  /** When an app behind a card needs connecting again: the Connected apps row’s detail (“Connect Google Health again”), else null. */
+  const lost = useCallback((list: ReadonlyArray<string>) => lostRowDetail(list, apps.data ?? []), [apps.data]);
   /** The words that ask the member to connect, naming only the apps this phone can connect. */
   const connectText = useCallback((key: "row.none" | "empty.body") => connectPrompt(key, metricsAppNames({ android: Platform.OS === "android", healthConnect: healthConnectReady() })), []);
   /**
@@ -59,5 +59,7 @@ export function useMetrics() {
       await days.refetch();
     }
   }, [syncNow, days]);
-  return { view, energy, sources, lost, connectText, loading: days.isPending, error: days.isError, syncFailed, refresh };
+  // A failed refresh keeps the figures already on screen: the load error shows only when there are none.
+  const status = metricsStatus({ pending: days.isPending, failed: days.isError, hasData: days.data !== undefined, syncFailed });
+  return { view, energy, sources, lost, connectText, status, refresh };
 }

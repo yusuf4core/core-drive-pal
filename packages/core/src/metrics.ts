@@ -286,6 +286,13 @@ export function sourceLine(sources: ReadonlyArray<string>, apps: ReadonlyArray<S
   return parts.join(" · ");
 }
 
+/** The detail on the Connected apps row under a card with a lost app: “Connect Google Health again”. Null when none is lost. */
+export function lostRowDetail(sources: ReadonlyArray<string>, apps: ReadonlyArray<SourceApp> = []): string | null {
+  const names = lostSources(sources, apps).flatMap((p) => (appName(p) ? [appName(p)!] : []));
+  if (!names.length) return null;
+  return t("metrics:source.lostRow", { name: names.length === 2 ? t("metrics:source.andTwo", { a: names[0], b: names[1] }) : names[0] });
+}
+
 /** The apps that can bring in Metrics’ figures on this phone: Google Health, and Health Connect on Android once it is live. */
 export function metricsAppNames(opts: { android: boolean; healthConnect: boolean }): string[] {
   return PROVIDERS.filter((p) => p.id === "google_health" || (p.id === "health_connect" && opts.android && opts.healthConnect)).map((p) => p.name);
@@ -347,7 +354,8 @@ export function pointLabel(s: MetricStats, index: number, energy: EnergyUnit = "
 
 /** The whole chart in one sentence, for a screen reader, with the lowest and highest reading so the range is not only drawn. */
 export function chartSummary(s: MetricStats, energy: EnergyUnit = "kcal"): string {
-  const values = s.days.flatMap((d) => (d.value === null ? [] : [d.value]));
+  // Today’s part day is left out: a morning’s steps are not the month’s lowest.
+  const values = s.days.flatMap((d, i) => (d.value === null || isPartPoint(s, i) ? [] : [d.value]));
   const range = values.length > 1 ? t("metrics:chart.range", { low: formatMetric(s.metric, Math.min(...values), energy), high: formatMetric(s.metric, Math.max(...values), energy) }) : null;
   return [t("metrics:chart.summary", { metric: metricName(s.metric), count: s.count30 }), range, averageLine(s, 30, energy), trendText(s.trend)].filter(Boolean).join(". ");
 }
@@ -356,6 +364,9 @@ export function chartSummary(s: MetricStats, energy: EnergyUnit = "kcal"): strin
 
 /** Rounding for the chart’s top and bottom: whole hours of sleep, 1,000 steps, 100 kcal, whole beats and ms. */
 const SCALE_STEP: Record<MetricId, number> = { sleep: 60, steps: 1000, activeKcal: 100, restingHr: 1, hrv: 1 };
+
+/** The smallest span of a heart chart: 20 bpm of resting heart rate, 30 ms of HRV. */
+export const MIN_SPAN: Partial<Record<MetricId, number>> = { restingHr: 20, hrv: 30 };
 
 /**
  * The values at the bottom and top of the chart, rounded so they read well. Amounts (sleep, steps, energy) start at
@@ -369,12 +380,32 @@ export function chartScale(s: MetricStats): { min: number; max: number } {
   const hi = Math.max(...values);
   if (s.metric === "sleep" || s.metric === "steps" || s.metric === "activeKcal") return { min: 0, max: Math.max(step, Math.ceil((hi * 1.05) / step) * step) };
   const pad = Math.max((hi - lo) * 0.15, 1);
-  const min = Math.max(0, Math.floor((lo - pad) / step) * step);
-  return { min, max: Math.max(min + step, Math.ceil((hi + pad) / step) * step) };
+  let min = Math.max(0, Math.floor((lo - pad) / step) * step);
+  let max = Math.max(min + step, Math.ceil((hi + pad) / step) * step);
+  // A steady member’s small wobble should not fill the chart: heart charts span at least this much, centred.
+  const span = MIN_SPAN[s.metric] ?? 0;
+  if (max - min < span) {
+    min = Math.max(0, Math.floor((lo + hi) / 2 - span / 2));
+    max = min + span;
+  }
+  return { min, max };
 }
 
 /** The first date on the chart, short: “22 Nov”. */
 export const chartStartLabel = (s: MetricStats) => (s.days[0] ? formatDate(new Date(`${s.days[0].date}T12:00:00Z`), { day: "numeric", month: "short", timeZone: "UTC" }) : "");
+
+/** Whether today’s dot is a part day with a reading, so the chart explains the open dot. */
+export const showsPartDay = (s: MetricStats) => s.days.length > 0 && isPartPoint(s, s.days.length - 1) && s.days[s.days.length - 1]!.value !== null;
+
+/**
+ * What the Metrics screens show from the read and the sync: figures whenever there are any (a failed refresh keeps the
+ * last ones, under the line that says so), the load error only when there is nothing to show, else the bones.
+ */
+export function metricsStatus(input: { pending: boolean; failed: boolean; hasData: boolean; syncFailed: boolean }): { show: "loading" | "error" | "figures"; syncFailed: boolean } {
+  if (input.hasData) return { show: "figures", syncFailed: input.syncFailed };
+  if (input.failed) return { show: "error", syncFailed: false };
+  return { show: input.pending ? "loading" : "figures", syncFailed: !input.pending && input.syncFailed };
+}
 
 /** Whether the chart has a day with no reading, so the note about gaps is worth showing. */
 export const hasGaps = (s: MetricStats) => s.days.some((d) => d.value === null);

@@ -4,7 +4,7 @@
 // or down, to read its value. The chosen day is larger and ringed, and its value is written under the chart, so colour
 // is never the only cue. Time runs the reading way, so the chart mirrors in a right-to-left language. Today’s steps and
 // energy are still counting: the dot is hollow, it is read “so far”, and the chart starts on the last whole day.
-import { chartScale, chartStartLabel, chartSummary, defaultChartDay, formatMetric, hasGaps, isPartPoint, pointLabel, type MetricStats } from "@4core/core/metrics";
+import { chartScale, chartStartLabel, chartSummary, defaultChartDay, formatMetric, hasGaps, isPartPoint, pointLabel, showsPartDay, type MetricStats } from "@4core/core/metrics";
 import type { EnergyUnit } from "@4core/core/units";
 import { useEffect, useState } from "react";
 import { I18nManager, Pressable, View } from "react-native";
@@ -86,6 +86,7 @@ export function DayChart({ stats, energy, height = 180 }: Props) {
       </View>
       <Text variant="bodyStrong" importantForAccessibility="no" accessibilityElementsHidden>{pointLabel(stats, chosen, energy)}</Text>
       {stats.avg30 !== null ? <Text variant="caption" tone="muted">{t("metrics:chart.average")}</Text> : null}
+      {showsPartDay(stats) ? <Text variant="caption" tone="muted">{t("metrics:chart.partDay")}</Text> : null}
       {hasGaps(stats) ? <Text variant="caption" tone="muted">{t("metrics:chart.gaps")}</Text> : null}
     </View>
   );

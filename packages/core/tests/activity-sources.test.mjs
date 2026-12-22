@@ -205,6 +205,11 @@ describe("privacy and connecting", () => {
     expect(connectionLine("strava", "connected", T0 - min(1), T0)).toBe("Synced just now");
     expect(connectionLine("strava", "connected", T0 - min(14), T0)).toBe("Synced 14 min ago");
     expect(connectionLine("strava", "connected", T0 - min(180), T0)).toBe("Synced 3 h ago");
+    // Days follow the calendar on the phone’s clock.
+    const at = (day, hour) => new Date(2026, 11, day, hour, 0).getTime();
+    expect(connectionLine("strava", "connected", at(20, 8), at(21, 9))).toBe("Synced yesterday");
+    expect(connectionLine("strava", "connected", at(19, 23), at(21, 9))).toBe("Synced 2 days ago");
+    expect(connectionLine("strava", "connected", at(16, 12), at(21, 9))).toBe("Synced 5 days ago");
     expect(connectionLine("strava", "needs_reconnect", T0, T0)).toBe("Connection lost. Connect again.");
   });
 });

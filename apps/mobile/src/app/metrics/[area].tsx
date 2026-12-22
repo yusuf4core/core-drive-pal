@@ -13,8 +13,9 @@ export default function MetricAreaScreen() {
   const c = useColours();
   const { area: raw } = useLocalSearchParams<{ area: string }>();
   const area = (AREA_ORDER as ReadonlyArray<string>).includes(raw ?? "") ? (raw as AreaId) : null;
-  const { view, energy, sources, lost, loading, error, syncFailed, refresh } = useMetrics();
+  const { view, energy, sources, lost, status, refresh } = useMetrics();
   const card = view.cards.find((x) => x.area === area) ?? null;
+  const lostDetail = card?.metrics.map((s) => lost(s.sources)).find(Boolean) ?? null;
   const [refreshing, setRefreshing] = useState(false);
   const onRefresh = async () => {
     setRefreshing(true);
@@ -24,15 +25,15 @@ export default function MetricAreaScreen() {
 
   return (
     <Screen header={<Header title={area ? areaName(area) : t("metrics:title")} left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label={t("metrics:back")} onPress={() => router.back()} />} />} refreshing={refreshing} onRefresh={onRefresh}>
-      {loading ? (
+      {status.show === "loading" ? (
         <Bone height={420} radius={radius.card} />
-      ) : error ? (
+      ) : status.show === "error" ? (
         <Text tone="danger">{t("metrics:couldNotLoad")}</Text>
       ) : !card ? (
         <EmptyState title={t("metrics:empty.title")} body={t("metrics:detail.none")} action={{ label: t("metrics:detail.backToMetrics"), onPress: () => (router.canGoBack() ? router.back() : router.replace("/metrics")) }} />
       ) : (
         <>
-          {syncFailed ? <Text tone="muted">{t("metrics:syncFailed")}</Text> : null}
+          {status.syncFailed ? <Text tone="muted">{t("metrics:syncFailed")}</Text> : null}
           {card.note ? (
             <Card>
               <Text>{card.note}</Text>
@@ -54,9 +55,9 @@ export default function MetricAreaScreen() {
             );
           })}
           {/* A lost connection is one tap from being connected again. */}
-          {card.metrics.some((s) => lost(s.sources)) ? (
+          {lostDetail ? (
             <ListGroup>
-              <ListRow label={t("metrics:empty.button")} onPress={() => router.push("/settings/connected")} />
+              <ListRow label={t("metrics:empty.button")} detail={lostDetail} onPress={() => router.push("/settings/connected")} />
             </ListGroup>
           ) : null}
           <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>{t("metrics:guidance")}</Text>
