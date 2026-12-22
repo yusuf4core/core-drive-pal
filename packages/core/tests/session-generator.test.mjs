@@ -49,9 +49,9 @@ describe("session generator", () => {
     expect(plan.feasible).toBe(true);
     expect(plan.issues).toEqual([]);
     expect(names(byTitle(plan, "Upper A"))).toEqual(["Barbell bench press", "Barbell row", "Lat pulldown", "Seated dumbbell press", "Cable chest fly", "Lateral raise", "Alternating dumbbell curl", "Overhead cable tricep extension"]);
-    expect(names(byTitle(plan, "Upper B"))).toEqual(["Overhead press", "Neutral-grip pull-up", "Incline dumbbell press", "Chest-supported DB row", "Lateral raise", "Cable face pull", "Incline dumbbell curl", "EZ-bar skullcrusher"]);
+    expect(names(byTitle(plan, "Upper B"))).toEqual(["Overhead press", "Neutral-grip pull-up", "Incline dumbbell press", "Chest-supported DB row", "Lateral raise", "Cable face pull", "Incline dumbbell curl", "Barbell skullcrusher"]);
     expect(names(byTitle(plan, "Lower A"))).toEqual(["Back squat", "Romanian deadlift", "Barbell hip thrust", "Seated leg extension", "Seated leg curl", "Standing calf raise", "Kneeling cable crunch"]);
-    expect(names(byTitle(plan, "Lower B"))).toEqual(["Machine hack squat", "Conventional deadlift", "Bulgarian split squat", "Lying leg curl", "Seated hip abduction machine", "Seated calf raise", "Hanging knee raise"]);
+    expect(names(byTitle(plan, "Lower B"))).toEqual(["Machine hack squat", "Conventional deadlift", "Rear-foot-elevated split squat (bench)", "Lying leg curl", "Seated hip abduction machine", "Seated calf raise", "Hanging knee raise"]);
   });
 
   it("gives the demo sessions 20 to 24 sets in 55 to 60 minutes, with set details", () => {

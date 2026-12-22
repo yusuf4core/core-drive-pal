@@ -33,6 +33,17 @@
         "Standing too upright so the range shrinks."
       ]
     },
+    "hanging-leg-raise": {
+      "cues": [
+        "Curl your pelvis up towards your ribs. Don’t just lift your legs.",
+        "Keep your legs together and your shoulders active.",
+        "Lower slowly, with no swing."
+      ],
+      "mistakes": [
+        "Swinging to get the legs up.",
+        "Lifting from the hips with an arched back."
+      ]
+    },
     "weighted-pull-up": {
       "cues": [
         "Start from a controlled dead hang.",
