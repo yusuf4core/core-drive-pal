@@ -45,7 +45,7 @@ Medium: grip, touch point and muscles are well sourced; bottom elbow and shoulde
 
 ```pose-rules
 {
-  "camera": {"view": "three-quarter", "azimuth": 45, "elevation": 20, "why": "Side component shows bar height and elbow bend; the front, elevated component shows the narrow grip and tucked elbows."},
+  "camera": {"view": "three-quarter", "azimuth": 45, "elevation": 20, "whole": ["plate", "shaft", "sleeve"], "why": "Side component shows bar height and elbow bend; the front, elevated component shows the narrow grip and tucked elbows."},
   "symmetric": true,
   "middle": false,
   "muscles": ["triceps", "pectorals", "anterior deltoid"],
@@ -69,14 +69,13 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 22 December 2026 review and the rendered stills (both bodies, light).
 
 Verdict: MINOR
-Reviewed: 2026-12-18, against NASM Exercise Library Close Grip Bench Press; StrengthLog Close-Grip Bench Press
+Reviewed: 22 December 2026, against Close Grip Bench Press (NASM Exercise Library), Close-Grip Bench Press (StrengthLog)
 Issues:
-- Both, end: the bar looks to sit near the upper chest or neck line; it should reach the lower sternum, where the ribs end (StrengthLog)
-- Both, start: hands are about shoulder width, which is right for a close grip (NASM)
-Notes: Feet flat, forearms vertical, elbows tucked at the end. Bar and plates drawn in perspective look uneven but acceptable.
+- Man, start and end: the grip is about full shoulder width and could pass for a regular bench press. Bring the hands slightly inside the shoulders. (NASM: slightly narrower than shoulder-width; StrengthLog allows hands directly above the shoulders)
+Notes: Otherwise sound: arms straight over the shoulders at the start, bar low on the chest, elbows tucked, forearms upright, feet flat, triceps and chest tinted. No coach's note for this one.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

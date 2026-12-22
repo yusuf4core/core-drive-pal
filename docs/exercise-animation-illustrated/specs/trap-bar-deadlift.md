@@ -74,13 +74,12 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 22 December 2026 review and the rendered stills (both bodies, light).
 
-Verdict: MINOR
-Reviewed: 21 December 2026, against StrengthLog trap bar vs conventional deadlift, ACE Deadlift
-Issues:
-- Both, start: head tilts down to look at the floor. Keep the head in line with the spine (ACE Deadlift).
-Notes: Hexagonal frame and neutral handles are clear, centred around the feet, arms straight, upright trunk, lockout is tall without leaning back. Hands are on the handles, not through plates. Coach points met.
+Verdict: PASS
+Reviewed: 22 December 2026, against Trap bar vs. conventional deadlift (StrengthLog), Deadlift (ACE Exercise Library), and the coach's note of 22 December
+Issues: none
+Notes: Coach's points met: head in line with the trunk, plates grounded at the start, high handles held, clear framing, tall finish with no lean back. The near hand is hidden by the plate, so only the far grip can be checked.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

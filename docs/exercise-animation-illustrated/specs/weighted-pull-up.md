@@ -61,3 +61,14 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 - Mild lean -25 to +5; straight or bent legs. Fix the rig's symmetry and recheck from the front; no 5 degree rule near straight elbows.
 
 View asked for, after launch (Yusuf, 21 December 2026): front view to recheck symmetry.
+
+## Independent review
+
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 22 December 2026 review and the rendered stills (both bodies, light).
+
+Verdict: MINOR
+Reviewed: 22 December 2026, against Pull-up (NASM Exercise Library), Weighted pull-up (BarBend)
+Issues:
+- Both, start and end: the lats are the prime movers but are barely tinted. At the end the purple shows almost only on the upper arms, so it reads as an arm exercise. Show the lat tint from the front edge or use a rear view (NASM, BarBend)
+- Woman, end: her chin is only about level with the bar and hard to read. Raise her slightly so it clearly clears (NASM; level is enough for BarBend)
+Notes: Coach's main point is met: a dip belt with a hanging plate is clear in every still. Straight-arm hang, grip just wider than the shoulders and still body are good. Man's chin clears the bar. Palm direction is hard to confirm at this size.

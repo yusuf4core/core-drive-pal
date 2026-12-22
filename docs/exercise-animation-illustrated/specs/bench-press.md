@@ -70,14 +70,12 @@ View asked for, after launch (Yusuf, 21 December 2026): front and side views to 
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 22 December 2026 review and the rendered stills (both bodies, light).
 
-Verdict: MINOR
-Reviewed: 21 December 2026, against NASM Barbell Bench Press, Lockie et al. 2017 (PMC5968970); coach note applied
-Issues:
-- Both, end: the near plate covers the chest, shoulder and head, so the bar touch point (lower chest, just above the xiphoid) cannot be confirmed. The woman's bar looks nearer the upper chest or neck than the lower chest. Move the bar path or camera so the touch point shows (Lockie 2017)
-- Both, end: forearms look near vertical, but the elbow angle and 45 to 70 degree tuck cannot be read from this side-on view (NASM bench press elbow article)
-Notes: Stance, flat feet, head and hips on the pad, straight-arm start over the shoulders and the pec and triceps tint all meet the sources. Grip width is not readable from this view.
+Verdict: PASS
+Reviewed: 22 December 2026, against Chest Press (ACE), Barbell Bench Press (NASM), Bench press elbow pain: how trainers should assess and adjust (NASM)
+Issues: none
+Notes: Coach's points met as far as visible: plates no longer cover the chest, wrists, elbows or head, the bar is fully in frame, both feet are down, and wrists stack over elbows with the bar at the chest. Exact elbow flare and grip width cannot be measured from this view.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

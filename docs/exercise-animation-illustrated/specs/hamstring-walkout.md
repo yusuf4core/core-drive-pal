@@ -66,14 +66,12 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 22 December 2026 review and the rendered stills (both bodies, light).
 
-Verdict: MINOR
-Reviewed: 21 December 2026, against Hamstring walkout (Physitrack), Hamstring Walkouts guide (Fitness Volt)
-Issues:
-- Woman, end: hips are only just off the floor and the pelvis looks close to sagging; keep them as high as possible, never touching (Physitrack, Fitness Volt)
-- Both, middle: the single alternating step is hard to see, as both feet look almost level; make one heel clearly further out (coach note, Physitrack)
-Notes: Start is a proper bridge with feet flat, arms by the sides, heels down. Man's end has legs near straight and hips clear of the floor, as asked.
+Verdict: PASS
+Reviewed: 22 December 2026, against Hamstring walkout (Physitrack), Hamstring Walkouts guide (Fitness Volt), and the coach's note
+Issues: none
+Notes: Coach's points now met: in the middle still one foot is clearly farther out while the other stays put, and both pelvises are clear of the mat at the end. The knees finish almost straight with the heels down and toes up. The stills show the walk out only, so the written steps should say to walk back in with small alternating steps.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

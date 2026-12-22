@@ -49,10 +49,12 @@ Medium. The shapes are agreed by all sources; the angles are read from the lette
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 22 December 2026 review and the rendered stills (both bodies, light).
 
 Verdict: MINOR
-Reviewed: 21 December 2026, against Prone scapular stabilization series (ACE Exercise Library); Shoulder W raise in prone (Physitrack)
+Reviewed: 22 December 2026, against Prone scapular stabilization series (ACE Exercise Library), Shoulder W raise in prone (Physitrack), and the coach's note
 Issues:
-- Both, end (W): elbows sit out near shoulder height, closer to a goalpost than a W; draw the elbows down to about 45 degrees from the sides, hands near the shoulders (ACE; Physitrack)
-Notes: Start Y (arms overhead in a Y) and middle T (straight arms at 90, thumbs up) read well. Head stays on the pad, legs and hips down, upper back highlighted. Arm hover height is hard to judge from this camera but nothing looks over-lifted.
+- Both, end (W): the elbows are lifted high and the forearms slope down, so the hands hang well below the elbows. Lower the elbows a little and raise the hands so the whole arm lifts slightly off the floor. (coach's note; Physitrack: lift the arms off the floor)
+- Both, end (W): the hands are set wide, so the W shape is weak. Bring them in nearer the shoulders. (Physitrack: hands beside the shoulders; coach's note)
+- Both, all stills: the panels seen here are not labelled Y, T and W. Make sure members see those labels. (coach's note)
+Notes: Coach's points: the elbows have now dropped from shoulder level towards the ribs, so the W is no longer a goalpost. Y and T are clear, the head is supported in line, and the hips and legs stay down. The upper back and rear shoulder tint is right.

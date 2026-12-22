@@ -65,17 +65,14 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 22 December 2026 review and the rendered stills (both bodies, light).
 
-Verdict: FAIL
-Reviewed: 21 December 2026, against NASM Face Pull; Human Kinetics Cuban-style Face Pull
+Verdict: MINOR
+Reviewed: 22 December 2026, against Face Pull (NASM Exercise Library), Cuban-style face pull (Human Kinetics)
 Issues:
-- Both, end: the pull is lopsided; the near hand stays in front of the face above the rope join while the far hand is at the ear. Bring both hands beside the temples or ears, elbows out and back level with the shoulders (NASM: drive the elbows back; Human Kinetics: elbows line up with the shoulders, arms in an L; coach note)
-- Both, end: the near upper arm points forward, not out to the side, so no shoulder rotation or shoulder blade squeeze shows (Human Kinetics; coach note)
-- Both, end: the rope runs across the face and neck to the far hand; the cable must clear the face (coach note)
-- Both, end: no working muscle is tinted; show rear deltoid and upper back (NASM: primary posterior deltoid, rhomboids)
-- Both, start and end: the anchor sits at shoulder height, a little low; raise it to about face or eye height (NASM: rope at about eye height; coach note)
-Notes: Start (arms straight forward at shoulder height, soft knees, upright trunk) is acceptable. The end position would teach an uneven, arm-led pull, so it must be redrawn.
+- Woman, end: her far hand is hidden behind her head and hair, so the two hands do not read as an even pair beside the temples. Turn the camera or show the hand (coach note)
+- Both, end: the far half of the rope runs level behind the head and the near half is hidden by the near hand, so it reads more like a bar than a split rope. Show both strands leaving the joint (coach note)
+Notes: Coach points now met: anchor about eye height, rope joint in front of the face, elbows out at shoulder height, forearms angled up, upper back and rear shoulder tint clear at the end. Man's far hand is partly visible by his ear. Head clearance cannot be proved from this one view.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

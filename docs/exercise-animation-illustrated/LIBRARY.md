@@ -9,27 +9,27 @@ Every clip is still marked needs coach review.
 <!-- STILLS -->
 ## Flat-figure stills (December 2026)
 
-Written by `python3 tools/stills_status.py`. In plan order. 2 blocked, 10 coach to check, 62 done, 4 not for launch.
+Written by `python3 tools/stills_status.py`. In plan order. 1 coach to check, 65 done, 4 not for launch, 2 review, 2 reviewer to see, 6 to fix.
 
 | # | Exercise | Clip | Status | Review | Confidence | Coach to check | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Lateral raise | `lateral-raise` | done | PASS | high | 1 |  |
-| 2 | Alternating dumbbell curl | `dumbbell-curl` | done | MINOR | high | 2 |  |
-| 3 | Barbell bench press | `bench-press` | done | MINOR | medium | 3 |  |
-| 4 | Back squat | `back-squat` | done | PASS | high | 4 |  |
+| 2 | Alternating dumbbell curl | `dumbbell-curl` | done | PASS | high | 2 |  |
+| 3 | Barbell bench press | `bench-press` | done | PASS | medium | 3 |  |
+| 4 | Back squat | `back-squat` | done | MINOR | high | 4 |  |
 | 5 | Dumbbell Romanian deadlift | `dumbbell-rdl` | done | MINOR | medium | 4 |  |
-| 6 | Barbell row | `barbell-row` | blocked | MINOR | medium | 5 | blocked: rule query, after 4 attempts (the fourth, 21 December 2026: trunk 65, knees 28, bar to 36% up the trunk and hanging 3.5 cm forward, reverted because it failed more). Not in the first coach review. The top needs the elbow 60 to 105 inside and the upper arm 0 to 35 behind the trunk at once, with the bar on the abdomen and the trunk 60 to 80: rowing the bar to the abdomen folds the elbow to 55 and draws the arm back 43 to 47. The bar then sits 5 to 9 cm ahead of the midfoot against at most 6, and grazes the thighs. The independent review gives MINOR (head in line, the tint on her neck). |
+| 6 | Barbell row | `barbell-row` | reviewer to see | MINOR | medium | 5 | fixed; stays out of the app until the reviewer has seen it (Yusuf, 22 December 2026) |
 | 7 | Romanian deadlift | `romanian-deadlift` | done | MINOR | medium | 4 |  |
-| 8 | Barbell hip thrust | `hip-thrust` | coach to check | MINOR | high | 2 | coach to check: after the coach review of 21 December 2026 (page 37). Redraw not achieved: a larger chin tuck made no visible change to the head (tried 12 and 20), so it is back at 6. Hands are on the padded bar behind the near plate. The independent review is MINOR (chin up, plates hide the hips at the end). |
+| 8 | Barbell hip thrust | `hip-thrust` | done | MINOR | high | 2 |  |
 | 9 | Standing calf raise | `calf-raise` | done | PASS | high | 2 |  |
 | 10 | Incline dumbbell press | `incline-dumbbell-press` | done | MINOR | medium | 3 |  |
-| 11 | Kneeling cable crunch | `cable-crunch` | coach to check | PASS | low | 3 | coach to check: still failing after the coach review of 21 December 2026 (its range changes applied, no redraw asked). Earlier: rule query after 1 attempt: rope ends moved to the temples; elbow 78 to 90 against 30 to 80, a range no source gives (all coach to check). The hands already sit as close to the head as clears it. |
+| 11 | Kneeling cable crunch | `cable-crunch` | done | PASS | low | 3 |  |
 | 12 | Overhead cable tricep extension | `overhead-cable-ext` | done | MINOR | medium | 4 |  |
 | 13 | Neutral-grip pull-up | `neutral-grip-pull-up` | done | MINOR | medium | 3 |  |
-| 14 | Overhead press | `overhead-press` | blocked | MINOR | medium | 3 | blocked: rule query, after 4 attempts (grips 1.22, 1.45 twice, 1.55 and 1.65 times the shoulder joints, and rack heights 3 to 12 cm over the shoulders). Not in the first coach review. The grip check wants at most 1.5 times shoulder width; at 1.5 to 1.6 the rack elbow is 27 to 30 inside against 35 to 75, and narrower grips fold it further (20 to 28 at 1.45 times the joints). Both cannot hold on these bodies. The independent review gives MINOR (plates cut off at the top, the start bar hidden by the plates). |
-| 15 | Cable face pull | `face-pull` | coach to check | FAIL | medium | 4 | coach to check: after the coach review of 21 December 2026 (page 9), 4 attempts. Every pose and frame check now passes (the woman's hands 1.5 cm higher, end shoulder in range). The independent review still FAILs it: from this camera the near hand stays in front of the face and the rope crosses it, and the anchor reads as shoulder height. A camera change would be a new view, which is after launch. |
-| 16 | Seated hip abduction machine | `hip-abduction` | done | MINOR | medium | 3 |  |
-| 17 | Bodyweight glute bridge | `glute-bridge` | coach to check | PASS | high | 2 | coach to check: re-checked against the review's new ranges (21 December 2026, page 10): start knee about 65 to 100, start hip descriptive (a warning now). The start knee is 54 (man) and 56 (woman). With the feet fixed where the top position puts the shins within 15 degrees of upright (end knee 68 to 70, as asked), lying flat closes the knee below 65: both cannot hold on these bodies. Moving the feet out to open the start knee tips the top shins past 15. Rule query for the coach: which one gives. The woman's end shoulder is 41 against 0 to 40. |
+| 14 | Overhead press | `overhead-press` | reviewer to see | PASS | medium | 3 | fixed; stays out of the app until the reviewer has seen it (Yusuf, 22 December 2026) |
+| 15 | Cable face pull | `face-pull` | done | MINOR | medium | 4 |  |
+| 16 | Seated hip abduction machine | `hip-abduction` | to fix | MINOR | medium | 3 | REDRAW (22 December review, page 20): same lever assembly in both poses, pads on the outer knees, hands on handles |
+| 17 | Bodyweight glute bridge | `glute-bridge` | done | PASS | high | 2 |  |
 | 18 | Dead bug | `dead-bug` | done | PASS | high | 1 |  |
 | 19 | Decline push-up | `decline-push-up` | done | PASS | medium | 3 |  |
 | 20 | Single-arm dumbbell row | `single-arm-db-row` | done | PASS | medium | 4 |  |
@@ -40,9 +40,9 @@ Written by `python3 tools/stills_status.py`. In plan order. 2 blocked, 10 coach 
 | 25 | Reverse snow angel | `reverse-snow-angel` | done | MINOR | medium | 1 |  |
 | 26 | Prone Y-T-W raise | `prone-ytw-raise` | done | MINOR | medium | 1 |  |
 | 27 | Door frame row | `door-frame-row` | not for launch | PASS | medium | 2 | not for launch: Yusuf, 21 December 2026, from the coach review (page 15, VARIANT / SAFETY): a trim-only door frame may not take the pull. Kept out of plans and swaps. The spec now describes the one-arm version the review would accept only with a secure rated anchor. |
-| 28 | Pike push-up | `pike-push-up` | done | MINOR | medium | 3 |  |
+| 28 | Pike push-up | `pike-push-up` | to fix | MINOR | medium | 3 | REDRAW (22 December review, page 15): head stops clear of the floor ahead of the hands; forearms more upright |
 | 29 | Goblet squat | `goblet-squat` | done | MINOR | high | 2 |  |
-| 30 | Bodyweight reverse lunge | `forward-lunge` | done | PASS | medium | 3 |  |
+| 30 | Bodyweight reverse lunge | `bw-reverse-lunge` | done | PASS | medium | 3 |  |
 | 31 | Bodyweight single-leg RDL | `bw-single-leg-rdl` | done | MINOR | medium | 5 |  |
 | 32 | Single-leg dumbbell calf raise | `single-leg-db-calf-raise` | done | MINOR | medium | 2 |  |
 | 33 | Bodyweight squat | `bodyweight-squat` | done | MINOR | high | 0 |  |
@@ -53,35 +53,35 @@ Written by `python3 tools/stills_status.py`. In plan order. 2 blocked, 10 coach 
 | 38 | Dumbbell bent-over row | `dumbbell-row` | done | PASS | medium | 5 |  |
 | 39 | Dumbbell rear delt fly | `rear-delt-fly` | done | MINOR | medium | 4 |  |
 | 40 | Assisted sissy squat | `sissy-squat` | not for launch | FAIL | low | 4 | not for launch: decided 19 December 2026. blocked after 3 attempts (December animation, the rule query of 18 December, tonight's fix): all checks pass, but the independent review fails the end: the hips are bent and sat back, the man leans back about 60 degrees, the heels barely rise. The sources want the hips open so knee, hip and shoulder make one leaning line, knees far past the toes, heels up. Needs a new pose model (hips held open while the knees travel), not a parameter change. |
-| 41 | Hamstring walkout | `hamstring-walkout` | done | MINOR | medium | 3 |  |
-| 42 | Single-leg glute bridge | `single-leg-bridge` | coach to check | PASS | medium | 3 | coach to check: re-checked against the review's new ranges (21 December 2026, page 19): start knee about 65 to 100, start hip descriptive. The start knee is 53 (man) and 56 (woman): with the stance foot fixed so the top shin is within 15 degrees of upright, lying flat closes it below 65. Rule query for the coach, as for the glute bridge. |
+| 41 | Hamstring walkout | `hamstring-walkout` | done | PASS | medium | 3 |  |
+| 42 | Single-leg glute bridge | `single-leg-bridge` | done | PASS | medium | 3 |  |
 | 43 | Dumbbell curtsy lunge | `curtsy-lunge` | not for launch | FAIL | medium | 2 | not for launch: front three-quarter camera failed review (18 December); end knee 62 to 66 against 70 to 105. blocked after 3 attempts on the independent review (two FAILs): as a flat silhouette the rear leg either reads as stepping straight back (from the front at azimuth 30, and raised from the working side at -35) or disappears behind the front leg (crossing 2.4 hip widths across). Every check passes with the attempt-2 pose and camera, which are kept. Idea for you: a rear three-quarter camera, or a thin outline on the rear leg so the crossing shows. Coach to check. |
 | 44 | Dumbbell thruster | `thruster-db` | done | MINOR | medium | 2 |  |
-| 45 | Bulgarian split squat | `split-squat` | done | PASS | high | 3 |  |
+| 45 | Rear-foot-elevated split squat (bench) | `split-squat` | done | PASS | high | 3 |  |
 | 46 | Seated dumbbell press | `seated-dumbbell-press` | done | PASS | medium | 3 |  |
-| 47 | Lat pulldown | `lat-pulldown` | done | MINOR | medium | 3 |  |
+| 47 | Lat pulldown | `lat-pulldown` | to fix | MINOR | medium | 3 | VERIFY / FIX (22 December review, page 10): bar in front of the face and chest, clearly for the woman; no collision |
 | 48 | Chest-supported DB row | `chest-supported-row` | done | PASS | medium | 3 |  |
 | 49 | Cable chest fly | `cable-chest-fly` | done | MINOR | medium | 4 |  |
-| 50 | Dumbbell pullover | `db-pullover` | coach to check | PASS | medium | 3 | coach to check: after the coach review of 21 December 2026 (page 55). No drawing change made: end shoulder range updated to 135 to 180 and the checks pass. Coach to confirm the dumbbell grip and head clearance. |
+| 50 | Dumbbell pullover | `db-pullover` | done | PASS | medium | 3 |  |
 | 51 | Reverse lunge | `reverse-lunge` | done | MINOR | high | 2 |  |
 | 52 | Sliding leg curl | `sliding-leg-curl` | done | MINOR | medium | 3 |  |
 | 53 | Lying leg curl | `lying-leg-curl` | done | PASS | high | 2 |  |
 | 54 | Conventional deadlift | `deadlift` | coach to check | MINOR | medium | 4 | coach to check: still failing after the coach review of 21 December 2026 (its range changes applied, no redraw asked). Earlier: rule query after 5 attempts (arms corrected): the woman passes; the man's start reaches knee 94 with hip 43, or hip 44 with knee 88 to 91 (want knee 95 to 135, hip 45 to 85). The two limits pull against each other by 1 to 2 degrees on his proportions. Proposal: hip 42 to 85 or knee 88 to 135. |
 | 55 | Rear-foot-elevated split squat | `chair-split-squat` | done | PASS | high | 4 |  |
-| 56 | Pec deck machine fly | `pec-deck-fly` | coach to check | PASS | low | 4 | coach to check: after the coach review of 21 December 2026 (page 59). No drawing change made: the stills already show the hands on the handles at the start and the end. Coach to confirm. |
+| 56 | Pec deck machine fly | `pec-deck-fly` | to fix | PASS | low | 4 | MISSING REDRAW (22 December review, page 28): handle and pad contact, supported body, horizontal arc |
 | 57 | Seated leg extension | `leg-extension` | done | PASS | low | 4 |  |
 | 58 | Seated leg curl | `leg-curl` | done | PASS | medium | 3 |  |
 | 59 | Dumbbell chest fly | `db-chest-fly` | done | MINOR | high | 2 |  |
-| 60 | Hanging knee raise | `hanging-knee-raise` | done | MINOR | medium | 2 |  |
+| 60 | Hanging knee raise | `hanging-knee-raise` | done | PASS | medium | 2 |  |
 | 61 | Incline dumbbell curl | `incline-db-curl` | done | MINOR | medium | 3 |  |
 | 62 | Cable Pallof press | `pallof-press` | done | PASS | medium | 3 |  |
-| 63 | Trap bar deadlift | `trap-bar-deadlift` | done | MINOR | medium | 5 |  |
+| 63 | Trap bar deadlift | `trap-bar-deadlift` | to fix | MINOR | medium | 5 | VERIFY / FIX (22 December review, page 12): neck in line with the trunk at the start, grip on the handles, plates in frame |
 | 64 | Seated cable row | `cable-seated-row` | done | PASS | medium | 4 |  |
-| 65 | EZ-bar skullcrusher | `lying-triceps-extension` | done | MINOR | medium | 3 |  |
-| 66 | Bench tricep dip | `bench-dip` | coach to check | MINOR | medium | 4 | coach to check: after the coach review of 21 December 2026 (page 27), bent-knee version drawn in 3 attempts. Knees 112 to 120, feet flat, elbows about 124 at the bottom so the upper arms stay 58 to 62 behind the trunk. The hip ranges (start 95 to 130, end 75 to 105) were written for straight legs: with the knees bent the hip is 84 to 86 at the start and 71 to 74 at the bottom. The review did not revise them. Woman start shoulder 30 to 32 against 0 to 30. |
+| 65 | Barbell skullcrusher | `lying-triceps-extension` | done | PASS | medium | 3 |  |
+| 66 | Bench tricep dip | `bench-dip` | done | PASS | medium | 4 |  |
 | 67 | Forearm plank | `plank` | done | MINOR | high | 2 |  |
 | 68 | Close-grip barbell bench press | `close-grip-bench` | done | MINOR | medium | 3 |  |
-| 69 | Weighted pull-up | `pull-up` | coach to check | MINOR | medium | 3 | coach to check: after the coach review of 21 December 2026 (page 29). No drawing change made: it is already a bodyweight pull-up with no belt. End elbow and shoulder are now advisory. |
+| 69 | Weighted pull-up | `weighted-pull-up` | done | MINOR | medium | 3 |  |
 | 70 | Chin-up | `chin-up` | done | MINOR | low | 3 |  |
 | 71 | Barbell shrug | `barbell-shrug` | done | MINOR | medium | 2 |  |
 | 72 | Dumbbell front raise | `front-raise` | done | PASS | high | 1 |  |
@@ -89,8 +89,10 @@ Written by `python3 tools/stills_status.py`. In plan order. 2 blocked, 10 coach 
 | 74 | Dumbbell hammer curl | `hammer-curl` | done | PASS | high | 3 |  |
 | 75 | Barbell reverse curl | `reverse-curl` | done | PASS | medium | 2 |  |
 | 76 | Hanging straight-leg raise | `hanging-leg-raise` | done | MINOR | medium | 2 |  |
-| 77 | Hack squat | `hack-squat` | done | PASS | low | 3 |  |
+| 77 | Hack squat | `hack-squat` | to fix | PASS | low | 3 | VERIFY / FIX (22 December review, page 14): clean stray equipment lines; full foot contact; knees track feet |
 | 78 | Rope tricep pushdown | `rope-tricep-pushdown` | done | MINOR | medium | 5 |  |
+| 79 | Seated resistance band row | `band-row` | review |  | low | 2 | review not run |
+| 80 | Band pull-apart | `band-pull-apart` | review |  | medium | 2 | review not run |
 <!-- /STILLS -->
 
 ## The order

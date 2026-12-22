@@ -65,15 +65,12 @@ From `4Core_Exercise_Correction_Review_22_December_2026.pdf`, an internal produc
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 22 December 2026 review and the rendered stills (both bodies, light).
 
-Verdict: MINOR
-Reviewed: 2026-12-21, against Human Kinetics "What is the overhead press" and StrengthLog "Overhead Press: Muscles Worked and Proper Form"
-Issues:
-- Both, end: the top of the plates is cut off by the frame; zoom out or lower the camera so the whole bar and plates show
-- Both, start: in a pure side view the plates cover the head, hands and elbows, so the rack position (bar on the front delts, elbows forward) cannot be seen; turn the camera to a three-quarter front view or show the bar without full-size plates (ACE "Standing Shoulder Press"; StrengthLog)
-- Both, start and end: the front delts barely show any purple; most of the tint is behind the head (StrengthLog: front delts primary)
-Notes: Form is right where it can be seen: tall stance with feet about hip width, bar at collarbone height over the midfoot at the start, arms vertical beside the ears and the head through at lockout, bar path vertical over the midfoot, no excess back lean or leg drive.
+Verdict: PASS
+Reviewed: 22 December 2026, against What is the overhead press (Human Kinetics), Overhead Press: Muscles Worked and Proper Form (StrengthLog)
+Issues: none
+Notes: Coach points met where visible: smaller plates, full framing, bar across the collarbones in front of the neck, grip just outside the shoulders, wrists over elbows, legs still, front shoulders tinted. Fore and aft bar balance and low-back arch cannot be proved from this front view.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

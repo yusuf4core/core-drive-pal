@@ -68,12 +68,12 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 22 December 2026 review and the rendered stills (both bodies, light).
 
 Verdict: PASS
-Reviewed: 2026-12-18, against NASM Bulgarian split squat, ACE Bulgarian split squat
+Reviewed: 22 December 2026, against Bulgarian split squat (NASM Exercise Library) and Mackey and Riemann 2021 (PMC8136570)
 Issues: none
-Notes: Rear foot on a knee-height bench, upright torso, front thigh about level at the end, front shin near vertical, knee over the toes, dumbbell at the side. Glutes and quads tinted.
+Notes: Coach's points met as far as can be seen: wide stable bench, front foot flat and fixed, rear instep on the bench, rear knee clear of the floor. Front thigh is about parallel with the trunk near upright. The rear foot rests close to the bench edge, so keep checking that contact in the rig. Front knee direction cannot be seen side-on.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

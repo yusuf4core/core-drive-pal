@@ -3,7 +3,7 @@ never the spec) into specs/<clip>.md under "## Independent review", replacing wh
 
     ./py tools/review_merge.py [--coach-note] <review dir> [clip ...]
 
---coach-note: the reviewer was also given the coach's correction note for the exercise (from 21 December 2026).
+--coach-note: the reviewer was also given the coach's correction note for the exercise (from 22 December 2026).
 """
 import os
 import re
@@ -15,7 +15,7 @@ INTRO = ("Reviewed by a separate agent that had not seen this spec: it was given
 
 
 COACH_INTRO = ("Reviewed by a separate agent that had not seen this spec: it was given only the source links, the "
-               "coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).")
+               "coach's correction note from the 22 December 2026 review and the rendered stills (both bodies, light).")
 
 
 def merge(clip, text, intro=INTRO):
@@ -24,8 +24,8 @@ def merge(clip, text, intro=INTRO):
     text = text.strip().strip("`").strip()
     block = f"## Independent review\n\n{intro}\n\n{text}\n\n"
     if "## Independent review" not in s:
-        return False
-    s = re.sub(r"## Independent review\n.*?(?=\n## )", lambda m: block.rstrip("\n") + "\n", s, count=1, flags=re.S)
+        s = s.rstrip("\n") + "\n\n## Independent review\n"
+    s = re.sub(r"## Independent review\n.*?(?=\n## |\Z)", lambda m: block.rstrip("\n") + "\n", s, count=1, flags=re.S)
     open(path, "w").write(s)
     return True
 

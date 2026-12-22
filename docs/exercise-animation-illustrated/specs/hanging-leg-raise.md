@@ -67,16 +67,14 @@ View changed for launch (Yusuf, 21 December 2026): three-quarter camera from the
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 22 December 2026 review and the rendered stills (both bodies, light).
 
 Verdict: MINOR
-Reviewed: 21 December 2026, against Hanging Leg Raise (StrengthLog); Hanging Knee Raises (PureGym)
+Reviewed: 22 December 2026, against Hanging Leg Raise (StrengthLog), Hanging Knee Raises (Healthline)
 Issues:
-- Both, start and end: the camera is a rear three-quarter view, so the abs and any posterior pelvic tilt cannot be seen; turn it to a front three-quarter or side view that still shows hands, shoulders and legs (coach note)
-- Both, start and end: the purple sits on the lower back and flanks, which reads as lower back muscles; rectus abdominis and hip flexors, the primary movers, should be the visible tint (StrengthLog, PureGym)
-- Man, start: shoulders look shrugged up to the ears; draw the shoulder blades slightly down for an active hang (PureGym)
-- Both, start: feet hang only just above the base of the rig; a little more clearance would make "feet off the floor" read clearly (coach note)
-Notes: Coach points met where visible: arms overhead with an overhand grip about shoulder width, ankles together, knees straight, legs near parallel at the end (hip about 90 to 100), trunk upright with no swing. Pelvic tilt cannot be judged from this angle.
+- Both, end: the legs point towards the camera and are heavily foreshortened, so straight knees and parallel height are hard to read, and the feet look lower than the hips. Turn the camera more side-on (Healthline: straight legs, parallel to the floor)
+- Both, start: the feet still hang close to the level of the post base. Raise the bar to show a clear gap beneath them (coach note; StrengthLog: bar high enough to hang with straight legs)
+Notes: Coach points met: front abdominal and oblique tint is now clear, the grip is visible, and the trunk stays vertical with no swing. Pelvic tilt cannot be judged from this view.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

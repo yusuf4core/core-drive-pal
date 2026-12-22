@@ -61,15 +61,14 @@ View asked for, after launch (Yusuf, 21 December 2026): a front or overhead view
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 22 December 2026 review and the rendered stills (both bodies, light).
 
 Verdict: MINOR
-Reviewed: 21 December 2026, against StrengthLog Hip Abduction Machine; Weight Training Guide Machine Seated Hip Abduction
+Reviewed: 22 December 2026, against Hip Abduction Machine (StrengthLog), Machine seated hip abduction (Weight Training Guide), and the coach's note of 22 December
 Issues:
-- Both, start: no padded levers are drawn against the outer knees; the machine changes shape between start and end. Show the same pads on the outer knees in both stills (Weight Training Guide: knees against the pads; coach note)
-- Both, end: hands rest on top of the leg pads instead of holding the seat handles shown at the start; keep the hands on the handles (StrengthLog, Weight Training Guide: hold the handles)
-- Both, end: the pads sit under the knees rather than clearly on the outside of them; move them to the outer knee or thigh (coach note)
-Notes: Thighs open evenly, about 30 to 35 degrees each side, seat and trunk upright to slightly forward: inside the coach's ranges. Glute and abductor tint is not visible from the front view.
+- Both, start and end: the working muscle tint is almost invisible, only a sliver at one hip. Show the outer hip and glute tint, or turn the view so it can be seen. (StrengthLog: abductors primary, glutes secondary; coach's note)
+- Both, start and end: the elbows flare high and wide, like a dip. Lower the elbows and relax the shoulders, with the hands still on the side handles. (coaching judgement; the sources only say to hold the handles)
+Notes: Coach's points met: pads sit outside the knees and thighs in both stills, the levers match, the feet are supported, the hands stay on the handles and the legs open evenly.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

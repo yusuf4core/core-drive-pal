@@ -69,14 +69,14 @@ View asked for, after launch (Yusuf, 21 December 2026): front and side views for
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 22 December 2026 review and the rendered stills (both bodies, light).
 
 Verdict: MINOR
-Reviewed: 21 December 2026, against ACE Chest Press (dumbbell), Human Kinetics dumbbell bench press; coach note applied
+Reviewed: 22 December 2026, against Chest Press (ACE), How to perform a dumbbell bench press (Human Kinetics)
 Issues:
-- Both, end: the two arms look unlike each other. The far dumbbell stays high with the forearm vertical, while the near elbow drops below the bench with the forearm hanging down. Lower both to the same depth, dumbbells level with mid-chest, forearms vertical (ACE, Human Kinetics)
-- Both, end: the near elbow looks wide and low, close to 90 degrees from the torso. A slight tuck would suit the 40 to 75 degree note (coach note)
-Notes: Start is correct: dumbbells over the shoulders, arms straight, feet flat, head, shoulders and hips on the bench, chest tinted.
+- Both, start and end: the view from the foot end foreshortens the trunk, so the flat bench can read as an incline. Use a clearer angle that shows the body lying flat (ACE: lie on a flat bench)
+- Both, end: the two dumbbells and elbows still sit at different heights on the page, so equal depth at mid-chest is not clear. Use a squarer or higher view (coach's note; ACE: lower together to mid-chest)
+Notes: Wrists now read as stacked over elbows on both sides, palms face the feet and the arms are straight at the top. The height difference looks like camera angle, not a proven pose fault. True depth needs a side view.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

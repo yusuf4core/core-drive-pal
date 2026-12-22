@@ -69,14 +69,12 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 22 December 2026 review and the rendered stills (both bodies, light).
 
-Verdict: MINOR
-Reviewed: 21 December 2026, against NASM Barbell Bicep Curl; Oliveira et al. 2009, J Sports Sci Med (PMC3737788)
-Issues:
-- Both, end: only one arm is shown curled; the opposite phase (other arm up) is not shown, as the coach note asks (coach note)
-- Both, end: the purple patch on the hanging arm sits on the back edge of the upper arm and can read as triceps; keep it on the front of the arm (NASM: primary muscle biceps)
-Notes: Alternating curl reads clearly. Upper arms stay near the sides (working elbow about 20 degrees forward), wrists straight, trunk still, top of the curl near the shoulder. Start shows both arms hanging with a small bend, matching the PMC start of about 20 degrees.
+Verdict: PASS
+Reviewed: 22 December 2026, against Bicep curl (ACE Exercise Library); Oliveira et al. 2009, Effect of the shoulder position on the biceps brachii EMG in different dumbbell curls (PMC3737788)
+Issues: none
+Notes: The coach's points are met: both sides of the alternation are shown, and the tint is on the front of the upper arm. Elbows stay by the sides, wrists look straight, the trunk is still and the curl reaches near the shoulder.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

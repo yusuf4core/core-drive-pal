@@ -220,7 +220,7 @@
   "clip": "thruster-db"
  },
  {
-  "name": "Bulgarian split squat",
+  "name": "Rear-foot-elevated split squat (bench)",
   "lib": "split-squat",
   "clip": "split-squat"
  },
@@ -320,7 +320,7 @@
   "clip": "cable-seated-row"
  },
  {
-  "name": "EZ-bar skullcrusher",
+  "name": "Barbell skullcrusher",
   "lib": "skullcrusher",
   "clip": "lying-triceps-extension"
  },

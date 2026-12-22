@@ -25,6 +25,8 @@
 Not needed.
 
 ## Camera
+Third-pass review, 22 December 2026: now rear three-quarter, azimuth 150, elevation 4. The lats show, with the hands on the handles and the elbows. The text below is the earlier choice.
+
 Three-quarter side view (azimuth 60, elevation 0). Side-on shows the chin rising above the handles and a vertical body; the 30 degree turn stops the two arms hiding each other.
 
 ## Common faults
@@ -41,7 +43,7 @@ Medium. Positions are clearly sourced. The top elbow and shoulder angles are not
 
 ```pose-rules
 {
-  "camera": {"view": "three-quarter side", "azimuth": 60, "elevation": 0, "why": "Side-on shows chin over the handles and a vertical body; the small turn separates the two arms."},
+  "camera": {"view": "rear three-quarter", "azimuth": 150, "elevation": 4, "why": "The lats show, with the hands on the handles and the elbows."},
   "symmetric": true,
   "middle": false,
   "muscles": ["lats", "biceps", "upper back"],
@@ -66,14 +68,12 @@ View asked for, after launch (Yusuf, 21 December 2026): reframe the apparatus so
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 22 December 2026 review and the rendered stills (both bodies, light).
 
-Verdict: MINOR
-Reviewed: 2026-12-18, against Pull-Ups With a Neutral Grip (StrengthLog), Pull-Up (NASM Exercise Library)
-Issues:
-- Both bodies, start: the near upright post of the rig hides most of the torso, so the dead hang and shoulder set cannot be checked. Move the camera or post so the body is clear (NASM).
-- Both bodies, end: legs swing well forward with bent knees and the trunk leans back. Keep legs nearer under the body for a strict rep (StrengthLog, NASM: avoid swinging).
-Notes: Parallel handles, full hang and chin above the handles are right. Lats and arms tinted correctly.
+Verdict: PASS
+Reviewed: 22 December 2026, against Pull-ups (ACE Exercise Library) and Pull-Ups With a Neutral Grip (StrengthLog)
+Issues: none
+Notes: Full hang, palms facing each other about shoulder width apart, body close to vertical, lats and biceps tinted. From behind the chin itself is hidden: the head height puts it at about handle level, which meets ACE. The woman's far hand is hidden by her head at the end.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

@@ -76,12 +76,12 @@ From `4Core_Exercise_Correction_Review_22_December_2026.pdf`, an internal produc
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 22 December 2026 review and the rendered stills (both bodies, light).
 
 Verdict: PASS
-Reviewed: 21 December 2026, against NASM Floor Bridge, NASM glute bridge blog; coach note applied
+Reviewed: 22 December 2026, against Floor Bridge (NASM Exercise Library), Why the glute bridge belongs in almost every client program (NASM blog), and the coach's note
 Issues: none
-Notes: Feet stay in the same place in both stills, shins are near vertical at the top, the line from knees to hips to shoulders is straight with no visible lower back arch, and shoulders and head stay on the floor. Arms are by the sides and the glutes are tinted.
+Notes: Feet are flat and close to the hips, shins are near vertical at the top, and knees, hips and shoulders make a straight line with no visible over-arch. The accepted pose is kept. A level pelvis cannot be judged from the side.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

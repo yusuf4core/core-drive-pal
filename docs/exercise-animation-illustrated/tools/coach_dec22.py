@@ -105,5 +105,67 @@ def apply():
         print("applied", clip)
 
 
+# The first full run of the contact checks with the rules described correctly, part-way through the redraws (the forward-lunge clip then stood for the
+# bodyweight reverse lunge). Rules of mine that misdescribed an exercise are not listed.
+FIRST = {
+    "back-squat": "shaft 1.0 to 1.2 cm from the back of the head",
+    "cable-crunch": "rope and its clip 0.5 to 1.9 cm from the head",
+    "chair-split-squat": "rear foot 1 mm off the chair (woman)",
+    "forward-lunge": "front foot moves 18 cm (used then for the bodyweight reverse lunge)",
+    "hack-squat": "feet 9 to 10 cm off the plate",
+    "hip-abduction": "knee up to 1.7 cm off the pad (man)",
+    "leg-curl": "shin 1.5 cm off the roller (man)",
+    "overhead-cable-ext": "cable 1.0 to 1.4 cm from the head",
+    "overhead-press": "shaft 1.6 cm from the face (woman)",
+    "sliding-leg-curl": "heel up to 5.8 cm from the middle of the disc",
+    "split-squat": "rear foot 1 mm off the bench (woman)",
+}
+
+
+def report():
+    """The third-pass section of COACH_REVIEW.md."""
+    import stills_status
+    marks = json.load(open(os.path.join(ROOT, "tools", "review_dec22.json")))
+    con = json.load(open(os.path.join(ROOT, "out", "contact-checks.json")))
+    rows = {r["clip"]: r for r in stills_status.rows()}
+    used = [f"{c}.{b}" for c in rows for b in ("male", "female")]
+    ok = [k for k in used if con.get(k, {}).get("pass")]
+    L = [f"## Third-pass review, {DATE}", "",
+         f"From `{PDF}` (29 pages), an internal production review: not a clinical or professional sign-off. Its verdicts are copied, never changed.", "",
+         "**Done now means** every check passes, the contact checks included, a separate independent review gives PASS or MINOR, "
+         "and the review above has not left it marked VERIFY / FIX or REDRAW. The barbell row and overhead press also wait until the reviewer has seen them.", "",
+         "### Contact checks (page 29)", "",
+         "New world-space checks on every frame of the clip: feet that should be still stay still, soles, benches and pads are "
+         "touched, sliders stay under the heels, the pelvis clears the mat, bars, ropes and cables clear the head, and no mesh passes "
+         "into another. Results: `CONTACT_CHECKS.md`.", "",
+         "In the first full run with every rule described correctly (22 December, part-way through the redraws), these failed:", "", "| Exercise | What was wrong | Now |", "| --- | --- | --- |"]
+    for c, why in FIRST.items():
+        now = "pass" if all(con.get(f"{c}.{b}", {}).get("pass") for b in ("male", "female")) else "still fails"
+        L.append(f"| `{c}` | {why} | {'no longer used' if c == 'forward-lunge' else now} |")
+    L += ["", f"Now: {len(ok)} of {len(used)} exercise and body pairs in the list pass.", ""]
+    bad = [k for k in used if k not in ok]
+    if bad:
+        L += ["Still failing: " + ", ".join(f"`{k}`" for k in bad) + ".", ""]
+    L += ["### New ranges (page 29)", "", "| Exercise | Page | Now | Warnings only | No longer checked |", "| --- | --- | --- | --- | --- |"]
+    for c, e in C.items():
+        rng = "; ".join(f"{k.replace('.', ' ')} {v[0]} to {v[1]}" for k, v in e.get("set", {}).items())
+        warn = "; ".join([k.replace(".", " ") for k in e.get("warn", [])] + e.get("frame_warn", []))
+        L.append(f"| `{c}` | {e['page']} | {rng} | {warn} | {'; '.join(e.get('frame_drop', []))} |")
+    L += ["", "### What you marked, and what changed", "", "| Exercise | Verdict | Page | What was done | Status |", "| --- | --- | --- | --- | --- |"]
+    for c, m in marks.items():
+        if c.startswith("_"):
+            continue
+        r = rows.get(c)
+        st = r["status"] if r else "not in the list"
+        L.append(f"| {r['name'] if r else c} | {m['verdict']} | {m['page']} | {m.get('did', '')} | {st} |")
+    L += ["", "### Meshy credits", "", "| Date | What | Why | Credits |", "| --- | --- | --- | --- |",
+          f"| {DATE} | nothing bought | see below | 0 |", "",
+          "0 of the 850 allowed were spent; the balance is still 935. The faults the review marked were in poses, cameras and "
+          "equipment sizes, which a new mesh would not fix. The equipment is built from simple solid shapes because the contact "
+          "checks need exact surfaces: a generated bench or sled has uneven ones, and new body meshes would have meant "
+          "re-rigging and re-checking every exercise.", ""]
+    return "\n".join(L)
+
+
 if __name__ == "__main__":
-    {"apply": apply}[sys.argv[1]]()
+    {"apply": apply, "report": lambda: print(report())}[sys.argv[1]]()

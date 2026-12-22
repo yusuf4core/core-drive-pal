@@ -78,12 +78,14 @@ View asked for, after launch (Yusuf, 21 December 2026): front or three-quarter v
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 22 December 2026 review and the rendered stills (both bodies, light).
 
-Verdict: PASS
-Reviewed: 2026-12-18, against Back Squat (ACE Exercise Library), Biomechanics of the Squat (NASM)
-Issues: none
-Notes: Bar on the upper back, tall start, end with hips below the knees, heels down and chest up. Quads and glutes tinted. Side view only, so stance width and knee tracking cannot be judged.
+Verdict: MINOR
+Reviewed: 22 December 2026, against Back Squat (ACE Exercise Library), Biomechanics of the Squat (NASM) and The back squat: a proposed assessment (Myer et al. 2014, PMC4262933; most of the text)
+Issues:
+- Both, start: the legs slope forward from the ankles, so the hips sit towards the toes and in front of the bar. Stack the hips over the mid-foot with the legs near vertical (ACE: stand up with the bar, chest lifted and back straight; stacking the hips is coaching judgement)
+- Woman, end: the head and gaze tip down. Bring the head to neutral, looking forward (Myer et al.: gaze forward or slightly up, not down)
+Notes: The bottom position is sound: thighs about parallel, heels down, trunk close to the shin angle, bar over the mid-foot, quads and glutes tinted. ACE asks for hips below the knees, but Myer et al. accept parallel. The plates hide the hands, so grip cannot be judged. No coach's note for this one.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

@@ -45,3 +45,15 @@ Medium. The shape is sourced; the angles are derived.
   "coach_to_check": ["fists 6 degrees below shoulder level", "all angle ranges are derived, not measured"]
 }
 ```
+
+## Independent review
+
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: MINOR
+Reviewed: 22 December 2026, against Best Rear Delt Exercises (BarBend); Band Pull-Apart Exercise: Effects of Movement Direction and Hand Position on Shoulder Muscle Activity (PMC8975561)
+Issues:
+- Both, end: the working muscles are almost invisible. Only a sliver of purple shows on the man and stray specks on the woman. Use a rear or rear three-quarter view, or add one, so the rear deltoids and upper back show. (BarBend: works the rear delts; PMC8975561: posterior deltoid and trapezius active)
+- Woman, start and end: small stray purple specks by the neck, upper chest and waist. Remove them. (visual fault, no source needed)
+Notes: The form is right: tall stance, palms down, arms near shoulder height with soft elbows, hands about shoulder width at the start, arms wide and band close to the chest at the end. The Muscle and Strength page refused to load (403). The PMC text does not describe exact arm positions, so form was judged mainly against BarBend.
+Notes: No coach's correction note for this one.

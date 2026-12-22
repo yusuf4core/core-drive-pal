@@ -68,15 +68,12 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 22 December 2026 review and the rendered stills (both bodies, light).
 
-Verdict: MINOR
-Reviewed: 21 December 2026, against Lying Barbell Triceps Extensions (ACE Exercise Library), Lying Triceps Extension (StrengthLog)
-Issues:
-- Both, end: full-size plates sit over the head and hide it, so clearance cannot be seen; coach asked for smaller plates or a clear EZ bar and a bar that never touches the head (coach note, ACE)
-- Both, start and end: plates are large and the bar looks like a straight barbell, not the light EZ bar or smaller plates the coach asked for (coach note, StrengthLog)
-- Man, start: bar sits over the upper chest rather than over the face or eyes; move it slightly towards the head (ACE)
-Notes: Upper arms stay near vertical, elbows bend to about 50 to 60 degrees at the bottom, wrists neutral, feet flat, triceps tinted. Position is correct, the props need tidying.
+Verdict: PASS
+Reviewed: 22 December 2026, against Lying Barbell Triceps Extensions (ACE), Lying Triceps Extension (StrengthLog)
+Issues: none
+Notes: Coach's points met as far as visible: the shaft, both hands and a gap behind the crown can be seen, plates no longer cover the head at the bottom, and the upper arms stay close to vertical. It is a straight bar, which matches the new name.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

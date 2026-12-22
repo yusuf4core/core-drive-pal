@@ -783,8 +783,9 @@ def make_barbell_row(c):
     grip_x = B.shoulder.x * 1.3
     # Knees bent with the shins a little forward (the re-researched spec: shins 3 to 20 degrees forward, hips 85 to
     # 130), trunk about 60 degrees over, and the bar pulled to the upper abdomen.
-    LEAN, KNEE, TOUCH = 60.0, 33.0, 0.45
-    BAR_FWD = 0.05  # the hanging bar, in front of the midfoot
+    LEAN, KNEE, TOUCH = 63.0, 33.0, 0.45
+    CLEAR = 0.015
+    BAR_FWD = 0.055  # the hanging bar, in front of the midfoot
     d = straight_reach(c, 174.0)
     st = {"tilt": 0.0, "ankle": 7.0}
 
@@ -855,6 +856,7 @@ def make_barbell_row(c):
     def pose(u, f=None):
         body()
         b = low.lerp(high, u)
+        b.y -= CLEAR * math.sin(math.pi * u)   # a shallow bow round the thighs (it grazed them: page 26)
         arms(b)
         return {"bar": b, "grip": [Vector((grip_x, b.y, b.z)), Vector((-grip_x, b.y, b.z))], "midfoot_y": mid_y,
                 "props": {"barbell": bar_matrix(b, grip_x, st["tilt"])}, "tilt": st["tilt"]}
@@ -1866,7 +1868,7 @@ def make_calf_raise(c):
     parts = []
     for sx in (1, -1):
         parts.append(cyl(f"pad{sx}", PAD_R, PAD_L, (sx * px, 0.0, pad_z), "Y", "pad"))
-        parts.append(box(f"pad_arm{sx}", (0.04, beam_y - 0.08, 0.04), (sx * px, (beam_y + 0.08) / 2, pad_z + 0.01), "frame"))
+        parts.append(box(f"pad_arm{sx}", (0.03, beam_y - 0.08, 0.04), (sx * px, (beam_y + 0.08) / 2, pad_z + 0.01), "frame"))
         # A handle in front of each pad, on a strut from the pad's front end.
         parts.append(box(f"strut{sx}", (0.022, 0.09, 0.022), (sx * (px + 0.02), -(PAD_L / 2 + 0.03), pad_z - 0.03), "frame"))
         parts.append(cyl(f"handle{sx}", HANDLE_R, 0.15, (sx * (px + 0.045), hy, hz), "X", "steel"))
@@ -2120,6 +2122,9 @@ def make_lat_pulldown(c):
     # Her elbows may bend 2 degrees further, to 40 inside, the coach's limit (21 December 2026, second pass: a 2.0 grip
     # tripped the grip check).
     ELBOW = 140.0 if c.female else ELBOW
+    # Her bar stopped at chin height: her shoulders go further down and her chin lifts a little as the bar comes in, so it
+    # finishes clearly below the chin (third-pass review, 22 December 2026, page 10).
+    DEPRESS, CHIN_UP = (12.0, 12.0) if c.female else (DEPRESS, 0.0)
     UNDER_CHIN = 0.06
     d = straight_reach(c, 166.0)
     face = rigid_points(c, ["head", "neck_01"], kinds=("body", "hair"))
@@ -2128,7 +2133,7 @@ def make_lat_pulldown(c):
     def body(u):
         P.reset()
         lean = lerp(UP, DOWN, smoothstep(u, 0.0, 1.0))
-        p.trunk_pose(P, B, Vector((0, 0, hip_z)), lean, neck=0.0)  # head in line with the spine
+        p.trunk_pose(P, B, Vector((0, 0, hip_z)), lean, neck=-CHIN_UP * smoothstep(u, 0.0, 0.8))  # head in line with the spine
         # Shoulders down and back as the bar comes down: the pull starts from the shoulder blades.
         depress_shoulders(P, DEPRESS * smoothstep(u, 0.0, 0.7))
         hip = P.head("thigh_l")
@@ -2397,7 +2402,7 @@ def make_cable_crunch(c):
     k = B.height / 1.80
     TOP, SPINE, NECK, HEAD = 8.0, 70.0, -20.0, -12.0
     SHARE = (0.30, 0.35, 0.35)
-    ROPE_R, GAP = 0.012, 0.6
+    ROPE_R, GAP = 0.012, (1.82 if c.female else 0.6)
     st = {"hz": B.thigh + 0.06, "beta": 2.0, "pitch": {"l": 160.0, "r": 160.0}, "gx": 0.05}
     l1 = {s: (P.rest[f"calf_{s}"].translation - P.rest[f"thigh_{s}"].translation).length for s in "lr"}
     l2 = {s: (P.rest[f"foot_{s}"].translation - P.rest[f"calf_{s}"].translation).length for s in "lr"}
@@ -2469,7 +2474,7 @@ def make_cable_crunch(c):
     st["g_local"] = {}
     # Each hand's rope from the middle: the fists by the temples (the re-researched spec: rope ends by the head,
     # elbows bent 30 to 80), not side by side in front of the forehead.
-    HANDS_X = 0.075 * k
+    HANDS_X = (0.055 if c.female else 0.075) * k   # hers closer: the rope clears her hair (0.10 put it into it)
 
     def set_grip():
         for s, sx in (("l", 1), ("r", -1)):
@@ -2483,7 +2488,7 @@ def make_cable_crunch(c):
         K, g = rope(0.0)
         st["axis_sign"] = {s: 1 if P.matrix(f"hand_{s}").to_3x3().col[0].dot(K - g[s]) >= 0 else -1 for s in "lr"}
 
-    STRAND = 0.11 * k            # knot to each hand: the hands just under the knot, the ends hanging below
+    STRAND = 0.16 * k            # knot to each hand: the hands just under the knot, the ends hanging below
     st["pulley"] = Vector((0, -1.10 * k, 2.05 * k))
     st["gy"], st["gz"] = 0.06, 0.03
 
@@ -2564,7 +2569,7 @@ def make_cable_crunch(c):
             K, g = rope(u)
             pts, cats, kinds = points(c)
             hd = pts[(cats == "head") & np.isin(kinds, ["body", "hair"])]
-            worst = min(worst, float(np.linalg.norm(hd - np.array(K), axis=1).min()) - 0.024)
+            worst = min(worst, float(np.linalg.norm(hd - np.array(K), axis=1).min()) - 0.018)
             top = st["pulley"] + Vector((0, -0.045, 0))
             ab = np.array(top - K)
             t = np.clip(((hd - np.array(K)) @ ab) / (ab @ ab), 0, 1)
@@ -2585,7 +2590,7 @@ def make_cable_crunch(c):
             st["gz"] = float(gz)
             st["gy"] = p.bisect(clear, -0.05, 0.15, iters=11) if clear(-0.05) < 0 < clear(0.15) else 0.06
             set_grip()
-            if knot_clear() >= 0.008:
+            if knot_clear() >= 0.022:
                 done = True
                 break
         if done:
@@ -2604,7 +2609,7 @@ def make_cable_crunch(c):
         bpy.ops.mesh.primitive_uv_sphere_add(radius=0.021, location=(0, 0, 0), segments=16, ring_count=8)
         c.props[f"stop_{s}"] = tag(bpy.context.object, "plate")
         bpy.context.object.name = f"rope_stop_{s}"
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.024, location=(0, 0, 0), segments=16, ring_count=8)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.018, location=(0, 0, 0), segments=16, ring_count=8)
     c.props["clip"] = tag(bpy.context.object, "steel")
     bpy.context.object.name = "rope_clip"
     c.props["cable"] = tag(p.cylinder("cable", 0.004, 1.0, (0, 0, 0), axis="Z", verts=8), "plate")
@@ -3393,9 +3398,10 @@ def make_hack_squat(c):
     lo = W @ Vector((0, plate_y0, -0.04))
     hi = W @ Vector((0, rail_y, top_z))
     box("hack_base", (0.70, hi.y - lo.y + 0.30, 0.05), (0, (hi.y + lo.y) / 2, 0.025), "frame")
-    box("hack_post", (0.08, 0.08, hi.z), (0, hi.y + 0.02, hi.z / 2), "frame")
+    box("hack_post", (0.08, 0.08, hi.z - 0.05), (0, hi.y + 0.02, (hi.z + 0.05) / 2), "frame")   # stands on the beam
     foot_post = W @ Vector((0, rail_y, foot))
-    box("hack_foot_post", (0.08, 0.08, max(foot_post.z, 0.05)), (0, foot_post.y, max(foot_post.z, 0.05) / 2), "frame")
+    if foot_post.z > 0.06:
+        box("hack_foot_post", (0.08, 0.08, foot_post.z - 0.05), (0, foot_post.y, (foot_post.z + 0.05) / 2), "frame")
     # The sled: back pad, shoulder pads and handles, made at the top and moved along the rails.
     sled = []
     # Up towards the shoulders, but only as far as the back stays behind the pad's face (within 6 mm): no head rest.
@@ -3497,7 +3503,7 @@ def make_hip_abduction(c):
         return Matrix.Translation((h.x, h.y, 0)) @ Matrix.Rotation(D(sx * deg), 4, "Z") @ Matrix.Translation((-h.x, -h.y, 0))
 
     def handles():
-        return {s: Vector((sx * (abs(hips[s].x) + 0.24), hips[s].y - 0.06, hip_z + 0.02)) for s, sx in (("l", 1), ("r", -1))}
+        return {s: Vector((sx * (abs(hips[s].x) + 0.24), hips[s].y + 0.02, hip_z + 0.02)) for s, sx in (("l", 1), ("r", -1))}
 
     turns = {}
 
@@ -3550,7 +3556,7 @@ def make_hip_abduction(c):
         kn = P.head(f"calf_{s}")
         band = (cats == "leg") & (np.abs(pts[:, 2] - kn.z) < 0.06) & (pts[:, 1] > kn.y - PAD_FRONT) & (pts[:, 1] < kn.y + PAD_BACK) & (pts[:, 0] * sx > 0)
         q = np.c_[pts[band], np.ones(band.sum())] @ np.array(turn(s, st["a0"]).inverted()).T
-        knee_pad[s] = (float(np.abs(q[:, 0]).max()) + 0.004, kn.copy())
+        knee_pad[s] = (float(np.abs(q[:, 0]).max()) - 0.001, kn.copy())
     print("ABDUCTION knees start %.1f degrees %s, out %.0f degrees, seat %.2f m, hips %.2f m up" % (
         abs(st["a0"]), "in" if st["a0"] < 0 else "out", OUT, seat_top, hip_z))
 
@@ -3931,23 +3937,25 @@ def make_pike_push_up(c):
     # HEAD_GAP 0.057 (was 0.03) and the hips travel forward as the arms bend (OPEN: the trunk tips this many degrees
     # towards upright at the bottom; -9 for her and -7 for him put the head 9 to 12 cm ahead of the hands), so the head stops clear of the floor, the forearms
     # more upright (third-pass review, 22 December 2026, page 15).
-    HIP, PITCH, TOP_ELBOW, HEAD_GAP, OPEN = 56.0, 70.0, 5.0, 0.057, float(os.environ.get("PIKE_OPEN", "-9" if c.female else "-7"))
+    HIP, PITCH, TOP_ELBOW, HEAD_GAP, OPEN = 56.0, 70.0, 5.0, 0.057, float(os.environ.get("PIKE_OPEN", "-10" if c.female else "-9"))
     hand_x = B.shoulder.x * 1.25
     hx = {"l": hand_x, "r": hand_x}
     balls, pitch = even_toes(c, B.hip.x * 1.1, PITCH, theta=45.0)
     wz = {s: c.palm[s][2] - 0.001 for s in "lr"}
     d = straight_reach(c, 180.0 - TOP_ELBOW)
     st = {"theta": 50.0, "wy": -0.8}
-    pole = (0.3, 1.0, 0.4)
+    pole = (0.85, 1.0, 0.4)   # elbows out at about 40 degrees: from the side the forearms stand more upright
 
     def lean_for(theta):
         # The trunk's angle from upright for a hip angle of HIP between the legs and the trunk.
         return 90.0 + (180.0 - HIP - theta)
 
     LEAN = {"v": lean_for(50.0)}
+    LEAN0 = None
+    NECK = float(os.environ.get("PIKE_NECK", "10"))   # the chin tucks this much by the bottom, so the head stays within reach of the hands
 
     def body(theta):
-        prone(c, theta, balls, pitch, neck=0.0, lean=LEAN["v"])
+        prone(c, theta, balls, pitch, neck=NECK * (LEAN0 - LEAN["v"]) / abs(OPEN) if LEAN0 else 0.0, lean=LEAN["v"])
 
     def arms():
         for side, sx in (("l", 1), ("r", -1)):
@@ -6454,7 +6462,7 @@ def make_trap_bar(HX, plate_r, hl, hh=0.0):
         o.matrix_world = cable_matrix(a, b)
         parts.append(o)
     for k, sx in enumerate((1, -1)):
-        h = tag(p.cylinder(f"trap_handle{k}", 0.015, hl, (0, 0, 0), axis="Z", verts=16), "steel")
+        h = tag(p.cylinder(f"trap_handle{k}", 0.015, 1.0, (0, 0, 0), axis="Z", verts=16), "steel")
         h.matrix_world = cable_matrix(Vector((sx * HX, -hl / 2, hh)), Vector((sx * HX, hl / 2, hh)))
         parts.append(h)
         # The angled tubes either side of the handle's ends join it: short struts from the handle's ends to them.

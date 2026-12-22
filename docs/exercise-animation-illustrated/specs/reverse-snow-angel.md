@@ -48,10 +48,10 @@ Medium: the path is agreed; the hover height is not given as a number.
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 22 December 2026 review and the rendered stills (both bodies, light).
 
 Verdict: MINOR
-Reviewed: 21 December 2026, against Reverse snow angels (BodBot); Reverse snow angel (The Prehab Guys)
+Reviewed: 22 December 2026, against Reverse snow angels (BodBot); Reverse snow angel (The Prehab Guys)
 Issues:
-- Both, end: arms stop in a wide V about 30 to 45 degrees off the head line; carry them further so they finish overhead, close to the ears (The Prehab Guys; BodBot)
-Notes: Start with hands by the hips, middle with straight arms out to the sides, head resting on the pad, hips and legs down, and the upper back and rear shoulders highlighted all match the sources.
+- Woman, all stills: purple spills on to the neck and hair. Keep it on the upper back and rear shoulders (BodBot: the work is in the upper back)
+Notes: The coach's main point is met: the end is now a near-full overhead reach, not a broad V. Head stays supported, with no visible back arch. The top-down view cannot show that the hands hover, so check it from the side and say it in the cue.

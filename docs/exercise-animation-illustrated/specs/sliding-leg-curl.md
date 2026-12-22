@@ -70,13 +70,14 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 22 December 2026 review and the rendered stills (both bodies, light).
 
 Verdict: MINOR
-Reviewed: 21 December 2026, against ACE Stability Ball Hamstring Curl; Craftsbury Move of the Month: Slider Hamstring Curls
+Reviewed: 22 December 2026, against Stability Ball Hamstring Curl (ACE), Eccentric slideboard leg curl (Tony Gentilcore), Move of the Month: Slider Hamstring Curls (Craftsbury), and the coach's note
 Issues:
-- Both, end: the feet sit beside the sliders (only the heel edge touches the rim) and the foot looks planted on the floor; keep the heels on the sliders as they travel in (Craftsbury: pressure through the heels on the slider; coach note)
-Notes: Start: legs nearly straight, pelvis just off the floor, heels over the sliders, toes up. End: hips held up in line with the thighs without a big arch, knees about 85 to 95 degrees, glutes and hamstrings tinted. Matches ACE and the coach note otherwise.
+- Both, end: the discs stick out behind the heels. Move them slightly towards the toes so each is centred under its heel. (coach's note)
+- Both, start and end: the discs are almost the same grey as the mat and hard to see. Give them more contrast so the sliding contact is clear. (coach's note: equipment contact unclear)
+Notes: Coach's points: the discs are now under the heels at the start and move with the feet. The end position is only partly met. The pelvis is clear of the floor at the start and higher in the curl, as asked. Body form, knee bend and muscle tint are right.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

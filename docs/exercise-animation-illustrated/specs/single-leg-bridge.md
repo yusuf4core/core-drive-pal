@@ -80,12 +80,12 @@ From `4Core_Exercise_Correction_Review_22_December_2026.pdf`, an internal produc
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 22 December 2026 review and the rendered stills (both bodies, light).
 
 Verdict: PASS
-Reviewed: 21 December 2026, against PMC5534144 (single-leg bridge knee angle study), Hinge Health single-leg bridge guide
+Reviewed: 22 December 2026, against Gluteal and hamstring activation in modified single-leg bridge positions (PMC5534144), Glute Bridge Single Leg Progression (ACE), and the coach's note
 Issues: none
-Notes: Coach points met: stance shin near upright at the top, stance knee bent about 90, hips level, free leg near straight and in line with the stance thigh at the top, no visible arching. Start holds the free leg vertical, which is acceptable (ACE and Hinge hold it lifted). Glutes and hamstrings tinted.
+Notes: The working foot is flat and stays in place, its shin is near vertical at the top, and the free leg is unsupported and close to the line of the working thigh. The hips reach full extension without a visible arch. A level pelvis cannot be judged from the side.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

@@ -73,12 +73,12 @@ From `4Core_Exercise_Correction_Review_22_December_2026.pdf`, an internal produc
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 22 December 2026 review and the rendered stills (both bodies, light).
 
 Verdict: PASS
-Reviewed: 2026-12-21, against Healthline "Hack squat" and Topend Sports "Hack squat exercise"
+Reviewed: 22 December 2026, against Hack squat (Healthline), Hack squat (Breaking Muscle), and the coach's note of 22 December
 Issues: none
-Notes: Back and shoulders on the pads with hands on the handles, feet flat on a fixed footplate, knees soft but not locked at the top, thighs about parallel to the platform at the bottom with the pelvis still on the pad (hip about 95 to 100). Quads and glutes highlighted. Knee tracking cannot be judged from this side view.
+Notes: Coach's points met: no stray vertical line, feet flat on the plate, hips and back supported, thighs about parallel to the platform at the bottom. Knee tracking from the front cannot be checked in this side view.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

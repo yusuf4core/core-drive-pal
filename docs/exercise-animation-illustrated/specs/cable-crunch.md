@@ -63,12 +63,13 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 22 December 2026 review and the rendered stills (both bodies, light).
 
-Verdict: PASS
-Reviewed: 2026-12-18, against Cable Crunch (StrengthLog), Cable Crunch (BarBend)
-Issues: none
-Notes: Kneeling, rope held at the head, hips stay put and only the trunk curls. Abdominal tint sits at the waist as expected.
+Verdict: MINOR
+Reviewed: 22 December 2026, against Cable Crunch (StrengthLog), Cable Crunch (BarBend)
+Issues:
+- Both, start and end: the hands are in front of the forehead. Bring them back so the rope ends sit either side of the head. (StrengthLog)
+Notes: The movement is right: hips stay still over the knees, the spine curls, the cable runs from a high pulley and the abs are tinted. No coach's note for this one.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

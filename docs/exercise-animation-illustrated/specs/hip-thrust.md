@@ -64,15 +64,14 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 22 December 2026 review and the rendered stills (both bodies, light).
 
 Verdict: MINOR
-Reviewed: 21 December 2026, against ACE Understanding the Barbell Hip Thrust, Brazil et al. PLoS ONE 2021 (PMC8006986)
+Reviewed: 22 December 2026, against A comprehensive biomechanical analysis of the barbell hip thrust (Brazil et al., PMC), Barbell glute hip thrust (Human Kinetics), Understanding the barbell hip thrust (ACE), and the coach's note
 Issues:
-- Both bodies, start and end: the head looks tipped back with the chin up. Tuck the chin slightly and keep the neck in line with the spine (coach note, Contreras NSCA 2011 as listed)
-- Both bodies, end: the large plates hide the hips, so the glute tint and the hip extension cannot be checked. Show the hips and glutes clearly above the bar (ACE)
-- Both bodies, end: confirm the finish is hip extension with the torso level, not a lower back arch; it reads as level but is hard to judge under the plates (coach note)
-Notes: Shoulder blades on a bench, bar across the hip crease, feet flat, shins about vertical at the top and torso level: the position is right. Plates are not cropped.
+- Both, end: the padded bar reads slightly high, near the waistband. Move it a little towards the thighs so it clearly sits in the hip crease. (coach's note; ACE: weight directly over the hip joint)
+- Both, start: the hips look a little high above the floor. Lower them slightly towards the 2.5 to 5 cm the source gives. (Human Kinetics)
+Notes: Coach's points: padded bar, stable bench, two-hand grip and head in line are now shown. Hip crease contact is nearly met. The top is good: hips level with the torso, shins near vertical, knees about 90 degrees, feet flat. Glutes are rightly tinted. Bar height is judged from an angled view, so confirm it from the side.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

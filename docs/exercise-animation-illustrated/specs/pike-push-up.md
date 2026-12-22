@@ -67,15 +67,14 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 22 December 2026 review and the rendered stills (both bodies, light).
 
 Verdict: MINOR
-Reviewed: 21 December 2026, against Pike Push-Up (NASM Exercise Library), How to do a pike push-up (Hinge Health)
+Reviewed: 22 December 2026, against Pike Push-Up (NASM Exercise Library), How to do a pike push-up (Hinge Health), and the coach's note of 22 December
 Issues:
-- Man, end: head sits behind the line of the hands, over the elbows; it should travel forward and down between or just ahead of the hands (coach note, Hinge Health)
-- Man, end: the head and neck look tucked into the chest with the crown close to the floor; keep the head neutral and stop short of the floor (NASM)
-- Both, end: elbows are hidden by the head and arms, so the 45 degree elbow angle cannot be checked (NASM)
-Notes: High inverted V is kept in both stills, hips stay up, legs straight, woman's end reads well. Start still is correct.
+- Both, end: the forearms still lean back about 40 degrees from upright, with the elbows well behind the wrists. Bring the elbows more over the wrists. (coach's note)
+- Both, end: the head is down at hand level with almost no visible gap to the hands or mat. Stop it a little higher so it is clearly off the floor. (coach's note; NASM: nearly touches)
+Notes: Coach's points met: the hips move forward, the head now travels to between the hands, hands and feet stay fixed. The pike shape and shoulder tint are right. Forearm angle is judged by eye from the side view.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

@@ -68,14 +68,16 @@ From `4Core_Exercise_Correction_Review_22_December_2026.pdf`, an internal produc
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 22 December 2026 review and the rendered stills (both bodies, light).
 
 Verdict: MINOR
-Reviewed: 2026-12-21, against ACE Exercise Library "Bent-Over Row" and StrengthLog "Barbell Row: Muscles Worked and Proper Form"
+Reviewed: 22 December 2026, against Bent-Over Row (ACE Exercise Library); Barbell Row: Muscles Worked and Proper Form (StrengthLog)
 Issues:
-- Man, start and end: chin pushed forward and eyes on the horizon, so the neck is extended; tuck the chin so the head stays in line with the back, eyes on the floor a short way ahead (StrengthLog: neutral back; ACE: straight back)
-- Woman, start and end: the trapezius tint runs up onto the neck and under the hair; keep it on the upper back (cosmetic)
-Notes: Hip hinge with a flat back, trunk about 25 to 30 degrees above horizontal, soft knees, overhand grip just outside the legs, straight arms at the start and the bar at the upper abdomen with elbows behind the trunk at the end, trunk angle unchanged (no swing). Lats, mid traps and rear delts highlighted.
+- Both, start and end: the lats show only as a small patch at the waist, while the side of the trunk stays grey. They are a primary muscle, so extend the tint (StrengthLog)
+- Woman, start and end: purple still spills on to the back of the neck and hair. Keep it on the back and rear shoulder (coach's note)
+- Both, start and end: the near hand looks laid along the bar, with no clear finger wrap. Close it into a plain overhand grip (ACE, StrengthLog)
+- Man, start and end: the head still sits slightly forward of the trunk line. Draw it back a little (coach's note)
+Notes: Hip hinge, soft knees, straight arms at the start and a pull to the lower abdomen are right, and the trunk stays steady. The plates no longer hide the hands. The bar looks clear of the thighs, but this angle cannot prove it: check from the side.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

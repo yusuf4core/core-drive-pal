@@ -45,7 +45,7 @@ Medium. Arm positions and ranges are well sourced (ACE, Human Kinetics, Maeo pro
 
 ```pose-rules
 {
-  "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "Elbow angle, upper arm beside the ear, trunk lean and lumbar arch all read from the side."},
+  "camera": {"view": "side", "azimuth": 90, "elevation": 5, "whole": ["cable_pulley", "cable_carriage"], "why": "Elbow angle, upper arm beside the ear, trunk lean and lumbar arch all read from the side."},
   "symmetric": true,
   "middle": false,
   "muscles": ["triceps"],
@@ -72,14 +72,13 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light). Re-reviewed on 19 December 2026 after the pose changed.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 22 December 2026 review and the rendered stills (both bodies, light).
 
 Verdict: MINOR
-Reviewed: 2026-12-19, against Overhead Cable Triceps Extension (StrengthLog); Strengthen the triceps (Human Kinetics, Fitness: Steps to Success)
+Reviewed: 22 December 2026, against Overhead Cable Triceps Extension (StrengthLog) and Strengthen the triceps (Human Kinetics)
 Issues:
-- Both, both stills: feet together and torso fully upright; the cable set-up has a slight forward hinge with a split or shoulder-width stance, which also guards against arching (StrengthLog, Human Kinetics)
-- Both, end: arms are straight up but tilted slightly back with the line pulling behind; keep the upper arms beside the ears and vertical (StrengthLog)
-Notes: Start is correct: upper arms vertical by the ears, forearms about horizontal at 90 degrees, triceps tinted, low pulley behind. Only the elbow moves. Acceptable teaching image.
+- Both, start and end: the body is bolt upright with the cable pulling from behind. Add a slight forward lean from the hips with a straight back (StrengthLog)
+Notes: Low pulley, facing away, upper arms by the ears, elbows at about 90 degrees to start and nearly straight at the end, triceps tinted. Feet level is allowed, though a staggered stance would look steadier. The woman's pulley is set higher than the man's: match them if not intended.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

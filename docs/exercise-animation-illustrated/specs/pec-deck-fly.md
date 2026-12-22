@@ -25,7 +25,7 @@ Note: ExRx and NASM had no page I could open; ACE only names the pec deck as a t
 Not needed.
 
 ## Camera
-Third-pass review, 22 December 2026: now raised front, azimuth 0, elevation 22. Both hands on their handles, the back on the pad and the arms closing in a level arc; the levers hang outside the hands. The text below is the earlier choice.
+Third-pass review, 22 December 2026: now front three-quarter, azimuth 40, elevation 10. The hands meet at chest height and both elbows show; the whole machine is in frame. The text below is the earlier choice.
 
 Front elevated view (azimuth 0, elevation 30). The movement is horizontal adduction, so it is only readable from the front or above; a raised front view shows both arms opening and closing and that they stay at shoulder height.
 
@@ -44,7 +44,7 @@ Low. Shape is consistent but sources are weak and give few numbers. The checker 
 
 ```pose-rules
 {
-  "camera": {"view": "raised front", "azimuth": 0, "elevation": 22, "whole": ["lever_", "drop_", "pec_pivot"], "why": "Both hands on their handles, the back on the pad and the arms closing in a level arc; the levers hang outside the hands."},
+  "camera": {"view": "front three-quarter", "azimuth": 40, "elevation": 10, "whole": ["pec_"], "why": "The hands meet at chest height and both elbows show; the whole machine is in frame."},
   "symmetric": true,
   "middle": false,
   "muscles": ["pectorals", "anterior deltoid"],
@@ -68,12 +68,13 @@ View asked for, after launch (Yusuf, 21 December 2026): front or overhead view f
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 22 December 2026 review and the rendered stills (both bodies, light).
 
-Verdict: PASS
-Reviewed: 2026-12-18, against PureGym Machine Fly; Healthline Pec Deck
-Issues: none
-Notes: Seated, back on pad, handles at shoulder height, arms wide at start and brought together in front of the chest at end. Chest and front delts tinted. Elbows look nearly straight at the start, a touch more soft bend would match the cue.
+Verdict: MINOR
+Reviewed: 22 December 2026, against Machine Fly (PureGym) and Pec Deck (Healthline)
+Issues:
+- Both, end: the fingers look open beside the handles. Close the hands round them so the grip is clear (PureGym: grab the handles)
+Notes: Coach's points mostly met: handle version shown, body seated and supported, arms close in a level arc at chest height with a soft elbow. Chest and front shoulder tint is right. The head looks slightly forward of its pad, but this angle cannot confirm it: check from the side (PureGym: head and back against the seat).
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

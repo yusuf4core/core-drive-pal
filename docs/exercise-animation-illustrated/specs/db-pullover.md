@@ -63,12 +63,12 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 22 December 2026 review and the rendered stills (both bodies, light).
 
 Verdict: PASS
-Reviewed: 2026-12-18, against ACE Lying Pullovers, PMC Pullover versus pulldown across shoulder angles
+Reviewed: 22 December 2026, against Lying Pullovers (ACE), Pullover with barbell or dumbbell does not change muscle activation (SciELO), Pullover versus pulldown across shoulder angles (PMC)
 Issues: none
-Notes: Lying on the bench, feet flat, arms straight over the chest then lowered overhead with elbows straight, lats and chest tinted. The bench looks short for a torso that long, but that is cosmetic.
+Notes: Coach's points met as far as visible: both hands hold one dumbbell under the top plate, it clears the head, the overhead range is controlled and the ribs and low back stay down. ACE shows two dumbbells; the single dumbbell is a normal version. The man's near arm hides part of his face at the end.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

@@ -25,6 +25,8 @@
 Not needed.
 
 ## Camera
+Third-pass review, 22 December 2026: now front three-quarter, azimuth 25, elevation 12. The upright no longer hides the body; both knees and the bent hips show. The text below is the earlier choice.
+
 Side, azimuth 90, elevation 0. Knee height relative to the hips, pelvic tuck and any swing are sagittal.
 
 ## Common faults
@@ -42,7 +44,7 @@ Medium: the end height is well sourced; the trunk lean and spine flexion at the 
 
 ```pose-rules
 {
-  "camera": {"view": "side", "azimuth": 90, "elevation": 0, "why": "Knee height relative to the hips, pelvic tuck and swing are sagittal."},
+  "camera": {"view": "front three-quarter", "azimuth": 25, "elevation": 12, "why": "The upright no longer hides the body; both knees and the bent hips show."},
   "symmetric": true,
   "middle": false,
   "muscles": ["abdominals", "hip flexors", "obliques"],
@@ -66,15 +68,12 @@ View asked for, after launch (Yusuf, 21 December 2026): a view that shows the pe
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 22 December 2026 review and the rendered stills (both bodies, light).
 
-Verdict: MINOR
-Reviewed: 2026-12-18, against Healthline Hanging Knee Raises; StrengthLog Hanging Knee Raise
-Issues:
-- Both, start: feet look to touch the floor, so it reads as standing with arms up; show a dead hang with the legs straight and feet clear of the floor (StrengthLog)
-- Both, end: thighs only reach about parallel; knees should come up higher towards the chest with the pelvis tilted up (Healthline, StrengthLog: as high as you can)
-- Both: the upright post covers the torso and hands, so the grip and pelvic tilt cannot be read; draw the bar overhead in clear view (Healthline: overhand grip)
-Notes: Abs tint is small but in the right place.
+Verdict: PASS
+Reviewed: 22 December 2026, against Hanging Knee Raises (Healthline), Hanging Knee Raises (PureGym)
+Issues: none
+Notes: Straight-arm hang, knees bent to about 90 degrees, thighs about parallel, no swing, abdominals and obliques tinted. Optional: lift the knees a little higher towards the chest, and show more space under the feet at the start.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

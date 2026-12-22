@@ -69,12 +69,12 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 22 December 2026 review and the rendered stills (both bodies, light).
 
 Verdict: PASS
-Reviewed: 21 December 2026, against Reverse Lunge (ACE Exercise Library), Comfort et al. 2015 lunge kinetics and kinematics (J Athl Train, PMC4641539)
+Reviewed: 22 December 2026, against Reverse Lunge and Reverse Lunge with Rotation (both ACE Exercise Library)
 Issues: none
-Notes: Reverse lunge shown correctly: the rear leg steps back in the middle still, front knee about 90 with a near vertical shin and flat foot, rear knee low with heel up, torso tall. Meets the coach's points. Display title should stay Reverse Lunge.
+Notes: Coach's points met: the front foot stays on the same spot in all three stills, the other foot lifts and travels back, and the ball of the rear foot is on the floor at the end. Rear knee is just off the floor, trunk tall, front shin near vertical. It now reads as a reverse lunge. The NASM page could not be opened.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

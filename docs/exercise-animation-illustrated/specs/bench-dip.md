@@ -73,14 +73,12 @@ From `4Core_Exercise_Correction_Review_22_December_2026.pdf`, an internal produc
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 22 December 2026 review and the rendered stills (both bodies, light).
 
-Verdict: MINOR
-Reviewed: 21 December 2026, against NASM Bench Dips, McKenzie et al. IJERPH 2022 (PMC9603242)
-Issues:
-- Both bodies, end: the elbows bend well back and the upper arm travels behind the torso. Keep the bottom shallower (about 90 degrees at the elbow, upper arm not far behind the body) to match the coach's shoulder-extension limit (McKenzie 2022, coach note)
-- Both bodies, end: the hips drop only a little and the elbow angle is hard to read as 90 degrees. Show a clear 90 degree elbow with the elbow pointing back (NASM)
-Notes: Bent-knee regression, feet flat, hips close to the bench, palms on a stable bench, torso upright and triceps tinted: all as asked. Set-up is right, only the bottom depth needs care.
+Verdict: PASS
+Reviewed: 22 December 2026, against Tone Up Your Triceps with These Three Exercises (ACE), Bench Dips (NASM)
+Issues: none
+Notes: Upper arms stop short of parallel, which ACE and NASM would take lower, but the coach's note accepts this shallow version and applies. Knees bent, feet flat, hips close to the bench, trunk upright, elbows pointing back, triceps tinted.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 
