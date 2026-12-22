@@ -101,3 +101,31 @@ export function appleCallback(url: string, expectedState: string): AppleWebRetur
   if (!code || !idToken) return { kind: "error", error: "invalid_response" };
   return { kind: "tokens", code, idToken, givenName: p.get("given_name") };
 }
+
+/**
+ * Whether a link the system hands the app is Apple's return (any form: `fourcore://auth/apple?…`,
+ * `fourcore:///auth/apple/`, `/auth/apple`, an https address with that path, or a deeper path under it). The auth
+ * session reads it through its own listener, so the router must never see it: it has no screen, and its query holds
+ * the ID token and code.
+ */
+export function isAppleReturnLink(link: string): boolean {
+  let path = link.trim().split(/[?#]/)[0] ?? "";
+  const scheme = /^([a-z][a-z0-9+.-]*):\/\//i.exec(path);
+  if (scheme) {
+    path = path.slice(scheme[0].length);
+    // A web address's host is not part of the path. The app's own scheme puts "auth" where a host would be.
+    if (/^https?$/i.test(scheme[1] ?? "")) path = path.slice(path.indexOf("/") === -1 ? path.length : path.indexOf("/"));
+  }
+  const parts = path.split("/").filter(Boolean).map((s) => s.toLowerCase());
+  return parts[0] === "auth" && parts[1] === "apple";
+}
+
+/**
+ * Where the router goes for a link (`redirectSystemPath`): Apple's return goes nowhere while the app is open, so the
+ * member stays where they were, and to the start ("/") from closed, as the sign-in that asked for it is gone. Never
+ * with a query. `undefined` means the link is not Apple's return.
+ */
+export function routeForAppleReturn(link: string, initial: boolean): "/" | null | undefined {
+  if (!isAppleReturnLink(link)) return undefined;
+  return initial ? "/" : null;
+}

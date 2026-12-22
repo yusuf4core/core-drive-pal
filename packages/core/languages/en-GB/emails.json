@@ -25,7 +25,7 @@
       "subject": "Your 4Core email code: {{token}}",
       "preheader": "Enter this code in 4Core to change your email.",
       "heading": "Change your email",
-      "intro": "Enter this code in 4Core to change your email to {{newEmail}}.",
+      "intro": "Enter this code in 4Core to change your email from {{email}} to {{newEmail}}. If your other address gets a code too, enter both.",
       "ignore": "Didn’t ask to change your email? You can ignore this email. Your email stays the same."
     },
     "invite": {

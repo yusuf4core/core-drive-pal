@@ -13,13 +13,15 @@ import { shareExport } from "@/lib/export-data";
 import { clearExportFiles } from "@/lib/export-files";
 import { spotify } from "@/lib/music/spotify";
 import { haptic } from "@/lib/haptics";
-import { afterAppleForDeletion, isPrivateRelayEmail } from "@4core/core/social-sign-in";
+import { afterAppleForDeletion, deleteAnywayWords, isPrivateRelayEmail, type AppleForDeletionKind } from "@4core/core/social-sign-in";
 import { appleAsksOnDeletion, appleAvailable, appleForDeletion, googleAvailable, signOutOfProviders } from "@/lib/social-sign-in";
 import { clearThisPhone } from "@/lib/push";
 import { db } from "@/lib/supabase";
 import { ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours, useToast } from "@/ui";
 
-const DELETE_URL = "https://app.4corefuel.com/delete-account";
+type DeleteAnywayWhy = Exclude<AppleForDeletionKind, "none" | "ready">;
+
+const DELETE_URL ="https://app.4corefuel.com/delete-account";
 const PROVIDER_LABEL: Record<string, string> = {
   get email() {
     return t("screens:settings.account.providerEmail");
@@ -77,25 +79,22 @@ export default function AccountScreen() {
 
   const remove = async () => {
     setBusy(true);
-    // Sign in with Apple: Apple asks that its token is revoked too, so it is asked for a fresh code first. A cancel
-    // stops here and says nothing was deleted. If Apple fails, the member can delete anyway: deleting never depends on
-    // Apple (afterAppleForDeletion in core). Nothing is asked while Apple is off.
+    // Sign in with Apple: Apple asks that its token is revoked too, so it is asked for a fresh code first. Deleting
+    // never depends on Apple (afterAppleForDeletion in core): if Apple's sheet or page is closed, Apple fails, or it
+    // answers for another Apple Account, the member can try again or delete anyway. Nothing is asked while Apple is off.
     const apple = await appleForDeletion(appleSubFromIdentities(linked));
-    const next = afterAppleForDeletion(apple.kind);
-    if (next === "stop") {
+    if (afterAppleForDeletion(apple.kind) === "offer-delete-anyway") {
       setBusy(false);
-      return toast(t("screens:settings.account.notDeletedConfirmWithApple"), "error");
-    }
-    if (next === "offer-delete-anyway") {
-      setBusy(false);
-      return offerDeleteAnyway();
+      return offerDeleteAnyway(apple.kind as DeleteAnywayWhy);
     }
     await deleteNow(apple.kind === "ready" ? apple.credential : null);
   };
 
-  const offerDeleteAnyway = () => {
+  const offerDeleteAnyway = (why: DeleteAnywayWhy) => {
     haptic.warning();
-    Alert.alert(t("screens:settings.account.appleDidNotConfirm"), t(Platform.OS === "ios" ? "screens:settings.account.deleteAnywayIos" : "screens:settings.account.deleteAnywayAndroid"), [
+    const words = deleteAnywayWords(why, Platform.OS === "ios" ? "ios" : "android");
+    Alert.alert(words.title, words.body, [
+      { text: t("screens:settings.account.tryAgainWithApple"), onPress: () => void remove() },
       { text: t("screens:settings.account.cancel"), style: "cancel" },
       {
         text: t("screens:settings.account.deleteAnyway"),

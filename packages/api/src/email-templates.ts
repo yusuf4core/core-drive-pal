@@ -61,6 +61,9 @@ export function authEmailHtml(kind: AuthEmailKind, lang: LanguageCode = FALLBACK
   const say = (key: string) => translate(lang, `emails:auth.${kind}.${key}`, SUPABASE);
   const copy = { preheader: say("preheader"), heading: say("heading"), intro: say("intro"), ignore: say("ignore") };
   const dir = isRtl(lang) ? "rtl" : "ltr";
+  // {{ .Email }} is the account's current address. An email change also goes to the new address, where “Sent to” the
+  // old one would be wrong, so that email names both addresses in its intro instead.
+  const sentTo = kind === "email_change" ? "" : `<br>${translate(lang, "emails:auth.sentTo", SUPABASE)}`;
   return `<!doctype html>
 <html lang="${lang}" dir="${dir}">
 <head>
@@ -83,7 +86,7 @@ export function authEmailHtml(kind: AuthEmailKind, lang: LanguageCode = FALLBACK
         <div style="background:#f3ecfb;border-radius:16px;padding:20px 12px;text-align:center;font-family:${FONT};font-size:40px;line-height:44px;font-weight:700;letter-spacing:10px;color:${BRAND};">{{ .Token }}</div>
       </td></tr>
       <tr><td style="padding:8px 32px 28px;font-family:${BODY_FONT};font-size:14px;line-height:20px;color:${MUTED};text-align:center;">${translate(lang, "emails:auth.codeWorks")}</td></tr>
-      <tr><td style="padding:20px 32px 28px;border-top:1px solid #ececec;font-family:${BODY_FONT};font-size:13px;line-height:19px;color:${MUTED};">${copy.ignore}<br>${translate(lang, "emails:auth.sentTo", SUPABASE)}</td></tr>
+      <tr><td style="padding:20px 32px 28px;border-top:1px solid #ececec;font-family:${BODY_FONT};font-size:13px;line-height:19px;color:${MUTED};">${copy.ignore}${sentTo}</td></tr>
     </table>
   </td></tr>
 </table>

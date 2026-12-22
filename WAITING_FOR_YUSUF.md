@@ -282,7 +282,17 @@ secret and setting below is yours. Sign in with Apple stays off until step C8.
    email carries a link, and it keeps the redirect allow list empty. Before this, the magic link, email change and
    invite emails were Supabase's defaults with a link to click. Check its printout says
    `templates_have_code_and_no_link: true` and `uri_allow_list: ""`.
-2. Check once on a phone: Profile > Account > Email, change it, and the code arrives with nothing to click.
+2. Check once on a phone: Profile > Account > Email, change it. With **Secure email change** on (Supabase's default,
+   step B3), a code goes to the new address and another to the current one, each with nothing to click. The app asks
+   for the new address's code, then for the current address's code, and says “Email changed.” only once the account
+   really has the new email. Check Profile > Account shows the new address afterwards.
+3. **Your decision: Secure email change** (Supabase > Authentication > Sign In / Providers > Email > Secure email
+   change). The app works either way.
+   - **On (Supabase's default, recommended):** both addresses must confirm. If someone gets into an account, they cannot
+     move it to their own email without a code from the member's inbox too. The cost is one more code to type.
+   - **Off:** only the new address confirms: one code, quicker. What it trades away: a person with brief access to a
+     signed-in phone could move the account to an email they control, and the member's inbox gets no code to stop it.
+     If you turn it off, the app needs no change: it sees the email change after the first code.
 
 ### C. Sign in with Apple (once the Apple developer account is approved)
 
@@ -302,6 +312,8 @@ redirect allow list is not used and stays empty, so no Supabase auth flow can se
 4. **Supabase > Authentication > Sign In / Providers > Apple**: enable. **Client IDs**: `com.fourcorenutrition.app`
    (iPhone) and the Services ID from step 2 (Android), comma separated. Leave **Secret Key (for OAuth)** empty: the app
    never uses Supabase's Apple web page, so there is no 6-monthly secret to renew. Leave the redirect allow list empty.
+   **Leave any “Skip nonce check” (or similar) switch off** on this provider: the nonce is what stops an ID token read
+   by another app on Android from signing in.
 5. **Your decision: Apple on Android, and how it comes back to the app.**
    - **As built (custom scheme):** `apple-return` sends Apple's answer to `fourcore://auth/apple`. What is protected:
      nobody can sign in with what comes back (the ID token needs the nonce that stays on the phone, and the code needs
@@ -316,6 +328,7 @@ redirect allow list is not used and stays empty, so no Supabase auth flow can se
      to build it if you choose it.
    - **Or iPhone only:** skip steps 2 and 6's `APPLE_SERVICES_ID`, and leave `EXPO_PUBLIC_APPLE_SERVICES_ID` unset:
      the Apple button then shows on iPhone only.
+   - **If unsure:** start with iPhone only, and add Android later with the verified link.
 6. **Supabase > Edge Functions > Secrets** (so deleting an account revokes Apple's token, as Apple requires):
    `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` (the `.p8` file's contents) and `APPLE_SERVICES_ID` (step 2).
    Until they exist, delete-account still deletes the account and logs `apple-revoke` `not-configured`. Deploy
@@ -330,9 +343,21 @@ redirect allow list is not used and stays empty, so no Supabase auth flow can se
    `development`, `preview` and `production` environments (plain text); and make new iOS and Android builds: the
    capability is native config, so this cannot ship as an update.
 9. **Check**: on an iPhone, Continue with Apple from the last onboarding step, from Sign in, and with an email that
-   already has a password account (once with Share My Email, once with Hide My Email). Delete an Apple account twice:
-   first close Apple's sheet (the account stays, and the app says so), then finish it, and confirm in Settings > your
-   name > Sign-In & Security > Sign in with Apple that 4Core is gone. On Android, the same with the Apple button.
-10. **After the first real deletion on each phone**: Supabase > Edge Functions > delete-account > Logs. The line
+   already has a password account (once with Share My Email, once with Hide My Email). With VoiceOver on, before the
+   box is ticked, both buttons say dimmed and “Tick the first box to continue.”
+   - **Delete an Apple account three ways.** Close Apple's sheet: “Delete without Apple?” shows, and Cancel keeps the
+     account. Confirm with a different Apple Account: “A different Apple Account” shows; tap Try again with the right
+     one. Then finish it, and confirm in Settings > your name > Sign-In & Security > Sign in with Apple that 4Core is
+     gone. At the largest text size the delete alert's message scrolls and every button can be reached.
+   - **On Android, the same with the Apple button,** and also: after Apple's page, the app lands on the next onboarding
+     step, never an “Unmatched Route” screen; closing the page halfway shows nothing; and offline it says so.
+10. **After the first Android Apple sign-in**: Supabase > Edge Functions > apple-return > Logs (and Invocations). Check
+    no line shows an ID token, a code or the `Location` address: there should be nothing but the request. If any
+    does, switch Apple off on Android (unset `EXPO_PUBLIC_APPLE_SERVICES_ID` and ship an update) and tell a session.
+11. **After the first real deletion on each phone**: Supabase > Edge Functions > delete-account > Logs. The line
     `apple-revoke` should say `revoked`. `mismatch` or `failed` means Apple's token was not revoked: tell a session,
     with the outcome only (never the log's IDs).
+
+Before switching Apple on (step C8), all four of these must be true: the nonce check is on (C4), you have chosen C5,
+and you know to read apple-return's logs after the first Android sign-in (C10) and delete-account's after the first
+real deletion (C11).

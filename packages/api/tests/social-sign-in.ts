@@ -10,6 +10,8 @@
 //    the app and nothing else, and delete-account revokes Apple's token through the fake Apple test accounts get:
 //    swapped and revoked, another Apple ID (with or without an account) refused with nothing made, linked or touched,
 //    and the account deleted whatever Apple says.
+// 4. On the local stack: changing email with Secure email change on needs both addresses' codes, and is done only
+//    after the second (afterEmailChangeCode in core).
 //
 // Usage: bun packages/api/tests/social-sign-in.ts
 // Env: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY, optional GOOGLE_ID_TOKEN.
@@ -17,7 +19,8 @@ import { createClient } from "@supabase/supabase-js";
 import { TEST_DATA } from "@4core/core/moderation";
 import { APPLE_APP_RETURN, APPLE_RETURN_FUNCTION } from "@4core/core/apple-web";
 import { socialSignInError } from "@4core/core/social-sign-in";
-import { createFourCoreClient, deleteMyAccount, getProfile, hasProfile, NoProfileError, signInWithIdToken, startProfile, UnderAgeError } from "../src/index";
+import { afterEmailChangeCode, emailChangeCodeAddress } from "@4core/core/email-change";
+import { createFourCoreClient, deleteMyAccount, getProfile, hasProfile, NoProfileError, signInWithIdToken, startProfile, UnderAgeError, verifyEmailChangeCode } from "../src/index";
 import { isLocalUrl } from "../scripts/local-guard";
 import { functionsFetch, functionsLocal } from "./local-functions";
 
@@ -123,7 +126,41 @@ try {
     check("apple-return: never cached", back.headers.get("Cache-Control") === "no-store");
     check("apple-return: a cancel goes back as a cancel", (await post(`state=${state}&error=user_cancelled_authorize`)).headers.get("Location") === `${APPLE_APP_RETURN}?state=${state}&error=user_cancelled_authorize`);
     check("apple-return: refuses anything but Apple's form post", (await functionsFetch(`${url}/functions/v1/${APPLE_RETURN_FUNCTION}`, { redirect: "manual" })).status === 405 && (await post("{}", "application/json")).status === 415 && (await post("x=" + "y".repeat(30_000))).status === 413);
+    const steer = await post(new URLSearchParams({ state, code: "c.1", id_token: "a.b.c", redirect_uri: "https://evil.example/a", return_to: "https://evil.example/b", Location: "https://evil.example/c", redirect_to: "https://evil.example/d" }).toString());
+    check("apple-return: no form field can choose where the tokens go", steer.headers.get("Location") === `${APPLE_APP_RETURN}?state=${state}&code=c.1&id_token=a.b.c`, steer.headers.get("Location"));
     check("apple-return: makes no account", (await admin.auth.admin.listUsers({ perPage: 1000 })).data.users.length === usersBefore);
+  }
+
+  // 4. Changing email, codes only, with Secure email change on (double_confirm_changes in supabase/config.jsonc, the
+  //    Supabase default): codes go to both addresses, a correct first code changes nothing yet, and the email changes
+  //    once the current address's code is in too. Local stack only: it reads the codes through the admin API.
+  if (!isLocalUrl(url)) console.log("SKIP email change: runs on the local stack only (bun run local:test -- social-sign-in).");
+  else {
+    const from = `change-old-${run}@example.com`;
+    const to = `change-new-${run}@example.com`;
+    const { data: u, error } = await admin.auth.admin.createUser({ email: from, password, email_confirm: true, app_metadata: TEST_DATA, user_metadata: { first_name: "Sam", date_of_birth: "1995-05-05" } });
+    if (error || !u.user) throw new Error(`Could not make the email-change member: ${error?.message}`);
+    made.push(u.user.id);
+    const db = client();
+    const { error: signInError } = await db.auth.signInWithPassword({ email: from, password });
+    if (signInError) throw signInError;
+    const { error: askError } = await db.auth.updateUser({ email: to });
+    check("email change: asking sends the codes", !askError, askError?.message);
+    // The emails' codes are not readable here, so fresh ones are made for each address through the admin API (each
+    // replaces only its own address's code), and checked as the app checks them.
+    const { data: current, error: e1 } = await admin.auth.admin.generateLink({ type: "email_change_current", email: from, newEmail: to });
+    const { data: fresh, error: e2 } = await admin.auth.admin.generateLink({ type: "email_change_new", email: from, newEmail: to });
+    if (e1 || e2) throw new Error(`Could not make the email-change codes: ${(e1 ?? e2)?.message}`);
+    const wrong = await verifyEmailChangeCode(db, to, "000000").then(() => false, () => true);
+    check("email change: a wrong code is refused", wrong);
+    const first = await verifyEmailChangeCode(db, emailChangeCodeAddress("new-code", { current: from, newEmail: to }), fresh.properties.email_otp);
+    check("email change: the new address's code alone changes nothing, so the app asks the current address next", afterEmailChangeCode({ step: "new-code", emailNow: first.emailNow, newEmail: to }) === "old-code" && first.emailNow === from, first);
+    const { data: half } = await admin.auth.admin.getUserById(u.user.id);
+    check("email change: the account still has the old email", half.user?.email === from, half.user?.email);
+    const second = await verifyEmailChangeCode(db, emailChangeCodeAddress("old-code", { current: from, newEmail: to }), current.properties.email_otp);
+    check("email change: the current address's code finishes it, and only then is it done", afterEmailChangeCode({ step: "old-code", emailNow: second.emailNow, newEmail: to }) === "done", second);
+    const { data: done } = await admin.auth.admin.getUserById(u.user.id);
+    check("email change: the account has the new email", done.user?.email === to, done.user?.email);
   }
 
   // Revoking Apple's token on deletion, through delete-account with the fake Apple test accounts get (no Apple account

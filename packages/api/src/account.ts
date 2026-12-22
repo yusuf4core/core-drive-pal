@@ -1,4 +1,5 @@
-// Export my data and Delete account, through the export-data and delete-account edge functions.
+// Export my data and Delete account, through the export-data and delete-account edge functions, and the codes that
+// change the account's email.
 import { accountDeleted, currentConsents, type ConsentKind, type DeleteAccountResult } from "@4core/core/account";
 import type { AppleRevokeCredential } from "@4core/core/apple-revoke";
 import { MemberError, unwrap, type Db } from "./client";
@@ -47,6 +48,20 @@ export async function deleteMyAccount(db: Db, opts: { apple?: AppleRevokeCredent
 }
 
 /** The member's current answer for each consent they were asked. */
+/**
+ * Checks an email-change code against the address it was sent to (the new address, or the current one when Supabase's
+ * Secure email change asks both to confirm), then reads the account again. Supabase accepts a correct first code with
+ * no error but changes the email only once every code it sent is in, so the email returned here is what counts
+ * (afterEmailChangeCode in core). Throws Supabase's error for a wrong or expired code.
+ */
+export async function verifyEmailChangeCode(db: Db, sentTo: string, code: string): Promise<{ emailNow: string | null }> {
+  const { error } = await db.auth.verifyOtp({ email: sentTo, token: code, type: "email_change" });
+  if (error) throw error;
+  const { data, error: readError } = await db.auth.getUser();
+  if (readError) throw readError;
+  return { emailNow: data.user?.email ?? null };
+}
+
 export async function getConsents(db: Db): Promise<Partial<Record<ConsentKind, boolean>>> {
   return currentConsents(unwrap(await db.from("consents").select("kind, granted, created_at")));
 }

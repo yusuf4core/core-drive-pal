@@ -33,7 +33,6 @@ import { holdAuth } from "./auth";
 import { crumb } from "./breadcrumbs";
 import { env, services } from "./env";
 import { FEATURES } from "./features";
-import { t } from "./i18n";
 import { db } from "./supabase";
 
 const platform: SignInPlatform = Platform.OS === "ios" || Platform.OS === "android" || Platform.OS === "web" ? Platform.OS : "other";
@@ -208,14 +207,14 @@ export function appleAsksOnDeletion(hasAppleIdentity: boolean): boolean {
   return appleDeletionStep({ hasAppleIdentity, appleFlow }) !== "none";
 }
 
-export type AppleForDeletion = { kind: "none" } | { kind: "cancelled" } | { kind: "error"; message: string } | { kind: "ready"; credential: AppleRevokeCredential };
+export type AppleForDeletion = { kind: "none" } | { kind: "cancelled" } | { kind: "error" } | { kind: "other-apple-id" } | { kind: "ready"; credential: AppleRevokeCredential };
 
 /**
  * Before deleting an account that signs in with Apple, Apple asks that its token is revoked. This gets a fresh Apple
  * code for delete-account to revoke: Apple's sheet on iPhone, Apple's sign-in page on Android. Neither signs in to
  * Supabase, so no account can be made or linked here, and the session on the phone is never touched. Apple's answer
- * must name the account's Apple ID (`accountAppleSub`), or it is an error. What happens after a cancel or an error is
- * afterAppleForDeletion in core: deleting never depends on Apple.
+ * must name the account's Apple ID (`accountAppleSub`), or it is "other-apple-id". What happens after anything but
+ * "ready" is afterAppleForDeletion in core: deleting never depends on Apple.
  */
 export async function appleForDeletion(accountAppleSub: string | null): Promise<AppleForDeletion> {
   const step = appleDeletionStep({ hasAppleIdentity: Boolean(accountAppleSub), appleFlow });
@@ -236,12 +235,12 @@ export async function appleForDeletion(accountAppleSub: string | null): Promise<
       credential = { client: "web", authorizationCode: got.code };
       idToken = got.idToken;
     }
-    if (!sameAppleId(accountAppleSub, appleSubOf(idToken))) return { kind: "error", message: t("errors:socialSignIn.notTheSameAppleId") };
+    if (!sameAppleId(accountAppleSub, appleSubOf(idToken))) return { kind: "other-apple-id" };
     return { kind: "ready", credential };
   } catch (e) {
     if (wasCancelled("apple", e)) return { kind: "cancelled" };
     crumb("social:apple-delete-failed", { kind: providerFailure("apple", errorCode(e)) });
-    return { kind: "error", message: socialSignInError(e, "apple") };
+    return { kind: "error" };
   }
 }
 

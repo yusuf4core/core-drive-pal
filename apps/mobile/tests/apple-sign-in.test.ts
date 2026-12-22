@@ -122,30 +122,34 @@ describe("cancel and error paths", () => {
 });
 
 describe("deleting an account", () => {
-  const remove = account.slice(account.indexOf("const remove = async () => {"), account.indexOf("const offerDeleteAnyway = () => {"));
-  const anyway = account.slice(account.indexOf("const offerDeleteAnyway = () => {"), account.indexOf("const deleteNow = async ("));
+  const remove = account.slice(account.indexOf("const remove = async () => {"), account.indexOf("const offerDeleteAnyway = ("));
+  const anyway = account.slice(account.indexOf("const offerDeleteAnyway = ("), account.indexOf("const deleteNow = async ("));
   const now = account.slice(account.indexOf("const deleteNow = async ("), account.indexOf("const confirm = () => {"));
   const confirm = account.slice(account.indexOf("const confirm = () => {"), account.indexOf("return (\n"));
   test("says before Apple's sheet why Apple asks", () => {
     expect(confirm).toContain('appleAsksOnDeletion(Boolean(has("apple")))');
     expect(confirm).toContain('t("screens:settings.account.appleConfirmsNext")');
   });
-  test("asks Apple first, and a cancel stops and says the account is not deleted", () => {
+  test("asks Apple first; anything but a fresh code (a closed sheet or page included) offers to delete anyway", () => {
     expect(remove).toContain("await appleForDeletion(appleSubFromIdentities(linked))");
-    expect(remove).toContain("const next = afterAppleForDeletion(apple.kind);");
-    expect(remove).toContain('if (next === "stop") {');
-    expect(remove).toContain('t("screens:settings.account.notDeletedConfirmWithApple")');
+    expect(remove).toContain('if (afterAppleForDeletion(apple.kind) === "offer-delete-anyway") {');
+    expect(remove).toContain("return offerDeleteAnyway(apple.kind as DeleteAnywayWhy);");
     expect(remove).toContain('await deleteNow(apple.kind === "ready" ? apple.credential : null);');
+    expect(remove).not.toMatch(/"stop"|toast\(/);
   });
-  test("if Apple fails, the member can delete anyway, without Apple, and is told how to remove the link", () => {
-    expect(remove).toContain('if (next === "offer-delete-anyway") {');
-    expect(remove).toContain("return offerDeleteAnyway();");
+  test("delete anyway deletes without Apple, says what is and is not done, and offers to try Apple again", () => {
+    expect(anyway).toContain('const words = deleteAnywayWords(why, Platform.OS === "ios" ? "ios" : "android");');
+    expect(anyway).toContain("Alert.alert(words.title, words.body, [");
+    expect(anyway).toContain('{ text: t("screens:settings.account.tryAgainWithApple"), onPress: () => void remove() }');
     expect(anyway).toContain('t("screens:settings.account.deleteAnyway")');
     expect(anyway).toContain('style: "destructive"');
     expect(anyway).toContain("void deleteNow(null);");
-    expect(anyway).toContain('"screens:settings.account.deleteAnywayIos" : "screens:settings.account.deleteAnywayAndroid"');
     // delete-account deletes with no credential (outcome "missing"), checked on the local stack in test:social-sign-in.
     expect(now).toContain("await deleteMyAccount(db, { apple });");
+  });
+  test("a closed page and another Apple Account are told apart from a failure", () => {
+    expect(lib).toContain('if (!got) return { kind: "cancelled" };');
+    expect(lib).toContain('if (!sameAppleId(accountAppleSub, appleSubOf(idToken))) return { kind: "other-apple-id" };');
   });
   test("withdraws Google's grant too", () => {
     expect(now.indexOf("await signOutOfProviders({ revoke: true });")).toBeGreaterThan(now.indexOf("await deleteMyAccount("));
@@ -155,5 +159,55 @@ describe("deleting an account", () => {
     expect(fn).not.toMatch(/signInWithIdToken|createFourCoreClient|db\.auth|exchangeCodeForSession/);
     expect(fn).toContain("await appleWebTokens(false)");
     expect(fn).toContain("if (!sameAppleId(accountAppleSub, appleSubOf(idToken)))");
+  });
+});
+
+describe("Apple's return link on Android", () => {
+  const intent = read("src", "app", "+native-intent.tsx");
+  test("+native-intent hands it to routeForAppleReturn before anything else, initial or not", () => {
+    const body = intent.slice(intent.indexOf("export function redirectSystemPath("));
+    expect(body).toContain("const apple = routeForAppleReturn(path, initial);");
+    expect(body).toContain("if (apple !== undefined) return apple;");
+    expect(body.indexOf("routeForAppleReturn(")).toBeLessThan(body.indexOf("if (!initial) return path;"));
+    expect(body.indexOf("routeForAppleReturn(")).toBeLessThan(body.indexOf("parseDeepLink("));
+  });
+  test("the fallback screen reads nothing from the link and goes straight back", () => {
+    const screen = read("src", "app", "auth", "apple.tsx");
+    expect(screen).not.toMatch(/useLocalSearchParams|useGlobalSearchParams|useSearchParams|usePathname|Linking|crumb|track\(/);
+    expect(screen).toContain("if (router.canGoBack()) router.back();");
+    expect(screen).toContain('else router.replace("/");');
+    expect(screen).toContain("return null;");
+  });
+  test("route crumbs keep segments only, never a query", () => {
+    const crumbs = read("src", "lib", "breadcrumbs.ts");
+    const fn = crumbs.slice(crumbs.indexOf("export function crumbRoute("));
+    expect(fn).toStartWith("export function crumbRoute(segments: readonly string[]) {\n  const path = segments.join(\"/\");");
+    expect(fn.slice(0, fn.indexOf("\n}"))).not.toMatch(/search|params|query|url/i);
+    expect(read("src", "app", "_layout.tsx")).toContain("crumbRoute(segments);");
+  });
+  test("the Android sign-in keeps the raw nonce and sends it with the ID token", () => {
+    const web = lib.slice(lib.indexOf("async function appleWebTokens("), lib.indexOf("async function credentialFor("));
+    expect(web).toContain("nonce: n.raw");
+    const cred = lib.slice(lib.indexOf("async function credentialFor("), lib.indexOf("function wasCancelled("));
+    expect(cred).toContain("{ token: got.idToken, nonce: got.nonce,");
+    expect(lib).toContain("await signInWithIdToken(db, provider, cred.token, cred.nonce)");
+    expect(read("..", "..", "packages", "api", "src", "auth.ts")).toContain("...(nonce ? { nonce } : {})");
+  });
+});
+
+describe("changing email", () => {
+  const email = read("src", "app", "settings", "email.tsx");
+  test("reads the account after each code and says it changed only when it has", () => {
+    expect(email).toContain("await verifyEmailChangeCode(db, emailChangeCodeAddress(codeStep, { current, newEmail: next }), code)");
+    expect(email).toContain("const after = afterEmailChangeCode({ step: codeStep, emailNow, newEmail: next });");
+    const changed = email.indexOf('tx("screens:settings.email.emailChanged")');
+    expect(changed).toBeGreaterThan(email.indexOf('if (after === "old-code")'));
+    expect(changed).toBeGreaterThan(email.indexOf('if (after === "not-changed")'));
+    expect(email).not.toContain("db.auth.verifyOtp(");
+  });
+  test("asks for the current address's code in the same form, naming the inbox, and stays code only", () => {
+    expect(email).toContain("intro={emailChangeCodeLine(step, { current, newEmail: next })}");
+    expect(email).toContain("key={step}");
+    expect(email).not.toMatch(/emailRedirectTo|redirectTo|http/);
   });
 });

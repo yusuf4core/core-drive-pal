@@ -5,6 +5,7 @@ import { describe, expect, it } from "bun:test";
 import {
   afterAppleForDeletion,
   appleDeletionStep,
+  deleteAnywayWords,
   AUTH_REDIRECT_URLS,
   freshAppleCode,
   sameAppleId,
@@ -17,7 +18,7 @@ import {
   socialSignInMessage,
   socialSignInStep,
 } from "../src/social-sign-in.ts";
-import { APPLE_APP_RETURN, appleAppReturn, appleAuthorizeUrl, appleCallback, appleFirstName, appleReturnUrl } from "../src/apple-web.ts";
+import { APPLE_APP_RETURN, appleAppReturn, appleAuthorizeUrl, appleCallback, appleFirstName, appleReturnUrl, isAppleReturnLink, routeForAppleReturn } from "../src/apple-web.ts";
 import { appleClientId, appleClientSecretClaims, appleCodeGrant, appleConfigured, appleCredentialFrom, appleRevokeSkip, appleSubFromIdentities, appleSubOf, APPLE_BUNDLE_ID } from "../src/apple-revoke.ts";
 import { validateSignUp } from "../src/signup.ts";
 
@@ -72,7 +73,7 @@ describe("Apple accounts follow the same rules as Google", () => {
   it("no profile until start_profile; kept for onboarding; deleted if under 16 or stopped", () => {
     expect(socialSignInStep({ hasProfile: false, hasAnswers: true })).toBe("create-profile");
     expect(socialSignInStep({ hasProfile: false, hasAnswers: false })).toBe("finish-profile");
-    expect(socialSignInMessage("finish-profile", "apple")).toBe("Your Apple Account is new to 4Core. Answer a few questions to finish. Already have a 4Core account? Cancel, then sign in with your email.");
+    expect(socialSignInMessage("finish-profile", "apple")).toBe("Your Apple Account is new to 4Core. Answer a few questions to finish.");
     expect(keepNewAccount("under-16")).toBe(false);
     expect(keepNewAccount("cancelled")).toBe(false);
   });
@@ -136,9 +137,62 @@ describe("Apple on Android: Apple's own page, returned by apple-return", () => {
     expect(appleCallback(`https://evil.example/auth/apple?state=${STATE}&code=c&id_token=t`, STATE)).toEqual({ kind: "other" });
     expect(appleCallback(`fourcore://auth/apple?state=&code=c&id_token=t`, "")).toEqual({ kind: "other" });
   });
+  it("apple-return's target is fixed in code: no form field can choose where it sends the tokens", () => {
+    const evil = "https://evil.example/steal";
+    const fields = ["redirect_uri", "redirect_to", "return_to", "returnTo", "Location", "location", "next", "target", "url", "callback"];
+    for (const field of fields) {
+      for (const form of [
+        { state: STATE, code: "c", id_token: "t", [field]: evil },
+        { state: STATE, error: "user_cancelled_authorize", [field]: evil },
+        { [field]: evil, code: "c", id_token: "t" },
+      ]) {
+        const to = appleAppReturn(form);
+        expect(to.startsWith(`${APPLE_APP_RETURN}?`)).toBe(true);
+        expect(to).not.toContain("evil");
+        expect([...new URL(to).searchParams.keys()].every((k) => ["state", "code", "id_token", "given_name", "error"].includes(k))).toBe(true);
+      }
+    }
+  });
   it("needs the Services ID to show on Android", () => {
     expect(socialButtons({ platform: "android", appleFlag: true, ...ids }).providers).toEqual(["google"]);
     expect(socialButtons({ platform: "android", appleFlag: true, ...ids, appleServicesId: "s" }).providers).toEqual(["google", "apple"]);
+  });
+});
+
+describe("Apple's return never reaches the router", () => {
+  const T = "state=" + "a".repeat(32) + "&code=c.1&id_token=h.p.s";
+  const shapes = [
+    `fourcore://auth/apple?${T}`,
+    `fourcore://auth/apple/?${T}`,
+    `fourcore:///auth/apple?${T}`,
+    `fourcore:///auth/apple/?${T}&extra=1&given_name=Sam`,
+    `FOURCORE://Auth/Apple?${T}`,
+    `fourcore://auth/apple#${T}`,
+    `fourcore://auth/apple`,
+    `fourcore://auth/apple/deeper?${T}`,
+    `/auth/apple?${T}`,
+    `auth/apple/?${T}`,
+    `https://app.4corefuel.com/auth/apple?${T}`,
+    `  fourcore://auth/apple?${T}`,
+  ];
+  it("recognises every shape of the link", () => {
+    for (const link of shapes) expect(isAppleReturnLink(link)).toBe(true);
+  });
+  it("from closed it starts at the root, and while open it goes nowhere: never with a query, token, code or state", () => {
+    for (const link of shapes) {
+      for (const initial of [true, false]) {
+        const to = routeForAppleReturn(link, initial);
+        expect(to).toBe(initial ? "/" : null);
+        for (const secret of ["?", "#", "state", "code", "id_token", "h.p.s", "c.1", "Sam"]) expect(String(to)).not.toContain(secret);
+      }
+    }
+  });
+  it("leaves every other link to the deep links", () => {
+    for (const link of ["fourcore://invite/abc", "fourcore://auth/applex?x=1", "fourcore://auth", "fourcore://group/apple", "https://app.4corefuel.com/invite/apple", "/", "fourcore://applesauce/auth/apple"]) {
+      expect(isAppleReturnLink(link)).toBe(false);
+      expect(routeForAppleReturn(link, true)).toBeUndefined();
+      expect(routeForAppleReturn(link, false)).toBeUndefined();
+    }
   });
 });
 
@@ -184,11 +238,29 @@ describe("deleting an account that signs in with Apple", () => {
     expect(appleCodeGrant({ client: "native", authorizationCode: "c" }, "https://r")).toEqual({ grant_type: "authorization_code", code: "c" });
     expect(appleCodeGrant({ client: "web", authorizationCode: "c" }, "https://r")).toEqual({ grant_type: "authorization_code", code: "c", redirect_uri: "https://r" });
   });
-  it("never lets Apple stop a deletion: a cancel stops, a failure offers to delete anyway", () => {
+  it("never lets Apple stop a deletion: a closed sheet or page, a failure or another Apple Account all offer to delete anyway", () => {
     expect(afterAppleForDeletion("none")).toBe("delete");
     expect(afterAppleForDeletion("ready")).toBe("delete");
-    expect(afterAppleForDeletion("cancelled")).toBe("stop");
+    expect(afterAppleForDeletion("cancelled")).toBe("offer-delete-anyway");
     expect(afterAppleForDeletion("error")).toBe("offer-delete-anyway");
+    expect(afterAppleForDeletion("other-apple-id")).toBe("offer-delete-anyway");
+  });
+  it("says plainly what is and is not done, and why Apple did not confirm", () => {
+    for (const kind of ["cancelled", "error", "other-apple-id"]) {
+      for (const platform of ["ios", "android"]) {
+        const { title, body } = deleteAnywayWords(kind, platform);
+        expect(title.length).toBeGreaterThan(0);
+        expect(body).toContain("nothing is deleted yet");
+        expect(body).toContain("Delete anyway deletes your 4Core account.");
+        expect(body).toContain("4Core may stay listed in your Apple Account until you remove it");
+        expect(body).toContain(platform === "ios" ? "Settings, tap your name, then Sign-In & Security, then Sign in with Apple" : "account.apple.com");
+        expect(body).not.toMatch(/Apple ID|—/);
+      }
+    }
+    expect(deleteAnywayWords("cancelled", "ios").title).toBe("Delete without Apple?");
+    expect(deleteAnywayWords("error", "ios").title).toBe("Apple didn’t confirm");
+    expect(deleteAnywayWords("other-apple-id", "ios").title).toBe("A different Apple Account");
+    expect(deleteAnywayWords("other-apple-id", "android").body).toContain("That isn’t the Apple Account you used for 4Core");
   });
   it("checks the Apple ID on the phone before deleting", () => {
     expect(sameAppleId("001.a", "001.a")).toBe(true);

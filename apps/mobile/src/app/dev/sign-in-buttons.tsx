@@ -2,23 +2,22 @@
 // and the largest text without signing out and without switching Apple on. Open fourcore://dev/sign-in-buttons in a
 // development build (add ?flow=web for Apple's drawn button, as on Android). Tapping does nothing: no sign-in starts.
 //
-// Deleting an Apple account, without deleting anything: add ?show=confirm (the alert before Apple's sheet),
-// ?show=cancelled (after closing Apple's sheet) or ?show=apple-failed (Apple failed: delete anyway), with &flow=web for
-// Android's words. The buttons in these alerts do nothing.
+// Deleting an Apple account, without deleting anything: add ?show=confirm (the alert before Apple's sheet), and for
+// the "delete anyway" alert ?show=cancelled (Apple's sheet closed), ?show=apple-failed or ?show=other-apple-id, with
+// &flow=web for Android's words. The buttons in these alerts do nothing.
 import type { AppleFlow, SocialProvider } from "@4core/core/social-sign-in";
-import { socialButtons } from "@4core/core/social-sign-in";
+import { deleteAnywayWords, socialButtons } from "@4core/core/social-sign-in";
 import { Redirect, useLocalSearchParams } from "expo-router";
 import { useEffect } from "react";
 import { Alert, View } from "react-native";
 import { SocialSignIn } from "@/components/SocialSignIn";
 import { t } from "@/lib/i18n";
-import { Screen, space, Text, useToast } from "@/ui";
+import { Screen, space, Text } from "@/ui";
 
 const ids = { googleWebClientId: "preview", googleIosClientId: "preview", appleServicesId: "preview" };
 
 export default function SignInButtonsPreview() {
   const { flow, show } = useLocalSearchParams<{ flow?: string; show?: string }>();
-  const toast = useToast();
   const android = flow === "web";
   useEffect(() => {
     if (!__DEV__) return;
@@ -29,12 +28,11 @@ export default function SignInButtonsPreview() {
         cancel,
         { text: t("screens:settings.account.delete"), style: "destructive" },
       ]);
-    } else if (show === "cancelled") {
-      toast(t("screens:settings.account.notDeletedConfirmWithApple"), "error");
-    } else if (show === "apple-failed") {
-      Alert.alert(t("screens:settings.account.appleDidNotConfirm"), t(android ? "screens:settings.account.deleteAnywayAndroid" : "screens:settings.account.deleteAnywayIos"), [cancel, { text: t("screens:settings.account.deleteAnyway"), style: "destructive" }]);
+    } else if (show === "cancelled" || show === "apple-failed" || show === "other-apple-id") {
+      const words = deleteAnywayWords(show === "apple-failed" ? "error" : show, android ? "android" : "ios");
+      Alert.alert(words.title, words.body, [{ text: t("screens:settings.account.tryAgainWithApple") }, cancel, { text: t("screens:settings.account.deleteAnyway"), style: "destructive" }]);
     }
-  }, [show, android, toast]);
+  }, [show, android]);
   if (!__DEV__) return <Redirect href="/" />;
   const platform = android ? "android" : "ios";
   const appleFlow: AppleFlow = android ? "web" : "native";

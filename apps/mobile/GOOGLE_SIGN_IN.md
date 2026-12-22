@@ -196,7 +196,10 @@ app, its native config and its Expo fingerprint are the same as before. The exac
   posts the answer to 4Core's `apple-return` function, which hands it to the app at `fourcore://auth/apple`; the app
   signs in with the ID token and a nonce that never leaves the phone (`packages/core/src/apple-web.ts`, which also says
   what is and is not protected). Needs `EXPO_PUBLIC_APPLE_SERVICES_ID`. Supabase's redirect allow list is not used and
-  stays empty, Apple on or off, and every auth email is a code with nothing to click.
+  stays empty, Apple on or off, and every auth email is a code with nothing to click. The return link never reaches
+  the router (`routeForAppleReturn` in `apple-web.ts`, used by `src/app/+native-intent.tsx`): while the app is open
+  the member stays where they were, and the auth session reads the link through its own listener; from closed the
+  app starts at `/`. No token, code or state is ever in a route.
 - **Accounts**: the same rules as Google. A new Apple account has no profile until `start_profile`; under 16 or
   stopping onboarding deletes it; a password account with the same email is linked by Supabase. Apple gives the name
   only on the first sign-in, so it is saved on the account at once (`nameToKeep`). Hide My Email addresses
@@ -205,8 +208,9 @@ app, its native config and its Expo fingerprint are the same as before. The exac
   asks Apple for a fresh code (the sheet on iPhone, Apple's page on Android; neither signs in to Supabase, so no
   account can be made or linked), and `delete-account` swaps it at Apple and revokes it
   (`supabase/functions/delete-account/apple.ts`, rules in `packages/core/src/apple-revoke.ts`). Nothing is stored.
-  Closing Apple's sheet stops, and says the account is not deleted. If Apple fails or answers for another Apple
-  Account, the member can **Delete anyway** without Apple, and is told where to remove 4Core from their Apple Account.
-  Inert until its secrets exist; the account is deleted whatever Apple says.
+  If Apple's sheet or page is closed, Apple fails, or it answers for another Apple Account, the member can try again
+  or **Delete anyway** without Apple, and is told that nothing is deleted yet and where to remove 4Core from their
+  Apple Account afterwards (`deleteAnywayWords` in core). Inert until its secrets exist; the account is deleted
+  whatever Apple says.
 - Preview every button state: `fourcore://dev/sign-in-buttons` (add `?flow=web` for the Android button). The deletion
-  alerts: `?show=confirm`, `?show=cancelled` or `?show=apple-failed`.
+  alerts: `?show=confirm`, `?show=cancelled`, `?show=apple-failed` or `?show=other-apple-id`.

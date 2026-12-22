@@ -646,6 +646,8 @@ export function FinishProfileStep({ a, age, update, busy, serverError, onFinish,
         {disabled ? <Text variant="caption" tone="muted" align="center">{tx("screens:onboarding.steps.tickTheFirstBoxTo")}</Text> : null}
         <LinkButton label={tx("screens:onboarding.steps.privacyAndTerms")} onPress={() => setPrivacyOpen(true)} />
         <LinkButton label={tx("screens:onboarding.steps.cancelAndDeleteThisAccount")} onPress={onCancel} />
+        {/* A Hide My Email address, or a second email, makes a new account: say how to reach the one they have. */}
+        <Text variant="caption" tone="muted" align="center">{tx("screens:onboarding.steps.alreadyHaveAnAccount")}</Text>
       </>
     )}>
       <>

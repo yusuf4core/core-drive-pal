@@ -187,17 +187,31 @@ export function freshAppleCode(kept: { code: string; at: number } | null, now: n
 }
 
 /** What the phone got from Apple before deleting the account. */
-export type AppleForDeletionKind = "none" | "ready" | "cancelled" | "error";
+export type AppleForDeletionKind = "none" | "ready" | "cancelled" | "error" | "other-apple-id";
 
 /**
- * What happens next. Deleting an account never depends on Apple: a cancel stops (the member chose to), but when Apple
- * fails or answers for another Apple ID, the member is offered to delete anyway without Apple (delete-account deletes
- * with no credential, and Apple's link may then need removing by hand).
+ * What happens next. Deleting an account never depends on Apple. With a fresh Apple code (or no Apple sign-in) it
+ * deletes. Otherwise (Apple's sheet or page closed, Apple failing, or Apple answering for another Apple Account) the
+ * member is offered to try again or delete anyway, without Apple: delete-account deletes with no credential, and
+ * 4Core may then stay listed in their Apple Account until they remove it. A closed page counts too: on Android a
+ * member who cannot finish Apple's page (a forgotten Apple password) would otherwise have no way to delete in the app.
  */
-export function afterAppleForDeletion(kind: AppleForDeletionKind): "delete" | "stop" | "offer-delete-anyway" {
-  if (kind === "cancelled") return "stop";
-  if (kind === "error") return "offer-delete-anyway";
-  return "delete";
+export function afterAppleForDeletion(kind: AppleForDeletionKind): "delete" | "offer-delete-anyway" {
+  return kind === "none" || kind === "ready" ? "delete" : "offer-delete-anyway";
+}
+
+/**
+ * The words for "delete anyway": what happened (nothing is deleted yet), then what Delete anyway does and does not do,
+ * with where to remove 4Core from the Apple Account on this phone.
+ */
+export function deleteAnywayWords(kind: Exclude<AppleForDeletionKind, "none" | "ready">, platform: "ios" | "android"): { title: string; body: string } {
+  const why = {
+    cancelled: { title: t("screens:settings.account.deleteWithoutApple"), lead: t("screens:settings.account.appleClosedNothingDeleted") },
+    error: { title: t("screens:settings.account.appleDidNotConfirm"), lead: t("screens:settings.account.appleFailedNothingDeleted") },
+    "other-apple-id": { title: t("screens:settings.account.differentAppleAccount"), lead: t("screens:settings.account.otherAppleIdNothingDeleted") },
+  }[kind];
+  const how = platform === "ios" ? t("screens:settings.account.deleteAnywayIos") : t("screens:settings.account.deleteAnywayAndroid");
+  return { title: why.title, body: `${why.lead}\n\n${how}` };
 }
 
 /**
