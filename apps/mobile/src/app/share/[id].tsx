@@ -144,10 +144,10 @@ export default function ShareScreen() {
     >
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
         <View style={{ flexGrow: 1, flexBasis: 150 }}>
-          <SegmentedControl options={[{ value: "story", label: SHARE_SIZES.story.label }, { value: "post", label: SHARE_SIZES.post.label }]} value={size} onChange={(to) => { setStartAt(index); setSize(to); }} />
+          <SegmentedControl role="choice" accessibilityLabel={t("screens:ui.access.shareSize")} options={[{ value: "story", label: SHARE_SIZES.story.label }, { value: "post", label: SHARE_SIZES.post.label }]} value={size} onChange={(to) => { setStartAt(index); setSize(to); }} />
         </View>
         <View style={{ flexGrow: 1, flexBasis: 150 }}>
-          <SegmentedControl options={[{ value: "dark", label: t("screens:share.id.dark") }, { value: "light", label: t("screens:share.id.light") }]} value={style} onChange={setStyle} />
+          <SegmentedControl role="choice" accessibilityLabel={t("screens:ui.access.shareStyle")} options={[{ value: "dark", label: t("screens:share.id.dark") }, { value: "light", label: t("screens:share.id.light") }]} value={style} onChange={setStyle} />
         </View>
       </View>
 

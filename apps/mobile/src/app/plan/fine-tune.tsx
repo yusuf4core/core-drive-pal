@@ -122,6 +122,8 @@ export default function FineTuneScreen() {
           <Text variant="caption" tone="muted">{nowInjuries.length ? nowInjuries.map((i) => INJURY_LABELS[i]).join(", ") : nowAnswer === "yes" ? t("screens:plan.fineTune.tellUsWhere") : nowAnswer === "no" ? t("screens:plan.fineTune.none") : t("screens:plan.fineTune.notAnsweredYet")}</Text>
         </View>
         <SegmentedControl
+          role="choice"
+          accessibilityLabel={t("screens:plan.fineTune.injuriesOrPain")}
           options={[{ value: "no", label: t("screens:plan.fineTune.no") }, { value: "yes", label: t("screens:plan.fineTune.yes") }]}
           value={nowAnswer}
           onChange={(v) => {
