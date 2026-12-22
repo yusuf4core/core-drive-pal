@@ -406,6 +406,18 @@ describe("metrics: “Couldn’t sync just now” goes once a sync works", () =>
     expect(syncFailedStill(later, [app("google_health", "2026-12-20T09:30:00Z"), before[1]])).toBe(true);
   });
 
+  test("a pull that moved one app on and then failed keeps the line, when the failure is taken after the pull", () => {
+    // The server synced Google Health to 09:00, then the phone's Health Connect import threw.
+    const before = [app("google_health", "2026-12-21T08:00:00Z"), app("health_connect", "2026-12-21T08:00:00Z")];
+    const afterPull = [app("google_health", "2026-12-21T09:00:00Z"), app("health_connect", "2026-12-21T08:00:00Z")];
+    // Taken before the pull (the mistake), the same list would clear the line though Health Connect still fails.
+    expect(syncFailedStill(syncFailureFrom(before), afterPull)).toBe(false);
+    // Taken after it, as the app does, the line stays until something syncs again.
+    const failure = syncFailureFrom(afterPull);
+    expect(syncFailedStill(failure, afterPull)).toBe(true);
+    expect(syncFailedStill(failure, [afterPull[0], app("health_connect", "2026-12-21T10:00:00Z")])).toBe(false);
+  });
+
   test("metricsStatus then shows the figures without the line", () => {
     const failure = syncFailureFrom(before);
     const synced = [app("google_health", "2026-12-21T09:30:00Z"), before[1]];

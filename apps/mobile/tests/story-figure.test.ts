@@ -4,7 +4,7 @@
 import { describe, expect, test } from "bun:test";
 import { liftText, movedWords } from "@4core/core/recap";
 import { METRIC, type Units } from "@4core/core/units";
-import { FIGURE_LINE_PITCH, FIGURE_MAX_SCALE, FIGURE_MIN_SHARE, FIGURE_ONE_LINE_CUT, figureLayout as layoutOrNull, figureText } from "../src/components/recap/figure";
+import { FIGURE_LINE_PITCH, FIGURE_MAX_SCALE, FIGURE_MIN_SHARE, FIGURE_ONE_LINE_CUT, figureLayout as layoutOrNull, figureText, oneLineFloor } from "../src/components/recap/figure";
 import { lineWidth, ringFont } from "../src/lib/ring-label";
 import { space, type as typeScale } from "../src/ui/tokens";
 
@@ -58,36 +58,54 @@ describe("story figure", () => {
     }
   }
 
-  test("a total too long for one line wraps between the number and its unit, never inside either", () => {
-    const value = moved(120_000, 0, METRIC);
+  test("a total too long for one line at 56 pt or more wraps between the number and its unit, never inside either", () => {
+    const value = moved(999_999, 0, METRIC);
+    expect(value).toBe("999,999 kg");
     expect(figureText(value)).toBe(value);
-    // One line would need more than the one-line cut, so it wraps instead, at full size.
-    expect(SE / drawn(value, false, FULL)).toBeLessThan(1 - FIGURE_ONE_LINE_CUT);
+    // On one line it would be smaller than the default 56 pt, so it wraps instead.
+    expect(FULL * (SE / drawn(value, false, FULL))).toBeLessThan(56);
     const f = figureLayout(value, SE, FIGURE_MAX_SCALE);
-    expect(f.lines).toEqual(value.split(" "));
-    expect(f.fontSize).toBe(78.4);
+    expect(f.lines).toEqual(["999,999", "kg"]);
+    expect(f.fontSize).toBeGreaterThanOrEqual(56);
+    for (const line of f.lines) expect(drawn(line, false, f.fontSize)).toBeLessThanOrEqual(SE);
   });
 
-  for (const [bold, scale] of [[false, 1.35], [false, 1.4], [true, 1.35]] as const) {
-    test(`“18,480 kg” sits on one line at ${scale}x${bold ? " with Bold Text" : ""}, so “kg” is never alone`, () => {
-      const value = moved(18_480, 0, METRIC);
-      expect(value).toBe("18,480 kg");
-      const f = figureLayout(value, SE, scale, bold);
-      expect(f.lines).toEqual(["18,480 kg"]);
-      expect(f.lineGap).toBe(0);
-      expect(drawn(f.lines[0]!, bold, f.fontSize)).toBeLessThanOrEqual(SE);
-      // A cut of 20% at most from the size at this text size.
-      expect(f.fontSize).toBeGreaterThanOrEqual(56 * scale * 0.8);
-    });
+  // The five-digit totals and long distances from the code review, at the two largest figure sizes, regular and bold.
+  // Each needs a cut of 13% to 26.7% to sit on one line: all within “never smaller than the default 56 pt”.
+  const TABLE = ["18,480 kg", "99,999 kg", "6,213.7 mi", "1,250.5 km"];
+  for (const value of TABLE) {
+    for (const bold of [false, true]) {
+      for (const scale of [1.35, 1.4]) {
+        test(`“${value}” sits on one line at ${scale}x${bold ? " with Bold Text" : ""}, never below 56 pt`, () => {
+          const f = figureLayout(value, SE, scale, bold);
+          expect(f.lines).toEqual([value]);
+          expect(f.lineGap).toBe(0);
+          expect(drawn(f.lines[0]!, bold, f.fontSize)).toBeLessThanOrEqual(SE);
+          expect(f.fontSize).toBeGreaterThanOrEqual(56);
+        });
+      }
+    }
   }
 
-  test("“18,480 kg” at 1.4x with Bold Text measures just past the 20% cut, so it wraps with its lines close", () => {
-    // Bold is measured with a margin over the regular widths, so one line would need a 20.1% cut here.
+  test("the totals in that table are what the recap writes", () => {
+    expect(moved(18_480, 0, METRIC)).toBe("18,480 kg");
+    expect(moved(99_999, 0, METRIC)).toBe("99,999 kg");
+  });
+
+  test("“18,480 kg” with Bold Text at 1.4x needs a 20.1% cut, more than the old 20% limit, and now sits on one line", () => {
     expect(SE / drawn("18,480 kg", true, FULL)).toBeLessThan(0.8);
-    const f = figureLayout("18,480 kg", SE, 1.4, true);
-    expect(f.lines).toEqual(["18,480", "kg"]);
-    expect(f.fontSize).toBe(78.4);
-    expect(f.lineHeight + f.lineGap).toBe(Math.round(78.4 * 1.1));
+    expect(figureLayout("18,480 kg", SE, 1.4, true).lines).toEqual(["18,480 kg"]);
+  });
+
+  test("at the default text size a six-digit total may lose up to 20% to stay on one line", () => {
+    // 56 pt would allow no cut at all here, so the 20% limit applies instead.
+    expect(oneLineFloor(56)).toBeCloseTo(44.8, 5);
+    expect(oneLineFloor(78.4)).toBe(56);
+    expect(oneLineFloor(75.6)).toBe(56);
+    const f = figureLayout(moved(999_999, 0, IMPERIAL), SE, 1);
+    expect(f.lines).toHaveLength(1);
+    expect(f.fontSize).toBeGreaterThanOrEqual(44.8);
+    expect(f.fontSize).toBeLessThan(56);
   });
 
   test("a lift keeps its number with its unit and × with the reps, so it breaks only between them, never shrunk to one line", () => {
@@ -106,6 +124,11 @@ describe("story figure", () => {
     expect(f.lineHeight).toBe(Math.ceil(f.fontSize * (typeScale.figure.lineHeight / typeScale.figure.fontSize)));
     expect(f.lineHeight + f.lineGap).toBe(Math.round(f.fontSize * 1.1));
     expect(f.lineGap).toBeLessThan(0);
+  });
+
+  test("the floor is half the size", () => {
+    // Literal on purpose: changing the floor must fail here.
+    expect(FIGURE_MIN_SHARE).toBe(0.5);
   });
 
   test("the text size cap is 1.4x", () => {

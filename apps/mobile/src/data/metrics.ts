@@ -56,10 +56,13 @@ export function useMetrics() {
       await syncNow();
       setSyncFailure(null);
     } catch {
-      setSyncFailure(syncFailureFrom(apps.data ?? []));
+      // The failed pull may already have moved one app's time on (the server sync ran, the phone's import did not), so
+      // the failure is kept against the connections as they are now, not as they were before it.
+      const fresh = await apps.refetch().catch(() => null);
+      setSyncFailure(syncFailureFrom(fresh?.data ?? apps.data ?? []));
       await days.refetch();
     }
-  }, [syncNow, days, apps.data]);
+  }, [syncNow, days, apps]);
   const syncFailed = syncFailedStill(syncFailure, apps.data ?? []);
   // A failed refresh keeps the figures already on screen: the load error shows only when there are none.
   const status = metricsStatus({ pending: days.isPending, failed: days.isError, hasData: days.data !== undefined, syncFailed });

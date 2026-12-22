@@ -3,10 +3,12 @@
 //
 // A figure wraps only at a space, so a line never breaks inside a number or a unit. A lift ("100 kg × 6") keeps "× 6"
 // together and its number with its unit, so it can only break as "100 kg" / "× 6". Any other value ("18,480 kg") is
-// first made smaller to sit on one line, when that needs a cut of FIGURE_ONE_LINE_CUT or less, so its unit never sits
-// alone on a line of its own. Past that it wraps at its plain space ("999,999" / "kg"). If even one word is wider than
-// the card at the member's text size, the figure is made smaller until that word fits, so nothing breaks mid-word or
-// runs off the card. A figure whose word would not fit even at FIGURE_MIN_SHARE is not a figure: the card shows it as
+// first made smaller to sit on one line, as long as it stays at least the default figure size (56 pt) or loses no more
+// than FIGURE_ONE_LINE_CUT, whichever allows more. So at the larger text sizes it is never smaller than for someone who
+// never changed theirs, and at the default size a six-digit total can still lose a little to stay on one line. Its unit
+// never sits alone on a line of its own. Past that it wraps at its plain space ("999,999" / "kg"). If even one word is
+// wider than the card at the member's text size, the figure is made smaller until that word fits, so nothing breaks
+// mid-word or runs off the card. A figure whose word would not fit even at FIGURE_MIN_SHARE is not a figure: the card shows it as
 // a word instead (null).
 //
 // Wrapped lines are drawn as one Text each, so their baselines can sit FIGURE_LINE_PITCH apart while every line keeps
@@ -18,12 +20,18 @@ import { type as typeScale } from "../../ui/tokens";
 export const FIGURE_MAX_SCALE = 1.4;
 /** The smallest a figure is made to fit, as a share of its size at the member's text size. */
 export const FIGURE_MIN_SHARE = 0.5;
-/** The most a value other than a lift is made smaller to stay on one line, as a share of its size. */
+/**
+ * A value other than a lift is made smaller to stay on one line down to the default figure size, or by this share of
+ * its size when that allows more (at and near the default text size).
+ */
 export const FIGURE_ONE_LINE_CUT = 0.2;
+
+/** The smallest a value other than a lift is made to stay on one line, at this full size. */
+export const oneLineFloor = (full: number) => Math.min(typeScale.figure.fontSize, full * (1 - FIGURE_ONE_LINE_CUT));
 /** Baseline to baseline on a wrapped figure, as a share of its size, so the lines read as one figure. */
 export const FIGURE_LINE_PITCH = 1.1;
 
-const NBSP = " ";
+const NBSP = "\u00a0";
 
 /** The figure's text, with no-break spaces where it must not wrap. Display only: the words and pictures keep theirs. */
 export function figureText(value: string): string {
@@ -71,7 +79,7 @@ export function figureLayout(value: string, column: number, fontScale: number, b
   const whole = width(text, font, full);
   const widest = Math.max(0, ...words.map((word) => width(word, font, full)));
   let share = 1;
-  if (whole > column && !text.includes("×") && column / whole >= 1 - FIGURE_ONE_LINE_CUT) share = column / whole;
+  if (whole > column && !text.includes("×") && full * (column / whole) >= oneLineFloor(full)) share = column / whole;
   else if (widest > column) {
     if (column / widest < FIGURE_MIN_SHARE) return null;
     share = column / widest;
