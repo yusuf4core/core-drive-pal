@@ -14,6 +14,7 @@ import { FEATURES } from "@/lib/features";
 import { openConfirm } from "@/lib/log-draft";
 import { useFormat } from "@/lib/units";
 import { ChevronRight, fonts, radius, space, Text, useColours } from "@/ui";
+import { useKeepStreakLine } from "@/components/fuel/useKeepStreakLine";
 
 /**
  * What + Log opens. Search across foods, saved meals and exercises, with recents and saved meals at the top.
@@ -51,7 +52,7 @@ export default function LogSheet() {
   };
 
   return (
-    <SheetScreen title={t("screens:log.index.log")}>
+    <SheetScreen title={t("screens:log.index.log")} subtitle={useKeepStreakLine() ?? undefined}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 48, borderRadius: radius.inner, backgroundColor: c.surface2, paddingHorizontal: space.md }}>
         <Search size={18} color={c.textMuted} />
         <TextInput

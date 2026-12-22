@@ -224,5 +224,10 @@
       "Explorer": "Explorer",
       "Social": "Social"
     }
+  },
+  "keepStreak": {
+    "keep_one": "Keep your {{count}}-day streak: log a meal, hit your water target or finish a workout today.",
+    "keep_other": "Keep your {{count}}-day streak: log a meal, hit your water target or finish a workout today.",
+    "start": "Start a streak today: log a meal, hit your water target or finish a workout."
   }
 }
