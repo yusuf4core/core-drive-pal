@@ -60,6 +60,30 @@ Play (release): in Play Console, **Test and release**, **App integrity**, **App 
 certificate SHA-1** and make a second Android client (`4Core Android Play`) with it. Do the same with the **Upload
 key** SHA-1 if you install builds signed with the upload key.
 
+EAS builds (the `development` and `preview` APKs, installed straight from expo.dev): these are signed with the keystore
+EAS keeps for the app, which is neither the debug key nor Play's app signing key. Without a client for it, Google's
+sheet on those builds fails with `DEVELOPER_ERROR` (code 10) and the app says “Couldn’t sign in with Google”. EAS uses
+one keystore for every profile unless told otherwise, so one client covers both:
+
+1. From `apps/mobile`: `bunx eas-cli credentials -p android`, choose the `preview` build profile, then
+   **Keystore: Manage everything needed to build your project**. EAS prints the keystore's **SHA1 Fingerprint** (and
+   SHA256). Fingerprints are public, not secrets; never choose an option that downloads or prints the keystore itself.
+2. Google Cloud, same project, **Clients**, **Create client**, type **Android**. Name `4Core Android EAS`. Package
+   name `com.fourcorenutrition.app`. Paste the SHA-1. **Create**.
+3. If Play Console's **Upload key certificate** SHA-1 is the same as this one (EAS uploads with its keystore), this
+   client is also the upload key client above: do not make it twice.
+4. Nothing goes in the app or in EAS environment variables: on Android the app sends the **Web** client ID
+   (`EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, already on EAS for `development`, `preview` and `production`), and Google
+   matches the Android client by package and SHA-1. The ID token's audience is the Web client, so Supabase does not
+   need this client's ID, though listing it does no harm.
+5. It can take a few minutes to apply. Then install the preview APK and tap **Continue with Google**.
+
+The SHA-256 of each key is not needed for Google sign-in. It is what `apps/site/site.config.json` lists for Android app
+links.
+
+No `google-services.json` is needed for Google sign-in: the native library takes the Web client ID from the app. That
+file is only for push notifications (`GOOGLE_SERVICES_JSON`).
+
 ## 6. Supabase
 
 1. Supabase dashboard, your project, **Authentication**, **Sign In / Providers**, **Google**.
@@ -148,8 +172,35 @@ Never use a key without restrictions, and never this key for anything but the An
    Google user from Sign in (kept and signed in, onboarding from the date of birth finishes the account; under 16, or
    Cancel at the first question, deletes it).
 
+### What the app does on Android when Google sign-in goes wrong
+
+| What happened | Google's code | What the member sees |
+| --- | --- | --- |
+| Closed the sheet | `12501` | Nothing: back where they were |
+| No Google Play services (some phones) | `PLAY_SERVICES_NOT_AVAILABLE` | “Google sign-in needs Google Play services on this phone. Use your email instead.” |
+| The build's key is not on a Google Android client | `10` (`DEVELOPER_ERROR`) | “Couldn’t sign in with Google. Try again, or use your email.” The crash report trail records `setup` |
+| Google not switched on in Supabase | | “Google sign-in isn’t switched on yet.” |
+| Offline | | “That didn’t work. Check your connection and try again.” |
+
+The rules are `providerFailure` and `socialSignInError` in `packages/core/src/social-sign-in.ts`.
+
 ## Sign in with Apple
 
-Built and hidden. Once the Apple developer account is approved: turn on Sign in with Apple for the App ID, set
-`FEATURES.appleSignIn` to true in `src/lib/features.ts`, build with `APPLE_SIGN_IN=1`, and enable Apple in Supabase
-with the bundle ID as the client ID.
+Built and hidden behind `FEATURES.appleSignIn` (false) and `APPLE_SIGN_IN=1` at build time (unset). With both off the
+app, its native config and its Expo fingerprint are the same as before. The exact steps to switch it on are in
+`WAITING_FOR_YUSUF.md` under “Sign in with Apple and Google on Android”.
+
+- **iPhone**: Apple's own button (Apple first, then Google), Apple's sheet, the ID token with a SHA-256 hashed nonce to
+  Supabase `signInWithIdToken`. Needs the Apple provider on in Supabase with the bundle ID as a client ID.
+- **Android**: Apple has no sheet, so the drawn Apple button opens Supabase's Apple page in an auth session (PKCE) that
+  returns to `fourcore://auth/callback`. That one address must be on Supabase's redirect allow list, and only once
+  Apple is on: `APPLE_SIGN_IN=1 bun run auth:config` adds it, and without the variable the list stays empty.
+- **Accounts**: the same rules as Google. A new Apple account has no profile until `start_profile`; under 16 or
+  stopping onboarding deletes it; a password account with the same email is linked by Supabase. Apple gives the name
+  only on the first sign-in, so it is saved on the account at once (`nameToKeep`). Hide My Email addresses
+  (`@privaterelay.appleid.com`) are real addresses; Account says “Hidden by Apple. Emails still reach you.”
+- **Deleting the account** revokes Apple's token, as Apple requires: the phone asks Apple for a fresh credential (the
+  sheet on iPhone, the web page on Android), and `delete-account` swaps it at Apple and revokes it
+  (`supabase/functions/delete-account/apple.ts`, rules in `packages/core/src/apple-revoke.ts`). Nothing is stored.
+  Inert until its secrets exist; the account is deleted whatever Apple says.
+- Preview every button state: `fourcore://dev/sign-in-buttons` (add `?flow=web` for the Android button).

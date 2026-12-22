@@ -62,6 +62,8 @@ describe("a provider sheet that did not finish", () => {
   });
   it("Apple not switched on in Supabase says so", () => {
     expect(socialSignInError(new Error("Unsupported provider: provider is not enabled"), "apple")).toBe("Apple sign-in isn’t switched on yet.");
+    // How Supabase words it for an ID token from a provider that is off.
+    expect(socialSignInError(new Error('Provider (issuer "https://appleid.apple.com") is not enabled'), "apple")).toBe("Apple sign-in isn’t switched on yet.");
   });
 });
 

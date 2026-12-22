@@ -250,3 +250,62 @@ Both are built and off until their keys are set. The app runs normally without t
    flag to true. Until then the card offers only the member’s own music. When it goes on, add the playlists back to the
    privacy page (`apps/site/pages/privacy.html`): the Music row in the table, and “start a 4Core playlist” in the Spotify
    section.
+
+## Sign in with Apple and Google on Android (branch `claude/sign-in-apple-google`)
+
+Built and tested as far as possible without the Apple account. Nothing here was entered by an agent: every console,
+secret and setting below is yours. Sign in with Apple stays off until step B7.
+
+### A. Google sign-in on Android (can be done now)
+
+1. **A Google Android client for the EAS keystore.** The `development` and `preview` APKs from EAS are signed with the
+   keystore EAS keeps, which is not the debug key or Play's app signing key, so Google sign-in on them fails with
+   `DEVELOPER_ERROR` until it has its own client. From `apps/mobile`: `bunx eas-cli credentials -p android` > build
+   profile `preview` > Keystore. Copy the **SHA1 Fingerprint** it shows (a fingerprint is public; never download the
+   keystore). Google Cloud console > the 4Core project > Google Auth Platform > **Clients** > **Create client** >
+   **Android**, name `4Core Android EAS`, package `com.fourcorenutrition.app`, the SHA-1. Create. If it matches the
+   Play **Upload key certificate** SHA-1 (Play Console > Test and release > App integrity > App signing), it is the
+   same key: one client is enough.
+2. Nothing to add to EAS: the app sends the Web client ID (`EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, already on EAS for
+   `development`, `preview` and `production`). No `google-services.json` is needed for sign-in.
+3. **Publish the consent screen** out of Testing (Google Auth Platform > **Audience** > **Publish app**) before
+   anyone outside the test users signs in. The scopes are non-sensitive, so Google does not review it.
+4. **Check on an Android phone** with the preview build: a new Google account from the last onboarding step; an
+   existing password account with the same email from Sign in (lands in it); a new Google account from Sign in
+   (onboarding finishes it; under 16, or stopping at the first question, deletes it); sign out; delete the account
+   (Profile > Account > Delete account).
+
+### B. Sign in with Apple (once the Apple developer account is approved)
+
+1. **Apple developer account > Certificates, Identifiers & Profiles > Identifiers** > the App ID
+   `com.fourcorenutrition.app` > tick **Sign in with Apple** (primary App ID). Save.
+2. **A Services ID for Android**: Identifiers > **+** > Services IDs, for example `com.fourcorenutrition.signin`,
+   tick Sign in with Apple > Configure: primary App ID as above, domain `<project-ref>.supabase.co`, return URL
+   `https://<project-ref>.supabase.co/auth/v1/callback`. Save.
+3. **A key**: Keys > **+** > tick Sign in with Apple, choose the primary App ID. Download the `.p8` (once only) and
+   note its **Key ID** and your **Team ID**. Keep the file off git and out of chat.
+4. **Supabase > Authentication > Sign In / Providers > Apple**: enable. **Client IDs**: `com.fourcorenutrition.app`
+   (iPhone) and the Services ID from step 2 (Android), comma separated. **Secret Key (for OAuth)**: a client secret made
+   from the `.p8`, Team ID, Key ID and Services ID with the generator on Supabase's “Login with Apple” guide (it runs
+   in your browser). Only Android needs it; the iPhone sign-in works without. It lasts 6 months at most: put a
+   reminder in your calendar to make a new one before it expires, or Android Apple sign-in stops.
+5. **The one redirect address (your decision).** Apple on Android returns to the app through Supabase, which only
+   redirects to listed addresses. The list is empty today on purpose (email codes, no links). Turning Apple on for
+   Android needs exactly one entry: `fourcore://auth/callback`. Why it is safe: the sign-in uses PKCE, so the code that
+   comes back is useless without a secret that never leaves the phone; no email or other flow uses it. If you agree,
+   run from the repo root on an up-to-date main: `APPLE_SIGN_IN=1 bun run auth:config` (without `APPLE_SIGN_IN=1` the
+   list stays empty). If you would rather not, leave Apple for iPhone only: skip steps 2 and 5, and the Android button
+   would need to stay hidden (tell the next session to gate it on iOS).
+6. **Supabase > Edge Functions > Secrets** (so deleting an account revokes Apple's token, as Apple requires):
+   `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` (the `.p8` file's contents) and `APPLE_SERVICES_ID` (step 2).
+   Until they exist, delete-account still deletes the account and logs `apple-revoke` `not-configured`.
+7. **Switch it on**: set `appleSignIn: true` in `apps/mobile/src/lib/features.ts` (the test
+   `apps/mobile/tests/apple-sign-in.test.ts` must be changed in the same commit: it fails on purpose while the flag is
+   on), add `APPLE_SIGN_IN=1` to the EAS `development`, `preview` and `production` environments (plain text), and make
+   new iOS and Android builds: the capability is native config, so this cannot ship as an update.
+8. **Hide My Email**: Apple developer account > Services > **Sign in with Apple for Email Communication** > register
+   the sending domain (`app.4corefuel.com`) and the from address Resend sends auth emails from, with SPF passing. Until
+   then, codes sent to `@privaterelay.appleid.com` addresses are dropped by Apple's relay.
+9. **Check**: on an iPhone, Continue with Apple from the last onboarding step, from Sign in, and with an email that
+   already has a password account; delete an Apple account (Apple's sheet asks once, then it goes) and confirm in
+   Settings > Apple ID > Sign in with Apple that 4Core is gone. On Android, the same with the Apple button.

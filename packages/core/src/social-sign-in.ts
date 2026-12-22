@@ -66,7 +66,7 @@ export function socialSignInError(e: unknown, provider: SocialProvider): string 
   if (providerFailure(provider, errorCode(e)) === "play-services") return t("errors:socialSignIn.needsPlayServices");
   if (e instanceof UnderAgeError) return t("errors:socialSignIn.youMustBe16Or");
   if (isNetworkFailure(e) || OFFLINE_WORDS.test(said(e))) return t("errors:socialSignIn.thatDidnTWorkCheck");
-  if (/provider is not enabled|unsupported provider/i.test(said(e))) return t("errors:socialSignIn.signInIsnTSwitched", { name });
+  if (/provider\b.*\bnot enabled|unsupported provider/i.test(said(e))) return t("errors:socialSignIn.signInIsnTSwitched", { name });
   return t("errors:socialSignIn.couldnTSignInWith", { name });
 }
 
