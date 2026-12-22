@@ -3,7 +3,7 @@
 Kept by the lead planner (Fable 5.2). Updated after every step. If a session stops, the next one resumes from here:
 read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 22 Dec 13:33 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 22 Dec 13:35 UTC)
 
 - **Sign-in PR is open: #116 (22 Dec 13:21 UTC), in review, yours to merge (auth).** Google on Android: the code
   already worked; two clearer error messages added. **One real gap found: EAS development and preview APKs are
@@ -14,8 +14,13 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 - **Correction (22 Dec 13:33 UTC): #115 is not ready to try or merge yet.** I put it on your Ready list at 13:20 after both
   reviews passed at `d08530f`, and told you to try the Android preview build. **Both of its Android builds failed**
   (I read their states from EAS myself: “Unknown error” in the “Configure expo-updates” phase, before any Kotlin was
-  compiled), so its native module has never been compiled anywhere. Item 9 is now marked held. Its session says the
-  build log needs your sign-in on expo.dev to read. The reviews of the code and words still stand.
+  compiled), so its native module has never been compiled anywhere. Item 9 is now marked held. The reviews of
+  the code and words still stand.
+  **Cause found (13:35 UTC, from the build log, which the EAS command line on this Mac can read): not the code.** The
+  build was started from a folder that still had another branch’s packages installed (`@expo/ui` 58.2.0, where #115’s
+  lockfile and EAS have 58.1.0), so the two sides worked out different runtime versions and EAS stopped before
+  compiling. A clean install in that folder before building should cure it. Sent to its session. It still needs a
+  build to pass, and none can start until 1 January if the quota report is right.
 - **No new Android builds until 1 January (reported by the other session at about 13:27 UTC; I have not checked the
   account’s usage page).** It says the EAS account has used its free Android builds for the month. Builds already
   running carry on: #116 sign-in and #113 at `365853e` were still building when I looked. My agents do not start
@@ -638,6 +643,8 @@ review links to its PR comment, which carries the real time. From here, times ar
 
 9. **HELD, not ready (22 Dec 13:33 UTC): both Android builds of this PR failed, so its Kotlin has never been compiled.
    Leave it until a build passes. Everything below is as it stood when both reviews passed.**
+   Cause (13:35 UTC): the build was started with another branch’s packages installed, so EAS stopped on a runtime
+   version mismatch before compiling. Not the code (builds table has the detail).
    **#115 Android media controls for any music app; Spotify sign-in removed**
    ([PR](https://github.com/yusuf4core/core-drive-pal/pull/115), head `d08530f`, CI green, 3 commits behind main:
    press “Update branch”; no conflicts). **Big design change (a feature removed) with a native module and
@@ -971,8 +978,11 @@ findings open, so they are for trying the feature, not for sign-off. An APK inst
 App info > Allow restricted settings before Android lets #115 have notification access (Android 13 and later).
 
 **States read from EAS by me on 22 Dec at 13:33 UTC** (the six newest; the first two rows I have not read). Both #115
-builds failed with “Unknown error” in the “Configure expo-updates” phase, so there is no #115 app to install; the
-log is on the build page and needs the owner’s sign-in. **The other session reports that the account has used its
+builds failed with “Unknown error” in the “Configure expo-updates” phase, so there is no #115 app to install.
+**Why (13:35 UTC, read from the log of `b689e466`):** “Runtime version mismatch”: the machine that started the build
+had `@expo/ui` 58.2.0 installed (the widgets and timers branches pin that), while #115’s lockfile and EAS have
+58.1.0. EAS stops there, before Gradle. Not a fault in #115’s code; a frozen-lockfile install in its folder before
+the next build should cure it. The #86 build that finished shows no mismatch in the same phase. **The other session reports that the account has used its
 free Android builds until 1 January, so no new builds can start** (not checked by me). #86’s newest commit
 `b19d6e7` therefore has no build: the `500f24a` one is the closest.
 
