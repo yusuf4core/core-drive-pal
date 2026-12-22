@@ -15,6 +15,7 @@ import { haptic } from "@/lib/haptics";
 import { appleAvailable, googleAvailable } from "@/lib/social-sign-in";
 import { clearThisPhone } from "@/lib/push";
 import { db } from "@/lib/supabase";
+import { PlusDeleteNote } from "@/components/plus/PlusManage";
 import { ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours, useToast } from "@/ui";
 
 const DELETE_URL = "https://app.4corefuel.com/delete-account";
@@ -131,6 +132,7 @@ export default function AccountScreen() {
       </ListGroup>
       <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>
         {t("screens:settings.account.yourAccountClosesStraightAway")}</Text>
+      <PlusDeleteNote />
     </Screen>
   );
 }

@@ -1,7 +1,8 @@
 // The 4Core Plus paywall, as a sheet. Reached only from Profile > Subscription or from a tapped Plus feature
 // (`?feature=<id>` adds the one-line note). Never for an under 18, never with Plus off, never in onboarding.
 // The drawing is components/plus/PaywallView.tsx; the store is lib/purchases.ts.
-import { isAdultOn, manageUrl, PLUS_FEATURES, type PaywallState, type PlusFeature, type PlusPeriod } from "@4core/core/plus";
+import { isAdultOn, PAYWALL_COPY_VERSION, PLUS_CATALOGUE, PLUS_FEATURES, plusPrice, type PaywallState, type PlusFeature, type PlusPeriod } from "@4core/core/plus";
+import { recordPlusPurchase } from "@4core/api";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Linking } from "react-native";
@@ -10,7 +11,8 @@ import { usePlusOffer, usePlusStanding } from "@/data/plus";
 import { useProfile } from "@/data/queries";
 import { track } from "@/lib/analytics";
 import { FEATURES } from "@/lib/features";
-import { buyPlus, restorePurchases, thisStore } from "@/lib/purchases";
+import { buyPlus, fakeStore, restorePurchases, thisStore } from "@/lib/purchases";
+import { db } from "@/lib/supabase";
 import { PRIVACY_URL, TERMS_URL } from "@/lib/support";
 import { t } from "@/lib/i18n";
 import { useToast } from "@/ui";
@@ -45,11 +47,32 @@ function Paywall({ ready }: { ready: boolean }) {
     : offer.isError ? "offline"
     : outcome ?? "ready";
 
+  const prices = offer.data?.ok ? offer.data.offer.prices : { monthly: null, annual: null };
+
   const subscribe = async () => {
     if (!selected || buying) return;
     setBuying(true);
     setOutcome(null);
     void track("plus_purchase_started");
+    // What the member was shown is kept before the store's sheet opens (plus_purchase_records): a dispute under the UK
+    // subscription rules needs it. If it cannot be kept, nothing is bought. Never with the pretend store.
+    if (!fakeStore) {
+      const shown = prices[selected];
+      try {
+        await recordPlusPurchase(db, {
+          copyVersion: PAYWALL_COPY_VERSION,
+          product: thisStore === "play" ? PLUS_CATALOGUE[selected].playProduct : PLUS_CATALOGUE[selected].appStoreProduct,
+          priceShown: plusPrice(selected, shown),
+          price: shown?.price ?? null,
+          currency: shown?.currencyCode ?? null,
+          store: thisStore === "play" ? "play_store" : "app_store",
+        });
+      } catch {
+        setBuying(false);
+        setOutcome("failed");
+        return;
+      }
+    }
     const r = await buyPlus(selected);
     setBuying(false);
     if (r === "done") {
@@ -73,7 +96,6 @@ function Paywall({ ready }: { ready: boolean }) {
     }
   };
 
-  const prices = offer.data?.ok ? offer.data.offer.prices : { monthly: null, annual: null };
   return (
     <PaywallView
       store={thisStore}
@@ -91,7 +113,6 @@ function Paywall({ ready }: { ready: boolean }) {
       restoring={restoring}
       buying={buying}
       onClose={() => router.back()}
-      onOpenStore={() => void Linking.openURL(manageUrl(thisStore))}
       onTerms={() => void Linking.openURL(TERMS_URL)}
       onPrivacy={() => void Linking.openURL(PRIVACY_URL)}
     />

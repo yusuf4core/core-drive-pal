@@ -1,10 +1,11 @@
 // The 4Core Plus paywall, drawn from props alone so the development preview can show every state
 // (fourcore://dev/plus). The screen that buys is src/app/plus.tsx. Words and rules: packages/core/src/plus.ts.
 //
-// Plain and calm: both prices, the yearly saving, that it renews until cancelled and how to cancel, with a link
-// straight to the store's subscriptions page. Nothing is chosen for the member, there is one primary action, and no
-// countdowns, trials or pressure.
-import { paywallCopy, paywallStateLine, planLines, plusBenefits, type PaywallState, type PlusFeature, type PlusPeriod, type Store, type StorePrice } from "@4core/core/plus";
+// Plain and calm: both prices, the billed amount first and the yearly plan's monthly equivalent smaller, the key
+// information the UK subscription rules ask for directly above the buy button, and links to the 4Core Plus terms,
+// Privacy and Restore. Nothing is chosen for the member, there is one primary action, and no countdowns, trials or
+// pressure.
+import { keyInformation, paywallCopy, paywallStateLine, planLines, plusBenefits, type PaywallState, type PlusFeature, type PlusPeriod, type Store, type StorePrice } from "@4core/core/plus";
 import { Check } from "lucide-react-native";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
@@ -25,7 +26,6 @@ export type PaywallProps = {
   restoring: boolean;
   buying: boolean;
   onClose: () => void;
-  onOpenStore: () => void;
   onTerms: () => void;
   onPrivacy: () => void;
   /** Development preview only: list every benefit, built or not. */
@@ -54,7 +54,7 @@ function PlanOption({ period, prices, selected, onPress, disabled }: { period: P
       disabled={disabled}
       accessibilityRole="radio"
       accessibilityState={{ selected, disabled }}
-      accessibilityLabel={[lines.name, lines.price, lines.saving].filter(Boolean).join(", ")}
+      accessibilityLabel={[lines.name, lines.price, lines.perMonth, lines.saving].filter(Boolean).join(", ")}
       style={({ pressed }) => ({
         flexDirection: "row",
         alignItems: "center",
@@ -70,7 +70,9 @@ function PlanOption({ period, prices, selected, onPress, disabled }: { period: P
     >
       <View style={{ flex: 1, gap: space.xxs }}>
         <Text variant="bodyStrong">{lines.name}</Text>
+        {/* The billed amount leads; the yearly plan's monthly equivalent follows it, smaller (store rules). */}
         <Text variant="data">{lines.price}</Text>
+        {lines.perMonth ? <Text variant="caption" tone="muted">{lines.perMonth}</Text> : null}
         {lines.saving ? <Text variant="caption" tone="muted">{lines.saving}</Text> : null}
       </View>
       <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: selected ? c.accentMark : c.borderStrong, backgroundColor: selected ? c.accent : "transparent", alignItems: "center", justifyContent: "center" }}>
@@ -89,14 +91,45 @@ function LinkText({ label, onPress, hint }: { label: string; onPress: () => void
   );
 }
 
+/**
+ * The key information the UK subscription rules ask for: together, set apart, directly above the buy button, with no
+ * link or tap needed to read it. Words and sums: keyInformation in packages/core/src/plus.ts.
+ */
+function KeyInformation({ store, prices }: { store: PaywallProps["store"]; prices: PaywallProps["prices"] }) {
+  const c = useColours();
+  const k = keyInformation(store, prices);
+  return (
+    <View style={{ gap: space.md, padding: space.lg, borderRadius: radius.inner, borderCurve: "continuous", borderWidth: 1, borderColor: c.border, backgroundColor: c.surface2 }}>
+      <Text variant="bodyStrong" accessibilityRole="header">{k.title}</Text>
+      <Text variant="caption">{k.renews}</Text>
+      {k.plans.map((plan) => (
+        <View key={plan.period} style={{ gap: space.xxs }}>
+          <Text variant="label">{plan.billed}</Text>
+          {plan.perMonth ? <Text variant="caption" tone="muted">{plan.perMonth}</Text> : null}
+        </View>
+      ))}
+      {[k.minimum, k.cancel, k.reminders, k.coolingOff, k.priceChange].map((line) => (
+        <Text key={line} variant="caption">{line}</Text>
+      ))}
+    </View>
+  );
+}
+
 export function PaywallView(p: PaywallProps) {
   const c = useColours();
   const copy = paywallCopy(p.store, p.feature);
   const benefits = plusBenefits({ includeUnbuilt: p.allBenefits });
   const line = paywallStateLine(p.state, p.store);
-  const showPlans = p.state === "ready" || p.state === "cancelled" || p.state === "failed";
+  const showPlans = p.state === "ready" || p.state === "cancelled" || p.state === "failed" || p.state === "loading";
   const finished = p.state === "subscribed" || p.state === "done" || p.state === "pending";
   const chosen = p.selected ? planLines(p.selected, p.prices) : null;
+  const links = (
+    <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", columnGap: space.xl }}>
+      <LinkText label={copy.terms} onPress={p.onTerms} />
+      <LinkText label={copy.privacy} onPress={p.onPrivacy} />
+      <LinkText label={p.restoring ? t("plus:state.restoring") : copy.restore} onPress={p.restoring ? () => undefined : p.onRestore} />
+    </View>
+  );
 
   const footer = finished ? (
     <Button label={t("plus:paywall.close")} onPress={p.onClose} />
@@ -105,9 +138,10 @@ export function PaywallView(p: PaywallProps) {
   ) : p.state === "unavailable" ? (
     <Button label={t("plus:paywall.close")} variant="secondary" onPress={p.onClose} />
   ) : (
-    <View style={{ gap: space.sm }}>
+    <View style={{ gap: space.xs }}>
       <Button label={chosen ? chosen.button : copy.subscribe} onPress={p.onSubscribe} disabled={!chosen || p.state === "loading"} loading={p.buying} />
-      <Text variant="caption" tone="muted" align="center">{chosen ? chosen.renews : copy.chooseFirst}</Text>
+      {chosen ? null : <Text variant="caption" tone="muted" align="center">{copy.chooseFirst}</Text>}
+      {links}
     </View>
   );
 
@@ -139,7 +173,7 @@ export function PaywallView(p: PaywallProps) {
         </View>
       ) : null}
 
-      {showPlans || p.state === "loading" ? (
+      {showPlans ? (
         <View accessibilityRole="radiogroup" style={{ gap: space.md }}>
           <SectionLabel>{copy.choose}</SectionLabel>
           {(["monthly", "annual"] as const).map((period) => (
@@ -148,19 +182,8 @@ export function PaywallView(p: PaywallProps) {
         </View>
       ) : null}
 
-      <View style={{ gap: space.sm }}>
-        <Text variant="caption" tone="muted">{copy.payment}</Text>
-        <Text variant="caption" tone="muted">{copy.cancel}</Text>
-        <LinkText label={copy.openStore} onPress={p.onOpenStore} />
-      </View>
-
-      <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: space.xl }}>
-        <LinkText label={p.restoring ? t("plus:state.restoring") : copy.restore} onPress={p.restoring ? () => undefined : p.onRestore} />
-        <LinkText label={copy.terms} onPress={p.onTerms} />
-        <LinkText label={copy.privacy} onPress={p.onPrivacy} />
-      </View>
-
-      <Text variant="caption" tone="muted">{copy.freeNote}</Text>
+      {/* Last in the scroll, so it sits directly above the buy button. */}
+      {showPlans ? <KeyInformation store={p.store} prices={p.prices} /> : links}
     </SheetScreen>
   );
 }

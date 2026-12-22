@@ -2,7 +2,7 @@
 // Everything here does nothing while FEATURES.plus is off. Rules and words: packages/core/src/plus.ts.
 import { getPlusRow } from "@4core/api";
 import { ageOn } from "@4core/core/game-replay";
-import { isAdultOn, plusPeriodOf, type PlusStanding, type Store } from "@4core/core/plus";
+import { isAdultOn, plusPeriodOf, plusPrice, type PlusPeriod, type PlusStanding, type Store } from "@4core/core/plus";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useProfile } from "@/data/queries";
@@ -51,6 +51,9 @@ export function usePlusStanding(): { standing: PlusStanding | null; refresh: () 
   const on = FEATURES.plus && uid !== null && adult === true;
   const row = useQuery({ queryKey: plusKeys.row(uid ?? "-"), queryFn: () => getPlusRow(db), enabled: on });
   const store = useQuery({ queryKey: plusKeys.store(uid ?? "-"), queryFn: storePlus, enabled: on });
+  // The renewal price, as the store states it today (its own string, in the member's currency).
+  const offer = useQuery({ queryKey: plusKeys.offer(uid ?? "-"), queryFn: plusOffer, enabled: on, staleTime: 5 * 60_000, retry: false });
+  const priceOf = (period: PlusPeriod | null) => (period && offer.data?.ok && offer.data.offer.prices[period] ? plusPrice(period, offer.data.offer.prices[period]) : null);
   const qc = useQueryClient();
   const refresh = async () => {
     await Promise.all([qc.invalidateQueries({ queryKey: plusKeys.row(uid ?? "-") }), qc.invalidateQueries({ queryKey: plusKeys.store(uid ?? "-") })]);
@@ -59,11 +62,12 @@ export function usePlusStanding(): { standing: PlusStanding | null; refresh: () 
   if (!adult) return { standing: { kind: "youth" }, refresh };
   // The store knows renewal and billing; the server row (written by the webhook) covers a purchase on another phone.
   const s = store.data;
-  if (s?.active) return { standing: { kind: "plus", period: s.period, periodEnd: s.periodEnd, willRenew: s.willRenew, billingIssue: s.billingIssue, store: s.store }, refresh };
+  if (s?.active) return { standing: { kind: "plus", period: s.period, periodEnd: s.periodEnd, willRenew: s.willRenew, billingIssue: s.billingIssue, store: s.store, price: s.store === thisStore ? priceOf(s.period) : null }, refresh };
   const r = row.data;
   if (r?.active && (!r.periodEnd || Date.parse(r.periodEnd) > Date.now())) {
     const from: Store = r.store === "app_store" ? "app_store" : r.store === "play_store" ? "play" : thisStore;
-    return { standing: { kind: "plus", period: plusPeriodOf(r.product), periodEnd: r.periodEnd, willRenew: true, billingIssue: false, store: from }, refresh };
+    const period = plusPeriodOf(r.product);
+    return { standing: { kind: "plus", period, periodEnd: r.periodEnd, willRenew: true, billingIssue: false, store: from, price: from === thisStore ? priceOf(period) : null }, refresh };
   }
   if (!purchasesAvailable()) return { standing: { kind: "unavailable" }, refresh };
   return { standing: { kind: "free" }, refresh };

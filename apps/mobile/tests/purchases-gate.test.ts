@@ -80,6 +80,26 @@ describe("with Plus off, the app is as it was", () => {
   test("the Profile row still says 4Core Plus", () => {
     expect(read("src/app/profile.tsx")).toMatch(/const plusWords = !FEATURES\.plus \|\|/);
   });
+  test("Help and Delete account show nothing about Plus with the flag off, or to an under 18", () => {
+    const data = read("src/data/plus.ts");
+    // With the flag off, or before the profile loads, there is no standing at all; under 18 is always "youth".
+    expect(data).toMatch(/if \(!FEATURES\.plus \|\| adult === null\) return \{ standing: null, refresh \};\n\s*if \(!adult\) return \{ standing: \{ kind: "youth" \}, refresh \};/);
+    const manage = read("src/components/plus/PlusManage.tsx");
+    expect(manage).toMatch(/if \(!standing \|\| standing\.kind === "youth"\) return null;/);
+    expect(manage).toMatch(/if \(standing\?\.kind !== "plus"\) return null;/);
+    expect(read("src/app/settings/help.tsx")).toMatch(/\{plus \? <ListRow/);
+    expect(read("src/app/settings/account.tsx")).toMatch(/<PlusDeleteNote \/>/);
+  });
+  test("an under 18 never reaches the store, a price or a purchase record", () => {
+    // The paywall redirects them; the store is never set up for them; the server refuses their record.
+    expect(read("src/app/plus.tsx")).toMatch(/adult === false\) return <Redirect/);
+    expect(read(GATE)).toMatch(/if \(!mayUseStore\(age\)\) \{\n\s*await stopPurchases\(\);/);
+    const migration = readFileSync(join(root, "../../supabase/migrations/20270106100000_plus_records.sql"), "utf8");
+    expect(migration).toMatch(/raise exception 'not offered'/);
+  });
+  test("the pretend store never writes a purchase record", () => {
+    expect(read("src/app/plus.tsx")).toMatch(/if \(!fakeStore\) \{\n\s*const shown/);
+  });
   test("nothing links to the paywall except Subscription with Plus on", () => {
     const links = sources.filter((f) => /["'`]\/plus["'`?]/.test(read(f)));
     expect(links.sort()).toEqual(["src/app/settings/subscription.tsx"]);

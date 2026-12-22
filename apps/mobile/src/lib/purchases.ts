@@ -42,6 +42,8 @@ type Extra = { revenuecat?: { iosKey?: string; androidKey?: string } };
 const keys = ((Constants.expoConfig?.extra ?? {}) as Extra).revenuecat ?? {};
 const apiKey = (Platform.OS === "ios" ? keys.iosKey : keys.androidKey) ?? "";
 const fake = services.fakePlus;
+/** Whether the pretend store is on (development only): nothing real is bought or recorded. */
+export const fakeStore = Boolean(fake);
 
 // ---------------------------------------------------------------- The SDK, loaded only when it may be used
 

@@ -1,7 +1,7 @@
 // Subscription. With 4Core Plus off (FEATURES.plus) this is exactly what it was before Plus: 4Core is free, Plus is
 // coming, and Restore purchases is here because Apple requires it. With Plus on, it shows the member's plan
 // (components/plus/SubscriptionView.tsx): under 18s see only that 4Core is free to use.
-import { manageUrl } from "@4core/core/plus";
+import { manageUrl, refundUrl } from "@4core/core/plus";
 import { t } from "@/lib/i18n";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -10,7 +10,7 @@ import { SubscriptionView } from "@/components/plus/SubscriptionView";
 import { usePlusStanding } from "@/data/plus";
 import { FEATURES } from "@/lib/features";
 import { formatDate } from "@4core/core/i18n";
-import { restorePurchases } from "@/lib/purchases";
+import { restorePurchases, thisStore } from "@/lib/purchases";
 import { ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours, useToast } from "@/ui";
 
 const MANAGE_URL = Platform.OS === "ios" ? "https://apps.apple.com/account/subscriptions" : "https://play.google.com/store/account/subscriptions";
@@ -42,13 +42,15 @@ function WithPlus() {
       setRestoring(false);
     }
   };
-  const store = standing.kind === "plus" ? standing.store : Platform.OS === "ios" ? "app_store" : "play";
+  const store = standing.kind === "plus" ? standing.store : thisStore;
   return (
     <SubscriptionView
       standing={standing}
+      here={thisStore}
       date={(iso) => formatDate(Date.parse(iso), { day: "numeric", month: "long", year: "numeric" })}
       onSeePlus={() => router.push("/plus")}
       onManage={() => void Linking.openURL(manageUrl(store))}
+      onRefund={() => void Linking.openURL(refundUrl(store))}
       onRestore={() => void restore()}
       restoring={restoring}
     />
