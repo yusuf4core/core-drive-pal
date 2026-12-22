@@ -101,6 +101,38 @@ export async function sendMeATestPush(): Promise<boolean> {
   }
 }
 
+/**
+ * askForPush for a coach push switch (Morning plan, Workout reminders, Streak at risk): the same one-line primer and
+ * the phone's own prompt, with a line about the coach rather than friends.
+ */
+export async function askForCoachPush(): Promise<boolean> {
+  if (!native) return false;
+  const current = await Notifications.getPermissionsAsync();
+  if (current.granted) {
+    void registerThisPhone().catch(() => undefined);
+    return true;
+  }
+  if (!current.canAskAgain) return false;
+  const go = await new Promise<boolean>((resolve) =>
+    Alert.alert(t("notifications:primer.title"), t("notifications:coach.primer"), [
+      { text: t("notifications:primer.notNow"), style: "cancel", onPress: () => resolve(false) },
+      { text: t("notifications:primer.allow"), onPress: () => resolve(true) },
+    ], { cancelable: true, onDismiss: () => resolve(false) }),
+  );
+  if (!go) return false;
+  const next = await Notifications.requestPermissionsAsync({ ios: { allowAlert: true, allowSound: true, allowBadge: false } });
+  trackPrompt("notifications", next.granted);
+  if (next.granted) await registerThisPhone().catch(() => undefined);
+  return next.granted;
+}
+
+/** Where a coach push opens: the session over Train, logging a meal over Today. Null for any other path. */
+function coachTab(path: string): "/train" | "/" | null {
+  if (path.startsWith("/session/")) return "/train";
+  if (path === "/log/food") return "/";
+  return null;
+}
+
 // A tapped push waits here until the member is on the tabs (the launch checks come first), then opens once.
 let pending: string | null = null;
 const listeners = new Set<() => void>();
@@ -159,6 +191,12 @@ export function usePush(signedIn: boolean, onTabs: boolean): void {
     setPending(null);
     if (path.startsWith("/together")) {
       void openTogether(path);
+      return;
+    }
+    const tab = coachTab(path);
+    if (tab) {
+      router.navigate(tab);
+      setTimeout(() => router.push(path as never), 400);
       return;
     }
     const [pathname, query] = path.split("?");

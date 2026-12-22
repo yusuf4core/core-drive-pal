@@ -43,3 +43,27 @@ export function pushText(kind: PushKind, payload: Record<string, unknown>, names
   const key = kind.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
   return both(key);
 }
+
+/**
+ * A coach push's words (coach-push.ts), from its payload only: never a name, food, weight, body or health figure, as
+ * it shows on a lock screen. The numbers are a session's length (left out for an under 18 when over 60 minutes, by
+ * coachPushDue) and the streak's days.
+ */
+export function coachPushText(payload: Record<string, unknown>, lang: LanguageCode): PushText {
+  const say = (key: string, params: Record<string, unknown> = {}) => translate(lang, `notifications:coach.${key}`, params);
+  const minutes = typeof payload["minutes"] === "number" && payload["minutes"] > 0 ? payload["minutes"] : null;
+  switch (payload["type"]) {
+    case "session":
+      return { title: say("session.title"), body: minutes ? say("session.body", { minutes }) : say("session.bodyNoLength") };
+    case "streak":
+      return { title: say("streak.title"), body: say("streak.body", { days: Math.max(2, Number(payload["streak"]) || 2) }) };
+    default:
+      if (payload["rest"] === true) return { title: say("digest.title"), body: say("digest.rest") };
+      return { title: say("digest.title"), body: minutes ? say("digest.session", { minutes }) : say("digest.sessionNoLength") };
+  }
+}
+
+/** The words for anything in the queue: coach pushes by coachPushText, the rest by pushText. */
+export function queuedPushText(kind: PushKind | "coach", payload: Record<string, unknown>, names: PushNames, lang: LanguageCode): PushText {
+  return kind === "coach" ? coachPushText(payload, lang) : pushText(kind, payload, names, lang);
+}

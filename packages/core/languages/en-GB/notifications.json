@@ -93,5 +93,33 @@
     "detail": "Arrives within a minute. Development builds only.",
     "queued": "Test push on its way.",
     "failed": "Couldn’t queue a test push."
+  },
+  "coach": {
+    "primer": "So your coach can send the reminders you turn on. You can change them any time.",
+    "digest": {
+      "title": "Today’s plan",
+      "session": "A {{minutes}}-minute session is on the plan today.",
+      "sessionNoLength": "A session is on the plan today.",
+      "rest": "Rest day today. Rest is part of the plan."
+    },
+    "session": {
+      "title": "Time to train",
+      "body": "Your {{minutes}}-minute session is ready when you are.",
+      "bodyNoLength": "Today’s session is ready when you are."
+    },
+    "streak": {
+      "title": "Keep your streak going",
+      "body": "Log one meal or snack to keep your {{days}}-day streak."
+    },
+    "settings": {
+      "digest": "Morning plan",
+      "digestDetail": "Today’s session or rest day, at 08:00",
+      "session": "Workout reminders",
+      "sessionDetail": "On training days, at the time you train",
+      "time": "Remind me at",
+      "usual": "Usual time ({{time}})",
+      "streak": "Streak at risk",
+      "streakDetail": "In the evening, before your streak ends"
+    }
   }
 }
