@@ -61,6 +61,27 @@ on the whole app at the end of each day. What it finds is fixed, as small change
 approval, following the rules above. Builders: make your feature pass it. Give every new feature a first-use hint,
 plain words and a helpful empty state before you open the PR, and say in the PR how a new member finds the feature.
 
+## 4Core Plus (approved 22 December 2026)
+
+Monetisation is approved; the build plan is the “4Core Plus” section of `docs/plan-2027.md` in the lead’s worktree.
+What every agent must hold to, whatever it is working on:
+
+- Plus is £4.99 a month or £37.99 a year: 2 streak freezes a month, 40 AI coach messages a day (free stays at 10), all
+  cosmetic packs (also £1.99 each), advanced metrics, advanced session insights, longer history views (90 days and
+  1 year) and meal ideas.
+- **Nothing paid gives an advantage.** A frozen day only protects the streak count: no XP, no league points, nothing
+  competitive. Cosmetics are looks only.
+- **The coach never mentions Plus or upgrading**, including when a free member reaches 10 messages: it says they are
+  done for today.
+- **Under 18s: no paywall, no purchase prompts, no Plus screens.** They get the full free app.
+- No paywall in onboarding and nothing blocks a core feature. Plus is offered only where a Plus feature is tapped and
+  from Profile. The paywall states price, renewal and how to cancel.
+- Free members keep all their data and the full export. Plus unlocks longer views, not the data.
+- “Free for everyone” stays true. Never “forever”. No health claims.
+- All of Plus is behind `FEATURES.plus` (off) and stays on its branch for the owner. Paywall and Plus screens are big
+  design changes. Nobody but the owner makes store products, enters the RevenueCat secret key, accepts terms or
+  changes billing.
+
 ## Unchanged
 
 All earlier rules stand: secrets never read, printed or written; no accounts created on outside services, no terms
