@@ -2104,6 +2104,34 @@ export type Database = {
           },
         ]
       }
+      plus_entitlements: {
+        Row: {
+          active: boolean
+          period_end: string | null
+          product: string | null
+          store: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          period_end?: string | null
+          product?: string | null
+          store?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          active?: boolean
+          period_end?: string | null
+          product?: string | null
+          store?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       plans: {
         Row: {
           created_at: string
@@ -3532,6 +3560,18 @@ export type Database = {
           reactions: Json
           user_id: string
         }[]
+      }
+      ai_daily_cap: { Args: { p_user: string }; Returns: number }
+      apply_plus_event: {
+        Args: {
+          p_active: boolean
+          p_event_at: string
+          p_period_end: string
+          p_product: string
+          p_store: string
+          p_user: string
+        }
+        Returns: string
       }
       claim_ai_use: {
         Args: {

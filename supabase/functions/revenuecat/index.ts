@@ -1,0 +1,89 @@
+// POST from RevenueCat's webhook: one event about a member's 4Core Plus. Not called by the app.
+//
+// - The Authorization header must match the function secret REVENUECAT_WEBHOOK_AUTH, a value the owner chooses and
+//   enters both in RevenueCat (Integrations > Webhooks) and in Supabase. Without the secret this answers 503 “not
+//   configured” and writes nothing.
+// - The member is RevenueCat's app user id, which the app sets to the Supabase user id (src/lib/purchases.ts).
+// - What each event means is planForEvent in packages/core/src/revenuecat-events.ts. apply_plus_event writes the row
+//   only if the event is newer than what it holds, so repeats and out-of-order events change nothing.
+// - With the RevenueCat secret API key (REVENUECAT_SECRET_KEY, the owner's to set), the row is then checked against
+//   RevenueCat's own answer, which wins. Transfers use it to know what moved; without it, the new owner takes over the
+//   old owner's row. Test accounts get a fake RevenueCat (api.ts).
+// Answers 200 for anything handled or deliberately ignored (so RevenueCat stops retrying), 500 if the write failed
+// (so it retries).
+import { planForEvent, webhookAuth, entitlementFromSubscriber, type PlusRowWrite } from "../../../packages/core/src/revenuecat-events.ts";
+import { isTestData } from "../../../packages/core/src/moderation.ts";
+import { adminClient, json } from "../_shared/http.ts";
+import { fetchSubscriber, restConfigured } from "./api.ts";
+
+type Admin = ReturnType<typeof adminClient>;
+type Outcome = "applied" | "older" | "unknown";
+
+async function apply(admin: Admin, r: PlusRowWrite): Promise<Outcome> {
+  const { data, error } = await admin.rpc("apply_plus_event", { p_user: r.userId, p_active: r.active, p_product: r.product, p_period_end: r.periodEnd, p_store: r.store, p_event_at: r.eventAt });
+  if (error) throw new Error(error.message);
+  return data as Outcome;
+}
+
+/** The fake RevenueCat's answer for a test account (its app_metadata), or null for a real member. */
+async function fakeFor(admin: Admin, userId: string): Promise<unknown | null> {
+  const { data } = await admin.auth.admin.getUserById(userId);
+  const meta = data.user?.app_metadata;
+  return isTestData(meta) ? ((meta as Record<string, unknown>)["fake_revenuecat"] ?? "absent") : null;
+}
+
+/** After an event: RevenueCat's own answer wins, when there is one (the secret key, or the fake for test accounts). */
+async function check(admin: Admin, userId: string, store: PlusRowWrite["store"]): Promise<boolean> {
+  const fake = await fakeFor(admin, userId);
+  if (fake === null && !restConfigured()) return false;
+  const answer = await fetchSubscriber(userId, { fake });
+  if (answer === undefined) return false;
+  const now = Date.now();
+  const ent = entitlementFromSubscriber(answer, now);
+  await apply(admin, { userId, active: ent?.active ?? false, product: ent?.product ?? null, periodEnd: ent?.periodEnd ?? null, store, eventAt: new Date(now).toISOString() });
+  return true;
+}
+
+/** A transfer: the old owners lose Plus; each new owner takes the row the first old owner had, then RevenueCat's answer. */
+async function transfer(admin: Admin, from: string[], to: string[], eventAt: string): Promise<Outcome[]> {
+  let moved: { active: boolean; product: string | null; period_end: string | null; store: string | null } | null = null;
+  if (from.length) {
+    const { data, error } = await admin.from("plus_entitlements").select("active, product, period_end, store").in("user_id", from).order("updated_at", { ascending: false }).limit(1).maybeSingle();
+    if (error) throw new Error(error.message);
+    moved = data;
+  }
+  const out: Outcome[] = [];
+  for (const id of from) out.push(await apply(admin, { userId: id, active: false, product: moved?.product ?? null, periodEnd: moved?.period_end ?? null, store: (moved?.store ?? null) as PlusRowWrite["store"], eventAt }));
+  for (const id of to) {
+    const end = moved?.period_end ?? null;
+    const active = Boolean(moved?.active) && (end === null || Date.parse(end) > Date.now());
+    out.push(await apply(admin, { userId: id, active, product: moved?.product ?? null, periodEnd: end, store: (moved?.store ?? null) as PlusRowWrite["store"], eventAt }));
+    await check(admin, id, (moved?.store ?? null) as PlusRowWrite["store"]);
+  }
+  return out;
+}
+
+Deno.serve(async (req) => {
+  if (req.method !== "POST") return json({ ok: false, error: "Use POST." }, 405);
+  const auth = webhookAuth(req.headers.get("Authorization"), Deno.env.get("REVENUECAT_WEBHOOK_AUTH"));
+  if (auth === "not-configured") return json({ ok: false, error: "not configured" }, 503);
+  if (auth === "denied") return json({ ok: false, error: "not allowed" }, 401);
+  const body = (await req.json().catch(() => null)) as { event?: unknown } | null;
+  const plan = planForEvent((body?.event ?? null) as Parameters<typeof planForEvent>[0], Date.now());
+  if (plan.kind === "ignore") return json({ ok: true, ignored: plan.reason }, plan.reason === "bad-event" ? 400 : 200);
+  try {
+    const admin = adminClient();
+    if (plan.kind === "transfer") return json({ ok: true, outcomes: await transfer(admin, plan.from, plan.to, plan.eventAt) });
+    const outcomes: Outcome[] = [];
+    let checked = false;
+    for (const row of plan.rows) {
+      const outcome = await apply(admin, row);
+      outcomes.push(outcome);
+      if (outcome !== "unknown") checked = (await check(admin, row.userId, row.store)) || checked;
+    }
+    return json({ ok: true, outcomes, checked });
+  } catch (error) {
+    console.error("revenuecat", error);
+    return json({ ok: false, error: "Could not save." }, 500);
+  }
+});

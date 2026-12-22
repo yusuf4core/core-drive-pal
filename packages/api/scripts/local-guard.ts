@@ -2,10 +2,10 @@
 // (packages/api/tests/local-guard.test.ts); scripts/local-stack.ts applies them before anything runs.
 
 /** The settings a local run gets. Everything else is dropped from the environment the child process sees. */
-export const LOCAL_KEYS = ["SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SECRET_KEY", "SUPABASE_DB_URL", "PUSH_SEND_SECRET"] as const;
+export const LOCAL_KEYS = ["SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SECRET_KEY", "SUPABASE_DB_URL", "PUSH_SEND_SECRET", "REVENUECAT_WEBHOOK_AUTH"] as const;
 
 /** Names that point at, or unlock, the live project. A local run never inherits them from the shell. */
-const LIVE_ONLY = /^(SUPABASE_|OPENAI_|RESEND_|EXPO_ACCESS_TOKEN|GOOGLE_|STRAVA_|SENTRY_|POSTHOG_|SEED_|MODERATION_|SUPPORT_|PUSH_SEND_SECRET|EXPO_PUBLIC_)/;
+const LIVE_ONLY = /^(SUPABASE_|OPENAI_|RESEND_|EXPO_ACCESS_TOKEN|GOOGLE_|STRAVA_|SENTRY_|POSTHOG_|SEED_|MODERATION_|SUPPORT_|PUSH_SEND_SECRET|REVENUECAT_|EXPO_PUBLIC_)/;
 
 const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]", "::1", "host.docker.internal"]);
 

@@ -4,6 +4,7 @@ export * from "./mappers";
 export * from "./profile";
 export * from "./play-fair";
 export * from "./fuel-waitlist";
+export * from "./plus";
 export * from "./help";
 export * from "./logs";
 export * from "./plans";

@@ -130,9 +130,15 @@ export const mayUseStore = (age: number): boolean => Number.isFinite(age) && age
 export type PlusPeriod = "monthly" | "annual";
 export const PLUS_PERIODS: readonly PlusPeriod[] = ["monthly", "annual"];
 
+/**
+ * RevenueCat's entitlement identifier for Plus. The owner's project already had “4Core Plus” as `4core_plus`, so that is
+ * the one used (not `plus`, as the plan's table first said). One line to change if it is ever renamed.
+ */
+export const PLUS_ENTITLEMENT_ID = "4core_plus";
+
 /** One catalogue for RevenueCat, both stores and the app (docs/plan-2027.md, product IDs). */
 export const PLUS_CATALOGUE = {
-  entitlement: "plus",
+  entitlement: PLUS_ENTITLEMENT_ID,
   offering: "default",
   appStoreGroup: "4Core Plus",
   playSubscription: "plus",

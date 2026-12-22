@@ -145,7 +145,7 @@ describe("Plus: who may be offered it, and where", () => {
 
 describe("Plus: the catalogue", () => {
   it("has the plan's product IDs, prices and periods", () => {
-    expect(PLUS_CATALOGUE.entitlement).toBe("plus");
+    expect(PLUS_CATALOGUE.entitlement).toBe("4core_plus");
     expect(PLUS_CATALOGUE.offering).toBe("default");
     expect(PLUS_CATALOGUE.appStoreGroup).toBe("4Core Plus");
     expect(PLUS_CATALOGUE.playSubscription).toBe("plus");

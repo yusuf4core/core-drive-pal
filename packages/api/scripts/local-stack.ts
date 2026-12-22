@@ -47,6 +47,8 @@ async function writeLocal() {
     SUPABASE_DB_URL: status["DB_URL"] ?? "",
     // The push sender's own check, for the local stack only.
     PUSH_SEND_SECRET: `local-${crypto.randomUUID()}`,
+    // The revenuecat webhook's Authorization value, for the local stack only (the live one is the owner's to choose).
+    REVENUECAT_WEBHOOK_AUTH: `local-${crypto.randomUUID()}`,
   };
   const problem = localStackProblem(local, live);
   if (problem) throw new Error(problem);
