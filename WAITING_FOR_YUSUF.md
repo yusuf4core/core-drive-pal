@@ -68,8 +68,8 @@ Nothing to delete in RevenueCat: there is only the one entitlement.
 
 **F. Turn it on and test a purchase on Android** (after A, B, D and E)
 
-1. In `apps/mobile/src/lib/features.ts` set `plus: true` on a branch, and make a preview build (a native build: the
-   RevenueCat SDK is new native code).
+1. In `apps/mobile/src/lib/features.ts` set `plus: true` on a branch, and have a preview build made (your call or the
+   lead’s; a native build, as the RevenueCat SDK is new native code).
 2. Install it on an Android phone signed in to a licence-test Google account.
 3. Sign in as an adult test member > Profile > Subscription > See what Plus includes > choose a plan > Subscribe. The
    Play sheet says it is a test card and charges nothing; test renewals come every few minutes.
@@ -77,6 +77,18 @@ Nothing to delete in RevenueCat: there is only the one entitlement.
    the member’s row. Cancel in Play > Subscriptions and check it says when Plus ends.
 5. In the simulator, without any store: `EXPO_PUBLIC_FAKE_PLUS=1 bunx expo start --dev-client` (or `billing-issue`,
    `unavailable`), and the previews at `fourcore://dev/plus?view=paywall`.
+
+**G. Before launch: the UK subscription rules** (`docs/legal-review.md`, 4Core Plus: UK subscription rules)
+
+1. Send the section to the solicitor. Their question 1 (on each store, is 4Core the trader?) decides whether 4Core must
+   send the purchase confirmation, the renewal reminders, the cooling-off email after a yearly renewal and the
+   end-of-contract email itself.
+2. The lead recommends building those emails as the next stage on this branch, from the RevenueCat webhook and the
+   existing email sender, so Plus can launch whichever way the answer goes. Say yes or no.
+3. With switching Plus on (not before: a site change goes live on merge), add a “How to cancel 4Core Plus” page on
+   app.4corefuel.com, and the 4Core Plus section in the terms.
+4. Google has announced a change to its Subscriptions policy for 27 January 2027: re-check the paywall against it before
+   launch, with Apple’s UK terms and the gov.uk guidance.
 
 ## The AI coach’s own OpenAI key
 
