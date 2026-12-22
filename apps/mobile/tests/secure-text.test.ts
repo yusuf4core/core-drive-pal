@@ -1,17 +1,18 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { armSecure, secureChange, secureKey, type Guard } from "../src/ui/secure-text";
+import { armSecure, secureChange, secureKey, secureSelection, type Guard } from "../src/ui/secure-text";
 
 const PW = "abcdefghij";
 
-type Event = { key: string; atEnd?: boolean } | { change: string };
+type Event = { key: string; atEnd?: boolean } | { change: string } | { select: [number, number]; length: number };
 
 /** Runs events through the rule as TextField does, returning the texts the caller was handed. */
 function run(guard: Guard, events: Event[]): string[] {
   const handed: string[] = [];
   for (const e of events) {
     if ("key" in e) guard = secureKey(guard, e.key, e.atEnd ?? true);
+    else if ("select" in e) guard = secureSelection(guard, { start: e.select[0], end: e.select[1] }, e.length);
     else {
       const r = secureChange(guard, e.change);
       guard = r.guard;
@@ -98,6 +99,53 @@ describe("everything else passes through what iOS sent", () => {
   });
 });
 
+const field = () => readFileSync(resolve(import.meta.dir, "../src/ui/TextField.tsx"), "utf8");
+
+describe("the cases seen in review", () => {
+  const P = "abcdefghijq";
+
+  test("hidden, Select All, then a letter gives only the letter, whatever iOS sends", () => {
+    expect(last(run(armSecure(P), [{ select: [0, 11], length: 11 }, { key: "z", atEnd: false }, { change: "" }, { change: "z" }]))).toBe("z");
+    expect(run(armSecure(P), [{ select: [0, 11], length: 11 }, { key: "z", atEnd: false }, { change: "z" }])).toEqual(["z"]);
+  });
+
+  test("a selection disarms at once, even if the key press reads the caret wrongly", () => {
+    expect(last(run(armSecure(P), [{ select: [0, 11], length: 11 }, { key: "z" }, { change: "" }, { change: "z" }]))).toBe("z");
+  });
+
+  test("the caret after iOS empties the field (0 of 0) keeps it armed", () => {
+    expect(last(run(armSecure(P), [{ key: "z" }, { change: "" }, { select: [0, 0], length: 0 }, { change: "z" }]))).toBe(P + "z");
+  });
+
+  test("measured against what iOS sent, not the value a render behind", () => {
+    expect(field()).toContain("nativeText.current = text;");
+  });
+
+  test("a caret at the end keeps it armed", () => {
+    expect(last(run(armSecure(P), [{ select: [11, 11], length: 11 }, { key: "z" }, { change: "" }, { change: "z" }]))).toBe(P + "z");
+  });
+
+  test("shown, Select All, then a letter: TextField does not guard a shown password, so only the letter", () => {
+    expect(run(null, [{ select: [0, 11], length: 11 }, { key: "z", atEnd: false }, { change: "z" }])).toEqual(["z"]);
+  });
+
+  test("hide, then type, keeps the text (armed on hiding while focused)", () => {
+    expect(last(run(armSecure(P), [{ key: "z" }, { change: "" }, { change: "z" }]))).toBe(P + "z");
+  });
+
+  test("leave, come back, type keeps the text (armed again on focus)", () => {
+    expect(last(run(armSecure(P), [{ select: [11, 11], length: 11 }, { key: "z" }, { change: "" }, { change: "z" }]))).toBe(P + "z");
+  });
+
+  test("Select All, delete, then type gives only the letter", () => {
+    expect(run(armSecure(P), [{ select: [0, 11], length: 11 }, { key: "Backspace", atEnd: false }, { change: "" }, { select: [0, 0], length: 0 }, { key: "z" }, { change: "z" }])).toEqual(["", "z"]);
+  });
+
+  test("a single letter with no empty change first is never treated as a wipe", () => {
+    expect(run(armSecure(P), [{ key: "z" }, { change: "z" }])).toEqual(["z"]);
+  });
+});
+
 describe("where TextField uses it", () => {
   const field = readFileSync(resolve(import.meta.dir, "../src/ui/TextField.tsx"), "utf8");
 
@@ -118,8 +166,12 @@ describe("where TextField uses it", () => {
     expect(field).toMatch(/onBlur=\{\(e\) => \{\s*secureGuard\.current = null;/);
   });
 
+  test("a selection that is not a caret at the end disarms it", () => {
+    expect(field).toContain("secureGuard.current = secureSelection(secureGuard.current, e.nativeEvent.selection, nativeText.current.length);");
+  });
+
   test("key presses are read only while guarded, with the caret position", () => {
     expect(field).toContain("secureGuard.current = guarded ? secureKey(secureGuard.current, e.nativeEvent.key, atEnd) : null;");
-    expect(field).toContain("const atEnd = start === end && end === (rest.value ?? \"\").length;");
+    expect(field).toContain("const atEnd = start === end && end === nativeText.current.length;");
   });
 });

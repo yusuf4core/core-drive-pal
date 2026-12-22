@@ -14,7 +14,10 @@
 // key first; selecting text and typing over it has a selection. Any of those, or any other event first, disarms the
 // guard and passes through exactly what iOS sent: the old behaviour, never text the member did not type.
 //
+// A selection that is not a caret at the end (Select All, a drag) disarms it at once, and again at the key press.
 // Armed only when the field turns secure while focused, or gains focus while secure, with two or more characters in it.
+// So hide, tap away, tap back and type one letter keeps the password and adds the letter, where iOS alone would leave
+// only the letter.
 // It fires at most once, then disarms. A second empty change, or anything else out of order, disarms it.
 
 export type Guard =
@@ -35,6 +38,11 @@ export function secureKey(guard: Guard, key: string, caretAtEnd: boolean): Guard
   if (!guard || guard.key !== null) return null;
   if (!caretAtEnd || [...key].length !== 1) return null;
   return { kept: guard.kept, key, emptied: false };
+}
+
+/** A selection change: anything but a caret at the end of the text means the member is editing on purpose. */
+export function secureSelection(guard: Guard, selection: { start: number; end: number }, length: number): Guard {
+  return selection.start === selection.end && selection.end === length ? guard : null;
 }
 
 /** A change: the text to hand the caller, and the guard after it. */

@@ -3,7 +3,7 @@ import { Eye, EyeOff } from "lucide-react-native";
 import { type ComponentProps, type ComponentRef, useRef, useState } from "react";
 import { Platform, TextInput, View } from "react-native";
 import { useAnnounce } from "./announce";
-import { armSecure, secureChange, secureKey, type Guard } from "./secure-text";
+import { armSecure, secureChange, secureKey, secureSelection, type Guard } from "./secure-text";
 import { IconButton } from "./IconButton";
 import { Text } from "./Text";
 import { useColours } from "./theme";
@@ -43,6 +43,8 @@ export function TextField({ label, hint, error, attempt, quiet, style, secureTex
   // back. Only a password field, only on iOS, only while the password is hidden.
   const secureGuard = useRef<Guard>(null);
   const selection = useRef({ start: 0, end: 0 });
+  // The text as iOS last sent it: the caret is measured against this, since the value prop lags a render behind.
+  const nativeText = useRef("");
   const guarded = password && Platform.OS === "ios" && !shown;
   return (
     <View style={{ gap: space.xs }}>
@@ -62,24 +64,27 @@ export function TextField({ label, hint, error, attempt, quiet, style, secureTex
           accessibilityHint={error ? undefined : (accessibilityHint ?? hint)}
           secureTextEntry={password && !shown}
           onChangeText={(text) => {
+            nativeText.current = text;
             let next = text;
             if (guarded) ({ text: next, guard: secureGuard.current } = secureChange(secureGuard.current, text));
             else secureGuard.current = null;
             onChangeText?.(next);
           }}
           onFocus={(e) => {
+            nativeText.current = rest.value ?? "";
             if (guarded) secureGuard.current = armSecure(rest.value);
             setFocused(true);
             onFocus?.(e);
           }}
           onKeyPress={(e) => {
             const { start, end } = selection.current;
-            const atEnd = start === end && end === (rest.value ?? "").length;
+            const atEnd = start === end && end === nativeText.current.length;
             secureGuard.current = guarded ? secureKey(secureGuard.current, e.nativeEvent.key, atEnd) : null;
             onKeyPress?.(e);
           }}
           onSelectionChange={(e) => {
             selection.current = e.nativeEvent.selection;
+            secureGuard.current = secureSelection(secureGuard.current, e.nativeEvent.selection, nativeText.current.length);
             onSelectionChange?.(e);
           }}
           onBlur={(e) => {
@@ -100,6 +105,7 @@ export function TextField({ label, hint, error, attempt, quiet, style, secureTex
             variant="plain"
             onPress={() => {
               // Showing disarms the guard; hiding while focused arms it (iOS empties the field on the next keystroke).
+              nativeText.current = rest.value ?? "";
               secureGuard.current = password && Platform.OS === "ios" && shown && focused ? armSecure(rest.value) : null;
               setShown((s) => !s);
             }}
