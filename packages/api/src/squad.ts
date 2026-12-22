@@ -4,8 +4,9 @@ import type { SupportKind } from "@4core/core/moderation";
 import type { LeagueTier } from "@4core/core/game";
 import type { ReportReason } from "@4core/core/moderation";
 import type { PostVisibility, SharedWorkout } from "@4core/core/squad";
-import { currentUserId, unwrap, unwrapMaybe, type Db } from "./client";
+import { currentUserId, MemberError, unwrap, unwrapMaybe, type Db } from "./client";
 import { t } from "@4core/core/i18n";
+import { memberErrorFrom } from "@4core/core/member-error";
 
 export type Relation = "self" | "friend" | "incoming" | "outgoing" | "none";
 export type Member = { id: string; firstName: string; username: string | null; avatarPath: string | null; relation: Relation };
@@ -35,7 +36,7 @@ const toMember = (r: MemberRow): Member => ({ id: r.id, firstName: r.first_name,
 
 async function callSquad<T>(db: Db, body: Record<string, unknown>): Promise<T> {
   const { data, error } = await db.functions.invoke<T>("squad", { body });
-  if (error || !data) throw new Error(t("errors:api.tryAgain"));
+  if (error || !data) throw new MemberError(t("errors:api.tryAgain"));
   return data;
 }
 
@@ -79,7 +80,7 @@ export async function nudgeFriend(db: Db, id: string): Promise<boolean> {
 export async function blockMember(db: Db, id: string): Promise<void> {
   const me = await currentUserId(db);
   const { error } = await db.from("blocks").insert({ user_id: me, blocked_id: id });
-  if (error && error.code !== "23505") throw new Error(error.message);
+  if (error && error.code !== "23505") throw memberErrorFrom(error, "table");
 }
 
 export async function unblockMember(db: Db, id: string): Promise<void> {
@@ -137,7 +138,7 @@ function toPosts(rows: FeedRow[]): SquadPost[] {
 export async function signPaths(db: Db, bucket: "post-photos" | "avatars", paths: string[]): Promise<Record<string, string>> {
   if (!paths.length) return {};
   const { data, error } = await db.storage.from(bucket).createSignedUrls(paths, SIGNED_FOR);
-  if (error) throw new Error(error.message);
+  if (error) throw memberErrorFrom(error, "table");
   return Object.fromEntries(data.flatMap((d) => (d.path && d.signedUrl ? [[d.path, d.signedUrl]] : [])));
 }
 
@@ -145,7 +146,7 @@ export async function signPaths(db: Db, bucket: "post-photos" | "avatars", paths
 export async function uploadPostPhoto(db: Db, id: string, jpeg: ArrayBuffer): Promise<string> {
   const path = `${await currentUserId(db)}/in-${id}.jpg`;
   const { error } = await db.storage.from(POST_PHOTOS).upload(path, jpeg, { contentType: "image/jpeg" });
-  if (error) throw new Error(t("errors:api.photoNotUploadedA"));
+  if (error) throw new MemberError(t("errors:api.photoNotUploadedA"));
   return path;
 }
 
@@ -171,7 +172,7 @@ export async function setLiked(db: Db, postId: string, liked: boolean): Promise<
   const me = await currentUserId(db);
   if (!liked) return void unwrapMaybe(await db.from("post_likes").delete().eq("post_id", postId).eq("user_id", me));
   const { error } = await db.from("post_likes").insert({ post_id: postId });
-  if (error && error.code !== "23505") throw new Error(error.message);
+  if (error && error.code !== "23505") throw memberErrorFrom(error, "table");
 }
 
 export async function listComments(db: Db, postId: string): Promise<SquadComment[]> {
@@ -189,5 +190,5 @@ export async function deleteComment(db: Db, id: string): Promise<void> {
 /** Hides a post or a comment from your own Squad. */
 export async function hideItem(db: Db, item: { postId: string } | { commentId: string }): Promise<void> {
   const { error } = await db.from("hidden_items").insert("postId" in item ? { post_id: item.postId } : { comment_id: item.commentId });
-  if (error && error.code !== "23505") throw new Error(error.message);
+  if (error && error.code !== "23505") throw memberErrorFrom(error, "table");
 }

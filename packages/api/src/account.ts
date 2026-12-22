@@ -1,6 +1,6 @@
 // Export my data and Delete account, through the export-data and delete-account edge functions.
 import { accountDeleted, currentConsents, type ConsentKind, type DeleteAccountResult } from "@4core/core/account";
-import { unwrap, type Db } from "./client";
+import { MemberError, unwrap, type Db } from "./client";
 import { recordConsent } from "./profile";
 import { t } from "@4core/core/i18n";
 
@@ -29,15 +29,15 @@ async function refusal(error: unknown): Promise<string> {
 /** Everything in the member's account, as one JSON object. */
 export async function exportMyData(db: Db): Promise<DataExport> {
   const { data, error } = await db.functions.invoke<DataExport>("export-data", { body: {} });
-  if (error || !data) throw new Error(await refusal(error));
+  if (error || !data) throw new MemberError(await refusal(error));
   return data;
 }
 
 /** Deletes the member's files, account and every row they own. Throws unless the server confirms it all went. */
 export async function deleteMyAccount(db: Db): Promise<void> {
   const { data, error } = await db.functions.invoke<DeleteAccountResult>("delete-account", { body: {} });
-  if (error) throw new Error(await refusal(error));
-  if (!accountDeleted(data)) throw new Error(t("errors:api.notAllDeleted"));
+  if (error) throw new MemberError(await refusal(error));
+  if (!accountDeleted(data)) throw new MemberError(t("errors:api.notAllDeleted"));
 }
 
 /** The member's current answer for each consent they were asked. */

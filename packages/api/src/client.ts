@@ -1,8 +1,11 @@
 import { createClient, type SupabaseClient, type SupabaseClientOptions } from "@supabase/supabase-js";
-import { currentLanguage, LANGUAGE_HEADER } from "@4core/core/i18n";
+import { currentLanguage, LANGUAGE_HEADER, t } from "@4core/core/i18n";
+import { MemberError, memberErrorFrom, TRY_AGAIN } from "@4core/core/member-error";
 import type { Database } from "./database.types";
 
 export type { Database } from "./database.types";
+// What a member may see of an error (rules in core member-error.ts). The app shows memberMessage(e), never e.message.
+export { isUniqueViolation, MemberError, memberMessage } from "@4core/core/member-error";
 export type Db = SupabaseClient<Database>;
 export type Tables<T extends keyof Database["public"]["Tables"]> = Database["public"]["Tables"][T]["Row"];
 export type TablesInsert<T extends keyof Database["public"]["Tables"]> = Database["public"]["Tables"][T]["Insert"];
@@ -27,21 +30,26 @@ export function createFourCoreClient(url: string, key: string, options?: Supabas
   return createClient<Database>(url, key, withFetch);
 }
 
-/** Throws the Supabase error, or returns the data. Use with queries that always return data. */
-export function unwrap<T>(result: { data: T; error: { message: string } | null }): NonNullable<T> {
-  if (result.error) throw new Error(result.error.message);
-  if (result.data === null) throw new Error("No data returned.");
+type Result<T> = { data: T; error: { message: string; code?: string } | null };
+
+/**
+ * Throws a MemberError, or returns the data. Use with queries that always return data. The error keeps its SQLSTATE
+ * (isUniqueViolation), and carries the database's words only for P0001 and P0002: 42501 here is row level security.
+ */
+export function unwrap<T>(result: Result<T>): NonNullable<T> {
+  if (result.error) throw memberErrorFrom(result.error, "table");
+  if (result.data === null) throw new MemberError(TRY_AGAIN());
   return result.data as NonNullable<T>;
 }
 
 /** As unwrap, for queries that may find nothing (maybeSingle, or writes without select). */
-export function unwrapMaybe<T>(result: { data: T; error: { message: string } | null }): T | null {
-  if (result.error) throw new Error(result.error.message);
+export function unwrapMaybe<T>(result: Result<T>): T | null {
+  if (result.error) throw memberErrorFrom(result.error, "table");
   return result.data;
 }
 
 export async function currentUserId(db: Db): Promise<string> {
   const { data, error } = await db.auth.getUser();
-  if (error || !data.user) throw new Error("Not signed in.");
+  if (error || !data.user) throw new MemberError(t("errors:member.signedOut"));
   return data.user.id;
 }
