@@ -17,7 +17,8 @@ import { ShareCardView } from "@/components/share/ShareCardView";
 import { comparisonArt } from "@/components/share/art";
 import { useReduceMotion } from "@/lib/motion";
 import { Button, control, IconButton, radius, shareColours, space, Text, useColours, useScheme } from "@/ui";
-import { useScreenReader } from "@/ui/system-settings";
+import { useBoldText, useScreenReader } from "@/ui/system-settings";
+import { figureLayout } from "./figure";
 import { StoryShareSheet } from "./StoryShareSheet";
 
 type Props = {
@@ -30,10 +31,6 @@ type Props = {
 const BACK_ZONE = 0.3;
 
 type PageRef = ComponentRef<typeof Pressable>;
-
-const NBSP = " ";
-/** Display only: a number keeps its unit ("100 kg") and a sign keeps what follows it ("× 6"), so a big figure wraps between them. */
-const keepTogether = (value: string) => value.replace(/(\d) (?=\p{L})/gu, `$1${NBSP}`).replace(/× (?=\d)/g, `×${NBSP}`);
 
 export function StoryViewer({ story, kind, onClose }: Props) {
   const c = useColours();
@@ -184,6 +181,9 @@ function Page({ ref, card, width, current, place, lastCard, intro, onTap, onAdju
   const ink = shareColours[scheme === "light" ? "light" : "dark"];
   const art = card.art;
   const note = card.stravaLeftOut ? t("recap:screen.stravaNote") : null;
+  const { fontScale } = useWindowDimensions();
+  const bold = useBoldText();
+  const figure = /\d/.test(card.value) ? figureLayout(card.value, width - space.xxl * 2, fontScale, bold) : null;
   // One hint per card. The value already says "Card 5 of 5", so the last card only says how to leave or go back.
   const android = Platform.OS === "android";
   const hint = lastCard ? t(android ? "recap:screen.lastHintAndroid" : "recap:screen.lastHint") : t(android ? "recap:screen.progressHintAndroid" : "recap:screen.progressHint");
@@ -217,12 +217,12 @@ function Page({ ref, card, width, current, place, lastCard, intro, onTap, onAdju
         <Text variant="label" tone="accent">
           {card.eyebrow}
         </Text>
-        {/* A word (a habit, a food the member typed) wraps in the heading style. A figure wraps at its own size, never
-            shrunk, so its lines keep the spacing made for that size; a number stays with its unit and "× 6" stays
-            together, so a line breaks only between "100 kg" and "× 6". */}
-        {/\d/.test(card.value) ? (
-          <Text variant="figure" maxFontSizeMultiplier={1.4} style={{ fontVariant: ["tabular-nums"] }}>
-            {keepTogether(card.value)}
+        {/* A word (a habit, a food the member typed) wraps in the heading style. A figure wraps only at a space, and is
+            made smaller only when one word would not fit the card (figure.ts). Its size already includes the text
+            size, so the Text does not scale it again. */}
+        {figure ? (
+          <Text variant="figure" allowFontScaling={false} style={{ fontSize: figure.fontSize, lineHeight: figure.lineHeight, fontVariant: ["tabular-nums"] }}>
+            {figure.text}
           </Text>
         ) : (
           <Text variant="title">{card.value}</Text>

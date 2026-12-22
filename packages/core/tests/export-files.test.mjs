@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { EXPORT_FILE_KEEP_MS, exportFilesToDelete, isExportFile } from "../src/export-files.ts";
 import { csvFileName } from "../src/csv.ts";
 import { exportFileName } from "../src/account.ts";
+import { SHARE_CARD_IDS, shareFileName } from "../src/share-cards.ts";
 
 const NOW = Date.parse("2026-12-22T10:00:00Z");
 const MIN = 60_000;
@@ -11,7 +12,13 @@ describe("export files in the cache", () => {
     expect(isExportFile(csvFileName("workouts", "2026-12-22"))).toBe(true);
     expect(isExportFile(csvFileName("food", "2026-12-22"))).toBe(true);
     expect(isExportFile(exportFileName("2026-12-22"))).toBe(true);
-    for (const other of ["share-card-123.png", "4core-data.json", "notes.csv", "4core-workouts-2026-12-22.csv.tmp", "x4core-data-2026-12-22.json", "ImagePicker", ""]) expect(isExportFile(other)).toBe(false);
+    // Other files the app saves in the same cache folder: share-card pictures (also "4core-…", see shareFileName),
+    // including workouts titled like an export, and the share photo. None of them may ever be deleted as an export.
+    for (const title of ["Upper A", "Data", "Workouts 2026-12-22", "Food and water 2026-12-22", ""]) {
+      for (const id of SHARE_CARD_IDS) expect(isExportFile(shareFileName(title, id))).toBe(false);
+    }
+    expect(shareFileName("Data", SHARE_CARD_IDS[0])).toMatch(/^4core-/);
+    for (const other of ["share-photo-source.jpg", "share-card-123.png", "4core-data.json", "notes.csv", "4core-workouts-2026-12-22.csv.tmp", "x4core-data-2026-12-22.json", "ImagePicker", ""]) expect(isExportFile(other)).toBe(false);
   });
 
   it("keeps a new file at app start, so an app it was shared to can finish reading it (Android)", () => {
