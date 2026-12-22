@@ -27,7 +27,7 @@
     "shareLink": "Share link",
     "making": "Making link…",
     "failed": "Couldn’t make a link. Check your connection and try again.",
-    "hint": "Makes a public page and shares its link. Anyone with the link can see it."
+    "hint": "Makes a public page anyone with the link can see."
   },
   "refusal": {
     "off": "Public links aren’t available yet. You can still save or share the picture.",
