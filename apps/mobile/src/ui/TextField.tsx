@@ -39,8 +39,8 @@ export function TextField({ label, hint, error, attempt, quiet, style, secureTex
   const { flush, region } = useAnnounce(error, { focused, input: rest.value, attempt, quiet, field: input });
   const password = !!secureTextEntry;
   const name = accessibilityLabel ?? label;
-  // iOS empties a hidden password on the next keystroke after hiding it or coming back to it; secure-text.ts puts it
-  // back. Only a password field, only on iOS, only while the password is hidden.
+  // iOS empties a hidden password on the next keystroke after it is hidden while the field has focus; secure-text.ts
+  // puts it back. Only a password field, only on iOS, only while the password is hidden.
   const secureGuard = useRef<Guard>(null);
   const selection = useRef({ start: 0, end: 0 });
   // The text as iOS last sent it: the caret is measured against this, since the value prop lags a render behind.

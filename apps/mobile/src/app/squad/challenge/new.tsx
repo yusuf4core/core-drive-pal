@@ -1,4 +1,5 @@
 import { t } from "@/lib/i18n";
+import { memberMessage } from "@4core/api";
 import { availableChallenges, CHALLENGE_FRIENDS_MAX, type ChallengeId } from "@4core/core/challenges";
 import { ONE_ON_ONE_ACTIVE_MAX, ONE_ON_ONE_XP, oneOnOneMetricsFor, type OneOnOneMetric } from "@4core/core/one-on-one";
 import { router, useLocalSearchParams } from "expo-router";
@@ -51,7 +52,7 @@ function GroupChallenge({ kind, setKind, groupId }: { kind: Kind; setKind: (k: K
         toast(t("screens:squad.challengeNew.challengeOnItRunsFor"));
         router.back();
       },
-      onError: (e) => toast(e.message, "error"),
+      onError: (e) => toast(memberMessage(e), "error"),
     });
   };
   return (
@@ -96,7 +97,7 @@ function OneOnOne({ kind, setKind, friendId }: { kind: Kind; setKind: (k: Kind) 
         toast(t("screens:squad.challengeNew.sentHas48HoursTo", { value: name ?? t("screens:squad.challengeNew.sentHas48HoursToFallback") }));
         router.back();
       },
-      onError: (e) => toast(e.message, "error"),
+      onError: (e) => toast(memberMessage(e), "error"),
     }));
   };
   return (

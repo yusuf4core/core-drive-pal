@@ -1,4 +1,5 @@
 import { t } from "@/lib/i18n";
+import { memberMessage } from "@4core/api";
 import { groupSize, parseGroupCode } from "@4core/core/groups";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -28,7 +29,7 @@ export default function JoinGroup() {
         toast(t("screens:squad.groupJoin.youReIn", { value: g?.name ?? t("screens:squad.groupJoin.youReInFallback") }));
         setTimeout(() => router.push({ pathname: "/squad/group/[id]", params: { id: r.id } }), 350);
       },
-      onError: (e) => toast(e.message, "error"),
+      onError: (e) => toast(memberMessage(e), "error"),
     }));
   };
   return (

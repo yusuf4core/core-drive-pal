@@ -30,7 +30,6 @@ const RGBA_LEFT: Record<string, number> = {
   "src/app/(tabs)/train/index.tsx": 1,
   "src/app/progress/photos/add.tsx": 3,
   "src/app/progress/photos/compare.tsx": 2,
-  "src/app/squad/new-post.tsx": 1,
   "src/components/music/MusicPlayer.tsx": 1,
   // The celebration pill's boxShadow, a shadow string rather than a colour.
   "src/components/celebrate/CorePop.tsx": 1,

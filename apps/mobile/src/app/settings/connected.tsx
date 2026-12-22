@@ -2,6 +2,7 @@
 // sign-in page. Disconnecting removes access and deletes what came from it. Spotify is here too, for the music card:
 // its sign-in stays on this phone, so disconnecting forgets it here.
 import { t } from "@/lib/i18n";
+import { memberMessage } from "@4core/api";
 import { connectionLine, type Provider } from "@4core/core/activity-sources";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -72,7 +73,7 @@ export default function ConnectedAppsScreen() {
         ]);
       } else if (RESULT_COPY[result]) toast(RESULT_COPY[result]!);
     } catch (e) {
-      toast(e instanceof Error ? e.message : RESULT_COPY.error!);
+      toast(memberMessage(e, RESULT_COPY.error), "error");
     } finally {
       setBusy(null);
     }

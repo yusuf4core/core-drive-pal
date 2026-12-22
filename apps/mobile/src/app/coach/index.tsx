@@ -21,7 +21,7 @@ import { choose } from "@/lib/choose";
 import { haptic } from "@/lib/haptics";
 import { t } from "@/lib/i18n";
 import { useDictation } from "@/lib/speech";
-import { Button, fonts, IconButton, KeyboardAvoidingView, radius, Send, space, Text, useColours, useKeyboardOpen, useToast } from "@/ui";
+import { Button, fonts, IconButton, KeyboardAvoidingView, radius, Send, space, Text, useAnnounce, useColours, useKeyboardOpen, useToast } from "@/ui";
 
 type Row = { key: string; role: "member" | "coach"; body: string; changes: PlanChange[]; applied: number[]; support: SupportKind | null; messageId: string | null; writing: boolean };
 
@@ -48,10 +48,26 @@ export default function CoachScreen() {
   const capped = coach.problem?.code === "cap" || (status.data ? status.data.left === 0 : false);
   const resetsAt = coach.problem?.resetsAt ?? status.data?.resetsAt ?? null;
 
-  // Refusals other than the cap are short notes; the cap stays on screen instead.
+  // Refusals other than the cap are short notes; the cap stays on screen instead. The words are always a member's
+  // (useAskCoach passes them through memberMessage).
   useEffect(() => {
     if (coach.problem && coach.problem.code !== "cap") toast(coach.problem.message, "error");
   }, [coach.problem, toast]);
+
+  // A screen reader hears the coach's reply once, when it has finished arriving, not word by word.
+  const live = coach.live;
+  const said = useRef(false);
+  const [reply, setReply] = useState<{ words: string; n: number } | null>(null);
+  useEffect(() => {
+    if (!live) {
+      said.current = false;
+      return;
+    }
+    if (!live.done || !live.text || said.current) return;
+    said.current = true;
+    setReply((last) => ({ words: t("screens:squadCoachAccess.coachReply", { body: live.text }), n: (last?.n ?? 0) + 1 }));
+  }, [live]);
+  const { region: spoken } = useAnnounce(reply?.words, { attempt: reply?.n });
 
   const menu = () => choose(undefined, [{
     label: t("coach:screen.clear"),
@@ -81,6 +97,7 @@ export default function CoachScreen() {
         ListEmptyComponent={messages.isPending ? <ActivityIndicator color={c.accentText} /> : <Starters onPick={(q) => void coach.ask(q)} disabled={capped || coach.busy} />}
       />
       {capped && resetsAt ? <CapNote resetsAt={resetsAt} bottom={insets.bottom} /> : <Composer bottom={insets.bottom} busy={coach.busy} onSend={(q) => void coach.ask(q)} onStop={coach.stop} />}
+      {spoken}
     </KeyboardAvoidingView>
   );
 }
@@ -235,7 +252,7 @@ function Composer({ bottom, busy, onSend, onStop }: { bottom: number; busy: bool
       {busy ? (
         <IconButton icon={<Square size={18} color={c.onAccent} />} label={t("coach:screen.stop")} variant="accent" onPress={onStop} />
       ) : (
-        <IconButton icon={<Send size={20} color={c.onAccent} />} label={t("coach:screen.send")} variant="accent" onPress={send} style={{ opacity: body.trim() ? 1 : 0.45 }} />
+        <IconButton icon={<Send size={20} color={c.onAccent} />} label={t("coach:screen.send")} variant="accent" disabled={!body.trim()} onPress={send} />
       )}
     </View>
   );
