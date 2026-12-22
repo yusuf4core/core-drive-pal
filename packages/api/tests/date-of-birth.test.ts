@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { DateOfBirthLockedError, updateProfile, type ProfileUpdate } from "../src/profile";
+import { DateOfBirthLockedError, profileRefusal, updateProfile, YouthTargetError, type ProfileUpdate } from "../src/profile";
 import { saveBodyTarget } from "../src/body-metrics";
 import type { Db } from "../src/client";
 
@@ -40,10 +40,24 @@ describe("an under 18's weight target", () => {
     from: () => ({ update: () => ({ eq: async () => ({ data: null, error }) }) }),
   }) as unknown as Db;
 
-  it("turns the database's refusal into core's own words", async () => {
+  it("turns the database's refusal into a YouthTargetError with core's own words", async () => {
+    const refused = saveBodyTarget(db({ message: "raw", hint: "youth_target" }), { targetKg: 50, targetDate: null });
+    await expect(refused).rejects.toBeInstanceOf(YouthTargetError);
     await expect(saveBodyTarget(db({ message: "raw", hint: "youth_target" }), { targetKg: 50, targetDate: null })).rejects.toThrow("We don’t set weight-loss targets under 18.");
   });
-  it("saves as before otherwise", async () => {
+  it("leaves other errors as they were, and saves as before", async () => {
+    const other = saveBodyTarget(db({ message: "Failed to fetch" }), { targetKg: 65, targetDate: null });
+    await expect(other).rejects.toThrow("Failed to fetch");
+    await expect(saveBodyTarget(db({ message: "Failed to fetch" }), { targetKg: 65, targetDate: null })).rejects.not.toBeInstanceOf(YouthTargetError);
     await expect(saveBodyTarget(db(null), { targetKg: 65, targetDate: null })).resolves.toBeUndefined();
+  });
+  it("updateProfile gives the same typed error, should a profile write ever hold a target", async () => {
+    await expect(updateProfile(fake({ data: null, error: { message: "raw", hint: "youth_target" } }).db, { target_weight_kg: 50 })).rejects.toBeInstanceOf(YouthTargetError);
+  });
+  it("profileRefusal knows only the two deliberate refusals", () => {
+    expect(profileRefusal({ hint: "date_of_birth_locked" })).toBeInstanceOf(DateOfBirthLockedError);
+    expect(profileRefusal({ hint: "youth_target" })).toBeInstanceOf(YouthTargetError);
+    expect(profileRefusal({ hint: "something else" })).toBeNull();
+    expect(profileRefusal(null)).toBeNull();
   });
 });

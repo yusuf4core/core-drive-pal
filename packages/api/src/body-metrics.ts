@@ -2,8 +2,8 @@
 // Rules: packages/core/src/body-metrics.ts, nutrition-checkin.ts and adaptive-training.ts.
 import type { BodyEntry, MetricSource } from "@4core/core/body-metrics";
 import { appliedMessage, type CheckIn } from "@4core/core/nutrition-checkin";
-import { t } from "@4core/core/i18n";
 import { currentUserId, unwrap, unwrapMaybe, type Db } from "./client";
+import { profileRefusal } from "./profile";
 
 const num = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
 
@@ -52,12 +52,13 @@ export type BodyTarget = { targetKg: number | null; targetDate: string | null };
 
 /**
  * Saves a target weight and date, checked first with checkTarget in core. Nulls clear it. The database refuses an
- * under 18's target below their weight too (profiles_youth_body): that refusal gets core's own words.
+ * under 18's target below their weight too (profiles_youth_body): that refusal throws YouthTargetError.
  */
 export async function saveBodyTarget(db: Db, target: BodyTarget): Promise<void> {
   const userId = await currentUserId(db);
   const result = await db.from("profiles").update({ target_weight_kg: target.targetKg, target_date: target.targetKg === null ? null : target.targetDate }).eq("id", userId);
-  if (result.error?.hint === "youth_target") throw new Error(t("plan:bodyMetrics.youthNoLoss"));
+  const refused = profileRefusal(result.error);
+  if (refused) throw refused;
   unwrapMaybe(result);
 }
 

@@ -1,5 +1,6 @@
 import { t } from "@/lib/i18n";
-import { checkTarget, isYouth, series, targetKindOf, targetKinds, type TargetKind } from "@4core/core/body-metrics";
+import { YouthTargetError } from "@4core/api";
+import { checkTarget, isYouth, series, targetKindOf, targetKinds, youthTargetRefusal, type TargetKind } from "@4core/core/body-metrics";
 import { EATING_HELP } from "@4core/core/coach";
 import { localDateKey } from "@4core/core/data";
 import { dayNumber } from "@4core/core/days";
@@ -45,10 +46,14 @@ export default function BodyTargetSheet() {
   const targetDate = youth && kind !== "gain" ? null : date;
   const p = profile ? userProfileFromRow(profile) : null;
   const check = p && targetKg !== null ? checkTarget({ goal: p.goal, targetKg, targetDate, currentKg: current, heightCm: p.heightCm || null, age, today }) : null;
-  const refusal = check && !check.ok ? check : null;
+  // The database checks against its newest weigh-in, which can be newer than the phone's. Its refusal of an under
+  // 18's target shows core's refusal box, as checkTarget's would; any change to the answer clears it.
+  const [refusedBySave, setRefusedBySave] = useState<ReturnType<typeof youthTargetRefusal> | null>(null);
+  const refusal = refusedBySave ?? (check && !check.ok ? check : null);
+  const edit = <T,>(set: (v: T) => void) => (v: T) => { setRefusedBySave(null); set(v); };
 
   const done = (msg: string) => { toast(msg); router.back(); };
-  const fail = () => toast(t("screens:body.add.couldNotSave"), "error");
+  const fail = (error: unknown) => (error instanceof YouthTargetError ? setRefusedBySave(youthTargetRefusal()) : toast(t("screens:body.add.couldNotSave"), "error"));
 
   return (
     <SheetScreen numberPad
@@ -59,7 +64,7 @@ export default function BodyTargetSheet() {
           {youth && kind === "none" ? (
             <Button label={t("screens:body.goal.save")} disabled={held === null} loading={save.isPending} onPress={() => save.mutate({ targetKg: null, targetDate: null }, { onSuccess: () => router.back(), onError: fail })} />
           ) : (
-            <Button label={t("screens:body.goal.save")} disabled={!check?.ok} loading={save.isPending} onPress={() => targetKg !== null && save.mutate({ targetKg, targetDate }, { onSuccess: () => done(t("screens:body.goal.saved")), onError: fail })} />
+            <Button label={t("screens:body.goal.save")} disabled={!check?.ok || refusedBySave !== null} loading={save.isPending} onPress={() => targetKg !== null && save.mutate({ targetKg, targetDate }, { onSuccess: () => done(t("screens:body.goal.saved")), onError: fail })} />
           )}
           {held !== null && !youth ? <Button label={t("screens:body.goal.clear")} variant="ghost" onPress={() => save.mutate({ targetKg: null, targetDate: null }, { onSuccess: () => router.back(), onError: fail })} /> : null}
         </>
@@ -70,7 +75,7 @@ export default function BodyTargetSheet() {
           <Text variant="label" tone="muted">{t("screens:body.goal.kind")}</Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
             {targetKinds(age).map((k) => (
-              <Chip key={k} label={t(`screens:body.goal.kind${k === "none" ? "None" : k === "gain" ? "Gain" : "Maintain"}`)} selected={kind === k} onPress={() => setKind(k)} />
+              <Chip key={k} label={t(`screens:body.goal.kind${k === "none" ? "None" : k === "gain" ? "Gain" : "Maintain"}`)} selected={kind === k} onPress={() => edit(setKind)(k)} />
             ))}
           </View>
           {kind === "maintain" ? <Text tone="muted">{current === null ? t("screens:body.goal.maintainNoWeight") : t("screens:body.goal.maintainAt", { weight: formatWeight(current, unit, 1) })}</Text> : null}
@@ -81,7 +86,7 @@ export default function BodyTargetSheet() {
       <TextField
         label={t("screens:body.goal.weight", { unit })}
         value={text}
-        onChangeText={setText}
+        onChangeText={edit(setText)}
         keyboardType="decimal-pad"
         returnKeyType="done"
         maxLength={5}
@@ -89,10 +94,10 @@ export default function BodyTargetSheet() {
       />
       <Text variant="label" tone="muted">{t("screens:body.goal.when")}</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-        <Chip label={t("screens:body.goal.noDate")} selected={date === null} onPress={() => setDate(null)} />
+        <Chip label={t("screens:body.goal.noDate")} selected={date === null} onPress={() => edit(setDate)(null)} />
         {WEEKS.map((w) => {
           const d = addDays(today, w * 7);
-          return <Chip key={w} label={t("screens:body.goal.weeks", { count: w })} selected={date === d} onPress={() => setDate(d)} />;
+          return <Chip key={w} label={t("screens:body.goal.weeks", { count: w })} selected={date === d} onPress={() => edit(setDate)(d)} />;
         })}
       </View>
       {date ? <Text tone="muted">{dateText(date)}</Text> : null}

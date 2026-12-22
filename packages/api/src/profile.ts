@@ -25,6 +25,24 @@ export class DateOfBirthLockedError extends Error {
   }
 }
 
+/**
+ * The database refused an under 18's weight target below their newest weigh-in (profiles_youth_body). Its message is
+ * core's own line; screens show youthTargetRefusal() from core, with the support box, not a connection error.
+ */
+export class YouthTargetError extends Error {
+  constructor() {
+    super(t("plan:bodyMetrics.youthNoLoss"));
+    this.name = "YouthTargetError";
+  }
+}
+
+/** The typed error for a profile write the database refused on purpose, or null for any other error. */
+export function profileRefusal(error: { hint?: string } | null | undefined): Error | null {
+  if (error?.hint === "date_of_birth_locked") return new DateOfBirthLockedError();
+  if (error?.hint === "youth_target") return new YouthTargetError();
+  return null;
+}
+
 export async function getProfile(db: Db): Promise<Profile> {
   const id = await currentUserId(db);
   const profile = unwrapMaybe(await db.from("profiles").select("*").eq("id", id).maybeSingle());
@@ -36,7 +54,8 @@ export async function updateProfile(db: Db, changes: ProfileUpdate): Promise<Pro
   if ("date_of_birth" in changes) throw new DateOfBirthLockedError();
   const id = await currentUserId(db);
   const result = await db.from("profiles").update(changes).eq("id", id).select("*").single();
-  if (result.error?.hint === "date_of_birth_locked") throw new DateOfBirthLockedError();
+  const refused = profileRefusal(result.error);
+  if (refused) throw refused;
   return unwrap(result);
 }
 

@@ -65,7 +65,9 @@ export function useDeleteBodyEntry() {
 
 export function useSaveBodyTarget() {
   const invalidate = useInvalidateBody();
-  return useMutation({ mutationFn: (target: BodyTarget) => saveBodyTarget(db, target), onSuccess: invalidate });
+  // Refreshed on a refusal too: the database may hold a newer weigh-in than the phone, and the sheet's own check then
+  // sees it, so a retry does not meet the same refusal.
+  return useMutation({ mutationFn: (target: BodyTarget) => saveBodyTarget(db, target), onSettled: invalidate });
 }
 
 export function useCheckIns() {
