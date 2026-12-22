@@ -21,6 +21,8 @@ export type RevenueCatEvent = {
   cancel_reason?: string | null;
   transferred_from?: string[] | null;
   transferred_to?: string[] | null;
+  price_in_purchased_currency?: number | null;
+  currency?: string | null;
 };
 
 export type StoreCode = "play_store" | "app_store" | "promotional" | "other";
@@ -124,4 +126,41 @@ export function entitlementFromSubscriber(body: unknown, now: number): { active:
   if (!ent) return null;
   const end = ent.expires_date ?? null;
   return { active: end === null || Date.parse(end) > now, product: ent.product_identifier ?? null, periodEnd: end };
+}
+
+/** One applied event as plus_events keeps it, for a dispute: what happened, to what, for how much, and when. */
+export type PlusEventRecord = {
+  event_id: string;
+  user_id: string;
+  type: string;
+  product: string | null;
+  store: StoreCode | null;
+  price: number | null;
+  currency: string | null;
+  period_end: string | null;
+  event_at: string;
+};
+
+/**
+ * The record of an event for one member. RevenueCat's own event id when it sends one (it always does), else one made
+ * from the type, the member and the time, so a repeat of the same event is still one row. No receipts, no payment
+ * details: only the price and currency the store charged.
+ */
+export function eventRecord(e: RevenueCatEvent, userId: string, now: number): PlusEventRecord {
+  const at = typeof e.event_timestamp_ms === "number" && e.event_timestamp_ms > 0 ? e.event_timestamp_ms : now;
+  const expires = typeof e.expiration_at_ms === "number" && e.expiration_at_ms > 0 ? e.expiration_at_ms : null;
+  const price = typeof e.price_in_purchased_currency === "number" && Number.isFinite(e.price_in_purchased_currency) ? e.price_in_purchased_currency : null;
+  const currency = typeof e.currency === "string" && /^[A-Z]{3}$/.test(e.currency) ? e.currency : null;
+  const id = typeof e.id === "string" && e.id.trim() ? e.id.trim().slice(0, 200) : `${e.type ?? "event"}:${userId}:${at}`;
+  return {
+    event_id: id,
+    user_id: userId,
+    type: String(e.type ?? "UNKNOWN").slice(0, 60),
+    product: e.product_id ? String(e.product_id).slice(0, 100) : null,
+    store: storeCode(e.store),
+    price,
+    currency,
+    period_end: expires ? new Date(expires).toISOString() : null,
+    event_at: new Date(at).toISOString(),
+  };
 }

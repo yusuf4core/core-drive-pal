@@ -633,6 +633,46 @@ async function squad(a: Member, b: Member, c: Member, rowsB: Record<string, Row>
   record("plus_entitlements", "a newer event wins", (await applyEvent(false, at(t0 + 60_000))).data === "applied" && (await admin.from("plus_entitlements").select("active").eq("user_id", c.id).single()).data?.active === false);
   record("plus_entitlements", "an unknown member is reported, nothing written", (await applyEvent(true, at(t0), crypto.randomUUID())).data === "unknown");
 
+  // Plus records (for a dispute): what each member was shown when they tapped Subscribe, and the store events applied.
+  // A member writes their own purchase record only through record_plus_purchase, which takes them from the session.
+  // Nobody can write one for someone else, change one, or delete their own. The events are the webhook's alone.
+  const shown = { p_copy_version: "test", p_product: "plus:annual", p_price_shown: "£37.99", p_price: 37.99, p_currency: "GBP", p_store: "play_store" };
+  const ownRecord = await a.client.rpc("record_plus_purchase", shown);
+  record("plus_purchase_records", "a member records what they were shown", !ownRecord.error && typeof ownRecord.data === "string", ownRecord.error?.message);
+  const readOwn = await a.client.from("plus_purchase_records").select("id, user_id, price_shown");
+  record("plus_purchase_records", "reads own records, and only those", !readOwn.error && (readOwn.data ?? []).length === 1 && readOwn.data![0]!.user_id === a.id, readOwn.error?.message ?? JSON.stringify(readOwn.data));
+  const readTheirs = await b.client.from("plus_purchase_records").select("id").eq("user_id", a.id);
+  record("plus_purchase_records", "cannot read A's", !readTheirs.error && (readTheirs.data ?? []).length === 0, readTheirs.error?.message);
+  const forged = await b.client.from("plus_purchase_records").insert({ user_id: a.id, copy_version: "x", product: "plus:annual", price_shown: "£0", store: "play_store" }).select("id");
+  record("plus_purchase_records", "cannot write a record for someone else", forged.error !== null, forged.error ? forged.error.code : "inserted");
+  const direct = await a.client.from("plus_purchase_records").insert({ user_id: a.id, copy_version: "x", product: "plus:annual", price_shown: "£0", store: "play_store" }).select("id");
+  record("plus_purchase_records", "cannot write their own except through the function", direct.error !== null, direct.error ? direct.error.code : "inserted");
+  const changed = await a.client.from("plus_purchase_records").update({ price_shown: "£0" }).eq("user_id", a.id).select("id");
+  const afterChange = (await admin.from("plus_purchase_records").select("price_shown").eq("user_id", a.id)).data ?? [];
+  record("plus_purchase_records", "cannot change their own", (changed.error !== null || (changed.data ?? []).length === 0) && afterChange.every((r) => r.price_shown === "£37.99"), changed.error?.message);
+  const removed = await a.client.from("plus_purchase_records").delete().eq("user_id", a.id).select("id");
+  const afterRemove = (await admin.from("plus_purchase_records").select("id").eq("user_id", a.id)).data ?? [];
+  record("plus_purchase_records", "cannot delete their own", (removed.error !== null || (removed.data ?? []).length === 0) && afterRemove.length === 1, removed.error?.message);
+  const youngRecord = await young.client.rpc("record_plus_purchase", shown);
+  record("plus_purchase_records", "an under 18 cannot record a purchase (never offered)", youngRecord.error !== null, youngRecord.error ? youngRecord.error.code : "recorded");
+  const badProduct = await a.client.rpc("record_plus_purchase", { ...shown, p_product: "free_stuff" });
+  record("plus_purchase_records", "only a Plus product", badProduct.error !== null, badProduct.error ? badProduct.error.code : "recorded");
+
+  const event = { event_id: "rls-test-event", type: "INITIAL_PURCHASE", product: "plus:monthly", store: "play_store", price: 4.99, currency: "GBP", event_at: new Date().toISOString() };
+  const seededEvent = await admin.from("plus_events").insert({ ...event, user_id: a.id });
+  record("plus_events", "seeded by the server", !seededEvent.error, seededEvent.error?.message);
+  const ownEvents = await a.client.from("plus_events").select("event_id, user_id");
+  record("plus_events", "reads own events, and only those", !ownEvents.error && (ownEvents.data ?? []).length === 1 && ownEvents.data![0]!.user_id === a.id, ownEvents.error?.message);
+  const theirEvents = await b.client.from("plus_events").select("event_id").eq("user_id", a.id);
+  record("plus_events", "cannot read A's", !theirEvents.error && (theirEvents.data ?? []).length === 0, theirEvents.error?.message);
+  const fakeEvent = await b.client.from("plus_events").insert({ ...event, event_id: "forged", user_id: b.id }).select("event_id");
+  record("plus_events", "a member cannot add an event", fakeEvent.error !== null, fakeEvent.error ? fakeEvent.error.code : "inserted");
+  const editEvent = await a.client.from("plus_events").update({ price: 0 }).eq("user_id", a.id).select("event_id");
+  record("plus_events", "a member cannot change an event", editEvent.error !== null || (editEvent.data ?? []).length === 0, editEvent.error?.message);
+  const dropEvent = await a.client.from("plus_events").delete().eq("user_id", a.id).select("event_id");
+  const eventsLeft = (await admin.from("plus_events").select("event_id").eq("user_id", a.id)).data ?? [];
+  record("plus_events", "a member cannot delete an event", (dropEvent.error !== null || (dropEvent.data ?? []).length === 0) && eventsLeft.length === 1, dropEvent.error?.message);
+
   // Body metrics: under 18s track weight and skeletal muscle only, never body fat or waist. The profile keeps the
   // latest body fat for targets.
   const youngFat = await young.client.from("body_measurements").insert({ user_id: young.id, measured_on: today, body_fat_pct: 15 }).select("id");

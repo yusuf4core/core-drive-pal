@@ -13,7 +13,7 @@
 // Later stages read PLUS_GIVES and PLUS_FEATURES: streak freezes (M2), longer history, advanced metrics and session
 // insights (M3), meal ideas (M4) and cosmetic packs (M5). Each turns its benefit's `built` on in PLUS_BENEFITS when it
 // ships, so the paywall never lists something a member cannot use yet.
-import { t } from "./i18n.ts";
+import { locale, t } from "./i18n.ts";
 import { FREE_FOREVER_IDS } from "./free-forever.ts";
 import { isLoggingRoute, type PlayFairBusy } from "./play-fair.ts";
 
@@ -169,6 +169,11 @@ export function manageUrl(store: Store): string {
     : "https://apps.apple.com/account/subscriptions";
 }
 
+/** Where a member asks for a refund: the store makes refunds, never 4Core. */
+export function refundUrl(store: Store): string {
+  return store === "play" ? "https://support.google.com/googleplay/answer/2479637" : "https://reportaproblem.apple.com";
+}
+
 // ---------------------------------------------------------------- Prices and the yearly saving
 
 /** What the store says about a product, when it has answered. priceString is already in the member's currency. */
@@ -187,15 +192,38 @@ export function plusPrice(period: PlusPeriod, store?: StorePrice | null): string
 
 /**
  * How much less the yearly plan costs than 12 months, as a whole percent rounded down, so it never says more than is
- * true. Uses the store's numbers when both are in the same currency, else the catalogue's. Null if it saves nothing.
+ * true. Worked out only from the store's own two prices, in the same currency, at run time: with either missing, or
+ * in different currencies, there is no saving to claim and it is null. Null too if it saves nothing.
  */
 export function yearlySavingPercent(monthly?: StorePrice | null, annual?: StorePrice | null): number | null {
-  const sameCurrency = monthly?.price != null && annual?.price != null && (monthly.currencyCode ?? "") === (annual.currencyCode ?? "");
-  const m = sameCurrency ? monthly!.price! : PLUS_CATALOGUE.monthly.pence / 100;
-  const a = sameCurrency ? annual!.price! : PLUS_CATALOGUE.annual.pence / 100;
+  if (monthly?.price == null || annual?.price == null || !monthly.currencyCode || monthly.currencyCode !== annual.currencyCode) return null;
+  const m = monthly.price;
+  const a = annual.price;
   if (!(m > 0) || !(a > 0)) return null;
   const percent = Math.floor((1 - a / (m * 12)) * 100);
   return percent > 0 ? percent : null;
+}
+
+/**
+ * The yearly plan's price per month, for the key information (the law asks for the monthly equivalent of a plan that is
+ * not monthly). Worked out from the store's own yearly price and currency, or the catalogue's while the store has not
+ * answered. Rounded UP to the currency's smallest unit (to the penny for pounds), so it is never less than the real
+ * cost: £37.99 a year is £3.17 a month (37.99 / 12 = 3.1658...). Shown smaller than, and after, the billed amount.
+ */
+export function monthlyEquivalent(annual?: StorePrice | null): string | null {
+  const fromStore = annual?.price != null && annual.price > 0 && Boolean(annual.currencyCode);
+  const amount = fromStore ? annual!.price! : PLUS_CATALOGUE.annual.pence / 100;
+  const currency = fromStore ? annual!.currencyCode! : "GBP";
+  let format: Intl.NumberFormat;
+  try {
+    format = new Intl.NumberFormat(locale(), { style: "currency", currency });
+  } catch {
+    return null;
+  }
+  const unit = 10 ** (format.resolvedOptions().maximumFractionDigits ?? 2);
+  // The small allowance stops a price like 36.00 (exactly 3.00 a month) rounding up through floating point error.
+  const perMonth = Math.ceil((amount * unit) / 12 - 1e-6) / unit;
+  return format.format(perMonth);
 }
 
 // ---------------------------------------------------------------- What Plus includes, in plain words
@@ -228,13 +256,16 @@ export function plusBenefits(opts: { includeUnbuilt?: boolean } = {}): Array<{ i
 /** The store's name, as members know it. */
 export const storeName = (store: Store): string => t(store === "play" ? "plus:store.play" : "plus:store.appStore");
 
-/** One plan's lines on the paywall: its name, price, the yearly saving and the renewal. */
+/** One plan's lines on the paywall: its name, the billed price, the yearly plan's monthly equivalent (shown smaller,
+ * after the billed price), the yearly saving and the renewal. */
 export function planLines(period: PlusPeriod, prices: { monthly?: StorePrice | null; annual?: StorePrice | null }) {
   const price = plusPrice(period, prices[period]);
   const saving = period === "annual" ? yearlySavingPercent(prices.monthly, prices.annual) : null;
+  const equivalent = period === "annual" ? monthlyEquivalent(prices.annual) : null;
   return {
     name: t(period === "monthly" ? "plus:paywall.monthly" : "plus:paywall.annual"),
     price: t(period === "monthly" ? "plus:paywall.perMonth" : "plus:paywall.perYear", { price }),
+    perMonth: equivalent ? t("plus:paywall.equivalent", { price: equivalent }) : null,
     saving: saving ? t("plus:paywall.saving", { percent: saving }) : null,
     renews: t(period === "monthly" ? "plus:paywall.renewsMonthly" : "plus:paywall.renewsAnnual"),
     button: t(period === "monthly" ? "plus:paywall.subscribeMonthly" : "plus:paywall.subscribeAnnual", { price }),
@@ -280,6 +311,39 @@ export function paywallStateLine(state: PaywallState, store: Store): string | nu
   }
 }
 
+/**
+ * The key information the UK subscription rules ask for (Consumer Subscription Contracts Regulations 2026, from
+ * 1 January 2027; docs/legal-review.md, 4Core Plus): together, set apart, directly above the buy button, readable with
+ * no link. One idea a line. Prices come from the store; the yearly plan leads with the billed amount and shows its
+ * monthly equivalent smaller after it (Google and Apple both require the billed amount to lead).
+ */
+export function keyInformation(store: Store, prices: { monthly?: StorePrice | null; annual?: StorePrice | null }) {
+  const monthly = plusPrice("monthly", prices.monthly);
+  const annual = plusPrice("annual", prices.annual);
+  const equivalent = monthlyEquivalent(prices.annual);
+  const play = store === "play";
+  return {
+    title: t("plus:key.title"),
+    renews: t("plus:key.renews"),
+    plans: [
+      { period: "monthly" as const, billed: t("plus:key.monthly", { price: monthly }), perMonth: null as string | null },
+      { period: "annual" as const, billed: t("plus:key.annual", { price: annual }), perMonth: equivalent ? t("plus:paywall.equivalent", { price: equivalent }) : null },
+    ],
+    minimum: t("plus:key.minimum", { monthly, annual }),
+    cancel: t(play ? "plus:key.cancelPlay" : "plus:key.cancelAppStore"),
+    reminders: t("plus:key.reminders"),
+    coolingOff: t("plus:key.coolingOff", { company: t(play ? "plus:store.google" : "plus:store.apple") }),
+    priceChange: t("plus:key.priceChange"),
+  };
+}
+
+/**
+ * The version of the paywall's words, kept with every purchase record (plus_purchase_records) so 4Core can show what a
+ * member was told. Bump it whenever a paywall, key information or plan line changes: plus.test.mjs holds a fingerprint
+ * of those words and fails until both are updated together.
+ */
+export const PAYWALL_COPY_VERSION = "2026-12-22.2";
+
 // ---------------------------------------------------------------- Profile > Subscription
 
 /** What the phone knows about the member's Plus, from the store (RevenueCat) or the server. */
@@ -287,19 +351,48 @@ export type PlusStanding =
   | { kind: "youth" }
   | { kind: "unavailable" }
   | { kind: "free" }
-  | { kind: "plus"; period: PlusPeriod | null; periodEnd: string | null; willRenew: boolean; billingIssue: boolean; store: Store };
+  | { kind: "plus"; period: PlusPeriod | null; periodEnd: string | null; willRenew: boolean; billingIssue: boolean; store: Store; price?: string | null };
 
-/** The Subscription screen's lines for a standing. `date` formats a period end for reading. Under 18s: no Plus words. */
-export function subscriptionLines(s: PlusStanding, date: (iso: string) => string) {
-  if (s.kind === "youth") return { plan: t("plus:subscription.free"), lines: [t("plus:subscription.youth")] };
-  if (s.kind === "unavailable") return { plan: t("plus:subscription.free"), lines: [t("plus:subscription.freeToUse"), t("plus:state.unavailable")] };
-  if (s.kind === "free") return { plan: t("plus:subscription.free"), lines: [t("plus:subscription.whatPlusIs")] };
+export type SubscriptionLines = {
+  plan: string;
+  lines: string[];
+  /** The Manage or cancel row's label, or null when there is nothing to manage. */
+  manage: string | null;
+  /** Plus bought on the other store: where to cancel it. */
+  otherStore: string | null;
+  /** Who makes refunds, and the label of the row that opens their page. */
+  refund: { line: string; link: string } | null;
+};
+
+/**
+ * The Subscription screen's lines for a standing. `date` formats a period end for reading; `here` is this phone's
+ * store. Under 18s: no Plus words, no prices and nothing to manage.
+ */
+export function subscriptionLines(s: PlusStanding, date: (iso: string) => string, here: Store = "play"): SubscriptionLines {
+  const none = { manage: null, otherStore: null, refund: null };
+  if (s.kind === "youth") return { plan: t("plus:subscription.free"), lines: [t("plus:subscription.youth")], ...none };
+  if (s.kind === "unavailable") return { plan: t("plus:subscription.free"), lines: [t("plus:subscription.freeToUse"), t("plus:state.unavailable")], ...none };
+  if (s.kind === "free") return { plan: t("plus:subscription.free"), lines: [t("plus:subscription.whatPlusIs")], ...none };
   const plan = s.period ? t(s.period === "monthly" ? "plus:subscription.plusMonthly" : "plus:subscription.plusAnnual") : t("plus:subscription.plus");
   const lines: string[] = [];
   if (s.billingIssue) lines.push(t("plus:subscription.billingIssue", { store: storeName(s.store) }));
-  if (s.periodEnd) lines.push(t(s.willRenew ? "plus:subscription.renewsOn" : "plus:subscription.endsOn", { date: date(s.periodEnd) }));
-  lines.push(t(s.store === "play" ? "plus:subscription.cancelPlay" : "plus:subscription.cancelAppStore"));
-  return { plan, lines };
+  if (s.periodEnd) {
+    const when = date(s.periodEnd);
+    if (s.willRenew) {
+      lines.push(s.price ? t("plus:subscription.renewsOnFor", { date: when, price: s.price }) : t("plus:subscription.renewsOn", { date: when }));
+      lines.push(t("plus:subscription.whatCancellingDoes", { date: when }));
+    } else {
+      lines.push(t("plus:subscription.endsOn", { date: when }));
+    }
+  }
+  const play = s.store === "play";
+  return {
+    plan,
+    lines,
+    manage: t("plus:subscription.manage"),
+    otherStore: s.store !== here ? t(play ? "plus:subscription.otherStorePlay" : "plus:subscription.otherStoreAppStore") : null,
+    refund: { line: t(play ? "plus:subscription.refundsGoogle" : "plus:subscription.refundsApple"), link: t("plus:subscription.askRefund") },
+  };
 }
 
 // ---------------------------------------------------------------- Words that must never appear

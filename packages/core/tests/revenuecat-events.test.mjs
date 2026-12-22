@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { entitlementFromSubscriber, isPlusEvent, memberIds, planForEvent, storeCode, webhookAuth } from "../src/revenuecat-events.ts";
+import { entitlementFromSubscriber, eventRecord, isPlusEvent, memberIds, planForEvent, storeCode, webhookAuth } from "../src/revenuecat-events.ts";
 
 const MEMBER = "6f1c2a10-1b2c-4d3e-8f90-0a1b2c3d4e5f";
 const OTHER = "0d9e8f70-6a5b-4c3d-9e2f-1a2b3c4d5e6f";
@@ -88,5 +88,25 @@ describe("RevenueCat REST answer", () => {
     expect(entitlementFromSubscriber(body, T + MONTH + 1)?.active).toBe(false);
     expect(entitlementFromSubscriber({ subscriber: { entitlements: {} } }, T)).toBeNull();
     expect(entitlementFromSubscriber(null, T)).toBeNull();
+  });
+});
+
+describe("RevenueCat: the record kept of each applied event", () => {
+  it("keeps what happened, to what, for how much and when, and nothing else", () => {
+    const r = eventRecord(ev({ price_in_purchased_currency: 4.99, currency: "GBP", original_transaction_id: "t-1", subscriber_attributes: { $email: { value: "x" } } }), MEMBER, 0);
+    expect(r).toEqual({
+      event_id: "e1", user_id: MEMBER, type: "INITIAL_PURCHASE", product: "plus:monthly", store: "play_store", price: 4.99, currency: "GBP",
+      period_end: new Date(T + MONTH).toISOString(), event_at: new Date(T).toISOString(),
+    });
+  });
+  it("makes a stable id when RevenueCat sends none, so a repeat is still one row", () => {
+    const a = eventRecord(ev({ id: undefined }), MEMBER, 0);
+    const b = eventRecord(ev({ id: "  " }), MEMBER, 99);
+    expect(a.event_id).toBe(`INITIAL_PURCHASE:${MEMBER}:${T}`);
+    expect(b.event_id).toBe(a.event_id);
+  });
+  it("drops a price or currency it cannot trust", () => {
+    const r = eventRecord(ev({ price_in_purchased_currency: Number.NaN, currency: "pounds" }), MEMBER, 0);
+    expect([r.price, r.currency]).toEqual([null, null]);
   });
 });

@@ -80,7 +80,7 @@ async function main() {
 
   const exp = await a.client.functions.invoke("export-data", { body: {} });
   const tables = exp.data?.tables ?? {};
-  check("export-data: returns every table", Object.keys(tables).length === 66, Object.keys(tables).length); // 52, health_connections and daily_health (#32), bug_reports, one_on_ones and one_on_one_scores, the 3 together tables, ai_uses and coach_messages, fuel_waitlist, body_measurements and plan_checkins, plus_entitlements
+  check("export-data: returns every table", Object.keys(tables).length === 68, Object.keys(tables).length); // 52, health_connections and daily_health (#32), bug_reports, one_on_ones and one_on_one_scores, the 3 together tables, ai_uses and coach_messages, fuel_waitlist, body_measurements and plan_checkins, plus_entitlements, plus_purchase_records and plus_events
   check("export-data: includes the Plus row", tables.plus_entitlements?.length === 1 && tables.plus_entitlements[0]?.product === "plus:annual", tables.plus_entitlements);
   check("export-data: includes progress photos, both kinds", tables.progress_photos?.length === 2 && tables.progress_photos.some((p: { local_only: boolean }) => p.local_only));
   check("export-data: includes A's rows", tables.food_logs?.length === 1 && tables.workouts?.length === 1 && tables.workout_sets?.length === 1 && tables.profiles?.[0]?.id === a.id);
@@ -333,12 +333,18 @@ async function revenueCatChecks() {
     return;
   }
 
-  const bought = await sendEvent(purchase, auth);
+  // RevenueCat sends a retried event with the same id: the first and the repeat share one.
+  const firstId = crypto.randomUUID();
+  const bought = await sendEvent({ ...purchase, id: firstId }, auth);
   const r1 = await plusRow(g.id);
   check("revenuecat: a purchase gives Plus until the expiry", bought.status === 200 && r1?.active === true && r1.product === "plus:monthly" && r1.store === "play_store" && Date.parse(r1.period_end!) === T + month, { bought, r1 });
   check("revenuecat: the member reads their own row through the API", (await getPlusAccess(g.client)).tier === "plus");
-  const again = await sendEvent(purchase, auth);
+  const again = await sendEvent({ ...purchase, id: firstId }, auth);
   check("revenuecat: the same event twice changes nothing", (again.body?.["outcomes"] as string[] | undefined)?.[0] === "older", again);
+  const kept = (await admin.from("plus_events").select("type, product, store, event_at").eq("user_id", g.id)).data ?? [];
+  check("revenuecat: the applied event is kept for a dispute, once", kept.length === 1 && kept[0]?.type === "INITIAL_PURCHASE" && kept[0]?.product === "plus:monthly" && kept[0]?.store === "play_store" && Date.parse(kept[0]!.event_at) === T, kept);
+  const ownKept = await g.client.from("plus_events").select("type");
+  check("revenuecat: the member can read their own kept events", !ownKept.error && (ownKept.data ?? []).length === 1, ownKept);
   const late = await sendEvent({ ...purchase, type: "EXPIRATION", event_timestamp_ms: T - 60_000 }, auth);
   check("revenuecat: an older event arriving late changes nothing", (await plusRow(g.id))?.active === true, late);
   await sendEvent({ ...purchase, type: "RENEWAL", event_timestamp_ms: T + 1000, expiration_at_ms: T + 2 * month }, auth);

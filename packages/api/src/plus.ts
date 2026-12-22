@@ -25,3 +25,30 @@ export async function getPlusServerState(db: Db): Promise<PlusServerState> {
 export async function getPlusAccess(db: Db, now = Date.now()): Promise<PlusAccess> {
   return plusAccess(await getPlusServerState(db), now);
 }
+
+/** What the member was shown when they tapped Subscribe: kept for a dispute (plus_purchase_records). */
+export type PurchaseShown = {
+  copyVersion: string;
+  product: string;
+  priceShown: string;
+  price: number | null;
+  currency: string | null;
+  store: "play_store" | "app_store";
+};
+
+/**
+ * Keeps what the paywall showed, just before the store's own purchase sheet opens. The server takes the member from the
+ * session and stamps the time; members can read their own records and never change or delete them.
+ */
+export async function recordPlusPurchase(db: Db, shown: PurchaseShown): Promise<string> {
+  const { data, error } = await db.rpc("record_plus_purchase", {
+    p_copy_version: shown.copyVersion,
+    p_product: shown.product,
+    p_price_shown: shown.priceShown,
+    p_price: shown.price as number,
+    p_currency: shown.currency as string,
+    p_store: shown.store,
+  });
+  if (error) throw error;
+  return data as string;
+}

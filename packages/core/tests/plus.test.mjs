@@ -1,10 +1,11 @@
 import { describe, expect, it } from "bun:test";
+import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import {
   aiDailyCapFor, COACH_NEVER_SELLS, FREE_AI_USES_A_DAY, FREE_FOR_EVERYONE, FREE_HISTORY_DAYS_PROPOSAL, hasPlusFeature, isAdultOn, manageUrl,
   mayUseStore, paywallCopy, paywallStateLine, planLines, PLUS_AI_USES_A_DAY, PLUS_BANNED_WORDS, PLUS_BENEFITS, PLUS_CATALOGUE, PLUS_FEATURES,
   PLUS_GIVES, PLUS_HISTORY_VIEWS_DAYS, PLUS_NOT_BUSY, PLUS_PRODUCT_IDS, PLUS_STREAK_FREEZES_A_MONTH, plusAccess, plusBenefits, plusMayBeOffered,
-  plusNeverOn, plusPeriodOf, plusPrice, sellsPlus, subscriptionLines, yearlySavingPercent,
+  plusNeverOn, plusPeriodOf, plusPrice, sellsPlus, subscriptionLines, yearlySavingPercent, keyInformation, monthlyEquivalent, PAYWALL_COPY_VERSION, refundUrl,
 } from "../src/plus.ts";
 import { FREE_FOREVER_IDS, freeForever } from "../src/free-forever.ts";
 import { AI_DAILY_CAP, aiAllowance, capReachedText, replyBreaks, safeReplacement, usesLeft, usesLeftText } from "../src/coach.ts";
@@ -173,10 +174,13 @@ describe("Plus: prices and the yearly saving", () => {
 
   it("works out the yearly saving, rounded down so it never overstates", () => {
     // 12 x £4.99 = £59.88; £37.99 is 36.55% less.
-    expect(yearlySavingPercent()).toBe(36);
+    expect(yearlySavingPercent({ price: 4.99, currencyCode: "GBP" }, { price: 37.99, currencyCode: "GBP" })).toBe(36);
     expect(yearlySavingPercent({ price: 5.49, currencyCode: "EUR" }, { price: 41.99, currencyCode: "EUR" })).toBe(36);
-    // Different currencies: back to the catalogue.
-    expect(yearlySavingPercent({ price: 5.49, currencyCode: "EUR" }, { price: 37.99, currencyCode: "GBP" })).toBe(36);
+    // Only from the store's own two prices: none, one, or different currencies say nothing.
+    expect(yearlySavingPercent()).toBeNull();
+    expect(yearlySavingPercent({ price: 4.99, currencyCode: "GBP" }, null)).toBeNull();
+    expect(yearlySavingPercent({ price: 5.49, currencyCode: "EUR" }, { price: 37.99, currencyCode: "GBP" })).toBeNull();
+    expect(yearlySavingPercent({ price: 4.99 }, { price: 37.99 })).toBeNull();
     // No saving: nothing said.
     expect(yearlySavingPercent({ price: 1, currencyCode: "GBP" }, { price: 12, currencyCode: "GBP" })).toBeNull();
   });
@@ -190,7 +194,62 @@ describe("Plus: prices and the yearly saving", () => {
     const a = planLines("annual", {});
     expect(a.price).toBe("£37.99 a year");
     expect(a.renews).toBe("Renews every year until you cancel.");
-    expect(a.saving).toBe("36% less than paying monthly for a year");
+    // No store prices yet: no saving claimed.
+    expect(a.saving).toBeNull();
+    expect(a.perMonth).toBe("That’s £3.17 a month.");
+    const fromStore = planLines("annual", { monthly: { priceString: "£4.99", price: 4.99, currencyCode: "GBP" }, annual: { priceString: "£37.99", price: 37.99, currencyCode: "GBP" } });
+    expect(fromStore.saving).toBe("36% less than paying monthly for a year");
+    expect(planLines("monthly", {}).perMonth).toBeNull();
+  });
+
+  it("works out the yearly plan's monthly equivalent from the store's price, rounded up to the penny", () => {
+    // 37.99 / 12 = 3.1658...: up to £3.17, never down.
+    expect(monthlyEquivalent({ price: 37.99, currencyCode: "GBP" })).toBe("£3.17");
+    // Exactly 3.00 stays 3.00 (no floating point creep).
+    expect(monthlyEquivalent({ price: 36, currencyCode: "GBP" })).toBe("£3.00");
+    // 40.01 / 12 = 3.334...: £3.34.
+    expect(monthlyEquivalent({ price: 40.01, currencyCode: "GBP" })).toBe("£3.34");
+    // Another currency from the store, in its own units.
+    expect(monthlyEquivalent({ price: 41.99, currencyCode: "EUR" })).toBe("€3.50");
+    expect(monthlyEquivalent({ price: 6100, currencyCode: "JPY" })).toBe("JP¥509");
+    // The store has not answered: from the catalogue, which matches the store's own price.
+    expect(monthlyEquivalent()).toBe("£3.17");
+    // Never written into the screen: the app reads it from here.
+    const screen = readFileSync(new URL("../../../apps/mobile/src/components/plus/PaywallView.tsx", import.meta.url), "utf8");
+    expect(screen).not.toMatch(/3\.17|£/);
+  });
+
+  it("the key information says everything the rules ask for, one idea a line, with the billed amount first", () => {
+    const prices = { monthly: { priceString: "£4.99", price: 4.99, currencyCode: "GBP" }, annual: { priceString: "£37.99", price: 37.99, currencyCode: "GBP" } };
+    const play = keyInformation("play", prices);
+    expect(play.title).toBe("Before you subscribe");
+    expect(play.renews).toBe("4Core Plus renews automatically until you cancel.");
+    expect(play.plans).toEqual([
+      { period: "monthly", billed: "Monthly: £4.99 every month.", perMonth: null },
+      { period: "annual", billed: "Yearly: £37.99 every year.", perMonth: "That’s £3.17 a month." },
+    ]);
+    expect(play.minimum).toBe("No minimum term. The least you’ll pay is £4.99 (monthly) or £37.99 (yearly).");
+    expect(play.cancel).toBe("Cancel any time in Google Play subscriptions. No notice needed. Plus stays on until the end of the period you’ve paid for.");
+    expect(play.reminders).toBe("We’ll email you a reminder 7 to 14 days before a renewal: every 6 months on monthly, and 30 and 7 days before each yearly renewal.");
+    expect(play.coolingOff).toBe("You can cancel within 14 days of subscribing, and within 14 days after a yearly renewal, for a refund from Google. Details are in the 4Core Plus terms.");
+    expect(play.priceChange).toBe("If the price changes, we’ll tell you at least 30 days before, and you can cancel first.");
+    const ios = keyInformation("app_store", prices);
+    expect(ios.cancel).toContain("your App Store subscriptions");
+    expect(ios.coolingOff).toContain("a refund from Apple");
+    // The yearly line leads with what is billed, never a monthly price.
+    expect(play.plans[1].billed).not.toMatch(/a month/);
+    // No countdowns, deadlines or pressure.
+    for (const line of [play.renews, ...play.plans.map((x) => x.billed), play.minimum, play.cancel, play.reminders, play.coolingOff, play.priceChange]) {
+      expect(line).not.toMatch(/today|hurry|limited|only|now\b/i);
+    }
+  });
+
+  it("the paywall's words carry a version, bumped whenever they change", () => {
+    const file = JSON.parse(readFileSync(new URL("../languages/en-GB/plus.json", import.meta.url), "utf8"));
+    const words = JSON.stringify([file.paywall, file.key, file.state, file.benefits, file.store]);
+    const fingerprint = createHash("sha256").update(words).digest("hex").slice(0, 12);
+    // Change a paywall word? Bump PAYWALL_COPY_VERSION in plus.ts and put the new fingerprint here.
+    expect({ version: PAYWALL_COPY_VERSION, fingerprint }).toEqual({ version: "2026-12-22.2", fingerprint: "1162e6f15321" });
   });
 
   it("says how to cancel, for each store, and who takes the payment", () => {
@@ -221,13 +280,17 @@ function everyPlusLine() {
     lines.push(...Object.values(paywallCopy(store, "aiUses")).filter(Boolean));
     for (const s of ["loading", "offline", "unavailable", "subscribed", "cancelled", "failed", "pending", "done"]) lines.push(paywallStateLine(s, store));
     for (const p of ["monthly", "annual"]) lines.push(...Object.values(planLines(p, {})).filter(Boolean));
+    const k = keyInformation(store, {});
+    lines.push(k.title, k.renews, k.minimum, k.cancel, k.reminders, k.coolingOff, k.priceChange, ...k.plans.flatMap((x) => [x.billed, x.perMonth].filter(Boolean)));
     for (const standing of [
       { kind: "youth" }, { kind: "unavailable" }, { kind: "free" },
       { kind: "plus", period: "monthly", periodEnd: future, willRenew: true, billingIssue: false, store },
       { kind: "plus", period: "annual", periodEnd: future, willRenew: false, billingIssue: true, store },
     ]) {
-      const s = subscriptionLines(standing, (iso) => iso.slice(0, 10));
-      lines.push(s.plan, ...s.lines);
+      for (const here of ["play", "app_store"]) {
+        const s = subscriptionLines({ ...standing, price: "£4.99" }, (iso) => iso.slice(0, 10), here);
+        lines.push(s.plan, ...s.lines, ...[s.manage, s.otherStore, s.refund?.line, s.refund?.link].filter(Boolean));
+      }
     }
   }
   for (const b of plusBenefits({ includeUnbuilt: true })) lines.push(b.title, b.body);
@@ -258,6 +321,8 @@ describe("Plus: the words", () => {
       expect(line).not.toMatch(/plus|£|price|subscri|upgrad/i);
     }
     expect(s.lines).toEqual(["4Core is free to use."]);
+    // Nothing to manage, no store and no refund route either.
+    expect([s.manage, s.otherStore, s.refund]).toEqual([null, null, null]);
   });
 
   it("a free adult's Subscription screen says what Plus is in plain words", () => {
@@ -271,9 +336,31 @@ describe("Plus: the words", () => {
     expect(s.lines[1]).toBe("Renews on 10 February.");
   });
 
-  it("a cancelled plan says when it ends", () => {
-    const s = subscriptionLines({ kind: "plus", period: "annual", periodEnd: future, willRenew: false, billingIssue: false, store: "app_store" }, () => "10 February");
-    expect(s.lines[0]).toBe("Cancelled. Plus ends on 10 February.");
+  it("a renewing plan says the date, the price, Manage or cancel, what cancelling does, and who refunds", () => {
+    const s = subscriptionLines({ kind: "plus", period: "annual", periodEnd: future, willRenew: true, billingIssue: false, store: "play", price: "£37.99" }, () => "10 February 2027", "play");
+    expect(s.plan).toBe("4Core Plus, yearly");
+    expect(s.lines).toEqual([
+      "Renews on 10 February 2027 for £37.99.",
+      "Cancelling stops the next payment. You keep Plus until 10 February 2027, then you’re on the free plan. All your data and your export stay.",
+    ]);
+    expect(s.manage).toBe("Manage or cancel");
+    expect(s.otherStore).toBeNull();
+    expect(s.refund).toEqual({ line: "Refunds are handled by Google.", link: "Ask for a refund" });
+    expect(refundUrl("play")).toBe("https://support.google.com/googleplay/answer/2479637");
+    expect(refundUrl("app_store")).toBe("https://reportaproblem.apple.com");
+  });
+
+  it("a cancelled plan says when it ends and that nothing more is charged", () => {
+    const s = subscriptionLines({ kind: "plus", period: "annual", periodEnd: future, willRenew: false, billingIssue: false, store: "app_store" }, () => "10 February", "app_store");
+    expect(s.lines).toEqual(["Plus ends on 10 February. You won’t be charged again."]);
+    expect(s.refund?.line).toBe("Refunds are handled by Apple.");
+  });
+
+  it("Plus bought on the other store says where to cancel it", () => {
+    const onPlay = { kind: "plus", period: "monthly", periodEnd: future, willRenew: true, billingIssue: false, store: "play" };
+    expect(subscriptionLines(onPlay, (x) => x, "app_store").otherStore).toBe("You subscribed on Google Play. Cancel it in Google Play subscriptions.");
+    expect(subscriptionLines({ ...onPlay, store: "app_store" }, (x) => x, "play").otherStore).toBe("You subscribed on the App Store. Cancel it in your App Store subscriptions.");
+    expect(subscriptionLines(onPlay, (x) => x, "play").otherStore).toBeNull();
   });
 });
 

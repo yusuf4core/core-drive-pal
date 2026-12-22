@@ -2,7 +2,9 @@
   "name": "4Core Plus",
   "store": {
     "play": "Google Play",
-    "appStore": "the App Store"
+    "appStore": "the App Store",
+    "google": "Google",
+    "apple": "Apple"
   },
   "benefits": {
     "aiUses": {
@@ -57,12 +59,13 @@
     "openPlay": "Open Google Play subscriptions",
     "openAppStore": "Open App Store subscriptions",
     "restore": "Restore purchases",
-    "terms": "Terms of use",
-    "privacy": "Privacy policy",
+    "terms": "4Core Plus terms",
+    "privacy": "Privacy",
     "freeNote": "4Core is free to use without Plus.",
     "close": "Close",
     "selected": "Selected",
-    "notSelected": "Not selected"
+    "notSelected": "Not selected",
+    "equivalent": "That’s {{price}} a month."
   },
   "state": {
     "loading": "Getting prices from {{store}}",
@@ -90,12 +93,31 @@
     "whatPlusIs": "Everything you use now is free. 4Core Plus adds more AI uses a day and other extras.",
     "seePlus": "See what Plus includes",
     "renewsOn": "Renews on {{date}}.",
-    "endsOn": "Cancelled. Plus ends on {{date}}.",
+    "endsOn": "Plus ends on {{date}}. You won’t be charged again.",
     "billingIssue": "Your last payment didn’t go through in {{store}}. Update your payment details there to keep Plus.",
     "fixPayment": "Update payment details",
-    "manage": "Manage subscription",
-    "manageHint": "Opens your store’s subscriptions page, where you can change or cancel",
-    "cancelPlay": "Cancel or change it in Google Play, under Subscriptions.",
-    "cancelAppStore": "Cancel or change it in your App Store subscriptions."
+    "manage": "Manage or cancel",
+    "manageHint": "Opens your store’s subscriptions, where you can change or cancel",
+    "renewsOnFor": "Renews on {{date}} for {{price}}.",
+    "whatCancellingDoes": "Cancelling stops the next payment. You keep Plus until {{date}}, then you’re on the free plan. All your data and your export stay.",
+    "otherStorePlay": "You subscribed on Google Play. Cancel it in Google Play subscriptions.",
+    "otherStoreAppStore": "You subscribed on the App Store. Cancel it in your App Store subscriptions.",
+    "refundsGoogle": "Refunds are handled by Google.",
+    "refundsApple": "Refunds are handled by Apple.",
+    "askRefund": "Ask for a refund",
+    "helpManage": "Manage or cancel 4Core Plus",
+    "deleteNote": "Deleting your account doesn’t cancel 4Core Plus. Cancel it in your store’s subscriptions, or you’ll still be charged."
+  },
+  "key": {
+    "title": "Before you subscribe",
+    "renews": "4Core Plus renews automatically until you cancel.",
+    "monthly": "Monthly: {{price}} every month.",
+    "annual": "Yearly: {{price}} every year.",
+    "minimum": "No minimum term. The least you’ll pay is {{monthly}} (monthly) or {{annual}} (yearly).",
+    "cancelPlay": "Cancel any time in Google Play subscriptions. No notice needed. Plus stays on until the end of the period you’ve paid for.",
+    "cancelAppStore": "Cancel any time in your App Store subscriptions. No notice needed. Plus stays on until the end of the period you’ve paid for.",
+    "reminders": "We’ll email you a reminder 7 to 14 days before a renewal: every 6 months on monthly, and 30 and 7 days before each yearly renewal.",
+    "coolingOff": "You can cancel within 14 days of subscribing, and within 14 days after a yearly renewal, for a refund from {{company}}. Details are in the 4Core Plus terms.",
+    "priceChange": "If the price changes, we’ll tell you at least 30 days before, and you can cancel first."
   }
 }

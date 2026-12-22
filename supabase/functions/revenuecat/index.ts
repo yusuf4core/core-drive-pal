@@ -9,9 +9,11 @@
 // - With the RevenueCat secret API key (REVENUECAT_SECRET_KEY, the owner's to set), the row is then checked against
 //   RevenueCat's own answer, which wins. Transfers use it to know what moved; without it, the new owner takes over the
 //   old owner's row. Test accounts get a fake RevenueCat (api.ts).
+// - Every event applied to a member is also kept in plus_events (eventRecord in core), so 4Core can show in a dispute
+//   what happened and what the member paid. A repeat of the same event is one row.
 // Answers 200 for anything handled or deliberately ignored (so RevenueCat stops retrying), 500 if the write failed
 // (so it retries).
-import { planForEvent, webhookAuth, entitlementFromSubscriber, type PlusRowWrite } from "../../../packages/core/src/revenuecat-events.ts";
+import { eventRecord, planForEvent, webhookAuth, entitlementFromSubscriber, type PlusRowWrite, type RevenueCatEvent } from "../../../packages/core/src/revenuecat-events.ts";
 import { isTestData } from "../../../packages/core/src/moderation.ts";
 import { adminClient, json } from "../_shared/http.ts";
 import { fetchSubscriber, restConfigured } from "./api.ts";
@@ -23,6 +25,12 @@ async function apply(admin: Admin, r: PlusRowWrite): Promise<Outcome> {
   const { data, error } = await admin.rpc("apply_plus_event", { p_user: r.userId, p_active: r.active, p_product: r.product, p_period_end: r.periodEnd, p_store: r.store, p_event_at: r.eventAt });
   if (error) throw new Error(error.message);
   return data as Outcome;
+}
+
+/** Keeps the event in plus_events for a member it reached. A repeat (same event id and member) changes nothing. */
+async function keep(admin: Admin, e: RevenueCatEvent, userId: string): Promise<void> {
+  const { error } = await admin.from("plus_events").upsert(eventRecord(e, userId, Date.now()), { onConflict: "event_id,user_id", ignoreDuplicates: true });
+  if (error) throw new Error(error.message);
 }
 
 /** The fake RevenueCat's answer for a test account (its app_metadata), or null for a real member. */
@@ -75,12 +83,19 @@ Deno.serve(async (req) => {
   if (plan.kind === "ignore") return json({ ok: true, ignored: plan.reason }, plan.reason === "bad-event" ? 400 : 200);
   try {
     const admin = adminClient();
-    if (plan.kind === "transfer") return json({ ok: true, outcomes: await transfer(admin, plan.from, plan.to, plan.eventAt) });
+    const event = body!.event as RevenueCatEvent;
+    if (plan.kind === "transfer") {
+      const outcomes = await transfer(admin, plan.from, plan.to, plan.eventAt);
+      const ids = [...plan.from, ...plan.to];
+      for (let i = 0; i < ids.length; i++) if (outcomes[i] !== "unknown") await keep(admin, event, ids[i]!);
+      return json({ ok: true, outcomes });
+    }
     const outcomes: Outcome[] = [];
     let checked = false;
     for (const row of plan.rows) {
       const outcome = await apply(admin, row);
       outcomes.push(outcome);
+      if (outcome !== "unknown") await keep(admin, event, row.userId);
       if (outcome !== "unknown") checked = (await check(admin, row.userId, row.store, row.eventAt)) || checked;
     }
     return json({ ok: true, outcomes, checked });

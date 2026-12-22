@@ -34,7 +34,7 @@ async function signedIn(email: string, password: string) {
 async function goneCompletely(id: string): Promise<string | null> {
   const { data } = await admin.auth.admin.getUserById(id);
   if (data?.user) return "auth user still there";
-  for (const [table, owner] of [["profiles", "id"], ["food_logs", "user_id"], ["workouts", "user_id"], ["plus_entitlements", "user_id"]] as const) {
+  for (const [table, owner] of [["profiles", "id"], ["food_logs", "user_id"], ["workouts", "user_id"], ["plus_entitlements", "user_id"], ["plus_purchase_records", "user_id"], ["plus_events", "user_id"]] as const) {
     const { count } = await admin.from(table).select("*", { count: "exact", head: true }).eq(owner, id);
     if (count) return `rows left in ${table}`;
   }
@@ -74,6 +74,10 @@ for (let round = 1; round <= rounds; round++) {
   if (w.error || !f.count) throw new Error(`seeding round ${round}: ${w.error?.message ?? "no food log"}`);
   // A Plus row, as the revenuecat webhook writes it: it goes with the account.
   await admin.from("plus_entitlements").insert({ user_id: m.user.id, active: true, product: "plus:monthly", period_end: new Date(Date.now() + 864e5).toISOString(), store: "play_store" });
+  // The Plus records (what they were shown, and a store event): they go with the account too.
+  const rec = await member.rpc("record_plus_purchase", { p_copy_version: "test", p_product: "plus:monthly", p_price_shown: "£4.99", p_price: 4.99, p_currency: "GBP", p_store: "play_store" });
+  const evt = await admin.from("plus_events").insert({ event_id: `del-${run}`, user_id: m.user.id, type: "INITIAL_PURCHASE", product: "plus:monthly", store: "play_store", event_at: new Date().toISOString() });
+  if (rec.error || evt.error) throw new Error(`seeding Plus records round ${round}: ${rec.error?.message ?? evt.error?.message}`);
   await member.storage.from("avatars").upload(`${m.user.id}/avatar.png`, new Blob([new Uint8Array([137, 80, 78, 71])], { type: "image/png" }));
   await timedDelete(`round ${round} member`, member, m.user.id);
 
