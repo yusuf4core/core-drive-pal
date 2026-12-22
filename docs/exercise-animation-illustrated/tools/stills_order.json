@@ -147,7 +147,7 @@
  {
   "name": "Bodyweight reverse lunge",
   "lib": "bw-reverse-lunge",
-  "clip": "forward-lunge"
+  "clip": "bw-reverse-lunge"
  },
  {
   "name": "Bodyweight single-leg RDL",

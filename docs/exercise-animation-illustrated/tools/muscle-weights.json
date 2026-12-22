@@ -26,7 +26,7 @@
   "overhead-press": "ohp",
   "barbell-row": "barbell-row",
   "push-up": "push-up",
-  "forward-lunge": "bw-reverse-lunge",
+  "bw-reverse-lunge": "bw-reverse-lunge",
   "plank": "front-plank",
   "dumbbell-curl": "db-bicep-curl",
   "hip-thrust": "hip-thrust",
@@ -141,6 +141,11 @@
   "abs": 0.5
  },
  "forward-lunge": {
+  "gluteal": 1,
+  "quadriceps": 1,
+  "hamstring": 0.5
+ },
+ "bw-reverse-lunge": {
   "gluteal": 1,
   "quadriceps": 1,
   "hamstring": 0.5

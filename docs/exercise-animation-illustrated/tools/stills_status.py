@@ -4,7 +4,12 @@ reasons. Written into LIBRARY.md between the STILLS markers, and printed.
     python3 tools/stills_status.py
 
 Status:
-- done: checks pass for both bodies and the independent review passed it (PASS or MINOR)
+- done (new definition, 22 December 2026): every check passes for both bodies, the contact checks included
+  (tools/contact_checks.py), the independent review passed it (PASS or MINOR), and the latest coach review
+  (tools/review_dec22.json) has not marked it VERIFY / FIX, REDRAW or a missing redraw, or that fix is recorded as made
+- to fix: the latest coach review marked it VERIFY / FIX, REDRAW or a missing redraw and the fix is not recorded yet
+- reviewer to see: fixed and every check passes, kept out of the app until the reviewer has seen it
+- contact: the pose and frame checks pass, a contact check fails
 - blocked: tools/stills_blocked.json gives the reason (rule query, or three failed attempts)
 - review: checks pass, the review found a fault (FAIL) or has not run
 - unchecked: a check or the stills did not run on the current build (tools/integrity.py)
@@ -40,8 +45,19 @@ def verdict(clip):
 HELD = ("not for launch", "coach to check")
 
 
+OPEN = ("VERIFY / FIX", "REDRAW", "MISSING REDRAW")
+
+
+def review_open(c, marks):
+    m = marks.get(c)
+    return bool(m and m.get("verdict") in OPEN and not m.get("fixed"))
+
+
 def rows():
     checks = json.load(open(os.path.join(ROOT, "out", "pose-checks.json")))
+    cpath = os.path.join(ROOT, "out", "contact-checks.json")
+    contact = json.load(open(cpath)) if os.path.exists(cpath) else {}
+    marks = json.load(open(os.path.join(ROOT, "tools", "review_dec22.json")))
     blocked = json.load(open(os.path.join(ROOT, "tools", "stills_blocked.json")))
     out = []
     for e in order():
@@ -57,6 +73,17 @@ def rows():
             st, why = "unchecked", "; ".join(gaps)
         elif fails:
             st, why = "failing", "; ".join(sorted({f[0] if isinstance(f, list) else str(f) for f in fails}))[:220]
+        elif any(f"{c}.{b}" not in contact or contact[f"{c}.{b}"].get("measures_sha") !=
+                 integrity.sha(integrity.measures_path(ROOT, c, b)) for b in ("male", "female")):
+            st, why = "unchecked", "contact checks did not run on this build"
+        elif not all(contact[f"{c}.{b}"]["pass"] for b in ("male", "female")):
+            st, why = "contact", "; ".join(sorted({r[0] for b in ("male", "female") for r in contact[f"{c}.{b}"]["rules"]
+                                                    if not r[1]}))[:220]
+        elif review_open(c, marks):
+            m = marks[c]
+            st, why = "to fix", f"{m['verdict']} (22 December review, page {m['page']}): {m.get('fix', '')}"
+        elif marks.get(c, {}).get("reviewer"):
+            st, why = "reviewer to see", "fixed; stays out of the app until the reviewer has seen it (Yusuf, 22 December 2026)"
         elif v in ("PASS", "MINOR"):
             st, why = "done", ""
         else:

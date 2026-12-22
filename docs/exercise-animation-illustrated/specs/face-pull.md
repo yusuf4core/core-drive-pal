@@ -41,7 +41,7 @@ Medium. Positions are consistent across sources; joint angles are taken from the
 
 ```pose-rules
 {
-  "camera": {"view": "front three-quarter", "azimuth": 45, "elevation": 15, "why": "Shows the high flared elbows, the forearms rotating out and the rope finishing at the face, which a side or back view hides."},
+  "camera": {"view": "rear three-quarter", "azimuth": 145, "elevation": 6, "why": "Third-pass review, 22 December 2026 (page 4): change the member-facing view now. From behind and to the side the elbows out and back, the hands beside the temples and the split rope running forward to the eye-height pulley all show, with nothing crossing the face; the rear delts and upper back are the working muscles."},
   "symmetric": true,
   "middle": false,
   "muscles": ["rear deltoid", "upper back", "trapezius"],

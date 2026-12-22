@@ -46,12 +46,23 @@ Medium. Trunk and spine guidance is well sourced; knee, hip and shoulder numbers
   "symmetric": true,
   "middle": false,
   "muscles": ["lats", "upper back", "rear deltoid", "trapezius"],
-  "start": {"knee": [140, 170], "hip": [85, 130], "trunk": [50, 85], "ankle": [3, 20], "elbow": [165, 180], "shoulder": [45, 90], "spine": "neutral", "load_fwd_cm": [-5, 10]},
-  "end": {"knee": [140, 170], "hip": [85, 130], "trunk": [50, 85], "ankle": [3, 20], "elbow": [60, 105], "shoulder": [0, 35], "spine": "neutral", "load_fwd_cm": [-5, 10]},
+  "start": {"knee": [140, 170], "hip": [85, 130], "trunk": [60, 80], "ankle": [3, 20], "elbow": [165, 180], "shoulder": [45, 90], "spine": "neutral", "load_fwd_cm": [-5, 10], "advisory": ["trunk", "load_fwd_cm"]},
+  "end": {"knee": [140, 170], "hip": [85, 130], "trunk": [60, 80], "ankle": [3, 20], "elbow": [50, 110], "shoulder": [0, 50], "spine": "neutral", "load_fwd_cm": [-5, 10], "advisory": ["elbow", "shoulder", "trunk", "load_fwd_cm"]},
   "confidence": "medium",
-  "coach_to_check": ["knee 140 to 170", "hip 85 to 130", "shoulder angles", "load_fwd_cm", "end elbow 60 to 105"]
+  "coach_to_check": ["knee 140 to 170", "hip 85 to 130", "shoulder angles", "load_fwd_cm", "end elbow 60 to 105"],
+  "frame_warnings": ["Bar near the midfoot", "Elbows bend past a right angle at the top"],
+  "frame_dropped": ["Bar touches the torso at the top"],
+  "coach_review_dec22": {"date": "22 December 2026", "file": "4Core_Exercise_Correction_Review_22_December_2026.pdf", "page": 26, "verdict": "VERIFY / FIX", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
+
+## Third-pass review, 22 December 2026 (page 26 and page 29, VERIFY / FIX)
+
+From `4Core_Exercise_Correction_Review_22_December_2026.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings.
+
+- Bar approaches the abdomen as is comfortable; no forced touch, no overshooting elbow travel.
+- Close bar path with no thigh collision, balanced stance, braced spine, neutral head.
+- Trunk about 60 to 80 from vertical is descriptive.
 
 ## Independent review
 

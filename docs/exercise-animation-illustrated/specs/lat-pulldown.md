@@ -50,10 +50,12 @@ Medium. Start, trunk lean and grip are well sourced. End elbow and shoulder numb
   "middle": false,
   "muscles": ["lats", "upper back"],
   "start": {"knee": [80, 110], "hip": [80, 125], "trunk": [-30, 0], "spine": "neutral", "elbow": [160, 180], "shoulder": [150, 180]},
-  "end": {"knee": [80, 110], "hip": [80, 125], "trunk": [-30, 0], "spine": "neutral", "elbow": [40, 100], "shoulder": [10, 60]},
+  "end": {"knee": [80, 110], "hip": [80, 125], "trunk": [-30, 0], "spine": "neutral", "elbow": [40, 100], "shoulder": [10, 60], "advisory": ["elbow"]},
   "confidence": "medium",
   "coach_to_check": ["end elbow 50 to 90", "end shoulder 10 to 50", "hip upper limit 125 when leaning back"],
-  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 22, "verdict": "REDRAW", "note": "internal production review, not a clinical or professional sign-off"}
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 22, "verdict": "REDRAW", "note": "internal production review, not a clinical or professional sign-off"},
+  "frame_dropped": ["Bar finishes under the chin"],
+  "coach_review_dec22": {"date": "22 December 2026", "file": "4Core_Exercise_Correction_Review_22_December_2026.pdf", "page": 10, "verdict": "VERIFY / FIX", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
 
@@ -65,6 +67,13 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 - Top shoulder 150 to 180; bottom elbow about 40 to 100, shoulder about 10 to 60.
 - A slight lean back of about 5 to 25 degrees and a seat hip up to 125 are fine.
 - Grip and seat set for a chest-level path, elbows down, no torso rocking or folded wrists; the bar need not touch if shoulder range limits it.
+
+## Third-pass review, 22 December 2026 (page 10 and page 29, VERIFY / FIX)
+
+From `4Core_Exercise_Correction_Review_22_December_2026.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings.
+
+- The bar travels in front of the face and chest with no collision; no fixed chin distance.
+- No forced chest touch, backward lean or wrist folding.
 
 ## Independent review
 

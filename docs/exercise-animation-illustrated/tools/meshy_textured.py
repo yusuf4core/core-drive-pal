@@ -255,6 +255,10 @@ def build(body, exercise, source):
     import library
     # The back squat's knees jumped sideways as the legs left and reached straight (see meshy_solver, 12).
     meshy_solver.TRACK_NEAREST = exercise in ("back-squat",)
+    # Still a 2.5 cm step at the top (frame 97, a full rebuild on 22 December 2026): with no pole that puts the
+    # nearly straight knee on the foot line, the nearer end of the search swapped between frames. Blend from the
+    # pilot's knee (along the foot) under 3 degrees of bend to tracking by 20 (meshy_solver, 12).
+    meshy_solver.TRACK_BLEND = (3.0, 20.0) if exercise == "back-squat" else None
     if exercise in library.EXERCISES:
         library.build_clip(body, exercise, source)
     else:
@@ -284,6 +288,23 @@ def build(body, exercise, source):
             for n, v in library.spine_joints(rig).items():
                 fr["joints"][f"sp_{n}"] = p.rounded(v)
         d["meta"]["spine_rest"] = p.rounded(library.spine_joints(rig, rest=True))
+        # World-space contact numbers (tools/contact.py), as the library's builds measure them: feet, pelvis, head
+        # clearance. The pilot's joints have no heel or pelvis: the ankle and the spine's pelvis joint stand in.
+        import contact
+
+        class Clip:
+            pass
+        cc = Clip()
+        cc.B, cc.parts = B, parts
+        for fr in d["frames"]:
+            sc.frame_set(fr["f"])
+            bpy.context.view_layer.update()
+            pts, cats, kinds = library.eval_points(cc)
+            j = dict(fr["joints"])
+            for s_ in "lr":
+                j.setdefault(f"heel_{s_}", j[f"ankle_{s_}"])
+            j.setdefault("pelvis", j["sp_pelvis"])
+            fr["contact"] = contact.measure(cc, pts, cats, kinds, j)
         with open(path, "w") as fh:
             json.dump(d, fh, separators=(",", ":"))
         import framing

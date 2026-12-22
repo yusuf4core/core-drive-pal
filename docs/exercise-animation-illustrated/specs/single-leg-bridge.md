@@ -43,12 +43,14 @@ Medium. Knee 90 degrees and neutral hip extension are directly sourced; the trun
   "symmetric": false,
   "middle": false,
   "muscles": ["glutes", "hamstrings"],
-  "start": {"knee": [65, 100], "hip": [115, 145], "trunk": [-95, -85], "spine": "neutral", "advisory": ["hip"]},
-  "end": {"knee": [65, 100], "hip": [165, 180], "trunk": [-135, -110], "spine": "neutral", "advisory": ["trunk"]},
+  "start": {"knee": [45, 100], "hip": [115, 145], "trunk": [-95, -85], "spine": "neutral", "advisory": ["hip", "knee"]},
+  "end": {"knee": [65, 100], "hip": [165, 180], "trunk": [-135, -110], "spine": "neutral", "advisory": ["trunk", "knee"]},
   "confidence": "medium",
   "coach_to_check": ["start hip 115 to 145", "end trunk -135 to -110 (head lower than hips)", "start knee 65 to 100"],
   "sides": {"leg": "r"},
-  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 19, "verdict": "REDRAW", "note": "internal production review, not a clinical or professional sign-off"}
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 19, "verdict": "REDRAW", "note": "internal production review, not a clinical or professional sign-off"},
+  "frame_warnings": ["Working shin upright at the top"],
+  "coach_review_dec22": {"date": "22 December 2026", "file": "4Core_Exercise_Correction_Review_22_December_2026.pdf", "page": 9, "verdict": "ACCEPT / SPEC", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
 
@@ -66,6 +68,15 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 - Stance knee about 65 to 100 at the start and the top; hips level; hip extension without arching.
 - Start hip 115 to 145 and top trunk -135 to -110 are provisional.
 - Free knee near straight, its thigh in line with the stance thigh at the top; stance rules do not apply to the free leg.
+
+## Third-pass review, 22 December 2026 (page 9 and page 29, ACCEPT / SPEC)
+
+From `4Core_Exercise_Correction_Review_22_December_2026.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings.
+
+- Start knee 45 to 100 inside is advisory (not 65 to 100); top knee 65 to 100 and a near-vertical shin are advisory.
+- Feet fixed through the rep, full sole contact; pelvis level; ribs controlled, no excessive arch.
+- No hard cap on the arm angle; hip and pelvis position measured on their own.
+- Apply to the stance leg only; the free leg unsupported throughout.
 
 ## Independent review
 

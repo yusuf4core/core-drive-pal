@@ -41,7 +41,7 @@ Medium. Posture is well sourced; trunk and end-hip ranges are geometric estimate
 
 ```pose-rules
 {
-  "camera": {"view": "side", "azimuth": 90, "elevation": 10, "why": "Hip height, the shoulder-hip-knee line and knee angle are all in the sagittal plane; slight elevation shows both feet."},
+  "camera": {"view": "oblique side", "azimuth": 110, "elevation": 18, "why": "Hip height, the shoulder-hip-knee line and knee angle are sagittal; turned 20 degrees and raised (third-pass review, 22 December 2026, page 17) so the two heels separate in the middle frame and the gap under the pelvis shows."},
   "symmetric": true,
   "middle": "One heel stepped further out than the other, hips still level and high",
   "muscles": ["hamstrings", "glutes"],
@@ -49,7 +49,7 @@ Medium. Posture is well sourced; trunk and end-hip ranges are geometric estimate
   "end": {"knee": [145, 175], "hip": [150, 180], "trunk": [-112, -92], "spine": "neutral", "advisory": ["trunk"]},
   "confidence": "medium",
   "coach_to_check": ["trunk ranges", "end hip 150 to 180", "start knee 80 to 110"],
-  "frames": {"middle": 54},
+  "frames": {"middle": 39},
   "symmetry_advisory": ["middle"],
   "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 52, "verdict": "REDRAW", "note": "internal production review, not a clinical or professional sign-off"}
 }

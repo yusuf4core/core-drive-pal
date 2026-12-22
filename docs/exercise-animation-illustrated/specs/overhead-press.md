@@ -45,12 +45,21 @@ Medium to high. Lockout and bar path are well sourced; start elbow and shoulder 
   "symmetric": true,
   "middle": false,
   "muscles": ["anterior deltoid", "lateral deltoid", "triceps"],
-  "start": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-7, 3], "elbow": [35, 75], "shoulder": [20, 60], "spine": "neutral", "load_fwd_cm": [-3, 8]},
+  "start": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-7, 3], "elbow": [20, 80], "shoulder": [20, 60], "spine": "neutral", "load_fwd_cm": [-3, 8], "advisory": ["elbow"]},
   "end": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "elbow": [168, 180], "shoulder": [160, 180], "spine": "neutral", "load_fwd_cm": [-5, 5]},
   "confidence": "medium",
-  "coach_to_check": ["start elbow 35 to 75", "start shoulder 20 to 60", "start trunk lean back to -7"]
+  "coach_to_check": ["start elbow 35 to 75", "start shoulder 20 to 60", "start trunk lean back to -7"],
+  "frame_warnings": ["Hands just outside the shoulders"],
+  "coach_review_dec22": {"date": "22 December 2026", "file": "4Core_Exercise_Correction_Review_22_December_2026.pdf", "page": 27, "verdict": "VERIFY / FIX", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
+
+## Third-pass review, 22 December 2026 (page 27 and page 29, VERIFY / FIX)
+
+From `4Core_Exercise_Correction_Review_22_December_2026.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings.
+
+- Grip slightly outside the actual shoulders, wrists over elbows from the front; no 1.5 times cap.
+- Bar rests near the collarbone and front delts; no leg drive or excess arch; full equipment in frame.
 
 ## Independent review
 

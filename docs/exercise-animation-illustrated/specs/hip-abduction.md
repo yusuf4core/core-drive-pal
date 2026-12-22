@@ -36,7 +36,7 @@ Medium for posture and range of motion cues. Low for the numeric abduction angle
 
 ```pose-rules
 {
-  "camera": {"view": "front", "azimuth": 0, "elevation": 40, "why": "With the hips flexed, abduction opens the thighs in a near-horizontal plane: a raised front view shows the knees spreading; a side view hides it."},
+  "camera": {"view": "front three-quarter, raised", "azimuth": 28, "elevation": 34, "why": "With the hips flexed, abduction opens the thighs in a near-horizontal plane: a raised view from the front shows the knees spreading. Turned 28 degrees (third-pass review, 22 December 2026, page 20) so the knee pads, levers and foot rests read as one moving assembly in both poses, not flat shapes against the seat."},
   "symmetric": true,
   "middle": false,
   "muscles": ["hip abductors", "glutes"],

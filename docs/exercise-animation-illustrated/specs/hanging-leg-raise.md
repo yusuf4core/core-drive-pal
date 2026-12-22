@@ -41,10 +41,10 @@ Medium: end height and straight legs are sourced; trunk tilt and lumbar flexion 
 
 ```pose-rules
 {
-  "camera": {"view": "front three-quarter", "azimuth": 50, "elevation": 8, "why": "From the pure side the frame's upright stood in front of the body; turned 30 degrees it shows the hands, shoulders, pelvis and legs."},
+  "camera": {"view": "front three-quarter", "azimuth": 25, "elevation": 12, "why": "From the front, turned 25 degrees and a little raised (third-pass review, 22 December 2026, page 22): the abdominal tint sits on the front of the trunk where it reads as the abs, and the hands, pelvis and legs are clear of the frame. From 50 degrees the tint read as columns down the sides."},
   "symmetric": true,
   "middle": false,
-  "muscles": ["abdominals", "hip flexors", "obliques"],
+  "muscles": ["abdominals", "obliques", "hip flexors"],
   "start": {"knee": [165, 180], "hip": [165, 180], "trunk": [-10, 10], "elbow": [170, 180], "shoulder": [165, 180], "spine": "neutral"},
   "end": {"knee": [160, 180], "hip": [60, 100], "trunk": [-35, 5], "elbow": [165, 180], "shoulder": [145, 180], "spine": "flexed", "advisory": ["hip", "trunk"]},
   "confidence": "medium",

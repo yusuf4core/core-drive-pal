@@ -19,6 +19,7 @@ from mathutils import Matrix, Vector
 import framing
 import illustrated
 import meshy_solver as ms
+import contact
 import pass_through
 
 p = illustrated.pilot3d
@@ -210,6 +211,20 @@ def bar_matrix(b, grip_x, tilt):
     return Matrix.Translation(b) @ Matrix.Rotation(-math.atan2(tilt, grip_x), 4, "Y")
 
 
+def slim_barbell(bar, r=0.15, thick=0.5):
+    """The pilot's barbell with smaller, thinner plates, so they do not hide the hands, chest or head (third-pass
+    review, 22 December 2026: bench press, skullcrusher, overhead press, barbell row). r: plate radius (was 0.225);
+    thick: plate thickness as a share of the 6 cm plates, each moved in to stay against its collar."""
+    bar.plate_r = r
+    root = p.make_barbell(bar)
+    for o in root.children:
+        if o.name.startswith("plate"):
+            o.scale.z = thick
+            sx = 1 if o.location.x > 0 else -1
+            o.location.x -= sx * 0.03 * (1 - thick)
+    return root
+
+
 def body_like(kinds):
     return np.isin(kinds, ["body", "top", "shorts", "hands"])
 
@@ -339,6 +354,7 @@ def make_bench_press(c, grip=1.8, touch=0.20,   # decision 1: was 1.58 and 0.13 
     if pullover:
         hand_frames(c)  # from the meshes at rest, before anything is posed
     bar = p.Barbell(c.female)
+    bar.plate_r = 0.15   # slim_barbell's plates (third-pass review, 22 December 2026)
     if skull:
         # Smaller plates, 30 cm across (were the 45 cm ones): "lighter, smaller plates" (coach review, 21 December 2026,
         # page 67).
@@ -436,7 +452,7 @@ def make_bench_press(c, grip=1.8, touch=0.20,   # decision 1: was 1.58 and 0.13 
         for sd in "lr":
             c.props[f"db_{sd}"], reach_in = make_dumbbell(f"db_{sd}", bar.r, c.female)
     elif not (pullover or fly):
-        c.props["barbell"] = p.make_barbell(bar)
+        c.props["barbell"] = slim_barbell(bar)
     print("BENCH lean %.1f arch %.2f neck %.1f back %.1f hips %.1f cm over the pad, hair flattened at %d points" % (
         st["lean"], st["arch"], st["neck"], (zu - H) * 100, (zg - H) * 100, flat))
 
@@ -628,6 +644,7 @@ def rigid_points(c, bones, kinds=("body",)):
 def make_overhead_press(c):
     P, B = c.P, c.B
     bar = p.Barbell(c.female)
+    bar.plate_r = 0.15   # slim_barbell's plates (third-pass review, 22 December 2026)
     toe_out, half = 10.0, B.hip.x * 1.45
     al, ar, _ = p.stance(B, half, toe_out)
     al.y = ar.y = 0.0
@@ -745,7 +762,7 @@ def make_overhead_press(c):
         gap = float(np.hypot(pts[hd, 1] - b.y, pts[hd, 2] - b.z).min() - bar.r) * 100
         return {"bar_head_cm": gap}
 
-    c.props["barbell"] = p.make_barbell(bar)
+    c.props["barbell"] = slim_barbell(bar)
     return pose, extra, bar.r
 
 
@@ -755,6 +772,7 @@ def make_overhead_press(c):
 def make_barbell_row(c):
     P, B = c.P, c.B
     bar = p.Barbell(c.female)
+    bar.plate_r = 0.15   # slim_barbell's plates (third-pass review, 22 December 2026)
     toe_out, half = 8.0, B.hip.x * 1.3
     al, ar, _ = p.stance(B, half, toe_out)
     al.y = ar.y = 0.0
@@ -838,7 +856,7 @@ def make_barbell_row(c):
         return {"bar": b, "grip": [Vector((grip_x, b.y, b.z)), Vector((-grip_x, b.y, b.z))], "midfoot_y": mid_y,
                 "props": {"barbell": bar_matrix(b, grip_x, st["tilt"])}, "tilt": st["tilt"]}
 
-    c.props["barbell"] = p.make_barbell(bar)
+    c.props["barbell"] = slim_barbell(bar)
     return pose, None, bar.r
 
 
@@ -1377,6 +1395,11 @@ def make_dumbbell_curl(c, neutral=False, alternate=False):
         c.props[f"db_{s}"], reach_in = make_dumbbell(f"db_{s}", r, c.female)
     go = p.grip_out(r)
     BOTTOM, TOP, FWD = 8.0, 138.0, 9.0
+    if c.female:
+        # Her arms could not reach the 8 degree bottom (the rig's bones are longer than B.upper and B.fore), so the
+        # elbow sat locked and snapped to 8 degrees on the first frame of the curl: an 11 mm joint jump (full rebuild,
+        # 22 December 2026). 11 degrees is within reach and keeps the measured bottom under 15 (the check).
+        BOTTOM = 11.0
     st = {"grip_x": B.shoulder.x + 0.03, "top": TOP}
     head_r, head_l = (0.050, 0.045) if c.female else (0.058, 0.05)
 
@@ -3049,6 +3072,9 @@ def make_face_pull(c):
     face = pts[(cats == "head") & (kinds == "body")]
     nose = face[np.argmin(face[:, 1])]
     st["nose"] = Vector(nose)
+    # The pulley at eye height, about 3.5 cm above the tip of the nose (third-pass review, 22 December 2026, page 4:
+    # "raise anchor around eye height"; it was 8 cm under the top of the head, which read as shoulder height).
+    st["pz"] = st["nose"].z + 0.035 * k
     S0 = (P.head("upperarm_l") + P.head("upperarm_r")) / 2
     reach = straight_reach(c, 180.0 - START_BEND) + p.GRIP_ALONG
 
@@ -3136,20 +3162,28 @@ def make_face_pull(c):
     # about 70 to 110 inside, a longer split rope (the hand spread is a warning now). The hands finish at temple
     # height and go out until the elbows open to FACE_ELBOW inside, as far forward of the ears as keeps the rope clear.
     FACE_ELBOW = 72.0
-    st["hz"] = FACE_HZ * k + 0.015   # 1.5 cm higher (second pass): her end shoulder was 69, the hands read as cheek height
+    # Hands beside the temples, 5 cm above the nose tip (third-pass review, 22 December 2026, page 4: "both hands
+    # beside temples/ears"); was FACE_HZ + 1.5 cm, which read as cheek height.
+    st["hz"] = float(os.environ.get("FACE_HZ_CM", "5")) / 100 * k
     STRAND = 0.60 * k
 
     def elbow_in():
         settle(c, lambda: at(1.0))
         return 180.0 - max(elbow_flex(P, "l"), elbow_flex(P, "r"))
 
-    for hy in np.arange(-0.08, 0.13, 0.02):
+    # From beside the ears forward: the first place where the hands, at most 26 cm out each side (temple width, the
+    # hands 22 to 52 cm apart), clear the head by 1.5 cm with the elbows open to FACE_ELBOW and the rope's strands 2 cm
+    # clear of the face (third-pass review, 22 December 2026: the contact checks' head clearance).
+    found = False
+    for hy in np.arange(0.10, -0.21, -0.02):
         st["hy"] = float(hy)
-        st["hx"] = 0.16 * k
-        while (hand_head() < 0.015 or elbow_in() < FACE_ELBOW) and st["hx"] < 0.35 * k:
+        st["hx"] = 0.14 * k
+        while (hand_head() < 0.015 or elbow_in() < FACE_ELBOW) and st["hx"] < 0.26 * k:
             st["hx"] += 0.01
-        if rope_gap((0.85, 1.0)) >= 0.008:
+        if hand_head() >= 0.015 and elbow_in() >= FACE_ELBOW and rope_gap((0.85, 1.0)) >= 0.02:
+            found = True
             break
+    print("FACEPULL search", "found" if found else "NOT FOUND", "elbow %.0f" % elbow_in())
     gap = rope_gap()
     print("FACEPULL hands end %.1f cm out, %.1f cm behind the nose, pulley %.2f m up, %.2f m in front, rope gap %.1f cm" % (
         st["hx"] * 100, st["hy"] * 100, st["pz"], -st["py"], gap * 100))
@@ -3880,7 +3914,10 @@ def make_pike_push_up(c):
     hand_frames(c)
     # HIP 56 (was 64): "feet closer so the hips stack more over the shoulders, a high inverted V" (coach review,
     # 21 December 2026, page 44).
-    HIP, PITCH, TOP_ELBOW, HEAD_GAP = 56.0, 70.0, 5.0, 0.03
+    # HEAD_GAP 0.05 (was 0.03) and the hips travel forward as the arms bend (OPEN: the trunk tips this many degrees
+    # towards upright at the bottom; -5 puts the head 6.6 cm ahead of the hands), so the head stops clear of the floor, the forearms
+    # more upright (third-pass review, 22 December 2026, page 15).
+    HIP, PITCH, TOP_ELBOW, HEAD_GAP, OPEN = 56.0, 70.0, 5.0, 0.05, float(os.environ.get("PIKE_OPEN", "-5"))
     hand_x = B.shoulder.x * 1.25
     hx = {"l": hand_x, "r": hand_x}
     balls, pitch = even_toes(c, B.hip.x * 1.1, PITCH, theta=45.0)
@@ -3951,7 +3988,12 @@ def make_pike_push_up(c):
     else:
         hx["r"] = hand_x
 
+    LEAN0 = LEAN["v"]
+
     def at(theta):
+        # The hips open towards the bottom: k is 0 at the top, 1 where the legs reach theta0 - 30.
+        k = max(0.0, min(1.0, (theta0 - theta) / 30.0))
+        LEAN["v"] = LEAN0 + OPEN * smoother(k)
         body(theta)
         arms()
 
@@ -4054,7 +4096,9 @@ def make_bw_single_leg_rdl(c, db=False):
         leg_deg = math.degrees(math.atan2(ank.y - hr.y, hr.z - ank.z)) if b > 0 else 0.0
         pitch = max(0.0, leg_deg) * b
         # As the foot tips, the toes go down: lift the ankle so the ball of the foot stays clear of the floor.
-        ank.z += max(0.0, c.ball_z["r"] + (0.012 if pitch > 0.5 else 0.0) - (ank.z + foot_offset(c, "r", pitch).z))
+        # The 1.2 cm margin fades in over the first 3 degrees of tip (it switched on at 0.5 degrees: a 14 mm knee jump
+        # in the woman's clips, full rebuild of 22 December 2026).
+        ank.z += max(0.0, c.ball_z["r"] + 0.012 * smoothstep(pitch, 0.0, 3.0) - (ank.z + foot_offset(c, "r", pitch).z))
         p.leg_ik(P, "r", ank, Vector((0, -1, 0)))
         rz = p.rot_z(-1 * -ms.rest_yaw(P, "r"))
         r = p.rot_x(pitch) @ rz
@@ -4694,7 +4738,7 @@ CURTSY_STEPS = [("step", 1.1, "step", 0.3), ("descent", 1.3, "eccentric", 1.0), 
                 ("ascent", 1.0, "concentric", 0.3), ("return", 1.1, "step", 0.0), ("stand", 0.5, "hold", 0.0)]
 
 
-def make_curtsy_lunge(c, reverse=False):
+def make_curtsy_lunge(c, reverse=False, bodyweight=False):
     """Dumbbell curtsy lunge (StrengthLog, BarBend, Sweat): one dumbbell held upright against the chest (BarBend's
     goblet hold). The right foot steps back and across, landing single file behind the left (BarBend), on its ball;
     both knees bend until the front knee is about a right angle (BarBend, Sweat) and the back knee is just off the
@@ -4704,7 +4748,9 @@ def make_curtsy_lunge(c, reverse=False):
     right foot steps a big step straight back in its own lane (Coach: hip width between the feet), both knees bend to
     about a right angle (Sweat) with the back knee just off the floor (Sweat), the front knee over the ankle (Sweat),
     the trunk upright (Coach, BarBend: a slight lean allowed). Push through the front foot and step back up (Sweat,
-    Coach)."""
+    Coach).
+    bodyweight (with reverse): the bodyweight reverse lunge, the same legs with the arms hanging free by the sides
+    (third-pass review, 22 December 2026, page 16: the old forward-lunge clip stepped the front foot forward)."""
     P, B = c.P, c.B
     fx = B.hip.x * 1.1
     # KNEE_Z is the knee joint's height; the knee's surface sits about 7 cm lower. At 0.24 the frame check measured
@@ -4781,7 +4827,7 @@ def make_curtsy_lunge(c, reverse=False):
     st["land"] = p.bisect(reach, 0.0, 1.0, iters=14) if reach(0.0) > 0 else 0.0
 
     if reverse:
-        return reverse_lunge_hold(c, body, st, KNEE, fx, ACROSS)
+        return reverse_lunge_hold(c, body, st, KNEE, fx, ACROSS, bodyweight=bodyweight)
 
     # The goblet hold, set on the chest standing tall.
     r = 0.015
@@ -4858,10 +4904,13 @@ def make_curtsy_lunge(c, reverse=False):
     return pose, extra, r
 
 
-def reverse_lunge_hold(c, body, st, KNEE, fx, ACROSS):
+def reverse_lunge_hold(c, body, st, KNEE, fx, ACROSS, bodyweight=False):
     """The reverse lunge's dumbbells: one in each hand hanging by the sides (the split squat's hold), moved out from
-    the thighs only as far as keeps them 1.5 cm clear through the step and the lunge."""
+    the thighs only as far as keeps them 1.5 cm clear through the step and the lunge.
+    bodyweight: no dumbbells, the arms hang relaxed by the sides, the hands 1.5 cm clear of the thighs."""
     P, B = c.P, c.B
+    if bodyweight:
+        return bodyweight_lunge_arms(c, body, st)
     r = 0.015
     for s in "lr":
         c.props[f"db_{s}"], reach_in = make_dumbbell(f"db_{s}", r, c.female)
@@ -4914,6 +4963,60 @@ def reverse_lunge_hold(c, body, st, KNEE, fx, ACROSS):
                                   180.0 - p.angle3(P.head("thigh_l"), P.head("calf_l"), P.head("foot_l")),
                                   P.head("calf_r").z, st["out"]))
     return pose, extra, r
+
+
+def bodyweight_lunge_arms(c, body, st):
+    """The bodyweight reverse lunge's arms: hanging relaxed by the sides, the elbows soft, moved out from the thighs
+    only as far as keeps the hands and forearms 1.5 cm clear of the legs and trunk through the step and the lunge."""
+    P, B = c.P, c.B
+    st["out"] = 0.03
+    from mathutils.kdtree import KDTree
+
+    def arms():
+        for side, sx in (("l", 1), ("r", -1)):
+            S = P.head(f"upperarm_{side}")
+            w = S + Vector((sx * st["out"], -0.03, -straight_reach(c, 165.0)))
+            p.arm_ik(P, side, w, Vector((sx * 0.3, 1, 0)))
+            curl_fingers(P, side)
+
+    def gap_of(pts, cats, kinds):
+        sel = kinds != "eyes"
+        arm = pts[sel & np.isin(cats, ["hand", "forearm"])]
+        rest = pts[sel & np.isin(cats, ["leg", "trunk"])]
+        t = KDTree(len(rest))
+        for i, q in enumerate(rest):
+            t.insert(q, i)
+        t.balance()
+        return min(t.find(Vector(q))[2] for q in arm[::3])
+
+    def gap(u):
+        body(u)
+        settle(c, arms)
+        return gap_of(*points(c))
+    for _ in range(12):
+        if min(gap(u) for u in (0.0, 0.15, 0.3, 0.65, 1.0)) >= 0.015:
+            break
+        st["out"] += 0.01
+
+    def pose(u, f=None):
+        pitch = body(u)
+        arms()
+        return {"rear_pitch": pitch}
+
+    def extra(info, pts, cats, kinds):
+        pb, mw = B.rig.pose.bones, B.rig.matrix_world
+        k = mw @ pb["calf_r"].head
+        near = (cats == "leg") & (np.linalg.norm(pts - np.array(k), axis=1) < 0.09) & (pts[:, 2] < k.z + 0.02)
+        hl, hr = mw @ pb["thigh_l"].head, mw @ pb["thigh_r"].head
+        return {"rear_knee_cm": float(pts[near, 2].min()) * 100 if near.any() else 99.0,
+                "hips_turn_deg": abs(math.degrees(math.atan2(hl.y - hr.y, hl.x - hr.x))),
+                "hands_body_cm": gap_of(pts, cats, kinds) * 100}
+
+    body(1.0)
+    print("BW REVERSE back ball %.2f m behind; lands with the hips %.0f%% down; front knee %.0f, back knee %.3f m up, "
+          "hands %.2f out" % (st["yb"], st["land"] * 100, 180.0 - p.angle3(P.head("thigh_l"), P.head("calf_l"), P.head("foot_l")),
+                              P.head("calf_r").z, st["out"]))
+    return pose, extra, 0.015
 
 
 def hold_handle(c, side, sx, g, ax, pole, r, held, hint=None):
@@ -7862,7 +7965,9 @@ def walkout(c, lying, legs, arms, st, FLAT, TOP, fx, toe_out, slide=False):
     slide: the sliding leg curl (NISMAT, Stylist). The heels rest on sliders; from the bridge both slide away
     together, smoothly, until the legs are almost straight (Stylist), and curl back in, the hips held up (NISMAT)."""
     P, B = c.P, c.B
-    KOUT, STEPS, LIFT = 28.0, 3, 0.035
+    # Two steps each way (was three), so the middle frame shows one heel a whole step (about 15 cm) beyond the other
+    # (third-pass review, 22 December 2026, page 17: the heels overlapped in projection).
+    KOUT, STEPS, LIFT = 28.0, 2, 0.035
     HZ = 0.001                        # the heel corner on the mat
     SLIDER_R, SLIDER_T = (0.10, 0.022) if slide else (0.09, 0.012)   # slide: thicker, to be seen (coach review, 21 December 2026, page 57)
     if slide:
@@ -7893,12 +7998,20 @@ def walkout(c, lying, legs, arms, st, FLAT, TOP, fx, toe_out, slide=False):
         for s in "lr":
             heel = Vector((heel_in[s].x, hy[s], HZ + st.get("hz_fix", 0.0) + lift[s]))
             pitch = 0.0
-            for _ in range(4):
+            # Damped (each pass moves halfway to the new pitch), 10 passes: with 4 plain passes the toe stepped 4, 9,
+            # 4 mm on alternate frames as the shin tipped (a joint jump in the man's walkout, 22 December 2026); more
+            # plain passes flipped between two pitches.
+            for k in range(10):
                 R = foot_r(s, pitch)
                 an = heel - R @ Vector(c.heel_local[s])
                 p.leg_ik(P, s, an, Vector((0, 0, 1)))
                 P.set(f"foot_{s}", R, head=an)
-                pitch = -max(0.0, elev_in[s] - shin_elev(s))
+                new = -max(0.0, elev_in[s] - shin_elev(s))
+                pitch = new if k == 0 else 0.5 * (pitch + new)
+            R = foot_r(s, pitch)
+            an = heel - R @ Vector(c.heel_local[s])
+            p.leg_ik(P, s, an, Vector((0, 0, 1)))
+            P.set(f"foot_{s}", R, head=an)
 
     L1 = {s: (P.rest[f"calf_{s}"].translation - P.rest[f"thigh_{s}"].translation).length for s in "lr"}
     L2 = {s: (P.rest[f"foot_{s}"].translation - P.rest[f"calf_{s}"].translation).length for s in "lr"}
@@ -7928,7 +8041,10 @@ def walkout(c, lying, legs, arms, st, FLAT, TOP, fx, toe_out, slide=False):
     # The far point: the hips halfway back down, the knees at KOUT.
     # slide: 0.4, the pelvis clearly off the floor with the legs out (coach review, 21 December 2026, page 57: the start
     # read as lying flat). The trunk at the far point is advisory now. Was 0.6.
-    LEAN_OUT = lerp(TOP, FLAT, 0.4 if slide else 0.5)
+    # Walkout: the hips sink only 30% of the way from the bridge to flat at the far point (was 50%), a shorter
+    # walk with the pelvis clearly off the mat (third-pass review, page 17: "shorten extension so both pelvises
+    # clearly above floor").
+    LEAN_OUT = lerp(TOP, FLAT, 0.4 if slide else float(os.environ.get("WALK_SINK", "0.3")))
 
     def reach(h):
         pose_at(LEAN_OUT, {"l": h, "r": h}, {"l": 0.0, "r": 0.0})
@@ -7970,7 +8086,9 @@ def walkout(c, lying, legs, arms, st, FLAT, TOP, fx, toe_out, slide=False):
             c.props[f"slider_{s}"] = cyl(f"slider_{s}", SLIDER_R, SLIDER_T, (0, 0, 0), "Z", "plate", verts=40)
 
     def sliders():
-        return {f"slider_{s}": Matrix.Translation((heel_of(s).x, heel_of(s).y + SLIDER_R * 0.55, SLIDER_T / 2)) for s in "lr"}
+        # Centred under the heel pad, 3.5 cm in from the shoe's back corner towards the toes (22 December 2026 review,
+        # page 21: the discs sat beside the heels; they were centred 5.5 cm behind the corner, under the Achilles).
+        return {f"slider_{s}": Matrix.Translation((heel_of(s).x, heel_of(s).y - 0.035, SLIDER_T / 2)) for s in "lr"}
 
     if slide:
         # The foot's skin under the heel corner rises and falls a few millimetres as the foot tips: centre that on
@@ -8580,6 +8698,9 @@ def make_deadlift(c):
 #   prone-back-extension  fingertips by the temples, elbows out; the chest lifts a few centimetres (u 1), pelvis down.
 
 PRONE_TOWEL = (0.24, 0.17, 0.02)
+YTW_UPPER = float(os.environ.get("YTW_UPPER", "138"))
+YTW_FORE = float(os.environ.get("YTW_FORE", "35"))
+SNOW_END = float(os.environ.get("SNOW_END", "6"))
 
 
 def make_prone_floor(c, kind):
@@ -8622,10 +8743,15 @@ def make_prone_floor(c, kind):
                     e = math.asin(max(-0.95, min(0.95, (HW - sh.z) / reach)))
                     el_t = sh + U * flat(90.0, e)(sx)
                     wr_t = sh + reach * flat(90.0, e)(sx)
-                    el_w, wr_w = bent(side, sx, 128.0, 30.0, HW + 0.02, HW + 0.02)
+                    # W: the elbows drop toward the ribs, the upper arms about 45 degrees from the sides (YTW_UPPER
+                    # from the head end), the hands back up near shoulder height (third-pass review, 22 December
+                    # 2026, page 23: it read as a goalpost with the upper arms at 128).
+                    el_w, wr_w = bent(side, sx, YTW_UPPER, YTW_FORE, HW + 0.02, HW + 0.02)
                     p.arm_ik(P, side, wr_t.lerp(wr_w, k), (el_t.lerp(el_w, k) - sh) + Vector((0, 0, 0.3)))
             elif kind == "reverse-snow-angel":
-                straight(side, sx, lerp(168.0, 15.0, u), HW)
+                # Overhead toward the ears (SNOW_END from straight ahead): the third-pass review (page 24) read the
+                # finish at 15 as a broad V.
+                straight(side, sx, lerp(168.0, SNOW_END, u), HW)
             else:
                 # Fingertips at the temples: the wrist beside the head, the elbow out to the side.
                 t = (P.head("head") - (P.head("thigh_l") + P.head("thigh_r")) / 2).normalized()
@@ -8896,6 +9022,13 @@ EXERCISES.update({
         "make": make_cable_fly,
         "steps": FLY_STEPS,
         "camera": (32, 14, 5.5, 50), "target": (0, 0.0, 1.1), "poster": 0.7,
+    },
+    "bw-reverse-lunge": {
+        # The app's bodyweight reverse lunge (third-pass review, 22 December 2026, page 16): the dumbbell reverse
+        # lunge's legs, arms free. Replaces the forward-lunge clip, whose front foot stepped forward.
+        "make": lambda c: make_curtsy_lunge(c, reverse=True, bodyweight=True),
+        "steps": CURTSY_STEPS,
+        "camera": (60, 8, 4.3, 50), "target": (0, 0.2, 0.75), "poster": 0.55,
     },
     "reverse-lunge": {
         "make": lambda c: make_curtsy_lunge(c, reverse=True),
@@ -9221,6 +9354,7 @@ def measure(c, ex_id, info, bar_r, extra):
     if getattr(c, "through", None) is None:
         c.through = pass_through.Through(c.B, c.parts)
     m["through"] = c.through.measure()
+    m["contact"] = contact.measure(c, pts, cats, kinds, m["joints"])
     if extra:
         x.update({k: float(v) for k, v in extra(info, pts, cats, kinds).items()})
     for k, v in info.items():

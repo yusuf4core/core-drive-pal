@@ -41,11 +41,14 @@ Low to medium. Depth and stance are consistent across sources; the trunk angle d
   "symmetric": true,
   "middle": false,
   "muscles": ["quadriceps", "glutes"],
-  "start": {"knee": [165, 180], "hip": [160, 180], "trunk": [-50, -25], "spine": "neutral", "advisory": ["trunk"]},
-  "end": {"knee": [60, 100], "hip": [55, 100], "trunk": [-50, -25], "spine": "neutral", "advisory": ["hip", "trunk"]},
+  "start": {"knee": [165, 180], "hip": [150, 180], "trunk": [-50, -25], "spine": "neutral", "advisory": ["trunk", "hip", "knee"]},
+  "end": {"knee": [60, 110], "hip": [55, 100], "trunk": [-50, -25], "spine": "neutral", "advisory": ["hip", "trunk", "knee"]},
   "confidence": "low",
   "coach_to_check": ["trunk [-50, -25]: the back lies on the sled, whose angle (often about 45 degrees from the floor) is not sourced", "end hip [55, 100]: not sourced, derived from knee about 90 with the trunk on the pad", "start knee and hip from 165: sources prefer not locking out, unlike the house rule of 170"],
-  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 33, "verdict": "REDRAW", "note": "internal production review, not a clinical or professional sign-off"}
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 33, "verdict": "REDRAW", "note": "internal production review, not a clinical or professional sign-off"},
+  "frame_warnings": ["Knees near a right angle at the bottom"],
+  "frame_dropped": ["Knees no more than a little past the toes"],
+  "coach_review_dec22": {"date": "22 December 2026", "file": "4Core_Exercise_Correction_Review_22_December_2026.pdf", "page": 14, "verdict": "VERIFY / FIX", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
 
@@ -60,6 +63,13 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 - A stable footplate and real sled rails and stops; depth limited by pelvic contact.
 
 View asked for, after launch (Yusuf, 21 December 2026): front view for knee tracking.
+
+## Third-pass review, 22 December 2026 (page 14 and page 29, VERIFY / FIX)
+
+From `4Core_Exercise_Correction_Review_22_December_2026.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings.
+
+- Top hip 150 to 180 and bottom knee 60 to 110 are warnings; no forced lockout or deep squat.
+- Knees track the feet while bent; full foot contact on the plate; back and head on the pad.
 
 ## Independent review
 

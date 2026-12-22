@@ -34,7 +34,7 @@ Medium: the path is agreed; the hover height is not given as a number.
 
 ```pose-rules
 {
-  "camera": {"view": "three-quarter, raised", "azimuth": 50, "elevation": 28, "why": "The sweep is in the floor plane: only a raised view shows it."},
+  "camera": {"view": "side, high", "azimuth": 90, "elevation": 55, "why": "The sweep is in the floor plane: only a high view shows it. Side-on and high (third-pass review, 22 December 2026, page 24) so the overhead finish reads as arms by the ears, not a V foreshortened from the head end."},
   "symmetric": true,
   "muscles": ["trapezius", "upper back", "rear deltoid"],
   "start": {"trunk": [82, 98], "hip": [160, 180], "knee": [160, 180], "shoulder": [0, 35], "elbow": [150, 180], "spine": "neutral", "advisory": ["trunk", "hip"]},

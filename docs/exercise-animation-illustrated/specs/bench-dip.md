@@ -43,12 +43,14 @@ Medium. Elbow depth, trunk lean and shoulder extension are sourced; the hip and 
   "symmetric": true,
   "middle": false,
   "muscles": ["triceps"],
-  "start": {"elbow": [160, 180], "shoulder": [0, 30], "trunk": [0, 15], "spine": "neutral", "knee": [80, 120], "hip": [95, 130]},
-  "end": {"elbow": [80, 125], "shoulder": [30, 60], "trunk": [0, 20], "spine": "neutral", "knee": [80, 120], "hip": [75, 105]},
+  "start": {"elbow": [160, 180], "shoulder": [0, 35], "trunk": [0, 15], "spine": "neutral", "knee": [80, 120], "hip": [75, 120], "advisory": ["hip", "shoulder"]},
+  "end": {"elbow": [90, 130], "shoulder": [30, 60], "trunk": [0, 20], "spine": "neutral", "knee": [80, 120], "hip": [60, 105], "advisory": ["hip", "elbow", "shoulder"]},
   "confidence": "medium",
   "coach_to_check": ["start hip 95 to 130", "end hip 75 to 105", "knee ranges (bent-knee version)", "start shoulder 0 to 30"],
   "frame_dropped": ["Upper arms about parallel at the bottom"],
-  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 27, "verdict": "VARIANT / SAFETY", "note": "internal production review, not a clinical or professional sign-off"}
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 27, "verdict": "VARIANT / SAFETY", "note": "internal production review, not a clinical or professional sign-off"},
+  "frame_warnings": ["Elbows about 90 degrees at the bottom"],
+  "coach_review_dec22": {"date": "22 December 2026", "file": "4Core_Exercise_Correction_Review_22_December_2026.pdf", "page": 13, "verdict": "ACCEPT / SPEC", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
 
@@ -60,6 +62,14 @@ From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clin
 - Elbows bend back to about 90, or less depth as comfortable.
 - Limit shoulder extension: stop before the upper arms travel far behind the body (about 45 to 60 degrees at most to start with, not a safety threshold).
 - Palms flat on a stable bench. A close-grip incline push-up is a more accessible triceps option. Never teach a painful end range.
+
+## Third-pass review, 22 December 2026 (page 13 and page 29, ACCEPT / SPEC)
+
+From `4Core_Exercise_Correction_Review_22_December_2026.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings.
+
+- Keep only as a comfortable, shallow variation: stable bench, palms supported, hips near the edge.
+- Do not deepen to force a 90 degree elbow; no forced shoulder extension.
+- Offer the close-grip incline push-up as the alternative.
 
 ## Independent review
 
