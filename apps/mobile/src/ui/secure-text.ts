@@ -1,36 +1,47 @@
-// Keeping a password the member cannot see. Pure, tested in tests/secure-text.test.ts.
+// Keeping a hidden password on iOS. Pure, tested in tests/secure-text.test.ts; TextField calls it only for a password
+// field on iOS while the password is hidden.
 //
-// iOS empties a secure field on the first keystroke after it becomes secure while focused (show, then hide, then
-// type) and after the member comes back to it (leave, tap it again, type). The field then holds only the new letter,
-// behind one dot, and the member could save a password they do not know. Seen on the simulator: 10 letters, show,
-// hide, “q”, and the field held “q”. One keystroke sends two changes: “” (emptied), then “q”.
+// iOS empties a secure field on the first keystroke after it becomes secure while focused (show, then hide, then type)
+// and after the member comes back to it (leave, tap it again, type). The field then holds only the new letter behind
+// one dot. Seen on the simulator: 10 letters, show, hide, “q”, and the field held “q”.
 //
-// So when a field turns secure with something in it, or gains focus while secure, what it holds is kept, and the next
-// changes are checked:
-// - it still starts with what was kept: an ordinary keystroke, taken as it is;
-// - it is empty: taken as it is (a real backspace on iOS empties a secure field too), and the next change is watched;
-// - one character right after that empty change (within WIPE_GAP_MS, the same keystroke): iOS emptied the field, so
-//   the kept text gets that character added;
-// - one character on its own that does not start with it: the same wipe sent as one change, added the same way;
-// - anything longer: a paste, password autofill or a suggested strong password, which replace the field on purpose,
-//   taken as it is.
-// After that nothing is kept until the field turns secure or gains focus again.
+// How to tell that from what the member meant, without timing (the change event carries no native time, and a busy
+// JavaScript thread can hand two changes over together however far apart they were typed): React Native sends a key
+// press before every change except a paste (RCTTextInputComponentView textInputShouldChangeText), in order. The wipe is
+// always the same three events, and nothing else looks like it:
+//   key “q” (one character, with the caret at the end, nothing selected) → change “” → change “q”.
+// A backspace sends key “Backspace”; the clear button, a paste, autofill and a password manager send no single-character
+// key first; selecting text and typing over it has a selection. Any of those, or any other event first, disarms the
+// guard and passes through exactly what iOS sent: the old behaviour, never text the member did not type.
+//
+// Armed only when the field turns secure while focused, or gains focus while secure, with two or more characters in it.
+// It fires at most once, then disarms. A second empty change, or anything else out of order, disarms it.
 
-/** The emptied change and the typed letter come from one keystroke: far closer together than this. */
-export const WIPE_GAP_MS = 100;
+export type Guard =
+  | { kept: string; key: null }
+  | { kept: string; key: string; emptied: boolean }
+  | null;
 
-export type Kept = { text: string; emptiedAt: number | null } | null;
-
-/** What to keep when a field becomes secure or gains focus while secure: its text, if it has any. */
-export function keepOnSecure(value: string | undefined): Kept {
-  return value ? { text: value, emptiedAt: null } : null;
+/** Arms the guard with the field's text when it turns secure while focused or gains focus while secure. */
+export function armSecure(value: string | undefined): Guard {
+  return value && [...value].length >= 2 ? { kept: value, key: null } : null;
 }
 
-/** The text to hand the caller for a change, and what is still kept after it. `now` is in milliseconds. */
-export function restoreSecureText(kept: Kept, next: string, now: number): { text: string; kept: Kept } {
-  if (!kept) return { text: next, kept: null };
-  if (next === "") return { text: "", kept: kept.emptiedAt === null ? { text: kept.text, emptiedAt: now } : null };
-  if (next.startsWith(kept.text)) return { text: next, kept: null };
-  const wiped = [...next].length === 1 && (kept.emptiedAt === null || now - kept.emptiedAt <= WIPE_GAP_MS);
-  return { text: wiped ? kept.text + next : next, kept: null };
+/**
+ * A key press, before its change. `caretAtEnd`: nothing is selected and the caret is after the last character.
+ * Only one character typed at the end keeps the guard; anything else (Backspace, Enter, a selection) disarms it.
+ */
+export function secureKey(guard: Guard, key: string, caretAtEnd: boolean): Guard {
+  if (!guard || guard.key !== null) return null;
+  if (!caretAtEnd || [...key].length !== 1) return null;
+  return { kept: guard.kept, key, emptied: false };
+}
+
+/** A change: the text to hand the caller, and the guard after it. */
+export function secureChange(guard: Guard, text: string): { text: string; guard: Guard } {
+  if (!guard || guard.key === null) return { text, guard: null };
+  // Step 2: iOS emptied the field. Passed on as it is; the next change says whether it was the wipe.
+  if (!guard.emptied) return text === "" ? { text, guard: { ...guard, emptied: true } } : { text, guard: null };
+  // Step 3: exactly the key that was pressed. Anything else (a second empty change included) passes through.
+  return { text: text === guard.key ? guard.kept + guard.key : text, guard: null };
 }

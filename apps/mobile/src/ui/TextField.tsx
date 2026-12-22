@@ -3,7 +3,7 @@ import { Eye, EyeOff } from "lucide-react-native";
 import { type ComponentProps, type ComponentRef, useRef, useState } from "react";
 import { Platform, TextInput, View } from "react-native";
 import { useAnnounce } from "./announce";
-import { keepOnSecure, restoreSecureText, type Kept } from "./secure-text";
+import { armSecure, secureChange, secureKey, type Guard } from "./secure-text";
 import { IconButton } from "./IconButton";
 import { Text } from "./Text";
 import { useColours } from "./theme";
@@ -25,7 +25,7 @@ type Props = ComponentProps<typeof TextInput> & {
  * twice. While the member types the error is said after a pause; on leaving the field or Return at once; on a submit
  * screen reader focus moves to the field (announcer.ts). A password field has a switch at the end to show it.
  */
-export function TextField({ label, hint, error, attempt, quiet, style, secureTextEntry, accessibilityLabel, accessibilityHint, onFocus, onBlur, onSubmitEditing, onChangeText, ref, ...rest }: Props) {
+export function TextField({ label, hint, error, attempt, quiet, style, secureTextEntry, accessibilityLabel, accessibilityHint, onFocus, onBlur, onSubmitEditing, onChangeText, onKeyPress, onSelectionChange, ref, ...rest }: Props) {
   const c = useColours();
   // Our own handle on the input (for screen reader focus), passed on to a caller's ref (useFieldChain) as well.
   const input = useRef<ComponentRef<typeof TextInput> | null>(null);
@@ -39,9 +39,11 @@ export function TextField({ label, hint, error, attempt, quiet, style, secureTex
   const { flush, region } = useAnnounce(error, { focused, input: rest.value, attempt, quiet, field: input });
   const password = !!secureTextEntry;
   const name = accessibilityLabel ?? label;
-  // iOS empties a hidden password on the next keystroke after hiding or coming back to it: keep it (secure-text.ts).
-  const kept = useRef<Kept>(null);
-  const guard = password && Platform.OS === "ios";
+  // iOS empties a hidden password on the next keystroke after hiding it or coming back to it; secure-text.ts puts it
+  // back. Only a password field, only on iOS, only while the password is hidden.
+  const secureGuard = useRef<Guard>(null);
+  const selection = useRef({ start: 0, end: 0 });
+  const guarded = password && Platform.OS === "ios" && !shown;
   return (
     <View style={{ gap: space.xs }}>
       <Text variant="label">{label}</Text>
@@ -61,15 +63,27 @@ export function TextField({ label, hint, error, attempt, quiet, style, secureTex
           secureTextEntry={password && !shown}
           onChangeText={(text) => {
             let next = text;
-            if (guard) ({ text: next, kept: kept.current } = restoreSecureText(kept.current, text, Date.now()));
+            if (guarded) ({ text: next, guard: secureGuard.current } = secureChange(secureGuard.current, text));
+            else secureGuard.current = null;
             onChangeText?.(next);
           }}
           onFocus={(e) => {
-            if (guard && !shown) kept.current = keepOnSecure(rest.value);
+            if (guarded) secureGuard.current = armSecure(rest.value);
             setFocused(true);
             onFocus?.(e);
           }}
+          onKeyPress={(e) => {
+            const { start, end } = selection.current;
+            const atEnd = start === end && end === (rest.value ?? "").length;
+            secureGuard.current = guarded ? secureKey(secureGuard.current, e.nativeEvent.key, atEnd) : null;
+            onKeyPress?.(e);
+          }}
+          onSelectionChange={(e) => {
+            selection.current = e.nativeEvent.selection;
+            onSelectionChange?.(e);
+          }}
           onBlur={(e) => {
+            secureGuard.current = null;
             setFocused(false);
             onBlur?.(e);
           }}
@@ -85,7 +99,8 @@ export function TextField({ label, hint, error, attempt, quiet, style, secureTex
             toggled={shown}
             variant="plain"
             onPress={() => {
-              if (guard && shown) kept.current = keepOnSecure(rest.value);
+              // Showing disarms the guard; hiding while focused arms it (iOS empties the field on the next keystroke).
+              secureGuard.current = password && Platform.OS === "ios" && shown && focused ? armSecure(rest.value) : null;
               setShown((s) => !s);
             }}
             style={{ position: "absolute", end: space.xxs }}

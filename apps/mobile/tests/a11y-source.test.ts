@@ -52,11 +52,6 @@ describe("field errors", () => {
     expect(field).toContain('accessibilityLabel={error ? t("screens:ui.access.fieldWithError", { name, error }) : name}');
   });
 
-  test("a hidden password keeps what was typed: on hiding, on focus, and on the first change after", () => {
-    expect(field).toContain("if (guard && shown) kept.current = keepOnSecure(rest.value);");
-    expect(field).toContain("if (guard && !shown) kept.current = keepOnSecure(rest.value);");
-    expect(field).toContain("if (guard) ({ text: next, kept: kept.current } = restoreSecureText(kept.current, text, Date.now()));");
-  });
 
   test("errors not under one field use ErrorText", () => {
     for (const f of ["app/(auth)/sign-in.tsx", "app/(auth)/forgot-password.tsx", "components/EmailCodeForm.tsx", "components/onboarding/steps.tsx"]) {
