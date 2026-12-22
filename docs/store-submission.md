@@ -33,7 +33,7 @@ marked. Rechecked after review against `main` at `7e2398f` (after #89 and #90).
 | Web deletion path | https://app.4corefuel.com/delete-account (`apps/site/pages/delete-account.html`) |
 | Everything in transit is HTTPS | Supabase client, `https://eu.i.posthog.com`, Open Food Facts `https://world.openfoodfacts.org`, Sentry DSN (Unverified: the DSN is an EAS variable, not read here) |
 | Crash reports carry no personal data | `apps/mobile/src/lib/monitoring.ts`: `sendDefaultPii: false`, no screenshots, no view hierarchy, no traces, only navigation and tap breadcrumbs, `event.user` and `event.request` deleted. Unverified: whether Sentry stores the sender’s IP on its side (section 8 item 12) |
-| Analytics only for adults who turn it on | `apps/mobile/src/lib/analytics.ts`, `analyticsSends` in core, only the 17 names in `ANALYTICS_EVENTS` (`packages/core/src/account.ts`), The app adds no properties except a permission prompt’s name and answer (`analyticsProperties` in `account.ts`), but the PostHog SDK adds its default device and app details to every event (device model, OS and version, app version, locale, time zone, screen size), because `analytics.ts` does not set `customAppProperties`. If a later change keeps only the app version, update the Apple and Play analytics rows below |
+| Analytics only for adults who turn it on | `apps/mobile/src/lib/analytics.ts`, `analyticsSends` in core, only the 17 names in `ANALYTICS_EVENTS` (`packages/core/src/account.ts`), The app adds no properties except a permission prompt’s name and answer (`analyticsProperties` in `account.ts`). Since #97 the PostHog SDK’s device details are off: the client is set up only by `analyticsClientOptions` in `account.ts` (`customAppProperties` is the app version alone) and `analyticsBeforeSend` keeps only `$app_version`, `$geoip_disable` and the prompt’s two words, so an event carries its name, the random ID, its own UUID and time, and the app version. No device model, OS, locale, time zone, screen size or session. The requests still reach PostHog from the phone’s IP address, and the SDK makes one remote config request at start (IP and User-Agent only). Unverified: whether PostHog keeps the IP and runs GeoIP despite `$geoip_disable`; that is a PostHog project setting for Yusuf (section 8 item 12) |
 
 ### What other members and outside services can see
 
@@ -79,10 +79,9 @@ time. Data handled only on the phone, or answered in real time and not kept, is 
 | Identifiers: Device ID | Yes | No | App Functionality | Push token in `devices.push_token` (saved on launch whenever the phone has allowed notifications, whichever prompt allowed them; removed on sign-out; `registerThisPhone` in `src/lib/push.ts`) |
 | Identifiers: Device ID | No | No | Analytics | PostHog’s random ID (`4core.analytics.id`), made only after an adult turns Usage analytics on, deleted when turned off (`src/lib/analytics.ts`, `ID_KEY`) |
 | Usage data: Product interaction | No | No | Analytics | PostHog, the 17 event names in `ANALYTICS_EVENTS`, adults with consent only |
-| Diagnostics: Other diagnostic data | No | No | Analytics | The PostHog SDK’s default device and app details on each event (device model, OS and version, app version, locale, time zone, screen size), adults with consent only. Not needed if `analytics.ts` later keeps only the app version |
 | Usage data: Product interaction | No | No | App Functionality | Sentry navigation and tap breadcrumbs, attached only to a crash report |
 | Diagnostics: Crash data | No | No | App Functionality | Sentry (`src/lib/monitoring.ts`), user and request removed in `beforeSend`. Sentry’s automatic session tracking is on by default and not turned off in `monitoring.ts`, so it also sends a session ping on each launch, even with no crash. Unverified: exactly what the ping carries |
-| Diagnostics: Other diagnostic data | Yes | No | App Functionality | `bug_reports.app_version`, `build`, `device`, `os`, `screen`; `devices.app_version`, `platform` |
+| Diagnostics: Other diagnostic data | Yes | No | App Functionality | `bug_reports.app_version`, `build`, `device`, `os`, `screen`; `devices.app_version`, `platform`. PostHog events also carry the app version (since #97 nothing else about the device). Unverified for Yusuf: whether Apple counts an app version alone as diagnostic data for Analytics; if it does, add an Analytics, not linked, row here |
 | Other data | Yes | No | App Functionality | `profiles.date_of_birth` (age rules), onboarding answers (goal, experience, equipment, training days), `music_preferences` (the music app and playlist chosen for each session type) |
 
 When Apple asks whether each type is “used to track you”: No, for all.
@@ -147,7 +146,7 @@ Play Console > App content > Data safety.
 | App activity: Other actions | Yes | No | No | Optional | App functionality, Personalisation | `music_preferences` (the music app and playlist chosen for each session type). Trivial; check where the live form wants app settings |
 | App activity: Other user-generated content | Yes | No | No | Optional | App functionality, Fraud prevention, security and compliance (posts with their workout and exercise names, comments, group names and descriptions, and bios go to OpenAI moderation) | `posts`, `post_comments`, `groups` names and descriptions, `bio`, `coach_messages`, `bug_reports`, `feedback` |
 | App info and performance: Crash logs | Yes | No | No | Required (no switch in the app) | Analytics | Sentry, `src/lib/monitoring.ts`, including a session ping on each launch (automatic session tracking is on by default) |
-| App info and performance: Diagnostics | Yes | No | No | Optional (bug reports; analytics for adults who opt in) | App functionality, Analytics | `bug_reports` device, OS, version, screen; the PostHog SDK’s default device and app details on each event (drop Analytics here if `analytics.ts` later keeps only the app version) |
+| App info and performance: Diagnostics | Yes | No | No | Optional (bug reports) | App functionality | `bug_reports` device, OS, version, screen. PostHog events carry only the app version since #97 (Facts table), so Analytics is not declared here |
 | Device or other IDs | Yes | No | No | Optional | App functionality (push token), Analytics (PostHog random ID) | `devices.push_token`, `src/lib/analytics.ts` |
 | Location: Precise location | Yes | No | No | Optional (only to record a run, walk or ride) | App functionality | `cardio_sessions.route`, `src/lib/gps-recorder.ts` |
 
@@ -163,8 +162,8 @@ Political or religious beliefs, Sexual orientation, Address, Phone number.
 Play asks you to include what third-party SDKs collect. In the app today:
 
 - Sentry (`@sentry/react-native`): crash logs, as above.
-- PostHog (`posthog-react-native`): app interactions, its random ID, and device and app details (model, OS, app version,
-  locale, time zone, screen size), as above.
+- PostHog (`posthog-react-native`): app interactions, its random ID and the app version, as above. No device details
+  since #97.
 - Google Sign-In (`@react-native-google-signin/google-signin`): name and email, as above.
 - Firebase Cloud Messaging (through `expo-notifications`): the push token, as above.
 - Google Maps SDK (`react-native-maps` on Android, only with `EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY`): Unverified what
@@ -629,7 +628,9 @@ shows in onboarding.
 7. **Delete-account page names purchase records.** “Purchase and payment records kept for 6 years”, but nothing is sold.
 8. **Sign in with Apple** is named as a way in (“Apple or Google if you sign in with them”) but is off.
 9. **PostHog row overstates.** It says “which screens and features are used”; the code sends 17 event names and no
-   screens, though the PostHog SDK adds device and app details to each (Facts table). Sentry, not PostHog, keeps navigation and tap breadcrumbs, and only with a crash.
+   screens, and since #97 only the app version besides the name and random ID (Facts table). The app’s own wording is
+   now “Which features you use and how you answer permission requests, with a random ID and the app version. Never your
+   health data.” Sentry, not PostHog, keeps navigation and tap breadcrumbs, and only with a crash.
 10. **Google Maps on Android** is not named as a provider. Unverified what the Maps SDK sends.
 11. **Locations named.** The page says “run or ride”; the app records runs, walks and rides (and #84 adds hikes).
 12. **Unverified vendor settings:** check in each dashboard before filing.

@@ -2,12 +2,14 @@
 // agreement the AI features stay off and everything else works. Saved on the account with its date; Profile >
 // Privacy and safety turns it off again.
 import { AI_CONSENT_COPY } from "@4core/core/coach";
+import { ageOn } from "@4core/core/game-replay";
 import { router, useLocalSearchParams } from "expo-router";
 import { Check, X } from "lucide-react-native";
 import type { ReactNode } from "react";
-import { View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
 import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
 import { useSetAiConsent } from "@/data/coach";
+import { useProfile } from "@/data/queries";
 import { t } from "@/lib/i18n";
 import { Button, space, Text, useColours, useToast } from "@/ui";
 
@@ -17,6 +19,11 @@ export default function AiConsentScreen() {
   const { next } = useLocalSearchParams<{ next?: string }>();
   const agree = useSetAiConsent();
   const copy = AI_CONSENT_COPY;
+  // Under 18s send less about their body, so the list waits for the profile and never switches while it is read. If
+  // the profile cannot load, the adult list shows, which says more. Agree waits for the list.
+  const profile = useProfile();
+  const ageKnown = !profile.isPending;
+  const age = ageOn(profile.data?.date_of_birth ?? null, Date.now());
 
   const yes = () => agree.mutate(true, {
     onSuccess: () => (next ? router.replace(next as never) : router.back()),
@@ -28,7 +35,7 @@ export default function AiConsentScreen() {
       title={copy.title}
       footer={
         <View style={{ gap: space.sm }}>
-          <Button label={copy.agree} onPress={yes} loading={agree.isPending} />
+          <Button label={copy.agree} onPress={yes} loading={agree.isPending} disabled={!ageKnown} />
           <Button label={copy.notNow} variant="ghost" onPress={() => router.back()} />
         </View>
       }
@@ -36,7 +43,14 @@ export default function AiConsentScreen() {
       <Text>{copy.intro}</Text>
       <View style={{ gap: space.sm }}>
         <SectionLabel>{copy.shared}</SectionLabel>
-        {copy.sharedList.map((line) => <Line key={line} icon={<Check size={18} color={c.accentText} />} text={line} />)}
+        {ageKnown ? (
+          copy.sharedList(age).map((line) => <Line key={line} icon={<Check size={18} color={c.accentText} />} text={line} />)
+        ) : (
+          // Roughly the list's height, so the rest of the screen does not jump when it arrives.
+          <View style={{ minHeight: 160, alignItems: "center", justifyContent: "center" }} accessible accessibilityRole="progressbar" accessibilityLabel={copy.loading}>
+            <ActivityIndicator color={c.accentText} />
+          </View>
+        )}
       </View>
       <View style={{ gap: space.sm }}>
         <SectionLabel>{copy.never}</SectionLabel>
