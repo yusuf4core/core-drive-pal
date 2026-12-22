@@ -174,9 +174,16 @@ const K = {
 const upsertById = <T extends { id: string }>(list: T[] | undefined, items: T[]) => [...(list ?? []).filter((x) => !items.some((i) => i.id === x.id)), ...items];
 const withoutId = <T extends { id: string }>(list: T[] | undefined, id: string) => (list ?? []).filter((x) => x.id !== id);
 
-/** After a write: refresh what the server worked out (game state, streak) and save today's 4 Cores row. */
+/**
+ * After a write: refresh what the server worked out (game state, streak) and save today's 4 Cores row. Getting started
+ * is refreshed too, so its first glass of water goes once any glass is logged (on Fuel, + Log or Today).
+ */
 async function afterWrite(client: QueryClient, uid: string) {
-  await Promise.allSettled([client.invalidateQueries({ queryKey: [uid, "fuel"] }), client.invalidateQueries({ queryKey: queryKeys.gameState(uid) })]);
+  await Promise.allSettled([
+    client.invalidateQueries({ queryKey: [uid, "fuel"] }),
+    client.invalidateQueries({ queryKey: queryKeys.gameState(uid) }),
+    client.invalidateQueries({ queryKey: ["getting-started", uid] }),
+  ]);
   await refreshTodayProgress(client, uid);
 }
 
@@ -245,6 +252,8 @@ export function registerFuelMutations(client: QueryClient) {
     onMutate: async ({ uid, row }: WaterVars) => {
       await client.cancelQueries({ queryKey: fuelKeys.water(uid, row.logged_on) });
       client.setQueryData<WaterRow[]>(fuelKeys.water(uid, row.logged_on), (old) => upsertById(old, [row]));
+      // Getting started's first glass goes at once, so it cannot be tapped for a second glass while this one saves.
+      client.setQueryData<{ waterLogged: boolean }>(["getting-started", uid], (old) => (old ? { ...old, waterLogged: true } : old));
     },
     onSettled: (_d, _e, { uid }: WaterVars) => settle(uid),
   });
