@@ -86,6 +86,7 @@ What every agent must hold to, whatever it is working on:
 
 All earlier rules stand: secrets never read, printed or written; no accounts created on outside services, no terms
 accepted, no billing changed; the local Supabase stack only for branches; nothing deployed or pushed live from a
-branch; no EAS update publishing; never touch PR #84; the under-18 rules, Strava privacy rules and the 16+ launch
+branch; no EAS update publishing; **no EAS builds either (the account’s free Android builds are used up until
+1 January, and starting one is the lead’s call, never an agent’s)**; never touch PR #84; the under-18 rules, Strava privacy rules and the 16+ launch
 rules on every feature; no agent reviews its own work; the owner’s name, email and account details never appear in PR
 text, comments, file names or kept screenshots (say “the owner”).
