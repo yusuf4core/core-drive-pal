@@ -1,5 +1,5 @@
 // What every Squad action shares: who the member is, and the check every word goes through before anyone sees it.
-import { HELD_COPY, isHeldRepeat, isTestData, itemWords, moderateText, topicVerdict, type AiVerdict, type HeldKind, type SupportKind } from "../../../packages/core/src/moderation.ts";
+import { HELD_COPY, isHeldRepeat, isTestData, itemWords, moderateText, topicVerdict, urgentFoundBy, type AiVerdict, type HeldKind, type SupportKind } from "../../../packages/core/src/moderation.ts";
 import { ageOn } from "../../../packages/core/src/signup.ts";
 import { checkTextWithAi } from "../_shared/ai-moderation.ts";
 import { alertTeam } from "../_shared/alerts.ts";
@@ -52,7 +52,7 @@ export async function checkWords(raw: string, max: number, age: number, kind: He
 }
 
 /** Keeps a copy of what was held for the moderation queue, and tells the team at once when it is urgent. */
-export async function hold(admin: Admin, item: { kind: HeldKind | "photo"; userId: string; targetId?: string | null; content: Record<string, unknown>; verdict: AiVerdict }): Promise<void> {
+export async function hold(admin: Admin, item: { kind: HeldKind | "photo"; userId: string; targetId?: string | null; content: Record<string, unknown>; verdict: AiVerdict & { mark?: string } }): Promise<void> {
   // The same words again from the same member, soon after: one item with a count, and no second alert.
   if (item.kind !== "photo") {
     let open = admin.from("held_items").select("id, user_id, kind, target_id, content, last_at, status, repeats").eq("user_id", item.userId).eq("kind", item.kind).eq("status", "open");
@@ -79,7 +79,7 @@ export async function hold(admin: Admin, item: { kind: HeldKind | "photo"; userI
   // Accounts made by tests and simulator runs are marked test data: their alerts are logged, not emailed.
   const author = await admin.auth.admin.getUserById(item.userId);
   const testData = isTestData(author.data.user?.app_metadata);
-  if (item.verdict.urgent) await alertTeam({ kind: "minors", itemId: data.id, what }, { testData });
+  if (item.verdict.urgent) await alertTeam({ kind: "minors", itemId: data.id, what, foundBy: urgentFoundBy(item.verdict) }, { testData });
   else if (item.verdict.support) await alertTeam({ kind: item.verdict.support, itemId: data.id, what }, { testData });
 }
 

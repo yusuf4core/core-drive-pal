@@ -302,3 +302,19 @@ export function isLiveBackEnd(url: string | undefined): boolean {
 export function alertDelivery(x: { backEndUrl: string | undefined; testData: boolean }): "email" | "log" {
   return isLiveBackEnd(x.backEndUrl) && !x.testData ? "email" : "log";
 }
+
+/** What found an urgent item: our own word filter (it then goes nowhere else), or the moderation service (OpenAI). */
+export type UrgentFoundBy = "word-filter" | "moderation-service";
+
+/**
+ * Which check found an urgent verdict. The moderation service's checks carry the mark "ai"; anything else was found
+ * by our own code, which never sends suspected child abuse material on.
+ */
+export function urgentFoundBy(verdict: { mark?: string | undefined }): UrgentFoundBy {
+  return verdict.mark === "ai" ? "moderation-service" : "word-filter";
+}
+
+/** The team alert's line for suspected sexual content involving a child, true to where the item went. */
+export function minorsAlertLine(what: string, foundBy: UrgentFoundBy): string {
+  return foundBy === "moderation-service" ? t("squad:moderation.alertMinorsModerationService", { what }) : t("squad:moderation.alertMinorsWordFilter", { what });
+}

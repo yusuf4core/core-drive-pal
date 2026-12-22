@@ -9,7 +9,7 @@ import {
 import {
   availableChallenges, challengeById, challengeDates, challengeEndsOn, challengeProgress, challengeStatus, challengeTable, challengeTimeLeft, CHALLENGES, progressLabel,
 } from "../src/challenges.ts";
-import { aiImageVerdict, aiTextVerdict, alertDelivery, isLiveBackEnd, isTestData, TEST_DATA, confirmAction, HELD_REPEAT_WINDOW_MS, heldRepeatLabel, heldTextKey, isHeldRepeat, itemWords, HELD_COPY, KEEP_FRIENDLY, logLine, moderateText, QUEUE_ACTIONS, queueOrder } from "../src/moderation.ts";
+import { aiImageVerdict, aiTextVerdict, alertDelivery, minorsAlertLine, urgentFoundBy, isLiveBackEnd, isTestData, TEST_DATA, confirmAction, HELD_REPEAT_WINDOW_MS, heldRepeatLabel, heldTextKey, isHeldRepeat, itemWords, HELD_COPY, KEEP_FRIENDLY, logLine, moderateText, QUEUE_ACTIONS, queueOrder } from "../src/moderation.ts";
 import { replayGame, socialAwardsFromRows } from "../src/game-replay.ts";
 import { JAKE_PROFILE } from "../src/goals.ts";
 import { AVATAR_COLOURS, DEFAULT_POST_VISIBILITY, POST_VISIBILITIES } from "../src/squad.ts";
@@ -374,5 +374,28 @@ describe("moderation alerts: email only in production", () => {
     expect(isTestData(TEST_DATA)).toBe(true);
     expect(isTestData({ ...TEST_DATA, provider: "email" })).toBe(true);
     for (const x of [undefined, null, {}, { test_data: "true" }, { test_data: 1 }, "test_data"]) expect(isTestData(x)).toBe(false);
+  });
+});
+
+describe("moderation alerts: the child safety line says truly where the item went", () => {
+  test("found by our word filter: never sent to any other service", () => {
+    const line = minorsAlertLine("post", "word-filter");
+    expect(line).toBe("A post was held because our word filter found it may involve sexual content and a child. It was not shown to anyone and was not sent to any other service.");
+  });
+  test("found by the moderation service: says it went there for the check, and nowhere else", () => {
+    const line = minorsAlertLine("photo", "moderation-service");
+    expect(line).toBe("A photo was held because the moderation service (OpenAI) found it may involve sexual content and a child. It was not shown to anyone. It went to that service for the check and was not sent anywhere else.");
+    expect(line).not.toContain("not sent to any other service");
+  });
+  test("which check found it: the moderation service's mark, or our own code", () => {
+    expect(urgentFoundBy({ mark: "ai" })).toBe("moderation-service");
+    for (const v of [{}, { mark: "basic" }, { mark: "unchecked" }, { mark: "ai-unavailable" }, { mark: undefined }]) expect(urgentFoundBy(v)).toBe("word-filter");
+  });
+  test("no em dashes, no emoji, typographic quotes only", () => {
+    for (const line of [minorsAlertLine("message", "word-filter"), minorsAlertLine("message", "moderation-service")]) {
+      expect(line).not.toMatch(/\u2014/);
+      expect(line).not.toMatch(NO_EMOJI);
+      expect(line).not.toMatch(/["']/);
+    }
   });
 });

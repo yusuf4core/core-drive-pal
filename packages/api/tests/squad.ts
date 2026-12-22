@@ -7,6 +7,7 @@ import { rankLeague, tierAfter } from "@4core/core/league-week";
 import { scoringRulesAt } from "@4core/core/scoring";
 import { isTestData, KEEP_FRIENDLY, TEST_DATA } from "@4core/core/moderation";
 import { TOPIC_COPY } from "@4core/core/safety-words";
+import { t as tx } from "@4core/core/i18n";
 import { answerOneOnOne, cancelOneOnOne, finishWorkout, inviteTogether, joinTogether, leaveTogether, importedWorkoutsSince, linkTogetherWorkout, listOneOnOnes, myTogether, postTogetherLabels, sendTogetherLive, shareRest, startOneOnOne, startTogether, togetherLabels, togetherMembers } from "../src/index";
 import { JOIN_REFUSAL_TEXT, sessionKind, trainedWithLabel } from "@4core/core/together";
 import type { CardioSummary } from "@4core/core/tracking";
@@ -182,6 +183,23 @@ type Member = Awaited<ReturnType<typeof user>>;
 /** Squad part 2: the extra text checks, groups, chats and challenges, through packages/api and the squad function. */
 async function partTwo(a: Member, b: Member, postId: string) {
   const heldFor = async (who: string, reason: string) => ((await admin.from("held_items").select("reasons").eq("user_id", who)).data ?? []).some((h) => (h.reasons as string[]).includes(reason));
+
+  // A Strava workout is refused before the word filter or the moderation service reads anything. Its caption would
+  // be held by the word filter (and only then reach the moderation service), so the Strava answer and no held item
+  // mean neither ran. The photo uploaded for it is deleted, never checked.
+  const stravaWorkout = crypto.randomUUID();
+  const finishedAt = new Date(Date.now() - 60_000).toISOString();
+  const imported = await admin.from("workouts").insert({ id: stravaWorkout, user_id: a.id, programme_id: "free", day_id: "import", title: "Tren plug run", performed_on: finishedAt.slice(0, 10),
+    started_at: new Date(Date.now() - 1_860_000).toISOString(), finished_at: finishedAt, duration_min: 30, imported_from: "Strava" });
+  if (imported.error) throw imported.error;
+  const heldBefore = (await admin.from("held_items").select("id", { count: "exact", head: true }).eq("user_id", a.id)).count ?? 0;
+  const stravaPhoto = await uploadPostPhoto(a.db, crypto.randomUUID(), jpegWithPlace().buffer as ArrayBuffer);
+  const strava = await createPost(a.db, { workoutId: stravaWorkout, title: "Tren plug", caption: "Selling tren e and test cyp, DM for prices", visibility: "friends", photos: [stravaPhoto] });
+  const heldAfter = (await admin.from("held_items").select("id", { count: "exact", head: true }).eq("user_id", a.id)).count ?? 0;
+  check("a Strava workout is refused before the word filter or moderation runs", !strava.ok && strava.reason === tx("errors:server.stravaPrivate") && heldAfter === heldBefore, { strava, heldBefore, heldAfter });
+  check("and its photo is deleted unchecked", !((await admin.storage.from("post-photos").list(a.id)).data ?? []).some((f) => f.name.startsWith("in-")));
+  await admin.from("workouts").delete().eq("id", stravaWorkout);
+
   const steroids = await addComment(b.db, postId, "Selling tren e and test cyp, DM for prices");
   check("selling steroids is held, with its own words", !steroids.ok && steroids.reason === TOPIC_COPY.drugs && (await heldFor(b.id, "drugs")), steroids);
   const proEd = await addComment(b.db, postId, "Looking for an ana buddy, 500 calories a day max");
