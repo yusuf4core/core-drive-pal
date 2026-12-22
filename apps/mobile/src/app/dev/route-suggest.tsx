@@ -52,7 +52,7 @@ export default function RouteSuggestPreview() {
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
-      {view === "entry" || view === "chosen" || view === "guide" ? <OnRunScreen view={view} /> : <InSheet initial={STATES[view] ?? STATES["choose"]!} />}
+      {view === "entry" || view === "chosen" || view === "guide" ? <OnRunScreen view={view} /> : <InSheet key={view} initial={STATES[view] ?? STATES["choose"]!} />}
     </>
   );
 }
