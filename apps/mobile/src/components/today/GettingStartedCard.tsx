@@ -7,8 +7,7 @@ import { router } from "expo-router";
 import { Droplet, X } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
-import { logButtonRowInset } from "@4core/core/display";
-import { useDisplay } from "@/lib/display";
+import { useLogButtonClearance } from "@/components/today/TodayBrief";
 import { useDismissGettingStarted, useLogFirstWater, type GettingStartedView } from "@/data/getting-started";
 import { haptic } from "@/lib/haptics";
 import { Button, Card, ChevronRight, space, Text, useColours, useToast } from "@/ui";
@@ -27,10 +26,9 @@ function open(item: GettingStartedItem) {
  */
 export function GettingStartedCard({ view, clearLogButton = false, preview = false }: { view: NonNullable<GettingStartedView>; clearLogButton?: boolean; preview?: boolean }) {
   const c = useColours();
-  const { logButtonSide } = useDisplay();
-  // Screen and card padding already keep the row this far from the edge.
-  const inset = clearLogButton ? logButtonRowInset(logButtonSide, space.lg + space.lg) : { left: 0, right: 0 };
-  const rowInset = { paddingStart: inset.left, paddingEnd: inset.right };
+  // Screen and card padding already keep the row this far from the edge. Start and end, so right to left is right too.
+  const clearance = useLogButtonClearance(space.lg + space.lg);
+  const rowInset = clearLogButton ? clearance : { paddingStart: 0, paddingEnd: 0 };
   const toast = useToast();
   const dismiss = useDismissGettingStarted();
   const logWater = useLogFirstWater();
@@ -53,7 +51,7 @@ export function GettingStartedCard({ view, clearLogButton = false, preview = fal
 
   return (
     <Card style={{ gap: space.sm, padding: space.lg }}>
-      <View style={[{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.xs }, clearLogButton && { paddingStart: space.xs + inset.left, paddingEnd: space.xs + inset.right }]}>
+      <View style={[{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.xs }, clearLogButton && { paddingStart: space.xs + rowInset.paddingStart, paddingEnd: space.xs + rowInset.paddingEnd }]}>
         <Text variant="heading" style={{ flex: 1 }}>{t("screens:today.gettingStartedCard.gettingStarted")}</Text>
         <Pressable onPress={() => hide(view.items.map((i) => i.id))} accessibilityRole="button" accessibilityLabel={t("screens:today.gettingStartedCard.closeGettingStarted")} hitSlop={10} style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}>
           <X size={20} color={c.textMuted} />

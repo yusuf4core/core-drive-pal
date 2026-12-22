@@ -1,24 +1,34 @@
 // Today as the coach's daily brief (behind FEATURES.todayBrief): the day as one short plan across Train and Fuel, then
-// the 4 Cores as the score of that plan, with a one-time hint on what closing a Core means. Only renders: the brief
-// itself is packages/core/src/today-brief.ts, and the screen (or the dev preview) says what each action does.
+// the 4 Cores as the score of that plan, with a one-time note on what fills each Core. Only renders: the brief itself
+// is packages/core/src/today-brief.ts, and the screen (or the dev preview) says what each action does.
 import { t } from "@/lib/i18n";
 import { logButtonRowInset, tileColumns } from "@4core/core/display";
 import { CORES_HINT, type BriefAction, type BriefItem, type TodayBrief } from "@4core/core/today-brief";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
-import { MessageCircleQuestionMark } from "lucide-react-native";
+import { CalendarDays, MessageCircleQuestionMark } from "lucide-react-native";
 import { useEffect, useState, type ReactNode } from "react";
 import { I18nManager, Pressable, useWindowDimensions, View } from "react-native";
 import { CoreIcon } from "@/components/CoreIcon";
 import { CORE_ORDER, CoreRings } from "@/components/CoreRings";
 import { useDisplay } from "@/lib/display";
-import { Bone, Card, ChevronRight, CountUp, PressableScale, radius, space, Text, useColours, type CoreKey } from "@/ui";
+import { Bone, Button, Card, ChevronRight, CountUp, PressableScale, radius, space, Text, useColours, type CoreKey } from "@/ui";
 
-const AREA_CORE: Record<BriefItem["area"], CoreKey> = { train: "performance", rest: "recovery", fuel: "energy", water: "hydration", recovery: "recovery" };
+const AREA_CORE: Record<Exclude<BriefItem["area"], "week">, CoreKey> = { train: "performance", fuel: "energy", water: "hydration", recovery: "recovery" };
+
+/**
+ * Padding that keeps a row's end clear of the floating + button, as start and end. The + sits on a physical side
+ * (`logButtonSide`), so under right to left its clearance moves to the other logical end.
+ */
+export function useLogButtonClearance(outerInset: number): { paddingStart: number; paddingEnd: number } {
+  const { logButtonSide } = useDisplay();
+  const inset = logButtonRowInset(logButtonSide, outerInset);
+  return I18nManager.isRTL ? { paddingStart: inset.right, paddingEnd: inset.left } : { paddingStart: inset.left, paddingEnd: inset.right };
+}
 
 /**
  * Action buttons sit under their words, on the side away from the + button, so the + never covers one at any text size
- * or scroll position. Physical sides, as the + is placed by `logButtonSide`.
+ * or scroll position. `flex-start` is the start side, which is the right under right to left.
  */
 function useAwayFromLogButton(): "flex-start" | "flex-end" {
   const { logButtonSide } = useDisplay();
@@ -41,28 +51,58 @@ function ActionPill({ label, hint, primary, onPress }: { label: string; hint?: s
   );
 }
 
-function BriefRow({ item, primary, extra, onAction }: { item: BriefItem; primary: boolean; extra?: string | null; onAction: (a: BriefAction) => void }) {
-  const line = extra ? `${item.line} ${extra}` : item.line;
+/** The food row's other way to log the same meal: a text button beside its pill, so the meal has one place. */
+function AltButton({ label, onPress }: { label: string; onPress: () => void }) {
+  const c = useColours();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [{ minHeight: 44, justifyContent: "center", paddingHorizontal: space.xs }, pressed && { opacity: 0.6 }]}>
+      <Text variant="label" style={{ color: c.accentText }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function RowIcon({ area }: { area: BriefItem["area"] }) {
+  const c = useColours();
+  if (area === "week") {
+    // The plan's week: not a Core, so not a Core's icon.
+    return (
+      <View style={{ width: 28, height: 28, borderRadius: radius.pill, backgroundColor: c.surface2, alignItems: "center", justifyContent: "center" }}>
+        <CalendarDays size={16} color={c.textMuted} />
+      </View>
+    );
+  }
+  return <CoreIcon core={AREA_CORE[area]} size={28} />;
+}
+
+function BriefRow({ item, primary, onAction }: { item: BriefItem; primary: boolean; onAction: (a: BriefAction) => void }) {
+  const align = useAwayFromLogButton();
+  const label = [item.title, item.line, item.detail].filter(Boolean).join(". ");
   return (
     <View style={{ flexDirection: "row", gap: space.md, alignItems: "flex-start" }}>
       <View style={{ paddingTop: 2 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <CoreIcon core={AREA_CORE[item.area]} size={28} />
+        <RowIcon area={item.area} />
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: space.sm }}>
-        <View accessible accessibilityLabel={t("todayBrief:screen.rowLabel", { title: item.title, line })}>
+        <View accessible accessibilityLabel={label}>
           <Text variant="bodyStrong">{item.title}</Text>
           <Text variant="caption" tone="muted">{item.line}</Text>
-          {extra ? <Text variant="caption" tone="muted">{extra}</Text> : null}
+          {item.detail ? <Text variant="caption" tone="muted">{item.detail}</Text> : null}
         </View>
-        <ActionPill label={item.actionLabel} primary={primary} onPress={() => onAction(item.action)} />
+        {item.action && item.actionLabel ? (
+          <View style={{ flexDirection: align === "flex-start" ? "row" : "row-reverse", flexWrap: "wrap", alignItems: "center", gap: space.sm }}>
+            <ActionPill label={item.actionLabel} primary={primary} onPress={() => onAction(item.action!)} />
+            {item.alt ? <AltButton label={item.alt.label} onPress={() => onAction(item.alt!.action)} /> : null}
+          </View>
+        ) : null}
       </View>
     </View>
   );
 }
 
 /** The brief: what the coach wants today, the one tip, and the way to ask the coach. */
-export function BriefCard({ brief, onAction, onAskCoach, proteinLine }: { brief: TodayBrief; onAction: (a: BriefAction) => void; onAskCoach: () => void; proteinLine?: string | null }) {
+export function BriefCard({ brief, onAction, onAskCoach }: { brief: TodayBrief; onAction: (a: BriefAction) => void; onAskCoach: () => void }) {
   const c = useColours();
+  const primaryIndex = brief.items.findIndex((x) => x.action !== null);
   return (
     <Card style={{ borderRadius: radius.hero, gap: space.lg }}>
       <View style={{ gap: space.xs }} accessible accessibilityRole="header" accessibilityLabel={`${brief.heading}. ${brief.line}`}>
@@ -73,7 +113,7 @@ export function BriefCard({ brief, onAction, onAskCoach, proteinLine }: { brief:
       {brief.items.length > 0 ? (
         <View style={{ gap: space.lg }}>
           {brief.items.map((item, i) => (
-            <BriefRow key={item.id} item={item} primary={i === brief.items.findIndex((x) => x.id !== "rest")}extra={item.id === "food" ? proteinLine : null} onAction={onAction} />
+            <BriefRow key={item.id} item={item} primary={i === primaryIndex} onAction={onAction} />
           ))}
         </View>
       ) : null}
@@ -103,9 +143,19 @@ export function BriefCard({ brief, onAction, onAskCoach, proteinLine }: { brief:
   );
 }
 
+/** When the brief could not load (no connection and nothing saved): one line and Try again, never an endless skeleton. */
+export function BriefError({ onRetry, retrying }: { onRetry: () => void; retrying: boolean }) {
+  return (
+    <Card style={{ borderRadius: radius.hero, gap: space.md }}>
+      <Text>{t("todayBrief:screen.loadError")}</Text>
+      <Button label={t("todayBrief:screen.retry")} variant="secondary" loading={retrying} disabled={retrying} onPress={onRetry} />
+    </Card>
+  );
+}
+
 const HINT_KEY = "4core.today-brief.cores-hint.v1";
 
-/** The 4 Cores hint: shown until dismissed once, kept on this phone. */
+/** The 4 Cores note: shown until dismissed once, kept on this phone. */
 export function useCoresHint(): { show: boolean; dismiss: () => void } {
   const [seen, setSeen] = useState<boolean | null>(null);
   useEffect(() => {
@@ -124,14 +174,13 @@ export function useCoresHint(): { show: boolean; dismiss: () => void } {
   };
 }
 
-/** The 4 Cores, as the score of today's plan, with the one-time hint above the rings. */
+/** The 4 Cores, as the score of today's plan, with the one-time note above the rings. */
 export function CoresScoreCard({ values, loading, settled, hint }: { values: Record<CoreKey, number>; loading: boolean; settled: boolean; hint: { show: boolean; dismiss: () => void } }) {
   const c = useColours();
   const { fontScale } = useWindowDimensions();
-  const { logButtonSide } = useDisplay();
   const columns = tileColumns(fontScale);
-  // The hint's Got it sits at its row's end: keep it clear of the + button, as the Next up card's header does.
-  const inset = logButtonRowInset(logButtonSide, space.lg + space.xl);
+  // The note's Got it sits at its row's end: keep it clear of the + button.
+  const clearance = useLogButtonClearance(space.lg + space.xl);
   return (
     <Card style={{ alignItems: "stretch", gap: space.xl, borderRadius: radius.hero }}>
       <View style={{ gap: space.xs }}>
@@ -141,7 +190,7 @@ export function CoresScoreCard({ values, loading, settled, hint }: { values: Rec
       {hint.show ? (
         <View style={{ backgroundColor: c.accentSoft, borderRadius: radius.inner, padding: space.lg, gap: space.sm }}>
           <Text variant="caption" style={{ color: c.text }}>{CORES_HINT.body}</Text>
-          <View style={{ paddingStart: inset.left, paddingEnd: inset.right }}>
+          <View style={clearance}>
             <Pressable onPress={hint.dismiss} accessibilityRole="button" accessibilityLabel={CORES_HINT.dismiss} accessibilityHint={t("todayBrief:screen.dismissHint")} hitSlop={8} style={({ pressed }) => [{ alignSelf: "flex-start", minHeight: 44, justifyContent: "center" }, pressed && { opacity: 0.6 }]}>
               <Text variant="label" style={{ color: c.accentText }}>{CORES_HINT.dismiss}</Text>
             </Pressable>
@@ -171,14 +220,17 @@ export function CoresScoreCard({ values, loading, settled, hint }: { values: Rec
   );
 }
 
-/** The whole brief layout, shared by Today and its dev preview. `below` is what is there today: Getting started, Metrics. */
-export function TodayBriefLayout({ greeting, dateLabel, brief, onAction, onAskCoach, proteinLine, cores, below }: {
+/**
+ * The whole brief layout, shared by Today and its dev preview. `below` is what is there today: Getting started, Metrics.
+ * With no brief: the error card when `error` is given, else a skeleton while it loads.
+ */
+export function TodayBriefLayout({ greeting, dateLabel, brief, error, onAction, onAskCoach, cores, below }: {
   greeting: ReactNode;
   dateLabel: string;
   brief: TodayBrief | null;
+  error?: { onRetry: () => void; retrying: boolean } | null;
   onAction: (a: BriefAction) => void;
   onAskCoach: () => void;
-  proteinLine?: string | null;
   cores: ReactNode;
   below?: ReactNode;
 }) {
@@ -186,7 +238,7 @@ export function TodayBriefLayout({ greeting, dateLabel, brief, onAction, onAskCo
     <>
       {greeting}
       <Text variant="label" tone="muted" style={{ marginTop: -space.sm }}>{dateLabel}</Text>
-      {brief ? <BriefCard brief={brief} onAction={onAction} onAskCoach={onAskCoach} proteinLine={proteinLine} /> : <Bone width="100%" height={260} radius={radius.hero} />}
+      {brief ? <BriefCard brief={brief} onAction={onAction} onAskCoach={onAskCoach} /> : error ? <BriefError {...error} /> : <Bone width="100%" height={260} radius={radius.hero} />}
       {cores}
       {below}
     </>

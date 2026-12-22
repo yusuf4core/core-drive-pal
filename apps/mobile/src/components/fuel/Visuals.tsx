@@ -6,7 +6,7 @@ import { View } from "react-native";
 import { HexRing } from "@/components/HexRing";
 import { LabelRowLine } from "@/components/LabelRows";
 import { useFormat } from "@/lib/units";
-import { energyValue } from "@4core/core/units";
+import { energyLeft, energyValue } from "@4core/core/units";
 import { radius, space, Text, useColours } from "@/ui";
 
 /**
@@ -23,10 +23,9 @@ export function CalorieRing({
   size?: number;
 }) {
   const c = useColours();
-  const reached = target > 0 && eaten >= target;
   const pct = Math.min(1, target > 0 ? eaten / target : 0);
   const fmt = useFormat();
-  const shown = energyValue(reached ? eaten : target - eaten, fmt.units.energy);
+  const { reached, value: shown } = energyLeft(eaten, target, fmt.units.energy);
   return (
     <HexRing
       colour={c.core.energy}

@@ -1,11 +1,12 @@
 // Development only: Today as the coach's daily brief (FEATURES.todayBrief) with a made-up member and fixed sample data,
 // so every state can be checked in light, dark and at every text size without logging anything. Nothing here reads or
 // writes the signed-in account: every button only shows “Preview: nothing saved”. Open in a development build:
-// fourcore://dev/today-brief?view=<state>, where state is new, before, inProgress, trained, rest, allDone or noPlan
-// (default before). Add &age=16 for an under 18, &hint=on or &hint=off for the 4 Cores hint (on for new and before),
-// &numbers=hidden for Hide numbers. Metrics, the check-in and body cards are left out: they read the real account.
+// fourcore://dev/today-brief?view=<state>, where state is new, before, inProgress, trained, rest, allDone, noPlan,
+// startsSoon (a member who joined today, plan starts tomorrow), noTargets or failed (the brief could not load)
+// (default before). Add &age=16 for an under 18, &hint=on or &hint=off for the 4 Cores note (on for new and before),
+// &numbers=hidden for Hide numbers, &energy=kj for kJ. Metrics, the check-in and body cards are left out: they read
+// the real account.
 import { gettingStarted } from "@4core/core/getting-started";
-import { formatNumber } from "@4core/core/i18n";
 import type { LogEntry } from "@4core/core/log";
 import type { NextUp } from "@4core/core/next-up";
 import { todayBrief, type TodayBriefInput } from "@4core/core/today-brief";
@@ -38,8 +39,8 @@ function PreviewLogButton() {
   );
 }
 
-type View = "new" | "before" | "inProgress" | "trained" | "rest" | "allDone" | "noPlan";
-const VIEWS: View[] = ["new", "before", "inProgress", "trained", "rest", "allDone", "noPlan"];
+type View = "new" | "before" | "inProgress" | "trained" | "rest" | "allDone" | "noPlan" | "startsSoon" | "noTargets" | "failed";
+const VIEWS: View[] = ["new", "before", "inProgress", "trained", "rest", "allDone", "noPlan", "startsSoon", "noTargets", "failed"];
 
 const TODAY = "2026-12-22";
 const YESTERDAY = "2026-12-21";
@@ -49,6 +50,7 @@ const day = (id: string, title: string) => ({ id, dayLabel: "Tue", title, estMin
 const sessionToday: NextUp = { day: day("a", "Full body A"), when: "Today", isToday: true, doneThisWeek: 1, sessionsThisWeek: 3, todayDone: false };
 const sessionDone: NextUp = { day: day("b", "Full body B"), when: "Thursday", isToday: false, doneThisWeek: 2, sessionsThisWeek: 3, todayDone: true };
 const restDay: NextUp = { day: day("b", "Full body B"), when: "Tomorrow", isToday: false, doneThisWeek: 1, sessionsThisWeek: 3, todayDone: false };
+const startsTomorrow: NextUp = { day: day("a", "Full body A"), when: "Tomorrow", isToday: false, doneThisWeek: 0, sessionsThisWeek: 0, todayDone: false };
 
 const breakfast = meal("b1", TODAY, "breakfast", "Porridge with banana", 450, 18);
 const lunch = meal("l1", TODAY, "lunch", "Chicken wrap", 620, 42);
@@ -58,9 +60,12 @@ const yesterdayLunch = meal("y1", YESTERDAY, "lunch", "Chicken wrap", 620, 42);
 
 /** The sample day for each state: the clock, what was logged, and the plan. */
 function sample(view: View): { hour: number; minute: number; input: Omit<TodayBriefInput, "now" | "today" | "age" | "energyUnit" | "hideNumbers" | "formatLiquid">; sleepHours: number } {
-  const base = { joinedOn: "2026-11-02", plan: { name: "Starter", next: sessionToday }, live: null, log: [] as LogEntry[], waterMl: 0, targets: { kcal: 2400, protein: 140, waterMl: 2500 }, sleepLogged: true, workedOutToday: false };
+  const base = { joinedOn: "2026-11-02", plan: { name: "Starter", next: sessionToday }, live: null, log: [] as LogEntry[], waterMl: 0, targets: { kcal: 2400, protein: 140, waterMl: 2500 }, sleepLogged: true, workedOutToday: false, waterEverLogged: true };
   switch (view) {
-    case "new": return { hour: 13, minute: 0, sleepHours: 0, input: { ...base, joinedOn: TODAY, sleepLogged: false } };
+    case "new": return { hour: 13, minute: 0, sleepHours: 0, input: { ...base, joinedOn: TODAY, sleepLogged: false, waterEverLogged: false } };
+    case "startsSoon": return { hour: 13, minute: 0, sleepHours: 0, input: { ...base, joinedOn: TODAY, plan: { name: "Starter", next: startsTomorrow }, sleepLogged: false, waterEverLogged: false } };
+    case "noTargets": return { hour: 12, minute: 30, sleepHours: 7.5, input: { ...base, targets: null, log: [breakfast], waterMl: 750 } };
+    case "failed": return { hour: 12, minute: 30, sleepHours: 0, input: base };
     case "before": return { hour: 12, minute: 30, sleepHours: 7.5, input: { ...base, log: [breakfast, yesterdayLunch], waterMl: 750 } };
     case "inProgress": return { hour: 18, minute: 10, sleepHours: 7.5, input: { ...base, live: { kind: "workout", title: "Full body A" }, log: [breakfast, lunch], waterMl: 1250 } };
     case "trained": return { hour: 19, minute: 15, sleepHours: 7.5, input: { ...base, plan: { name: "Starter", next: sessionDone }, log: [breakfast, lunch], waterMl: 1500, workedOutToday: true } };
@@ -76,23 +81,27 @@ export default function TodayBriefPreview() {
   const c = useColours();
   const toast = useToast();
   const fmt = useFormat();
-  const params = useLocalSearchParams<{ view?: string; age?: string; hint?: string; numbers?: string }>();
+  const params = useLocalSearchParams<{ view?: string; age?: string; hint?: string; numbers?: string; energy?: string }>();
   if (!__DEV__) return <Redirect href="/" />;
   const view: View = VIEWS.includes(params.view as View) ? (params.view as View) : "before";
   const age = Number(params.age ?? 30) || 30;
   const s = sample(view);
   const now = new Date(2026, 11, 22, s.hour, s.minute);
   const hidden = params.numbers === "hidden";
-  const brief = todayBrief({ ...s.input, now, today: TODAY, age, energyUnit: fmt.units.energy, hideNumbers: hidden, formatLiquid: fmt.liquidTotal });
-  const n = brief.numbers!;
+  const energyUnit = params.energy === "kj" ? "kj" : params.energy === "kcal" ? "kcal" : fmt.units.energy;
+  const brief = view === "failed" ? null : todayBrief({ ...s.input, now, today: TODAY, age, energyUnit, hideNumbers: hidden, formatLiquid: fmt.liquidTotal });
+  const n = brief?.numbers;
   const values: Record<CoreKey, number> = {
-    energy: Math.floor((pct(n.kcalEaten, n.kcalTarget) + pct(n.proteinEaten, n.proteinTarget)) / 2),
+    energy: n ? Math.floor((pct(n.kcalEaten, n.kcalTarget) + pct(n.proteinEaten, n.proteinTarget)) / 2) : 0,
     performance: view === "trained" || view === "allDone" ? 100 : view === "inProgress" ? 40 : 0,
-    hydration: Math.floor(pct(n.hydrationMl, n.waterTargetMl)),
+    hydration: n ? Math.floor(pct(n.hydrationMl, n.waterTargetMl)) : 0,
     recovery: s.input.sleepLogged ? 72 : 0,
   };
   const hintOn = params.hint ? params.hint === "on" : view === "new" || view === "before";
-  const setup = view === "new" ? { ...gettingStarted({ answers: { skipped: ["cardio"], goal: "energy", sessionMinutes: 45, sessionMinutesChosen: false } as never, age, plannedMinutes: 45, waterLogged: false, hasUsername: true, state: { dismissed: [], usernameLater: false } }), age, answers: {} } : null;
+  const firstDay = view === "new" || view === "startsSoon";
+  const fullSetup = firstDay ? { ...gettingStarted({ answers: { skipped: ["cardio"], goal: "energy", sessionMinutes: 45, sessionMinutesChosen: false } as never, age, plannedMinutes: 45, waterLogged: false, hasUsername: true, state: { dismissed: [], usernameLater: false } }), age, answers: {} } : null;
+  // As on Today: the brief's water row carries the first glass, so Getting started leaves it out.
+  const setup = fullSetup && brief?.items.some((i) => i.id === "water") ? { ...fullSetup, items: fullSetup.items.filter((i) => i.id !== "water") } : fullSetup;
   const nothing = () => toast("Preview: nothing saved");
   const ios = Platform.OS === "ios";
   return (
@@ -116,11 +125,11 @@ export default function TodayBriefPreview() {
         greeting={<GreetingTitle firstName="Sam" now={now} />}
         dateLabel={todayDateLabel(now)}
         brief={brief}
+        error={view === "failed" ? { onRetry: nothing, retrying: false } : null}
         onAction={nothing}
         onAskCoach={nothing}
-        proteinLine={hidden ? null : `Protein: ${formatNumber(n.proteinEaten)} of ${formatNumber(n.proteinTarget)} g`}
-        cores={<CoresScoreCard values={values} loading={false} settled hint={{ show: hintOn, dismiss: nothing }} />}
-        below={setup?.show ? <GettingStartedCard view={setup} clearLogButton preview /> : null}
+        cores={<CoresScoreCard values={values} loading={view === "failed"} settled hint={{ show: hintOn, dismiss: nothing }} />}
+        below={setup?.show && setup.items.length > 0 ? <GettingStartedCard view={setup} clearLogButton preview /> : null}
       />
     </Screen>
     <PreviewLogButton />
