@@ -67,7 +67,7 @@ export default function ReportSheet() {
 
   return (
     <SheetScreen title={copy.title} footer={<Button label={busy ? t("screens:settings.report.sending") : copy.button} loading={busy} onPress={() => void send()} />}>
-      <SegmentedControl options={[{ value: "bug", label: t("screens:settings.report.aBug") }, { value: "idea", label: t("screens:settings.report.anIdea") }]} value={kind} onChange={(k) => setKind(k as ReportKind)} />
+      <SegmentedControl role="choice" options={[{ value: "bug", label: t("screens:settings.report.aBug") }, { value: "idea", label: t("screens:settings.report.anIdea") }]} value={kind} onChange={(k) => setKind(k as ReportKind)} />
       <TextField label={copy.label} value={body} onChangeText={setBody} placeholder={copy.placeholder} multiline maxLength={REPORT_BODY_MAX} error={error} autoFocus />
       <View style={{ gap: space.sm }}>
         <Text variant="label" tone="muted">{t("screens:settings.report.screenshotOptional")}</Text>

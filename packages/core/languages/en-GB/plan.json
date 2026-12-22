@@ -336,7 +336,7 @@
     "runIntervals": "Run intervals",
     "conditioningRounds": "Conditioning rounds",
     "aMeetPlanNeedsA": "A meet plan needs a barbell, rack and bench.",
-    "onASharedDayDo": "On a shared day, do the second part later if you can. 6 hours apart is ideal.",
+    "onASharedDayDo": "On a shared day, do the second part later if you can. 6 hours apart works best.",
     "noCaffeineAfter1400": "No caffeine after 14:00 helps you sleep after evening sessions.",
     "under18SessionsUpTo": "Under 18: sessions up to 60 minutes, 2 reps in reserve on big lifts, no calorie deficit.",
     "phase": "{{value}}{{phase}} phase",
