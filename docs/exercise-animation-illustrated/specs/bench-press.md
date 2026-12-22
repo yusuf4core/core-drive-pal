@@ -22,6 +22,8 @@ Bar touching the lower chest (just above the sternum tip). Forearms vertical fro
 Not needed.
 
 ## Camera
+Third-pass review, 22 December 2026: now raised three-quarter, azimuth 48, elevation 28. With the smaller, thinner plates the bar on the lower chest and both wrist and elbow stacks show. The text below is the earlier choice.
+
 Three-quarter side view from the feet end, slightly above: azimuth 60, elevation 25. A pure side view shows elbow angle and bar touch point but hides elbow flare; raising the camera and turning it towards the feet shows the 45 to 70 degree elbow tuck and the bar over the lower chest in the same frame.
 
 ## Common faults
@@ -41,7 +43,7 @@ Medium. Elbow and flare numbers are sourced (Lockie 90 degrees at the chest, NAS
 
 ```pose-rules
 {
-  "camera": {"view": "three-quarter side, from the feet end", "azimuth": 60, "elevation": 25, "why": "Shows elbow angle, bar touch point on the lower chest and the 45 to 70 degree elbow tuck together; a pure side view hides the flare."},
+  "camera": {"view": "raised three-quarter", "azimuth": 48, "elevation": 28, "whole": ["plate"], "why": "With the smaller, thinner plates the bar on the lower chest and both wrist and elbow stacks show."},
   "symmetric": true,
   "middle": false,
   "muscles": ["pectorals", "triceps", "anterior deltoid"],

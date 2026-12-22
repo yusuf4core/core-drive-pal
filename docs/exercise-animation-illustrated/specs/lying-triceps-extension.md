@@ -27,6 +27,8 @@ Limitation: the web search budget ran out before a peer-reviewed or NSCA skullcr
 Not needed.
 
 ## Camera
+Third-pass review, 22 December 2026: now three-quarter side, azimuth 68, elevation 20. The bar, both hands and the gap to the head show past the smaller plates. The text below is the earlier choice.
+
 Side view, azimuth 90, elevation 10: elbow flexion, the upper arm staying vertical and the bar path to the forehead are sagittal; slight elevation shows the bar over the face.
 
 ## Common faults
@@ -43,7 +45,7 @@ Medium for posture, low for the end elbow number (coach to check).
 
 ```pose-rules
 {
-  "camera": {"view": "side", "azimuth": 90, "elevation": 10, "why": "Elbow flexion and the vertical upper arm are sagittal; slight elevation keeps the bar and face visible."},
+  "camera": {"view": "three-quarter side", "azimuth": 68, "elevation": 20, "whole": ["plate"], "why": "The bar, both hands and the gap to the head show past the smaller plates."},
   "symmetric": true,
   "middle": false,
   "muscles": ["triceps"],

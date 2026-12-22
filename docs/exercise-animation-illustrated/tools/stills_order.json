@@ -342,7 +342,7 @@
  {
   "name": "Weighted pull-up",
   "lib": "weighted-pull-up",
-  "clip": "pull-up"
+  "clip": "weighted-pull-up"
  },
  {
   "name": "Chin-up",
@@ -388,5 +388,15 @@
   "name": "Rope tricep pushdown",
   "lib": "rope-tricep-pushdown",
   "clip": "rope-tricep-pushdown"
+ },
+ {
+  "name": "Seated resistance band row",
+  "lib": "band-row",
+  "clip": "band-row"
+ },
+ {
+  "name": "Band pull-apart",
+  "lib": "band-pull-apart",
+  "clip": "band-pull-apart"
  }
 ]

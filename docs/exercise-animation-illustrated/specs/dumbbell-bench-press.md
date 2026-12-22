@@ -24,6 +24,8 @@
 Not needed.
 
 ## Camera
+Third-pass review, 22 December 2026: now raised, near the foot end, azimuth 10, elevation 36. Both wrists over both elbows and the two handles at one height show side by side. The text below is the earlier choice.
+
 Three-quarter elevated view from the foot end and side (azimuth 60, elevation 30). A pure side view hides the elbow flare; this angle shows the press height and the arrow shape of the arms.
 
 ## Common faults
@@ -41,7 +43,7 @@ Medium. Positions are well sourced. Bottom elbow and shoulder angle ranges are c
 
 ```pose-rules
 {
-  "camera": {"view": "three-quarter elevated", "azimuth": 60, "elevation": 30, "why": "Shows both the vertical press and the elbow flare, which a pure side view hides."},
+  "camera": {"view": "raised, near the foot end", "azimuth": 10, "elevation": 36, "why": "Both wrists over both elbows and the two handles at one height show side by side."},
   "symmetric": true,
   "middle": false,
   "muscles": ["pectorals", "anterior deltoid", "triceps"],

@@ -27,6 +27,8 @@
 Not needed.
 
 ## Camera
+Third-pass review, 22 December 2026: now three-quarter side, azimuth 58, elevation 12. Past the smaller plates: the grip, the bar's gap to the thighs and abdomen, and the flat back. The text below is the earlier choice.
+
 Side view, azimuth 90, elevation 5: shows trunk angle, neutral spine, knee bend, the vertical bar path and the elbow driving past the torso.
 
 ## Common faults
@@ -42,7 +44,7 @@ Medium. Trunk and spine guidance is well sourced; knee, hip and shoulder numbers
 
 ```pose-rules
 {
-  "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "Trunk angle, neutral spine, knee bend, vertical bar path and elbow drive all lie in the sagittal plane."},
+  "camera": {"view": "three-quarter side", "azimuth": 58, "elevation": 12, "whole": ["plate"], "why": "Past the smaller plates: the grip, the bar's gap to the thighs and abdomen, and the flat back."},
   "symmetric": true,
   "middle": false,
   "muscles": ["lats", "upper back", "rear deltoid", "trapezius"],

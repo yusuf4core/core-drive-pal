@@ -25,6 +25,8 @@ Note: ExRx and NASM had no page I could open; ACE only names the pec deck as a t
 Not needed.
 
 ## Camera
+Third-pass review, 22 December 2026: now raised front, azimuth 0, elevation 22. Both hands on their handles, the back on the pad and the arms closing in a level arc; the levers hang outside the hands. The text below is the earlier choice.
+
 Front elevated view (azimuth 0, elevation 30). The movement is horizontal adduction, so it is only readable from the front or above; a raised front view shows both arms opening and closing and that they stay at shoulder height.
 
 ## Common faults
@@ -42,7 +44,7 @@ Low. Shape is consistent but sources are weak and give few numbers. The checker 
 
 ```pose-rules
 {
-  "camera": {"view": "front elevated", "azimuth": 0, "elevation": 30, "why": "Horizontal adduction is only visible from the front or above."},
+  "camera": {"view": "raised front", "azimuth": 0, "elevation": 22, "whole": ["lever_", "drop_", "pec_pivot"], "why": "Both hands on their handles, the back on the pad and the arms closing in a level arc; the levers hang outside the hands."},
   "symmetric": true,
   "middle": false,
   "muscles": ["pectorals", "anterior deltoid"],

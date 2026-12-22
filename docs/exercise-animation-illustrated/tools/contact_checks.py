@@ -70,6 +70,9 @@ RULES = {
     "bw-single-leg-rdl": {"feet": [("stance", ("fixed", "flat"), ALL)]},
     "single-arm-db-row": {"feet": [("stance", ("fixed", "flat"), ALL)]},
     "cable-crunch": FLOOR,
+    # Sitting on the floor, heels down, the band behind the soles (its own frame check measures the gap).
+    "band-row": {"feet": [("both", ("fixed",), ALL)]},
+    "band-pull-apart": STAND,
     # seated or lying on a bench, feet on the floor or a footplate
     **{e: SEATED for e in (
         "seated-dumbbell-press", "lat-pulldown", "pec-deck-fly", "incline-db-curl", "incline-dumbbell-press")},
@@ -97,7 +100,7 @@ RULES = {
     "dead-bug": FLOOR, "prone-ytw-raise": FLOOR, "reverse-snow-angel": FLOOR, "prone-back-extension": FLOOR,
     "door-frame-row": STAND, "table-row": FLOOR,
     # hanging
-    **{e: HANG for e in ("pull-up", "chin-up", "neutral-grip-pull-up", "hanging-knee-raise", "hanging-leg-raise")},
+    **{e: HANG for e in ("pull-up", "weighted-pull-up", "chin-up", "neutral-grip-pull-up", "hanging-knee-raise", "hanging-leg-raise")},
 }
 
 

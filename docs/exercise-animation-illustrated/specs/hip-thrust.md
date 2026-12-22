@@ -21,6 +21,8 @@ Lockout. Hips fully extended (hip about 175 to 180 degrees), torso parallel to t
 Not needed.
 
 ## Camera
+Third-pass review, 22 December 2026: now three-quarter side, azimuth 55, elevation 14. The padded bar in the hip crease, both hands on it, the bench under the shoulder blades and the level finish all show. The text below is the earlier choice.
+
 Side view, azimuth 90, elevation 5. The movement is entirely sagittal: knee angle, vertical shin, torso parallel to the floor and hip extension all read from the side.
 
 ## Common faults
@@ -39,7 +41,7 @@ High for the top position (90 degree knee, vertical shin, torso parallel to the 
 
 ```pose-rules
 {
-  "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "Sagittal movement: knee angle, vertical shin, torso level with the floor and hip extension all read from the side."},
+  "camera": {"view": "three-quarter side", "azimuth": 55, "elevation": 14, "whole": ["plate"], "why": "The padded bar in the hip crease, both hands on it, the bench under the shoulder blades and the level finish all show."},
   "symmetric": true,
   "middle": false,
   "muscles": ["glutes"],

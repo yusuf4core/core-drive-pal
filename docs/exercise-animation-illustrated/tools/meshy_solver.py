@@ -40,9 +40,17 @@ p.place_foot = place_foot
 BAR_CLEAR = 0.003
 
 
-def bar_rest_on_traps(B, P):
+# How far below the neck joint the bar sits (m). At 0.035 the skin at the base of the neck came within 1.0 to 1.2 cm of
+# the shaft (contact check: head and neck at least 2 cm clear; third-pass review, 22 December 2026), so the bar sits
+# further down the traps, and the neck cranks back less against the lean (it took back 0.45 of it).
+BAR_DOWN = {"male": 0.058, "female": 0.072}
+NOD = {"male": 1.0, "female": 2.0}
+HEAD_UP = {"male": 0.38, "female": 0.27}
+
+
+def bar_rest_on_traps(B, P, down=0.035):
     neck = P.rest["neck_01"].translation
-    z = neck.z - 0.035
+    z = neck.z - down
     pts = []
     for o in B.meshes:
         if o.name.split(".")[-1] not in ("body", "top"):
@@ -66,7 +74,8 @@ _solve_back_squat = p.solve_back_squat
 
 
 def solve_back_squat(P, B, kf, bar, female):
-    bar_rest = bar_rest_on_traps(B, P)
+    who = "female" if female else "male"
+    bar_rest = bar_rest_on_traps(B, P, BAR_DOWN[who])
     neck = P.rest["neck_01"].translation
     print("BAR on traps: %.1f cm behind the neck (pilot: 8.5)" % ((bar_rest.y - neck.y) * 100))
     # The pilot's solver builds bar_rest from neck_01's rest translation: shift that bone's rest for the call only.
@@ -103,6 +112,23 @@ def _fade(knee):
     return w * w * (3 - 2 * w)
 
 
+def settled_hand(P, side, g, r, hint=Vector((0, -1, 0.5))):
+    """The hand's direction on the squat bar, iterated until it settles. The pilot's four plain passes flipped between
+    two wrist positions 2 cm apart from one frame to the next (the woman, frame 12); half steps converge."""
+    sx = 1 if side == "l" else -1
+    h = g - P.head(f"upperarm_{side}")
+    h.x = 0.0
+    h.normalize()
+    for _ in range(40):
+        pn = (hint - h * hint.dot(h)).normalized()
+        w = g - h * p.GRIP_ALONG - pn * p.grip_out(r)
+        e = p.arm_ik(P, side, w, (sx * 0.35, 0.8, -1))
+        n = w - e
+        n.x = 0.0
+        h = (h + n.normalized() * 0.5).normalized()
+    return h
+
+
 def solve_back_squat_standing(P, B, kf, bar, female):
     toe_out = 15
     half = B.hip.x * 1.85
@@ -110,7 +136,7 @@ def solve_back_squat_standing(P, B, kf, bar, female):
     al.y = ar.y = 0.0
     mid_y = p.midfoot_y(B, al.y)
     neck = P.rest["neck_01"].translation
-    bar_local = P.rest["spine_03"].inverted() @ Vector((0, neck.y + 0.085, neck.z - 0.035))
+    bar_local = P.rest["spine_03"].inverted() @ Vector((0, neck.y + 0.085, neck.z - BAR_DOWN["female" if female else "male"]))
     grip_x = B.shoulder.x + (0.17 if not female else 0.15)
     top = min(range(kf.frames + 1), key=lambda f: kf.at(f)["knee"])
     ankle_top = kf.at(top)["ankle"]
@@ -124,7 +150,7 @@ def solve_back_squat_standing(P, B, kf, bar, female):
 
     def bar_at(hc, lean):
         P.reset()
-        p.trunk_pose(P, B, hc, lean, neck=-0.45 * lean, head=-0.1 * lean)
+        p.trunk_pose(P, B, hc, lean, neck=NOD["female" if female else "male"] - HEAD_UP["female" if female else "male"] * lean, head=-0.1 * lean)
         return P.matrix("spine_03") @ bar_local
 
     def trunk_deg():
@@ -172,7 +198,8 @@ def solve_back_squat_standing(P, B, kf, bar, female):
             p.leg_ik(P, side, ank, None, track=toe_out)
             p.place_foot(P, B, side, ank, toe_out)
             g = Vector((sx * grip_x, b.y, b.z))
-            p.hand_on_bar(P, side, g, palm_hint=(0, -1, 0.5), elbow_pole=(sx * 0.35, 0.8, -1), bar_r=bar.r)
+            p.hand_on_bar(P, side, g, palm_hint=(0, -1, 0.5), elbow_pole=(sx * 0.35, 0.8, -1), bar_r=bar.r,
+                          hand_dir=settled_hand(P, side, g, bar.r))
         return {"bar": b, "grip": [Vector((grip_x, b.y, b.z)), Vector((-grip_x, b.y, b.z))], "midfoot_y": mid_y,
                 "ankles": [al, ar], "toe_out": toe_out}
 

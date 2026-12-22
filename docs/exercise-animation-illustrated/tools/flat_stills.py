@@ -277,9 +277,11 @@ def bone_world(arm, name, where="head"):
     return arm.matrix_world @ (pb.head if where == "head" else (pb.head + pb.tail) / 2)
 
 
-def frame_points(body_name, arm, frames, focus=None):
+def frame_points(body_name, arm, frames, focus=None, whole=()):
     """What the camera frames: the figure in every pose, plus the equipment within HELD_M of a hand (what the hands
-    hold), so racks, towers and long bars are cropped to what the exercise needs."""
+    hold), so racks, towers and long bars are cropped to what the exercise needs. whole: names (or their beginnings)
+    of equipment that must be wholly in the picture, as the spec's camera asks ("full equipment in frame": third-pass
+    review, 22 December 2026)."""
     out = []
     for f in frames.values():
         fig = points_at(f, lambda o: figure_part(o, body_name) is not None)
@@ -300,6 +302,8 @@ def frame_points(body_name, arm, frames, focus=None):
             elif focus == "lower":
                 kit = kit[kit[:, 2] < fig[:, 2].max()]
         out += [fig, kit]
+        if whole:
+            out.append(points_at(f, lambda o: figure_part(o, body_name) is None and o.name.startswith(tuple(whole))))
     return np.concatenate([o for o in out if len(o)])
 
 
@@ -417,7 +421,7 @@ def main():
                 -math.cos(math.radians(az)) * math.cos(math.radians(el)), math.sin(math.radians(el))))
     right = (-d).cross(Vector((0, 0, 1))).normalized()
     up = right.cross(-d).normalized()
-    pts = frame_points(body_name, arm, frames, opts.get("focus"))
+    pts = frame_points(body_name, arm, frames, opts.get("focus"), opts.get("whole", ()))
     x, y, z = pts @ np.array(right), pts @ np.array(up), pts @ np.array(d)
     cx, cy = (x.min() + x.max()) / 2, (y.min() + y.max()) / 2
     rest_h = float(np.ptp(flat_masks.rest_points(body)[:, 2]))

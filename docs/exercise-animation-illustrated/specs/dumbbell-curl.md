@@ -22,6 +22,8 @@ Standing tall, feet hip width, knees and hips straight (at least 170), trunk ver
 Working arm: elbow fully flexed, dumbbell at shoulder height in front of the shoulder, palm facing the shoulder, wrist straight, upper arm still by the side (shoulder 0 to 30). Non-working arm still hanging straight by the side, palm forward. Trunk still vertical: no lean back, no hip drive. Shoulders not shrugged.
 
 ## Camera
+Third-pass review, 22 December 2026: now front three-quarter, azimuth 45, elevation 5. Shows both arms: the working elbow fully bent by the side, the resting arm hanging straight. The text below is the earlier choice.
+
 Front three-quarter view, azimuth 45, elevation 5. A pure side view hides the hanging arm behind the body; a pure front view hides the elbow angle. At 45 degrees both arms read, the elbow flexion of the working arm is clear and the elbow staying by the side is visible.
 
 ## Common faults
@@ -40,9 +42,11 @@ High for posture, grip and the elbow range. Medium for the exact top elbow angle
 
 ```pose-rules
 {
-  "camera": {"view": "front three-quarter", "azimuth": 45, "elevation": 5, "why": "Shows both arms: the working elbow fully bent and still by the side, and the resting arm hanging straight."},
+  "camera": {"view": "front three-quarter", "azimuth": 45, "elevation": 5, "why": "Shows both arms: the working elbow fully bent by the side, the resting arm hanging straight."},
+  "frames": {"middle": 133},
+  "symmetry_advisory": ["middle"],
   "symmetric": false,
-  "middle": false,
+  "middle": "The other arm's turn: left arm curled, right arm hanging (the mirrored frame)",
   "muscles": ["biceps"],
   "start": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral", "elbow": [160, 180], "shoulder": [0, 15]},
   "end": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral", "elbow": [25, 70], "shoulder": [0, 30], "elbow_other": [150, 180], "shoulder_other": [0, 30], "advisory": ["elbow", "shoulder"]},

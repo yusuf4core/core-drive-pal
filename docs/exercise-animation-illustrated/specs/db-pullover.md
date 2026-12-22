@@ -21,6 +21,8 @@ Dumbbell lowered in an arc behind the head until the upper arms are about level 
 Not needed.
 
 ## Camera
+Third-pass review, 22 December 2026: now three-quarter side, azimuth 62, elevation 18. Both palms under the dumbbell's top end, the gap to the head and the arc behind it all show. The text below is the earlier choice.
+
 Side view, azimuth 90, elevation 15. The arc of the arms from vertical to overhead is sagittal; a little elevation shows the bench top, the hands on the dumbbell and whether the hips stay down.
 
 ## Common faults
@@ -39,7 +41,7 @@ Medium. Start and end shapes and the angle convention are directly sourced; elbo
 
 ```pose-rules
 {
-  "camera": {"view": "side", "azimuth": 90, "elevation": 15, "why": "The arm arc from over the chest to overhead is sagittal; slight elevation shows the bench, the grip on the dumbbell and the hips staying down."},
+  "camera": {"view": "three-quarter side", "azimuth": 62, "elevation": 18, "why": "Both palms under the dumbbell's top end, the gap to the head and the arc behind it all show."},
   "symmetric": true,
   "middle": false,
   "muscles": ["pectorals", "lats", "triceps"],

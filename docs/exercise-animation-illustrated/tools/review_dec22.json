@@ -25,7 +25,7 @@
  "prone-back-extension": {"verdict": "ACCEPT / SPEC", "page": 25},
  "barbell-row": {"verdict": "VERIFY / FIX", "page": 26, "fix": "smaller plates or oblique view; no thigh collision; close path", "fixed": false, "reviewer": true},
  "overhead-press": {"verdict": "VERIFY / FIX", "page": 27, "fix": "smaller plates or front three-quarter view, full framing, front delt tint", "fixed": false, "reviewer": true},
- "pull-up": {"verdict": "MISSING REDRAW", "page": 28, "fix": "weighted pull-up: show the added weight", "fixed": false},
+ "weighted-pull-up": {"verdict": "MISSING REDRAW", "page": 28, "fix": "weighted pull-up: show the added weight", "fixed": false},
  "hip-thrust": {"verdict": "MISSING REDRAW", "page": 28, "fix": "padded bar in the hip crease, stable bench, grip, head and neck", "fixed": false},
  "db-pullover": {"verdict": "MISSING REDRAW", "page": 28, "fix": "two-hand grip, head clearance, controlled overhead range", "fixed": false},
  "pec-deck-fly": {"verdict": "MISSING REDRAW", "page": 28, "fix": "handle and pad contact, supported body, horizontal arc", "fixed": false}

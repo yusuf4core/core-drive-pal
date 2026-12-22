@@ -21,7 +21,6 @@
  "_library": {
   "back-squat": "back-squat",
   "romanian-deadlift": "rdl",
-  "pull-up": "weighted-pull-up",
   "bench-press": "bench-press",
   "overhead-press": "ohp",
   "barbell-row": "barbell-row",
@@ -96,7 +95,10 @@
   "rope-tricep-pushdown": "rope-tricep-pushdown",
   "prone-ytw-raise": "prone-ytw-raise",
   "prone-back-extension": "prone-back-extension",
-  "reverse-snow-angel": "reverse-snow-angel"
+  "reverse-snow-angel": "reverse-snow-angel",
+  "weighted-pull-up": "weighted-pull-up",
+  "band-row": "band-row",
+  "band-pull-apart": "band-pull-apart"
  },
  "back-squat": {
   "gluteal": 1,
@@ -486,5 +488,21 @@
   "upper-back": 1,
   "back-deltoids": 1,
   "lower-back": 0.5
+ },
+ "weighted-pull-up": {
+  "upper-back": 1,
+  "biceps": 0.5,
+  "forearm": 0.5
+ },
+ "band-row": {
+  "upper-back": 1,
+  "back-deltoids": 0.5,
+  "trapezius": 0.5,
+  "biceps": 0.5
+ },
+ "band-pull-apart": {
+  "back-deltoids": 1,
+  "upper-back": 1,
+  "trapezius": 0.5
  }
 }

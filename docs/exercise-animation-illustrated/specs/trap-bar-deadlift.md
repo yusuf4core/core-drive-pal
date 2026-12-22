@@ -47,7 +47,7 @@ Medium for lockout, stance, grip and faults (well sourced). Low for the start jo
 
 ```pose-rules
 {
-  "camera": {"view": "front three-quarter", "azimuth": 50, "elevation": 24, "why": "From the pure side the near plate hid both legs at the start: the independent review saw no legs (FAIL). Turned 40 degrees so the legs show past the plate; hip and trunk angles still read."},
+  "camera": {"view": "front three-quarter", "azimuth": 50, "elevation": 14, "whole": ["trap_plate"], "why": "From the pure side the near plate hid both legs at the start: the independent review saw no legs (FAIL). Turned 40 degrees so the legs show past the plate; hip and trunk angles still read."},
   "symmetric": true,
   "middle": false,
   "muscles": ["quadriceps", "glutes", "hamstrings"],

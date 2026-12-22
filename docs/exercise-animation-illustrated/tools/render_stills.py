@@ -101,7 +101,7 @@ def render(ex, body):
     frames = pose_frames.frames_for(ex, meta)
     cam, regions, _ = plan(ex)
     opts = {"joint": working_joint(ex, body, frames)}
-    for k in ("focus", "zoom"):
+    for k in ("focus", "zoom", "whole"):
         if k in cam:
             opts[k] = cam[k]
     cmd = [BLENDER, "-b", os.path.join(ROOT, "build", "textured", f"{ex}.{body}.blend"), "-P",

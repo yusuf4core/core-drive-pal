@@ -161,14 +161,19 @@ def measure(c, pts, cats, kinds, joints):
         z, n = _surface_below(kit, low)
         out["pelvis_clear"] = (float(low[2]) - z) * 100
         out["pelvis_on"] = n
+    def nearest(k, q, few, reach):
+        """Every skin point within 5 cm of the kit when there is one (thinned points read up to 1 cm too far), else a
+        thinned set over the longer reach."""
+        d = k.near(q, 0.05)
+        return d if d is not None else k.near(q[:: max(1, len(q) // few)], reach)
+
     head = pts[cats == "head"]
     if len(head):
-        head = head[:: max(1, len(head) // 600)]
         best, on = 999.0, ""
         for k in kit:
             if SUPPORT.search(k.name) and not k.name.startswith(HANDLE):
                 continue
-            d = k.near(head, 0.25)
+            d = nearest(k, head, 600, 0.25)
             if d is not None and d < best:
                 best, on = d, k.name
         out["head_kit"] = best * 100
@@ -178,11 +183,10 @@ def measure(c, pts, cats, kinds, joints):
         q = pts[cats == cat]
         if not len(q):
             continue
-        q = q[:: max(1, len(q) // 300)]
         for k in kit:
             if not SUPPORT.search(k.name) and not k.name.startswith(HANDLE):
                 continue
-            d = k.near(q, 0.3)
+            d = nearest(k, q, 300, 0.3)
             if d is not None:
                 near[f"{cat}>{k.name}"] = round(d * 100, 2)
     out["near"] = near
@@ -193,6 +197,6 @@ def measure(c, pts, cats, kinds, joints):
             h = np.array(out[key])
             out[f"heel_slider_{s}"] = float(min(np.linalg.norm(h - k.t[:2]) for k in sliders)) * 100
     for k in kit:
-        if k.name.startswith(("slider_", "rope_", "latbar", "bar", "dumbbell", "db_", "handle", "clip", "plate", "ez")):
+        if k.name.startswith(("slider_", "rope_", "latbar", "bar", "dumbbell", "db_", "handle", "clip", "plate", "load_plate", "band", "ez")):
             out[f"{k.name}_xyz"] = [round(float(v), 4) for v in k.t]
     return out

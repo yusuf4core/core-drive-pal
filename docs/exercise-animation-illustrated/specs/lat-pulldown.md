@@ -27,6 +27,8 @@
 Not needed.
 
 ## Camera
+Third-pass review, 22 December 2026: now back three-quarter, azimuth 115, elevation 6. The bar shows wholly in front of the face and chest, the hair behind it, and the lats face the camera. The text below is the earlier choice.
+
 Front three-quarter, azimuth 45, elevation 10. A front view shows the wide grip and the elbows travelling down to the sides; a side view shows the trunk lean and the bar reaching the chest. Forty-five degrees shows both. The machine column must not block the figure.
 
 ## Common faults
@@ -45,7 +47,7 @@ Medium. Start, trunk lean and grip are well sourced. End elbow and shoulder numb
 
 ```pose-rules
 {
-  "camera": {"view": "front three-quarter", "azimuth": 45, "elevation": 10, "why": "Shows the wide grip and elbows driving down to the sides as well as the trunk lean and bar reaching the chest."},
+  "camera": {"view": "back three-quarter", "azimuth": 115, "elevation": 6, "why": "The bar shows wholly in front of the face and chest, the woman's hair behind it, and the lats face the camera."},
   "symmetric": true,
   "middle": false,
   "muscles": ["lats", "upper back"],

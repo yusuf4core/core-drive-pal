@@ -25,6 +25,8 @@
 Not needed.
 
 ## Camera
+Third-pass review, 22 December 2026: now front three-quarter, azimuth 35, elevation 4. The bar on the front of the shoulders, both hands, the wrists over the elbows and the front deltoids show past the smaller plates. The text below is the earlier choice.
+
 Side view, azimuth 90, elevation 5: shows the vertical bar path over the midfoot, trunk lean, forearm angle and full lockout with the arm by the ear.
 
 ## Common faults
@@ -41,7 +43,7 @@ Medium to high. Lockout and bar path are well sourced; start elbow and shoulder 
 
 ```pose-rules
 {
-  "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "The defining features are the vertical bar path over the midfoot, the trunk staying upright and the arm finishing by the ear, all sagittal."},
+  "camera": {"view": "front three-quarter", "azimuth": 35, "elevation": 4, "whole": ["plate"], "why": "The bar on the front of the shoulders, both hands, the wrists over the elbows and the front deltoids show past the smaller plates."},
   "symmetric": true,
   "middle": false,
   "muscles": ["anterior deltoid", "lateral deltoid", "triceps"],

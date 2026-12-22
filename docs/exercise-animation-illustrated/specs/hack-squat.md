@@ -37,7 +37,7 @@ Low to medium. Depth and stance are consistent across sources; the trunk angle d
 
 ```pose-rules
 {
-  "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "Shows depth, knee angle, heels down, back on the pad and the sled angle."},
+  "camera": {"view": "side", "azimuth": 90, "elevation": 5, "whole": ["hack_base", "hack_post", "hack_rail"], "why": "Shows depth, knee angle, heels down, back on the pad and the sled angle."},
   "symmetric": true,
   "middle": false,
   "muscles": ["quadriceps", "glutes"],
