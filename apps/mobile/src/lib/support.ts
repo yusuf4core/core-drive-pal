@@ -4,7 +4,10 @@ import Constants from "expo-constants";
 import * as Device from "expo-device";
 import { Platform } from "react-native";
 
-/** Waiting for Yusuf to confirm the address (WAITING_FOR_YUSUF.md). */
+/**
+ * The real support inbox, confirmed 13 December (WAITING_FOR_YUSUF.md). Mail goes to 4corenutrition.com, the company's
+ * domain (4Core Nutrition Ltd); the site and links are on 4corefuel.com. Privacy mail is privacy@ at the same domain.
+ */
 export const SUPPORT_EMAIL = "support@4corenutrition.com";
 export const HELP_URL = "https://app.4corefuel.com/help";
 export const TERMS_URL = "https://app.4corefuel.com/terms";

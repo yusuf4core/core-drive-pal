@@ -5,7 +5,7 @@ import { AuthLayout } from "@/components/AuthLayout";
 import { EmailCodeForm } from "@/components/EmailCodeForm";
 import { authMessage } from "@/lib/auth-errors";
 import { db } from "@/lib/supabase";
-import { Button, Text, TextField } from "@/ui";
+import { Button, ErrorText, Text, TextField } from "@/ui";
 
 // Password reset by code, so it works whichever device the email is opened on. A correct code signs
 // the member in for recovery, and the root layout then opens only the new password screen.
@@ -53,7 +53,7 @@ export default function ForgotPasswordScreen() {
   return (
     <AuthLayout title={t("screens:auth.forgotPassword.resetPassword")} intro={t("screens:auth.forgotPassword.weLlEmailYouA")}>
       <TextField label={t("screens:auth.forgotPassword.email")} value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" autoCorrect={false} textContentType="emailAddress" returnKeyType="send" onSubmitEditing={send} />
-      {error ? <Text tone="danger" accessibilityRole="alert">{error}</Text> : null}
+      <ErrorText variant="body">{error}</ErrorText>
       <Button label={t("screens:auth.forgotPassword.sendCode")} onPress={send} loading={busy} disabled={!address} />
     </AuthLayout>
   );

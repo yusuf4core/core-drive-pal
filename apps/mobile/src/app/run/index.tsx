@@ -2,6 +2,7 @@ import { t as tx } from "@/lib/i18n";
 import { averagePace, currentPace, distanceUnitFor, formatGpsDistance, formatGpsPace, GPS_KINDS, GPS_STATUS_TEXT, gpsKind, gpsMusicSession, movingSec, paceUnit, runStats, runSummaryTitle, splitRows, type GpsKind, type GpsRun } from "@4core/core/gps-run";
 import { sessionTypeFor } from "@4core/core/music";
 import { cuesForKind } from "@4core/core/run-cues";
+import { runFigureSizes, runFiguresRoom, runGiveWay, runNotesHeight, runStatusLine, RUN_FIXED, RUN_NOTE, RUN_PANEL_GAP, spokenRunDistance, spokenRunPace, spokenRunTime, type RunGiveWay } from "@4core/core/run-figures";
 import { formatDuration } from "@4core/core/tracking";
 import { entryCredit, performanceLine } from "@4core/core/workout-credit";
 import { randomUUID } from "expo-crypto";
@@ -10,7 +11,7 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { MapPin, Pause, Play, Share2, Square, Trophy, Volume2, VolumeX } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
-import { Alert, Pressable, ScrollView, Switch, View } from "react-native";
+import { Alert, Pressable, ScrollView, Switch, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PerformanceRing, useCountUp, useSummaryPlays } from "@/components/celebrate/FinishMoments";
 import { MusicButton, MusicPanel } from "@/components/music/MusicPlayer";
@@ -66,7 +67,8 @@ function Pill({ label, onPress, solid = false, icon, wide = false }: { label: st
       style={({ pressed }) => ({ minHeight: touch + 8, flexGrow: wide ? 1 : 0, paddingHorizontal: space.xl, borderRadius: radius.pill, flexDirection: "row", gap: space.sm, alignItems: "center", justifyContent: "center", backgroundColor: solid ? fixed.white : "transparent", borderWidth: solid ? 0 : 1, borderColor: DARK.line, opacity: pressed ? 0.8 : 1 })}
     >
       {icon}
-      <Text variant="bodyStrong" style={{ color: solid ? fixed.black : DARK.text }}>{label}</Text>
+      {/* Capped, so Finish and Resume side by side keep the screen's side padding at the largest text size. */}
+      <Text variant="bodyStrong" maxFontSizeMultiplier={1.5} numberOfLines={1} style={{ color: solid ? fixed.black : DARK.text, flexShrink: 1 }}>{label}</Text>
     </Pressable>
   );
 }
@@ -167,7 +169,6 @@ function Start() {
 
 /** Spoken splits, before the start: the same switch as in Appearance, kept on this phone. */
 function CuesRow() {
-  const c = useColours();
   const on = useRunCues();
   const miles = useUnits().distance === "mi";
   return (
@@ -177,7 +178,7 @@ function CuesRow() {
         <Text variant="label" style={{ color: DARK.text }}>{tx("train:runCues.setting")}</Text>
         <Text variant="caption" style={{ color: DARK.muted }}>{tx(miles ? "train:runCues.settingHintMiles" : "train:runCues.settingHint")}</Text>
       </View>
-      <Switch value={on} onValueChange={(v) => { haptic.selection(); setRunCues(v); }} trackColor={{ true: c.accent }} accessibilityLabel={tx("train:runCues.setting")} />
+      <Switch value={on} onValueChange={(v) => { haptic.selection(); setRunCues(v); }} trackColor={{ true: immersive.accent }} accessibilityLabel={tx("train:runCues.setting")} />
     </View>
   );
 }
@@ -204,6 +205,16 @@ function CuesButton() {
 
 function Live({ run, onLeave }: { run: GpsRun; onLeave: () => void }) {
   const insets = useSafeAreaInsets();
+  const { fontScale } = useWindowDimensions();
+  // The height of the area that holds the music panel, the together strip, the figures and the notes. It does not
+  // change when any of them do; the figures' room is worked out from it (runFiguresRoom in core).
+  const [area, setArea] = useState<number | null>(null);
+  const [strip, setStrip] = useState(0);
+  // The music panel as last laid out, its height when it was last full, and what has given way so the figures fit
+  // (runGiveWay in core).
+  const [panel, setPanel] = useState<{ full: boolean; height: number } | null>(null);
+  const [fullHeight, setFullHeight] = useState<number | null>(null);
+  const [giveWay, setGiveWay] = useState<RunGiveWay>({ barHeld: false, notesHidden: false });
   const now = useNow();
   const finishRun = useFinishRun();
   const plan = useActivePlan();
@@ -212,6 +223,11 @@ function Live({ run, onLeave }: { run: GpsRun; onLeave: () => void }) {
   const [musicOpen, setMusic] = useState<boolean | null>(null);
   const music = musicOpen ?? musicApp !== null;
   const day = plan.data?.programme.days.find((d) => d.id === run.dayId) ?? null;
+
+  // Closed, the panel has no height; opened again, it is measured afresh.
+  useEffect(() => {
+    if (!music) setPanel(null);
+  }, [music]);
 
   // The clock notices a stop when the phone sends no fixes (it sends none while still).
   useEffect(() => {
@@ -242,10 +258,33 @@ function Live({ run, onLeave }: { run: GpsRun; onLeave: () => void }) {
     ]);
   };
 
-  const big = (value: string, label: string, size: number) => (
-    <View style={{ alignItems: "center" }} accessible accessibilityLabel={`${label}: ${value}`}>
-      <Text style={{ color: DARK.text, fontFamily: "Saira_700Bold", fontSize: size, lineHeight: size * 1.05, fontVariant: ["tabular-nums"] }} maxFontSizeMultiplier={1.2} adjustsFontSizeToFit numberOfLines={1}>{value}</Text>
-      <Text variant="label" style={{ color: DARK.muted }}>{label}</Text>
+  // The figures are fitted to the room they have, and never larger with the text size (they are already past the
+  // largest), so Pause and Finish are never covered. The live screen never scrolls. Labels follow the text size, never
+  // past the pace. The notes area under the figures is always laid out at the height the notes can take, empty or not,
+  // so a stop (which brings the auto-pause note) changes nothing on screen. If the figures still do not fit, the music
+  // panel gives way to its bar, then the notes (runGiveWay in core).
+  const notes = [run.status === "auto-paused" ? tx("screens:run.index.pausedWhileYouReStill") : null, recovered ? tx("screens:run.index.n4coreWasClosedDuringThis") : null].filter((n): n is string => n !== null);
+  const possibleNotes = recovered ? 2 : 1;
+  const notesReserve = runNotesHeight(possibleNotes, fontScale);
+  const panelHeight = music ? (panel?.height ?? null) : null;
+  // Nothing gives way until the panel (when open) has been measured, so it never acts on a room without it.
+  const settled = area !== null && (!music || panel !== null);
+  const room = runFiguresRoom({ area: area ?? 0, panelHeight, strip, possibleNotes, notesHidden: giveWay.notesHidden, fontScale });
+  const sizes = runFigureSizes(room, fontScale);
+  const panelNow = music && panel ? { ...panel, fullHeight: panel.full ? panel.height : fullHeight } : null;
+  useEffect(() => {
+    if (panel?.full) setFullHeight(panel.height);
+  }, [panel]);
+  useEffect(() => {
+    if (!settled) return;
+    setGiveWay((state) => runGiveWay({ budget: room, fontScale, state, notesReserve, panel: panelNow }));
+  }, [settled, room, fontScale, notesReserve, panelNow?.full, panelNow?.height, panelNow?.fullHeight]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Read when focused, in words (“Time: 12 minutes 34 seconds”). A timer, never a live region: it changes every second.
+  const big = (value: string, label: string, size: number, spoken: string, timer: boolean) => (
+    <View style={{ alignItems: "center" }} accessible accessibilityRole={timer ? "timer" : "text"} accessibilityLabel={spoken}>
+      <Text style={{ color: DARK.text, fontFamily: "Saira_700Bold", fontSize: size, lineHeight: size * 1.05, fontVariant: ["tabular-nums"] }} maxFontSizeMultiplier={1} adjustsFontSizeToFit numberOfLines={1}>{value}</Text>
+      {/* Sized in core with the text size already in it (never larger than a share of the pace), so not scaled again. */}
+      <Text variant="label" maxFontSizeMultiplier={1} numberOfLines={1} adjustsFontSizeToFit style={{ color: DARK.muted, fontSize: sizes.label, lineHeight: sizes.labelLine }}>{label}</Text>
     </View>
   );
 
@@ -254,29 +293,47 @@ function Live({ run, onLeave }: { run: GpsRun; onLeave: () => void }) {
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
         <View style={{ flex: 1 }}>
           <Text variant="label" style={{ color: DARK.muted }} numberOfLines={1}>{run.title}</Text>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs, minWidth: 0 }}>
             <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: run.status === "recording" ? immersive.live : immersive.paused }} />
-            <Text variant="bodyStrong" style={{ color: DARK.text }} accessibilityLiveRegion="polite">{recovered ? tx("screens:run.index.unfinishedSession") : GPS_STATUS_TEXT[run.status]}</Text>
+            {/* One line whatever it says (RUN_FIXED), so a stop never changes the header's height. A screen reader still
+                hears the whole text, shrunk or cut short. */}
+            <Text variant="bodyStrong" numberOfLines={RUN_FIXED.statusLines} adjustsFontSizeToFit minimumFontScale={RUN_FIXED.statusMinScale} style={{ color: DARK.text, flexShrink: 1 }} accessibilityLiveRegion="polite">{runStatusLine({ status: run.status, words: GPS_STATUS_TEXT[run.status], recovered })}</Text>
           </View>
         </View>
         {cuesForKind(run.kind) ? <CuesButton /> : null}
         <MusicButton open={music} onPress={() => setMusic(!music)} />
       </View>
-      {music ? <MusicPanel sessionType={day ? sessionTypeFor(day) : gpsMusicSession(run.kind)} /> : null}
-      <TogetherStrip onDark workoutId={run.id} line={{ elapsedSec: sec, distanceM: run.distanceM }} />
-
-      <View style={{ flex: 1, justifyContent: "center", gap: space.xxl }}>
-        {big(formatDuration(sec), "Time", 96)}
-        {big(formatGpsDistance(run.distanceM, run.unit), run.unit === "mi" ? tx("screens:run.index.miles") : tx("screens:run.index.kilometres"), 80)}
-        <View style={{ flexDirection: "row" }}>
-          <View style={{ flex: 1 }}>{big(formatGpsPace(pace), tx("screens:run.index.pace", { paceUnit: paceUnit(run.unit) }), 44)}</View>
-          <View style={{ flex: 1 }}>{big(formatGpsPace(avg), tx("screens:run.index.average", { paceUnit: paceUnit(run.unit) }), 44)}</View>
+      {/* Measured once as a whole; nothing inside changes its height, so the figures' room follows the panel in the same step. */}
+      <View onLayout={(e) => setArea(e.nativeEvent.layout.height)} style={{ flex: 1, minHeight: 0, opacity: area === null ? 0 : 1 }}>
+        {music ? (
+          <View style={{ marginBottom: RUN_PANEL_GAP }}>
+            <MusicPanel sessionType={day ? sessionTypeFor(day) : gpsMusicSession(run.kind)} textCap={1.3} held={giveWay.barHeld} onShape={setPanel} />
+          </View>
+        ) : null}
+        <View onLayout={(e) => setStrip(e.nativeEvent.layout.height)} style={{ marginBottom: strip > 0 ? RUN_PANEL_GAP : 0 }}>
+          <TogetherStrip onDark workoutId={run.id} line={{ elapsedSec: sec, distanceM: run.distanceM }} />
         </View>
-        {run.status === "auto-paused" ? <Text align="center" style={{ color: DARK.muted }}>{tx("screens:run.index.pausedWhileYouReStill")}</Text> : null}
-        {recovered ? <Text align="center" style={{ color: DARK.muted }}>{tx("screens:run.index.n4coreWasClosedDuringThis")}</Text> : null}
+
+        <View style={{ flex: 1, minHeight: 0, overflow: "hidden", justifyContent: "center", gap: sizes.gap }}>
+          {big(formatDuration(sec), tx("screens:run.index.time"), sizes.time, spokenRunTime(sec), true)}
+          {big(formatGpsDistance(run.distanceM, run.unit), run.unit === "mi" ? tx("screens:run.index.miles") : tx("screens:run.index.kilometres"), sizes.distance, spokenRunDistance(run.distanceM, run.unit), false)}
+          <View style={{ flexDirection: "row" }}>
+            <View style={{ flex: 1 }}>{big(formatGpsPace(pace), tx("screens:run.index.pace", { paceUnit: paceUnit(run.unit) }), sizes.pace, spokenRunPace(pace, run.unit), true)}</View>
+            <View style={{ flex: 1 }}>{big(formatGpsPace(avg), tx("screens:run.index.average", { paceUnit: paceUnit(run.unit) }), sizes.pace, spokenRunPace(avg, run.unit, true), true)}</View>
+          </View>
+        </View>
+        {/* Always this height until the notes give way, empty or not (runNotesHeight). Capped, never over 2 lines each. */}
+        {giveWay.notesHidden ? null : (
+          <View style={{ marginTop: RUN_NOTE.gap, height: notesReserve - RUN_NOTE.gap, overflow: "hidden", gap: RUN_NOTE.between }}>
+            {notes.map((n) => (
+              <Text key={n} align="center" maxFontSizeMultiplier={RUN_NOTE.maxScale} numberOfLines={RUN_NOTE.lines} style={{ color: DARK.muted }}>{n}</Text>
+            ))}
+          </View>
+        )}
       </View>
 
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.lg }}>
+      {/* As tall as Pause whether Pause or Finish and Resume show, so a pause never changes the figures' area. */}
+      <View style={{ height: RUN_FIXED.controls, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.lg }}>
         {paused ? (
           <>
             <Pill label={tx("screens:run.index.finish2")} icon={<Square size={18} color={DARK.text} fill={DARK.text} />} onPress={finish} wide />
@@ -287,7 +344,7 @@ function Live({ run, onLeave }: { run: GpsRun; onLeave: () => void }) {
             onPress={() => { haptic.tap(); void pauseGpsSession(); }}
             accessibilityRole="button"
             accessibilityLabel={tx("screens:run.index.pause")}
-            style={({ pressed }) => ({ width: 96, height: 96, borderRadius: 48, backgroundColor: fixed.white, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}
+            style={({ pressed }) => ({ width: RUN_FIXED.controls, height: RUN_FIXED.controls, borderRadius: RUN_FIXED.controls / 2, backgroundColor: fixed.white, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}
           >
             <Pause size={36} color={fixed.black} fill={fixed.black} />
           </Pressable>
@@ -336,10 +393,10 @@ function Summary({ f }: { f: RunFinished }) {
       <Text variant="display" style={{ color: DARK.text }}>{runSummaryTitle(entry, unit)}</Text>
       <RouteMap route={cardio.route} />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.md }}>
-        {stat("Distance", `${stats.distance} ${unit}`)}
-        {stat("Time", formatDuration(cardio.durationSec))}
+        {stat(tx("screens:run.index.distance"), `${stats.distance} ${unit}`)}
+        {stat(tx("screens:run.index.time"), formatDuration(cardio.durationSec))}
         {stat(tx("screens:run.index.averagePace"), stats.pace)}
-        {f.elevation ? stat("Climb", `${f.elevation.gainM} m`) : null}
+        {f.elevation ? stat(tx("screens:run.index.climb"), tx("screens:run.index.climbValue", { metres: f.elevation.gainM })) : null}
         {stat(tx("screens:run.index.xpEarned"), xp === null ? tx("screens:run.index.syncing") : tx("screens:run.index.xp", { xp }), true)}
       </View>
       {entry.prs.length > 0 ? (

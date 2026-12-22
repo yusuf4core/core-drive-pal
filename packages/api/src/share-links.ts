@@ -1,8 +1,9 @@
 // Public share links (rules in packages/core/src/share-links.ts). Made and deleted through the squad edge function,
 // which checks the picture and the words before anything is public. A member reads their own links here; the public
-// reads only through the share-page edge function, from the site. The pictures are in a private bucket.
+// reads only through the share-page edge function, from the site. The pictures are in a private bucket. Every throw
+// is a MemberError: its words are the squad function's own, from the language files, or our general words.
 import { SHARE_LINKS_LIVE_MAX, shareLinkUrl, type ShareLinkInput } from "@4core/core/share-links";
-import { currentUserId, unwrap, type Db } from "./client";
+import { currentUserId, MemberError, unwrap, type Db } from "./client";
 import { callSquad, TRY_AGAIN } from "./squad-call";
 
 export type ShareLinkResult = { ok: true; id: string; url: string } | { ok: false; reason: string; code?: string; support?: string | null };
@@ -17,7 +18,7 @@ export async function makeShareLink(db: Db, input: ShareLinkInput & { image: str
 /** Deletes one of the member's links. The page then says the link isn't working, and the picture stops loading. */
 export async function deleteShareLink(db: Db, id: string): Promise<void> {
   const answer = await callSquad<{ ok: boolean; reason?: string } | { error: string }>(db, { action: "delete-share-link", id });
-  if ("error" in answer || !answer.ok) throw new Error(("reason" in answer && answer.reason) || TRY_AGAIN());
+  if ("error" in answer || !answer.ok) throw new MemberError(("reason" in answer && answer.reason) || TRY_AGAIN());
 }
 
 /**
@@ -30,7 +31,7 @@ export async function takeDownShareLink(db: Db, target: { link: string } | { rep
     ...("link" in target ? { id: target.link } : { reportId: target.reportId }),
     note,
   });
-  if ("error" in answer || !answer.ok) throw new Error(("reason" in answer && answer.reason) || ("error" in answer && answer.error) || TRY_AGAIN());
+  if ("error" in answer || !answer.ok) throw new MemberError(("reason" in answer && answer.reason) || ("error" in answer && answer.error) || TRY_AGAIN());
 }
 
 /** For an admin, before a takedown: what is at that link, with a picture link that works for 5 minutes. */
@@ -39,7 +40,7 @@ export type ShareLinkLookUp = { ok: true; id: string; name: string | null; title
 /** For an admin: looks a link up by its address or id (from a report email), so they see it before taking it down. */
 export async function lookUpShareLink(db: Db, link: string): Promise<ShareLinkLookUp> {
   const answer = await callSquad<ShareLinkLookUp | { error: string }>(db, { action: "look-up-share-link", id: link });
-  if ("error" in answer) throw new Error(answer.error || TRY_AGAIN());
+  if ("error" in answer) throw new MemberError(answer.error || TRY_AGAIN());
   return answer;
 }
 

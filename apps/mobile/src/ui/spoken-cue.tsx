@@ -7,8 +7,8 @@ import { Text } from "./Text";
 // - iOS: VoiceOver is told to say it, queued after what it is reading, so it never cuts the member off.
 // - Android: announceForAccessibility is deprecated from Android 16, so one small polite live region, kept mounted,
 //   whose text changes only when there is something to say.
-// To fold into ui/announce.ts once that lands (PR #99): it is the queued, moment-only sibling of useAnnounce. Keep the
-// live region on Android when folding: it is the way that survives Android 16.
+// It is the app's one way to speak: useAnnounce (ui/announce.tsx) says field and form errors through it too, so
+// there is a single hidden live region style (tests/live-region-visible.test.ts).
 
 /** A line to say. `id` changes each time, so the same words are said again (tick, untick, tick again). */
 export type Cue = { text: string; id: number };
@@ -19,7 +19,7 @@ const CLEAR_AFTER_MS = 5000;
  * Android: a live region only speaks when its text changes, so setting the same words again says nothing. The region
  * is emptied first and the line set this long after, so a repeated line is a change and is said.
  */
-const REPEAT_GAP_MS = 100;
+const REPEAT_GAP_MS = 300;
 
 export function SpokenCue({ cue }: { cue: Cue | null }) {
   const [text, setText] = useState("");

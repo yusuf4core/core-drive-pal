@@ -18,7 +18,8 @@ export default function WaterSheet() {
   const food = useFoodLog();
   const { cores } = useTodayCores();
   const [text, setText] = useState("");
-  const [tried, setTried] = useState(false);
+  // The submit count: 0 until the first try, then raised on each, so the same error is said again.
+  const [tried, setTried] = useState(0);
   const fmt = useFormat();
   const oz = fmt.units.liquid === "fl-oz";
   // Typed in fl oz when the member uses them: the log is always ml.
@@ -27,7 +28,7 @@ export default function WaterSheet() {
   const canMl = canFluidMl((food.data ?? []).filter((e) => e.date === localDateKey()));
   const total = (water.data ?? []).reduce((n, w) => n + w.amount_ml, 0) + canMl;
   const add = (amount: number) => {
-    setTried(true);
+    setTried((n) => n + 1);
     if (waterAmountError(amount)) return;
     actions.addWater(amount);
     router.back();
@@ -38,7 +39,7 @@ export default function WaterSheet() {
         <Text variant="display">{fmt.liquidTotal(total)}</Text>
         <Text tone="muted">{canMl > 0 ? tx("screens:log.water.ofTargetCans", { target: fmt.liquidTotal(cores?.targets.waterMl ?? 0), liquid: fmt.liquid(canMl) }) : tx("screens:log.water.ofTarget", { target: fmt.liquidTotal(cores?.targets.waterMl ?? 0) })}</Text>
       </View>
-      <TextField label={(oz ? tx("screens:log.water.customAmountFlOz") : tx("screens:log.water.customAmountMl"))} value={text} onChangeText={(t) => setText(t.replace(/\D/g, ""))} keyboardType="number-pad" placeholder={oz ? "24" : "750"} autoFocus error={tried ? error : null} returnKeyType="done" onSubmitEditing={() => add(Math.round(ml))} />
+      <TextField label={(oz ? tx("screens:log.water.customAmountFlOz") : tx("screens:log.water.customAmountMl"))} value={text} onChangeText={(t) => setText(t.replace(/\D/g, ""))} keyboardType="number-pad" placeholder={oz ? "24" : "750"} autoFocus error={tried ? error : null} attempt={tried} returnKeyType="done" onSubmitEditing={() => add(Math.round(ml))} />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
         {(oz ? [12, 24, 32] : [330, 750, 1000]).map((v) => <Chip key={v} label={oz ? tx("screens:log.water.flOz", { v }) : tx("screens:log.water.ml", { v })} onPress={() => add(oz ? liquidToMl(v, "fl-oz") : v)} />)}
       </View>

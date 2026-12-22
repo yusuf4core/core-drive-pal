@@ -1,6 +1,6 @@
 // The AI coach and AI logging: consent, uses left, the chat and the describe and photo steps. The coach edge function
 // holds the OpenAI key and enforces the cap, consent and safety rules; this only shows what it says.
-import { askCoach, clearCoachMessages, coachStatus, CoachRefused, describeLog, type DescribedMeal, type DescribedWorkout, getAiConsent, listCoachMessages, markPlanChangesApplied, photoLog, setConsent, type CoachMessage } from "@4core/api";
+import { askCoach, clearCoachMessages, coachStatus, CoachRefused, describeLog, type DescribedMeal, type DescribedWorkout, getAiConsent, listCoachMessages, markPlanChangesApplied, memberMessage, photoLog, setConsent, type CoachMessage } from "@4core/api";
 import { AI_CONSENT_KIND, type CoachEvent, type PlanChange, type SupportKind } from "@4core/core/coach";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetch as streamingFetch } from "expo/fetch";
@@ -9,6 +9,7 @@ import { useCallback, useRef, useState } from "react";
 import { consentsKey } from "@/data/consents";
 import { track } from "@/lib/analytics";
 import { useAuth } from "@/lib/auth";
+import { t } from "@/lib/i18n";
 import { db } from "@/lib/supabase";
 
 const useUid = () => useAuth().session?.user.id ?? null;
@@ -104,7 +105,7 @@ export function useAskCoach() {
     } catch (error) {
       if (!controller.signal.aborted) {
         const e = error instanceof CoachRefused ? error : null;
-        setProblem({ code: e?.code ?? "unavailable", message: (error as Error).message, ...(e?.resetsAt ? { resetsAt: e.resetsAt } : {}) });
+        setProblem({ code: e?.code ?? "unavailable", message: memberMessage(error, t("errors:coach.unavailable")), ...(e?.resetsAt ? { resetsAt: e.resetsAt } : {}) });
       }
     } finally {
       abort.current = null;

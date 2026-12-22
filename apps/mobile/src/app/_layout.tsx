@@ -29,6 +29,7 @@ import { useAnalyticsConsentSync } from "@/lib/analytics-sync";
 import { withMonitoring } from "@/lib/monitoring";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { AdvancedModeSync } from "@/lib/advanced-mode";
+import { clearExportFiles } from "@/lib/export-files";
 import { DisplayProvider, useDisplay } from "@/lib/display";
 import { PrefsSync, usePrefs, usePrefsReady } from "@/lib/prefs";
 import { ScreenTracker, ShakeToReport } from "@/lib/shake";
@@ -371,6 +372,11 @@ function RootLayout() {
   const scheme = useScheme();
   // A new language redraws every screen in it.
   const language = useLanguage();
+  // Export files left from an earlier visit go at start, apart from one made in the last few minutes, which an app it
+  // was shared to (Android) may still be reading.
+  useEffect(() => {
+    clearExportFiles(false);
+  }, []);
   if (!fontsReady) return null;
 
   return (

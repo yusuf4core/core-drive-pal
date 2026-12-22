@@ -1,4 +1,5 @@
 import { t } from "@/lib/i18n";
+import { memberMessage } from "@4core/api";
 import { CAPTION_MAX, TITLE_MAX } from "@4core/core/moderation";
 import { DEFAULT_POST_VISIBILITY, MAX_POST_PHOTOS, POST_VISIBILITIES, sharedWorkout, type PostVisibility } from "@4core/core/squad";
 import { Image } from "expo-image";
@@ -68,7 +69,7 @@ export default function NewPost() {
         router.back();
         if (r.support) showSupport(r.support);
       },
-      onError: (e) => toast(e.message, "error"),
+      onError: (e) => toast(memberMessage(e), "error"),
     });
 
   return (
@@ -81,7 +82,7 @@ export default function NewPost() {
           {photos.map((uri, i) => (
             <View key={uri} style={{ width: 88, height: 88, borderRadius: radius.inner, overflow: "hidden", backgroundColor: c.surface2 }}>
               <Image source={{ uri }} accessibilityLabel={t("screens:squad.newPost.photo", { value: i + 1 })} style={{ flex: 1 }} contentFit="cover" />
-              <IconButton icon={<X size={16} color={fixed.white} />} label={t("screens:squad.newPost.removePhoto", { value: i + 1 })} size={28} onPress={() => setPhotos((p) => p.filter((x) => x !== uri))} style={{ position: "absolute", top: 4, end: 4, backgroundColor: "rgba(0,0,0,0.6)" }} />
+              <IconButton icon={<X size={16} color={fixed.white} />} label={t("screens:squad.newPost.removePhoto", { value: i + 1 })} size={28} onPress={() => setPhotos((p) => p.filter((x) => x !== uri))} style={{ position: "absolute", top: 10, end: 10, backgroundColor: fixed.scrim }} />
             </View>
           ))}
           {photos.length < MAX_POST_PHOTOS ? (

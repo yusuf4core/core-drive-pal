@@ -70,7 +70,7 @@ export async function continueWith(provider: SocialProvider, opts: { answers?: S
   } catch (e) {
     if (isErrorWithCode(e) && (e.code === statusCodes.SIGN_IN_CANCELLED || e.code === statusCodes.IN_PROGRESS)) return { kind: "cancelled" };
     crumb("social:token-failed", { provider });
-    return { kind: "error", message: socialSignInError(e instanceof Error ? e.message : String(e), provider) };
+    return { kind: "error", message: socialSignInError(e, provider) };
   }
   if (!token) return { kind: "cancelled" };
 
@@ -87,7 +87,7 @@ export async function continueWith(provider: SocialProvider, opts: { answers?: S
     return { kind: "done", step, email: user.email };
   } catch (e) {
     await db.auth.signOut({ scope: "local" }).catch(() => undefined);
-    return { kind: "error", message: socialSignInError(e instanceof Error ? e.message : String(e), provider) };
+    return { kind: "error", message: socialSignInError(e, provider) };
   } finally {
     release();
   }

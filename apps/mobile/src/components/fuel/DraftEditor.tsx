@@ -34,7 +34,7 @@ export function DraftEditor({ draft, onChange }: { draft: FoodDraft; onChange: (
       <View style={{ gap: space.sm }}>
         <Text variant="label">{tx("screens:fuel.draftEditor.portion")}</Text>
         {units.length > 1 ? (
-          <SegmentedControl options={units.map((u) => ({ value: u, label: UNIT_LABEL[u] }))} value={draft.unit} onChange={(u) => { haptic.selection(); onChange(setUnit(draft, u)); }} />
+          <SegmentedControl role="choice" accessibilityLabel={tx("screens:fuel.draftEditor.portion")} options={units.map((u) => ({ value: u, label: UNIT_LABEL[u] }))} value={draft.unit} onChange={(u) => { haptic.selection(); onChange(setUnit(draft, u)); }} />
         ) : null}
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
           <NumberInput label={draft.unit === "serving" ? tx("screens:fuel.draftEditor.servings") : draft.unit === "g" ? tx("screens:fuel.draftEditor.grams") : tx("screens:fuel.draftEditor.millilitres")} value={draft.amount} onCommit={(n) => onChange(setAmount(draft, n))} width={96} invalid={!!errors.amount} />

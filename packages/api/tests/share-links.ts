@@ -24,6 +24,8 @@ import {
   listShareLinks,
   lookUpShareLink,
   makeShareLink,
+  MemberError,
+  memberMessage,
   moderate,
   takeDownShareLink,
   type Db,
@@ -57,6 +59,19 @@ function withExif(jpeg: Uint8Array): Uint8Array {
   return new Uint8Array([...jpeg.subarray(0, 2), ...segment, ...jpeg.subarray(2)]);
 }
 const CARD = base64(withExif(fixture("share-card-story.jpg")));
+// What a member sees when a call is refused (core member-error.ts): the squad function's own words, or our general
+// words when the call itself failed. Never raw database or network text.
+const SERVER_TRY_AGAIN = "That didn’t work. Try again.";
+const GENERAL = "That didn’t work. Try again in a moment.";
+/** The words a member would see for a refused call, or null if it was not refused with a MemberError. */
+async function refusedWith(call: Promise<unknown>): Promise<string | null> {
+  try {
+    await call;
+    return null;
+  } catch (e) {
+    return e instanceof MemberError ? memberMessage(e) : `not a MemberError: ${String(e)}`;
+  }
+}
 
 async function member(label: string, dateOfBirth = "1990-03-04", firstName = "Sharon Smith"): Promise<{ id: string; db: Db }> {
   const email = `share-${label}-${run}@example.com`;
@@ -130,9 +145,8 @@ try {
   check("list: another member cannot sign a link to the picture", sneaky.error !== null || !sneaky.data?.signedUrl, sneaky.data);
 
   // Another member cannot delete it.
-  let theirs = "deleted";
-  await deleteShareLink(b.db, made.id).catch((e: Error) => (theirs = e.message));
-  check("delete: another member cannot delete it", theirs !== "deleted" && (await page(made.id)).status === 200, theirs);
+  const theirs = await refusedWith(deleteShareLink(b.db, made.id));
+  check("delete: another member cannot delete it, and sees our words", theirs === SERVER_TRY_AGAIN && (await page(made.id)).status === 200, theirs);
 
   // Delete.
   await deleteShareLink(a.db, made.id);
@@ -144,9 +158,8 @@ try {
   check("delete: the page says the link isn’t working, and nothing from it", removed.status === 404 && removed.html.includes("This link isn’t working") && !removed.html.includes("Sharon"), removed.status);
   check("delete: the list no longer shows it", (await listShareLinks(a.db)).length === 0);
   check("delete: the row is kept, marked deleted (soft delete)", Boolean((await admin.from("share_links").select("deleted_at").eq("id", made.id).single()).data?.deleted_at));
-  let again = "ok";
-  await deleteShareLink(a.db, made.id).catch((e: Error) => (again = e.message));
-  check("delete: deleting twice is fine", again === "ok", again);
+  const again = await refusedWith(deleteShareLink(a.db, made.id));
+  check("delete: deleting twice is fine", again === null, again);
 
   // Refusals. Every attempt counts towards the rate limit, so each starts with a clean slate here.
   const fresh = async (...ids: string[]) => void (await admin.from("share_link_attempts").delete().in("user_id", ids));
@@ -256,17 +269,15 @@ try {
   // the moderation log. A member who is not an admin cannot.
   const mod = await member("mod", "1980-02-02", "Mo");
   await admin.from("admins").insert({ user_id: mod.id });
-  let refusedLookUp = "found";
-  await lookUpShareLink(a.db, cLink.url).catch((e: Error) => (refusedLookUp = e.message));
-  check("look up: a member who is not an admin cannot", refusedLookUp !== "found", refusedLookUp);
+  const refusedLookUp = await refusedWith(lookUpShareLink(a.db, cLink.url));
+  check("look up: a member who is not an admin cannot, and sees our general words", refusedLookUp === GENERAL, refusedLookUp);
   const found = await lookUpShareLink(mod.db, cLink.url);
   const foundPicture = found.ok && found.imageUrl ? await fetch(found.imageUrl) : null;
   check("look up: an admin sees the first name, title and picture before taking it down", found.ok && found.name === "Cara" && found.title === "Gold league" && foundPicture?.status === 200, found);
   const nothing = await lookUpShareLink(mod.db, `https://app.4corefuel.com/s/${"Z".repeat(22)}`);
   check("look up: no live page at an unknown link", !nothing.ok && nothing.reason === "No live page at that link", nothing);
-  let refusedTakeDown = "taken down";
-  await takeDownShareLink(a.db, { link: cLink.url }).catch((e: Error) => (refusedTakeDown = e.message));
-  check("take down: a member who is not an admin cannot", refusedTakeDown !== "taken down" && (await page(cLink.id)).status === 200, refusedTakeDown);
+  const refusedTakeDown = await refusedWith(takeDownShareLink(a.db, { link: cLink.url }));
+  check("take down: a member who is not an admin cannot, and sees our general words", refusedTakeDown === GENERAL && (await page(cLink.id)).status === 200, refusedTakeDown);
   await takeDownShareLink(mod.db, { link: cLink.url }, "Reported by email");
   const takenPage = await page(cLink.id);
   check("take down: the page says the link isn’t working", takenPage.status === 404 && takenPage.html.includes("This link isn’t working"), takenPage.status);
