@@ -25,6 +25,8 @@ import { useMusic } from "@/lib/music";
 import { useUnits } from "@/lib/prefs";
 import { setRunCues, useRunCues } from "@/lib/run-cues";
 import { TogetherStrip } from "@/components/together/TogetherStrip";
+import { runKindsFitOneRow } from "@/lib/label-rows";
+import { useBoldText } from "@/ui/system-settings";
 import { fixed, immersive, KeyboardScroll, touch, radius, space, useColours, Text } from "@/ui";
 
 const DARK = { bg: immersive.bg, surface: immersive.surface, text: immersive.text, muted: immersive.muted, accent: immersive.accent, line: immersive.hairlineStrong };
@@ -79,6 +81,8 @@ function Start() {
   const units = useUnits();
   const c = useColours();
   const insets = useSafeAreaInsets();
+  const { width: windowWidth, fontScale } = useWindowDimensions();
+  const bold = useBoldText();
   const uid = useAuth().session?.user.id ?? null;
   const params = useLocalSearchParams<{ dayId?: string; kind?: GpsKind }>();
   const plan = useActivePlan();
@@ -114,6 +118,7 @@ function Start() {
   };
 
   const blocked = access === "denied" || access === "off";
+  const oneRow = runKindsFitOneRow(GPS_KINDS.map((k) => k.label), windowWidth - 2 * space.xl, space.sm, fontScale, bold);
   // The content scrolls and Start is pinned under it (RUN_START), so Start stays on screen at every text size, for
   // every activity. At the default size the content fits and the screen looks as it always has.
   return (
@@ -126,7 +131,8 @@ function Start() {
           </Pressable>
         </View>
         <Text variant="display" style={{ color: DARK.text }}>{gpsKind(kind).label}</Text>
-        {/* Each choice as wide as its words, wrapping to a new row, so no name is ever broken up at a large text size. */}
+        {/* One row of equal columns while every word fits whole (as always at the default size); past that, each
+            choice as wide as its name, wrapping onto more rows, so no name is ever broken into letters. */}
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
           {GPS_KINDS.map((k) => (
             <Pressable
@@ -134,7 +140,7 @@ function Start() {
               onPress={() => { haptic.selection(); setKind(k.id); }}
               accessibilityRole="button"
               accessibilityState={{ selected: kind === k.id }}
-              style={{ flexGrow: 1, minHeight: touch, paddingHorizontal: space.md, paddingVertical: space.xs, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: kind === k.id ? fixed.white : DARK.surface }}
+              style={[oneRow ? { flex: 1 } : { flexGrow: 1, paddingHorizontal: space.md, paddingVertical: space.xs }, { minHeight: touch, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: kind === k.id ? fixed.white : DARK.surface }]}
             >
               <Text variant="bodyStrong" align="center" style={{ color: kind === k.id ? fixed.black : DARK.text }}>{k.label}</Text>
             </Pressable>

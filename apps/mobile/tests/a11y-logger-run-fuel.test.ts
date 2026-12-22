@@ -5,6 +5,7 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { runKindsFitOneRow } from "../src/lib/label-rows";
 import { space, touch } from "../src/ui/tokens";
 
 const root = join(import.meta.dir, "..");
@@ -272,13 +273,20 @@ describe("the run start screen: Start is always on screen", () => {
 
   test("the content scrolls in the app's scroll view, and Start is pinned below it, outside the scroll", () => {
     const scroll = elementAt(start, start.indexOf("<KeyboardScroll"));
-    expect(scroll).toContain("flexGrow: 1");
+    // The content fills the scroll, so the spacer still pushes the card down when it fits (as before).
+    expect(prop(scroll, "contentContainerStyle")).toMatch(/^\{ flexGrow: 1, /);
+    // The scroll takes the room left above the footer, inside a column that fills the screen: the footer can never be
+    // pushed off the bottom, however tall the content.
+    expect(prop(scroll, "style")).toBe("{ flex: 1 }");
+    const column = start.slice(start.indexOf("  return (\n") + 11, start.indexOf("<KeyboardScroll")).trim();
+    expect(column).toBe("<View style={{ flex: 1 }}>");
     expect(start).not.toContain("<ScrollView");
     for (const pinned of ["onPress={() => void start()}", 'tx("screens:run.index.openSettings")']) {
       expect(scroll).not.toContain(pinned);
       expect(start.indexOf(pinned)).toBeGreaterThan(start.indexOf(scroll) + scroll.length);
     }
     // Everything else stays in the scroll: the activities, the location card, spoken splits and an error.
+    // (With route suggestions merged, its entry goes here too, straight after the choices.)
     for (const inside of ["GPS_KINDS.map(", "<CuesRow />", "<MapPin", 'accessibilityRole="alert"']) expect(scroll).toContain(inside);
   });
 
@@ -289,11 +297,22 @@ describe("the run start screen: Start is always on screen", () => {
     expect(start).toContain("paddingTop: RUN_START.gap");
   });
 
-  test("the activity choices wrap as whole words, each a full-size target", () => {
+  test("the activity choices are one row while every word fits, else wrap as whole names; each a full-size target", () => {
     const choices = elementAt(start, start.indexOf("GPS_KINDS.map(") - 40);
     expect(choices).toContain('flexWrap: "wrap"');
     expect(choices).toContain("minHeight: touch");
-    expect(choices).not.toContain("flex: 1,");
+    expect(choices).toContain("oneRow ? { flex: 1 } : { flexGrow: 1, paddingHorizontal: space.md");
+    expect(start).toContain("const oneRow = runKindsFitOneRow(GPS_KINDS.map((k) => k.label), windowWidth - 2 * space.xl, space.sm, fontScale, bold);");
+  });
+
+  test("on an iPhone SE the choices are one row at the default size, as before, and wrap from the larger sizes", () => {
+    const names = ["Run", "Walk", "Ride", "Hike", "Open-water swim"];
+    const se = 375 - 2 * space.xl;
+    expect(runKindsFitOneRow(names, se, space.sm, 1)).toBe(true);
+    expect(runKindsFitOneRow(names, se, space.sm, 1, true)).toBe(true);
+    // xxxLarge (1.35) and the accessibility sizes: “water” no longer fits a fifth of the row, so they wrap.
+    expect(runKindsFitOneRow(names, se, space.sm, 1.35)).toBe(false);
+    expect(runKindsFitOneRow(names, se, space.sm, 3.1, true)).toBe(false);
   });
 });
 

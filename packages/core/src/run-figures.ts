@@ -97,9 +97,31 @@ export const RUN_FIXED = { statusLines: 1, statusMinScale: 0.6, controls: 96 } a
  * on screen at every text size and for every activity, however tall the activity name, the location card and the
  * spoken-splits row grow. `button` is its size in points; its one word grows with the text size up to `labelMaxScale`
  * (the heading style’s cap), where “Start” still fits inside the circle. The footer under the scroll is the button
- * with `gap` above it, so the screen looks as it did before at the default size.
+ * with `gap` above it: 20 points, the screen’s own gap (space.xl), as it was before the footer was pinned. So at the
+ * default size the screen is laid out exactly as it was, and on an iPhone SE it still fits without scrolling.
  */
-export const RUN_START = { button: 112, labelMaxScale: 1.5, gap: 32 } as const;
+export const RUN_START = { button: 112, labelMaxScale: 1.5, gap: 20 } as const;
+
+/**
+ * The parts of an activity’s name a line can break between: words, and after a hyphen (“Open-water swim” is “Open-”,
+ * “water”, “swim”). A part is never broken inside.
+ */
+export function runKindWords(label: string): string[] {
+  return label.split(/\s+/).flatMap((w) => w.split(/(?<=-)/)).filter((w) => w.length > 0);
+}
+
+/**
+ * Whether the start screen’s activity choices sit on one row of equal columns, as they always have at the default
+ * size: only while every part of every name (runKindWords, measured in points at the phone’s text size) fits its
+ * column whole, so a name only ever wraps between its words. Otherwise each choice is as wide as its name and they
+ * wrap onto more rows, so no name is ever broken into letters. `width` is the row’s width, `gap` the space between
+ * choices. A row not yet measured (0) keeps one row.
+ */
+export function runKindsOneRow(o: { words: ReadonlyArray<ReadonlyArray<number>>; width: number; gap: number }): boolean {
+  if (!(o.width > 0) || o.words.length === 0) return true;
+  const column = (o.width - o.gap * (o.words.length - 1)) / o.words.length;
+  return o.words.every((parts) => parts.every((w) => w <= column));
+}
 
 /**
  * The height of the figures’ area, worked out rather than measured, so it never depends on whether a note is showing
