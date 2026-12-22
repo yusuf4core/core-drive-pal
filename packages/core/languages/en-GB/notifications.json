@@ -74,6 +74,14 @@
       "title": "News from 4Core",
       "body": "Something new for you. Tap to see it."
     },
+    "recapWeek": {
+      "title": "Your week is ready",
+      "body": "See how it went."
+    },
+    "recapMonth": {
+      "title": "Your Wrapped is ready",
+      "body": "See how last month went."
+    },
     "test": {
       "title": "Test push",
       "body": "Push notifications are working on this phone."

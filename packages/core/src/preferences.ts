@@ -16,6 +16,7 @@ export const NOTIFICATION_TYPES = [
   { id: "likesComments", get label() { return tx("plan:preferences.likesAndComments"); }, get detail() { return tx("plan:preferences.onYourPosts"); } },
   { id: "friendRequests", get label() { return tx("plan:preferences.friendRequests"); }, get detail() { return tx("plan:preferences.whenSomeoneAddsYou"); } },
   { id: "leagueResults", get label() { return tx("plan:preferences.leagueResults"); }, get detail() { return tx("plan:preferences.everyMonday"); } },
+  { id: "recaps", get label() { return tx("plan:preferences.recaps"); }, get detail() { return tx("plan:preferences.recapsDetail"); } },
   { id: "challenges", get label() { return tx("plan:preferences.challenges"); }, get detail() { return tx("plan:preferences.invitesAndResults"); } },
   { id: "newsOffers", get label() { return tx("plan:preferences.newsAndOffers"); }, get detail() { return tx("plan:preferences.from4coreNowAndThen"); } },
 ] as const;
@@ -68,6 +69,8 @@ export const DEFAULT_NOTIFICATIONS: NotificationPrefs = {
   friendRequests: true,
   leagueResults: true,
   challenges: true,
+  /** Off until the member turns it on: the phone asks for permission only then. */
+  recaps: false,
   newsOffers: false,
   quietHours: true,
   quietStart: "22:00",
@@ -181,6 +184,7 @@ export function prefsToNotificationSettings(n: NotificationPrefs) {
     friend_requests: n.friendRequests,
     league_results: n.leagueResults,
     challenges: n.challenges,
+    recaps: n.recaps,
     offers: n.newsOffers,
     quiet_hours_enabled: n.quietHours,
     quiet_hours_start: n.quietStart,
@@ -219,6 +223,7 @@ export function prefsFromAccount(settings: Record<string, unknown> | null, notif
         friendRequests: n["friend_requests"],
         leagueResults: n["league_results"],
         challenges: n["challenges"],
+        recaps: n["recaps"],
         newsOffers: n["offers"],
         quietHours: n["quiet_hours_enabled"],
         quietStart: hm(n["quiet_hours_start"]),

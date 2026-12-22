@@ -167,6 +167,11 @@ export function usePush(signedIn: boolean, onTabs: boolean): void {
       router.navigate({ pathname: pathname === "/" ? "/" : "/squad", params });
       return;
     }
+    // The weekly recap and Wrapped open over the tabs; closing them goes back to where the member was.
+    if (pathname === "/recap" || pathname === "/wrapped") {
+      router.push(pathname);
+      return;
+    }
     // Squad beneath it, so closing the screen leaves somewhere to be.
     router.navigate("/squad");
     setTimeout(() => router.push(path as never), 400);

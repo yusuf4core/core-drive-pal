@@ -9,7 +9,7 @@ import type { PushKind } from "./push-text.ts";
 /** What the database queues (notification_queue.kind). The words for each are in push-text.ts. */
 export const QUEUE_KINDS: readonly PushKind[] = [
   "friend_request", "friend_accepted", "nudge", "comment", "league_result", "group_invite", "group_joined", "group_leader",
-  "message", "challenge", "warning", "offer", "test",
+  "message", "challenge", "warning", "offer", "test", "recap",
 ];
 export type QueueKind = PushKind;
 
@@ -54,6 +54,8 @@ export function pushSwitch(item: Pick<QueueItem, "kind">): NotificationType | nu
       return "leagueResults";
     case "offer":
       return "newsOffers";
+    case "recap":
+      return "recaps";
     case "warning":
     case "test":
       return null;
@@ -225,6 +227,8 @@ export function pushLink(item: Pick<QueueItem, "kind" | "payload">): string {
       return "/squad?segment=groups";
     case "warning":
       return "/squad";
+    case "recap":
+      return p["type"] === "month" ? "/wrapped" : "/recap";
     case "offer":
     case "test":
       return "/";
@@ -235,6 +239,7 @@ export function pushLink(item: Pick<QueueItem, "kind" | "payload">): string {
 const PUSH_PATHS = [
   /^\/$/, /^\/squad(\?segment=(feed|league|friends|groups))?$/, /^\/squad\/chats$/, /^\/squad\/chat\/[\w-]+$/, /^\/squad\/member\/[\w-]+$/,
   /^\/squad\/post\/[\w-]+$/, /^\/squad\/group\/[\w-]+$/, /^\/together(\?session=[\w-]+)?$/, /^\/together\/join\?(code=[A-Z0-9]+)?(&?session=[\w-]+)?$/,
+  /^\/recap$/, /^\/wrapped$/,
 ];
 export const isPushPath = (path: unknown): path is string => typeof path === "string" && PUSH_PATHS.some((r) => r.test(path));
 
