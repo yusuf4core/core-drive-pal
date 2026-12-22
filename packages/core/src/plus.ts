@@ -305,16 +305,26 @@ export function planLines(period: PlusPeriod, prices: { monthly?: StorePrice | n
 export const planName = (period: PlusPeriod): string => t(period === "monthly" ? "plus:paywall.monthly" : "plus:paywall.annual");
 
 /** Every word on the paywall except the plans, for this store. `feature`: the Plus feature the member tapped, if any. */
-export function paywallCopy(_store: Store, feature?: PlusFeature | null) {
+/**
+ * The paywall's first line, true for the list under it: with one benefit, a line for that benefit (stage 1: the AI
+ * uses); with more, a line that points at the list rather than naming one of them.
+ */
+export function paywallIntro(benefits: readonly PlusFeature[]): string {
+  if (benefits.length === 1 && benefits[0] === "aiUses") return t("plus:paywall.intro");
+  return t("plus:paywall.introMany");
+}
+
+export function paywallCopy(_store: Store, feature?: PlusFeature | null, opts: { includeUnbuilt?: boolean } = {}) {
   return {
     title: t("plus:paywall.title"),
     fromFeature: feature ? t("plus:paywall.fromFeature", { feature: t(`plus:benefits.${feature}.title`, BENEFIT_PARAMS) }) : null,
-    intro: t("plus:paywall.intro"),
+    intro: paywallIntro(plusBenefits(opts).map((b) => b.id)),
     includes: t("plus:paywall.includes"),
     choose: t("plus:paywall.choose"),
     chooseFirst: t("plus:paywall.chooseFirst"),
     subscribe: t("plus:paywall.subscribe"),
     restore: t("plus:paywall.restore"),
+    restoreHint: t("plus:subscription.restoreHint"),
     terms: t("plus:paywall.terms"),
     privacy: t("plus:paywall.privacy"),
     doneNext: t("plus:state.doneNext"),
@@ -365,12 +375,19 @@ export function keyInformation(store: Store, prices: { monthly?: StorePrice | nu
     : t("plus:key.minimumOne", { price: monthly ?? annual, plan: planName(offered[0]!).toLowerCase() });
   return {
     title: t("plus:key.title"),
-    paying: { lead: t("plus:key.paying"), renews: t("plus:key.renews"), plans, minimum },
+    paying: {
+      lead: t("plus:key.paying"),
+      renews: t("plus:key.renews"),
+      // When the first payment is taken: true on both stores (the store charges when the member confirms).
+      firstPayment: t(offered.length === 2 ? "plus:key.firstPayment" : offered[0] === "monthly" ? "plus:key.firstPaymentMonthly" : "plus:key.firstPaymentAnnual"),
+      plans,
+      minimum,
+    },
     cancelling: { lead: t("plus:key.cancelling"), cancel: t(play ? "plus:key.cancelPlay" : "plus:key.cancelAppStore") },
     reminders: {
       lead: t("plus:key.remindersAndRefunds"),
       lines: [
-        t("plus:key.reminders"),
+        ...offered.map((period) => t(period === "monthly" ? "plus:key.remindersMonthly" : "plus:key.remindersAnnual")),
         t("plus:key.coolingOff", { company: t(play ? "plus:store.google" : "plus:store.apple"), where: t(play ? "plus:key.refundWherePlay" : "plus:key.refundWhereAppStore") }),
         t("plus:key.priceChange"),
       ],
@@ -378,11 +395,21 @@ export function keyInformation(store: Store, prices: { monthly?: StorePrice | nu
   };
 }
 
+/**
+ * When the store offers one plan and not the other, a calm line saying so (the other card is left out). Null when
+ * both, or neither, are offered.
+ */
+export function missingPlanLine(prices: { monthly?: StorePrice | null; annual?: StorePrice | null }): string | null {
+  const offered = offeredPlans(prices);
+  if (offered.length !== 1) return null;
+  return t(offered[0] === "annual" ? "plus:paywall.monthlyMissing" : "plus:paywall.annualMissing");
+}
+
 /** Every line of the key information, in reading order (for the tests and the copy record). */
 export function keyInformationLines(k: NonNullable<ReturnType<typeof keyInformation>>): string[] {
   return [
     k.title,
-    k.paying.lead, k.paying.renews, ...k.paying.plans.flatMap((x) => [x.billed, x.perMonth].filter((l): l is string => Boolean(l))), k.paying.minimum,
+    k.paying.lead, k.paying.renews, k.paying.firstPayment, ...k.paying.plans.flatMap((x) => [x.billed, x.perMonth].filter((l): l is string => Boolean(l))), k.paying.minimum,
     k.cancelling.lead, k.cancelling.cancel,
     k.reminders.lead, ...k.reminders.lines,
   ];
@@ -393,7 +420,7 @@ export function keyInformationLines(k: NonNullable<ReturnType<typeof keyInformat
  * member was told. Bump it whenever a paywall, key information or plan line changes: plus.test.mjs holds a fingerprint
  * of those words and fails until both are updated together.
  */
-export const PAYWALL_COPY_VERSION = "2026-12-22.3";
+export const PAYWALL_COPY_VERSION = "2026-12-22.4";
 
 // ---------------------------------------------------------------- Profile > Subscription
 
@@ -402,6 +429,8 @@ export type PlusStanding =
   | { kind: "youth" }
   | { kind: "unavailable" }
   | { kind: "free" }
+  /** An adult whose Plus has run out: `endedOn` from the entitlement row (endedOn below), never guessed. */
+  | { kind: "ended"; endedOn: string }
   | { kind: "plus"; period: PlusPeriod | null; periodEnd: string | null; willRenew: boolean; billingIssue: boolean; store: Store; price?: string | null };
 
 export type SubscriptionLines = {
@@ -419,17 +448,34 @@ export type SubscriptionLines = {
  * The Subscription screen's lines for a standing. `date` formats a period end for reading; `here` is this phone's
  * store. Under 18s: no Plus words, no prices and nothing to manage.
  */
+/**
+ * When a member's Plus ended, from their entitlement row, or null when it has not ended or the row cannot say. An
+ * inactive row whose paid-for time is already past ended then; an inactive row still inside its paid-for time (a
+ * refund, a transfer away) ended when the row was last written. Nothing else is used.
+ */
+export function plusEndedOn(row: { active: boolean; periodEnd: string | null; updatedAt: string | null } | null, now: number): string | null {
+  if (!row) return null;
+  const end = row.periodEnd ? Date.parse(row.periodEnd) : NaN;
+  const runOut = Number.isFinite(end) && end <= now;
+  if (row.active && !runOut) return null;
+  if (runOut) return row.periodEnd;
+  return row.updatedAt && Number.isFinite(Date.parse(row.updatedAt)) ? row.updatedAt : null;
+}
+
 export function subscriptionLines(s: PlusStanding, date: (iso: string) => string, here: Store = "play"): SubscriptionLines {
   const none = { manage: null, otherStore: null, refund: null };
   if (s.kind === "youth") return { plan: t("plus:subscription.free"), lines: [t("plus:subscription.youth")], ...none };
   if (s.kind === "unavailable") return { plan: t("plus:subscription.free"), lines: [t("plus:subscription.freeToUse"), t("plus:state.unavailable")], ...none };
   if (s.kind === "free") return { plan: t("plus:subscription.free"), lines: [t("plus:subscription.whatPlusIs", BENEFIT_PARAMS)], ...none };
+  if (s.kind === "ended") return { plan: t("plus:subscription.free"), lines: [t("plus:subscription.ended", { date: date(s.endedOn) }), t("plus:subscription.whatPlusIs", BENEFIT_PARAMS)], ...none };
   const plan = s.period ? t(s.period === "monthly" ? "plus:subscription.plusMonthly" : "plus:subscription.plusAnnual") : t("plus:subscription.plus");
   const lines: string[] = [];
   const when = s.periodEnd ? date(s.periodEnd) : null;
   if (s.billingIssue) {
     // The store is retrying: say what is true, not that it renews.
     lines.push(when ? t("plus:subscription.billingIssueUntil", { store: storeName(s.store), date: when }) : t("plus:subscription.billingIssue", { store: storeName(s.store) }));
+    // What happens if nothing is done.
+    lines.push(t("plus:subscription.billingThen"));
   } else if (when) {
     if (s.willRenew) {
       lines.push(s.price ? t("plus:subscription.renewsOnFor", { date: when, price: s.price }) : t("plus:subscription.renewsOn", { date: when }));
@@ -444,10 +490,50 @@ export function subscriptionLines(s: PlusStanding, date: (iso: string) => string
     plan,
     lines,
     manage: t("plus:subscription.manage"),
-    otherStore: s.store !== here ? t(play ? "plus:subscription.otherStorePlay" : "plus:subscription.otherStoreAppStore") : null,
+    // Already cancelled on the other store: where it is managed, never “cancel it” again.
+    otherStore: s.store !== here ? t(play ? (s.willRenew ? "plus:subscription.otherStorePlay" : "plus:subscription.otherStorePlayEnding") : s.willRenew ? "plus:subscription.otherStoreAppStore" : "plus:subscription.otherStoreAppStoreEnding") : null,
     refund: { line: t(play ? "plus:subscription.refundsGoogle" : "plus:subscription.refundsApple"), link: t("plus:subscription.askRefund") },
   };
 }
+
+/**
+ * The done screen's summary: the plan, its price and the next charge date, from the same standing Profile >
+ * Subscription shows. Null until the standing says Plus, or without a date.
+ */
+export function doneSummary(s: PlusStanding | null, date: (iso: string) => string): string | null {
+  if (!s || s.kind !== "plus" || !s.periodEnd || !s.willRenew) return null;
+  const plan = s.period ? t(s.period === "monthly" ? "plus:subscription.plusMonthly" : "plus:subscription.plusAnnual") : t("plus:subscription.plus");
+  const when = date(s.periodEnd);
+  return s.price ? t("plus:state.doneSummaryFor", { plan, price: s.price, date: when }) : t("plus:state.doneSummary", { plan, date: when });
+}
+
+// ---------------------------------------------------------------- Promises the paywall makes
+
+/**
+ * What the paywall and Subscription promise that needs something outside the app to exist first. `backed` turns true
+ * only once that thing is built and live. FEATURES.plus may not go on while any is false (apps/mobile/tests/
+ * plus-promises.test.ts fails otherwise). Turning one true without the thing existing breaks the UK subscription rules
+ * (docs/legal-review.md, Part B).
+ */
+export const PLUS_PROMISES = [
+  // Renewal reminder emails: monthly once every 6 months, yearly 30 and 7 days before each renewal.
+  { id: "reminderEmails", backed: false },
+  // A 4Core email at least 30 days before any price change, with the right to cancel first.
+  { id: "priceChangeNotice", backed: false },
+  // The 4Core Plus section of the terms, live at app.4corefuel.com/terms (the paywall's terms link).
+  { id: "plusTerms", backed: false },
+  // The purchase confirmation email with the full information, on a durable medium.
+  { id: "confirmationEmail", backed: false },
+  // The cooling-off email on the day of each yearly renewal.
+  { id: "coolingOffEmail", backed: false },
+  // The end-of-contract email within 24 hours of a cancellation.
+  { id: "endOfContractEmail", backed: false },
+  // The How to cancel 4Core Plus page on app.4corefuel.com.
+  { id: "howToCancelPage", backed: false },
+] as const satisfies ReadonlyArray<{ id: string; backed: boolean }>;
+
+/** The promises not yet backed. Plus may be switched on only when this is empty. */
+export const unbackedPlusPromises = (): string[] => PLUS_PROMISES.filter((p) => !(p.backed as boolean)).map((p) => p.id);
 
 // ---------------------------------------------------------------- Words that must never appear
 

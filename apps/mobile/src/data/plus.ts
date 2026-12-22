@@ -1,7 +1,7 @@
 // 4Core Plus on the phone: where the member stands, the store's offer and the sync that logs the store in and out.
 // Everything here does nothing while FEATURES.plus is off. Rules and words: packages/core/src/plus.ts.
 import { getPlusRow } from "@4core/api";
-import { isAdultOn, plusPeriodOf, plusPrice, type PlusPeriod, type PlusStanding, type Store } from "@4core/core/plus";
+import { isAdultOn, plusEndedOn, plusPeriodOf, plusPrice, type PlusPeriod, type PlusStanding, type Store } from "@4core/core/plus";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useProfile } from "@/data/queries";
@@ -74,6 +74,9 @@ export function usePlusStanding(): { standing: PlusStanding | null; refresh: () 
     return { standing: { kind: "plus", period, periodEnd: r.periodEnd, willRenew: r.willRenew, billingIssue: false, store: from, price: from === thisStore ? priceOf(period) : null }, refresh };
   }
   if (!purchasesAvailable()) return { standing: { kind: "unavailable" }, refresh };
+  // A former member: when it ended comes only from the row (plusEndedOn); without one, plain free.
+  const endedOn = plusEndedOn(r ?? null, Date.now());
+  if (endedOn) return { standing: { kind: "ended", endedOn }, refresh };
   return { standing: { kind: "free" }, refresh };
 }
 

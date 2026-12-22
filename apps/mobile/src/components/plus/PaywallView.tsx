@@ -7,7 +7,7 @@
 // Privacy and Restore. Prices are only ever the store's own strings: skeletons until it answers, and a plan it does not
 // offer is left out. Nothing is chosen for the member, there is one primary action, and no countdowns, trials or
 // pressure.
-import { keyInformation, paywallCopy, paywallStateLine, planLines, planName, plusBenefits, type PaywallState, type PlusFeature, type PlusPeriod, type Store, type StorePrice } from "@4core/core/plus";
+import { keyInformation, missingPlanLine, paywallCopy, paywallStateLine, planLines, planName, plusBenefits, type PaywallState, type PlusFeature, type PlusPeriod, type Store, type StorePrice } from "@4core/core/plus";
 import { Check } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
@@ -33,6 +33,8 @@ export type PaywallProps = {
   onPrivacy: () => void;
   /** Development preview only: list every benefit, built or not. */
   allBenefits?: boolean;
+  /** On the done screen: the plan, its price and the next payment (doneSummary in core), when the store has said. */
+  summary?: string | null;
 };
 
 /** Four short strokes in the 4 Cores' colours: the paywall's only colour, beside the name. */
@@ -134,6 +136,7 @@ function KeyInformation({ store, prices }: { store: PaywallProps["store"]; price
       <Text variant="subheading" accessibilityRole="header">{k.title}</Text>
       <KeyGroup lead={k.paying.lead}>
         <Text>{k.paying.renews}</Text>
+        <Text>{k.paying.firstPayment}</Text>
         {k.paying.plans.map((plan) => (
           <View key={plan.period}>
             {/* The billed amount, bold; the monthly figure smaller and muted beneath, so the billed amount leads. */}
@@ -157,7 +160,7 @@ function KeyInformation({ store, prices }: { store: PaywallProps["store"]; price
 
 export function PaywallView(p: PaywallProps) {
   const c = useColours();
-  const copy = paywallCopy(p.store, p.feature);
+  const copy = paywallCopy(p.store, p.feature, { includeUnbuilt: p.allBenefits });
   const benefits = plusBenefits({ includeUnbuilt: p.allBenefits });
   const line = paywallStateLine(p.state, p.store);
   const loading = p.state === "loading";
@@ -171,13 +174,14 @@ export function PaywallView(p: PaywallProps) {
     <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", columnGap: space.xl }}>
       <LinkText label={copy.terms} onPress={p.onTerms} />
       <LinkText label={copy.privacy} onPress={p.onPrivacy} />
-      {restoreWorks ? <LinkText label={p.restoring ? t("plus:state.restoring") : copy.restore} onPress={p.restoring ? () => undefined : p.onRestore} /> : null}
+      {restoreWorks ? <LinkText label={p.restoring ? t("plus:state.restoring") : copy.restore} hint={copy.restoreHint} onPress={p.restoring ? () => undefined : p.onRestore} /> : null}
     </View>
   );
 
   // In the scroll, straight after the key information, at every text size: never pinned above it.
   const actions = finished ? (
     <View style={{ gap: space.xs }}>
+      {p.state === "done" && p.summary ? <Text align="center">{p.summary}</Text> : null}
       <Button label={t("plus:paywall.close")} onPress={p.onClose} />
       {p.state === "done" ? <Text variant="caption" tone="muted" align="center">{copy.doneNext}</Text> : null}
     </View>
@@ -243,6 +247,8 @@ export function PaywallView(p: PaywallProps) {
               <PlanOption key={period} period={period} prices={p.prices} selected={p.selected === period} onPress={() => p.onSelect(period)} disabled={p.buying} />
             ),
           )}
+          {/* One plan offered: say so, so the other is not simply missing. */}
+          {!loading && missingPlanLine(p.prices) ? <Text variant="caption" tone="muted">{missingPlanLine(p.prices)}</Text> : null}
         </View>
       ) : null}
 

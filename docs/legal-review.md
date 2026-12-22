@@ -193,6 +193,10 @@ stage 1; this changes as later stages ship.)
 
 **Paywall, key information block (straight before the buy button), in three groups:**
 - Paying: “4Core Plus renews automatically until you cancel.”
+- **Wording to check (new, novice test):** when the first payment is taken, true on both stores: “You pay when you
+  subscribe, then every month or every year, depending on your plan, until you cancel.” (one plan offered: “…then every
+  month [year] until you cancel.”). The store charges when the member confirms; “today” is not used, as an Ask to Buy
+  purchase may be approved later.
 - “Monthly: £4.99 every month.” / “Yearly: £37.99 every year (£3.17 a month).”
 - “No minimum term. The least you’ll pay is £4.99 (monthly) or £37.99 (yearly).”
 - Cancelling, iPhone: “Cancel any time in your App Store subscriptions. To stop the next payment, cancel at least 24
@@ -201,18 +205,25 @@ stage 1; this changes as later stages ship.)
 - Cancelling, Android: “Cancel any time in Google Play subscriptions. No notice needed. Plus stays on until the end of
   the period you’ve paid for.” **For the solicitor to confirm.**
 - Reminders and refunds:
-- “We’ll email you a reminder [7 to 14] days before a renewal: every 6 months on monthly, and [30 and 7] days before
-  each yearly renewal.”
-- **Wording for the solicitor:** “You can cancel within 14 days of subscribing, and within 14 days after a yearly
-  renewal. To ask for a refund, use Apple’s Report a Problem page [Google Play’s refund request page]: Apple [Google]
-  decides refunds, not 4Core. Details are in the 4Core Plus terms.” It does not promise the refund, which the store
+- Reminders, one line per plan offered (changed after the novice test, which read the single line as a contradiction
+  and as a charge every 6 months; it still meets A1.6: monthly about once every 6 months, before a renewal in each
+  six-month period; yearly before each renewal plus an earlier one; the window is stated):
+  - “Monthly: we’ll email you a reminder once every 6 months, [7 to 14] days before that renewal.”
+  - “Yearly: we’ll email you [30 days and 7 days] before each renewal.”
+- **Wording for the solicitor** (changed to lead with what it means, a refund): “Changed your mind? Within 14 days of
+  subscribing, or of a yearly renewal, you can cancel and ask Apple [Google] for a refund on its Report a Problem page
+  [refund request page]. Apple [Google] decides, not 4Core. Details are in the 4Core Plus terms.” It does not promise the refund, which the store
   decides; the solicitor should confirm this meets the cooling-off information duty (question 4), or say what 4Core must
   add (for example, refunding itself where a store refuses).
 - “If the price changes, we’ll tell you at least 30 days before, and you can cancel first.”
+- One plan offered by the store: “Monthly [Yearly] isn’t available right now. Try again later.” under the plan.
 - Button: “Subscribe for £4.99 a month” / “Subscribe for £37.99 a year”. Links: “4Core Plus terms”, “Privacy”,
-  “Restore purchases”.
+  “Restore purchases” (hint: “Bought Plus before, on this phone or another? Get it back here. It costs nothing.”).
+- After buying: “You have 4Core Plus. You now get 40 AI uses a day.”, then “4Core Plus, yearly. Your next payment is
+  £37.99 on {date}.” (from the store’s own values, as on Profile > Subscription), and “Manage or cancel any time in
+  Profile > Subscription.”
 
-**Profile > Subscription:**
+**Profile > Subscription** (heading “Your membership”):
 - Free: “Everything you use now is free. 4Core Plus gives you 40 AI uses a day instead of 10.”
 - “4Core Plus, yearly. Renews on {date} for £37.99.” Button: “Manage or cancel”.
 - “Cancelling stops the next payment. You keep Plus until {date}, then you’re on the free plan. All your data and your
@@ -220,8 +231,13 @@ stage 1; this changes as later stages ship.)
 - After cancelling (on either store, from the webhook’s events): “Plus ends on {date}. You won’t be charged again.” then
   “Then you’re on the free plan. All your data and your export stay.”
 - Payment problem: “Your last payment didn’t go through in Google Play [the App Store]. Plus stays on until {date} while
-  you update your details there.” ({date} is the end of the store’s grace period; Plus and its limit stay until then.)
-- Bought on the other store: “You subscribed on Google Play. Cancel it in Google Play subscriptions.”
+  you update your details there.” then “If it’s not sorted by then, you’re on the free plan. All your data and your
+  export stay.” ({date} is the end of the store’s grace period; Plus and its limit stay until then.)
+- Bought on the other store: “You subscribed on Google Play. Cancel it in Google Play subscriptions.” Once cancelled
+  there: “You subscribed on Google Play. It’s managed in your Google Play subscriptions.” No price is shown for the
+  other store’s renewal: this phone’s store does not give one.
+- Ended: “Your Plus ended on {date}. You’re on the free plan. All your data stays.” ({date} from the entitlement: the
+  end of the paid-for time, or when a refund or transfer ended it.)
 - “Refunds are handled by Apple [Google].” Link: “Ask for a refund”.
 
 **Emails (only if Part D1 says 4Core sends them):**

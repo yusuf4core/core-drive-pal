@@ -55,7 +55,10 @@
     "terms": "4Core Plus terms",
     "privacy": "Privacy",
     "close": "Close",
-    "equivalent": "That’s {{price}} a month."
+    "equivalent": "That’s {{price}} a month.",
+    "introMany": "Everything you use now stays free. Plus adds everything listed below.",
+    "monthlyMissing": "Monthly isn’t available right now. Try again later.",
+    "annualMissing": "Yearly isn’t available right now. Try again later."
   },
   "state": {
     "loading": "Getting prices from {{store}}",
@@ -72,10 +75,12 @@
     "restoreFailed": "Couldn’t reach the store. Try again in a moment.",
     "restoring": "Restoring",
     "notSaved": "That didn’t go through, and you haven’t been charged. Check your connection and try again.",
-    "doneNext": "Manage or cancel any time in Profile > Subscription."
+    "doneNext": "Manage or cancel any time in Profile > Subscription.",
+    "doneSummary": "{{plan}}. Your next payment is on {{date}}.",
+    "doneSummaryFor": "{{plan}}. Your next payment is {{price}} on {{date}}."
   },
   "subscription": {
-    "yourPlan": "Your plan",
+    "yourPlan": "Your membership",
     "free": "Free",
     "plus": "4Core Plus",
     "plusMonthly": "4Core Plus, monthly",
@@ -100,12 +105,20 @@
     "helpManage": "Manage or cancel 4Core Plus",
     "billingIssueUntil": "Your last payment didn’t go through in {{store}}. Plus stays on until {{date}} while you update your details there.",
     "endsThen": "Then you’re on the free plan. All your data and your export stay.",
-    "deleteNote": "Deleting your account doesn’t cancel 4Core Plus. Cancel it here first."
+    "deleteNote": "Deleting your account doesn’t cancel 4Core Plus. Cancel it here first.",
+    "ended": "Your Plus ended on {{date}}. You’re on the free plan. All your data stays.",
+    "billingThen": "If it’s not sorted by then, you’re on the free plan. All your data and your export stay.",
+    "otherStorePlayEnding": "You subscribed on Google Play. It’s managed in your Google Play subscriptions.",
+    "otherStoreAppStoreEnding": "You subscribed on the App Store. It’s managed in your App Store subscriptions.",
+    "restoreHint": "Bought Plus before, on this phone or another? Get it back here. It costs nothing."
   },
   "key": {
     "title": "Before you subscribe",
     "paying": "Paying",
     "renews": "4Core Plus renews automatically until you cancel.",
+    "firstPayment": "You pay when you subscribe, then every month or every year, depending on your plan, until you cancel.",
+    "firstPaymentMonthly": "You pay when you subscribe, then every month until you cancel.",
+    "firstPaymentAnnual": "You pay when you subscribe, then every year until you cancel.",
     "monthly": "Monthly: {{price}} every month.",
     "annual": "Yearly: {{price}} every year.",
     "minimum": "No minimum term. The least you’ll pay is {{monthly}} (monthly) or {{annual}} (yearly).",
@@ -114,10 +127,11 @@
     "cancelPlay": "Cancel any time in Google Play subscriptions. No notice needed. Plus stays on until the end of the period you’ve paid for.",
     "cancelAppStore": "Cancel any time in your App Store subscriptions. To stop the next payment, cancel at least 24 hours before it renews. Plus stays on until the end of the period you’ve paid for.",
     "remindersAndRefunds": "Reminders and refunds",
-    "reminders": "We’ll email you a reminder 7 to 14 days before a renewal: every 6 months on monthly, and 30 and 7 days before each yearly renewal.",
-    "coolingOff": "You can cancel within 14 days of subscribing, and within 14 days after a yearly renewal. To ask for a refund, use {{where}}: {{company}} decides refunds, not 4Core. Details are in the 4Core Plus terms.",
-    "refundWherePlay": "Google Play’s refund request page",
-    "refundWhereAppStore": "Apple’s Report a Problem page",
+    "remindersMonthly": "Monthly: we’ll email you a reminder once every 6 months, 7 to 14 days before that renewal.",
+    "remindersAnnual": "Yearly: we’ll email you 30 days and 7 days before each renewal.",
+    "coolingOff": "Changed your mind? Within 14 days of subscribing, or of a yearly renewal, you can cancel and ask {{company}} for a refund on its {{where}}. {{company}} decides, not 4Core. Details are in the 4Core Plus terms.",
+    "refundWherePlay": "refund request page",
+    "refundWhereAppStore": "Report a Problem page",
     "priceChange": "If the price changes, we’ll tell you at least 30 days before, and you can cancel first."
   }
 }

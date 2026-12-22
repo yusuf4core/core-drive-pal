@@ -1,11 +1,12 @@
 // The 4Core Plus paywall, as a sheet. Reached only from Profile > Subscription or from a tapped Plus feature
 // (`?feature=<id>` adds the one-line note). Never for an under 18, never with Plus off, never in onboarding.
 // The drawing is components/plus/PaywallView.tsx; the store is lib/purchases.ts.
-import { isAdultOn, PAYWALL_COPY_VERSION, PLUS_CATALOGUE, PLUS_FEATURES, plusPrice, type PaywallState, type PlusFeature, type PlusPeriod } from "@4core/core/plus";
+import { doneSummary, isAdultOn, PAYWALL_COPY_VERSION, PLUS_CATALOGUE, PLUS_FEATURES, plusPrice, type PaywallState, type PlusFeature, type PlusPeriod } from "@4core/core/plus";
 import { ActivityIndicator, View } from "react-native";
 import { recordPlusPurchase } from "@4core/api";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
+import { formatDate } from "@4core/core/i18n";
 import { Linking } from "react-native";
 import { PaywallView } from "@/components/plus/PaywallView";
 import { usePlusOffer, usePlusStanding } from "@/data/plus";
@@ -138,6 +139,8 @@ function Paywall() {
       onClose={() => router.back()}
       onTerms={() => void Linking.openURL(TERMS_URL)}
       onPrivacy={() => void Linking.openURL(PRIVACY_URL)}
+      // The same standing and date format Profile > Subscription shows.
+      summary={doneSummary(standing, (iso) => formatDate(Date.parse(iso), { day: "numeric", month: "long", year: "numeric" }))}
     />
   );
 }

@@ -39,10 +39,10 @@ export function SubscriptionView({ standing, here, date, onSeePlus, onManage, on
       </View>
       {youth ? null : (
         <ListGroup>
-          {standing.kind === "free" ? <ListRow label={t("plus:subscription.seePlus")} onPress={onSeePlus} /> : null}
+          {standing.kind === "free" || standing.kind === "ended" ? <ListRow label={t("plus:subscription.seePlus")} onPress={onSeePlus} /> : null}
           {billing ? <ListRow label={t("plus:subscription.fixPayment")} onPress={onManage} accessibilityHint={t("plus:subscription.manageHint")} /> : null}
           {s.manage ? <ListRow label={s.manage} onPress={onManage} accessibilityHint={t("plus:subscription.manageHint")} /> : null}
-          {standing.kind !== "unavailable" ? <ListRow label={restoring ? t("plus:state.restoring") : t("plus:paywall.restore")} onPress={restoring ? undefined : onRestore} /> : null}
+          {standing.kind !== "unavailable" ? <ListRow label={restoring ? t("plus:state.restoring") : t("plus:paywall.restore")} detail={t("plus:subscription.restoreHint")} onPress={restoring ? undefined : onRestore} /> : null}
         </ListGroup>
       )}
       {s.refund ? (

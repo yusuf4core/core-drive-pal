@@ -112,6 +112,34 @@ describe("with Plus off, the app is as it was", () => {
     expect(read("src/app/settings/subscription.tsx")).toMatch(/if \(!standing\) return <ActivityIndicator/);
     expect(read("src/app/profile.tsx")).toMatch(/const plusWords = !FEATURES\.plus \|\| isAdultOn\(profileQuery\.data\?\.date_of_birth, Date\.now\(\)\);/);
   });
+  test("an unknown age (no profile yet, or no birthday) is never treated as an adult", () => {
+    // Each default pinned, not just the line after it: changing any `: null` to `: true`, or `return null` to a
+    // number, fails here. isAdultOn itself is false for a missing birthday (core tests).
+    expect(read("src/app/plus.tsx")).toMatch(/const adult = profile \? isAdultOn\(profile\.date_of_birth, Date\.now\(\)\) : null;/);
+    const data = read("src/data/plus.ts");
+    expect(data).toMatch(/const adult = profile \? isAdultOn\(profile\.date_of_birth, Date\.now\(\)\) : null;/);
+    expect(data).toMatch(/const on = FEATURES\.plus && uid !== null && adult === true;/);
+    expect(data).toMatch(/function useStoreAge\(\): number \| null \{\n\s*const profile = useProfile\(\)\.data;\n\s*if \(!profile\) return null;/);
+    expect(data).toMatch(/if \(age === null\) return;/);
+    // The store is only started for an age it may use (18+, never NaN or null).
+    expect(read(GATE)).toMatch(/if \(!mayUseStore\(age\)\) \{/);
+  });
+  test("the key information is always drawn before the Subscribe button", () => {
+    const view = read("src/components/plus/PaywallView.tsx");
+    const body = view.slice(view.indexOf("export function PaywallView"));
+    // Rendered, never swapped for null, wherever plans are shown (every state where Subscribe can be pressed).
+    expect(body).toMatch(/\{showPlans && !loading \? <KeyInformation store=\{p\.store\} prices=\{p\.prices\} \/> : null\}\n\s*\{actions\}/);
+    expect(body.indexOf("<KeyInformation")).toBeLessThan(body.indexOf("{actions}"));
+    expect(body.indexOf("radiogroup")).toBeLessThan(body.indexOf("<KeyInformation"));
+    // Subscribe is pressable only with a chosen plan, which exists only once prices are in (so is the key information).
+    expect(body).toMatch(/disabled=\{!chosen \|\| loading\}/);
+    expect(body).toMatch(/const chosen = p\.selected \? planLines\(p\.selected, p\.prices\) : null;/);
+    // The actions are never in a pinned footer.
+    expect(body).toMatch(/<SheetScreen title=\{copy\.title\}>/);
+    const key = view.slice(view.indexOf("function KeyInformation"), view.indexOf("export function PaywallView"));
+    expect(key).toMatch(/if \(!k\) return null;/);
+    expect(key).toMatch(/k\.paying\.firstPayment/);
+  });
   test("the store's age check uses the UK date, as every other Plus check", () => {
     const data = read("src/data/plus.ts");
     expect(data).toMatch(/return isAdultOn\(profile\.date_of_birth, Date\.now\(\)\) \? 18 : 0;/);

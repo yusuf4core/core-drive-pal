@@ -2,9 +2,9 @@
 // Plus is switched on. Nothing here buys, saves or opens anything. Open fourcore://dev/plus?view=<view>:
 //   paywall, chosen, feature, everything, loading, offline, unavailable, cancelled, failed, not-saved, pending, done,
 //   year-only                                                                                              (the paywall)
-//   free, subscribed, ending, billing, other-store, other-store-ending, store-unavailable, youth            (Profile > Subscription)
+//   free, ended, subscribed, ending, billing, other-store, other-store-ending, store-unavailable, youth            (Profile > Subscription)
 //   help, delete                                                   (the Help row and the Delete account line, with Plus)
-import type { PaywallState, PlusPeriod, PlusStanding } from "@4core/core/plus";
+import { doneSummary, type PaywallState, type PlusPeriod, type PlusStanding } from "@4core/core/plus";
 import { formatDate } from "@4core/core/i18n";
 import { Redirect, useLocalSearchParams } from "expo-router";
 import { Platform } from "react-native";
@@ -18,6 +18,7 @@ const PRICES = { monthly: { priceString: "£4.99", price: 4.99, currencyCode: "G
 const store = Platform.OS === "ios" ? "app_store" : "play";
 const inDays = (n: number) => new Date(Date.UTC(2027, 0, 20) + n * 864e5).toISOString();
 const noop = () => undefined;
+const longDate = (iso: string) => formatDate(Date.parse(iso), { day: "numeric", month: "long", year: "numeric" });
 
 const PAYWALL: Record<string, { state: PaywallState; selected?: PlusPeriod; feature?: boolean; all?: boolean; yearOnly?: boolean }> = {
   paywall: { state: "ready" },
@@ -37,6 +38,7 @@ const PAYWALL: Record<string, { state: PaywallState; selected?: PlusPeriod; feat
 
 const STANDING: Record<string, PlusStanding> = {
   free: { kind: "free" },
+  ended: { kind: "ended", endedOn: inDays(-12) },
   subscribed: { kind: "plus", period: "annual", periodEnd: inDays(300), willRenew: true, billingIssue: false, store, price: "£37.99" },
   ending: { kind: "plus", period: "monthly", periodEnd: inDays(12), willRenew: false, billingIssue: false, store, price: "£4.99" },
   billing: { kind: "plus", period: "monthly", periodEnd: inDays(3), willRenew: true, billingIssue: true, store, price: "£4.99" },
@@ -69,6 +71,7 @@ export default function PlusPreview() {
         onClose={noop}
         onTerms={noop}
         onPrivacy={noop}
+        summary={p.state === "done" ? doneSummary(STANDING["subscribed"]!, longDate) : null}
       />
     );
   }
@@ -97,7 +100,7 @@ export default function PlusPreview() {
   const standing = STANDING[view] ?? STANDING.free!;
   return (
     <Screen header={<Header title={t("screens:settings.subscription.subscription")} />}>
-      <SubscriptionView standing={standing} date={(iso) => formatDate(Date.parse(iso), { day: "numeric", month: "long", year: "numeric" })} here={store} onSeePlus={noop} onManage={noop} onRefund={noop} onRestore={noop} restoring={false} />
+      <SubscriptionView standing={standing} date={longDate} here={store} onSeePlus={noop} onManage={noop} onRefund={noop} onRestore={noop} restoring={false} />
     </Screen>
   );
 }
