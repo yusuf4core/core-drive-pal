@@ -7,7 +7,7 @@ export type Choice = { label: string; onPress: () => void; destructive?: boolean
 export function choose(title: string | undefined, choices: Choice[]): void {
   if (Platform.OS === "ios") {
     ActionSheetIOS.showActionSheetWithOptions(
-      { ...(title ? { title } : {}), options: [...choices.map((x) => x.label), "Cancel"], cancelButtonIndex: choices.length, destructiveButtonIndex: choices.flatMap((x, i) => (x.destructive ? [i] : [])) },
+      { ...(title ? { title } : {}), options: [...choices.map((x) => x.label), t("screens:lib.choose.cancel")], cancelButtonIndex: choices.length, destructiveButtonIndex: choices.flatMap((x, i) => (x.destructive ? [i] : [])) },
       (i) => choices[i]?.onPress(),
     );
     return;

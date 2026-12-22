@@ -88,7 +88,7 @@ export function StripView({ members, restUntil, onDark = false, onPress, setting
             <Text variant="bodyStrong" style={{ color: tone.text }}>{tx("screens:together.togetherStrip.showMyWeights")}</Text>
             <Text variant="caption" style={{ color: tone.muted }}>{tx("screens:together.togetherStrip.friendsHereSeeTheLast")}</Text>
           </View>
-          <Switch value={settings.showWeights} onValueChange={settings.onShowWeights} trackColor={{ true: c.accent }} accessibilityLabel={tx("screens:together.togetherStrip.showMyWeights")} />
+          <Switch value={settings.showWeights} onValueChange={settings.onShowWeights} trackColor={{ true: tone.accent }} accessibilityLabel={tx("screens:together.togetherStrip.showMyWeights")} />
         </View>
       ) : null}
       {me ? (
