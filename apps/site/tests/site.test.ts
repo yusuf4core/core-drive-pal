@@ -176,6 +176,11 @@ describe("legal pages", () => {
     expect(read("privacy.html")).toContain(`You get up to ${cap} AI uses a day.`);
   });
 
+  test("the spreadsheet export is named as the app names it", () => {
+    const label = JSON.parse(readFileSync(join(repo, "packages/core/languages/en-GB/export.json"), "utf8")).screen.rowLabel as string;
+    for (const file of ["privacy.html", "help.html"]) expect(read(file)).toContain(`Account &gt; ${label}`);
+  });
+
   test("every table has a caption for screen readers", () => {
     for (const file of [...legal, "help.html"]) {
       const html = read(file);
