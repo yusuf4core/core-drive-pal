@@ -47,6 +47,19 @@ put a secret value in chat, git or a file: only in the consoles below.
 6. Give the lead the iOS public SDK key (it starts `appl_`). It goes in EAS as `EXPO_PUBLIC_REVENUECAT_IOS_KEY`. Until
    then iOS shows “Plus isn’t available on this phone yet” and nothing breaks.
 
+**Before merging**
+
+- PR #102 must merge first: the server’s under-18 rules for Plus (the AI limit and the purchase record) rely on the date
+  of birth being locked, which #102 does.
+- The data export count will conflict with #109 (and any other PR that adds a member table), whichever merges second.
+  To resolve it: in `packages/api/tests/functions.ts` keep both comments and set the count to main’s count plus the
+  tables each PR adds (this one adds 3: `plus_entitlements`, `plus_purchase_records`, `plus_events`; at the time of
+  writing main expects 65, so 68 here, and 69 with #109’s `route_uses`); in `supabase/functions/_shared/http.ts` keep
+  every row from both sides of `USER_TABLES`.
+- Merging changes the native fingerprint, flag on or off (the RevenueCat SDK is new native code). The reviewer’s
+  figures: main 5c5cf83… to 72d9520… at 3a24d4c. At this branch’s fix round 1 head, `@expo/fingerprint` on this machine gives 7c11916… without `apps/mobile/.env` and 53bcf00… with it; both are the same as at 3a24d4c, because the fix round changed no native input (pinning `react-native-purchases` to 12.4.0 does not move it). The reviewer’s figures came from their own environment, so compare like with like. So after this merges, a new build is needed before
+  any over-the-air update reaches phones: until then, every update published from main waits for that build.
+
 **D. After merging, from an up-to-date main**
 
 1. `bun run db:push` (adds `plus_entitlements` and the server-side AI limit).
@@ -63,6 +76,24 @@ put a secret value in chat, git or a file: only in the consoles below.
    RevenueCat > API keys > a secret key (v1) and `supabase secrets set REVENUECAT_SECRET_KEY=<the key>`. Never in the app,
    chat or git.
 5. Send a test event from RevenueCat: the function answers 200 and changes nothing.
+6. **Store test purchases (only while testing, before launch).** The webhook ignores every test (sandbox) purchase
+   unless the function setting `REVENUECAT_SANDBOX` is `allow`, so a test card can never give anyone real Plus on the
+   live project. For the Android test purchases in F, turn it on:
+
+   ```bash
+   bunx supabase secrets set REVENUECAT_SANDBOX=allow
+   ```
+
+   While it is on, any licence-tester’s test purchase gives that account Plus (40 AI uses a day) on the live project,
+   until the test subscription lapses (test renewals come every few minutes and stop after 6). **At launch, remove it**,
+   so only real purchases count:
+
+   ```bash
+   bunx supabase secrets unset REVENUECAT_SANDBOX
+   ```
+
+   Check with `bunx supabase secrets list` (it shows the name only). With it unset, a test purchase is answered and
+   ignored.
 
 Nothing to delete in RevenueCat: there is only the one entitlement.
 
@@ -77,6 +108,21 @@ Nothing to delete in RevenueCat: there is only the one entitlement.
    the member’s row. Cancel in Play > Subscriptions and check it says when Plus ends.
 5. In the simulator, without any store: `EXPO_PUBLIC_FAKE_PLUS=1 bunx expo start --dev-client` (or `billing-issue`,
    `unavailable`), and the previews at `fourcore://dev/plus?view=paywall`.
+
+**Before Plus is switched on** (the flag stays off until every box is ticked, because the paywall promises them)
+
+- [ ] The renewal reminder emails are built and sending (monthly every 6 months; yearly 30 and 7 days before).
+- [ ] The purchase confirmation email is built.
+- [ ] The cooling-off email after a yearly renewal is built.
+- [ ] The end-of-contract email (after a cancellation ends) is built.
+- [ ] A 4Core price-change notice exists (at least 30 days before, with the right to cancel first).
+- [ ] The 4Core Plus section of the terms is live on app.4corefuel.com/terms, and Privacy is no longer a placeholder.
+- [ ] The “How to cancel 4Core Plus” page is live on app.4corefuel.com.
+- [ ] The solicitor has answered (`docs/legal-review.md`, Part D), including the cooling-off and Google Play cancel
+      wording marked for them.
+- [ ] `REVENUECAT_SANDBOX` is unset (E6).
+
+Or, with the solicitor, change the paywall’s words to what is true on launch day (then bump `PAYWALL_COPY_VERSION`).
 
 **G. Before launch: the UK subscription rules** (`docs/legal-review.md`, 4Core Plus: UK subscription rules)
 

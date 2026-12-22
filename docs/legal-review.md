@@ -156,7 +156,7 @@ in-app route to it and plain words. Refunds: Apple via reportaproblem.apple.com
 
 | Requirement | What 4Core Plus does | Where | Open question |
 | --- | --- | --- | --- |
-| Key information together, no link (A1.3) | Built (stage 1L): one block headed “Before you subscribe”, set apart, directly above the Subscribe button, no link or tap needed: renews until cancelled; each plan’s billed amount first, the yearly plan’s monthly equivalent smaller beneath it; no minimum term and the least you’ll pay; how to cancel, no notice, Plus to the end of the paid period; reminder timing; the 14-day rights at the start and after a yearly renewal; price changes with 30 days’ notice. The button names the price and period. Prices are the store’s own strings. | Paywall (`keyInformation` in `packages/core/src/plus.ts`) | Confirm the wording (Part C) and question 2. Rounding of the monthly equivalent: below the table. |
+| Key information together, no link (A1.3) | Built (stage 1L, fix round 1): one block headed “Before you subscribe”, set apart, in body size (16 pt, not small print), in three groups (Paying, Cancelling, Reminders and refunds), with the Subscribe button straight after it in the same scroll at every text size (never pinned, so it cannot be tapped with the block off screen); no link or tap needed: renews until cancelled; each plan’s billed amount first, in bold, the yearly plan’s monthly equivalent smaller and muted beneath it; no minimum term and the least you’ll pay; how to cancel (on iPhone, at least 24 hours before renewal to stop the next payment), Plus to the end of the paid period; reminder timing; the 14-day rights at the start and after a yearly renewal, and where to ask the store for the refund; price changes with 30 days’ notice. The button names the price and period. Prices are only ever the store’s own strings: until the store answers, the plans show skeletons and the block is not shown, and a plan the store does not offer is left out. | Paywall (`keyInformation` in `packages/core/src/plus.ts`) | Confirm the wording (Part C) and question 2. Rounding of the monthly equivalent: below the table. |
 | Full information, then by email (A1.4) | Links to terms and privacy | Paywall | **GAP**: a “4Core Plus” section in the terms; a confirmation email after purchase (RevenueCat webhook, existing email sender). |
 | Pay acknowledgement (A1.5) | Store purchase sheet | Store | Confirm the store sheet suffices. |
 | Restore (A7.1) | Restore purchases | Paywall, Profile > Subscription | None. |
@@ -169,12 +169,13 @@ in-app route to it and plain words. Refunds: Apple via reportaproblem.apple.com
 | Under 18s (A4-A6) | No store set up, no products fetched, no Plus screens, rows or prices, nothing at 18; the server refuses a purchase record for an under 18 and gives them the free AI limit whatever a store says. | Everywhere | See the answer under question 8. |
 | No pressure (A4.1) | Offered only on a Plus feature tap and from Profile; the coach never mentions Plus | | No countdowns or “limited time”. |
 | Free claims (A4.4) | Free for everyone list never moves behind Plus (tests) | Onboarding, store listing | Confirm wording stays. |
-| Account deletion | Built (stage 1L): the Delete account confirm already says “It doesn’t cancel a subscription. Cancel that in your App Store or Google Play settings.”; while Plus is active, the Account screen adds a “Manage or cancel 4Core Plus” row under Delete account, opening the store’s subscriptions. | Delete account | None. |
-| Records (A10.1) | Built (stage 1L): each tap on Subscribe keeps the paywall wording’s version (`PAYWALL_COPY_VERSION`), the product, the price exactly as shown, the store and the server’s time (`plus_purchase_records`); each store event applied is kept with its type, product, price and currency charged, and time (`plus_events`). Members read their own, can never write one for someone else, change one or delete their own. Emails sent: none yet (a later stage). | Server | **Open**: both go with the account when it is deleted and both are in the data export. Records for a dispute may need to outlive the account: decide a retention period (Part C, Privacy, “How long”) and whether to keep them after deletion. |
+| Account deletion | Built (stage 1L, fix round 1): the Delete account confirm already says “It doesn’t cancel a subscription. Cancel that in your App Store or Google Play settings.”; while Plus is active, the Account screen has a “Manage or cancel 4Core Plus” row above Delete account, opening the store’s subscriptions, with “Deleting your account doesn’t cancel 4Core Plus. Cancel it here first.” | Delete account | None. |
+| Records (A10.1) | Built (stage 1L): each tap on Subscribe keeps the paywall wording’s version (`PAYWALL_COPY_VERSION`), the product, the price as the app reported it (the server cannot see the screen), the store and the server’s time (`plus_purchase_records`); each store event applied is kept with its type, product, price and currency charged, and time (`plus_events`). Members read their own, can never write one for someone else, change one or delete their own. Emails sent: none yet (a later stage). | Server | **Open**: both go with the account when it is deleted and both are in the data export. Records for a dispute may need to outlive the account: decide a retention period (Part C, Privacy, “How long”) and whether to keep them after deletion. |
 
 How the monthly equivalent is worked out (stage 1L): the yearly price the store gives at run time, in the member’s
 currency, divided by 12 and rounded **up** to the currency’s smallest unit, so it is never shown below what the member
-pays (£37.99 a year is £3.17 a month; ¥6,100 is ¥509). If the store gives no price, the catalogue’s £37.99 is used.
+pays (£37.99 a year is £3.17 a month; ¥6,100 is ¥509). If the store gives no price, nothing is shown: no figure is
+ever written in the app, so a member paying in another currency never sees pounds.
 The yearly saving (“36% less than monthly”) is worked out only from the two store prices in the same currency, rounded
 down, and left out if the prices do not support it. No figure is written into the screen (`monthlyEquivalent` and
 `yearlySavingPercent` in `packages/core/src/plus.ts`, with tests).
@@ -182,29 +183,44 @@ down, and left out if the prices do not support it. No figure is written into th
 ### Part C: proposed wording for the solicitor to approve
 
 Prices and dates come from the store at run time. Square brackets are choices for the solicitor. The app now shows
-this wording (stage 1L), with the reminder windows as drafted: 7 to 14 days, and 30 and 7 days for yearly. They are
-the solicitor’s choice (question 5) and the reminder emails are not built yet. On screen the yearly line’s monthly
-equivalent sits smaller beneath it as “That’s £3.17 a month.”
+this wording (stage 1L, fix round 1), with the reminder windows as drafted: 7 to 14 days, and 30 and 7 days for
+yearly. They are the solicitor’s choice (question 5) and the reminder emails are not built yet. On screen the yearly
+line’s monthly equivalent sits smaller beneath it as “That’s £3.17 a month.” The figures below are examples: on screen
+every price is the store’s own string.
 
-**Paywall, key information block (above the buy button):**
-- “4Core Plus renews automatically until you cancel.”
+**Paywall intro:** “Everything you use now stays free. Plus gives you more AI uses each day.” (Plus has one benefit in
+stage 1; this changes as later stages ship.)
+
+**Paywall, key information block (straight before the buy button), in three groups:**
+- Paying: “4Core Plus renews automatically until you cancel.”
 - “Monthly: £4.99 every month.” / “Yearly: £37.99 every year (£3.17 a month).”
 - “No minimum term. The least you’ll pay is £4.99 (monthly) or £37.99 (yearly).”
-- “Cancel any time in your App Store [Google Play] subscriptions. No notice needed. Plus stays on until the end of the
-  period you’ve paid for.”
+- Cancelling, iPhone: “Cancel any time in your App Store subscriptions. To stop the next payment, cancel at least 24
+  hours before it renews. Plus stays on until the end of the period you’ve paid for.” (Apple stops the next payment only
+  if auto-renew is off at least 24 hours before renewal.)
+- Cancelling, Android: “Cancel any time in Google Play subscriptions. No notice needed. Plus stays on until the end of
+  the period you’ve paid for.” **For the solicitor to confirm.**
+- Reminders and refunds:
 - “We’ll email you a reminder [7 to 14] days before a renewal: every 6 months on monthly, and [30 and 7] days before
   each yearly renewal.”
-- “You can cancel within 14 days of subscribing, and within 14 days after a yearly renewal, for a refund from Apple
-  [Google]. Details are in the 4Core Plus terms.”
+- **Wording for the solicitor:** “You can cancel within 14 days of subscribing, and within 14 days after a yearly
+  renewal. To ask for a refund, use Apple’s Report a Problem page [Google Play’s refund request page]: Apple [Google]
+  decides refunds, not 4Core. Details are in the 4Core Plus terms.” It does not promise the refund, which the store
+  decides; the solicitor should confirm this meets the cooling-off information duty (question 4), or say what 4Core must
+  add (for example, refunding itself where a store refuses).
 - “If the price changes, we’ll tell you at least 30 days before, and you can cancel first.”
 - Button: “Subscribe for £4.99 a month” / “Subscribe for £37.99 a year”. Links: “4Core Plus terms”, “Privacy”,
   “Restore purchases”.
 
 **Profile > Subscription:**
+- Free: “Everything you use now is free. 4Core Plus gives you 40 AI uses a day instead of 10.”
 - “4Core Plus, yearly. Renews on {date} for £37.99.” Button: “Manage or cancel”.
 - “Cancelling stops the next payment. You keep Plus until {date}, then you’re on the free plan. All your data and your
   export stay.”
-- After cancelling: “Plus ends on {date}. You won’t be charged again.”
+- After cancelling (on either store, from the webhook’s events): “Plus ends on {date}. You won’t be charged again.” then
+  “Then you’re on the free plan. All your data and your export stay.”
+- Payment problem: “Your last payment didn’t go through in Google Play [the App Store]. Plus stays on until {date} while
+  you update your details there.” ({date} is the end of the store’s grace period; Plus and its limit stay until then.)
 - Bought on the other store: “You subscribed on Google Play. Cancel it in Google Play subscriptions.”
 - “Refunds are handled by Apple [Google].” Link: “Ask for a refund”.
 

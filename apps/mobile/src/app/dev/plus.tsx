@@ -1,7 +1,8 @@
 // Development only: every 4Core Plus state, drawn from fixed props, to check light, dark and the largest text before
 // Plus is switched on. Nothing here buys, saves or opens anything. Open fourcore://dev/plus?view=<view>:
-//   paywall, chosen, feature, everything, loading, offline, unavailable, cancelled, failed, pending, done   (the paywall)
-//   free, subscribed, ending, billing, other-store, store-unavailable, youth                                (Profile > Subscription)
+//   paywall, chosen, feature, everything, loading, offline, unavailable, cancelled, failed, not-saved, pending, done,
+//   year-only                                                                                              (the paywall)
+//   free, subscribed, ending, billing, other-store, other-store-ending, store-unavailable, youth            (Profile > Subscription)
 //   help, delete                                                   (the Help row and the Delete account line, with Plus)
 import type { PaywallState, PlusPeriod, PlusStanding } from "@4core/core/plus";
 import { formatDate } from "@4core/core/i18n";
@@ -18,7 +19,7 @@ const store = Platform.OS === "ios" ? "app_store" : "play";
 const inDays = (n: number) => new Date(Date.UTC(2027, 0, 20) + n * 864e5).toISOString();
 const noop = () => undefined;
 
-const PAYWALL: Record<string, { state: PaywallState; selected?: PlusPeriod; feature?: boolean; all?: boolean }> = {
+const PAYWALL: Record<string, { state: PaywallState; selected?: PlusPeriod; feature?: boolean; all?: boolean; yearOnly?: boolean }> = {
   paywall: { state: "ready" },
   chosen: { state: "ready", selected: "annual" },
   feature: { state: "ready", feature: true },
@@ -28,6 +29,8 @@ const PAYWALL: Record<string, { state: PaywallState; selected?: PlusPeriod; feat
   unavailable: { state: "unavailable" },
   cancelled: { state: "cancelled", selected: "monthly" },
   failed: { state: "failed", selected: "annual" },
+  "not-saved": { state: "notSaved", selected: "annual" },
+  "year-only": { state: "ready", yearOnly: true },
   pending: { state: "pending" },
   done: { state: "done" },
 };
@@ -38,6 +41,7 @@ const STANDING: Record<string, PlusStanding> = {
   ending: { kind: "plus", period: "monthly", periodEnd: inDays(12), willRenew: false, billingIssue: false, store, price: "£4.99" },
   billing: { kind: "plus", period: "monthly", periodEnd: inDays(3), willRenew: true, billingIssue: true, store, price: "£4.99" },
   "other-store": { kind: "plus", period: "monthly", periodEnd: inDays(20), willRenew: true, billingIssue: false, store: store === "play" ? "app_store" : "play" },
+  "other-store-ending": { kind: "plus", period: "monthly", periodEnd: inDays(20), willRenew: false, billingIssue: false, store: store === "play" ? "app_store" : "play" },
   "store-unavailable": { kind: "unavailable" },
   youth: { kind: "youth" },
 };
@@ -53,7 +57,7 @@ export default function PlusPreview() {
         store={store}
         feature={p.feature ? "aiUses" : null}
         state={p.state}
-        prices={p.state === "loading" ? { monthly: null, annual: null } : PRICES}
+        prices={p.state === "loading" ? { monthly: null, annual: null } : p.yearOnly ? { monthly: null, annual: PRICES.annual } : PRICES}
         selected={p.selected ?? null}
         allBenefits={p.all}
         onSelect={noop}
