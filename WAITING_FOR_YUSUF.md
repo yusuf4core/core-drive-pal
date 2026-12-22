@@ -2,6 +2,82 @@
 
 Things only you can do. Everything else is built around them, behind a flag or placeholder.
 
+## 4Core Plus (branch `claude/plus`, not merged)
+
+Stage 1 is built behind `FEATURES.plus` (off): the paywall, Plus in Profile > Subscription, the `revenuecat` webhook
+and the coach’s 40-a-day limit for Plus. RevenueCat already has the entitlement `4core_plus`, the offering `default`
+with packages `$rc_monthly` and `$rc_annual`, and the Android app’s public key (in `apps/mobile/.env.example`). Never
+put a secret value in chat, git or a file: only in the consoles below.
+
+**A. Google Play Console: the subscription** (4Core Nutrition Ltd > the app > Monetise > Products > Subscriptions)
+
+1. Create subscription. Product ID `plus`, name `4Core Plus`.
+2. Add base plan `monthly`: auto-renewing, billing period 1 month, price £4.99 (let Play convert other countries, or
+   set them), grace period on. Activate it.
+3. Add base plan `annual`: auto-renewing, billing period 1 year, price £37.99. Activate it.
+4. Add no offers: no free trial and no introductory price.
+5. Activate the subscription. In RevenueCat these show as `plus:monthly` and `plus:annual`.
+6. Settings > Licence testing: add the Google accounts that will test, response `RESPOND_NORMALLY`.
+7. Cosmetic one-off products come in a later stage: make nothing else now.
+
+**B. Google Play to RevenueCat** (needs A’s app to be on a testing track)
+
+1. Google Cloud console, the project linked to Play Console: create a service account (no roles needed in Cloud), then
+   Keys > Add key > JSON. Keep the file off git and delete your download once uploaded.
+2. Play Console > Users and permissions > Invite the service account’s email, with View app information, View
+   financial data, and Manage orders and subscriptions, for this app.
+3. RevenueCat > Apps > 4Core Nutrition Ltd (Play Store) > Service account credentials: upload the JSON. RevenueCat can
+   take up to 36 hours to say the credentials are valid.
+4. Same page > Google developer notifications: connect them (RevenueCat makes the Pub/Sub topic; paste the topic name it
+   shows into Play Console > Monetisation setup > Real-time developer notifications).
+5. RevenueCat > Products: import `plus:monthly` and `plus:annual`, attach both to the entitlement `4core_plus`, and to
+   `$rc_monthly` and `$rc_annual` in the offering `default`.
+
+**C. App Store Connect** (once the Apple developer account exists)
+
+1. The app > Subscriptions > create the group `4Core Plus`.
+2. In it: `plus_monthly` (1 month, £4.99) and `plus_annual` (1 year, £37.99). No introductory offer. Add the review
+   screenshot and description each needs.
+3. Users and Access > Integrations > In-App Purchase > generate a key. Note its key ID and the issuer ID; download the
+   `.p8` once.
+4. RevenueCat > Apps > add an App Store app, bundle ID `com.fourcorenutrition.app`, and upload the `.p8` with its key ID
+   and issuer ID.
+5. RevenueCat > Products: add `plus_monthly` and `plus_annual`, attach them to `4core_plus` and to `$rc_monthly` /
+   `$rc_annual` in `default`.
+6. Give the lead the iOS public SDK key (it starts `appl_`). It goes in EAS as `EXPO_PUBLIC_REVENUECAT_IOS_KEY`. Until
+   then iOS shows “Plus isn’t available on this phone yet” and nothing breaks.
+
+**D. After merging, from an up-to-date main**
+
+1. `bun run db:push` (adds `plus_entitlements` and the server-side AI limit).
+2. `bun run functions:deploy` (adds `revenuecat`, updates `coach` and `export-data`).
+3. `bun run db:types`, and commit the regenerated types.
+
+**E. The webhook** (after D)
+
+1. Choose a long random value for the authorisation header (a password manager can make one). Do not paste it in chat.
+2. `supabase secrets set REVENUECAT_WEBHOOK_AUTH=<the value>` (or Supabase > Edge Functions > Secrets).
+3. RevenueCat > Integrations > Webhooks > Add: URL `https://<project-ref>.supabase.co/functions/v1/revenuecat`,
+   authorisation header the same value, all events, both environments.
+4. Optional, so the webhook double-checks each event with RevenueCat: put the RevenueCat secret key in Supabase.
+   RevenueCat > API keys > a secret key (v1) and `supabase secrets set REVENUECAT_SECRET_KEY=<the key>`. Never in the app,
+   chat or git.
+5. Send a test event from RevenueCat: the function answers 200 and changes nothing.
+
+Nothing to delete in RevenueCat: there is only the one entitlement.
+
+**F. Turn it on and test a purchase on Android** (after A, B, D and E)
+
+1. In `apps/mobile/src/lib/features.ts` set `plus: true` on a branch, and make a preview build (a native build: the
+   RevenueCat SDK is new native code).
+2. Install it on an Android phone signed in to a licence-test Google account.
+3. Sign in as an adult test member > Profile > Subscription > See what Plus includes > choose a plan > Subscribe. The
+   Play sheet says it is a test card and charges nothing; test renewals come every few minutes.
+4. Check: Subscription shows the plan and renewal date; the coach allows 40 a day; Supabase > `plus_entitlements` has
+   the member’s row. Cancel in Play > Subscriptions and check it says when Plus ends.
+5. In the simulator, without any store: `EXPO_PUBLIC_FAKE_PLUS=1 bunx expo start --dev-client` (or `billing-issue`,
+   `unavailable`), and the previews at `fourcore://dev/plus?view=paywall`.
+
 ## The AI coach’s own OpenAI key
 
 The coach, Describe a meal or workout and meal photos now read `OPENAI_COACH_API_KEY`, not the moderation key
