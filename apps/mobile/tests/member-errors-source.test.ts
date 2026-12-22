@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 
 const read = (path: string) => readFileSync(resolve(import.meta.dir, "../src", path), "utf8");
 
-/** Every site the audit listed that this change fixed (lib/profile-photo.ts is owed: another PR owns it). */
+/** Every site the audit listed (lib/profile-photo.ts was fixed by #104 with ownErrorWords, which keeps MemberError words too). */
 const SITES = [
   "app/squad/new-post.tsx",
   "app/squad/add.tsx",
@@ -25,6 +25,7 @@ const SITES = [
   "app/library/new.tsx",
   "app/log/describe.tsx",
   "app/(onboarding)/username.tsx",
+  "lib/profile-photo.ts",
 ];
 
 // An error's own words: e.message, error.message, err.message, or (x as Error).message.
