@@ -13,12 +13,13 @@ import { longDate } from "@4core/core/data";
 import { logSheetNote, stepDay } from "@4core/core/fuel-past-day";
 import { goalLabel } from "@4core/core/goals";
 import type { LogEntry } from "@4core/core/log";
-import { Redirect, useLocalSearchParams } from "expo-router";
+import { Redirect, Stack, useLocalSearchParams } from "expo-router";
+import { Platform } from "react-native";
 import { useState } from "react";
 import { LogDayTag } from "@/components/fuel/DaySelector";
 import { FuelDayLayout, type DayWater } from "@/components/fuel/FuelDayLayout";
 import { t } from "@/lib/i18n";
-import { Card, Screen, space, Text, useToast } from "@/ui";
+import { Card, fonts, Screen, space, Text, useColours, useToast } from "@/ui";
 
 type PreviewView = "today" | "yesterday" | "empty" | "older" | "olderEmpty" | "sheet";
 const VIEWS: PreviewView[] = ["today", "yesterday", "empty", "older", "olderEmpty", "sheet"];
@@ -47,9 +48,20 @@ const START: Record<PreviewView, string> = { today: TODAY, yesterday: YESTERDAY,
 export default function FuelPastDayPreview() {
   const params = useLocalSearchParams<{ view?: string; hint?: string }>();
   const view: PreviewView = VIEWS.includes(params.view as PreviewView) ? (params.view as PreviewView) : "today";
+  // Keyed, so opening another view's link starts that view afresh.
+  return <Preview key={`${view}-${params.hint}`} view={view} tip={params.hint !== "off"} />;
+}
+
+function Preview({ view, tip }: { view: PreviewView; tip: boolean }) {
   const [day, setDay] = useState(START[view]);
-  const [hint, setHint] = useState(params.hint !== "off" && view === "today");
+  const [hint, setHint] = useState(tip && view === "today");
   const toast = useToast();
+  const c = useColours();
+  const ios = Platform.OS === "ios";
+  // The same large “Fuel” title the tab has, so the preview shows the screen as members see it.
+  const header = (
+    <Stack.Screen options={{ headerShown: true, title: t("screens:tabs.fuelLayout.fuel"), headerLargeTitleEnabled: ios, headerTransparent: ios, headerShadowVisible: false, headerLargeTitleShadowVisible: false, headerTintColor: c.text, headerBackButtonDisplayMode: "minimal", headerTitleStyle: { fontFamily: fonts.display, color: c.text }, headerLargeTitleStyle: { fontFamily: fonts.display, color: c.text }, contentStyle: { backgroundColor: c.bg } }} />
+  );
   if (!__DEV__) return <Redirect href="/" />;
   const nothing = () => toast(t("fuelPastDay:preview.nothingSaved"));
   const empty = view === "empty" || view === "olderEmpty";
@@ -59,7 +71,8 @@ export default function FuelPastDayPreview() {
   if (view === "sheet") {
     const note = logSheetNote(YESTERDAY, TODAY);
     return (
-      <Screen>
+      <Screen nativeHeader>
+        {header}
         <Card style={{ gap: space.md }}>
           <LogDayTag day={YESTERDAY} today={TODAY} />
           <Text variant="caption" tone="muted">{note}</Text>
@@ -69,7 +82,8 @@ export default function FuelPastDayPreview() {
   }
 
   return (
-    <Screen logButton>
+    <Screen nativeHeader logButton>
+      {header}
       <FuelDayLayout
         day={day}
         today={TODAY}

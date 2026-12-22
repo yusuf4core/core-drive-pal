@@ -3,7 +3,7 @@
 import { t } from "@/lib/i18n";
 import { canStep, dayLine, daySpoken, daySubtitle, dayTitle, logToLabel } from "@4core/core/fuel-past-day";
 import { CalendarDays, X } from "lucide-react-native";
-import { Pressable, View } from "react-native";
+import { Pressable, useWindowDimensions, View } from "react-native";
 import { haptic } from "@/lib/haptics";
 import { ChevronLeft, ChevronRight, IconButton, radius, space, Text, touch, useColours } from "@/ui";
 
@@ -24,12 +24,14 @@ export function DaySelector({ day, today, todayLine, onChange, onStep, hint, onD
   const back = canStep(day, today, -1);
   const forward = canStep(day, today, 1);
   const line = dayLine(day, today);
+  // At large text sizes the line and “Back to today” stack, so neither is squeezed into a narrow column.
+  const stack = useWindowDimensions().fontScale >= 1.35;
   const step = (by: -1 | 1) => {
     haptic.selection();
     onStep(by);
   };
   return (
-    <View style={{ gap: space.md, marginTop: -space.sm }}>
+    <View style={{ gap: space.md }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
         <IconButton icon={<ChevronLeft size={22} color={c.text} />} label={t("fuelPastDay:selector.previous")} onPress={() => step(-1)} disabled={!back} size={44} />
         {/* One element for a screen reader: the day, with swipe up and down for the next and previous day. */}
@@ -53,8 +55,8 @@ export function DaySelector({ day, today, todayLine, onChange, onStep, hint, onD
       </View>
 
       {line ? (
-        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: space.md, rowGap: space.xs, borderRadius: radius.inner, backgroundColor: c.accentSoft, paddingStart: space.lg, paddingEnd: space.sm, paddingVertical: space.xs }}>
-          <Text variant="caption" style={{ flexShrink: 1, flexGrow: 1, flexBasis: 180, paddingVertical: space.sm }}>{line}</Text>
+        <View style={[{ borderRadius: radius.inner, backgroundColor: c.accentSoft, paddingStart: space.lg, paddingEnd: space.sm, paddingVertical: space.xs }, stack ? { alignItems: "flex-start" } : { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md }]}>
+          <Text variant="caption" style={[{ paddingVertical: space.sm }, stack ? { paddingEnd: space.sm } : { flex: 1 }]}>{line}</Text>
           <Pressable
             onPress={() => {
               haptic.selection();
@@ -63,7 +65,7 @@ export function DaySelector({ day, today, todayLine, onChange, onStep, hint, onD
             accessibilityRole="button"
             accessibilityLabel={t("fuelPastDay:selector.backToToday")}
             hitSlop={4}
-            style={({ pressed }) => [{ minHeight: touch, justifyContent: "center", paddingHorizontal: space.md }, pressed && { opacity: 0.6 }]}
+            style={({ pressed }) => [{ minHeight: touch, justifyContent: "center", paddingHorizontal: stack ? 0 : space.md }, pressed && { opacity: 0.6 }]}
           >
             <Text variant="label" tone="accent">{t("fuelPastDay:selector.backToToday")}</Text>
           </Pressable>
