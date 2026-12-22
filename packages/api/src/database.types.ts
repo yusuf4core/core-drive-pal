@@ -3839,6 +3839,7 @@ export type Database = {
           user_id: string
         }[]
       }
+      prune_route_uses: { Args: Record<PropertyKey, never>; Returns: number }
       push_record: {
         Args: { remove_devices?: string[]; results: Json }
         Returns: undefined

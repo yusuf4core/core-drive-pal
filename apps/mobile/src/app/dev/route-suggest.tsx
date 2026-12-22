@@ -93,7 +93,7 @@ function OnRunScreen({ view }: { view: "entry" | "chosen" | "guide" }) {
   const sample = SAMPLE[0]!;
   // The chosen route lives in memory only, so the preview puts a sample there.
   useEffect(() => {
-    if (view === "chosen") setRouteGuide({ points: sample.points, distanceM: sample.distanceM, toStartM: 320 });
+    if (view === "chosen") setRouteGuide({ activity: "run", points: sample.points, distanceM: sample.distanceM, toStartM: 320 });
   }, [view, sample]);
   return (
     <View style={{ flex: 1, backgroundColor: immersive.bg, padding: space.xl, paddingTop: insets.top + space.lg, gap: space.xl }}>

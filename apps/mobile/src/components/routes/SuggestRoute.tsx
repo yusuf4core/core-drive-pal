@@ -1,7 +1,8 @@
 // Suggest a route, behind FEATURES.routeSuggestions. The entry on the run start screen opens a sheet: pick a distance,
 // see up to three loops on the map, follow one or not. The chosen loop is a guide on the run screens, held in memory
 // only (lib/route-guide.ts). Privacy: the start is read once, rounded on the phone before it is sent (packages/api
-// routes.ts), and the precise point is used only here to turn the loop to begin nearest the member. Nothing is saved.
+// routes.ts), and the precise point is used only here to turn the loop to begin nearest the member. Neither the
+// point nor the route is saved.
 // Location is never asked for here: the run start screen asks when the first session starts.
 import { t } from "@/lib/i18n";
 import { choiceMetres, loopFromNearest, ROUTE_DISTANCE_CHOICES, routeActivityFor, type RouteActivity, type RouteLoop } from "@4core/core/route-suggest";
@@ -12,14 +13,14 @@ import { onlineManager } from "@tanstack/react-query";
 import * as Linking from "expo-linking";
 import * as Location from "expo-location";
 import { ChevronDown, ChevronUp, Route as RouteIcon, X } from "lucide-react-native";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { db } from "@/lib/supabase";
 import { FEATURES } from "@/lib/features";
 import { locationAccess } from "@/lib/gps-recorder";
 import { haptic } from "@/lib/haptics";
 import { useUnits } from "@/lib/prefs";
-import { clearRouteGuide, setRouteGuide, useRouteGuide } from "@/lib/route-guide";
+import { clearRouteGuide, holdRouteGuide, releaseRouteGuide, routeGuideNow, setRouteGuide, useRouteGuide } from "@/lib/route-guide";
 import { immersive, radius, Sheet, space, Text, touch } from "@/ui";
 import { LoopsMap } from "./LoopsMap";
 import { SuggestRouteBody, type SuggestState } from "./SuggestRouteViews";
@@ -29,6 +30,13 @@ export function SuggestRouteEntry({ kind }: { kind: GpsKind }) {
   const activity = routeActivityFor(kind);
   const guide = useRouteGuide();
   const [open, setOpen] = useState(false);
+  // A route chosen for one activity goes when the activity changes (run to ride, or to a swim).
+  useEffect(() => {
+    const now = routeGuideNow();
+    if (now && now.activity !== activity) clearRouteGuide();
+  }, [activity]);
+  // The start screen closing without a session starting takes the route with it.
+  useEffect(() => () => releaseRouteGuide(), []);
   if (!FEATURES.routeSuggestions || !activity) return null;
   return (
     <>
@@ -83,8 +91,9 @@ export function RouteGuide() {
   const guide = useRouteGuide();
   const unit = useUnits().distance;
   const [shown, setShown] = useState(true);
-  // The guide lasts one session: when the live screen goes (finish or close), so does the route.
-  useEffect(() => () => clearRouteGuide(), []);
+  // The guide lasts one session: held from the moment the live screen appears (a layout effect, so before the start
+  // screen's clean-up runs), and cleared when it goes (finish or close).
+  useLayoutEffect(() => holdRouteGuide(), []);
   if (!FEATURES.routeSuggestions || !guide) return null;
   return <GuideCard distance={routeDistance(guide.distanceM, unit)} points={guide.points} shown={shown} onToggle={() => setShown(!shown)} showsMe />;
 }
@@ -140,7 +149,7 @@ function SuggestRouteSheet({ activity, onClose }: { activity: RouteActivity; onC
     const loop = state.loops[state.selected] as Turned | undefined;
     if (!loop) return;
     haptic.success();
-    setRouteGuide({ points: loop.points, distanceM: loop.distanceM, toStartM: loop.toStartM });
+    setRouteGuide({ activity, points: loop.points, distanceM: loop.distanceM, toStartM: loop.toStartM });
     onClose();
   };
 

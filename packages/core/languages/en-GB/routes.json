@@ -10,7 +10,7 @@
   "sheet": {
     "title": "Suggest a route",
     "intro": "Pick a distance and we’ll find loops that start and finish near you.",
-    "privacy": "Your location is rounded to about 500 m before it leaves your phone, and nothing is saved.",
+    "privacy": "Your location is rounded to about 500 m before it leaves your phone. Where you are and the route are never saved.",
     "distance": "Distance",
     "distanceOption": "{{distance}}",
     "find": "Find routes",

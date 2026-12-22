@@ -2,8 +2,9 @@
 --
 -- route_uses holds only who asked and when: no start point, no box, no route, nothing about where anyone is. The
 -- routes function writes it through claim_route_use, which counts and inserts under one lock (as claim_ai_use does),
--- and clears the member's rows from earlier days as it goes, so at most one day of uses is ever kept. Members can read
--- their own rows and nothing more. The limits are in packages/core/src/route-suggest.ts (ROUTE_DAILY_CAP,
+-- and clears the member's rows from earlier days as it goes. pg_cron also runs prune_route_uses at 5 past every hour,
+-- which deletes every row from an earlier UK day, so no use is kept past about an hour after the UK midnight that
+-- ends its day. Members can read their own rows and nothing more. The limits are in packages/core/src/route-suggest.ts (ROUTE_DAILY_CAP,
 -- ROUTE_USES_PER_MINUTE). Kept apart from ai_uses so routes never use up the AI coach's 10 a day.
 
 create table public.route_uses (
@@ -48,3 +49,15 @@ end;
 $$;
 revoke all on function public.claim_route_use(uuid, integer, integer) from public, anon, authenticated;
 grant execute on function public.claim_route_use(uuid, integer, integer) to service_role;
+
+-- Deletes every use from an earlier UK day, for everyone. Hourly through pg_cron; only service_role may call it.
+create function public.prune_route_uses() returns integer
+language sql security definer set search_path = '' as $$
+  with gone as (
+    delete from public.route_uses where used_on < (now() at time zone 'Europe/London')::date returning 1
+  )
+  select count(*)::integer from gone;
+$$;
+revoke all on function public.prune_route_uses() from public, anon, authenticated;
+grant execute on function public.prune_route_uses() to service_role;
+select cron.schedule('route-uses-prune', '5 * * * *', $$select public.prune_route_uses()$$);

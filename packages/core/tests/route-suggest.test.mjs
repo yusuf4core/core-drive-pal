@@ -1,8 +1,9 @@
 import { describe, expect, it } from "bun:test";
 import {
-  buildGraph, choiceMetres, isRouteActivity, loopFromNearest, loopLengthM, MAX_GRAPH_NODES, MAX_OVERLAP_SHARE, MAX_RETRACE_SHARE, overpassElements,
-  overpassQuery, ROUTE_ACTIVITIES, ROUTE_DISTANCE_CHOICES, ROUTE_DISTANCE_M, ROUTE_GRID_M, ROUTE_RULES, ROUTE_TOLERANCE, routeActivityFor, routeBox,
-  roundStart, seededRandom, seedFrom, suggestLoops, validDistance, validStart, wayCost,
+  buildGraph, choiceMetres, isRouteActivity, loopFromNearest, loopLengthM, MAP_CACHE_MS, MAP_FAILED_MS, MAP_PAUSE_MAX_MS, MAP_PAUSE_MS, MAP_REPLY_MAX_BYTES,
+  MAP_TIMEOUT_MS, MAX_ELEMENTS, MAX_GRAPH_EDGES, MAX_GRAPH_NODES, MAX_OVERLAP_SHARE, MAX_RETRACE_SHARE, MAX_SEARCH_STEPS, overpassElements,
+  overpassQuery, ROUTE_ACTIVITIES, ROUTE_DAILY_CAP, ROUTE_DISTANCE_CHOICES, ROUTE_DISTANCE_M, ROUTE_GRID_M, ROUTE_RULES, ROUTE_TILE_M, ROUTE_TOLERANCE,
+  ROUTE_USES_PER_MINUTE, routeActivityFor, routeBox, routeTile, roundStart, seededRandom, seedFrom, suggestLoops, validDistance, validStart, wayCost,
 } from "../src/route-suggest.ts";
 import { haversineM } from "../src/gps-run.ts";
 // A small real extract: Hyde Park, London, from OpenStreetMap (© OpenStreetMap contributors, ODbL 1.0), fetched once by
@@ -175,6 +176,10 @@ describe("rounding the start", () => {
   it("checks the start", () => {
     expect(validStart({ lat: 51.5, lng: -0.1 })).toBe(true);
     expect(validStart({ lat: 91, lng: 0 })).toBe(false);
+    expect(validStart({ lat: 85, lng: 180 })).toBe(true);
+    expect(validStart({ lat: 86, lng: 0 })).toBe(false);
+    expect(validStart({ lat: -86, lng: 0 })).toBe(false);
+    expect(validStart({ lat: 0, lng: 181 })).toBe(false);
     expect(validStart({ lat: "51", lng: 0 })).toBe(false);
     expect(validStart({ lat: NaN, lng: 0 })).toBe(false);
     expect(validStart(null)).toBe(false);
@@ -182,14 +187,35 @@ describe("rounding the start", () => {
 });
 
 describe("the map request", () => {
-  it("is a box around the rounded start, in 500 m steps, sized for the distance", () => {
+  it("is a box around the start’s 2 km tile, never the start, in 500 m steps, sized for the distance", () => {
+    expect(ROUTE_TILE_M).toBe(2000);
     const c = { lat: 51.5, lng: 0 };
+    const tile = routeTile(c);
     const box = routeBox(c, 5000);
-    // 0.3 x 5000 + 500 = 2000 m each way.
-    expect(Math.abs((box.north - c.lat) * 111_320 - 2000)).toBeLessThan(10);
-    expect(Math.abs((c.lat - box.south) * 111_320 - 2000)).toBeLessThan(10);
+    // 0.3 x 5000 + 500 + half a tile (1000) = 3000 m each way from the tile's centre.
+    expect(Math.abs((box.north - tile.lat) * 111_320 - 3000)).toBeLessThan(10);
+    expect(Math.abs((tile.lat - box.south) * 111_320 - 3000)).toBeLessThan(10);
     expect(routeBox(c, 5000)).toEqual(routeBox(c, 4900));
     expect(routeBox(c, 10_000).north).toBeGreaterThan(box.north);
+    // Every point in the tile, in whichever 500 m square, gives the same box.
+    const lngStep = 2000 / (111_320 * Math.cos((tile.lat * Math.PI) / 180));
+    const corners = [[-0.49, -0.49], [0.49, 0.49], [-0.49, 0.49], [0.2, -0.3]].map(([y, x]) => ({ lat: tile.lat + (y * 2000) / 111_320, lng: tile.lng + x * lngStep }));
+    expect(new Set(corners.map((p) => JSON.stringify(roundStart(p)))).size).toBeGreaterThan(1);
+    for (const p of corners) expect(routeBox(p, 5000)).toEqual(box);
+    // And a loop from anywhere in the tile (up to 0.3 of its length plus 500 m out) stays inside the box.
+    for (const p of corners) {
+      const reach = (0.3 * 5000 + 500) / 111_320;
+      expect(p.lat + reach).toBeLessThanOrEqual(box.north + 1e-4);
+      expect(p.lat - reach).toBeGreaterThanOrEqual(box.south - 1e-4);
+    }
+  });
+
+  it("stays inside the map’s edges near the poles and the 180th meridian", () => {
+    const east = routeBox({ lat: 0, lng: 179.999 }, 20_000);
+    expect(east.east).toBeLessThanOrEqual(180);
+    expect(routeBox({ lat: 0, lng: -179.999 }, 20_000).west).toBeGreaterThanOrEqual(-180);
+    expect(routeBox({ lat: 84.99, lng: 10 }, 20_000).north).toBeLessThanOrEqual(85);
+    expect(routeBox({ lat: -84.99, lng: 10 }, 20_000).south).toBeGreaterThanOrEqual(-85);
   });
 
   it("asks only for the kinds of way the activity may use, and nothing else", () => {
@@ -207,6 +233,9 @@ describe("the map request", () => {
     expect(overpassElements({ remark: "runtime error" })).toBeNull();
     expect(overpassElements("<html>")).toBeNull();
     expect(overpassElements(null)).toBeNull();
+    // Junk inside the list is dropped, so it can never crash the graph.
+    expect(overpassElements({ elements: [null, 5, "x", { type: "node" }, { id: 2 }, { type: "node", id: 1, lat: 0, lon: 0 }] })).toEqual([{ type: "node", id: 1, lat: 0, lon: 0 }]);
+    expect(suggestLoops(overpassElements({ elements: [null, { type: "way", id: 1, nodes: null, tags: null }, { type: "way", id: 2, nodes: [1, "a"], tags: "x" }] }), { activity: "run", start: at(0, 0), distanceM: 3000 })).toEqual({ ok: false, reason: "no-route" });
   });
 });
 
@@ -489,6 +518,172 @@ describe("a real map: Hyde Park, London (OpenStreetMap)", () => {
         seen.set(key, true);
       });
       expect(again / loop.distanceM).toBeLessThanOrEqual(MAX_RETRACE_SHARE + 0.01);
+    }
+  });
+});
+
+// ---------------------------------------------------------------- Review round 1: closed ways, one-ways, pinned limits
+
+describe("ways closed or unsafe for the activity", () => {
+  it("never uses farm, forestry, permit or military tracks on foot, unless foot access is tagged", () => {
+    for (const access of ["agricultural", "forestry", "permit", "military", "customers", "delivery"]) {
+      for (const a of ROUTE_ACTIVITIES) expect(wayCost({ highway: "track", access }, a)).toBeNull();
+      expect(wayCost({ highway: "track", access, foot: "permissive" }, "walk")).toBe(1.1);
+    }
+  });
+
+  it("never takes a ride along a public footpath unless bikes are allowed on it", () => {
+    expect(wayCost({ highway: "path", designation: "public_footpath" }, "ride")).toBeNull();
+    expect(wayCost({ highway: "track", designation: "public_footpath" }, "ride")).toBeNull();
+    expect(wayCost({ highway: "path", designation: "public_footpath", bicycle: "yes" }, "ride")).toBe(1.6);
+    expect(wayCost({ highway: "path", designation: "public_footpath" }, "walk")).toBe(1);
+    expect(wayCost({ highway: "path", designation: "public_bridleway" }, "ride")).toBe(1.6);
+  });
+
+  it("never runs or walks along a busy road mapped with no pavement, whatever else it says", () => {
+    for (const highway of ["primary", "primary_link", "secondary", "secondary_link", "trunk"]) {
+      for (const a of ["run", "walk", "hike"]) {
+        expect(wayCost({ highway, sidewalk: "no" }, a)).toBeNull();
+        expect(wayCost({ highway, sidewalk: "none", foot: "yes" }, a)).toBeNull();
+        expect(wayCost({ highway, "sidewalk:both": "no" }, a)).toBeNull();
+        expect(wayCost({ highway, "sidewalk:left": "no", "sidewalk:right": "no" }, a)).toBeNull();
+      }
+    }
+    // One side is enough, an untagged road stays as it was, and bikes may still ride it.
+    expect(wayCost({ highway: "primary", "sidewalk:left": "no", "sidewalk:right": "yes" }, "run")).toBe(3.2);
+    expect(wayCost({ highway: "secondary" }, "run")).toBe(2.6);
+    expect(wayCost({ highway: "primary", sidewalk: "no" }, "ride")).toBe(3);
+    // Quiet streets mapped with no pavement stay usable.
+    expect(wayCost({ highway: "residential", sidewalk: "no" }, "run")).toBe(1.3);
+  });
+
+  it("treats discouraged, use-the-side-path and dismount as closed", () => {
+    expect(wayCost({ highway: "path", foot: "discouraged" }, "run")).toBeNull();
+    expect(wayCost({ highway: "residential", bicycle: "discouraged" }, "ride")).toBeNull();
+    expect(wayCost({ highway: "secondary", foot: "use_sidepath" }, "walk")).toBeNull();
+    expect(wayCost({ highway: "secondary", bicycle: "use_sidepath" }, "ride")).toBeNull();
+    expect(wayCost({ highway: "pedestrian", bicycle: "dismount" }, "ride")).toBeNull();
+    expect(wayCost({ highway: "path", bicycle: "dismount" }, "ride")).toBeNull();
+    expect(wayCost({ highway: "residential", bicycle: "dismount" }, "ride")).toBeNull();
+    expect(wayCost({ highway: "path", bicycle: "dismount" }, "walk")).toBe(1);
+  });
+});
+
+describe("one-way streets on a bike", () => {
+  // ring() runs anticlockwise, so a ring way's own direction is anticlockwise.
+  const ridesOn = (tags) => {
+    const b = mapBuilder();
+    b.way(ring(0, 0, 800, 64), { highway: "residential", ...tags });
+    b.way([[1000, 0], [800, 0]], { highway: "residential" });
+    const r = suggestLoops(b.elements, { activity: "ride", start: at(1000, 0), distanceM: 5500 });
+    if (!r.ok) return r;
+    const pts = r.loops[0].points;
+    const i = pts.findIndex(([lat, lng]) => haversineM({ lat, lng }, at(800, 0)) < 1);
+    return pts[i + 1][0] > pts[i][0] ? "anticlockwise" : "clockwise";
+  };
+
+  it("follows oneway=-1 against the way’s own direction", () => {
+    expect(ridesOn({ oneway: "-1" })).toBe("clockwise");
+    expect(ridesOn({ oneway: "yes" })).toBe("anticlockwise");
+  });
+
+  it("treats a roundabout as one-way, even untagged", () => {
+    expect(ridesOn({ junction: "roundabout" })).toBe("anticlockwise");
+    expect(ridesOn({ junction: "roundabout", oneway: "no", "oneway:bicycle": "-1" })).toBe("clockwise");
+  });
+
+  it("lets bikes both ways where oneway:bicycle=no says so, and ignores one-ways on foot", () => {
+    const two = [{ type: "node", id: 1, lat: 51, lon: -1 }, { type: "node", id: 2, lat: 51.001, lon: -1 }];
+    const g = (tags, activity = "ride") => buildGraph([...two, { type: "way", id: 1, nodes: [1, 2], tags: { highway: "residential", ...tags } }], activity).adj.map((a) => a.length);
+    expect(g({ oneway: "yes" })).toEqual([1, 0]);
+    expect(g({ oneway: "-1" })).toEqual([0, 1]);
+    expect(g({ junction: "roundabout" })).toEqual([1, 0]);
+    expect(g({ oneway: "yes", "oneway:bicycle": "no" })).toEqual([1, 1]);
+    expect(g({ oneway: "-1" }, "run")).toEqual([1, 1]);
+  });
+});
+
+describe("pinned limits", () => {
+  it("keeps its limits where they were agreed", () => {
+    expect(ROUTE_TOLERANCE).toBe(0.15);
+    expect(MAX_RETRACE_SHARE).toBe(0.25);
+    expect(MAX_OVERLAP_SHARE).toBe(0.6);
+    expect(MAX_SEARCH_STEPS).toBe(250_000);
+    expect(MAX_GRAPH_NODES).toBe(40_000);
+    expect(MAX_GRAPH_EDGES).toBe(100_000);
+    expect(MAX_ELEMENTS).toBe(150_000);
+    expect(ROUTE_GRID_M).toBe(500);
+    expect(ROUTE_DAILY_CAP).toBe(20);
+    expect(ROUTE_USES_PER_MINUTE).toBe(3);
+    expect(MAP_REPLY_MAX_BYTES).toBe(8_000_000);
+    expect(MAP_TIMEOUT_MS).toBe(12_000);
+    expect(MAP_CACHE_MS).toBe(6 * 3_600_000);
+    expect(MAP_FAILED_MS).toBe(10 * 60_000);
+    expect(MAP_PAUSE_MS).toBe(5 * 60_000);
+    expect(MAP_PAUSE_MAX_MS).toBe(30 * 60_000);
+  });
+
+  it("offers nothing off the asked distance by more than the tolerance", () => {
+    // The park ring is the only loop there is, about 3.54 km with its lead-in.
+    const b = mapBuilder();
+    b.way(ring(0, 0, 500), { highway: "footway" });
+    b.way([[700, 0], [500, 0]], { highway: "footway" });
+    const start = at(700, 0);
+    const ringM = 2 * Math.PI * 500 + 400;
+    expect(suggestLoops(b.elements, { activity: "run", start, distanceM: Math.round(ringM / 1.1) }).ok).toBe(true);
+    expect(suggestLoops(b.elements, { activity: "run", start, distanceM: Math.round(ringM / 1.25) })).toEqual({ ok: false, reason: "no-route" });
+    expect(suggestLoops(b.elements, { activity: "run", start, distanceM: Math.round(ringM / 0.75) })).toEqual({ ok: false, reason: "no-route" });
+  });
+
+  it("stops searching when the search budget runs out", () => {
+    const b = mapBuilder();
+    grid(b, { n: 13, step: 250 });
+    const ask = { activity: "run", start: at(1500, 1500), distanceM: 5000 };
+    expect(suggestLoops(b.elements, ask).ok).toBe(true);
+    expect(suggestLoops(b.elements, { ...ask, searchSteps: 20 })).toEqual({ ok: false, reason: "no-route" });
+    // Never above the limit, whatever is asked.
+    expect(suggestLoops(b.elements, { ...ask, searchSteps: 1e12 })).toEqual(suggestLoops(b.elements, ask));
+  });
+
+  it("refuses a map past each graph limit on its own", () => {
+    // Too many elements, though none of them are ways.
+    const lots = Array.from({ length: MAX_ELEMENTS + 1 }, (_, i) => ({ type: "node", id: i + 1, lat: 51, lon: -1 }));
+    expect(buildGraph(lots, "run")).toBe("too-big");
+    expect(buildGraph(lots.slice(0, MAX_ELEMENTS), "run")).not.toBe("too-big");
+    // Too many points, on one long one-way street (so few edges).
+    const chain = [];
+    for (let i = 0; i <= MAX_GRAPH_NODES + 1; i++) chain.push({ type: "node", id: i + 1, lat: 51 + i * 1e-5, lon: -1 });
+    const line = (n) => [...chain.slice(0, n), { type: "way", id: 1, nodes: chain.slice(0, n).map((c) => c.id), tags: { highway: "residential", oneway: "yes" } }];
+    expect(buildGraph(line(MAX_GRAPH_NODES + 2), "ride")).toBe("too-big");
+    expect(buildGraph(line(MAX_GRAPH_NODES), "ride")).not.toBe("too-big");
+    // Too many edges, with points to spare: a 190 x 190 grid (36,100 points, about 143,000 directed edges).
+    const b = mapBuilder();
+    grid(b, { n: 190, step: 20 });
+    expect(buildGraph(b.elements, "run")).toBe("too-big");
+    const small = mapBuilder();
+    grid(small, { n: 150, step: 20 });
+    expect(buildGraph(small.elements, "run")).not.toBe("too-big");
+  });
+
+  it("gives the same loops whatever order the provider sends the ways in", () => {
+    const elements = overpassElements(hydePark);
+    const start = roundStart({ lat: 51.5075, lng: -0.1675 });
+    const random = seededRandom(42);
+    const shuffled = [...elements].map((e) => [random(), e]).sort((x, y) => x[0] - y[0]).map(([, e]) => e);
+    for (const activity of ["run", "walk"]) {
+      expect(suggestLoops(shuffled, { activity, start, distanceM: 3000 })).toEqual(suggestLoops(elements, { activity, start, distanceM: 3000 }));
+    }
+    // A grid is full of equally short ways, so only a fixed order keeps the choice between them the same.
+    const b = mapBuilder();
+    grid(b, { n: 13, step: 250 });
+    const nodes = b.elements.filter((e) => e.type === "node");
+    const ways = b.elements.filter((e) => e.type === "way");
+    const ask = { activity: "run", start: at(1500, 1500), distanceM: 5000 };
+    const want = suggestLoops(b.elements, ask);
+    for (const seed of [1, 2, 3, 4]) {
+      const r = seededRandom(seed);
+      const mixed = [...ways].map((w) => [r(), w]).sort((x, y) => x[0] - y[0]).map(([, w]) => w);
+      expect(suggestLoops([...nodes, ...mixed], ask)).toEqual(want);
     }
   });
 });

@@ -2,18 +2,26 @@
 // against the local database and a fake Overpass. index.ts gives it the real ones. No npm: imports here.
 //
 // POST { activity, distanceM, start: { lat, lng } } with the member's access token. In order:
-// 1. The start is rounded to the centre of its 500 m grid square (roundStart) and the precise point is dropped.
-// 2. Signed in, or 401.
+// 1. Signed in, or 401 (before the body is read).
+// 2. The start is rounded to the centre of its 500 m grid square (roundStart) and the precise point is dropped.
+//    A request that is not a valid one: 400.
 // 3. One use is taken (claim_route_use: ROUTE_DAILY_CAP a UK day, ROUTE_USES_PER_MINUTE a minute).
-// 4. The map for a box round the rounded start comes from memory or from OVERPASS_URL (one POST, MAP_TIMEOUT_MS,
-//    at most MAP_REPLY_MAX_BYTES). A failed fetch gives the use back.
+// 4. The map for the box round the start's 2 km tile (routeBox) comes from memory or from OVERPASS_URL (one POST,
+//    MAP_TIMEOUT_MS, at most MAP_REPLY_MAX_BYTES). Once the provider has been called the use is kept, whatever it
+//    answered, so no member can make more fetches than their uses. The use is given back only when nothing was asked
+//    of the provider: OVERPASS_URL not set, the provider paused, or the box failed in the last MAP_FAILED_MS.
 // 5. suggestLoops (packages/core/src/route-suggest.ts) and the loops go back.
 //
+// Protecting the provider: a box it failed on is remembered for MAP_FAILED_MS and not asked for again; a 429, a 5xx,
+// a timeout or no connection pauses every fetch, for every member, for MAP_PAUSE_MS (or its Retry-After, up to
+// MAP_PAUSE_MAX_MS); and members asking for the same box at once share one fetch.
+//
 // Stores nothing about the member: no start point, box, route or log line with a place in it. The map cache is keyed
-// by the query alone (no member, no time but its own expiry) and lives only in this function's memory.
+// by the query alone (a 2 km tile, an activity and a distance band; no member, no time but its own expiry) and lives
+// only in this function's memory.
 // A refusal is { ok: false, code } with status 200 (401 when signed out), so the app reads it the same way.
 import {
-  isRouteActivity, MAP_CACHE_BOXES, MAP_CACHE_MS, MAP_REPLY_MAX_BYTES, MAP_TIMEOUT_MS, overpassElements, overpassQuery, roundStart, routeBox, suggestLoops, validDistance, validStart, type LatLng, type OsmElement, type RouteActivity, type RouteLoop,
+  isRouteActivity, MAP_CACHE_BOXES, MAP_CACHE_MS, MAP_FAILED_MS, MAP_PAUSE_MAX_MS, MAP_PAUSE_MS, MAP_REPLY_MAX_BYTES, MAP_TIMEOUT_MS, overpassElements, overpassQuery, roundStart, routeBox, suggestLoops, validDistance, validStart, type LatLng, type OsmElement, type RouteActivity, type RouteLoop,
 } from "../../../packages/core/src/route-suggest.ts";
 
 export type RouteRefusal = "signed-out" | "bad-request" | "cap" | "slow" | "unavailable" | "too-big" | "none";
@@ -26,7 +34,7 @@ export type RoutesDeps = {
   userId(token: string): Promise<string | null>;
   /** Takes one use (claim_route_use). */
   claim(userId: string): Promise<Claim>;
-  /** Gives a use back when the member got nothing for it. */
+  /** Gives a use back when nothing was asked of the provider for it. */
   giveBack(useId: string): Promise<void>;
   /** OVERPASS_URL: an Overpass interpreter endpoint. Not set: the function answers "unavailable". */
   overpassUrl: string | null;
@@ -54,9 +62,41 @@ const refuse = (code: RouteRefusal, status = 200) => reply({ ok: false, code }, 
 
 type Cached = { elements: OsmElement[]; expires: number };
 const cache = new Map<string, Cached>();
+/** Boxes the provider failed on, and until when they are not asked for again. */
+const failed = new Map<string, { code: "unavailable" | "too-big"; expires: number }>();
+/** Fetches under way, so members asking for the same box at once share one. */
+const inflight = new Map<string, Promise<Fetched>>();
+/** No fetch for anyone before this time: the provider refused or failed. */
+let pausedUntil = 0;
 
+/** Clears the map cache, the failed boxes and any pause. For tests. */
 export function clearMapCache(): void {
   cache.clear();
+  failed.clear();
+  inflight.clear();
+  pausedUntil = 0;
+}
+
+function failedBefore(query: string, now: number) {
+  const hit = failed.get(query);
+  if (!hit) return null;
+  if (hit.expires <= now) {
+    failed.delete(query);
+    return null;
+  }
+  return hit.code;
+}
+
+function rememberFailure(query: string, code: "unavailable" | "too-big", now: number) {
+  failed.delete(query);
+  failed.set(query, { code, expires: now + MAP_FAILED_MS });
+  while (failed.size > MAP_CACHE_BOXES * 4) failed.delete(failed.keys().next().value!);
+}
+
+/** How long to pause after the provider refused: its Retry-After (seconds) if longer than ours, up to the maximum. */
+function pauseFor(retryAfter: string | null): number {
+  const asked = retryAfter !== null && /^\d+$/.test(retryAfter.trim()) ? Number(retryAfter.trim()) * 1000 : 0;
+  return Math.min(MAP_PAUSE_MAX_MS, Math.max(MAP_PAUSE_MS, asked));
 }
 
 function cached(query: string, now: number): OsmElement[] | null {
@@ -77,7 +117,8 @@ function remember(query: string, elements: OsmElement[], now: number) {
 
 // ---------------------------------------------------------------- The map provider
 
-type Fetched = { ok: true; elements: OsmElement[] } | { ok: false; code: "unavailable" | "too-big" };
+/** `pause`: the provider refused or failed, so stop asking it for this long. */
+type Fetched = { ok: true; elements: OsmElement[] } | { ok: false; code: "unavailable" | "too-big"; pause?: number };
 
 /** The body of a reply, read up to a size limit. Null when it is bigger. */
 async function readCapped(res: Response, maxBytes: number): Promise<string | null> {
@@ -110,12 +151,11 @@ async function readCapped(res: Response, maxBytes: number): Promise<string | nul
 }
 
 /** One POST of the query to the provider: the only thing it ever receives from us. */
-async function fetchMap(query: string, deps: RoutesDeps): Promise<Fetched> {
-  if (!deps.overpassUrl) return { ok: false, code: "unavailable" };
+async function fetchMap(query: string, url: string, deps: RoutesDeps): Promise<Fetched> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), deps.timeoutMs ?? MAP_TIMEOUT_MS);
   try {
-    const res = await (deps.fetch ?? fetch)(deps.overpassUrl, {
+    const res = await (deps.fetch ?? fetch)(url, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json", "User-Agent": USER_AGENT },
       body: new URLSearchParams({ data: query }).toString(),
@@ -124,7 +164,8 @@ async function fetchMap(query: string, deps: RoutesDeps): Promise<Fetched> {
     });
     if (!res.ok) {
       await res.body?.cancel().catch(() => {});
-      return { ok: false, code: "unavailable" };
+      const refused = res.status === 429 || res.status >= 500;
+      return refused ? { ok: false, code: "unavailable", pause: pauseFor(res.headers.get("retry-after")) } : { ok: false, code: "unavailable" };
     }
     const text = await readCapped(res, deps.maxBytes ?? MAP_REPLY_MAX_BYTES);
     if (text === null) return { ok: false, code: "too-big" };
@@ -137,10 +178,20 @@ async function fetchMap(query: string, deps: RoutesDeps): Promise<Fetched> {
     const elements = overpassElements(parsed);
     return elements ? { ok: true, elements } : { ok: false, code: "unavailable" };
   } catch {
-    return { ok: false, code: "unavailable" };
+    // A timeout, no connection or a refused redirect: the provider is in trouble, so stop asking it for a while.
+    return { ok: false, code: "unavailable", pause: MAP_PAUSE_MS };
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** The map for a query from the provider, sharing a fetch already under way for the same query. */
+function sharedFetch(query: string, url: string, deps: RoutesDeps): Promise<Fetched> {
+  const running = inflight.get(query);
+  if (running) return running;
+  const next = fetchMap(query, url, deps).finally(() => inflight.delete(query));
+  inflight.set(query, next);
+  return next;
 }
 
 // ---------------------------------------------------------------- The request
@@ -164,10 +215,10 @@ async function readAsk(req: Request): Promise<Ask | null> {
 export async function handleRoutes(req: Request, deps: RoutesDeps): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers });
   if (req.method !== "POST") return refuse("bad-request", 405);
-  const ask = await readAsk(req);
   const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ?? "";
   const user = token ? await deps.userId(token).catch(() => null) : null;
   if (!user) return refuse("signed-out", 401);
+  const ask = await readAsk(req);
   if (!ask) return refuse("bad-request", 400);
 
   const claim = await deps.claim(user).catch(() => null);
@@ -181,11 +232,21 @@ export async function handleRoutes(req: Request, deps: RoutesDeps): Promise<Resp
   const query = overpassQuery(ask.activity, routeBox(ask.start, ask.distanceM));
   let elements = cached(query, now);
   if (!elements) {
-    const map = await fetchMap(query, deps);
-    if (!map.ok) {
-      // The member got nothing for this use. Only the code is logged: never a place or a member.
+    // Nothing is asked of the provider in these cases, so the use goes back.
+    const before = failedBefore(query, now);
+    const notAsked = !deps.overpassUrl ? "unavailable" : now < pausedUntil ? "unavailable" : before;
+    if (notAsked) {
       await deps.giveBack(claim.id).catch(() => {});
-      console.error("routes: map", map.code);
+      return refuse(notAsked);
+    }
+    // From here the provider is asked (or a fetch already under way is shared), so the use is kept.
+    const map = await sharedFetch(query, deps.overpassUrl!, deps);
+    if (!map.ok) {
+      const after = (deps.now ?? Date.now)();
+      rememberFailure(query, map.code, after);
+      if (map.pause) pausedUntil = Math.max(pausedUntil, after + map.pause);
+      // Only the code is logged: never a place or a member.
+      console.error("routes: map", map.code, map.pause ? "paused" : "");
       return refuse(map.code);
     }
     elements = map.elements;

@@ -55,6 +55,14 @@ export const ROUTE_RULES: Record<RouteActivity, Record<string, WayRule>> = {
 /** Kinds of way counted as paths (off the road) when a loop says how much of it is paths. */
 const PATH_KINDS = new Set(["footway", "path", "pedestrian", "track", "bridleway", "cycleway", "steps"]);
 const ALLOWED = new Set(["yes", "designated", "permissive", "official"]);
+/** A mode tag that keeps the activity off a way: closed, or open only in name. */
+const MODE_CLOSED = new Set(["no", "private", "use_sidepath", "discouraged"]);
+/** access=* values that mean no public right to use the way, unless the activity's own mode tag lets it in. */
+const ACCESS_CLOSED = new Set(["private", "no", "customers", "delivery", "agricultural", "forestry", "permit", "military", "emergency"]);
+/** Busy roads: never on foot where a pavement is mapped as missing. */
+const BUSY_ROADS = new Set(["primary", "primary_link", "secondary", "secondary_link", "trunk", "trunk_link"]);
+/** Rights of way that carry no cycling right in England and Wales: a ride needs bicycle access tagged on them. */
+const FOOT_ONLY_DESIGNATIONS = new Set(["public_footpath"]);
 const UNPAVED = new Set(["unpaved", "dirt", "earth", "ground", "grass", "gravel", "fine_gravel", "compacted", "mud", "sand", "woodchips"]);
 
 type Tags = Record<string, string | undefined>;
@@ -74,10 +82,13 @@ export function wayCost(tags: Tags, activity: RouteActivity): number | null {
   if (!rule) return null;
   if (tags["area"] === "yes" || tags["motorroad"] === "yes") return null;
   const mode = tags[modeTag(activity)];
-  if (mode === "no" || mode === "use_sidepath" || mode === "private" || mode === "dismount" && activity === "ride") return null;
+  if (mode !== undefined && (MODE_CLOSED.has(mode) || (mode === "dismount" && activity === "ride"))) return null;
   const modeAllowed = mode !== undefined && ALLOWED.has(mode);
   const access = tags["access"];
-  if ((access === "private" || access === "no" || access === "customers" || access === "delivery") && !modeAllowed) return null;
+  if (access !== undefined && ACCESS_CLOSED.has(access) && !modeAllowed) return null;
+  // A busy road mapped with no pavement is left out on foot, whatever else it says: the tags leave doubt.
+  if (activity !== "ride" && BUSY_ROADS.has(kind) && noPavement(tags)) return null;
+  if (activity === "ride" && tags["designation"] !== undefined && FOOT_ONLY_DESIGNATIONS.has(tags["designation"]) && !modeAllowed) return null;
   if (rule.needs === "pavement" && !modeAllowed && !hasPavement(tags)) return null;
   if (rule.needs === "bikes" && !modeAllowed) return null;
   if (rule.needs === "cycle-lane" && !modeAllowed && !hasCycleLane(tags)) return null;
@@ -91,6 +102,12 @@ export function wayCost(tags: Tags, activity: RouteActivity): number | null {
 function hasPavement(tags: Tags): boolean {
   const values = [tags["sidewalk"], tags["sidewalk:both"], tags["sidewalk:left"], tags["sidewalk:right"]];
   return values.some((v) => v !== undefined && v !== "no" && v !== "none" && v !== "separate");
+}
+
+/** A pavement mapped as missing: on both sides, or on each side separately. */
+function noPavement(tags: Tags): boolean {
+  const none = (v: string | undefined) => v === "no" || v === "none";
+  return none(tags["sidewalk"]) || none(tags["sidewalk:both"]) || (none(tags["sidewalk:left"]) && none(tags["sidewalk:right"]));
 }
 
 function hasCycleLane(tags: Tags): boolean {
@@ -161,6 +178,12 @@ export const MAP_TIMEOUT_MS = 12_000;
 /** How long a map box is kept in the function's memory, and how many boxes at most. */
 export const MAP_CACHE_MS = 6 * 3_600_000;
 export const MAP_CACHE_BOXES = 24;
+/** A box the provider failed on (too big, not a map, an error) is not asked for again for this long. */
+export const MAP_FAILED_MS = 10 * 60_000;
+/** After the provider refuses or fails (429, 5xx, a timeout, no connection), no box is fetched for anyone for this
+ * long, or for as long as its Retry-After asks, up to MAP_PAUSE_MAX_MS. */
+export const MAP_PAUSE_MS = 5 * 60_000;
+export const MAP_PAUSE_MAX_MS = 30 * 60_000;
 
 // ---------------------------------------------------------------- Privacy: rounding and the map box
 
@@ -189,17 +212,42 @@ export function roundStart(p: LatLng): LatLng {
   return { lat: round(lat, 5), lng: round(lng, 5) };
 }
 
+/**
+ * The map box is built round the centre of a tile this many metres across, never round the start: the query the
+ * provider receives, and the function's map cache, can tell at most which 2 km tile was asked about, not which 500 m
+ * square. The start itself (500 m) only picks where loops begin, inside the function.
+ */
+export const ROUTE_TILE_M = 2_000;
+
+/** The centre of the ROUTE_TILE_M tile a point is in. */
+export function routeTile(p: LatLng): LatLng {
+  const latStep = ROUTE_TILE_M / M_PER_DEG_LAT;
+  const lat = (Math.floor(p.lat / latStep) + 0.5) * latStep;
+  const lngStep = ROUTE_TILE_M / (M_PER_DEG_LAT * Math.cos((lat * Math.PI) / 180));
+  const lng = (Math.floor(p.lng / lngStep) + 0.5) * lngStep;
+  return { lat: round(lat, 5), lng: round(lng, 5) };
+}
+
 export type Box = { south: number; west: number; north: number; east: number };
 
+const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
+
 /**
- * The map box for a rounded start and a distance: far enough out for a loop of that length (a loop rarely goes
- * further than about 0.3 of its length from its start), in 500 m steps so nearby members share boxes.
+ * The map box for a start and a distance: centred on the start's tile, and far enough out that a loop from anywhere
+ * in the tile fits (a loop rarely goes further than about 0.3 of its length from its start), in 500 m steps so
+ * members in the same tile share boxes. Kept inside the map's edges (latitude 85, longitude 180).
  */
-export function routeBox(center: LatLng, distanceM: number): Box {
-  const r = Math.ceil((0.3 * distanceM + ROUTE_GRID_M) / 500) * 500;
+export function routeBox(start: LatLng, distanceM: number): Box {
+  const tile = routeTile(start);
+  const r = Math.ceil((0.3 * distanceM + ROUTE_GRID_M + ROUTE_TILE_M / 2) / 500) * 500;
   const dLat = r / M_PER_DEG_LAT;
-  const dLng = r / (M_PER_DEG_LAT * Math.cos((center.lat * Math.PI) / 180));
-  return { south: round(center.lat - dLat, 4), west: round(center.lng - dLng, 4), north: round(center.lat + dLat, 4), east: round(center.lng + dLng, 4) };
+  const dLng = r / (M_PER_DEG_LAT * Math.cos((tile.lat * Math.PI) / 180));
+  return {
+    south: round(clamp(tile.lat - dLat, -85, 85), 4),
+    west: round(clamp(tile.lng - dLng, -180, 180), 4),
+    north: round(clamp(tile.lat + dLat, -85, 85), 4),
+    east: round(clamp(tile.lng + dLng, -180, 180), 4),
+  };
 }
 
 /**
@@ -223,11 +271,13 @@ export type OsmNode = { type: "node"; id: number; lat: number; lon: number };
 export type OsmWay = { type: "way"; id: number; nodes: number[]; tags?: Tags };
 export type OsmElement = OsmNode | OsmWay | { type: string; id: number };
 
-/** The elements of an Overpass reply, or null when it is not one. Anything else in it is ignored. */
+/** The elements of an Overpass reply, or null when it is not one. Anything else in it, and any element that is not
+ * an object with a type and a numeric id, is ignored. */
 export function overpassElements(reply: unknown): OsmElement[] | null {
   if (!reply || typeof reply !== "object") return null;
   const elements = (reply as { elements?: unknown }).elements;
-  return Array.isArray(elements) ? (elements as OsmElement[]) : null;
+  if (!Array.isArray(elements)) return null;
+  return elements.filter((e): e is OsmElement => !!e && typeof e === "object" && typeof (e as { type?: unknown }).type === "string" && typeof (e as { id?: unknown }).id === "number");
 }
 
 type Edge = { to: number; len: number; cost: number; id: number; path: boolean };
@@ -260,7 +310,7 @@ export function buildGraph(elements: readonly OsmElement[], activity: RouteActiv
   // Ways in id order, so the graph (and so the loops) never depends on the order the provider sent them in.
   const ways = elements.filter((e): e is OsmWay => e.type === "way" && Array.isArray((e as OsmWay).nodes)).sort((a, b) => a.id - b.id);
   for (const way of ways) {
-    const tags = way.tags ?? {};
+    const tags = way.tags && typeof way.tags === "object" ? way.tags : {};
     const cost = wayCost(tags, activity);
     if (cost === null) continue;
     const dir = wayDirection(tags, activity);
@@ -449,7 +499,8 @@ export type RouteLoop = {
 
 export type RouteSuggestion = { ok: true; loops: RouteLoop[] } | { ok: false; reason: "no-route" | "too-big" };
 
-export type SuggestInput = { activity: RouteActivity; start: LatLng; distanceM: number; seed?: number; max?: number };
+/** `searchSteps` lowers the search budget (never above MAX_SEARCH_STEPS); the function never sets it. */
+export type SuggestInput = { activity: RouteActivity; start: LatLng; distanceM: number; seed?: number; max?: number; searchSteps?: number };
 
 type Candidate = { steps: Step[]; start: number; lengthM: number; retrace: number; pathShare: number; offBy: number; edges: Map<number, number> };
 
@@ -493,7 +544,7 @@ export function suggestLoops(elements: readonly OsmElement[], input: SuggestInpu
   const minCost = Math.min(...Object.values(ROUTE_RULES[activity]).map((r) => r.cost)) * (activity === "hike" ? 0.85 : 1);
   const random = seededRandom(input.seed ?? seedFrom(`${activity}:${Math.round(distanceM)}:${start.lat.toFixed(5)}:${start.lng.toFixed(5)}`));
   const base = random() * 2 * Math.PI;
-  const budget: Budget = { steps: MAX_SEARCH_STEPS };
+  const budget: Budget = { steps: Math.min(MAX_SEARCH_STEPS, input.searchSteps ?? MAX_SEARCH_STEPS) };
   const here = { lat: g.lat[s]!, lng: g.lng[s]! };
   const candidates: Candidate[] = [];
 
