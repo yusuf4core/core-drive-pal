@@ -2,7 +2,8 @@
 // can drive it: no React Native here.
 //
 // - A new submit attempt (`attempt` changed) speaks at once, even the same words as before. A field that can take
-//   screen reader focus moves it there instead: its label already carries the error, so it is said once.
+//   screen reader focus moves it there instead: its label already carries the error, so it is said once. If the field
+//   already has focus (Return pressed on it), moving focus there may say nothing, so the error is said instead.
 // - An error that appears or changes without the member typing (a button press, a check on the server, leaving the
 //   field) speaks at once.
 // - While the member types in the field, the error waits for a pause (TYPING_PAUSE_MS), restarting on each keystroke,
@@ -87,7 +88,7 @@ export function createAnnouncer(
       if (submitted) {
         cancel();
         said = now;
-        if (focus) focus();
+        if (focus && !focused) focus();
         else say(now);
         return;
       }

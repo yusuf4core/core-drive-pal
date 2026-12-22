@@ -170,6 +170,10 @@ announcement. On Android it is a live region that stays mounted and changes its 
 `TYPE_ANNOUNCEMENT`), says services may ignore them, and names live regions for changes to critical UI. React Native’s
 docs give no Android caveat for either. When it is said, and which error of several, is in `ui/announcer.ts`. Check on
 TalkBack before a store build: field error on blur, on submit, on a second submit, and that nothing is said twice.
+Errors now speak through `ui/spoken-cue.tsx`, the app’s one hidden live region (1 pt, clipped, transparent text; never
+opacity 0 or display none, which TalkBack skips). Left for fix PR 2 or 3: `Toast`, `PlayFair`, `CelebrationScreen`
+and `CorePop` still call `announceForAccessibility` on Android, and should move to `SpokenCue`. Also seen in PR #99: in
+dark, the selected segment in Units and formats is barely visible against its track (so before this PR too).
 
 **A-006 · Should fix · source only**
 `apps/mobile/src/ui/ListGroup.tsx:55-56`.

@@ -40,10 +40,10 @@ export default function ShareTogether() {
     <SheetScreen title={t("screens:share.together.shareSession")} footer={buttons}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
         <View style={{ flexGrow: 1, flexBasis: 150 }}>
-          <SegmentedControl role="choice" options={[{ value: "story", label: SHARE_SIZES.story.label }, { value: "post", label: SHARE_SIZES.post.label }]} value={size} onChange={setSize} />
+          <SegmentedControl role="choice" accessibilityLabel={t("screens:ui.access.shareSize")} options={[{ value: "story", label: SHARE_SIZES.story.label }, { value: "post", label: SHARE_SIZES.post.label }]} value={size} onChange={setSize} />
         </View>
         <View style={{ flexGrow: 1, flexBasis: 150 }}>
-          <SegmentedControl role="choice" options={[{ value: "dark", label: t("screens:share.together.dark") }, { value: "light", label: t("screens:share.together.light") }]} value={style} onChange={setStyle} />
+          <SegmentedControl role="choice" accessibilityLabel={t("screens:ui.access.shareStyle")} options={[{ value: "dark", label: t("screens:share.together.dark") }, { value: "light", label: t("screens:share.together.light") }]} value={style} onChange={setStyle} />
         </View>
       </View>
       <View style={{ alignSelf: "center", width, height, borderRadius: radius.inner, overflow: "hidden", borderWidth: 1, borderColor: c.border }}>

@@ -139,16 +139,19 @@ function ManualEntry({ code, offline, meal, onBack }: { code: string; offline: b
   const [form, setForm] = useState({ name: "", brand: "", servingGrams: "", kcal: "", protein: "", carbs: "", fat: "" });
   // The submit count: 0 until the first try, then raised on each, so the same error is said again.
   const [tried, setTried] = useState(0);
+  const [energyTried, setEnergyTried] = useState(false);
   const set = (k: keyof typeof form) => (t: string) => setForm((f) => ({ ...f, [k]: t }));
   const fmt = useFormat();
   const kcal = fmt.units.energy === "kj" && form.kcal.trim() && Number.isFinite(Number(form.kcal)) ? String(Math.round(kjToKcal(Number(form.kcal)))) : form.kcal;
   const food = manualFood({ barcode: code, ...form, kcal });
   const nameError = tried && !form.name.trim() ? tx("screens:log.scan.addAName") : null;
-  const energyError = tried && !food && form.name.trim() ? (fmt.units.energy === "kj" ? tx("screens:log.scan.enter4To20900") : tx("screens:log.scan.enter1To5000Kcal")) : null;
+  // Shown only if energy was the problem on the last Save, so typing a name never makes it appear (and be said) here.
+  const energyError = energyTried && !food ? (fmt.units.energy === "kj" ? tx("screens:log.scan.enter4To20900") : tx("screens:log.scan.enter1To5000Kcal")) : null;
   // Name first, then energy: only the first error is said on Save.
   const first = firstError([nameError, energyError]);
   const save = () => {
     setTried((n) => n + 1);
+    setEnergyTried(!food && !!form.name.trim());
     if (!food) return;
     const mine = actions.saveOwnFood(food);
     openConfirm({ drafts: [draftFromFood(mine, "barcode", { shared: false })], meal, date: localDateKey() });

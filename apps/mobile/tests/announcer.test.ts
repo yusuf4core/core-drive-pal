@@ -115,6 +115,14 @@ describe("submit", () => {
     expect(said).toEqual([]);
   });
 
+  test("on a submit, a field that already has focus says its error instead (Return on that field)", () => {
+    const { u, said, focused } = setup(true);
+    u({ message: null, focused: true, input: "12", attempt: 0 });
+    u({ message: LOW, focused: true, input: "12", attempt: 1 });
+    expect(focused).toEqual([]);
+    expect(said).toEqual([LOW]);
+  });
+
   test("an error set without focus (on Next) is said at once", () => {
     const { u, said } = setup();
     u({ message: "Add your birthday." });
@@ -134,6 +142,21 @@ describe("submit", () => {
     u({ message: null });
     u({ message: "Wrong email or password." });
     expect(said).toEqual(["Wrong email or password.", "Wrong email or password."]);
+  });
+});
+
+describe("mount", () => {
+  test("a field that mounts with an error does not move screen reader focus", () => {
+    const { u, said, focused } = setup(true);
+    u({ message: LOW, focused: false, input: "", attempt: 3 });
+    expect(focused).toEqual([]);
+    expect(said).toEqual([LOW]);
+  });
+
+  test("a field that mounts focused with an error says it at once, not after a typing pause", () => {
+    const { u, said } = setup();
+    u({ message: LOW, focused: true, input: "12" });
+    expect(said).toEqual([LOW]);
   });
 });
 
@@ -169,17 +192,16 @@ describe("unmount", () => {
     expect(said).toEqual([]);
   });
 
-  test("useAnnounce disposes the announcer and its Android timer on unmount", () => {
-    // The hook needs React Native to run, so this checks its source: an effect whose cleanup disposes both.
-    const src = readFileSync(resolve(import.meta.dir, "../src/ui/announce.tsx"), "utf8");
-    expect(src).toMatch(/useEffect\(\s*\(\)\s*=>\s*\(\)\s*=>\s*\{\s*announcer\.dispose\(\);\s*if \(clear\.current\) clearTimeout\(clear\.current\);/);
+  test("useAnnounce disposes the announcer on unmount, and SpokenCue clears its timers", () => {
+    // The hooks need React Native to run, so this checks their source.
+    const announce = readFileSync(resolve(import.meta.dir, "../src/ui/announce.tsx"), "utf8");
+    expect(announce).toContain("useEffect(() => () => announcer.dispose(), [announcer]);");
+    const cue = readFileSync(resolve(import.meta.dir, "../src/ui/spoken-cue.tsx"), "utf8");
+    expect(cue).toMatch(/return \(\) => \{\s*clearTimeout\(show\);\s*clearTimeout\(clear\);/);
   });
 
-  test("one mechanism per platform: an announcement on iOS, a live region on Android, never both", () => {
-    const src = readFileSync(resolve(import.meta.dir, "../src/ui/announce.tsx"), "utf8");
-    expect(src).toContain('if (Platform.OS === "ios") {');
-    expect(src).toContain("announceForAccessibilityWithOptions(words, { queue: true });\n          return;");
-    expect(src).toContain('Platform.OS === "android" ? (');
-    expect(src).not.toMatch(/announceForAccessibility\(/);
+  test("every error said gets a new cue id, so the same words are said again", () => {
+    const announce = readFileSync(resolve(import.meta.dir, "../src/ui/announce.tsx"), "utf8");
+    expect(announce).toContain("setCue((last) => ({ text: words, id: (last?.id ?? 0) + 1 }))");
   });
 });
