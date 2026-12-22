@@ -11,7 +11,12 @@ import {
   SHARE_LINK_REFUSALS,
   SHARE_LINKS_A_DAY,
   SHARE_LINKS_A_MINUTE,
+  SHARE_LINKS_LIVE_MAX,
+  SHARE_LINKS_SWITCH,
+  SHARE_REPORT_EMAIL,
   cleanShareLinkInput,
+  shareLinksSwitchOn,
+  shareReportHref,
   isShareImageSize,
   isShareLinkId,
   joinPath,
@@ -53,7 +58,14 @@ describe("who may make a public link", () => {
 
   it("a card from Strava cannot have one", () => {
     for (const card of PUBLIC_LINK_CARDS.workout) expect(shareLinkRefusal({ age: 30, kind: "workout", card, source: "Strava" })).toBe("strava");
-    expect(offersCopyLink({ age: 30, kind: "workout", card: "route", source: "Strava" })).toBe(false);
+    expect(offersCopyLink({ age: 30, kind: "workout", card: "summary", source: "Strava" })).toBe(false);
+  });
+
+  it("no route maps for now (Yusuf's call), even from 4Core's own GPS", () => {
+    expect(PUBLIC_LINK_CARDS.workout).not.toContain("route");
+    expect(shareLinkRefusal({ age: 30, kind: "workout", card: "route", source: "GPS" })).toBe("card");
+    expect(offersCopyLink({ age: 30, kind: "workout", card: "route", source: null })).toBe(false);
+    expect(cleanShareLinkInput({ kind: "workout", card: "route", workoutId: WORKOUT })).toBeNull();
   });
 
   it("4Core's own sessions and other imports may", () => {
@@ -73,7 +85,7 @@ describe("who may make a public link", () => {
 
   it("every workout card is either allowed or deliberately left out", () => {
     const left = SHARE_CARD_IDS.filter((id) => !PUBLIC_LINK_CARDS.workout.includes(id));
-    expect(left.sort()).toEqual(["cores", "photo", "sticker"]);
+    expect(left.sort()).toEqual(["cores", "photo", "route", "sticker"]);
   });
 
   it("every refusal has words", () => {
@@ -88,6 +100,30 @@ describe("rate limit", () => {
     expect(shareLinkRateLimit({ lastMinute: SHARE_LINKS_A_MINUTE, lastDay: 5 })).toBe("slowDown");
     expect(shareLinkRateLimit({ lastMinute: 0, lastDay: SHARE_LINKS_A_DAY })).toBe("tooMany");
     expect(shareLinkRateLimit({ lastMinute: SHARE_LINKS_A_MINUTE, lastDay: SHARE_LINKS_A_DAY })).toBe("tooMany");
+  });
+
+  it("caps live links, so Shared links always lists them all", () => {
+    expect(SHARE_LINKS_LIVE_MAX).toBe(100);
+    expect(shareLinkRateLimit({ lastMinute: 0, lastDay: 0, live: SHARE_LINKS_LIVE_MAX - 1 })).toBeNull();
+    expect(shareLinkRateLimit({ lastMinute: 0, lastDay: 0, live: SHARE_LINKS_LIVE_MAX })).toBe("full");
+  });
+
+  it("the database function claims with the same rule, under a lock, counting every attempt", () => {
+    const dir = join(import.meta.dir, "../../../supabase/migrations");
+    const sql = readFileSync(join(dir, readdirSync(dir).find((f) => f.endsWith("_share_links_safety.sql"))), "utf8");
+    const claim = /function public\.claim_share_link[\s\S]*?\$\$;/.exec(sql)?.[0] ?? "";
+    expect(claim).toMatch(/pg_advisory_xact_lock/);
+    expect(claim).toMatch(/insert into public\.share_link_attempts/);
+    expect(sql).toMatch(/revoke all on function public\.claim_share_link[^;]*from public, anon, authenticated/);
+  });
+});
+
+describe("the server switch", () => {
+  it("is off unless set to on", () => {
+    expect(SHARE_LINKS_SWITCH).toBe("PUBLIC_SHARE_LINKS");
+    expect(shareLinksSwitchOn("on")).toBe(true);
+    expect(shareLinksSwitchOn(" ON ")).toBe(true);
+    for (const off of [undefined, null, "", "off", "true", "1", "yes"]) expect(shareLinksSwitchOn(off)).toBe(false);
   });
 });
 
@@ -216,13 +252,25 @@ describe("what the public page may show", () => {
     expect(joinPath(null)).toBe("/");
   });
 
-  it("the database function returns exactly these fields, and nothing for a deleted link", () => {
+  it("the database function returns exactly these fields, and nothing for a deleted link or a suspended member", () => {
     const dir = join(import.meta.dir, "../../../supabase/migrations");
-    const file = readdirSync(dir).find((f) => f.endsWith("_share_links.sql"));
-    const sql = readFileSync(join(dir, file), "utf8");
+    // The latest definition is the one that counts.
+    const sql = readdirSync(dir)
+      .sort()
+      .map((f) => readFileSync(join(dir, f), "utf8"))
+      .filter((s) => /function public\.public_share_link\(/.test(s))
+      .at(-1);
     const returns = /function public\.public_share_link\(link_id text\)\s*returns table \(([^)]*)\)/.exec(sql)?.[1] ?? "";
     expect(returns.split(",").map((c) => c.trim().split(/\s+/)[0])).toEqual([...PUBLIC_SHARE_FIELDS]);
     expect(sql).toMatch(/l\.deleted_at is null/);
+    expect(sql).toMatch(/not private\.suspended\(l\.user_id\)/);
+  });
+
+  it("Report this page emails support with the link id, and nothing else", () => {
+    const id = "A".repeat(22);
+    expect(SHARE_REPORT_EMAIL).toBe("support@4corenutrition.com");
+    expect(shareReportHref(id)).toBe(`mailto:support@4corenutrition.com?subject=Report%20public%20page%20${id}`);
+    expect(shareReportHref("<x>")).toBe("mailto:support@4corenutrition.com?subject=Report%20public%20page%20");
   });
 });
 
@@ -232,17 +280,36 @@ describe("the page's words", () => {
     expect(sharePageWords(null).title).toBe("Train on 4Core");
     expect(sharePageWords("Yusuf").join).toBe("Join 4Core");
     expect(sharePageWords("Yusuf").removedTitle).toBe("This link has been removed");
+    expect(sharePageWords("Sam").description).toBe("Sam trains on 4Core. Join free and train together.");
+    expect(sharePageWords("Sam").report).toBe("Report this page");
+  });
+
+  it("alt text names the card", () => {
+    expect(sharePageWords("Sam", "Upper body strength").alt).toBe("Sam’s 4Core card: Upper body strength");
+    expect(sharePageWords("Sam").alt).toBe("Sam’s 4Core card");
+    expect(sharePageWords(null, "Gold league").alt).toBe("A 4Core card: Gold league");
+  });
+
+  it("says what 4Core is, with no health claim, as the store listing does", () => {
+    const what = sharePageWords(null).what;
+    expect(what).toBe("4Core is a free app for training plans, workouts and training with friends.");
+    expect(what).not.toMatch(/health|weight|lose|burn|boost|improve|forever/i);
+  });
+
+  it("a removed page does not say who took it down", () => {
+    expect(sharePageWords(null).removedBody).not.toMatch(/person|you|admin|moderat/i);
   });
 
   it("house style: no em dashes, no straight quotes, never forever", () => {
-    const all = [...Object.values(sharePageWords("Sam")), ...Object.values(sharePageWords(null))].join(" ");
-    expect(all).not.toMatch(/[—'"]|forever/i);
+    const all = [...Object.values(sharePageWords("Sam", "Upper A")), ...Object.values(sharePageWords(null))].join(" ");
+    expect(all).not.toMatch(/[—'"]|forever|\.\.\./i);
   });
 
   it("the site shows the same words", async () => {
     const page = await import("../../../apps/site/share-page.mjs");
-    const words = sharePageWords("Sam");
-    expect(page.pageWords("Sam")).toEqual(words);
+    expect(page.pageWords("Sam", "Upper A")).toEqual(sharePageWords("Sam", "Upper A"));
+    expect(page.pageWords("Sam")).toEqual(sharePageWords("Sam"));
     expect(page.pageWords(null)).toEqual(sharePageWords(null));
+    expect(page.reportHref("A".repeat(22))).toBe(shareReportHref("A".repeat(22)));
   });
 });

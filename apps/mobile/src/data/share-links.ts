@@ -24,11 +24,17 @@ export function useMakeShareLink() {
   });
 }
 
+/** Links deleted while the app is open, so a share screen still open never copies a link that is gone. */
+export const deletedShareLinks = new Set<string>();
+
 export function useDeleteShareLink() {
   const uid = useAuth().session?.user.id ?? "-";
   const client = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => deleteShareLink(db, id),
-    onSuccess: (_, id) => client.setQueryData<SharedLink[]>(key(uid), (links) => links?.filter((l) => l.id !== id)),
+    onSuccess: (_, id) => {
+      deletedShareLinks.add(id);
+      client.setQueryData<SharedLink[]>(key(uid), (links) => links?.filter((l) => l.id !== id));
+    },
   });
 }

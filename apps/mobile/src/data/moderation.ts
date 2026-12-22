@@ -1,5 +1,5 @@
 // The moderation queue (admins only: the database checks) and the member's own warnings and pause.
-import { amIAdmin, getModerationLog, getModerationQueue, getSquadNotices, heldPhotoLink, markWarningSeen, moderate, type QueueItem } from "@4core/api";
+import { amIAdmin, getModerationLog, getModerationQueue, getSquadNotices, heldPhotoLink, markWarningSeen, moderate, takeDownShareLink, type QueueItem } from "@4core/api";
 import type { QueueAction } from "@4core/core/moderation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth";
@@ -32,7 +32,17 @@ export function useModerate() {
   const uid = useUid() ?? "-";
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (x: { item: Pick<QueueItem, "source" | "id">; action: QueueAction; note?: string }) => moderate(db, x.item, x.action, x.note ?? ""),
+    mutationFn: (x: { item: Pick<QueueItem, "source" | "id" | "kind">; action: QueueAction; note?: string }) => moderate(db, x.item, x.action, x.note ?? ""),
+    onSuccess: () => client.invalidateQueries({ queryKey: [uid, "moderation"] }),
+  });
+}
+
+/** Takes a public share link down by its address or id (from a Report this page email). */
+export function useTakeDownShareLink() {
+  const uid = useUid() ?? "-";
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (link: string) => takeDownShareLink(db, { link }),
     onSuccess: () => client.invalidateQueries({ queryKey: [uid, "moderation"] }),
   });
 }

@@ -88,6 +88,7 @@ const ownedTables: Array<{ table: string; make?: (u: Ids) => Record<string, unkn
   { table: "fuel_waitlist", make: (u) => ({ user_id: u.user }) },
   // Public share links: made and deleted by the squad function only; the public reads through public_share_link.
   { table: "share_links", make: (u) => { const id = linkId(); return { id, user_id: u.user, kind: "league", card: "league", title: "Gold league", image_path: `${id}.jpg`, width: 1080, height: 1920 }; } },
+  { table: "share_link_attempts", make: (u) => ({ user_id: u.user }) },
 ];
 
 /** A share link id: 22 letters and digits. */
@@ -627,6 +628,21 @@ async function squad(a: Member, b: Member, c: Member, rowsB: Record<string, Row>
   const unfindable = ((await anon.rpc("public_share_link", { link_id: link.id })).data ?? [])[0] as Record<string, unknown> | undefined;
   record("share_links", "no friend code once they cannot be found", unfindable !== undefined && unfindable["friend_code"] === null, JSON.stringify(unfindable));
   await admin.from("settings").update({ findable: true }).eq("user_id", a.id);
+  // A suspended member's links show nothing while the pause lasts.
+  await admin.from("squad_suspensions").upsert({ user_id: a.id, until: new Date(Date.now() + 3_600_000).toISOString(), reason: "Test" });
+  const paused = await anon.rpc("public_share_link", { link_id: link.id });
+  record("share_links", "a suspended member's link shows nothing", !paused.error && (paused.data ?? []).length === 0, paused.error?.message ?? JSON.stringify(paused.data));
+  await admin.from("squad_suspensions").delete().eq("user_id", a.id);
+  const back = await anon.rpc("public_share_link", { link_id: link.id });
+  record("share_links", "it shows again once the pause ends", (back.data ?? []).length === 1, back.error?.message);
+  // Attempts are counted by claim_share_link only: a member cannot add or clear their own, and cannot call it.
+  const ownTry = await a.client.from("share_link_attempts").insert({ user_id: a.id }).select("id");
+  record("share_link_attempts", "a member cannot add an attempt", ownTry.error !== null, ownTry.error?.message ?? "insert allowed");
+  const clearTries = await a.client.from("share_link_attempts").delete().eq("user_id", a.id).select("id");
+  const triesLeft = await admin.from("share_link_attempts").select("id").eq("user_id", a.id);
+  record("share_link_attempts", "a member cannot clear their attempts", (clearTries.error !== null || (clearTries.data ?? []).length === 0) && (triesLeft.data ?? []).length === 1, clearTries.error?.message);
+  const claimed = await a.client.rpc("claim_share_link", { p_user: a.id, p_per_minute: 99, p_per_day: 99, p_live_max: 999 });
+  record("share_link_attempts", "a member cannot claim an attempt directly", claimed.error !== null, claimed.error?.code ?? "claimed");
   await admin.from("share_links").update({ deleted_at: new Date().toISOString() }).eq("id", link.id);
   const gone = await anon.rpc("public_share_link", { link_id: link.id });
   record("share_links", "a deleted link shows nothing", !gone.error && (gone.data ?? []).length === 0, gone.error?.message);

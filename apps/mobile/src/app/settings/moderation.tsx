@@ -8,11 +8,11 @@ import { router } from "expo-router";
 import { ShieldAlert } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, View } from "react-native";
-import { useHeldPhoto, useIsAdmin, useModerate, useModerationLog, useModerationQueue } from "@/data/moderation";
-import { Button, Card, ChevronLeft, EmptyState, Header, IconButton, radius, Screen, SegmentedControl, space, Text, useColours, useToast } from "@/ui";
+import { useHeldPhoto, useIsAdmin, useModerate, useModerationLog, useModerationQueue, useTakeDownShareLink } from "@/data/moderation";
+import { Button, Card, ChevronLeft, EmptyState, Header, IconButton, radius, Screen, SegmentedControl, space, Text, TextField, useColours, useToast } from "@/ui";
 import { Image } from "expo-image";
 
-const KINDS = ["message", "post", "comment", "group", "photo", "member"];
+const KINDS = ["message", "post", "comment", "group", "photo", "member", "share_link"];
 const kindName = (kind: string) => (KINDS.includes(kind) ? t(`screens:settings.moderation.kinds.${kind}`) : kind);
 
 export default function Moderation() {
@@ -35,8 +35,9 @@ export default function Moderation() {
       ) : (
         <>
           <SegmentedControl options={[{ value: "open", label: items.length ? t("screens:settings.moderation.open", { items: items.length }) : t("screens:settings.moderation.open2") }, { value: "log", label: t("screens:settings.moderation.log") }]} value={tab} onChange={setTab} />
+          {tab === "open" ? <TakeDown /> : null}
           {tab === "open" ? (
-            items.length ? items.map((x) => <Item key={`${x.source}-${x.id}`} x={x} />) : queue.isPending ? null : queue.isError ? (
+            items.length ?items.map((x) => <Item key={`${x.source}-${x.id}`} x={x} />) : queue.isPending ? null : queue.isError ? (
               <EmptyState title={t("screens:settings.moderation.couldNotLoadTheQueue")} body={t("screens:settings.moderation.checkYourConnection")} action={{ label: t("screens:settings.moderation.tryAgain"), onPress: () => void queue.refetch() }} />
             ) : (
               <EmptyState title={t("screens:settings.moderation.nothingToReview")} body={t("screens:settings.moderation.heldAndReportedItemsShow")} />
@@ -53,6 +54,36 @@ export default function Moderation() {
         </>
       )}
     </Screen>
+  );
+}
+
+/** Takes a public share link down from the link in a Report this page email. */
+function TakeDown() {
+  const toast = useToast();
+  const takeDown = useTakeDownShareLink();
+  const [link, setLink] = useState("");
+  const go = () =>
+    Alert.alert(t("screens:settings.moderation.takeDownConfirmTitle"), t("screens:settings.moderation.takeDownConfirmBody"), [
+      { text: t("screens:settings.moderation.cancel"), style: "cancel" },
+      {
+        text: t("screens:settings.moderation.takeDownButton"),
+        style: "destructive",
+        onPress: () =>
+          takeDown.mutate(link.trim(), {
+            onSuccess: () => {
+              setLink("");
+              toast(t("screens:settings.moderation.takenDown"));
+            },
+            onError: () => toast(t("screens:settings.moderation.takeDownFailed"), "error"),
+          }),
+      },
+    ]);
+  return (
+    <Card style={{ padding: space.lg, gap: space.md }}>
+      <Text variant="bodyStrong">{t("screens:settings.moderation.takeDownTitle")}</Text>
+      <TextField label={t("screens:settings.moderation.takeDownLabel")} hint={t("screens:settings.moderation.takeDownBody")} value={link} onChangeText={setLink} autoCapitalize="none" autoCorrect={false} keyboardType="url" returnKeyType="done" onSubmitEditing={() => link.trim() && go()} />
+      <Button label={t("screens:settings.moderation.takeDownButton")} variant="danger" disabled={!link.trim()} waiting={takeDown.isPending} onPress={go} />
+    </Card>
   );
 }
 

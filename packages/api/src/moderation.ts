@@ -2,6 +2,7 @@
 // warnings and pause. supabase/migrations/20261219130000_moderation.sql.
 import type { QueueAction } from "@4core/core/moderation";
 import { currentUserId, unwrap, unwrapMaybe, type Db } from "./client";
+import { takeDownShareLink } from "./share-links";
 import { callSquad } from "./squad-call";
 
 export type QueueItem = {
@@ -11,7 +12,7 @@ export type QueueItem = {
   /** A held item sent again by the same member within 10 minutes counts here, rather than as a new item. */
   repeats: number;
 };
-export type LoggedAction = { id: string; adminName: string | null; action: QueueAction; source: "held" | "report"; itemId: string; kind: string | null; memberName: string | null; note: string; at: number };
+export type LoggedAction = { id: string; adminName: string | null; action: QueueAction; source: "held" | "report" | "share_link"; itemId: string; kind: string | null; memberName: string | null; note: string; at: number };
 
 export async function amIAdmin(db: Db): Promise<boolean> {
   const { data, error } = await db.rpc("am_i_admin");
@@ -27,7 +28,9 @@ export async function getModerationQueue(db: Db, includeClosed = false): Promise
   }));
 }
 
-export async function moderate(db: Db, item: Pick<QueueItem, "source" | "id">, action: QueueAction, note = ""): Promise<void> {
+export async function moderate(db: Db, item: Pick<QueueItem, "source" | "id"> & { kind?: string }, action: QueueAction, note = ""): Promise<void> {
+  // A reported public link comes down through the squad function, which also removes its picture.
+  if (action === "delete" && item.source === "report" && item.kind === "share_link") return takeDownShareLink(db, { reportId: item.id }, note);
   unwrapMaybe(await db.rpc("moderate", { source: item.source, item: item.id, action, note }));
 }
 

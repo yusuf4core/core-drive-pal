@@ -309,6 +309,8 @@ describe("moderation queue actions", () => {
     expect(logLine({ action: "delete", source: "report", kind: "group", memberName: "Alex" })).toBe("Group by Alex deleted");
     expect(logLine({ action: "suspend", source: "held", kind: "photo", memberName: "Sam" })).toBe("Sam suspended for 7 days for a held photo");
     expect(logLine({ action: "warn", source: "report", kind: "member", memberName: "Sam" })).toBe("Sam warned for a reported profile");
+    expect(logLine({ action: "delete", source: "share_link", kind: "share_link", memberName: "Sam" })).toBe("Public page by Sam deleted");
+    expect(logLine({ action: "dismiss", source: "report", kind: "share_link", memberName: "Sam" })).toBe("Report dismissed (public page by Sam)");
   });
 
   test("an item from a deleted account, or of an unknown kind, still reads", () => {

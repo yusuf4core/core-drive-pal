@@ -2230,9 +2230,18 @@
         "comment": "Comment",
         "group": "Group",
         "photo": "Photo",
-        "member": "Member"
+        "member": "Member",
+        "share_link": "Public page"
       },
-      "nameUsername": "{{name}} @{{username}}"
+      "nameUsername": "{{name}} @{{username}}",
+      "takeDownTitle": "Take down a public page",
+      "takeDownBody": "Paste the link from a Report this page email.",
+      "takeDownLabel": "Link to the page",
+      "takeDownButton": "Take down",
+      "takeDownConfirmTitle": "Take this page down?",
+      "takeDownConfirmBody": "The page will say the link has been removed, and its picture is deleted. It goes in the log.",
+      "takenDown": "Page taken down",
+      "takeDownFailed": "Couldn’t find that page. Check the link and try again."
     },
     "training": {
       "cancel": "Cancel",

@@ -5,9 +5,12 @@
 // function public_share_link returns only PUBLIC_SHARE_FIELDS, and nothing for a deleted link.
 //
 // The public page shows the card picture, a first name and the stats already on the card. Never a surname, username,
-// photo of the member, food, body or health data (so no 4 Cores card), anything from Strava, or a route's real start
-// and finish (the card is drawn with trimRouteEnds already applied). Cards that name other members (1v1s, training
-// together) cannot have a link.
+// photo of the member, food, body or health data (so no 4 Cores card), anything from Strava, or a route map (left out
+// until Yusuf decides, see PUBLIC_LINK_CARDS). Cards that name other members (1v1s, training together) cannot have a
+// link. A suspended member's links show nothing, and an admin can take a link down (squad "take-down-share-link").
+//
+// The whole feature is off until Yusuf turns it on: FEATURES.publicShareLinks in the app, and the server switch
+// PUBLIC_SHARE_LINKS=on on the squad function (shareLinksSwitchOn), so a modified app cannot make links before then.
 import { sharedWithOthers } from "./activity-sources.ts";
 import { t } from "./i18n.ts";
 import { shareName, SHARE_SIZES, type ShareCardId } from "./share-cards.ts";
@@ -28,14 +31,15 @@ export function mayMakePublicLink(age: number): boolean {
 // ---------------------------------------------------------------------------------------------------------------- Which cards
 
 export type ShareLinkKind = "workout" | "league";
-export type PublicLinkCard = Extract<ShareCardId, "summary" | "route" | "exercises" | "muscles" | "perspective"> | "league";
+export type PublicLinkCard = Extract<ShareCardId, "summary" | "exercises" | "muscles" | "perspective"> | "league";
 
 /**
  * Cards that may have a public link. Left out: the 4 Cores card (food and water), the photo card (it may show the
- * member), the sticker (a cut-out for Stories), and 1v1 and training-together cards (they name other members).
+ * member), the sticker (a cut-out for Stories), 1v1 and training-together cards (they name other members), and the
+ * route card: a public map of a regular run, even with the ends trimmed, is Yusuf's call, not made here.
  */
 export const PUBLIC_LINK_CARDS: Record<ShareLinkKind, readonly PublicLinkCard[]> = {
-  workout: ["summary", "route", "exercises", "muscles", "perspective"],
+  workout: ["summary", "exercises", "muscles", "perspective"],
   league: ["league"],
 };
 
@@ -62,7 +66,9 @@ export function offersCopyLink(r: { age: number; kind: ShareLinkKind; card: stri
   return shareLinkRefusal(r) === null;
 }
 
-export const SHARE_LINK_REFUSALS: Record<ShareLinkRefusal | "tooMany" | "slowDown" | "image" | "checkFailed" | "held", () => string> = {
+export const SHARE_LINK_REFUSALS: Record<ShareLinkRefusal | ShareLinkClaimRefusal | "off" | "image" | "checkFailed" | "held", () => string> = {
+  off: () => t("links:refusal.off"),
+  full: () => t("links:refusal.full"),
   under18: () => t("links:refusal.under18"),
   card: () => t("links:refusal.card"),
   strava: () => t("links:refusal.strava"),
@@ -76,15 +82,33 @@ export const SHARE_LINK_REFUSALS: Record<ShareLinkRefusal | "tooMany" | "slowDow
 
 // ---------------------------------------------------------------------------------------------------------------- Rate limit
 
-/** At most this many links a minute, and a day, per member. Deleted links still count. */
+/**
+ * At most this many attempts a minute, and a day, per member. Every attempt counts, refused ones too, so a picture
+ * cannot be sent to moderation in a loop. And at most this many live links at once, so Shared links lists them all.
+ * The database function claim_share_link counts and claims under one lock, before any other work, with these numbers
+ * (the squad function passes them), so requests sent at the same time cannot get past it.
+ */
 export const SHARE_LINKS_A_MINUTE = 3;
 export const SHARE_LINKS_A_DAY = 20;
+export const SHARE_LINKS_LIVE_MAX = 100;
 
-export function shareLinkRateLimit(made: { lastMinute: number; lastDay: number }): "slowDown" | "tooMany" | null {
-  if (made.lastDay >= SHARE_LINKS_A_DAY) return "tooMany";
-  if (made.lastMinute >= SHARE_LINKS_A_MINUTE) return "slowDown";
+export type ShareLinkClaimRefusal = "slowDown" | "tooMany" | "full";
+
+export function shareLinkRateLimit(tried: { lastMinute: number; lastDay: number; live?: number }): ShareLinkClaimRefusal | null {
+  if ((tried.live ?? 0) >= SHARE_LINKS_LIVE_MAX) return "full";
+  if (tried.lastDay >= SHARE_LINKS_A_DAY) return "tooMany";
+  if (tried.lastMinute >= SHARE_LINKS_A_MINUTE) return "slowDown";
   return null;
 }
+
+// ---------------------------------------------------------------------------------------------------------------- The switch
+
+/**
+ * The server switch: the squad function makes links only when this environment setting is "on". Not a secret. Unset
+ * means off, so links stay off until Yusuf turns them on, whatever an app sends.
+ */
+export const SHARE_LINKS_SWITCH = "PUBLIC_SHARE_LINKS";
+export const shareLinksSwitchOn = (value: string | null | undefined) => typeof value === "string" && value.trim().toLowerCase() === "on";
 
 // ---------------------------------------------------------------------------------------------------------------- The picture
 
@@ -193,13 +217,25 @@ export function publicShareView(row: Partial<PublicShareRow> | null | undefined)
 /** Join 4Core: the sharer's invite link, so a new member is offered them as a friend. The home page without one. */
 export const joinPath = (friendCode: string | null) => (friendCode ? `/invite/${friendCode}` : "/");
 
-/** Every word on the public page, for a link with this first name. The site keeps the same words (a test checks). */
-export function sharePageWords(name: string | null) {
+/** Report this page: an email to support with the link id in the subject. No form, so no open write to the back end. */
+export const SHARE_REPORT_EMAIL = "support@4corenutrition.com";
+export const shareReportHref = (id: string) =>
+  `mailto:${SHARE_REPORT_EMAIL}?subject=${encodeURIComponent(t("links:page.reportSubject", { id: isShareLinkId(id) ? id : "" }))}`;
+
+/**
+ * Every word on the public page, for a link with this first name and card title. The site keeps the same words (a
+ * test checks).
+ */
+export function sharePageWords(name: string | null, cardTitle = "") {
+  const card = tidy(cardTitle, SHARE_LINK_TITLE_MAX);
+  const alt = name ? t("links:page.alt", { name }) : t("links:page.altNoName");
   return {
     title: name ? t("links:page.title", { name }) : t("links:page.titleNoName"),
     description: name ? t("links:page.description", { name }) : t("links:page.descriptionNoName"),
+    what: t("links:page.what"),
     join: t("links:page.join"),
-    alt: name ? t("links:page.alt", { name }) : t("links:page.altNoName"),
+    alt: card ? t("links:page.altWithTitle", { alt, title: card }) : alt,
+    report: t("links:page.report"),
     removedTitle: t("links:page.removedTitle"),
     removedBody: t("links:page.removedBody"),
     unavailableTitle: t("links:page.unavailableTitle"),

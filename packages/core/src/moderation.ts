@@ -191,7 +191,7 @@ export const QUEUE_ACTIONS: ReadonlyArray<{ id: QueueAction; label: string; done
 ];
 
 /** The kinds of thing in the queue, as words. */
-export const QUEUE_KIND_NAME: Record<string, string> = { message: "message", post: "post", comment: "comment", group: "group", photo: "photo", member: "profile", profile: "bio" };
+export const QUEUE_KIND_NAME: Record<string, string> = { message: "message", post: "post", comment: "comment", group: "group", photo: "photo", member: "profile", profile: "bio", share_link: "public page" };
 const kindName = (kind: string | null | undefined) => (kind && QUEUE_KIND_NAME[kind]) || "item";
 const authorName = (name: string | null | undefined) => (name && name.trim()) || t("squad:moderation.aDeletedAccount");
 
@@ -208,7 +208,7 @@ export function confirmAction(action: "delete" | "suspend", item: { kind: string
  * One line in the moderation log, naming the action and the author of the item it was taken on:
  * "Report dismissed (message by Jake)", "Jake warned for a held message".
  */
-export function logLine(entry: { action: QueueAction; source: "held" | "report"; kind: string | null; memberName: string | null; count?: number }): string {
+export function logLine(entry: { action: QueueAction; source: "held" | "report" | "share_link"; kind: string | null; memberName: string | null; count?: number }): string {
   const what = kindName(entry.kind);
   const who = authorName(entry.memberName);
   const held = entry.source === "held";

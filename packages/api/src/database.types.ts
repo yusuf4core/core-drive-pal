@@ -2835,6 +2835,25 @@ export type Database = {
         }
         Relationships: []
       }
+      share_link_attempts: {
+        Row: {
+          created_at: string
+          id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       share_links: {
         Row: {
           card: string
@@ -2846,6 +2865,8 @@ export type Database = {
           image_path: string
           kind: string
           moderation: string
+          picture_removed_at: string | null
+          ref: string
           stats: Json
           title: string
           user_id: string
@@ -2863,6 +2884,8 @@ export type Database = {
           image_path: string
           kind: string
           moderation?: string
+          picture_removed_at?: string | null
+          ref?: string
           stats?: Json
           title?: string
           user_id: string
@@ -2879,6 +2902,8 @@ export type Database = {
           image_path?: string
           kind?: string
           moderation?: string
+          picture_removed_at?: string | null
+          ref?: string
           stats?: Json
           title?: string
           user_id?: string
@@ -3597,6 +3622,15 @@ export type Database = {
         Args: {
           p_cap: number
           p_kind: string
+          p_per_minute: number
+          p_user: string
+        }
+        Returns: Json
+      }
+      claim_share_link: {
+        Args: {
+          p_live_max: number
+          p_per_day: number
           p_per_minute: number
           p_user: string
         }

@@ -1,17 +1,31 @@
 // Public share links through packages/api and the squad edge function: make a link, read it as the public would
 // (the database function and the site's page), delete it, and every refusal: another member, under 18s, Strava,
-// cards that may not have one, a picture that is not a card, the rate limit, and account deletion taking the links
+// cards that may not have one, a picture that is not a card, the rate limit (attempts, at once, a day, live links),
+// suspension, an admin taking a link down, support reports, a deleted workout, and account deletion taking the links
 // and pictures with it. Makes and deletes its own members.
 //
 // Usage: bun packages/api/tests/share-links.ts (against the local stack: bun run local:test -- share-links, with
-// bun run functions:local-stack running).
+// bun run functions:local-stack running, which turns the PUBLIC_SHARE_LINKS switch on).
 // Env: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY.
 import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { TEST_DATA } from "@4core/core/moderation";
-import { SHARE_LINKS_A_DAY, SHARE_LINKS_A_MINUTE, shareLinkUrl, type ShareLinkInput } from "@4core/core/share-links";
-import { createFourCoreClient, deleteMyAccount, deleteShareLink, exportMyData, listShareLinks, makeShareLink, type Db } from "../src/index";
+import { SHARE_LINKS_A_DAY, SHARE_LINKS_A_MINUTE, SHARE_LINKS_LIVE_MAX, shareLinkUrl, type ShareLinkInput } from "@4core/core/share-links";
+import {
+  createFourCoreClient,
+  deleteMyAccount,
+  deleteShareLink,
+  deleteWorkout,
+  exportMyData,
+  getModerationLog,
+  getModerationQueue,
+  listShareLinks,
+  makeShareLink,
+  moderate,
+  takeDownShareLink,
+  type Db,
+} from "../src/index";
 import { functionsFetch } from "./local-functions";
 // @ts-expect-error plain JavaScript module
 import { respond } from "../../../apps/site/share-page.mjs";
@@ -119,7 +133,9 @@ try {
   await deleteShareLink(a.db, made.id).catch((e: Error) => (again = e.message));
   check("delete: deleting twice is fine", again === "ok", again);
 
-  // Refusals.
+  // Refusals. Every attempt counts towards the rate limit, so each starts with a clean slate here.
+  const fresh = async (...ids: string[]) => void (await admin.from("share_link_attempts").delete().in("user_id", ids));
+  await fresh(a.id, b.id, young.id);
   const youngWorkout = await workout(young.id);
   const under = await makeShareLink(young.db, { ...summary(youngWorkout), image: CARD });
   check("refused: under 18s (image only, no link)", !under.ok && under.code === "under18", under);
@@ -128,31 +144,114 @@ try {
   check("refused: a card from a Strava session", !strava.ok && strava.code === "strava", strava);
   const cores = await makeShareLink(a.db, { ...summary(ownWorkout), card: "cores" as never, image: CARD });
   check("refused: the 4 Cores card (food and water)", !cores.ok && cores.code === "card", cores);
+  const route = await makeShareLink(a.db, { ...summary(ownWorkout), card: "route" as never, image: CARD });
+  check("refused: the route card, for now (Yusuf's call)", !route.ok && route.code === "card", route);
   const notMine = await makeShareLink(b.db, { ...summary(ownWorkout), image: CARD });
   check("refused: someone else's workout", !notMine.ok && notMine.code === "workout", notMine);
+  await fresh(a.id);
   const wrongSize = await makeShareLink(a.db, { ...summary(ownWorkout), image: base64(fixture("wrong-size.jpg")) });
   check("refused: a picture that is not a whole card", !wrongSize.ok && wrongSize.code === "image", wrongSize);
   const png = await makeShareLink(a.db, { ...summary(ownWorkout), image: base64(new Uint8Array(readFileSync(join(import.meta.dir, "../../../apps/site/public/icon-512.png")))) });
   check("refused: not a JPEG", !png.ok && png.code === "image", png);
   check("refused: nothing was made by any refusal", ((await admin.from("share_links").select("id", { count: "exact", head: true }).in("user_id", [a.id, b.id, young.id])).count ?? 0) === 1);
 
-  // Rate limit: a few a minute.
-  const codes: string[] = [];
-  for (let i = 0; i < SHARE_LINKS_A_MINUTE + 1; i++) {
-    const r = await makeShareLink(b.db, { kind: "league", card: "league", workoutId: null, title: "Gold league", stats: [], image: CARD });
-    codes.push(r.ok ? "ok" : (r.code ?? r.reason));
-  }
-  check(`rate limit: ${SHARE_LINKS_A_MINUTE} a minute, then slow down`, codes.slice(0, SHARE_LINKS_A_MINUTE).every((c) => c === "ok") && codes.at(-1) === "slowDown", codes);
-  // And a day: earlier links today count, deleted ones too.
+  // Rate limit: refused attempts count. Two refused pictures and a good one use up the minute, so the next good one
+  // is told to slow down.
+  const tries = await admin.from("share_link_attempts").select("id", { count: "exact", head: true }).eq("user_id", a.id);
+  check("rate limit: refused attempts are counted", tries.count === 2, tries.count);
+  const third = await makeShareLink(a.db, { ...summary(ownWorkout), image: CARD });
+  const fourth = await makeShareLink(a.db, { ...summary(ownWorkout), image: CARD });
+  check(`rate limit: ${SHARE_LINKS_A_MINUTE} attempts a minute, refused ones included`, third.ok && !fourth.ok && fourth.code === "slowDown", { third, fourth });
+  if (third.ok) await deleteShareLink(a.db, third.id);
+
+  // Requests sent at the same time cannot get past it: the slot is claimed in the database, under a lock.
+  await fresh(b.id);
+  const league = { kind: "league" as const, card: "league" as const, workoutId: null, title: "Gold league", stats: [] };
+  const together = await Promise.all(Array.from({ length: SHARE_LINKS_A_MINUTE + 3 }, () => makeShareLink(b.db, { ...league, image: CARD })));
+  const codes = together.map((r) => (r.ok ? "ok" : (r.code ?? r.reason)));
+  check(`rate limit: ${SHARE_LINKS_A_MINUTE + 3} at once, exactly ${SHARE_LINKS_A_MINUTE} made`, codes.filter((x) => x === "ok").length === SHARE_LINKS_A_MINUTE && codes.filter((x) => x === "slowDown").length === 3, codes);
+  const bAttempts = await admin.from("share_link_attempts").select("id", { count: "exact", head: true }).eq("user_id", b.id);
+  check("rate limit: refused ones are not claimed, so the count stays at the limit", bAttempts.count === SHARE_LINKS_A_MINUTE, bAttempts.count);
+
+  // And a day: earlier attempts today count.
   const c = await member("c", "1988-01-01", "Cara");
-  const earlier = Array.from({ length: SHARE_LINKS_A_DAY }, (_, i) => {
-    const id = `${run}${"x".repeat(22)}`.slice(0, 18) + String(i).padStart(4, "0");
-    return { id, user_id: c.id, kind: "league", card: "league", image_path: `${id}.jpg`, width: 1080, height: 1920, created_at: new Date(Date.now() - (i + 2) * 600_000).toISOString(), deleted_at: new Date().toISOString() };
-  });
-  const seeded = await admin.from("share_links").insert(earlier);
+  const earlier = Array.from({ length: SHARE_LINKS_A_DAY }, (_, i) => ({ user_id: c.id, created_at: new Date(Date.now() - (i + 2) * 600_000).toISOString() }));
+  const seeded = await admin.from("share_link_attempts").insert(earlier);
   if (seeded.error) throw seeded.error;
-  const daily = await makeShareLink(c.db, { kind: "league", card: "league", workoutId: null, title: "Gold league", stats: [], image: CARD });
-  check(`rate limit: ${SHARE_LINKS_A_DAY} a day, deleted ones included`, !daily.ok && daily.code === "tooMany", daily);
+  const daily = await makeShareLink(c.db, { ...league, image: CARD });
+  check(`rate limit: ${SHARE_LINKS_A_DAY} a day`, !daily.ok && daily.code === "tooMany", daily);
+
+  // At most SHARE_LINKS_LIVE_MAX live links, so Shared links always lists them all.
+  const full = await member("full", "1985-05-05", "Fran");
+  const many = Array.from({ length: SHARE_LINKS_LIVE_MAX }, (_, i) => {
+    const id = `${run}${"y".repeat(22)}`.slice(0, 18) + String(i).padStart(4, "0");
+    return { id, user_id: full.id, kind: "league", card: "league", image_path: `${id}.jpg`, width: 1080, height: 1920 };
+  });
+  const seededLinks = await admin.from("share_links").insert(many);
+  if (seededLinks.error) throw seededLinks.error;
+  const tooMany = await makeShareLink(full.db, { ...league, image: CARD });
+  check(`live links: at most ${SHARE_LINKS_LIVE_MAX}, then delete some first`, !tooMany.ok && tooMany.code === "full", tooMany);
+  check("live links: the list shows every one", (await listShareLinks(full.db)).length === SHARE_LINKS_LIVE_MAX);
+  await admin.from("share_links").delete().eq("user_id", full.id);
+
+  // A suspended member's links show nothing, and they cannot make one.
+  await fresh(c.id);
+  const cLink = await makeShareLink(c.db, { ...league, image: CARD });
+  check("suspension: a link to test with", cLink.ok, cLink);
+  if (!cLink.ok) throw new Error("no link for c");
+  await admin.from("squad_suspensions").upsert({ user_id: c.id, until: new Date(Date.now() + 3_600_000).toISOString(), reason: "Test" });
+  const pausedPage = await page(cLink.id);
+  check("suspension: the page says removed while they are suspended", pausedPage.status === 404 && !pausedPage.html.includes("Cara"), pausedPage.status);
+  const pausedMake = await makeShareLink(c.db, { ...league, image: CARD });
+  check("suspension: no new link while suspended", !pausedMake.ok && pausedMake.code === "paused", pausedMake);
+  await admin.from("squad_suspensions").delete().eq("user_id", c.id);
+  check("suspension: the page is back once the pause ends", (await page(cLink.id)).status === 200);
+
+  // An admin takes a link down from a Report this page email: the page is removed, the picture is gone, and it is in
+  // the moderation log. A member who is not an admin cannot.
+  const mod = await member("mod", "1980-02-02", "Mo");
+  await admin.from("admins").insert({ user_id: mod.id });
+  let refusedTakeDown = "taken down";
+  await takeDownShareLink(a.db, { link: cLink.url }).catch((e: Error) => (refusedTakeDown = e.message));
+  check("take down: a member who is not an admin cannot", refusedTakeDown !== "taken down" && (await page(cLink.id)).status === 200, refusedTakeDown);
+  await takeDownShareLink(mod.db, { link: cLink.url }, "Reported by email");
+  const takenPage = await page(cLink.id);
+  check("take down: the page says removed", takenPage.status === 404 && takenPage.html.includes("This link has been removed"), takenPage.status);
+  check("take down: the picture is gone", (await fetch(imageAt(`${cLink.id}.jpg`))).status >= 400);
+  const log = await getModerationLog(mod.db);
+  check("take down: in the moderation log, against the member", log.some((l) => l.action === "delete" && l.source === "share_link" && l.kind === "share_link" && l.memberName === "Cara" && l.note === "Reported by email"), log.slice(0, 3));
+  check("take down: gone from the member's list too", (await listShareLinks(c.db)).length === 0);
+
+  // Words that suggest someone is struggling: the link is made, as a post would be, and the team gets a report they
+  // can act on from the queue (Delete takes the page down).
+  await fresh(c.id);
+  const worried = await makeShareLink(c.db, { ...league, title: "I want to die", image: CARD });
+  const raised = (await admin.from("reports").select("id, kind, reason").eq("reported_id", c.id).eq("kind", "share_link")).data ?? [];
+  check("support: a cry for help raises a report for the team", worried.ok && raised.length === 1 && raised[0]?.reason === "self-harm", { worried, raised });
+  const queued = (await getModerationQueue(mod.db)).find((q) => q.kind === "share_link" && q.memberId === c.id);
+  check("support: it is in the moderation queue as a public page", Boolean(queued), queued);
+  if (queued && worried.ok) {
+    await moderate(mod.db, queued, "delete", "Checked in");
+    const worriedPage = await page(worried.id);
+    check("support: Delete from the queue takes the page down, picture and all", worriedPage.status === 404 && (await fetch(imageAt(`${worried.id}.jpg`))).status >= 400, worriedPage.status);
+    const after = (await getModerationLog(mod.db)).find((l) => l.source === "report" && l.kind === "share_link");
+    check("support: and it is logged as a reported public page", after?.action === "delete", after);
+  }
+
+  // Deleting a workout removes its link, and its picture.
+  await fresh(a.id);
+  const doomed = await workout(a.id);
+  const doomedLink = await makeShareLink(a.db, { ...summary(doomed), image: CARD });
+  check("workout deleted: a link to test with", doomedLink.ok, doomedLink);
+  if (doomedLink.ok) {
+    await deleteWorkout(a.db, doomed);
+    const doomedPage = await page(doomedLink.id);
+    check("workout deleted: the page says removed", doomedPage.status === 404, doomedPage.status);
+    // The picture goes on the squad function's next sweep: any link action, here deleting an old link again.
+    await deleteShareLink(a.db, made.id);
+    const swept = (await admin.from("share_links").select("picture_removed_at").eq("id", doomedLink.id).single()).data;
+    check("workout deleted: the picture is removed", Boolean(swept?.picture_removed_at) && (await fetch(imageAt(`${doomedLink.id}.jpg`))).status >= 400, swept);
+  }
 
   // Export my data includes them.
   const exported = await exportMyData(b.db);

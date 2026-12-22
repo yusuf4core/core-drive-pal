@@ -2,24 +2,36 @@
   "page": {
     "title": "Train with {{name}} on 4Core",
     "titleNoName": "Train on 4Core",
-    "description": "{{name}} trains with 4Core. Join free and train together.",
+    "description": "{{name}} trains on 4Core. Join free and train together.",
     "descriptionNoName": "Join 4Core free and train together.",
+    "what": "4Core is a free app for training plans, workouts and training with friends.",
     "join": "Join 4Core",
     "alt": "{{name}}’s 4Core card",
     "altNoName": "A 4Core card",
+    "altWithTitle": "{{alt}}: {{title}}",
+    "report": "Report this page",
+    "reportSubject": "Report public page {{id}}",
     "removedTitle": "This link has been removed",
-    "removedBody": "The person who shared it has taken it down.",
+    "removedBody": "The card it showed has been taken down.",
     "unavailableTitle": "This page isn’t available right now",
     "unavailableBody": "Try again in a moment."
   },
+  "confirm": {
+    "title": "Make a public link?",
+    "body": "This makes a web page anyone with the link can open. It shows this card, its stats and your first name. You can delete it any time in Privacy and safety > Shared links.",
+    "make": "Make link"
+  },
   "row": {
     "copyLink": "Copy link",
-    "making": "Making link...",
+    "making": "Making link…",
     "copied": "Link copied",
-    "failed": "Couldn’t make a link. Try again.",
-    "hint": "Anyone with the link can see this card."
+    "madeNoClipboard": "Link made. Find it in Shared links.",
+    "failed": "Couldn’t make a link. Check your connection and try again.",
+    "hint": "Makes a public page. Anyone with the link can see it."
   },
   "refusal": {
+    "off": "Public links aren’t available yet. You can still save or share the picture.",
+    "full": "You have a lot of links. Delete some in Shared links, then try again.",
     "under18": "Public links are for members 18 and over. You can still save or share the picture.",
     "card": "This card can’t have a public link. Save or share the picture instead.",
     "strava": "Activities from Strava stay private to you, so they can’t have a public link.",
@@ -39,14 +51,14 @@
     "made": "Made {{date}}",
     "copy": "Copy link",
     "copyFor": "Copy link to {{title}}",
-    "delete": "Delete",
+    "delete": "Delete link",
     "deleteFor": "Delete link to {{title}}",
     "deleteTitle": "Delete this link?",
     "deleteBody": "The page will say the link has been removed. Pictures already saved by others stay with them.",
     "deleted": "Link deleted",
     "deleteFailed": "Couldn’t delete the link. Try again.",
     "loadFailed": "Couldn’t load your links. Check your connection and try again.",
-    "cardLabel": "{{title}}, made {{date}}",
-    "under18": "Public links are for members 18 and over."
+    "retry": "Try again",
+    "cardLabel": "{{title}}, made {{date}}"
   }
 }

@@ -51,9 +51,43 @@ describe("a live link", () => {
     const { res, html } = await page([row]);
     expect(res.status).toBe(200);
     expect(html).toContain("<h1>Train with Yusuf on 4Core</h1>");
-    expect(html).toContain(`<img src="https://example.supabase.co/storage/v1/object/public/share-cards/${ID}.jpg" alt="Yusuf’s 4Core card" width="1080" height="1920">`);
+    expect(html).toContain(`<img src="https://example.supabase.co/storage/v1/object/public/share-cards/${ID}.jpg" alt="Yusuf’s 4Core card: Upper A" width="1080" height="1920">`);
     expect(html).toContain('<p class="lede">Upper A</p>');
     expect(html).toContain("<dt>Duration</dt><dd>52 min</dd>");
+  });
+
+  test("says what 4Core is, before Join 4Core", async () => {
+    const { html } = await page([row]);
+    const what = html.indexOf('<p class="share-what">4Core is a free app for training plans, workouts and training with friends.</p>');
+    expect(what).toBeGreaterThan(0);
+    expect(what).toBeLessThan(html.indexOf('class="button"'));
+  });
+
+  test("Report this page emails support with the link id, and sends nothing to the back end", async () => {
+    const { html, calls } = await page([row]);
+    expect(html).toContain(`<p class="share-report"><a href="mailto:support@4corenutrition.com?subject=Report%20public%20page%20${ID}">Report this page</a></p>`);
+    expect(html).not.toMatch(/<form/);
+    expect(calls).toHaveLength(1);
+  });
+
+  test("a content security policy: no script, pictures only from the site and the back end", async () => {
+    const { res, html } = await page([row]);
+    const csp = res.headers.get("Content-Security-Policy") ?? "";
+    expect(csp).toContain("default-src 'none'");
+    expect(csp).toContain("script-src 'none'");
+    expect(csp).toContain("img-src 'self' https://example.supabase.co;");
+    expect(csp).toContain("style-src 'self'");
+    expect(csp).toContain("font-src 'self'");
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).toContain("form-action 'none'");
+    // What the policy allows is all the page uses: no inline script or style, no other hosts.
+    expect(html).not.toMatch(/<script|style=|<style/);
+    for (const src of html.matchAll(/(?:src|href|srcset)="([^"]+)"/g)) {
+      const value = src[1]!;
+      if (value.startsWith("http")) expect(value).toMatch(/^https:\/\/(example\.supabase\.co|app\.4corefuel\.com|apps\.apple\.com|play\.google\.com)\//);
+    }
+    const removed = await page([]);
+    expect(removed.res.headers.get("Content-Security-Policy")).toContain("default-src 'none'");
   });
 
   test("Join 4Core carries the sharer's invite code", async () => {
@@ -181,6 +215,9 @@ describe("words", () => {
     expect(words.title).toBe(links.title.replace("{{name}}", "Sam"));
     expect(words.description).toBe(links.description.replace("{{name}}", "Sam"));
     expect(words.alt).toBe(links.alt.replace("{{name}}", "Sam"));
+    expect(pageWords("Sam", "Upper A").alt).toBe(links.altWithTitle.replace("{{alt}}", words.alt).replace("{{title}}", "Upper A"));
+    expect(words.what).toBe(links.what);
+    expect(words.report).toBe(links.report);
     expect(words.join).toBe(links.join);
     expect(words.removedTitle).toBe(links.removedTitle);
     expect(words.removedBody).toBe(links.removedBody);
@@ -201,7 +238,17 @@ describe("words", () => {
     }
   });
 
-  test("the share page is styled", () => {
-    expect(readFileSync(join(site, "public/styles.css"), "utf8")).toContain(".share-card img");
+  test("the share page is styled, with an edge on the button in dark mode", () => {
+    const css = readFileSync(join(site, "public/styles.css"), "utf8");
+    expect(css).toContain(".share-card img");
+    expect(css).toContain(".share-report");
+    expect(css).toMatch(/prefers-color-scheme: dark\) \{ \.button \{ box-shadow: inset 0 0 0 1px rgba\(255, 255, 255, 0\.12\)/);
+  });
+
+  test("what 4Core is matches the store listing: free, no health claim", () => {
+    const listing = readFileSync(join(repo, "docs/store-listing.md"), "utf8");
+    // The listing's free list has plans, workouts, and friends, groups and leagues: the line names nothing else.
+    for (const part of ["plans", "workout", "Friends"]) expect(listing).toContain(part);
+    expect(pageWords(null).what).not.toMatch(/health|weight|lose|burn|forever/i);
   });
 });

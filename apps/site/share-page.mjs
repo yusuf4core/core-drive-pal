@@ -16,20 +16,6 @@ const SIZES = [
   [1080, 1350],
 ];
 
-/** The page's words, the same as sharePageWords in packages/core/src/share-links.ts. */
-export function pageWords(name) {
-  return {
-    title: name ? `Train with ${name} on 4Core` : "Train on 4Core",
-    description: name ? `${name} trains with 4Core. Join free and train together.` : "Join 4Core free and train together.",
-    join: "Join 4Core",
-    alt: name ? `${name}’s 4Core card` : "A 4Core card",
-    removedTitle: "This link has been removed",
-    removedBody: "The person who shared it has taken it down.",
-    unavailableTitle: "This page isn’t available right now",
-    unavailableBody: "Try again in a moment.",
-  };
-}
-
 const tidy = (x, max) =>
   typeof x === "string"
     ? x
@@ -38,6 +24,27 @@ const tidy = (x, max) =>
         .trim()
         .slice(0, max)
     : "";
+
+/** The page's words, the same as sharePageWords in packages/core/src/share-links.ts. */
+export function pageWords(name, cardTitle = "") {
+  const card = tidy(cardTitle, 80);
+  const alt = name ? `${name}’s 4Core card` : "A 4Core card";
+  return {
+    title: name ? `Train with ${name} on 4Core` : "Train on 4Core",
+    description: name ? `${name} trains on 4Core. Join free and train together.` : "Join 4Core free and train together.",
+    what: "4Core is a free app for training plans, workouts and training with friends.",
+    join: "Join 4Core",
+    alt: card ? `${alt}: ${card}` : alt,
+    report: "Report this page",
+    removedTitle: "This link has been removed",
+    removedBody: "The card it showed has been taken down.",
+    unavailableTitle: "This page isn’t available right now",
+    unavailableBody: "Try again in a moment.",
+  };
+}
+
+/** Report this page: an email to support with the link id in the subject (shareReportHref in core). No form. */
+export const reportHref = (id) => `mailto:support@4corenutrition.com?subject=${encodeURIComponent(`Report public page ${ID.test(id) ? id : ""}`)}`;
 
 /** A row from public_share_link as the page shows it, or null. Only these fields, whatever else arrives. */
 export function linkView(row) {
@@ -64,7 +71,7 @@ export const imageUrl = (supabaseUrl, path) => `${supabaseUrl.replace(/\/+$/, ""
 
 /** The page for a live link. */
 export function sharePage(view, { id, supabaseUrl, config }) {
-  const words = pageWords(view.name);
+  const words = pageWords(view.name, view.title);
   const image = imageUrl(supabaseUrl, view.imagePath);
   const url = `${config.origin}/s/${id}`;
   const join = view.friendCode ? `/invite/${view.friendCode}` : "/";
@@ -93,8 +100,10 @@ export function sharePage(view, { id, supabaseUrl, config }) {
 <h1>${e(words.title)}</h1>
 <figure class="share-card"><img src="${e(image)}" alt="${e(words.alt)}" width="${view.width}" height="${view.height}"></figure>
 ${view.title ? `<p class="lede">${e(view.title)}</p>\n` : ""}${stats}
+<p class="share-what">${e(words.what)}</p>
 <a class="button" href="${e(join)}">${e(words.join)}</a>
-{{stores}}`;
+{{stores}}
+<p class="share-report"><a href="${e(reportHref(id))}">${e(words.report)}</a></p>`;
   return layout({ title: e(words.title), description: e(words.description), robots: "noindex", banner: "app", bodyClass: "hero share", head, html }, config);
 }
 
@@ -111,6 +120,20 @@ export function removedPage(config, { unavailable = false } = {}) {
   return layout({ title: `${title} | 4Core`, description: body, robots: "noindex", bodyClass: "hero", html }, config);
 }
 
+/**
+ * The page's content security policy: no script at all, styles, fonts and icons from the site, and pictures from the
+ * site and the back end's storage only. No forms, no framing, no base changes.
+ */
+export function sharePolicy(supabaseUrl) {
+  let images = "'self'";
+  try {
+    images += ` ${new URL(supabaseUrl).origin}`;
+  } catch {
+    // No back end address: the removed page has no card picture.
+  }
+  return `default-src 'none'; img-src ${images}; style-src 'self'; font-src 'self'; script-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
+}
+
 /** Every share page's headers. Pages Functions do not get the ones in public/_headers. */
 export const SHARE_HEADERS = {
   "Content-Type": "text/html; charset=utf-8",
@@ -122,14 +145,17 @@ export const SHARE_HEADERS = {
   "X-Frame-Options": "DENY",
 };
 
+const headersFor = (supabaseUrl, extra = {}) => ({ ...SHARE_HEADERS, "Content-Security-Policy": sharePolicy(supabaseUrl), ...extra });
+
 /**
  * Answers GET /s/<id>. `env` holds SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY (Cloudflare Pages settings, not secret).
  * `fetchImpl` is the fetch to use, so the tests need no network.
  */
 export async function respond({ id, env, config, fetchImpl = fetch }) {
-  const removed = (status) => new Response(removedPage(config, { unavailable: status === 503 }), { status, headers: status === 503 ? { ...SHARE_HEADERS, "Cache-Control": "no-store" } : SHARE_HEADERS });
-  if (typeof id !== "string" || !ID.test(id)) return removed(404);
   const supabaseUrl = env?.SUPABASE_URL;
+  const removed = (status) =>
+    new Response(removedPage(config, { unavailable: status === 503 }), { status, headers: headersFor(supabaseUrl, status === 503 ? { "Cache-Control": "no-store" } : {}) });
+  if (typeof id !== "string" || !ID.test(id)) return removed(404);
   const key = env?.SUPABASE_PUBLISHABLE_KEY;
   if (!supabaseUrl || !key) {
     console.error("Share links need SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in the Pages settings.");
@@ -150,5 +176,5 @@ export async function respond({ id, env, config, fetchImpl = fetch }) {
   }
   const view = linkView(Array.isArray(rows) ? rows[0] : null);
   if (!view) return removed(404);
-  return new Response(sharePage(view, { id, supabaseUrl, config }), { status: 200, headers: SHARE_HEADERS });
+  return new Response(sharePage(view, { id, supabaseUrl, config }), { status: 200, headers: headersFor(supabaseUrl) });
 }
