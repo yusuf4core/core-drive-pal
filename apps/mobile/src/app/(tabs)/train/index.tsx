@@ -222,7 +222,7 @@ function TodayCard({ next }: { next: NonNullable<ReturnType<typeof nextUpSession
       {/* Wraps at large text sizes, so the length pill never runs off the card. */}
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.sm }}>
         <Text variant="label" style={{ color: immersive.label }}>{t("screens:tabs.train.todaySSession")}</Text>
-        <View style={{ paddingHorizontal: space.md, paddingVertical: 4, borderRadius: radius.pill, borderWidth: 1, borderColor: "rgba(255,255,255,0.24)" }}>
+        <View style={{ paddingHorizontal: space.md, paddingVertical: 4, borderRadius: radius.pill, borderWidth: 1, borderColor: immersive.hairlineStrong }}>
           <Text variant="caption" style={{ color: immersive.dim }}>{t("screens:tabs.train.min", { estMinutes: day.estMinutes, loadLabel: loadLabel(day.load, true) })}</Text>
         </View>
       </View>

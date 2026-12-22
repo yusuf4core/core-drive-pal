@@ -1,6 +1,7 @@
 // Label and value rows (the Fuel macros, the Energy core's parts): how wide each side is at this text size, so a
 // group can decide as one whether its values go on a line of their own (stackLabelRows in core).
 import { stackLabelRows } from "@4core/core/display";
+import { runKindsOneRow, runKindWords } from "@4core/core/run-figures";
 import { type as typeScale } from "../ui/tokens";
 import { lineWidth, ringFont } from "./ring-label";
 
@@ -44,4 +45,14 @@ export function mealHeaderStacks(title: string, summary: string, width: number, 
   const summaryWidth = lineWidth(summary, ringFont("caption", bold), typeScale.caption.fontSize * Math.min(fontScale, MAX_SCALE));
   const buttons = mealButtonsWidth(fontScale, bold);
   return stackLabelRows([{ label: titleWidth, value: buttons }, { label: summaryWidth, value: buttons }], width, ROW_GAP);
+}
+
+/**
+ * Whether the run start screen's activity choices fit one row of equal columns in `width` points: every part of every
+ * name (bodyStrong, which grows to twice its size) fits its column whole (runKindsOneRow in core).
+ */
+export function runKindsFitOneRow(labels: string[], width: number, gap: number, fontScale: number, bold = false): boolean {
+  const font = ringFont("bodyStrong", bold);
+  const size = typeScale.bodyStrong.fontSize * Math.min(fontScale, MAX_SCALE);
+  return runKindsOneRow({ words: labels.map((l) => runKindWords(l).map((w) => lineWidth(w, font, size))), width, gap });
 }

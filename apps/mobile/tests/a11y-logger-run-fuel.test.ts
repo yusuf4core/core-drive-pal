@@ -5,6 +5,7 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { runKindsFitOneRow } from "../src/lib/label-rows";
 import { space, touch } from "../src/ui/tokens";
 
 const root = join(import.meta.dir, "..");
@@ -198,7 +199,10 @@ describe("A-025 and the run figures' spoken labels", () => {
 
   test("the status line still says paused or auto-paused after a crash, on one line whatever it says", () => {
     const status = elementAt(live, live.indexOf('accessibilityLiveRegion="polite"'));
-    expect(status).toContain("{runStatusLine({ status: run.status, words: GPS_STATUS_TEXT[run.status], recovered })}</Text>");
+    expect(live).toContain("const status = runStatusLine({ status: run.status, words: GPS_STATUS_TEXT[run.status], recovered });");
+    // Shown short, with the session's own word first; heard whole (runStatusLine in core).
+    expect(status).toContain("{status.shown}</Text>");
+    expect(prop(status, "accessibilityLabel")).toBe("status.spoken");
     // A wrap would change the header's height at a stop, and with it the figures' area (runFiguresRoom).
     expect(prop(status, "numberOfLines")).toBe("RUN_FIXED.statusLines");
     expect(status).toContain(" adjustsFontSizeToFit ");
@@ -250,17 +254,76 @@ describe("A-025 and the run figures' spoken labels", () => {
   });
 });
 
-describe("A-002: switches on the always-dark screens use the immersive purple", () => {
+describe("A-002: switches on the always-dark screens use the immersive mark purple", () => {
+  // immersive.accent is too light under the switch's white thumb; accentMark keeps 3:1 (text-contrast.test.ts).
   test("the spoken splits switch on the run screen", () => {
-    expect(fn(run, "CuesRow")).toContain("trackColor={{ true: immersive.accent }}");
+    expect(fn(run, "CuesRow")).toContain("trackColor={{ true: immersive.accentMark }}");
   });
 
-  test("the together strip's switch follows its ground", () => {
-    expect(read("src/components/together/TogetherStrip.tsx")).toContain("trackColor={{ true: tone.accent }}");
+  test("the together strip's switch follows its ground: immersive.accentMark on dark, accentMark on the theme", () => {
+    const strip = read("src/components/together/TogetherStrip.tsx");
+    expect(strip).toContain("trackColor={{ true: tone.mark }}");
+    expect(strip).toContain("mark: immersive.accentMark");
+    expect(strip).toContain("mark: c.accentMark");
+  });
+});
+
+describe("the run start screen: Start is always on screen", () => {
+  const start = fn(run, "Start");
+
+  test("the content scrolls in the app's scroll view, and Start is pinned below it, outside the scroll", () => {
+    const scroll = elementAt(start, start.indexOf("<KeyboardScroll"));
+    // The content fills the scroll, so the spacer still pushes the card down when it fits (as before).
+    expect(prop(scroll, "contentContainerStyle")).toMatch(/^\{ flexGrow: 1, /);
+    // The scroll takes the room left above the footer, inside a column that fills the screen: the footer can never be
+    // pushed off the bottom, however tall the content.
+    expect(prop(scroll, "style")).toBe("{ flex: 1 }");
+    const column = start.slice(start.indexOf("  return (\n") + 11, start.indexOf("<KeyboardScroll")).trim();
+    expect(column).toBe("<View style={{ flex: 1 }}>");
+    expect(start).not.toContain("<ScrollView");
+    for (const pinned of ["onPress={() => void start()}", 'tx("screens:run.index.openSettings")']) {
+      expect(scroll).not.toContain(pinned);
+      expect(start.indexOf(pinned)).toBeGreaterThan(start.indexOf(scroll) + scroll.length);
+    }
+    // Everything else stays in the scroll: the activities, the route entry (route suggestions), the location card,
+    // spoken splits and an error.
+    // (With route suggestions merged, its entry goes here too, straight after the choices.)
+    for (const inside of ["GPS_KINDS.map(", "<SuggestRouteEntry kind={kind} />", "<CuesRow />", "<MapPin", 'accessibilityRole="alert"']) expect(scroll).toContain(inside);
+  });
+
+  test("Start keeps its size from core, and its word is capped so it fits inside it", () => {
+    const button = elementAt(start, start.indexOf("onPress={() => void start()}"));
+    expect(button).toContain("width: RUN_START.button, height: RUN_START.button");
+    expect(button).toContain("maxFontSizeMultiplier={RUN_START.labelMaxScale}");
+    expect(start).toContain("paddingTop: RUN_START.gap");
+  });
+
+  test("the activity choices are one row while every word fits, else wrap as whole names; each a full-size target", () => {
+    const choices = elementAt(start, start.indexOf("GPS_KINDS.map(") - 40);
+    expect(choices).toContain('flexWrap: "wrap"');
+    expect(choices).toContain("minHeight: touch");
+    expect(choices).toContain("oneRow ? { flex: 1 } : { flexGrow: 1, paddingHorizontal: space.md");
+    expect(start).toContain("const oneRow = runKindsFitOneRow(GPS_KINDS.map((k) => k.label), windowWidth - 2 * space.xl, space.sm, fontScale, bold);");
+  });
+
+  test("on an iPhone SE the choices are one row at the default size, as before, and wrap from the larger sizes", () => {
+    const names = ["Run", "Walk", "Ride", "Hike", "Open-water swim"];
+    const se = 375 - 2 * space.xl;
+    expect(runKindsFitOneRow(names, se, space.sm, 1)).toBe(true);
+    expect(runKindsFitOneRow(names, se, space.sm, 1, true)).toBe(true);
+    // xxxLarge (1.35) and the accessibility sizes: “water” no longer fits a fifth of the row, so they wrap.
+    expect(runKindsFitOneRow(names, se, space.sm, 1.35)).toBe(false);
+    expect(runKindsFitOneRow(names, se, space.sm, 3.1, true)).toBe(false);
   });
 });
 
 describe("A-018 and A-019: the Fuel meal cards", () => {
+  test("Add on each meal card is a full-size target, as the audit asks of primary actions", () => {
+    const add = elementAt(fuel, fuel.indexOf('accessibilityLabel={t("screens:tabs.fuel.addTo"'));
+    expect(add).toContain("minHeight: touch");
+    expect(add).not.toContain("minHeight: 44");
+  });
+
   test("Copy from yesterday is a full-size target", () => {
     const copy = elementAt(fuel, fuel.indexOf("onPress={() => copyYesterday(s)}"));
     expect(copy).toContain("minHeight: touch");
