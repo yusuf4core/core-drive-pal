@@ -108,7 +108,7 @@ begin
   if coalesce((sw ->> 'streak')::boolean, false)
     and not exists (select 1 from jsonb_array_elements(queued) q where q ->> 'type' = 'streak')
     and now_min >= 1140 and now_min < 1290
-    and streak_days >= 2 and secured is not null and secured <> d
+    and streak_days >= 2 and secured is not null and secured::date < d::date
     and d::date - secured::date <= 1 + greatest(0, freezes) then
     return jsonb_build_object('type', 'streak', 'day', d, 'streak', streak_days);
   end if;

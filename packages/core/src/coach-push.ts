@@ -152,10 +152,14 @@ function sessionMinutes(f: Pick<CoachFacts, "minor" | "session">): { minutes?: n
   return { minutes: Math.round(m) };
 }
 
-/** Whether the streak is still going today: kept yesterday, or with freezes to cover the days between. */
-export function streakAlive(f: Pick<CoachFacts, "securedOn" | "freezes" | "date">): boolean {
+/**
+ * Whether the streak is at risk today: still going (kept yesterday, or with freezes to cover the days between) and
+ * not yet kept today (or on a later day, as a member just back from a journey may have).
+ */
+export function streakAtRisk(f: Pick<CoachFacts, "securedOn" | "freezes" | "date">): boolean {
   if (!f.securedOn) return false;
-  return daysBetween(f.securedOn, f.date) <= 1 + Math.max(0, f.freezes);
+  const gap = daysBetween(f.securedOn, f.date);
+  return gap >= 1 && gap <= 1 + Math.max(0, f.freezes);
 }
 
 /**
@@ -179,7 +183,7 @@ export function coachPushDue(f: CoachFacts): CoachPush | null {
     return { type: "session", day: f.date, dayId: f.session!.dayId, ...sessionMinutes(f) };
   }
 
-  if (f.switches.streak && !done("streak") && f.time >= STREAK_FROM && f.time < STREAK_UNTIL && f.streakDays >= STREAK_MIN_DAYS && f.securedOn !== f.date && streakAlive(f)) {
+  if (f.switches.streak && !done("streak") && f.time >= STREAK_FROM && f.time < STREAK_UNTIL && f.streakDays >= STREAK_MIN_DAYS && streakAtRisk(f)) {
     return { type: "streak", day: f.date, streak: f.streakDays };
   }
 

@@ -62,6 +62,8 @@ export function factsGrid(): CoachFacts[] {
   // Every time against every switch setting, with the rest random.
   for (const time of times) for (const switches of switchesList) out.push({ ...base(), time, switches });
   for (let i = 0; i < 2500; i++) out.push(base());
+  // And members a push could reach (no live session, nothing queued yet, a plan), so most cases decide a push.
+  for (let i = 0; i < 2000; i++) out.push({ ...base(), live: false, hasPlan: true, queued: rand() < 0.7 ? [] : pick(queuedList), switches: { ...pick(switchesList), digest: rand() < 0.7, session: rand() < 0.7, streak: rand() < 0.7 } });
   return out;
 }
 
@@ -79,7 +81,7 @@ async function agreementChecks(admin: SupabaseClient, check: Check): Promise<voi
       if (r.error || canon(r.data ?? null) !== canon(core)) differ.push({ facts, db: r.data, core, error: r.error?.message });
     });
   }
-  check(`coach push: the database agrees with core over ${grid.length} members and moments (${pushes} pushes)`, differ.length === 0 && pushes > 200, differ.slice(0, 3));
+  check(`coach push: the database agrees with core over ${grid.length} members and moments (${pushes} pushes)`, differ.length === 0 && pushes > 400, differ.slice(0, 3));
 }
 
 export async function coachPushChecks(url: string, publishable: string, admin: SupabaseClient, check: Check): Promise<void> {
@@ -257,7 +259,9 @@ export async function coachPushChecks(url: string, publishable: string, admin: S
     await job(at(D, "19:00"));
     const seven = await rows(all);
     check("coach push: streak at risk in the evening", canon(seven.filter((r) => r.user_id === cal).map((r) => r.payload)) === canon([{ type: "streak", day: D, streak: 6 }]));
-    check("coach push: no streak push when today is kept or the streak is 1", !seven.some((r) => r.user_id === dee || r.user_id === eve));
+    // Dee kept today; Eve's streak is 1. (Even the evening before, when Dee's streak was kept on a later day, nothing.)
+    const deeEve = seven.filter((r) => r.user_id === dee || r.user_id === eve);
+    check("coach push: no streak push when today is kept or the streak is 1", deeEve.length === 0, deeEve.map((r) => r.payload));
     check("coach push: never more than 2 a day", seven.filter((r) => r.user_id === ada).length === 2);
     await job(at(D, "19:15"));
     check("coach push: streak at risk goes once", (await rows([cal])).length === 1);

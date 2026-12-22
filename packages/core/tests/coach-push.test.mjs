@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import {
   accountHasCoachPushes, COACH_SWITCHES_OFF, coachClock, coachPushDue, coachPushLink, coachPushSwitch, coachSwitchPatch, dayPart,
-  DEFAULT_SESSION_TIME, readCoachSwitches, reminderTime, SESSION_TIME_CHOICES, SLOT_TIMES, streakAlive,
+  DEFAULT_SESSION_TIME, readCoachSwitches, reminderTime, SESSION_TIME_CHOICES, SLOT_TIMES, streakAtRisk,
 } from "../src/coach-push.ts";
 import { TRAINING_TIME_SLOTS } from "../src/onboarding.ts";
 import { DEFAULT_NOTIFICATIONS } from "../src/preferences.ts";
@@ -135,8 +135,10 @@ describe("streak at risk", () => {
     expect(evening({ securedOn: "2027-01-10" })).toBeNull();
     // A freeze still covers yesterday: the streak is going, and today keeps it.
     expect(evening({ securedOn: "2027-01-10", freezes: 1 })?.type).toBe("streak");
-    expect(streakAlive({ securedOn: "2027-01-11", freezes: 0, date: "2027-01-12" })).toBe(true);
-    expect(streakAlive({ securedOn: null, freezes: 3, date: "2027-01-12" })).toBe(false);
+    expect(streakAtRisk({ securedOn: "2027-01-11", freezes: 0, date: "2027-01-12" })).toBe(true);
+    expect(streakAtRisk({ securedOn: null, freezes: 3, date: "2027-01-12" })).toBe(false);
+    // Kept on a later day than this one (just back from a journey): nothing at risk.
+    expect(evening({ securedOn: "2027-01-13" })).toBeNull();
   });
 
   it("never during a live session, or with the switch off", () => {
