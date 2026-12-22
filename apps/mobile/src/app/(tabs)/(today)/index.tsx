@@ -15,6 +15,7 @@ import { NextUpSkeleton } from "@/components/Skeletons";
 import { GettingStartedCard } from "@/components/today/GettingStartedCard";
 import { GreetingTitle } from "@/components/today/GreetingTitle";
 import { BodyCard, CheckInCard } from "@/components/today/BodyCards";
+import { MetricsRow } from "@/components/today/MetricsRow";
 import { useGettingStarted } from "@/data/getting-started";
 import { usePlayFairOnToday } from "@/data/play-fair";
 import { useWeekSetting } from "@/lib/prefs";
@@ -91,6 +92,7 @@ export default function TodayScreen() {
       <CheckInCard />
       {plan.isPending ? <NextUpSkeleton /> : <NextUpCard next={next} planName={plan.data?.plan.name ?? null} />}
       <BodyCard />
+      <MetricsRow />
     </Screen>
   );
 }
