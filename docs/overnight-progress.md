@@ -3,7 +3,7 @@
 Kept by the lead planner (Fable 5.2). Updated after every step. If a session stops, the next one resumes from here:
 read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 22 Dec 09:18 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 22 Dec 09:20 UTC)
 
 - **Please read first: the simulator account.** The iPhone SE simulator my reviewers have used all night is signed in
   to an account with your first name and a hand-picked username (Level 1, 0 XP, no workouts), not to a seeded test
@@ -25,7 +25,7 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
   #85 Maestro flows (spend; now has conflicts with main), #95 Public share links (behind a switch, five decisions
   first: Waiting for Yusuf 1e), #100 privacy, terms, deletion and help pages (also for a lawyer), **#102 date of birth
   and under-18 body rules in the database (new, 07:20 UTC)**, **#106 small back end fixes and #107 recap and Wrapped
-  pushes (new, 22 Dec 07:42 UTC)**. #100, #106 and #107 need only “Update branch”. **#102 (new head `f839916`) and #95 (new head `02568bd`) are ready again: each was brought up to date with main after #108, and the code and words confirmations of each update passed. All of #95, #100, #102, #106 and #107 need “Update branch” (main has #105, #110, #111 and #112 since). All five passed every test on a trial merge with main at `23e160c` (08:55 UTC); the same check against main as it is now (`099f93a`, with #111) is running.**
+  pushes (new, 22 Dec 07:42 UTC)**. #100, #106 and #107 need only “Update branch”. **#102 (new head `f839916`) and #95 (new head `02568bd`) are ready again: each was brought up to date with main after #108, and the code and words confirmations of each update passed. All of #95, #100, #102, #106 and #107 need “Update branch” (main has #105, #110, #111 and #112 since). A reviewer merged each with main as it is now (`099f93a`) in a scratch copy and ran everything (22 Dec 09:20 UTC): all five pass, so CI should be green after “Update branch”.**
 - **For you when it passes:** #109 route suggestions (code passed at `7a64e68`; the UX confirmation has the
   simulator now). Nothing else of mine is in review; back end lanes are held until some of your six merge.
 - **Needs you first, most urgent at the top:**
@@ -1060,3 +1060,5 @@ sign-in, reset password and onboarding only. That fix is in #99.
 - **Not started:** nothing else. Back end lanes are held until some of Yusuf’s six merge. The last two accessibility fix PRs wait for #95.
 - **Waiting for Yusuf, new this morning:** 1j (the crash reporting warning: navigation breadcrumbs very likely lost; four options).
 - No deploys, no live migrations, no EAS updates. Meshy credits used: 0.
+
+**22 Dec 09:20 UTC, after the stop note above.** The trial-merge check came in: all six open branches pass on a merge with main `099f93a`, nothing pushed. Unit tests: #109 4237, #102 4142, #95 4265 (site 77, builds), #106 4165, #107 4165, #100 4146 (site 61, builds); both typechecks clean on all six; `deno check` passes on #109’s function. On #109’s merged run start screen the route entry is still inside the scroll and #111’s cover under the clock is still there. **Still open at this moment:** the #109 UX confirmation still holds the simulator lock (since 09:12 UTC) with its Metro running, and may be cut off by the usage limit: check both on resume. Follow-ups 4 is stopped and not restarted (no branch pushed).
