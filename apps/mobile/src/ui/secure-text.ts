@@ -1,9 +1,8 @@
 // Keeping a hidden password on iOS. Pure, tested in tests/secure-text.test.ts; TextField calls it only for a password
 // field on iOS while the password is hidden.
 //
-// iOS empties a secure field on the first keystroke after it becomes secure while focused (show, then hide, then type)
-// and after the member comes back to it (leave, tap it again, type). The field then holds only the new letter behind
-// one dot. Seen on the simulator: 10 letters, show, hide, “q”, and the field held “q”.
+// iOS empties a secure field on the first keystroke after it becomes secure while focused (show, then hide, then type).
+// The field then holds only the new letter behind one dot. Seen on the simulator: 10 letters, show, hide, “q”, and the field held “q”.
 //
 // How to tell that from what the member meant, without timing (the change event carries no native time, and a busy
 // JavaScript thread can hand two changes over together however far apart they were typed): React Native sends a key
@@ -15,9 +14,10 @@
 // guard and passes through exactly what iOS sent: the old behaviour, never text the member did not type.
 //
 // A selection that is not a caret at the end (Select All, a drag) disarms it at once, and again at the key press.
-// Armed only when the field turns secure while focused, or gains focus while secure, with two or more characters in it.
-// So hide, tap away, tap back and type one letter keeps the password and adds the letter, where iOS alone would leave
-// only the letter.
+// Armed only when the field turns secure while it has focus (our own eye button), with two or more characters in it.
+// Never on focus: iOS also empties a secure field on the first key after the member comes back to it, and that is what
+// members know from every iPhone password field (sign-in after a wrong password: tap back in and retype). Leaving the
+// field disarms it until the next hide while focused.
 // It fires at most once, then disarms. A second empty change, or anything else out of order, disarms it.
 
 export type Guard =
@@ -25,7 +25,7 @@ export type Guard =
   | { kept: string; key: string; emptied: boolean }
   | null;
 
-/** Arms the guard with the field's text when it turns secure while focused or gains focus while secure. */
+/** Arms the guard with the field's text when it turns secure while focused (the eye button hides it). */
 export function armSecure(value: string | undefined): Guard {
   return value && [...value].length >= 2 ? { kept: value, key: null } : null;
 }

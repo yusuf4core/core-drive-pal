@@ -72,7 +72,6 @@ export function TextField({ label, hint, error, attempt, quiet, style, secureTex
           }}
           onFocus={(e) => {
             nativeText.current = rest.value ?? "";
-            if (guarded) secureGuard.current = armSecure(rest.value);
             setFocused(true);
             onFocus?.(e);
           }}

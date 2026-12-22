@@ -133,8 +133,24 @@ describe("the cases seen in review", () => {
     expect(last(run(armSecure(P), [{ key: "z" }, { change: "" }, { change: "z" }]))).toBe(P + "z");
   });
 
-  test("leave, come back, type keeps the text (armed again on focus)", () => {
-    expect(last(run(armSecure(P), [{ select: [11, 11], length: 11 }, { key: "z" }, { change: "" }, { change: "z" }]))).toBe(P + "z");
+  test("hide, blur, focus, type: the guard is off, so iOS's wipe passes through as sent", () => {
+    // Blur disarms and focus does not arm, so TextField runs these with no guard.
+    expect(run(null, [{ select: [11, 11], length: 11 }, { key: "z" }, { change: "" }, { change: "z" }])).toEqual(["", "z"]);
+  });
+
+  test("sign-in retry: after a wrong password, tap back in and retype: only the new password", () => {
+    const retyped = [{ key: "n" }, { change: "" }, { change: "n" }, { key: "e" }, { change: "ne" }, { key: "w" }, { change: "new" }] as Event[];
+    expect(last(run(null, retyped))).toBe("new");
+  });
+
+  test("a caret in the middle disarms it", () => {
+    expect(last(run(armSecure(P), [{ select: [4, 4], length: 11 }, { key: "z" }, { change: "" }, { change: "z" }]))).toBe("z");
+    expect(last(run(armSecure(P), [{ key: "z", atEnd: false }, { change: "" }, { change: "z" }]))).toBe("z");
+  });
+
+  test("the key is counted by code points: a character outside the basic plane is one, two letters are not", () => {
+    expect(last(run(armSecure(P), [{ key: "\u{1D49C}" }, { change: "" }, { change: "\u{1D49C}" }]))).toBe(P + "\u{1D49C}");
+    expect(last(run(armSecure(P), [{ key: "ab" }, { change: "" }, { change: "ab" }]))).toBe("ab");
   });
 
   test("Select All, delete, then type gives only the letter", () => {
@@ -160,8 +176,9 @@ describe("where TextField uses it", () => {
     expect(field).not.toMatch(/onChangeText\?\.\(text\)/);
   });
 
-  test("armed on focus while hidden and on hiding while focused; showing or leaving disarms it", () => {
-    expect(field).toContain("if (guarded) secureGuard.current = armSecure(rest.value);");
+  test("armed only on hiding while focused, never on focus; showing or leaving disarms it", () => {
+    expect(field.match(/armSecure\(/g)?.length).toBe(1);
+    expect(field).not.toMatch(/onFocus=\{\(e\) => \{[^}]*armSecure/);
     expect(field).toContain('secureGuard.current = password && Platform.OS === "ios" && shown && focused ? armSecure(rest.value) : null;');
     expect(field).toMatch(/onBlur=\{\(e\) => \{\s*secureGuard\.current = null;/);
   });
