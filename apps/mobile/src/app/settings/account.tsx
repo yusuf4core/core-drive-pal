@@ -127,12 +127,13 @@ export default function AccountScreen() {
         <ListRow label={t("screens:settings.account.whatHappensToYourData")} onPress={() => void Linking.openURL(DELETE_URL)} />
       </ListGroup>
 
+      {/* Above Delete account, so a member with Plus knows before the confirm alert (only while Plus is active). */}
+      <PlusDeleteNote />
       <ListGroup>
         <ListRow label={busy ? t("screens:settings.account.deletingYourAccount") : t("screens:settings.account.deleteAccount")} destructive onPress={busy ? undefined : confirm} />
       </ListGroup>
       <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>
         {t("screens:settings.account.yourAccountClosesStraightAway")}</Text>
-      <PlusDeleteNote />
     </Screen>
   );
 }

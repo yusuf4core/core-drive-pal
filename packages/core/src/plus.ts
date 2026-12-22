@@ -125,6 +125,28 @@ export function plusMayBeOffered(x: { available: boolean; age: number; place: Pl
 /** Under 18s never load the store at all: no SDK set-up, no products, no sign-in to the store. */
 export const mayUseStore = (age: number): boolean => Number.isFinite(age) && age >= PLUS_MIN_AGE;
 
+/**
+ * The store's login on one phone. RevenueCat is configured once per app launch; after that a new member is switched to
+ * with logIn, and a member who signs out (or may not use the store) is logged out, so one member's Plus never shows
+ * for the next. `member` is who the store is logged in as now.
+ */
+export type StoreLogin = { configured: boolean; member: string | null };
+export type StoreLoginStep = "configure" | "logIn" | "logOut" | "none";
+
+export function storeLoginStep(s: StoreLogin, userId: string | null, mayUse: boolean): StoreLoginStep {
+  if (userId === null || !mayUse) return s.member === null ? "none" : "logOut";
+  if (s.member === userId) return "none";
+  return s.configured ? "logIn" : "configure";
+}
+
+/** The login after a step has worked. */
+export function afterStoreLogin(s: StoreLogin, step: StoreLoginStep, userId: string | null): StoreLogin {
+  if (step === "configure") return { configured: true, member: userId };
+  if (step === "logIn") return { ...s, member: userId };
+  if (step === "logOut") return { ...s, member: null };
+  return s;
+}
+
 // ---------------------------------------------------------------- The catalogue
 
 export type PlusPeriod = "monthly" | "annual";
@@ -179,15 +201,19 @@ export function refundUrl(store: Store): string {
 /** What the store says about a product, when it has answered. priceString is already in the member's currency. */
 export type StorePrice = { priceString?: string | null; price?: number | null; currencyCode?: string | null };
 
-/** The catalogue price as the store would write it, for when the store has not answered: £4.99. */
-function cataloguePrice(period: PlusPeriod): string {
-  return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(PLUS_CATALOGUE[period].pence / 100);
+/**
+ * The price to show: the store's own string, in the member's currency, or null while the store has not answered (or
+ * has no such plan). Never a figure written here: a member paying in euros must never see pounds. `period` is kept so
+ * callers read the same at every use.
+ */
+export function plusPrice(_period: PlusPeriod, store?: StorePrice | null): string | null {
+  const s = store?.priceString?.trim();
+  return s ? s : null;
 }
 
-/** The price to show: the store's own string when there is one, else the catalogue's. */
-export function plusPrice(period: PlusPeriod, store?: StorePrice | null): string {
-  const s = store?.priceString?.trim();
-  return s ? s : cataloguePrice(period);
+/** The plans the store offers right now, in order: a plan without a store price is not offered. */
+export function offeredPlans(prices: { monthly?: StorePrice | null; annual?: StorePrice | null }): PlusPeriod[] {
+  return PLUS_PERIODS.filter((p) => plusPrice(p, prices[p]) !== null);
 }
 
 /**
@@ -206,14 +232,14 @@ export function yearlySavingPercent(monthly?: StorePrice | null, annual?: StoreP
 
 /**
  * The yearly plan's price per month, for the key information (the law asks for the monthly equivalent of a plan that is
- * not monthly). Worked out from the store's own yearly price and currency, or the catalogue's while the store has not
- * answered. Rounded UP to the currency's smallest unit (to the penny for pounds), so it is never less than the real
- * cost: £37.99 a year is £3.17 a month (37.99 / 12 = 3.1658...). Shown smaller than, and after, the billed amount.
+ * not monthly). Worked out only from the store's own yearly price and currency: null until the store answers. Rounded
+ * UP to the currency's smallest unit (to the penny for pounds), so it is never less than the real cost: £37.99 a year
+ * is £3.17 a month (37.99 / 12 = 3.1658...). Shown smaller than, and after, the billed amount.
  */
 export function monthlyEquivalent(annual?: StorePrice | null): string | null {
-  const fromStore = annual?.price != null && annual.price > 0 && Boolean(annual.currencyCode);
-  const amount = fromStore ? annual!.price! : PLUS_CATALOGUE.annual.pence / 100;
-  const currency = fromStore ? annual!.currencyCode! : "GBP";
+  if (!(annual?.price != null && annual.price > 0 && annual.currencyCode)) return null;
+  const amount = annual.price;
+  const currency = annual.currencyCode;
   let format: Intl.NumberFormat;
   try {
     format = new Intl.NumberFormat(locale(), { style: "currency", currency });
@@ -245,6 +271,9 @@ export const PLUS_BENEFITS: ReadonlyArray<{ id: PlusFeature; built: boolean }> =
   { id: "cosmetics", built: false },
 ];
 
+/** The Plus features a member can use today: only these may be listed or sold. */
+export const builtPlusFeatures = (): PlusFeature[] => PLUS_BENEFITS.filter((b) => b.built).map((b) => b.id);
+
 export function plusBenefits(opts: { includeUnbuilt?: boolean } = {}): Array<{ id: PlusFeature; title: string; body: string }> {
   return PLUS_BENEFITS.filter((b) => b.built || opts.includeUnbuilt).map((b) => ({
     id: b.id,
@@ -257,9 +286,10 @@ export function plusBenefits(opts: { includeUnbuilt?: boolean } = {}): Array<{ i
 export const storeName = (store: Store): string => t(store === "play" ? "plus:store.play" : "plus:store.appStore");
 
 /** One plan's lines on the paywall: its name, the billed price, the yearly plan's monthly equivalent (shown smaller,
- * after the billed price), the yearly saving and the renewal. */
+ * after the billed price) and the yearly saving. Null when the store has no price for it: that plan is not offered. */
 export function planLines(period: PlusPeriod, prices: { monthly?: StorePrice | null; annual?: StorePrice | null }) {
   const price = plusPrice(period, prices[period]);
+  if (price === null) return null;
   const saving = period === "annual" ? yearlySavingPercent(prices.monthly, prices.annual) : null;
   const equivalent = period === "annual" ? monthlyEquivalent(prices.annual) : null;
   return {
@@ -267,14 +297,15 @@ export function planLines(period: PlusPeriod, prices: { monthly?: StorePrice | n
     price: t(period === "monthly" ? "plus:paywall.perMonth" : "plus:paywall.perYear", { price }),
     perMonth: equivalent ? t("plus:paywall.equivalent", { price: equivalent }) : null,
     saving: saving ? t("plus:paywall.saving", { percent: saving }) : null,
-    renews: t(period === "monthly" ? "plus:paywall.renewsMonthly" : "plus:paywall.renewsAnnual"),
     button: t(period === "monthly" ? "plus:paywall.subscribeMonthly" : "plus:paywall.subscribeAnnual", { price }),
   };
 }
 
+/** A plan's name, for its card while the store's price is on its way. */
+export const planName = (period: PlusPeriod): string => t(period === "monthly" ? "plus:paywall.monthly" : "plus:paywall.annual");
+
 /** Every word on the paywall except the plans, for this store. `feature`: the Plus feature the member tapped, if any. */
-export function paywallCopy(store: Store, feature?: PlusFeature | null) {
-  const name = storeName(store);
+export function paywallCopy(_store: Store, feature?: PlusFeature | null) {
   return {
     title: t("plus:paywall.title"),
     fromFeature: feature ? t("plus:paywall.fromFeature", { feature: t(`plus:benefits.${feature}.title`, BENEFIT_PARAMS) }) : null,
@@ -283,17 +314,15 @@ export function paywallCopy(store: Store, feature?: PlusFeature | null) {
     choose: t("plus:paywall.choose"),
     chooseFirst: t("plus:paywall.chooseFirst"),
     subscribe: t("plus:paywall.subscribe"),
-    payment: t("plus:paywall.payment", { store: name }),
-    cancel: t(store === "play" ? "plus:paywall.cancelPlay" : "plus:paywall.cancelAppStore"),
-    openStore: t(store === "play" ? "plus:paywall.openPlay" : "plus:paywall.openAppStore"),
     restore: t("plus:paywall.restore"),
     terms: t("plus:paywall.terms"),
     privacy: t("plus:paywall.privacy"),
-    freeNote: t("plus:paywall.freeNote"),
+    doneNext: t("plus:state.doneNext"),
   };
 }
 
-export type PaywallState = "loading" | "ready" | "offline" | "unavailable" | "subscribed" | "cancelled" | "failed" | "pending" | "done";
+/** `notSaved`: 4Core could not keep its record of what was shown, so the store's sheet never opened and nothing was bought. */
+export type PaywallState = "loading" | "ready" | "offline" | "unavailable" | "subscribed" | "cancelled" | "failed" | "notSaved" | "pending" | "done";
 
 /** The line for a paywall state other than ready, or null. */
 export function paywallStateLine(state: PaywallState, store: Store): string | null {
@@ -305,8 +334,9 @@ export function paywallStateLine(state: PaywallState, store: Store): string | nu
     case "subscribed": return t("plus:state.subscribed");
     case "cancelled": return t("plus:state.cancelled");
     case "failed": return t("plus:state.failed", { store: s });
+    case "notSaved": return t("plus:state.notSaved");
     case "pending": return t("plus:state.pending", { store: s });
-    case "done": return t("plus:state.done");
+    case "done": return t("plus:state.done", BENEFIT_PARAMS);
     default: return null;
   }
 }
@@ -314,27 +344,48 @@ export function paywallStateLine(state: PaywallState, store: Store): string | nu
 /**
  * The key information the UK subscription rules ask for (Consumer Subscription Contracts Regulations 2026, from
  * 1 January 2027; docs/legal-review.md, 4Core Plus): together, set apart, directly above the buy button, readable with
- * no link. One idea a line. Prices come from the store; the yearly plan leads with the billed amount and shows its
- * monthly equivalent smaller after it (Google and Apple both require the billed amount to lead).
+ * no link. Three short groups, one idea a line. Prices are only the store's own: null until the store answers, and a
+ * plan the store does not offer is left out. The billed amount leads and the yearly plan's monthly equivalent follows it,
+ * smaller (Google and Apple both require the billed amount to lead).
  */
 export function keyInformation(store: Store, prices: { monthly?: StorePrice | null; annual?: StorePrice | null }) {
+  const offered = offeredPlans(prices);
+  if (!offered.length) return null;
   const monthly = plusPrice("monthly", prices.monthly);
   const annual = plusPrice("annual", prices.annual);
   const equivalent = monthlyEquivalent(prices.annual);
   const play = store === "play";
+  const plans = offered.map((period) =>
+    period === "monthly"
+      ? { period, billed: t("plus:key.monthly", { price: monthly }), perMonth: null as string | null }
+      : { period, billed: t("plus:key.annual", { price: annual }), perMonth: equivalent ? t("plus:paywall.equivalent", { price: equivalent }) : null },
+  );
+  const minimum = monthly && annual
+    ? t("plus:key.minimum", { monthly, annual })
+    : t("plus:key.minimumOne", { price: monthly ?? annual, plan: planName(offered[0]!).toLowerCase() });
   return {
     title: t("plus:key.title"),
-    renews: t("plus:key.renews"),
-    plans: [
-      { period: "monthly" as const, billed: t("plus:key.monthly", { price: monthly }), perMonth: null as string | null },
-      { period: "annual" as const, billed: t("plus:key.annual", { price: annual }), perMonth: equivalent ? t("plus:paywall.equivalent", { price: equivalent }) : null },
-    ],
-    minimum: t("plus:key.minimum", { monthly, annual }),
-    cancel: t(play ? "plus:key.cancelPlay" : "plus:key.cancelAppStore"),
-    reminders: t("plus:key.reminders"),
-    coolingOff: t("plus:key.coolingOff", { company: t(play ? "plus:store.google" : "plus:store.apple") }),
-    priceChange: t("plus:key.priceChange"),
+    paying: { lead: t("plus:key.paying"), renews: t("plus:key.renews"), plans, minimum },
+    cancelling: { lead: t("plus:key.cancelling"), cancel: t(play ? "plus:key.cancelPlay" : "plus:key.cancelAppStore") },
+    reminders: {
+      lead: t("plus:key.remindersAndRefunds"),
+      lines: [
+        t("plus:key.reminders"),
+        t("plus:key.coolingOff", { company: t(play ? "plus:store.google" : "plus:store.apple"), where: t(play ? "plus:key.refundWherePlay" : "plus:key.refundWhereAppStore") }),
+        t("plus:key.priceChange"),
+      ],
+    },
   };
+}
+
+/** Every line of the key information, in reading order (for the tests and the copy record). */
+export function keyInformationLines(k: NonNullable<ReturnType<typeof keyInformation>>): string[] {
+  return [
+    k.title,
+    k.paying.lead, k.paying.renews, ...k.paying.plans.flatMap((x) => [x.billed, x.perMonth].filter((l): l is string => Boolean(l))), k.paying.minimum,
+    k.cancelling.lead, k.cancelling.cancel,
+    k.reminders.lead, ...k.reminders.lines,
+  ];
 }
 
 /**
@@ -342,7 +393,7 @@ export function keyInformation(store: Store, prices: { monthly?: StorePrice | nu
  * member was told. Bump it whenever a paywall, key information or plan line changes: plus.test.mjs holds a fingerprint
  * of those words and fails until both are updated together.
  */
-export const PAYWALL_COPY_VERSION = "2026-12-22.2";
+export const PAYWALL_COPY_VERSION = "2026-12-22.3";
 
 // ---------------------------------------------------------------- Profile > Subscription
 
@@ -372,17 +423,20 @@ export function subscriptionLines(s: PlusStanding, date: (iso: string) => string
   const none = { manage: null, otherStore: null, refund: null };
   if (s.kind === "youth") return { plan: t("plus:subscription.free"), lines: [t("plus:subscription.youth")], ...none };
   if (s.kind === "unavailable") return { plan: t("plus:subscription.free"), lines: [t("plus:subscription.freeToUse"), t("plus:state.unavailable")], ...none };
-  if (s.kind === "free") return { plan: t("plus:subscription.free"), lines: [t("plus:subscription.whatPlusIs")], ...none };
+  if (s.kind === "free") return { plan: t("plus:subscription.free"), lines: [t("plus:subscription.whatPlusIs", BENEFIT_PARAMS)], ...none };
   const plan = s.period ? t(s.period === "monthly" ? "plus:subscription.plusMonthly" : "plus:subscription.plusAnnual") : t("plus:subscription.plus");
   const lines: string[] = [];
-  if (s.billingIssue) lines.push(t("plus:subscription.billingIssue", { store: storeName(s.store) }));
-  if (s.periodEnd) {
-    const when = date(s.periodEnd);
+  const when = s.periodEnd ? date(s.periodEnd) : null;
+  if (s.billingIssue) {
+    // The store is retrying: say what is true, not that it renews.
+    lines.push(when ? t("plus:subscription.billingIssueUntil", { store: storeName(s.store), date: when }) : t("plus:subscription.billingIssue", { store: storeName(s.store) }));
+  } else if (when) {
     if (s.willRenew) {
       lines.push(s.price ? t("plus:subscription.renewsOnFor", { date: when, price: s.price }) : t("plus:subscription.renewsOn", { date: when }));
       lines.push(t("plus:subscription.whatCancellingDoes", { date: when }));
     } else {
       lines.push(t("plus:subscription.endsOn", { date: when }));
+      lines.push(t("plus:subscription.endsThen"));
     }
   }
   const play = s.store === "play";

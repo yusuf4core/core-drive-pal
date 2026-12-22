@@ -1,7 +1,6 @@
 // 4Core Plus on the phone: where the member stands, the store's offer and the sync that logs the store in and out.
 // Everything here does nothing while FEATURES.plus is off. Rules and words: packages/core/src/plus.ts.
 import { getPlusRow } from "@4core/api";
-import { ageOn } from "@4core/core/game-replay";
 import { isAdultOn, plusPeriodOf, plusPrice, type PlusPeriod, type PlusStanding, type Store } from "@4core/core/plus";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
@@ -18,10 +17,14 @@ export const plusKeys = {
   offer: (uid: string) => ["plus-offer", uid] as const,
 };
 
-/** The member's age in whole years, or null until the profile has loaded. */
-function useKnownAge(): number | null {
+/**
+ * The age the store check uses, or null until the profile has loaded: 18 for an adult on the UK date (isAdultOn, the
+ * same check as every other Plus rule and the server), else 0. Unknown age is never treated as an adult.
+ */
+function useStoreAge(): number | null {
   const profile = useProfile().data;
-  return profile ? ageOn(profile.date_of_birth, Date.now()) : null;
+  if (!profile) return null;
+  return isAdultOn(profile.date_of_birth, Date.now()) ? 18 : 0;
 }
 
 /**
@@ -30,7 +33,7 @@ function useKnownAge(): number | null {
  */
 export function usePurchasesSync(): void {
   const uid = useUid();
-  const age = useKnownAge();
+  const age = useStoreAge();
   const qc = useQueryClient();
   useEffect(() => {
     if (!FEATURES.plus) return;
@@ -67,7 +70,8 @@ export function usePlusStanding(): { standing: PlusStanding | null; refresh: () 
   if (r?.active && (!r.periodEnd || Date.parse(r.periodEnd) > Date.now())) {
     const from: Store = r.store === "app_store" ? "app_store" : r.store === "play_store" ? "play" : thisStore;
     const period = plusPeriodOf(r.product);
-    return { standing: { kind: "plus", period, periodEnd: r.periodEnd, willRenew: true, billingIssue: false, store: from, price: from === thisStore ? priceOf(period) : null }, refresh };
+    // Whether it renews comes from the webhook's events (will_renew), so a plan cancelled on the other store says it ends.
+    return { standing: { kind: "plus", period, periodEnd: r.periodEnd, willRenew: r.willRenew, billingIssue: false, store: from, price: from === thisStore ? priceOf(period) : null }, refresh };
   }
   if (!purchasesAvailable()) return { standing: { kind: "unavailable" }, refresh };
   return { standing: { kind: "free" }, refresh };

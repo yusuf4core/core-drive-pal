@@ -13,7 +13,7 @@
 //   behind all of this for the simulator and tests. No real purchase is possible with it.
 //
 // Rules and words are packages/core/src/plus.ts.
-import { mayUseStore, PLUS_CATALOGUE, PLUS_ENTITLEMENT_ID, plusPeriodOf, type PlusPeriod, type Store, type StorePrice } from "@4core/core/plus";
+import { afterStoreLogin, mayUseStore, PLUS_CATALOGUE, storeLoginStep, type StoreLogin, PLUS_ENTITLEMENT_ID, plusPeriodOf, type PlusPeriod, type Store, type StorePrice } from "@4core/core/plus";
 import Constants from "expo-constants";
 import { NativeModules, Platform } from "react-native";
 import { FEATURES } from "./features";
@@ -49,7 +49,8 @@ export const fakeStore = Boolean(fake);
 
 type Sdk = typeof import("react-native-purchases").default;
 let sdk: Sdk | null = null;
-let configuredFor: string | null = null;
+/** Configured once per launch; `member` is who the store is logged in as (storeLoginStep in core). */
+let login: StoreLogin = { configured: false, member: null };
 
 /** The SDK, or null when Plus is off, there is no key, or the native module is missing from this build. */
 function loadSdk(): Sdk | null {
@@ -83,25 +84,27 @@ export async function startPurchases(userId: string, age: number): Promise<void>
     return;
   }
   const s = loadSdk();
-  if (!s || configuredFor === userId) return;
+  if (!s) return;
+  const step = storeLoginStep(login, userId, true);
   try {
-    if (configuredFor === null) s.configure({ apiKey, appUserID: userId });
-    else await s.logIn(userId);
-    configuredFor = userId;
+    // configure() once per launch; a later member (after a sign-out) is switched to with logIn, never a second configure.
+    if (step === "configure") s.configure({ apiKey, appUserID: userId });
+    else if (step === "logIn") await s.logIn(userId);
+    login = afterStoreLogin(login, step, userId);
   } catch {
-    configuredFor = null;
+    login = { ...login, member: null };
   }
 }
 
 /** On sign-out: the store forgets the member on this phone. */
 export async function stopPurchases(): Promise<void> {
-  if (!sdk || configuredFor === null) return;
+  if (!sdk || storeLoginStep(login, null, false) === "none") return;
   try {
     await sdk.logOut();
   } catch {
     // Already anonymous: nothing to forget.
   }
-  configuredFor = null;
+  login = afterStoreLogin(login, "logOut", null);
 }
 
 // ---------------------------------------------------------------- Reading and buying
@@ -133,7 +136,7 @@ export async function storePlus(): Promise<StorePlus | null> {
     return null;
   }
   const s = loadSdk();
-  if (!s || configuredFor === null) return null;
+  if (!s || login.member === null) return null;
   try {
     return fromEntitlement(await s.getCustomerInfo());
   } catch {
@@ -154,7 +157,7 @@ export async function plusOffer(): Promise<OfferResult> {
     return fake === "unavailable" ? { ok: false, reason: "unavailable" } : { ok: true, offer: { prices: FAKE_PRICES, has: { monthly: true, annual: true } } };
   }
   const s = loadSdk();
-  if (!s || configuredFor === null) return { ok: false, reason: "unavailable" };
+  if (!s || login.member === null) return { ok: false, reason: "unavailable" };
   try {
     const offerings = await s.getOfferings();
     const o = offerings.all[PLUS_CATALOGUE.offering] ?? offerings.current;
@@ -177,7 +180,7 @@ export async function buyPlus(period: PlusPeriod): Promise<PurchaseOutcome> {
     return "done";
   }
   const s = loadSdk();
-  if (!s || configuredFor === null) return "unavailable";
+  if (!s || login.member === null) return "unavailable";
   try {
     const offerings = await s.getOfferings();
     const o = offerings.all[PLUS_CATALOGUE.offering] ?? offerings.current;
@@ -201,7 +204,7 @@ export async function restorePurchases(): Promise<RestoreResult> {
     return fake === "billing-issue" || fakeState.bought ? "restored" : "nothing";
   }
   const s = loadSdk();
-  if (!s || configuredFor === null) return "nothing";
+  if (!s || login.member === null) return "nothing";
   const info = await s.restorePurchases();
   return fromEntitlement(info) ? "restored" : "nothing";
 }

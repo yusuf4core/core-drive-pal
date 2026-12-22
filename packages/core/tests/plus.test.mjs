@@ -5,7 +5,7 @@ import {
   aiDailyCapFor, COACH_NEVER_SELLS, FREE_AI_USES_A_DAY, FREE_FOR_EVERYONE, FREE_HISTORY_DAYS_PROPOSAL, hasPlusFeature, isAdultOn, manageUrl,
   mayUseStore, paywallCopy, paywallStateLine, planLines, PLUS_AI_USES_A_DAY, PLUS_BANNED_WORDS, PLUS_BENEFITS, PLUS_CATALOGUE, PLUS_FEATURES,
   PLUS_GIVES, PLUS_HISTORY_VIEWS_DAYS, PLUS_NOT_BUSY, PLUS_PRODUCT_IDS, PLUS_STREAK_FREEZES_A_MONTH, plusAccess, plusBenefits, plusMayBeOffered,
-  plusNeverOn, plusPeriodOf, plusPrice, sellsPlus, subscriptionLines, yearlySavingPercent, keyInformation, monthlyEquivalent, PAYWALL_COPY_VERSION, refundUrl,
+  plusNeverOn, plusPeriodOf, plusPrice, sellsPlus, subscriptionLines, yearlySavingPercent, keyInformation, keyInformationLines, monthlyEquivalent, PAYWALL_COPY_VERSION, refundUrl, offeredPlans, builtPlusFeatures, storeLoginStep, afterStoreLogin,
 } from "../src/plus.ts";
 import { FREE_FOREVER_IDS, freeForever } from "../src/free-forever.ts";
 import { AI_DAILY_CAP, aiAllowance, capReachedText, replyBreaks, safeReplacement, usesLeft, usesLeftText } from "../src/coach.ts";
@@ -164,12 +164,53 @@ describe("Plus: the catalogue", () => {
   });
 });
 
+describe("Plus: the store's login on one phone", () => {
+  it("configures once, then switches members with logIn, so one member's Plus never shows for the next", () => {
+    let s = { configured: false, member: null };
+    const go = (uid, mayUse = true) => {
+      const step = storeLoginStep(s, uid, mayUse);
+      s = afterStoreLogin(s, step, uid);
+      return step;
+    };
+    expect(go("member-a")).toBe("configure");
+    expect(go("member-a")).toBe("none");
+    // Sign-out: the store forgets A.
+    expect(go(null, false)).toBe("logOut");
+    expect(s.member).toBeNull();
+    // B signs in on the same phone: logIn as B, never a second configure (which would keep A's customer).
+    expect(go("member-b")).toBe("logIn");
+    expect(s).toEqual({ configured: true, member: "member-b" });
+    // Straight from B to C without a sign-out: still logIn.
+    expect(go("member-c")).toBe("logIn");
+    // An under 18 (or unknown age): logged out, never logged in.
+    expect(go("member-d", false)).toBe("logOut");
+    expect(go("member-d", false)).toBe("none");
+    expect(s.member).toBeNull();
+  });
+});
+
 describe("Plus: prices and the yearly saving", () => {
-  it("shows the store's own price string, else the catalogue's", () => {
-    expect(plusPrice("monthly")).toBe("£4.99");
-    expect(plusPrice("annual", null)).toBe("£37.99");
+  it("shows only the store's own price string: nothing until the store answers", () => {
+    expect(plusPrice("monthly")).toBeNull();
+    expect(plusPrice("annual", null)).toBeNull();
     expect(plusPrice("monthly", { priceString: "€5,49" })).toBe("€5,49");
-    expect(plusPrice("monthly", { priceString: "  " })).toBe("£4.99");
+    expect(plusPrice("monthly", { priceString: "  " })).toBeNull();
+    // A plan the store has no price for is not offered.
+    expect(offeredPlans({})).toEqual([]);
+    expect(offeredPlans({ annual: { priceString: "£37.99" } })).toEqual(["annual"]);
+    expect(offeredPlans({ monthly: { priceString: "£4.99" }, annual: { priceString: "£37.99" } })).toEqual(["monthly", "annual"]);
+  });
+
+  it("no price is written into the paywall, the Subscription screen or the words", () => {
+    const files = [
+      "../../../apps/mobile/src/components/plus/PaywallView.tsx",
+      "../../../apps/mobile/src/components/plus/SubscriptionView.tsx",
+      "../../../apps/mobile/src/app/plus.tsx",
+      "../languages/en-GB/plus.json",
+    ];
+    for (const f of files) expect({ f, price: /[£€$]\s?\d/.test(readFileSync(new URL(f, import.meta.url), "utf8")) }).toEqual({ f, price: false });
+    const core = readFileSync(new URL("../src/plus.ts", import.meta.url), "utf8");
+    expect(core).not.toMatch(/cataloguePrice|PLUS_CATALOGUE\[period\]\.pence/);
   });
 
   it("works out the yearly saving, rounded down so it never overstates", () => {
@@ -185,21 +226,21 @@ describe("Plus: prices and the yearly saving", () => {
     expect(yearlySavingPercent({ price: 1, currencyCode: "GBP" }, { price: 12, currencyCode: "GBP" })).toBeNull();
   });
 
-  it("says the price, the period and that it renews until cancelled", () => {
-    const m = planLines("monthly", {});
+  it("says the price and the period, from the store's own prices only", () => {
+    const prices = { monthly: { priceString: "£4.99", price: 4.99, currencyCode: "GBP" }, annual: { priceString: "£37.99", price: 37.99, currencyCode: "GBP" } };
+    expect(planLines("monthly", {})).toBeNull();
+    expect(planLines("annual", { monthly: prices.monthly })).toBeNull();
+    const m = planLines("monthly", prices);
     expect(m.price).toBe("£4.99 a month");
-    expect(m.renews).toBe("Renews every month until you cancel.");
     expect(m.saving).toBeNull();
+    expect(m.perMonth).toBeNull();
     expect(m.button).toBe("Subscribe for £4.99 a month");
-    const a = planLines("annual", {});
+    const a = planLines("annual", prices);
     expect(a.price).toBe("£37.99 a year");
-    expect(a.renews).toBe("Renews every year until you cancel.");
-    // No store prices yet: no saving claimed.
-    expect(a.saving).toBeNull();
     expect(a.perMonth).toBe("That’s £3.17 a month.");
-    const fromStore = planLines("annual", { monthly: { priceString: "£4.99", price: 4.99, currencyCode: "GBP" }, annual: { priceString: "£37.99", price: 37.99, currencyCode: "GBP" } });
-    expect(fromStore.saving).toBe("36% less than paying monthly for a year");
-    expect(planLines("monthly", {}).perMonth).toBeNull();
+    expect(a.saving).toBe("36% less than paying monthly for a year");
+    // Only the yearly price from the store: no saving claimed.
+    expect(planLines("annual", { annual: prices.annual }).saving).toBeNull();
   });
 
   it("works out the yearly plan's monthly equivalent from the store's price, rounded up to the penny", () => {
@@ -212,36 +253,52 @@ describe("Plus: prices and the yearly saving", () => {
     // Another currency from the store, in its own units.
     expect(monthlyEquivalent({ price: 41.99, currencyCode: "EUR" })).toBe("€3.50");
     expect(monthlyEquivalent({ price: 6100, currencyCode: "JPY" })).toBe("JP¥509");
-    // The store has not answered: from the catalogue, which matches the store's own price.
-    expect(monthlyEquivalent()).toBe("£3.17");
+    // The store has not answered: nothing, never a figure written here.
+    expect(monthlyEquivalent()).toBeNull();
+    expect(monthlyEquivalent({ priceString: "£37.99" })).toBeNull();
     // Never written into the screen: the app reads it from here.
     const screen = readFileSync(new URL("../../../apps/mobile/src/components/plus/PaywallView.tsx", import.meta.url), "utf8");
     expect(screen).not.toMatch(/3\.17|£/);
   });
 
-  it("the key information says everything the rules ask for, one idea a line, with the billed amount first", () => {
+  it("the key information says everything the rules ask for, in three groups, with the billed amount first", () => {
     const prices = { monthly: { priceString: "£4.99", price: 4.99, currencyCode: "GBP" }, annual: { priceString: "£37.99", price: 37.99, currencyCode: "GBP" } };
     const play = keyInformation("play", prices);
     expect(play.title).toBe("Before you subscribe");
-    expect(play.renews).toBe("4Core Plus renews automatically until you cancel.");
-    expect(play.plans).toEqual([
-      { period: "monthly", billed: "Monthly: £4.99 every month.", perMonth: null },
-      { period: "annual", billed: "Yearly: £37.99 every year.", perMonth: "That’s £3.17 a month." },
+    expect(play.paying).toEqual({
+      lead: "Paying",
+      renews: "4Core Plus renews automatically until you cancel.",
+      plans: [
+        { period: "monthly", billed: "Monthly: £4.99 every month.", perMonth: null },
+        { period: "annual", billed: "Yearly: £37.99 every year.", perMonth: "That’s £3.17 a month." },
+      ],
+      minimum: "No minimum term. The least you’ll pay is £4.99 (monthly) or £37.99 (yearly).",
+    });
+    expect(play.cancelling).toEqual({ lead: "Cancelling", cancel: "Cancel any time in Google Play subscriptions. No notice needed. Plus stays on until the end of the period you’ve paid for." });
+    expect(play.reminders.lead).toBe("Reminders and refunds");
+    expect(play.reminders.lines).toEqual([
+      "We’ll email you a reminder 7 to 14 days before a renewal: every 6 months on monthly, and 30 and 7 days before each yearly renewal.",
+      "You can cancel within 14 days of subscribing, and within 14 days after a yearly renewal. To ask for a refund, use Google Play’s refund request page: Google decides refunds, not 4Core. Details are in the 4Core Plus terms.",
+      "If the price changes, we’ll tell you at least 30 days before, and you can cancel first.",
     ]);
-    expect(play.minimum).toBe("No minimum term. The least you’ll pay is £4.99 (monthly) or £37.99 (yearly).");
-    expect(play.cancel).toBe("Cancel any time in Google Play subscriptions. No notice needed. Plus stays on until the end of the period you’ve paid for.");
-    expect(play.reminders).toBe("We’ll email you a reminder 7 to 14 days before a renewal: every 6 months on monthly, and 30 and 7 days before each yearly renewal.");
-    expect(play.coolingOff).toBe("You can cancel within 14 days of subscribing, and within 14 days after a yearly renewal, for a refund from Google. Details are in the 4Core Plus terms.");
-    expect(play.priceChange).toBe("If the price changes, we’ll tell you at least 30 days before, and you can cancel first.");
+    // iPhone: Apple needs auto-renew off at least 24 hours before renewal, so never "No notice needed".
     const ios = keyInformation("app_store", prices);
-    expect(ios.cancel).toContain("your App Store subscriptions");
-    expect(ios.coolingOff).toContain("a refund from Apple");
+    expect(ios.cancelling.cancel).toBe("Cancel any time in your App Store subscriptions. To stop the next payment, cancel at least 24 hours before it renews. Plus stays on until the end of the period you’ve paid for.");
+    expect(ios.cancelling.cancel).not.toMatch(/no notice/i);
+    expect(ios.reminders.lines[1]).toContain("Apple’s Report a Problem page: Apple decides refunds");
+    // The cooling-off line never promises the refund itself: the store decides.
+    for (const k of [play, ios]) expect(k.reminders.lines[1]).not.toMatch(/for a refund from|you(’| wi)ll get (a|your) refund|refund(ed)? in full/i);
     // The yearly line leads with what is billed, never a monthly price.
-    expect(play.plans[1].billed).not.toMatch(/a month/);
+    expect(play.paying.plans[1].billed).not.toMatch(/a month/);
     // No countdowns, deadlines or pressure.
-    for (const line of [play.renews, ...play.plans.map((x) => x.billed), play.minimum, play.cancel, play.reminders, play.coolingOff, play.priceChange]) {
-      expect(line).not.toMatch(/today|hurry|limited|only|now\b/i);
-    }
+    for (const line of keyInformationLines(play)) expect(line).not.toMatch(/today|hurry|limited|only|now\b/i);
+  });
+
+  it("the key information waits for the store, and leaves out a plan it does not offer", () => {
+    expect(keyInformation("play", {})).toBeNull();
+    const yearOnly = keyInformation("play", { annual: { priceString: "£37.99", price: 37.99, currencyCode: "GBP" } });
+    expect(yearOnly.paying.plans.map((x) => x.period)).toEqual(["annual"]);
+    expect(yearOnly.paying.minimum).toBe("No minimum term. The least you’ll pay is £37.99 (yearly).");
   });
 
   it("the paywall's words carry a version, bumped whenever they change", () => {
@@ -249,26 +306,36 @@ describe("Plus: prices and the yearly saving", () => {
     const words = JSON.stringify([file.paywall, file.key, file.state, file.benefits, file.store]);
     const fingerprint = createHash("sha256").update(words).digest("hex").slice(0, 12);
     // Change a paywall word? Bump PAYWALL_COPY_VERSION in plus.ts and put the new fingerprint here.
-    expect({ version: PAYWALL_COPY_VERSION, fingerprint }).toEqual({ version: "2026-12-22.2", fingerprint: "1162e6f15321" });
+    expect({ version: PAYWALL_COPY_VERSION, fingerprint }).toEqual({ version: "2026-12-22.3", fingerprint: "6a1f38492a6f" });
   });
 
-  it("says how to cancel, for each store, and who takes the payment", () => {
-    const play = paywallCopy("play");
-    expect(play.cancel).toContain("Cancel any time in Google Play");
-    expect(play.openStore).toBe("Open Google Play subscriptions");
-    expect(play.payment).toBe("Payment is taken by Google Play when you confirm, and on each renewal.");
-    const ios = paywallCopy("app_store");
-    expect(ios.cancel).toContain("at least 24 hours before it renews");
-    expect(ios.payment).toBe("Payment is taken by the App Store when you confirm, and on each renewal.");
-    expect(paywallStateLine("failed", "app_store")).toBe("That didn’t go through. Try again, or check your account in the App Store.");
+  it("a failed purchase says nothing was charged, and names the store only when its sheet opened", () => {
+    expect(paywallStateLine("failed", "app_store")).toBe("That didn’t go through, and you haven’t been charged. Try again, or check your account in the App Store.");
+    expect(paywallStateLine("notSaved", "app_store")).toBe("That didn’t go through, and you haven’t been charged. Check your connection and try again.");
+    expect(paywallStateLine("notSaved", "play")).not.toMatch(/Google|App Store/);
+  });
+
+  it("the done screen says what changed and where to cancel", () => {
+    expect(paywallStateLine("done", "play")).toBe("You have 4Core Plus. You now get 40 AI uses a day.");
+    expect(paywallCopy("play").doneNext).toBe("Manage or cancel any time in Profile > Subscription.");
+  });
+
+  it("a pending purchase allows for Ask to Buy", () => {
+    expect(paywallStateLine("pending", "app_store")).toContain("If someone else needs to approve it, this can take a while.");
   });
 });
 
 describe("Plus: the paywall lists only what is built", () => {
   it("stage 1 lists the AI uses only; the preview can show every benefit", () => {
-    expect(plusBenefits().map((b) => b.id)).toEqual(PLUS_BENEFITS.filter((b) => b.built).map((b) => b.id));
+    // Change this only when another Plus feature is built and working: the paywall sells exactly this list.
+    expect(builtPlusFeatures()).toEqual(["aiUses"]);
+    expect(plusBenefits().map((b) => b.id)).toEqual(["aiUses"]);
     expect(plusBenefits()[0].title).toBe("40 AI uses a day");
     expect(plusBenefits({ includeUnbuilt: true }).length).toBe(PLUS_FEATURES.length);
+  });
+
+  it("no word promises extras that are not built", () => {
+    for (const line of everyPlusLine()) expect(line).not.toMatch(/other extras|a few extras|more to come|and more\b/i);
   });
 });
 
@@ -278,10 +345,11 @@ function everyPlusLine() {
   for (const store of ["play", "app_store"]) {
     lines.push(...Object.values(paywallCopy(store)).filter(Boolean));
     lines.push(...Object.values(paywallCopy(store, "aiUses")).filter(Boolean));
-    for (const s of ["loading", "offline", "unavailable", "subscribed", "cancelled", "failed", "pending", "done"]) lines.push(paywallStateLine(s, store));
-    for (const p of ["monthly", "annual"]) lines.push(...Object.values(planLines(p, {})).filter(Boolean));
-    const k = keyInformation(store, {});
-    lines.push(k.title, k.renews, k.minimum, k.cancel, k.reminders, k.coolingOff, k.priceChange, ...k.plans.flatMap((x) => [x.billed, x.perMonth].filter(Boolean)));
+    for (const s of ["loading", "offline", "unavailable", "subscribed", "cancelled", "failed", "notSaved", "pending", "done"]) lines.push(paywallStateLine(s, store));
+    const prices = { monthly: { priceString: "£4.99", price: 4.99, currencyCode: "GBP" }, annual: { priceString: "£37.99", price: 37.99, currencyCode: "GBP" } };
+    for (const p of ["monthly", "annual"]) lines.push(...Object.values(planLines(p, prices)).filter(Boolean));
+    lines.push(...keyInformationLines(keyInformation(store, prices)));
+    lines.push(...keyInformationLines(keyInformation(store, { annual: prices.annual })));
     for (const standing of [
       { kind: "youth" }, { kind: "unavailable" }, { kind: "free" },
       { kind: "plus", period: "monthly", periodEnd: future, willRenew: true, billingIssue: false, store },
@@ -332,8 +400,8 @@ describe("Plus: the words", () => {
   it("a billing issue says what to do", () => {
     const s = subscriptionLines({ kind: "plus", period: "monthly", periodEnd: future, willRenew: true, billingIssue: true, store: "play" }, () => "10 February");
     expect(s.plan).toBe("4Core Plus, monthly");
-    expect(s.lines[0]).toBe("Your last payment didn’t go through in Google Play. Update your payment details there to keep Plus.");
-    expect(s.lines[1]).toBe("Renews on 10 February.");
+    // What is true while the store retries: Plus stays on until the grace period's end. Never "Renews on".
+    expect(s.lines).toEqual(["Your last payment didn’t go through in Google Play. Plus stays on until 10 February while you update your details there."]);
   });
 
   it("a renewing plan says the date, the price, Manage or cancel, what cancelling does, and who refunds", () => {
@@ -352,7 +420,7 @@ describe("Plus: the words", () => {
 
   it("a cancelled plan says when it ends and that nothing more is charged", () => {
     const s = subscriptionLines({ kind: "plus", period: "annual", periodEnd: future, willRenew: false, billingIssue: false, store: "app_store" }, () => "10 February", "app_store");
-    expect(s.lines).toEqual(["Plus ends on 10 February. You won’t be charged again."]);
+    expect(s.lines).toEqual(["Plus ends on 10 February. You won’t be charged again.", "Then you’re on the free plan. All your data and your export stay."]);
     expect(s.refund?.line).toBe("Refunds are handled by Apple.");
   });
 
@@ -361,6 +429,10 @@ describe("Plus: the words", () => {
     expect(subscriptionLines(onPlay, (x) => x, "app_store").otherStore).toBe("You subscribed on Google Play. Cancel it in Google Play subscriptions.");
     expect(subscriptionLines({ ...onPlay, store: "app_store" }, (x) => x, "play").otherStore).toBe("You subscribed on the App Store. Cancel it in your App Store subscriptions.");
     expect(subscriptionLines(onPlay, (x) => x, "play").otherStore).toBeNull();
+    // Cancelled on the other store: it ends, it does not renew.
+    const ending = subscriptionLines({ ...onPlay, willRenew: false }, () => "10 February", "app_store");
+    expect(ending.lines[0]).toBe("Plus ends on 10 February. You won’t be charged again.");
+    expect(ending.lines.join(" ")).not.toMatch(/Renews/);
   });
 });
 
@@ -408,6 +480,9 @@ describe("The coach never sells Plus", () => {
       expect({ text, broken: broken.includes("sells") }).toEqual({ text, broken: true });
     }
     const replacement = safeReplacement(["sells"]);
+    // Its own reply, not the general one.
+    expect(replacement).not.toBe(safeReplacement([]));
+    expect(replacement).toBe(safeReplacement(["sells", "youth-long"]));
     expect(sellsPlus(replacement)).toBe(false);
     expect(replacement).not.toMatch(/plus|upgrad|subscri/i);
   });
@@ -438,8 +513,8 @@ describe("The coach never sells Plus", () => {
     const file = readdirSync(dir).filter((f) => f.endsWith("_plus.sql")).sort().pop();
     expect(file).toBeDefined();
     const sql = readFileSync(new URL(file, dir), "utf8");
-    expect(sql).toContain(`then ${PLUS_AI_USES_A_DAY}`);
-    expect(sql).toContain(`else ${FREE_AI_USES_A_DAY}`);
+    // The whole expression, so a figure with an extra digit (then 400) fails.
+    expect(sql).toMatch(new RegExp(`\\) then ${PLUS_AI_USES_A_DAY} else ${FREE_AI_USES_A_DAY} end;`));
     expect(sql).toMatch(/date_of_birth <= \(\(now\(\) at time zone 'Europe\/London'\)::date - interval '18 years'\)/);
   });
 });

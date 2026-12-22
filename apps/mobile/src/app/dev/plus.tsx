@@ -82,11 +82,11 @@ export default function PlusPreview() {
   if (view === "delete") {
     return (
       <Screen header={<Header title={t("screens:settings.account.account")} />}>
+        <PlusDeleteNoteView store={store} />
         <ListGroup>
           <ListRow label={t("screens:settings.account.deleteAccount")} destructive onPress={noop} />
         </ListGroup>
         <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>{t("screens:settings.account.yourAccountClosesStraightAway")}</Text>
-        <PlusDeleteNoteView store={store} />
       </Screen>
     );
   }

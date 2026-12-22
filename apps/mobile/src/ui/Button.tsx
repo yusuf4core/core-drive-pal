@@ -15,11 +15,13 @@ type Props = {
   disabled?: boolean;
   /** Cannot be pressed yet, and its label says why ("Preparing..."). It keeps its full colour. */
   waiting?: boolean;
+  /** What tapping does, or why it cannot be tapped yet, for VoiceOver and TalkBack. */
+  accessibilityHint?: string;
   style?: ViewStyle;
 };
 
 /** A pill button, 52pt high like the web app's .fc-btn. */
-export function Button({ label, onPress, variant = "primary", icon, loading = false, disabled = false, waiting = false, style }: Props) {
+export function Button({ label, onPress, variant = "primary", icon, loading = false, disabled = false, waiting = false, style, accessibilityHint }: Props) {
   const c = useColours();
   const bg = { primary: c.accent, secondary: c.surface2, ghost: "transparent", danger: c.dangerSolid }[variant];
   const fg = variant === "primary" ? c.onAccent : variant === "danger" ? c.onDanger : c.text;
@@ -30,6 +32,7 @@ export function Button({ label, onPress, variant = "primary", icon, loading = fa
       disabled={inactive}
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: inactive, busy: loading || waiting }}
       style={[
         { minHeight: control, paddingVertical: space.md, borderRadius: radius.pill, backgroundColor: bg, paddingHorizontal: space.xxl, alignItems: "center", justifyContent: "center" },

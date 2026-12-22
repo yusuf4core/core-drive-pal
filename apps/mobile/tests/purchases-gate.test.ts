@@ -94,8 +94,58 @@ describe("with Plus off, the app is as it was", () => {
     // The paywall redirects them; the store is never set up for them; the server refuses their record.
     expect(read("src/app/plus.tsx")).toMatch(/adult === false\) return <Redirect/);
     expect(read(GATE)).toMatch(/if \(!mayUseStore\(age\)\) \{\n\s*await stopPurchases\(\);/);
-    const migration = readFileSync(join(root, "../../supabase/migrations/20270106100000_plus_records.sql"), "utf8");
+    const migration = readFileSync(join(root, "../../supabase/migrations/20270113091000_plus_records.sql"), "utf8");
     expect(migration).toMatch(/raise exception 'not offered'/);
+  });
+  test("until the member is known to be an adult, nothing of Plus renders on the paywall", () => {
+    const screen = read("src/app/plus.tsx");
+    // adult === null (profile loading, or offline with none) shows a spinner with no words, never the paywall.
+    expect(screen).toMatch(/if \(adult !== true\) return <AgeUnknown \/>;\n\s*return <Paywall \/>;/);
+    const unknown = screen.slice(screen.indexOf("function AgeUnknown"), screen.indexOf("function Paywall"));
+    expect(unknown).toMatch(/<ActivityIndicator/);
+    expect(unknown).not.toMatch(/t\(|<Text|PaywallView|Plus/);
+    // The paywall component is only rendered from one place, after that check.
+    expect(screen.match(/<Paywall\b/g)?.length).toBe(1);
+    expect(screen.match(/<PaywallView\b/g)?.length).toBe(1);
+    // Every other Plus surface: Subscription shows a spinner with no standing; Profile drops “4Core Plus” with no
+    // known birthday; Help and Delete account read the same null standing.
+    expect(read("src/app/settings/subscription.tsx")).toMatch(/if \(!standing\) return <ActivityIndicator/);
+    expect(read("src/app/profile.tsx")).toMatch(/const plusWords = !FEATURES\.plus \|\| isAdultOn\(profileQuery\.data\?\.date_of_birth, Date\.now\(\)\);/);
+  });
+  test("the store's age check uses the UK date, as every other Plus check", () => {
+    const data = read("src/data/plus.ts");
+    expect(data).toMatch(/return isAdultOn\(profile\.date_of_birth, Date\.now\(\)\) \? 18 : 0;/);
+    expect(data).not.toMatch(/ageOn\(/);
+  });
+  test("if the record can't be saved, nothing is bought", () => {
+    const screen = read("src/app/plus.tsx");
+    const subscribe = screen.slice(screen.indexOf("const subscribe = async"), screen.indexOf("const restore = async"));
+    // The record comes first, its failure returns before buyPlus, and says nothing was charged (notSaved).
+    expect(subscribe.indexOf("await recordPlusPurchase(")).toBeGreaterThan(-1);
+    expect(subscribe.indexOf("await recordPlusPurchase(")).toBeLessThan(subscribe.indexOf("await buyPlus("));
+    expect(subscribe).toMatch(/\} catch \{\n(\s*\/\/[^\n]*\n)?\s*setBuying\(false\);\n\s*setOutcome\("notSaved"\);\n\s*return;\n\s*\}/);
+  });
+  test("an under 18 sees no rows on Subscription: no Restore, no Plus, no store", () => {
+    const view = read("src/components/plus/SubscriptionView.tsx");
+    expect(view).toMatch(/const youth = standing\.kind === "youth";/);
+    // Every row group is behind the youth check; the refund route is null for them in core.
+    expect(view).toMatch(/\{youth \? null : \(\n\s*<ListGroup>/);
+    expect(view.match(/<ListGroup>/g)?.length).toBe(2);
+    expect(view).toMatch(/\{s\.refund \? \(/);
+  });
+  test("one member's Plus never shows for the next on the same phone", () => {
+    const gate = read(GATE);
+    // Configured once per launch, then logIn for each later member (storeLoginStep in core), logOut on sign-out.
+    expect(gate).toMatch(/const step = storeLoginStep\(login, userId, true\);/);
+    expect(gate).toMatch(/if \(step === "configure"\) s\.configure\(\{ apiKey, appUserID: userId \}\);\n\s*else if \(step === "logIn"\) await s\.logIn\(userId\);/);
+    expect(gate.match(/\.configure\(/g)?.length).toBe(1);
+    // The phone's Plus queries are keyed by member.
+    expect(read("src/data/plus.ts")).toMatch(/row: \(uid: string\) => \["plus-row", uid\]/);
+    expect(read("src/data/plus.ts")).toMatch(/store: \(uid: string\) => \["plus-store", uid\]/);
+  });
+  test("react-native-purchases is pinned exactly", () => {
+    const pkg = JSON.parse(read("package.json")) as { dependencies: Record<string, string> };
+    expect(pkg.dependencies["react-native-purchases"]).toBe("12.4.0");
   });
   test("the pretend store never writes a purchase record", () => {
     expect(read("src/app/plus.tsx")).toMatch(/if \(!fakeStore\) \{\n\s*const shown/);
