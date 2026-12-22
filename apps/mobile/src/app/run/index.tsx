@@ -146,8 +146,10 @@ function Start() {
         {/* One row of equal columns while every word fits whole (as always at the default size); past that, each
             choice as wide as its name, wrapping onto more rows from the start edge, so no name is ever broken into
             letters. A wrapped choice never grows: a name alone on a row (Hike at the largest size) keeps its own width
-            rather than stretching into a bar that looks like a different kind of button. */}
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+            rather than stretching into a bar that looks like a different kind of button. The row is a new view when
+            the layout changes (key): switched in place, from wrapped back to one row after a text size change while
+            the screen was open, the choices kept wrapping at the default size (seen on the SE). */}
+        <View key={oneRow ? "one-row" : "wrapped"} style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
           {GPS_KINDS.map((k) => (
             <Pressable
               key={k.id}

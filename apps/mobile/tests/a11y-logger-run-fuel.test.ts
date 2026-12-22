@@ -318,7 +318,7 @@ describe("the run start screen: Start is always on screen", () => {
     expect(choices).toContain("oneRow ? { flex: 1 } : { paddingHorizontal: space.md, paddingVertical: space.xs }");
     expect(choices).not.toContain("flexGrow");
     // The rows start at the start edge (no justifyContent on the wrapping row).
-    expect(choices).toContain('<View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>');
+    expect(choices).toContain('<View key={oneRow ? "one-row" : "wrapped"} style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>');
     expect(start).toContain("const oneRow = runKindsFitOneRow(GPS_KINDS.map((k) => k.label), windowWidth - 2 * space.xl, space.sm, fontScale, bold);");
   });
 
@@ -371,6 +371,10 @@ describe("the run start screen: Start is always on screen", () => {
     // xLarge (1.12) still one row with Bold; xxLarge (1.24) wraps with or without it.
     expect(runKindsFitOneRow(["Run", "Walk", "Ride", "Hike", "Open-water swim"], se, space.sm, 1.12, true)).toBe(true);
     expect(runKindsFitOneRow(["Run", "Walk", "Ride", "Hike", "Open-water swim"], se, space.sm, 1.24, false)).toBe(false);
+  });
+
+  test("the choices' row is a new view when it switches between one row and wrapped, so no old layout sticks", () => {
+    expect(start).toContain('key={oneRow ? "one-row" : "wrapped"}');
   });
 
   test("a change of text size or Bold Text while open returns the scroll to the top, at once", () => {
