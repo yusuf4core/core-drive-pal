@@ -157,7 +157,8 @@ export function PillRow({ label, value, selected, onPress }: { label: string; va
 }
 
 /** Round number buttons in a row, as the web training days picker. */
-export function NumberPills({ options, value, onChange, label }: { options: number[]; value: number; onChange: (n: number) => void; label: string }) {
+/** `value` null: none chosen (“I don’t train yet” is). */
+export function NumberPills({ options, value, onChange, label }: { options: number[]; value: number | null; onChange: (n: number) => void; label: string }) {
   const c = useColours();
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: "row", gap: space.sm }}>

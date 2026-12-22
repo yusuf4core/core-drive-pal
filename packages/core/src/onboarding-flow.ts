@@ -81,6 +81,8 @@ export type OnboardingAnswers = Omit<PendingOnboarding, "goal"> & {
   bestLifts: KnownLiftForm;
   /** Questions the member skipped. Each one shows on Getting started until answered or dismissed. */
   skipped: SkippableStep[];
+  /** “I don’t train yet” on How many days a week: 3 days (NOT_TRAINING_YET_DAYS), as if 3 had been picked. */
+  notTrainingYet: boolean;
 };
 
 /** Every question but the birthday (the 16+ gate) can be skipped. The account and its health-data tick cannot. */
@@ -94,9 +96,9 @@ export const STARTER_NAME = () => t("plan:onboardingFlow.starterName");
 export const STARTER_LINE = () => t("plan:onboardingFlow.starterLine");
 
 export const EXPERIENCE_OPTIONS: ReadonlyArray<{ id: Experience; label: string; desc: string }> = [
-  { id: "beginner", get label() { return t("plan:onboardingFlow.newToIt"); }, get desc() { return t("plan:onboardingFlow.underAYearOfRegular"); } },
-  { id: "intermediate", get label() { return t("plan:onboardingFlow.someExperience"); }, get desc() { return t("plan:onboardingFlow.oneToThreeYearsComfortable"); } },
-  { id: "advanced", get label() { return t("plan:onboardingFlow.experienced"); }, get desc() { return t("plan:onboardingFlow.threeYearsOrMoreOf"); } },
+  { id: "beginner", get label() { return t("plan:onboardingFlow.newToIt"); }, get desc() { return t("plan:onboardingFlow.neverOrUnderAYear"); } },
+  { id: "intermediate", get label() { return t("plan:onboardingFlow.someExperience"); }, get desc() { return t("plan:onboardingFlow.oneToThreeYearsKnowGym"); } },
+  { id: "advanced", get label() { return t("plan:onboardingFlow.experienced"); }, get desc() { return t("plan:onboardingFlow.threeYearsOrMoreToAPlan"); } },
 ];
 
 export const EQUIPMENT_OPTIONS: ReadonlyArray<{ id: Equipment; label: string; desc: string }> = [
@@ -165,6 +167,7 @@ export function defaultOnboardingAnswers(): OnboardingAnswers {
     step: 0,
     bestLifts: {},
     skipped: [],
+    notTrainingYet: false,
   };
 }
 
@@ -216,6 +219,7 @@ export function restoreOnboardingAnswers(raw: unknown): OnboardingAnswers {
     weightKg: text(r["weightKg"], 5).replace(/[^\d.]/g, ""),
     bestLifts: restoreBestLifts(r["bestLifts"]),
     skipped: Array.isArray(r["skipped"]) ? SKIPPABLE_STEPS.filter((x) => (r["skipped"] as unknown[]).includes(x)) : [],
+    notTrainingYet: r["notTrainingYet"] === true && trainingDays === NOT_TRAINING_YET_DAYS,
     firstDrinkDay: typeof r["firstDrinkDay"] === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r["firstDrinkDay"]) ? r["firstDrinkDay"] : null,
     step: Number.isInteger(step) && step >= 0 && step < ONBOARDING_STEPS.length ? step : 0,
   };
@@ -391,10 +395,10 @@ export function buildOnboardingResult(a: OnboardingAnswers, today: Date = new Da
     targets,
     week: sessions.map((d) => ({ dayLabel: d.dayLabel, title: d.session!.title, time: d.time, minutes: d.session!.estMinutes, target: d.target })),
     cores: [
-      { id: "energy", name: t("plan:onboardingFlow.energy"), target: t("plan:onboardingFlow.kcal", { kcal: targets.kcal.toLocaleString(locale()) }), detail: t("plan:onboardingFlow.gProteinOnTrainingDays", { protein: targets.protein }) },
+      { id: "energy", name: t("plan:onboardingFlow.energy"), target: t("plan:onboardingFlow.kcal", { kcal: targets.kcal.toLocaleString(locale()) }), detail: t("plan:onboardingFlow.onTrainingDaysWithProtein", { protein: targets.protein }) },
       { id: "performance", name: t("plan:onboardingFlow.performance"), target: t("plan:onboardingFlow.sessionsAWeek", { days: plan.days.length }), detail: t("plan:onboardingFlow.aboutMinEach", { sessionMinutes, steps }) },
-      { id: "hydration", name: t("plan:onboardingFlow.hydration"), target: t("plan:onboardingFlow.lADay", { litres: formatLitres(targets.waterMl) }), detail: t("plan:onboardingFlow.waterAndCansBothCount") },
-      { id: "recovery", name: t("plan:onboardingFlow.recovery"), target: t("plan:onboardingFlow.hSleep", { SLEEP_GOAL_HOURS }), detail: t("plan:onboardingFlow.plusADailyReadinessCheck") },
+      { id: "hydration", name: t("plan:onboardingFlow.hydration"), target: t("plan:onboardingFlow.lADay", { litres: formatLitres(targets.waterMl) }), detail: t("plan:onboardingFlow.waterAnd4coreCansBothCount") },
+      { id: "recovery", name: t("plan:onboardingFlow.recovery"), target: t("plan:onboardingFlow.hSleep", { SLEEP_GOAL_HOURS }), detail: t("plan:onboardingFlow.plusAQuickSleepCheck") },
     ],
   };
 }
@@ -468,7 +472,7 @@ export function canContinue(step: OnboardingStep, a: OnboardingAnswers): boolean
     case "event":
       return a.event !== null && a.event.date.d.length > 0 && a.event.date.m.length > 0 && a.event.date.y.length === 4;
     case "cardio":
-      return a.runningLevel !== null;
+      return !asksRunningLevel(a) || a.runningLevel !== null;
     case "training":
       return a.trainingDays >= 2 && a.trainingDays <= 6 && Boolean(a.timeSlot);
     case "experience":
@@ -502,7 +506,7 @@ export function skipStep(step: OnboardingStep, a: Pick<OnboardingAnswers, "skipp
     case "goal":
       return { goal: null, event: null, skipped };
     case "training":
-      return { trainingDays: STARTER_DAYS, split: "auto", timeSlot: "evening", skipped };
+      return { trainingDays: STARTER_DAYS, split: "auto", timeSlot: "evening", notTrainingYet: false, skipped };
     case "experience":
       return { experience: null, equipment: null, injuryAnswer: null, injuries: [], skipped };
     case "cardio":
@@ -718,12 +722,12 @@ export function replacingNeedsAsk(source: "generated" | "edited" | "custom" | nu
 
 /** “What’s your main goal?”: the five goals and Train for an event. Lose fat is left out under 18. */
 export const GOAL_OPTIONS: ReadonlyArray<{ id: EngineGoal; label: string; desc: string }> = [
-  { id: "build", get label() { return t("plan:onboardingFlow.buildMuscle"); }, get desc() { return t("plan:onboardingFlow.liftToGrowWithA"); } },
-  { id: "perform", get label() { return t("plan:onboardingFlow.getFitterForSport"); }, get desc() { return t("plan:onboardingFlow.strengthPowerAndConditioningFuelled"); } },
+  { id: "build", get label() { return t("plan:onboardingFlow.buildMuscle"); }, get desc() { return t("plan:onboardingFlow.buildMusclePlain"); } },
+  { id: "perform", get label() { return t("plan:onboardingFlow.getFitterForSport"); }, get desc() { return t("plan:onboardingFlow.performPlain"); } },
   { id: "maintain", get label() { return t("plan:onboardingFlow.moreEnergy2"); }, get desc() { return t("plan:onboardingFlow.balancedTrainingDailyStepsAnd"); } },
-  { id: "lean", get label() { return t("plan:onboardingFlow.recoverBetter"); }, get desc() { return t("plan:onboardingFlow.easierTrainingSleepFirstEating"); } },
-  { id: "lose", get label() { return t("plan:onboardingFlow.loseFat"); }, get desc() { return t("plan:onboardingFlow.aGentleDeficitThatKeeps"); } },
-  { id: "event", get label() { return t("plan:onboardingFlow.trainForAnEvent"); }, get desc() { return t("plan:onboardingFlow.aRaceAMeetA"); } },
+  { id: "lean", get label() { return t("plan:onboardingFlow.recoverBetter"); }, get desc() { return t("plan:onboardingFlow.recoverPlain"); } },
+  { id: "lose", get label() { return t("plan:onboardingFlow.loseFat"); }, get desc() { return t("plan:onboardingFlow.loseFatPlain"); } },
+  { id: "event", get label() { return t("plan:onboardingFlow.trainForAnEvent"); }, get desc() { return t("plan:onboardingFlow.eventPlain"); } },
 ];
 
 /** The goals to show for the birthday typed. Until it is a real date, Lose fat stays hidden. */
@@ -843,4 +847,88 @@ export function sessionLengthsFor(dob: Dob, today: Date = new Date()): typeof SE
 /** Session lengths offered on Getting started and in Plan answers: 30 to 90 minutes in 15 minute steps, up to 60 under 18. */
 export function fineTuneSessionLengths(age: number): SessionLength[] {
   return SESSION_LENGTHS.filter((m) => age >= 18 || m <= YOUTH_MAX_MINUTES);
+}
+
+// ---------------------------------------------------------------- Onboarding in plain words
+
+/** “I don’t train yet” starts on this many days a week, the same plan as picking 3. */
+export const NOT_TRAINING_YET_DAYS = STARTER_DAYS;
+
+/**
+ * “I don’t train yet”: 3 days a week on the recommended split, and How long have you trained? starts on New to it
+ * (the beginner level) unless it was already answered. Nothing else changes: the plan is the one 3 days would give.
+ */
+export function answerNotTrainingYet(a: Pick<OnboardingAnswers, "experience">): Partial<OnboardingAnswers> {
+  return { notTrainingYet: true, trainingDays: NOT_TRAINING_YET_DAYS, split: "auto", ...(a.experience ? {} : { experience: "beginner" as const }) };
+}
+
+/** A number of days picked: no longer “I don’t train yet”, and a split that does not fit the days goes back to auto. */
+export function chooseTrainingDays(days: number, a: Pick<OnboardingAnswers, "split">): Partial<OnboardingAnswers> {
+  const split = a.split ?? "auto";
+  return { trainingDays: days, notTrainingYet: false, ...(availableSplits(days).some((s) => s.id === split) ? {} : { split: "auto" as const }) };
+}
+
+/** The split choice is for members who train already. Someone who doesn’t yet gets the recommended one. */
+export function splitChoiceShown(a: Pick<OnboardingAnswers, "notTrainingYet">): boolean {
+  return !a.notTrainingYet;
+}
+
+/** One plain line for each way of splitting the week, shown under the choice. The names stay as Train shows them. */
+export const SPLIT_PLAIN: Record<Split, () => string> = {
+  auto: () => t("plan:onboardingFlow.splitAutoPlain"),
+  "full-body": () => t("plan:onboardingFlow.splitFullBodyPlain"),
+  "upper-lower": () => t("plan:onboardingFlow.splitUpperLowerPlain"),
+  ppl: () => t("plan:onboardingFlow.splitPplPlain"),
+  ppl2: () => t("plan:onboardingFlow.splitPpl2Plain"),
+  arnold: () => t("plan:onboardingFlow.splitArnoldPlain"),
+  bro: () => t("plan:onboardingFlow.splitBroPlain"),
+  hybrid: () => t("plan:onboardingFlow.splitHybridPlain"),
+};
+
+/**
+ * Whether “How much do you run now?” is asked: only when the plan has running in it. That is a member who picked Run,
+ * and every Get fitter for sport and event plan (they hold runs whatever the favourite cardio). For any other answer
+ * the running level does not change the plan (onboarding-flow.test.mjs checks), so it is not asked.
+ */
+export function asksRunningLevel(a: Pick<OnboardingAnswers, "goal" | "cardio">): boolean {
+  return a.cardio === "run" || a.goal === "perform" || a.goal === "event";
+}
+
+/** Why the running question is there when the member picked something else, or null when they picked Run. */
+export function runningLevelNote(a: Pick<OnboardingAnswers, "goal" | "cardio">): string | null {
+  if (!asksRunningLevel(a) || a.cardio === "run") return null;
+  return a.goal === "event" ? t("plan:onboardingFlow.yourEventPlanHasRunning") : t("plan:onboardingFlow.yourSportPlanHasRunning");
+}
+
+/**
+ * Whether Know your best lifts? opens on the form. A member new to training gets one plain line and Continue (the same
+ * as Skip, so their plan works their weights out from the first sessions), with the form a tap away. An event that
+ * asks for lifts (a lifting competition) always shows it.
+ */
+export function liftsFormShown(a: Pick<OnboardingAnswers, "experience" | "goal" | "event">): boolean {
+  if (a.goal === "event" && a.event && EVENTS[a.event.id].asks.includes("lifts")) return true;
+  return a.experience !== "beginner";
+}
+
+/** Birthday boxes: day and month take 2 digits, the year 4. A full box moves on to the next one by itself. */
+export const DOB_PART_LENGTH = { d: 2, m: 2, y: 4 } as const;
+
+/** Whether typing this filled the box, so focus moves on. Only on the keystroke that fills it, never on a delete. */
+export function dobPartFilled(part: keyof typeof DOB_PART_LENGTH, before: string, after: string): boolean {
+  return part !== "y" && after.length === DOB_PART_LENGTH[part] && before.length < after.length;
+}
+
+export type BodyUnits = { height: "cm" | "ft-in"; weight: "kg" | "lb" };
+
+/**
+ * Height and weight on About you, in one system: feet, inches and pounds where the phone weighs in pounds, otherwise
+ * centimetres and kilograms (the UK default of feet and inches with kilograms is shown as cm and kg here).
+ */
+export function onboardingBodyUnits(units: { weight: "kg" | "lb" }): BodyUnits {
+  return units.weight === "lb" ? { height: "ft-in", weight: "lb" } : { height: "cm", weight: "kg" };
+}
+
+/** The other system, for “Use ft, in and lb” and “Use cm and kg”. */
+export function otherBodyUnits(u: BodyUnits): BodyUnits {
+  return u.weight === "lb" ? { height: "cm", weight: "kg" } : { height: "ft-in", weight: "lb" };
 }
