@@ -3,7 +3,7 @@
 Kept by the lead planner (Fable 5.2). Updated after every step. If a session stops, the next one resumes from here:
 read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 22 Dec 21:44 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 22 Dec 22:27 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -181,6 +181,16 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **Resumed 22 Dec 22:27 UTC after the usage limit (stopped 21:44 UTC; about 40 minutes lost).** Nothing merged, nothing
+  lost. Hourly check at 22:22 UTC: the Meshy session is working (renders running), so the animation-lead stays held;
+  no new PRs. Seven agents are running again, the cap: the #117 novice test (told to restart the local stack from its
+  own worktree and redo its tasks, because the stack was reset under it by mistake; it holds the novice simulator and
+  the stack), the #118 novice test (previews, holds the SE simulator), #121’s code confirmation 2 at `4741d57` (CI
+  green), #120’s UX confirmation at `0aea644` (retry, told to take each lock alone before starting anything), #123’s UX
+  review, #124’s UX review and the X2 builder (#125 screenshots). The last three had ended their turns waiting for a
+  simulator when the limit killed their lock watchers; they are queued again. **Held for a free slot:** #121’s UX
+  confirmation at `4741d57`, #125’s code and UX reviews, #122’s UX review. The novice simulator and the local stack
+  are the bottleneck: four agents queue behind the #117 novice test.
 - **21:41 UTC: STOPPED for the usage limit. Resume from here.** Nothing merged this stretch. Seven agents were still
   running and will be cut off at some point without reporting; on resume, check each PR for a new comment or head before
   sending anything again, and check the three lock folders in the scratchpad (`simulator.lock`, `novice-simulator.lock`,
