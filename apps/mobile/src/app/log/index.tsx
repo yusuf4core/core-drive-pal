@@ -110,8 +110,8 @@ export default function LogSheet() {
               </View>
             </View>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-              <Pill label={t("screens:log.index.n250Ml")} primary testID="water-250" onPress={() => actions.addWater(250)} />
-              <Pill label={t("screens:log.index.n500Ml")} testID="water-500" onPress={() => actions.addWater(500)} />
+              <Pill label={t("screens:log.index.addAmount", { amount: fmt.liquid(250) })} primary testID="water-250" onPress={() => actions.addWater(250)} />
+              <Pill label={t("screens:log.index.addAmount", { amount: fmt.liquid(500) })} testID="water-500" onPress={() => actions.addWater(500)} />
               <Pill label={t("screens:log.index.custom")} testID="water-custom" onPress={() => go("/log/water")} />
             </View>
           </View>

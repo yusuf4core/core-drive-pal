@@ -407,7 +407,7 @@
   },
   "nextUp": {
     "ofDoneThisWeek": "{{planName}}. {{doneThisWeek}} of {{sessionsThisWeek}} done this week.",
-    "ofDoneFirstWeek": "{{planName}}. {{doneThisWeek}} of {{sessionsThisWeek}} done this week, since your plan started.",
+    "ofDoneFirstWeek": "{{planName}}. {{doneThisWeek}} of {{sessionsThisWeek}} done this week. Your plan started part way through it.",
     "aboutMin": "About {{estMinutes}} min",
     "km": "{{value}} km",
     "aboutMin2": "{{distance}} · about {{estMinutes}} min",
@@ -433,11 +433,11 @@
     "logTile": {
       "start": "Start workout",
       "resume": "Resume workout",
-      "empty": "Empty workout",
+      "empty": "Pick your own exercises",
       "today": "Today: {{title}}",
       "next": "Rest day. Next up: {{title}}",
       "catchUp": "Catch up: {{title}}",
-      "loading": "Today’s session"
+      "loading": "Opens your plan"
     }
   },
   "onboarding": {

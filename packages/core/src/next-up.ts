@@ -32,6 +32,8 @@ export type NextUp = {
    * sessions than the plan’s days.
    */
   firstWeek?: true;
+  /** With firstWeek: the week's first day, YYYY-MM-DD, to tell a member who joined this week from a rebuilt plan. */
+  weekFrom?: string;
 };
 
 const WEEKDAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
@@ -58,7 +60,7 @@ export function nextUpSession(prog: Programme, workouts: Array<Pick<WorkoutEntry
   const doneThisWeek = items.filter((i) => i.status === "done").length;
   const todayDone = items.some((i) => i.status === "done" && i.position === today);
   const firstWeek = items.some((i) => i.status === "before");
-  const base = { doneThisWeek, sessionsThisWeek: items.filter((i) => i.status !== "before").length, todayDone, ...(firstWeek ? { firstWeek: true as const } : {}) };
+  const base = { doneThisWeek, sessionsThisWeek: items.filter((i) => i.status !== "before").length, todayDone, ...(firstWeek ? { firstWeek: true as const, weekFrom: weekWindow(localKey(now), week).first } : {}) };
 
   const upcoming = items.find((i) => i.status !== "done" && i.position >= today);
   if (upcoming) {
@@ -81,8 +83,14 @@ export function nextUpSession(prog: Programme, workouts: Array<Pick<WorkoutEntry
  * week it says the count runs from the plan’s start, so “0 of 2” never reads as a mistake against a 3-day plan. True
  * for a new member and for a long-standing one whose plan was rebuilt mid-week.
  */
-export function nextUpLine(next: Pick<NextUp, "doneThisWeek" | "sessionsThisWeek" | "when" | "firstWeek">, planName: string): string {
-  if (next.sessionsThisWeek > 0 && next.firstWeek) return t("plan:nextUp.ofDoneFirstWeek", { planName, doneThisWeek: next.doneThisWeek, sessionsThisWeek: next.sessionsThisWeek });
+/**
+ * The plan line under Next up. `joinedOn` is the day the account was made (YYYY-MM-DD): only a member who joined this
+ * week is told their plan started part way through it. A long-standing member whose plan was rebuilt mid-week, or one
+ * whose join day is not known yet, sees the plain count.
+ */
+export function nextUpLine(next: Pick<NextUp, "doneThisWeek" | "sessionsThisWeek" | "when" | "firstWeek" | "weekFrom">, planName: string, joinedOn?: string | null): string {
+  const newThisWeek = !!next.firstWeek && !!next.weekFrom && !!joinedOn && /^\d{4}-\d{2}-\d{2}$/.test(joinedOn) && joinedOn >= next.weekFrom;
+  if (next.sessionsThisWeek > 0 && newThisWeek) return t("plan:nextUp.ofDoneFirstWeek", { planName, doneThisWeek: next.doneThisWeek, sessionsThisWeek: next.sessionsThisWeek });
   if (next.sessionsThisWeek > 0) return t("plan:nextUp.ofDoneThisWeek", { planName, doneThisWeek: next.doneThisWeek, sessionsThisWeek: next.sessionsThisWeek });
   return (next.when === "Tomorrow" ? t("plan:nextUp.yourPlanStartsTomorrow", { planName }) : t("plan:nextUp.yourPlanStartsNextWeek", { planName }));
 }

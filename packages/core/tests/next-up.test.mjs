@@ -128,10 +128,21 @@ describe("a plan that began this week", async () => {
     // Began Tuesday 8 December: Monday’s session came before it, so this week holds 2 of the plan’s 3.
     const tue = new Date(2026, 11, 8, 12, 0);
     const next = nextUpSession(prog, [], tue, at(8));
-    expect(next).toMatchObject({ sessionsThisWeek: 2, doneThisWeek: 0, firstWeek: true });
-    expect(nextUpLine(next, "Build muscle")).toBe("Build muscle. 0 of 2 done this week, since your plan started.");
-    // The same words for a long-standing member whose plan was rebuilt on the Tuesday: nothing says “first week”.
-    expect(nextUpLine(next, "Build muscle")).not.toMatch(/first week/);
+    expect(next).toMatchObject({ sessionsThisWeek: 2, doneThisWeek: 0, firstWeek: true, weekFrom: "2026-12-07" });
+    // A member who joined this week (Monday or the Tuesday itself) is told why.
+    expect(nextUpLine(next, "Build muscle", "2026-12-08")).toBe("Build muscle. 0 of 2 done this week. Your plan started part way through it.");
+    expect(nextUpLine(next, "Build muscle", "2026-12-07")).toMatch(/part way through/);
+    // A long-standing member whose plan was rebuilt on the Tuesday sees the plain count, as does one whose join day
+    // is not known yet or is not a date.
+    expect(nextUpLine(next, "Build muscle", "2026-12-06")).toBe("Build muscle. 0 of 2 done this week.");
+    expect(nextUpLine(next, "Build muscle", "2025-03-01")).toBe("Build muscle. 0 of 2 done this week.");
+    expect(nextUpLine(next, "Build muscle", null)).toBe("Build muscle. 0 of 2 done this week.");
+    expect(nextUpLine(next, "Build muscle")).toBe("Build muscle. 0 of 2 done this week.");
+    expect(nextUpLine(next, "Build muscle", "soon")).toBe("Build muscle. 0 of 2 done this week.");
+    // Joined this week but the plan covers the whole week: no part-way words.
+    expect(nextUpLine({ ...next, firstWeek: undefined, weekFrom: undefined }, "Build muscle", "2026-12-08")).toBe("Build muscle. 0 of 2 done this week.");
+    // A Sunday week starts on the Sunday before.
+    expect(nextUpSession(prog, [], tue, at(8), { weekStart: "sunday" }).weekFrom).toBe("2026-12-06");
     // A full week has no first-week words.
     expect(nextUpSession(prog, [], tue, at(1)).firstWeek).toBeUndefined();
     expect(nextUpLine(nextUpSession(prog, [], tue, at(1)), "Build muscle")).toBe("Build muscle. 0 of 3 done this week.");
@@ -143,6 +154,7 @@ describe("a plan that began this week", async () => {
     const next = nextUpSession(prog, [], sat, at(12));
     expect(next).toMatchObject({ sessionsThisWeek: 0, firstWeek: true });
     expect(nextUpLine(next, "Build muscle")).toBe("Build muscle. Your plan starts next week.");
+    expect(nextUpLine(next, "Build muscle", "2026-12-12")).toBe("Build muscle. Your plan starts next week.");
   });
 
   it("shows a plan begun mid-week from its first day, and when it starts", () => {
@@ -189,7 +201,7 @@ describe("a plan that began this week", async () => {
 describe("the Start workout tile in + Log", () => {
   const day = { id: "d2", title: "Lower body" };
   it("opens Train until the plan and the week have loaded, never an empty workout", () => {
-    expect(logWorkoutTile(null, null, false)).toEqual({ kind: "train", dayId: null, title: "Start workout", detail: "Today’s session" });
+    expect(logWorkoutTile(null, null, false)).toEqual({ kind: "train", dayId: null, title: "Start workout", detail: "Opens your plan" });
     expect(logWorkoutTile({ day, when: "Today", isToday: true, todayDone: false }, null, false).kind).toBe("train");
     // A running workout is known without the plan: resume it.
     expect(logWorkoutTile(null, { title: "Push" }, false).kind).toBe("resume");
@@ -204,7 +216,7 @@ describe("the Start workout tile in + Log", () => {
     expect(logWorkoutTile({ day, when: "Catch up", isToday: false, todayDone: false }, null, true)).toMatchObject({ kind: "catch-up", dayId: "d2", detail: "Catch up: Lower body" });
   });
   it("starts an empty workout with no plan, or once today’s session is done", () => {
-    expect(logWorkoutTile(null, null, true)).toEqual({ kind: "empty", dayId: null, title: "Start workout", detail: "Empty workout" });
+    expect(logWorkoutTile(null, null, true)).toEqual({ kind: "empty", dayId: null, title: "Start workout", detail: "Pick your own exercises" });
     expect(logWorkoutTile({ day, when: "Tomorrow", isToday: false, todayDone: true }, null, true).kind).toBe("empty");
   });
   it("resumes a workout already running", () => {

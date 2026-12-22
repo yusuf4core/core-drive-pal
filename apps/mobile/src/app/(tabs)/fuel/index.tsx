@@ -183,8 +183,8 @@ export default function FuelScreen() {
         {waterReason ? <Text variant="caption" tone="muted">{waterReason}</Text> : null}
         <Bar pct={waterPct} colour={c.core.hydration} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-          <WaterButton label={t("screens:tabs.fuel.n250Ml")} onPress={() => actions.addWater(250)} />
-          <WaterButton label={t("screens:tabs.fuel.n500Ml")} onPress={() => actions.addWater(500)} />
+          <WaterButton label={t("screens:tabs.fuel.addAmount", { amount: fmt.liquid(250) })} onPress={() => actions.addWater(250)} />
+          <WaterButton label={t("screens:tabs.fuel.addAmount", { amount: fmt.liquid(500) })} onPress={() => actions.addWater(500)} />
           <WaterButton label={t("screens:tabs.fuel.custom")} onPress={() => router.push("/log/water")} />
         </View>
         {canMl > 0 ? <Text variant="caption" tone="muted">{t("screens:tabs.fuel.includesMlFrom4coreCans", { canMl })}</Text> : null}
