@@ -95,7 +95,7 @@ export default function TodayBriefPreview() {
     energy: n ? Math.floor((pct(n.kcalEaten, n.kcalTarget) + pct(n.proteinEaten, n.proteinTarget)) / 2) : 0,
     performance: view === "trained" || view === "allDone" ? 100 : view === "inProgress" ? 40 : 0,
     hydration: n ? Math.floor(pct(n.hydrationMl, n.waterTargetMl)) : 0,
-    recovery: s.input.sleepLogged ? 72 : 0,
+    recovery: s.input.sleepLogged && view !== "failed" ? 72 : 0,
   };
   const hintOn = params.hint ? params.hint === "on" : view === "new" || view === "before";
   const firstDay = view === "new" || view === "startsSoon";

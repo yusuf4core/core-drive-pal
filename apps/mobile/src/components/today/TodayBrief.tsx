@@ -66,8 +66,9 @@ function RowIcon({ area }: { area: BriefItem["area"] }) {
   if (area === "week") {
     // The plan's week: not a Core, so not a Core's icon.
     return (
-      <View style={{ width: 28, height: 28, borderRadius: radius.pill, backgroundColor: c.surface2, alignItems: "center", justifyContent: "center" }}>
-        <CalendarDays size={16} color={c.textMuted} />
+      // As wide as a Core's icon, so every row's words line up.
+      <View style={{ width: 24, height: 24, marginVertical: 2, borderRadius: radius.pill, backgroundColor: c.surface2, alignItems: "center", justifyContent: "center" }}>
+        <CalendarDays size={14} color={c.textMuted} />
       </View>
     );
   }
