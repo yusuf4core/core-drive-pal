@@ -194,7 +194,8 @@ export async function routesChecks(url: string, publishable: string, admin: Supa
     check("routes: the pause follows the provider’s Retry-After", stillPaused.body.code === "unavailable" && seen.length === fetched, { fetched: seen.length - fetched });
     shift = 21 * 60_000;
     const resumed = await ask(cy.token, { activity: "run", distanceM: 8000, start: precise });
-    check("routes: after the pause, fetching starts again", resumed.body.ok === true && seen.length === fetched + 1, { fetched: seen.length - fetched, body: resumed.body.code });
+    // (The Hyde Park extract has no 8 km loop, so the answer is "none": what matters is that the provider was asked.)
+    check("routes: after the pause, fetching starts again", resumed.status === 200 && resumed.body.code !== "unavailable" && seen.length === fetched + 1, { fetched: seen.length - fetched, body: resumed.body.code });
     shift = 0;
     await resetUses(cy.id);
 
@@ -291,7 +292,8 @@ export async function routesChecks(url: string, publishable: string, admin: Supa
     const cyUses = await usesOf(cy.id);
     check("routes: uses from earlier days are cleared on the member’s next claim", cyUses.length === ROUTE_DAILY_CAP && cyUses.every((u) => u.used_on === today), cyUses.length);
     // And on a schedule (pg_cron runs prune_route_uses hourly) for members who never ask again.
-    await admin.from("route_uses").insert([{ user_id: fay.id, used_on: yesterday, created_at: new Date(Date.now() - 86_400_000).toISOString() }, { user_id: fay.id, used_on: today }]);
+    const seeded = await admin.from("route_uses").insert([{ user_id: fay.id, used_on: yesterday, created_at: new Date(Date.now() - 86_400_000).toISOString() }, { user_id: fay.id, used_on: today, created_at: new Date().toISOString() }]);
+    if (seeded.error) throw new Error(seeded.error.message);
     const prune = await admin.rpc("prune_route_uses");
     const fayUses = await usesOf(fay.id);
     check("routes: the hourly prune removes every earlier day’s uses and keeps today’s", !prune.error && fayUses.length === 1 && fayUses[0]?.used_on === today, prune.error?.message ?? fayUses);
