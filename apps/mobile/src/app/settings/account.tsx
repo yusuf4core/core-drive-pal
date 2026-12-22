@@ -119,6 +119,7 @@ export default function AccountScreen() {
 
       <ListGroup title={t("screens:settings.account.yourData")}>
         <ListRow label={t("screens:settings.account.exportMyData")} detail={exporting ? t("screens:settings.account.gettingYourData") : lastExport ? t("screens:settings.account.lastExport", { lastExport }) : t("screens:settings.account.aFileWithEverythingIn")} onPress={exporting ? undefined : () => void exportData()} />
+        <ListRow label={t("export:screen.rowLabel")} detail={t("export:screen.rowDetail")} onPress={() => router.push("/settings/export")} />
         <ListRow label={t("screens:settings.account.whatHappensToYourData")} onPress={() => void Linking.openURL(DELETE_URL)} />
       </ListGroup>
 

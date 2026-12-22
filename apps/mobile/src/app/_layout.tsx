@@ -306,6 +306,8 @@ function RootStack() {
           <Stack.Screen name="together/indoor" options={{ ...sheet(c, [1]), gestureEnabled: false }} />
           <Stack.Screen name="together/summary" options={sheet(c, [1])} />
           <Stack.Screen name="settings/moderation" />
+          <Stack.Screen name="recap/index" options={{ presentation: "fullScreenModal" }} />
+          <Stack.Screen name="wrapped/index" options={{ presentation: "fullScreenModal" }} />
           {__DEV__ && <Stack.Screen name="dev/icons" />}
         </Stack.Protected>
         <Stack.Protected guard={signedIn}>
@@ -317,6 +319,8 @@ function RootStack() {
         {__DEV__ && <Stack.Screen name="dev/together" />}
         {__DEV__ && <Stack.Screen name="dev/body" />}
         {__DEV__ && <Stack.Screen name="dev/shared-links" />}
+        {__DEV__ && <Stack.Screen name="dev/recap" />}
+        {__DEV__ && <Stack.Screen name="dev/wrapped" />}
         {__DEV__ && <Stack.Screen name="dev/language" />}
         <Stack.Screen name="invite/[code]" />
         <Stack.Screen name="group/[code]" />

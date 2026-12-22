@@ -6,11 +6,13 @@ import cues from "../languages/en-GB/cues.json" with { type: "json" };
 import emails from "../languages/en-GB/emails.json" with { type: "json" };
 import errors from "../languages/en-GB/errors.json" with { type: "json" };
 import exercises from "../languages/en-GB/exercises.json" with { type: "json" };
+import exportStrings from "../languages/en-GB/export.json" with { type: "json" };
 import fuel from "../languages/en-GB/fuel.json" with { type: "json" };
 import game from "../languages/en-GB/game.json" with { type: "json" };
 import links from "../languages/en-GB/links.json" with { type: "json" };
 import notifications from "../languages/en-GB/notifications.json" with { type: "json" };
 import plan from "../languages/en-GB/plan.json" with { type: "json" };
+import recap from "../languages/en-GB/recap.json" with { type: "json" };
 import screens from "../languages/en-GB/screens.json" with { type: "json" };
 import share from "../languages/en-GB/share.json" with { type: "json" };
 import squad from "../languages/en-GB/squad.json" with { type: "json" };
@@ -19,5 +21,5 @@ import train from "../languages/en-GB/train.json" with { type: "json" };
 type Strings = { [key: string]: string | string[] | Strings };
 
 export const RESOURCES: Record<string, Record<string, Strings>> = {
-  "en-GB": { coach, common, cues, emails, errors, exercises, fuel, game, links, notifications, plan, screens, share, squad, train },
+  "en-GB": { coach, common, cues, emails, errors, exercises, export: exportStrings, fuel, game, links, notifications, plan, recap, screens, share, squad, train },
 };
