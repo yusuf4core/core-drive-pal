@@ -59,9 +59,12 @@ export function memberErrorFrom(error: DbError, path: ErrorPath): MemberError {
   return new MemberError(trustedWords(error, path) ?? TRY_AGAIN(), error.code ?? undefined);
 }
 
-/** What to show a member for anything thrown: a MemberError’s words, or our general words. */
-export function memberMessage(e: unknown): string {
-  return e instanceof MemberError && e.message.trim() ? e.message : TRY_AGAIN();
+/**
+ * What to show a member for anything thrown: a MemberError’s words, or else `fallback` (the screen’s own words, from
+ * the language files), or our general words.
+ */
+export function memberMessage(e: unknown, fallback?: string): string {
+  return e instanceof MemberError && e.message.trim() ? e.message : fallback || TRY_AGAIN();
 }
 
 /** The write failed because the value is already taken (a username, an exercise name): SQLSTATE 23505. */

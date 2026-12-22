@@ -10,7 +10,7 @@ import { draftNutrients, portionLabel, slotForHour } from "@4core/core/fuel";
 import type { MealType } from "@4core/core/log";
 import { planWeek } from "@4core/core/train";
 import type { DescribedWorkout } from "@4core/api";
-import { CoachRefused } from "@4core/api";
+import { memberMessage } from "@4core/api";
 import { randomUUID } from "expo-crypto";
 import { File } from "expo-file-system";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
@@ -63,7 +63,8 @@ export default function DescribeSheet() {
     if (dictation.error) toast(dictation.error, "error");
   }, [dictation.error, toast]);
 
-  const refused = (e: unknown) => toast(e instanceof CoachRefused ? e.message : t("errors:coach.unavailable"), "error");
+  // A coach refusal is a MemberError, so its words show; anything else gets the coach's own line.
+  const refused = (e: unknown) => toast(memberMessage(e, t("errors:coach.unavailable")), "error");
   const find = () => {
     const words = text.trim();
     if (!words) return toast(t("errors:coach.writeSomething"), "error");

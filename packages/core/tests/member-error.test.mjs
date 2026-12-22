@@ -59,6 +59,12 @@ describe("member messages", () => {
     expect(memberMessage(new MemberError("  "))).toBe(TRY);
   });
 
+  test("a screen's own words stand in for anything that is not a MemberError", () => {
+    expect(memberMessage(new Error("JWT expired"), "That didn’t send. Try again.")).toBe("That didn’t send. Try again.");
+    expect(memberMessage(new MemberError("That group is full."), "That didn’t send. Try again.")).toBe("That group is full.");
+    expect(memberMessage(new Error("x"), "")).toBe(TRY);
+  });
+
   test("memberErrorFrom keeps the code and swaps untrusted words for ours", () => {
     const taken = memberErrorFrom({ code: "23505", message: "duplicate key value violates unique constraint" }, "table");
     expect(taken).toBeInstanceOf(MemberError);
