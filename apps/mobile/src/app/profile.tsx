@@ -90,6 +90,8 @@ export default function ProfileScreen() {
         {game ? <ListRow label={t("screens:app.profile.level", { level: game.level, levelTitle })} detail={HOW_TITLE()} value={t("screens:app.profile.xp", { xp: game.xp.toLocaleString(locale()) })} onPress={() => router.push({ pathname: "/how/[topic]", params: { topic: "xp" } })} /> : null}
         <ListRow label={t("game:badgeList.title")} {...(badges.data ? { value: badgeProgress(badges.data).line } : {})} onPress={() => router.push("/badges")} />
         {game ? <ListRow icon={<LeagueBadge tier={tier} size={40} />} label={t("screens:app.profile.league", { tier: leagueTierName(tier) })} detail={HOW_TITLE()} value={t("screens:app.profile.xpThisWeek", { weekly_xp: game.weekly_xp.toLocaleString(locale()) })} onPress={() => router.push({ pathname: "/how/[topic]", params: { topic: "leagues" } })} /> : null}
+        <ListRow label={t("recap:screen.recapRow")} detail={t("recap:screen.recapRowDetail")} onPress={() => router.push("/recap")} />
+        <ListRow label={t("recap:screen.wrappedRow")} detail={t("recap:screen.wrappedRowDetail")} onPress={() => router.push("/wrapped")} />
       </ListGroup>
 
       <ListGroup title={t("screens:app.profile.settings")}>

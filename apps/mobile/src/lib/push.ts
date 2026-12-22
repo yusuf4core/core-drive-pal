@@ -13,6 +13,7 @@ import { Alert, Platform } from "react-native";
 import { trackPrompt } from "./analytics";
 import { crumb } from "./breadcrumbs";
 import { t } from "./i18n";
+import { pushTokenGate } from "./push-token-gate";
 import { appVersion } from "./support";
 import { db } from "./supabase";
 
@@ -134,7 +135,11 @@ export function usePush(signedIn: boolean, onTabs: boolean): void {
   useEffect(() => {
     if (!signedIn || !native) return;
     void registerThisPhone().catch(() => undefined);
-    const changed = Notifications.addPushTokenListener(() => void registerThisPhone().catch(() => undefined));
+    // Asking for the token fires this listener again, so only a device token not seen before registers.
+    const isNew = pushTokenGate();
+    const changed = Notifications.addPushTokenListener((token) => {
+      if (isNew(String(token.data))) void registerThisPhone().catch(() => undefined);
+    });
     return () => changed.remove();
   }, [signedIn]);
 
