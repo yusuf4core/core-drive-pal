@@ -24,8 +24,11 @@ function seeded(seed) {
 const GOALS = [null, "build", "perform", "maintain", "lean", "lose", "event"];
 const EVENTS = ["5k", "half-marathon", "powerlifting", "hybrid-race", "sportive", "combat"];
 
-/** The sampled answers, in order. */
-export function gridAnswers() {
+/**
+ * The sampled answers, in order. With a birth year, every set has that year instead (2010 makes them all 16 on
+ * GRID_TODAY), and the rest of the sample is unchanged.
+ */
+export function gridAnswers(year = null) {
   const r = seeded(20261222);
   const one = (list) => list[Math.floor(r() * list.length)];
   const out = [];
@@ -37,7 +40,7 @@ export function gridAnswers() {
     const chosen = r() < 0.25;
     let a = {
       ...defaultOnboardingAnswers(),
-      dob: { d: "14", m: "03", y: one(["2000", "1985", "2009"]) },
+      dob: { d: "14", m: "03", y: ((sampled) => year ?? sampled)(one(["2000", "1985", "2009"])) },
       goal,
       event: goal === "event" ? { id: one(EVENTS), date: { d: "10", m: "04", y: "2027" }, level: {} } : null,
       cardio,
@@ -75,9 +78,9 @@ export function planFingerprint(a) {
 }
 
 /** Fingerprints grouped by goal and cardio, one hash per group, so a failure says where to look. */
-export function gridFingerprints() {
+export function gridFingerprints(year = null) {
   const groups = {};
-  for (const a of gridAnswers()) {
+  for (const a of gridAnswers(year)) {
     const key = `${a.goal ?? "skipped"}/${a.cardio}`;
     (groups[key] ??= []).push(planFingerprint(a));
   }

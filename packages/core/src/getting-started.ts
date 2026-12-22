@@ -3,11 +3,11 @@
 // account (settings.getting_started), so it follows the member to another phone. Pure.
 import { t } from "./i18n.ts";
 import { knownLiftsFromForm } from "./muscle-map.ts";
-import { effectiveSessionMinutes, type SavedEngineAnswers, type SkippableStep } from "./onboarding-flow.ts";
+import { effectiveSessionMinutes, runningLevelMissing, type SavedEngineAnswers, type SkippableStep } from "./onboarding-flow.ts";
 import { YOUTH_MAX_MINUTES } from "./plan-engine.ts";
 
-export type GettingStartedId = "water" | "username" | SkippableStep | "injuries" | "session-length";
-export const GETTING_STARTED_IDS: readonly GettingStartedId[] = ["water", "username", "goal", "training", "experience", "cardio", "body", "lifts", "injuries", "session-length"];
+export type GettingStartedId = "water" | "username" | SkippableStep | "running" | "injuries" | "session-length";
+export const GETTING_STARTED_IDS: readonly GettingStartedId[] = ["water", "username", "goal", "training", "experience", "cardio", "running", "body", "lifts", "injuries", "session-length"];
 
 export type GettingStartedItem = {
   id: GettingStartedId;
@@ -84,6 +84,11 @@ export function gettingStarted(input: {
     const skipped = a.skipped.includes(step);
     const lifts = step === "lifts" && knownLiftsFromForm(a.bestLifts ?? {}).lifts.length > 0;
     if (skipped || (step === "lifts" && a.liftsSkipped && !lifts)) items.push({ id: step, ...SKIPPED[step], plan: true, done: false, dismissed: off(step) });
+  }
+  // A plan with running in it and no running level (a walker who changed to a sport goal, or Run left as it was):
+  // answered on the Favourite cardio screen.
+  if (runningLevelMissing(a)) {
+    items.push({ id: "running", label: t("common:gettingStarted.howMuchDoYouRun"), value: t("common:gettingStarted.setsYourRuns"), plan: true, done: false, dismissed: off("running") });
   }
   if (a.injuryAnswer === "yes" && (a.injuries ?? []).length === 0) {
     items.push({ id: "injuries", label: t("common:gettingStarted.injuriesOrPain"), value: t("common:gettingStarted.tellUsWhere"), plan: true, done: false, dismissed: off("injuries") });

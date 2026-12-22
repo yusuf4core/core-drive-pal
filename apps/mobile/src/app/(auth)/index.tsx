@@ -1,6 +1,6 @@
 import { t } from "@/lib/i18n";
 import { inviteByCode } from "@4core/core/onboarding";
-import { answerStep, buildOnboardingResult, canSkip, showMarketingConsent, canContinue, checkBirthday, checkBodyStats, checkEventDate, defaultOnboardingAnswers, nextStep, ONBOARDING_STEPS, previousStep, questionNumber, questionTotal, skipStep, stepLabel } from "@4core/core/onboarding-flow";
+import { answerStep, bodyOnContinue, buildOnboardingResult, canSkip, showMarketingConsent, canContinue, checkBirthday, checkBodyStats, checkEventDate, defaultOnboardingAnswers, nextStep, ONBOARDING_STEPS, previousStep, questionNumber, questionTotal, skipStep, stepLabel } from "@4core/core/onboarding-flow";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Alert, BackHandler } from "react-native";
@@ -190,7 +190,8 @@ export default function OnboardingScreen() {
           onNext={() => {
             setAttempt((n) => n + 1);
             const verdict = checkBodyStats(a);
-            if (verdict.ok) forward();
+            // An answer to a question not asked (body response under 18) is cleared, as Skip would leave it.
+            if (verdict.ok) go(nextStep(stepIndex, a), { ...answerStep(stepName, a), ...bodyOnContinue(a) });
             else setBodyErrors(verdict.errors);
           }}
         />

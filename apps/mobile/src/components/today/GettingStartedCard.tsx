@@ -15,6 +15,8 @@ const ANSWERED_ON_ITS_OWN_SCREEN = new Set(["goal", "training", "experience", "c
 
 function open(item: GettingStartedItem) {
   if (item.id === "username") router.push("/settings/profile");
+  // How much you run is asked on Favourite cardio.
+  else if (item.id === "running") router.push({ pathname: "/plan/answer", params: { step: "cardio" } });
   else if (ANSWERED_ON_ITS_OWN_SCREEN.has(item.id)) router.push({ pathname: "/plan/answer", params: { step: item.id } });
   else router.push({ pathname: "/plan/fine-tune", params: { item: item.id } });
 }

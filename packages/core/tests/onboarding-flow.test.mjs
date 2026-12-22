@@ -53,7 +53,7 @@ describe("checkBirthday", () => {
 
 describe("checkBodyStats", () => {
   it("needs sex but lets height and weight be blank", () => {
-    expect(checkBodyStats({ sex: null, heightCm: "", weightKg: "" })).toEqual({ ok: false, errors: { sex: "Choose one. It sets your energy target." } });
+    expect(checkBodyStats({ sex: null, heightCm: "", weightKg: "" })).toEqual({ ok: false, errors: { sex: "Choose one. It sets your calorie estimate." } });
     expect(checkBodyStats({ sex: "female", heightCm: "", weightKg: "" })).toEqual({ ok: true, heightCm: null, weightKg: null });
   });
   it("keeps height and weight to the ranges the profile accepts", () => {
@@ -88,7 +88,7 @@ describe("buildOnboardingResult", () => {
   it("builds the plan and targets from the answers", () => {
     const r = buildOnboardingResult(answers({ trainingDays: 4 }), today);
     expect(r.age).toBe(26);
-    expect(r.intro).toBe("Built for building muscle, 4 days a week.");
+    expect(r.intro).toBe("4 days a week, built for building muscle.");
     expect(r.plan.days.length).toBe(4);
     expect(r.preferences.experience).toBe("intermediate");
     expect(r.answers.experience).toBe("intermediate");
@@ -233,8 +233,10 @@ describe("the plan engine questions", () => {
     expect(canContinue("event", empty)).toBe(false);
     expect(canContinue("event", { ...empty, event: event({ date: { d: "18", m: "4", y: "" } }) })).toBe(false);
     expect(canContinue("event", { ...empty, event: event() })).toBe(true);
-    expect(canContinue("cardio", empty)).toBe(false);
-    expect(canContinue("cardio", { ...empty, runningLevel: "none" })).toBe(true);
+    // Run left as it was (nobody picked it) does not wait. Run picked by the member waits for a running level.
+    expect(canContinue("cardio", empty)).toBe(true);
+    expect(canContinue("cardio", { ...empty, cardioPicked: true })).toBe(false);
+    expect(canContinue("cardio", { ...empty, cardioPicked: true, runningLevel: "none" })).toBe(true);
   });
   it("checks the event date: 2 weeks to a year away", () => {
     expect(checkEventDate(event(), today)).toEqual({ ok: true, date: "2027-04-18" });
@@ -251,7 +253,7 @@ describe("the plan engine questions", () => {
   it("builds an event week and scores it as Get fitter for sport", () => {
     const r = buildOnboardingResult(answers({ goal: "event", event: event(), runningLevel: "10-25" }), today);
     expect(r.goal).toBe("perform");
-    expect(r.intro).toBe("Built for your marathon, 4 days a week.");
+    expect(r.intro).toBe("4 days a week, built for your marathon.");
     expect(r.week.some((w) => w.target)).toBe(true);
   });
   it("never cuts under 18: Lose fat is not offered, and is More energy if it gets through", () => {

@@ -5,7 +5,7 @@ import { useState, type ReactNode } from "react";
 import { Pressable, TextInput, View, type TextInputProps } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
-import { palette, ChevronLeft, ErrorText, fixed, fonts, KeyboardScroll, NumberPadToolbar, radius, space, Text, useAnnounce, useColours, useFooterInForm, useKeyboardOpen } from "@/ui";
+import { Button, palette, ChevronLeft, ErrorText, fixed, fonts, KeyboardScroll, NumberPadToolbar, radius, space, Text, useAnnounce, useColours, useFooterInForm, useKeyboardOpen } from "@/ui";
 
 /** Display heading: Saira bold, as the web h1. */
 export function Title({ children }: { children: ReactNode }) {
@@ -104,6 +104,19 @@ export function ProgressBar({ value, total, label }: { value: number; total: num
         <View key={i} style={{ flex: 1, height: 3, borderRadius: radius.pill, backgroundColor: i < value ? c.accentMark : c.track }} />
       ))}
     </View>
+  );
+}
+
+/**
+ * Continue, with one line under it saying what is still missing (continueHint in core) while it cannot be used, so a
+ * grey button never stands there without a reason.
+ */
+export function ContinueFooter({ onPress, disabled, hint }: { onPress: () => void; disabled: boolean; hint: string | null }) {
+  return (
+    <>
+      <Button label={t("screens:onboarding.steps.continue")} onPress={onPress} disabled={disabled} />
+      {disabled && hint ? <Text variant="caption" tone="muted" align="center" accessibilityLiveRegion="polite">{hint}</Text> : null}
+    </>
   );
 }
 

@@ -60,8 +60,10 @@ export type OnboardingAnswers = Omit<PendingOnboarding, "goal"> & {
   injuries: Injury[];
   /** “Skip, work it out from my first sessions” on best lifts. */
   liftsSkipped: boolean;
-  /** “Favourite cardio?” */
+  /** “Favourite cardio?” Run until the member picks one (as on main), which is saved even when they do not. */
   cardio: CardioChoice;
+  /** Whether the member picked a cardio themself. Until then nothing is shown as picked and running is not asked. */
+  cardioPicked: boolean;
   /** “How much do you run now?”, null until answered. */
   runningLevel: RunningLevel | null;
   experience: Experience | null;
@@ -155,6 +157,7 @@ export function defaultOnboardingAnswers(): OnboardingAnswers {
     injuries: [],
     liftsSkipped: false,
     cardio: "run",
+    cardioPicked: false,
     runningLevel: null,
     experience: null,
     equipment: null,
@@ -201,6 +204,8 @@ export function restoreOnboardingAnswers(raw: unknown): OnboardingAnswers {
     injuries: Array.isArray(r["injuries"]) ? INJURIES.filter((i) => (r["injuries"] as unknown[]).includes(i)) : [],
     liftsSkipped: r["liftsSkipped"] === true,
     cardio: pick(r["cardio"], CARDIO_CHOICES, base.cardio),
+    // Saved before this was kept: anything but the Run default, or a running level, was picked by the member.
+    cardioPicked: r["cardioPicked"] === true || (r["cardioPicked"] === undefined && ((typeof r["cardio"] === "string" && r["cardio"] !== base.cardio) || pickOrNull(r["runningLevel"], RUNNING_LEVELS) !== null)),
     runningLevel: pickOrNull(r["runningLevel"], RUNNING_LEVELS),
     trainingDays,
     ...(split && availableSplits(trainingDays).some((s) => s.id === split) ? { split } : {}),
@@ -466,13 +471,13 @@ export function stepLabel(step: OnboardingStep, a: Pick<OnboardingAnswers, "goal
 export function canContinue(step: OnboardingStep, a: OnboardingAnswers): boolean {
   switch (step) {
     case "birthday":
-      return a.dob.d.length > 0 && a.dob.m.length > 0 && a.dob.y.length === 4;
+      return a.dob.d.length > 0 && a.dob.m.length > 0 && a.dob.y.length === 4 && dobProblem(a.dob) === null;
     case "goal":
       return a.goal !== null;
     case "event":
       return a.event !== null && a.event.date.d.length > 0 && a.event.date.m.length > 0 && a.event.date.y.length === 4;
     case "cardio":
-      return !asksRunningLevel(a) || a.runningLevel !== null;
+      return !runningLevelRequired(a) || a.runningLevel !== null;
     case "training":
       return a.trainingDays >= 2 && a.trainingDays <= 6 && Boolean(a.timeSlot);
     case "experience":
@@ -510,7 +515,7 @@ export function skipStep(step: OnboardingStep, a: Pick<OnboardingAnswers, "skipp
     case "experience":
       return { experience: null, equipment: null, injuryAnswer: null, injuries: [], skipped };
     case "cardio":
-      return { runningLevel: null, skipped };
+      return { runningLevel: null, cardioPicked: false, skipped };
     case "body":
       return { sex: null, heightCm: "", weightKg: "", activity: null, bodyResponse: null, skipped };
     case "lifts":
@@ -568,6 +573,8 @@ export function answersFromProfile(p: ProfileForPlan, timeSlot: OnboardingAnswer
     weightKg: p.weight_kg !== null ? String(p.weight_kg) : "",
     healthConsent: true,
     ...savedEngineAnswers(saved),
+    // Cardio was answered in onboarding unless it was skipped (skipStep below clears this).
+    cardioPicked: true,
   };
   // The profile keeps the starter values a skipped question was saved with. Show the question unanswered again.
   return a.skipped.reduce((out, step) => ({ ...out, ...skipStep(step, out) }), a);
@@ -886,18 +893,48 @@ export const SPLIT_PLAIN: Record<Split, () => string> = {
 };
 
 /**
- * Whether “How much do you run now?” is asked: only when the plan has running in it. That is a member who picked Run,
- * and every Get fitter for sport and event plan (they hold runs whatever the favourite cardio). For any other answer
- * the running level does not change the plan (onboarding-flow.test.mjs checks), so it is not asked.
+ * Whether the plan has running in it: Run as the cardio (picked, or the Run default left as it was), and every Get
+ * fitter for sport and event plan (they hold runs whatever the favourite cardio). For anything else the running level
+ * does not change the plan (onboarding-plain-words.test.mjs checks).
  */
-export function asksRunningLevel(a: Pick<OnboardingAnswers, "goal" | "cardio">): boolean {
+export function planRuns(a: Pick<OnboardingAnswers, "goal" | "cardio">): boolean {
   return a.cardio === "run" || a.goal === "perform" || a.goal === "event";
 }
 
-/** Why the running question is there when the member picked something else, or null when they picked Run. */
-export function runningLevelNote(a: Pick<OnboardingAnswers, "goal" | "cardio">): string | null {
-  if (!asksRunningLevel(a) || a.cardio === "run") return null;
+/**
+ * Whether “How much do you run now?” is shown on Favourite cardio: after the member picks Run themself, and on a plan for
+ * sport or an event (with a line saying why). Never for the Run default nobody chose.
+ */
+export function asksRunningLevel(a: Pick<OnboardingAnswers, "goal" | "cardio" | "cardioPicked">): boolean {
+  return (a.cardioPicked && a.cardio === "run") || a.goal === "perform" || a.goal === "event";
+}
+
+/**
+ * Whether Continue waits for a running level: only when the member picked Run themself. A sport or event plan asks it
+ * but does not wait, and an unanswered level is the lowest one, as Skip leaves it.
+ */
+export function runningLevelRequired(a: Pick<OnboardingAnswers, "cardio" | "cardioPicked">): boolean {
+  return a.cardioPicked && a.cardio === "run";
+}
+
+/** Why the running question is there when the member did not pick Run, or null when they did. */
+export function runningLevelNote(a: Pick<OnboardingAnswers, "goal" | "cardio" | "cardioPicked">): string | null {
+  if (!asksRunningLevel(a) || runningLevelRequired(a)) return null;
   return a.goal === "event" ? t("plan:onboardingFlow.yourEventPlanHasRunning") : t("plan:onboardingFlow.yourSportPlanHasRunning");
+}
+
+/** The cardio shown as picked: none until the member picks one. */
+export function cardioShown(a: Pick<OnboardingAnswers, "cardio" | "cardioPicked">): CardioChoice | null {
+  return a.cardioPicked ? a.cardio : null;
+}
+
+/**
+ * A plan with running in it and no running level: Getting started asks for it (“How much do you run now?”), as it does
+ * for a skipped question. Saved answers from before cardioPicked count as picked. A skipped cardio is listed on its own.
+ */
+export function runningLevelMissing(a: Partial<Pick<OnboardingAnswers, "goal" | "cardio" | "runningLevel" | "skipped">>): boolean {
+  if (!a.cardio || (a.skipped ?? []).includes("cardio")) return false;
+  return planRuns({ goal: a.goal ?? null, cardio: a.cardio }) && (a.runningLevel ?? null) === null;
 }
 
 /**
@@ -910,34 +947,157 @@ export function liftsFormShown(a: Pick<OnboardingAnswers, "experience" | "goal" 
   return a.experience !== "beginner";
 }
 
-/** Birthday boxes: day and month take 2 digits, the year 4. A full box moves on to the next one by itself. */
-export const DOB_PART_LENGTH = { d: 2, m: 2, y: 4 } as const;
+/**
+ * “How does your body usually respond?” is asked from 18. Under 18s are never asked about gaining fat or body shape:
+ * their answer is left empty, as Skip leaves it. Until the birthday is a real date it is not asked either.
+ */
+export function bodyResponseAsked(dob: Dob, today: Date = new Date()): boolean {
+  const b = checkBirthday(dob, today);
+  return b.ok && b.age >= 18;
+}
 
-/** The birthday after typing in one box: digits only, no more than the box holds. */
-export function typeIntoDob(dob: Dob, part: keyof typeof DOB_PART_LENGTH, typed: string): Dob {
-  return { ...dob, [part]: typed.replace(/\D/g, "").slice(0, DOB_PART_LENGTH[part]) };
+/** About you’s answers on Continue: an answer to a question not asked (under 18) is cleared, as Skip would leave it. */
+export function bodyOnContinue(a: Pick<OnboardingAnswers, "dob" | "bodyResponse">, today: Date = new Date()): Partial<OnboardingAnswers> {
+  return bodyResponseAsked(a.dob, today) || a.bodyResponse === null ? {} : { bodyResponse: null };
+}
+
+/** “When do you usually train?”, or “When would you like to train?” after “I don’t train yet”. */
+export function timeSlotQuestion(a: Pick<OnboardingAnswers, "notTrainingYet">): string {
+  return a.notTrainingYet ? t("plan:onboardingFlow.whenWouldYouLikeToTrain") : t("plan:onboardingFlow.whenDoYouUsuallyTrain");
+}
+
+export type StepQuestion =
+  | "days" | "time" | "split"
+  | "experience" | "equipment" | "injuries"
+  | "cardio" | "running"
+  | "sex" | "units" | "height" | "weight" | "activity" | "bodyResponse"
+  | "startingWeights" | "bestLifts";
+
+/**
+ * The questions a screen shows for these answers, top to bottom. The screens draw from this list, so which question
+ * shows when is tested here rather than only on the simulator.
+ */
+export function stepQuestions(step: OnboardingStep, a: OnboardingAnswers, today: Date = new Date()): StepQuestion[] {
+  switch (step) {
+    case "training":
+      return ["days", "time", ...(splitChoiceShown(a) ? (["split"] as const) : [])];
+    case "experience":
+      return ["experience", "equipment", "injuries"];
+    case "cardio":
+      return ["cardio", ...(asksRunningLevel(a) ? (["running"] as const) : [])];
+    case "body":
+      return ["sex", "units", "height", "weight", "activity", ...(bodyResponseAsked(a.dob, today) ? (["bodyResponse"] as const) : [])];
+    case "lifts":
+      return [liftsFormShown(a) || Object.values(a.bestLifts).some((r) => r && (r.weight || r.reps)) ? "bestLifts" : "startingWeights"];
+    default:
+      return [];
+  }
 }
 
 /**
- * Which box to move to after typing in `part` (1 month, 2 year), or null to stay. Only a keystroke that fills the day or
- * month moves on: never the year, a delete, or a box still short.
+ * Why Continue cannot be used yet, in one line next to it: the first thing missing, top to bottom. Null when it can.
+ * `canSkip` adds where Skip is (not on Getting started’s answer screens, which have none).
  */
-export function dobFocusAfter(part: keyof typeof DOB_PART_LENGTH, before: string, after: string): number | null {
-  if (part === "y" || after.length <= before.length || after.length < DOB_PART_LENGTH[part]) return null;
-  return part === "d" ? 1 : 2;
+export function continueHint(step: OnboardingStep, a: OnboardingAnswers, opts: { canSkip?: boolean } = {}): string | null {
+  if (canContinue(step, a)) return null;
+  const line = ((): string | null => {
+    switch (step) {
+      case "birthday":
+        return dobProblem(a.dob) ?? t("plan:onboardingFlow.hintBirthday");
+      case "goal":
+        return t("plan:onboardingFlow.hintGoal");
+      case "event":
+        return a.event ? t("plan:onboardingFlow.hintEventDate") : t("plan:onboardingFlow.hintEvent");
+      case "training":
+        return t("plan:onboardingFlow.hintDays");
+      case "experience":
+        if (a.experience === null) return t("plan:onboardingFlow.hintExperience");
+        if (a.equipment === null) return t("plan:onboardingFlow.hintEquipment");
+        return t("plan:onboardingFlow.hintInjuries");
+      case "cardio":
+        return t("plan:onboardingFlow.hintRunning");
+      case "body":
+        return t("plan:onboardingFlow.hintSex");
+      default:
+        return null;
+    }
+  })();
+  if (!line) return null;
+  return opts.canSkip && step !== "birthday" ? `${line} ${t("plan:onboardingFlow.hintOrSkip")}` : line;
 }
 
-export type BodyUnits = { height: "cm" | "ft-in"; weight: "kg" | "lb" };
+// ---------------------------------------------------------------- The birthday box
 
 /**
- * Height and weight on About you, in one system: feet, inches and pounds where the phone weighs in pounds, otherwise
- * centimetres and kilograms (the UK default of feet and inches with kilograms is shown as cm and kg here).
+ * The birthday is one box for all 8 digits, shown as 14/03/1990, so no digit is ever lost moving between boxes and a
+ * whole date can be pasted. A first digit that can only start a one-digit day (4 to 9) or month (2 to 9) gets its 0.
  */
-export function onboardingBodyUnits(units: { weight: "kg" | "lb" }): BodyUnits {
-  return units.weight === "lb" ? { height: "ft-in", weight: "lb" } : { height: "cm", weight: "kg" };
+export const DOB_DIGITS = 8;
+
+/** The birthday as it is typed: the digits of the day, month and year, in that order. */
+export function dobDigits(dob: Dob): string {
+  const later = (s: string) => s.length > 0;
+  // A save from the three boxes may hold one-digit days and months: pad them once more follows.
+  const d = later(dob.m) || later(dob.y) ? dob.d.padStart(2, "0") : dob.d;
+  const m = later(dob.y) ? dob.m.padStart(2, "0") : dob.m;
+  return `${d}${m}${dob.y}`;
 }
 
-/** The other system, for “Use ft, in and lb” and “Use cm and kg”. */
-export function otherBodyUnits(u: BodyUnits): BodyUnits {
-  return u.weight === "lb" ? { height: "cm", weight: "kg" } : { height: "ft-in", weight: "lb" };
+/** Digits into day, month and year. */
+export function dobFromDigits(typed: string): Dob {
+  let rest = typed.replace(/\D/g, "");
+  const part = (len: number, padAbove: number): string => {
+    if (!rest) return "";
+    if (Number(rest[0]) > padAbove) {
+      const out = `0${rest[0]}`;
+      rest = rest.slice(1);
+      return out;
+    }
+    const out = rest.slice(0, len);
+    rest = rest.slice(len);
+    return out;
+  };
+  const d = part(2, 3);
+  const m = d.length === 2 ? part(2, 1) : "";
+  const y = m.length === 2 ? rest.slice(0, 4) : "";
+  return { d, m, y };
+}
+
+/** The box’s text: 14, 14/0, 14/03/19. A slash shows only once a digit follows it. */
+export function dobText(dob: Dob): string {
+  const fresh = dobFromDigits(dobDigits(dob));
+  return [fresh.d, fresh.m, fresh.y].filter(Boolean).join("/");
+}
+
+/**
+ * The birthday after the box changed to `typed`, from `before`. Deleting a slash deletes the digit in front of it, so
+ * Delete always takes a digit off. Anything over 8 digits is dropped.
+ */
+export function typeDob(before: Dob, typed: string): Dob {
+  let digits = typed.replace(/\D/g, "");
+  if (digits === dobDigits(before) && typed.length < dobText(before).length) digits = digits.slice(0, -1);
+  return dobFromDigits(digits.slice(0, DOB_DIGITS));
+}
+
+const daysInMonth = (m: number, y: number | null): number => (m === 2 ? (y === null || (y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0)) ? 29 : 28) : [4, 6, 9, 11].includes(m) ? 30 : 31);
+
+/**
+ * A plain line for a birthday that cannot be a date, as soon as the part is typed: month 22, day 35, 31 April, 29
+ * February outside a leap year. Null while it can still be one. Age is checked on Continue (checkBirthday).
+ */
+export function dobProblem(dob: Dob): string | null {
+  // Checked as saved (a birthday kept from the old three boxes can hold any two digits), with a one-digit day or
+  // month counted once a later part is there.
+  const y = dob.y;
+  const d = dob.d.length === 1 && (dob.m || y) ? `0${dob.d}` : dob.d;
+  const m = dob.m.length === 1 && y ? `0${dob.m}` : dob.m;
+  const day = Number(d);
+  const month = Number(m);
+  if (d.length === 2 && (day < 1 || day > 31)) return t("plan:onboardingFlow.checkTheDay");
+  if (m.length === 2 && (month < 1 || month > 12)) return t("plan:onboardingFlow.checkTheMonth");
+  if (y.length === 4 && Number(y) < 1900) return t("plan:onboardingFlow.checkTheYear");
+  if (d.length === 2 && m.length === 2 && day > daysInMonth(month, y.length === 4 ? Number(y) : null)) {
+    return t("plan:onboardingFlow.noSuchDate");
+  }
+  return null;
 }

@@ -1,30 +1,44 @@
-// Onboarding in plain words: the beginner answer, the running question only where the plan runs, best lifts for
-// beginners, the birthday boxes, one unit system, and the words a first-time member reads.
+// Onboarding in plain words: the beginner answer, the running question only when the member picked Run (or the plan
+// is for sport or an event), best lifts for beginners, the birthday box, why Continue waits, what each screen shows,
+// and the words a first-time member reads.
 import { describe, expect, it } from "bun:test";
 import {
   answerNotTrainingYet,
+  answersFromProfile,
   asksRunningLevel,
+  bodyOnContinue,
+  bodyResponseAsked,
   buildOnboardingResult,
   canContinue,
   canSkip,
+  cardioShown,
+  checkBirthday,
   chooseTrainingDays,
+  continueHint,
   defaultOnboardingAnswers,
-  dobFocusAfter,
-  typeIntoDob,
+  dobDigits,
+  dobProblem,
+  dobText,
   EXPERIENCE_OPTIONS,
   goalOptionsFor,
   GOAL_OPTIONS,
   liftsFormShown,
   NOT_TRAINING_YET_DAYS,
-  onboardingBodyUnits,
-  otherBodyUnits,
+  planRuns,
   restoreOnboardingAnswers,
+  runningLevelMissing,
   runningLevelNote,
+  runningLevelRequired,
   skipStep,
   SPLIT_PLAIN,
   splitChoiceShown,
   stepLabel,
+  stepQuestions,
+  timeSlotQuestion,
+  typeDob,
 } from "../src/onboarding-flow.ts";
+import { gettingStarted, readGettingStartedState } from "../src/getting-started.ts";
+import { BODY_RESPONSES } from "../src/body-response.ts";
 import { availableSplits, SPLITS } from "../src/training-plan.ts";
 import { CARDIO_CHOICES, RUNNING_LEVELS } from "../src/plan-engine.ts";
 import { FREE_LINE } from "../src/onboarding-flow.ts";
@@ -79,25 +93,48 @@ describe("I don’t train yet", () => {
   });
 });
 
-describe("How much do you run now? only where the plan runs", () => {
-  it("is asked for Run, and for every plan for sport or an event", () => {
+describe("How much do you run now? only when the member asked for it", () => {
+  it("is asked once the member picks Run, and on every plan for sport or an event", () => {
     for (const cardio of CARDIO_CHOICES) {
-      expect(asksRunningLevel({ goal: "build", cardio })).toBe(cardio === "run");
-      expect(asksRunningLevel({ goal: "perform", cardio })).toBe(true);
-      expect(asksRunningLevel({ goal: "event", cardio })).toBe(true);
-      expect(asksRunningLevel({ goal: null, cardio })).toBe(cardio === "run");
+      expect(asksRunningLevel({ goal: "build", cardio, cardioPicked: true })).toBe(cardio === "run");
+      expect(asksRunningLevel({ goal: "perform", cardio, cardioPicked: true })).toBe(true);
+      expect(asksRunningLevel({ goal: "event", cardio, cardioPicked: true })).toBe(true);
+      expect(asksRunningLevel({ goal: null, cardio, cardioPicked: true })).toBe(cardio === "run");
     }
   });
 
-  it("Walk with no running answer can continue", () => {
-    expect(canContinue("cardio", answers({ cardio: "walk", runningLevel: null }))).toBe(true);
-    expect(canContinue("cardio", answers({ cardio: "run", runningLevel: null }))).toBe(false);
-    expect(canContinue("cardio", answers({ goal: "perform", cardio: "walk", runningLevel: null }))).toBe(false);
+  it("is not asked for the Run default nobody picked, which shows as nothing picked", () => {
+    const untouched = answers();
+    expect(untouched.cardio).toBe("run");
+    expect(untouched.cardioPicked).toBe(false);
+    expect(cardioShown(untouched)).toBeNull();
+    for (const goal of ["build", "maintain", "lean", "lose", null]) expect(asksRunningLevel(answers({ goal }))).toBe(false);
+    expect(stepQuestions("cardio", untouched)).toEqual(["cardio"]);
   });
 
-  it("where it is not asked, no running answer changes the plan", () => {
+  it("an untouched screen can continue and saves what main saves for it: Run, no level", () => {
+    for (const goal of ["build", "perform", "event", null]) {
+      const a = answers({ goal });
+      expect(canContinue("cardio", a)).toBe(true);
+      expect(a.cardio).toBe("run");
+      expect(a.runningLevel).toBeNull();
+    }
+  });
+
+  it("waits only for a level the member asked for by picking Run", () => {
+    expect(runningLevelRequired(answers({ cardio: "run", cardioPicked: true }))).toBe(true);
+    expect(canContinue("cardio", answers({ cardio: "run", cardioPicked: true, runningLevel: null }))).toBe(false);
+    expect(canContinue("cardio", answers({ cardio: "run", cardioPicked: true, runningLevel: "under-10" }))).toBe(true);
+    expect(canContinue("cardio", answers({ cardio: "walk", cardioPicked: true, runningLevel: null }))).toBe(true);
+    // Sport and event plans ask, with a line saying why, but do not wait.
+    expect(canContinue("cardio", answers({ goal: "perform", cardio: "walk", cardioPicked: true, runningLevel: null }))).toBe(true);
+    expect(canContinue("cardio", answers({ goal: "event", runningLevel: null }))).toBe(true);
+  });
+
+  it("where the plan does not run, no running answer changes the plan", () => {
     for (const goal of ["build", "maintain", "lean", "lose", null]) {
       for (const cardio of CARDIO_CHOICES.filter((c) => c !== "run")) {
+        expect(planRuns({ goal, cardio })).toBe(false);
         for (const days of [2, 4, 6]) {
           const plans = new Set([null, ...RUNNING_LEVELS].map((runningLevel) => planOf(answers({ goal, cardio, trainingDays: days, runningLevel }))));
           expect(plans.size).toBe(1);
@@ -106,11 +143,47 @@ describe("How much do you run now? only where the plan runs", () => {
     }
   }, 30_000);
 
-  it("says why it is asked when the member picked something else", () => {
-    expect(runningLevelNote({ goal: "perform", cardio: "swim" })).toBe("Your plan for sport has some running in it.");
-    expect(runningLevelNote({ goal: "event", cardio: "cycle" })).toBe("Your event plan has some running in it.");
-    expect(runningLevelNote({ goal: "perform", cardio: "run" })).toBeNull();
-    expect(runningLevelNote({ goal: "build", cardio: "walk" })).toBeNull();
+  it("says why it is asked when the member did not pick Run", () => {
+    expect(runningLevelNote({ goal: "perform", cardio: "swim", cardioPicked: true })).toBe("Your plan for sport has some running in it.");
+    expect(runningLevelNote({ goal: "event", cardio: "cycle", cardioPicked: true })).toBe("Your event plan has some running in it.");
+    expect(runningLevelNote({ goal: "perform", cardio: "run", cardioPicked: false })).toBe("Your plan for sport has some running in it.");
+    expect(runningLevelNote({ goal: "perform", cardio: "run", cardioPicked: true })).toBeNull();
+    expect(runningLevelNote({ goal: "build", cardio: "walk", cardioPicked: true })).toBeNull();
+  });
+
+  it("knows a cardio picked before this was kept, and Skip clears it", () => {
+    expect(restoreOnboardingAnswers({ cardio: "walk" }).cardioPicked).toBe(true);
+    expect(restoreOnboardingAnswers({ cardio: "run", runningLevel: "10-25" }).cardioPicked).toBe(true);
+    expect(restoreOnboardingAnswers({ cardio: "run" }).cardioPicked).toBe(false);
+    expect(restoreOnboardingAnswers({ cardio: "run", cardioPicked: true }).cardioPicked).toBe(true);
+    expect(skipStep("cardio", { skipped: [] }).cardioPicked).toBe(false);
+  });
+
+  it("answers rebuilt from the profile count cardio as picked unless it was skipped", () => {
+    const profile = { date_of_birth: "2000-03-14", goal: "build", experience: "intermediate", equipment: "gym", training_days: 4, sex: "female", activity: null, height_cm: null, weight_kg: null };
+    expect(answersFromProfile(profile, "evening", { cardio: "run", runningLevel: null, skipped: [] }).cardioPicked).toBe(true);
+    expect(answersFromProfile(profile, "evening", { cardio: "run", runningLevel: null, skipped: ["cardio"] }).cardioPicked).toBe(false);
+  });
+});
+
+describe("a running level that goes missing is asked later", () => {
+  it("a walker who switches to a sport goal is missing a level; anyone whose plan does not run is not", () => {
+    expect(runningLevelMissing({ goal: "build", cardio: "walk", runningLevel: null, skipped: [] })).toBe(false);
+    expect(runningLevelMissing({ goal: "perform", cardio: "walk", runningLevel: null, skipped: [] })).toBe(true);
+    expect(runningLevelMissing({ goal: "perform", cardio: "walk", runningLevel: "under-10", skipped: [] })).toBe(false);
+    expect(runningLevelMissing({ goal: "build", cardio: "run", runningLevel: null, skipped: [] })).toBe(true);
+    // A skipped cardio is on the card already, as Favourite cardio.
+    expect(runningLevelMissing({ goal: "perform", cardio: "walk", runningLevel: null, skipped: ["cardio"] })).toBe(false);
+  });
+
+  it("Getting started lists it, and it can be dismissed like the rest", () => {
+    const base = { goal: "perform", cardio: "walk", runningLevel: null, skipped: [], sessionMinutes: 60, sessionMinutesChosen: true };
+    const card = gettingStarted({ answers: base, age: 30, plannedMinutes: 50, waterLogged: true, state: { dismissed: [], usernameLater: false } });
+    expect(card.items.map((i) => i.id)).toEqual(["running"]);
+    expect(card.items[0].label).toBe("How much do you run now?");
+    expect(readGettingStartedState({ dismissed: ["running"] }).dismissed).toEqual(["running"]);
+    const answered = gettingStarted({ answers: { ...base, runningLevel: "10-25" }, age: 30, plannedMinutes: 50, waterLogged: true, state: { dismissed: [], usernameLater: false } });
+    expect(answered.items).toEqual([]);
   });
 });
 
@@ -134,34 +207,186 @@ describe("Know your best lifts? for a beginner", () => {
   });
 });
 
-describe("birthday boxes move on by themselves", () => {
-  const type = (before, part, t) => {
-    const after = typeIntoDob({ d: "", m: "", y: "", [part]: before }, part, t)[part];
-    return { after, to: dobFocusAfter(part, before, after) };
+describe("the birthday box never loses a digit", () => {
+  const EMPTY = { d: "", m: "", y: "" };
+  /** Every way to cut a string into pieces, in order: each piece arrives as one change (a key, a burst or a paste). */
+  const cuts = (str) => {
+    if (str.length <= 1) return [[str]];
+    const out = [];
+    for (const rest of cuts(str.slice(1))) {
+      out.push([str[0], ...rest]);
+      out.push([str[0] + rest[0], ...rest.slice(1)]);
+    }
+    return out;
   };
-  it("a full day or month moves on, the year does not", () => {
-    expect(type("1", "d", "14")).toEqual({ after: "14", to: 1 });
-    expect(type("0", "m", "03")).toEqual({ after: "03", to: 2 });
-    expect(type("", "d", "1").to).toBe(null);
-    expect(type("200", "y", "2000").to).toBe(null);
+  /** Slow: the box shows each answer before the next key. Fast: keys land before the box is redrawn. */
+  const typeSlow = (pieces) => pieces.reduce((dob, p) => typeDob(dob, dobText(dob) + p), EMPTY);
+  const typeFast = (pieces) => {
+    let dob = EMPTY;
+    let native = "";
+    for (const p of pieces) {
+      native += p;
+      dob = typeDob(dob, native);
+    }
+    return dob;
+  };
+
+  it("every cut of a typed or pasted date, fast and slow, gives the date", () => {
+    for (const [typed, want] of [
+      ["14031990", { d: "14", m: "03", y: "1990" }],
+      ["23122010", { d: "23", m: "12", y: "2010" }],
+      ["01012000", { d: "01", m: "01", y: "2000" }],
+      ["31121999", { d: "31", m: "12", y: "1999" }],
+    ]) {
+      const all = cuts(typed);
+      expect(all.length).toBe(128);
+      for (const pieces of all) {
+        expect(typeSlow(pieces)).toEqual(want);
+        expect(typeFast(pieces)).toEqual(want);
+      }
+    }
   });
-  it("never on a delete, and a box keeps only digits it can hold", () => {
-    expect(type("14", "d", "1").to).toBe(null);
-    expect(type("14", "d", "145")).toEqual({ after: "14", to: null });
-    expect(type("", "d", "1a4").after).toBe("14");
-    expect(type("199", "y", "19985").after).toBe("1998");
+
+  it("shows the date as 14/03/1990, with a slash only once a digit follows", () => {
+    expect(dobText(EMPTY)).toBe("");
+    expect(dobText({ d: "1", m: "", y: "" })).toBe("1");
+    expect(dobText({ d: "14", m: "", y: "" })).toBe("14");
+    expect(dobText({ d: "14", m: "0", y: "" })).toBe("14/0");
+    expect(dobText({ d: "14", m: "03", y: "1990" })).toBe("14/03/1990");
+    // A save from the three boxes, with one-digit day and month.
+    expect(dobText({ d: "4", m: "3", y: "1990" })).toBe("04/03/1990");
+    expect(dobDigits({ d: "4", m: "3", y: "1990" })).toBe("04031990");
+  });
+
+  it("a day of 4 to 9 or a month of 2 to 9 gets its 0, so 7 3 1990 is 07/03/1990", () => {
+    expect(typeFast(["7", "3", "1", "9", "9", "0"])).toEqual({ d: "07", m: "03", y: "1990" });
+    expect(typeSlow(["1", "4", "3", "1990"])).toEqual({ d: "14", m: "03", y: "1990" });
+    // 1 can start 10 to 12, so it waits.
+    expect(typeSlow(["1", "4", "1"])).toEqual({ d: "14", m: "1", y: "" });
+  });
+
+  it("pasting with slashes or spaces works, and digits past the year are dropped", () => {
+    expect(typeDob(EMPTY, "14/03/1990")).toEqual({ d: "14", m: "03", y: "1990" });
+    expect(typeDob(EMPTY, "14 03 1990")).toEqual({ d: "14", m: "03", y: "1990" });
+    expect(typeDob({ d: "14", m: "03", y: "1990" }, "14/03/19905")).toEqual({ d: "14", m: "03", y: "1990" });
+  });
+
+  it("Delete takes one digit off at a time, even after a slash", () => {
+    let dob = { d: "14", m: "03", y: "1990" };
+    const seen = [];
+    while (dobText(dob)) {
+      dob = typeDob(dob, dobText(dob).slice(0, -1));
+      seen.push(dobText(dob));
+    }
+    expect(seen).toEqual(["14/03/199", "14/03/19", "14/03/1", "14/03", "14/0", "14", "1", ""]);
+    // Deleting a slash in the middle takes the digit before it.
+    expect(typeDob({ d: "14", m: "03", y: "1990" }, "1403/1990")).toEqual({ d: "14", m: "03", y: "199" });
+  });
+
+  it("a tap selects the whole date, so the first key starts it again", () => {
+    expect(typeDob({ d: "14", m: "03", y: "1990" }, "2")).toEqual({ d: "2", m: "", y: "" });
+  });
+
+  it("says plainly when a date cannot be", () => {
+    expect(dobProblem({ d: "23", m: "22", y: "" })).toBe("Check the month: 1 to 12.");
+    expect(dobProblem({ d: "00", m: "", y: "" })).toBe("Check the day: 1 to 31.");
+    expect(dobProblem({ d: "31", m: "04", y: "" })).toBe("That date doesn’t exist. Check the day.");
+    expect(dobProblem({ d: "29", m: "02", y: "2001" })).toBe("That date doesn’t exist. Check the day.");
+    expect(dobProblem({ d: "29", m: "02", y: "2000" })).toBeNull();
+    expect(dobProblem({ d: "29", m: "02", y: "" })).toBeNull();
+    expect(dobProblem({ d: "14", m: "03", y: "1890" })).toBe("Check the year.");
+    expect(dobProblem({ d: "14", m: "1", y: "" })).toBeNull();
+    expect(canContinue("birthday", answers({ dob: { d: "31", m: "04", y: "2000" } }))).toBe(false);
+    expect(continueHint("birthday", answers({ dob: { d: "31", m: "04", y: "2000" } }))).toBe("That date doesn’t exist. Check the day.");
+  });
+
+  it("the under 16 refusal and the 16th birthday are as before", () => {
+    const typed = (s) => typeDob(EMPTY, s);
+    // today is 9 December 2026.
+    expect(checkBirthday(typed("09122010"), today)).toMatchObject({ ok: true, age: 16 });
+    expect(checkBirthday(typed("10122010"), today)).toMatchObject({ ok: false, underAge: true });
+    expect(checkBirthday(typed("29022008"), today)).toMatchObject({ ok: true, age: 18 });
+    expect(checkBirthday({ d: "9", m: "12", y: "2010" }, today)).toMatchObject({ ok: true, age: 16 });
   });
 });
 
-describe("one unit system for height and weight", () => {
-  it("follows the phone's weight unit", () => {
-    expect(onboardingBodyUnits({ weight: "kg" })).toEqual({ height: "cm", weight: "kg" });
-    expect(onboardingBodyUnits({ weight: "lb" })).toEqual({ height: "ft-in", weight: "lb" });
+describe("Continue says what is missing", () => {
+  it("names the first thing missing, top to bottom, and where Skip is", () => {
+    const empty = defaultOnboardingAnswers();
+    expect(continueHint("birthday", empty)).toBe("Type your birthday: day, month and year.");
+    expect(continueHint("goal", empty, { canSkip: true })).toBe("Pick a goal to carry on. Or tap Skip.");
+    expect(continueHint("goal", empty)).toBe("Pick a goal to carry on.");
+    expect(continueHint("experience", empty)).toBe("Pick how long you’ve trained to carry on.");
+    expect(continueHint("experience", { ...empty, experience: "beginner" })).toBe("Pick what you can train with to carry on.");
+    expect(continueHint("experience", { ...empty, experience: "beginner", equipment: "gym" })).toBe("Answer “Any injuries or pain?” to carry on.");
+    expect(continueHint("body", empty)).toBe("Pick female or male to carry on.");
+    expect(continueHint("cardio", { ...empty, cardioPicked: true })).toBe("Pick how much you run to carry on.");
   });
-  it("switches both together", () => {
-    expect(otherBodyUnits({ height: "cm", weight: "kg" })).toEqual({ height: "ft-in", weight: "lb" });
-    expect(otherBodyUnits({ height: "ft-in", weight: "lb" })).toEqual({ height: "cm", weight: "kg" });
+
+  it("says nothing once Continue can be used", () => {
+    expect(continueHint("experience", answers())).toBeNull();
+    expect(continueHint("body", answers())).toBeNull();
+    expect(continueHint("cardio", answers())).toBeNull();
+    expect(continueHint("training", answers())).toBeNull();
   });
+
+  it("only the birthday and the account are required: every other question has Skip", () => {
+    for (const step of ["goal", "event", "training", "experience", "cardio", "body", "lifts"]) expect(canSkip(step)).toBe(true);
+    expect(canSkip("birthday")).toBe(false);
+  });
+});
+
+describe("what each screen shows", () => {
+  it("Training: days and time, and the split for members who train", () => {
+    expect(stepQuestions("training", answers())).toEqual(["days", "time", "split"]);
+    expect(stepQuestions("training", { ...answers(), ...answerNotTrainingYet({ experience: null }) })).toEqual(["days", "time"]);
+  });
+
+  it("Experience: all three, always", () => {
+    expect(stepQuestions("experience", answers())).toEqual(["experience", "equipment", "injuries"]);
+  });
+
+  it("Cardio: running after Run is picked, or for sport and event plans", () => {
+    expect(stepQuestions("cardio", answers())).toEqual(["cardio"]);
+    expect(stepQuestions("cardio", answers({ cardioPicked: true }))).toEqual(["cardio", "running"]);
+    expect(stepQuestions("cardio", answers({ cardio: "walk", cardioPicked: true }))).toEqual(["cardio"]);
+    expect(stepQuestions("cardio", answers({ goal: "perform", cardio: "walk", cardioPicked: true }))).toEqual(["cardio", "running"]);
+  });
+
+  it("About you: the body question from 18 only", () => {
+    expect(stepQuestions("body", answers(), today)).toEqual(["sex", "units", "height", "weight", "activity", "bodyResponse"]);
+    for (const y of ["2009", "2010"]) expect(stepQuestions("body", answers({ dob: { d: "14", m: "03", y } }), today)).toEqual(["sex", "units", "height", "weight", "activity"]);
+  });
+
+  it("Lifts: the starting weights line for New to it, the form for everyone else or once filled", () => {
+    expect(stepQuestions("lifts", answers({ experience: "beginner" }))).toEqual(["startingWeights"]);
+    expect(stepQuestions("lifts", answers({ experience: "advanced" }))).toEqual(["bestLifts"]);
+    expect(stepQuestions("lifts", answers({ experience: "beginner", bestLifts: { squat: { weight: "60", reps: "5" } } }))).toEqual(["bestLifts"]);
+  });
+});
+
+describe("16 and 17 year olds are not asked how their body responds", () => {
+  it("is asked from 18, and not until the birthday is real", () => {
+    expect(bodyResponseAsked({ d: "14", m: "03", y: "2000" }, today)).toBe(true);
+    expect(bodyResponseAsked({ d: "14", m: "03", y: "2009" }, today)).toBe(false);
+    expect(bodyResponseAsked({ d: "09", m: "12", y: "2010" }, today)).toBe(false);
+    expect(bodyResponseAsked({ d: "", m: "", y: "" }, today)).toBe(false);
+  });
+
+  it("an answer left from before is cleared on Continue, giving the plan an unanswered question gives", () => {
+    for (const y of ["2009", "2010"]) {
+      for (const goal of ["build", "maintain", "lean", "perform", null]) {
+        for (const r of BODY_RESPONSES) {
+          const a = answers({ dob: { d: "14", m: "03", y }, goal, bodyResponse: r.id });
+          const cont = { ...a, ...bodyOnContinue(a, today) };
+          expect(cont.bodyResponse).toBeNull();
+          expect(buildOnboardingResult(cont, today, START)).toEqual(buildOnboardingResult({ ...a, bodyResponse: null }, today, START));
+        }
+      }
+    }
+    // Adults keep theirs.
+    expect(bodyOnContinue(answers({ bodyResponse: "hard-gain" }), today)).toEqual({});
+  }, 30_000);
 });
 
 describe("plain words", () => {
@@ -191,6 +416,15 @@ describe("plain words", () => {
     for (const g of young) expect(`${g.label} ${g.desc}`).not.toMatch(/deficit|cut|lose|loss|less than you use/i);
     const r = buildOnboardingResult(answers({ dob: { d: "14", m: "03", y: "2009" }, goal: "lose" }), today, START);
     expect(`${r.intro} ${r.cores.map((c) => c.detail).join(" ")}`).not.toMatch(/deficit|cut|losing|loss/i);
+  });
+
+  it("asks when they would like to train after I don’t train yet", () => {
+    expect(timeSlotQuestion({ notTrainingYet: true })).toBe("When would you like to train?");
+    expect(timeSlotQuestion({ notTrainingYet: false })).toBe("When do you usually train?");
+  });
+
+  it("the body question has no body-type names", () => {
+    for (const r of BODY_RESPONSES) expect(r.label).not.toMatch(/morph|fat/i);
   });
 
   it("still says Step n of 7, and the welcome line is unchanged", () => {

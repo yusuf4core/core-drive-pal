@@ -2,7 +2,7 @@
 // progress bar or Skip. Continue saves it and rebuilds the plan (answerSkippedStep in packages/api).
 import { t } from "@/lib/i18n";
 import { currentPlanAnswers } from "@4core/api";
-import { canContinue, checkBodyStats, checkEventDate, type OnboardingAnswers, type SkippableStep } from "@4core/core/onboarding-flow";
+import { bodyOnContinue, canContinue, checkBodyStats, checkEventDate, type OnboardingAnswers, type SkippableStep } from "@4core/core/onboarding-flow";
 import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -58,7 +58,8 @@ export default function AnswerScreen() {
 
   const save = async (replaceOwn = false) => {
     if (busy) return;
-    const change = Object.fromEntries(FIELDS[step].map((k) => [k, a[k]])) as Partial<OnboardingAnswers>;
+    // A body response is not asked under 18: an old answer goes, as Skip would leave it.
+    const change = { ...Object.fromEntries(FIELDS[step].map((k) => [k, a[k]])), ...(step === "body" ? bodyOnContinue(a) : {}) } as Partial<OnboardingAnswers>;
     setBusy(true);
     try {
       const r = await answer(step as SkippableStep, change, replaceOwn);
