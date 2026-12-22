@@ -46,7 +46,10 @@ export function useProfilePhoto() {
       toast(t("screens:lib.profilePhoto.photoSaved"));
       await refresh();
     } catch (e) {
-      toast(e instanceof Error ? e.message : t("errors:lib.profilePhoto.thatDidnTWorkTry"), "error");
+      // Only our own words reach the member, never a raw network or storage message (A-010). Switches to
+      // memberMessage(e) from packages/api once that lands.
+      const ours = [t("errors:api.photoNotUploaded"), t("errors:api.tryAgain")];
+      toast(e instanceof Error && ours.includes(e.message) ? e.message : t("errors:lib.profilePhoto.thatDidnTWorkTry"), "error");
     } finally {
       setBusy(false);
     }
@@ -76,7 +79,7 @@ export function useProfilePhoto() {
   const options = () => {
     if (!canPhoto) return Alert.alert(t("screens:lib.profilePhoto.profilePhotos"), t("screens:lib.profilePhoto.photosCanBeAddedFrom", { PHOTOS_MIN_AGE }));
     const has = !!profile?.avatar_path;
-    const choices = [t("screens:lib.profilePhoto.takePhoto"), t("screens:lib.profilePhoto.chooseFromLibrary"), ...(has ? [t("screens:lib.profilePhoto.removePhoto")] : []), "Cancel"];
+    const choices = [t("screens:lib.profilePhoto.takePhoto"), t("screens:lib.profilePhoto.chooseFromLibrary"), ...(has ? [t("screens:lib.profilePhoto.removePhoto")] : []), t("screens:lib.choose.cancel")];
     const run = (i: number) => {
       if (i === 0) void take();
       if (i === 1) void choose();

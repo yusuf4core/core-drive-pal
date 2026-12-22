@@ -2,6 +2,7 @@ import { t as tx } from "@/lib/i18n";
 import { averagePace, currentPace, distanceUnitFor, formatGpsDistance, formatGpsPace, GPS_KINDS, GPS_STATUS_TEXT, gpsKind, gpsMusicSession, movingSec, paceUnit, runStats, runSummaryTitle, splitRows, type GpsKind, type GpsRun } from "@4core/core/gps-run";
 import { sessionTypeFor } from "@4core/core/music";
 import { cuesForKind } from "@4core/core/run-cues";
+import { runFigureSizes, spokenRunDistance, spokenRunPace, spokenRunTime } from "@4core/core/run-figures";
 import { formatDuration } from "@4core/core/tracking";
 import { entryCredit, performanceLine } from "@4core/core/workout-credit";
 import { randomUUID } from "expo-crypto";
@@ -10,7 +11,7 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { MapPin, Pause, Play, Share2, Square, Trophy, Volume2, VolumeX } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
-import { Alert, Pressable, ScrollView, Switch, View } from "react-native";
+import { Alert, Pressable, ScrollView, Switch, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PerformanceRing, useCountUp, useSummaryPlays } from "@/components/celebrate/FinishMoments";
 import { MusicButton, MusicPanel } from "@/components/music/MusicPlayer";
@@ -167,7 +168,6 @@ function Start() {
 
 /** Spoken splits, before the start: the same switch as in Appearance, kept on this phone. */
 function CuesRow() {
-  const c = useColours();
   const on = useRunCues();
   const miles = useUnits().distance === "mi";
   return (
@@ -177,7 +177,7 @@ function CuesRow() {
         <Text variant="label" style={{ color: DARK.text }}>{tx("train:runCues.setting")}</Text>
         <Text variant="caption" style={{ color: DARK.muted }}>{tx(miles ? "train:runCues.settingHintMiles" : "train:runCues.settingHint")}</Text>
       </View>
-      <Switch value={on} onValueChange={(v) => { haptic.selection(); setRunCues(v); }} trackColor={{ true: c.accent }} accessibilityLabel={tx("train:runCues.setting")} />
+      <Switch value={on} onValueChange={(v) => { haptic.selection(); setRunCues(v); }} trackColor={{ true: immersive.accent }} accessibilityLabel={tx("train:runCues.setting")} />
     </View>
   );
 }
@@ -204,6 +204,9 @@ function CuesButton() {
 
 function Live({ run, onLeave }: { run: GpsRun; onLeave: () => void }) {
   const insets = useSafeAreaInsets();
+  const { fontScale } = useWindowDimensions();
+  // The height left for the figures, measured: it shrinks when the music panel or the together strip opens.
+  const [room, setRoom] = useState<number | null>(null);
   const now = useNow();
   const finishRun = useFinishRun();
   const plan = useActivePlan();
@@ -242,10 +245,14 @@ function Live({ run, onLeave }: { run: GpsRun; onLeave: () => void }) {
     ]);
   };
 
-  const big = (value: string, label: string, size: number) => (
-    <View style={{ alignItems: "center" }} accessible accessibilityLabel={`${label}: ${value}`}>
-      <Text style={{ color: DARK.text, fontFamily: "Saira_700Bold", fontSize: size, lineHeight: size * 1.05, fontVariant: ["tabular-nums"] }} maxFontSizeMultiplier={1.2} adjustsFontSizeToFit numberOfLines={1}>{value}</Text>
-      <Text variant="label" style={{ color: DARK.muted }}>{label}</Text>
+  // Fitted to the room they have, and never larger with the text size (they are already past the largest), so Pause
+  // and Finish are never covered. The live screen never scrolls. Labels are capped at 1.5 times, as set below.
+  const sizes = runFigureSizes((room ?? 0) - 4, Math.ceil(18 * Math.min(fontScale, 1.5)));
+  // Read when focused, in words (“Time: 12 minutes 34 seconds”). A timer, never a live region: it changes every second.
+  const big = (value: string, label: string, size: number, spoken: string, timer: boolean) => (
+    <View style={{ alignItems: "center" }} accessible accessibilityRole={timer ? "timer" : "text"} accessibilityLabel={spoken}>
+      <Text style={{ color: DARK.text, fontFamily: "Saira_700Bold", fontSize: size, lineHeight: size * 1.05, fontVariant: ["tabular-nums"] }} maxFontSizeMultiplier={1} adjustsFontSizeToFit numberOfLines={1}>{value}</Text>
+      <Text variant="label" maxFontSizeMultiplier={1.5} numberOfLines={1} adjustsFontSizeToFit style={{ color: DARK.muted }}>{label}</Text>
     </View>
   );
 
@@ -265,16 +272,17 @@ function Live({ run, onLeave }: { run: GpsRun; onLeave: () => void }) {
       {music ? <MusicPanel sessionType={day ? sessionTypeFor(day) : gpsMusicSession(run.kind)} /> : null}
       <TogetherStrip onDark workoutId={run.id} line={{ elapsedSec: sec, distanceM: run.distanceM }} />
 
-      <View style={{ flex: 1, justifyContent: "center", gap: space.xxl }}>
-        {big(formatDuration(sec), "Time", 96)}
-        {big(formatGpsDistance(run.distanceM, run.unit), run.unit === "mi" ? tx("screens:run.index.miles") : tx("screens:run.index.kilometres"), 80)}
+      <View onLayout={(e) => setRoom(e.nativeEvent.layout.height)} style={{ flex: 1, minHeight: 0, overflow: "hidden", justifyContent: "center", gap: sizes.gap, opacity: room === null ? 0 : 1 }}>
+        {big(formatDuration(sec), tx("screens:run.index.time"), sizes.time, spokenRunTime(sec), true)}
+        {big(formatGpsDistance(run.distanceM, run.unit), run.unit === "mi" ? tx("screens:run.index.miles") : tx("screens:run.index.kilometres"), sizes.distance, spokenRunDistance(run.distanceM, run.unit), false)}
         <View style={{ flexDirection: "row" }}>
-          <View style={{ flex: 1 }}>{big(formatGpsPace(pace), tx("screens:run.index.pace", { paceUnit: paceUnit(run.unit) }), 44)}</View>
-          <View style={{ flex: 1 }}>{big(formatGpsPace(avg), tx("screens:run.index.average", { paceUnit: paceUnit(run.unit) }), 44)}</View>
+          <View style={{ flex: 1 }}>{big(formatGpsPace(pace), tx("screens:run.index.pace", { paceUnit: paceUnit(run.unit) }), sizes.pace, spokenRunPace(pace, run.unit), true)}</View>
+          <View style={{ flex: 1 }}>{big(formatGpsPace(avg), tx("screens:run.index.average", { paceUnit: paceUnit(run.unit) }), sizes.pace, spokenRunPace(avg, run.unit, true), true)}</View>
         </View>
-        {run.status === "auto-paused" ? <Text align="center" style={{ color: DARK.muted }}>{tx("screens:run.index.pausedWhileYouReStill")}</Text> : null}
-        {recovered ? <Text align="center" style={{ color: DARK.muted }}>{tx("screens:run.index.n4coreWasClosedDuringThis")}</Text> : null}
       </View>
+      {/* Outside the figures, so their room is measured without them. */}
+      {run.status === "auto-paused" ? <Text align="center" style={{ color: DARK.muted }}>{tx("screens:run.index.pausedWhileYouReStill")}</Text> : null}
+      {recovered ? <Text align="center" style={{ color: DARK.muted }}>{tx("screens:run.index.n4coreWasClosedDuringThis")}</Text> : null}
 
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.lg }}>
         {paused ? (
@@ -336,10 +344,10 @@ function Summary({ f }: { f: RunFinished }) {
       <Text variant="display" style={{ color: DARK.text }}>{runSummaryTitle(entry, unit)}</Text>
       <RouteMap route={cardio.route} />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.md }}>
-        {stat("Distance", `${stats.distance} ${unit}`)}
-        {stat("Time", formatDuration(cardio.durationSec))}
+        {stat(tx("screens:run.index.distance"), `${stats.distance} ${unit}`)}
+        {stat(tx("screens:run.index.time"), formatDuration(cardio.durationSec))}
         {stat(tx("screens:run.index.averagePace"), stats.pace)}
-        {f.elevation ? stat("Climb", `${f.elevation.gainM} m`) : null}
+        {f.elevation ? stat(tx("screens:run.index.climb"), tx("screens:run.index.climbValue", { metres: f.elevation.gainM })) : null}
         {stat(tx("screens:run.index.xpEarned"), xp === null ? tx("screens:run.index.syncing") : tx("screens:run.index.xp", { xp }), true)}
       </View>
       {entry.prs.length > 0 ? (

@@ -1199,7 +1199,6 @@
       "edit": "Edit",
       "todaySMeals": "Today’s meals",
       "nothingLoggedYetAddYour": "Nothing logged yet. Add your first meal. Search, quick add or use a saved meal.",
-      "addFood": "{{label}}. {{value}}. Add food",
       "options": "{{label}} options",
       "addTo": "Add to {{label}}",
       "add": "Add",
@@ -1217,7 +1216,8 @@
       "addWater": "Add {{label}} water",
       "energyProtein": "{{energy}}, {{protein}} protein",
       "itemCount_one": "{{count}} item",
-      "itemCount_other": "{{count}} items"
+      "itemCount_other": "{{count}} items",
+      "mealHeading": "{{label}}. {{value}}"
     },
     "squadLayout": {
       "squad": "Squad"
@@ -1288,7 +1288,6 @@
       "keepMealsSteadyDrinkWater": "Keep meals steady, drink water and aim for 8 hours of sleep.",
       "next": "Next: {{title}} {{when}}",
       "viewSession": "View session",
-      "todaySSessionOpensThe": "Today’s session: {{title}}. Opens the session",
       "todaySSession": "Today’s session",
       "min": "{{estMinutes}} min · {{loadLabel}}",
       "done": "Done",
@@ -1300,7 +1299,8 @@
       "statusMissed": "Missed",
       "workoutCount_one": "{{count}} workout",
       "workoutCount_other": "{{count}} workouts",
-      "moreCount": "+ {{count}} more"
+      "moreCount": "+ {{count}} more",
+      "todaySSessionSpoken": "Today’s session: {{title}}, {{duration}}, {{load}}"
     }
   },
   "today": {
@@ -1725,6 +1725,14 @@
       "overAllDone": "Rest over. All sets done.",
       "clock": "Rest, {{duration}} left"
     },
+    "setRow": {
+      "completeSet": "Complete set {{n}}, {{exercise}}",
+      "setDone": "Set {{n}} done, {{exercise}}",
+      "completeWarmUp": "Complete the warm-up set, {{exercise}}",
+      "warmUpDone": "Warm-up set done, {{exercise}}",
+      "startSet": "Start set {{n}}, {{exercise}}",
+      "startWarmUp": "Start the warm-up set, {{exercise}}"
+    },
     "add": {
       "addExercise": "Add exercise",
       "createAnExercise": "Create an exercise",
@@ -1797,8 +1805,6 @@
       "warmUpNotCounted": "Warm-up. Not counted.",
       "inProgress": "In progress · {{clock}}",
       "start": "Start",
-      "markSetNotDone": "Mark set not done",
-      "completeSet": "Complete set",
       "addASetTo": "Add a set to {{name}}",
       "rest2": "Rest",
       "rest15SecondsLess": "Rest 15 seconds less",
@@ -1834,7 +1840,13 @@
       "setsTarget_other": "{{count}} sets · {{target}}",
       "setRestTime": "{{clock}} set · {{rest}} rest",
       "setClock": "{{clock}} set",
-      "syncing": "Syncing"
+      "syncing": "Syncing",
+      "restLess": "−15 s",
+      "restMore": "+15 s",
+      "skip": "Skip",
+      "duration": "Duration",
+      "sets": "Sets",
+      "volume": "Volume"
     },
     "swap": {
       "swapExercise": "Swap exercise",
@@ -2019,7 +2031,22 @@
       "timeFastest": "{{time}}  Fastest",
       "miles": "Miles",
       "kilometres": "Kilometres",
-      "syncing": "Syncing"
+      "syncing": "Syncing",
+      "time": "Time",
+      "distance": "Distance",
+      "climb": "Climb",
+      "climbValue": "{{metres}} m"
+    },
+    "figures": {
+      "time": "Time: {{duration}}",
+      "kilometres": "Kilometres: {{value}}",
+      "miles": "Miles: {{value}}",
+      "paceKm": "Pace: {{duration}} per kilometre",
+      "paceMi": "Pace: {{duration}} per mile",
+      "paceNone": "Pace: none yet",
+      "averageKm": "Average pace: {{duration}} per kilometre",
+      "averageMi": "Average pace: {{duration}} per mile",
+      "averageNone": "Average pace: none yet"
     }
   },
   "session": {

@@ -18,7 +18,7 @@ import { useFoodLog, useFuelActions, useTodayCores, useWater } from "@/data/fuel
 import { useCalorieChanges } from "@/data/weight";
 import { useProfile } from "@/data/queries";
 import { openConfirm } from "@/lib/log-draft";
-import { Card, Chip, ListItem, ListItems, radius, Screen, space, Text, useColours, useToast } from "@/ui";
+import { Card, Chip, ListItem, ListItems, radius, Screen, space, Text, touch, useColours, useToast } from "@/ui";
 import { useFormat } from "@/lib/units";
 
 const itemsText = (n: number) => t("screens:tabs.fuel.itemLogged", { count: n });
@@ -75,12 +75,14 @@ export default function FuelScreen() {
     openConfirm({ drafts: draftsFromEntries(entries, "copy"), meal: s.slot, date: today });
   };
   const menu = (s: SlotSummary) => {
-    const options = [t("screens:tabs.fuel.copyFromYesterday"), t("screens:tabs.fuel.copyAPastMeal"), ...(s.entries.length ? [t("screens:tabs.fuel.saveAsAMeal")] : []), "Cancel"];
-    const choose = (i: number) => {
-      if (options[i] === "Copy from yesterday") copyYesterday(s);
-      else if (options[i] === "Copy a past meal") router.push({ pathname: "/log/copy", params: { slot: s.slot } });
-      else if (options[i] === "Save as a meal") router.push({ pathname: "/log/save-meal", params: { slot: s.slot, date: today } });
-    };
+    const picks: Array<{ label: string; run: () => void }> = [
+      { label: t("screens:tabs.fuel.copyFromYesterday"), run: () => copyYesterday(s) },
+      { label: t("screens:tabs.fuel.copyAPastMeal"), run: () => router.push({ pathname: "/log/copy", params: { slot: s.slot } }) },
+      ...(s.entries.length ? [{ label: t("screens:tabs.fuel.saveAsAMeal"), run: () => router.push({ pathname: "/log/save-meal", params: { slot: s.slot, date: today } }) }] : []),
+    ];
+    // Picked by position, not by matching the English words, so it works in every language.
+    const options = [...picks.map((a) => a.label), t("screens:lib.choose.cancel")];
+    const choose = (i: number) => picks[i]?.run();
     if (Platform.OS === "ios") ActionSheetIOS.showActionSheetWithOptions({ title: s.label, options, cancelButtonIndex: options.length - 1 }, choose);
     else Alert.alert(s.label, undefined, options.slice(0, -1).map((text, i) => ({ text, onPress: () => choose(i) })).concat({ text: t("screens:tabs.fuel.cancel"), onPress: () => undefined }));
   };
@@ -128,10 +130,11 @@ export default function FuelScreen() {
               title={s.label}
               summary={mealSummary(s)}
               heading={
-                <Pressable onPress={() => router.push({ pathname: "/log/food", params: { meal: s.slot } })} accessibilityRole="button" accessibilityLabel={t("screens:tabs.fuel.addFood", { label: s.label, value: s.entries.length ? (fmt.hidden ? itemsText(s.entries.length) : t("screens:tabs.fuel.energyProtein", { energy: fmt.energy(s.kcal), protein: fmtGrams(s.protein) })) : t("screens:tabs.fuel.nothingLogged") })} style={{ flexGrow: 1, flexShrink: 1, minWidth: 0 }}>
+                // A heading, not a second Add button: Add beside it opens food search. Its label carries the summary.
+                <View accessible accessibilityRole="header" accessibilityLabel={t("screens:tabs.fuel.mealHeading", { label: s.label, value: s.entries.length ? (fmt.hidden ? itemsText(s.entries.length) : t("screens:tabs.fuel.energyProtein", { energy: fmt.energy(s.kcal), protein: fmtGrams(s.protein) })) : t("screens:tabs.fuel.nothingLogged") })} style={{ flexGrow: 1, flexShrink: 1, minWidth: 0 }}>
                   <Text variant="heading">{s.label}</Text>
                   <Text variant="caption" tone="muted">{mealSummary(s)}</Text>
-                </Pressable>
+                </View>
               }
               buttons={
                 <>
@@ -153,7 +156,7 @@ export default function FuelScreen() {
               ))}
             </ListItems>
             {hadYesterday ? (
-              <Pressable onPress={() => copyYesterday(s)} accessibilityRole="button" style={({ pressed }) => [{ alignSelf: "flex-start", minHeight: 40, justifyContent: "center", paddingHorizontal: space.xs }, pressed && { opacity: 0.6 }]}>
+              <Pressable onPress={() => copyYesterday(s)} accessibilityRole="button" style={({ pressed }) => [{ alignSelf: "flex-start", minHeight: touch, justifyContent: "center", paddingHorizontal: space.xs }, pressed && { opacity: 0.6 }]}>
                 <Text variant="label" tone="accent">{t("screens:tabs.fuel.copyFromYesterday")}</Text>
               </Pressable>
             ) : null}
