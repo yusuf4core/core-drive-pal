@@ -3,7 +3,7 @@
 Kept by the lead planner (Fable 5.2). Updated after every step. If a session stops, the next one resumes from here:
 read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 22 Dec 23:00 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 22 Dec 23:01 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -181,6 +181,13 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23:01 UTC: #118 novice re-stamp: PASS at `7e1b541`**
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-7971030198); a words-only check from
+  the language file and the committed screenshots, no simulator). Every stumble from the first run is gone. The
+  comment holds the full word-for-word list of what the paywall, Subscription, Help and Account screens now say (33
+  numbered items) for the owner and the solicitor. One new nit: “renews automatically until you cancel” is followed
+  at once by “You pay when you subscribe… until you cancel”; they could be one line. The largest-text screenshot is
+  from before this round (layout unchanged). Open for the owner as before. Waiting for the UX re-stamp.
 - **23:00 UTC: #118 (4Core Plus stage 1) code confirmation: PASS at `7e1b541`**
   ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-7971017527)): 4,301 tests, typecheck
   clean, 28 of 36 mutations caught (the 8 survivors are untested app wiring), runtime fingerprint `72d95204…`, the
