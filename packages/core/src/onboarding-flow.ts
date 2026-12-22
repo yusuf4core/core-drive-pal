@@ -875,9 +875,13 @@ export function chooseTrainingDays(days: number, a: Pick<OnboardingAnswers, "spl
   return { trainingDays: days, notTrainingYet: false, ...(availableSplits(days).some((s) => s.id === split) ? {} : { split: "auto" as const }) };
 }
 
-/** The split choice is for members who train already. Someone who doesn’t yet gets the recommended one. */
-export function splitChoiceShown(a: Pick<OnboardingAnswers, "notTrainingYet">): boolean {
-  return !a.notTrainingYet;
+/**
+ * The split is not asked in onboarding: it never changes the plan made there (the plan engine picks its own split,
+ * onboarding-split.test.mjs), so every member saves Recommended for me, exactly what Skip saves. It can be changed
+ * in Train settings. To ask it again, for members who train already, return !a.notTrainingYet.
+ */
+export function splitChoiceShown(_a: Pick<OnboardingAnswers, "notTrainingYet">): boolean {
+  return false;
 }
 
 /** One plain line for each way of splitting the week, shown under the choice. The names stay as Train shows them. */

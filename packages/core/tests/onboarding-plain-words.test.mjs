@@ -83,7 +83,11 @@ describe("I don’t train yet", () => {
 
   it("hides the split choice, which stays on Recommended for me", () => {
     expect(splitChoiceShown({ notTrainingYet: true })).toBe(false);
-    expect(splitChoiceShown({ notTrainingYet: false })).toBe(true);
+    // Not asked of anyone in onboarding: it never changes the plan (onboarding-split.test.mjs).
+    expect(splitChoiceShown({ notTrainingYet: false })).toBe(false);
+    // Left as it starts, it saves Recommended for me, the split Skip saves.
+    expect(buildOnboardingResult(answers(), today, START).preferences.split).toBe("auto");
+    expect(skipStep("training", { skipped: [] }).split).toBe("auto");
   });
 
   it("survives a restart, but not with days that are not 3", () => {
@@ -337,8 +341,8 @@ describe("Continue says what is missing", () => {
 });
 
 describe("what each screen shows", () => {
-  it("Training: days and time, and the split for members who train", () => {
-    expect(stepQuestions("training", answers())).toEqual(["days", "time", "split"]);
+  it("Training: days and time; the split is not asked", () => {
+    expect(stepQuestions("training", answers())).toEqual(["days", "time"]);
     expect(stepQuestions("training", { ...answers(), ...answerNotTrainingYet({ experience: null }) })).toEqual(["days", "time"]);
   });
 
