@@ -5,7 +5,7 @@
 // The 2 x 2 has the short weekday beside the streak for the same reason. TalkBack reads the text: each Core's name
 // beside its percentage, and the streak.
 import { Box, CircularProgressIndicator, Column, Row, Text } from "@expo/ui/jetpack-compose";
-import { background, cornerRadius, fillMaxSize, padding, paddingAll, size, width, wrapContentWidth } from "@expo/ui/jetpack-compose/modifiers";
+import { background, cornerRadius, fillMaxSize, padding, paddingAll, size, wrapContentWidth } from "@expo/ui/jetpack-compose/modifiers";
 import type { HomeWidgetCore } from "@4core/core/home-widget";
 import { createWidget, type WidgetEnvironment } from "expo-widgets";
 import type { TodayCoresProps } from "./TodayCores";
@@ -30,16 +30,19 @@ const TodayCoresAndroid = (props: TodayCoresProps, env: WidgetEnvironment) => {
     );
   }
   return (
-    <Column verticalAlignment="center" modifiers={[fillMaxSize(), background(c.bg), cornerRadius(20), paddingAll(12), open]}>
+    <Column verticalAlignment="center" horizontalAlignment="center" modifiers={[fillMaxSize(), background(c.bg), cornerRadius(20), paddingAll(8), open]}>
       <Row verticalAlignment="center">
         <Text color={c.text} style={{ fontSize: 15, fontWeight: "bold" }}>{`${props.dayTitle}   `}</Text>
         <Text color={props.streakDays > 0 ? c.streakText : c.muted} maxLines={1} style={{ fontSize: 13, fontWeight: "bold" }}>{props.streakLine}</Text>
       </Row>
+      {/* Each column is as wide as its own name or ring, so a name is never cut to fit a width guessed for it, and
+          the columns grow with the phone's font size. Glance through expo-widgets has no weight to share the width
+          evenly, so the group is centred instead. */}
       <Row verticalAlignment="top" modifiers={[paddingAll(2)]}>
         {props.cores.map((core) => (
-          <Column key={core.id} horizontalAlignment="center" modifiers={[width(66), paddingAll(1)]}>
+          <Column key={core.id} horizontalAlignment="center" modifiers={[wrapContentWidth(), padding(5, 1, 5, 1)]}>
             {ring(core)}
-            <Text color={c.muted} maxLines={1} style={{ fontSize: 11 }}>{core.label}</Text>
+            <Text color={c.muted} maxLines={1} style={{ fontSize: 12 }}>{core.label}</Text>
           </Column>
         ))}
       </Row>
@@ -71,7 +74,7 @@ const TodayCoresSmallAndroid = (props: TodayCoresProps, env: WidgetEnvironment) 
     );
   }
   return (
-    <Column verticalAlignment="center" modifiers={[fillMaxSize(), background(c.bg), cornerRadius(20), paddingAll(8), open]}>
+    <Column verticalAlignment="center" modifiers={[fillMaxSize(), background(c.bg), cornerRadius(20), paddingAll(5), open]}>
       {props.cores.map((core) => (
         <Box key={core.id}>{row(core)}</Box>
       ))}

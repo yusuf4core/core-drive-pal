@@ -30,7 +30,7 @@ To check:
    Widgets, 4Core: there is a 4 x 2 and a 2 x 2. Both show today's 4 Cores and the streak, follow light and dark, and
    open Today when tapped. Log a glass of water: Hydration moves.
 2. **iPhone, once the Apple account is approved**: a device build needs the App Group `group.com.fourcorenutrition.app`
-   on the App ID and the widget extension `com.fourcorenutrition.app.widgets` (the same as the Live Activities).
+   on the App ID and the widget extension `com.fourcorenutrition.app.widgets` (the Live Activities in #86 use the same extension once merged).
 
 ## A separate Supabase test project (before the friends beta)
 
