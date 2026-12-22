@@ -66,6 +66,9 @@ export type OnboardingAnswers = Omit<PendingOnboarding, "goal"> & {
   runningLevel: RunningLevel | null;
   experience: Experience | null;
   equipment: Equipment | null;
+  /** “I have a resistance band”: optional kit for a bodyweight plan (a rated band looped round the feet, never anchored
+   * to a door). Adds the seated band row and band pull-apart. */
+  bands: boolean;
   sex: Sex | null;
   activity: ActivityLevel | null;
   /** “How does your body usually respond?”, optional. */
@@ -156,6 +159,7 @@ export function defaultOnboardingAnswers(): OnboardingAnswers {
     runningLevel: null,
     experience: null,
     equipment: null,
+    bands: false,
     sex: null,
     activity: null,
     bodyResponse: null,
@@ -209,6 +213,7 @@ export function restoreOnboardingAnswers(raw: unknown): OnboardingAnswers {
     marketingConsent: r["marketingConsent"] === true,
     experience: pickOrNull(r["experience"], EXPERIENCE_OPTIONS.map((o) => o.id)),
     equipment: pickOrNull(r["equipment"], EQUIPMENT_OPTIONS.map((o) => o.id)),
+    bands: r["bands"] === true,
     sex: pickOrNull(r["sex"], SEX_OPTIONS.map((o) => o.id)),
     activity: pickOrNull(r["activity"], ["sedentary", "light", "moderate", "active", "athlete"] as const),
     bodyResponse: isBodyResponse(r["bodyResponse"]) ? r["bodyResponse"] : null,
@@ -344,6 +349,7 @@ export function engineAnswers(a: OnboardingAnswers, today: Date = new Date()): P
     sessionMinutesChosen: a.sessionMinutesChosen,
     timeSlot: a.timeSlot ?? base.timeSlot,
     equipment: a.equipment ?? base.equipment,
+    bands: a.equipment === "bodyweight" && a.bands,
     sex: a.sex ?? "male",
     age: birthday.age,
     heightCm: stats.ok ? stats.heightCm : null,
@@ -572,7 +578,7 @@ export function answersFromProfile(p: ProfileForPlan, timeSlot: OnboardingAnswer
 /** What the engine needs that the profile does not keep: saved with the plan (plans.preferences.engine). */
 export type SavedEngineAnswers = Pick<
   OnboardingAnswers,
-  "goal" | "event" | "sessionMinutes" | "sessionMinutesChosen" | "injuryAnswer" | "injuries" | "liftsSkipped" | "cardio" | "runningLevel" | "bestLifts" | "skipped"
+  "goal" | "event" | "sessionMinutes" | "sessionMinutesChosen" | "injuryAnswer" | "injuries" | "liftsSkipped" | "cardio" | "runningLevel" | "bestLifts" | "skipped" | "bands"
 >;
 
 export function engineAnswersToSave(a: OnboardingAnswers): SavedEngineAnswers {
@@ -588,6 +594,7 @@ export function engineAnswersToSave(a: OnboardingAnswers): SavedEngineAnswers {
     runningLevel: a.runningLevel,
     bestLifts: a.bestLifts,
     skipped: a.skipped,
+    bands: a.bands,
   };
 }
 
@@ -609,6 +616,7 @@ export function savedEngineAnswers(raw: unknown): Partial<SavedEngineAnswers> {
     ...(has("runningLevel") ? { runningLevel: r.runningLevel } : {}),
     ...(has("bestLifts") ? { bestLifts: r.bestLifts } : {}),
     ...(has("skipped") ? { skipped: r.skipped } : {}),
+    ...(has("bands") ? { bands: r.bands } : {}),
   };
 }
 

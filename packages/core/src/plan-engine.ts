@@ -151,6 +151,8 @@ export type PlanAnswers = {
   sessionMinutesChosen?: boolean;
   timeSlot: TimeSlot;
   equipment: Equipment;
+  /** Optional kit for a bodyweight plan: a rated resistance band (the seated band row and band pull-apart). */
+  bands?: boolean;
   sex: Sex;
   age: number;
   heightCm: number | null;
@@ -321,6 +323,7 @@ function strengthPlan(split: Split, days: number, a: PlanAnswers, goal: PlanGoal
     equipment: a.equipment,
     minutes: Math.max(45, Math.min(75, a.sessionMinutes)),
     injuries: planInjuries(a.injuries),
+    bands: a.equipment === "bodyweight" && a.bands === true,
   };
   return generateTrainingPlan({ days, goal: gymGoal(goal), age: a.age, preferences }).days;
 }
@@ -333,7 +336,7 @@ function strengthDays(kinds: readonly StrengthKind[], a: PlanAnswers, goal: Plan
   const pplCount = n("push") + n("pull") + n("legs");
   const ppl = pplCount ? strengthPlan(pplCount > 3 ? "ppl2" : "ppl", pplCount > 3 ? 6 : 3, a, goal) : [];
   const seen: Record<StrengthKind, number> = { full: 0, upper: 0, lower: 0, push: 0, pull: 0, legs: 0 };
-  return kinds.map((k) => {
+  const days = kinds.map((k) => {
     const i = seen[k]++;
     const source =
       k === "full" ? fulls[i % Math.max(1, fulls.length)]
@@ -351,8 +354,40 @@ function strengthDays(kinds: readonly StrengthKind[], a: PlanAnswers, goal: Plan
       if (swap) used.add(swap.id);
       return swap ? [swap] : [];
     });
+    // One full-body day a week in a gym: its day of the two-day rotation has a row but no vertical pull, so the lat
+    // pulldown joins it, after the row (third-pass review, 22 December 2026: no gap the member's own kit could fill).
+    if (k === "full" && n("full") === 1 && a.equipment === "gym") addVerticalPull(exercises, a, used);
     return { ...day, title: STRENGTH_TITLES[k], exercises };
   });
+  // A bodyweight plan with a band: the week rows at least once (the seated band row), on the first day that trains
+  // the back, else the first upper or full-body day.
+  if (a.equipment === "bodyweight" && a.bands === true && inPlansAndSwaps("band-row") && !blockedByInjury("band-row", a.injuries)
+    && !days.some((d) => d.exercises.some((t) => exerciseById(t.id)?.pose === "row"))) {
+    const back = (d: ProgrammeDay) => d.exercises.some((t) => exerciseById(t.id)?.muscleGroup === "back");
+    const i = Math.max(0, days.findIndex(back) >= 0 ? days.findIndex(back) : kinds.findIndex((k) => k === "full" || k === "upper" || k === "pull"));
+    const ex = exerciseById("band-row");
+    if (days[i] && ex) {
+      const at = days[i]!.exercises.findIndex((t) => exerciseById(t.id)?.muscleGroup === "back");
+      days[i]!.exercises.splice(at >= 0 ? at : days[i]!.exercises.length, 0, planTemplate(ex, a.age));
+    }
+  }
+  return days;
+}
+
+const VERTICAL_PULLS = ["lat-pulldown", "neutral-grip-pull-up", "chin-up"];
+
+function addVerticalPull(exercises: ExerciseTemplate[], a: PlanAnswers, used: Set<string>): void {
+  const pose = (id: string) => exerciseById(id)?.pose;
+  if (exercises.some((t) => pose(t.id) === "pulldown" || pose(t.id) === "pullup")) return;
+  const prefs: PlanPreferences = { split: "full-body", experience: a.experience, equipment: a.equipment, minutes: a.sessionMinutes, injuries: planInjuries(a.injuries) };
+  for (const id of VERTICAL_PULLS) {
+    const ex = exerciseById(id);
+    if (!ex || used.has(id) || !inPlansAndSwaps(id) || blockedByInjury(id, a.injuries) || !allowedPlanExercise(ex, prefs, a.age)) continue;
+    const row = exercises.findIndex((t) => pose(t.id) === "row");
+    exercises.splice(row >= 0 ? row + 1 : exercises.length, 0, planTemplate(ex, a.age));
+    used.add(id);
+    return;
+  }
 }
 
 /**
@@ -1015,7 +1050,7 @@ export function buildEnginePlan(a0: PlanAnswers, opts: BuildOptions): EnginePlan
     // Room for lifting: the session length, less any cardio sharing the day.
     const room = slots.flatMap((s, i) => (s.strength ? [Math.max(15, a.sessionMinutes - (cardio[i]?.minutes ?? 0) - (second[i]?.minutes ?? 0))] : []));
     // Session length sets where in the band the week lands: 30 min the bottom, 90 min the top.
-    const prefs: PlanPreferences = { split: "auto", experience: a.experience, equipment: a.equipment, minutes: a.sessionMinutes, injuries: planInjuries(a.injuries) };
+    const prefs: PlanPreferences = { split: "auto", experience: a.experience, equipment: a.equipment, minutes: a.sessionMinutes, injuries: planInjuries(a.injuries), bands: a.equipment === "bodyweight" && a.bands === true };
     const addPool = { candidates: EXERCISES.filter((x) => allowedPlanExercise(x, prefs, a.age) && !blockedByInjury(x.id, a.injuries)), age: a.age };
     shapeStrength(strength, band, room, Math.max(0, Math.min(1, (a.sessionMinutes - 30) / 60)), addPool);
     const rpeCap = goal === "lean" || deload ? 7 : a.experience === "beginner" ? 8 : 9;

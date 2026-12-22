@@ -19,7 +19,7 @@ import { db } from "@/lib/supabase";
 import { Button, ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours, useToast } from "@/ui";
 import { pickFrom } from "./training";
 
-type Editable = Pick<OnboardingAnswers, "goal" | "trainingDays" | "sessionMinutes" | "sessionMinutesChosen" | "equipment" | "injuryAnswer" | "injuries">;
+type Editable = Pick<OnboardingAnswers, "goal" | "trainingDays" | "sessionMinutes" | "sessionMinutesChosen" | "equipment" | "bands" | "injuryAnswer" | "injuries">;
 const DAYS = [2, 3, 4, 5, 6] as const;
 
 export default function PlanAnswersScreen() {
@@ -89,6 +89,7 @@ export default function PlanAnswersScreen() {
           </ListGroup>
           <ListGroup title={t("screens:settings.planAnswers.equipment")}>
             {EQUIPMENT_OPTIONS.map((o) => <ListRow key={o.id} label={o.label} selected={a.equipment === o.id} onPress={() => set({ equipment: o.id })} />)}
+            {a.equipment === "bodyweight" ? <ListRow label={t("screens:settings.planAnswers.resistanceBand")} toggle={{ value: a.bands, onChange: () => set({ bands: !a.bands }) }} /> : null}
           </ListGroup>
           <ListGroup title={t("screens:settings.planAnswers.injuriesToWorkAround")}>
             {INJURIES.map((i) => <ListRow key={i} label={INJURY_LABELS[i]} toggle={{ value: a.injuries.includes(i), onChange: () => toggleInjury(i) }} />)}

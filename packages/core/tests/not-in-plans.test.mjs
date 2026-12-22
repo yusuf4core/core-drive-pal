@@ -54,3 +54,38 @@ describe("exercises kept out of plans and swaps", () => {
     }
   });
 });
+
+// Third-pass review, 22 December 2026: no gap the member's own kit could fill.
+describe("plan gaps the member's kit can fill", () => {
+  const ids = (a) => buildEnginePlan({ ...defaultPlanAnswers(), ...a }, { today: "2026-12-14", startDate: "2026-12-14" })
+    .programme.days.flatMap((d) => d.exercises.map((e) => e.id));
+  test("one full-body day a week in a gym has a vertical pull", () => {
+    for (const goal of ["perform", "lean", "maintain"]) for (const age of [30, 17]) {
+      const week = ids({ goal, days: 2, equipment: "gym", experience: "intermediate", age });
+      expect(week.some((id) => ["lat-pulldown", "neutral-grip-pull-up", "chin-up", "neutral-pullup"].includes(id))).toBe(true);
+    }
+  });
+  test("a bodyweight plan with a band rows every week, and never uses a door", () => {
+    for (const goal of ["build", "perform", "lose", "maintain"]) for (const days of [2, 3, 4, 5]) {
+      const week = ids({ goal, days, equipment: "bodyweight", bands: true, experience: "intermediate", age: 30 });
+      expect(week).toContain("band-row");
+      expect(week.some((id) => /door|band-pulldown/.test(id))).toBe(false);
+    }
+  });
+  test("without a band, a bodyweight plan uses no band exercises", () => {
+    for (const days of [2, 3, 4]) {
+      const week = ids({ goal: "build", days, equipment: "bodyweight", experience: "intermediate", age: 30 });
+      expect(week.some((id) => id.startsWith("band-"))).toBe(false);
+    }
+  });
+});
+
+describe("the resistance band answer", () => {
+  test("is saved with the plan's answers and read back", async () => {
+    const { engineAnswersToSave, savedEngineAnswers, defaultOnboardingAnswers } = await import("../src/onboarding-flow.ts");
+    const a = { ...defaultOnboardingAnswers(), equipment: "bodyweight", bands: true };
+    expect(savedEngineAnswers(JSON.parse(JSON.stringify(engineAnswersToSave(a)))).bands).toBe(true);
+    expect(savedEngineAnswers({}).bands).toBeUndefined();
+    expect(defaultOnboardingAnswers().bands).toBe(false);
+  });
+});

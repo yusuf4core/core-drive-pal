@@ -203,6 +203,12 @@ export function ExperienceStep({ frame, a, update, onNext, canGo }: { frame: Fra
             <PillRow key={o.id} label={o.label} selected={a.equipment === o.id} onPress={() => update({ equipment: o.id })} />
           ))}
         </View>
+        {a.equipment === "bodyweight" ? (
+          <View style={{ gap: 6 }}>
+            <PillRow label={tx("screens:onboarding.steps.resistanceBand")} selected={a.bands} onPress={() => update({ bands: !a.bands })} />
+            <Text variant="caption" tone="muted">{tx("screens:onboarding.steps.resistanceBandHint")}</Text>
+          </View>
+        ) : null}
         <InjuryQuestion a={a} update={update} />
       </>
     </StepFrame>

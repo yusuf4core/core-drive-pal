@@ -485,6 +485,30 @@
         "6 dumbbell thrusters, then 6 burpees. Keep going.",
         "Use the same dumbbells each time. Count the full rounds."
       ]
+    },
+    "band-row": {
+      "cues": [
+        "Sit tall, legs out, knees soft. Loop the band round the soles of both feet.",
+        "Hold the ends, arms long, and pull your elbows back past your sides.",
+        "Squeeze your shoulder blades together, then let the band back slowly."
+      ],
+      "mistakes": [
+        "Leaning back to pull instead of using your arms and back.",
+        "Letting the band snap back."
+      ],
+      "safety": "Use a rated exercise band with no nicks or tears. Loop it round your feet, never round a door or handle."
+    },
+    "band-pull-apart": {
+      "cues": [
+        "Stand tall, arms straight out at shoulder height, hands on the band shoulder width apart.",
+        "Pull the band apart until it touches your chest, arms straight.",
+        "Squeeze your shoulder blades, then return slowly."
+      ],
+      "mistakes": [
+        "Shrugging your shoulders up.",
+        "Bending the elbows to make it easier."
+      ],
+      "safety": "Use a rated exercise band with no nicks or tears, held in your hands only."
     }
   },
   "defaults": {

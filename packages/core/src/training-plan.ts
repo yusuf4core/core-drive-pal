@@ -7,7 +7,10 @@ import type { Programme, ProgrammeDay, ExerciseTemplate } from './programmes';
 export const PLAN_MUSCLES = ['chest','back','shoulders','biceps','triceps','quads','hamstrings','glutes','calves','core'] as const;
 export type PlanMuscle = typeof PLAN_MUSCLES[number];
 export type Split = 'auto'|'full-body'|'upper-lower'|'ppl'|'ppl2'|'arnold'|'bro'|'hybrid';
-export type PlanPreferences = { split: Split; experience: 'beginner'|'intermediate'|'advanced'; equipment: 'gym'|'dumbbells'|'bodyweight'; minutes: number; injuries: Array<'shoulder'|'knee'|'lower-back'> };
+export type PlanPreferences = { split: Split; experience: 'beginner'|'intermediate'|'advanced'; equipment: 'gym'|'dumbbells'|'bodyweight'; minutes: number; injuries: Array<'shoulder'|'knee'|'lower-back'>; bands?: boolean };
+/** With a bodyweight plan and "I have a resistance band": the band exercises a plan may use. A rated band looped round
+ * the feet or held in the hands, never anchored to a door (third-pass review, 22 December 2026). */
+export const BAND_PLAN_EXERCISES: ReadonlySet<string> = new Set(['band-row','band-pull-apart']);
 export const DEFAULT_PLAN_PREFS: PlanPreferences = {split:'auto',experience:'beginner',equipment:'gym',minutes:75,injuries:[]};
 export const JAKE_PLAN_PREFS: PlanPreferences = {split:'upper-lower',experience:'intermediate',equipment:'gym',minutes:75,injuries:[]};
 export const SPLITS: Array<{id:Split;label:string;days:number[];explanation:string}> = [
@@ -107,7 +110,8 @@ export function allowedPlanExercise(ex:Exercise,p:PlanPreferences,age:number):bo
  if(ex.type!=='strength'||ex.event||!inPlansAndSwaps(ex.id))return false;
  if(p.equipment==='dumbbells'&&!['dumbbell','bodyweight'].includes(ex.equipment))return false;
  // Bodyweight: no bar, rings or partner, so no pull-ups, dips or Nordics with a partner. At-home options (a table, a door, a towel) are in.
- if(p.equipment==='bodyweight'&&(ex.equipment!=='bodyweight'||(!ex.home&&/weighted|pull.?up|chin.?up|inverted|dip|nordic|hanging|ab.?wheel/i.test(exerciseRuleName(ex)))))return false;
+ if(p.equipment==='bodyweight'&&p.bands&&BAND_PLAN_EXERCISES.has(ex.id)){/* optional band kit */}
+ else if(p.equipment==='bodyweight'&&(ex.equipment!=='bodyweight'||(!ex.home&&/weighted|pull.?up|chin.?up|inverted|dip|nordic|hanging|ab.?wheel/i.test(exerciseRuleName(ex)))))return false;
  if((age<18||p.experience==='beginner')&&ex.difficulty==='advanced')return false;
  if(p.equipment!=='bodyweight'&&ex.home)return false;
  if(p.equipment==='dumbbells'&&/weighted|pull.?up|chin.?up|inverted|nordic/i.test(exerciseRuleName(ex)))return false;
@@ -118,7 +122,7 @@ export function allowedPlanExercise(ex:Exercise,p:PlanPreferences,age:number):bo
 }
 const preferredA:Record<PlanMuscle,string[]> = {
  chest:['bench-press','cable-chest-fly','db-bench-press','db-chest-fly','push-up','incline-push-up'],
- back:['barbell-row','lat-pulldown','cable-seated-row','single-arm-db-row','chest-supported-row','inverted-row'],
+ back:['barbell-row','lat-pulldown','cable-seated-row','single-arm-db-row','chest-supported-row','inverted-row','band-row'],
  shoulders:['seated-db-press','lateral-raise','pike-push-up','front-raise-db'],
  biceps:['db-bicep-curl','hammer-curl','cable-bicep-curl','bb-bicep-curl'],
  triceps:['overhead-cable-ext','cable-tricep-pushdown','db-overhead-tricep','bench-dip','diamond-push-up'],
@@ -130,7 +134,7 @@ const preferredA:Record<PlanMuscle,string[]> = {
 };
 const preferredB:Record<PlanMuscle,string[]> = {
  chest:['incline-db','pec-deck-fly','incline-bb-press','high-to-low-fly','floor-press-db','db-chest-fly','decline-push-up','push-up'],
- back:['neutral-pullup','chest-supported-row','assisted-pullup','barbell-row','machine-row','single-arm-db-row','straight-arm-pulldown','reverse-snow-angel','prone-ytw-raise','prone-back-extension'],
+ back:['neutral-pullup','chest-supported-row','assisted-pullup','barbell-row','machine-row','single-arm-db-row','straight-arm-pulldown','band-row','band-pull-apart','reverse-snow-angel','prone-ytw-raise','prone-back-extension'],
  shoulders:['ohp','lateral-raise','face-pull','rear-delt-fly','machine-shoulder-press','arnold-press','pike-push-up','front-raise-db'],
  biceps:['incline-db-curl','preacher-curl','ez-bar-curl','concentration-curl','hammer-curl'],
  triceps:['skullcrusher','rope-tricep-pushdown','db-overhead-tricep','close-grip-bench','bench-dip','diamond-push-up'],
