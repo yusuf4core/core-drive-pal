@@ -23,6 +23,11 @@ describe("chat", () => {
 
   test("new messages from others are said as they arrive (A-029)", () => {
     expect(chat).toContain("arrivedFromOthers(list, seen.current, me)");
+    // A chat that loaded empty still says its first message; a burst is said as the newest few and a count.
+    expect(chat).toContain("seen.current = newest ?? (loaded ? NOTHING_SEEN : undefined)");
+    expect(chat).toContain("const words = arrivalLine(fresh)");
+    // Only while this chat is on screen.
+    expect(chat).toContain("if (!fresh.length || !focused.current) return;");
     expect(chat).toContain("useAnnounce(arrived?.words, { attempt: arrived?.n })");
     expect(chat).toContain("{spoken}");
   });
@@ -50,15 +55,26 @@ describe("coach", () => {
     expect(button).not.toContain("Sparkles");
     expect(button).toContain("<MessageCircleQuestionMark size={20} color={c.text} />");
   });
+
+  test("Chats beside it in the Squad header is two bubbles, so the two icons differ", () => {
+    const squad = read("app/(tabs)/squad/index.tsx");
+    expect(squad).toContain("<MessagesSquare size={22} color={c.text} />");
+    expect(squad).not.toMatch(/<MessageCircle\b/);
+  });
 });
 
 describe("1v1 and challenge cards", () => {
-  test("who is ahead is in words too, and the mark is accentMark (A-030)", () => {
+  test("the mark and the spoken line come from core for the card's stage, in words too, in accentMark (A-030)", () => {
     const card = read("components/squad/OneOnOneCard.tsx");
-    expect(card).toContain('borderColor: s.ahead ? c.accentMark : c.surface2');
-    expect(card).toContain('t("screens:squadCoachAccess.ahead")');
-    expect(card).toContain("screens:squadCoachAccess.youAhead");
-    expect(card).toContain("screens:squadCoachAccess.themAhead");
+    expect(card).toContain("headToHead(stage, x.metric, x.myScore, x.theirScore, x.them.firstName)");
+    expect(card).toContain("accessibilityLabel={shown.spoken}");
+    expect(card).toContain("borderColor: s.mark ? c.accentMark : c.surface2");
+    // Both the live and the settled card pass their stage in, so a finished 1v1 never says "Ahead".
+    expect(card.match(/<HeadToHead item=\{x\} stage=\{stage\} \/>/g)?.length).toBe(2);
+    expect(card).not.toContain("<HeadToHead item={x} />");
+    // The mark's line is always laid out, so the card keeps its height, and the icon grows with the text.
+    expect(card).toContain("opacity: s.mark ? 1 : 0");
+    expect(card).toContain("Math.round(14 * Math.min(fontScale, 2))");
   });
 
   test("the challenge bar fill is accentMark, not brand purple, so it shows in dark", () => {

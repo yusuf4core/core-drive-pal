@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { isUniqueViolation, MemberError, memberErrorFrom, memberMessage, trustedWords } from "../src/member-error.ts";
+import { isNetworkFailure, isUnderAgeRefusal, isUniqueViolation, MemberError, memberErrorFrom, memberMessage, OfflineError, trustedWords, UnderAgeError } from "../src/member-error.ts";
 
-const TRY = "That didn’t work. Check your connection and try again.";
+const TRY = "That didn’t work. Try again in a moment.";
+const OFFLINE = "You’re offline or the signal dropped. Try again when you’re connected.";
 
 describe("trusted database words", () => {
   test("P0001 and P0002 are the database's words for members, on any path", () => {
@@ -28,6 +29,7 @@ describe("trusted database words", () => {
       "relation \"public.nope\" does not exist",
       "null value in column \"name\" violates not-null constraint",
       "together:closed",
+      "query returned no rows",
       "   ",
     ];
     for (const message of raw) for (const code of ["P0001", "42501"]) expect(trustedWords({ code, message }, "rpc")).toBeNull();
@@ -53,7 +55,7 @@ describe("member messages", () => {
   test("a MemberError's words are shown; anything else gets our general words", () => {
     expect(memberMessage(new MemberError("That group is full."))).toBe("That group is full.");
     expect(memberMessage(new Error("new row violates row-level security policy"))).toBe(TRY);
-    expect(memberMessage(new TypeError("Network request failed"))).toBe(TRY);
+    expect(memberMessage(new TypeError("Network request failed"))).toBe(OFFLINE);
     expect(memberMessage("oops")).toBe(TRY);
     expect(memberMessage(undefined)).toBe(TRY);
     expect(memberMessage(new MemberError("  "))).toBe(TRY);
@@ -79,5 +81,40 @@ describe("member messages", () => {
     expect(isUniqueViolation(memberErrorFrom({ code: "P0001", message: "duplicate" }, "table"))).toBe(false);
     expect(isUniqueViolation(new Error("duplicate key value violates unique constraint"))).toBe(false);
     expect(isUniqueViolation(null)).toBe(false);
+  });
+});
+
+describe("offline or not", () => {
+  test("a network failure gets the offline line; anything else never blames the connection", () => {
+    const lost = memberErrorFrom({ code: "", message: "TypeError: Network request failed" }, "table");
+    expect(lost).toBeInstanceOf(OfflineError);
+    expect(lost).toBeInstanceOf(MemberError);
+    expect(lost.message).toBe(OFFLINE);
+    expect(memberErrorFrom({ message: "Failed to send a request to the Edge Function" }, "rpc").message).toBe(OFFLINE);
+    for (const message of ["new row violates row-level security policy", "Internal Server Error", "boom"]) {
+      expect(memberErrorFrom({ code: "42501", message }, "table").message).toBe(TRY);
+      expect(memberMessage(new Error(message))).toBe(TRY);
+    }
+    expect(TRY).not.toMatch(/connection/);
+    expect(isNetworkFailure(new Error("Failed to fetch"))).toBe(true);
+    expect(isNetworkFailure(new TypeError("undefined is not an object"))).toBe(false);
+    // Our own words never count as a network failure, whatever they say.
+    expect(isNetworkFailure(new MemberError("You’re offline."))).toBe(false);
+    expect(memberMessage(new OfflineError(), "That didn’t send.")).toBe(OFFLINE);
+  });
+});
+
+describe("the 16+ refusal", () => {
+  test("is an UnderAgeError by its code and words together, on any path", () => {
+    for (const path of ["table", "rpc"]) {
+      const e = memberErrorFrom({ code: "23514", message: "You must be 16 or over to use 4Core." }, path);
+      expect(e).toBeInstanceOf(UnderAgeError);
+      expect(e).toBeInstanceOf(MemberError);
+      expect(memberMessage(e)).toBe("You must be 16 or over to use 4Core.");
+    }
+    expect(isUnderAgeRefusal({ code: "23514", message: "You must be 16 or over to use 4Core." })).toBe(true);
+    expect(isUnderAgeRefusal({ code: "P0001", message: "You must be 16 or over to use 4Core." })).toBe(false);
+    expect(isUnderAgeRefusal({ code: "23514", message: "A date of birth is required to use 4Core." })).toBe(false);
+    expect(isUnderAgeRefusal(null)).toBe(false);
   });
 });

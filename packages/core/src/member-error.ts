@@ -11,7 +11,31 @@ export class MemberError extends Error {
   }
 }
 
+/**
+ * The database refused a date of birth under 16 (the profile trigger, check_violation). Sign-up checks for this type,
+ * never for the words: a new Google or Apple account that gets it is removed.
+ */
+export class UnderAgeError extends MemberError {
+  constructor() {
+    super(t("errors:socialSignIn.youMustBe16Or"), "23514");
+    this.name = "UnderAgeError";
+  }
+}
+
+/** A request that never reached us, or never came back. Its words are our offline line. */
+export class OfflineError extends MemberError {
+  constructor() {
+    super(t("errors:member.offline"));
+    this.name = "OfflineError";
+  }
+}
+
 export type DbError = { message: string; code?: string | null };
+
+/** The profile trigger's 16+ refusal (20261203110000_row_level_security.sql): check_violation with these words. */
+export function isUnderAgeRefusal(error: DbError | null | undefined): boolean {
+  return error?.code === "23514" && /16 or over/i.test(error.message ?? "");
+}
 
 /**
  * Where the error came from. `table`: a plain read or write (unwrap), where 42501 is row level security itself.
@@ -31,6 +55,8 @@ const TECHNICAL = [
   /\bJWT\b/,
   /TypeError|Network request failed|Failed to fetch|fetch failed/i,
   /\bnull value\b/i,
+  // INTO STRICT's own P0002 and P0003 words.
+  /query returned (no|more than one) rows?/i,
   // A code for the app to read, such as “together:closed”, not words.
   /^[\w-]+:[\w%-]*$/,
 ];
@@ -44,7 +70,20 @@ const NEUTRAL: Record<string, () => string> = {
   "Under 18s can only challenge friends who have accepted.": () => t("errors:member.friendsOnly"),
 };
 
-export const TRY_AGAIN = () => t("errors:api.tryAgain");
+/** Our general words, for anything that is not a network failure: it does not blame the connection. */
+export const TRY_AGAIN = () => t("errors:member.general");
+
+
+/** How fetch, supabase-js and React Native say a request never got through. */
+const NETWORK = /Network request failed|Failed to fetch|fetch failed|NetworkError|Load failed|Failed to send a request|timed? ?out|offline|ECONNREFUSED|ENOTFOUND/i;
+
+/** Whether an error (thrown, or a Supabase error object) is a network failure rather than a refusal. */
+export function isNetworkFailure(e: unknown): boolean {
+  if (e instanceof OfflineError) return true;
+  if (e instanceof MemberError) return false;
+  const words = e && typeof e === "object" && "message" in e ? String((e as { message: unknown }).message ?? "") : typeof e === "string" ? e : "";
+  return NETWORK.test(words);
+}
 
 /** The database’s own words for a refusal, when a member may see them, or null. */
 export function trustedWords(error: DbError | null | undefined, path: ErrorPath): string | null {
@@ -54,17 +93,31 @@ export function trustedWords(error: DbError | null | undefined, path: ErrorPath)
   return NEUTRAL[words]?.() ?? words;
 }
 
-/** A MemberError for a database or network error: its own words if trusted, our general words otherwise. */
+/**
+ * A MemberError for a database or network error: its own words if trusted, else our offline words for a network
+ * failure, else our general words.
+ */
 export function memberErrorFrom(error: DbError, path: ErrorPath): MemberError {
-  return new MemberError(trustedWords(error, path) ?? TRY_AGAIN(), error.code ?? undefined);
+  if (isUnderAgeRefusal(error)) return new UnderAgeError();
+  const words = trustedWords(error, path);
+  if (words) return new MemberError(words, error.code ?? undefined);
+  if (isNetworkFailure(error)) return new OfflineError();
+  return new MemberError(TRY_AGAIN(), error.code ?? undefined);
+}
+
+/** A MemberError for a call that failed with nothing a member may read: offline, or our general words. */
+export function failedCall(e: unknown): MemberError {
+  return isNetworkFailure(e) ? new OfflineError() : new MemberError(TRY_AGAIN());
 }
 
 /**
- * What to show a member for anything thrown: a MemberError’s words, or else `fallback` (the screen’s own words, from
- * the language files), or our general words.
+ * What to show a member for anything thrown: a MemberError’s words; else our offline words for a network failure; else
+ * `fallback` (the screen’s own words, from the language files), or our general words.
  */
 export function memberMessage(e: unknown, fallback?: string): string {
-  return e instanceof MemberError && e.message.trim() ? e.message : fallback || TRY_AGAIN();
+  if (e instanceof MemberError && e.message.trim()) return e.message;
+  if (isNetworkFailure(e)) return t("errors:member.offline");
+  return fallback || TRY_AGAIN();
 }
 
 /** The write failed because the value is already taken (a username, an exercise name): SQLSTATE 23505. */

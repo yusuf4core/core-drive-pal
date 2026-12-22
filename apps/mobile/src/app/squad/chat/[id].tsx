@@ -1,6 +1,6 @@
 import { t } from "@/lib/i18n";
 import { memberMessage, type ChatInfo, type ChatMessage } from "@4core/api";
-import { MESSAGE_MAX, QUICK_ACTIONS, REACTIONS, arrivedFromOthers, chatTime, readReceipt, reactionSummary, type MessageKind, type Reaction } from "@4core/core/messages";
+import { MESSAGE_MAX, NOTHING_SEEN, QUICK_ACTIONS, REACTIONS, arrivalLine, arrivedFromOthers, chatTime, readReceipt, reactionSummary, type MessageKind, type Reaction } from "@4core/core/messages";
 import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { Ellipsis } from "lucide-react-native";
@@ -65,13 +65,15 @@ function Chat({ id }: { id: string }) {
   // A screen reader says each message from someone else once, as it arrives while the chat is open.
   const seen = useRef<string | undefined>(undefined);
   const [arrived, setArrived] = useState<{ words: string; n: number } | null>(null);
+  const loaded = messages.isSuccess;
   useEffect(() => {
     const fresh = arrivedFromOthers(list, seen.current, me);
-    seen.current = newest;
+    // A chat that loaded empty still has its first message said.
+    seen.current = newest ?? (loaded ? NOTHING_SEEN : undefined);
     if (!fresh.length || !focused.current) return;
-    const words = fresh.map((m) => t("screens:squadCoachAccess.newMessage", { from: m.firstName, body: m.body })).join(" ");
+    const words = arrivalLine(fresh);
     setArrived((last) => ({ words, n: (last?.n ?? 0) + 1 }));
-  }, [list, newest, me]);
+  }, [list, newest, me, loaded]);
   const { region: spoken } = useAnnounce(arrived?.words, { attempt: arrived?.n });
 
   if (!chat) {
@@ -147,7 +149,8 @@ function Bubble({ m, chat, me, older, lastMine, onReact }: { m: ChatMessage; cha
     choose(t("screens:squad.chatId.react"), choices);
   };
   return (
-    <View style={{ alignItems: mine ? "flex-end" : "flex-start", gap: 4 }}>
+    // With a Join button, more room above the reaction chips, so their 6 pt slop never reaches into Join.
+    <View style={{ alignItems: mine ? "flex-end" : "flex-start", gap: m.kind === "train" && !mine ? space.sm : 4 }}>
       {showName ? <Text variant="caption" tone="muted" style={{ marginStart: space.md }}>{m.firstName}</Text> : null}
       <Pressable
         onLongPress={menu}

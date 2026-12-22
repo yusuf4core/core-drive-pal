@@ -3,6 +3,7 @@ import { accountDeleted, currentConsents, type ConsentKind, type DeleteAccountRe
 import { MemberError, unwrap, type Db } from "./client";
 import { recordConsent } from "./profile";
 import { t } from "@4core/core/i18n";
+import { failedCall } from "@4core/core/member-error";
 
 export type DataExport = {
   exportedAt: string;
@@ -12,7 +13,8 @@ export type DataExport = {
   files: Array<{ bucket: string; path: string; url: string | null }>;
 };
 
-const NO_CONNECTION = () => t("errors:api.tryAgain");
+// Offline, or our general words: never a guess that it was the connection.
+const NO_CONNECTION = (error: unknown) => failedCall(error).message;
 
 /** The function's own words when it refused ("Could not delete your files..."), or a general one. */
 async function refusal(error: unknown): Promise<string> {
@@ -23,7 +25,7 @@ async function refusal(error: unknown): Promise<string> {
   } catch {
     // Not JSON: fall through.
   }
-  return NO_CONNECTION();
+  return NO_CONNECTION(error);
 }
 
 /** Everything in the member's account, as one JSON object. */

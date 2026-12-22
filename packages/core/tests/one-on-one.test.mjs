@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { replayGame, socialAwardsFromRows } from "../src/game-replay.ts";
 import { JAKE_PROFILE } from "../src/goals.ts";
 import {
-  awardLine, canAccept, canChallenge, halfwayAt, holdsPlace, inviteExpiresAt, inviteTimeLeft, ONE_ON_ONE_ACTIVE_MAX, ONE_ON_ONE_METRICS, ONE_ON_ONE_XP,
+  awardLine, canAccept, headToHead, canChallenge, halfwayAt, holdsPlace, inviteExpiresAt, inviteTimeLeft, ONE_ON_ONE_ACTIVE_MAX, ONE_ON_ONE_METRICS, ONE_ON_ONE_XP,
   oneOnOneAwards, oneOnOneEndsOn, oneOnOneMetricsFor, oneOnOneOutcome, oneOnOneScore, oneOnOneStage, oneOnOneTimeLeft, oneOnOneWinner, pushText,
   resultTitle, scoreText, settlesAt, STEPS_DAY_MAX,
 } from "../src/one-on-one.ts";
@@ -189,6 +189,33 @@ describe("1v1 pushes", () => {
     expect(pushText("one_on_one_halfway", { from: "Sam", metric: "cores", mine: 8, theirs: 10 })).toEqual({ title: "Halfway there", body: "You 8, Sam 10. Time to catch up." });
     expect(pushText("one_on_one_result", { from: "Sam", metric: "cores", outcome: "win", mine: 18, theirs: 14 })).toEqual({ title: "You beat Sam", body: "18 to 14. See the result." });
     expect(pushText("one_on_one_result", { from: "Sam", metric: "cores", outcome: "draw", mine: 9, theirs: 9 }).title).toBe("A draw with Sam");
+  });
+});
+
+describe("1v1 head-to-head marks and spoken line", () => {
+  test("live: the leader is Ahead, said in words", () => {
+    expect(headToHead("live", "cores", 3, 2, "Sam")).toEqual({ me: "ahead", them: null, caption: "Ahead", spoken: "You 3 cores, Sam 2 cores. You’re ahead." });
+    expect(headToHead("live", "cores", 1, 2, "Sam")).toEqual({ me: null, them: "ahead", caption: "Ahead", spoken: "You 1 core, Sam 2 cores. Sam is ahead." });
+    expect(headToHead("finishing", "workouts", 4, 2, "Sam").me).toBe("ahead");
+  });
+
+  test("live and level: nobody marked, the scores alone", () => {
+    const level = headToHead("live", "workouts", 0, 0, "Sam");
+    expect([level.me, level.them]).toEqual([null, null]);
+    expect(level.spoken).toBe("You 0 workouts, Sam 0 workouts");
+  });
+
+  test("settled: the winner is Won, never Ahead", () => {
+    const won = headToHead("settled", "cores", 21, 17, "Sam");
+    expect(won).toEqual({ me: "won", them: null, caption: "Won", spoken: "You 21 cores, Sam 17 cores. You won." });
+    expect(won.spoken).not.toContain("ahead");
+    expect(headToHead("settled", "cores", 10, 17, "Sam")).toEqual({ me: null, them: "won", caption: "Won", spoken: "You 10 cores, Sam 17 cores. Sam won." });
+  });
+
+  test("settled draw: nobody marked, said as a draw", () => {
+    const draw = headToHead("settled", "cores", 9, 9, "Sam");
+    expect([draw.me, draw.them]).toEqual([null, null]);
+    expect(draw.spoken).toBe("You 9 cores, Sam 9 cores. A draw.");
   });
 });
 

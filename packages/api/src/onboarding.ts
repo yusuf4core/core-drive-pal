@@ -15,7 +15,7 @@ import {
   type OnboardingAnswers,
   type SkippableStep,
 } from "@4core/core/onboarding-flow";
-import { unwrapMaybe, type Db } from "./client";
+import { unwrapRpcMaybe, type Db } from "./client";
 import type { Json } from "./database.types";
 import { addWater } from "./logs";
 import { getActivePlan, getPlan, savePlan, type SavedPlan } from "./plans";
@@ -215,6 +215,6 @@ export async function refreshEnginePlan(db: Db, saved: SavedPlan, opts: { today?
   const result = answers ? buildOnboardingResult(answers, today, setup.startDate ? { startDate: setup.startDate } : {}) : null;
   if (!result) return null;
   const details = { ...((saved.plan.details as Record<string, Json> | null) ?? {}), engineWeek: week, phase: result.engine.phase };
-  unwrapMaybe(await db.rpc("apply_plan_week", { target_plan: saved.plan.id, new_summary: result.plan.summary, new_details: details as Json, new_sessions: result.plan.days as unknown as Json }));
+  unwrapRpcMaybe(await db.rpc("apply_plan_week", { target_plan: saved.plan.id, new_summary: result.plan.summary, new_details: details as Json, new_sessions: result.plan.days as unknown as Json }));
   return getPlan(db, saved.plan.id);
 }

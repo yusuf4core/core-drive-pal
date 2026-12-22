@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { arrivedFromOthers } from "../src/messages.ts";
+import { arrivalLine, arrivedFromOthers, NOTHING_SEEN } from "../src/messages.ts";
 
 const m = (id, userId) => ({ id, userId });
 
@@ -28,5 +28,30 @@ describe("messages to say out loud as they arrive", () => {
 
   test("if the one seen has gone, nothing is re-read", () => {
     expect(arrivedFromOthers([m("9", "sam"), m("8", "sam")], "2", "me")).toEqual([]);
+  });
+
+  test("a chat that loaded empty: its first message is said, never your own", () => {
+    expect(arrivedFromOthers([m("1", "sam")], NOTHING_SEEN, "me").map((x) => x.id)).toEqual(["1"]);
+    expect(arrivedFromOthers([m("2", "sam"), m("1", "me")], NOTHING_SEEN, "me").map((x) => x.id)).toEqual(["2"]);
+    expect(arrivedFromOthers([], NOTHING_SEEN, "me")).toEqual([]);
+  });
+});
+
+describe("the line a screen reader says", () => {
+  const msg = (n, userId = "sam", firstName = "Sam") => ({ userId, firstName, body: `m${n}` });
+
+  test("each with its sender, oldest first", () => {
+    expect(arrivalLine([msg(1), msg(2, "jake", "Jake")])).toBe("New message. Sam: m1 New message. Jake: m2");
+  });
+
+  test("a notice with no sender is just its words, never “Member:”", () => {
+    expect(arrivalLine([msg(1, null, "Member")])).toBe("New message. m1");
+  });
+
+  test("after a long gap, the newest few and how many more", () => {
+    const line = arrivalLine([1, 2, 3, 4, 5].map((n) => msg(n)));
+    expect(line).toBe("New message. Sam: m3 New message. Sam: m4 New message. Sam: m5 And 2 more messages.");
+    expect(arrivalLine([1, 2, 3, 4].map((n) => msg(n)))).toContain("And 1 more message.");
+    expect(arrivalLine([1, 2, 3].map((n) => msg(n)))).not.toContain("more");
   });
 });

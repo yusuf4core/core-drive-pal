@@ -2,7 +2,7 @@
 // (supabase/migrations/20261219100000_groups.sql); names and descriptions are checked by the squad edge function.
 import type { GroupColour } from "@4core/core/groups";
 import type { SupportKind } from "@4core/core/moderation";
-import { currentUserId, unwrap, unwrapMaybe, type Db } from "./client";
+import { currentUserId, unwrapMaybe, unwrapRpc, unwrapRpcMaybe, type Db } from "./client";
 import { callSquad, said } from "./squad-call";
 import { t } from "@4core/core/i18n";
 
@@ -24,21 +24,21 @@ export type GroupSaved = { ok: true; id: string } | { ok: false; reason: string;
 const at = (iso: string) => Date.parse(iso);
 
 export async function listGroups(db: Db): Promise<GroupSummary[]> {
-  return unwrap(await db.rpc("my_groups")).map((r) => ({
+  return unwrapRpc(await db.rpc("my_groups")).map((r) => ({
     id: r.id, name: r.name, description: r.description, colour: r.colour as GroupColour, inviteCode: r.invite_code, members: r.members,
     role: r.role as GroupRole, since: at(r.joined_at), leaderId: r.leader_id, leaderName: r.leader_name, invitedBy: r.invited_by,
   }));
 }
 
 export async function getGroupMembers(db: Db, groupId: string): Promise<GroupPerson[]> {
-  return unwrap(await db.rpc("group_detail", { g: groupId })).map((r) => ({
+  return unwrapRpc(await db.rpc("group_detail", { g: groupId })).map((r) => ({
     userId: r.user_id, firstName: r.first_name, username: r.username, avatarPath: r.avatar_path, role: r.role as "owner" | "member", joinedAt: at(r.joined_at),
     level: r.level, streak: r.streak, weeklyXp: r.weekly_xp, isLeader: r.is_leader, isMe: r.is_me, isFriend: r.is_friend,
   }));
 }
 
 export async function groupByCode(db: Db, code: string): Promise<GroupPreview | null> {
-  const r = unwrap(await db.rpc("group_by_code", { code }))[0];
+  const r = unwrapRpc(await db.rpc("group_by_code", { code }))[0];
   return r ? { id: r.id, name: r.name, description: r.description, colour: r.colour as GroupColour, members: r.members, isMember: r.is_member } : null;
 }
 
@@ -75,11 +75,11 @@ export async function inviteToGroup(db: Db, groupId: string, friendId: string): 
 }
 
 export async function leaveGroup(db: Db, groupId: string): Promise<void> {
-  unwrapMaybe(await db.rpc("leave_group", { g: groupId }));
+  unwrapRpcMaybe(await db.rpc("leave_group", { g: groupId }));
 }
 
 export async function removeGroupMember(db: Db, groupId: string, memberId: string): Promise<boolean> {
-  return unwrap(await db.rpc("remove_group_member", { g: groupId, member: memberId }));
+  return unwrapRpc(await db.rpc("remove_group_member", { g: groupId, member: memberId }));
 }
 
 /**
