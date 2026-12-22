@@ -1,5 +1,5 @@
 // The moderation queue (admins only: the database checks) and the member's own warnings and pause.
-import { amIAdmin, getModerationLog, getModerationQueue, getSquadNotices, heldPhotoLink, markWarningSeen, moderate, takeDownShareLink, type QueueItem } from "@4core/api";
+import { amIAdmin, getModerationLog, getModerationQueue, getSquadNotices, heldPhotoLink, lookUpShareLink, markWarningSeen, moderate, takeDownShareLink, type QueueItem } from "@4core/api";
 import type { QueueAction } from "@4core/core/moderation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth";
@@ -45,6 +45,11 @@ export function useTakeDownShareLink() {
     mutationFn: (link: string) => takeDownShareLink(db, { link }),
     onSuccess: () => client.invalidateQueries({ queryKey: [uid, "moderation"] }),
   });
+}
+
+/** For an admin: what is at a link, before taking it down. */
+export function useLookUpShareLink() {
+  return useMutation({ mutationFn: (link: string) => lookUpShareLink(db, link) });
 }
 
 export function useHeldPhoto(itemId: string | null) {

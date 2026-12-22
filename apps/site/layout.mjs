@@ -33,17 +33,25 @@ export function pageMeta(source) {
   return { meta, body: source.replace(/^<!--\s*[a-z]+:.*?-->\s*\n/gm, "").trim() };
 }
 
-/** Fills a page's placeholders: {{logo}}, {{logohome}} and {{stores}}. */
+/**
+ * Fills a page's placeholders: {{logo}}, {{logohome}} and {{stores}}, in one pass, so nothing put in is read again.
+ * Text from members never matches: escapeHtml writes its braces as entities.
+ */
 export function fill(body, config) {
-  return body
-    .replaceAll("{{logohome}}", `<a class="home" href="/">${LOGO}</a>`)
-    .replaceAll("{{logo}}", LOGO)
-    .replaceAll("{{stores}}", storeButtons(config));
+  const parts = { logohome: `<a class="home" href="/">${LOGO}</a>`, logo: LOGO, stores: storeButtons(config) };
+  return body.replace(/\{\{(logohome|logo|stores)\}\}/g, (_, name) => parts[name]);
 }
 
-/** Text for HTML, in an element or an attribute. */
+/** Text for HTML, in an element or an attribute. Braces too, so member text can never be a layout placeholder. */
 export const escapeHtml = (text) =>
-  String(text).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+  String(text)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;")
+    .replaceAll("{", "&#123;")
+    .replaceAll("}", "&#125;");
 
 /**
  * The shared layout around a page's own HTML. `title` and `description` are written as they are: escape anything

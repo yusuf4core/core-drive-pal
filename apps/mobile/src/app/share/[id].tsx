@@ -3,7 +3,7 @@ import { t } from "@/lib/i18n";
 import { sharedWithOthers } from "@4core/core/activity-sources";
 import { ageOn } from "@4core/core/game-replay";
 import { POSE_LABELS } from "@4core/core/progress-photos";
-import { isPublicLinkCard, offersCopyLink } from "@4core/core/share-links";
+import { isPublicLinkCard, linkPictureName, linkStats, offersPublicLink } from "@4core/core/share-links";
 import { MAX_PICKED_STATS, SHARE_CARD_LABELS, SHARE_SIZES, defaultPickedStats, shareCards, shareFileName, toggleStat, type ShareCardId, type ShareSize, type ShareStatId, type ShareStyle } from "@4core/core/share-cards";
 import { workoutDateLabel } from "@4core/core/train";
 import { Image } from "expo-image";
@@ -85,12 +85,15 @@ export default function ShareScreen() {
   const current = cards ? cards.ids[Math.min(index, cards.ids.length - 1)]! : "summary";
   const stats = picked ?? (cards ? defaultPickedStats(cards) : []);
   const age = ageOn(profile.data?.date_of_birth, Date.now());
-  // A public link only for the cards that may have one, 18+ and never Strava (offersCopyLink in core).
-  const linkable = workout !== null && cards !== null && offersCopyLink({ age, kind: "workout", card: current, source: workout.cardio?.source ?? null });
+  // A public link only for the cards that may have one, 18+ and never Strava (offersPublicLink in core).
+  const linkable = workout !== null && cards !== null && offersPublicLink({ age, kind: "workout", card: current, source: workout.cardio?.source ?? null });
   const { buttons, picture } = useCardExport(
     cards && {
       id: `${current}-${style}-${photo ?? ""}`,
       sceneAt: (at) => shareScene(current, cards, { style, size: at, picked: stats, hasPhoto: photo !== null }),
+      // A link's picture never has a route (a GPS session's Summary is drawn with its stats only), and a name only if
+      // the word filter passes it.
+      linkSceneAt: (at) => shareScene(current, { ...cards, firstName: linkPictureName(cards.firstName) }, { style, size: at, picked: stats, hasPhoto: photo !== null, forLink: true }),
       size,
       style,
       fileName: shareFileName(cards.title, current),
@@ -98,7 +101,7 @@ export default function ShareScreen() {
       photo,
       sticker: current === "sticker",
       disabled: current === "photo" && !photo,
-      link: linkable && workout && isPublicLinkCard("workout", current) ? { kind: "workout", card: current, workoutId: workout.id, title: cards.title, stats: cards.stats.slice(0, 6).map((x) => ({ label: x.label, value: x.value })) } : null,
+      link: linkable && workout && isPublicLinkCard("workout", current) ? { kind: "workout", card: current, workoutId: workout.id, title: cards.title, stats: linkStats(current, cards.stats) } : null,
     },
   );
 

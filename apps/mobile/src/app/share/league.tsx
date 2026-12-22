@@ -2,7 +2,7 @@
 import { t } from "@/lib/i18n";
 import { ageOn } from "@4core/core/game-replay";
 import { freshResult } from "@4core/core/league-week";
-import { offersCopyLink } from "@4core/core/share-links";
+import { linkPictureName, offersPublicLink } from "@4core/core/share-links";
 import { leagueShare, SHARE_SIZES, shareFileName, type ShareSize, type ShareStyle } from "@4core/core/share-cards";
 import { useState } from "react";
 import { useWindowDimensions, View } from "react-native";
@@ -25,11 +25,13 @@ export default function ShareLeague() {
   const [style, setStyle] = useState<ShareStyle>(scheme === "light" ? "light" : "dark");
   const result = freshResult(last.data, Date.now());
   const words = result ? leagueShare(result, { firstName: profile?.first_name, age: ageOn(profile?.date_of_birth, Date.now()) }) : null;
-  const linkable = offersCopyLink({ age: ageOn(profile?.date_of_birth, Date.now()), kind: "league", card: "league" });
+  const linkable = offersPublicLink({ age: ageOn(profile?.date_of_birth, Date.now()), kind: "league", card: "league" });
   const { buttons, picture } = useCardExport(
     words && {
       id: `league-${words.tier}-${style}`,
       sceneAt: (at) => leagueScene(words, { style, size: at }),
+      // A link's picture has a name only if the word filter passes it.
+      linkSceneAt: (at) => leagueScene({ ...words, firstName: linkPictureName(words.firstName) }, { style, size: at }),
       size,
       style,
       fileName: shareFileName(t("screens:share.league.league", { tier: leagueTierName(words.tier) }), "summary"),

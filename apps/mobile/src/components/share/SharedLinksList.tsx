@@ -1,4 +1,4 @@
-// The member's public share links: each card's picture, its title and when it was made, with Copy link and Delete.
+// The member's public share links: each card's picture, its title and when it was made, with Share link and Delete.
 // Drawn from plain data so the preview (fourcore://dev/shared-links) shows it without an account.
 import { t } from "@/lib/i18n";
 import type { SharedLink } from "@4core/api";
@@ -13,13 +13,13 @@ const madeOn = (iso: string) => formatDate(new Date(iso), { day: "numeric", mont
 
 type Props = {
   links: SharedLink[];
-  onCopy: (l: SharedLink) => void;
+  onShare: (l: SharedLink) => void;
   onDelete: (l: SharedLink) => void;
   /** In place of the saved picture: the preview draws its cards on the phone. */
   picture?: (l: SharedLink) => ReactNode;
 };
 
-export function SharedLinksList({ links, onCopy, onDelete, picture }: Props) {
+export function SharedLinksList({ links, onShare, onDelete, picture }: Props) {
   const c = useColours();
   // At large text the buttons go under the words, so a title is never cut short.
   const stacked = useWindowDimensions().fontScale >= 1.35;
@@ -40,7 +40,7 @@ export function SharedLinksList({ links, onCopy, onDelete, picture }: Props) {
                 </View>
               </View>
               <View style={{ flexDirection: "row", gap: space.md, justifyContent: stacked ? "flex-end" : undefined }}>
-                <IconButton icon={<Link2 size={18} color={c.text} />} label={t("links:list.copyFor", { title: l.title })} onPress={() => onCopy(l)} />
+                <IconButton icon={<Link2 size={18} color={c.text} />} label={t("links:list.shareFor", { title: l.title })} onPress={() => onShare(l)} />
                 <IconButton icon={<Trash2 size={18} color={c.danger} />} label={t("links:list.deleteFor", { title: l.title })} onPress={() => onDelete(l)} />
               </View>
             </View>

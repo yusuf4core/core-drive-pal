@@ -1,6 +1,6 @@
 // Development only: public share links with sample data, to check light, dark and the largest text size without an
 // account. Open fourcore://dev/shared-links (the Shared links list), ?view=empty (no links yet) or ?view=row (the
-// share row with Copy link, on a league card). Nothing here is saved; Copy link on the row would make a real link.
+// share row with Share link, on a league card). Nothing here is saved; Share link on the row would make a real link.
 import type { SharedLink } from "@4core/api";
 import type { LeagueShare, ShareSize, ShareStyle } from "@4core/core/share-cards";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
@@ -40,7 +40,7 @@ function ListPreview({ empty }: { empty: boolean }) {
       <Text tone="muted" style={{ paddingHorizontal: space.xs }}>{t("links:list.intro")}</Text>
       <SharedLinksList
         links={links}
-        onCopy={() => toast(t("links:row.copied"))}
+        onShare={(l) => toast(l.title)}
         onDelete={(l) => setLinks((all) => all.filter((x) => x.id !== l.id))}
         picture={(l) => <ShareCardView scene={leagueScene(SAMPLE.find((x) => x.id === l.id)!.league, { style: scheme === "light" ? "light" : "dark", size: "story" })} width={45} body="male" name={`preview-${l.id}`} />}
       />

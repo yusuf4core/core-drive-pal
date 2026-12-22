@@ -73,6 +73,21 @@ const isWord = (word: string, set: Set<string>) => {
   return exact.has(p) ? set.has(squash(p)) : /(.)\1\1/.test(p) && set.has(squash(p));
 };
 
+/** Strong words long enough to look for inside a name ("Fuckface"). Mild ones are not: "shit" is in Ashita. */
+const NAME_PARTS = [...new Set(STRONG.filter((w) => w.length >= 4).map(squash))];
+
+/**
+ * Whether a name may go on a public page: the word filter passes it unchanged (nothing starred), and no strong word of
+ * 4 letters or more is hidden inside it. Stricter than for posts, since a refused name only leaves the page without
+ * one: a rare real name caught by it (one with "rape" inside) is the price of that. AI moderation checks it after.
+ */
+export function nameIsClean(name: string, age: number): boolean {
+  const verdict = moderateText(name, age);
+  if (!verdict.ok || verdict.masked) return false;
+  const p = squash(plain(name));
+  return !NAME_PARTS.some((w) => p.includes(w));
+}
+
 /** Letters spelled out one by one, as "f u c k" and "f.u.c.k", joined up. */
 const spelledOut = (text: string) => (text.match(/(?:\b[a-z0-9@$!]\b[\s._*-]*){3,}/gi) ?? []).map((m) => m.replace(/[\s._*-]/g, ""));
 

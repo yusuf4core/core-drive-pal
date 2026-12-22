@@ -2,27 +2,29 @@
 // out at exactly its pixels, and saved once its logo and photo have loaded.
 import { t } from "@/lib/i18n";
 import { SHARE_SIZES, type ShareSize, type ShareStyle } from "@4core/core/share-cards";
-import { SHARE_LINK_REFUSALS, type ShareLinkInput } from "@4core/core/share-links";
+import { confirmLinkWords, SHARE_LINK_REFUSALS, type ShareLinkInput } from "@4core/core/share-links";
 import { Download, Link2, Share2 } from "lucide-react-native";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Alert, Linking, PixelRatio, useWindowDimensions, View } from "react-native";
+import { useRouter } from "expo-router";
 import type Svg from "react-native-svg";
 import { haptic } from "@/lib/haptics";
 import { cardJpegBase64, canShareToInstagram, openShareSheet, pointsFor, renderPng, saveToPhotos, shareToInstagram } from "@/lib/share-image";
-import { copyText } from "@/lib/clipboard";
 import { publicShareLinksOn } from "@/lib/features";
+import { shareAddress } from "@/lib/share-address";
 import { deletedShareLinks, useMakeShareLink } from "@/data/share-links";
+import { useSettings } from "@/data/settings";
 import { Button, space, Text, useColours, useToast } from "@/ui";
 import { ShareCardView, imagesIn } from "./ShareCardView";
 import type { Scene } from "./scene";
 import { track } from "@/lib/analytics";
 
-const PREPARING = "Preparing...";
-
 type Card = {
   /** What is drawn: changes with anything that changes the picture, but not its size. */
   id: string;
   sceneAt: (size: ShareSize) => Scene;
+  /** The picture a public link gets, when it differs from the one on show: drawn without a route (forLink). */
+  linkSceneAt?: (size: ShareSize) => Scene;
   size: ShareSize;
   style: ShareStyle;
   fileName: string;
@@ -32,8 +34,8 @@ type Card = {
   /** Nothing to share yet, such as a photo card with no photo. */
   disabled?: boolean;
   /**
-   * What a public link for this card carries, when the member may make one (offersCopyLink in core: 18+, a card that
-   * may have a link, never Strava). Null or left out: no Copy link, the picture only.
+   * What a public link for this card carries, when the member may make one (offersPublicLink in core: 18+, a card
+   * that may have a link, never Strava). Null or left out: no Share link, the picture only.
    */
   link?: ShareLinkInput | null;
 };
@@ -45,7 +47,10 @@ export function useCardExport(card: Card | null): { buttons: ReactNode; picture:
   const toast = useToast();
   const [busy, setBusy] = useState<"save" | "share" | "instagram" | "link" | null>(null);
   const makeLink = useMakeShareLink();
-  /** Links already made on this screen, by card and size, so a second tap copies the same link. */
+  const router = useRouter();
+  // The friend-request line only while the page will carry the invite (they can be found). Unknown: say it.
+  const findable = useSettings().data?.findable !== false;
+  /** Links already made on this screen, by card and size, so a second tap shares the same link. */
   const made = useRef(new Map<string, string>());
   const [instagram, setInstagram] = useState(false);
   const svg = useRef<Svg>(null);
@@ -63,7 +68,9 @@ export function useCardExport(card: Card | null): { buttons: ReactNode; picture:
     void canShareToInstagram().then(setInstagram);
   }, []);
 
-  const nameAt = (at: ShareSize) => `export-${card?.id ?? ""}-${at}`;
+  // A link's picture is drawn on its own, under its own name, so it is never mistaken for the one on show.
+  const forLink = busy === "link" && card?.linkSceneAt !== undefined;
+  const nameAt = (at: ShareSize, link = forLink) => `export-${card?.id ?? ""}-${at}${link ? "-link" : ""}`;
   // A Story fills the screen, so Instagram always gets that size, whichever one is on show.
   const size = busy === "instagram" ? "story" : (card?.size ?? "story");
   const linkKey = `${card?.id ?? ""}-${card?.size ?? ""}`;
@@ -87,15 +94,17 @@ export function useCardExport(card: Card | null): { buttons: ReactNode; picture:
   // The card is still being drawn, or its picture is being made: the buttons say so rather than fading.
   const preparing = !disabled && (busy !== null || slow);
   const loadedOf = (n: string) => [...loaded.current].filter((k) => k.startsWith(`${n}-`)).length;
-  const scene = card.sceneAt(size);
+  const sceneFor = (at: ShareSize, link: boolean) => (link && card.linkSceneAt ? card.linkSceneAt(at) : card.sceneAt(at));
+  const scene = sceneFor(size, forLink);
   const markReady = () => {
     const at = drawn.current;
     if (at === name && loadedOf(at) >= imagesIn(scene)) setReady(at);
   };
 
-  const makePng = async (at: ShareSize) => {
-    const want = nameAt(at);
-    const picture = card.sceneAt(at);
+  const makePng = async (at: ShareSize, link = false) => {
+    const drawLink = link && card.linkSceneAt !== undefined;
+    const want = nameAt(at, drawLink);
+    const picture = sceneFor(at, drawLink);
     const until = Date.now() + 4000;
     const pause = () => new Promise((r) => setTimeout(r, 50));
     // A change of size is drawn first.
@@ -126,28 +135,29 @@ export function useCardExport(card: Card | null): { buttons: ReactNode; picture:
     }
   };
 
-  /** Copies a link, or on a build with no clipboard hands it to the share sheet and says where to find it. */
-  const copy = async (url: string) => {
-    if (await copyText(url)) {
-      haptic.success();
-      toast(t("links:row.copied"));
-    } else toast(t("links:row.madeNoClipboard"));
+  /** Hands the link to the share sheet, which has Copy on both platforms. */
+  const shareUrl = async (url: string) => {
+    haptic.success();
+    await shareAddress(url);
   };
 
-  /** Makes a public link for the card on show, then copies it. Nothing is sent until the member says yes. */
-  const makeAndCopy = async (input: ShareLinkInput) => {
+  /** Makes a public link for the card on show, then shares it. Nothing is sent until the member says yes. */
+  const makeAndShare = async (input: ShareLinkInput) => {
     setBusy("link");
     try {
-      const png = await makePng(card.size);
+      // The link's own drawing: never a route (forLink in scene.ts).
+      const png = await makePng(card.size, true);
       const image = await cardJpegBase64(png, SHARE_SIZES[card.size]);
       const result = await makeLink.mutateAsync({ ...input, image });
       if (!result.ok) {
         haptic.warning();
-        toast(result.reason || SHARE_LINK_REFUSALS.held(), "error");
+        const full = result.code === "full";
+        toast(result.reason || SHARE_LINK_REFUSALS.held(), "error", full ? { action: { label: t("links:refusal.fullAction"), onPress: () => router.push("/settings/shared-links") } } : {});
         return;
       }
       made.current.set(linkKey, result.url);
-      await copy(result.url);
+      setBusy(null);
+      await shareUrl(result.url);
     } catch {
       toast(t("links:row.failed"), "error");
     } finally {
@@ -156,18 +166,19 @@ export function useCardExport(card: Card | null): { buttons: ReactNode; picture:
   };
 
   /**
-   * Copy link. A link already made for this card on this screen (and not deleted since) is copied again. Otherwise the
-   * member is asked every time first, since it makes a public page: one tap never puts a card on the web.
+   * Share link. A link already made for this card on this screen (and not deleted since) is shared again. Otherwise
+   * the member is asked every time first, since it makes a public page: one tap never puts a card on the web.
    */
-  const copyLink = () => {
+  const shareLink = () => {
     const input = card.link;
     if (busy || !input) return;
     const known = made.current.get(linkKey);
-    if (known && !deletedShareLinks.has(known.split("/").pop() ?? "")) return void copy(known);
+    if (known && !deletedShareLinks.has(known.split("/").pop() ?? "")) return void shareUrl(known);
     made.current.delete(linkKey);
-    Alert.alert(t("links:confirm.title"), t("links:confirm.body"), [
-      { text: t("screens:settings.privacy.cancel"), style: "cancel" },
-      { text: t("links:confirm.make"), onPress: () => void makeAndCopy(input) },
+    const words = confirmLinkWords(findable);
+    Alert.alert(words.title, words.body, [
+      { text: words.cancel, style: "cancel" },
+      { text: words.make, onPress: () => void makeAndShare(input) },
     ]);
   };
 
@@ -177,12 +188,12 @@ export function useCardExport(card: Card | null): { buttons: ReactNode; picture:
   return {
     buttons: (
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-        {instagram ? <Button label={preparing ? PREPARING : t("screens:share.useCardExport.instagramStories")} onPress={() => void run("instagram")} waiting={preparing} disabled={disabled} style={{ flexGrow: 1, flexBasis: "100%" }} /> : null}
-        <Button label={preparing ? PREPARING : t("screens:share.useCardExport.saveImage")} variant="secondary" icon={preparing ? undefined : <Download size={18} color={c.text} />} onPress={() => void run("save")} waiting={preparing} disabled={disabled} style={half} />
-        <Button label={preparing ? PREPARING : t("screens:share.useCardExport.share")} variant={instagram ? "secondary" : "primary"} icon={preparing ? undefined : <Share2 size={18} color={instagram ? c.text : c.onAccent} />} onPress={() => void run("share")} waiting={preparing} disabled={disabled} style={half} />
+        {instagram ? <Button label={preparing ? t("screens:share.useCardExport.preparing") : t("screens:share.useCardExport.instagramStories")} onPress={() => void run("instagram")} waiting={preparing} disabled={disabled} style={{ flexGrow: 1, flexBasis: "100%" }} /> : null}
+        <Button label={preparing ? t("screens:share.useCardExport.preparing") : t("screens:share.useCardExport.saveImage")} variant="secondary" icon={preparing ? undefined : <Download size={18} color={c.text} />} onPress={() => void run("save")} waiting={preparing} disabled={disabled} style={half} />
+        <Button label={preparing ? t("screens:share.useCardExport.preparing") : t("screens:share.useCardExport.share")} variant={instagram ? "secondary" : "primary"} icon={preparing ? undefined : <Share2 size={18} color={instagram ? c.text : c.onAccent} />} onPress={() => void run("share")} waiting={preparing} disabled={disabled} style={half} />
         {card.link && publicShareLinksOn() ? (
           <View style={{ flexBasis: "100%", gap: space.xs }}>
-            <Button label={busy === "link" ? t("links:row.making") : t("links:row.copyLink")} variant="ghost" icon={busy === "link" ? undefined : <Link2 size={18} color={c.text} />} onPress={copyLink} waiting={busy === "link"} disabled={disabled || (busy !== null && busy !== "link")} />
+            <Button label={busy === "link" ? t("links:row.making") : t("links:row.shareLink")} variant="ghost" icon={busy === "link" ? undefined : <Link2 size={18} color={c.text} />} onPress={shareLink} waiting={busy === "link"} disabled={disabled || (busy !== null && busy !== "link")} />
             <Text variant="caption" tone="muted" align="center">{t("links:row.hint")}</Text>
           </View>
         ) : null}

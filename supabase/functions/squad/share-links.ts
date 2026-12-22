@@ -5,7 +5,8 @@
 // the moderation key, only test accounts may make a link (so the local stack can be tested), marked 'unchecked'.
 //
 // Off unless the environment setting PUBLIC_SHARE_LINKS is "on" (SHARE_LINKS_SWITCH): until then nothing is made,
-// whatever an app sends. Deleting and taking down always work.
+// whatever an app sends, and the share-page function shows no page or picture. Deleting and taking down always work.
+// The pictures are in a private bucket: only the share-page function serves them, after checking the link is live.
 import { stripJpeg } from "../../../packages/core/src/jpeg.ts";
 import { isTestData, moderateText } from "../../../packages/core/src/moderation.ts";
 import {
@@ -20,15 +21,17 @@ import {
   isShareImageSize,
   isShareLinkId,
   shareLinkId,
+  publicLinkName,
   shareLinkName,
   shareLinkRefusal,
   shareLinksSwitchOn,
   shareLinkUrl,
   shareLinkWords,
   type ShareLinkClaimRefusal,
+  type ShareLinkInput,
   type ShareLinkStat,
 } from "../../../packages/core/src/share-links.ts";
-import { aiConfigured, checkImageWithAi } from "../_shared/ai-moderation.ts";
+import { aiConfigured, checkImageWithAi, checkTextWithAi } from "../_shared/ai-moderation.ts";
 import { json } from "../_shared/http.ts";
 import { t } from "../_shared/i18n.ts";
 import { checkWords, hold, isUuid, member, no, raiseSupport, type Admin, type Body, type Checked, type Me } from "./common.ts";
@@ -77,15 +80,26 @@ export async function makeShareLink(admin: Admin, me: Me, body: Body): Promise<R
   if (early) return no(SHARE_LINK_REFUSALS[early](), { code: early });
   if (!input) return json({ error: t("errors:server.tryAgain") }, 400);
 
-  // The rate limit, claimed before any work, under a lock in the database. Every attempt counts, refused ones too.
+  // The rate limit, claimed before any work, under a lock in the database. Every attempt counts, refused ones too, and
+  // one still being made counts towards the live-link cap until it is settled here.
   const claim = await admin.rpc("claim_share_link", { p_user: me.id, p_per_minute: SHARE_LINKS_A_MINUTE, p_per_day: SHARE_LINKS_A_DAY, p_live_max: SHARE_LINKS_LIVE_MAX });
   if (claim.error) throw new Error(claim.error.message);
-  const claimed = claim.data as { ok: boolean; reason?: ShareLinkClaimRefusal };
+  const claimed = claim.data as { ok: boolean; reason?: ShareLinkClaimRefusal; attempt?: string };
   if (!claimed.ok) {
     const reason = claimed.reason ?? "slowDown";
     return no(SHARE_LINK_REFUSALS[reason](), { code: reason });
   }
+  try {
+    return await makeClaimed(admin, me, body, input, who);
+  } finally {
+    if (claimed.attempt) {
+      const settled = await admin.from("share_link_attempts").update({ settled_at: new Date().toISOString() }).eq("id", claimed.attempt);
+      if (settled.error) console.error("Could not settle a share link attempt", settled.error.message);
+    }
+  }
+}
 
+async function makeClaimed(admin: Admin, me: Me, body: Body, input: ShareLinkInput, who: { age: number }): Promise<Response> {
   // A workout card: the member's own finished workout, and never one from Strava.
   if (input.kind === "workout") {
     const workout = await admin.from("workouts").select("imported_from, cardio_sessions(source)").eq("id", input.workoutId!).eq("user_id", me.id).not("finished_at", "is", null).maybeSingle();
@@ -113,7 +127,7 @@ export async function makeShareLink(admin: Admin, me: Me, body: Body): Promise<R
     return no(SHARE_LINK_REFUSALS.held(), { code: "held", ...(refused.support ? { support: refused.support } : {}) });
   }
   const title = filtered(input.title, who.age);
-  const stats = input.stats.map((s) => ({ label: filtered(s.label, who.age), value: filtered(s.value, who.age) }));
+  const stats = input.stats.map((s) => ({ id: s.id, label: filtered(s.label, who.age), value: filtered(s.value, who.age) }));
   if (title === null || stats.some((s) => s.label === null || s.value === null)) return no(SHARE_LINK_REFUSALS.held(), { code: "held" });
 
   const ai = await checkImageWithAi(stripped.bytes);
@@ -125,11 +139,16 @@ export async function makeShareLink(admin: Admin, me: Me, body: Body): Promise<R
     return no(SHARE_LINK_REFUSALS.held(), { code: "held", ...(ai.support ? { support: ai.support } : {}) });
   }
 
+  // The first name, as on the card, only if the word filter passes it as it is and AI moderation does not flag it.
+  // Otherwise the link is still made, with no name: the page uses its no-name words.
   const profile = await admin.from("profiles").select("first_name").eq("id", me.id).single();
   if (profile.error) throw new Error(profile.error.message);
+  const shown = shareLinkName(profile.data.first_name as string | null, who.age);
+  const nameAi = shown && aiConfigured() ? await checkTextWithAi(shown) : null;
+  const firstName = publicLinkName(shown, who.age, Boolean(nameAi?.held || nameAi?.unavailable));
   const id = shareLinkId(crypto.getRandomValues(new Uint8Array(SHARE_LINK_RANDOM_BYTES)));
   const path = `${id}.jpg`;
-  const up = await admin.storage.from(SHARE_BUCKET).upload(path, stripped.bytes, { contentType: "image/jpeg", cacheControl: "300" });
+  const up = await admin.storage.from(SHARE_BUCKET).upload(path, stripped.bytes, { contentType: "image/jpeg", cacheControl: "60" });
   if (up.error) throw new Error(up.error.message);
   const row = await admin
     .from("share_links")
@@ -139,7 +158,7 @@ export async function makeShareLink(admin: Admin, me: Me, body: Body): Promise<R
       kind: input.kind,
       card: input.card,
       workout_id: input.workoutId,
-      first_name: shareLinkName(profile.data.first_name as string | null, who.age),
+      first_name: firstName,
       title,
       stats: stats as ShareLinkStat[],
       image_path: path,
@@ -159,7 +178,7 @@ export async function makeShareLink(admin: Admin, me: Me, body: Body): Promise<R
   return json({ ok: true, id, url: shareLinkUrl(id), ...(words.support ? { support: words.support } : {}) });
 }
 
-/** Deletes the member's own link: the page says it has been removed, and the picture is gone. Safe to repeat. */
+/** Deletes the member's own link: the page says the link isn’t working, and the picture is gone. Safe to repeat. */
 export async function deleteShareLink(admin: Admin, me: Me, body: Body): Promise<Response> {
   const id = body["id"];
   if (!isShareLinkId(id)) return json({ error: t("errors:server.tryAgain") }, 400);
@@ -190,11 +209,36 @@ const linkIdFrom = (x: unknown) => {
 
 /**
  * For an admin: takes a link down, from a report email (the link or its id) or from a reported link in the queue
- * (reportId). The page then says it has been removed, the picture is gone, and the action is in the moderation log.
+ * (reportId). The page then says the link isn’t working, the picture is gone, and the action is in the moderation log.
  */
-export async function takeDownShareLink(admin: Admin, me: Me, body: Body): Promise<Response> {
+async function adminCheck(admin: Admin, me: Me): Promise<Response | null> {
   const isAdmin = await admin.from("admins").select("user_id").eq("user_id", me.id).maybeSingle();
-  if (!isAdmin.data) return json({ error: t("errors:server.notAllowed") }, 403);
+  if (isAdmin.error) {
+    console.error("Could not check admin", isAdmin.error.message);
+    return json({ error: t("errors:server.tryAgain") }, 500);
+  }
+  return isAdmin.data ? null : json({ error: t("errors:server.notAllowed") }, 403);
+}
+
+/**
+ * For an admin, before a takedown: the live link at this address or id, with its first name, title and a picture
+ * link that works for 5 minutes, so the admin sees what they are taking down. Found whatever the server switch.
+ */
+export async function lookUpShareLink(admin: Admin, me: Me, body: Body): Promise<Response> {
+  const refused = await adminCheck(admin, me);
+  if (refused) return refused;
+  const id = linkIdFrom(body["id"]);
+  if (!id) return no(t("screens:settings.moderation.takeDownNotFound"), { code: "missing" });
+  const link = await admin.from("share_links").select("id, first_name, title, image_path").eq("id", id).is("deleted_at", null).maybeSingle();
+  if (link.error) throw new Error(link.error.message);
+  if (!link.data) return no(t("screens:settings.moderation.takeDownNotFound"), { code: "missing" });
+  const signed = await admin.storage.from(SHARE_BUCKET).createSignedUrl(link.data.image_path as string, 300);
+  return json({ ok: true, id, name: link.data.first_name ?? null, title: link.data.title ?? "", imageUrl: signed.data?.signedUrl ?? null });
+}
+
+export async function takeDownShareLink(admin: Admin, me: Me, body: Body): Promise<Response> {
+  const refused = await adminCheck(admin, me);
+  if (refused) return refused;
   const note = typeof body["note"] === "string" ? body["note"].slice(0, 300) : "";
   const reportId = isUuid(body["reportId"]) ? body["reportId"] : null;
   let query = admin.from("share_links").select("id, ref, user_id, image_path, deleted_at");

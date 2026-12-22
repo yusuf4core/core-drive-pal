@@ -33,10 +33,11 @@ Deno.serve(speaks(async (req) => {
     }
   }
 
-  // Public share card pictures (share_links), at their public address while the link is live.
+  // Share card pictures (share_links) while the link is live, with links that work for one hour (the bucket is private).
   for (const link of (tables["share_links"] ?? []) as Array<{ image_path: string; deleted_at: string | null }>) {
     if (link.deleted_at) continue;
-    files.push({ bucket: SHARE_CARD_BUCKET, path: link.image_path, url: admin.storage.from(SHARE_CARD_BUCKET).getPublicUrl(link.image_path).data.publicUrl });
+    const { data: signed } = await admin.storage.from(SHARE_CARD_BUCKET).createSignedUrl(link.image_path, 3600);
+    files.push({ bucket: SHARE_CARD_BUCKET, path: link.image_path, url: signed?.signedUrl ?? null });
   }
 
   const { data: user } = await admin.auth.admin.getUserById(me.id);

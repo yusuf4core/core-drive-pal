@@ -1,8 +1,9 @@
 // Public share links through packages/api and the squad edge function: make a link, read it as the public would
-// (the database function and the site's page), delete it, and every refusal: another member, under 18s, Strava,
-// cards that may not have one, a picture that is not a card, the rate limit (attempts, at once, a day, live links),
-// suspension, an admin taking a link down, support reports, a deleted workout, and account deletion taking the links
-// and pictures with it. Makes and deletes its own members.
+// (the site's page and picture, through the share-page function), delete it, and every refusal: another member,
+// under 18s, Strava, cards that may not have one, a picture that is not a card, the rate limit (attempts, at once, a
+// day, live links, live links at once), suspension, a rude first name, stats the card does not show, an admin looking
+// a link up and taking it down, support reports, a deleted workout, and account deletion taking the links and
+// pictures with it. The picture is private: it stops with its page. Makes and deletes its own members.
 //
 // Usage: bun packages/api/tests/share-links.ts (against the local stack: bun run local:test -- share-links, with
 // bun run functions:local-stack running, which turns the PUBLIC_SHARE_LINKS switch on).
@@ -21,6 +22,7 @@ import {
   getModerationLog,
   getModerationQueue,
   listShareLinks,
+  lookUpShareLink,
   makeShareLink,
   moderate,
   takeDownShareLink,
@@ -28,7 +30,7 @@ import {
 } from "../src/index";
 import { functionsFetch } from "./local-functions";
 // @ts-expect-error plain JavaScript module
-import { respond } from "../../../apps/site/share-page.mjs";
+import { respond, respondPicture } from "../../../apps/site/share-page.mjs";
 
 const url = need("SUPABASE_URL");
 const publishable = need("SUPABASE_PUBLISHABLE_KEY");
@@ -75,12 +77,20 @@ async function workout(userId: string, importedFrom: string | null = null): Prom
   return id;
 }
 
-const summary = (workoutId: string): ShareLinkInput => ({ kind: "workout", card: "summary", workoutId, title: "Upper A", stats: [{ label: "Duration", value: "52 min" }, { label: "Sets", value: "18" }] });
-const imageAt = (path: string) => `${url}/storage/v1/object/public/share-cards/${path}?t=${Date.now()}`;
+const summary = (workoutId: string): ShareLinkInput => ({ kind: "workout", card: "summary", workoutId, title: "Upper A", stats: [{ id: "duration", label: "Duration", value: "52 min" }, { id: "sets", label: "Sets", value: "18" }] });
+const siteEnv = { SUPABASE_URL: url, SUPABASE_PUBLISHABLE_KEY: publishable };
+/** The page as the site serves it, through the share-page function on this machine. */
 const page = async (id: string) => {
-  const res: Response = await respond({ id, env: { SUPABASE_URL: url, SUPABASE_PUBLISHABLE_KEY: publishable }, config: site });
+  const res: Response = await respond({ id, env: siteEnv, config: site, fetchImpl: functionsFetch });
   return { status: res.status, html: await res.text() };
 };
+/** The picture as the site serves it (app.4corefuel.com/s/<id>/picture). */
+const picture = async (id: string) => {
+  const res: Response = await respondPicture({ id, env: siteEnv, fetchImpl: functionsFetch });
+  return { status: res.status, bytes: new Uint8Array(await res.arrayBuffer()) };
+};
+/** The bucket's public address, which must never work: the bucket is private. */
+const publicAddress = (id: string) => `${url}/storage/v1/object/public/share-cards/${id}.jpg?t=${Date.now()}`;
 
 try {
   const a = await member("a");
@@ -97,36 +107,41 @@ try {
   check("make: the picture is stored by link, not by member", row?.image_path === `${made.id}.jpg` && !String(row?.image_path).includes(a.id), row?.image_path);
   check("make: marked unchecked (no moderation key on the local stack, test accounts only)", row?.moderation === "unchecked", row?.moderation);
 
-  // Read publicly.
-  const read = await anon.rpc("public_share_link", { link_id: made.id });
-  const shown = (read.data ?? [])[0] as Record<string, unknown> | undefined;
-  check("public: anyone reads the live link's public fields", !read.error && shown?.["first_name"] === "Sharon" && shown?.["title"] === "Upper A" && JSON.stringify(shown?.["stats"]) === JSON.stringify(summary(ownWorkout).stats), read.error?.message ?? shown);
+  // Read publicly: only through the share-page function, which the site calls.
+  const direct = await anon.rpc("public_share_link", { link_id: made.id });
+  check("public: the database function is not open to the public (only share-page reads it)", direct.error !== null || (direct.data ?? []).length === 0, direct.error?.message ?? direct.data);
+  const fn = await functionsFetch(`${url}/functions/v1/share-page?id=${made.id}`);
+  const answer = (await fn.json()) as { ok: boolean; link?: Record<string, unknown> };
+  const shown = answer.link;
+  check("public: share-page gives the live link's public fields", fn.status === 200 && shown?.["first_name"] === "Sharon" && shown?.["title"] === "Upper A" && JSON.stringify(shown?.["stats"]) === JSON.stringify(summary(ownWorkout).stats), shown);
   check("public: no member id, workout id, username or surname", !JSON.stringify(shown).match(new RegExp(`${a.id}|${ownWorkout}|Smith|username`)), shown);
-  const image = await fetch(imageAt(`${made.id}.jpg`));
-  const bytes = new Uint8Array(await image.arrayBuffer());
-  check("public: the picture is served as a JPEG", image.status === 200 && bytes[0] === 0xff && bytes[1] === 0xd8, image.status);
-  check("public: the picture has no metadata left (EXIF stripped)", !Buffer.from(bytes).toString("latin1").includes("GPS-SECRET") && !Buffer.from(bytes).toString("latin1").includes("Exif"));
+  const image = await picture(made.id);
+  check("public: the picture is served through the site as a JPEG", image.status === 200 && image.bytes[0] === 0xff && image.bytes[1] === 0xd8, image.status);
+  check("public: the picture has no metadata left (EXIF stripped)", !Buffer.from(image.bytes).toString("latin1").includes("GPS-SECRET") && !Buffer.from(image.bytes).toString("latin1").includes("Exif"));
+  check("public: the bucket itself is private (its public address does not work)", (await fetch(publicAddress(made.id))).status >= 400);
   const live = await page(made.id);
-  check("page: Train with Sharon on 4Core, with the card and Join 4Core", live.status === 200 && live.html.includes("Train with Sharon on 4Core") && live.html.includes(`share-cards/${made.id}.jpg`) && /href="\/invite\/[A-HJ-NP-Z2-9]{8}">Join 4Core/.test(live.html), live.status);
-  check("page: no surname", !live.html.includes("Smith"));
+  check("page: Train with Sharon on 4Core, with the card and Join 4Core", live.status === 200 && live.html.includes("Train with Sharon on 4Core") && live.html.includes(`/s/${made.id}/picture`) && /href="\/invite\/[A-HJ-NP-Z2-9]{8}">Join 4Core/.test(live.html), live.status);
+  check("page: no surname, and nothing from storage", !live.html.includes("Smith") && !live.html.includes("storage/v1"));
   const mine = await listShareLinks(a.db);
-  check("list: the member sees their link", mine.length === 1 && mine[0]?.id === made.id && mine[0]?.imageUrl.endsWith(`/share-cards/${made.id}.jpg`), mine);
+  const thumb = mine[0] ? await fetch(mine[0].imageUrl) : null;
+  check("list: the member sees their link, with a thumbnail that loads", mine.length === 1 && mine[0]?.id === made.id && thumb?.status === 200, { mine, status: thumb?.status });
   check("list: another member sees none of it", (await listShareLinks(b.db)).length === 0);
+  const sneaky = await b.db.storage.from("share-cards").createSignedUrl(`${made.id}.jpg`, 60);
+  check("list: another member cannot sign a link to the picture", sneaky.error !== null || !sneaky.data?.signedUrl, sneaky.data);
 
   // Another member cannot delete it.
   let theirs = "deleted";
   await deleteShareLink(b.db, made.id).catch((e: Error) => (theirs = e.message));
-  const still = await anon.rpc("public_share_link", { link_id: made.id });
-  check("delete: another member cannot delete it", theirs !== "deleted" && (still.data ?? []).length === 1, theirs);
+  check("delete: another member cannot delete it", theirs !== "deleted" && (await page(made.id)).status === 200, theirs);
 
   // Delete.
   await deleteShareLink(a.db, made.id);
-  const gone = await anon.rpc("public_share_link", { link_id: made.id });
-  check("delete: the public reads nothing", !gone.error && (gone.data ?? []).length === 0, gone.data);
-  const goneImage = await fetch(imageAt(`${made.id}.jpg`));
-  check("delete: the picture is gone", goneImage.status >= 400, goneImage.status);
+  const gone = await functionsFetch(`${url}/functions/v1/share-page?id=${made.id}`);
+  check("delete: share-page reads nothing", gone.status === 404, gone.status);
+  const goneImage = await picture(made.id);
+  check("delete: the picture stops loading", goneImage.status === 404, goneImage.status);
   const removed = await page(made.id);
-  check("delete: the page says the link has been removed, and nothing from it", removed.status === 404 && removed.html.includes("This link has been removed") && !removed.html.includes("Sharon"), removed.status);
+  check("delete: the page says the link isn’t working, and nothing from it", removed.status === 404 && removed.html.includes("This link isn’t working") && !removed.html.includes("Sharon"), removed.status);
   check("delete: the list no longer shows it", (await listShareLinks(a.db)).length === 0);
   check("delete: the row is kept, marked deleted (soft delete)", Boolean((await admin.from("share_links").select("deleted_at").eq("id", made.id).single()).data?.deleted_at));
   let again = "ok";
@@ -145,7 +160,7 @@ try {
   const cores = await makeShareLink(a.db, { ...summary(ownWorkout), card: "cores" as never, image: CARD });
   check("refused: the 4 Cores card (food and water)", !cores.ok && cores.code === "card", cores);
   const route = await makeShareLink(a.db, { ...summary(ownWorkout), card: "route" as never, image: CARD });
-  check("refused: the route card, for now (Yusuf's call)", !route.ok && route.code === "card", route);
+  check("refused: the route card, never on a link", !route.ok && route.code === "card", route);
   const notMine = await makeShareLink(b.db, { ...summary(ownWorkout), image: CARD });
   check("refused: someone else's workout", !notMine.ok && notMine.code === "workout", notMine);
   await fresh(a.id);
@@ -192,7 +207,36 @@ try {
   const tooMany = await makeShareLink(full.db, { ...league, image: CARD });
   check(`live links: at most ${SHARE_LINKS_LIVE_MAX}, then delete some first`, !tooMany.ok && tooMany.code === "full", tooMany);
   check("live links: the list shows every one", (await listShareLinks(full.db)).length === SHARE_LINKS_LIVE_MAX);
+  // One short of the cap, three at once: links still being made count, so exactly one is made.
+  await admin.from("share_links").delete().eq("id", many[0]!.id);
+  await fresh(full.id);
+  const atOnce = await Promise.all(Array.from({ length: SHARE_LINKS_A_MINUTE }, () => makeShareLink(full.db, { ...league, image: CARD })));
+  const atOnceCodes = atOnce.map((r) => (r.ok ? "ok" : (r.code ?? r.reason)));
+  const liveNow = (await admin.from("share_links").select("id", { count: "exact", head: true }).eq("user_id", full.id).is("deleted_at", null)).count;
+  check(`live links: ${SHARE_LINKS_LIVE_MAX - 1} live and ${SHARE_LINKS_A_MINUTE} at once make ${SHARE_LINKS_LIVE_MAX}, never more`, atOnceCodes.filter((x) => x === "ok").length === 1 && atOnceCodes.filter((x) => x === "full").length === SHARE_LINKS_A_MINUTE - 1 && liveNow === SHARE_LINKS_LIVE_MAX, { atOnceCodes, liveNow });
+  const settled = await admin.from("share_link_attempts").select("settled_at").eq("user_id", full.id);
+  check("live links: every attempt is settled when it is done", (settled.data ?? []).length > 0 && (settled.data ?? []).every((x) => x.settled_at !== null), settled.data);
+  for (const r of atOnce) if (r.ok) await deleteShareLink(full.db, r.id);
   await admin.from("share_links").delete().eq("user_id", full.id);
+
+  // A rude first name is never saved: the link is made with no name, and the page uses its no-name words. Direction
+  // characters (here a right-to-left override) are taken out first, so they cannot hide a word.
+  const rude = await member("rude", "1987-06-06", "Fuckface\u202E Smith");
+  const rudeLink = await makeShareLink(rude.db, { ...league, image: CARD });
+  const rudeRow = rudeLink.ok ? (await admin.from("share_links").select("first_name").eq("id", rudeLink.id).single()).data : null;
+  const rudePage = rudeLink.ok ? await page(rudeLink.id) : null;
+  check("name: a rude first name is saved as none, and the page has no name", rudeLink.ok && rudeRow?.first_name === null && rudePage?.status === 200 && rudePage.html.includes("<h1>Train on 4Core</h1>") && !/Fuck|Smith|\u202E/.test(rudePage.html), { rudeLink, rudeRow });
+
+  // Only the stats the card shows are saved: the Summary's, never the streak or personal bests, and none on others.
+  await fresh(a.id);
+  const statsLink = await makeShareLink(a.db, { ...summary(ownWorkout), stats: [{ id: "duration", label: "Duration", value: "52 min" }, { id: "streak", label: "Streak", value: "12 days" }, { id: "prs", label: "Personal bests", value: "3" }, { label: "Sneaky", value: "1" } as never], image: CARD });
+  const statsRow = statsLink.ok ? (await admin.from("share_links").select("stats").eq("id", statsLink.id).single()).data : null;
+  check("stats: only those the Summary card shows are saved", statsLink.ok && JSON.stringify(statsRow?.stats) === JSON.stringify([{ id: "duration", label: "Duration", value: "52 min" }]), statsRow);
+  const musclesLink = await makeShareLink(a.db, { ...summary(ownWorkout), card: "muscles", image: CARD });
+  const musclesRow = musclesLink.ok ? (await admin.from("share_links").select("stats").eq("id", musclesLink.id).single()).data : null;
+  check("stats: none on a card that shows none", musclesLink.ok && JSON.stringify(musclesRow?.stats) === "[]", musclesRow);
+  if (statsLink.ok) await deleteShareLink(a.db, statsLink.id);
+  if (musclesLink.ok) await deleteShareLink(a.db, musclesLink.id);
 
   // A suspended member's links show nothing, and they cannot make one.
   await fresh(c.id);
@@ -201,7 +245,8 @@ try {
   if (!cLink.ok) throw new Error("no link for c");
   await admin.from("squad_suspensions").upsert({ user_id: c.id, until: new Date(Date.now() + 3_600_000).toISOString(), reason: "Test" });
   const pausedPage = await page(cLink.id);
-  check("suspension: the page says removed while they are suspended", pausedPage.status === 404 && !pausedPage.html.includes("Cara"), pausedPage.status);
+  check("suspension: the page says the link isn’t working while they are suspended", pausedPage.status === 404 && !pausedPage.html.includes("Cara"), pausedPage.status);
+  check("suspension: and the picture stops loading", (await picture(cLink.id)).status === 404);
   const pausedMake = await makeShareLink(c.db, { ...league, image: CARD });
   check("suspension: no new link while suspended", !pausedMake.ok && pausedMake.code === "paused", pausedMake);
   await admin.from("squad_suspensions").delete().eq("user_id", c.id);
@@ -211,13 +256,21 @@ try {
   // the moderation log. A member who is not an admin cannot.
   const mod = await member("mod", "1980-02-02", "Mo");
   await admin.from("admins").insert({ user_id: mod.id });
+  let refusedLookUp = "found";
+  await lookUpShareLink(a.db, cLink.url).catch((e: Error) => (refusedLookUp = e.message));
+  check("look up: a member who is not an admin cannot", refusedLookUp !== "found", refusedLookUp);
+  const found = await lookUpShareLink(mod.db, cLink.url);
+  const foundPicture = found.ok && found.imageUrl ? await fetch(found.imageUrl) : null;
+  check("look up: an admin sees the first name, title and picture before taking it down", found.ok && found.name === "Cara" && found.title === "Gold league" && foundPicture?.status === 200, found);
+  const nothing = await lookUpShareLink(mod.db, `https://app.4corefuel.com/s/${"Z".repeat(22)}`);
+  check("look up: no live page at an unknown link", !nothing.ok && nothing.reason === "No live page at that link", nothing);
   let refusedTakeDown = "taken down";
   await takeDownShareLink(a.db, { link: cLink.url }).catch((e: Error) => (refusedTakeDown = e.message));
   check("take down: a member who is not an admin cannot", refusedTakeDown !== "taken down" && (await page(cLink.id)).status === 200, refusedTakeDown);
   await takeDownShareLink(mod.db, { link: cLink.url }, "Reported by email");
   const takenPage = await page(cLink.id);
-  check("take down: the page says removed", takenPage.status === 404 && takenPage.html.includes("This link has been removed"), takenPage.status);
-  check("take down: the picture is gone", (await fetch(imageAt(`${cLink.id}.jpg`))).status >= 400);
+  check("take down: the page says the link isn’t working", takenPage.status === 404 && takenPage.html.includes("This link isn’t working"), takenPage.status);
+  check("take down: the picture stops loading", (await picture(cLink.id)).status === 404);
   const log = await getModerationLog(mod.db);
   check("take down: in the moderation log, against the member", log.some((l) => l.action === "delete" && l.source === "share_link" && l.kind === "share_link" && l.memberName === "Cara" && l.note === "Reported by email"), log.slice(0, 3));
   check("take down: gone from the member's list too", (await listShareLinks(c.db)).length === 0);
@@ -233,7 +286,7 @@ try {
   if (queued && worried.ok) {
     await moderate(mod.db, queued, "delete", "Checked in");
     const worriedPage = await page(worried.id);
-    check("support: Delete from the queue takes the page down, picture and all", worriedPage.status === 404 && (await fetch(imageAt(`${worried.id}.jpg`))).status >= 400, worriedPage.status);
+    check("support: Delete from the queue takes the page down, picture and all", worriedPage.status === 404 && (await picture(worried.id)).status === 404, worriedPage.status);
     const after = (await getModerationLog(mod.db)).find((l) => l.source === "report" && l.kind === "share_link");
     check("support: and it is logged as a reported public page", after?.action === "delete", after);
   }
@@ -246,24 +299,27 @@ try {
   if (doomedLink.ok) {
     await deleteWorkout(a.db, doomed);
     const doomedPage = await page(doomedLink.id);
-    check("workout deleted: the page says removed", doomedPage.status === 404, doomedPage.status);
+    check("workout deleted: the page says the link isn’t working, and the picture stops at once", doomedPage.status === 404 && (await picture(doomedLink.id)).status === 404, doomedPage.status);
     // The picture goes on the squad function's next sweep: any link action, here deleting an old link again.
     await deleteShareLink(a.db, made.id);
     const swept = (await admin.from("share_links").select("picture_removed_at").eq("id", doomedLink.id).single()).data;
-    check("workout deleted: the picture is removed", Boolean(swept?.picture_removed_at) && (await fetch(imageAt(`${doomedLink.id}.jpg`))).status >= 400, swept);
+    const stored = await admin.storage.from("share-cards").list("", { search: doomedLink.id });
+    check("workout deleted: the picture is removed from storage", Boolean(swept?.picture_removed_at) && (stored.data ?? []).length === 0, swept);
   }
 
   // Export my data includes them.
   const exported = await exportMyData(b.db);
   const exportedLinks = (exported.tables["share_links"] ?? []) as Array<{ id: string }>;
-  check("export: the links are in Export my data, with their pictures", exportedLinks.length === SHARE_LINKS_A_MINUTE && exported.files.filter((f) => f.bucket === "share-cards").length === SHARE_LINKS_A_MINUTE, { links: exportedLinks.length, files: exported.files.filter((f) => f.bucket === "share-cards").length });
+  const exportedFiles = exported.files.filter((f) => f.bucket === "share-cards");
+  const firstFile = exportedFiles[0]?.url ? await fetch(exportedFiles[0].url) : null;
+  check("export: the links are in Export my data, with their pictures", exportedLinks.length === SHARE_LINKS_A_MINUTE && exportedFiles.length === SHARE_LINKS_A_MINUTE && firstFile?.status === 200, { links: exportedLinks.length, files: exportedFiles.length, status: firstFile?.status });
 
   // Account deletion removes the links and their pictures.
   const bLinks = (await admin.from("share_links").select("id, image_path").eq("user_id", b.id)).data ?? [];
   await deleteMyAccount(b.db);
   users.delete(b.id);
   const bLeft = (await admin.from("share_links").select("id", { count: "exact", head: true }).eq("user_id", b.id)).count ?? 0;
-  const pictures = await Promise.all(bLinks.map(async (l) => (await fetch(imageAt(l.image_path as string))).status));
+  const pictures = await Promise.all(bLinks.map(async (l) => (await picture(l.id as string)).status));
   const files = await admin.storage.from("share-cards").list("", { limit: 1000, search: String(bLinks[0]?.id ?? "none") });
   check("account deletion: no links left", bLinks.length === SHARE_LINKS_A_MINUTE && bLeft === 0, { before: bLinks.length, after: bLeft });
   check("account deletion: no pictures left", pictures.every((s) => s >= 400) && (files.data ?? []).length === 0, pictures);

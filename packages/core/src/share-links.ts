@@ -1,19 +1,21 @@
 // Public share links: a page on app.4corefuel.com, open to anyone with the link, that shows one share card. Pure.
 //
 // Who may make one, which cards may have one, what the public page may show, the link's id and the page's words.
-// The squad edge function (action "share-link") checks every rule here again before a link is made, and the database
-// function public_share_link returns only PUBLIC_SHARE_FIELDS, and nothing for a deleted link.
+// The squad edge function (action "share-link") checks every rule here again before a link is made. The share-page
+// edge function is the only reader: the database function public_share_link (service role only) returns only
+// PUBLIC_SHARE_FIELDS, nothing for a deleted link, and the picture comes from a private bucket after that check.
 //
-// The public page shows the card picture, a first name and the stats already on the card. Never a surname, username,
-// photo of the member, food, body or health data (so no 4 Cores card), anything from Strava, or a route map (left out
-// until Yusuf decides, see PUBLIC_LINK_CARDS). Cards that name other members (1v1s, training together) cannot have a
+// The public page shows the card picture, a first name and the stats that card shows. Never a surname, username,
+// photo of the member, food, body or health data (so no 4 Cores card), anything from Strava, or a route (no route
+// card, and every other card's picture is drawn without one: ROUTE_ONLY_CARDS). Cards that name other members (1v1s, training together) cannot have a
 // link. A suspended member's links show nothing, and an admin can take a link down (squad "take-down-share-link").
 //
 // The whole feature is off until Yusuf turns it on: FEATURES.publicShareLinks in the app, and the server switch
 // PUBLIC_SHARE_LINKS=on on the squad function (shareLinksSwitchOn), so a modified app cannot make links before then.
 import { sharedWithOthers } from "./activity-sources.ts";
 import { t } from "./i18n.ts";
-import { shareName, SHARE_SIZES, type ShareCardId } from "./share-cards.ts";
+import { nameIsClean } from "./moderation.ts";
+import { shareName, SHARE_SIZES, summaryStats, type ShareCardId, type ShareStat, type ShareStatId } from "./share-cards.ts";
 
 export const SHARE_LINK_ORIGIN = "https://app.4corefuel.com";
 
@@ -36,12 +38,40 @@ export type PublicLinkCard = Extract<ShareCardId, "summary" | "exercises" | "mus
 /**
  * Cards that may have a public link. Left out: the 4 Cores card (food and water), the photo card (it may show the
  * member), the sticker (a cut-out for Stories), 1v1 and training-together cards (they name other members), and the
- * route card: a public map of a regular run, even with the ends trimmed, is Yusuf's call, not made here.
+ * route card: a public map of a regular run, even with the ends trimmed, could show where someone lives.
  */
 export const PUBLIC_LINK_CARDS: Record<ShareLinkKind, readonly PublicLinkCard[]> = {
   workout: ["summary", "exercises", "muscles", "perspective"],
   league: ["league"],
 };
+
+/**
+ * Cards that cannot be drawn without a route, so can never have a link. Every other card is drawn for a link with
+ * `forLink` (scene.ts), which leaves the route out: a GPS session's Summary then shows its stats only. The server only
+ * ever sees a JPEG, so this is the app's promise; the server refuses the card kinds, checks the picture's size and
+ * strips its metadata, and runs it through the same image moderation as Squad photos before it is public.
+ */
+export const ROUTE_ONLY_CARDS: readonly ShareCardId[] = ["route"];
+
+/**
+ * The stats a link's page may list, per card: only what that card draws. The Summary draws summaryStats (at most
+ * four, never personal bests or the streak); the Exercises, Muscles, Perspective and league cards draw none of them.
+ */
+export const PUBLIC_LINK_STATS: Record<PublicLinkCard, readonly ShareStatId[]> = {
+  summary: ["duration", "volume", "distance", "pace", "sets", "exercises"],
+  exercises: [],
+  muscles: [],
+  perspective: [],
+  league: [],
+};
+/** The most stats a link carries: the Summary card draws four. */
+export const SHARE_LINK_STATS_MAX = 4;
+
+/** What a link for this card carries: the stats the card shows, with their ids, so the server can check them. */
+export function linkStats(card: PublicLinkCard, stats: readonly ShareStat[]): ShareLinkStat[] {
+  const shown = card === "summary" ? summaryStats(stats) : [];
+  return shown.filter((s) => PUBLIC_LINK_STATS[card].includes(s.id)).map((s) => ({ id: s.id, label: s.label, value: s.value }));
+}
 
 export function isPublicLinkCard(kind: unknown, card: unknown): card is PublicLinkCard {
   return (kind === "workout" || kind === "league") && (PUBLIC_LINK_CARDS[kind] as readonly unknown[]).includes(card);
@@ -61,8 +91,8 @@ export function shareLinkRefusal(r: { age: number; kind: unknown; card: unknown;
   return null;
 }
 
-/** Whether the share row offers Copy link for this card at all. Same rules, before anything is sent. */
-export function offersCopyLink(r: { age: number; kind: ShareLinkKind; card: string; source?: string | null }): boolean {
+/** Whether the share row offers Share link for this card at all. Same rules, before anything is sent. */
+export function offersPublicLink(r: { age: number; kind: ShareLinkKind; card: string; source?: string | null }): boolean {
   return shareLinkRefusal(r) === null;
 }
 
@@ -104,8 +134,10 @@ export function shareLinkRateLimit(tried: { lastMinute: number; lastDay: number;
 // ---------------------------------------------------------------------------------------------------------------- The switch
 
 /**
- * The server switch: the squad function makes links only when this environment setting is "on". Not a secret. Unset
- * means off, so links stay off until Yusuf turns them on, whatever an app sends.
+ * The one server switch, an Edge Function secret for the whole project (not secret in itself). While it is not "on":
+ * the squad function makes no links, and the share-page function, the only way to a page or its picture, answers
+ * every link with the not-working page and no picture. Unset means off. Deleting and taking down always work.
+ * Emergency off: `supabase secrets unset PUBLIC_SHARE_LINKS`; pages and pictures stop within a minute (their cache).
  */
 export const SHARE_LINKS_SWITCH = "PUBLIC_SHARE_LINKS";
 export const shareLinksSwitchOn = (value: string | null | undefined) => typeof value === "string" && value.trim().toLowerCase() === "on";
@@ -150,46 +182,90 @@ export const shareLinkUrl = (id: string) => `${SHARE_LINK_ORIGIN}/s/${id}`;
 // ---------------------------------------------------------------------------------------------------------------- What is sent
 
 export const SHARE_LINK_TITLE_MAX = 80;
-export const SHARE_LINK_STATS_MAX = 6;
 export const SHARE_LINK_STAT_MAX = 24;
 
-export type ShareLinkStat = { label: string; value: string };
+export type ShareLinkStat = { id: ShareStatId; label: string; value: string };
 export type ShareLinkInput = { kind: ShareLinkKind; card: PublicLinkCard; workoutId: string | null; title: string; stats: ShareLinkStat[] };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-/** One line of plain text: no control characters, no angle brackets, single spaces. */
-const tidy = (x: unknown, max: number) =>
+/** Control characters and angle brackets: a space. */
+const CONTROL = /[\u0000-\u001f\u007f-\u009f<>]/g;
+/**
+ * Invisible and direction characters: removed. Right-to-left and left-to-right overrides, embeddings and isolates
+ * (U+202A to U+202E, U+2066 to U+2069), marks (U+200E, U+200F, U+061C), zero-width characters and joiners (U+200B to
+ * U+200D, U+2060 to U+2064, U+FEFF), the soft hyphen and other characters that draw nothing.
+ */
+const INVISIBLE = /[­͏؜ᅟᅠ឴឵᠎​-‏‪-‮⁠-⁯ㅤ︀-️﻿ﾠ]/g;
+/**
+ * One line of plain text, as saved for and drawn on a public page: no control, invisible or direction characters, no
+ * angle brackets, single spaces. Used when a link is saved and again when its page is drawn (the site has a copy).
+ */
+export const tidyPublicText = (x: unknown, max: number) =>
   typeof x === "string"
     ? x
-        .replace(/[\u0000-\u001f\u007f<>]/g, " ")
+        .replace(INVISIBLE, "")
+        .replace(CONTROL, " ")
         .replace(/\s+/g, " ")
         .trim()
         .slice(0, max)
     : "";
+const tidy = tidyPublicText;
+
+/** The stats sent for a card, kept only if that card shows them (PUBLIC_LINK_STATS), tidied. */
+export function cleanLinkStats(card: PublicLinkCard, raw: unknown): ShareLinkStat[] {
+  const allowed = PUBLIC_LINK_STATS[card];
+  const seen = new Set<string>();
+  return (Array.isArray(raw) ? raw : [])
+    .map((s) => s as Partial<ShareLinkStat> | null)
+    .filter((s): s is Partial<ShareLinkStat> => Boolean(s) && allowed.includes(s!.id as ShareStatId))
+    .map((s) => ({ id: s.id as ShareStatId, label: tidy(s.label, SHARE_LINK_STAT_MAX), value: tidy(s.value, SHARE_LINK_STAT_MAX) }))
+    .filter((s) => s.label && s.value && !seen.has(s.id) && seen.add(s.id))
+    .slice(0, card === "summary" ? SHARE_LINK_STATS_MAX : 0);
+}
 
 /**
- * What the app sends with a card, checked and tidied: the card, the workout it is from, its title and the stats
- * already on it. Null when it is not a card that may have a link, or a workout card has no workout.
+ * What the app sends with a card, checked and tidied: the card, the workout it is from, its title and the stats that
+ * card shows. Null when it is not a card that may have a link, or a workout card has no workout.
  */
 export function cleanShareLinkInput(raw: unknown): ShareLinkInput | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
   if (!isPublicLinkCard(r["kind"], r["card"])) return null;
   const kind = r["kind"] as ShareLinkKind;
+  const card = r["card"] as PublicLinkCard;
   const workoutId = typeof r["workoutId"] === "string" && UUID.test(r["workoutId"]) ? r["workoutId"].toLowerCase() : null;
   if (kind === "workout" && !workoutId) return null;
-  const stats = (Array.isArray(r["stats"]) ? r["stats"] : [])
-    .map((s) => ({ label: tidy((s as ShareLinkStat | null)?.label, SHARE_LINK_STAT_MAX), value: tidy((s as ShareLinkStat | null)?.value, SHARE_LINK_STAT_MAX) }))
-    .filter((s) => s.label && s.value)
-    .slice(0, SHARE_LINK_STATS_MAX);
-  return { kind, card: r["card"] as PublicLinkCard, workoutId: kind === "workout" ? workoutId : null, title: tidy(r["title"], SHARE_LINK_TITLE_MAX), stats };
+  return { kind, card, workoutId: kind === "workout" ? workoutId : null, title: tidy(r["title"], SHARE_LINK_TITLE_MAX), stats: cleanLinkStats(card, r["stats"]) };
 }
 
 /** The words a link carries, as one text for the word filter and AI moderation. */
 export const shareLinkWords = (input: Pick<ShareLinkInput, "title" | "stats">) => [input.title, ...input.stats.flatMap((s) => [s.label, s.value])].filter(Boolean).join("\n");
 
-/** The first name saved with a link: the same as on the card (first word, 20 letters at most). */
-export const shareLinkName = (firstName: string | null | undefined, age: number) => (mayMakePublicLink(age) ? shareName(firstName, age) : null);
+/**
+ * The first name saved with a link: the same as on the card (first word, 20 letters at most), with no invisible or
+ * direction characters. The squad function then runs it through the word filter and AI moderation, and saves no name
+ * at all (so the page uses its no-name words) if either flags or stars it: publicLinkName.
+ */
+export const shareLinkName = (firstName: string | null | undefined, age: number) => {
+  if (!mayMakePublicLink(age)) return null;
+  const name = tidy(shareName(tidy(firstName, 60), age), 20).split(" ")[0];
+  return name || null;
+};
+
+/**
+ * The name drawn on a link's picture: the card's own, only if the word filter passes it (nameIsClean), else none. The
+ * server cannot take a name out of a JPEG, so the app draws the picture without one; AI image moderation checks it.
+ */
+export const linkPictureName = (cardName: string | null | undefined): string | null => (cardName && nameIsClean(cardName, SHARE_LINK_MIN_AGE) ? cardName : null);
+
+/**
+ * The name a page may show, after checks: one the word filter passes as it is (nameIsClean) and AI moderation did not
+ * flag. Anything else saves no name, so the page uses its no-name words.
+ */
+export function publicLinkName(name: string | null, age: number, aiFlagged = false): string | null {
+  if (!name || aiFlagged || !nameIsClean(name, age)) return null;
+  return name;
+}
 
 // ---------------------------------------------------------------------------------------------------------------- The public page
 
@@ -200,22 +276,39 @@ export const shareLinkName = (firstName: string | null | undefined, age: number)
 export const PUBLIC_SHARE_FIELDS = ["first_name", "friend_code", "kind", "card", "title", "stats", "image_path", "width", "height", "created_at"] as const;
 
 export type PublicShareRow = Record<(typeof PUBLIC_SHARE_FIELDS)[number], unknown>;
-export type PublicShareView = { name: string | null; friendCode: string | null; title: string; stats: ShareLinkStat[]; imagePath: string; width: number; height: number };
+export type PublicShareView = { name: string | null; friendCode: string | null; title: string; stats: Array<Omit<ShareLinkStat, "id">>; imagePath: string; width: number; height: number };
 
-/** A row as the page shows it: only the public fields, tidied again. Null when it is not a usable link. */
+/**
+ * A row as the page shows it: only the public fields, tidied again, and only the stats its card shows. Null when it is
+ * not a usable link.
+ */
 export function publicShareView(row: Partial<PublicShareRow> | null | undefined): PublicShareView | null {
   if (!row || typeof row.image_path !== "string" || !/^[A-Za-z0-9]{22}\.jpg$/.test(row.image_path)) return null;
+  if (!isPublicLinkCard(row.kind, row.card)) return null;
   const width = Number(row.width);
   const height = Number(row.height);
   if (!isShareImageSize(width, height)) return null;
-  const clean = cleanShareLinkInput({ kind: "league", card: "league", title: row.title, stats: row.stats });
   const name = tidy(row.first_name, 20).split(" ")[0] || null;
   const code = typeof row.friend_code === "string" && /^[A-HJ-NP-Z2-9]{8}$/.test(row.friend_code) ? row.friend_code : null;
-  return { name, friendCode: code, title: clean?.title ?? "", stats: clean?.stats ?? [], imagePath: row.image_path, width, height };
+  const stats = cleanLinkStats(row.card, row.stats).map(({ label, value }) => ({ label, value }));
+  return { name, friendCode: code, title: tidy(row.title, SHARE_LINK_TITLE_MAX), stats, imagePath: row.image_path, width, height };
 }
 
 /** Join 4Core: the sharer's invite link, so a new member is offered them as a friend. The home page without one. */
 export const joinPath = (friendCode: string | null) => (friendCode ? `/invite/${friendCode}` : "/");
+
+/**
+ * The words before a link is made. The friend-request sentence only while the page will carry the member's invite
+ * (Join 4Core with their friend code), which is while others can find them in Squad.
+ */
+export function confirmLinkWords(findable: boolean) {
+  return {
+    title: t("links:confirm.title"),
+    body: findable ? t("links:confirm.body") : t("links:confirm.bodyNotFindable"),
+    make: t("links:confirm.make"),
+    cancel: t("links:confirm.cancel"),
+  };
+}
 
 /** Report this page: an email to support with the link id in the subject. No form, so no open write to the back end. */
 export const SHARE_REPORT_EMAIL = "support@4corenutrition.com";
@@ -236,6 +329,7 @@ export function sharePageWords(name: string | null, cardTitle = "") {
     join: t("links:page.join"),
     alt: card ? t("links:page.altWithTitle", { alt, title: card }) : alt,
     report: t("links:page.report"),
+    reportEmail: SHARE_REPORT_EMAIL,
     removedTitle: t("links:page.removedTitle"),
     removedBody: t("links:page.removedBody"),
     unavailableTitle: t("links:page.unavailableTitle"),

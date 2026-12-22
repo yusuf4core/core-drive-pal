@@ -13,7 +13,7 @@ import { alertSetup, alertTeam } from "../_shared/alerts.ts";
 import { adminClient, caller, corsHeaders, json, userClient } from "../_shared/http.ts";
 import { checkWords, hold, isUuid, member, no, PAUSED, raiseSupport, refuseWords, text, type Admin, type Body, type Checked, type Me, type Who } from "./common.ts";
 import { sendMessage } from "./messages.ts";
-import { deleteShareLink, makeShareLink, takeDownShareLink } from "./share-links.ts";
+import { deleteShareLink, lookUpShareLink, makeShareLink, takeDownShareLink } from "./share-links.ts";
 import { t, speaks } from "../_shared/i18n.ts";
 
 const BUCKET = "post-photos";
@@ -330,6 +330,7 @@ Deno.serve(speaks(async (req) => {
       case "share-link": return await makeShareLink(admin, me, body);
       case "delete-share-link": return await deleteShareLink(admin, me, body);
       case "take-down-share-link": return await takeDownShareLink(admin, me, body);
+      case "look-up-share-link": return await lookUpShareLink(admin, me, body);
       default: return json({ error: "Unknown action." }, 400);
     }
   } catch (error) {
