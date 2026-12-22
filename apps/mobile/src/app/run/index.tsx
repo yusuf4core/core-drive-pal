@@ -2,7 +2,7 @@ import { t as tx } from "@/lib/i18n";
 import { averagePace, currentPace, distanceUnitFor, formatGpsDistance, formatGpsPace, GPS_KINDS, GPS_STATUS_TEXT, gpsKind, gpsMusicSession, movingSec, paceUnit, runStats, runSummaryTitle, splitRows, type GpsKind, type GpsRun } from "@4core/core/gps-run";
 import { sessionTypeFor } from "@4core/core/music";
 import { cuesForKind } from "@4core/core/run-cues";
-import { runFigureSizes, spokenRunDistance, spokenRunPace, spokenRunTime } from "@4core/core/run-figures";
+import { musicBarHeld, runFigureSizes, spokenRunDistance, spokenRunPace, spokenRunTime } from "@4core/core/run-figures";
 import { formatDuration } from "@4core/core/tracking";
 import { entryCredit, performanceLine } from "@4core/core/workout-credit";
 import { randomUUID } from "expo-crypto";
@@ -207,6 +207,10 @@ function Live({ run, onLeave }: { run: GpsRun; onLeave: () => void }) {
   const { fontScale } = useWindowDimensions();
   // The height left for the figures, measured: it shrinks when the music panel or the together strip opens.
   const [room, setRoom] = useState<number | null>(null);
+  // The music panel as last laid out, its height when it was last full, and whether it is held to its bar.
+  const [panel, setPanel] = useState<{ full: boolean; height: number } | null>(null);
+  const [fullHeight, setFullHeight] = useState<number | null>(null);
+  const [barHeld, setBarHeld] = useState(false);
   const now = useNow();
   const finishRun = useFinishRun();
   const plan = useActivePlan();
@@ -246,13 +250,21 @@ function Live({ run, onLeave }: { run: GpsRun; onLeave: () => void }) {
   };
 
   // Fitted to the room they have, and never larger with the text size (they are already past the largest), so Pause
-  // and Finish are never covered. The live screen never scrolls. Labels are capped at 1.5 times, as set below.
-  const sizes = runFigureSizes((room ?? 0) - 4, Math.ceil(18 * Math.min(fontScale, 1.5)));
+  // and Finish are never covered. The live screen never scrolls. Labels follow the text size, never past the pace.
+  const sizes = runFigureSizes(room ?? 0, fontScale);
+  // Below the figures' smallest size, the music panel gives way to its bar first (musicBarHeld in core).
+  useEffect(() => {
+    if (room === null || panel === null || !music) return;
+    const full = panel.full ? panel.height : fullHeight;
+    if (panel.full) setFullHeight(panel.height);
+    setBarHeld((held) => musicBarHeld({ room, fontScale, held, panelFull: panel.full, panelHeight: panel.height, fullHeight: full }));
+  }, [room, panel, music, fontScale, fullHeight]);
   // Read when focused, in words (“Time: 12 minutes 34 seconds”). A timer, never a live region: it changes every second.
   const big = (value: string, label: string, size: number, spoken: string, timer: boolean) => (
     <View style={{ alignItems: "center" }} accessible accessibilityRole={timer ? "timer" : "text"} accessibilityLabel={spoken}>
       <Text style={{ color: DARK.text, fontFamily: "Saira_700Bold", fontSize: size, lineHeight: size * 1.05, fontVariant: ["tabular-nums"] }} maxFontSizeMultiplier={1} adjustsFontSizeToFit numberOfLines={1}>{value}</Text>
-      <Text variant="label" maxFontSizeMultiplier={1.5} numberOfLines={1} adjustsFontSizeToFit style={{ color: DARK.muted }}>{label}</Text>
+      {/* Sized in core with the text size already in it (never larger than a share of the pace), so not scaled again. */}
+      <Text variant="label" maxFontSizeMultiplier={1} numberOfLines={1} adjustsFontSizeToFit style={{ color: DARK.muted, fontSize: sizes.label, lineHeight: sizes.labelLine }}>{label}</Text>
     </View>
   );
 
@@ -269,7 +281,7 @@ function Live({ run, onLeave }: { run: GpsRun; onLeave: () => void }) {
         {cuesForKind(run.kind) ? <CuesButton /> : null}
         <MusicButton open={music} onPress={() => setMusic(!music)} />
       </View>
-      {music ? <MusicPanel sessionType={day ? sessionTypeFor(day) : gpsMusicSession(run.kind)} /> : null}
+      {music ? <MusicPanel sessionType={day ? sessionTypeFor(day) : gpsMusicSession(run.kind)} textCap={1.3} held={barHeld} onShape={setPanel} /> : null}
       <TogetherStrip onDark workoutId={run.id} line={{ elapsedSec: sec, distanceM: run.distanceM }} />
 
       <View onLayout={(e) => setRoom(e.nativeEvent.layout.height)} style={{ flex: 1, minHeight: 0, overflow: "hidden", justifyContent: "center", gap: sizes.gap, opacity: room === null ? 0 : 1 }}>

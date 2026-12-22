@@ -3,6 +3,7 @@ import { t } from "@/lib/i18n";
 import { removeProfilePhoto, setProfilePhoto } from "@4core/api";
 import { ageOn } from "@4core/core/game-replay";
 import { PHOTOS_MIN_AGE } from "@4core/core/moderation";
+import { ownErrorWords } from "@4core/core/own-words";
 import { useQueryClient } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
 import { File } from "expo-file-system";
@@ -13,6 +14,7 @@ import { ActionSheetIOS, Alert, Platform } from "react-native";
 import { queryKeys, useProfile } from "@/data/queries";
 import { useAuth } from "@/lib/auth";
 import { haptic } from "@/lib/haptics";
+import { reportError } from "@/lib/monitoring";
 import { db } from "@/lib/supabase";
 import { useToast } from "@/ui";
 
@@ -49,7 +51,11 @@ export function useProfilePhoto() {
       // Only our own words reach the member, never a raw network or storage message (A-010). Switches to
       // memberMessage(e) from packages/api once that lands.
       const ours = [t("errors:api.photoNotUploaded"), t("errors:api.tryAgain")];
-      toast(e instanceof Error && ours.includes(e.message) ? e.message : t("errors:lib.profilePhoto.thatDidnTWorkTry"), "error");
+      const fallback = t("errors:lib.profilePhoto.thatDidnTWorkTry");
+      const words = ownErrorWords(e, ours, fallback);
+      // Anything not ours is unexpected: reported without personal data (the error only, never the photo).
+      if (words === fallback) reportError(e);
+      toast(words, "error");
     } finally {
       setBusy(false);
     }

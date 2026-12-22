@@ -3,6 +3,7 @@ import { canFluidMl, ENERGY_FILLS, formatLitres } from "@4core/core/cores";
 import { caffeineState, localDateKey, longDate } from "@4core/core/data";
 import { draftFromEntry, draftsFromEntries, fuelDay, slotEntries, previousDay, type SlotSummary } from "@4core/core/fuel";
 import { goalLabel, type GoalType } from "@4core/core/goals";
+import { actionSheetOptions, alertPicks, mealMenu, pickedKey, type MealMenuKey } from "@4core/core/meal-menu";
 import type { LogEntry } from "@4core/core/log";
 import { fmtGrams, fmtInt } from "@4core/core/simple";
 import { router } from "expo-router";
@@ -75,16 +76,20 @@ export default function FuelScreen() {
     openConfirm({ drafts: draftsFromEntries(entries, "copy"), meal: s.slot, date: today });
   };
   const menu = (s: SlotSummary) => {
-    const picks: Array<{ label: string; run: () => void }> = [
-      { label: t("screens:tabs.fuel.copyFromYesterday"), run: () => copyYesterday(s) },
-      { label: t("screens:tabs.fuel.copyAPastMeal"), run: () => router.push({ pathname: "/log/copy", params: { slot: s.slot } }) },
-      ...(s.entries.length ? [{ label: t("screens:tabs.fuel.saveAsAMeal"), run: () => router.push({ pathname: "/log/save-meal", params: { slot: s.slot, date: today } }) }] : []),
-    ];
-    // Picked by position, not by matching the English words, so it works in every language.
-    const options = [...picks.map((a) => a.label), t("screens:lib.choose.cancel")];
-    const choose = (i: number) => picks[i]?.run();
-    if (Platform.OS === "ios") ActionSheetIOS.showActionSheetWithOptions({ title: s.label, options, cancelButtonIndex: options.length - 1 }, choose);
-    else Alert.alert(s.label, undefined, options.slice(0, -1).map((text, i) => ({ text, onPress: () => choose(i) })).concat({ text: t("screens:tabs.fuel.cancel"), onPress: () => undefined }));
+    // Each pick is found by its key, so a label is always paired with its own action (meal-menu.ts in core).
+    const picks = mealMenu(s.entries.length);
+    const run: Record<MealMenuKey, () => void> = {
+      copyYesterday: () => copyYesterday(s),
+      copyPast: () => router.push({ pathname: "/log/copy", params: { slot: s.slot } }),
+      saveMeal: () => router.push({ pathname: "/log/save-meal", params: { slot: s.slot, date: today } }),
+    };
+    const choose = (i: number) => {
+      const key = pickedKey(picks, i);
+      if (key) run[key]();
+    };
+    if (Platform.OS === "ios") ActionSheetIOS.showActionSheetWithOptions({ title: s.label, ...actionSheetOptions(picks, t("screens:lib.choose.cancel")) }, choose);
+    // Android shows at most 3 buttons, so no Cancel button: Back or a tap outside closes it.
+    else Alert.alert(s.label, undefined, alertPicks(picks).map((p, i) => ({ text: p.label, onPress: () => choose(i) })), { cancelable: true });
   };
 
   return (

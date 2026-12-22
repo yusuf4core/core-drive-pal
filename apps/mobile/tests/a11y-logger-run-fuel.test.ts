@@ -1,8 +1,11 @@
 // Accessibility fix PR 2 of 5 (docs/ux-audit.md): the workout logger, the GPS run screens and Fuel. Source scans,
-// one per finding, so a later change cannot quietly undo the fix.
+// one per finding, so a later change cannot quietly undo the fix. Which words go with which action is decided in core
+// (set-row-labels.ts, meal-menu.ts, own-words.ts, run-figures.ts, each with its own tests); these check that each
+// control here passes its own words to its own action.
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { space, touch } from "../src/ui/tokens";
 
 const root = join(import.meta.dir, "..");
 const read = (path: string) => readFileSync(join(root, path), "utf8");
@@ -26,6 +29,25 @@ function elementAt(src: string, at: number): string {
     if (depth === 0) return src.slice(open, m.index + m[0].length);
   }
   return src.slice(open);
+}
+
+/** The single-line value of a JSX prop (`name={...}`) on an element, braces balanced. */
+function prop(el: string, name: string): string {
+  const start = el.indexOf(`${name}={`);
+  expect(start).toBeGreaterThan(-1);
+  let depth = 0;
+  for (let i = start + name.length + 1; i < el.length; i++) {
+    if (el[i] === "{") depth++;
+    else if (el[i] === "}" && --depth === 0) return el.slice(start + name.length + 2, i);
+  }
+  return el.slice(start);
+}
+
+/** Works out a style number written with the design tokens, such as `36 + 2 * space.sm`. */
+function points(expr: string): number {
+  const plain = expr.replace(/space\.(\w+)/g, (_, k: keyof typeof space) => String(space[k])).replace(/\btouch\b/g, String(touch));
+  expect(plain).toMatch(/^[\d\s+*()-]+$/);
+  return Function(`return (${plain});`)() as number;
 }
 
 /** The source of a top-level function, from its declaration to the next one. */
@@ -60,6 +82,33 @@ describe("A-022: the set row's Start and tick can be reached on their own", () =
   test("focus after a rest still lands on the row's own button", () => {
     expect(opener).toContain("setRows.set(s.id, node)");
   });
+
+  test("the row and its own button are never under 48 pt, and the tick's reach stays inside the row", () => {
+    const min = /const SET_ROW_MIN = ([^;]+);/.exec(logger)?.[1] ?? "0";
+    expect(points(min)).toBe(52);
+    expect(points(min)).toBeGreaterThanOrEqual(touch);
+    // The button carries the height and fills the row, so the row is at least as tall as the button.
+    const style = prop(opener, "style");
+    expect(style).toContain("minHeight: SET_ROW_MIN");
+    expect(style).toContain('alignSelf: "stretch"');
+    const outer = row.slice(row.indexOf("<View style={{ flexDirection: \"row\""), row.indexOf("<Pressable", row.indexOf("<View style={{ flexDirection: \"row\"")));
+    expect(outer).not.toMatch(/\b(height|maxHeight):/);
+    // The tick, 36 pt with its hitSlop on each side, never reaches into the next row.
+    const tickEl = elementAt(row, row.indexOf("accessibilityLabel={tickLabel("));
+    const slop = Number(/hitSlop=\{(\d+)\}/.exec(tickEl)?.[1] ?? "99");
+    expect(36 + 2 * slop).toBeLessThanOrEqual(points(min));
+  });
+
+  test("the tick completes a set that is not done and unticks one that is, through tickPress in core", () => {
+    const tickEl = elementAt(row, row.indexOf("accessibilityLabel={tickLabel("));
+    expect(prop(tickEl, "onPress")).toBe('() => (tickPress(s.done) === "complete" ? tick(w, s.id) : apply((x) => tickSet(x, s.id, Date.now())))');
+    expect(prop(tickEl, "accessibilityState")).toBe("{ checked: s.done }");
+  });
+
+  test("Start starts the set, and does nothing else", () => {
+    const start = elementAt(row, row.indexOf("accessibilityLabel={startLabel("));
+    expect(prop(start, "onPress")).toBe("() => { haptic.tap(); apply((x) => startSet(x, s.id, Date.now())); }");
+  });
 });
 
 describe("A-024: Finish and the rest chips are full-size targets", () => {
@@ -68,6 +117,12 @@ describe("A-024: Finish and the rest chips are full-size targets", () => {
     expect(finish).toContain("minHeight: touch");
     expect(fn(logger, "RestBar")).toContain("minHeight: touch");
     expect(fn(logger, "RestBar")).not.toContain("minHeight: 40");
+  });
+
+  test("each rest chip takes its own change from core: -15 s takes time off, +15 s adds it", () => {
+    const bar = fn(logger, "RestBar");
+    expect(bar).toContain("{restChips().map((r) => chip(r.label, r.spoken, () => apply((x) => adjustRest(x, r.deltaSec, Date.now()))))}");
+    expect(bar.match(/adjustRest\(/g)).toHaveLength(1);
   });
 });
 
@@ -90,13 +145,47 @@ describe("A-025 and the run figures' spoken labels", () => {
   const live = fn(run, "Live");
 
   test("the figures fit the room they have, never cover the controls and never grow with text size", () => {
-    expect(live).toContain("runFigureSizes((room ?? 0) - 4,");
+    expect(live).toContain("runFigureSizes(room ?? 0, fontScale)");
     expect(live).toContain("onLayout={(e) => setRoom(e.nativeEvent.layout.height)}");
     expect(live).toContain('minHeight: 0, overflow: "hidden"');
     expect(live).toContain("maxFontSizeMultiplier={1}");
     expect(live).not.toMatch(/, (96|80|44)\)\}/);
     // The live screen never scrolls.
     expect(live).not.toContain("ScrollView");
+  });
+
+  test("labels are sized in core, never larger than their figure, and not scaled again", () => {
+    const label = elementAt(live, live.indexOf("fontSize: sizes.label"));
+    expect(label).toContain("maxFontSizeMultiplier={1}");
+    expect(label).toContain("lineHeight: sizes.labelLine");
+  });
+
+  test("the music panel's words stay small here, and it gives way to its bar before the figures shrink further", () => {
+    const panel = elementAt(live, live.indexOf("<MusicPanel"));
+    expect(panel).toContain("textCap={1.3}");
+    expect(panel).toContain("held={barHeld}");
+    expect(panel).toContain("onShape={setPanel}");
+    expect(live).toContain("musicBarHeld({ room, fontScale, held, panelFull: panel.full, panelHeight: panel.height, fullHeight: full })");
+    // Every word in the panel takes the cap.
+    const player = read("src/components/music/MusicPlayer.tsx");
+    for (const part of ["SlimBar", "FullPanel", "Pill"]) {
+      const texts = fn(player, part).match(/<Text [^>]*>/g) ?? [];
+      expect(texts.length).toBeGreaterThan(0);
+      for (const t of texts) expect(t).toMatch(/maxFontSizeMultiplier=\{(cap|cap \?\? 1\.5)\}/);
+    }
+    // Held, the bar does not open, and does not say it does.
+    expect(fn(player, "MusicPanel")).toContain("const showFull = !held && (full || active === null);");
+  });
+
+  test("Pause, Finish and Resume sit below the figures, outside their area, at 48 pt or more", () => {
+    const figures = elementAt(live, live.indexOf("onLayout={(e) => setRoom("));
+    for (const control of ['tx("screens:run.index.finish2")} icon', 'tx("screens:run.index.resume")} solid', 'accessibilityLabel={tx("screens:run.index.pause")}']) {
+      expect(figures).not.toContain(control);
+      expect(live.indexOf(control)).toBeGreaterThan(live.indexOf(figures) + figures.length);
+    }
+    expect(points(/minHeight: (touch \+ 8),/.exec(fn(run, "Pill"))?.[1] ?? "0")).toBeGreaterThanOrEqual(touch);
+    const pause = elementAt(live, live.indexOf('accessibilityLabel={tx("screens:run.index.pause")}'));
+    expect(pause).toContain("width: 96, height: 96");
   });
 
   test("time and pace are timers read in words, never live regions", () => {
@@ -134,6 +223,23 @@ describe("A-018 and A-019: the Fuel meal cards", () => {
   test("the meal menu picks by position, not by matching English words", () => {
     expect(fuel).not.toMatch(/options\[i\] === "/);
   });
+
+  test("each menu label runs its own action: the menu and Save as a meal come from core, keyed", () => {
+    const menu = fuel.slice(fuel.indexOf("const menu = (s: SlotSummary) => {"), fuel.indexOf("\n  };\n", fuel.indexOf("const menu = (s: SlotSummary) => {")));
+    expect(menu).toContain("const picks = mealMenu(s.entries.length);");
+    expect(menu).not.toContain("entries.length ?");
+    const action = (key: string) => (new RegExp(`\\n\\s+${key}: ([^\\n]+)`).exec(menu)?.[1] ?? "");
+    expect(action("copyYesterday")).toBe("() => copyYesterday(s),");
+    expect(action("copyPast")).toContain('pathname: "/log/copy"');
+    expect(action("saveMeal")).toContain('pathname: "/log/save-meal"');
+    expect(menu).toContain("const key = pickedKey(picks, i);");
+  });
+
+  test("iOS and Android both map a tap back through the same positions, and Android gets at most 3 buttons", () => {
+    const menu = fuel.slice(fuel.indexOf("const menu = (s: SlotSummary) => {"));
+    expect(menu).toContain('ActionSheetIOS.showActionSheetWithOptions({ title: s.label, ...actionSheetOptions(picks, t("screens:lib.choose.cancel")) }, choose);');
+    expect(menu).toContain("Alert.alert(s.label, undefined, alertPicks(picks).map((p, i) => ({ text: p.label, onPress: () => choose(i) })), { cancelable: true });");
+  });
 });
 
 describe("A-020: the Train hero card says what is on it", () => {
@@ -146,6 +252,11 @@ describe("A-020: the Train hero card says what is on it", () => {
 
 describe("A-010: the profile photo never shows a raw error", () => {
   test("only our own words reach the toast", () => {
-    expect(read("src/lib/profile-photo.ts")).not.toContain('toast(e instanceof Error ? e.message :');
+    const photo = read("src/lib/profile-photo.ts");
+    const caught = photo.slice(photo.indexOf("} catch (e) {"), photo.indexOf("} finally {"));
+    expect(caught).toContain("const words = ownErrorWords(e, ours, fallback);");
+    const toasts = caught.match(/toast\([^;]*\);/g) ?? [];
+    expect(toasts).toEqual(['toast(words, "error");']);
+    expect(caught).not.toMatch(/\.message|String\(e\)/);
   });
 });

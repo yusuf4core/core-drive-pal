@@ -1193,7 +1193,6 @@
       "copyFromYesterday": "Copy from yesterday",
       "copyAPastMeal": "Copy a past meal",
       "saveAsAMeal": "Save as a meal",
-      "cancel": "Cancel",
       "dailyTargets": "Daily targets",
       "editDailyTargets": "Edit daily targets",
       "edit": "Edit",
@@ -1731,7 +1730,13 @@
       "completeWarmUp": "Complete the warm-up set, {{exercise}}",
       "warmUpDone": "Warm-up set done, {{exercise}}",
       "startSet": "Start set {{n}}, {{exercise}}",
-      "startWarmUp": "Start the warm-up set, {{exercise}}"
+      "startWarmUp": "Start the warm-up set, {{exercise}}",
+      "completeSetBare": "Complete set {{n}}",
+      "setDoneBare": "Set {{n}} done",
+      "completeWarmUpBare": "Complete the warm-up set",
+      "warmUpDoneBare": "Warm-up set done",
+      "startSetBare": "Start set {{n}}",
+      "startWarmUpBare": "Start the warm-up set"
     },
     "add": {
       "addExercise": "Add exercise",

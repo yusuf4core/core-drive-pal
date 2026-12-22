@@ -2,7 +2,6 @@ import { listParts, t as tx } from "@/lib/i18n";
 import { describeComparison } from "@4core/core/share";
 import {
   exerciseMeta,
-  REST_STEP_SEC,
   activeSetElapsedSec,
   addSet,
   addWarmupSet,
@@ -43,7 +42,7 @@ import {
 import type { SessionFeeling } from "@4core/core/session-feedback";
 import { focusAfterCue, restClockLabel, restCue, restDurationWords, restSnapshot, scheduleCue, settleCue, type PendingCue, type RestCue, type RestSnapshot } from "@4core/core/rest-announcements";
 import { finishAnywayTitle, performanceLine, workingSetsDone, workoutCredit } from "@4core/core/workout-credit";
-import { startLabel, tickLabel } from "@4core/core/set-row-labels";
+import { restChips, startLabel, tickLabel, tickPress } from "@4core/core/set-row-labels";
 import { LoggerTogether } from "@/components/together/TogetherStrip";
 import { useFormat } from "@/lib/units";
 import { useKeepAwake } from "expo-keep-awake";
@@ -466,6 +465,9 @@ function Stepper({ label, value, step, decimals = false, placeholder, onChange, 
   );
 }
 
+/** A set row's height: the 36 pt tick with space.sm above and below. Never under the 48 pt touch target. */
+const SET_ROW_MIN = 36 + 2 * space.sm;
+
 function SetRow({ w, e, s, index, now }: { w: LiveWorkout; e: LiveExercise; s: LiveSet; index: number; now: number }) {
   const unit = useUnits().weight;
   const c = useColours();
@@ -476,6 +478,8 @@ function SetRow({ w, e, s, index, now }: { w: LiveWorkout; e: LiveExercise; s: L
   const label = setLabel(e, index);
   // Only the text opens the set. Start and the tick are its siblings, not inside it: an accessible element hides its
   // children from VoiceOver, Switch Control and Full Keyboard Access, so nested buttons could not be reached (A-022).
+  // The text button carries the row's height, SET_ROW_MIN (the 36 pt tick with 8 pt above and below, as before): it is
+  // the button, so it gets the full 52 pt itself, and the row stretches to it (plus its 1 pt border).
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: space.md, paddingEnd: space.md, borderRadius: radius.inner, backgroundColor: isFocus ? c.accentSoft : s.done ? c.surface2 : "transparent", borderWidth: isFocus ? 0 : 1, borderColor: c.border }}>
       <Pressable
@@ -488,7 +492,7 @@ function SetRow({ w, e, s, index, now }: { w: LiveWorkout; e: LiveExercise; s: L
         accessibilityRole="button"
         accessibilityLabel={tx(s.done ? "screens:logger.index.setSpokenDone" : "screens:logger.index.setSpoken", { set: warm ? tx("screens:logger.index.warmUpSet") : tx("screens:logger.index.set2", { label }), detail: setText(s, e.exerciseId, e.name, unit) })}
         accessibilityHint={tx("screens:logger.index.opensTheSetLongPress")}
-        style={({ pressed }) => ({ flex: 1, minWidth: 0, alignSelf: "stretch", flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.sm, paddingStart: space.md, opacity: pressed ? 0.75 : 1 })}
+        style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: SET_ROW_MIN, alignSelf: "stretch", flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.sm, paddingStart: space.md, opacity: pressed ? 0.75 : 1 })}
       >
         <Text variant="label" style={{ width: 22, textAlign: "center", color: warm ? c.warn : c.textMuted }}>{label}</Text>
         <View style={{ flex: 1, minWidth: 0 }}>
@@ -504,7 +508,7 @@ function SetRow({ w, e, s, index, now }: { w: LiveWorkout; e: LiveExercise; s: L
         </Pressable>
       ) : null}
       <Pressable
-        onPress={() => (s.done ? apply((x) => tickSet(x, s.id, Date.now())) : tick(w, s.id))}
+        onPress={() => (tickPress(s.done) === "complete" ? tick(w, s.id) : apply((x) => tickSet(x, s.id, Date.now())))}
         accessibilityRole="checkbox"
         accessibilityState={{ checked: s.done }}
         accessibilityLabel={tickLabel(e, index, s.done)}
@@ -548,7 +552,7 @@ function RestBar({ w, now, onHeight }: { w: LiveWorkout; now: number; onHeight: 
   const total = w.rest?.totalSec ?? 1;
   const pct = Math.max(0, Math.min(1, left / total));
   const chip = (label: string, a11y: string, onPress: () => void) => (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={a11y} style={({ pressed }) => ({ minHeight: touch, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: DARK.surface, justifyContent: "center", opacity: pressed ? 0.75 : 1 })}>
+    <Pressable key={a11y} onPress={onPress} accessibilityRole="button" accessibilityLabel={a11y} style={({ pressed }) => ({ minHeight: touch, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: DARK.surface, justifyContent: "center", opacity: pressed ? 0.75 : 1 })}>
       <Text variant="label" style={{ color: DARK.text }}>{label}</Text>
     </Pressable>
   );
@@ -562,8 +566,7 @@ function RestBar({ w, now, onHeight }: { w: LiveWorkout; now: number; onHeight: 
           <Text variant="caption" style={{ color: DARK.muted }}>{tx("screens:logger.index.rest2")}</Text>
           <Text variant="title" style={{ color: DARK.text, fontVariant: ["tabular-nums"] }} accessibilityRole="timer" accessibilityLabel={restClockLabel(left)}>{formatClock(left)}</Text>
         </View>
-        {chip(tx("screens:logger.index.restLess"), tx("screens:logger.index.rest15SecondsLess"), () => apply((x) => adjustRest(x, -REST_STEP_SEC, Date.now())))}
-        {chip(tx("screens:logger.index.restMore"), tx("screens:logger.index.rest15SecondsMore"), () => apply((x) => adjustRest(x, REST_STEP_SEC, Date.now())))}
+        {restChips().map((r) => chip(r.label, r.spoken, () => apply((x) => adjustRest(x, r.deltaSec, Date.now()))))}
         {chip(tx("screens:logger.index.skip"), tx("screens:logger.index.skipRest"), () => apply((x) => skipRest(x, Date.now())))}
       </View>
     </View>
