@@ -78,7 +78,6 @@ export function ExportView({ kind, range, status, notes, onKind, onRange, onExpo
     <Screen header={<Header title={t("export:screen.title")} left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label={t("export:screen.back")} onPress={() => router.back()} />} />}>
       <View style={{ gap: space.xs, paddingHorizontal: space.xs }}>
         <Text variant="body" tone="muted">{t("export:screen.intro")}</Text>
-        <Text variant="body" tone="muted">{t("export:screen.introWhere")}</Text>
         <Text variant="body" tone="muted">{t("export:screen.introPrivate")}</Text>
       </View>
 

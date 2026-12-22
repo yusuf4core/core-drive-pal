@@ -1,13 +1,16 @@
 import { describe, expect, it } from "bun:test";
 import { activityEntry } from "@4core/core/activities";
 import { importedEntry, type ImportedActivity } from "@4core/core/activity-sources";
+import { describedStrengthEntry } from "@4core/core/ai-logging";
 import { workoutsCsv } from "@4core/core/csv";
+import { exerciseById } from "@4core/core/exercises";
+import { addExercise, finishLiveWorkout, removeSet, startWorkout, tickSet, updateSet } from "@4core/core/workout-session";
 import { addFix, runEntry, startRun } from "@4core/core/gps-run";
 import { ownSessionEntry } from "@4core/core/own-sessions";
 import type { WorkoutEntry } from "@4core/core/programmes";
 import { METRIC } from "@4core/core/units";
 import type { Db } from "../src/client";
-import { EXPORT_PAGE, ExportTooLargeError, exportFoodLogs, exportLoneCardio, exportWater, exportWorkouts, MAX_PAGES, readAllPages, rowToExportWorkout } from "../src/csv-export";
+import { EXPORT_PAGE, ExportTooLargeError, exportFoodLogs, exportLoneCardio, exportWater, exportWorkouts, MAX_PAGES, readExportPages, rowToExportWorkout } from "../src/csv-export";
 import { workoutToRows } from "../src/mappers";
 
 /**
@@ -45,27 +48,34 @@ describe("paged reads", () => {
     const seen: number[] = [];
     const ids = Array.from({ length: 1200 }, (_, i) => ({ id: pad(i) }));
     const afters: Array<string | null> = [];
-    const all = await readAllPages(async (after) => (afters.push(after), ids.filter((r) => after === null || r.id > after).slice(0, EXPORT_PAGE)), (n) => seen.push(n));
+    const all = await readExportPages(async (after) => (afters.push(after), ids.filter((r) => after === null || r.id > after).slice(0, EXPORT_PAGE)), (n) => seen.push(n));
     expect(all).toHaveLength(1200);
     expect(new Set(all.map((r) => r.id)).size).toBe(1200);
     expect(afters).toEqual([null, pad(EXPORT_PAGE - 1), pad(EXPORT_PAGE * 2 - 1)]);
     expect(seen).toEqual([EXPORT_PAGE, EXPORT_PAGE * 2, 1200]);
   });
-  it("neither repeats nor skips when rows are added or removed between pages (the real read, against a changing table)", async () => {
-    // Water rows 10 apart, so rows can be slipped in between. 510 rows: a full page, then a short one.
-    const water = (i: number) => ({ id: pad(i), logged_on: "2026-12-01", logged_at: null, amount_ml: 250 });
-    const table = Array.from({ length: EXPORT_PAGE + 10 }, (_, i) => water(i * 10));
+  // Each export read with a row of its own table. Any of them losing its keyset filter fails here.
+  const READS: Array<[string, (db: Db) => Promise<Array<{ id: string }>>, (id: string) => Record<string, unknown>]> = [
+    ["workouts", (db) => exportWorkouts(db, "2026-01-01", "2026-12-21"), (id) => ({ id, performed_on: "2026-12-01", title: "Upper A", duration_min: 50, started_at: null, imported_from: null, workout_sets: [], cardio_sessions: [] })],
+    ["lone cardio", (db) => exportLoneCardio(db, "2026-01-01", "2026-12-21"), (id) => ({ id, performed_on: "2026-12-01", started_at: null, source: "Manual", activity: "run", distance_km: "5", duration_sec: 1500 })],
+    ["food", (db) => exportFoodLogs(db, "2026-01-01", "2026-12-21"), (id) => ({ id, logged_on: "2026-12-01", logged_time: "12:30:00", meal: "lunch", kind: "food", sku: null, name: "Wrap", brand: null, serving_label: "1 wrap", qty: 1, kcal: 450, protein: 30, carbs: 50, sugar: 0, fat: 12, sat_fat: 0, fibre: 0, sodium: 0, potassium: 0, caffeine: 0, creatine: 0, source: "search", points: 0, edited: false, food_id: null, unit: "serving", amount: null, serving_grams: null })],
+    ["water", (db) => exportWater(db, "2026-01-01", "2026-12-21"), (id) => ({ id, logged_on: "2026-12-01", logged_at: null, amount_ml: 250 })],
+  ];
+  it.each(READS)("%s: neither repeats nor skips when rows are added or removed between pages (the real read, against a changing table)", async (_name, read, rowOf) => {
+    // Rows 10 apart, so rows can be slipped in between. 510 rows: a full page, then a short one.
+    const row = (i: number) => rowOf(pad(i)) as { id: string };
+    const table = Array.from({ length: EXPORT_PAGE + 10 }, (_, i) => row(i * 10));
     const lastOfFirst = pad((EXPORT_PAGE - 1) * 10);
     const { db, calls } = fake(table, (page) => {
       if (page !== 2) return;
       // While the export runs: a row before the cursor is deleted and one inserted (an offset read would shift by
       // two here), and after the cursor one is deleted and one added.
       table.splice(table.findIndex((r) => r.id === pad(30)), 1);
-      table.push(water(5), water(11), water(12));
+      table.push(row(5), row(11), row(12));
       table.splice(table.findIndex((r) => r.id === pad(EXPORT_PAGE * 10 + 20)), 1);
-      table.push(water(EXPORT_PAGE * 10 + 5));
+      table.push(row(EXPORT_PAGE * 10 + 5));
     });
-    const all = await exportWater(db, "2026-01-01", "2026-12-21");
+    const all = await read(db);
     const ids = all.map((r) => r.id);
     expect(new Set(ids).size).toBe(ids.length);
     // The second page starts after the first page's last id, whatever moved before it.
@@ -78,7 +88,7 @@ describe("paged reads", () => {
   });
   it("throws rather than make a short file past the page limit", async () => {
     let asked = 0;
-    await expect(readAllPages(async () => (asked++, Array.from({ length: EXPORT_PAGE }, (_, i) => ({ id: pad(asked * EXPORT_PAGE + i) }))))).rejects.toBeInstanceOf(ExportTooLargeError);
+    await expect(readExportPages(async () => (asked++, Array.from({ length: EXPORT_PAGE }, (_, i) => ({ id: pad(asked * EXPORT_PAGE + i) }))))).rejects.toBeInstanceOf(ExportTooLargeError);
     expect(asked).toBe(MAX_PAGES);
   });
 });
@@ -131,7 +141,25 @@ describe("export rows from the real writers", () => {
   });
   it("writes a class from Log a session as one line of its minutes", () => {
     const entry = ownSessionEntry({ id: "4", exerciseId: "sport-class", title: "Fitness class", minutes: 60, effort: "steady", date: "2026-12-03", now: T0, programme: null, day: null, week: 1 });
-    expect(lines([saved(entry)])).toEqual([`2026-12-03,Fitness class,${entry.exercises[0]!.name},4Core,60`]);
+    expect(lines([saved(entry)])).toEqual([`2026-12-03,Fitness class,${entry.exercises[0]!.name},4Core,60,,,,,,,`]);
+  });
+  it("keeps one set of Run for Time from the workout logger: 30 minutes logged, finished after 2", () => {
+    const empty = { id: "empty", dayLabel: "Thu", title: "Workout", estMinutes: 0, load: "moderate" as const, exercises: [] };
+    const ctx = { history: [], feedback: [], age: 30, equipment: ["bodyweight" as const], week: 1, deloadEvery: 6 };
+    let live = startWorkout({ id: "6", programme: { id: "free", deloadEvery: 6 }, day: empty, date: "2026-12-10", week: 1, now: T0, ctx });
+    live = addExercise(live, exerciseById("run-minutes")!, ctx);
+    const sets = live.exercises[0]!.sets;
+    for (const s of sets.slice(1)) live = removeSet(live, s.id);
+    live = updateSet(live, sets[0]!.id, { reps: 30, weightKg: 0 });
+    live = tickSet(live, sets[0]!.id, T0 + 60_000);
+    const { entry } = finishLiveWorkout(live, { history: [], age: 30, now: T0 + 2 * 60_000 });
+    expect(lines([saved(entry)])).toEqual([`2026-12-10,${entry.title},Strength,4Core,2,${entry.exercises[0]!.name},1,Working,30,0,,`]);
+  });
+  it("keeps an AI-described set of Swim", () => {
+    const entry = describedStrengthEntry([{ kind: "exercise", said: "swim", exercise: exerciseById("sport-swim")!, score: 1, confidence: "high", sets: 1, reps: 40, weightKg: 0 }], { id: "7", date: "2026-12-11", now: T0, week: 1 })!;
+    const out = lines([saved(entry)]);
+    expect(out).toHaveLength(1);
+    expect(out[0]).toContain(`,${entry.exercises[0]!.name},1,Working,40,0,,`);
   });
   it("writes Log activity as one line with its distance", () => {
     const entry = activityEntry({ id: "5", activityId: "walk", minutes: 45, effort: "moderate", distanceKm: 4.2, kcal: 200, date: "2026-12-02", now: T0, programme: null, day: null, targetShare: null, week: 1 });

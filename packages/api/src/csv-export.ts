@@ -29,7 +29,7 @@ export class ExportTooLargeError extends Error {
  * Reads page after page, each after the last id seen, until one comes back short. `onPage` hears the running total.
  * Throws ExportTooLargeError rather than stop quietly at MAX_PAGES.
  */
-export async function readAllPages<T extends { id: string }>(page: (afterId: string | null) => Promise<T[]>, onPage?: (total: number) => void): Promise<T[]> {
+export async function readExportPages<T extends { id: string }>(page: (afterId: string | null) => Promise<T[]>, onPage?: (total: number) => void): Promise<T[]> {
   const all: T[] = [];
   let after: string | null = null;
   for (let i = 0; i < MAX_PAGES; i++) {
@@ -80,7 +80,7 @@ export function rowToExportWorkout(w: WorkoutRow): ExportWorkout {
 /** Finished workouts between two days, with sets and cardio. Live workouts are left out. */
 export async function exportWorkouts(db: Db, from: string, to: string, onPage?: (total: number) => void): Promise<ExportWorkout[]> {
   const uid = await currentUserId(db);
-  return readAllPages(async (after) => {
+  return readExportPages(async (after) => {
     let q = db.from("workouts").select(WORKOUT_COLUMNS).eq("user_id", uid).not("finished_at", "is", null).gte("performed_on", from).lte("performed_on", to);
     if (after) q = q.gt("id", after);
     const rows = unwrap(await q.order("id").limit(EXPORT_PAGE)) as unknown as WorkoutRow[];
@@ -91,7 +91,7 @@ export async function exportWorkouts(db: Db, from: string, to: string, onPage?: 
 /** Older cardio saved on its own (no workout) between two days. Core leaves out Strava's. */
 export async function exportLoneCardio(db: Db, from: string, to: string, onPage?: (total: number) => void): Promise<ExportLoneCardio[]> {
   const uid = await currentUserId(db);
-  return readAllPages(async (after) => {
+  return readExportPages(async (after) => {
     let q = db.from("cardio_sessions").select("id, performed_on, started_at, source, activity, distance_km, duration_sec").eq("user_id", uid).is("workout_id", null).gte("performed_on", from).lte("performed_on", to);
     if (after) q = q.gt("id", after);
     const rows = unwrap(await q.order("id").limit(EXPORT_PAGE));
@@ -102,7 +102,7 @@ export async function exportLoneCardio(db: Db, from: string, to: string, onPage?
 /** Food logged between two days. */
 export async function exportFoodLogs(db: Db, from: string, to: string, onPage?: (total: number) => void): Promise<LogEntry[]> {
   const uid = await currentUserId(db);
-  return readAllPages(async (after) => {
+  return readExportPages(async (after) => {
     let q = db.from("food_logs").select("*").eq("user_id", uid).gte("logged_on", from).lte("logged_on", to);
     if (after) q = q.gt("id", after);
     return unwrap(await q.order("id").limit(EXPORT_PAGE)).map(rowToFoodLog);
@@ -112,7 +112,7 @@ export async function exportFoodLogs(db: Db, from: string, to: string, onPage?: 
 /** Water logged between two days, with the moment each glass was logged. */
 export async function exportWater(db: Db, from: string, to: string, onPage?: (total: number) => void): Promise<Array<WaterRow & { id: string }>> {
   const uid = await currentUserId(db);
-  return readAllPages(async (after) => {
+  return readExportPages(async (after) => {
     let q = db.from("water_logs").select("id, logged_on, logged_at, amount_ml").eq("user_id", uid).gte("logged_on", from).lte("logged_on", to);
     if (after) q = q.gt("id", after);
     const rows = unwrap(await q.order("id").limit(EXPORT_PAGE));

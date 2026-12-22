@@ -14,7 +14,7 @@ import { ACTIVITIES, activityById } from "./activities.ts";
 import { IMPORT_KINDS, isStrava, type ConnectionStatus, type Provider } from "./activity-sources.ts";
 import { entryPortion } from "./fuel.ts";
 import { GPS_KINDS } from "./gps-run.ts";
-import { hasKey, t } from "./i18n.ts";
+import { t } from "./i18n.ts";
 import { MEALS, type LogEntry } from "./log.ts";
 import { OWN_KINDS } from "./own-sessions.ts";
 import { wallClock } from "./time-zones.ts";
@@ -71,7 +71,7 @@ export function csvFileName(kind: ExportKind, today: string): string {
  * shows them. Suggests All time only when it is not already chosen, so it never loops.
  */
 export function emptyLine(kind: ExportKind, range: ExportRange, leftOut: number): string {
-  if (kind === "workouts" && leftOut > 0) return t("export:screen.onlyStrava");
+  if (kind === "workouts" && leftOut > 0) return range === "all" ? t("export:screen.onlyStrava") : t("export:screen.onlyStravaDates");
   if (range === "all") return kind === "workouts" ? t("export:screen.nothingYetWorkouts") : t("export:screen.nothingYetFood");
   return kind === "workouts" ? t("export:screen.nothingWorkouts") : t("export:screen.nothingFood");
 }
@@ -138,29 +138,35 @@ const MINUTES_ONLY: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Whether an exercise only stands for the session: a minutes-only exercise (its one set holds the minutes as reps
- * and 0 kg) in a workout with cardio, which carries the time, or as the workout's only exercise with one set, where
- * Workout minutes does. The same exercise logged with the workout logger alongside others is kept.
+ * Whether an exercise only stands for the session, so the file leaves its set out. Only minutes-only exercises (the
+ * ones imports, GPS, Log activity and Log a session write) can be, and then:
+ * - with cardio, always: the cardio line carries the time and distance;
+ * - without cardio, only as Log a session writes it (ownSessionEntry): the workout's only exercise, one set of 0 kg
+ *   whose reps are the workout's minutes. Workout minutes already shows that number, so nothing is lost. The same
+ *   exercises are also ordinary ones in the workout logger and AI logging, whose sets hold what the member typed and
+ *   whose workout minutes are clock time or an estimate: any set that differs is kept.
  */
-export function isPlaceholderSet(w: Pick<ExportWorkout, "cardio" | "exercises">, ex: Pick<ExportExercise, "exerciseId" | "sets">): boolean {
+export function isPlaceholderSet(w: Pick<ExportWorkout, "cardio" | "exercises" | "durationMin">, ex: Pick<ExportExercise, "exerciseId" | "sets">): boolean {
   if (!MINUTES_ONLY.has(ex.exerciseId)) return false;
-  return !!w.cardio || (w.exercises.length === 1 && ex.sets.length === 1);
+  if (w.cardio) return true;
+  const s = ex.sets[0];
+  return w.exercises.length === 1 && ex.sets.length === 1 && !!s && s.weightKg === 0 && s.reps === Math.round(w.durationMin);
 }
 
 /**
- * What kind of workout: an activity's own name, or Cardio. Without cardio, Strength, or for a session logged only in
- * minutes (a class from Log a session), that session's name.
+ * What kind of workout: an activity's or GPS session's own name, or Cardio. Without cardio, Strength, or for a
+ * session logged only in minutes (a class from Log a session), that session's name.
  */
-export function workoutType(w: Pick<ExportWorkout, "cardio"> & { exercises?: ExportWorkout["exercises"] | undefined }): string {
+export function workoutType(w: Pick<ExportWorkout, "cardio"> & Partial<Pick<ExportWorkout, "exercises" | "durationMin">>): string {
   if (!w.cardio) {
     const only = w.exercises?.length === 1 ? w.exercises[0] : undefined;
-    return only && isPlaceholderSet({ exercises: w.exercises! }, only) ? only.name : t("export:values.strength");
+    const placeholder = only && w.durationMin !== undefined && isPlaceholderSet({ exercises: w.exercises!, durationMin: w.durationMin }, only);
+    return placeholder ? only.name : t("export:values.strength");
   }
   const id = w.cardio.activity;
   if (id) {
-    const known = activityById(id);
+    const known = activityById(id) ?? GPS_KINDS.find((k) => k.id === id);
     if (known) return known.label;
-    if (hasKey(`train:gpsRun.${id}`)) return t(`train:gpsRun.${id}`);
   }
   return t("export:values.cardio");
 }
@@ -224,7 +230,8 @@ export function workoutsCsv(workouts: ReadonlyArray<ExportWorkout>, units: Pick<
         rows.push([...head, ex.name, n, type, s.reps, weightValue(s.weightKg, units.weight, 2), null, null]);
       }
     }
-    if (rows.length === before) rows.push(head);
+    // Padded, so every line has as many cells as the headings.
+    if (rows.length === before) rows.push([...head, null, null, null, null, null, null, null]);
   }
   return { text: csvText([workoutHeadings(units), ...rows]), rows: rows.length, leftOut: all.length - kept.length };
 }

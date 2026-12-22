@@ -1,5 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import { ACTIVITIES, activityEntry } from "../src/activities.ts";
+import { ACTIVITIES, activityById, activityEntry } from "../src/activities.ts";
+import { describedStrengthEntry } from "../src/ai-logging.ts";
+import { exerciseById } from "../src/exercises.ts";
+import { addExercise, finishLiveWorkout, removeSet, startWorkout, tickSet, updateSet } from "../src/workout-session.ts";
 import { IMPORT_KINDS, importedEntry, isStrava } from "../src/activity-sources.ts";
 import { CSV_BOM, clockDuration, csvCell, csvFileName, csvText, emptyLine, EXPORT_KINDS, EXPORT_RANGES, exportDates, foodCsv, foodHeadings, importNoteLines, importNotes, isPlaceholderSet, isStravaWorkout, workoutHeadings, workoutsCsv, workoutSource, workoutType } from "../src/csv.ts";
 import { addFix, GPS_KINDS, runEntry, startRun } from "../src/gps-run.ts";
@@ -206,8 +209,49 @@ describe("sessions logged only in minutes (placeholder sets)", () => {
   });
   it("writes a class from Log a session as one line of its minutes, typed by its name", () => {
     const w = ownSessionEntry({ id: "o1", exerciseId: "sport-class", title: "Fitness class", minutes: 60, effort: "steady", date: "2026-12-03", now: T0, programme: null, day: null, week: 1 });
-    expect(only(w)).toEqual([["2026-12-03", "Fitness class", w.exercises[0].name, "4Core", "60"]]);
+    expect(only(w)).toEqual([["2026-12-03", "Fitness class", w.exercises[0].name, "4Core", "60", "", "", "", "", "", "", ""]]);
     expect(workoutType(w)).not.toBe("Strength");
+    // A club run from Log a session, on the plan's run day, is the same shape.
+    const club = ownSessionEntry({ id: "o2", exerciseId: "run-minutes", title: "Club run", minutes: 50, effort: "hard", distanceKm: 8, date: "2026-12-04", now: T0, programme: { id: "p" }, day: { id: "d1", title: "Easy run" }, week: 2 });
+    expect(only(club)).toHaveLength(1);
+    expect(only(club)[0].slice(4, 6)).toEqual(["50", ""]);
+  });
+  it("keeps one timed set from the workout logger: Run for Time, 30 minutes, finished after 2", () => {
+    const empty = { id: "empty", dayLabel: "Thu", title: "Workout", estMinutes: 0, load: "moderate", exercises: [] };
+    const ctx = { history: [], feedback: [], age: 30, equipment: ["bodyweight"], week: 1, deloadEvery: 6 };
+    for (const id of ["run-minutes", "sport-swim"]) {
+      let live = startWorkout({ id: "live", programme: { id: "free", deloadEvery: 6 }, day: empty, date: "2026-12-10", week: 1, now: T0, ctx });
+      live = addExercise(live, exerciseById(id), ctx);
+      const sets = live.exercises[0].sets;
+      for (const s of sets.slice(1)) live = removeSet(live, s.id);
+      live = updateSet(live, sets[0].id, { reps: 30, weightKg: 0 });
+      live = tickSet(live, sets[0].id, T0 + 60_000);
+      const { entry } = finishLiveWorkout(live, { history: [], age: 30, now: T0 + 2 * 60_000 });
+      expect(entry.durationMin).toBe(2);
+      expect(isPlaceholderSet(entry, entry.exercises[0])).toBe(false);
+      const rows = only(entry);
+      expect(rows).toHaveLength(1);
+      expect(rows[0].slice(4, 10)).toEqual(["2", entry.exercises[0].name, "1", "Working", "30", "0"]);
+      expect(rows[0][2]).toBe("Strength");
+    }
+  });
+  it("keeps an AI-described set of a minutes exercise, whose workout minutes are an estimate", () => {
+    const items = [{ kind: "exercise", said: "swim", exercise: exerciseById("sport-swim"), score: 1, confidence: "high", sets: 1, reps: 40, weightKg: 0 }];
+    const entry = describedStrengthEntry(items, { id: "d1", date: "2026-12-11", now: T0, week: 1 });
+    expect(entry.durationMin).not.toBe(40);
+    expect(isPlaceholderSet(entry, entry.exercises[0])).toBe(false);
+    expect(only(entry).map((r) => r[8])).toEqual(["40"]);
+  });
+  it("leaves out only a set that matches Log a session exactly: 0 kg, reps equal to the workout minutes", () => {
+    const ex = (sets) => ({ exerciseId: "sport-class", name: "Class", isLower: false, sets });
+    expect(isPlaceholderSet(workout({ durationMin: 45, exercises: [ex([set(0, 45)])] }), ex([set(0, 45)]))).toBe(true);
+    expect(isPlaceholderSet(workout({ durationMin: 45, exercises: [ex([set(0, 30)])] }), ex([set(0, 30)]))).toBe(false);
+    expect(isPlaceholderSet(workout({ durationMin: 45, exercises: [ex([set(5, 45)])] }), ex([set(5, 45)]))).toBe(false);
+    expect(isPlaceholderSet(workout({ durationMin: 45, exercises: [ex([set(0, 45), set(0, 45)])] }), ex([set(0, 45), set(0, 45)]))).toBe(false);
+  });
+  it("names a GPS open-water swim, as the other GPS kinds", () => {
+    for (const k of GPS_KINDS) expect(workoutType({ cardio: cardio({ activity: k.id }) })).toBe(activityById(k.id)?.label ?? k.label);
+    expect(workoutType({ cardio: cardio({ activity: "swim-open" }) })).toBe("Open-water swim");
   });
   it("knows a placeholder from every list that writes one, and nothing else", () => {
     const ids = [...Object.values(IMPORT_KINDS).map((k) => k.exerciseId), ...GPS_KINDS.map((k) => k.exerciseId), ...OWN_KINDS.map((k) => k.exerciseId), ...ACTIVITIES.map((a) => a.exerciseId)];
@@ -269,7 +313,7 @@ describe("workouts", () => {
   it("keeps a workout with nothing ticked as one line", () => {
     const rows = parse(workoutsCsv([workout({ exercises: [{ exerciseId: "x", name: "Squat", isLower: true, sets: [set(60, 5, { done: false })] }] })], METRIC).text);
     expect(rows).toHaveLength(2);
-    expect(rows[1]).toEqual(["2026-12-01", "Upper A", "Strength", "4Core", "52"]);
+    expect(rows[1]).toEqual(["2026-12-01", "Upper A", "Strength", "4Core", "52", "", "", "", "", "", "", ""]);
   });
   it("puts workouts oldest first, so the file reads in order", () => {
     const out = parse(workoutsCsv([workout({ id: "b", date: "2026-12-03", title: "B" }), workout({ id: "a", date: "2026-11-30", title: "A" }), workout({ id: "c", date: "2026-12-03", title: "C", startedAt: 1 })], METRIC).text);
@@ -288,6 +332,34 @@ describe("workouts", () => {
   });
 });
 
+describe("every file is rectangular", () => {
+  it("gives every line as many cells as its headings", () => {
+    let r = addFix(startRun({ id: "r1", kind: "swim-open", unit: "km", now: T0 }), { lat: 51.5, lng: -0.12, t: T0, accuracy: 8 });
+    for (let s = 2; s <= 600; s += 2) r = addFix(r, { lat: 51.5 + s / 111_195.08, lng: -0.12, t: T0 + s * 1000, accuracy: 8 });
+    const workouts = [
+      workout({ id: "a", exercises: [{ exerciseId: "bench", name: "Bench", isLower: false, sets: [set(80, 8), set(60, 10, { setType: "warmup" })] }] }),
+      workout({ id: "b", exercises: [] }),
+      workout({ id: "c", exercises: [{ exerciseId: "x", name: "Squat", isLower: true, sets: [set(60, 5, { done: false })] }] }),
+      workout({ id: "d", title: "Run", cardio: cardio({ activity: "run" }), exercises: [{ exerciseId: "push-up", name: "Push-up", isLower: false, sets: [set(0, 20)] }] }),
+      { ...importedEntry(activity(), { id: "e", date: "2026-03-29", week: 1 }), importedFrom: "Google Health" },
+      ownSessionEntry({ id: "f", exerciseId: "sport-class", title: "Class", minutes: 60, effort: "steady", date: "2026-12-03", now: T0, programme: null, day: null, week: 1 }),
+      activityEntry({ id: "g", activityId: "spin", minutes: 40, effort: "hard", kcal: 400, date: "2026-12-02", now: T0, programme: null, day: null, targetShare: null, week: 1 }),
+      runEntry(r, { now: T0 + 600_000, date: "2026-12-12", programme: null, day: null, week: 1 }),
+    ];
+    const files = [
+      workoutsCsv(workouts, METRIC, [{ id: "l", date: "2026-01-02", source: "Manual", activity: "swim", distanceKm: 1, durationSec: 1800 }]),
+      workoutsCsv([], METRIC),
+      foodCsv([food(), food({ id: "f2", brand: "Brand, Ltd", name: "Say \"hi\"" })], [{ date: "2026-12-01", ml: 250, loggedAt: null }, { date: "2026-12-01", ml: 500, loggedAt: T0 }], METRIC),
+      foodCsv([], [], IMPERIAL),
+    ];
+    for (const f of files) {
+      const rows = parse(f.text);
+      for (const row of rows) expect(row).toHaveLength(rows[0].length);
+    }
+    expect(parse(files[0].text).length).toBeGreaterThan(8);
+  });
+});
+
 describe("screen lines", () => {
   it("says no workouts yet, or no food or water yet, for All time", () => {
     expect(emptyLine("workouts", "all", 0)).toBe("No workouts logged yet.");
@@ -300,7 +372,11 @@ describe("screen lines", () => {
     expect(emptyLine("food", "30d", 0)).toBe("No food or water in these dates. Try All time.");
   });
   it("says when every workout was Strava's, in any range", () => {
-    for (const range of EXPORT_RANGES) expect(emptyLine("workouts", range, 3)).toBe("Your workouts here are all from Strava. Export those from Strava.");
+    expect(emptyLine("workouts", "all", 3)).toBe("All your workouts are from Strava, so there’s nothing to export.");
+    expect(emptyLine("workouts", "year", 3)).toBe("All your workouts in these dates are from Strava, so there’s nothing to export.");
+    expect(emptyLine("workouts", "30d", 1)).toBe("All your workouts in these dates are from Strava, so there’s nothing to export.");
+    // Said once: the empty line says why, only the note says where to get them.
+    for (const range of EXPORT_RANGES) expect(emptyLine("workouts", range, 1)).not.toContain("export them");
     // Food never has Strava rows, so a count there changes nothing.
     expect(emptyLine("food", "all", 1)).toBe("No food or water logged yet.");
   });
@@ -317,8 +393,8 @@ describe("screen lines", () => {
     expect(importNoteLines({ ...none, googleHealth: true })).toEqual(["Workouts from Google Health are included."]);
     expect(importNoteLines({ ...none, healthConnect: true })).toEqual(["Workouts from Health Connect are included."]);
     expect(importNoteLines({ ...none, googleHealth: true, healthConnect: true })).toEqual(["Workouts from Google Health and Health Connect are included."]);
-    expect(importNoteLines({ ...none, strava: true })).toEqual(["Strava workouts are not included. Export those from Strava."]);
-    expect(importNoteLines({ strava: true, googleHealth: true, healthConnect: false })).toEqual(["Workouts from Google Health are included.", "Strava workouts are not included. Export those from Strava."]);
+    expect(importNoteLines({ ...none, strava: true })).toEqual(["Strava workouts are not included. You can export them from Strava."]);
+    expect(importNoteLines({ strava: true, googleHealth: true, healthConnect: false })).toEqual(["Workouts from Google Health are included.", "Strava workouts are not included. You can export them from Strava."]);
   });
 });
 
