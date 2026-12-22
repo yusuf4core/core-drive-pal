@@ -1459,6 +1459,7 @@
       "estimated1rm": "Estimated 1RM",
       "sessions": "Sessions",
       "notDoneYetYourBest": "Not done yet. Your best set and estimated 1RM show here once you log it.",
+      "notDoneYetYourBestSet": "Not done yet. Your best set shows here once you log it.",
       "musclesWorked": "Muscles worked",
       "fullBody": "Full body",
       "also": "Also: {{secondary}}",

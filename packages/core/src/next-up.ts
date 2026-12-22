@@ -27,7 +27,10 @@ export type NextUp = {
   doneThisWeek: number;
   sessionsThisWeek: number;
   todayDone: boolean;
-  /** The plan began part way through this week, so this week holds fewer sessions than the plan’s days. */
+  /**
+   * The active plan began part way through this week (a new member, or a rebuilt plan), so this week holds fewer
+   * sessions than the plan’s days.
+   */
   firstWeek?: true;
 };
 
@@ -75,7 +78,8 @@ export function nextUpSession(prog: Programme, workouts: Array<Pick<WorkoutEntry
 
 /**
  * The line under Next up: the week so far, or when the plan starts, never “0 of 0 done”. In a plan’s first, part
- * week it says so, so “0 of 2” never reads as a mistake against a 3-day plan.
+ * week it says the count runs from the plan’s start, so “0 of 2” never reads as a mistake against a 3-day plan. True
+ * for a new member and for a long-standing one whose plan was rebuilt mid-week.
  */
 export function nextUpLine(next: Pick<NextUp, "doneThisWeek" | "sessionsThisWeek" | "when" | "firstWeek">, planName: string): string {
   if (next.sessionsThisWeek > 0 && next.firstWeek) return t("plan:nextUp.ofDoneFirstWeek", { planName, doneThisWeek: next.doneThisWeek, sessionsThisWeek: next.sessionsThisWeek });
@@ -83,16 +87,18 @@ export function nextUpLine(next: Pick<NextUp, "doneThisWeek" | "sessionsThisWeek
   return (next.when === "Tomorrow" ? t("plan:nextUp.yourPlanStartsTomorrow", { planName }) : t("plan:nextUp.yourPlanStartsNextWeek", { planName }));
 }
 
-export type LogWorkoutTile = { kind: "resume" | "today" | "next" | "catch-up" | "empty"; dayId: string | null; title: string; detail: string };
+export type LogWorkoutTile = { kind: "resume" | "today" | "next" | "catch-up" | "empty" | "train"; dayId: string | null; title: string; detail: string };
 
 /**
  * The Start workout tile in + Log: says what a tap will do. A workout running is resumed; today’s planned session
  * is opened; on a rest day the next planned session is offered by name; with nothing planned (or today already done)
- * it starts an empty workout.
+ * it starts an empty workout. Until the plan and the week have loaded (`ready`), it opens Train, as before: it never
+ * starts an empty workout in place of today’s session.
  */
-export function logWorkoutTile(next: Pick<NextUp, "day" | "when" | "isToday" | "todayDone"> | null, live: { title: string } | null): LogWorkoutTile {
+export function logWorkoutTile(next: Pick<NextUp, "day" | "when" | "isToday" | "todayDone"> | null, live: { title: string } | null, ready: boolean): LogWorkoutTile {
   if (live) return { kind: "resume", dayId: null, title: t("plan:nextUp.logTile.resume"), detail: live.title };
   const start = t("plan:nextUp.logTile.start");
+  if (!ready) return { kind: "train", dayId: null, title: start, detail: t("plan:nextUp.logTile.loading") };
   if (!next || next.todayDone) return { kind: "empty", dayId: null, title: start, detail: t("plan:nextUp.logTile.empty") };
   if (next.isToday) return { kind: "today", dayId: next.day.id, title: start, detail: t("plan:nextUp.logTile.today", { title: next.day.title }) };
   if (next.when === "Catch up") return { kind: "catch-up", dayId: next.day.id, title: start, detail: t("plan:nextUp.logTile.catchUp", { title: next.day.title }) };

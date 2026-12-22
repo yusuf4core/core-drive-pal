@@ -254,6 +254,15 @@ describe("this week", () => {
     expect(text).not.toMatch(/On track/);
     expect(text).toMatch(/^Planned but not trained yet: [a-z0-9 ,]+\. 1 muscle still to come\.$/);
     expect(text).toContain("chest");
+    // Half a set (a secondary muscle once) is not trained yet; one whole set is.
+    const triceps = (w) => w.find((x) => x.region === "triceps");
+    const pushdowns = session("done", "cable-tricep-pushdown");
+    expect(triceps(weekByRegion(bench(1), [pushdowns], TODAY))).toMatchObject({ done: 0.5, skipped: true });
+    expect(triceps(weekByRegion([set("2026-12-14", "cable-tricep-pushdown", 20, 12)], [pushdowns], TODAY)).skipped).toBe(false);
+    // A muscle behind after a missed session is never also counted as skipped: the behind line covers it.
+    const both = weekByRegion([], [session("done", "bench-press"), session("missed", "bench-press")], TODAY);
+    expect(chest(both)).toMatchObject({ status: "behind", skipped: false });
+    expect(weekSummary(both)).toMatch(/^Behind after a missed session: chest/);
     // Every planned muscle with sets, some short: still on track, as before.
     expect(line(bench(2), [session("done", "bench-press")])).toBe("On track. Every planned muscle trained.");
   });

@@ -130,11 +130,12 @@ export const FEWER_DAYS_WEEKS = 3;
  * did not see.
  */
 export function bigChange(i: { today: string; planDays: number; history: readonly WorkoutEntry[]; /** The day this plan was made (YYYY-MM-DD). */ since: string | null; /** Weeks already answered with Not now (their Monday). */ dismissed?: readonly string[] }): BigChange | null {
-  if (i.planDays <= 2 || !i.since) return null;
+  if (i.planDays <= 2) return null;
   const now = dayNumber(i.today);
   const thisMonday = now - ((now + 3) % 7);
   const firstLookedAt = thisMonday - 7 * FEWER_DAYS_WEEKS;
-  const since = dayNumber(i.since);
+  // Unknown or unreadable start: no suggestion.
+  const since = i.since ? dayNumber(i.since) : Number.NaN;
   if (!Number.isFinite(since) || since > firstLookedAt) return null;
   const done = Array.from({ length: FEWER_DAYS_WEEKS }, (_, w) => new Set(i.history.filter((x) => weekIndex(x.date, i.today) === w + 1).map((x) => x.date)).size);
   if (!done.every((n) => n <= i.planDays - 1)) return null;

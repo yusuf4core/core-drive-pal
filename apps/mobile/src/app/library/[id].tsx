@@ -1,6 +1,6 @@
 import { t } from "@/lib/i18n";
 import { EQUIPMENT_TYPES, exerciseById, MOVEMENT_PATTERNS } from "@4core/core/exercises";
-import { exerciseStats, howTo, lastDoneText, musclesWorked } from "@4core/core/exercise-library";
+import { exerciseStats, howTo, lastDoneText, musclesWorked, showsOneRepMax } from "@4core/core/exercise-library";
 import { localDateKey } from "@4core/core/data";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useMemo } from "react";
@@ -76,7 +76,7 @@ export default function ExerciseScreen() {
             <Text variant="caption" tone="muted">{lastDoneText(stats.lastDone, localDateKey())}</Text>
           </>
         ) : (
-          <Text tone="muted">{t("screens:library.id.notDoneYetYourBest")}</Text>
+          <Text tone="muted">{(showsOneRepMax(age) ? t("screens:library.id.notDoneYetYourBest") : t("screens:library.id.notDoneYetYourBestSet"))}</Text>
         )}
       </Card>
 

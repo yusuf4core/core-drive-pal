@@ -340,8 +340,8 @@ export function weekByRegion(sets: MapSet[], sessions: readonly WeekSession[] | 
     // Sets from other workouts can make up for a missed session.
     const behind = planned.missed[r] > 0 && done[r] + 0.25 < due;
     const status: WeekStatus = behind ? "behind" : planned.ahead[r] > 0 && planned.done[r] === 0 ? "to-come" : done[r] > 0 ? "trained" : "none";
-    // Under half a set counted (a secondary muscle once) is still none of its own.
-    const skipped = status !== "behind" && planned.done[r] > 0 && done[r] < 0.5;
+    // Less than one whole set (only a secondary muscle once, 0.5) is not trained yet. A behind muscle says so already.
+    const skipped = status !== "behind" && planned.done[r] > 0 && done[r] < 1;
     return { region: r, label: REGION_LABELS[r], done: done[r], target: due + planned.ahead[r], status, skipped };
   });
 }

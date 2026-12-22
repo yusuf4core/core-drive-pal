@@ -121,8 +121,10 @@ describe("big changes need a tap", () => {
     expect(bigChange({ today: TODAY, planDays: 5, history: weeks(3), since: back(22) })?.to).toBe(3);
   });
 
-  test("no suggestion when the plan’s start is not known", () => {
+  test("no suggestion when the plan’s start is not known or cannot be read", () => {
     expect(bigChange({ today: TODAY, planDays: 5, history: weeks(1), since: null })).toBeNull();
+    expect(bigChange({ today: TODAY, planDays: 5, history: weeks(1), since: "" })).toBeNull();
+    expect(bigChange({ today: TODAY, planDays: 5, history: weeks(1), since: "not a date" })).toBeNull();
   });
 
   test("no suggestion when nothing was logged at all", () => {

@@ -76,6 +76,11 @@ describe("exercise library", () => {
     expect(exerciseStats(bench(), history, 0)?.est1RM).toBeNull();
     expect(exerciseStats(bench(), history, 18)?.est1RM).toBe(105);
     expect([showsOneRepMax(17), showsOneRepMax(18), showsOneRepMax(Number.NaN)]).toEqual([false, true, false]);
+  });
+
+  it("never promises an under 18 an estimated 1RM in the words", async () => {
+    const { t } = await import("../src/i18n.ts");
+    expect(t("screens:library.id.notDoneYetYourBestSet")).not.toMatch(/1RM|max/i);
     expect(lastDoneText("2026-12-08", "2026-12-11")).toBe("Last done 8 Dec");
     expect(lastDoneText("2026-12-11", "2026-12-11")).toBe("Last done today");
   });

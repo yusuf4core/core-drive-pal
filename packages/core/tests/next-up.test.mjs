@@ -129,10 +129,20 @@ describe("a plan that began this week", async () => {
     const tue = new Date(2026, 11, 8, 12, 0);
     const next = nextUpSession(prog, [], tue, at(8));
     expect(next).toMatchObject({ sessionsThisWeek: 2, doneThisWeek: 0, firstWeek: true });
-    expect(nextUpLine(next, "Build muscle")).toBe("Build muscle. 0 of 2 done in your first week.");
+    expect(nextUpLine(next, "Build muscle")).toBe("Build muscle. 0 of 2 done this week, since your plan started.");
+    // The same words for a long-standing member whose plan was rebuilt on the Tuesday: nothing says “first week”.
+    expect(nextUpLine(next, "Build muscle")).not.toMatch(/first week/);
     // A full week has no first-week words.
     expect(nextUpSession(prog, [], tue, at(1)).firstWeek).toBeUndefined();
     expect(nextUpLine(nextUpSession(prog, [], tue, at(1)), "Build muscle")).toBe("Build muscle. 0 of 3 done this week.");
+  });
+
+  it("with no sessions left in a part week, says when the plan starts, never 0 of 0", () => {
+    // Began Saturday 12 December, after Friday’s session: nothing this week.
+    const sat = new Date(2026, 11, 12, 12, 0);
+    const next = nextUpSession(prog, [], sat, at(12));
+    expect(next).toMatchObject({ sessionsThisWeek: 0, firstWeek: true });
+    expect(nextUpLine(next, "Build muscle")).toBe("Build muscle. Your plan starts next week.");
   });
 
   it("shows a plan begun mid-week from its first day, and when it starts", () => {
@@ -178,20 +188,26 @@ describe("a plan that began this week", async () => {
 
 describe("the Start workout tile in + Log", () => {
   const day = { id: "d2", title: "Lower body" };
+  it("opens Train until the plan and the week have loaded, never an empty workout", () => {
+    expect(logWorkoutTile(null, null, false)).toEqual({ kind: "train", dayId: null, title: "Start workout", detail: "Today’s session" });
+    expect(logWorkoutTile({ day, when: "Today", isToday: true, todayDone: false }, null, false).kind).toBe("train");
+    // A running workout is known without the plan: resume it.
+    expect(logWorkoutTile(null, { title: "Push" }, false).kind).toBe("resume");
+  });
   it("opens today’s planned session by name", () => {
-    expect(logWorkoutTile({ day, when: "Today", isToday: true, todayDone: false }, null)).toEqual({ kind: "today", dayId: "d2", title: "Start workout", detail: "Today: Lower body" });
+    expect(logWorkoutTile({ day, when: "Today", isToday: true, todayDone: false }, null, true)).toEqual({ kind: "today", dayId: "d2", title: "Start workout", detail: "Today: Lower body" });
   });
   it("on a rest day offers the next planned session by name", () => {
-    expect(logWorkoutTile({ day, when: "Tomorrow", isToday: false, todayDone: false }, null)).toEqual({ kind: "next", dayId: "d2", title: "Start workout", detail: "Rest day. Next up: Lower body" });
+    expect(logWorkoutTile({ day, when: "Tomorrow", isToday: false, todayDone: false }, null, true)).toEqual({ kind: "next", dayId: "d2", title: "Start workout", detail: "Rest day. Next up: Lower body" });
   });
   it("offers a missed session to catch up", () => {
-    expect(logWorkoutTile({ day, when: "Catch up", isToday: false, todayDone: false }, null)).toMatchObject({ kind: "catch-up", dayId: "d2", detail: "Catch up: Lower body" });
+    expect(logWorkoutTile({ day, when: "Catch up", isToday: false, todayDone: false }, null, true)).toMatchObject({ kind: "catch-up", dayId: "d2", detail: "Catch up: Lower body" });
   });
   it("starts an empty workout with no plan, or once today’s session is done", () => {
-    expect(logWorkoutTile(null, null)).toEqual({ kind: "empty", dayId: null, title: "Start workout", detail: "Empty workout" });
-    expect(logWorkoutTile({ day, when: "Tomorrow", isToday: false, todayDone: true }, null).kind).toBe("empty");
+    expect(logWorkoutTile(null, null, true)).toEqual({ kind: "empty", dayId: null, title: "Start workout", detail: "Empty workout" });
+    expect(logWorkoutTile({ day, when: "Tomorrow", isToday: false, todayDone: true }, null, true).kind).toBe("empty");
   });
   it("resumes a workout already running", () => {
-    expect(logWorkoutTile({ day, when: "Today", isToday: true, todayDone: false }, { title: "Push" })).toEqual({ kind: "resume", dayId: null, title: "Resume workout", detail: "Push" });
+    expect(logWorkoutTile({ day, when: "Today", isToday: true, todayDone: false }, { title: "Push" }, true)).toEqual({ kind: "resume", dayId: null, title: "Resume workout", detail: "Push" });
   });
 });

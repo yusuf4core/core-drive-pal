@@ -52,10 +52,12 @@ export default function LogSheet() {
   // What Start workout does, said on the tile: today’s session, the next one on a rest day, or an empty workout.
   const programme = plan.data?.programme ?? null;
   const next = programme ? nextUpSession(programme, week.data ?? [], new Date(), plan.data?.plan.created_at ?? null, weekSetting) : null;
-  const workout = logWorkoutTile(next, live ? { title: live.title } : null);
+  // Ready once the plan (or its absence) and this week's workouts are known: before that, the tile opens Train.
+  const workout = logWorkoutTile(next, live ? { title: live.title } : null, plan.isSuccess && week.isSuccess);
   const startWorkout = () => {
     router.dismissAll();
-    if (workout.kind === "resume") router.push("/logger");
+    if (workout.kind === "train") router.navigate("/train");
+    else if (workout.kind === "resume") router.push("/logger");
     else if (workout.kind === "empty") begin(EMPTY_DAY, FREE_PROGRAMME);
     else if (workout.dayId) router.push({ pathname: "/session/[dayId]", params: { dayId: workout.dayId } });
   };
