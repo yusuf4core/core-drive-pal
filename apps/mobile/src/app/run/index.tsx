@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PerformanceRing, useCountUp, useSummaryPlays } from "@/components/celebrate/FinishMoments";
 import { MusicButton, MusicPanel } from "@/components/music/MusicPlayer";
 import { RouteMap } from "@/components/run/RouteMap";
+import { RouteGuide, SuggestRouteEntry } from "@/components/routes/SuggestRoute";
 import { useActivePlan, useProfile } from "@/data/queries";
 import { useFinishRun } from "@/data/run";
 import { useAuth } from "@/lib/auth";
@@ -136,6 +137,7 @@ function Start() {
           </Pressable>
         ))}
       </View>
+      <SuggestRouteEntry kind={kind} />
       <View style={{ flex: 1 }} />
       <View style={{ backgroundColor: DARK.surface, borderRadius: radius.card, padding: space.lg, gap: space.sm }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
@@ -312,6 +314,7 @@ function Live({ run, onLeave }: { run: GpsRun; onLeave: () => void }) {
         ) : null}
         <View onLayout={(e) => setStrip(e.nativeEvent.layout.height)} style={{ marginBottom: strip > 0 ? RUN_PANEL_GAP : 0 }}>
           <TogetherStrip onDark workoutId={run.id} line={{ elapsedSec: sec, distanceM: run.distanceM }} />
+          <RouteGuide />
         </View>
 
         <View style={{ flex: 1, minHeight: 0, overflow: "hidden", justifyContent: "center", gap: sizes.gap }}>
