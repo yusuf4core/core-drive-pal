@@ -616,8 +616,13 @@
     "time": "Time",
     "distance": "Distance",
     "pace": "Pace",
-    "paceSpokenKm": "{{min}} minutes {{sec}} seconds per kilometre",
-    "paceSpokenMi": "{{min}} minutes {{sec}} seconds per mile",
+    "minutes_one": "{{count}} minute",
+    "minutes_other": "{{count}} minutes",
+    "seconds_one": "{{count}} second",
+    "seconds_other": "{{count}} seconds",
+    "minutesSeconds": "{{minutes}} {{seconds}}",
+    "paceSpokenKm": "{{time}} per kilometre",
+    "paceSpokenMi": "{{time}} per mile",
     "runStopped": "Open 4Core to carry on"
   }
 }

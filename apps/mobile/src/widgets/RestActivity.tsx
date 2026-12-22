@@ -2,7 +2,7 @@
 // only starts it, changes it when the rest changes, and ends it. What it shows comes from restOutside in
 // packages/core/src/outside-app.ts. A 'widget' function runs on its own: everything it uses comes in through props.
 import { HStack, Image, ProgressView, Spacer, Text, VStack } from "@expo/ui/swift-ui";
-import { accessibilityHidden, accessibilityLabel, font, foregroundStyle, labelsHidden, monospacedDigit, padding, tint } from "@expo/ui/swift-ui/modifiers";
+import { accessibilityHidden, accessibilityLabel, font, frame, foregroundStyle, labelsHidden, monospacedDigit, padding, tint } from "@expo/ui/swift-ui/modifiers";
 import { createLiveActivity, type LiveActivityEnvironment } from "expo-widgets";
 
 export type RestActivityProps = {
@@ -46,7 +46,7 @@ const RestActivity = (props: RestActivityProps, env: LiveActivityEnvironment) =>
       </VStack>
     ),
     compactLeading: timer,
-    compactTrailing: over ? done : <Text timerInterval={range} countsDown modifiers={[monospacedDigit(), foregroundStyle(accent)]} />,
+    compactTrailing: over ? done : <Text timerInterval={range} countsDown modifiers={[monospacedDigit(), foregroundStyle(accent), frame({ width: 48, alignment: "trailing" })]} />,
     minimal: <Image systemName="timer" color={accent} />,
     expandedLeading: (
       <VStack alignment="leading" modifiers={[padding({ leading: 8 })]}>

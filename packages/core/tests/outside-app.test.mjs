@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { addFix, pauseRun, startRun } from "../src/gps-run.ts";
-import { clock, nextSetLine, OUTSIDE_LINKS, restOutside, RUN_OUTSIDE_EVERY_MS, RUN_OUTSIDE_RENEW_MS, RUN_OUTSIDE_STALE_MS, runOutside, runOutsideChanged, spokenPace } from "../src/outside-app.ts";
+import { clock, nextSetLine, OUTSIDE_LINKS, restOutside, RUN_OUTSIDE_EVERY_MS, RUN_OUTSIDE_RENEW_MS, RUN_OUTSIDE_STALE_MS, runOutside, runOutsideChanged, runShowsFor, spokenPace } from "../src/outside-app.ts";
 import { tick } from "../src/gps-run.ts";
 
 const set = (id, setType = "working", done = false) => ({ id, setType, done, reps: 8, weightKg: 60 });
@@ -75,7 +75,28 @@ describe("a run outside the app", () => {
     expect(o.pace).toBe(null);
     expect(o.paceSpoken).toBe("");
     expect(spokenPace(320, "km")).toBe("5 minutes 20 seconds per kilometre");
-    expect(spokenPace(479.6, "mi")).toBe("8 minutes 0 seconds per mile");
+    expect(spokenPace(301, "km")).toBe("5 minutes 1 second per kilometre");
+    expect(spokenPace(61, "mi")).toBe("1 minute 1 second per mile");
+    // Rounds to the whole second first, so 7:59.6 is said as 8 minutes, with no “0 seconds”.
+    expect(spokenPace(479.6, "mi")).toBe("8 minutes per mile");
+    expect(spokenPace(60, "km")).toBe("1 minute per kilometre");
+  });
+
+  it("gives the spoken pace whenever there is a pace", () => {
+    let r = startRun({ id: "r", kind: "run", unit: "km", now: 0 });
+    for (let i = 1; i <= 120; i++) r = addFix(r, { lat: 51.5 + i * 0.00003, lng: -0.12, t: i * 1000, accuracy: 5, altitude: null });
+    const o = runOutside(r, 120_000);
+    expect(o.pace).not.toBe(null);
+    expect(o.paceSpoken).toMatch(/^\d+ minutes?( \d+ seconds?)? per kilometre$/);
+  });
+
+  it("shows a kept session only to its owner, and never a paused one before the member is known", () => {
+    expect(runShowsFor("a", "a", "paused")).toBe(true);
+    expect(runShowsFor("a", "b", "recording")).toBe(false);
+    expect(runShowsFor("a", null, "recording")).toBe(false);
+    expect(runShowsFor(null, "b", "recording")).toBe(false);
+    expect(runShowsFor("a", undefined, "paused")).toBe(false);
+    expect(runShowsFor("a", undefined, "recording")).toBe(true);
   });
 
   it("posts a status change, or a pace change after 20 s, on its own", () => {

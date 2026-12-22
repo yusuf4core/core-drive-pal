@@ -85,10 +85,24 @@ export function runOutside(r: GpsRun, now: number): RunOutside {
   };
 }
 
-/** “5 minutes 20 seconds per kilometre”, as formatGpsPace shows it. */
+/** “5 minutes 20 seconds per kilometre”, “6 minutes per mile”: whole seconds, plurals from the language file. */
 export function spokenPace(sec: number, unit: GpsRun["unit"]): string {
   const total = Math.round(sec);
-  return tx(unit === "mi" ? "train:outsideApp.paceSpokenMi" : "train:outsideApp.paceSpokenKm", { min: Math.floor(total / 60), sec: total % 60 });
+  const min = Math.floor(total / 60);
+  const s = total % 60;
+  const minutes = tx("train:outsideApp.minutes", { count: min });
+  const time = s > 0 ? tx("train:outsideApp.minutesSeconds", { minutes, seconds: tx("train:outsideApp.seconds", { count: s }) }) : minutes;
+  return tx(unit === "mi" ? "train:outsideApp.paceSpokenMi" : "train:outsideApp.paceSpokenKm", { time });
+}
+
+/**
+ * Whether a GPS session kept on the phone may show outside the app (lock screen, Dynamic Island, notification shade).
+ * Its owner's, once the app knows who is signed in. Before that, only a session still recording: one left by a member
+ * who signed out is always paused, so it never shows to the next member while the app works out who they are.
+ */
+export function runShowsFor(owner: string | null, member: string | null | undefined, status: GpsRun["status"]): boolean {
+  if (member === undefined) return status !== "paused";
+  return member !== null && owner === member;
 }
 
 /** “4:05” or “1:02:09”. */

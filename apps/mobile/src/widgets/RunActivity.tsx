@@ -2,7 +2,7 @@
 // clock up itself; the app updates distance and pace as fixes arrive (runOutside in packages/core/src/outside-app.ts).
 // Never the route or where the member is. A 'widget' function runs on its own: everything it uses comes in props.
 import { HStack, Image, Spacer, Text, VStack } from "@expo/ui/swift-ui";
-import { accessibilityHidden, accessibilityLabel, font, foregroundStyle, monospacedDigit, padding } from "@expo/ui/swift-ui/modifiers";
+import { accessibilityHidden, accessibilityLabel, font, frame, foregroundStyle, monospacedDigit, padding } from "@expo/ui/swift-ui/modifiers";
 import { createLiveActivity, type LiveActivityEnvironment } from "expo-widgets";
 
 export type RunActivityProps = {
@@ -65,7 +65,8 @@ const RunActivity = (props: RunActivityProps, env: LiveActivityEnvironment) => {
           {status ? <Text modifiers={[font({ size: 13 }), muted]}>{status}</Text> : null}
         </HStack>
         <HStack alignment="bottom" spacing={20}>
-          <VStack alignment="leading" spacing={2}>
+          {/* A fixed width: a counting clock would otherwise stretch the column and push Distance and Pace away. */}
+          <VStack alignment="leading" spacing={2} modifiers={[frame({ width: 92, alignment: "leading" })]}>
             <Text modifiers={[font({ size: 12 }), muted]}>{props.labels.time}</Text>
             {clock(22)}
           </VStack>
