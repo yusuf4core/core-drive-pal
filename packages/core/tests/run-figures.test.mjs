@@ -216,9 +216,9 @@ describe("how the slim bar is heard", () => {
 describe("the status line", () => {
   it("says the session’s own word, and after a crash still says paused or auto-paused", () => {
     expect(runStatusLine({ status: "auto-paused", words: "Auto-paused", recovered: false })).toEqual({ shown: "Auto-paused", spoken: "Auto-paused" });
-    expect(runStatusLine({ status: "recording", words: "Recording", recovered: true })).toEqual({ shown: "Recording, unfinished", spoken: "Unfinished session" });
-    expect(runStatusLine({ status: "auto-paused", words: "Auto-paused", recovered: true })).toEqual({ shown: "Auto-paused, unfinished", spoken: "Unfinished session, auto-paused" });
-    expect(runStatusLine({ status: "paused", words: "Paused", recovered: true })).toEqual({ shown: "Paused, unfinished", spoken: "Unfinished session, paused" });
+    expect(runStatusLine({ status: "recording", words: "Recording", recovered: true })).toEqual({ shown: "Recording, unfinished", spoken: "Recording, unfinished" });
+    expect(runStatusLine({ status: "auto-paused", words: "Auto-paused", recovered: true })).toEqual({ shown: "Auto-paused, unfinished", spoken: "Auto-paused, unfinished" });
+    expect(runStatusLine({ status: "paused", words: "Paused", recovered: true })).toEqual({ shown: "Paused, unfinished", spoken: "Paused, unfinished" });
   });
 
   it("after a crash, shows the session’s own word first, so a line cut short still says what the session is doing", () => {
@@ -226,9 +226,10 @@ describe("the status line", () => {
     for (const [status, word] of Object.entries(words)) {
       const line = runStatusLine({ status, words: word, recovered: true });
       expect(line.shown.startsWith(word)).toBe(true);
-      // The screen reader hears all of it: that the session is unfinished, and paused or auto-paused when it is.
-      expect(line.spoken).toContain("Unfinished session");
-      if (status !== "recording") expect(line.spoken.toLowerCase()).toContain(word.toLowerCase());
+      // The screen reader hears the same words as shown, whole: the session's own word and that it is unfinished.
+      expect(line.spoken).toBe(line.shown);
+      expect(line.spoken.startsWith(word)).toBe(true);
+      expect(line.spoken).toContain("unfinished");
     }
   });
 
@@ -239,7 +240,13 @@ describe("the status line", () => {
     const recovered = runStatusLine({ status: "paused", words: "Paused", recovered: true });
     const fits = Math.floor(211 / (32 * RUN_FIXED.statusMinScale * 0.55));
     expect(recovered.shown.length).toBeLessThanOrEqual(fits);
-    expect(recovered.shown.length).toBeLessThan(runStatusLine({ status: "paused", words: "Paused", recovered: true }).spoken.length);
+    // What is said matches what is shown, in every state.
+    for (const status of ["recording", "paused", "auto-paused"]) {
+      for (const rec of [false, true]) {
+        const line = runStatusLine({ status, words: status, recovered: rec });
+        expect(line.spoken).toBe(line.shown);
+      }
+    }
   });
 
   it("takes the same height whatever it says, so the figures' area never changes at a stop", () => {
