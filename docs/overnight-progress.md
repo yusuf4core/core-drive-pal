@@ -3,7 +3,7 @@
 Kept by the lead planner (Fable 5.2). Updated after every step. If a session stops, the next one resumes from here:
 read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 22 Dec 22:59 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 22 Dec 23:00 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -181,6 +181,17 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23:00 UTC: #118 (4Core Plus stage 1) code confirmation: PASS at `7e1b541`**
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-7971017527)): 4,301 tests, typecheck
+  clean, 28 of 36 mutations caught (the 8 survivors are untested app wiring), runtime fingerprint `72d95204…`, the
+  same as at `8e7fc04` (the round does not change the runtime version). The promise guard works: the flag cannot go
+  on while any of the seven promises is unbacked. Under 18s can never reach the ended state; with the flag off
+  Subscription is byte for byte as before; the done summary states only the store’s own price and date. Nothing on
+  the server changed, so the 26 attack cases stand. **Two should-fixes, not blocking while the flag is off, to do
+  before it goes on:** (1) a member who never had Plus can be told “Your Plus ended on {today}” (two server paths
+  write an inactive row with no product and no period end, and the ended date falls back to the row’s write time):
+  return nothing for such a row; (2) nothing ties a new promise line in the words to `PLUS_PROMISES`. Held until the
+  UX and novice re-stamps report.
 - **22:59 UTC: #121’s UX reviewer stalled twice on being resumed** (its session had grown too large to carry on;
   it had done nothing and held no lock), so **a new UX reviewer was started for UX confirmation 2 at `4741d57`**, with
   the earlier comments as its starting point. Watch for the same on other long-running agents when their turn for
