@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AccessibilityInfo, Platform, Text as RNText, type View } from "react-native";
+import { AccessibilityInfo, Platform, type View } from "react-native";
+import { Text } from "./Text";
 import { createAnnouncer, type AnnounceState, type Announcer } from "./announcer";
 
 /**
@@ -67,9 +68,9 @@ export function useAnnounce(message: string | null | undefined | false, { field,
   );
   const region =
     Platform.OS === "android" ? (
-      <RNText accessibilityLiveRegion="assertive" style={HIDDEN}>
+      <Text accessibilityLiveRegion="assertive" style={HIDDEN}>
         {live}
-      </RNText>
+      </Text>
     ) : null;
   return { flush: announcer.flush, region };
 }
