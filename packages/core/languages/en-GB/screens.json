@@ -1711,6 +1711,18 @@
     }
   },
   "logger": {
+    "restSpoken": {
+      "startedSet": "Set {{n}} done. Rest {{duration}}.",
+      "startedWarmUp": "Warm-up set done. Rest {{duration}}.",
+      "started": "Rest {{duration}}.",
+      "left": "Rest {{duration}} left.",
+      "skipped": "Rest skipped.",
+      "tenSeconds": "10 seconds.",
+      "overNext": "Rest over. Next: {{exercise}}, set {{n}}.",
+      "overNextWarmUp": "Rest over. Next: {{exercise}}, warm-up set.",
+      "overNoSetsLeft": "Rest over. No sets left.",
+      "clock": "Rest, {{duration}} left"
+    },
     "add": {
       "addExercise": "Add exercise",
       "createAnExercise": "Create an exercise",
@@ -1787,7 +1799,6 @@
       "completeSet": "Complete set",
       "addASetTo": "Add a set to {{name}}",
       "rest2": "Rest",
-      "secondsOfRestLeft": "{{left}} seconds of rest left",
       "rest15SecondsLess": "Rest 15 seconds less",
       "rest15SecondsMore": "Rest 15 seconds more",
       "skipRest": "Skip rest",
@@ -2534,7 +2545,8 @@
       "minYouCanCheckIt": "{{timerMinutes}} min. You can check it before it saves.",
       "keepGoing": "Keep going",
       "finish": "Finish",
-      "minutesSecondsOfAboutMinutes": "{{value}} minutes {{value2}} seconds, of about {{estMinutes}} minutes",
+      "elapsedOfAbout_one": "{{elapsed}}, of about {{count}} minute",
+      "elapsedOfAbout_other": "{{elapsed}}, of about {{count}} minutes",
       "ofAboutMin": "of about {{estMinutes}} min",
       "paused": "Paused",
       "resume": "Resume",

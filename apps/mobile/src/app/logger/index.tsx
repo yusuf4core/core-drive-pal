@@ -41,6 +41,7 @@ import {
   type LiveWorkout,
 } from "@4core/core/workout-session";
 import type { SessionFeeling } from "@4core/core/session-feedback";
+import { restAnnouncement, restClockLabel, restDurationWords, restSnapshot, type RestSnapshot } from "@4core/core/rest-announcements";
 import { finishAnywayTitle, performanceLine, workingSetsDone, workoutCredit } from "@4core/core/workout-credit";
 import { LoggerTogether } from "@/components/together/TogetherStrip";
 import { useFormat } from "@/lib/units";
@@ -55,6 +56,7 @@ import { useEffect, useRef, useState } from "react";
 import { ActionSheetIOS, Alert, Pressable, ScrollView, TextInput, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PerformanceRing, useCountUp, useSummaryPlays } from "@/components/celebrate/FinishMoments";
+import { SpokenCue, type Cue } from "@/ui/spoken-cue";
 import { useDiscardWorkout, useFinishWorkout, useTrainActions } from "@/data/train";
 import { useCelebrations } from "@/lib/celebrations";
 import { useTrainingView } from "@/lib/advanced-mode";
@@ -170,7 +172,7 @@ function Logger({ w }: { w: LiveWorkout }) {
     );
 
   const time = (
-    <Text variant="data" numberOfLines={1} adjustsFontSizeToFit style={{ color: DARK.muted, fontSize: 14 }} accessibilityLabel={tx("screens:logger.index.elapsed", { clock: formatClock(elapsedSec(w, now)), setsDone: formatSetsDone(done) })}>
+    <Text variant="data" numberOfLines={1} adjustsFontSizeToFit style={{ color: DARK.muted, fontSize: 14 }} accessibilityRole="timer" accessibilityLabel={tx("screens:logger.index.elapsed", { clock: restDurationWords(elapsedSec(w, now)), setsDone: formatSetsDone(done) })}>
       {clock}
     </Text>
   );
@@ -223,6 +225,7 @@ function Logger({ w }: { w: LiveWorkout }) {
       <NumberPadToolbar />
 
       {w.rest ? <RestBar w={w} now={now} onHeight={setRestHeight} /> : null}
+      <RestCues w={w} now={now} />
     </View>
   );
 }
@@ -393,7 +396,7 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
       ) : null}
       {active ? (
         <View style={{ gap: space.sm }}>
-          <Text variant="display" align="center" accessibilityLabel={tx("screens:logger.index.setTime", { clock: formatClock(activeSetElapsedSec(w, now)) })}>{formatClock(activeSetElapsedSec(w, now))}</Text>
+          <Text variant="display" align="center" accessibilityRole="timer" accessibilityLabel={tx("screens:logger.index.setTime", { clock: restDurationWords(activeSetElapsedSec(w, now)) })}>{formatClock(activeSetElapsedSec(w, now))}</Text>
           <Button label={tx("screens:logger.index.done")} icon={<Check size={18} color={c.onAccent} />} onPress={() => tick(w, s.id)} />
         </View>
       ) : (
@@ -540,14 +543,14 @@ function RestBar({ w, now, onHeight }: { w: LiveWorkout; now: number; onHeight: 
     </Pressable>
   );
   return (
-    <View onLayout={(e) => onHeight(e.nativeEvent.layout.height + space.md)} accessibilityLiveRegion="polite" style={{ position: "absolute", left: space.md, right: space.md, bottom: Math.max(insets.bottom, space.md), backgroundColor: DARK.bg, borderRadius: radius.card, padding: space.md, gap: space.sm }}>
+    <View onLayout={(e) => onHeight(e.nativeEvent.layout.height + space.md)} style={{ position: "absolute", left: space.md, right: space.md, bottom: Math.max(insets.bottom, space.md), backgroundColor: DARK.bg, borderRadius: radius.card, padding: space.md, gap: space.sm }}>
       <View style={{ height: 4, borderRadius: 2, backgroundColor: DARK.surface, overflow: "hidden" }}>
         <View style={{ width: `${pct * 100}%`, height: 4, backgroundColor: c.core.performance }} />
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, flexWrap: "wrap" }}>
         <View style={{ flex: 1, minWidth: 90 }}>
           <Text variant="caption" style={{ color: DARK.muted }}>{tx("screens:logger.index.rest2")}</Text>
-          <Text variant="title" style={{ color: DARK.text, fontVariant: ["tabular-nums"] }} accessibilityLabel={tx("screens:logger.index.secondsOfRestLeft", { left })}>{formatClock(left)}</Text>
+          <Text variant="title" style={{ color: DARK.text, fontVariant: ["tabular-nums"] }} accessibilityRole="timer" accessibilityLabel={restClockLabel(left)}>{formatClock(left)}</Text>
         </View>
         {chip("-15 s", tx("screens:logger.index.rest15SecondsLess"), () => apply((x) => adjustRest(x, -REST_STEP_SEC, Date.now())))}
         {chip("+15 s", tx("screens:logger.index.rest15SecondsMore"), () => apply((x) => adjustRest(x, REST_STEP_SEC, Date.now())))}
@@ -555,6 +558,23 @@ function RestBar({ w, now, onHeight }: { w: LiveWorkout; now: number; onHeight: 
       </View>
     </View>
   );
+}
+
+/**
+ * Speaks the rest timer's moments for screen readers: start, -15 s / +15 s, Skip, 10 seconds and the end (the rules are
+ * in core, rest-announcements.ts). Kept mounted for the whole workout, so the end is heard after the bar has gone.
+ * Only while the logger is open: a rest that ends with the app in the background has the rest notification.
+ */
+function RestCues({ w, now }: { w: LiveWorkout; now: number }) {
+  const prev = useRef<RestSnapshot | null>(null);
+  const [cue, setCue] = useState<Cue | null>(null);
+  useEffect(() => {
+    const cur = restSnapshot(w, Date.now());
+    const line = restAnnouncement(prev.current, cur);
+    prev.current = cur;
+    if (line) setCue((c) => ({ text: line, id: (c?.id ?? 0) + 1 }));
+  }, [w, now]);
+  return <SpokenCue cue={cue} />;
 }
 
 // ---------------------------------------------------------------- Finish
