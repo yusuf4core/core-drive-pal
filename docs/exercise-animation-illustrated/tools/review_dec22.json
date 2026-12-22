@@ -48,7 +48,7 @@
   "page": 10,
   "fix": "bar in front of the face and chest, clearly for the woman; no collision",
   "fixed": false,
-  "did": "Seen from the side: the bar passes in front of the face to the top of the chest with no contact on the way; the fixed chin distance is gone."
+  "did": "Partly: new side view from slightly below, no contact on the way, chin lifted and shoulders lower for the woman. The man's is clear; the independent review still finds the woman's only partly clear. See the question in section 1."
  },
  "split-squat": {
   "verdict": "ACCEPT / SPEC",
@@ -193,7 +193,7 @@
   "verdict": "MISSING REDRAW",
   "page": 28,
   "fix": "handle and pad contact, supported body, horizontal arc",
-  "fixed": false,
+  "fixed": true,
   "did": "New: hands on the handles meeting at chest height, back on the pad, arms moving in a horizontal arc, seen at three quarters."
  }
 }

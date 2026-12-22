@@ -9,7 +9,7 @@ Every clip is still marked needs coach review.
 <!-- STILLS -->
 ## Flat-figure stills (December 2026)
 
-Written by `python3 tools/stills_status.py`. In plan order. 1 coach to check, 65 done, 4 not for launch, 2 review, 2 reviewer to see, 6 to fix.
+Written by `python3 tools/stills_status.py`. In plan order. 1 blocked, 2 coach to check, 71 done, 4 not for launch, 2 reviewer to see.
 
 | # | Exercise | Clip | Status | Review | Confidence | Coach to check | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -23,12 +23,12 @@ Written by `python3 tools/stills_status.py`. In plan order. 1 coach to check, 65
 | 8 | Barbell hip thrust | `hip-thrust` | done | MINOR | high | 2 |  |
 | 9 | Standing calf raise | `calf-raise` | done | PASS | high | 2 |  |
 | 10 | Incline dumbbell press | `incline-dumbbell-press` | done | MINOR | medium | 3 |  |
-| 11 | Kneeling cable crunch | `cable-crunch` | done | PASS | low | 3 |  |
+| 11 | Kneeling cable crunch | `cable-crunch` | done | MINOR | low | 3 |  |
 | 12 | Overhead cable tricep extension | `overhead-cable-ext` | done | MINOR | medium | 4 |  |
-| 13 | Neutral-grip pull-up | `neutral-grip-pull-up` | done | MINOR | medium | 3 |  |
+| 13 | Neutral-grip pull-up | `neutral-grip-pull-up` | done | PASS | medium | 3 |  |
 | 14 | Overhead press | `overhead-press` | reviewer to see | PASS | medium | 3 | fixed; stays out of the app until the reviewer has seen it (Yusuf, 22 December 2026) |
 | 15 | Cable face pull | `face-pull` | done | MINOR | medium | 4 |  |
-| 16 | Seated hip abduction machine | `hip-abduction` | to fix | MINOR | medium | 3 | REDRAW (22 December review, page 20): same lever assembly in both poses, pads on the outer knees, hands on handles |
+| 16 | Seated hip abduction machine | `hip-abduction` | done | MINOR | medium | 3 |  |
 | 17 | Bodyweight glute bridge | `glute-bridge` | done | PASS | high | 2 |  |
 | 18 | Dead bug | `dead-bug` | done | PASS | high | 1 |  |
 | 19 | Decline push-up | `decline-push-up` | done | PASS | medium | 3 |  |
@@ -40,7 +40,7 @@ Written by `python3 tools/stills_status.py`. In plan order. 1 coach to check, 65
 | 25 | Reverse snow angel | `reverse-snow-angel` | done | MINOR | medium | 1 |  |
 | 26 | Prone Y-T-W raise | `prone-ytw-raise` | done | MINOR | medium | 1 |  |
 | 27 | Door frame row | `door-frame-row` | not for launch | PASS | medium | 2 | not for launch: Yusuf, 21 December 2026, from the coach review (page 15, VARIANT / SAFETY): a trim-only door frame may not take the pull. Kept out of plans and swaps. The spec now describes the one-arm version the review would accept only with a secure rated anchor. |
-| 28 | Pike push-up | `pike-push-up` | to fix | MINOR | medium | 3 | REDRAW (22 December review, page 15): head stops clear of the floor ahead of the hands; forearms more upright |
+| 28 | Pike push-up | `pike-push-up` | blocked | MINOR | medium | 3 | blocked: rule query: the third-pass review (22 December 2026, page 15) asks for the head ahead of the hands, clear of the floor, with more upright forearms. Every check passes and the independent review gives MINOR, but it finds the forearms only partly met: about 38 (man) and 44 (woman) degrees from the floor, up from 30 and 39. Standing them up further moves the body forward and takes the head 13 to 14 cm ahead of the hands, past the check's 12 cm (tried on both bodies). Question for the coach: may the head go further than 12 cm ahead of the hands, or is this forearm angle acceptable? |
 | 29 | Goblet squat | `goblet-squat` | done | MINOR | high | 2 |  |
 | 30 | Bodyweight reverse lunge | `bw-reverse-lunge` | done | PASS | medium | 3 |  |
 | 31 | Bodyweight single-leg RDL | `bw-single-leg-rdl` | done | MINOR | medium | 5 |  |
@@ -59,7 +59,7 @@ Written by `python3 tools/stills_status.py`. In plan order. 1 coach to check, 65
 | 44 | Dumbbell thruster | `thruster-db` | done | MINOR | medium | 2 |  |
 | 45 | Rear-foot-elevated split squat (bench) | `split-squat` | done | PASS | high | 3 |  |
 | 46 | Seated dumbbell press | `seated-dumbbell-press` | done | PASS | medium | 3 |  |
-| 47 | Lat pulldown | `lat-pulldown` | to fix | MINOR | medium | 3 | VERIFY / FIX (22 December review, page 10): bar in front of the face and chest, clearly for the woman; no collision |
+| 47 | Lat pulldown | `lat-pulldown` | coach to check | MINOR | medium | 3 | coach to check: the third-pass review (22 December 2026, page 10) asks for the bar clearly in front of the woman's face and chest. Every check passes and the bar is at least 2 cm in front of her face in every frame, but after three redraws two separate independent reviews still call it partly met: her bar stops about 3 cm under the chin, and its far half is hidden behind the neck and shoulder. She is already at 1.9 times shoulder width and a 40 degree elbow, the limits you accepted. Question: is this finish acceptable for her, or may her elbow close past 40 degrees or the grip go wider? |
 | 48 | Chest-supported DB row | `chest-supported-row` | done | PASS | medium | 3 |  |
 | 49 | Cable chest fly | `cable-chest-fly` | done | MINOR | medium | 4 |  |
 | 50 | Dumbbell pullover | `db-pullover` | done | PASS | medium | 3 |  |
@@ -68,14 +68,14 @@ Written by `python3 tools/stills_status.py`. In plan order. 1 coach to check, 65
 | 53 | Lying leg curl | `lying-leg-curl` | done | PASS | high | 2 |  |
 | 54 | Conventional deadlift | `deadlift` | coach to check | MINOR | medium | 4 | coach to check: still failing after the coach review of 21 December 2026 (its range changes applied, no redraw asked). Earlier: rule query after 5 attempts (arms corrected): the woman passes; the man's start reaches knee 94 with hip 43, or hip 44 with knee 88 to 91 (want knee 95 to 135, hip 45 to 85). The two limits pull against each other by 1 to 2 degrees on his proportions. Proposal: hip 42 to 85 or knee 88 to 135. |
 | 55 | Rear-foot-elevated split squat | `chair-split-squat` | done | PASS | high | 4 |  |
-| 56 | Pec deck machine fly | `pec-deck-fly` | to fix | PASS | low | 4 | MISSING REDRAW (22 December review, page 28): handle and pad contact, supported body, horizontal arc |
+| 56 | Pec deck machine fly | `pec-deck-fly` | done | MINOR | low | 4 |  |
 | 57 | Seated leg extension | `leg-extension` | done | PASS | low | 4 |  |
 | 58 | Seated leg curl | `leg-curl` | done | PASS | medium | 3 |  |
 | 59 | Dumbbell chest fly | `db-chest-fly` | done | MINOR | high | 2 |  |
 | 60 | Hanging knee raise | `hanging-knee-raise` | done | PASS | medium | 2 |  |
 | 61 | Incline dumbbell curl | `incline-db-curl` | done | MINOR | medium | 3 |  |
 | 62 | Cable Pallof press | `pallof-press` | done | PASS | medium | 3 |  |
-| 63 | Trap bar deadlift | `trap-bar-deadlift` | to fix | MINOR | medium | 5 | VERIFY / FIX (22 December review, page 12): neck in line with the trunk at the start, grip on the handles, plates in frame |
+| 63 | Trap bar deadlift | `trap-bar-deadlift` | done | PASS | medium | 5 |  |
 | 64 | Seated cable row | `cable-seated-row` | done | PASS | medium | 4 |  |
 | 65 | Barbell skullcrusher | `lying-triceps-extension` | done | PASS | medium | 3 |  |
 | 66 | Bench tricep dip | `bench-dip` | done | PASS | medium | 4 |  |
@@ -89,10 +89,10 @@ Written by `python3 tools/stills_status.py`. In plan order. 1 coach to check, 65
 | 74 | Dumbbell hammer curl | `hammer-curl` | done | PASS | high | 3 |  |
 | 75 | Barbell reverse curl | `reverse-curl` | done | PASS | medium | 2 |  |
 | 76 | Hanging straight-leg raise | `hanging-leg-raise` | done | MINOR | medium | 2 |  |
-| 77 | Hack squat | `hack-squat` | to fix | PASS | low | 3 | VERIFY / FIX (22 December review, page 14): clean stray equipment lines; full foot contact; knees track feet |
+| 77 | Hack squat | `hack-squat` | done | PASS | low | 3 |  |
 | 78 | Rope tricep pushdown | `rope-tricep-pushdown` | done | MINOR | medium | 5 |  |
-| 79 | Seated resistance band row | `band-row` | review |  | low | 2 | review not run |
-| 80 | Band pull-apart | `band-pull-apart` | review |  | medium | 2 | review not run |
+| 79 | Seated resistance band row | `band-row` | done | MINOR | low | 2 |  |
+| 80 | Band pull-apart | `band-pull-apart` | done | MINOR | medium | 2 |  |
 <!-- /STILLS -->
 
 ## The order

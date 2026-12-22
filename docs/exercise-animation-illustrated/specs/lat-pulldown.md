@@ -79,14 +79,20 @@ From `4Core_Exercise_Correction_Review_22_December_2026.pdf`, an internal produc
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 22 December 2026 review and the rendered stills (both bodies, light).
 
 Verdict: MINOR
-Reviewed: 2026-12-21, against ACE Exercise Library "Seated Lat Pulldown" and "Electromyographic Analysis of Back Muscle Activation During Lat Pulldown: Grip Variations and Forearm Orientation" (PMC12452428)
+Reviewed: 22 December 2026, against Seated Lat Pulldown (ACE Exercise Library); Electromyographic Analysis of Back Muscle Activation During Lat Pulldown (2025, PMC12452428)
 Issues:
-- Woman, end: the bar sits at the base of the neck, just under the chin, and with the hair covering the face it reads as a behind-the-neck pull; lower it to the upper chest or collarbones so it is clearly in front (coach note; ACE)
-- Both, start and end: the camera faces the front, so the lats hardly show and the man has no visible purple at all; a rear three-quarter view would show the working muscles (PMC12452428: lats the most active muscle)
-Notes: Coach points met: front pull, arms near straight at the top, elbows down beside the ribs at the end, trunk near upright with a slight lean, thigh pad on the thighs, wide grip about 1.5 times shoulder width, wrists straight, no rocking. The man's end, bar at the collarbones, is good.
+- Woman, end: the bar stops at about chin to collarbone height, higher than the man's. Bring it a little lower, to the upper chest, without more lean. (ACE: pull towards the top or middle of the chest)
+- Woman, end: the bar is in front of the face, but its far half disappears behind the shoulder and neck line. Turn the camera slightly so the gap between bar and upper chest is clear. (coach's note)
+- Both, start and end: the thigh pad sits close to the hip crease and lower belly. Move it forward so it clearly presses on top of the thighs. (ACE: pad firm on top of the thighs)
+Notes: Coach's note, point by point.
+Bar in front of face and chest: met for the man, partly met for the woman (the cable and near half of the bar are clearly in front, the far half is hidden).
+Hair and bar no longer overlap: met. No visible collision: met.
+No forced chest touch: met. No excess backward lean: met. No wrist folding: met.
+Lats shown clearly: met. Seat and leg support unchanged: cannot be judged without the earlier picture; both are present, see the pad issue.
+Grip and elbow: met by eye, but exact angles and grip width cannot be measured from this view.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

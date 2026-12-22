@@ -43,7 +43,9 @@ def main():
     shutil.rmtree(OUT, ignore_errors=True)
     os.makedirs(OUT)
     marks = json.load(open(os.path.join(ROOT, "tools", "review_dec22.json")))
-    rows = [r for r in stills_status.rows() if r["status"] in ("done", "reviewer to see")]
+    rows = [r for r in stills_status.rows() if r["status"] in ("done", "reviewer to see")
+            or (marks.get(r["clip"], {}).get("did") and r["status"] != "done")]
+    held = json.load(open(os.path.join(ROOT, "tools", "stills_blocked.json")))
     rows.sort(key=lambda r: (r["status"] == "done", r["clip"] not in marks))
     table, body = [], []
     for r in rows:
@@ -59,8 +61,10 @@ def main():
         body += [f"## {r['name']} (`{clip}`)", "", f"![{r['name']}]({clip}.png)", ""]
         if m and m.get("fix"):
             body += [f"You asked for: {m['fix']}.", ""]
+        if clip in held:
+            body += [f"Question for you: {held[clip].split(': ', 1)[1]}", ""]
         if m and m.get("did"):
-            body += [f"Done: {m['did']}", ""]
+            body += [f"What changed: {m['did']}", ""]
         rev = cp.review(clip)
         if rev:
             body += ["Independent review (a separate agent that saw only the sources, your note and the stills):", "",
