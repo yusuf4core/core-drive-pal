@@ -53,7 +53,7 @@ export function GettingStartedCard({ view, clearLogButton = false, preview = fal
 
   return (
     <Card style={{ gap: space.sm, padding: space.lg }}>
-      <View style={[{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.xs }, clearLogButton && rowInset]}>
+      <View style={[{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.xs }, clearLogButton && { paddingStart: space.xs + inset.left, paddingEnd: space.xs + inset.right }]}>
         <Text variant="heading" style={{ flex: 1 }}>{t("screens:today.gettingStartedCard.gettingStarted")}</Text>
         <Pressable onPress={() => hide(view.items.map((i) => i.id))} accessibilityRole="button" accessibilityLabel={t("screens:today.gettingStartedCard.closeGettingStarted")} hitSlop={10} style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}>
           <X size={20} color={c.textMuted} />

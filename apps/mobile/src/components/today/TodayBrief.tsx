@@ -41,16 +41,18 @@ function ActionPill({ label, hint, primary, onPress }: { label: string; hint?: s
   );
 }
 
-function BriefRow({ item, primary, onAction }: { item: BriefItem; primary: boolean; onAction: (a: BriefAction) => void }) {
+function BriefRow({ item, primary, extra, onAction }: { item: BriefItem; primary: boolean; extra?: string | null; onAction: (a: BriefAction) => void }) {
+  const line = extra ? `${item.line} ${extra}` : item.line;
   return (
     <View style={{ flexDirection: "row", gap: space.md, alignItems: "flex-start" }}>
       <View style={{ paddingTop: 2 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <CoreIcon core={AREA_CORE[item.area]} size={28} />
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: space.sm }}>
-        <View accessible accessibilityLabel={t("todayBrief:screen.rowLabel", { title: item.title, line: item.line })}>
+        <View accessible accessibilityLabel={t("todayBrief:screen.rowLabel", { title: item.title, line })}>
           <Text variant="bodyStrong">{item.title}</Text>
           <Text variant="caption" tone="muted">{item.line}</Text>
+          {extra ? <Text variant="caption" tone="muted">{extra}</Text> : null}
         </View>
         <ActionPill label={item.actionLabel} primary={primary} onPress={() => onAction(item.action)} />
       </View>
@@ -71,10 +73,7 @@ export function BriefCard({ brief, onAction, onAskCoach, proteinLine }: { brief:
       {brief.items.length > 0 ? (
         <View style={{ gap: space.lg }}>
           {brief.items.map((item, i) => (
-            <View key={item.id} style={{ gap: space.xs }}>
-              <BriefRow item={item} primary={i === 0} onAction={onAction} />
-              {item.id === "food" && proteinLine ? <Text variant="caption" tone="muted" style={{ paddingStart: 28 + space.md }}>{proteinLine}</Text> : null}
-            </View>
+            <BriefRow key={item.id} item={item} primary={i === brief.items.findIndex((x) => x.id !== "rest")}extra={item.id === "food" ? proteinLine : null} onAction={onAction} />
           ))}
         </View>
       ) : null}

@@ -57,6 +57,7 @@
   },
   "water": {
     "title": "{{amount}} of {{target}} water",
+    "titleStart": "{{target}} of water to drink",
     "titleWords": "Water for today",
     "first": "Have your first glass now.",
     "line": "Have another glass now.",
@@ -80,7 +81,7 @@
   },
   "coresHint": {
     "title": "Your 4 Cores",
-    "body": "They’re the score of your day. Food fills Energy, training fills Performance, water fills Hydration and sleep fills Recovery. A Core closes when it’s full.",
+    "body": "Food fills Energy, training fills Performance, water fills Hydration and sleep fills Recovery. A Core closes when it’s full. Close all 4 and your day is done.",
     "dismiss": "Got it"
   },
   "screen": {

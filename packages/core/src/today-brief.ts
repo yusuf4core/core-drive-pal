@@ -156,7 +156,11 @@ function foodItem(input: TodayBriefInput, numbers: BriefNumbers, slot: Slot, aft
 }
 
 function waterItem(input: TodayBriefInput, numbers: BriefNumbers): BriefItem {
-  const title = input.hideNumbers ? t("todayBrief:water.titleWords") : t("todayBrief:water.title", { amount: input.formatLiquid(numbers.hydrationMl), target: input.formatLiquid(numbers.waterTargetMl) });
+  const title = input.hideNumbers
+    ? t("todayBrief:water.titleWords")
+    : numbers.hydrationMl === 0
+      ? t("todayBrief:water.titleStart", { target: input.formatLiquid(numbers.waterTargetMl) })
+      : t("todayBrief:water.title", { amount: input.formatLiquid(numbers.hydrationMl), target: input.formatLiquid(numbers.waterTargetMl) });
   return { id: "water", area: "water", title, line: t(numbers.hydrationMl === 0 ? "todayBrief:water.first" : "todayBrief:water.line"), actionLabel: t("todayBrief:water.action"), action: { kind: "addWater", ml: BRIEF_GLASS_ML } };
 }
 
