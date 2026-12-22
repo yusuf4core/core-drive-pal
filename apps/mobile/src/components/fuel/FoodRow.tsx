@@ -10,10 +10,11 @@ import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reani
 import { useFormat } from "@/lib/units";
 import { fixed, radius, space, useColours, Text } from "@/ui";
 
-type Props = { entry: LogEntry; onEdit: () => void; onDelete: () => void };
+/** readOnly: a day that can only be looked at (Fuel past day): no edit, no delete, no swipe. */
+type Props = { entry: LogEntry; onEdit: () => void; onDelete: () => void; readOnly?: boolean };
 
 /** A logged food. Tap to edit; swipe left for Edit and Delete. Screen readers get both as actions. */
-export function FoodRow({ entry, onEdit, onDelete }: Props) {
+export function FoodRow({ entry, onEdit, onDelete, readOnly = false }: Props) {
   const fmt = useFormat();
   const c = useColours();
   const ref = useRef<SwipeableMethods>(null);
@@ -30,28 +31,41 @@ export function FoodRow({ entry, onEdit, onDelete }: Props) {
     </HiddenAtRest>
   );
   const portion = entryPortion(entry);
+  const label = t("screens:fuel.foodRow.protein", { name: entry.name, portion, energy: fmt.energy(entry.nutrients.kcal), grams: fmtGrams(entry.nutrients.protein) });
+  const content = (
+    <>
+      {stacked ? null : <Text variant="caption" tone="muted" style={{ width: 44, fontVariant: ["tabular-nums"] }}>{entry.time}</Text>}
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <Text variant="bodyStrong" numberOfLines={stacked ? undefined : 2}>{entry.name}</Text>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm }}>
+          <Text variant="caption" tone="muted">{stacked ? `${entry.time} · ${portion}` : portion}</Text>
+          {entry.kind === "4core" ? <Tag label={t("screens:fuel.foodRow.n4core")} /> : null}
+          {entry.pts > 0 ? <Text variant="caption" tone="accent">{t("screens:fuel.foodRow.pts", { pts: entry.pts })}</Text> : null}
+        </View>
+        {stacked ? <Macros entry={entry} row /> : null}
+      </View>
+      {stacked ? null : <Macros entry={entry} />}
+    </>
+  );
+  if (readOnly) {
+    return (
+      <View accessible accessibilityLabel={label} style={{ flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.md, paddingHorizontal: space.md, borderRadius: radius.inner, backgroundColor: c.surface2 }}>
+        {content}
+      </View>
+    );
+  }
   return (
     <ReanimatedSwipeable ref={ref} renderRightActions={actions} overshootRight={false} rightThreshold={40} friction={1.6}>
       <Pressable
         onPress={onEdit}
         accessibilityRole="button"
-        accessibilityLabel={t("screens:fuel.foodRow.protein", { name: entry.name, portion, energy: fmt.energy(entry.nutrients.kcal), grams: fmtGrams(entry.nutrients.protein) })}
+        accessibilityLabel={label}
         accessibilityHint={t("screens:fuel.foodRow.opensItToEdit")}
         accessibilityActions={[{ name: "edit", label: t("screens:fuel.foodRow.edit") }, { name: "delete", label: t("screens:fuel.foodRow.delete") }]}
         onAccessibilityAction={(e) => (e.nativeEvent.actionName === "delete" ? onDelete() : onEdit())}
         style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.md, paddingHorizontal: space.md, borderRadius: radius.inner, backgroundColor: pressed ? c.pressed : c.surface2 }]}
       >
-        {stacked ? null : <Text variant="caption" tone="muted" style={{ width: 44, fontVariant: ["tabular-nums"] }}>{entry.time}</Text>}
-        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <Text variant="bodyStrong" numberOfLines={stacked ? undefined : 2}>{entry.name}</Text>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm }}>
-            <Text variant="caption" tone="muted">{stacked ? `${entry.time} · ${portion}` : portion}</Text>
-            {entry.kind === "4core" ? <Tag label={t("screens:fuel.foodRow.n4core")} /> : null}
-            {entry.pts > 0 ? <Text variant="caption" tone="accent">{t("screens:fuel.foodRow.pts", { pts: entry.pts })}</Text> : null}
-          </View>
-          {stacked ? <Macros entry={entry} row /> : null}
-        </View>
-        {stacked ? null : <Macros entry={entry} />}
+        {content}
       </Pressable>
     </ReanimatedSwipeable>
   );

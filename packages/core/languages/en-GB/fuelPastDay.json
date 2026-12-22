@@ -1,0 +1,47 @@
+{
+  "today": "Today",
+  "yesterday": "Yesterday",
+  "spoken": {
+    "today": "Today, {{date}}",
+    "yesterday": "Yesterday, {{date}}",
+    "other": "{{date}}"
+  },
+  "selector": {
+    "label": "Day shown",
+    "hint": "Swipe up or down to change the day",
+    "previous": "Previous day",
+    "next": "Next day",
+    "backToToday": "Back to today",
+    "backToTodayShort": "Today"
+  },
+  "line": {
+    "edit": "Add, change or remove anything you had on this day.",
+    "view": "You can change today and yesterday. Older days are here to look back on."
+  },
+  "hint": {
+    "text": "Forgot something yesterday? Use the arrows to go back a day.",
+    "dismiss": "Hide this tip"
+  },
+  "meals": {
+    "yesterday": "Yesterday’s meals",
+    "other": "Meals on {{day}}"
+  },
+  "empty": {
+    "edit": "Nothing logged on this day. Add what you had.",
+    "view": "Nothing logged on this day."
+  },
+  "targetsNote": "Targets for this day use your details as they are now.",
+  "copyFromDayBefore": "Copy from the day before",
+  "nothingTheDayBefore": "Nothing logged for {{label}} the day before.",
+  "logTo": {
+    "yesterday": "Adding to yesterday",
+    "other": "Adding to {{day}}"
+  },
+  "logSheetToday": {
+    "yesterday": "This adds to today. To add to yesterday, use Add on Fuel.",
+    "other": "This adds to today. To add to {{day}}, use Add on Fuel."
+  },
+  "preview": {
+    "nothingSaved": "Preview: nothing saved"
+  }
+}

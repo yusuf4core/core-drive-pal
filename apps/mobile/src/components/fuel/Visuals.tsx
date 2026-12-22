@@ -17,13 +17,16 @@ export function CalorieRing({
   eaten,
   target,
   size = 156,
+  pastDay,
 }: {
   eaten: number;
   target: number;
   size?: number;
+  /** An earlier day (Fuel past day): always says what was eaten, never what is left, and names the day for Hide numbers. */
+  pastDay?: string;
 }) {
   const c = useColours();
-  const reached = target > 0 && eaten >= target;
+  const reached = (target > 0 && eaten >= target) || pastDay !== undefined;
   const pct = Math.min(1, target > 0 ? eaten / target : 0);
   const fmt = useFormat();
   const shown = energyValue(reached ? eaten : target - eaten, fmt.units.energy);
@@ -33,10 +36,10 @@ export function CalorieRing({
       value={pct * 100}
       size={size}
       stroke={6}
-      label={fmt.hidden ? t("screens:fuel.visuals.todaySFuelOfYour", { value: Math.round(pct * 100) }) : t(reached ? "screens:fuel.visuals.eatenOf" : "screens:fuel.visuals.leftOf", { shown: fmtInt(shown), energyUnit: fmt.energyUnit, energyValue: fmtInt(energyValue(target, fmt.units.energy)) })}
+      label={fmt.hidden ? (pastDay ? t("screens:fuel.visuals.ofYourTarget", { label: pastDay, value: Math.round(pct * 100) }) : t("screens:fuel.visuals.todaySFuelOfYour", { value: Math.round(pct * 100) })) : t(reached ? "screens:fuel.visuals.eatenOf" : "screens:fuel.visuals.leftOf", { shown: fmtInt(shown), energyUnit: fmt.energyUnit, energyValue: fmtInt(energyValue(target, fmt.units.energy)) })}
       lines={
         fmt.hidden
-          ? [{ text: t("screens:fuel.visuals.today"), variant: "subheading", tone: "muted" }]
+          ? [{ text: pastDay ?? t("screens:fuel.visuals.today"), variant: "subheading", tone: "muted" }]
           : [
               // Counts to the figure. The longest, such as 12,000 kJ, shrinks with its label to stay inside the ring.
               { text: "", variant: "display", count: { value: shown, format: "grouped" }, maxScale: 1.2 },

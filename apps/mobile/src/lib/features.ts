@@ -11,4 +11,6 @@ export const FEATURES = {
   /** The 4Core playlist list (Show list on the music card). On once every playlist has a real Spotify and Apple Music link
    * in `packages/core/src/music-playlists.ts`, so nobody can open a placeholder. */
   musicPlaylists: false,
+  /** Fuel on an earlier day (a proposal for the owner): a day selector to see the last 30 days and correct yesterday. */
+  fuelPastDay: false,
 } as const;

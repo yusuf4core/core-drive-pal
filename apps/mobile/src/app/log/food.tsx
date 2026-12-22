@@ -14,10 +14,12 @@ import { Search, Trash2 } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
+import { LogDayTag } from "@/components/fuel/DaySelector";
 import { MealChips } from "@/components/fuel/MealChips";
 import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
 import { useFoodLog, useFuelActions, useSavedFoods, useSavedMeals } from "@/data/fuel";
 import { useProfile } from "@/data/queries";
+import { useLogDay } from "@/lib/fuel-day";
 import { openConfirm } from "@/lib/log-draft";
 import { db } from "@/lib/supabase";
 import { useFormat } from "@/lib/units";
@@ -32,18 +34,21 @@ export default function FoodSheet() {
   const [tab, setTab] = useState<Tab>(params.tab ?? "search");
   const [meal, setMeal] = useState<MealType>(params.meal ?? "snacks");
   const label = slotLabel(slotOf(meal));
+  // The day it logs to: today, or yesterday when opened from Fuel on yesterday (FEATURES.fuelPastDay).
+  const day = useLogDay();
   return (
     <SheetScreen title={tx("screens:log.food.addTo", { label })}>
+      <LogDayTag day={day} today={localDateKey()} />
       <SegmentedControl options={[{ value: "search", label: tx("screens:log.food.search") }, { value: "quick", label: tx("screens:log.food.quickAdd") }, { value: "saved", label: tx("screens:log.food.saved") }]} value={tab} onChange={setTab} />
       <MealChips value={meal} onChange={setMeal} />
-      {tab === "search" ? <SearchTab meal={meal} initial={params.q ?? ""} /> : tab === "quick" ? <QuickAddTab meal={meal} /> : <SavedTab meal={meal} />}
+      {tab === "search" ? <SearchTab meal={meal} initial={params.q ?? ""} day={day} /> : tab === "quick" ? <QuickAddTab meal={meal} day={day} /> : <SavedTab meal={meal} day={day} />}
     </SheetScreen>
   );
 }
 
 // ---------------------------------------------------------------- Search: our saved and recent foods first, then our catalogue, then Open Food Facts
 
-function SearchTab({ meal, initial }: { meal: MealType; initial: string }) {
+function SearchTab({ meal, initial, day }: { meal: MealType; initial: string; day: string }) {
   const c = useColours();
   const [query, setQuery] = useState(initial);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
@@ -103,8 +108,7 @@ function SearchTab({ meal, initial }: { meal: MealType; initial: string }) {
     };
   }, [q, local]);
 
-  const today = localDateKey();
-  const open = (h: Hit) => openConfirm({ drafts: [h.entry ? draftFromEntry(h.entry, "search") : draftFromFood(h.food, "search", { shared: h.shared })], meal, date: today });
+  const open = (h: Hit) => openConfirm({ drafts: [h.entry ? draftFromEntry(h.entry, "search") : draftFromFood(h.food, "search", { shared: h.shared })], meal, date: day });
   const { data: profile } = useProfile();
   const response = isBodyResponse(profile?.body_response) ? profile.body_response : null;
   const ideas = useMemo(() => (response && response !== "not-sure" && profile ? mealIdeas(response, userProfileFromRow(profile).diet) : null), [response, profile]);
@@ -161,7 +165,7 @@ function FoodHit({ hit, onPress }: { hit: Hit; onPress: () => void }) {
 
 // ---------------------------------------------------------------- Quick add: calories, optional macros and name, no food needed
 
-function QuickAddTab({ meal }: { meal: MealType }) {
+function QuickAddTab({ meal, day }: { meal: MealType; day: string }) {
   const toast = useToast();
   const actions = useFuelActions();
   const [form, setForm] = useState({ name: "", kcal: "", protein: "", carbs: "", fat: "" });
@@ -179,7 +183,7 @@ function QuickAddTab({ meal }: { meal: MealType }) {
     setTried((n) => n + 1);
     const draft = quickAddDraft(inKcal);
     if (!draft) return;
-    actions.logFood([draftToEntry(draft, { id: randomUUID(), date: localDateKey(), time: clockTime(new Date()), meal })]);
+    actions.logFood([draftToEntry(draft, { id: randomUUID(), date: day, time: clockTime(new Date()), meal })]);
     toast(tx("screens:log.food.loggedTo", { label }));
     router.dismissAll();
   };
@@ -201,14 +205,13 @@ function QuickAddTab({ meal }: { meal: MealType }) {
 
 // ---------------------------------------------------------------- Saved meals
 
-function SavedTab({ meal }: { meal: MealType }) {
+function SavedTab({ meal, day }: { meal: MealType; day: string }) {
   const fmt = useFormat();
   const c = useColours();
   const saved = useSavedMeals();
   const actions = useFuelActions();
-  const today = localDateKey();
   const meals = saved.data ?? [];
-  const open = (m: SavedMeal) => openConfirm({ drafts: draftsFromEntries(m.items, "saved-meal"), meal, date: today });
+  const open = (m: SavedMeal) => openConfirm({ drafts: draftsFromEntries(m.items, "saved-meal"), meal, date: day });
   if (!meals.length) return <Text tone="muted">{tx("screens:log.food.noSavedMealsYetIn")}</Text>;
   return (
     <View style={{ gap: space.sm }}>

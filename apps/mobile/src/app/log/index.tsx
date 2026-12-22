@@ -11,6 +11,8 @@ import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
 import { useAiGate } from "@/data/coach";
 import { useFoodLog, useFuelActions, useSavedFoods, useSavedMeals, useTodayCores, useWater } from "@/data/fuel";
 import { FEATURES } from "@/lib/features";
+import { useFuelPickedDay } from "@/lib/fuel-day";
+import { logSheetNote } from "@4core/core/fuel-past-day";
 import { openConfirm } from "@/lib/log-draft";
 import { useFormat } from "@/lib/units";
 import { ChevronRight, fonts, radius, space, Text, useColours } from "@/ui";
@@ -32,6 +34,8 @@ export default function LogSheet() {
   const { cores } = useTodayCores();
   const actions = useFuelActions();
   const ai = useAiGate();
+  // + Log always adds to today. While Fuel shows yesterday (FEATURES.fuelPastDay) it says so, and where to go instead.
+  const pastNote = logSheetNote(useFuelPickedDay(), today);
 
   const log = food.data ?? [];
   const start = useMemo(() => logSheetStart({ log, savedMeals: savedMeals.data ?? [] }), [log, savedMeals.data]);
@@ -52,6 +56,7 @@ export default function LogSheet() {
 
   return (
     <SheetScreen title={t("screens:log.index.log")}>
+      {pastNote ? <Text variant="caption" tone="muted">{pastNote}</Text> : null}
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 48, borderRadius: radius.inner, backgroundColor: c.surface2, paddingHorizontal: space.md }}>
         <Search size={18} color={c.textMuted} />
         <TextInput

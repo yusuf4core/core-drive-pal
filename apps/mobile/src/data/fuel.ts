@@ -5,6 +5,7 @@ import { t } from "@/lib/i18n";
 import {
   addFoodLogs,
   addWater,
+  listFoodLogs,
   deleteFoodLog,
   deleteSavedMeal,
   deleteWater,
@@ -112,15 +113,16 @@ type CoreSources = {
   burnBack: boolean | undefined;
 };
 
-function coresFrom(s: CoreSources, day: string): LiveCores | null {
+/** `at`: the moment the day is worked out for. Now for today; midday of the day for an earlier one (Fuel past day). */
+function coresFrom(s: CoreSources, day: string, at?: Date): LiveCores | null {
   if (!s.profile) return null;
   const sleepHours = s.sleep ? s.sleep.duration_min / 60 : null;
   return liveCores({
     profile: userProfileFromRow(s.profile),
-    age: ageOn(s.profile.date_of_birth, Date.now()),
+    age: ageOn(s.profile.date_of_birth, at ? at.getTime() : Date.now()),
     entries: (s.food ?? []).filter((e) => e.date === day),
     waterMl: (s.water ?? []).reduce((n, w) => n + w.amount_ml, 0),
-    trainingDay: s.plan ? isTrainingDay(s.plan.programme, new Date(), s.workouts ?? [], currentWeekSetting()) : false,
+    trainingDay: s.plan ? isTrainingDay(s.plan.programme, at ?? new Date(), s.workouts ?? [], currentWeekSetting()) : false,
     // Performance closes once a workout today has at least half its planned working sets. A GPS session short of the
     // plan session counts in part.
     workoutLoggedToday: (s.workouts ?? []).some((w) => w.date === day && closesPerformance(w)),
@@ -148,6 +150,38 @@ export function useTodayCores() {
   const watch = useWatchReadiness(day);
   const settings = useSettings();
   const cores = coresFrom({ profile: profile.data, food: food.data, water: water.data, plan: plan.data, workouts: workouts.data, sleep: sleep.data, daily: daily.data, watchReadiness: watch.data, burnBack: settings.data?.burn_back }, day);
+  const refetch = () => Promise.allSettled([profile.refetch(), food.refetch(), water.refetch(), plan.refetch(), workouts.refetch(), sleep.refetch(), daily.refetch(), watch.refetch()]);
+  return { cores, loading: profile.isPending || food.isPending || water.isPending, refetch };
+}
+
+/**
+ * Food on one day (Fuel past day). Days inside the recent window come from the shared food cache, so a change shows at
+ * once; an older day is read on its own. `log` is the whole recent cache, for copying from the day before.
+ */
+export function useDayFood(day: string) {
+  const uid = useUid();
+  const recent = useFoodLog();
+  const inWindow = day >= previousDay(localDateKey(), FOOD_DAYS);
+  const older = useQuery({ queryKey: [uid ?? "-", "fuel", "food-day", day] as const, queryFn: () => listFoodLogs(db, day, day), enabled: uid !== null && !inWindow });
+  const entries = inWindow ? (recent.data ?? []).filter((e) => e.date === day) : (older.data ?? []);
+  return { entries, log: recent.data ?? [], isPending: inWindow ? recent.isPending : older.isPending, refetch: inWindow ? recent.refetch : older.refetch };
+}
+
+/** One day's targets and 4 Cores (Fuel past day): the member's details as they are now, that day's plan day and logs. */
+export function useDayCores(day: string) {
+  const today = localDateKey();
+  const [y = 1970, m = 1, d = 1] = day.split("-").map(Number);
+  const at = day === today ? undefined : new Date(y, m - 1, d, 12);
+  const profile = useProfile();
+  const food = useDayFood(day);
+  const water = useWater(day);
+  const plan = useActivePlan();
+  const workouts = useWeekWorkouts(at);
+  const sleep = useSleep(day);
+  const daily = useDailyProgress(day);
+  const watch = useWatchReadiness(day);
+  const settings = useSettings();
+  const cores = coresFrom({ profile: profile.data, food: food.entries, water: water.data, plan: plan.data, workouts: workouts.data, sleep: sleep.data, daily: daily.data, watchReadiness: watch.data, burnBack: settings.data?.burn_back }, day, at);
   const refetch = () => Promise.allSettled([profile.refetch(), food.refetch(), water.refetch(), plan.refetch(), workouts.refetch(), sleep.refetch(), daily.refetch(), watch.refetch()]);
   return { cores, loading: profile.isPending || food.isPending || water.isPending, refetch };
 }
@@ -317,10 +351,11 @@ export function useFuelActions() {
       haptic.warning();
       toast(t("screens:data.fuel.removedFromFuel"), "default", { action: { label: t("screens:data.fuel.undo"), onPress: () => addFood.mutate({ uid, entries: [entry] }, failed(t("screens:data.fuel.restoreThat"))) } });
     },
-    addWater: (ml: number) => {
+    /** `day`: the day it counts for (Fuel past day); today when left out. */
+    addWater: (ml: number, day?: string) => {
       crumbSave("water");
       const now = new Date().toISOString();
-      const row: WaterRow = { id: randomUUID(), user_id: uid, logged_on: localDateKey(), logged_at: now, amount_ml: Math.round(ml), created_at: now, updated_at: now };
+      const row: WaterRow = { id: randomUUID(), user_id: uid, logged_on: day ?? localDateKey(), logged_at: now, amount_ml: Math.round(ml), created_at: now, updated_at: now };
       addWaterM.mutate({ uid, row }, failed(t("screens:data.fuel.addWater")));
       void track("log_water");
       haptic.tap();

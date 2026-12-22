@@ -25,8 +25,16 @@ import { useFormat } from "@/lib/units";
 const itemsText = (n: number) => t("screens:tabs.fuel.itemLogged", { count: n });
 import { MealsSkeleton } from "@/components/Skeletons";
 import { locale } from "@4core/core/i18n";
+import { FuelDayScreen } from "@/components/fuel/FuelDayScreen";
+import { FEATURES } from "@/lib/features";
 
 export default function FuelScreen() {
+  // Fuel with a day selector is a proposal behind a flag. Off: Fuel below, exactly as on main.
+  return FEATURES.fuelPastDay ? <FuelDayScreen /> : <ClassicFuelScreen />;
+}
+
+/** Fuel as on main. Its body is pinned by tests/fuel-past-day-flag.test.ts. */
+function ClassicFuelScreen() {
   const fmt = useFormat();
   const c = useColours();
   const toast = useToast();

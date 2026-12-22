@@ -8,6 +8,8 @@ import { router } from "expo-router";
 import { Check, ChevronDown, ChevronUp } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
+import { localDateKey } from "@4core/core/data";
+import { LogDayTag } from "@/components/fuel/DaySelector";
 import { DraftEditor } from "@/components/fuel/DraftEditor";
 import { MealChips } from "@/components/fuel/MealChips";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
@@ -81,6 +83,8 @@ export default function ConfirmScreen() {
       subtitle={drafts.length > 1 ? t("screens:log.confirm.ofItems", { chosen: chosen.length, drafts: drafts.length, energy: fmt.energy(kcal) }) : `${fmt.energy(kcal)}`}
       footer={<Button label={editing ? t("screens:log.confirm.saveChanges") : chosen.length > 1 ? t("screens:log.confirm.addItemsTo", { chosen: chosen.length, label }) : t("screens:log.confirm.addTo", { label })} onPress={save} disabled={invalid || chosen.length === 0} />}
     >
+      {/* Which day it goes to, when that is not today (Fuel past day). Nothing for today, as before. */}
+      <LogDayTag day={editing?.date ?? pending.date} today={localDateKey()} />
       <MealChips value={meal} onChange={setMeal} />
       {drafts.length === 1 && pending.labels?.[drafts[0]!.key] ? <Text variant="caption" style={{ color: c.accentText }}>{pending.labels[drafts[0]!.key]}</Text> : null}
       {drafts.length === 1 ? (
