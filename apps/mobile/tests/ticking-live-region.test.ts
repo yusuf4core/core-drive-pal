@@ -18,7 +18,7 @@ const TICKING =
   /formatClock|formatDuration|togetherClock|movingSec|restRemainingSec|restElapsedSec|activeSetElapsedSec|elapsedSec|timerSeconds|sharedRestLeft|resendSecondsLeft|Date\.now\(\)|\bnow\b|Math\.floor\(\w+ \/ 60\)/;
 /** Live regions in ticking screens that change on an event, not on the clock. Matched on the element's source. */
 const EVENT_REGIONS: Array<{ file: string; shows: RegExp; why: string }> = [
-  { file: "src/app/run/index.tsx", shows: /GPS_STATUS_TEXT\[run\.status\]/, why: "Recording or Paused: changes on status only" },
+  { file: "src/app/run/index.tsx", shows: /\{status\.shown\}/, why: "Recording or Paused (runStatusLine): changes on status only" },
   { file: "src/components/EmailCodeForm.tsx", shows: /\{note\}/, why: "“New code sent”: set once on resend" },
 ];
 
