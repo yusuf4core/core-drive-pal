@@ -10,6 +10,9 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
   Still a big design change: it goes to your Ready list, never merged by me.
 - **17:19 UTC: ease-of-use fixes 1 (#117) failed its UX review on the simulator:** the Squad scroll fix does not work, and the
   muscle map and the line under it can disagree. Both reviews’ findings went to its builder in one round. Not merged.
+- **17:19 UTC: a builder is merging main into #102 (date of birth lock)** to clear its conflict in `apps/mobile/src/ui/keyboard.tsx`
+  (a merge commit, no rebase; back end tests on the local stack when its turn comes). It then needs a code confirmation at the
+  new head before the Ready entry is good again. Seven agents running.
 - **Resumed 22 Dec 17:13 UTC after the usage limit (stopped 14:04 UTC; about three hours lost).** All seven agents had
   been cut off mid-step with nothing posted, and all seven are running again from where they stopped: Plus stage 1L
   (#118, now at `89f02c8`), Today fix round 1 (#119), Follow-ups 5 fix round 2 (#120), the #117 UX review, the #116
