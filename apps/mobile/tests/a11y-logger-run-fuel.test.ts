@@ -172,6 +172,11 @@ describe("A-025 and the run figures' spoken labels", () => {
     expect(live).toContain("if (!settled) return;");
     expect(live).toContain("if (!music) setPanel(null);");
     expect(live).toContain("const panelHeight = music ? (panel?.height ?? null) : null;");
+    // The room counts what is drawn: the panel's gap, and the together strip as measured, with its gap.
+    const panelBox = elementAt(live, live.indexOf("<MusicPanel") - 2);
+    expect(panelBox).toContain("<View style={{ marginBottom: RUN_PANEL_GAP }}>");
+    const stripBox = elementAt(live, live.indexOf("<TogetherStrip") - 2);
+    expect(stripBox).toContain("<View onLayout={(e) => setStrip(e.nativeEvent.layout.height)} style={{ marginBottom: strip > 0 ? RUN_PANEL_GAP : 0 }}>");
     // Every word in the panel takes the cap.
     const player = read("src/components/music/MusicPlayer.tsx");
     for (const part of ["SlimBar", "FullPanel", "Pill"]) {
@@ -191,9 +196,13 @@ describe("A-025 and the run figures' spoken labels", () => {
     expect(prop(pressable, "accessibilityHint")).toBe("a11y.hint");
   });
 
-  test("the status line still says paused or auto-paused after a crash", () => {
+  test("the status line still says paused or auto-paused after a crash, on one line whatever it says", () => {
     const status = elementAt(live, live.indexOf('accessibilityLiveRegion="polite"'));
-    expect(status).toContain("{runStatusLine({ status: run.status, words: GPS_STATUS_TEXT[run.status], recovered })}");
+    expect(status).toContain("{runStatusLine({ status: run.status, words: GPS_STATUS_TEXT[run.status], recovered })}</Text>");
+    // A wrap would change the header's height at a stop, and with it the figures' area (runFiguresRoom).
+    expect(prop(status, "numberOfLines")).toBe("RUN_FIXED.statusLines");
+    expect(status).toContain(" adjustsFontSizeToFit ");
+    expect(prop(status, "minimumFontScale")).toBe("RUN_FIXED.statusMinScale");
     expect(live).not.toContain('recovered ? tx("screens:run.index.unfinishedSession")');
   });
 
@@ -226,7 +235,10 @@ describe("A-025 and the run figures' spoken labels", () => {
     }
     expect(points(/minHeight: (touch \+ 8),/.exec(fn(run, "Pill"))?.[1] ?? "0")).toBeGreaterThanOrEqual(touch);
     const pause = elementAt(live, live.indexOf('accessibilityLabel={tx("screens:run.index.pause")}'));
-    expect(pause).toContain("width: 96, height: 96");
+    expect(pause).toContain("width: RUN_FIXED.controls, height: RUN_FIXED.controls");
+    // The row keeps Pause's height when Finish and Resume show, so a pause never changes the figures' area.
+    const row = elementAt(live, live.indexOf("{paused ? ("));
+    expect(row).toContain("<View style={{ height: RUN_FIXED.controls, flexDirection: \"row\"");
   });
 
   test("time and pace are timers read in words, never live regions", () => {

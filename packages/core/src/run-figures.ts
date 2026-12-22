@@ -84,6 +84,15 @@ export function runNotesHeight(count: number, fontScale = 1): number {
 export const RUN_PANEL_GAP = 16;
 
 /**
+ * What runFiguresRoom needs to stay true: everything outside the measured area keeps its height whatever the session
+ * is doing. The status line is always one line, shrunk to fit (never below `minScale`, then cut short on screen,
+ * while a screen reader still hears every word), so “Unfinished session, auto-paused”, or a longer wording in another
+ * language, never adds a line at a stop. The controls row is always as tall as Pause (`controls`), so Finish and
+ * Resume (56 points) take the same room as Pause (96), and a pause never lets the music panel back.
+ */
+export const RUN_FIXED = { statusLines: 1, statusMinScale: 0.6, controls: 96 } as const;
+
+/**
  * The height of the figures’ area, worked out rather than measured, so it never depends on whether a note is showing
  * or how long it is. `area` is the measured height of the part of the screen that holds the music panel, the figures
  * and the notes (it does not change when any of them do). `panelHeight` is the music panel’s measured height (null

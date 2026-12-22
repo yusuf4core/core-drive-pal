@@ -2,7 +2,7 @@ import { t as tx } from "@/lib/i18n";
 import { averagePace, currentPace, distanceUnitFor, formatGpsDistance, formatGpsPace, GPS_KINDS, GPS_STATUS_TEXT, gpsKind, gpsMusicSession, movingSec, paceUnit, runStats, runSummaryTitle, splitRows, type GpsKind, type GpsRun } from "@4core/core/gps-run";
 import { sessionTypeFor } from "@4core/core/music";
 import { cuesForKind } from "@4core/core/run-cues";
-import { runFigureSizes, runFiguresRoom, runGiveWay, runNotesHeight, runStatusLine, RUN_NOTE, RUN_PANEL_GAP, spokenRunDistance, spokenRunPace, spokenRunTime, type RunGiveWay } from "@4core/core/run-figures";
+import { runFigureSizes, runFiguresRoom, runGiveWay, runNotesHeight, runStatusLine, RUN_FIXED, RUN_NOTE, RUN_PANEL_GAP, spokenRunDistance, spokenRunPace, spokenRunTime, type RunGiveWay } from "@4core/core/run-figures";
 import { formatDuration } from "@4core/core/tracking";
 import { entryCredit, performanceLine } from "@4core/core/workout-credit";
 import { randomUUID } from "expo-crypto";
@@ -293,9 +293,11 @@ function Live({ run, onLeave }: { run: GpsRun; onLeave: () => void }) {
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
         <View style={{ flex: 1 }}>
           <Text variant="label" style={{ color: DARK.muted }} numberOfLines={1}>{run.title}</Text>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs, minWidth: 0 }}>
             <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: run.status === "recording" ? immersive.live : immersive.paused }} />
-            <Text variant="bodyStrong" style={{ color: DARK.text }} accessibilityLiveRegion="polite">{runStatusLine({ status: run.status, words: GPS_STATUS_TEXT[run.status], recovered })}</Text>
+            {/* One line whatever it says (RUN_FIXED), so a stop never changes the header's height. A screen reader still
+                hears the whole text, shrunk or cut short. */}
+            <Text variant="bodyStrong" numberOfLines={RUN_FIXED.statusLines} adjustsFontSizeToFit minimumFontScale={RUN_FIXED.statusMinScale} style={{ color: DARK.text, flexShrink: 1 }} accessibilityLiveRegion="polite">{runStatusLine({ status: run.status, words: GPS_STATUS_TEXT[run.status], recovered })}</Text>
           </View>
         </View>
         {cuesForKind(run.kind) ? <CuesButton /> : null}
@@ -330,7 +332,8 @@ function Live({ run, onLeave }: { run: GpsRun; onLeave: () => void }) {
         )}
       </View>
 
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.lg }}>
+      {/* As tall as Pause whether Pause or Finish and Resume show, so a pause never changes the figures' area. */}
+      <View style={{ height: RUN_FIXED.controls, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.lg }}>
         {paused ? (
           <>
             <Pill label={tx("screens:run.index.finish2")} icon={<Square size={18} color={DARK.text} fill={DARK.text} />} onPress={finish} wide />
@@ -341,7 +344,7 @@ function Live({ run, onLeave }: { run: GpsRun; onLeave: () => void }) {
             onPress={() => { haptic.tap(); void pauseGpsSession(); }}
             accessibilityRole="button"
             accessibilityLabel={tx("screens:run.index.pause")}
-            style={({ pressed }) => ({ width: 96, height: 96, borderRadius: 48, backgroundColor: fixed.white, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}
+            style={({ pressed }) => ({ width: RUN_FIXED.controls, height: RUN_FIXED.controls, borderRadius: RUN_FIXED.controls / 2, backgroundColor: fixed.white, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}
           >
             <Pause size={36} color={fixed.black} fill={fixed.black} />
           </Pressable>

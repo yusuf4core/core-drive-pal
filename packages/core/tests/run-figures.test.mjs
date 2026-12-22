@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { musicBarA11y, musicBarTap, runFigureSizes, runFiguresFit, runFiguresRoom, runGiveWay, runNotesHeight, runStatusLine, RUN_NOTE, spokenRunDistance, spokenRunPace, spokenRunTime } from "../src/run-figures.ts";
+import { musicBarA11y, musicBarTap, runFigureSizes, runFiguresFit, runFiguresRoom, runGiveWay, runNotesHeight, runStatusLine, RUN_FIXED, RUN_NOTE, spokenRunDistance, spokenRunPace, spokenRunTime } from "../src/run-figures.ts";
 
 // Every expected size below is worked out by hand from the rule, not from the module:
 //   label line = ceil(18 x min(text size, 1.5)); room = available - 3 x label line - 3
@@ -219,6 +219,24 @@ describe("the status line", () => {
     expect(runStatusLine({ status: "recording", words: "Recording", recovered: true })).toBe("Unfinished session");
     expect(runStatusLine({ status: "auto-paused", words: "Auto-paused", recovered: true })).toBe("Unfinished session, auto-paused");
     expect(runStatusLine({ status: "paused", words: "Paused", recovered: true })).toBe("Unfinished session, paused");
+  });
+
+  it("takes the same height whatever it says, so the figures' area never changes at a stop", () => {
+    // Every wording differs in length (and will in every language), so the line never wraps: one line, shrunk to fit.
+    const lines = new Set();
+    for (const recovered of [false, true]) {
+      for (const status of ["recording", "paused", "auto-paused"]) lines.add(runStatusLine({ status, words: status, recovered }));
+    }
+    expect(Math.max(...[...lines].map((l) => l.length))).toBeGreaterThan(Math.min(...[...lines].map((l) => l.length)) * 2);
+    expect(RUN_FIXED.statusLines).toBe(1);
+    expect(RUN_FIXED.statusMinScale).toBeGreaterThan(0);
+    expect(RUN_FIXED.statusMinScale).toBeLessThan(1);
+  });
+
+  it("keeps the controls row as tall as Pause, so a pause or a resume changes nothing above it", () => {
+    // Pause is 96 points; Finish and Resume are 56 (48 + 8), so the row is held at 96 either way.
+    expect(RUN_FIXED.controls).toBe(96);
+    expect(48 + 8).toBeLessThanOrEqual(RUN_FIXED.controls);
   });
 });
 
