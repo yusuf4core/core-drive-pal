@@ -210,7 +210,8 @@ bunx expo install <package>
   `today`, `target`, `add` or `train`, `&age=16` for under 18): weight, body fat, skeletal muscle and waist, one
   reading a day in `body_measurements` (manual beats imported). BMI is worked out, never asked. Under 18s get no body
   fat, waist, BMI or weight-loss target. The database refuses them too: `body_measurements_youth` for readings, and
-  `profiles_youth_body` for a profile target below the newest weigh-in or with a lose goal, and for profile body fat
+  `profiles_youth_body` for a profile target below the newest weigh-in (the profile weight when there are none) or with
+  a lose goal, checked only when a target is saved or the goal turns to lose, and for profile body fat
   (as `checkTarget` and `metricsFor`). The target sheet shows that refusal as `youthTargetRefusal()` (`YouthTargetError`
   from api). Nothing is ever called ideal. Targets
   below BMI 18.5, 40 kg or faster than 1% a week are refused with the `EATING_HELP` lines. Body fat feeds lean-mass

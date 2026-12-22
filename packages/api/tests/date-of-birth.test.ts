@@ -58,6 +58,7 @@ describe("an under 18's weight target", () => {
     expect(profileRefusal({ hint: "date_of_birth_locked" })).toBeInstanceOf(DateOfBirthLockedError);
     expect(profileRefusal({ hint: "youth_target" })).toBeInstanceOf(YouthTargetError);
     expect(profileRefusal({ hint: "something else" })).toBeNull();
+    expect(profileRefusal({ hint: "youth_body_fat" })).toBeNull();
     expect(profileRefusal(null)).toBeNull();
   });
 });

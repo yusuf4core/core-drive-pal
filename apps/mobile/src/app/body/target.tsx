@@ -8,13 +8,14 @@ import { formatDate } from "@4core/core/i18n";
 import { userProfileFromRow } from "@4core/core/game-replay";
 import { formatWeight, weightToKg, weightValue } from "@4core/core/units";
 import { router } from "expo-router";
-import { useState } from "react";
-import { Linking, Pressable, View } from "react-native";
+import { useRef, useState } from "react";
+import { AccessibilityInfo, Linking, Platform, Pressable, View } from "react-native";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
 import { useAge, useBodyEntries, useSaveBodyTarget } from "@/data/body";
 import { useProfile } from "@/data/queries";
+import { useReduceMotion } from "@/lib/motion";
 import { useUnits } from "@/lib/prefs";
-import { Button, Chip, radius, space, Text, TextField, useColours, useToast } from "@/ui";
+import { Button, Chip, radius, space, Text, TextField, useColours, useToast, type KeyboardScrollRef } from "@/ui";
 
 const WEEKS = [8, 12, 16, 24, 36, 52] as const;
 const addDays = (date: string, n: number) => new Date((dayNumber(date) + n) * 86_400_000).toISOString().slice(0, 10);
@@ -53,10 +54,28 @@ export default function BodyTargetSheet() {
   const edit = <T,>(set: (v: T) => void) => (v: T) => { setRefusedBySave(null); set(v); };
 
   const done = (msg: string) => { toast(msg); router.back(); };
-  const fail = (error: unknown) => (error instanceof YouthTargetError ? setRefusedBySave(youthTargetRefusal()) : toast(t("screens:body.add.couldNotSave"), "error"));
+  // A refused save is told, as the toast it replaces was: read out on iOS, and a polite live region on the box on
+  // Android (announceForAccessibility is deprecated there from Android 16). Only a refused save: the sheet's own check,
+  // which shows the same box as the member types, is never announced. Move to useAnnounce once PR #99 merges.
+  // The box is then scrolled into view: on a small phone it opens under the pinned Save.
+  const reduceMotion = useReduceMotion();
+  const scrollRef = useRef<KeyboardScrollRef | null>(null);
+  const bringIntoView = useRef(false);
+  const fail = (error: unknown) => {
+    if (!(error instanceof YouthTargetError)) return toast(t("screens:body.add.couldNotSave"), "error");
+    const refused = youthTargetRefusal();
+    setRefusedBySave(refused);
+    bringIntoView.current = true;
+    if (Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(refused.message);
+  };
+  const boxShown = () => {
+    if (!bringIntoView.current) return;
+    bringIntoView.current = false;
+    scrollRef.current?.scrollToEnd({ animated: !reduceMotion });
+  };
 
   return (
-    <SheetScreen numberPad
+    <SheetScreen numberPad scrollRef={scrollRef}
       title={t("screens:body.goal.title")}
       subtitle={t(youth ? "screens:body.goal.youthSubtitle" : "screens:body.goal.subtitle")}
       footer={
@@ -111,11 +130,11 @@ export default function BodyTargetSheet() {
         </View>
       ) : null}
       {refusal?.support ? (
-        <View style={{ gap: space.sm, padding: space.md, borderRadius: radius.inner, borderWidth: 1, borderColor: c.borderStrong }}>
+        <View onLayout={boxShown} accessibilityLiveRegion={refusedBySave ? "polite" : "none"} style={{ gap: space.sm, padding: space.md, borderRadius: radius.inner, borderWidth: 1, borderColor: c.borderStrong }}>
           <Text variant="bodyStrong">{refusal.message}</Text>
           <Text tone="muted">{t("screens:body.goal.support")}</Text>
           {EATING_HELP.map((h) => (
-            <Pressable key={h.name} onPress={() => void Linking.openURL(h.url)} accessibilityRole="link" accessibilityLabel={`${h.name}. ${h.how}`} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
+            <Pressable key={h.name} onPress={() => void Linking.openURL(h.url)} accessibilityRole="link" accessibilityLabel={`${h.name}. ${h.how}`} style={({ pressed }) => ({ minHeight: 44, justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>
               <Text variant="label" style={{ color: c.accentText }}>{h.name}</Text>
               <Text variant="caption" tone="muted">{h.how}</Text>
             </Pressable>
