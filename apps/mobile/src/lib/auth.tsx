@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { clearQueryCache } from "./query-client";
 import { db } from "./supabase";
 import { crumb } from "@/lib/breadcrumbs";
+import { clearExportFiles } from "@/lib/export-files";
 
 type AuthState = {
   session: Session | null;
@@ -52,6 +53,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     released.add(publish);
     const { data } = db.auth.onAuthStateChange((event, session) => {
       crumb("auth", { event, signedIn: session !== null, held: holds > 0 });
+      // Every sign-out, account deletion's included: no export file (health data) stays on the phone after it.
+      if (event === "SIGNED_OUT") clearExportFiles(true);
       if (holds > 0) return;
       if (event === "SIGNED_OUT") void clearQueryCache();
       setState((s) => ({
