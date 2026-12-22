@@ -366,6 +366,12 @@ export function syncWindow(lastSyncedAt: number | null, now: number): { from: nu
 
 export type ConnectionStatus = "connected" | "not_linked" | "needs_reconnect" | "off";
 
+/** The local calendar day of a moment, as a day count, so two moments can be compared by date. */
+const calendarDay = (ms: number) => {
+  const d = new Date(ms);
+  return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000);
+};
+
 /** The words on Connected apps for each state. Short. */
 export function connectionLine(provider: Provider, status: ConnectionStatus | null, lastSyncedAt: number | null, now: number): string {
   if (status === "not_linked") return provider === "google_health" ? tx("train:activitySources.setUpTheGoogleHealth") : tx("train:activitySources.notLinkedYet");
@@ -376,7 +382,10 @@ export function connectionLine(provider: Provider, status: ConnectionStatus | nu
   if (mins < 2) return tx("train:activitySources.syncedJustNow");
   if (mins < 60) return tx("train:activitySources.syncedMinAgo", { mins });
   const hours = Math.round(mins / 60);
-  return hours < 24 ? tx("train:activitySources.syncedHAgo", { hours }) : tx("train:activitySources.syncedDAgo", { value: Math.round(hours / 24) });
+  if (hours < 24) return tx("train:activitySources.syncedHAgo", { hours });
+  // Calendar days on the phone’s clock: a sync at 23:00 two nights ago is not “yesterday” at 09:00.
+  const days = Math.max(1, calendarDay(now) - calendarDay(lastSyncedAt));
+  return days === 1 ? tx("train:activitySources.syncedYesterday") : tx("train:activitySources.syncedDAgo", { value: days });
 }
 
 // ---------------------------------------------------------------- Health Connect records

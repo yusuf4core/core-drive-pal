@@ -79,6 +79,7 @@ export const NAMESPACES = [
   "train",
   "coach",
   "links",
+  "metrics",
   "export",
   "recap",
 ] as const;

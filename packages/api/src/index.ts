@@ -28,6 +28,7 @@ export * from "./account";
 export * from "./csv-export";
 export * from "./auth";
 export * from "./connections";
+export * from "./metrics";
 export * from "./coach";
 export * from "./share-links";
 export * from "./recap";
