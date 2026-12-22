@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import {
   buildGraph, choiceMetres, isRouteActivity, loopFromNearest, loopLengthM, MAP_CACHE_MS, MAP_FAILED_MS, MAP_PAUSE_MAX_MS, MAP_PAUSE_MS, MAP_REPLY_MAX_BYTES,
-  MAP_TIMEOUT_MS, MAX_ELEMENTS, MAX_GRAPH_EDGES, MAX_GRAPH_NODES, MAX_OVERLAP_SHARE, MAX_RETRACE_SHARE, MAX_SEARCH_STEPS, overpassElements,
+  MAP_TIMEOUT_MS, MAX_ELEMENTS, MAX_GRAPH_EDGES, MAX_GRAPH_NODES, MAX_OVERLAP_SHARE, MAX_RETRACE_SHARE, MAX_SEARCH_STEPS, searchBudget, overpassElements,
   overpassQuery, ROUTE_ACTIVITIES, ROUTE_DAILY_CAP, ROUTE_DISTANCE_CHOICES, ROUTE_DISTANCE_M, ROUTE_GRID_M, ROUTE_RULES, ROUTE_TILE_M, ROUTE_TOLERANCE,
   ROUTE_USES_PER_MINUTE, routeActivityFor, routeBox, routeTile, roundStart, seededRandom, seedFrom, suggestLoops, validDistance, validStart, wayCost,
 } from "../src/route-suggest.ts";
@@ -643,6 +643,22 @@ describe("pinned limits", () => {
     expect(suggestLoops(b.elements, { ...ask, searchSteps: 20 })).toEqual({ ok: false, reason: "no-route" });
     // Never above the limit, whatever is asked.
     expect(suggestLoops(b.elements, { ...ask, searchSteps: 1e12 })).toEqual(suggestLoops(b.elements, ask));
+    expect(searchBudget()).toBe(MAX_SEARCH_STEPS);
+    expect(searchBudget(1e12)).toBe(MAX_SEARCH_STEPS);
+    expect(searchBudget(MAX_SEARCH_STEPS + 1)).toBe(MAX_SEARCH_STEPS);
+    expect(searchBudget(20)).toBe(20);
+    expect(searchBudget(-5)).toBe(0);
+    expect(searchBudget(Number.NaN)).toBe(MAX_SEARCH_STEPS);
+  });
+
+  it("builds the same graph whatever order the ways arrive in", () => {
+    const b = mapBuilder();
+    grid(b, { n: 6, step: 250 });
+    const nodes = b.elements.filter((e) => e.type === "node");
+    const ways = b.elements.filter((e) => e.type === "way");
+    const reversed = [...nodes, ...[...ways].reverse()];
+    const strip = (g) => ({ ...g, compLen: [...g.compLen.entries()] });
+    expect(strip(buildGraph(reversed, "run"))).toEqual(strip(buildGraph(b.elements, "run")));
   });
 
   it("refuses a map past each graph limit on its own", () => {

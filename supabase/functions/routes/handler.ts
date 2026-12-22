@@ -12,9 +12,11 @@
 //    of the provider: OVERPASS_URL not set, the provider paused, or the box failed in the last MAP_FAILED_MS.
 // 5. suggestLoops (packages/core/src/route-suggest.ts) and the loops go back.
 //
-// Protecting the provider: a box it failed on is remembered for MAP_FAILED_MS and not asked for again; a 429, a 5xx,
-// a timeout or no connection pauses every fetch, for every member, for MAP_PAUSE_MS (or its Retry-After, up to
-// MAP_PAUSE_MAX_MS); and members asking for the same box at once share one fetch.
+// Protecting the provider: a box that failed (our own timeout, a lost connection, any other error or an oversized
+// reply) is remembered for MAP_FAILED_MS and not asked for again, for anyone; only the provider's own 429 or 503
+// pauses every fetch, for every member, for MAP_PAUSE_MS (or its Retry-After, up to MAP_PAUSE_MAX_MS), so no member
+// can pause the others by asking for a box that is slow on purpose; and members asking for the same box at once share
+// one fetch.
 //
 // Stores nothing about the member: no start point, box, route or log line with a place in it. The map cache is keyed
 // by the query alone (a 2 km tile, an activity and a distance band; no member, no time but its own expiry) and lives
@@ -164,7 +166,8 @@ async function fetchMap(query: string, url: string, deps: RoutesDeps): Promise<F
     });
     if (!res.ok) {
       await res.body?.cancel().catch(() => {});
-      const refused = res.status === 429 || res.status >= 500;
+      // Only the provider saying it is overloaded pauses everyone. Other errors stay with this box.
+      const refused = res.status === 429 || res.status === 503;
       return refused ? { ok: false, code: "unavailable", pause: pauseFor(res.headers.get("retry-after")) } : { ok: false, code: "unavailable" };
     }
     const text = await readCapped(res, deps.maxBytes ?? MAP_REPLY_MAX_BYTES);
@@ -178,8 +181,9 @@ async function fetchMap(query: string, url: string, deps: RoutesDeps): Promise<F
     const elements = overpassElements(parsed);
     return elements ? { ok: true, elements } : { ok: false, code: "unavailable" };
   } catch {
-    // A timeout, no connection or a refused redirect: the provider is in trouble, so stop asking it for a while.
-    return { ok: false, code: "unavailable", pause: MAP_PAUSE_MS };
+    // Our own timeout, no connection or a refused redirect: remembered against this box only (MAP_FAILED_MS), never
+    // a pause for everyone, because a member could cause it on purpose with a big box in a dense city.
+    return { ok: false, code: "unavailable" };
   } finally {
     clearTimeout(timer);
   }

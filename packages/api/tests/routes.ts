@@ -29,13 +29,14 @@ export async function routesChecks(url: string, publishable: string, admin: Supa
   const run = Date.now().toString(36);
   const users: string[] = [];
   const seen: Seen[] = [];
-  let mode: "ok" | "error" | "down" | "slow" | "lag" | "huge" | "html" | "empty" | "junk" = "ok";
+  let mode: "ok" | "error" | "busy" | "down" | "slow" | "lag" | "huge" | "html" | "empty" | "junk" = "ok";
 
   const fake = Bun.serve({
     port: 0,
     async fetch(req) {
       seen.push({ body: await req.text(), headers: Object.fromEntries(req.headers.entries()), url: req.url });
       if (mode === "error") return new Response("Too many requests", { status: 429, headers: { "Retry-After": "1200" } });
+      if (mode === "busy") return new Response("Service unavailable", { status: 503 });
       if (mode === "down") return new Response("Gateway timeout", { status: 504 });
       if (mode === "lag") {
         await Bun.sleep(200);
@@ -98,6 +99,8 @@ export async function routesChecks(url: string, publishable: string, admin: Supa
   // A precise point in Hyde Park (a public park, not anyone's home), and another in the same grid square.
   const precise = { lat: 51.507512, lng: -0.167488 };
   const nearby = { lat: 51.50749, lng: -0.16752 };
+  // A point in another 2 km tile (about 5 km east, in the City), for checks that one box’s failure stays with it.
+  const elsewhere = { lat: 51.5136, lng: -0.0937 };
   const ask = (token: string | null, body: unknown) =>
     handleRoutes(new Request("http://localhost/routes", { method: "POST", headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) }), deps)
       .then(async (res) => ({ status: res.status, body: (await res.json()) as { ok: boolean; code?: string; loops?: Array<{ distanceM: number; points: number[][] }>; attribution?: string } }));
@@ -199,17 +202,31 @@ export async function routesChecks(url: string, publishable: string, admin: Supa
     shift = 0;
     await resetUses(cy.id);
 
-    // A 5xx pauses too.
+    // A 503 (the provider saying it is overloaded) pauses every fetch too, for MAP_PAUSE_MS without a Retry-After.
+    mode = "busy";
+    clearMapCache();
+    await resetUses(bo.id);
+    fetched = seen.length;
+    const busy = await ask(bo.token, { activity: "run", distanceM: 5000, start: precise });
+    const busyOther = await ask(cy.token, { activity: "walk", distanceM: 5000, start: elsewhere });
+    check("routes: a provider 503 is “unavailable” and pauses every fetch", busy.body.code === "unavailable" && busyOther.body.code === "unavailable" && seen.length === fetched + 1, { fetched: seen.length - fetched });
+    await resetUses(cy.id);
+
+    // Any other 5xx (a 504 here) stays with that box: another member in another tile is still fetched.
     mode = "down";
     clearMapCache();
     await resetUses(bo.id);
     fetched = seen.length;
     const down = await ask(bo.token, { activity: "run", distanceM: 5000, start: precise });
-    const downOther = await ask(cy.token, { activity: "walk", distanceM: 5000, start: precise });
-    check("routes: a provider 5xx is “unavailable” and pauses every fetch", down.body.code === "unavailable" && downOther.body.code === "unavailable" && seen.length === fetched + 1, { fetched: seen.length - fetched });
+    const downAgain = await ask(cy.token, { activity: "run", distanceM: 5000, start: precise });
+    check("routes: a provider 504 is “unavailable”, and that box is not asked for again by anyone", down.body.code === "unavailable" && downAgain.body.code === "unavailable" && seen.length === fetched + 1, { fetched: seen.length - fetched });
+    mode = "ok";
+    const downOther = await ask(cy.token, { activity: "run", distanceM: 5000, start: elsewhere });
+    check("routes: a 504 does not pause another member in another tile", downOther.status === 200 && downOther.body.code !== "unavailable" && seen.length === fetched + 2, { fetched: seen.length - fetched, code: downOther.body.code });
     await resetUses(cy.id);
 
-    // A timeout: “unavailable” without waiting for the provider, and a pause.
+    // Our own timeout: “unavailable” without waiting for the provider, remembered against that box only. A member
+    // cannot pause everyone by asking for a box that is slow on purpose.
     mode = "slow";
     clearMapCache();
     await resetUses(bo.id);
@@ -217,8 +234,15 @@ export async function routesChecks(url: string, publishable: string, admin: Supa
     const t0 = performance.now();
     const slow = await ask(bo.token, { activity: "run", distanceM: 5000, start: precise });
     check("routes: a provider that does not answer in time is “unavailable”, without waiting for it", slow.body.code === "unavailable" && performance.now() - t0 < 1400, { body: slow.body, ms: Math.round(performance.now() - t0) });
-    const afterSlow = await ask(bo.token, { activity: "walk", distanceM: 5000, start: precise });
-    check("routes: a timeout pauses every fetch", afterSlow.body.code === "unavailable" && seen.length === fetched + 1, { fetched: seen.length - fetched });
+    check("routes: the timed-out fetch’s use is kept", (await usesOf(bo.id)).length === 1, (await usesOf(bo.id)).length);
+    const slowAgain = await ask(cy.token, { activity: "run", distanceM: 5000, start: precise });
+    check("routes: the timed-out box is not asked for again, and that use goes back", slowAgain.body.code === "unavailable" && seen.length === fetched + 1 && (await usesOf(cy.id)).length === 0, { fetched: seen.length - fetched });
+    mode = "ok";
+    const afterSlow = await ask(cy.token, { activity: "run", distanceM: 5000, start: elsewhere });
+    check("routes: member A’s timed-out box does not stop member B in another tile", afterSlow.status === 200 && afterSlow.body.code !== "unavailable" && seen.length === fetched + 2 && (await usesOf(cy.id)).length === 1, { fetched: seen.length - fetched, code: afterSlow.body.code });
+    const sameTileOther = await ask(cy.token, { activity: "walk", distanceM: 5000, start: precise });
+    check("routes: nor member B in the same tile with another box", sameTileOther.body.code !== "unavailable" && seen.length === fetched + 3, { fetched: seen.length - fetched, code: sameTileOther.body.code });
+    await resetUses(cy.id);
 
     // Not map data, and an oversized reply: the box is remembered as failed and not asked for again.
     mode = "html";

@@ -178,10 +178,11 @@ export const MAP_TIMEOUT_MS = 12_000;
 /** How long a map box is kept in the function's memory, and how many boxes at most. */
 export const MAP_CACHE_MS = 6 * 3_600_000;
 export const MAP_CACHE_BOXES = 24;
-/** A box the provider failed on (too big, not a map, an error) is not asked for again for this long. */
+/** A box that failed (too big, not a map, an error, our own timeout, a lost connection) is not asked for again, by
+ * anyone, for this long. Only that box: other boxes are still fetched. */
 export const MAP_FAILED_MS = 10 * 60_000;
-/** After the provider refuses or fails (429, 5xx, a timeout, no connection), no box is fetched for anyone for this
- * long, or for as long as its Retry-After asks, up to MAP_PAUSE_MAX_MS. */
+/** After the provider itself says it is overloaded (429 or 503), no box is fetched for anyone for this long, or for as
+ * long as its Retry-After asks, up to MAP_PAUSE_MAX_MS. Nothing a member can cause on purpose pauses everyone. */
 export const MAP_PAUSE_MS = 5 * 60_000;
 export const MAP_PAUSE_MAX_MS = 30 * 60_000;
 
@@ -499,6 +500,11 @@ export type RouteLoop = {
 
 export type RouteSuggestion = { ok: true; loops: RouteLoop[] } | { ok: false; reason: "no-route" | "too-big" };
 
+/** The search budget for a request: what it asks for, never above MAX_SEARCH_STEPS and never below 0. */
+export function searchBudget(asked?: number): number {
+  return Number.isFinite(asked) ? Math.max(0, Math.min(MAX_SEARCH_STEPS, asked!)) : MAX_SEARCH_STEPS;
+}
+
 /** `searchSteps` lowers the search budget (never above MAX_SEARCH_STEPS); the function never sets it. */
 export type SuggestInput = { activity: RouteActivity; start: LatLng; distanceM: number; seed?: number; max?: number; searchSteps?: number };
 
@@ -544,7 +550,7 @@ export function suggestLoops(elements: readonly OsmElement[], input: SuggestInpu
   const minCost = Math.min(...Object.values(ROUTE_RULES[activity]).map((r) => r.cost)) * (activity === "hike" ? 0.85 : 1);
   const random = seededRandom(input.seed ?? seedFrom(`${activity}:${Math.round(distanceM)}:${start.lat.toFixed(5)}:${start.lng.toFixed(5)}`));
   const base = random() * 2 * Math.PI;
-  const budget: Budget = { steps: Math.min(MAX_SEARCH_STEPS, input.searchSteps ?? MAX_SEARCH_STEPS) };
+  const budget: Budget = { steps: searchBudget(input.searchSteps) };
   const here = { lat: g.lat[s]!, lng: g.lng[s]! };
   const candidates: Candidate[] = [];
 
