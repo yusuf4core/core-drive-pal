@@ -3,7 +3,7 @@
 // the member taps Apply, and each says why. Not a tab: opened from the round button on each tab, or the Log sheet.
 import type { CoachMessage } from "@4core/api";
 import { applyPlanChange, capReachedText, COACH_MESSAGE_MAX, CRISIS_HELP, EATING_HELP, planChangeTitle, starterQuestions, usesLeftText, type PlanChange, type SupportKind } from "@4core/core/coach";
-import { stackBesideFigure } from "@4core/core/display";
+import { minimalBackButton, stackBesideFigure } from "@4core/core/display";
 import { exerciseById } from "@4core/core/exercises";
 import { formatDate, weekdayName } from "@4core/core/i18n";
 import { WEEKDAY_SHORT } from "@4core/core/plan-editor";
@@ -40,7 +40,8 @@ export default function CoachScreen() {
   const toast = useToast();
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
-  const stackHeader = stackBesideFigure(useWindowDimensions().fontScale);
+  const { fontScale } = useWindowDimensions();
+  const stackHeader = stackBesideFigure(fontScale);
   const status = useCoachStatus();
   const messages = useCoachMessages();
   const clear = useClearCoach();
@@ -82,7 +83,7 @@ export default function CoachScreen() {
 
   return (
     <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={headerHeight} style={{ flex: 1, backgroundColor: c.bg }}>
-      <Stack.Screen options={{ title: t("coach:screen.title"), headerRight: rows.length ? () => <IconButton icon={<Ellipsis size={20} color={c.text} />} label={t("coach:screen.options")} variant="plain" size={36} onPress={menu} /> : undefined }} />
+      <Stack.Screen options={{ title: t("coach:screen.title"), headerBackButtonDisplayMode: minimalBackButton(fontScale) ? "minimal" : "default", headerRight: rows.length ? () => <IconButton icon={<Ellipsis size={20} color={c.text} />} label={t("coach:screen.options")} variant="plain" size={36} onPress={menu} /> : undefined }} />
       {/* At accessibility text sizes the uses left go under the line, so the line takes the full width. Both layouts set
           every flex value, so a change of text size while the screen is open leaves nothing stale. */}
       <View style={{ flexDirection: stackHeader ? "column" : "row", justifyContent: "space-between", alignItems: stackHeader ? "flex-start" : "center", gap: stackHeader ? space.xs : space.md, paddingHorizontal: space.lg, paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: c.border }}>
@@ -223,6 +224,9 @@ function Composer({ bottom, busy, onSend, onStop }: { bottom: number; busy: bool
   const keyboard = useKeyboardOpen();
   const [body, setBody] = useState("");
   const dictation = useDictation(setBody);
+  // A multiline field keeps the height it grew to at a larger text size after the size goes back down. A new field for
+  // each text size starts from its content again (the words are kept: they live here, not in the field).
+  const { fontScale } = useWindowDimensions();
   useEffect(() => {
     if (dictation.error) toast(dictation.error, "error");
   }, [dictation.error, toast]);
@@ -242,6 +246,7 @@ function Composer({ bottom, busy, onSend, onStop }: { bottom: number; busy: bool
         onPress={() => (dictation.listening ? dictation.stop() : void dictation.start())}
       />
       <TextInput
+        key={fontScale}
         testID="coach-input"
         value={body}
         onChangeText={setBody}
