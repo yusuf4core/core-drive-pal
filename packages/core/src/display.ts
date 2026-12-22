@@ -51,6 +51,17 @@ export function stackBesideFigure(fontScale: number): boolean {
   return fontScale >= ACCESSIBILITY_TEXT_SCALE;
 }
 
+/**
+ * The text size from which a native Back button shows its chevron alone. iOS reports about 1.12 at xLarge and 1.24 at
+ * xxLarge; from xxLarge the back title beside a screen's title is cut to "…" on a small phone, which says nothing.
+ */
+export const MINIMAL_BACK_FROM = 1.2;
+
+/** Whether a screen's native Back button shows only its chevron (the minimal display mode) at this text size. */
+export function minimalBackButton(fontScale: number): boolean {
+  return fontScale >= MINIMAL_BACK_FROM;
+}
+
 /** How far the button's bottom edge sits above the safe area: just over the tab bar, which is taller on Android. */
 export const LOG_BUTTON_LIFT = { ios: 60, android: 86 } as const;
 

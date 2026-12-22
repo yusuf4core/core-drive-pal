@@ -7,7 +7,7 @@
 // adjustable actions: swipe up and down on iOS, the actions menu on Android. Focus moves to the new card after each
 // move, so the Share button always belongs to the card being read. A double tap goes to the next card, as a tap does
 // (storyActivation), and the card takes it as an action rather than a touch, so it can never land on Share below a
-// card taller than its page. On the last card it does nothing: Done is the way out.
+// card taller than its page. On the last card it closes, as Done does, which is what that card's hint points to.
 import { t } from "@/lib/i18n";
 import type { Story, StoryCard } from "@4core/core/recap";
 import { Share2, X } from "lucide-react-native";
@@ -17,9 +17,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ShareCardView } from "@/components/share/ShareCardView";
 import { comparisonArt } from "@/components/share/art";
 import { useReduceMotion } from "@/lib/motion";
-import { Button, IconButton, radius, shareColours, space, Text, useColours, useScheme } from "@/ui";
+import { Button, duration, ease, IconButton, radius, shareColours, space, Text, useColours, useScheme } from "@/ui";
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useBoldText, useScreenReader } from "@/ui/system-settings";
-import { storyActivation, storyArtWidth, storyFooter, storyMoreBelow, storyOverflows, storyTap } from "@4core/core/story-layout";
+import { storyActivation, storyArtWidth, storyFooter, storyMoreAbove, storyMoreBelow, storyOverflows, storyTap } from "@4core/core/story-layout";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { figureLayout } from "./figure";
 import { StoryShareSheet } from "./StoryShareSheet";
@@ -150,7 +151,8 @@ export function StoryViewer({ story, kind, onClose }: Props) {
             onAdjust={(d) => go(Math.min(total - 1, at + d), true)}
             onActivate={() => {
               const next = storyActivation(at, total);
-              if (next !== null) go(next, true);
+              if (next === "done") onClose();
+              else if (next !== null) go(next, true);
             }}
             onShare={() => setSharing(x)}
             onDone={onClose}
@@ -208,9 +210,11 @@ function Page({ ref, card, width, height, bottomInset, current, place, lastCard,
   const scrolled = useRef(0);
   const [sizes, setSizes] = useState({ content: 0, page: 0 });
   const [more, setMore] = useState(false);
+  const [above, setAbove] = useState(false);
   const overflows = storyOverflows(sizes.content, sizes.page);
   useEffect(() => {
     setMore(storyMoreBelow(sizes.content, sizes.page, scrolled.current));
+    setAbove(storyMoreAbove(sizes.content, sizes.page, scrolled.current));
   }, [sizes.content, sizes.page]);
   // The scroll bar flashes once when an overflowing card comes on screen; the fade below the text says so still.
   useEffect(() => {
@@ -234,6 +238,8 @@ function Page({ ref, card, width, height, bottomInset, current, place, lastCard,
             scrolled.current = e.nativeEvent.contentOffset.y;
             const m = storyMoreBelow(sizes.content, sizes.page, scrolled.current);
             setMore((was) => (was === m ? was : m));
+            const a = storyMoreAbove(sizes.content, sizes.page, scrolled.current);
+            setAbove((was) => (was === a ? was : a));
           }}
           scrollEventThrottle={32}
         >
@@ -260,7 +266,8 @@ function Page({ ref, card, width, height, bottomInset, current, place, lastCard,
             accessibilityActions={[
               { name: "increment", label: t("recap:screen.next") },
               { name: "decrement", label: t("recap:screen.previous") },
-              ...(android ? [lastCard ? { name: "activate" } : { name: "activate", label: t("recap:screen.next") }] : []),
+              // On the last card a double tap closes, as Done does (storyActivation), and TalkBack says so.
+              ...(android ? [{ name: "activate", label: lastCard ? t("recap:screen.close") : t("recap:screen.next") }] : []),
             ]}
             onAccessibilityAction={(e) => {
               const name = e.nativeEvent.actionName;
@@ -310,19 +317,14 @@ function Page({ ref, card, width, height, bottomInset, current, place, lastCard,
               ) : null}
           </Pressable>
         </ScrollView>
+        {above ? (
+          // Once the card has scrolled, a fade at its top, so the words never run hard against the date line. It fades
+          // in, or with Reduce Motion simply appears (storyMoreAbove).
+          <ScrollFade edge="top" id={card.id} still={still} />
+        ) : null}
         {more ? (
           // A still fade at the foot of the card while more of it is below.
-          <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: "absolute", start: 0, end: 0, bottom: 0, height: space.huge }}>
-            <Svg width="100%" height="100%">
-              <Defs>
-                <LinearGradient id={`more-${card.id}`} x1="0" y1="0" x2="0" y2="1">
-                  <Stop offset="0" stopColor={c.bg as string} stopOpacity={0} />
-                  <Stop offset="1" stopColor={c.bg as string} stopOpacity={1} />
-                </LinearGradient>
-              </Defs>
-              <Rect width="100%" height="100%" fill={`url(#more-${card.id})`} />
-            </Svg>
-          </View>
+          <ScrollFade edge="bottom" id={card.id} still />
         ) : null}
       </View>
       {/* The card's own footer (storyFooter): Done comes in with the last card, so nothing moves when it appears. */}
@@ -337,5 +339,34 @@ function Page({ ref, card, width, height, bottomInset, current, place, lastCard,
         {footer.done ? <Button label={t("recap:screen.done")} variant={footer.donePrimary ? "primary" : "secondary"} onPress={onDone} /> : null}
       </View>
     </View>
+  );
+}
+
+/**
+ * A fade from the page's background over a card's top or bottom edge, where more of it is scrolled out of view. Not
+ * read by screen readers, and never in the way of a touch. `still` draws it at once; otherwise it fades in and out.
+ */
+function ScrollFade({ edge, id, still }: { edge: "top" | "bottom"; id: string; still: boolean }) {
+  const c = useColours();
+  const top = edge === "top";
+  return (
+    <Animated.View
+      entering={still ? undefined : FadeIn.duration(duration.small).easing(ease.out)}
+      exiting={still ? undefined : FadeOut.duration(duration.small).easing(ease.out)}
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{ position: "absolute", start: 0, end: 0, height: space.huge, ...(top ? { top: 0 } : { bottom: 0 }) }}
+    >
+      <Svg width="100%" height="100%">
+        <Defs>
+          <LinearGradient id={`${edge}-${id}`} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={c.bg as string} stopOpacity={top ? 1 : 0} />
+            <Stop offset="1" stopColor={c.bg as string} stopOpacity={top ? 0 : 1} />
+          </LinearGradient>
+        </Defs>
+        <Rect width="100%" height="100%" fill={`url(#${edge}-${id})`} />
+      </Svg>
+    </Animated.View>
   );
 }

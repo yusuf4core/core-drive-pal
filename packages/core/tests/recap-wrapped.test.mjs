@@ -9,14 +9,14 @@ import { readFileSync } from "node:fs";
 
 describe("a count and its unit stay on one line", () => {
   it("joins the number and “days” with a non-breaking space, so large text never leaves “days.” alone", () => {
-    expect(t("recap:cores.perfect", { count: 10 })).toBe("All 4 closed on 10 days.");
-    expect(t("recap:cores.perfect", { count: 1 })).toBe("All 4 closed on 1 day.");
-    expect(t("recap:sessions.activeDays", { count: 6 })).toBe("Something logged on 6 days.");
+    expect(t("recap:cores.perfect", { count: 10 })).toBe("All 4 closed on 10\u00a0days.");
+    expect(t("recap:cores.perfect", { count: 1 })).toBe("All 4 closed on 1\u00a0day.");
+    expect(t("recap:sessions.activeDays", { count: 6 })).toBe("Something logged on 6\u00a0days.");
   });
   it("leaves no slot and day unit apart in the recap language file", () => {
     const file = readFileSync(new URL("../languages/en-GB/recap.json", import.meta.url), "utf8");
     expect(file).not.toMatch(/\}\} days?\b/);
-    expect(JSON.parse(file).cores.perfect_other).toBe("All 4 closed on {{count}} days.");
+    expect(JSON.parse(file).cores.perfect_other).toBe("All 4 closed on {{count}}\u00a0days.");
   });
 });
 
