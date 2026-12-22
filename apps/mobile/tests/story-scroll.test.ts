@@ -7,6 +7,10 @@ import { join } from "node:path";
 
 const src = readFileSync(join(import.meta.dir, "..", "src", "components", "recap", "StoryViewer.tsx"), "utf8");
 const page = src.slice(src.indexOf("function Page("));
+const viewer = src.slice(0, src.indexOf("function Page("));
+// The card's Pressable, from its opening tag to its style (its last prop).
+const pressStart = page.indexOf("<Pressable");
+const pressable = page.slice(pressStart, page.indexOf("\n", page.indexOf("style={{", pressStart)));
 
 describe("story card scrolling", () => {
   test("the card's Pressable sits inside its ScrollView, never around it", () => {
@@ -28,5 +32,33 @@ describe("story card scrolling", () => {
     expect(page).toContain("storyMoreBelow(");
     expect(page).toContain("flashScrollIndicators()");
     expect(page).toMatch(/current && overflows && !still/);
+  });
+
+  test("the fade is drawn while more of the card is below (V4)", () => {
+    expect(page).toContain("const [more, setMore] = useState(false);");
+    expect(page).toMatch(/\{more \? \(\s*\/\/[^\n]*\n\s*<View pointerEvents="none"/);
+  });
+
+  test("a card that fits does not bounce, so a drag on it moves nothing (V8)", () => {
+    expect(page).toContain("alwaysBounceVertical={false}");
+    expect(page).not.toContain("alwaysBounceVertical={true}");
+  });
+
+  test("the tap target fills a short card, so a tap below its words still counts (V9)", () => {
+    expect(page).toContain("contentContainerStyle={{ flexGrow: 1 }}");
+    expect(pressable).toContain('style={{ flexGrow: 1, justifyContent: "center"');
+  });
+});
+
+describe("story card with a screen reader", () => {
+  test("a double tap is the card's own action, decided by storyActivation, never a touch that could land on Share", () => {
+    expect(pressable).toContain("onAccessibilityTap={onActivate}");
+    expect(pressable).toContain('if (name === "activate") onActivate();');
+    expect(pressable).toMatch(/android \? \[lastCard \? \{ name: "activate" \}/);
+    expect(viewer).toContain("const next = storyActivation(at, total);");
+    expect(viewer).toContain("if (next !== null) go(next, true);");
+    // Share opens only from its own button.
+    expect(src.match(/onPress=\{onShare\}/g)?.length).toBe(1);
+    expect(src.match(/setSharing\(x\)/g)?.length).toBe(1);
   });
 });

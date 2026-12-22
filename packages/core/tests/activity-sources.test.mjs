@@ -1,4 +1,4 @@
-import { describe, expect, it, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, it, test } from "bun:test";
 import {
   activityDate, bestDaily, canConnect, healthConnectBatch, connectionLine, duplicatesToDrop, googleHealthKind, healthConnectKind, HEALTH_CONNECT_TYPES, importedEntry,
   isAccountNotLinked, mayGoToAi, readinessFromVitals, resolveImport, sameActivity, sharedWithOthers, shouldWriteSleep, sourceRank, stravaKind,
@@ -219,6 +219,43 @@ describe("privacy and connecting", () => {
     expect(connectionLine("strava", "connected", atMin(20, 23, 50), atMin(21, 23, 50))).toBe("Synced yesterday");
     expect(connectionLine("strava", "connected", atMin(20, 0, 10), atMin(21, 0, 10))).toBe("Synced yesterday");
     expect(connectionLine("strava", "needs_reconnect", T0, T0)).toBe("Connection lost. Connect again.");
+  });
+
+  describe("across the UK clock changes", () => {
+    // The phone's clock in the UK. Times below are written in UTC, so none is ambiguous.
+    const was = process.env.TZ;
+    beforeAll(() => {
+      process.env.TZ = "Europe/London";
+    });
+    afterAll(() => {
+      if (was === undefined) delete process.env.TZ;
+      else process.env.TZ = was;
+    });
+    const utc = (month, day, hour, minute) => Date.UTC(2026, month - 1, day, hour, minute);
+    const line = (from, to) => connectionLine("strava", "connected", from, to);
+
+    it("runs on UK time", () => {
+      expect(new Date(utc(7, 1, 12, 0)).getHours()).toBe(13);
+      expect(new Date(utc(12, 1, 12, 0)).getHours()).toBe(12);
+    });
+
+    it("says the hours that really passed on the 25-hour day in October, never “yesterday” for today", () => {
+      // Sun 25 Oct 2026: 00:10 BST (23:10 UTC the day before) to 23:10 GMT is 24 hours on one calendar day.
+      expect(line(utc(10, 24, 23, 10), utc(10, 25, 23, 10))).toBe("Synced 24 h ago");
+      // 24 h 49 min: never rounded up to 25, which would be more than a calendar day.
+      expect(line(utc(10, 24, 23, 10), utc(10, 25, 23, 59))).toBe("Synced 24 h ago");
+      // 23 h 40 min on that day is never rounded up to 24: it shows 24 only once 24 hours have passed.
+      expect(line(utc(10, 24, 23, 10), utc(10, 25, 22, 50))).toBe("Synced 23 h ago");
+      // Into the next day it is yesterday, as on any other day.
+      expect(line(utc(10, 24, 23, 10), utc(10, 26, 0, 10))).toBe("Synced yesterday");
+    });
+
+    it("never says 24 h on the 23-hour day in March, where the same day cannot hold 24 hours", () => {
+      // Sun 29 Mar 2026: 00:10 GMT to 23:50 BST (22:50 UTC) is 22 h 40 min.
+      expect(line(utc(3, 29, 0, 10), utc(3, 29, 22, 50))).toBe("Synced 23 h ago");
+      // From 23:30 on the Saturday to 23:00 on the Sunday is 22 h 30 min, across midnight: hours, as under 24.
+      expect(line(utc(3, 28, 23, 30), utc(3, 29, 22, 0))).toBe("Synced 23 h ago");
+    });
   });
 });
 

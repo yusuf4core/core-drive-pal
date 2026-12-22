@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { STORY_TAP_SLOP, storyArtWidth, storyFooter, storyMoreBelow, storyOverflows, storyTap } from "../src/story-layout.ts";
+import { STORY_TAP_SLOP, storyActivation, storyArtWidth, storyFooter, storyMoreBelow, storyOverflows, storyTap } from "../src/story-layout.ts";
 
 // iPhone SE: 375 pt wide, less the card's 24 pt padding on both sides.
 const SE = 327;
@@ -94,5 +94,19 @@ describe("cue that more of the card is below", () => {
     expect(storyMoreBelow(700, 600, 97)).toBe(false);
     expect(storyMoreBelow(700, 600, 100)).toBe(false);
     expect(storyMoreBelow(500, 600, 0)).toBe(false);
+  });
+});
+
+describe("a screen reader's double tap on a card", () => {
+  it("goes to the next card, as a tap does", () => {
+    expect(storyActivation(0, 5)).toBe(1);
+    expect(storyActivation(3, 5)).toBe(4);
+  });
+
+  it("does nothing on the last card, or a lone card: Done is the way out, and Share has its own button", () => {
+    expect(storyActivation(4, 5)).toBeNull();
+    expect(storyActivation(0, 1)).toBeNull();
+    expect(storyActivation(0, 0)).toBeNull();
+    expect(storyActivation(-1, 5)).toBeNull();
   });
 });

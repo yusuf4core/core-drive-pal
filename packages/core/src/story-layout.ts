@@ -58,6 +58,15 @@ export function storyTap(down: Point, up: Point, x: number, width: number, rtl =
   return fromStart < width * STORY_BACK_ZONE ? "back" : "next";
 }
 
+/**
+ * Where a screen reader's double tap on card `index` (of `total`) goes: the next card, as a tap does, or nowhere on
+ * the last card (Done is the way out). The card takes the double tap itself, as an action. Left to the system, VoiceOver
+ * would touch the middle of the card, and on a card taller than its page that point can be below the card, on Share.
+ */
+export function storyActivation(index: number, total: number): number | null {
+  return index >= 0 && index < total - 1 ? index + 1 : null;
+}
+
 /** How close to the end, in points, still counts as having reached it. */
 export const STORY_END_SLACK = 4;
 

@@ -5,8 +5,9 @@
 //
 // A screen reader hears only the current card, as one sentence with its place ("Card 2 of 6"), and moves with the
 // adjustable actions: swipe up and down on iOS, the actions menu on Android. Focus moves to the new card after each
-// move, so the Share button always belongs to the card being read. A double tap on the last card does nothing: Done
-// is the way out.
+// move, so the Share button always belongs to the card being read. A double tap goes to the next card, as a tap does
+// (storyActivation), and the card takes it as an action rather than a touch, so it can never land on Share below a
+// card taller than its page. On the last card it does nothing: Done is the way out.
 import { t } from "@/lib/i18n";
 import type { Story, StoryCard } from "@4core/core/recap";
 import { Share2, X } from "lucide-react-native";
@@ -18,7 +19,7 @@ import { comparisonArt } from "@/components/share/art";
 import { useReduceMotion } from "@/lib/motion";
 import { Button, IconButton, radius, shareColours, space, Text, useColours, useScheme } from "@/ui";
 import { useBoldText, useScreenReader } from "@/ui/system-settings";
-import { storyArtWidth, storyFooter, storyMoreBelow, storyOverflows, storyTap } from "@4core/core/story-layout";
+import { storyActivation, storyArtWidth, storyFooter, storyMoreBelow, storyOverflows, storyTap } from "@4core/core/story-layout";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { figureLayout } from "./figure";
 import { StoryShareSheet } from "./StoryShareSheet";
@@ -147,6 +148,10 @@ export function StoryViewer({ story, kind, onClose }: Props) {
             intro={i === 0 ? intro : null}
             onTap={(side) => go(side === "back" ? at - 1 : at + 1)}
             onAdjust={(d) => go(Math.min(total - 1, at + d), true)}
+            onActivate={() => {
+              const next = storyActivation(at, total);
+              if (next !== null) go(next, true);
+            }}
             onShare={() => setSharing(x)}
             onDone={onClose}
           />
@@ -173,11 +178,13 @@ type PageProps = {
   intro: string | null;
   onTap: (side: "back" | "next") => void;
   onAdjust: (d: 1 | -1) => void;
+  /** A screen reader's double tap on the card. */
+  onActivate: () => void;
   onShare: () => void;
   onDone: () => void;
 };
 
-function Page({ ref, card, width, height, bottomInset, current, place, lastCard, intro, onTap, onAdjust, onShare, onDone }: PageProps) {
+function Page({ ref, card, width, height, bottomInset, current, place, lastCard, intro, onTap, onAdjust, onActivate, onShare, onDone }: PageProps) {
   const c = useColours();
   const scheme = useScheme();
   const ink = shareColours[scheme === "light" ? "light" : "dark"];
@@ -247,11 +254,19 @@ function Page({ ref, card, width, height, bottomInset, current, place, lastCard,
             accessibilityLabel={[intro, card.sentence, note].filter(Boolean).join(" ")}
             accessibilityValue={{ text: place }}
             accessibilityHint={hint}
+            // A double tap is the card's own action, never a touch: iOS VoiceOver calls onAccessibilityTap, and Android
+            // TalkBack's click goes to "activate" (an iOS "activate" would only add a stray item to the actions rotor).
+            onAccessibilityTap={onActivate}
             accessibilityActions={[
               { name: "increment", label: t("recap:screen.next") },
               { name: "decrement", label: t("recap:screen.previous") },
+              ...(android ? [lastCard ? { name: "activate" } : { name: "activate", label: t("recap:screen.next") }] : []),
             ]}
-            onAccessibilityAction={(e) => onAdjust(e.nativeEvent.actionName === "increment" ? 1 : -1)}
+            onAccessibilityAction={(e) => {
+              const name = e.nativeEvent.actionName;
+              if (name === "activate") onActivate();
+              else onAdjust(name === "increment" ? 1 : -1);
+            }}
             style={{ flexGrow: 1, justifyContent: "center", paddingHorizontal: space.xxl, paddingVertical: space.xxl, gap: space.md }}
           >
               {intro ? (

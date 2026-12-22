@@ -4,6 +4,21 @@ import { isWrappedDay, monthRange, previousMonth, wrappedStats, wrappedStory, HA
 import { emptyNutrients } from "../src/foods.ts";
 import { importedEntry } from "../src/activity-sources.ts";
 import { addDays as addDaysTest } from "../src/goal-phases.ts";
+import { t } from "../src/i18n.ts";
+import { readFileSync } from "node:fs";
+
+describe("a count and its unit stay on one line", () => {
+  it("joins the number and “days” with a non-breaking space, so large text never leaves “days.” alone", () => {
+    expect(t("recap:cores.perfect", { count: 10 })).toBe("All 4 closed on 10 days.");
+    expect(t("recap:cores.perfect", { count: 1 })).toBe("All 4 closed on 1 day.");
+    expect(t("recap:sessions.activeDays", { count: 6 })).toBe("Something logged on 6 days.");
+  });
+  it("leaves no slot and day unit apart in the recap language file", () => {
+    const file = readFileSync(new URL("../languages/en-GB/recap.json", import.meta.url), "utf8");
+    expect(file).not.toMatch(/\}\} days?\b/);
+    expect(JSON.parse(file).cores.perfect_other).toBe("All 4 closed on {{count}} days.");
+  });
+});
 
 const set = (weightKg, reps, done = true, setType = "working") => ({ weightKg, reps, done, setType, rpe: 7 });
 const lift = (date, sets, exerciseId = "bench-press", name = "Barbell bench press") => ({ id: `w-${date}-${exerciseId}`, date, week: 1, programmeId: "p", dayId: "d", title: "Upper A", durationMin: 45, volumeKg: 99999, prs: [], exercises: [{ exerciseId, name, isLower: false, sets }] });
@@ -278,10 +293,10 @@ describe("Strava never reaches a picture", () => {
     const story = weeklyRecap({ ...WEEK, workouts: [...["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18"].map((d) => strava(d)), cardio("2026-12-20", 5, "GPS")], earlier: [], xp: [xp("2026-12-20")], cores: [], who: ADULT, streakDays: 2 });
     const sessions = story.cards.find((c) => c.id === "sessions");
     expect(sessions.value).toBe("6");
-    expect(sessions.detail).toBe("Something logged on 6 days.");
-    expect(sessions.share).toMatchObject({ value: "1", title: "session finished", detail: "Something logged on 1 day." });
+    expect(sessions.detail).toBe("Something logged on 6\u00a0days.");
+    expect(sessions.share).toMatchObject({ value: "1", title: "session finished", detail: "Something logged on 1\u00a0day." });
     expect(sessions.stravaLeftOut).toBe(true);
-    expect(story.cards.find((c) => c.id === "streak").share.detail).toBe("1 day logged that week.");
+    expect(story.cards.find((c) => c.id === "streak").share.detail).toBe("1\u00a0day logged that week.");
   });
 
   it("gives the same weekly pictures with or without Strava", () => {
@@ -349,12 +364,12 @@ describe("no card for a 0", () => {
   it("tells the streak as today's", () => {
     const streak = weeklyRecap({ ...fullWeek, who: ADULT, streakDays: 12 }).cards.find((c) => c.id === "streak");
     expect(streak.eyebrow).toBe("Current streak");
-    expect(streak.detail).toBe("5 days logged that week.");
+    expect(streak.detail).toBe("5\u00a0days logged that week.");
   });
 
   it("counts the days a core closed in its tip", () => {
     const tip = weeklyRecap({ ...fullWeek, who: ADULT, streakDays: 12, plannedDays: 4 }).cards.at(-1);
-    expect(tip.title).toBe("Hydration closed on 2 days");
+    expect(tip.title).toBe("Hydration closed on 2\u00a0days");
   });
 });
 
@@ -374,7 +389,7 @@ describe("a Strava import never decides whether a picture exists", () => {
     const story = weeklyRecap({ ...WEEK, workouts: [strava("2026-12-15")], earlier: [], xp: [], cores: [], who: ADULT, streakDays: 3 });
     expect(pictures(story)).toEqual([]);
     // On screen the day counts, so the streak card says 1 day, never 0.
-    expect(story.cards.find((c) => c.id === "streak").detail).toBe("1 day logged that week.");
+    expect(story.cards.find((c) => c.id === "streak").detail).toBe("1\u00a0day logged that week.");
     const ringOnly = weeklyRecap({ ...WEEK, workouts: [], earlier: [], xp: [], cores: [cores("2026-12-15", 0, 100, 0, 0)], who: ADULT, streakDays: 3 });
     expect(pictures(ringOnly)).toEqual([]);
     expect(ringOnly.cards.some((c) => c.detail.startsWith("0 "))).toBe(false);

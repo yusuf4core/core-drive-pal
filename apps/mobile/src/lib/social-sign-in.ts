@@ -1,7 +1,7 @@
 // Google sign-in on the phone (and Apple, behind FEATURES.appleSignIn). The native sheet hands back an ID token, which
 // signs in to Supabase directly: no web pop-up. What happens next is decided in core (socialSignInStep).
 import { deleteMyAccount, hasProfile, signInWithIdToken, startProfile } from "@4core/api";
-import { keepNewAccount, providerFirstName, socialSignInError, socialSignInStep, type NewAccountExit, type SocialProvider, type SocialSignInStep } from "@4core/core/social-sign-in";
+import { abandonAfterSignInError, keepNewAccount, providerFirstName, socialSignInError, socialSignInStep, type NewAccountExit, type SocialProvider, type SocialSignInStep } from "@4core/core/social-sign-in";
 import { GoogleSignin, isErrorWithCode, statusCodes } from "@react-native-google-signin/google-signin";
 import * as AppleAuthentication from "expo-apple-authentication";
 import { CryptoDigestAlgorithm, digestStringAsync, randomUUID } from "expo-crypto";
@@ -75,9 +75,10 @@ export async function continueWith(provider: SocialProvider, opts: { answers?: S
   if (!token) return { kind: "cancelled" };
 
   const release = holdAuth();
+  let step: SocialSignInStep | null = null;
   try {
     const user = await signInWithIdToken(db, provider, token.token, token.nonce);
-    const step = socialSignInStep({ hasProfile: await hasProfile(db), hasAnswers: Boolean(opts.answers) });
+    step = socialSignInStep({ hasProfile: await hasProfile(db), hasAnswers: Boolean(opts.answers) });
     crumb("social:signed-in", { provider, step });
     if (step === "create-profile" && opts.answers) {
       await startProfile(db, { dateOfBirth: opts.answers.dateOfBirth, firstName: providerFirstName(token.givenName, token.fullName), marketingConsent: opts.answers.marketingConsent });
@@ -86,7 +87,10 @@ export async function continueWith(provider: SocialProvider, opts: { answers?: S
     // "finish-profile": kept, signed in and without a profile. The root layout sends it to onboarding.
     return { kind: "done", step, email: user.email };
   } catch (e) {
-    await db.auth.signOut({ scope: "local" }).catch(() => undefined);
+    // The server refused a new account's profile as under 16: it is removed, as when onboarding finds them under 16.
+    const exit = abandonAfterSignInError(step, e);
+    if (exit) await abandonNewAccount(exit);
+    else await db.auth.signOut({ scope: "local" }).catch(() => undefined);
     return { kind: "error", message: socialSignInError(e, provider) };
   } finally {
     release();

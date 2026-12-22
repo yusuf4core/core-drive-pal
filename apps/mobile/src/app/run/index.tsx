@@ -164,6 +164,8 @@ function Start() {
         {cuesForKind(kind) ? <CuesRow /> : null}
         {error ? <Text style={{ color: immersive.error }} accessibilityRole="alert">{error}</Text> : null}
       </KeyboardScroll>
+      {/* Behind the status bar, so scrolled content never runs under the clock. */}
+      <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: "absolute", top: 0, start: 0, end: 0, height: insets.top, backgroundColor: immersive.bg }} />
       <View style={{ paddingHorizontal: space.xl, paddingTop: RUN_START.gap, paddingBottom: insets.bottom + space.xl }}>
         {blocked ? (
           <Pill label={tx("screens:run.index.openSettings")} solid onPress={() => void Linking.openSettings()} />

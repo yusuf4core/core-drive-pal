@@ -195,14 +195,19 @@ export function musicBarA11y(tap: "expand" | "chooseApp" | "none"): { role: "but
  *
  * The line is always one line, shrunk and then cut short (RUN_FIXED). So what is shown puts the session’s own word
  * first and stays short: “Paused, unfinished” still fits an iPhone SE at the largest text size, and if a longer wording
- * is cut, the part left still says what the session is doing. A screen reader hears `spoken`, the whole of it:
- * “Unfinished session, paused”. (A recovered session is always paused, recoverRun in gps-run.ts, until it resumes.)
+ * is cut, the part left still says what the session is doing. A screen reader hears `spoken`, the same words as shown,
+ * whole: what is said always matches what is on screen. (A recovered session is always paused, recoverRun in
+ * gps-run.ts, until it resumes.)
  */
 export function runStatusLine(o: { status: "recording" | "paused" | "auto-paused"; words: string; recovered: boolean }): { shown: string; spoken: string } {
-  if (!o.recovered) return { shown: o.words, spoken: o.words };
-  if (o.status === "auto-paused") return { shown: t("screens:run.index.autoPausedUnfinished"), spoken: t("screens:run.index.unfinishedAutoPaused") };
-  if (o.status === "paused") return { shown: t("screens:run.index.pausedUnfinished"), spoken: t("screens:run.index.unfinishedPaused") };
-  return { shown: t("screens:run.index.recordingUnfinished"), spoken: t("screens:run.index.unfinishedSession") };
+  const shown = !o.recovered
+    ? o.words
+    : o.status === "auto-paused"
+      ? t("screens:run.index.autoPausedUnfinished")
+      : o.status === "paused"
+        ? t("screens:run.index.pausedUnfinished")
+        : t("screens:run.index.recordingUnfinished");
+  return { shown, spoken: shown };
 }
 
 /** “Time: 12 minutes 34 seconds”. */
