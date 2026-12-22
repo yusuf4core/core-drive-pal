@@ -100,8 +100,8 @@ export function sharePage(view, { id, supabaseUrl, config }) {
 <h1>${e(words.title)}</h1>
 <figure class="share-card"><img src="${e(image)}" alt="${e(words.alt)}" width="${view.width}" height="${view.height}"></figure>
 ${view.title ? `<p class="lede">${e(view.title)}</p>\n` : ""}${stats}
-<p class="share-what">${e(words.what)}</p>
 <a class="button" href="${e(join)}">${e(words.join)}</a>
+<p class="share-what">${e(words.what)}</p>
 {{stores}}
 <p class="share-report"><a href="${e(reportHref(id))}">${e(words.report)}</a></p>`;
   return layout({ title: e(words.title), description: e(words.description), robots: "noindex", banner: "app", bodyClass: "hero share", head, html }, config);

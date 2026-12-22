@@ -56,11 +56,10 @@ describe("a live link", () => {
     expect(html).toContain("<dt>Duration</dt><dd>52 min</dd>");
   });
 
-  test("says what 4Core is, before Join 4Core", async () => {
+  test("says what 4Core is, under Join 4Core (which stays near the top on a phone)", async () => {
     const { html } = await page([row]);
     const what = html.indexOf('<p class="share-what">4Core is a free app for training plans, workouts and training with friends.</p>');
-    expect(what).toBeGreaterThan(0);
-    expect(what).toBeLessThan(html.indexOf('class="button"'));
+    expect(what).toBeGreaterThan(html.indexOf('class="button"'));
   });
 
   test("Report this page emails support with the link id, and sends nothing to the back end", async () => {
