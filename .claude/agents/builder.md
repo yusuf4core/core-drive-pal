@@ -37,7 +37,8 @@ pull request for it. You do not review or merge. Another agent reviews your work
   body fat, no social pushes until they turn one on, sessions capped at 60 minutes.
 - Anything blocked on an outside approval (Apple account, Garmin, Spotify, Play review) is built behind a flag in
   `apps/mobile/src/lib/features.ts`, off by default, and tested as far as the simulator or Android allows.
-- Keep the Spotify controls. Do not remove or weaken them.
+- Keep the Spotify controls. Do not remove or weaken them. (The one exception is PR #115, where the owner asked
+  its own session to remove the Spotify Web API controls; that PR is not yours.)
 - Design changes are big or small (shared brief). A big one (a new or removed screen, navigation or tabs, onboarding,
   brand colours, fonts or logo, removing or merging a feature, a new layout for Today, Fuel, Train, Squad or Profile)
   is built on your branch with light and dark screenshots and a one-line reason, and is never merged by the lead. If
