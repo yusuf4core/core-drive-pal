@@ -33,11 +33,12 @@ You never use the owner’s account, the live back end or anyone else’s simula
   `mkdir /private/tmp/claude-501/s/639675607786/scratchpad/local-stack.lock`, each with an `owner` file saying who
   you are and when.
 - **Back end:** the local Supabase stack in Docker, started from your own worktree at the commit you were told to
-  test: `bun run local:stop`, then `bun run local:start` (never `supabase start`), then the functions in the
-  background with `FUNCTIONS_PORT_OFFSET=100 bun run functions:local-stack` (another session’s function server holds
-  the default ports and must never be stopped; if the offset is not supported on your commit, take the port-offset
-  lines from `origin/claude/public-share-links` as a local, uncommitted edit). Never read, copy or use the root
-  `.env` or the live `apps/mobile/.env`.
+  test: `bun run local:stop`, then `bun run local:start` (never `supabase start`). **Do not start a function
+  server for a walk-through:** the stack’s own edge runtime serves every function to the app at
+  `127.0.0.1:54321/functions/v1/*`. (`functions:local-stack` is only for `local:test -- functions`; another
+  session’s function server holds the default ports and must never be stopped.) Never read, copy or use the root
+  `.env` or the live `apps/mobile/.env`. `local:stop` stops the shared containers, so run it only while you hold
+  the stack lock.
 - **The app’s settings:** write your own `apps/mobile/.env` in your worktree with only
   `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, taken from the `SUPABASE_URL` and
   `SUPABASE_PUBLISHABLE_KEY` lines of the `.env.local-stack` that `local:start` wrote (they point at `127.0.0.1`;
@@ -45,14 +46,24 @@ You never use the owner’s account, the live back end or anyone else’s simula
   Google sign-in and music are off. Then your own Metro on a free port (`bunx expo start --dev-client --port <port>`),
   and open the app on your simulator with the development client’s URL for that port.
 - **Your member:** sign up in the app as a brand-new member with a made-up address at `@example.test`, a password you
-  generate, and an adult date of birth (unless the lead asks for an under-18 run). The 6-digit code arrives in the
-  local stack’s caught mail at `http://127.0.0.1:54324` (read it with its HTTP API or the page). Do not write the
+  generate, and an adult date of birth (unless the lead asks for an under-18 run). The local sign-up email
+  is Supabase’s default and shows a link, not the 6-digit code (found on the first run). Get the code with
+  `POST http://127.0.0.1:54321/auth/v1/admin/generate_link`, `type: "signup"`, the member’s email and password,
+  authorised with the local secret key from `.env.local-stack`, and only after checking that the URL is
+  `127.0.0.1` (never a live key, never a live URL; `type: "magiclink"` gives a code the app rejects). Type that
+  code into the app as a member would. Do not write the
   password in your report or in any file that is kept. You may type, log, save, change settings and message freely:
   everything lives in the local database and is wiped by the next `local:start`.
 - **Never** a permission “Allow” that reaches outside the simulator’s own data other than the app’s own prompts for
   notifications, location (while using), camera and speech, which a new member would answer; say what you answered.
   Never sign in with Google or Apple. Never a purchase. Nothing on any outside service.
-- **Afterwards:** sign out or leave the app, stop Metro and the function server you started, `bun run local:stop`,
+- **Things the first run met (22 December 2026):** `simctl openurl` asks “Open in 4Core?” first; the development
+  menu shows on first launch; the development client’s floating gear sits over the profile picture (drag it aside
+  with `touch_path`); iOS “Use Strong Password?” and “Save Password?” sheets take over typing on the account
+  screen (close the sheet, tap Not Now, type one field at a time); the simulator tool’s accessibility tree sees
+  only the gear in a development build, so work from screenshots and coordinates (there is no `zoom`: use a
+  screenshot with `scale`); the locks are folders, removed with `rm -r`.
+- **Afterwards:** sign out or leave the app, stop Metro, `bun run local:stop`,
   delete `.env.local-stack` and your `apps/mobile/.env`, shut your simulator down
   (`xcrun simctl shutdown 163FCCF5-F3ED-4D95-B1AF-CCCEA1B3B112`), and remove only your own two locks.
 
