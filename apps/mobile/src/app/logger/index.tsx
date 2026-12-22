@@ -40,7 +40,7 @@ import {
   type LiveWorkout,
 } from "@4core/core/workout-session";
 import type { SessionFeeling } from "@4core/core/session-feedback";
-import { focusAfterCue, restClockLabel, restCue, restDurationWords, restSnapshot, scheduleCue, settleCue, type PendingCue, type RestCue, type RestSnapshot } from "@4core/core/rest-announcements";
+import { focusAfterCue, keepPending, restClockLabel, restCue, restDurationWords, restSnapshot, scheduleCue, settleCue, type PendingCue, type RestCue, type RestSnapshot } from "@4core/core/rest-announcements";
 import { finishAnywayTitle, performanceLine, workingSetsDone, workoutCredit } from "@4core/core/workout-credit";
 import { restChips, startLabel, tickLabel, tickPress } from "@4core/core/set-row-labels";
 import { LoggerTogether } from "@/components/together/TogetherStrip";
@@ -600,6 +600,12 @@ function RestCues({ w, now }: { w: LiveWorkout; now: number }) {
     const cur = restSnapshot(w, Date.now());
     const next = restCue(prev.current, cur);
     prev.current = cur;
+    // The rest has gone with no cue of its own (Start set, an untick): a waiting “left” line goes with it.
+    pending.current = keepPending(pending.current, cur);
+    if (!pending.current && timer.current) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
     if (!next) return;
     const step = scheduleCue(pending.current, next, Date.now());
     pending.current = step.pending;

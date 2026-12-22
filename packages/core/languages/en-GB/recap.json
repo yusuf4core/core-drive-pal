@@ -16,7 +16,7 @@
     }
   },
   "cores": {
-    "eyebrow": "4 Cores closed",
+    "eyebrow": "4 Cores",
     "perfect_one": "All 4 closed on {{count}} day.",
     "perfect_other": "All 4 closed on {{count}} days.",
     "noPerfect": "Energy, Performance, Hydration and Recovery.",
@@ -40,10 +40,7 @@
     },
     "progressEyebrow": "Your progress",
     "gain": "+{{weight}}",
-    "progressDetail": {
-      "week": "Up on your best before that week.",
-      "month": "Up on your best before that month."
-    },
+    "progressDetail": "Up on your previous best.",
     "setsEyebrow": "Sets done",
     "workingSets_one": "working set",
     "workingSets_other": "working sets",
@@ -173,8 +170,9 @@
     "done": "Done",
     "next": "Next card",
     "previous": "Previous card",
-    "progressHintAndroid": "Use the volume keys for the next card. Next card and Previous card are also in the actions menu.",
-    "lastHint": "The last card. Use Done to close."
+    "progressHintAndroid": "Next card and Previous card are in the actions menu.",
+    "lastHint": "Use Done to close. Swipe down to go back.",
+    "lastHintAndroid": "Use Done to close. Previous card is in the actions menu."
   },
   "month": {
     "eyebrow": "Your month"

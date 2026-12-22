@@ -29,6 +29,7 @@ import { useAnalyticsConsentSync } from "@/lib/analytics-sync";
 import { withMonitoring } from "@/lib/monitoring";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { AdvancedModeSync } from "@/lib/advanced-mode";
+import { clearExportFiles } from "@/lib/export-files";
 import { DisplayProvider, useDisplay } from "@/lib/display";
 import { PrefsSync, usePrefs, usePrefsReady } from "@/lib/prefs";
 import { ScreenTracker, ShakeToReport } from "@/lib/shake";
@@ -235,6 +236,8 @@ function RootStack() {
           <Stack.Screen name="body/index" />
           <Stack.Screen name="body/add" options={sheet(c, [1])} />
           <Stack.Screen name="body/target" options={sheet(c, [1])} />
+          <Stack.Screen name="metrics/index" />
+          <Stack.Screen name="metrics/[area]" />
           <Stack.Screen name="log/session" options={sheet(c, [0.75, 1])} />
           <Stack.Screen name="log/activity" options={sheet(c, [1])} />
           <Stack.Screen name="log/save-meal" options={sheet(c, [0.5, 1])} />
@@ -317,6 +320,7 @@ function RootStack() {
         {__DEV__ && <Stack.Screen name="dev/play-fair" />}
         {__DEV__ && <Stack.Screen name="dev/together" />}
         {__DEV__ && <Stack.Screen name="dev/body" />}
+        {__DEV__ && <Stack.Screen name="dev/metrics" />}
         {__DEV__ && <Stack.Screen name="dev/recap" />}
         {__DEV__ && <Stack.Screen name="dev/wrapped" />}
         {__DEV__ && <Stack.Screen name="dev/language" />}
@@ -366,6 +370,11 @@ function RootLayout() {
   const scheme = useScheme();
   // A new language redraws every screen in it.
   const language = useLanguage();
+  // Export files left from an earlier visit go at start, apart from one made in the last few minutes, which an app it
+  // was shared to (Android) may still be reading.
+  useEffect(() => {
+    clearExportFiles(false);
+  }, []);
   if (!fontsReady) return null;
 
   return (

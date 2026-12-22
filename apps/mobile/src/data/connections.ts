@@ -19,6 +19,9 @@ export function useConnectedApps() {
   return useQuery({ queryKey: connectionKeys.list(uid ?? "-"), queryFn: () => listConnections(db), enabled: uid !== null });
 }
 
+/** The sync now running from Sync now or pull to refresh, shared by every screen. */
+let syncing: Promise<void> | null = null;
+
 /** Everything an import can change: workouts, sleep, the Cores, XP. */
 function refreshAfterImport(client: QueryClient, uid: string) {
   return Promise.allSettled([client.invalidateQueries({ queryKey: [uid] })]);
@@ -72,12 +75,18 @@ export function useConnectionActions() {
     [uid, client],
   );
 
+  // One sync at a time: a second pull while one runs waits for the same sync rather than starting another.
   const syncNow = useCallback(async () => {
     if (!uid) return;
-    const apps = await syncConnections(db, { force: true });
-    const hc = apps.find((a) => a.provider === "health_connect");
-    if (hc?.status === "connected" && healthConnectReady()) await importFromHealthConnect(hc.lastSyncedAt);
-    await refreshAfterImport(client, uid);
+    syncing ??= (async () => {
+      const apps = await syncConnections(db, { force: true });
+      const hc = apps.find((a) => a.provider === "health_connect");
+      if (hc?.status === "connected" && healthConnectReady()) await importFromHealthConnect(hc.lastSyncedAt);
+      await refreshAfterImport(client, uid);
+    })().finally(() => {
+      syncing = null;
+    });
+    return syncing;
   }, [uid, client]);
 
   return { connect, disconnect, syncNow };

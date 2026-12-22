@@ -9,6 +9,7 @@ import { Alert, Linking } from "react-native";
 import { deleteLocalPhotos } from "@/data/progress";
 import { useAuth } from "@/lib/auth";
 import { shareExport } from "@/lib/export-data";
+import { clearExportFiles } from "@/lib/export-files";
 import { spotify } from "@/lib/music/spotify";
 import { haptic } from "@/lib/haptics";
 import { appleAvailable, googleAvailable } from "@/lib/social-sign-in";
@@ -78,6 +79,8 @@ export default function AccountScreen() {
       await deleteMyAccount(db);
       // Nothing of theirs stays on this phone: progress photos kept here and the Spotify sign-in go too.
       deleteLocalPhotos();
+      // And export files: the full-data and spreadsheet exports in the cache.
+      clearExportFiles(true);
       // The server removed this phone with the account; forget its token here too.
       await clearThisPhone();
       await spotify.disconnect().catch(() => undefined);
