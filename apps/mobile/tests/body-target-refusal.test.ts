@@ -5,7 +5,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { YouthTargetError } from "@4core/api";
+import { MemberError, memberMessage, YouthTargetError } from "@4core/api";
 import { youthTargetRefusal } from "@4core/core/body-metrics";
 
 const sheet = readFileSync(join(import.meta.dir, "../src/app/body/target.tsx"), "utf8");
@@ -65,7 +65,10 @@ describe("the target sheet when a save is refused", () => {
     expect(squash(data)).toMatch(/saveBodyTarget\(db, target\), onSettled: invalidate/);
   });
 
-  test("the error the sheet checks for carries core's own words", () => {
+  test("the error the sheet checks for carries core's own words, as a MemberError", () => {
     expect(new YouthTargetError().message).toBe(youthTargetRefusal().message);
+    // Through the one rule (memberMessage) a YouthTargetError says the same, wherever else it is caught.
+    expect(new YouthTargetError()).toBeInstanceOf(MemberError);
+    expect(memberMessage(new YouthTargetError(), "fallback")).toBe(youthTargetRefusal().message);
   });
 });

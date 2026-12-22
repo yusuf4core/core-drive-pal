@@ -1,6 +1,6 @@
 // Accessibility fix PR 2 of 5 (docs/ux-audit.md): the workout logger, the GPS run screens and Fuel. Source scans,
 // one per finding, so a later change cannot quietly undo the fix. Which words go with which action is decided in core
-// (set-row-labels.ts, meal-menu.ts, own-words.ts, run-figures.ts, each with its own tests); these check that each
+// (set-row-labels.ts, meal-menu.ts, member-error.ts, run-figures.ts, each with its own tests); these check that each
 // control here passes its own words to its own action.
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -307,7 +307,7 @@ describe("A-010: the profile photo never shows a raw error", () => {
   test("only our own words reach the toast", () => {
     const photo = read("src/lib/profile-photo.ts");
     const caught = photo.slice(photo.indexOf("} catch (e) {"), photo.indexOf("} finally {"));
-    expect(caught).toContain("const words = ownErrorWords(e, ours, fallback);");
+    expect(caught).toContain("const words = memberMessage(e, fallback);");
     const toasts = caught.match(/toast\([^;]*\);/g) ?? [];
     expect(toasts).toEqual(['toast(words, "error");']);
     expect(caught).not.toMatch(/\.message|String\(e\)/);
