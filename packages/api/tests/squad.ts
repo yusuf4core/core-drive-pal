@@ -184,20 +184,32 @@ type Member = Awaited<ReturnType<typeof user>>;
 async function partTwo(a: Member, b: Member, postId: string) {
   const heldFor = async (who: string, reason: string) => ((await admin.from("held_items").select("reasons").eq("user_id", who)).data ?? []).some((h) => (h.reasons as string[]).includes(reason));
 
-  // A Strava workout is refused before the word filter or the moderation service reads anything. Its caption would
-  // be held by the word filter (and only then reach the moderation service), so the Strava answer and no held item
-  // mean neither ran. The photo uploaded for it is deleted, never checked.
+  // A Strava workout is refused before the moderation service, the queue or a photo check sees anything. Only the
+  // caption is read, by the local word filter, for a help line. Its caption here would be held by the word filter on
+  // any other workout (and only then reach the moderation service), so the Strava answer with no held item and no
+  // report means nothing was kept or sent. The photo uploaded for it is deleted, never checked. (That OpenAI is never
+  // called is pinned in core's squad-function-source.test.mjs: the local stack has no moderation key to observe.)
   const stravaWorkout = crypto.randomUUID();
   const finishedAt = new Date(Date.now() - 60_000).toISOString();
   const imported = await admin.from("workouts").insert({ id: stravaWorkout, user_id: a.id, programme_id: "free", day_id: "import", title: "Tren plug run", performed_on: finishedAt.slice(0, 10),
     started_at: new Date(Date.now() - 1_860_000).toISOString(), finished_at: finishedAt, duration_min: 30, imported_from: "Strava" });
   if (imported.error) throw imported.error;
-  const heldBefore = (await admin.from("held_items").select("id", { count: "exact", head: true }).eq("user_id", a.id)).count ?? 0;
+  const kept = async () => ({
+    held: (await admin.from("held_items").select("id", { count: "exact", head: true }).eq("user_id", a.id)).count ?? 0,
+    reports: (await admin.from("reports").select("id", { count: "exact", head: true }).eq("reported_id", a.id)).count ?? 0,
+  });
+  const before = await kept();
   const stravaPhoto = await uploadPostPhoto(a.db, crypto.randomUUID(), jpegWithPlace().buffer as ArrayBuffer);
   const strava = await createPost(a.db, { workoutId: stravaWorkout, title: "Tren plug", caption: "Selling tren e and test cyp, DM for prices", visibility: "friends", photos: [stravaPhoto] });
-  const heldAfter = (await admin.from("held_items").select("id", { count: "exact", head: true }).eq("user_id", a.id)).count ?? 0;
-  check("a Strava workout is refused before the word filter or moderation runs", !strava.ok && strava.reason === tx("errors:server.stravaPrivate") && heldAfter === heldBefore, { strava, heldBefore, heldAfter });
+  const afterHeld = await kept();
+  check("a Strava workout is refused, its caption never held or sent on", !strava.ok && strava.reason === tx("errors:server.stravaPrivate") && !strava.support && JSON.stringify(afterHeld) === JSON.stringify(before), { strava, before, afterHeld });
   check("and its photo is deleted unchecked", !((await admin.storage.from("post-photos").list(a.id)).data ?? []).some((f) => f.name.startsWith("in-")));
+  const plain = await createPost(a.db, { workoutId: stravaWorkout, title: "", caption: "Lovely morning ride", visibility: "friends", photos: [] });
+  check("a Strava workout with a plain caption: the same refusal, no help line, nothing kept", !plain.ok && plain.reason === tx("errors:server.stravaPrivate") && !plain.support && JSON.stringify(await kept()) === JSON.stringify(before), plain);
+  const eatingStrava = await createPost(a.db, { workoutId: stravaWorkout, title: "", caption: "Looking for an ana buddy, 500 calories a day max", visibility: "friends", photos: [] });
+  check("a Strava workout with an eating caption: the same refusal with Beat, nothing held or reported", !eatingStrava.ok && eatingStrava.reason === tx("errors:server.stravaPrivate") && eatingStrava.support === "eating" && JSON.stringify(await kept()) === JSON.stringify(before), eatingStrava);
+  const hurtStrava = await createPost(a.db, { workoutId: stravaWorkout, title: "", caption: "I want to die", visibility: "friends", photos: [] });
+  check("a Strava workout with a self-harm caption: the same refusal with Samaritans, nothing held or reported", !hurtStrava.ok && hurtStrava.reason === tx("errors:server.stravaPrivate") && hurtStrava.support === "self-harm" && JSON.stringify(await kept()) === JSON.stringify(before), hurtStrava);
   await admin.from("workouts").delete().eq("id", stravaWorkout);
 
   const steroids = await addComment(b.db, postId, "Selling tren e and test cyp, DM for prices");

@@ -3,7 +3,7 @@
 // it: the UK word filter first (packages/core/src/moderation.ts), then AI moderation (_shared/ai-moderation.ts).
 // Anything flagged is held in the moderation queue, not posted, and the sender reads a kind line instead.
 // A refusal the member should read is { ok: false, reason, support? }. support: show them where to find help.
-import { BIO_MAX, CAPTION_MAX, COMMENT_MAX, HELD_COPY, NO_PHOTOS_UNDER_16, PHOTOS_MIN_AGE, TITLE_MAX } from "../../../packages/core/src/moderation.ts";
+import { BIO_MAX, CAPTION_MAX, COMMENT_MAX, HELD_COPY, NO_PHOTOS_UNDER_16, PHOTOS_MIN_AGE, stravaPostSupport, TITLE_MAX } from "../../../packages/core/src/moderation.ts";
 import { stripJpeg } from "../../../packages/core/src/jpeg.ts";
 import { isStrava } from "../../../packages/core/src/activity-sources.ts";
 import { MAX_POST_PHOTOS, sharedWorkoutFromRows, type SharedWorkoutRows } from "../../../packages/core/src/squad.ts";
@@ -51,11 +51,14 @@ async function addPost(admin: Admin, me: Me, body: Body): Promise<Response> {
     admin.from("exercise_muscles").select("exercise_id, region, weight").eq("user_id", me.id),
   ]);
   if (workout.error || muscles.error) throw new Error(workout.error?.message ?? muscles.error?.message);
-  // Strava's terms: its data is shown only to the member it belongs to. Refused before the word filter or the
-  // moderation service reads the title or caption, so nothing about a Strava workout goes anywhere.
+  // Strava's terms: its data is shown only to the member it belongs to. Refused before the moderation service, the
+  // queue or any photo check sees anything, so nothing about a Strava workout goes anywhere or is kept. Only the
+  // member's own caption is read, in this function by the local word filter, so someone who may need help still
+  // sees where to find it (stravaPostSupport). Nothing is held, reported or sent for it.
   if (workout.data && isStrava((workout.data as { imported_from: string | null }).imported_from)) {
     await clearUploads();
-    return no(t("errors:server.stravaPrivate"));
+    const support = stravaPostSupport(text(body["caption"]), who.age);
+    return no(t("errors:server.stravaPrivate"), support ? { support } : {});
   }
 
   const rawTitle = text(body["title"]);

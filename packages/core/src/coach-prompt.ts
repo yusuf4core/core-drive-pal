@@ -303,7 +303,11 @@ export const WORKOUT_SCHEMA = {
 /** The only keys the coach's chat request to OpenAI has (chatCompletion adds model and store). */
 export const COACH_REQUEST_KEYS: readonly string[] = ["model", "store", "messages", "stream", "max_completion_tokens", "tools", "parallel_tool_calls"];
 
-/** Every line coachContextLines can write, by shape. A line of any other shape is member data nobody allowed. */
+/**
+ * Every line coachContextLines can write, by shape. A line of any other shape is member data nobody allowed. Not a full
+ * proof: the goal, plan name, day titles and workout titles are free text, so any words can sit inside those parts of
+ * an allowed line. Only the forbidden values in coachRequestProblems catch a leak there.
+ */
 export const COACH_CONTEXT_LINE_SHAPES: readonly RegExp[] = [
   /^Member data:$/,
   /^Age group: (under 18|adult)\. Goal: .*\.$/,
@@ -314,7 +318,7 @@ export const COACH_CONTEXT_LINE_SHAPES: readonly RegExp[] = [
   /^Body metrics: .*\. Never call any value ideal, healthy or unhealthy, and never suggest a lower target\.$/,
   /^This week’s nutrition check-in: .*$/,
   /^Current plan: .*\.$/,
-  /^Day id \S+ \(.*?\) .*, about \d+ min: .*$/,
+  /^Day id \S+ \([^)]*\) .*, about \d+ min: (no exercises|\[\d+\] \S+ \d+x.*? rest \d+s(; \[\d+\] \S+ \d+x.*? rest \d+s)*)$/,
   /^Last \d+ days, oldest first:$/,
   /^\d{4}-\d{2}-\d{2}: .*$/,
 ];

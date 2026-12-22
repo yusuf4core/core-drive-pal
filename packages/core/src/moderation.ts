@@ -303,18 +303,30 @@ export function alertDelivery(x: { backEndUrl: string | undefined; testData: boo
   return isLiveBackEnd(x.backEndUrl) && !x.testData ? "email" : "log";
 }
 
-/** What found an urgent item: our own word filter (it then goes nowhere else), or the moderation service (OpenAI). */
-export type UrgentFoundBy = "word-filter" | "moderation-service";
-
 /**
- * Which check found an urgent verdict. The moderation service's checks carry the mark "ai"; anything else was found
- * by our own code, which never sends suspected child abuse material on.
+ * For a post of a Strava workout, which the squad function refuses: the help to show (Samaritans, or Beat and
+ * Samaritans) if the member's own caption suggests they may need it, from the local word filter only. Nothing is
+ * held, reported or sent anywhere for it. Strong words or a held topic get no help line unless they carry one too.
  */
-export function urgentFoundBy(verdict: { mark?: string | undefined }): UrgentFoundBy {
-  return verdict.mark === "ai" ? "moderation-service" : "word-filter";
+export function stravaPostSupport(caption: string, age: number): SupportKind | null {
+  return moderateText(caption.slice(0, CAPTION_MAX * 2), age).support ?? null;
 }
 
-/** The team alert's line for suspected sexual content involving a child, true to where the item went. */
-export function minorsAlertLine(what: string, foundBy: UrgentFoundBy): string {
-  return foundBy === "moderation-service" ? t("squad:moderation.alertMinorsModerationService", { what }) : t("squad:moderation.alertMinorsWordFilter", { what });
+/**
+ * What found an urgent item. Only the moderation service (OpenAI) can today: the word filter has no child safety
+ * check. "unknown" is any other or missing source, and its alert line claims nothing about where the item went.
+ */
+export type UrgentFoundBy = "moderation-service" | "unknown";
+
+/** Which check found an urgent verdict: the moderation service's checks carry the mark "ai". Anything else is unknown. */
+export function urgentFoundBy(verdict: { mark: string }): UrgentFoundBy {
+  return verdict.mark === "ai" ? "moderation-service" : "unknown";
+}
+
+/**
+ * The team alert's line for suspected sexual content involving a child, true to where the item went. A missing or
+ * unknown source gets the neutral line, never a claim that the item went nowhere.
+ */
+export function minorsAlertLine(what: string, foundBy: UrgentFoundBy | null | undefined): string {
+  return foundBy === "moderation-service" ? t("squad:moderation.alertMinorsModerationService", { what }) : t("squad:moderation.alertMinorsUnknown", { what });
 }

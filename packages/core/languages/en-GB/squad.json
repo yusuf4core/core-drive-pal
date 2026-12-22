@@ -346,8 +346,8 @@
     "previewFrom": "{{firstName}}: {{words}}"
   },
   "moderation": {
-    "alertMinorsWordFilter": "A {{what}} was held because our word filter found it may involve sexual content and a child. It was not shown to anyone and was not sent to any other service.",
-    "alertMinorsModerationService": "A {{what}} was held because the moderation service (OpenAI) found it may involve sexual content and a child. It was not shown to anyone. It went to that service for the check and was not sent anywhere else.",
+    "alertMinorsModerationService": "A {{what}} was held because the moderation service (OpenAI) flagged it as possibly involving sexual content and a child. It was not shown to anyone, and went nowhere but that service.",
+    "alertMinorsUnknown": "A {{what}} was held because it may involve sexual content and a child. It was not shown to anyone.",
     "youReNotOnYour": "You’re not on your own",
     "ifThingsFeelHardRight": "If things feel hard right now, talking can help. These are free, day or night.",
     "samaritans": "Samaritans",

@@ -9,7 +9,7 @@ import {
 import {
   availableChallenges, challengeById, challengeDates, challengeEndsOn, challengeProgress, challengeStatus, challengeTable, challengeTimeLeft, CHALLENGES, progressLabel,
 } from "../src/challenges.ts";
-import { aiImageVerdict, aiTextVerdict, alertDelivery, minorsAlertLine, urgentFoundBy, isLiveBackEnd, isTestData, TEST_DATA, confirmAction, HELD_REPEAT_WINDOW_MS, heldRepeatLabel, heldTextKey, isHeldRepeat, itemWords, HELD_COPY, KEEP_FRIENDLY, logLine, moderateText, QUEUE_ACTIONS, queueOrder } from "../src/moderation.ts";
+import { aiImageVerdict, aiTextVerdict, alertDelivery, minorsAlertLine, stravaPostSupport, urgentFoundBy, isLiveBackEnd, isTestData, TEST_DATA, confirmAction, HELD_REPEAT_WINDOW_MS, heldRepeatLabel, heldTextKey, isHeldRepeat, itemWords, HELD_COPY, KEEP_FRIENDLY, logLine, moderateText, QUEUE_ACTIONS, queueOrder } from "../src/moderation.ts";
 import { replayGame, socialAwardsFromRows } from "../src/game-replay.ts";
 import { JAKE_PROFILE } from "../src/goals.ts";
 import { AVATAR_COLOURS, DEFAULT_POST_VISIBILITY, POST_VISIBILITIES } from "../src/squad.ts";
@@ -378,24 +378,45 @@ describe("moderation alerts: email only in production", () => {
 });
 
 describe("moderation alerts: the child safety line says truly where the item went", () => {
-  test("found by our word filter: never sent to any other service", () => {
-    const line = minorsAlertLine("post", "word-filter");
-    expect(line).toBe("A post was held because our word filter found it may involve sexual content and a child. It was not shown to anyone and was not sent to any other service.");
-  });
-  test("found by the moderation service: says it went there for the check, and nowhere else", () => {
+  const NEUTRAL = "A post was held because it may involve sexual content and a child. It was not shown to anyone.";
+  test("found by the moderation service: says it went there, and nowhere else", () => {
     const line = minorsAlertLine("photo", "moderation-service");
-    expect(line).toBe("A photo was held because the moderation service (OpenAI) found it may involve sexual content and a child. It was not shown to anyone. It went to that service for the check and was not sent anywhere else.");
+    expect(line).toBe("A photo was held because the moderation service (OpenAI) flagged it as possibly involving sexual content and a child. It was not shown to anyone, and went nowhere but that service.");
     expect(line).not.toContain("not sent to any other service");
   });
-  test("which check found it: the moderation service's mark, or our own code", () => {
+  test("an unknown or missing source gets the neutral line, which claims nothing about where it went", () => {
+    for (const foundBy of ["unknown", undefined, null, "word-filter", "anything else"]) {
+      const line = minorsAlertLine("post", foundBy);
+      expect(line).toBe(NEUTRAL);
+      expect(line).not.toMatch(/sent|service|nowhere/);
+    }
+  });
+  test("which check found it: the moderation service's mark, anything else unknown (no word-filter default)", () => {
     expect(urgentFoundBy({ mark: "ai" })).toBe("moderation-service");
-    for (const v of [{}, { mark: "basic" }, { mark: "unchecked" }, { mark: "ai-unavailable" }, { mark: undefined }]) expect(urgentFoundBy(v)).toBe("word-filter");
+    for (const v of [{}, { mark: "basic" }, { mark: "word-filter" }, { mark: "unchecked" }, { mark: "ai-unavailable" }, { mark: undefined }]) expect(urgentFoundBy(v)).toBe("unknown");
   });
   test("no em dashes, no emoji, typographic quotes only", () => {
-    for (const line of [minorsAlertLine("message", "word-filter"), minorsAlertLine("message", "moderation-service")]) {
+    for (const line of [minorsAlertLine("message", "unknown"), minorsAlertLine("message", "moderation-service")]) {
       expect(line).not.toMatch(/\u2014/);
       expect(line).not.toMatch(NO_EMOJI);
       expect(line).not.toMatch(/["']/);
     }
+  });
+});
+
+describe("a Strava post: help from the local word filter only", () => {
+  test("a plain caption gets no help line", () => {
+    expect(stravaPostSupport("Lovely morning ride", 30)).toBeNull();
+    expect(stravaPostSupport("", 30)).toBeNull();
+  });
+  test("a caption that suggests someone may hurt themself gets Samaritans", () => {
+    expect(stravaPostSupport("I want to die", 30)).toBe("self-harm");
+  });
+  test("a caption about struggling with eating gets Beat, held topics included", () => {
+    expect(stravaPostSupport("I keep making myself sick after meals", 30)).toBe("eating");
+    expect(stravaPostSupport("Looking for an ana buddy, 500 calories a day max", 30)).toBe("eating");
+  });
+  test("strong words alone get no help line", () => {
+    expect(stravaPostSupport("fuck this hill", 30)).toBeNull();
   });
 });

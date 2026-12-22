@@ -34,8 +34,15 @@ export async function member(admin: Admin, id: string): Promise<Who> {
   };
 }
 
+/**
+ * A verdict for the moderation queue, with the mark of the check that made it: "ai" for the moderation service
+ * (OpenAI), "word-filter" for our own word filter. A team alert says which check found an item from this mark
+ * (urgentFoundBy), so it is part of the type, never left to whatever object is passed.
+ */
+export type HeldVerdict = AiVerdict & { mark: string };
+
 /** support: which help the writer should see, if any. held: what goes to the moderation queue. */
-export type Checked = { ok: true; text: string; mark: string; support: SupportKind | null } | { ok: false; reason: string; support?: SupportKind | null; held?: AiVerdict };
+export type Checked = { ok: true; text: string; mark: string; support: SupportKind | null } | { ok: false; reason: string; support?: SupportKind | null; held?: HeldVerdict };
 
 /**
  * The words, as others would see them: the word filter (mild words starred, strong ones and under-18 contact details
@@ -44,7 +51,7 @@ export type Checked = { ok: true; text: string; mark: string; support: SupportKi
 export async function checkWords(raw: string, max: number, age: number, kind: HeldKind): Promise<Checked> {
   const basic = moderateText(raw.slice(0, max * 2), age);
   // A topic Squad never carries (eating disorders, weight cuts, steroids) is held for the queue, not just refused.
-  if (!basic.ok) return basic.hold ? { ok: false, reason: basic.reason, support: basic.support ?? null, held: topicVerdict(basic.hold, basic.support) } : basic;
+  if (!basic.ok) return basic.hold ? { ok: false, reason: basic.reason, support: basic.support ?? null, held: { ...topicVerdict(basic.hold, basic.support), mark: "word-filter" } } : basic;
   if (basic.text.length > max) return { ok: false, reason: t("errors:server.keepItUnder", { max }) };
   const ai = await checkTextWithAi(basic.text);
   if (ai.held) return { ok: false, reason: HELD_COPY[kind], support: ai.support, held: ai };
@@ -52,7 +59,7 @@ export async function checkWords(raw: string, max: number, age: number, kind: He
 }
 
 /** Keeps a copy of what was held for the moderation queue, and tells the team at once when it is urgent. */
-export async function hold(admin: Admin, item: { kind: HeldKind | "photo"; userId: string; targetId?: string | null; content: Record<string, unknown>; verdict: AiVerdict & { mark?: string } }): Promise<void> {
+export async function hold(admin: Admin, item: { kind: HeldKind | "photo"; userId: string; targetId?: string | null; content: Record<string, unknown>; verdict: HeldVerdict }): Promise<void> {
   // The same words again from the same member, soon after: one item with a count, and no second alert.
   if (item.kind !== "photo") {
     let open = admin.from("held_items").select("id, user_id, kind, target_id, content, last_at, status, repeats").eq("user_id", item.userId).eq("kind", item.kind).eq("status", "open");

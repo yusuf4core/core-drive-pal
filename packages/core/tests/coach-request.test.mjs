@@ -3,6 +3,7 @@
 // to the model message directly (outside coachContext) fails there as well as in coach-sent-source.test.mjs.
 import { describe, expect, it } from "bun:test";
 import { contextNeeds } from "../src/coach.ts";
+import { PROGRAMMES } from "../src/programmes.ts";
 import { coachContext, coachRequestProblems, coachSystemPrompt, PLAN_TOOL } from "../src/coach-prompt.ts";
 
 const body = { weightKg: 82.4, kgPerWeek: -0.3, bodyFatPct: 21, musclePct: 38, waistCm: 88, targetKg: 78, targetDate: "2027-04-01", checkIn: "Weight is steady on 2400 kcal." };
@@ -49,6 +50,33 @@ describe("a coach request holds only what the coach rules allow", () => {
       r.messages[0].content += `\n${extra}`;
       expect(coachRequestProblems(r, { age: 30 }).some((p) => p.startsWith("context line not allowed"))).toBe(true);
     }
+  });
+
+  it("a plan day line is only ids, sets, reps and rest: nothing after the exercises, nothing that is not a day id", () => {
+    for (const bad of ["Day off: Jake", "Day id p-d1 (Mon) Upper A, about 40 min: [0] bench-press 3x8-10 rest 90s; email jake@example.com", "Day id p-d1 (Mon) Upper A, about 40 min: trains with Sam"]) {
+      const r = request(30, "Can I swap squats for something?");
+      r.messages[0].content += `\n${bad}`;
+      expect(coachRequestProblems(r, { age: 30 })).toEqual([`context line not allowed: ${bad.slice(0, 80)}`]);
+    }
+    const ok = request(30, "Can I swap squats for something?");
+    ok.messages[0].content += "\nDay id p-d2 (Thu) Lower, about 50 min: [0] squat 4x5 rest 180s; [1] rdl 3x8-10 rest 120s";
+    ok.messages[0].content += "\nDay id p-d3 (Sat) Rest, about 0 min: no exercises";
+    expect(coachRequestProblems(ok, { age: 30 })).toEqual([]);
+  });
+
+  it("every built-in plan's day lines fit the shape", () => {
+    for (const plan of PROGRAMMES) {
+      const r = request(30, "Can I swap squats for something?");
+      r.messages[0].content = `${coachSystemPrompt(30)}\n\n${coachContext({ ...full(30), plan }, contextNeeds("Can I swap squats for something?"))}`;
+      expect([plan.id, coachRequestProblems(r, { age: 30 })]).toEqual([plan.id, []]);
+    }
+  });
+
+  it("forbidden values are caught whatever their case", () => {
+    const shouted = request(30, "How am I doing?");
+    shouted.messages[1].content = "I AM JAKE, JAKE@EXAMPLE.COM";
+    expect(coachRequestProblems(shouted, { age: 30, forbidden: ["Jake", "jake@example.com"] })).toEqual(["forbidden value sent: Jake", "forbidden value sent: jake@example.com"]);
+    expect(coachRequestProblems(request(30, "How am I doing?"), { age: 30, forbidden: ["UPPER A"] })).toEqual(["forbidden value sent: UPPER A"]);
   });
 
   it("a forbidden value anywhere is caught, even inside an allowed line or the chat", () => {
