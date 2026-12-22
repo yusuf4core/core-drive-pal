@@ -8,6 +8,7 @@ import { profileDayTargets } from "./plan-nutrition.ts";
 import { UK_FOODS, emptyNutrients, nutrientsForItem, scaleNutrients, sumNutrients, type FoodItem, type Nutrients } from "./foods.ts";
 import type { LogEntry, LogSource, MealType, PortionUnit, SavedMeal, SavedMealItem } from "./log.ts";
 import { fmtPortion, massUnitOf, parseServingLabel, servingsCount, servingsText, spaceUnits } from "./portion.ts";
+import { mlToFlOz, type LiquidUnit } from "./units.ts";
 
 // ---------------------------------------------------------------- Slots and days
 
@@ -481,8 +482,18 @@ export function quickAddDraft(input: QuickAddInput): FoodDraft | null {
 
 export const WATER_QUICK_ML = [250, 500] as const;
 
-export function waterAmountError(ml: number): string | null {
-  return Number.isFinite(ml) && ml >= 50 && ml <= 2000 ? null : tx("fuel:fuel.enter50To2000Ml");
+export const WATER_MIN_ML = 50;
+export const WATER_MAX_ML = 2000;
+
+/** The whole fluid ounces a member can type: every one of them, once in ml, is inside 50 to 2000 ml. */
+export function waterFlOzRange(): { min: number; max: number } {
+  return { min: Math.ceil(mlToFlOz(WATER_MIN_ML)), max: Math.floor(mlToFlOz(WATER_MAX_ML)) };
+}
+
+/** Checks the amount in ml, and says the limits in the unit the member types in. */
+export function waterAmountError(ml: number, unit: LiquidUnit = "ml"): string | null {
+  if (Number.isFinite(ml) && ml >= WATER_MIN_ML && ml <= WATER_MAX_ML) return null;
+  return unit === "fl-oz" ? tx("fuel:fuel.enterFlOzRange", waterFlOzRange()) : tx("fuel:fuel.enter50To2000Ml");
 }
 
 // ---------------------------------------------------------------- Barcodes

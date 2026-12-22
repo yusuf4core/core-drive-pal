@@ -183,11 +183,11 @@ export default function FuelScreen() {
         {waterReason ? <Text variant="caption" tone="muted">{waterReason}</Text> : null}
         <Bar pct={waterPct} colour={c.core.hydration} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-          <WaterButton label={t("screens:tabs.fuel.addAmount", { amount: fmt.liquid(250) })} onPress={() => actions.addWater(250)} />
-          <WaterButton label={t("screens:tabs.fuel.addAmount", { amount: fmt.liquid(500) })} onPress={() => actions.addWater(500)} />
-          <WaterButton label={t("screens:tabs.fuel.custom")} onPress={() => router.push("/log/water")} />
+          <WaterButton label={t("screens:tabs.fuel.addAmount", { amount: fmt.liquid(250) })} a11y={t("screens:tabs.fuel.addWater", { label: fmt.liquid(250) })} onPress={() => actions.addWater(250)} />
+          <WaterButton label={t("screens:tabs.fuel.addAmount", { amount: fmt.liquid(500) })} a11y={t("screens:tabs.fuel.addWater", { label: fmt.liquid(500) })} onPress={() => actions.addWater(500)} />
+          <WaterButton label={t("screens:tabs.fuel.custom")} a11y={t("screens:tabs.fuel.customWaterAmount")} onPress={() => router.push("/log/water")} />
         </View>
-        {canMl > 0 ? <Text variant="caption" tone="muted">{t("screens:tabs.fuel.includesMlFrom4coreCans", { canMl })}</Text> : null}
+        {canMl > 0 ? <Text variant="caption" tone="muted">{t("screens:tabs.fuel.includesFrom4coreCans", { amount: fmt.water(canMl) })}</Text> : null}
         {drinks.length ? (
           <View style={{ gap: space.sm }}>
             <SectionLabel right={<Text variant="caption" tone={caffeine >= 300 ? "danger" : "muted"}>{t("screens:tabs.fuel.n400MgCaffeine", { caffeine: fmtInt(caffeine) })}</Text>}>{t("screens:tabs.fuel.drinks")}</SectionLabel>
@@ -206,7 +206,7 @@ export default function FuelScreen() {
             <Text variant="caption" tone="muted">{t("screens:tabs.fuel.tapAGlassToRemove")}</Text>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
               {(water.data ?? []).map((w) => (
-                <Chip key={w.id} label={t("screens:tabs.fuel.ml", { amount_ml: w.amount_ml, localeTimeString: new Date(w.logged_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) })} accessibilityHint={t("screens:tabs.fuel.removesThisGlass")} onPress={() => actions.removeWater(w)} />
+                <Chip key={w.id} label={t("screens:tabs.fuel.glass", { amount: fmt.water(w.amount_ml), time: new Date(w.logged_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) })} accessibilityHint={t("screens:tabs.fuel.removesThisGlass")} onPress={() => actions.removeWater(w)} />
               ))}
             </View>
           </View>
@@ -218,10 +218,10 @@ export default function FuelScreen() {
   );
 }
 
-function WaterButton({ label, onPress }: { label: string; onPress: () => void }) {
+function WaterButton({ label, a11y, onPress }: { label: string; a11y: string; onPress: () => void }) {
   const c = useColours();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label === "Custom" ? t("screens:tabs.fuel.customWaterAmount") : t("screens:tabs.fuel.addWater", { label: label.slice(1) })} style={({ pressed }) => [{ minHeight: 44, paddingHorizontal: space.lg, borderRadius: radius.pill, justifyContent: "center", backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={a11y} style={({ pressed }) => [{ minHeight: 44, paddingHorizontal: space.lg, borderRadius: radius.pill, justifyContent: "center", backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
       <Text variant="label">{label}</Text>
     </Pressable>
   );

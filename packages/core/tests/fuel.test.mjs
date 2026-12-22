@@ -39,8 +39,10 @@ import {
   draftTotal,
   entryPortion,
   waterAmountError,
+  waterFlOzRange,
   yesterdaySlots,
 } from "../src/fuel.ts";
+import { liquidToMl } from "../src/units.ts";
 import { parseOffProduct, parseOffProductResponse, parseOffSearchResponse, offProductUrl, tidyServingLabel } from "../src/open-food-facts.ts";
 
 const n = (kcal, protein = 0, carbs = 0, fat = 0) => ({ kcal, protein, carbs, sugar: 0, fat, satFat: 0, fibre: 0, sodium: 0, potassium: 0, caffeine: 0, creatine: 0 });
@@ -310,6 +312,14 @@ describe("quick add, water and barcodes", () => {
     expect(waterAmountError(250)).toBeNull();
     expect(waterAmountError(40)).toBe("Enter 50 to 2000 ml");
     expect(waterAmountError(2500)).toBe("Enter 50 to 2000 ml");
+    expect(waterAmountError(2500, "ml")).toBe("Enter 50 to 2000 ml");
+  });
+
+  it("says the water limits in fl oz to a member who types fl oz, and every whole fl oz inside them is allowed", () => {
+    expect(waterFlOzRange()).toEqual({ min: 2, max: 67 });
+    expect(waterAmountError(liquidToMl(1, "fl-oz"), "fl-oz")).toBe("Enter 2 to 67 fl oz");
+    expect(waterAmountError(liquidToMl(68, "fl-oz"), "fl-oz")).toBe("Enter 2 to 67 fl oz");
+    for (let oz = 2; oz <= 67; oz++) expect(waterAmountError(liquidToMl(oz, "fl-oz"), "fl-oz")).toBeNull();
   });
 
   it("checks EAN-13, EAN-8 and UPC-A check digits", () => {
