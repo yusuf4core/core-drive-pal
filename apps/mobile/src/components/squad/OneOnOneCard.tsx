@@ -106,12 +106,14 @@ function HeadToHead({ item: x, stage }: { item: OneOnOne; stage: OneOnOneStage }
           {s.key === "them" ? <Avatar name={s.name} path={s.path} size={32} /> : <MeDot />}
           <Text variant="label" tone={s.mark ? "accent" : "muted"} numberOfLines={1}>{s.name}</Text>
           <Text variant="display" style={{ fontVariant: ["tabular-nums"] }} numberOfLines={1} adjustsFontSizeToFit>{s.score.toLocaleString(locale())}</Text>
-          {/* The mark in words too, not only by the border. The line is always there (hidden when unmarked), so the
-              card keeps its height when the lead changes. */}
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 4, opacity: s.mark ? 1 : 0 }}>
-            {s.mark === "won" ? <Trophy size={icon} color={c.accentText} /> : <ArrowUp size={icon} color={c.accentText} />}
-            <Text variant="caption" tone="accent">{shown.caption}</Text>
-          </View>
+          {/* The mark in words too, not only by the border. Side by side the line is always there (hidden when
+              unmarked), so the card keeps its height when the lead changes; stacked, an unmarked tile has no gap. */}
+          {s.mark || !stacked ? (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 4, opacity: s.mark ? 1 : 0 }}>
+              {s.mark === "won" ? <Trophy size={icon} color={c.accentText} /> : <ArrowUp size={icon} color={c.accentText} />}
+              <Text variant="caption" tone="accent">{shown.caption}</Text>
+            </View>
+          ) : null}
         </View>
       ))}
     </View>
@@ -120,5 +122,5 @@ function HeadToHead({ item: x, stage }: { item: OneOnOne; stage: OneOnOneStage }
 
 function MeDot() {
   const c = useColours();
-  return <View style={{ width: 32, height: 32, borderRadius: radius.pill, backgroundColor: c.accent, alignItems: "center", justifyContent: "center" }}><Text variant="label" tone="onAccent">{t("screens:squad.oneOnOneCard.me")}</Text></View>;
+  return <View style={{ width: 32, height: 32, borderRadius: radius.pill, backgroundColor: c.accent, alignItems: "center", justifyContent: "center" }}><Text variant="label" tone="onAccent" maxFontSizeMultiplier={1.2}>{t("screens:squad.oneOnOneCard.me")}</Text></View>;
 }
