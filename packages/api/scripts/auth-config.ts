@@ -3,12 +3,15 @@
 //
 // Usage: bun packages/api/scripts/auth-config.ts
 import { EMAIL_CODE_LENGTH } from "@4core/core/email-code";
+import { authRedirectUrls } from "@4core/core/social-sign-in";
 import { APP_ORIGIN, authEmailHtml, authEmailSubject } from "../src/email-templates";
 import { management } from "./management";
 
-// Auth emails carry only the code, so nothing redirects back to the app: the allow list is empty.
+// Auth emails carry only the code, so nothing redirects back to the app: the allow list is empty. The one exception is
+// Sign in with Apple on Android, whose web flow returns to fourcore://auth/callback: that single address is added only
+// when this script runs with APPLE_SIGN_IN=1, which the owner does once Apple is switched on (WAITING_FOR_YUSUF.md).
 // The site URL is the website, for any Supabase email this repo does not template.
-export const APP_REDIRECT_URLS: string[] = [];
+export const APP_REDIRECT_URLS: string[] = authRedirectUrls({ appleSignIn: process.env["APPLE_SIGN_IN"] === "1" });
 
 await management("/config/auth", {
   method: "PATCH",

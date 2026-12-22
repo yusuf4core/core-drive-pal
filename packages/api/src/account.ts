@@ -1,5 +1,6 @@
 // Export my data and Delete account, through the export-data and delete-account edge functions.
 import { accountDeleted, currentConsents, type ConsentKind, type DeleteAccountResult } from "@4core/core/account";
+import type { AppleRevokeCredential } from "@4core/core/apple-revoke";
 import { MemberError, unwrap, type Db } from "./client";
 import { recordConsent } from "./profile";
 import { t } from "@4core/core/i18n";
@@ -35,9 +36,12 @@ export async function exportMyData(db: Db): Promise<DataExport> {
   return data;
 }
 
-/** Deletes the member's files, account and every row they own. Throws unless the server confirms it all went. */
-export async function deleteMyAccount(db: Db): Promise<void> {
-  const { data, error } = await db.functions.invoke<DeleteAccountResult>("delete-account", { body: {} });
+/**
+ * Deletes the member's files, account and every row they own. Throws unless the server confirms it all went. With an
+ * Apple sign-in, `apple` is a fresh Apple credential the function revokes first (core apple-revoke.ts).
+ */
+export async function deleteMyAccount(db: Db, opts: { apple?: AppleRevokeCredential | null } = {}): Promise<void> {
+  const { data, error } = await db.functions.invoke<DeleteAccountResult>("delete-account", { body: opts.apple ? { apple: opts.apple } : {} });
   if (error) throw new MemberError(await refusal(error));
   if (!accountDeleted(data)) throw new MemberError(t("errors:api.notAllDeleted"));
 }

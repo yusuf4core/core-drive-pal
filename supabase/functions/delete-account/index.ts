@@ -7,6 +7,8 @@
 // past Supabase Auth's 10 s request deadline when the database is briefly overloaded. Auth then cancels it.
 import { DELETE_ATTEMPTS, deleteRetryDelayMs, deletionAlertText, deletionCaller, deletionIncompleteMessage, type DeletionStep } from "../../../packages/core/src/account.ts";
 import { isTestData } from "../../../packages/core/src/moderation.ts";
+import { appleCredentialFrom, appleSubFromIdentities, type AppleRevokeOutcome } from "../../../packages/core/src/apple-revoke.ts";
+import { revokeApple } from "./apple.ts";
 import { alertTeam } from "../_shared/alerts.ts";
 import { adminClient, corsHeaders, json, SERVER_ONLY_USER_TABLES, USER_BUCKETS, USER_TABLES } from "../_shared/http.ts";
 import { t, speaks } from "../_shared/i18n.ts";
@@ -117,6 +119,16 @@ Deno.serve(speaks(async (req) => {
   }
   const testData = isTestData(claims(token).app_metadata);
 
+  // Sign in with Apple: Apple's token is revoked first, from the credential the phone sent (apple.ts). Inert until the
+  // Apple secrets exist, and it never stops the deletion. Only an account that still exists has identities to read.
+  let apple: AppleRevokeOutcome = "none";
+  if (who !== "already-deleted") {
+    const body = await req.json().catch(() => null);
+    const { data: found } = await admin.auth.admin.getUserById(userId);
+    apple = await revokeApple({ appleSub: appleSubFromIdentities(found?.user?.identities), credential: appleCredentialFrom(body), fake: testData });
+    if (apple !== "none") console.log(JSON.stringify({ event: "apple-revoke", user_id: userId, outcome: apple }));
+  }
+
   // How long each step took, in ms, for the log line.
   const timings: Timings = {};
   let filesDeleted = 0;
@@ -134,7 +146,7 @@ Deno.serve(speaks(async (req) => {
     current = "leftovers";
     const leftovers = await step("leftovers", userId, timings, () => clearLeftovers(admin, userId));
     console.log(JSON.stringify({ event: "account-deleted", user_id: userId, files: filesDeleted, repeat: who === "already-deleted", ms: timings }));
-    return json({ deleted: true, filesDeleted, leftovers });
+    return json({ deleted: true, filesDeleted, leftovers, apple });
   } catch (error) {
     const failed = ((error as { step?: DeletionStep }).step ?? current) as DeletionStep;
     const message = describe(error);

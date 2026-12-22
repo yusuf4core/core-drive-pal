@@ -63,6 +63,7 @@ const said = (e: unknown) => (e instanceof Error ? e.message : String(e));
  */
 export function socialSignInError(e: unknown, provider: SocialProvider): string {
   const name = provider === "google" ? "Google" : "Apple";
+  if (providerFailure(provider, errorCode(e)) === "play-services") return t("errors:socialSignIn.needsPlayServices");
   if (e instanceof UnderAgeError) return t("errors:socialSignIn.youMustBe16Or");
   if (isNetworkFailure(e) || OFFLINE_WORDS.test(said(e))) return t("errors:socialSignIn.thatDidnTWorkCheck");
   if (/provider is not enabled|unsupported provider/i.test(said(e))) return t("errors:socialSignIn.signInIsnTSwitched", { name });
@@ -77,4 +78,131 @@ export function finishProfileError(e: unknown): { message: string; underAge: boo
   if (e instanceof UnderAgeError) return { message: t("errors:socialSignIn.youMustBe16Or"), underAge: true };
   if (isNetworkFailure(e) || OFFLINE_WORDS.test(said(e))) return { message: t("errors:socialSignIn.thatDidnTWorkCheck"), underAge: false };
   return { message: t("errors:socialSignIn.couldnTFinishYourAccount"), underAge: false };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Which buttons show, and in what order.
+
+export type Platform = "ios" | "android" | "web" | "other";
+
+/** How Apple signs in: Apple's own sheet on iPhone, or Apple's web page in an auth session on Android. */
+export type AppleFlow = "native" | "web";
+
+export type SocialButtons = { providers: SocialProvider[]; appleFlow: AppleFlow | null };
+
+/**
+ * The sign-in buttons for this phone. Google needs the Web client ID everywhere, and the iOS client ID on iPhone.
+ * Apple shows only with its flag on (FEATURES.appleSignIn): natively on iPhone, through the web flow on Android.
+ * Apple comes first on iPhone, as Apple asks; Google first on Android.
+ */
+export function socialButtons(s: { platform: Platform; appleFlag: boolean; googleWebClientId: string; googleIosClientId: string }): SocialButtons {
+  const google = s.googleWebClientId !== "" && (s.platform !== "ios" || s.googleIosClientId !== "");
+  const appleFlow: AppleFlow | null = !s.appleFlag ? null : s.platform === "ios" ? "native" : s.platform === "android" ? "web" : null;
+  const providers: SocialProvider[] = [];
+  if (s.platform === "ios" && appleFlow) providers.push("apple");
+  if (google) providers.push("google");
+  if (s.platform !== "ios" && appleFlow) providers.push("apple");
+  return { providers, appleFlow };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// What a failed provider sheet meant.
+
+export type ProviderFailure = "cancelled" | "play-services" | "setup" | "other";
+
+/** The error code a provider library put on its error, if any. */
+export function errorCode(e: unknown): string | null {
+  if (!e || typeof e !== "object" || !("code" in e)) return null;
+  const code = (e as { code: unknown }).code;
+  return typeof code === "string" || typeof code === "number" ? String(code) : null;
+}
+
+// @react-native-google-signin/google-signin 17: Android rejects with Google Play services' status codes as strings
+// (12501 cancelled, 10 DEVELOPER_ERROR: this build's signing key or package is not on a Google Android OAuth client),
+// iOS with GIDSignIn's (-5 cancelled). expo-apple-authentication rejects with ERR_REQUEST_CANCELED when closed.
+const CANCELLED = new Set(["12501", "-5", "SIGN_IN_CANCELLED", "ASYNC_OP_IN_PROGRESS", "IN_PROGRESS", "ERR_REQUEST_CANCELED"]);
+const SETUP = new Set(["10", "DEVELOPER_ERROR", "ERR_INVALID_OPERATION", "ERR_REQUEST_NOT_HANDLED"]);
+
+/**
+ * What a provider's error code means. "setup" is the app's own set-up (a signing key missing from Google Cloud, or
+ * Apple not switched on for the app): the member hears it did not work, and the crash report gets the kind.
+ */
+export function providerFailure(provider: SocialProvider, code: string | null | undefined): ProviderFailure {
+  if (!code) return "other";
+  if (CANCELLED.has(code)) return "cancelled";
+  if (provider === "google" && code === "PLAY_SERVICES_NOT_AVAILABLE") return "play-services";
+  if (SETUP.has(code)) return "setup";
+  return "other";
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Apple's hidden email and the name it gives once.
+
+/**
+ * Apple's private relay address (Hide My Email). A real address: mail sent to it reaches the member, auth codes
+ * included, so it is never treated as invalid. Only used to explain it where the email is shown.
+ */
+export function isPrivateRelayEmail(email: string | null | undefined): boolean {
+  return /@privaterelay\.appleid\.com$/i.test((email ?? "").trim());
+}
+
+/**
+ * Apple gives the name only on the very first sign-in with an app, never again. When a new account is kept for
+ * onboarding to finish, the name is saved on the account at once, or it is lost. Returns the metadata to save, or
+ * null. Nothing later depends on it: a missing name makes an empty first name, and the username step is unchanged.
+ */
+export function nameToKeep(step: SocialSignInStep, givenName: string | null | undefined, fullName?: string | null): { given_name: string } | null {
+  if (step !== "finish-profile") return null;
+  const name = providerFirstName(givenName, fullName);
+  return name ? { given_name: name } : null;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Apple on Android: Supabase's Apple page in an auth session, PKCE, back to one exact app address.
+
+/**
+ * The one address Apple's web sign-in returns to. Supabase allows only listed redirect addresses, so this is the single
+ * entry the allow list needs, and only once Apple is switched on (authRedirectUrls). With PKCE the code that comes back
+ * is useless without the verifier, which never leaves the phone, so another app claiming the scheme gains nothing.
+ */
+export const APPLE_WEB_REDIRECT = "fourcore://auth/callback";
+
+/**
+ * Supabase's redirect allow list. Empty while Apple is off: email sign-up and reset use a 6-digit code, so nothing
+ * else ever redirects back to the app.
+ */
+export function authRedirectUrls(s: { appleSignIn: boolean }): string[] {
+  return s.appleSignIn ? [APPLE_WEB_REDIRECT] : [];
+}
+
+export type AppleCallback = { kind: "code"; code: string } | { kind: "error"; message: string } | { kind: "other" };
+
+/** Reads the address the auth session came back on. Only the exact redirect counts. */
+export function appleCallback(url: string): AppleCallback {
+  if (!url.startsWith(APPLE_WEB_REDIRECT)) return { kind: "other" };
+  const rest = url.slice(APPLE_WEB_REDIRECT.length);
+  if (rest !== "" && !/^[?#]/.test(rest)) return { kind: "other" };
+  const params = new URLSearchParams(rest.slice(1).replace("#", "&"));
+  const code = params.get("code");
+  if (code) return { kind: "code", code };
+  const error = params.get("error_description") ?? params.get("error");
+  return error ? { kind: "error", message: error } : { kind: "other" };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Deleting an account that signs in with Apple: Apple asks that its token is revoked too.
+
+/** What the phone asks Apple for before deleting an account, so delete-account can revoke the Apple token. */
+export type AppleDeletionStep = "native" | "web" | "none";
+
+export function appleDeletionStep(s: { hasAppleIdentity: boolean; appleFlow: AppleFlow | null }): AppleDeletionStep {
+  if (!s.hasAppleIdentity || !s.appleFlow) return "none";
+  return s.appleFlow;
+}
+
+/** An Apple authorization code is good for 5 minutes, once. One kept from sign-in is reused only if under 4 minutes old. */
+export const APPLE_CODE_FRESH_MS = 4 * 60 * 1000;
+
+export function freshAppleCode(kept: { code: string; at: number } | null, now: number): string | null {
+  return kept && now - kept.at >= 0 && now - kept.at < APPLE_CODE_FRESH_MS ? kept.code : null;
 }

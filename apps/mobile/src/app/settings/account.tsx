@@ -12,7 +12,8 @@ import { shareExport } from "@/lib/export-data";
 import { clearExportFiles } from "@/lib/export-files";
 import { spotify } from "@/lib/music/spotify";
 import { haptic } from "@/lib/haptics";
-import { appleAvailable, googleAvailable } from "@/lib/social-sign-in";
+import { isPrivateRelayEmail } from "@4core/core/social-sign-in";
+import { appleAvailable, appleForDeletion, googleAvailable, signOutOfProviders } from "@/lib/social-sign-in";
 import { clearThisPhone } from "@/lib/push";
 import { db } from "@/lib/supabase";
 import { ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours, useToast } from "@/ui";
@@ -76,7 +77,16 @@ export default function AccountScreen() {
   const remove = async () => {
     setBusy(true);
     try {
-      await deleteMyAccount(db);
+      // Sign in with Apple: Apple asks that its token is revoked too, so it is asked for a fresh credential first.
+      // Cancelling stops here; nothing is deleted. Nothing to ask while Apple is off.
+      const apple = await appleForDeletion(Boolean(has("apple")), uid);
+      if (apple.kind === "cancelled" || apple.kind === "error") {
+        setBusy(false);
+        return toast(apple.kind === "error" ? apple.message : t("screens:settings.account.confirmWithApple"), "error");
+      }
+      await deleteMyAccount(db, { apple: apple.kind === "ready" ? apple.credential : null });
+      // Google's grant to 4Core goes too, and the phone forgets the Google account.
+      await signOutOfProviders({ revoke: true });
       // Nothing of theirs stays on this phone: progress photos kept here and the Spotify sign-in go too.
       deleteLocalPhotos();
       // And export files: the full-data and spreadsheet exports in the cache.
@@ -110,14 +120,14 @@ export default function AccountScreen() {
   return (
     <Screen header={<Header title={t("screens:settings.account.account")} left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label={t("screens:settings.account.back")} onPress={() => router.back()} />} />}>
       <ListGroup>
-        <ListRow label={t("screens:settings.account.email")} value={session?.user.email ?? ""} onPress={() => router.push("/settings/email")} accessibilityHint={t("screens:settings.account.changeYourEmail")} />
+        <ListRow label={t("screens:settings.account.email")} value={session?.user.email ?? ""} detail={isPrivateRelayEmail(session?.user.email) ? t("screens:settings.account.hiddenByApple") : undefined} onPress={() => router.push("/settings/email")} accessibilityHint={t("screens:settings.account.changeYourEmail")} />
         <ListRow label={has("email") ? t("screens:settings.account.changePassword") : t("screens:settings.account.setAPassword")} onPress={() => router.push("/settings/password")} />
       </ListGroup>
 
       <ListGroup title={t("screens:settings.account.signInWith")}>
         <ListRow label={t("screens:settings.account.emailAndPassword")} value={has("email") ? t("screens:settings.account.on") : t("screens:settings.account.off")} />
         {googleAvailable || has("google") ? <ListRow label={t("screens:settings.account.google")} value={has("google") ? t("screens:settings.account.linked") : t("screens:settings.account.notLinked")} onPress={() => provider("google")} accessibilityHint={has("google") ? t("screens:settings.account.unlinksGoogle") : t("screens:settings.account.howToLinkGoogle")} /> : null}
-        {appleAvailable || has("apple") ? <ListRow label={t("screens:settings.account.apple")} value={has("apple") ? t("screens:settings.account.linked") : t("screens:settings.account.notLinked")} onPress={() => provider("apple")} /> : null}
+        {appleAvailable || has("apple") ? <ListRow label={t("screens:settings.account.apple")} value={has("apple") ? t("screens:settings.account.linked") : t("screens:settings.account.notLinked")} onPress={() => provider("apple")} accessibilityHint={has("apple") ? t("screens:settings.account.unlinksApple") : t("screens:settings.account.howToLinkApple")} /> : null}
       </ListGroup>
 
       <ListGroup title={t("screens:settings.account.yourData")}>

@@ -707,7 +707,8 @@
     },
     "socialSignIn": {
       "or": "or",
-      "continueWithGoogle": "Continue with Google"
+      "continueWithGoogle": "Continue with Google",
+      "continueWithApple": "Continue with Apple"
     },
     "dateOfBirthField": {
       "day": "Day",
@@ -2158,7 +2159,11 @@
       "deleteAccount": "Delete account",
       "yourAccountClosesStraightAway": "Your account closes straight away and you’re signed out on every device.",
       "providerEmail": "Email and password",
-      "signOutThenSignInFallback": "this email"
+      "signOutThenSignInFallback": "this email",
+      "hiddenByApple": "Hidden by Apple. Emails still reach you.",
+      "unlinksApple": "Unlinks Apple",
+      "howToLinkApple": "How to link Apple",
+      "confirmWithApple": "Confirm with Apple to delete your account. Apple asks for this so it can forget 4Core too."
     },
     "appearance": {
       "appearance": "Appearance",
