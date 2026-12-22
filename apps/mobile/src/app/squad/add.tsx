@@ -1,5 +1,5 @@
 import { t as tx } from "@/lib/i18n";
-import type { Member } from "@4core/api";
+import { memberMessage, type Member } from "@4core/api";
 import { formatFriendCode, inviteMessage, parseFriendCode, SEARCH_MIN, searchTerm } from "@4core/core/squad";
 import { router, useLocalSearchParams } from "expo-router";
 import { Share2 } from "lucide-react-native";
@@ -54,7 +54,7 @@ function Found({ m }: { m: Member }) {
   const c = useColours();
   const toast = useToast();
   const { ask, accept } = useFriendActions();
-  const failed = (e: Error) => toast(e.message, "error");
+  const failed = (e: Error) => toast(memberMessage(e), "error");
   return (
     <Card style={{ padding: space.lg, backgroundColor: c.surface2 }}>
       <Person p={m} />

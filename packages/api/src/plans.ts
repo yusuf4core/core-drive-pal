@@ -1,7 +1,7 @@
 import { goalPlanState, readGoalConfig, type GoalPlanConfig, type GoalPlanState } from "@4core/core/goal-plans";
 import type { Programme, WorkoutEntry } from "@4core/core/programmes";
 import type { TailoredPlan } from "@4core/core/training-plan";
-import { currentUserId, unwrap, unwrapMaybe, type Db, type Enums, type Tables } from "./client";
+import { currentUserId, unwrap, unwrapMaybe, unwrapRpcMaybe, type Db, type Enums, type Tables } from "./client";
 import type { Json } from "./database.types";
 import { programmeToRows, rowsToProgramme } from "./mappers";
 
@@ -52,7 +52,7 @@ export async function saveGoalPlan(db: Db, config: GoalPlanConfig, opts: { today
 
 /** Brings an event plan's sessions up to this week: a new phase, a step on, or a change after a missed week. */
 export async function refreshGoalPlan(db: Db, saved: SavedPlan, state: GoalPlanState): Promise<SavedPlan> {
-  unwrapMaybe(await db.rpc("apply_goal_week", { target_plan: saved.plan.id, new_phase: state.phase, new_summary: state.programme.summary, new_details: goalDetails(state)!, new_sessions: state.programme.days as unknown as NonNullable<Json> }));
+  unwrapRpcMaybe(await db.rpc("apply_goal_week", { target_plan: saved.plan.id, new_phase: state.phase, new_summary: state.programme.summary, new_details: goalDetails(state)!, new_sessions: state.programme.days as unknown as NonNullable<Json> }));
   return getPlan(db, saved.plan.id);
 }
 

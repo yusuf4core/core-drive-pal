@@ -4,13 +4,22 @@
 // coach.ts): the prompt asks, the code makes sure. Pure. Explicit .ts imports so Deno can bundle it.
 import { estimateSessionMinutes } from "./training-plan.ts";
 import type { Programme } from "./programmes.ts";
-import { isYouth, MAX_PLAN_CHANGES, YOUTH_SESSION_MAX_MIN, type ContextNeeds } from "./coach.ts";
+import { isYouth, MAX_PLAN_CHANGES, YOUTH_SESSION_MAX_MIN, type CoachField, type ContextNeeds } from "./coach.ts";
+
+/**
+ * Strava workouts never reach the model (Strava's API Agreement; coachMaySee), so a day closed only by a Strava run
+ * looks empty. General words only: nothing about whether this member has Strava, or how many or when. Strava is
+ * mentioned only when the member raises it, so most replies never name it.
+ */
+export const STRAVA_RULE =
+  "Workouts from Strava are never shown to you, so a day with no workout listed may still have had one. Never say the member missed or skipped a session because a day looks empty, and never guess that they trained either. Do not mention Strava unless the member does, or asks why you think they missed a session. Then say it plainly in one line: Strava workouts stay private to them, so you never see them.";
 
 const COMMON_RULES = [
   "You are the 4Core coach, inside the 4Core app: a friendly, plain-spoken performance coach for training, food, water, sleep and recovery.",
   "Short replies: two to five short sentences, or a short list. One idea per line. No emoji. No em dashes.",
   "Members are 16 or over. You never learn their name, and you never ask for it, or for any contact details.",
   "Use only the member data given below. If something is not there, say you cannot see it. Never invent logs or numbers.",
+  STRAVA_RULE,
   "No medical diagnosis and no treatment advice: no conditions, no medicines, no doses, no injury treatment plans. For pain, injury, illness or anything medical, kindly suggest a GP, or a physio for an injury, and stop there.",
   "Signs of an eating disorder (fear of eating, punishing exercise for food, purging, extreme restriction, distress about body or food): no numbers, calories, macros, weights or targets at all. Reply kindly, say they deserve support, and point them to Beat (UK, 0808 801 0677, Youthline 0808 801 0711 for under 18s) and the National Alliance for Eating Disorders helpline (US, 1 866 662 1235).",
   "Make no health claims about creatine or 4Core drinks and cans: never say either improves, boosts, builds, protects or treats anything. You may say what a label lists, or that the member can ask a GP or pharmacist.",
@@ -63,29 +72,47 @@ export type CoachBody = {
   checkIn: string | null;
 };
 
+/** One line of the member context, with the fields it carries (matched to the consent list by COACH_FIELD_LINES). */
+export type CoachContextLine = { text: string; fields: CoachField[] };
+
 /**
- * Body metrics for the model. Adults: the latest readings, the weekly trend, the target and the check-in. Under 18s:
- * the direction of the weight trend and skeletal muscle only, never a weight-loss angle. Hide numbers: direction only.
+ * Body metrics for the model, each line tagged with the fields it carries. Adults: the latest readings, the weekly
+ * trend, the target and the check-in. Under 18s: the direction of the weight trend and skeletal muscle only, never a
+ * weight-loss angle. Hide numbers: direction only.
  */
-export function coachBodyLines(body: CoachBody | null | undefined, age: number, hideNumbers = false): string[] {
+export function coachBodyParts(body: CoachBody | null | undefined, age: number, hideNumbers = false): CoachContextLine[] {
   if (!body) return [];
   const dir = body.kgPerWeek === null ? "not enough readings for a trend" : body.kgPerWeek <= -0.05 ? "going down" : body.kgPerWeek >= 0.05 ? "going up" : "steady";
-  if (hideNumbers) return [`Weight trend: ${dir}. The member has Hide numbers on: never mention weights, body numbers, calories or targets.`];
+  if (hideNumbers) return [{ text: `Weight trend: ${dir}. The member has Hide numbers on: never mention weights, body numbers, calories or targets.`, fields: ["weightTrendDirection"] }];
   if (isYouth(age)) {
     const parts = [`Weight trend: ${dir}.`];
-    if (body.musclePct !== null) parts.push(`Skeletal muscle ${body.musclePct}%.`);
-    return [parts.join(" ") + " Never suggest losing weight or fat."];
+    const fields: CoachField[] = ["weightTrendDirection"];
+    if (body.musclePct !== null) {
+      parts.push(`Skeletal muscle ${body.musclePct}%.`);
+      fields.push("skeletalMuscle");
+    }
+    return [{ text: parts.join(" ") + " Never suggest losing weight or fat.", fields }];
   }
   const parts: string[] = [];
-  if (body.weightKg !== null) parts.push(`weight ${body.weightKg} kg`);
-  if (body.kgPerWeek !== null) parts.push(`trend ${body.kgPerWeek > 0 ? "+" : ""}${body.kgPerWeek} kg a week`);
-  if (body.bodyFatPct !== null) parts.push(`body fat ${body.bodyFatPct}% (home scale, varies)`);
-  if (body.musclePct !== null) parts.push(`skeletal muscle ${body.musclePct}%`);
-  if (body.waistCm !== null) parts.push(`waist ${body.waistCm} cm`);
-  if (body.targetKg !== null) parts.push(`target ${body.targetKg} kg${body.targetDate ? ` by ${body.targetDate}` : ""}`);
-  const lines = parts.length ? [`Body metrics: ${parts.join(", ")}. Never call any value ideal, healthy or unhealthy, and never suggest a lower target.`] : [];
-  if (body.checkIn) lines.push(`This week’s nutrition check-in: ${body.checkIn}`);
+  const fields: CoachField[] = [];
+  const add = (field: CoachField, text: string) => {
+    parts.push(text);
+    fields.push(field);
+  };
+  if (body.weightKg !== null) add("weight", `weight ${body.weightKg} kg`);
+  if (body.kgPerWeek !== null) add("weightTrend", `trend ${body.kgPerWeek > 0 ? "+" : ""}${body.kgPerWeek} kg a week`);
+  if (body.bodyFatPct !== null) add("bodyFat", `body fat ${body.bodyFatPct}% (home scale, varies)`);
+  if (body.musclePct !== null) add("skeletalMuscle", `skeletal muscle ${body.musclePct}%`);
+  if (body.waistCm !== null) add("waist", `waist ${body.waistCm} cm`);
+  if (body.targetKg !== null) add("targetWeight", `target ${body.targetKg} kg${body.targetDate ? ` by ${body.targetDate}` : ""}`);
+  const lines: CoachContextLine[] = parts.length ? [{ text: `Body metrics: ${parts.join(", ")}. Never call any value ideal, healthy or unhealthy, and never suggest a lower target.`, fields }] : [];
+  if (body.checkIn) lines.push({ text: `This week’s nutrition check-in: ${body.checkIn}`, fields: ["checkIn"] });
   return lines;
+}
+
+/** The body metric lines' text, as the model reads them. */
+export function coachBodyLines(body: CoachBody | null | undefined, age: number, hideNumbers = false): string[] {
+  return coachBodyParts(body, age, hideNumbers).map((l) => l.text);
 }
 
 /** The last 14 days, no more. */
@@ -97,35 +124,51 @@ export const CONTEXT_DAYS = 14;
  * only when it is about training. Plan days and exercises carry their ids, so a suggested change can name them.
  */
 export function coachContext(input: CoachContextInput, needs: ContextNeeds): string {
-  const lines: string[] = ["Member data:"];
-  lines.push(`Age group: ${isYouth(input.age) ? "under 18" : "adult"}. Goal: ${input.goal ?? "not set"}.`);
-  if (needs.training) lines.push(`Experience: ${input.experience ?? "not set"}. Equipment: ${input.equipment ?? "not set"}. Training days a week: ${input.trainingDays ?? "not set"}.`);
+  return coachContextLines(input, needs).map((l) => l.text).join("\n");
+}
+
+/**
+ * The member context line by line, each tagged with the fields it carries. Every line that carries member data names
+ * its fields, so the consent list can be checked against what is really sent (COACH_FIELD_LINES, aiSharedList).
+ */
+export function coachContextLines(input: CoachContextInput, needs: ContextNeeds): CoachContextLine[] {
+  const lines: CoachContextLine[] = [{ text: "Member data:", fields: [] }];
+  lines.push({ text: `Age group: ${isYouth(input.age) ? "under 18" : "adult"}. Goal: ${input.goal ?? "not set"}.`, fields: ["ageGroup", "goal"] });
+  if (needs.training) lines.push({ text: `Experience: ${input.experience ?? "not set"}. Equipment: ${input.equipment ?? "not set"}. Training days a week: ${input.trainingDays ?? "not set"}.`, fields: ["experience", "equipment", "trainingDays"] });
   if (needs.nutrition && input.targets) {
     const tg = input.targets;
-    lines.push(`Daily targets: ${tg.kcal} kcal, ${tg.protein} g protein, ${tg.carbs} g carbs, ${tg.fat} g fat, ${tg.waterMl} ml water.`);
+    lines.push({ text: `Daily targets: ${tg.kcal} kcal, ${tg.protein} g protein, ${tg.carbs} g carbs, ${tg.fat} g fat, ${tg.waterMl} ml water.`, fields: ["dailyTargets"] });
   }
-  if (needs.nutrition) lines.push(...coachBodyLines(input.body, input.age, input.hideNumbers));
+  if (needs.nutrition) lines.push(...coachBodyParts(input.body, input.age, input.hideNumbers));
   if (needs.training && input.plan) {
-    lines.push(`Current plan: ${input.plan.name}.`);
+    lines.push({ text: `Current plan: ${input.plan.name}.`, fields: ["plan"] });
     for (const d of input.plan.days) {
       const ex = d.exercises.map((e, i) => `[${i}] ${e.id} ${e.sets}x${e.reps} rest ${e.restSec}s`).join("; ");
-      lines.push(`Day id ${d.id} (${d.dayLabel}) ${d.title}, about ${estimateSessionMinutes(d.exercises)} min: ${ex || "no exercises"}`);
+      lines.push({ text: `Day id ${d.id} (${d.dayLabel}) ${d.title}, about ${estimateSessionMinutes(d.exercises)} min: ${ex || "no exercises"}`, fields: ["plan"] });
     }
   }
   const days = input.days.slice(-CONTEXT_DAYS);
   if (days.length) {
-    lines.push(`Last ${days.length} days, oldest first:`);
+    lines.push({ text: `Last ${days.length} days, oldest first:`, fields: [] });
     for (const d of days) {
       const parts: string[] = [];
-      if (needs.nutrition) parts.push(`${Math.round(d.kcal)} kcal`, `${Math.round(d.protein)} g protein`, `${Math.round(d.waterMl)} ml water`);
+      const fields: CoachField[] = [];
+      if (needs.nutrition) {
+        parts.push(`${Math.round(d.kcal)} kcal`, `${Math.round(d.protein)} g protein`, `${Math.round(d.waterMl)} ml water`);
+        fields.push("foodTotals", "waterTotals");
+      }
       if (needs.training) {
         parts.push(d.workouts.length ? d.workouts.map((w) => `${w.title} ${Math.round(w.minutes)} min`).join(", ") : "no workout");
-        if (d.sleepHours !== null) parts.push(`${d.sleepHours} h sleep`);
+        fields.push("workouts");
+        if (d.sleepHours !== null) {
+          parts.push(`${d.sleepHours} h sleep`);
+          fields.push("sleep");
+        }
       }
-      lines.push(`${d.date}: ${parts.join(", ")}`);
+      lines.push({ text: `${d.date}: ${parts.join(", ")}`, fields });
     }
   }
-  return lines.join("\n");
+  return lines;
 }
 
 /** The tool the coach suggests plan changes with. Strict, so every field is there and nothing else is. */

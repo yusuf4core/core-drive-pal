@@ -2,7 +2,6 @@ import { listParts, t as tx } from "@/lib/i18n";
 import { describeComparison } from "@4core/core/share";
 import {
   exerciseMeta,
-  REST_STEP_SEC,
   activeSetElapsedSec,
   addSet,
   addWarmupSet,
@@ -41,7 +40,9 @@ import {
   type LiveWorkout,
 } from "@4core/core/workout-session";
 import type { SessionFeeling } from "@4core/core/session-feedback";
+import { focusAfterCue, keepPending, restClockLabel, restCue, restDurationWords, restSnapshot, scheduleCue, settleCue, type PendingCue, type RestCue, type RestSnapshot } from "@4core/core/rest-announcements";
 import { finishAnywayTitle, performanceLine, workingSetsDone, workoutCredit } from "@4core/core/workout-credit";
+import { restChips, startLabel, tickLabel, tickPress } from "@4core/core/set-row-labels";
 import { LoggerTogether } from "@/components/together/TogetherStrip";
 import { useFormat } from "@/lib/units";
 import { useKeepAwake } from "expo-keep-awake";
@@ -51,10 +52,12 @@ import { useMusic } from "@/lib/music";
 import { router, Stack } from "expo-router";
 import { Check, ChevronDown, Minus, MoreHorizontal, Play, Plus, Share2, Trophy } from "lucide-react-native";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useRef, useState } from "react";
-import { ActionSheetIOS, Alert, Pressable, ScrollView, TextInput, useWindowDimensions, View } from "react-native";
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
+import { AccessibilityInfo, ActionSheetIOS, Alert, Pressable, ScrollView, TextInput, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PerformanceRing, useCountUp, useSummaryPlays } from "@/components/celebrate/FinishMoments";
+import { SpokenCue, type Cue } from "@/ui/spoken-cue";
+import { useScreenReader } from "@/ui/system-settings";
 import { useDiscardWorkout, useFinishWorkout, useTrainActions } from "@/data/train";
 import { useCelebrations } from "@/lib/celebrations";
 import { useTrainingView } from "@/lib/advanced-mode";
@@ -160,7 +163,7 @@ function Logger({ w }: { w: LiveWorkout }) {
 
   const options = () =>
     ActionSheetIOS.showActionSheetWithOptions(
-      { options: [w.view === "focus" ? tx("screens:logger.index.listView") : tx("screens:logger.index.focusView"), tx("screens:logger.index.addExercise"), tx("screens:logger.index.saveAsTemplate"), tx("screens:logger.index.discardWorkout2"), "Cancel"], destructiveButtonIndex: 3, cancelButtonIndex: 4, title: w.title },
+      { options: [w.view === "focus" ? tx("screens:logger.index.listView") : tx("screens:logger.index.focusView"), tx("screens:logger.index.addExercise"), tx("screens:logger.index.saveAsTemplate"), tx("screens:logger.index.discardWorkout2"), tx("screens:lib.choose.cancel")], destructiveButtonIndex: 3, cancelButtonIndex: 4, title: w.title },
       (i) => {
         if (i === 0) apply((x) => setView(x, x.view === "focus" ? "list" : "focus"));
         if (i === 1) router.push("/logger/add");
@@ -170,7 +173,7 @@ function Logger({ w }: { w: LiveWorkout }) {
     );
 
   const time = (
-    <Text variant="data" numberOfLines={1} adjustsFontSizeToFit style={{ color: DARK.muted, fontSize: 14 }} accessibilityLabel={tx("screens:logger.index.elapsed", { clock: formatClock(elapsedSec(w, now)), setsDone: formatSetsDone(done) })}>
+    <Text variant="data" numberOfLines={1} adjustsFontSizeToFit style={{ color: DARK.muted, fontSize: 14 }} accessibilityRole="timer" accessibilityLabel={tx("screens:logger.index.elapsed", { clock: restDurationWords(elapsedSec(w, now)), setsDone: formatSetsDone(done) })}>
       {clock}
     </Text>
   );
@@ -185,7 +188,7 @@ function Logger({ w }: { w: LiveWorkout }) {
           {stacked ? null : time}
         </View>
         <IconButton icon={<MoreHorizontal size={22} color={DARK.text} />} label={tx("screens:logger.index.workoutOptions")} size={40} onPress={options} style={{ backgroundColor: DARK.surface }} />
-        <Pressable onPress={confirmFinish} accessibilityRole="button" accessibilityLabel={tx("screens:logger.index.finishWorkout")} style={({ pressed }) => ({ minHeight: 40, paddingHorizontal: space.lg, borderRadius: radius.pill, backgroundColor: c.accent, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
+        <Pressable onPress={confirmFinish} accessibilityRole="button" accessibilityLabel={tx("screens:logger.index.finishWorkout")} style={({ pressed }) => ({ minHeight: touch, paddingHorizontal: space.lg, borderRadius: radius.pill, backgroundColor: c.accent, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
           <Text variant="bodyStrong" numberOfLines={1} maxFontSizeMultiplier={1.5} style={{ color: fixed.white }}>{tx("screens:logger.index.finish")}</Text>
         </Pressable>
       </View>
@@ -223,6 +226,7 @@ function Logger({ w }: { w: LiveWorkout }) {
       <NumberPadToolbar />
 
       {w.rest ? <RestBar w={w} now={now} onHeight={setRestHeight} /> : null}
+      <RestCues w={w} now={now} />
     </View>
   );
 }
@@ -305,7 +309,7 @@ function ExerciseHeader({ w, e }: { w: LiveWorkout; e: LiveExercise }) {
 
 function exerciseOptions(w: LiveWorkout, e: LiveExercise) {
   ActionSheetIOS.showActionSheetWithOptions(
-    { title: e.name, options: [tx("screens:logger.index.swapExercise"), tx("screens:logger.index.addSet"), tx("screens:logger.index.addWarmUpSet"), e.note ? tx("screens:logger.index.editNote") : tx("screens:logger.index.addNote"), tx("screens:logger.index.removeExercise"), "Cancel"], destructiveButtonIndex: 4, cancelButtonIndex: 5 },
+    { title: e.name, options: [tx("screens:logger.index.swapExercise"), tx("screens:logger.index.addSet"), tx("screens:logger.index.addWarmUpSet"), e.note ? tx("screens:logger.index.editNote") : tx("screens:logger.index.addNote"), tx("screens:logger.index.removeExercise"), tx("screens:lib.choose.cancel")], destructiveButtonIndex: 4, cancelButtonIndex: 5 },
     (i) => {
       if (i === 0) router.push({ pathname: "/logger/swap", params: { key: e.key } });
       if (i === 1) apply((x) => addSet(x, e.key));
@@ -333,7 +337,7 @@ function editNote(e: LiveExercise) {
 
 function setOptions(e: LiveExercise, s: LiveSet) {
   ActionSheetIOS.showActionSheetWithOptions(
-    { options: [s.setType === "warmup" ? tx("screens:logger.index.makeItAWorkingSet") : tx("screens:logger.index.markAsWarmUp"), tx("screens:logger.index.removeSet"), "Cancel"], destructiveButtonIndex: 1, cancelButtonIndex: 2, title: e.name },
+    { options: [s.setType === "warmup" ? tx("screens:logger.index.makeItAWorkingSet") : tx("screens:logger.index.markAsWarmUp"), tx("screens:logger.index.removeSet"), tx("screens:lib.choose.cancel")], destructiveButtonIndex: 1, cancelButtonIndex: 2, title: e.name },
     (i) => {
       if (i === 0) apply((x) => toggleWarmup(x, s.id));
       if (i === 1) apply((x) => removeSet(x, s.id));
@@ -393,7 +397,7 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
       ) : null}
       {active ? (
         <View style={{ gap: space.sm }}>
-          <Text variant="display" align="center" accessibilityLabel={tx("screens:logger.index.setTime", { clock: formatClock(activeSetElapsedSec(w, now)) })}>{formatClock(activeSetElapsedSec(w, now))}</Text>
+          <Text variant="display" align="center" accessibilityRole="timer" accessibilityLabel={tx("screens:logger.index.setTime", { clock: restDurationWords(activeSetElapsedSec(w, now)) })}>{formatClock(activeSetElapsedSec(w, now))}</Text>
           <Button label={tx("screens:logger.index.done")} icon={<Check size={18} color={c.onAccent} />} onPress={() => tick(w, s.id)} />
         </View>
       ) : (
@@ -461,6 +465,9 @@ function Stepper({ label, value, step, decimals = false, placeholder, onChange, 
   );
 }
 
+/** A set row's height: the 36 pt tick with space.sm above and below. Never under the 48 pt touch target. */
+const SET_ROW_MIN = 36 + 2 * space.sm;
+
 function SetRow({ w, e, s, index, now }: { w: LiveWorkout; e: LiveExercise; s: LiveSet; index: number; now: number }) {
   const unit = useUnits().weight;
   const c = useColours();
@@ -469,38 +476,48 @@ function SetRow({ w, e, s, index, now }: { w: LiveWorkout; e: LiveExercise; s: L
   const warm = s.setType === "warmup";
   const secs = s.startedAt !== undefined && s.completedAt !== undefined ? Math.round((s.completedAt - s.startedAt) / 1000) : null;
   const label = setLabel(e, index);
+  // Only the text opens the set. Start and the tick are its siblings, not inside it: an accessible element hides its
+  // children from VoiceOver, Switch Control and Full Keyboard Access, so nested buttons could not be reached (A-022).
+  // The text button carries the row's height, SET_ROW_MIN (the 36 pt tick with 8 pt above and below, as before): it is
+  // the button, so it gets the full 52 pt itself, and the row stretches to it (plus its 1 pt border).
   return (
-    <Pressable
-      onPress={() => apply((x) => setView(focusSet(x, s.id), "focus"))}
-      onLongPress={() => setOptions(e, s)}
-      accessibilityRole="button"
-      accessibilityLabel={tx(s.done ? "screens:logger.index.setSpokenDone" : "screens:logger.index.setSpoken", { set: warm ? tx("screens:logger.index.warmUpSet") : tx("screens:logger.index.set2", { label }), detail: setText(s, e.exerciseId, e.name, unit) })}
-      accessibilityHint={tx("screens:logger.index.opensTheSetLongPress")}
-      style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.sm, paddingHorizontal: space.md, borderRadius: radius.inner, backgroundColor: isFocus ? c.accentSoft : s.done ? c.surface2 : "transparent", borderWidth: isFocus ? 0 : 1, borderColor: c.border, opacity: pressed ? 0.75 : 1 })}
-    >
-      <Text variant="label" style={{ width: 22, textAlign: "center", color: warm ? c.warn : c.textMuted }}>{label}</Text>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text variant="bodyStrong" style={{ opacity: s.done ? 0.75 : 1 }}>{e.pickWeight && s.weightKg <= 0 && !s.done ? tx("screens:logger.index.pickAWeight", { targetText: targetText(String(s.reps), e.exerciseId, e.name) }) : setText(s, e.exerciseId, e.name, unit)}</Text>
-        {warm ? <Text variant="caption" tone="muted">{tx("screens:logger.index.warmUpNotCounted")}</Text> : null}
-        {secs !== null ? <Text variant="caption" tone="muted">{s.restSeconds !== undefined ? tx("screens:logger.index.setRestTime", { clock: formatClock(secs), rest: formatClock(s.restSeconds) }) : tx("screens:logger.index.setClock", { clock: formatClock(secs) })}</Text> : null}
-        {active ? <Text variant="caption" tone="accent">{tx("screens:logger.index.inProgress", { clock: formatClock(activeSetElapsedSec(w, now)) })}</Text> : null}
-      </View>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: space.md, paddingEnd: space.md, borderRadius: radius.inner, backgroundColor: isFocus ? c.accentSoft : s.done ? c.surface2 : "transparent", borderWidth: isFocus ? 0 : 1, borderColor: c.border }}>
+      <Pressable
+        ref={(node) => {
+          if (node) setRows.set(s.id, node);
+          else setRows.delete(s.id);
+        }}
+        onPress={() => apply((x) => setView(focusSet(x, s.id), "focus"))}
+        onLongPress={() => setOptions(e, s)}
+        accessibilityRole="button"
+        accessibilityLabel={tx(s.done ? "screens:logger.index.setSpokenDone" : "screens:logger.index.setSpoken", { set: warm ? tx("screens:logger.index.warmUpSet") : tx("screens:logger.index.set2", { label }), detail: setText(s, e.exerciseId, e.name, unit) })}
+        accessibilityHint={tx("screens:logger.index.opensTheSetLongPress")}
+        style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: SET_ROW_MIN, alignSelf: "stretch", flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.sm, paddingStart: space.md, opacity: pressed ? 0.75 : 1 })}
+      >
+        <Text variant="label" style={{ width: 22, textAlign: "center", color: warm ? c.warn : c.textMuted }}>{label}</Text>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text variant="bodyStrong" style={{ opacity: s.done ? 0.75 : 1 }}>{e.pickWeight && s.weightKg <= 0 && !s.done ? tx("screens:logger.index.pickAWeight", { targetText: targetText(String(s.reps), e.exerciseId, e.name) }) : setText(s, e.exerciseId, e.name, unit)}</Text>
+          {warm ? <Text variant="caption" tone="muted">{tx("screens:logger.index.warmUpNotCounted")}</Text> : null}
+          {secs !== null ? <Text variant="caption" tone="muted">{s.restSeconds !== undefined ? tx("screens:logger.index.setRestTime", { clock: formatClock(secs), rest: formatClock(s.restSeconds) }) : tx("screens:logger.index.setClock", { clock: formatClock(secs) })}</Text> : null}
+          {active ? <Text variant="caption" tone="accent">{tx("screens:logger.index.inProgress", { clock: formatClock(activeSetElapsedSec(w, now)) })}</Text> : null}
+        </View>
+      </Pressable>
       {w.view === "list" && isFocus && !s.done && !active ? (
-        <Pressable onPress={() => { haptic.tap(); apply((x) => startSet(x, s.id, Date.now())); }} accessibilityRole="button" accessibilityLabel={tx("screens:logger.index.startSet")} hitSlop={6} style={{ paddingHorizontal: space.md, minHeight: 36, borderRadius: radius.pill, backgroundColor: c.accent, justifyContent: "center" }}>
+        <Pressable onPress={() => { haptic.tap(); apply((x) => startSet(x, s.id, Date.now())); }} accessibilityRole="button" accessibilityLabel={startLabel(e, index)} hitSlop={6} style={({ pressed }) => ({ paddingHorizontal: space.md, minHeight: 36, borderRadius: radius.pill, backgroundColor: c.accent, justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
           <Text variant="label" style={{ color: fixed.white }}>{tx("screens:logger.index.start")}</Text>
         </Pressable>
       ) : null}
       <Pressable
-        onPress={() => (s.done ? apply((x) => tickSet(x, s.id, Date.now())) : tick(w, s.id))}
+        onPress={() => (tickPress(s.done) === "complete" ? tick(w, s.id) : apply((x) => tickSet(x, s.id, Date.now())))}
         accessibilityRole="checkbox"
         accessibilityState={{ checked: s.done }}
-        accessibilityLabel={s.done ? tx("screens:logger.index.markSetNotDone") : tx("screens:logger.index.completeSet")}
+        accessibilityLabel={tickLabel(e, index, s.done)}
         hitSlop={8}
         style={{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: s.done ? c.accent : "transparent", borderWidth: s.done ? 0 : 2, borderColor: c.borderStrong }}
       >
         {s.done ? <Check size={18} color={fixed.white} /> : null}
       </Pressable>
-    </Pressable>
+    </View>
   );
 }
 
@@ -535,27 +552,82 @@ function RestBar({ w, now, onHeight }: { w: LiveWorkout; now: number; onHeight: 
   const total = w.rest?.totalSec ?? 1;
   const pct = Math.max(0, Math.min(1, left / total));
   const chip = (label: string, a11y: string, onPress: () => void) => (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={a11y} style={({ pressed }) => ({ minHeight: 40, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: DARK.surface, justifyContent: "center", opacity: pressed ? 0.75 : 1 })}>
+    <Pressable key={a11y} onPress={onPress} accessibilityRole="button" accessibilityLabel={a11y} style={({ pressed }) => ({ minHeight: touch, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: DARK.surface, justifyContent: "center", opacity: pressed ? 0.75 : 1 })}>
       <Text variant="label" style={{ color: DARK.text }}>{label}</Text>
     </Pressable>
   );
   return (
-    <View onLayout={(e) => onHeight(e.nativeEvent.layout.height + space.md)} accessibilityLiveRegion="polite" style={{ position: "absolute", left: space.md, right: space.md, bottom: Math.max(insets.bottom, space.md), backgroundColor: DARK.bg, borderRadius: radius.card, padding: space.md, gap: space.sm }}>
+    <View onLayout={(e) => onHeight(e.nativeEvent.layout.height + space.md)} style={{ position: "absolute", left: space.md, right: space.md, bottom: Math.max(insets.bottom, space.md), backgroundColor: DARK.bg, borderRadius: radius.card, padding: space.md, gap: space.sm }}>
       <View style={{ height: 4, borderRadius: 2, backgroundColor: DARK.surface, overflow: "hidden" }}>
         <View style={{ width: `${pct * 100}%`, height: 4, backgroundColor: c.core.performance }} />
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, flexWrap: "wrap" }}>
         <View style={{ flex: 1, minWidth: 90 }}>
           <Text variant="caption" style={{ color: DARK.muted }}>{tx("screens:logger.index.rest2")}</Text>
-          <Text variant="title" style={{ color: DARK.text, fontVariant: ["tabular-nums"] }} accessibilityLabel={tx("screens:logger.index.secondsOfRestLeft", { left })}>{formatClock(left)}</Text>
+          <Text variant="title" style={{ color: DARK.text, fontVariant: ["tabular-nums"] }} accessibilityRole="timer" accessibilityLabel={restClockLabel(left)}>{formatClock(left)}</Text>
         </View>
-        {chip("-15 s", tx("screens:logger.index.rest15SecondsLess"), () => apply((x) => adjustRest(x, -REST_STEP_SEC, Date.now())))}
-        {chip("+15 s", tx("screens:logger.index.rest15SecondsMore"), () => apply((x) => adjustRest(x, REST_STEP_SEC, Date.now())))}
-        {chip("Skip", tx("screens:logger.index.skipRest"), () => apply((x) => skipRest(x, Date.now())))}
+        {restChips().map((r) => chip(r.label, r.spoken, () => apply((x) => adjustRest(x, r.deltaSec, Date.now()))))}
+        {chip(tx("screens:logger.index.skip"), tx("screens:logger.index.skipRest"), () => apply((x) => skipRest(x, Date.now())))}
       </View>
     </View>
   );
 }
+
+/**
+ * Speaks the rest timer's moments for screen readers: start, -15 s / +15 s, Skip, 10 seconds and the end (the rules are
+ * in core, rest-announcements.ts). Kept mounted for the whole workout, so the end is heard after the bar has gone.
+ * Only while the logger is open: a rest that ends with the app in the background has the rest notification.
+ */
+function RestCues({ w, now }: { w: LiveWorkout; now: number }) {
+  const prev = useRef<RestSnapshot | null>(null);
+  const pending = useRef<PendingCue | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const screenReader = useScreenReader();
+  const reader = useRef(screenReader);
+  reader.current = screenReader;
+  const [cue, setCue] = useState<Cue | null>(null);
+
+  const say = useCallback((c: RestCue) => {
+    // The rest bar has just gone: move focus to the next set first, so the member is not dropped at the top of the
+    // screen, then speak (queued after the row is read).
+    const target = focusAfterCue(c, { screenReader: reader.current, typing: TextInput.State.currentlyFocusedInput() != null });
+    const node = target ? setRows.get(target) : undefined;
+    if (node) AccessibilityInfo.sendAccessibilityEvent(node, "focus");
+    setCue((old) => ({ text: c.text, id: (old?.id ?? 0) + 1 }));
+  }, []);
+
+  useEffect(() => {
+    const cur = restSnapshot(w, Date.now());
+    const next = restCue(prev.current, cur);
+    prev.current = cur;
+    // The rest has gone with no cue of its own (Start set, an untick): a waiting “left” line goes with it.
+    pending.current = keepPending(pending.current, cur);
+    if (!pending.current && timer.current) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
+    if (!next) return;
+    const step = scheduleCue(pending.current, next, Date.now());
+    pending.current = step.pending;
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    if (step.say) say(step.say);
+    if (step.pending) {
+      timer.current = setTimeout(() => {
+        const due = settleCue(pending.current, Date.now());
+        pending.current = due.pending;
+        if (due.say) say(due.say);
+      }, Math.max(0, step.pending.dueAt - Date.now()));
+    }
+  }, [w, now, say]);
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
+  return <SpokenCue cue={cue} />;
+}
+
+/** Each set row's view, by set id, so focus can move to the next set when the rest ends. */
+const setRows = new Map<string, ComponentRef<typeof View>>();
 
 // ---------------------------------------------------------------- Finish
 
@@ -600,15 +672,15 @@ function FinishSummary({ f }: { f: Finished }) {
       </View>
       <Text variant="display" style={{ color: DARK.text }}>{tx("screens:logger.index.done2", { title: entry.title })}</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.md }}>
-        {stat("Duration", tx("screens:logger.index.min", { durationMin: summary.durationMin }))}
-        {stat("Sets", credit.planned ? tx("screens:logger.index.of", { sets: summary.sets, planned: credit.planned }) : String(summary.sets))}
-        {summary.volumeKg > 0 && stat("Volume", formatTonnage(summary.volumeKg, units.weight))}
+        {stat(tx("screens:logger.index.duration"), tx("screens:logger.index.min", { durationMin: summary.durationMin }))}
+        {stat(tx("screens:logger.index.sets"), credit.planned ? tx("screens:logger.index.of", { sets: summary.sets, planned: credit.planned }) : String(summary.sets))}
+        {summary.volumeKg > 0 && stat(tx("screens:logger.index.volume"), formatTonnage(summary.volumeKg, units.weight))}
         {stat(tx("screens:logger.index.xpEarned"), xp === null ? tx("screens:logger.index.syncing") : tx("screens:logger.index.xp", { xp }), true, f.xpEarned === null ? undefined : tx("screens:logger.index.xpEarned2", { xpEarned: f.xpEarned }))}
       </View>
       {summary.warmups > 0 ? <Text variant="caption" style={{ color: DARK.muted }}>{tx("screens:logger.index.n1WarmUpSet", { count: summary.warmups })} {" "}{tx("screens:logger.index.notCounted")}</Text> : null}
 
       {summary.prs.length > 0 ? (
-        <View style={{ backgroundColor: "rgba(88,2,174,0.28)", borderRadius: radius.card, padding: space.lg, gap: space.xs }}>
+        <View style={{ backgroundColor: immersive.accentGround, borderRadius: radius.card, padding: space.lg, gap: space.xs }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
             <Trophy size={18} color={immersive.accentSoft} />
             <Text variant="label" style={{ color: immersive.accentSoft }}>{tx("screens:logger.index.newPersonalBest")}</Text>
@@ -628,7 +700,7 @@ function FinishSummary({ f }: { f: Finished }) {
                 key={o.value}
                 onPress={() => { haptic.tap(); feel(entry, o.value); updateFinished((x) => ({ ...x, feeling: o.value })); }}
                 accessibilityRole="button"
-                style={({ pressed }) => ({ flexGrow: 1, minHeight: touch, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1, borderColor: "rgba(255,255,255,0.24)", alignItems: "center", justifyContent: "center", opacity: pressed ? 0.75 : 1 })}
+                style={({ pressed }) => ({ flexGrow: 1, minHeight: touch, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1, borderColor: immersive.hairlineStrong, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.75 : 1 })}
               >
                 <Text variant="bodyStrong" style={{ color: DARK.text }}>{o.label}</Text>
               </Pressable>
@@ -640,16 +712,16 @@ function FinishSummary({ f }: { f: Finished }) {
       <View style={{ gap: space.md }}>
         {summary.volumeKg > 0 || entry.cardio ? <Text style={{ color: DARK.muted }}>{describeComparison(entry).text}</Text> : null}
         <Button label={tx("screens:logger.index.shareWorkout")} icon={<Share2 size={18} color={c.onAccent} />} onPress={share} />
-        <Pressable onPress={() => router.push({ pathname: "/squad/new-post", params: { workoutId: entry.id } })} accessibilityRole="button" style={({ pressed }) => ({ minHeight: touch, borderRadius: radius.pill, borderWidth: 1, borderColor: "rgba(255,255,255,0.24)", alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
+        <Pressable onPress={() => router.push({ pathname: "/squad/new-post", params: { workoutId: entry.id } })} accessibilityRole="button" style={({ pressed }) => ({ minHeight: touch, borderRadius: radius.pill, borderWidth: 1, borderColor: immersive.hairlineStrong, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
           <Text variant="bodyStrong" style={{ color: DARK.text }}>{tx("screens:logger.index.postToSquad")}</Text>
         </Pressable>
-        <Pressable onPress={() => router.push({ pathname: "/templates/save", params: { workoutId: entry.id } })} accessibilityRole="button" style={({ pressed }) => ({ minHeight: touch, borderRadius: radius.pill, borderWidth: 1, borderColor: "rgba(255,255,255,0.24)", alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
+        <Pressable onPress={() => router.push({ pathname: "/templates/save", params: { workoutId: entry.id } })} accessibilityRole="button" style={({ pressed }) => ({ minHeight: touch, borderRadius: radius.pill, borderWidth: 1, borderColor: immersive.hairlineStrong, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
           <Text variant="bodyStrong" style={{ color: DARK.text }}>{tx("screens:logger.index.saveAsTemplate")}</Text>
         </Pressable>
         <Pressable onPress={() => leave("/")} accessibilityRole="button" style={({ pressed }) => ({ minHeight: touch, borderRadius: radius.pill, backgroundColor: fixed.white, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
           <Text variant="bodyStrong" style={{ color: fixed.black }}>{tx("screens:logger.index.backToToday")}</Text>
         </Pressable>
-        <Pressable onPress={() => leave("/train")} accessibilityRole="button" style={({ pressed }) => ({ minHeight: touch, borderRadius: radius.pill, borderWidth: 1, borderColor: "rgba(255,255,255,0.24)", alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
+        <Pressable onPress={() => leave("/train")} accessibilityRole="button" style={({ pressed }) => ({ minHeight: touch, borderRadius: radius.pill, borderWidth: 1, borderColor: immersive.hairlineStrong, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
           <Text variant="bodyStrong" style={{ color: DARK.text }}>{tx("screens:logger.index.viewTraining")}</Text>
         </Pressable>
       </View>

@@ -7,6 +7,7 @@
 //   first), the account is kept, signed in, and onboarding finishes the profile: date of birth, the 16+ check and
 //   consent. It is deleted only if they are under 16 or cancel onboarding (keepNewAccount).
 import { t } from "./i18n.ts";
+import { isNetworkFailure, UnderAgeError } from "./member-error.ts";
 
 export type SocialProvider = "google" | "apple";
 
@@ -43,18 +44,37 @@ export function keepNewAccount(exit: NewAccountExit): boolean {
   return exit === "finished";
 }
 
-/** A friendly message for a provider sign-in that went wrong, from the error text. */
-export function socialSignInError(message: string, provider: SocialProvider): string {
+/**
+ * After a provider sign-in failed part way: whether the account it signed in to must be removed, and why. Only a new
+ * account whose profile the server refused as under 16 (an UnderAgeError while making it from the onboarding answers)
+ * is removed, the same way as one that onboarding finds under 16. An account that already had a profile, or any other
+ * failure, is only signed out on the phone.
+ */
+export function abandonAfterSignInError(step: SocialSignInStep | null, e: unknown): Exclude<NewAccountExit, "finished"> | null {
+  return step === "create-profile" && e instanceof UnderAgeError ? "under-16" : null;
+}
+
+const OFFLINE_WORDS = /network|fetch|offline|timed? ?out/i;
+const said = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+/**
+ * A friendly message for a provider sign-in that went wrong. The server's 16+ refusal is known by its type
+ * (UnderAgeError, from packages/api), never by its words.
+ */
+export function socialSignInError(e: unknown, provider: SocialProvider): string {
   const name = provider === "google" ? "Google" : "Apple";
-  if (/network|fetch|offline|timed? ?out/i.test(message)) return t("errors:socialSignIn.thatDidnTWorkCheck");
-  if (/provider is not enabled|unsupported provider/i.test(message)) return t("errors:socialSignIn.signInIsnTSwitched", { name });
-  if (/16 or over/i.test(message)) return t("errors:socialSignIn.youMustBe16Or");
+  if (e instanceof UnderAgeError) return t("errors:socialSignIn.youMustBe16Or");
+  if (isNetworkFailure(e) || OFFLINE_WORDS.test(said(e))) return t("errors:socialSignIn.thatDidnTWorkCheck");
+  if (/provider is not enabled|unsupported provider/i.test(said(e))) return t("errors:socialSignIn.signInIsnTSwitched", { name });
   return t("errors:socialSignIn.couldnTSignInWith", { name });
 }
 
-/** Finishing a new account's profile went wrong: what to say, and whether it was the server's 16+ check. */
-export function finishProfileError(message: string): { message: string; underAge: boolean } {
-  if (/16 or over/i.test(message)) return { message: t("errors:socialSignIn.youMustBe16Or"), underAge: true };
-  if (/network|fetch|offline|timed? ?out/i.test(message)) return { message: t("errors:socialSignIn.thatDidnTWorkCheck"), underAge: false };
+/**
+ * Finishing a new account's profile went wrong: what to say, and whether it was the server's 16+ check (an
+ * UnderAgeError), which removes the account.
+ */
+export function finishProfileError(e: unknown): { message: string; underAge: boolean } {
+  if (e instanceof UnderAgeError) return { message: t("errors:socialSignIn.youMustBe16Or"), underAge: true };
+  if (isNetworkFailure(e) || OFFLINE_WORDS.test(said(e))) return { message: t("errors:socialSignIn.thatDidnTWorkCheck"), underAge: false };
   return { message: t("errors:socialSignIn.couldnTFinishYourAccount"), underAge: false };
 }

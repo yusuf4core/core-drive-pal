@@ -385,5 +385,12 @@
     "speechUnavailable": "Talking isn’t available on this phone. Type it instead.",
     "speechDenied": "4Core can’t use the microphone. You can allow it in your phone’s settings, or type instead.",
     "speechFailed": "That didn’t come through. Try again, or type it."
+  },
+  "member": {
+    "signedOut": "You’re signed out. Sign in again to carry on.",
+    "noSquadThem": "They don’t have Squad on.",
+    "friendsOnly": "You can only challenge friends.",
+    "general": "That didn’t work. Try again in a moment.",
+    "offline": "You’re offline or the signal dropped. Try again when you’re connected."
   }
 }

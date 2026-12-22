@@ -3,7 +3,7 @@ import { ActivityIndicator, View, type ViewStyle } from "react-native";
 import { PressableScale } from "./PressableScale";
 import { Text } from "./Text";
 import { useColours } from "./theme";
-import { radius, space } from "./tokens";
+import { control, disabledOpacity, radius, space } from "./tokens";
 
 type Props = {
   label: string;
@@ -32,8 +32,8 @@ export function Button({ label, onPress, variant = "primary", icon, loading = fa
       accessibilityLabel={label}
       accessibilityState={{ disabled: inactive, busy: loading || waiting }}
       style={[
-        { minHeight: 52, paddingVertical: space.md, borderRadius: radius.pill, backgroundColor: bg, paddingHorizontal: space.xxl, alignItems: "center", justifyContent: "center" },
-        disabled && { opacity: 0.45 },
+        { minHeight: control, paddingVertical: space.md, borderRadius: radius.pill, backgroundColor: bg, paddingHorizontal: space.xxl, alignItems: "center", justifyContent: "center" },
+        disabled && { opacity: disabledOpacity },
         style,
       ]}
     >

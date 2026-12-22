@@ -3,7 +3,7 @@
 // limits (supabase/migrations/20261231120000_together.sql).
 import { type ImportedWorkout, JOIN_REFUSAL_TEXT, joinRefusalFrom, type LiveMember } from "@4core/core/together";
 import type { ProgrammeDay } from "@4core/core/programmes";
-import { unwrap, type Db } from "./client";
+import { unwrap, unwrapRpc, type Db } from "./client";
 import { TRY_AGAIN } from "./squad-call";
 import type { Json } from "./database.types";
 import { t } from "@4core/core/i18n";
@@ -107,7 +107,7 @@ const ms = (iso: string | null) => (iso ? Date.parse(iso) : null);
 
 /** Everyone in a session, for the start screen, the live strip and the summary. */
 export async function togetherMembers(db: Db, sessionId: string): Promise<TogetherMember[]> {
-  return unwrap(await db.rpc("together_session", { s: sessionId })).map((r) => ({
+  return unwrapRpc(await db.rpc("together_session", { s: sessionId })).map((r) => ({
     userId: r.user_id,
     firstName: r.first_name ?? t("common:people.member"),
     avatarPath: r.avatar,
@@ -130,7 +130,7 @@ export async function togetherMembers(db: Db, sessionId: string): Promise<Togeth
 
 /** The member's open session and the invites waiting for them. */
 export async function myTogether(db: Db): Promise<TogetherOpen[]> {
-  return unwrap(await db.rpc("my_together")).map((r) => ({
+  return unwrapRpc(await db.rpc("my_together")).map((r) => ({
     id: r.session_id,
     code: r.code,
     hostName: r.host_name ?? t("common:people.aFriend"),
@@ -145,7 +145,7 @@ export async function myTogether(db: Db): Promise<TogetherOpen[]> {
 /** "Trained with" labels for workouts the member can see, by workout id: names they may see, and how many in all. */
 export async function togetherLabels(db: Db, workoutIds: string[]): Promise<Map<string, { names: string[]; others: number }>> {
   if (!workoutIds.length) return new Map();
-  const rows = unwrap(await db.rpc("together_labels", { workout_ids: workoutIds }));
+  const rows = unwrapRpc(await db.rpc("together_labels", { workout_ids: workoutIds }));
   return new Map(rows.map((r) => [r.workout_id, { names: r.names ?? [], others: r.others }]));
 }
 

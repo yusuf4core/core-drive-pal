@@ -22,7 +22,7 @@ const CX = W / 2;
 const CY = H / 2;
 // One stroke for every outline and glyph: 14 of 205 units is about 1.7 pt at 25 pt, so it reads on the tab bar.
 const S = 14;
-// Selected hexagon colours: the brand purple, and the lighter accent text purple used on dark.
+// Selected hexagon colours: the brand purple, and the lighter mark purple (accentMark) used on dark.
 const PURPLE = T.purple;
 
 const f = (n: number) => Number(n.toFixed(2));

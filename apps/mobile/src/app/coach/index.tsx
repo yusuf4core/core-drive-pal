@@ -3,6 +3,7 @@
 // the member taps Apply, and each says why. Not a tab: opened from the round button on each tab, or the Log sheet.
 import type { CoachMessage } from "@4core/api";
 import { applyPlanChange, capReachedText, COACH_MESSAGE_MAX, CRISIS_HELP, EATING_HELP, planChangeTitle, starterQuestions, usesLeftText, type PlanChange, type SupportKind } from "@4core/core/coach";
+import { minimalBackButton, stackBesideFigure } from "@4core/core/display";
 import { exerciseById } from "@4core/core/exercises";
 import { formatDate, weekdayName } from "@4core/core/i18n";
 import { WEEKDAY_SHORT } from "@4core/core/plan-editor";
@@ -12,7 +13,7 @@ import { Stack } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { Ellipsis, Mic, Square } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Alert, FlatList, Linking, Pressable, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, FlatList, Linking, Pressable, TextInput, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAskCoach, useClearCoach, useCoachMessages, useCoachStatus, useMarkApplied, type LiveReply } from "@/data/coach";
 import { useSaveCustomPlan } from "@/data/library";
@@ -21,7 +22,7 @@ import { choose } from "@/lib/choose";
 import { haptic } from "@/lib/haptics";
 import { t } from "@/lib/i18n";
 import { useDictation } from "@/lib/speech";
-import { Button, fonts, IconButton, KeyboardAvoidingView, radius, Send, space, Text, useColours, useKeyboardOpen, useToast } from "@/ui";
+import { Button, fonts, IconButton, KeyboardAvoidingView, radius, Send, space, Text, useAnnounce, useColours, useKeyboardOpen, useToast } from "@/ui";
 
 type Row = { key: string; role: "member" | "coach"; body: string; changes: PlanChange[]; applied: number[]; support: SupportKind | null; messageId: string | null; writing: boolean };
 
@@ -39,6 +40,8 @@ export default function CoachScreen() {
   const toast = useToast();
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
+  const { fontScale } = useWindowDimensions();
+  const stackHeader = stackBesideFigure(fontScale);
   const status = useCoachStatus();
   const messages = useCoachMessages();
   const clear = useClearCoach();
@@ -48,10 +51,26 @@ export default function CoachScreen() {
   const capped = coach.problem?.code === "cap" || (status.data ? status.data.left === 0 : false);
   const resetsAt = coach.problem?.resetsAt ?? status.data?.resetsAt ?? null;
 
-  // Refusals other than the cap are short notes; the cap stays on screen instead.
+  // Refusals other than the cap are short notes; the cap stays on screen instead. The words are always a member's
+  // (useAskCoach passes them through memberMessage).
   useEffect(() => {
     if (coach.problem && coach.problem.code !== "cap") toast(coach.problem.message, "error");
   }, [coach.problem, toast]);
+
+  // A screen reader hears the coach's reply once, when it has finished arriving, not word by word.
+  const live = coach.live;
+  const said = useRef(false);
+  const [reply, setReply] = useState<{ words: string; n: number } | null>(null);
+  useEffect(() => {
+    if (!live) {
+      said.current = false;
+      return;
+    }
+    if (!live.done || !live.text || said.current) return;
+    said.current = true;
+    setReply((last) => ({ words: t("screens:squadCoachAccess.coachReply", { body: live.text }), n: (last?.n ?? 0) + 1 }));
+  }, [live]);
+  const { region: spoken } = useAnnounce(reply?.words, { attempt: reply?.n });
 
   const menu = () => choose(undefined, [{
     label: t("coach:screen.clear"),
@@ -64,9 +83,11 @@ export default function CoachScreen() {
 
   return (
     <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={headerHeight} style={{ flex: 1, backgroundColor: c.bg }}>
-      <Stack.Screen options={{ title: t("coach:screen.title"), headerRight: rows.length ? () => <IconButton icon={<Ellipsis size={20} color={c.text} />} label={t("coach:screen.options")} variant="plain" size={36} onPress={menu} /> : undefined }} />
-      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: space.lg, paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: c.border }}>
-        <Text variant="caption" tone="muted" style={{ flex: 1 }}>{t("coach:screen.notAdvice")}</Text>
+      <Stack.Screen options={{ title: t("coach:screen.title"), headerBackButtonDisplayMode: minimalBackButton(fontScale) ? "minimal" : "default", headerRight: rows.length ? () => <IconButton icon={<Ellipsis size={20} color={c.text} />} label={t("coach:screen.options")} variant="plain" size={36} onPress={menu} /> : undefined }} />
+      {/* At accessibility text sizes the uses left go under the line, so the line takes the full width. Both layouts set
+          every flex value, so a change of text size while the screen is open leaves nothing stale. */}
+      <View style={{ flexDirection: stackHeader ? "column" : "row", justifyContent: "space-between", alignItems: stackHeader ? "flex-start" : "center", gap: stackHeader ? space.xs : space.md, paddingHorizontal: space.lg, paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: c.border }}>
+        <Text variant="caption" tone="muted" style={{ flexGrow: stackHeader ? 0 : 1, flexShrink: 1, flexBasis: stackHeader ? "auto" : 0 }}>{t("coach:screen.notAdvice")}</Text>
         {status.data ? <Text variant="label" accessibilityLiveRegion="polite" style={{ color: status.data.left ? c.accentText : c.textMuted }}>{usesLeftText(status.data.left)}</Text> : null}
       </View>
       <FlatList
@@ -81,6 +102,7 @@ export default function CoachScreen() {
         ListEmptyComponent={messages.isPending ? <ActivityIndicator color={c.accentText} /> : <Starters onPick={(q) => void coach.ask(q)} disabled={capped || coach.busy} />}
       />
       {capped && resetsAt ? <CapNote resetsAt={resetsAt} bottom={insets.bottom} /> : <Composer bottom={insets.bottom} busy={coach.busy} onSend={(q) => void coach.ask(q)} onStop={coach.stop} />}
+      {spoken}
     </KeyboardAvoidingView>
   );
 }
@@ -90,6 +112,7 @@ function Starters({ onPick, disabled }: { onPick: (q: string) => void; disabled:
   return (
     <View style={{ gap: space.md, paddingTop: space.md }}>
       <Text>{t("coach:screen.intro")}</Text>
+      <Text tone="muted">{t("coach:screen.introStrava")}</Text>
       <Text variant="section" tone="muted" accessibilityRole="header">{t("coach:screen.startersTitle")}</Text>
       {starterQuestions().map((q) => (
         <Pressable key={q} disabled={disabled} onPress={() => onPick(q)} accessibilityRole="button" accessibilityLabel={q}
@@ -201,6 +224,9 @@ function Composer({ bottom, busy, onSend, onStop }: { bottom: number; busy: bool
   const keyboard = useKeyboardOpen();
   const [body, setBody] = useState("");
   const dictation = useDictation(setBody);
+  // A multiline field keeps the height it grew to at a larger text size after the size goes back down. A new field for
+  // each text size starts from its content again (the words are kept: they live here, not in the field).
+  const { fontScale } = useWindowDimensions();
   useEffect(() => {
     if (dictation.error) toast(dictation.error, "error");
   }, [dictation.error, toast]);
@@ -220,6 +246,7 @@ function Composer({ bottom, busy, onSend, onStop }: { bottom: number; busy: bool
         onPress={() => (dictation.listening ? dictation.stop() : void dictation.start())}
       />
       <TextInput
+        key={fontScale}
         testID="coach-input"
         value={body}
         onChangeText={setBody}
@@ -234,7 +261,7 @@ function Composer({ bottom, busy, onSend, onStop }: { bottom: number; busy: bool
       {busy ? (
         <IconButton icon={<Square size={18} color={c.onAccent} />} label={t("coach:screen.stop")} variant="accent" onPress={onStop} />
       ) : (
-        <IconButton icon={<Send size={20} color={c.onAccent} />} label={t("coach:screen.send")} variant="accent" onPress={send} style={{ opacity: body.trim() ? 1 : 0.45 }} />
+        <IconButton icon={<Send size={20} color={c.onAccent} />} label={t("coach:screen.send")} variant="accent" disabled={!body.trim()} onPress={send} />
       )}
     </View>
   );

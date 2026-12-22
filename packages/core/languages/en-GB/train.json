@@ -117,7 +117,8 @@
     "syncedJustNow": "Synced just now",
     "syncedMinAgo": "Synced {{mins}} min ago",
     "syncedHAgo": "Synced {{hours}} h ago",
-    "syncedDAgo": "Synced {{value}} d ago"
+    "syncedYesterday": "Synced yesterday",
+    "syncedDAgo": "Synced {{value}} days ago"
   },
   "gpsRun": {
     "run": "Run",

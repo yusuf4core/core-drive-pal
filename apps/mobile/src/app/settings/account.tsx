@@ -1,7 +1,7 @@
 // Account: email, password, how they sign in, their data, and deleting the account.
 import { endGpsSession } from "@/lib/gps-recorder";
 import { t } from "@/lib/i18n";
-import { deleteMyAccount } from "@4core/api";
+import { deleteMyAccount, memberMessage } from "@4core/api";
 import type { UserIdentity } from "@supabase/supabase-js";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
@@ -10,6 +10,7 @@ import { Alert, Linking } from "react-native";
 import { deleteLocalPhotos } from "@/data/progress";
 import { useAuth } from "@/lib/auth";
 import { shareExport } from "@/lib/export-data";
+import { clearExportFiles } from "@/lib/export-files";
 import { spotify } from "@/lib/music/spotify";
 import { haptic } from "@/lib/haptics";
 import { appleAvailable, googleAvailable } from "@/lib/social-sign-in";
@@ -67,7 +68,7 @@ export default function AccountScreen() {
       setLastExport(await shareExport());
       haptic.success();
     } catch (error) {
-      toast(error instanceof Error ? error.message : t("errors:settings.account.thatDidnTWorkTry"), "error");
+      toast(memberMessage(error, t("errors:settings.account.thatDidnTWorkTry")), "error");
     } finally {
       setExporting(false);
     }
@@ -79,6 +80,8 @@ export default function AccountScreen() {
       await deleteMyAccount(db);
       // Nothing of theirs stays on this phone: progress photos kept here and the Spotify sign-in go too.
       deleteLocalPhotos();
+      // And export files: the full-data and spreadsheet exports in the cache.
+      clearExportFiles(true);
       // The server removed this phone with the account; forget its token here too.
       await clearThisPhone();
       // The account is gone, so a run in progress goes with it (signing out then clears the rest).
@@ -90,7 +93,7 @@ export default function AccountScreen() {
       toast(t("screens:settings.account.yourAccountIsDeleted"));
     } catch (error) {
       setBusy(false);
-      toast(error instanceof Error ? error.message : t("errors:settings.account.thatDidnTWorkTry"), "error");
+      toast(memberMessage(error, t("errors:settings.account.thatDidnTWorkTry")), "error");
     }
   };
 
@@ -122,6 +125,7 @@ export default function AccountScreen() {
 
       <ListGroup title={t("screens:settings.account.yourData")}>
         <ListRow label={t("screens:settings.account.exportMyData")} detail={exporting ? t("screens:settings.account.gettingYourData") : lastExport ? t("screens:settings.account.lastExport", { lastExport }) : t("screens:settings.account.aFileWithEverythingIn")} onPress={exporting ? undefined : () => void exportData()} />
+        <ListRow label={t("export:screen.rowLabel")} detail={t("export:screen.rowDetail")} onPress={() => router.push("/settings/export")} />
         <ListRow label={t("screens:settings.account.whatHappensToYourData")} onPress={() => void Linking.openURL(DELETE_URL)} />
       </ListGroup>
 

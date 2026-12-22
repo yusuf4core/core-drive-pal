@@ -45,7 +45,8 @@ export default function WeightSheet() {
         keyboardType="decimal-pad"
         returnKeyType="done"
         maxLength={5}
-        placeholder={before ? String(weightValue(before, unit, 1)) : unit === "lb" ? "155" : "70"}
+        // The last weigh-in, when there is one. No sample weight: a number here can read as a target.
+        placeholder={before ? String(weightValue(before, unit, 1)) : undefined}
         error={text.trim() && !ok && text.trim().length > 1 ? t("screens:log.weight.enterAWeightFromTo", { weight: formatWeight(WEIGHT_RANGE_KG[0], unit, 0), weight2: formatWeight(WEIGHT_RANGE_KG[1], unit, 0) }) : null}
       />
       <Text tone="muted">{t("screens:log.weight.weighInAboutThreeTimes")}</Text>
