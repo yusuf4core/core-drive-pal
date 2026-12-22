@@ -31,6 +31,7 @@ import {
   SEX_OPTIONS,
   showMarketingConsent,
   weekdayLetter,
+  type BodyStatsUnits,
   type OnboardingAnswers,
   type OnboardingResult,
 } from "@4core/core/onboarding-flow";
@@ -50,7 +51,7 @@ import { BestLiftsForm } from "@/components/progress/BestLiftsForm";
 import { knownLiftsFromForm } from "@4core/core/muscle-map";
 import { FourMark } from "@/components/FourMark";
 import { HexRing } from "@/components/HexRing";
-import { Button, Chip, ErrorText, firstError, fixed, radius, SegmentedControl, Sheet, space, useColours, Text, TextField, useFieldChain } from "@/ui";
+import { Button, Chip, ErrorText, firstError, fixed, isAccessibilityTextSize, radius, SegmentedControl, Sheet, space, useColours, Text, TextField, useFieldChain } from "@/ui";
 import { setPrefs, useUnits, useWeekSetting } from "@/lib/prefs";
 import { dayLabelToWeekday } from "@4core/core/programmes";
 import { inWeekOrder } from "@4core/core/week-start";
@@ -126,7 +127,9 @@ export function BirthdayStep({ frame, a, update, error, attempt, onNext, canGo }
           {problem ? <FieldError>{problem}</FieldError> : null}
         </View>
         {error ? <ErrorStrip attempt={attempt}>{error}</ErrorStrip> : null}
-        <InfoNote>{tx("screens:onboarding.steps.under18SocialAndOffers")}</InfoNote>
+        {/* While a date mistake shows, the note makes way for it, so Continue does not move down under the number
+            pad’s floating Next key. */}
+        {problem ? null : <InfoNote>{tx("screens:onboarding.steps.under18SocialAndOffers")}</InfoNote>}
       </>
     </StepFrame>
   );
@@ -386,7 +389,8 @@ export function CardioStep({ frame, a, update, onNext, canGo }: { frame: Frame; 
   );
 }
 
-export function BodyStep({ frame, a, update, errors, attempt, onNext, canGo }: { frame: Frame; a: OnboardingAnswers; update: Update; errors: Partial<Record<"sex" | "heightCm" | "weightKg", string>>; attempt?: number; onNext: () => void; canGo: boolean }) {
+/** `onNext` gets the units the member typed in, so a mistake is said in them (checkBodyStats in core). */
+export function BodyStep({ frame, a, update, errors, attempt, onNext, canGo }: { frame: Frame; a: OnboardingAnswers; update: Update; errors: Partial<Record<"sex" | "heightCm" | "weightKg", string>>; attempt?: number; onNext: (units: BodyStatsUnits) => void; canGo: boolean }) {
   // Sex comes first on screen, then height and weight: only the first error is said on Next.
   const first = firstError([errors.sex, errors.heightCm || errors.weightKg]);
   const decimal = (t: string) => t.replace(",", ".").replace(/[^\d.]/g, "");
@@ -421,8 +425,11 @@ export function BodyStep({ frame, a, update, errors, attempt, onNext, canGo }: {
   const imperial = units.height === "ft-in";
   const field = useFieldChain(imperial ? 3 : 2, () => undefined, "done");
   const w = imperial ? 2 : 1;
+  const next = () => onNext({ height: units.height, weight: units.weight, ftIn: { ft, in: inch } });
+  // At the accessibility text sizes the two unit switches stack, so “ft and in” has room in its pill.
+  const stackUnits = isAccessibilityTextSize(useWindowDimensions().fontScale);
   return (
-    <StepFrame {...frame} numberPad footer={<ContinueFooter onPress={onNext} disabled={!canGo} hint={continueHint("body", a, { canSkip: !!frame.onSkip })} />}>
+    <StepFrame {...frame} numberPad footer={<ContinueFooter onPress={next} disabled={!canGo} hint={continueHint("body", a, { canSkip: !!frame.onSkip })} />}>
       <>
         <View style={{ gap: 6 }}>
           <Title>{tx("screens:onboarding.steps.aboutYou")}</Title>
@@ -442,8 +449,8 @@ export function BodyStep({ frame, a, update, errors, attempt, onNext, canGo }: {
         </View>
         <View style={{ gap: space.xs }}>
           <Text variant="label" tone="muted">{tx("screens:onboarding.steps.units")}</Text>
-          <View style={{ flexDirection: "row", gap: space.sm }}>
-            <View style={{ flex: 1 }}>
+          <View style={{ flexDirection: stackUnits ? "column" : "row", gap: space.sm }}>
+            <View style={{ flex: stackUnits ? undefined : 1 }}>
               <SegmentedControl
                 role="choice"
                 accessibilityLabel={tx("screens:onboarding.steps.heightUnits")}
@@ -452,7 +459,7 @@ export function BodyStep({ frame, a, update, errors, attempt, onNext, canGo }: {
                 onChange={switchHeight}
               />
             </View>
-            <View style={{ flex: 1 }}>
+            <View style={{ flex: stackUnits ? undefined : 1 }}>
               <SegmentedControl
                 role="choice"
                 accessibilityLabel={tx("screens:onboarding.steps.weightUnits")}
@@ -590,7 +597,8 @@ export function PlanStep({ frame, result, onConfirm, onChange }: { frame: Frame;
       <>
         <View style={{ gap: 6 }}>
           <Title>{tx("screens:onboarding.steps.yourPlan")}</Title>
-          <Sub>{result.starter ? result.intro : `${result.plan.name}. ${result.intro}`}</Sub>
+          {/* Says what the plan is for once (“3 days a week, built to help you build muscle.”), with no name in front. */}
+          <Sub>{result.intro}</Sub>
         </View>
         <View style={{ backgroundColor: c.surface, borderRadius: radius.card, padding: space.lg, gap: 10 }}>
           <Text variant="subheading">{tx("screens:onboarding.steps.yourWeek")}</Text>

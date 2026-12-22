@@ -115,7 +115,10 @@ export function ContinueFooter({ onPress, disabled, hint }: { onPress: () => voi
   return (
     <>
       <Button label={t("screens:onboarding.steps.continue")} onPress={onPress} disabled={disabled} />
-      {disabled && hint ? <Text variant="caption" tone="muted" align="center" accessibilityLiveRegion="polite">{hint}</Text> : null}
+      {/* The line keeps its space when empty, so Continue does not jump (and lose a tap) as the hint goes. */}
+      <Text variant="caption" tone="muted" align="center" accessibilityLiveRegion="polite" accessibilityElementsHidden={!(disabled && hint)} importantForAccessibility={disabled && hint ? "auto" : "no-hide-descendants"}>
+        {disabled && hint ? hint : " "}
+      </Text>
     </>
   );
 }

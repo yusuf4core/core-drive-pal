@@ -79,7 +79,8 @@ export default function AnswerScreen() {
       setBusy(false);
     }
   };
-  const canGo = !busy && canContinue(event ? "event" : step, a);
+  // No Skip here: a running question that shows must be answered, or Getting started’s item would close with nothing saved.
+  const canGo = !busy && canContinue(event ? "event" : step, a, { canSkip: false });
 
   if (event) {
     return (
@@ -114,8 +115,8 @@ export default function AnswerScreen() {
           update={update}
           errors={errors}
           canGo={canGo}
-          onNext={() => {
-            const verdict = checkBodyStats(a);
+          onNext={(units) => {
+            const verdict = checkBodyStats(a, units);
             if (verdict.ok) void save();
             else setErrors(verdict.errors);
           }}

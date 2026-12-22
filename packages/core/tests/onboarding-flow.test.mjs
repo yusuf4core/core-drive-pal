@@ -88,7 +88,7 @@ describe("buildOnboardingResult", () => {
   it("builds the plan and targets from the answers", () => {
     const r = buildOnboardingResult(answers({ trainingDays: 4 }), today);
     expect(r.age).toBe(26);
-    expect(r.intro).toBe("4 days a week, built for building muscle.");
+    expect(r.intro).toBe("4 days a week, built to help you build muscle.");
     expect(r.plan.days.length).toBe(4);
     expect(r.preferences.experience).toBe("intermediate");
     expect(r.answers.experience).toBe("intermediate");
@@ -426,7 +426,7 @@ describe("Starter plan", () => {
     expect(r.answers.goal).toBe("maintain");
     expect(r.answers.days).toBe(3);
     expect(r.plan.name).toBe("Starter plan");
-    expect(r.intro).toBe("Starter plan, finish setting up to make it yours.");
+    expect(r.intro).toBe("Starter plan. Finish setting up to make it yours.");
     expect(r.plan.days.length).toBe(3);
   });
   it("skipping only the days still makes a starter plan with the chosen goal", () => {

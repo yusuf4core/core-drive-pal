@@ -13,6 +13,8 @@ import {
   canSkip,
   cardioShown,
   checkBirthday,
+  checkBodyStats,
+  heightRangeFtIn,
   chooseTrainingDays,
   continueHint,
   defaultOnboardingAnswers,
@@ -42,6 +44,7 @@ import { BODY_RESPONSES } from "../src/body-response.ts";
 import { availableSplits, SPLITS } from "../src/training-plan.ts";
 import { CARDIO_CHOICES, RUNNING_LEVELS } from "../src/plan-engine.ts";
 import { FREE_LINE } from "../src/onboarding-flow.ts";
+import { ftInToCm } from "../src/units.ts";
 
 const today = new Date(2026, 11, 9);
 const START = { startDate: "2026-12-14" };
@@ -283,8 +286,9 @@ describe("the birthday box never loses a digit", () => {
       seen.push(dobText(dob));
     }
     expect(seen).toEqual(["14/03/199", "14/03/19", "14/03/1", "14/03", "14/0", "14", "1", ""]);
-    // Deleting a slash in the middle takes the digit before it.
-    expect(typeDob({ d: "14", m: "03", y: "1990" }, "1403/1990")).toEqual({ d: "14", m: "03", y: "199" });
+    // Deleting a slash in the middle takes the digit in front of it, and the date is typed again from there.
+    expect(typeDob({ d: "14", m: "03", y: "1990" }, "1403/1990")).toEqual({ d: "1", m: "", y: "" });
+    expect(typeDob({ d: "14", m: "03", y: "1990" }, "14/031990")).toEqual({ d: "14", m: "0", y: "" });
   });
 
   it("a tap selects the whole date, so the first key starts it again", () => {
@@ -311,6 +315,168 @@ describe("the birthday box never loses a digit", () => {
     expect(checkBirthday(typed("10122010"), today)).toMatchObject({ ok: false, underAge: true });
     expect(checkBirthday(typed("29022008"), today)).toMatchObject({ ok: true, age: 18 });
     expect(checkBirthday({ d: "9", m: "12", y: "2010" }, today)).toMatchObject({ ok: true, age: 16 });
+  });
+});
+
+describe("an edit in the middle of the birthday never makes a different date", () => {
+  const EMPTY = { d: "", m: "", y: "" };
+  const at = (dob) => dobText(dob);
+  const ready = (dob) => canContinue("birthday", answers({ dob }));
+  /** The box’s text with `start` to `end` replaced by `text`, as the phone sends it after the edit. */
+  const edit = (dob, start, end, text) => {
+    const s = at(dob);
+    return typeDob(dob, s.slice(0, start) + text + s.slice(end));
+  };
+  const DATES = [
+    { d: "23", m: "12", y: "1985" },
+    { d: "14", m: "03", y: "1990" },
+    { d: "01", m: "01", y: "2000" },
+    { d: "31", m: "12", y: "1999" },
+    { d: "29", m: "02", y: "2000" },
+    { d: "10", m: "11", y: "1987" },
+    { d: "11", m: "11", y: "1911" },
+  ];
+
+  it("the reviewers’ cases: a slash deleted, a digit typed or deleted in the middle", () => {
+    const born = { d: "23", m: "12", y: "1985" };
+    // Cursor after 23/, Delete: the slash goes with the 3 in front of it, and the rest is typed again.
+    const once = edit(born, 2, 3, "");
+    expect(once).toEqual({ d: "2", m: "", y: "" });
+    expect(ready(once)).toBe(false);
+    // Again: the box empties, never 21/02/198.
+    const twice = typeDob(once, at(once).slice(0, -1));
+    expect(twice).toEqual(EMPTY);
+    // Cursor after 23/, typing 1: a full box takes no more digits, never 23/11/2198.
+    expect(edit(born, 3, 3, "1")).toEqual(born);
+    // 14/03/1990 without the 4, or without the first 1: unfinished, never 10/03/1990 or 04/03/1990.
+    const fourteenth = { d: "14", m: "03", y: "1990" };
+    expect(edit(fourteenth, 1, 2, "")).toEqual({ d: "1", m: "", y: "" });
+    expect(edit(fourteenth, 0, 1, "")).toEqual(EMPTY);
+    // Deleting the second slash takes the 3 in front of it.
+    expect(edit(fourteenth, 5, 6, "")).toEqual({ d: "14", m: "0", y: "" });
+  });
+
+  it("a selected part typed over with fewer digits leaves the date unfinished, to type on from there", () => {
+    const fourteenth = { d: "14", m: "03", y: "1990" };
+    // The month (14/03/1990 → 14/1/1990), never 14/11/990.
+    const month = edit(fourteenth, 3, 5, "1");
+    expect(month).toEqual({ d: "14", m: "1", y: "" });
+    expect(ready(month)).toBe(false);
+    expect(typeDob(month, `${at(month)}1`)).toEqual({ d: "14", m: "11", y: "" });
+    // The day, and the year.
+    expect(edit(fourteenth, 0, 2, "2")).toEqual({ d: "2", m: "", y: "" });
+    expect(edit(fourteenth, 6, 10, "2")).toEqual({ d: "14", m: "03", y: "2" });
+  });
+
+  it("a digit typed over a selected digit takes its place, and nothing else moves", () => {
+    for (const dob of DATES) {
+      const s = at(dob);
+      for (let i = 0; i < s.length; i++) {
+        if (s[i] === "/") continue;
+        for (const k of "0123456789") {
+          const got = at(edit(dob, i, i + 1, k));
+          expect(got).toBe(s.slice(0, i) + k + s.slice(i + 1));
+        }
+      }
+    }
+  });
+
+  it("no single delete, digit typed in the middle, or part typed over gives a different date that can continue", () => {
+    let checked = 0;
+    for (const dob of DATES) {
+      const s = at(dob);
+      const outcomes = [];
+      for (let i = 0; i < s.length; i++) outcomes.push(edit(dob, i, i + 1, ""));
+      for (let i = 0; i < s.length; i++) for (const k of "0123456789") outcomes.push(edit(dob, i, i, k));
+      for (const [start, end] of [[0, 2], [3, 5], [6, 10]]) for (const k of "0123456789") outcomes.push(edit(dob, start, end, k));
+      for (const got of outcomes) {
+        checked++;
+        expect(at(got) === s || !ready(got)).toBe(true);
+      }
+    }
+    expect(checked).toBe(DATES.length * (10 + 100 + 30));
+  });
+
+  it("keeps what works: typing through, deleting from the end, a tap that selects all, pasting", () => {
+    const fourteenth = { d: "14", m: "03", y: "1990" };
+    expect(typeDob(fourteenth, "1")).toEqual({ d: "1", m: "", y: "" });
+    expect(typeDob(fourteenth, "0")).toEqual({ d: "0", m: "", y: "" });
+    expect(typeDob(fourteenth, "05061985")).toEqual({ d: "05", m: "06", y: "1985" });
+    expect(typeDob(fourteenth, "01/01/1985")).toEqual({ d: "01", m: "01", y: "1985" });
+    expect(typeDob({ d: "23", m: "12", y: "1985" }, "01/01/1985")).toEqual({ d: "01", m: "01", y: "1985" });
+    expect(typeDob(fourteenth, "14031990")).toEqual(fourteenth);
+    expect(typeDob(EMPTY, "431990")).toEqual({ d: "04", m: "03", y: "1990" });
+  });
+
+  it("a year after this one, or a date after today, says “Check the year.”, never the under 16 screen", () => {
+    expect(dobProblem({ d: "23", m: "11", y: "2198" }, today)).toBe("Check the year.");
+    expect(dobProblem({ d: "10", m: "12", y: "2026" }, today)).toBe("Check the year.");
+    expect(dobProblem({ d: "09", m: "12", y: "2026" }, today)).toBeNull();
+    expect(dobProblem({ d: "01", m: "01", y: "2027" }, today)).toBe("Check the year.");
+    const future = answers({ dob: { d: "23", m: "11", y: "2198" } });
+    expect(canContinue("birthday", future)).toBe(false);
+    expect(continueHint("birthday", future)).toBe("Check the year.");
+  });
+
+  it("29 February 1900 is refused (not a leap year), 2000 is not", () => {
+    expect(dobProblem({ d: "29", m: "02", y: "1900" }, today)).toBe("That date doesn’t exist. Check the day.");
+    expect(dobProblem({ d: "28", m: "02", y: "1900" }, today)).toBeNull();
+    expect(dobProblem({ d: "29", m: "02", y: "2000" }, today)).toBeNull();
+  });
+
+  it("a lone 2 or 3 for the month gets its 0, as 4 to 9 do", () => {
+    const typeSlow = (pieces) => pieces.reduce((dob, p) => typeDob(dob, dobText(dob) + p), EMPTY);
+    expect(typeSlow(["1", "4", "2"])).toEqual({ d: "14", m: "02", y: "" });
+    expect(typeSlow(["1", "4", "3"])).toEqual({ d: "14", m: "03", y: "" });
+    expect(typeSlow(["1", "4", "2", "2", "0", "0", "0"])).toEqual({ d: "14", m: "02", y: "2000" });
+    expect(typeSlow(["1", "4", "1"])).toEqual({ d: "14", m: "1", y: "" });
+  });
+});
+
+describe("answering the running question from Getting started", () => {
+  const walker = (over = {}) => answers({ goal: "perform", cardio: "walk", cardioPicked: true, runningLevel: null, ...over });
+
+  it("with no Skip, a running question that shows must be answered", () => {
+    expect(canContinue("cardio", walker(), { canSkip: false })).toBe(false);
+    expect(continueHint("cardio", walker(), { canSkip: false })).toBe("Pick how much you run to carry on.");
+    expect(canContinue("cardio", walker({ runningLevel: "none" }), { canSkip: false })).toBe(true);
+  });
+
+  it("in onboarding, with Skip, it still does not wait for sport or event plans", () => {
+    expect(canContinue("cardio", walker())).toBe(true);
+    expect(continueHint("cardio", walker(), { canSkip: true })).toBeNull();
+  });
+
+  it("a plan that does not run asks nothing and waits for nothing", () => {
+    expect(canContinue("cardio", walker({ goal: "build" }), { canSkip: false })).toBe(true);
+  });
+});
+
+describe("height and weight mistakes in the member’s units", () => {
+  const stats = (over) => ({ sex: "male", heightCm: "", weightKg: "", ...over });
+
+  it("feet and inches: inches over 11 have their own line", () => {
+    const v = checkBodyStats(stats({ heightCm: String(Math.round(ftInToCm(5, 66))) }), { height: "ft-in", ftIn: { ft: "5", in: "66" } });
+    expect(v.ok).toBe(false);
+    expect(v.errors.heightCm).toBe("Inches go from 0 to 11.");
+    // In range in cm, but not a way to write a height.
+    expect(checkBodyStats(stats({ heightCm: String(Math.round(ftInToCm(4, 14))) }), { height: "ft-in", ftIn: { ft: "4", in: "14" } }).errors.heightCm).toBe("Inches go from 0 to 11.");
+    expect(checkBodyStats(stats({ heightCm: String(Math.round(ftInToCm(5, 11))) }), { height: "ft-in", ftIn: { ft: "5", in: "11" } }).ok).toBe(true);
+  });
+
+  it("feet and inches out of range speak feet and inches; cm speaks cm", () => {
+    expect(checkBodyStats(stats({ heightCm: String(Math.round(ftInToCm(2, 0))) }), { height: "ft-in", ftIn: { ft: "2", in: "0" } }).errors.heightCm).toBe("Enter a height from 3 ft 4 in to 8 ft 2 in.");
+    expect(checkBodyStats(stats({ heightCm: "60" })).errors.heightCm).toBe("Enter a height from 100 to 250 cm.");
+    // Every height the ft and in range allows is in range in cm.
+    const r = heightRangeFtIn();
+    for (const [ft, inch] of [[r.from.ft, r.from.in], [r.to.ft, r.to.in]]) {
+      expect(checkBodyStats(stats({ heightCm: String(Math.round(ftInToCm(ft, inch))) }), { height: "ft-in", ftIn: { ft: String(ft), in: String(inch) } }).ok).toBe(true);
+    }
+  });
+
+  it("pounds speak pounds", () => {
+    expect(checkBodyStats(stats({ weightKg: "9" }), { weight: "lb" }).errors.weightKg).toBe("Enter a weight from 67 to 661 lb.");
+    expect(checkBodyStats(stats({ weightKg: "9" })).errors.weightKg).toBe("Enter a weight from 30 to 300 kg.");
   });
 });
 
@@ -406,10 +572,23 @@ describe("plain words", () => {
     for (const days of [2, 3, 4, 5, 6]) for (const s of availableSplits(days)) expect(SPLIT_PLAIN[s.id]().length).toBeGreaterThan(10);
   });
 
+  it("the plan reveal says the goal once, the Starter line in two sentences, and minutes to the nearest 5", () => {
+    expect(buildOnboardingResult(answers(), today, START).intro).toBe("4 days a week, built to help you build muscle.");
+    expect(buildOnboardingResult(answers({ goal: "maintain" }), today, START).intro).toBe("4 days a week, built to give you more energy.");
+    expect(buildOnboardingResult(answers({ goal: null, skipped: ["goal"] }), today, START).intro).toBe("Starter plan. Finish setting up to make it yours.");
+    for (const goal of ["build", "perform", "maintain", "lean", "lose"]) {
+      for (const trainingDays of [2, 3, 4, 5, 6]) {
+        const r = buildOnboardingResult(answers({ goal, trainingDays }), today, START);
+        const min = Number(/About (\d+) min each/.exec(r.cores.find((c) => c.id === "performance").detail)[1]);
+        expect(min % 5).toBe(0);
+      }
+    }
+  });
+
   it("the plan reveal explains kcal, names the cans and says what the morning check is", () => {
     const r = buildOnboardingResult(answers(), today, START);
     const words = r.cores.map((c) => `${c.target} ${c.detail}`).join(" ");
-    expect(words).toContain("Calories");
+    expect(words).toContain("A day’s eating on training days");
     expect(words).toContain("4Core cans");
     expect(words).toContain("how you slept");
     expect(words).not.toMatch(JARGON);

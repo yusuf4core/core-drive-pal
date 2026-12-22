@@ -187,9 +187,9 @@ export default function OnboardingScreen() {
           errors={bodyErrors}
           attempt={attempt}
           canGo={canGo}
-          onNext={() => {
+          onNext={(units) => {
             setAttempt((n) => n + 1);
-            const verdict = checkBodyStats(a);
+            const verdict = checkBodyStats(a, units);
             // An answer to a question not asked (body response under 18) is cleared, as Skip would leave it.
             if (verdict.ok) go(nextStep(stepIndex, a), { ...answerStep(stepName, a), ...bodyOnContinue(a) });
             else setBodyErrors(verdict.errors);

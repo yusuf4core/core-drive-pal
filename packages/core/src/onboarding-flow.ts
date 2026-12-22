@@ -10,6 +10,7 @@ import { isBodyResponse, type BodyResponse } from "./body-response.ts";
 import { SLEEP_GOAL_HOURS, formatLitres, type CoreId } from "./cores.ts";
 import { knownLiftsFromForm, ONBOARDING_LIFTS, type KnownLiftForm } from "./muscle-map.ts";
 import { eventDateError } from "./goal-phases.ts";
+import { CM_PER_IN, KG_PER_LB, type HeightUnit, type WeightUnit } from "./units.ts";
 import type { Programme } from "./programmes.ts";
 import {
   buildEnginePlan,
@@ -246,17 +247,40 @@ export type BodyStatsVerdict =
   | { ok: true; heightCm: number | null; weightKg: number | null }
   | { ok: false; errors: Partial<Record<"sex" | "heightCm" | "weightKg", string>> };
 
-/** Sex is needed for the energy maths. Height and weight are optional, but must be in range when given. */
-export function checkBodyStats(a: Pick<OnboardingAnswers, "sex" | "heightCm" | "weightKg">): BodyStatsVerdict {
+/** The units the member typed height and weight in, and the feet and inches as typed (they are saved in cm). */
+export type BodyStatsUnits = { height?: HeightUnit; weight?: WeightUnit; ftIn?: { ft: string; in: string } };
+
+/** The height range in feet and inches, rounded inwards so every height it allows is in range. */
+export function heightRangeFtIn(): { from: { ft: number; in: number }; to: { ft: number; in: number } } {
+  const inches = (cm: number, round: (n: number) => number) => round(cm / CM_PER_IN);
+  const split = (n: number) => ({ ft: Math.floor(n / 12), in: n % 12 });
+  return { from: split(inches(HEIGHT_RANGE_CM[0], Math.ceil)), to: split(inches(HEIGHT_RANGE_CM[1], Math.floor)) };
+}
+
+/**
+ * Sex is needed for the energy maths. Height and weight are optional, but must be in range when given. A mistake is
+ * said in the units the member typed in: feet and inches (with inches over 11 said on their own), or pounds.
+ */
+export function checkBodyStats(a: Pick<OnboardingAnswers, "sex" | "heightCm" | "weightKg">, units: BodyStatsUnits = {}): BodyStatsVerdict {
   const errors: Partial<Record<"sex" | "heightCm" | "weightKg", string>> = {};
   if (!a.sex) errors.sex = t("plan:onboardingFlow.chooseOneItSetsYour");
   const height = a.heightCm.trim() ? Number(a.heightCm) : null;
   const weight = a.weightKg.trim() ? Number(a.weightKg) : null;
-  if (height !== null && !(Number.isFinite(height) && height >= HEIGHT_RANGE_CM[0] && height <= HEIGHT_RANGE_CM[1])) {
-    errors.heightCm = t("plan:onboardingFlow.enterAHeightFromTo", { value: HEIGHT_RANGE_CM[0], value2: HEIGHT_RANGE_CM[1] });
+  const ftIn = units.height === "ft-in";
+  if (ftIn && units.ftIn && Number(units.ftIn.in || 0) > 11) {
+    errors.heightCm = t("plan:onboardingFlow.inchesGoFrom0To11");
+  } else if (height !== null && !(Number.isFinite(height) && height >= HEIGHT_RANGE_CM[0] && height <= HEIGHT_RANGE_CM[1])) {
+    if (ftIn) {
+      const r = heightRangeFtIn();
+      errors.heightCm = t("plan:onboardingFlow.enterAHeightFromToFtIn", { fromFt: r.from.ft, fromIn: r.from.in, toFt: r.to.ft, toIn: r.to.in });
+    } else {
+      errors.heightCm = t("plan:onboardingFlow.enterAHeightFromTo", { value: HEIGHT_RANGE_CM[0], value2: HEIGHT_RANGE_CM[1] });
+    }
   }
   if (weight !== null && !(Number.isFinite(weight) && weight >= WEIGHT_RANGE_KG[0] && weight <= WEIGHT_RANGE_KG[1])) {
-    errors.weightKg = t("plan:onboardingFlow.enterAWeightFromTo", { value: WEIGHT_RANGE_KG[0], value2: WEIGHT_RANGE_KG[1] });
+    errors.weightKg = units.weight === "lb"
+      ? t("plan:onboardingFlow.enterAWeightFromToLb", { value: Math.ceil(WEIGHT_RANGE_KG[0] / KG_PER_LB), value2: Math.floor(WEIGHT_RANGE_KG[1] / KG_PER_LB) })
+      : t("plan:onboardingFlow.enterAWeightFromTo", { value: WEIGHT_RANGE_KG[0], value2: WEIGHT_RANGE_KG[1] });
   }
   if (Object.keys(errors).length) return { ok: false, errors };
   return { ok: true, heightCm: height === null ? null : Math.round(height * 10) / 10, weightKg: weight === null ? null : Math.round(weight * 10) / 10 };
@@ -373,7 +397,8 @@ export function profileGoalOf(a: Pick<PlanAnswers, "goal" | "age">): ProfileGoal
   return a.goal;
 }
 
-const GOAL_PHRASE: Record<PlanGoal, string> = { get build() { return t("plan:onboardingFlow.buildingMuscle"); }, get perform() { return t("plan:onboardingFlow.gettingFitterForSport"); }, get maintain() { return t("plan:onboardingFlow.moreEnergy"); }, get lean() { return t("plan:onboardingFlow.betterRecovery"); }, get lose() { return t("plan:onboardingFlow.losingFat"); } };
+/** What the plan is built for, said once: the reveal shows this line on its own, not after the goal’s name. */
+const GOAL_PHRASE: Record<PlanGoal, string> = { get build() { return t("plan:onboardingFlow.introBuild"); }, get perform() { return t("plan:onboardingFlow.introPerform"); }, get maintain() { return t("plan:onboardingFlow.introMaintain"); }, get lean() { return t("plan:onboardingFlow.introLean"); }, get lose() { return t("plan:onboardingFlow.introLose"); } };
 
 /** The plan and 4 Cores targets shown before the account step, and saved once it exists. */
 export function buildOnboardingResult(a: OnboardingAnswers, today: Date = new Date(), opts: { startDate?: string } = {}): OnboardingResult | null {
@@ -385,8 +410,9 @@ export function buildOnboardingResult(a: OnboardingAnswers, today: Date = new Da
   const targets = engine.targets.training;
   const goal = profileGoalOf(answers);
   const sessions = engine.week.filter((d) => d.session);
-  const sessionMinutes = Math.round(sessions.reduce((n, d) => n + d.session!.estMinutes, 0) / Math.max(1, sessions.length));
-  const what = answers.event ? t("plan:onboardingFlow.your", { name: EVENTS[answers.event.id].name.toLowerCase() }) : GOAL_PHRASE[goal];
+  // To the nearest 5 minutes, as session lengths read everywhere else (sessionLengthLabel).
+  const sessionMinutes = Math.max(5, Math.round(sessions.reduce((n, d) => n + d.session!.estMinutes, 0) / Math.max(1, sessions.length) / 5) * 5);
+  const what = answers.event ? t("plan:onboardingFlow.introEvent", { name: EVENTS[answers.event.id].name.toLowerCase() }) : GOAL_PHRASE[goal];
   const steps = engine.steps ? `, plus ${engine.steps.toLocaleString(locale())} steps a day` : "";
   return {
     age: answers.age,
@@ -466,9 +492,10 @@ export function stepLabel(step: OnboardingStep, a: Pick<OnboardingAnswers, "goal
 /**
  * Whether a question has an answer, so its Continue button can be used. Choosing an option never moves
  * on by itself. Training starts answered (split, days and time have defaults), and height and weight
- * are optional. Values are still checked on Continue (checkBirthday, checkBodyStats).
+ * are optional. Values are still checked on Continue (checkBirthday, checkBodyStats). `canSkip: false` is a screen
+ * with no Skip (answering from Getting started), where a running question that shows must be answered.
  */
-export function canContinue(step: OnboardingStep, a: OnboardingAnswers): boolean {
+export function canContinue(step: OnboardingStep, a: OnboardingAnswers, opts: { canSkip?: boolean } = {}): boolean {
   switch (step) {
     case "birthday":
       return a.dob.d.length > 0 && a.dob.m.length > 0 && a.dob.y.length === 4 && dobProblem(a.dob) === null;
@@ -477,7 +504,7 @@ export function canContinue(step: OnboardingStep, a: OnboardingAnswers): boolean
     case "event":
       return a.event !== null && a.event.date.d.length > 0 && a.event.date.m.length > 0 && a.event.date.y.length === 4;
     case "cardio":
-      return !runningLevelRequired(a) || a.runningLevel !== null;
+      return !runningLevelRequired(a, opts) || a.runningLevel !== null;
     case "training":
       return a.trainingDays >= 2 && a.trainingDays <= 6 && Boolean(a.timeSlot);
     case "experience":
@@ -914,10 +941,14 @@ export function asksRunningLevel(a: Pick<OnboardingAnswers, "goal" | "cardio" | 
 }
 
 /**
- * Whether Continue waits for a running level: only when the member picked Run themself. A sport or event plan asks it
- * but does not wait, and an unanswered level is the lowest one, as Skip leaves it.
+ * Whether Continue waits for a running level. In onboarding, only when the member picked Run themself: a sport or event
+ * plan asks it but does not wait. An unanswered level builds as the engine default, “Up to 10 km a week” (not the
+ * lowest: “I don’t run yet” is lower), which is what Skip gave on main, and Getting started asks for it later
+ * (runningLevelMissing). Where there is no Skip (answering from Getting started or Plan answers), a running question
+ * that shows must be answered, or the item would close with nothing saved.
  */
-export function runningLevelRequired(a: Pick<OnboardingAnswers, "cardio" | "cardioPicked">): boolean {
+export function runningLevelRequired(a: Pick<OnboardingAnswers, "goal" | "cardio" | "cardioPicked">, opts: { canSkip?: boolean } = {}): boolean {
+  if (opts.canSkip === false) return asksRunningLevel(a);
   return a.cardioPicked && a.cardio === "run";
 }
 
@@ -1003,7 +1034,7 @@ export function stepQuestions(step: OnboardingStep, a: OnboardingAnswers, today:
  * `canSkip` adds where Skip is (not on Getting started’s answer screens, which have none).
  */
 export function continueHint(step: OnboardingStep, a: OnboardingAnswers, opts: { canSkip?: boolean } = {}): string | null {
-  if (canContinue(step, a)) return null;
+  if (canContinue(step, a, { canSkip: opts.canSkip ?? true })) return null;
   const line = ((): string | null => {
     switch (step) {
       case "birthday":
@@ -1069,27 +1100,66 @@ export function dobFromDigits(typed: string): Dob {
 
 /** The box’s text: 14, 14/0, 14/03/19. A slash shows only once a digit follows it. */
 export function dobText(dob: Dob): string {
-  const fresh = dobFromDigits(dobDigits(dob));
-  return [fresh.d, fresh.m, fresh.y].filter(Boolean).join("/");
+  // In their places, as typed: a mistake such as day 43 shows as 43, never moved into the month.
+  const shown = dobInPlace(dobDigits(dob));
+  return [shown.d, shown.m, shown.y].filter(Boolean).join("/");
+}
+
+/** Digits in their places as the box shows them (day 1 and 2, month 3 and 4, year 5 to 8), with no padding. */
+function dobInPlace(digits: string): Dob {
+  return { d: digits.slice(0, 2), m: digits.slice(2, 4), y: digits.slice(4, DOB_DIGITS) };
 }
 
 /**
- * The birthday after the box changed to `typed`, from `before`. Deleting a slash deletes the digit in front of it, so
- * Delete always takes a digit off. Anything over 8 digits is dropped.
+ * The birthday after the box changed to `typed`, from `before`. No digit ever moves to another place in the date:
+ * - Typing or deleting at the end, and pasting, work as they read: 14031990 is 14/03/1990.
+ * - A digit typed over another (a selected digit, or a whole selected date) takes its place, and the rest stay.
+ * - Any other change in the middle (a digit deleted or added there, a part replaced by fewer digits, a slash
+ *   deleted) keeps the digits in front of it, adds what was typed, and drops the rest. The date is then unfinished,
+ *   so Continue waits while the member types forward. Deleting a slash deletes the digit in front of it.
+ * - A full box takes no more digits, wherever the cursor is.
  */
 export function typeDob(before: Dob, typed: string): Dob {
-  let digits = typed.replace(/\D/g, "");
-  if (digits === dobDigits(before) && typed.length < dobText(before).length) digits = digits.slice(0, -1);
-  return dobFromDigits(digits.slice(0, DOB_DIGITS));
+  const was = dobDigits(before);
+  const now = typed.replace(/\D/g, "");
+  if (now === was) {
+    // Only slashes changed. One deleted slash takes the digit in front of it, and the date is retyped from there. The
+    // same date pasted, with or without slashes, changes nothing.
+    const shown = dobText(before);
+    if (typed.length !== shown.length - 1) return dobInPlace(was);
+    let p = 0;
+    while (p < typed.length && typed[p] === shown[p]) p++;
+    const front = shown.slice(0, p).replace(/\D/g, "").length;
+    return dobFromDigits(was.slice(0, Math.max(0, front - 1)));
+  }
+  // No slash left: the whole box was typed over or pasted into (an edit in the middle keeps the slashes around it), or
+  // it holds only a day so far.
+  if (!typed.includes("/")) return dobFromDigits(now.slice(0, DOB_DIGITS));
+  // Where the digits changed: the same digits before (p) and after (s) the change.
+  let p = 0;
+  while (p < was.length && p < now.length && was[p] === now[p]) p++;
+  let s = 0;
+  while (s < was.length - p && s < now.length - p && was[was.length - 1 - s] === now[now.length - 1 - s]) s++;
+  const removed = was.length - p - s;
+  const added = now.slice(p, now.length - s);
+  // At the end, or a paste over the whole date: read as typed.
+  if (s === 0) return dobFromDigits(now.slice(0, DOB_DIGITS));
+  // As many digits typed as taken away: each takes the place of the one it replaced.
+  if (added.length === removed) return dobInPlace(now);
+  // A full box takes no more digits.
+  if (removed === 0 && was.length >= DOB_DIGITS) return dobInPlace(was);
+  // Anything else in the middle would move the digits after it: they go.
+  return dobFromDigits((was.slice(0, p) + added).slice(0, DOB_DIGITS));
 }
 
 const daysInMonth = (m: number, y: number | null): number => (m === 2 ? (y === null || (y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0)) ? 29 : 28) : [4, 6, 9, 11].includes(m) ? 30 : 31);
 
 /**
  * A plain line for a birthday that cannot be a date, as soon as the part is typed: month 22, day 35, 31 April, 29
- * February outside a leap year. Null while it can still be one. Age is checked on Continue (checkBirthday).
+ * February outside a leap year (1900 was not one), a date after today. Null while it can still be one. Age is checked on
+ * Continue (checkBirthday): a date in the future is a typo, never a reason to say the member is too young.
  */
-export function dobProblem(dob: Dob): string | null {
+export function dobProblem(dob: Dob, today: Date = new Date()): string | null {
   // Checked as saved (a birthday kept from the old three boxes can hold any two digits), with a one-digit day or
   // month counted once a later part is there.
   const y = dob.y;
@@ -1099,9 +1169,10 @@ export function dobProblem(dob: Dob): string | null {
   const month = Number(m);
   if (d.length === 2 && (day < 1 || day > 31)) return t("plan:onboardingFlow.checkTheDay");
   if (m.length === 2 && (month < 1 || month > 12)) return t("plan:onboardingFlow.checkTheMonth");
-  if (y.length === 4 && Number(y) < 1900) return t("plan:onboardingFlow.checkTheYear");
+  if (y.length === 4 && (Number(y) < 1900 || Number(y) > today.getFullYear())) return t("plan:onboardingFlow.checkTheYear");
   if (d.length === 2 && m.length === 2 && day > daysInMonth(month, y.length === 4 ? Number(y) : null)) {
     return t("plan:onboardingFlow.noSuchDate");
   }
+  if (d.length === 2 && m.length === 2 && y.length === 4 && new Date(Number(y), month - 1, day) > today) return t("plan:onboardingFlow.checkTheYear");
   return null;
 }
