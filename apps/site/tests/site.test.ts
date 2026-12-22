@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 // @ts-expect-error plain JavaScript build script
-import { appleAppSiteAssociation, assetLinks, build, readConfig, storeButtons } from "../build.mjs";
+import { appleAppSiteAssociation, assetLinks, build, labelTables, readConfig, storeButtons } from "../build.mjs";
 
 const site = join(import.meta.dir, "..");
 const repo = join(site, "..", "..");
@@ -129,23 +129,43 @@ describe("legal pages", () => {
 
   test("the moderation provider matches the code", () => {
     expect(readFileSync(join(repo, "supabase/functions/_shared/ai-moderation.ts"), "utf8")).toContain("api.openai.com");
-    expect(read("privacy.html")).toContain("<td>OpenAI</td><td>Checking everything members post, send or put on their profile for harmful content");
+    expect(read("privacy.html")).toContain('<td data-label="Provider">OpenAI</td><td data-label="What they do for us">Checking posts, comments, messages, group names and descriptions, bios and photos for harmful content');
   });
 
-  test("moderation covers everything the squad function checks", () => {
+  test("the moderation section names what the squad function checks today", () => {
+    // A fixed list, checked against the function names that do the checks. It cannot notice a new check on its own.
     const squad = readFileSync(join(repo, "supabase/functions/squad/index.ts"), "utf8");
-    for (const fn of ["addPost", "addComment", "createGroup", "setBio", "setAvatar"]) expect(squad).toContain(`async function ${fn}(`);
+    for (const fn of ["addPost", "addComment", "createGroup", "updateGroup", "setBio", "setAvatar"]) expect(squad).toContain(`async function ${fn}(`);
+    expect(readFileSync(join(repo, "supabase/functions/squad/messages.ts"), "utf8")).toContain("checkWords(raw, MESSAGE_MAX");
     const html = read("privacy.html");
     for (const words of ["post titles and captions", "the workout and exercise names on a post", "comments", "messages", "group names and descriptions", "your bio", "Your bio and profile photo are checked even if Squad is off"]) expect(html).toContain(words);
+    // Not everything is checked: the page must never say so.
+    for (const file of ["privacy.html", "terms.html", "help.html"]) expect(read(file)).not.toMatch(/everything (you|members) post|are all checked/i);
   });
 
-  test("the app’s links to the privacy page still land", () => {
+  test("the privacy anchors the docs link to, and the contents list, exist", () => {
     const html = read("privacy.html");
-    for (const id of ["ai", "spotify", "moderation", "others", "notifications", "location"]) expect(html).toContain(`id="${id}"`);
+    for (const id of ["ai", "spotify", "collect", "others", "moderation", "sharing", "storage", "rights", "under-18", "notifications", "location", "short"]) expect(html).toContain(`id="${id}"`);
+    for (const id of ["short", "collect", "others", "moderation", "ai", "sharing", "storage", "rights", "under-18"]) expect(html).toContain(`<a href="#${id}">`);
     expect(read("terms.html")).toContain('href="/privacy#moderation"');
+    expect(read("help.html")).toContain('href="/privacy#under-18"');
   });
 
-  test.each(legal)("%s names no health app 4Core has not built", (file) => {
+  test("the AI section uses the consent screen’s own words, in its order", () => {
+    // The app’s consent screen (packages/core/languages/en-GB/coach.json) and the page must not drift apart.
+    const consent = JSON.parse(readFileSync(join(repo, "packages/core/languages/en-GB/coach.json"), "utf8")).consent;
+    const html = read("privacy.html");
+    const ai = html.slice(html.indexOf('id="ai"'), html.indexOf('id="notifications"'));
+    const sent = ["sharedLogs", "sharedPlan", "sharedTargets", "sharedBody", "sharedBodyYouth", "sharedWords"].map((k) => consent[k] as string);
+    const never = ["neverStrava", "neverPhotos", "neverOthers", "neverName"].map((k) => consent[k] as string);
+    for (const list of [sent, never]) {
+      const at = list.map((line) => ai.indexOf(line));
+      for (const [i, line] of list.entries()) expect(at[i], line).toBeGreaterThan(-1);
+      expect(at).toEqual([...at].sort((a, b) => a - b));
+    }
+  });
+
+  test.each([...legal, "help.html"])("%s names no health app 4Core has not built", (file) => {
     // The same rule as packages/core/tests/unbuilt-integrations.test.mjs, for the site.
     expect(read(file)).not.toMatch(/Apple Health|HealthKit|Health Connect|Garmin|Apple Watch/);
   });
@@ -156,10 +176,45 @@ describe("legal pages", () => {
     expect(read("privacy.html")).toContain(`You get up to ${cap} AI uses a day.`);
   });
 
+  test("every table has a caption for screen readers", () => {
+    for (const file of [...legal, "help.html"]) {
+      const html = read(file);
+      expect((html.match(/<table/g) ?? []).length).toBe((html.match(/<caption class="visually-hidden">/g) ?? []).length);
+    }
+  });
+
   test("pages link to each other by their site paths", () => {
     expect(read("delete-account.html")).toContain('href="/privacy"');
     expect(read("terms.html")).toContain('href="/delete-account"');
     expect(read("privacy.html")).toContain('href="/delete-account"');
+  });
+});
+
+describe("phone layout", () => {
+  test("tables with three or more columns stack, each cell labelled with its heading", () => {
+    const html = labelTables("<table><thead><tr><th scope=\"col\">A</th><th scope=\"col\">B</th><th scope=\"col\">C</th></tr></thead><tbody><tr><td>1</td><td>2</td><td>3</td></tr></tbody></table>");
+    expect(html).toContain('<table class="stack">');
+    expect(html).toContain('<td data-label="A">1</td><td data-label="B">2</td><td data-label="C">3</td>');
+    expect(labelTables("<table><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table>")).not.toContain("stack");
+  });
+
+  test("no table is forced wider than a phone, and stacked cells show their heading", () => {
+    const css = read("styles.css");
+    expect(css).not.toContain("min-width: 36rem");
+    expect(css).toContain("table.stack td::before { content: attr(data-label)");
+    expect(read("privacy.html")).toContain('<td data-label="Lawful basis">');
+  });
+
+  test("links have room: anchors, long email addresses and footer targets", () => {
+    const css = read("styles.css");
+    expect(css).toContain("[id] { scroll-margin-top: 1.5rem; }");
+    expect(css).toContain('main a[href^="mailto:"] { overflow-wrap: anywhere; }');
+    expect(css).toContain("footer a { color: var(--muted); display: inline-block; padding: 0.35rem 0; }");
+  });
+
+  test("the Cloudflare build reads nothing outside apps/site", () => {
+    const source = readFileSync(join(site, "build.mjs"), "utf8");
+    expect(source).not.toMatch(/\.\.\/|packages\/|supabase\//);
   });
 });
 
