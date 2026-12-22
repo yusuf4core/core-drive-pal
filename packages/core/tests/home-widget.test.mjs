@@ -8,14 +8,14 @@ const w8 = (o) => homeWidget({ ...at, ...o });
 describe("home widget", () => {
   it("shows the 4 Cores as whole percentages from 0 to 100, in order", () => {
     const w = w8({ cores, streakDays: 12 });
-    expect(w.cores.map((c) => [c.id, c.label, c.short, c.pct, c.text])).toEqual([
-      ["energy", "Energy", "E", 62, "62%"],
-      ["performance", "Performance", "P", 100, "100%"],
-      ["hydration", "Hydration", "H", 100, "100%"],
-      ["recovery", "Recovery", "R", 0, "0%"],
+    expect(w.cores.map((c) => [c.id, c.label, c.pct, c.text])).toEqual([
+      ["energy", "Energy", 62, "62%"],
+      ["performance", "Performance", 100, "100%"],
+      ["hydration", "Hydration", 100, "100%"],
+      ["recovery", "Recovery", 0, "0%"],
     ]);
-    // A letter for each, so the Cores read apart without colour (tinted widgets draw them all in one).
-    expect(new Set(w.cores.map((c) => c.short)).size).toBe(4);
+    // The short day, beside the streak on the Android 2 x 2, so yesterday's rings are never taken for today's.
+    expect(w.dayShort).toBe("Tue");
     expect(w.title).toBe("Today");
     expect(w.dayTitle).toBe("Tuesday");
     expect(w.day).toBe("2026-12-22");
@@ -46,6 +46,8 @@ describe("home widget", () => {
     expect(w8({ cores, streakDays: 1, weekday: 0 }).dayTitle).toBe("Sunday");
     expect(w8({ cores, streakDays: 1, weekday: 6 }).dayTitle).toBe("Saturday");
     expect(signedOutHomeWidget().dayTitle).toBe("");
+    expect(signedOutHomeWidget().dayShort).toBe("");
+    expect(w8({ cores, streakDays: 1, weekday: -1 }).dayShort).toBe("Sat");
   });
 
   it("counts Cores still loading as 0", () => {
@@ -55,8 +57,8 @@ describe("home widget", () => {
 
   it("carries only the Cores and the streak: nothing anyone looking at a home screen should see", () => {
     const w = w8({ cores, streakDays: 4 });
-    expect(Object.keys(w).sort()).toEqual(["cores", "day", "dayTitle", "message", "signedIn", "spoken", "streakDays", "streakLine", "title", "url"]);
-    for (const c of w.cores) expect(Object.keys(c).sort()).toEqual(["id", "label", "pct", "short", "text"]);
+    expect(Object.keys(w).sort()).toEqual(["cores", "day", "dayShort", "dayTitle", "message", "signedIn", "spoken", "streakDays", "streakLine", "title", "url"]);
+    for (const c of w.cores) expect(Object.keys(c).sort()).toEqual(["id", "label", "pct", "text"]);
     expect(w.message).toBe("");
     expect(JSON.stringify(w)).not.toMatch(/kcal|kg|lb|weight|body|protein/i);
     // Nothing null: the iPhone's App Group storage cannot hold it.

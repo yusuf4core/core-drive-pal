@@ -12,10 +12,8 @@ export const HOME_WIDGET_CORES: readonly CoreId[] = ["energy", "performance", "h
 
 export type HomeWidgetCore = {
   id: CoreId;
-  /** “Energy”, under the ring on the medium widget. */
+  /** “Energy”, beside or under every ring: colour alone never tells the Cores apart. */
   label: string;
-  /** “E”, inside the ring where there is no room for the name: colour alone never tells the Cores apart. */
-  short: string;
   /** 0 to 100, whole numbers. */
   pct: number;
   /** “71%”, in the member's language. */
@@ -29,6 +27,8 @@ export type HomeWidgetData = {
   title: string;
   /** “Monday”: the Android title, since Android cannot clear the Cores at midnight. Empty when signed out. */
   dayTitle: string;
+  /** “Tue”, beside the streak on the Android 2 x 2, so yesterday's rings are never taken for today's. */
+  dayShort: string;
   /** The local date the figures are for, “2026-12-22”. Empty when signed out. */
   day: string;
   cores: HomeWidgetCore[];
@@ -56,7 +56,7 @@ const pct = (n: number) => (Number.isFinite(n) ? Math.min(100, Math.max(0, Math.
 
 function core(id: CoreId, value: number): HomeWidgetCore {
   const p = pct(value);
-  return { id, label: tx(`game:game.cores.${id}`), short: tx(`game:homeWidget.short.${id}`), pct: p, text: formatNumber(p / 100, { style: "percent" }) };
+  return { id, label: tx(`game:game.cores.${id}`), pct: p, text: formatNumber(p / 100, { style: "percent" }) };
 }
 
 const spoken = (cores: HomeWidgetCore[], streakLine: string) =>
@@ -66,11 +66,13 @@ const spoken = (cores: HomeWidgetCore[], streakLine: string) =>
 export function homeWidget(input: HomeWidgetInput): HomeWidgetData {
   const days = Math.max(0, Math.floor(Number.isFinite(input.streakDays) ? input.streakDays : 0));
   const cores = HOME_WIDGET_CORES.map((id) => core(id, input.cores?.[id] ?? 0));
+  const weekday = ((input.weekday % 7) + 7) % 7;
   const streakLine = days > 0 ? tx("game:celebrations.dayStreak", { days: formatNumber(days) }) : tx("game:homeWidget.noStreak");
   return {
     signedIn: true,
     title: tx("game:homeWidget.today"),
-    dayTitle: weekdayName(((input.weekday % 7) + 7) % 7),
+    dayTitle: weekdayName(weekday),
+    dayShort: weekdayName(weekday, "short"),
     day: input.day,
     cores,
     streakDays: days,
@@ -89,6 +91,7 @@ export function signedOutHomeWidget(): HomeWidgetData {
     signedIn: false,
     title,
     dayTitle: "",
+    dayShort: "",
     day: "",
     cores: HOME_WIDGET_CORES.map((id) => core(id, 0)),
     streakDays: 0,

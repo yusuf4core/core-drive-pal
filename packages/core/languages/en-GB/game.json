@@ -228,12 +228,6 @@
   "homeWidget": {
     "today": "Today",
     "noStreak": "No streak yet",
-    "short": {
-      "energy": "E",
-      "performance": "P",
-      "hydration": "H",
-      "recovery": "R"
-    },
     "spokenCore": "{{label}} {{value}}",
     "spoken": "4 Cores. {{cores}}. {{streak}}.",
     "openApp": "4Core",

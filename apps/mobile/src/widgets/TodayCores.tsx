@@ -26,16 +26,22 @@ const TodayCores = (props: TodayCoresProps, env: WidgetEnvironment) => {
   "widget";
   const c = env.colorScheme === "dark" ? props.colours.dark : props.colours.light;
   const small = env.widgetFamily === "systemSmall";
-  // The number sits over the ring: a Gauge's own value label is not drawn in a widget. On the small widget the Core's
-  // letter sits above it, so the rings read apart without colour (a tinted home screen draws all four in one tint).
+  // Medium: the number sits over the ring (a Gauge's own value label is not drawn in a widget), the name under it.
   const ring = (core: HomeWidgetCore) => (
     <ZStack>
       <Gauge value={core.pct / 100} modifiers={[gaugeStyle("circularCapacity"), tint(c.core[core.id])]} />
-      <VStack spacing={0}>
-        {small ? <Text modifiers={[font({ size: 9, weight: "bold" }), foregroundStyle(c.muted)]}>{core.short}</Text> : null}
-        <Text modifiers={[font({ size: small ? 11 : 12, weight: "semibold" }), monospacedDigit(), foregroundStyle(c.text), lineLimit(1), minimumScaleFactor(0.6)]}>{core.text}</Text>
-      </VStack>
+      <Text modifiers={[font({ size: 13, weight: "semibold" }), monospacedDigit(), foregroundStyle(c.text), lineLimit(1), minimumScaleFactor(0.85)]}>{core.text}</Text>
     </ZStack>
+  );
+  // Small: one row per Core, its full name and a large number, so it reads without colour or a legend (a tinted home
+  // screen draws everything in one tint). Four rings would leave room only for letters.
+  const row = (core: HomeWidgetCore) => (
+    <HStack spacing={6}>
+      <Image systemName="circle.fill" color={c.core[core.id]} size={9} />
+      <Text modifiers={[font({ size: 13, weight: "medium" }), foregroundStyle(c.text), lineLimit(1), minimumScaleFactor(0.85)]}>{core.label}</Text>
+      <Spacer />
+      <Text modifiers={[font({ size: 16, weight: "semibold" }), monospacedDigit(), foregroundStyle(c.text), lineLimit(1)]}>{core.text}</Text>
+    </HStack>
   );
   const flame = <Image systemName="flame.fill" color={props.streakDays > 0 ? c.streak : c.muted} size={small ? 12 : 14} />;
   // VoiceOver reads the widget as one sentence: the Cores with their names, then the streak.
@@ -55,17 +61,12 @@ const TodayCores = (props: TodayCoresProps, env: WidgetEnvironment) => {
   }
 
   if (small) {
-    const [a, b, d, e] = props.cores;
     return (
-      <VStack spacing={6} modifiers={root}>
-        <HStack spacing={8}>
-          {a ? ring(a) : null}
-          {b ? ring(b) : null}
-        </HStack>
-        <HStack spacing={8}>
-          {d ? ring(d) : null}
-          {e ? ring(e) : null}
-        </HStack>
+      <VStack alignment="leading" spacing={5} modifiers={root}>
+        {props.cores.map((core) => (
+          <VStack key={core.id}>{row(core)}</VStack>
+        ))}
+        <Spacer />
         <HStack spacing={4}>
           {flame}
           <Text modifiers={[font({ size: 12, weight: "medium" }), foregroundStyle(c.muted), lineLimit(1), minimumScaleFactor(0.7)]}>{props.streakLine}</Text>
@@ -88,7 +89,7 @@ const TodayCores = (props: TodayCoresProps, env: WidgetEnvironment) => {
             {i > 0 ? <Spacer /> : null}
             <VStack spacing={4} modifiers={[padding({ horizontal: 2 })]}>
               {ring(core)}
-              <Text modifiers={[font({ size: 11 }), foregroundStyle(c.muted), lineLimit(1), minimumScaleFactor(0.7)]}>{core.label}</Text>
+              <Text modifiers={[font({ size: 12 }), foregroundStyle(c.muted), lineLimit(1), minimumScaleFactor(0.85)]}>{core.label}</Text>
             </VStack>
           </HStack>
         ))}

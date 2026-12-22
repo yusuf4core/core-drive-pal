@@ -2,7 +2,8 @@
 // not tell a widget its size, so there are two: TodayCores (4 x 2) and TodayCoresSmall (2 x 2). Same rules as the
 // iPhone widget (TodayCores.tsx): only the Cores and the streak, a tap opens Today, colours come in through props.
 // Android cannot clear the Cores at midnight, so the 4 x 2 is titled with the day the figures are for, not “Today”.
-// TalkBack reads the text: each Core's name or letter beside its percentage, and the streak.
+// The 2 x 2 has the short weekday beside the streak for the same reason. TalkBack reads the text: each Core's name
+// beside its percentage, and the streak.
 import { Box, CircularProgressIndicator, Column, Row, Text } from "@expo/ui/jetpack-compose";
 import { background, cornerRadius, fillMaxSize, paddingAll, size, width } from "@expo/ui/jetpack-compose/modifiers";
 import type { HomeWidgetCore } from "@4core/core/home-widget";
@@ -17,7 +18,7 @@ const TodayCoresAndroid = (props: TodayCoresProps, env: WidgetEnvironment) => {
   const ring = (core: HomeWidgetCore) => (
     <Box contentAlignment="center" modifiers={[size(48, 48)]}>
       <CircularProgressIndicator progress={core.pct / 100} color={c.core[core.id]} trackColor={c.track[core.id]} modifiers={[size(48, 48)]} />
-      <Text color={c.text} maxLines={1} style={{ fontSize: 12, fontWeight: "bold" }}>{core.text}</Text>
+      <Text color={c.text} maxLines={1} style={{ fontSize: 13, fontWeight: "bold" }}>{core.text}</Text>
     </Box>
   );
   if (!props.signedIn) {
@@ -38,7 +39,7 @@ const TodayCoresAndroid = (props: TodayCoresProps, env: WidgetEnvironment) => {
         {props.cores.map((core) => (
           <Column key={core.id} horizontalAlignment="center" modifiers={[width(68), paddingAll(2)]}>
             {ring(core)}
-            <Text color={c.muted} maxLines={1} style={{ fontSize: 11 }}>{core.label}</Text>
+            <Text color={c.muted} maxLines={1} style={{ fontSize: 12 }}>{core.label}</Text>
           </Column>
         ))}
       </Row>
@@ -50,15 +51,14 @@ const TodayCoresSmallAndroid = (props: TodayCoresProps, env: WidgetEnvironment) 
   "widget";
   const c = env.colorScheme === "dark" ? props.colours.dark : props.colours.light;
   const open = { $type: "openURL", url: props.url };
-  // The Core's letter above its percentage: no room for the name, and colour alone never tells them apart.
-  const ring = (core: HomeWidgetCore) => (
-    <Box contentAlignment="center" modifiers={[size(48, 48)]}>
-      <CircularProgressIndicator progress={core.pct / 100} color={c.core[core.id]} trackColor={c.track[core.id]} modifiers={[size(48, 48)]} />
-      <Column horizontalAlignment="center">
-        <Text color={c.muted} style={{ fontSize: 9, fontWeight: "bold" }}>{core.short}</Text>
-        <Text color={c.text} maxLines={1} style={{ fontSize: 11, fontWeight: "bold" }}>{core.text}</Text>
-      </Column>
-    </Box>
+  // One row per Core: a small ring, the full name and a large number. Colour alone never tells them apart, and four
+  // big rings would leave room only for letters.
+  const row = (core: HomeWidgetCore) => (
+    <Row verticalAlignment="center" modifiers={[paddingAll(2)]}>
+      <CircularProgressIndicator progress={core.pct / 100} color={c.core[core.id]} trackColor={c.track[core.id]} modifiers={[size(16, 16)]} />
+      <Text color={c.text} maxLines={1} modifiers={[width(84), paddingAll(4)]} style={{ fontSize: 13 }}>{core.label}</Text>
+      <Text color={c.text} maxLines={1} style={{ fontSize: 16, fontWeight: "bold" }}>{core.text}</Text>
+    </Row>
   );
   if (!props.signedIn) {
     return (
@@ -68,18 +68,15 @@ const TodayCoresSmallAndroid = (props: TodayCoresProps, env: WidgetEnvironment) 
       </Column>
     );
   }
-  const [a, b, d, e] = props.cores;
   return (
-    <Column horizontalAlignment="center" verticalAlignment="center" modifiers={[fillMaxSize(), background(c.bg), cornerRadius(20), paddingAll(8), open]}>
-      <Row>
-        <Box modifiers={[paddingAll(3)]}>{a ? ring(a) : null}</Box>
-        <Box modifiers={[paddingAll(3)]}>{b ? ring(b) : null}</Box>
+    <Column verticalAlignment="center" modifiers={[fillMaxSize(), background(c.bg), cornerRadius(20), paddingAll(10), open]}>
+      {props.cores.map((core) => (
+        <Box key={core.id}>{row(core)}</Box>
+      ))}
+      <Row verticalAlignment="center" modifiers={[paddingAll(2)]}>
+        <Text color={c.muted} maxLines={1} style={{ fontSize: 12, fontWeight: "bold" }}>{`${props.dayShort}  `}</Text>
+        <Text color={props.streakDays > 0 ? c.streakText : c.muted} maxLines={1} style={{ fontSize: 12, fontWeight: "bold" }}>{props.streakLine}</Text>
       </Row>
-      <Row>
-        <Box modifiers={[paddingAll(3)]}>{d ? ring(d) : null}</Box>
-        <Box modifiers={[paddingAll(3)]}>{e ? ring(e) : null}</Box>
-      </Row>
-      <Text color={props.streakDays > 0 ? c.streakText : c.muted} maxLines={1} style={{ fontSize: 12, fontWeight: "bold" }}>{props.streakLine}</Text>
     </Column>
   );
 };
