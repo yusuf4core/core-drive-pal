@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { firstPageOnly, HISTORY_FIRST_PAGE, HISTORY_PAGE, historyFooter, historyPageSize, historyTotal, loadedWorkouts, nearListEnd, recentWorkouts, upsertIntoPages } from "../src/history-pages.ts";
+import { isHistoryQueryKey, canLoadMoreHistory, firstPageOnly, HISTORY_FIRST_PAGE, HISTORY_PAGE, historyFooter, historyKnown, historyPageSize, historyTotal, loadedWorkouts, nearListEnd, recentWorkouts, refetchHistoryOnEvent, savedWithFirstPageOnly, upsertIntoPages } from "../src/history-pages.ts";
 
 const w = (id, date = "2026-12-01") => ({ id, date, week: 1, programmeId: "p", dayId: "d", title: "Upper", durationMin: 40, volumeKg: 0, prs: [], exercises: [] });
 const ids = (list) => list.map((x) => x.id);
@@ -54,12 +54,51 @@ describe("history pages", () => {
   });
 
   test("the row under the list: loading, a retry, the end, or nothing while there is more", () => {
-    const base = { hasNextPage: true, isFetchingNextPage: false, isFetchNextPageError: false, count: 200 };
+    const base = { hasNextPage: true, isFetchingNextPage: false, isFetchNextPageError: false, count: 200, known: true, isFetching: false };
     expect(historyFooter(base)).toBe(null);
     expect(historyFooter({ ...base, isFetchingNextPage: true })).toBe("loading");
     expect(historyFooter({ ...base, isFetchNextPageError: true })).toBe("error");
     expect(historyFooter({ ...base, hasNextPage: false })).toBe("end");
     expect(historyFooter({ ...base, hasNextPage: false, count: 0 })).toBe(null);
+  });
+
+  test("a workout finished before the first read is not the end: nothing, or loading while the read runs", () => {
+    const justFinished = { hasNextPage: false, isFetchingNextPage: false, isFetchNextPageError: false, count: 1, known: false, isFetching: false };
+    expect(historyFooter(justFinished)).toBe(null);
+    expect(historyFooter({ ...justFinished, isFetching: true })).toBe("loading");
+    expect(historyFooter({ ...justFinished, known: true })).toBe("end");
+    expect(historyKnown(upsertIntoPages(undefined, w("first")))).toBe(false);
+    expect(historyKnown(pages())).toBe(true);
+    expect(historyKnown(undefined)).toBe(false);
+  });
+
+  test("the next page waits while anything else is fetching, so a refresh is never cancelled", () => {
+    const ready = { open: true, hasNextPage: true, isFetching: false, isFetchNextPageError: false };
+    expect(canLoadMoreHistory(ready)).toBe(true);
+    expect(canLoadMoreHistory({ ...ready, isFetching: true })).toBe(false);
+    expect(canLoadMoreHistory({ ...ready, open: false })).toBe(false);
+    expect(canLoadMoreHistory({ ...ready, hasNextPage: false })).toBe(false);
+    expect(canLoadMoreHistory({ ...ready, isFetchNextPageError: true })).toBe(false);
+  });
+
+  test("focus and reconnect refetch history only while it is one page", () => {
+    expect(refetchHistoryOnEvent(0)).toBe(true);
+    expect(refetchHistoryOnEvent(1)).toBe(true);
+    expect(refetchHistoryOnEvent(2)).toBe(false);
+  });
+
+  test("the copy saved on the phone keeps the first history page only, and every other query whole", () => {
+    const isHistory = isHistoryQueryKey;
+    expect(isHistoryQueryKey(["u", "train", "history"])).toBe(false);
+    expect(isHistoryQueryKey(["u", "train", "feedback", "pages"])).toBe(false);
+    const history = { queryKey: ["u", "train", "history", "pages"], state: { data: { pages: pages(), pageParams: [null, { id: "b" }, { id: "d" }] }, status: "success" } };
+    const other = { queryKey: ["u", "workouts", "week"], state: { data: { pages: [1, 2], pageParams: [0, 1] } } };
+    const saved = savedWithFirstPageOnly([history, other], isHistory);
+    expect(saved[0].state.data.pages.length).toBe(1);
+    expect(saved[0].state.data.pageParams).toEqual([null]);
+    expect(saved[0].state.status).toBe("success");
+    expect(saved[1]).toBe(other);
+    expect(history.state.data.pages.length).toBe(3);
   });
 
   test("the next page loads within two screens of the end", () => {

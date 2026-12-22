@@ -5,7 +5,7 @@ import {
   watchTogether, type TogetherMember, type TogetherOpen,
 } from "@4core/api";
 import type { ProgrammeDay } from "@4core/core/programmes";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/supabase";
@@ -83,6 +83,8 @@ export function useTogetherLabels(workoutIds: string[]) {
     queryFn: () => togetherLabels(db, ids ? ids.split(",") : []),
     enabled: uid !== null && ids.length > 0,
     staleTime: 5 * 60_000,
+    // A new page of history adds ids: the captions already shown stay while the longer list is read.
+    placeholderData: keepPreviousData,
   });
 }
 

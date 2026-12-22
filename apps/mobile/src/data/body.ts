@@ -14,7 +14,7 @@ import { useAuth } from "@/lib/auth";
 import { usePrefs } from "@/lib/prefs";
 import { db } from "@/lib/supabase";
 import { queryKeys, useActivePlan, useProfile } from "./queries";
-import { trainKeys, useWorkoutHistory } from "./train";
+import { refreshHistory, useWorkoutHistory } from "./train";
 
 const useUid = () => useAuth().session?.user.id ?? null;
 export const bodyKeys = {
@@ -141,7 +141,7 @@ export function usePlanChangeSuggestion() {
       }
       await answerPlanChange(db, "fewer-days", checkInWeek(today), decision, suggestion.reason);
     },
-    onSuccess: () => uid ? Promise.all([bodyKeys.checkIns(uid), queryKeys.activePlan(uid), queryKeys.profile(uid), trainKeys.history(uid)].map((queryKey) => client.invalidateQueries({ queryKey }))) : undefined,
+    onSuccess: () => uid ? Promise.all([...[bodyKeys.checkIns(uid), queryKeys.activePlan(uid), queryKeys.profile(uid)].map((queryKey) => client.invalidateQueries({ queryKey })), refreshHistory(client, uid).catch(() => undefined)]) : undefined,
   });
   return { suggestion, answer: (d: "applied" | "kept") => mutation.mutateAsync(d), answering: mutation.isPending };
 }

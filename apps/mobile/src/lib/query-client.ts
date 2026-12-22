@@ -4,6 +4,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import { NoProfileError, writeRetryDelay } from "@4core/api";
 import { QueryClient } from "@tanstack/react-query";
+import { isHistoryQueryKey, savedWithFirstPageOnly } from "@4core/core/history-pages";
 
 export const DAY = 24 * 60 * 60 * 1000;
 
@@ -21,7 +22,13 @@ export const queryClient = new QueryClient({
   },
 });
 
-export const persister = createAsyncStoragePersister({ storage: AsyncStorage, key: "fourcore-query-cache" });
+// The saved copy keeps only the first page of workout history (the most recent 200), so it never grows as the member
+// scrolls Train > History.
+export const persister = createAsyncStoragePersister({
+  storage: AsyncStorage,
+  key: "fourcore-query-cache",
+  serialize: (client) => JSON.stringify({ ...client, clientState: { ...client.clientState, queries: savedWithFirstPageOnly(client.clientState.queries, isHistoryQueryKey) } }),
+});
 
 /** Called on sign-out so the next member never sees the last one's data. */
 export async function clearQueryCache() {

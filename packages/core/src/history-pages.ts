@@ -61,11 +61,51 @@ export function historyTotal(pages: readonly HistoryPageLike[] | undefined): num
  */
 export type HistoryFooter = "loading" | "error" | "end" | null;
 
-export function historyFooter(s: { hasNextPage: boolean; isFetchingNextPage: boolean; isFetchNextPageError: boolean; count: number }): HistoryFooter {
+export function historyFooter(s: { hasNextPage: boolean; isFetchingNextPage: boolean; isFetchNextPageError: boolean; count: number; known: boolean; isFetching: boolean }): HistoryFooter {
   if (s.count === 0) return null;
   if (s.isFetchingNextPage) return "loading";
   if (s.isFetchNextPageError) return "error";
-  return s.hasNextPage ? null : "end";
+  if (s.hasNextPage) return null;
+  // Only a page the server sent can say it is the last: a workout just finished on the phone, before the first read,
+  // is one page with nothing after it, which proves nothing.
+  if (!s.known) return s.isFetching ? "loading" : null;
+  return "end";
+}
+
+/** Whether the first page came from the server (it carries the count), not only from a workout saved on the phone. */
+export function historyKnown(pages: readonly HistoryPageLike[] | undefined): boolean {
+  return pages?.[0]?.total != null;
+}
+
+/**
+ * Whether the list may ask for the next page now: open, with more to read, and nothing else fetching. A next-page read
+ * started during a refresh cancels the refresh (TanStack Query), so a workout just finished, a check-in or a return to
+ * the app could leave the old copy. After a failed page it waits for Try again, so scrolling never retries on its own.
+ */
+export function canLoadMoreHistory(s: { open: boolean; hasNextPage: boolean; isFetching: boolean; isFetchNextPageError: boolean }): boolean {
+  return s.open && s.hasNextPage && !s.isFetching && !s.isFetchNextPageError;
+}
+
+/**
+ * A focus or reconnect refetch would read every loaded page again, one after another. While the list holds more than
+ * the first page it is left to the list, which refreshes the first page only (and drops the rest) when the member
+ * leaves it or pulls to refresh.
+ */
+export function refetchHistoryOnEvent(pageCount: number): boolean {
+  return pageCount <= 1;
+}
+
+/** The history cache's key on the phone: [member, "train", "history", "pages"] (trainKeys.history in the app). */
+export function isHistoryQueryKey(key: readonly unknown[]): boolean {
+  return key.length === 4 && key[1] === "train" && key[2] === "history" && key[3] === "pages";
+}
+
+/**
+ * The saved copy of the cache on the phone keeps only the first history page, so it never grows with scrolling.
+ * `isHistory` picks the history query by its key.
+ */
+export function savedWithFirstPageOnly<Q extends { queryKey: readonly unknown[]; state: { data?: unknown } }>(queries: Q[], isHistory: (key: readonly unknown[]) => boolean): Q[] {
+  return queries.map((q) => (isHistory(q.queryKey) ? { ...q, state: { ...q.state, data: firstPageOnly(q.state.data as { pages: unknown[]; pageParams: unknown[] } | undefined) } } : q));
 }
 
 /**

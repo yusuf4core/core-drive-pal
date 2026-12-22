@@ -22,14 +22,14 @@ import { trainedWithLabel } from "@4core/core/together";
 import { useTemplates } from "@/data/library";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, useWindowDimensions, View } from "react-native";
-import { historyFooter, type HistoryFooter } from "@4core/core/history-pages";
+import { canLoadMoreHistory, historyFooter, type HistoryFooter } from "@4core/core/history-pages";
 import { useReduceMotion } from "@/lib/motion";
 import { SpokenCue, type Cue } from "@/ui/spoken-cue";
 import { linkRowsStack, linkRowTextWidth } from "@/lib/label-rows";
 import { useBoldText } from "@/ui/system-settings";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { useActivePlan, useWeekWorkouts } from "@/data/queries";
-import { useTrimHistoryOnLeave, useWorkoutHistoryList } from "@/data/train";
+import { useRefreshHistory, useTrimHistoryOnLeave, useWorkoutHistoryList } from "@/data/train";
 import { useLive } from "@/lib/live-workout";
 import { Button, Card, ChevronRight, Chip, EmptyState, immersive, radius, Screen, SegmentedControl, space, Text, useColours, useScheme, useToast } from "@/ui";
 import { useWeekSetting } from "@/lib/prefs";
@@ -47,6 +47,7 @@ export default function TrainScreen() {
   const week = useWeekWorkouts();
   const weekSetting = useWeekSetting();
   const history = useWorkoutHistoryList();
+  const refreshHistory = useRefreshHistory();
   const live = useLive();
   const { width: windowWidth, fontScale } = useWindowDimensions();
   const bold = useBoldText();
@@ -70,9 +71,10 @@ export default function TrainScreen() {
 
   const refresh = async () => {
     setRefreshing(true);
-    const results = await Promise.allSettled([plan.refetch(), week.refetch(), history.refetch()]);
+    // History reads its first page again and drops the rest, never every loaded page one after another.
+    const results = await Promise.allSettled([plan.refetch(), week.refetch(), refreshHistory()]);
     setRefreshing(false);
-    if (results.some((r) => r.status === "rejected" || ("isError" in r.value && r.value.isError))) toast(t("errors:tabs.train.couldNotRefreshCheckYour"), "error");
+    if (results.some((r) => r.status === "rejected" || (r.value !== undefined && "isError" in r.value && r.value.isError))) toast(t("errors:tabs.train.couldNotRefreshCheckYour"), "error");
   };
 
   // The Workouts card's rows. Where any label and its detail do not fit side by side (the iPhone SE at the default
@@ -93,8 +95,8 @@ export default function TrainScreen() {
   };
 
   // History reads every workout: the most recent 200 first, then 50 at a time as the member scrolls near the end.
-  // After a failed page it waits for Try again, so a lost signal never retries on every scroll.
-  const canLoadMore = segment === "history" && history.hasNextPage && !history.isFetchingNextPage && !history.isFetchNextPageError;
+  // Never while anything else fetches (a next page would cancel a refresh), and after a failed page only on Try again.
+  const canLoadMore = canLoadMoreHistory({ open: segment === "history", hasNextPage: history.hasNextPage, isFetching: history.isFetching, isFetchNextPageError: history.isFetchNextPageError });
   const loadMore = canLoadMore ? () => void history.fetchNextPage() : undefined;
 
   return (
@@ -214,8 +216,8 @@ export default function TrainScreen() {
             </Card>
           ))}
           <HistoryEnd
-            state={historyFooter({ hasNextPage: history.hasNextPage, isFetchingNextPage: history.isFetchingNextPage, isFetchNextPageError: history.isFetchNextPageError, count: rows.length })}
-            onRetry={() => void history.fetchNextPage()}
+            state={historyFooter({ hasNextPage: history.hasNextPage, isFetchingNextPage: history.isFetchingNextPage, isFetchNextPageError: history.isFetchNextPageError, count: rows.length, known: history.data?.known ?? false, isFetching: history.isFetching })}
+            onRetry={() => (history.isFetching ? undefined : void history.fetchNextPage())}
           />
         </>
       )}

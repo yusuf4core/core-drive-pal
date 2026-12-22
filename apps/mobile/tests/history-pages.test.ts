@@ -35,10 +35,32 @@ describe("history readers", () => {
   test("the list loads more near its end, shows a quiet row under it and drops later pages when it goes", () => {
     const train = read("src/app/(tabs)/train/index.tsx");
     expect(train).toContain("onNearEnd={loadMore}");
-    expect(train).toContain("!history.isFetchNextPageError");
+    // Never while a refresh runs: a next-page read would cancel it.
+    expect(train).toContain("canLoadMoreHistory({ open: segment === \"history\", hasNextPage: history.hasNextPage, isFetching: history.isFetching, isFetchNextPageError: history.isFetchNextPageError })");
+    expect(train).toContain("onRetry={() => (history.isFetching ? undefined : void history.fetchNextPage())}");
+    expect(train).toContain("known: history.data?.known ?? false, isFetching: history.isFetching");
+    expect(train).not.toContain("history.refetch()");
     const end = train.slice(train.indexOf("function HistoryEnd("));
     expect(end).toContain("useTrimHistoryOnLeave();");
     expect(end).toContain("<SpokenCue cue={cue} />");
     expect(end).toContain("{still ? null : <ActivityIndicator");
+  });
+
+  test("refreshes read the first page only, and the saved copy keeps the first page only", () => {
+    expect(data).toContain("client.fetchInfiniteQuery({ ...historyQuery(uid), pages: 1, staleTime: 0 })");
+    // After a finish and a body check-in: the first page again, not every loaded page.
+    expect(data).toContain("        refreshHistory(client, uid),");
+    expect(data).not.toContain("invalidateQueries({ queryKey: trainKeys.history(uid) })");
+    expect(read("src/data/body.ts")).toContain("refreshHistory(client, uid).catch(() => undefined)");
+    // Focus and reconnect wait while the list is long.
+    expect(data).toContain("refetchOnWindowFocus: (q: { state: { data: HistoryCache | undefined } }) => refetchHistoryOnEvent(");
+    expect(data).toContain("refetchOnReconnect: (q: { state: { data: HistoryCache | undefined } }) => refetchHistoryOnEvent(");
+    expect(read("src/lib/query-client.ts")).toContain("savedWithFirstPageOnly(client.clientState.queries, isHistoryQueryKey)");
+  });
+
+  test("trained-with captions stay while a longer list of ids is read", () => {
+    const together = read("src/data/together.ts");
+    const labels = together.slice(together.indexOf("export function useTogetherLabels("), together.indexOf("export function usePostTogetherLabels("));
+    expect(labels).toContain("placeholderData: keepPreviousData,");
   });
 });
