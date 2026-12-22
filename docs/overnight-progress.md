@@ -3,7 +3,7 @@
 Kept by the lead planner (Fable 5.2). Updated after every step. If a session stops, the next one resumes from here:
 read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 22 Dec 21:42 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 22 Dec 21:44 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -201,6 +201,14 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
   from main (main shows the best-lifts form with 1 to 10 reps to every age; `knownLiftsFromForm` has no age rule: a gap
   for you, listed in the PR body). Not retaken on the simulator: the ft and in error, the stacked units at the largest
   text, the plan reveal. The #117 novice test took the simulator and stack at 21:39 UTC and was running.
+- **21:44 UTC: a lock mistake, on the local stack only (nothing live, nothing merged).** #120’s UX reviewer ran
+  `bun run local:start` at about 21:43 UTC without holding the lock, while #117’s novice tester held it: the local
+  database was reset to #120’s migrations and the novice tester’s made-up members may have gone. The reviewer stopped at
+  once. I told the novice tester to restart the stack from #117 and redo anything from that window. **On resume: do not
+  merge #117 on a novice PASS unless its comment says the stack was restarted and the tasks redone.** #120’s UX
+  confirmation at `0aea644` has NOT been done (code read only: its three earlier findings look addressed); send it again
+  once the simulator and stack are free, telling it to take each lock alone before starting anything. Stopped again here
+  for the usage limit.
 - **Resumed 22 Dec 17:13 UTC after the usage limit (stopped 14:04 UTC; about three hours lost).** All seven agents had
   been cut off mid-step with nothing posted, and all seven are running again from where they stopped: Plus stage 1L
   (#118, now at `89f02c8`), Today fix round 1 (#119), Follow-ups 5 fix round 2 (#120), the #117 UX review, the #116
