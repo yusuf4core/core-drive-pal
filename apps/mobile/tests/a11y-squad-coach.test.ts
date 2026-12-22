@@ -46,7 +46,7 @@ describe("coach", () => {
   });
 
   test("the not-medical-advice line takes the full width at accessibility text sizes", () => {
-    expect(coach).toContain("const stackHeader = stackBesideFigure(useWindowDimensions().fontScale);");
+    expect(coach).toContain("const { fontScale } = useWindowDimensions();\n  const stackHeader = stackBesideFigure(fontScale);");
     expect(coach).toContain('flexDirection: stackHeader ? "column" : "row"');
     expect(coach).toContain('style={{ flexGrow: stackHeader ? 0 : 1, flexShrink: 1, flexBasis: stackHeader ? "auto" : 0 }}>{t("coach:screen.notAdvice")}');
     expect(coach).not.toContain('style={{ flex: 1 }}>{t("coach:screen.notAdvice")}');

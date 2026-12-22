@@ -25,9 +25,9 @@ import { useMusic } from "@/lib/music";
 import { useUnits } from "@/lib/prefs";
 import { setRunCues, useRunCues } from "@/lib/run-cues";
 import { TogetherStrip } from "@/components/together/TogetherStrip";
-import { runKindsFitOneRow } from "@/lib/label-rows";
+import { RUN_KIND_TEXT, runKindsFitOneRow } from "@/lib/label-rows";
 import { useBoldText } from "@/ui/system-settings";
-import { fixed, immersive, KeyboardScroll, touch, radius, space, useColours, Text } from "@/ui";
+import { fixed, immersive, KeyboardScroll, touch, radius, space, useColours, Text, type KeyboardScrollRef } from "@/ui";
 
 const DARK = { bg: immersive.bg, surface: immersive.surface, text: immersive.text, muted: immersive.muted, accent: immersive.accent, line: immersive.hairlineStrong };
 
@@ -97,6 +97,18 @@ function Start() {
     void locationAccess().then(setAccess);
   }, []);
 
+  // A change of text size or Bold Text while the screen is open re-lays it out, and the old scroll position could leave
+  // Close above the fold: back to the top, at once (no motion).
+  const scroller = useRef<KeyboardScrollRef>(null);
+  const laidOut = useRef(false);
+  useEffect(() => {
+    if (!laidOut.current) {
+      laidOut.current = true;
+      return;
+    }
+    scroller.current?.scrollTo({ y: 0, animated: false });
+  }, [fontScale, bold]);
+
   const start = async () => {
     if (!uid) return;
     setError(null);
@@ -123,7 +135,7 @@ function Start() {
   // every activity. At the default size the content fits and the screen looks as it always has.
   return (
     <View style={{ flex: 1 }}>
-      <KeyboardScroll style={{ flex: 1 }} indicatorStyle="white" contentContainerStyle={{ flexGrow: 1, padding: space.xl, paddingTop: insets.top + space.lg, paddingBottom: 0, gap: space.xl }}>
+      <KeyboardScroll ref={scroller} style={{ flex: 1 }} indicatorStyle="white" contentContainerStyle={{ flexGrow: 1, padding: space.xl, paddingTop: insets.top + space.lg, paddingBottom: 0, gap: space.xl }}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: space.md }}>
           <Text variant="label" style={{ color: DARK.muted, flexShrink: 1 }}>{day ? day.title : tx("screens:run.index.recordASession")}</Text>
           <Pressable onPress={() => router.back()} accessibilityRole="button" hitSlop={12}>
@@ -132,7 +144,9 @@ function Start() {
         </View>
         <Text variant="display" style={{ color: DARK.text }}>{gpsKind(kind).label}</Text>
         {/* One row of equal columns while every word fits whole (as always at the default size); past that, each
-            choice as wide as its name, wrapping onto more rows, so no name is ever broken into letters. */}
+            choice as wide as its name, wrapping onto more rows from the start edge, so no name is ever broken into
+            letters. A wrapped choice never grows: a name alone on a row (Hike at the largest size) keeps its own width
+            rather than stretching into a bar that looks like a different kind of button. */}
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
           {GPS_KINDS.map((k) => (
             <Pressable
@@ -140,9 +154,9 @@ function Start() {
               onPress={() => { haptic.selection(); setKind(k.id); }}
               accessibilityRole="button"
               accessibilityState={{ selected: kind === k.id }}
-              style={[oneRow ? { flex: 1 } : { flexGrow: 1, paddingHorizontal: space.md, paddingVertical: space.xs }, { minHeight: touch, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: kind === k.id ? fixed.white : DARK.surface }]}
+              style={[oneRow ? { flex: 1 } : { paddingHorizontal: space.md, paddingVertical: space.xs }, { minHeight: touch, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: kind === k.id ? fixed.white : DARK.surface }]}
             >
-              <Text variant="bodyStrong" align="center" style={{ color: kind === k.id ? fixed.black : DARK.text }}>{k.label}</Text>
+              <Text variant={RUN_KIND_TEXT} align="center" style={{ color: kind === k.id ? fixed.black : DARK.text }}>{k.label}</Text>
             </Pressable>
           ))}
         </View>
