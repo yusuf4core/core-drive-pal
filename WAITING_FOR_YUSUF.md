@@ -238,13 +238,22 @@ Both are built and off until their keys are set. The app runs normally without t
 9. Done: `20261229090000_analytics_consent.sql` is applied (checked 15 December: in the migration history and
    `analytics` is in `consent_kind`). PostHog can be added, started only from `src/lib/analytics.ts`.
 
-## Spotify Business resubmission (branch `claude/spotify-business-resubmission-34647c`)
+## Music controls (branch `claude/media-controls`)
 
-1. **Tick the same two scopes on the Spotify application:** `user-read-playback-state` and
-   `user-modify-playback-state`. Nothing else. Redirect URI `fourcore://spotify-callback`, iOS bundle ID and Android
-   package `com.fourcorenutrition.app`. Everything for the form is in `docs/spotify-review/README.md`.
+1. **Remove `EXPO_PUBLIC_SPOTIFY_CLIENT_ID`** from the EAS environment variables (preview and production) and from your
+   local `apps/mobile/.env` if it is there. The app no longer reads it: Spotify only opens, and on Android it is
+   controlled through its media session like any other app. You can also delete the app on developer.spotify.com.
 
-2. **Real links for the 4Core playlists.** Every playlist in `packages/core/src/music-playlists.ts` still has a
+2. **Android: check on your phone** with the preview build linked in the pull request. Start a workout, open the music
+   card, pick your music app, tap Connect: a one-line message, then Android’s notification access screen with 4Core in
+   it. Allow, come back: play, pause and skip work, and the track shows. Turn access off in Settings: the card offers
+   Connect again.
+
+3. **Apple Music controls through MusicKit (Apple list).** Waits for the Apple developer account: turn on MusicKit for
+   the App ID `com.fourcorenutrition.app`, then set `FEATURES.appleMusicKit` to true and make an iPhone build. The
+   native side is already in `apps/mobile/modules/apple-music`.
+
+4. **Real links for the 4Core playlists.** Every playlist in `packages/core/src/music-playlists.ts` still has a
    `PLACEHOLDER` link, so the playlist list (Show list on the music card) is off behind `FEATURES.musicPlaylists` in
    `apps/mobile/src/lib/features.ts`. Make the playlists on Spotify and Apple Music, paste each link in, then set the
    flag to true. Until then the card offers only the member’s own music. When it goes on, add the playlists back to the

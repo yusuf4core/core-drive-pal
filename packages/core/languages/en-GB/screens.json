@@ -642,7 +642,6 @@
       "startASongIn": "Start a song in {{label}}.",
       "previous": "Previous",
       "next": "Next",
-      "controlsNeedPremium": "Controls need {{label}} Premium.",
       "connectItToPlayPause": "Connect it to play, pause and skip here.",
       "playPauseAndSkipIn": "Play, pause and skip in {{label}}.",
       "connect": "Connect {{label}}",
@@ -651,13 +650,16 @@
       "showLess": "Show less",
       "showList": "Show list",
       "music": "Music",
-      "withApp": "{{label}}, {{app}}"
+      "withApp": "{{label}}, {{app}}",
+      "accessTitle": "Play, pause and skip here",
+      "accessBody": "Android calls this notification access. 4Core sees only what is playing in your music app, never your notifications.",
+      "accessOpen": "Open settings",
+      "accessNotNow": "Not now"
     },
     "apps": {
       "audioApps": "Audio apps",
       "chooseTheAppYouListen": "Choose the app you listen with.",
-      "n4coreShowsWhatIsPlaying": "4Core shows what is playing. It never saves what you listen to.",
-      "disconnectSpotify": "Disconnect Spotify"
+      "n4coreShowsWhatIsPlaying": "4Core shows what is playing. It never saves what you listen to."
     },
     "list": {
       "openIn": "Open in {{value}}",
@@ -2189,11 +2191,8 @@
       "notConnected4coreNeedsTo": "Not connected. 4Core needs to read your activities to bring them in.",
       "thatDidnTWorkTry": "That didn’t work. Try again in a minute.",
       "googleHealthIsFullFor": "Google Health is full for the beta. We’ll let you know when there’s room.",
-      "disconnectSpotify": "Disconnect Spotify?",
-      "n4coreForgetsYourSpotifySign": "4Core forgets your Spotify sign-in on this phone. Nothing from Spotify is kept.",
       "cancel": "Cancel",
       "disconnect": "Disconnect",
-      "spotifyDisconnected": "Spotify disconnected.",
       "setUpGoogleHealthFirst": "Set up Google Health first",
       "yourGoogleAccountIsnT": "Your Google account isn’t set up in the Google Health app yet. Set it up with your Fitbit or Pixel Watch, then connect again.",
       "notNow": "Not now",
@@ -2208,17 +2207,10 @@
       "apps": "Apps",
       "comingSoon": "Coming soon",
       "connect": "Connect",
-      "music": "Music",
-      "spotify": "Spotify",
-      "musicInYourWorkouts": "Music in your workouts.\n{{value}}",
-      "n4coreUsesOnlyWhatIs": "4Core uses only what is playing. Nothing is stored or used for recommendations or marketing. Disconnect any time.",
       "syncing": "Syncing...",
       "syncNow": "Sync now",
       "runsWalksAndRidesCome": "Runs, walks and rides come in as sessions and count for Performance. Sleep and resting heart rate feed Recovery. If 4Core recorded the same session, we keep 4Core’s.",
-      "stravaActivitiesArePrivateTo": "Strava activities are private to you. They count for your own Performance and plan, but earn no XP, never appear in Squad and are never sent to an AI service.",
-      "connected": "Connected",
-      "notAvailableYet": "Not available for your account yet",
-      "notConnected": "Not connected"
+      "stravaActivitiesArePrivateTo": "Strava activities are private to you. They count for your own Performance and plan, but earn no XP, never appear in Squad and are never sent to an AI service."
     },
     "email": {
       "emailChanged": "Email changed.",

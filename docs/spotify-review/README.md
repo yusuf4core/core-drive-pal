@@ -1,5 +1,9 @@
 # Spotify Business access: resubmission notes
 
+**Retired, December 2026.** Spotify grants Web API access only from 250k monthly users, so the Spotify sign-in and
+controls were removed. These notes are kept for if that changes. Spotify now only opens (OPEN SPOTIFY), and on Android
+it is controlled through its media session like any other app.
+
 What to tell Spotify, and where the evidence is.
 
 ## App details

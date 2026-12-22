@@ -1,9 +1,10 @@
 // A fast second tap on the music bar can land on an app row while the Audio apps sheet rises, and choose an app the
-// member never meant to. The rows take no taps until the sheet settles (acceptsAppChoice in core), and the Spotify
-// controls stay as they were.
+// member never meant to. The rows take no taps until the sheet settles (acceptsAppChoice in core). Spotify's Web API
+// is gone: Spotify opens, and on Android it is controlled through its media session like any other app.
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { Glob } from "bun";
 
 const src = readFileSync(join(import.meta.dir, "..", "src", "app", "music", "apps.tsx"), "utf8");
 
@@ -16,8 +17,14 @@ describe("Audio apps sheet", () => {
     expect(src.match(/chooseApp\(/g)?.length).toBe(1);
   });
 
-  test("keeps Disconnect Spotify", () => {
-    expect(src).toContain('music.active === "spotify" && music.connected ? <Button label={t("screens:music.apps.disconnectSpotify")}');
-    expect(src).toContain('onPress={() => void disconnectApp("spotify")}');
+  test("has no Spotify sign-in, client ID or Web API anywhere in the app", () => {
+    const root = join(import.meta.dir, "..");
+    const hits: string[] = [];
+    for (const f of new Glob("{src,modules}/**/*.{ts,tsx,kt,swift}").scanSync(root)) {
+      const text = readFileSync(join(root, f), "utf8");
+      if (/EXPO_PUBLIC_SPOTIFY_CLIENT_ID|spotifyClientId|accounts\.spotify\.com|api\.spotify\.com|spotify-callback/.test(text)) hits.push(f);
+    }
+    expect(hits).toEqual([]);
+    expect(readFileSync(join(root, ".env.example"), "utf8")).not.toContain("SPOTIFY");
   });
 });

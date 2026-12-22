@@ -128,9 +128,9 @@ Needs: **You** (account, key, approval, content or decision) or **Build** (build
 | --- | --- | --- | --- | --- |
 | Music card, open your own app | Built | `music/*`, `music.ts` | | |
 | 4Core playlists | Blocked | `FEATURES.musicPlaylists = false`; `PLACEHOLDER` links | Real playlist links | You: make playlists |
-| Spotify controls | Blocked | `lib/music/spotify.ts` (PKCE) | Personal tier: allowlisted testers only | You: Business resubmission |
+| Spotify Web API | Removed | Spotify only grants it from 250k monthly users | OPEN SPOTIFY kept; Android controls it through media sessions | |
 | Apple Music controls | Blocked | `modules/apple-music`, `FEATURES.appleMusicKit = false` | MusicKit on the App ID | You: Apple account |
-| Android controls for any app (media sessions) | Not built | No module | Native module and notification access | Build |
+| Android controls for any app (media sessions) | Built (branch `claude/media-controls`) | `modules/media-controls`, `lib/music/media-session.ts` | After notification access | You: check on your phone |
 
 ## AI coach
 
@@ -190,7 +190,7 @@ Needs: **You** (account, key, approval, content or decision) or **Build** (build
 
 ## What blocks a friends beta
 
-1. **EAS env vars for preview and production** (Supabase URL and publishable key, Google client IDs, Spotify, Meta). A preview build cannot reach the back end without them. You: say go.
+1. **EAS env vars for preview and production** (Supabase URL and publishable key, Google client IDs, Meta). A preview build cannot reach the back end without them. You: say go.
 2. **Apple developer account** for an iPhone build (TestFlight). Android testers can start on a preview APK now.
 3. **Push notifications**: friend requests, chats, 1v1 and train together invites all queue but never arrive. Build.
 4. **Sentry**: no crash reports from testers, and gate 3 is “no crash above 0.5%”. Build, plus a DSN from you.
@@ -221,4 +221,4 @@ Needs: **You** (account, key, approval, content or decision) or **Build** (build
 9. Live Activity for the rest timer, Android ongoing timer notification (2 to 3 days).
 10. Audio cues on runs, badges list in Profile (1 day).
 11. Store paperwork and a legal pass on privacy, terms and help.
-12. After launch: RevenueCat and Stripe (build during beta, switch on around month 3), public share links, Wrapped and weekly recap screens, widgets, contacts, Garmin once approved, Android media controls.
+12. After launch: RevenueCat and Stripe (build during beta, switch on around month 3), public share links, Wrapped and weekly recap screens, widgets, contacts, Garmin once approved.

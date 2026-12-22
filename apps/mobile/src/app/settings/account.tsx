@@ -10,7 +10,6 @@ import { deleteLocalPhotos } from "@/data/progress";
 import { useAuth } from "@/lib/auth";
 import { shareExport } from "@/lib/export-data";
 import { clearExportFiles } from "@/lib/export-files";
-import { spotify } from "@/lib/music/spotify";
 import { haptic } from "@/lib/haptics";
 import { appleAvailable, googleAvailable } from "@/lib/social-sign-in";
 import { clearThisPhone } from "@/lib/push";
@@ -77,13 +76,12 @@ export default function AccountScreen() {
     setBusy(true);
     try {
       await deleteMyAccount(db);
-      // Nothing of theirs stays on this phone: progress photos kept here and the Spotify sign-in go too.
+      // Nothing of theirs stays on this phone: progress photos kept here go too.
       deleteLocalPhotos();
       // And export files: the full-data and spreadsheet exports in the cache.
       clearExportFiles(true);
       // The server removed this phone with the account; forget its token here too.
       await clearThisPhone();
-      await spotify.disconnect().catch(() => undefined);
       haptic.success();
       // The account is gone on the server; this clears the session and cached data on this phone.
       await db.auth.signOut({ scope: "local" });

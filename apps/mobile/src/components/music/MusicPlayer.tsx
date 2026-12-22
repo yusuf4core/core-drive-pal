@@ -3,7 +3,7 @@
 import { t } from "@/lib/i18n";
 import type { SessionType } from "@4core/core/music";
 import { musicBarA11y, musicBarTap } from "@4core/core/run-figures";
-import { audioApp, problemText, spotifyLinkLabel, unavailableText, type MusicProblemKind, type PlayerControl } from "@4core/core/music-player";
+import { audioApp, problemText, spotifyLinkLabel, type MusicProblemKind, type PlayerControl } from "@4core/core/music-player";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { ChevronDown, ChevronUp, Music, Pause, Play, SkipBack, SkipForward } from "lucide-react-native";
@@ -32,8 +32,7 @@ export function useMusicProblem() {
   const toast = useToast();
   const { active } = useMusic();
   return (kind: MusicProblemKind | null, app = active) => {
-    // Not an error: the panel and the chooser say it, and the app still opens.
-    if (kind && kind !== "not-invited") toast(problemText(kind, app ? audioApp(app).label : t("screens:music.musicPlayer.theApp")), kind === "no-device" ? "default" : "error");
+    if (kind) toast(problemText(kind, app ? audioApp(app).label : t("screens:music.musicPlayer.theApp")), kind === "no-device" ? "default" : "error");
   };
 }
 
@@ -229,7 +228,7 @@ function FullPanel({ sessionType, onCollapse, cap }: { sessionType: SessionType;
           <AppIcon id={app.id} size={36} />
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <Text variant="subheading" maxFontSizeMultiplier={cap} style={{ color: D.text }}>{app.label}</Text>
-            <Text variant="caption" maxFontSizeMultiplier={cap} style={{ color: D.muted }}>{music.unavailable ? unavailableText(app.label) : music.free ? t("screens:music.musicPlayer.controlsNeedPremium", { label: app.label }) : canConnect(music) ? t("screens:music.musicPlayer.connectItToPlayPause") : t("screens:music.musicPlayer.playPauseAndSkipIn", { label: app.label })}</Text>
+            <Text variant="caption" maxFontSizeMultiplier={cap} style={{ color: D.muted }}>{canConnect(music) ? t("screens:music.musicPlayer.connectItToPlayPause") : t("screens:music.musicPlayer.playPauseAndSkipIn", { label: app.label })}</Text>
           </View>
         </View>
       )}

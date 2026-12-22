@@ -7,31 +7,33 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { AppState, Linking, Platform } from "react-native";
 import { services } from "@/lib/env";
 import { FEATURES } from "@/lib/features";
+import { MediaControls } from "../../../modules/media-controls";
 import { appleMusic } from "./apple-music";
 import { fakePlayer } from "./fake";
-import { spotify } from "./spotify";
+import { mediaSessionPlayer } from "./media-session";
 import { MusicProblem, type MusicPlayer } from "./types";
+
+/** On Android, every audio app through its media session, once the member gives notification access. */
+const MEDIA_SESSIONS: AudioAppId[] = Platform.OS === "android" && MediaControls ? AUDIO_APPS.map((a) => a.id) : [];
 
 const PLAYERS: Partial<Record<AudioAppId, MusicPlayer>> = services.fakeMusic
   ? { spotify: fakePlayer(services.fakeMusic), "apple-music": fakePlayer(services.fakeMusic) }
-  : { spotify, "apple-music": appleMusic };
+  : MEDIA_SESSIONS.length
+    ? Object.fromEntries(MEDIA_SESSIONS.map((id) => [id, mediaSessionPlayer(id)]))
+    : { "apple-music": appleMusic };
 
-/** What an app can do here, whoever is signed in to it. */
-export const capability = (id: AudioAppId) => (services.fakeMusic && PLAYERS[id] ? "control" : capabilityOf(id, { spotifyClientId: services.spotifyClientId, appleMusicKit: FEATURES.appleMusicKit }));
+/** What an app can do on this phone. */
+export const capability = (id: AudioAppId) => (services.fakeMusic && PLAYERS[id] ? "control" : capabilityOf(id, { appleMusicKit: FEATURES.appleMusicKit, mediaSessions: MEDIA_SESSIONS }));
 const playerFor = (id: AudioAppId | null) => (id && capability(id) === "control" ? (PLAYERS[id] ?? null) : null);
 
 type State = {
   uid: string | null;
   active: AudioAppId | null;
   connected: boolean;
-  /** A free account, which Spotify lets nobody control. Only Open is offered. */
-  free: boolean;
-  /** Spotify does not let this account use 4Core yet. Only Open is offered. */
-  unavailable: boolean;
   now: NowPlaying | null;
 };
 
-const EMPTY: State = { uid: null, active: null, connected: false, free: false, unavailable: false, now: null };
+const EMPTY: State = { uid: null, active: null, connected: false, now: null };
 const KEY = (uid: string) => `fourcore-audio-app:${uid}`;
 let state = EMPTY;
 const listeners = new Set<() => void>();
@@ -42,24 +44,22 @@ function set(change: Partial<State>) {
 }
 
 function remember() {
-  if (state.uid) void AsyncStorage.setItem(KEY(state.uid), JSON.stringify({ active: state.active, free: state.free, unavailable: state.unavailable })).catch(() => undefined);
+  if (state.uid) void AsyncStorage.setItem(KEY(state.uid), JSON.stringify({ active: state.active })).catch(() => undefined);
 }
 
-/** Loads the member's audio app. On sign-out, their Spotify sign-in leaves the phone with them. */
+/** Loads the member's audio app. */
 export async function loadMusic(uid: string | null): Promise<void> {
   if (uid === state.uid) return;
-  const leaving = state.uid !== null;
   state = { ...EMPTY, uid };
   set({});
-  if (leaving) await PLAYERS.spotify?.disconnect().catch(() => undefined);
   if (!uid) return;
   try {
     const raw = await AsyncStorage.getItem(KEY(uid));
-    const saved = raw ? (JSON.parse(raw) as { active?: unknown; free?: unknown; unavailable?: unknown }) : {};
+    const saved = raw ? (JSON.parse(raw) as { active?: unknown }) : {};
     if (state.uid !== uid || !isAudioAppId(saved.active)) return;
     const active = saved.active;
     const connected = (await playerFor(active)?.isConnected()) ?? false;
-    if (state.uid === uid && state.active === null) set({ active, free: saved.free === true, unavailable: saved.unavailable === true, connected });
+    if (state.uid === uid && state.active === null) set({ active, connected });
   } catch {
     // The member picks again.
   }
@@ -68,24 +68,14 @@ export async function loadMusic(uid: string | null): Promise<void> {
 export const useMusic = () => useSyncExternalStore((l) => (listeners.add(l), () => void listeners.delete(l)), () => state);
 
 /** Whether the panel can play, pause and skip right now. */
-export const canControl = (s: Pick<State, "active" | "connected" | "free" | "unavailable">) => s.connected && !s.free && !s.unavailable && playerFor(s.active) !== null;
+export const canControl = (s: Pick<State, "active" | "connected">) => s.connected && playerFor(s.active) !== null;
 /** Whether the app could be controlled, once the member connects it. */
-export const canConnect = (s: Pick<State, "active" | "connected" | "free" | "unavailable">) => !s.connected && !s.free && !s.unavailable && playerFor(s.active) !== null;
+export const canConnect = (s: Pick<State, "active" | "connected">) => !s.connected && playerFor(s.active) !== null;
 
 const kindOf = (e: unknown): MusicProblemKind => (e instanceof MusicProblem ? e.kind : "refused");
 
 /** Notes what a problem means for the state, and opens the app when that is what puts it right. */
 function handle(kind: MusicProblemKind): MusicProblemKind {
-  if (kind === "premium") {
-    set({ free: true });
-    remember();
-  }
-  if (kind === "not-invited") {
-    set({ unavailable: true, connected: false, now: null });
-    remember();
-    // Choosing the app again signs in afresh, for when they have been let in.
-    if (state.active) void PLAYERS[state.active]?.disconnect().catch(() => undefined);
-  }
   if (kind === "signed-out") set({ connected: false, now: null });
   if (kind === "no-device" && state.active) void openApp(state.active);
   return kind;
@@ -94,21 +84,14 @@ function handle(kind: MusicProblemKind): MusicProblemKind {
 /** Makes an app the active one, connecting it if it can be controlled. Returns what went wrong, if anything. */
 export async function chooseApp(id: AudioAppId): Promise<MusicProblemKind | null> {
   const player = playerFor(id);
-  set({ active: id, free: false, unavailable: false, now: null, connected: false });
+  set({ active: id, now: null, connected: false });
   remember();
   if (!player) return null;
   try {
     const connected = (await player.isConnected()) || (await player.connect());
     if (state.active !== id) return null;
     set({ connected });
-    if (connected) {
-      await player.checkAccount?.().catch((e) => {
-        // Only what is about the account matters here: the rest comes up again when a control is used.
-        if (["premium", "not-invited", "signed-out"].includes(kindOf(e))) throw e;
-      });
-      if (state.active !== id) return null;
-      await refreshNow();
-    }
+    if (connected) await refreshNow();
     return null;
   } catch (e) {
     return state.active === id ? handle(kindOf(e)) : null;
@@ -130,7 +113,7 @@ export async function refreshNow(): Promise<void> {
     if (state.active === id) set({ now });
   } catch (e) {
     const kind = kindOf(e);
-    if ((kind === "signed-out" || kind === "not-invited") && state.active === id) handle(kind);
+    if (kind === "signed-out" && state.active === id) handle(kind);
   }
 }
 
@@ -145,7 +128,7 @@ export async function command(what: Command): Promise<MusicProblemKind | null> {
   if (before && (what === "play" || what === "pause")) set({ now: toggledNowPlaying(before, what === "play") });
   try {
     await player[what]();
-    // Spotify takes a moment to know its own new track.
+    // The app takes a moment to know its own new track.
     setTimeout(() => void refreshNow(), services.fakeMusic ? 0 : 500);
     return null;
   } catch (e) {
@@ -163,9 +146,7 @@ export async function startPlaylist(playlist: Playlist, via: MusicProvider): Pro
         return null;
       }
     } catch (e) {
-      const kind = handle(kindOf(e));
-      // Nothing went wrong that opening the playlist there does not put right.
-      if (kind !== "not-invited") return kind;
+      return handle(kindOf(e));
     }
   }
   if (state.active === null) {

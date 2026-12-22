@@ -1,6 +1,5 @@
 // A pretend player for the simulator, where Spotify and Apple Music do not run. Development only, switched on with
-// EXPO_PUBLIC_FAKE_MUSIC: "1" works as Premium would, "free" as a free account, "no-device" with nothing open,
-// "not-invited" as an account Spotify does not allow yet.
+// EXPO_PUBLIC_FAKE_MUSIC: "1" plays, pauses and skips, "no-device" acts as though nothing is open.
 import { t } from "@/lib/i18n";
 import { Image } from "react-native";
 import { MusicProblem, type MusicPlayer } from "./types";
@@ -19,16 +18,12 @@ export function fakePlayer(mode: string): MusicPlayer {
   let list: string | null = null;
   const command = async (change: () => void) => {
     await new Promise((r) => setTimeout(r, 250));
-    if (mode === "free") throw new MusicProblem("premium");
     if (mode === "no-device") throw new MusicProblem("no-device");
     change();
   };
   return {
     isConnected: async () => connected,
     connect: async () => (connected = true),
-    checkAccount: async () => {
-      if (mode === "not-invited") throw new MusicProblem("not-invited");
-    },
     disconnect: async () => void (connected = false),
     nowPlaying: async () => (mode === "no-device" ? null : { ...TRACKS[at]!, ...(list ? { artist: t("screens:music.fake.n4core", { list }) } : {}), artworkUrl: ART, isPlaying, link: `https://open.spotify.com/search/${encodeURIComponent(TRACKS[at]!.title)}`, blocked: [] }),
     play: () => command(() => void (isPlaying = true)),
