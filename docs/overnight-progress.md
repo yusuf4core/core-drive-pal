@@ -3,8 +3,28 @@
 Kept by the lead planner (Fable 5.2). Updated after every step. If a session stops, the next one resumes from here:
 read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 22 Dec 14:00 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 22 Dec 14:04 UTC)
 
+- **RESUME HERE: the lead stopped at 22 Dec 14:04 UTC on the usage limit.** Seven agents were still running and may
+  have been cut off mid-step. **First, on resuming:** check the three lock folders in the scratchpad
+  (`simulator.lock`, `novice-simulator.lock`, `local-stack.lock`) for stale owners, and for a local stack, Metro or
+  simulator left running (never touch PID 75409, the iPhone 18 Pro or 18 Pro Max). Then read each PR’s newest
+  comments and head with `gh`, since reports sent to the lead after this point were not recorded.
+  - Running when I stopped: Plus stage 1L builder (#118, branch `claude/plus`); Today fix round 1 builder (#119);
+    Follow-ups 5 fix round 2 builder (#120); #117 UX review at `1e5b433`; #116 code confirmation at `68716d1`; #121
+    code review and UX review at `657f914`.
+  - **Held findings not yet sent to a builder:** #117: one blocker from the code confirmation (the whole-set muscle
+    rule; fix `done[r] < Math.min(1, planned.done[r])` plus a test that a session done in full flags nothing),
+    waiting for its UX review so the builder (agent `a4ff7efc0449461e7`) gets one round. #116: UX confirmation at
+    `68716d1` is CHANGES NEEDED with one item
+    ([comment](https://github.com/yusuf4core/core-drive-pal/pull/116#issuecomment-7953838659)): Android’s return
+    link `fourcore://auth/apple` has no route, so the router may show “Unmatched Route” as sign-in succeeds and the
+    token passes through the router; treat `auth/apple` as handled in `redirectSystemPath`. Plus four nits. Waiting
+    for the code confirmation so the builder (agent `ae396d643acba3730`) gets one round.
+  - Still to start: #120 UX review and code confirmation at its next head; #117 confirmations and a novice pass;
+    #118 Plus, both reviews at the stage 1L head; #119 confirmations after its fix round; #115 confirmations at
+    `9a45608` (held on a build); the end-of-day whole-app novice run; the Plus emails stage (item 2c).
+  - Nothing was merged or deployed in this stretch. Nothing is waiting on a half-done action of mine.
 - **Onboarding proposal is built: PR #121 (14:00 UTC), unmerged, in code review.** Plain words in place of the jargon,
   Walk no longer asks about running, a beginner is not shown the best-lifts form, and there is an “I don’t train
   yet” answer. The builder says the same answers still give the same plan, tested on 1,260 answer sets; the
