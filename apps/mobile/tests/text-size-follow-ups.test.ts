@@ -67,7 +67,8 @@ function trainLinkRowRoom(sources: { screen: string; train: string }, windowWidt
     if (!found?.[1]) throw new Error(`could not read ${what}`);
     return found[1];
   };
-  const screenSide = token(one(sources.screen, /const padding: ViewStyle = \{ paddingHorizontal: space\.(\w+)/, "Screen's side padding"));
+  // The Train tab is one list with Screen's padding on its own content (Screen scroll={false}).
+  const screenSide = token(one(sources.train, /contentContainerStyle=\{\{ paddingHorizontal: space\.(\w+)/, "the Train list's side padding"));
   const card = sources.train.slice(sources.train.indexOf("{t(\"screens:tabs.train.workouts\")}") - 400, sources.train.indexOf("{t(\"screens:tabs.train.workouts\")}"));
   const cardPadding = token(one(card, /<Card style=\{\{[^}]*padding: space\.(\w+) \}\}>\s*<Text variant="heading"[^>]*>$/, "the Workouts card's padding"));
   const row = sources.train.slice(sources.train.indexOf("function LinkRow("));
@@ -92,7 +93,8 @@ describe("linkRowTextWidth follows the Train screen", () => {
     const wider = { ...sources, train: train.replace('<Card style={{ gap: space.xs, padding: space.lg }}>\n              <Text variant="heading"', '<Card style={{ gap: space.xs, padding: space.xl }}>\n              <Text variant="heading"') };
     expect(wider.train).not.toBe(train);
     expect(trainLinkRowRoom(wider, 375)).not.toBe(linkRowTextWidth(375));
-    const screen = { ...sources, screen: sources.screen.replace("paddingHorizontal: space.lg,", "paddingHorizontal: space.xl,") };
+    const screen = { ...sources, train: train.replace("contentContainerStyle={{ paddingHorizontal: space.lg,", "contentContainerStyle={{ paddingHorizontal: space.xl,") };
+    expect(screen.train).not.toBe(train);
     expect(trainLinkRowRoom(screen, 375)).not.toBe(linkRowTextWidth(375));
     const chevron = { ...sources, train: train.replace(/(function LinkRow\([\s\S]*?<ChevronRight size=\{)18/, "$124") };
     expect(trainLinkRowRoom(chevron, 375)).not.toBe(linkRowTextWidth(375));

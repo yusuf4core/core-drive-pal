@@ -42,8 +42,17 @@ describe("history readers", () => {
 
   test("the list loads more near its end, shows a quiet row under it and drops later pages when it goes", () => {
     const train = read("src/app/(tabs)/train/index.tsx");
-    expect(train).toContain("onNearEnd={loadMore}");
-    // Never while a refresh runs: a next-page read would cancel it.
+    // The near-end rule lives in the History screen (nearEndAsk in core), not in the shared Screen.
+    expect(train).toContain("const r = nearEndAsk(askedAt.current, { ...view.current, contentHeight }, cause);");
+    expect(train).toContain('onScroll={({ nativeEvent: e }) => {');
+    expect(train).toContain('look(e.contentSize.height, "scroll");');
+    expect(train).toContain('onContentSizeChange={(_w, h) => look(h, "content")}');
+    expect(read("src/ui/Screen.tsx")).not.toContain("onNearEnd");
+    // The list scrolls as Screen's own scroll view did: the same room under the + button and pull to refresh.
+    expect(train).toContain("paddingBottom: logButtonContentPadding(room, tabInsets.bottom, space.xxl)");
+    expect(train).toContain('contentInsetAdjustmentBehavior="automatic"');
+    expect(train).toContain("initialNumToRender={HISTORY_FIRST_PAGE}");
+    // One page at a time.
     expect(train).toContain("canLoadMoreHistory({ open: segment === \"history\", hasNextPage: history.hasNextPage, isFetching: history.isFetching, isFetchNextPageError: history.isFetchNextPageError })");
     expect(train).toContain("onRetry={() => (history.isFetching ? undefined : void history.fetchNextPage())}");
     expect(train).toContain("known: history.data?.known ?? false, isFetching: history.isFetching");

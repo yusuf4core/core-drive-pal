@@ -4,9 +4,10 @@
 // - Recent: the most recent 200, one read, refreshed the normal way (mount, focus, reconnect, when stale), exactly as
 //   history was before paging. Every rule reads this one.
 // - The list: Train > History, in pages. It never fetches on mount, focus or reconnect, so it is never dropped under
-//   the member. Each time Recent is read, its page is merged into the list's first page and the later pages stay.
-import type { QueryClient } from "@tanstack/react-query";
-import { historyQueryKey, mergeFreshFirstPage, withUnsavedFirst } from "@4core/core/history-pages";
+//   the member. Each read of Recent becomes the list's first page (mergeFreshIntoPages): while the list is open its
+//   later pages stay when the server's count proves them whole; otherwise the list is that one page.
+import type { MutationKey, QueryClient } from "@tanstack/react-query";
+import { historyQueryKey, mergeFreshIntoPages, withUnsaved } from "@4core/core/history-pages";
 import type { WorkoutEntry } from "@4core/core/programmes";
 
 export type HistoryPage<C> = { workouts: WorkoutEntry[]; next: C | null; total: number | null };
@@ -16,14 +17,23 @@ type ListData<C> = { pages: HistoryPage<C>[]; pageParams: (C | null)[] };
 export const recentHistoryKey = (uid: string) => [uid, "train", "history", "recent"] as const;
 
 /**
- * Puts a fresh read of the most recent workouts into the list's first page, keeping every later page, or starts the
- * list with it. A next page in flight is waited for first: it was started from the old pages and would put them back.
+ * Puts a fresh read of the most recent workouts into the list. A next page in flight is waited for first: it was
+ * started from the old pages and would land on top of the new ones. The list is open while anything shows it.
  */
-export async function mergeIntoList<C>(client: QueryClient, uid: string, fresh: HistoryPage<C>, unsaved: (id: string) => boolean = () => false): Promise<void> {
+export async function mergeIntoList<C>(client: QueryClient, uid: string, fresh: HistoryPage<C>): Promise<void> {
   const key = historyQueryKey(uid);
-  const inFlight = client.getQueryCache().find({ queryKey: key, exact: true })?.promise;
-  if (inFlight) await inFlight.catch(() => undefined);
-  client.setQueryData<ListData<C>>(key, (d) => (d?.pages.length ? { pages: [mergeFreshFirstPage(d.pages[0], fresh, unsaved), ...d.pages.slice(1)], pageParams: d.pageParams } : { pages: [fresh], pageParams: [null] }));
+  const query = client.getQueryCache().find({ queryKey: key, exact: true });
+  if (query?.promise) await query.promise.catch(() => undefined);
+  const open = (query?.getObserversCount() ?? 0) > 0;
+  client.setQueryData<ListData<C>>(key, (d) => mergeFreshIntoPages(d?.pages ?? [], d?.pageParams ?? [], fresh, open));
+}
+
+/**
+ * Whether a finish for this workout is still on its way to the server: queued, paused offline or running. A finish
+ * that failed for good does not count.
+ */
+export function finishOnItsWay(client: QueryClient, mutationKey: MutationKey) {
+  return (id: string) => client.getMutationCache().findAll({ mutationKey, status: "pending" }).some((m) => (m.state.variables as { entry?: { id?: string } } | undefined)?.entry?.id === id);
 }
 
 /**
@@ -34,8 +44,8 @@ export function recentHistoryOptions<C>(client: QueryClient, uid: string | null,
   return {
     queryKey: recentHistoryKey(uid ?? "-"),
     queryFn: async () => {
-      const page = withUnsavedFirst(client.getQueryData<HistoryPage<C>>(recentHistoryKey(uid ?? "-")), await read(null), unsaved);
-      if (uid) await mergeIntoList(client, uid, page, unsaved);
+      const page = withUnsaved(client.getQueryData<HistoryPage<C>>(recentHistoryKey(uid ?? "-")), await read(null), unsaved);
+      if (uid) await mergeIntoList(client, uid, page);
       return page;
     },
     enabled: uid !== null,

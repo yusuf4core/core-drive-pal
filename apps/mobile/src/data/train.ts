@@ -5,7 +5,7 @@
 import { t } from "@/lib/i18n";
 import { discardLiveWorkout, finishWorkout, getWorkoutXp, getWorkout, goalConfigOf, listSessionFeedback, listWorkoutHistoryPage, saveLiveWorkout, saveSessionFeedback, syncGame, type GameSyncResult, type HistoryCursor, type SavedPlan, type WorkoutHistoryPage } from "@4core/api";
 import { firstPageOnly, historyKnown, historyPageSize, historyQueryKey, historyTotal, loadedWorkouts, upsertIntoPages } from "@4core/core/history-pages";
-import { historyListOptions, pickHistoryWorkout, recentHistoryKey, recentHistoryOptions, workoutLookupState } from "@/lib/history-refresh";
+import { finishOnItsWay, historyListOptions, pickHistoryWorkout, recentHistoryKey, recentHistoryOptions, workoutLookupState } from "@/lib/history-refresh";
 import { localDateKey } from "@4core/core/data";
 import { ageOn } from "@4core/core/game-replay";
 import { goalPlanState } from "@4core/core/goal-plans";
@@ -54,12 +54,7 @@ const selectLoaded = (d: HistoryCache) => ({ workouts: loadedWorkouts(d.pages), 
  */
 export function useWorkoutHistory() {
   const client = useQueryClient();
-  return useQuery({ ...recentHistoryOptions(client, useUid(), readPage, (id) => finishOnItsWay(client, id)), select: selectRecent });
-}
-
-/** Whether a finish for this workout is queued or running, so its save has not reached the server yet. */
-function finishOnItsWay(client: QueryClient, id: string): boolean {
-  return client.getMutationCache().findAll({ mutationKey: K.finish, status: "pending" }).some((m) => (m.state.variables as LiveVars | undefined)?.entry.id === id);
+  return useQuery({ ...recentHistoryOptions(client, useUid(), readPage, finishOnItsWay(client, K.finish)), select: selectRecent });
 }
 
 /**
