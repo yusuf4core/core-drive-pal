@@ -3,6 +3,7 @@
 // Supabase Realtime (data/together.ts).
 import { t as tx } from "@/lib/i18n";
 import { sharedRestLeft, stripLine, togetherActivity, type LiveMember } from "@4core/core/together";
+import { restClockLabel } from "@4core/core/rest-announcements";
 import { router } from "expo-router";
 import { SlidersHorizontal, Users } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
@@ -73,7 +74,7 @@ export function StripView({ members, restUntil, onDark = false, onPress, setting
           <Users size={16} color={tone.accent} />
           <Text variant="label" style={{ color: tone.text, flexShrink: 1 }}>{tx("screens:together.togetherStrip.trainingTogether", { length: members.filter((m) => !m.left).length })}</Text>
         </Pressable>
-        {rest != null ? <Text variant="label" style={{ color: tone.accent }} accessibilityLiveRegion="polite">{tx("screens:together.togetherStrip.rest", { value: Math.floor(rest / 60), padStart: String(rest % 60).padStart(2, "0") })}</Text> : null}
+        {rest != null ? <Text variant="label" style={{ color: tone.accent }} accessibilityRole="timer" accessibilityLabel={restClockLabel(rest)}>{tx("screens:together.togetherStrip.rest", { value: Math.floor(rest / 60), padStart: String(rest % 60).padStart(2, "0") })}</Text> : null}
         {settings ? (
           <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityLabel={tx("screens:together.togetherStrip.stripSettings")} accessibilityState={{ expanded: open }} hitSlop={8}
             style={{ width: 36, height: 36, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: open ? tone.tile : "transparent" }}>

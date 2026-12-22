@@ -1717,6 +1717,20 @@
     }
   },
   "logger": {
+    "restSpoken": {
+      "startedSet": "Set {{n}} done. Rest {{duration}}.",
+      "startedWarmUp": "Warm-up set done. Rest {{duration}}.",
+      "started": "Rest {{duration}}.",
+      "left": "Rest {{duration}} left.",
+      "skipped": "Rest skipped.",
+      "tenSeconds": "10 seconds left.",
+      "overNext": "Rest over. Next: {{exercise}}, set {{n}}.",
+      "overNextSame": "Rest over. Next: set {{n}}.",
+      "overNextWarmUp": "Rest over. Next: {{exercise}}, warm-up set.",
+      "overNextWarmUpSame": "Rest over. Next: warm-up set.",
+      "overAllDone": "Rest over. All sets done.",
+      "clock": "Rest, {{duration}} left"
+    },
     "add": {
       "addExercise": "Add exercise",
       "createAnExercise": "Create an exercise",
@@ -1778,7 +1792,7 @@
       "eachSide": "Each side: {{plates}} {{unit}}",
       "justTheBar": "Just the {{barWeight}} {{unit}} bar",
       "short": "{{plates}}, {{leftover}} {{unit}} short",
-      "setTime": "Set time {{clock}}",
+      "setTime": "Set time, {{clock}}",
       "done": "Done",
       "startSet": "Start set",
       "completeSetWithoutTiming": "Complete set without timing",
@@ -1793,7 +1807,6 @@
       "completeSet": "Complete set",
       "addASetTo": "Add a set to {{name}}",
       "rest2": "Rest",
-      "secondsOfRestLeft": "{{left}} seconds of rest left",
       "rest15SecondsLess": "Rest 15 seconds less",
       "rest15SecondsMore": "Rest 15 seconds more",
       "skipRest": "Skip rest",
@@ -2540,7 +2553,8 @@
       "minYouCanCheckIt": "{{timerMinutes}} min. You can check it before it saves.",
       "keepGoing": "Keep going",
       "finish": "Finish",
-      "minutesSecondsOfAboutMinutes": "{{value}} minutes {{value2}} seconds, of about {{estMinutes}} minutes",
+      "elapsedOfAbout_one": "{{elapsed}}, of about {{count}} minute",
+      "elapsedOfAbout_other": "{{elapsed}}, of about {{count}} minutes",
       "ofAboutMin": "of about {{estMinutes}} min",
       "paused": "Paused",
       "resume": "Resume",

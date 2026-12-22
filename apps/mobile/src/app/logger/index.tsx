@@ -41,6 +41,7 @@ import {
   type LiveWorkout,
 } from "@4core/core/workout-session";
 import type { SessionFeeling } from "@4core/core/session-feedback";
+import { focusAfterCue, restClockLabel, restCue, restDurationWords, restSnapshot, scheduleCue, settleCue, type PendingCue, type RestCue, type RestSnapshot } from "@4core/core/rest-announcements";
 import { finishAnywayTitle, performanceLine, workingSetsDone, workoutCredit } from "@4core/core/workout-credit";
 import { LoggerTogether } from "@/components/together/TogetherStrip";
 import { useFormat } from "@/lib/units";
@@ -51,10 +52,12 @@ import { useMusic } from "@/lib/music";
 import { router, Stack } from "expo-router";
 import { Check, ChevronDown, Minus, MoreHorizontal, Play, Plus, Share2, Trophy } from "lucide-react-native";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useRef, useState } from "react";
-import { ActionSheetIOS, Alert, Pressable, ScrollView, TextInput, useWindowDimensions, View } from "react-native";
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
+import { AccessibilityInfo, ActionSheetIOS, Alert, Pressable, ScrollView, TextInput, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PerformanceRing, useCountUp, useSummaryPlays } from "@/components/celebrate/FinishMoments";
+import { SpokenCue, type Cue } from "@/ui/spoken-cue";
+import { useScreenReader } from "@/ui/system-settings";
 import { useDiscardWorkout, useFinishWorkout, useTrainActions } from "@/data/train";
 import { useCelebrations } from "@/lib/celebrations";
 import { useTrainingView } from "@/lib/advanced-mode";
@@ -170,7 +173,7 @@ function Logger({ w }: { w: LiveWorkout }) {
     );
 
   const time = (
-    <Text variant="data" numberOfLines={1} adjustsFontSizeToFit style={{ color: DARK.muted, fontSize: 14 }} accessibilityLabel={tx("screens:logger.index.elapsed", { clock: formatClock(elapsedSec(w, now)), setsDone: formatSetsDone(done) })}>
+    <Text variant="data" numberOfLines={1} adjustsFontSizeToFit style={{ color: DARK.muted, fontSize: 14 }} accessibilityRole="timer" accessibilityLabel={tx("screens:logger.index.elapsed", { clock: restDurationWords(elapsedSec(w, now)), setsDone: formatSetsDone(done) })}>
       {clock}
     </Text>
   );
@@ -223,6 +226,7 @@ function Logger({ w }: { w: LiveWorkout }) {
       <NumberPadToolbar />
 
       {w.rest ? <RestBar w={w} now={now} onHeight={setRestHeight} /> : null}
+      <RestCues w={w} now={now} />
     </View>
   );
 }
@@ -393,7 +397,7 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
       ) : null}
       {active ? (
         <View style={{ gap: space.sm }}>
-          <Text variant="display" align="center" accessibilityLabel={tx("screens:logger.index.setTime", { clock: formatClock(activeSetElapsedSec(w, now)) })}>{formatClock(activeSetElapsedSec(w, now))}</Text>
+          <Text variant="display" align="center" accessibilityRole="timer" accessibilityLabel={tx("screens:logger.index.setTime", { clock: restDurationWords(activeSetElapsedSec(w, now)) })}>{formatClock(activeSetElapsedSec(w, now))}</Text>
           <Button label={tx("screens:logger.index.done")} icon={<Check size={18} color={c.onAccent} />} onPress={() => tick(w, s.id)} />
         </View>
       ) : (
@@ -471,6 +475,10 @@ function SetRow({ w, e, s, index, now }: { w: LiveWorkout; e: LiveExercise; s: L
   const label = setLabel(e, index);
   return (
     <Pressable
+      ref={(node) => {
+        if (node) setRows.set(s.id, node);
+        else setRows.delete(s.id);
+      }}
       onPress={() => apply((x) => setView(focusSet(x, s.id), "focus"))}
       onLongPress={() => setOptions(e, s)}
       accessibilityRole="button"
@@ -540,14 +548,14 @@ function RestBar({ w, now, onHeight }: { w: LiveWorkout; now: number; onHeight: 
     </Pressable>
   );
   return (
-    <View onLayout={(e) => onHeight(e.nativeEvent.layout.height + space.md)} accessibilityLiveRegion="polite" style={{ position: "absolute", left: space.md, right: space.md, bottom: Math.max(insets.bottom, space.md), backgroundColor: DARK.bg, borderRadius: radius.card, padding: space.md, gap: space.sm }}>
+    <View onLayout={(e) => onHeight(e.nativeEvent.layout.height + space.md)} style={{ position: "absolute", left: space.md, right: space.md, bottom: Math.max(insets.bottom, space.md), backgroundColor: DARK.bg, borderRadius: radius.card, padding: space.md, gap: space.sm }}>
       <View style={{ height: 4, borderRadius: 2, backgroundColor: DARK.surface, overflow: "hidden" }}>
         <View style={{ width: `${pct * 100}%`, height: 4, backgroundColor: c.core.performance }} />
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, flexWrap: "wrap" }}>
         <View style={{ flex: 1, minWidth: 90 }}>
           <Text variant="caption" style={{ color: DARK.muted }}>{tx("screens:logger.index.rest2")}</Text>
-          <Text variant="title" style={{ color: DARK.text, fontVariant: ["tabular-nums"] }} accessibilityLabel={tx("screens:logger.index.secondsOfRestLeft", { left })}>{formatClock(left)}</Text>
+          <Text variant="title" style={{ color: DARK.text, fontVariant: ["tabular-nums"] }} accessibilityRole="timer" accessibilityLabel={restClockLabel(left)}>{formatClock(left)}</Text>
         </View>
         {chip("-15 s", tx("screens:logger.index.rest15SecondsLess"), () => apply((x) => adjustRest(x, -REST_STEP_SEC, Date.now())))}
         {chip("+15 s", tx("screens:logger.index.rest15SecondsMore"), () => apply((x) => adjustRest(x, REST_STEP_SEC, Date.now())))}
@@ -556,6 +564,56 @@ function RestBar({ w, now, onHeight }: { w: LiveWorkout; now: number; onHeight: 
     </View>
   );
 }
+
+/**
+ * Speaks the rest timer's moments for screen readers: start, -15 s / +15 s, Skip, 10 seconds and the end (the rules are
+ * in core, rest-announcements.ts). Kept mounted for the whole workout, so the end is heard after the bar has gone.
+ * Only while the logger is open: a rest that ends with the app in the background has the rest notification.
+ */
+function RestCues({ w, now }: { w: LiveWorkout; now: number }) {
+  const prev = useRef<RestSnapshot | null>(null);
+  const pending = useRef<PendingCue | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const screenReader = useScreenReader();
+  const reader = useRef(screenReader);
+  reader.current = screenReader;
+  const [cue, setCue] = useState<Cue | null>(null);
+
+  const say = useCallback((c: RestCue) => {
+    // The rest bar has just gone: move focus to the next set first, so the member is not dropped at the top of the
+    // screen, then speak (queued after the row is read).
+    const target = focusAfterCue(c, { screenReader: reader.current, typing: TextInput.State.currentlyFocusedInput() != null });
+    const node = target ? setRows.get(target) : undefined;
+    if (node) AccessibilityInfo.sendAccessibilityEvent(node, "focus");
+    setCue((old) => ({ text: c.text, id: (old?.id ?? 0) + 1 }));
+  }, []);
+
+  useEffect(() => {
+    const cur = restSnapshot(w, Date.now());
+    const next = restCue(prev.current, cur);
+    prev.current = cur;
+    if (!next) return;
+    const step = scheduleCue(pending.current, next, Date.now());
+    pending.current = step.pending;
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    if (step.say) say(step.say);
+    if (step.pending) {
+      timer.current = setTimeout(() => {
+        const due = settleCue(pending.current, Date.now());
+        pending.current = due.pending;
+        if (due.say) say(due.say);
+      }, Math.max(0, step.pending.dueAt - Date.now()));
+    }
+  }, [w, now, say]);
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
+  return <SpokenCue cue={cue} />;
+}
+
+/** Each set row's view, by set id, so focus can move to the next set when the rest ends. */
+const setRows = new Map<string, ComponentRef<typeof View>>();
 
 // ---------------------------------------------------------------- Finish
 
