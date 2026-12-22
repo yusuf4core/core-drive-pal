@@ -33,14 +33,16 @@ async function fakeFor(admin: Admin, userId: string): Promise<unknown | null> {
 }
 
 /** After an event: RevenueCat's own answer wins, when there is one (the secret key, or the fake for test accounts). */
-async function check(admin: Admin, userId: string, store: PlusRowWrite["store"]): Promise<boolean> {
+async function check(admin: Admin, userId: string, store: PlusRowWrite["store"], after: string): Promise<boolean> {
   const fake = await fakeFor(admin, userId);
   if (fake === null && !restConfigured()) return false;
   const answer = await fetchSubscriber(userId, { fake });
   if (answer === undefined) return false;
   const now = Date.now();
   const ent = entitlementFromSubscriber(answer, now);
-  await apply(admin, { userId, active: ent?.active ?? false, product: ent?.product ?? null, periodEnd: ent?.periodEnd ?? null, store, eventAt: new Date(now).toISOString() });
+  // Dated now, and always after the event it follows (an event's clock can run a little ahead of ours).
+  const at = Math.max(now, Date.parse(after) + 1);
+  await apply(admin, { userId, active: ent?.active ?? false, product: ent?.product ?? null, periodEnd: ent?.periodEnd ?? null, store, eventAt: new Date(at).toISOString() });
   return true;
 }
 
@@ -58,7 +60,7 @@ async function transfer(admin: Admin, from: string[], to: string[], eventAt: str
     const end = moved?.period_end ?? null;
     const active = Boolean(moved?.active) && (end === null || Date.parse(end) > Date.now());
     out.push(await apply(admin, { userId: id, active, product: moved?.product ?? null, periodEnd: end, store: (moved?.store ?? null) as PlusRowWrite["store"], eventAt }));
-    await check(admin, id, (moved?.store ?? null) as PlusRowWrite["store"]);
+    await check(admin, id, (moved?.store ?? null) as PlusRowWrite["store"], eventAt);
   }
   return out;
 }
@@ -79,7 +81,7 @@ Deno.serve(async (req) => {
     for (const row of plan.rows) {
       const outcome = await apply(admin, row);
       outcomes.push(outcome);
-      if (outcome !== "unknown") checked = (await check(admin, row.userId, row.store)) || checked;
+      if (outcome !== "unknown") checked = (await check(admin, row.userId, row.store, row.eventAt)) || checked;
     }
     return json({ ok: true, outcomes, checked });
   } catch (error) {

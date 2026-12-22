@@ -65,7 +65,7 @@ export const USER_TABLES: Array<[table: string, owner: string, order?: string, t
   ["ai_uses", "user_id"], ["coach_messages", "user_id"],
   ["fuel_waitlist", "user_id"],
   // 4Core Plus: whether the member has it, from the store. Exported and deleted with the account like the rest.
-  ["plus_entitlements", "user_id", "updated_at"],
+  ["plus_entitlements", "user_id", "updated_at", "user_id"],
 ];
 /** Server-only rows a member owns: deleted with the account, never exported (tokens, and the pushes sent to them). */
 export const SERVER_ONLY_USER_TABLES: Array<[table: string, owner: string]> = [["health_tokens", "user_id"], ["oauth_states", "user_id"], ["push_messages", "user_id"]];
