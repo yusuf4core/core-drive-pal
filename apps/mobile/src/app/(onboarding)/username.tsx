@@ -1,5 +1,5 @@
 import { t as tx } from "@/lib/i18n";
-import { checkUsername, updateProfile } from "@4core/api";
+import { checkUsername, isUniqueViolation, updateProfile } from "@4core/api";
 import { checkUsernameRules } from "@4core/core/username";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -58,14 +58,13 @@ export default function UsernameScreen() {
       const saved = await updateProfile(db, { username: name.trim() });
       queryClient.setQueryData(queryKeys.profile(uid), saved);
     } catch (e) {
-      const taken = e instanceof Error && /duplicate|unique/i.test(e.message);
-      setCheck(taken ? { state: "unavailable", reason: tx("screens:onboarding.username.thatUsernameIsTakenTry") } : { state: "failed" });
+      setCheck(isUniqueViolation(e) ? { state: "unavailable", reason: tx("screens:onboarding.username.thatUsernameIsTakenTry") } : { state: "failed" });
     } finally {
       setBusy(false);
     }
   };
 
-  const hint = check.state === "checking" ? "Checking." : check.state === "available" ? "Available." : tx("screens:onboarding.username.lettersNumbersAndUnderscores3");
+  const hint = check.state === "checking" ? tx("screens:squadCoachAccess.checking") : check.state === "available" ? tx("screens:squadCoachAccess.available") : tx("screens:onboarding.username.lettersNumbersAndUnderscores3");
   const error = check.state === "unavailable" ? check.reason : check.state === "failed" ? tx("screens:onboarding.username.couldNotCheckThatTry") : null;
 
   return (

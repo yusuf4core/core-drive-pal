@@ -1,7 +1,7 @@
 import { t } from "@/lib/i18n";
 import { SUSPENDED_NOTE, WARNING_NOTE } from "@4core/core/moderation";
 import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { MessageCircle } from "lucide-react-native";
+import { MessagesSquare } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { HeaderActions } from "@/components/TabStack";
@@ -18,7 +18,7 @@ import { FeedTab } from "@/components/squad/FeedTab";
 import { FriendsTab } from "@/components/squad/FriendsTab";
 import { LeagueTab } from "@/components/squad/LeagueTab";
 import { SquadOff } from "@/components/squad/SquadOff";
-import { Button, Card, fixed, radius, Screen, SegmentedControl, space, useColours, useToast, Text } from "@/ui";
+import { Button, Card, radius, Screen, SegmentedControl, space, useColours, useToast, Text } from "@/ui";
 import { locale } from "@4core/core/i18n";
 
 type Segment = "feed" | "league" | "friends" | "groups";
@@ -95,10 +95,13 @@ function ChatsButton() {
   const badge = useUnreadBadge();
   return (
     <Pressable onPress={() => router.push("/squad/chats")} accessibilityRole="button" accessibilityLabel={badge ? t("screens:tabs.squad.chatsUnread", { badge }) : t("screens:tabs.squad.chats")} hitSlop={6} style={({ pressed }) => ({ width: 36, height: 36, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>
-      <MessageCircle size={22} color={c.text} />
+      {/* Two bubbles: conversations. The coach button beside it is one bubble with a question mark. */}
+      <MessagesSquare size={22} color={c.text} />
       {badge ? (
-        <View style={{ position: "absolute", top: 0, end: -2, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: radius.pill, backgroundColor: c.danger, alignItems: "center", justifyContent: "center" }}>
-          <Text variant="caption" maxFontSizeMultiplier={1} style={{ color: fixed.white, fontSize: 11, lineHeight: 14 }}>{badge}</Text>
+        // White on dangerSolid reads in both modes. 12 pt at least, growing a little with the text size, and the badge
+        // grows with it.
+        <View style={{ position: "absolute", top: -2, end: -4, minWidth: 20, minHeight: 20, paddingHorizontal: 5, borderRadius: radius.pill, backgroundColor: c.dangerSolid, alignItems: "center", justifyContent: "center" }}>
+          <Text variant="caption" maxFontSizeMultiplier={1.3} style={{ color: c.onDanger, fontSize: 12, lineHeight: 16 }}>{badge}</Text>
         </View>
       ) : null}
     </Pressable>

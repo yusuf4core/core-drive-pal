@@ -3,6 +3,7 @@ import { isCardioDay } from "@4core/core/cardio-entry";
 import { chosenSessionMinutes, isStarterPlan, readEngineSetup, STARTER_LINE } from "@4core/core/onboarding-flow";
 import { nextUpSession, nextUpWhenLabel } from "@4core/core/next-up";
 import { dayLabelToWeekday } from "@4core/core/programmes";
+import { spokenDuration } from "@4core/core/run-cues";
 import { loadLabel } from "@4core/core/simple";
 import { historyRows, planReasoning, planWeek, trainWeek, weekItemDetail, type WeekItem } from "@4core/core/train";
 import { doneSets, formatSetsDone, targetText } from "@4core/core/workout-session";
@@ -217,11 +218,11 @@ function TodayCard({ next }: { next: NonNullable<ReturnType<typeof nextUpSession
   }
   const cardio = isCardioDay(day);
   return (
-    <Card onPress={open} accessibilityLabel={t("screens:tabs.train.todaySSessionOpensThe", { title: day.title })} style={{ backgroundColor: immersive.bg, gap: space.md, borderWidth: dark ? 1 : 0, borderColor: c.border }}>
+    <Card onPress={open} accessibilityLabel={t("screens:tabs.train.todaySSessionSpoken", { title: day.title, duration: spokenDuration(day.estMinutes * 60), load: loadLabel(day.load, true) })} accessibilityHint={t("screens:tabs.train.opensTheSession")} style={{ backgroundColor: immersive.bg, gap: space.md, borderWidth: dark ? 1 : 0, borderColor: c.border }}>
       {/* Wraps at large text sizes, so the length pill never runs off the card. */}
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.sm }}>
         <Text variant="label" style={{ color: immersive.label }}>{t("screens:tabs.train.todaySSession")}</Text>
-        <View style={{ paddingHorizontal: space.md, paddingVertical: 4, borderRadius: radius.pill, borderWidth: 1, borderColor: "rgba(255,255,255,0.24)" }}>
+        <View style={{ paddingHorizontal: space.md, paddingVertical: 4, borderRadius: radius.pill, borderWidth: 1, borderColor: immersive.hairlineStrong }}>
           <Text variant="caption" style={{ color: immersive.dim }}>{t("screens:tabs.train.min", { estMinutes: day.estMinutes, loadLabel: loadLabel(day.load, true) })}</Text>
         </View>
       </View>

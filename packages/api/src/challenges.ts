@@ -1,7 +1,7 @@
 // Squad challenges: start one for a group or a few friends, join, leave, and everyone's progress. Progress is written
 // by game-sync from the member's own logs (supabase/migrations/20261219120000_challenges.sql).
 import type { ChallengeId } from "@4core/core/challenges";
-import { unwrap, unwrapMaybe, type Db } from "./client";
+import { unwrapRpc, unwrapRpcMaybe, type Db } from "./client";
 import { said } from "./squad-call";
 import { t } from "@4core/core/i18n";
 
@@ -14,7 +14,7 @@ export type ChallengeSummary = {
 export type ChallengeSaved = { ok: true; id: string } | { ok: false; reason: string };
 
 export async function listChallenges(db: Db): Promise<ChallengeSummary[]> {
-  return unwrap(await db.rpc("my_challenges")).map((r) => ({
+  return unwrapRpc(await db.rpc("my_challenges")).map((r) => ({
     id: r.id, challenge: r.challenge as ChallengeId, groupId: r.group_id, groupName: r.group_name, startsOn: r.starts_on, endsOn: r.ends_on,
     status: r.status as ChallengeSummary["status"], progress: r.progress, finishedAt: r.finished_at ? Date.parse(r.finished_at) : null,
     people: (r.people as Array<{ id: string; firstName: string | null; avatarPath: string | null; progress: number; finishedAt: string | null; me: boolean }>).map((p) => ({
@@ -39,5 +39,5 @@ export async function joinChallenge(db: Db, id: string): Promise<ChallengeSaved>
 
 /** Declines an invite or leaves. A finish already earned stays. */
 export async function leaveChallenge(db: Db, id: string): Promise<void> {
-  unwrapMaybe(await db.rpc("leave_challenge", { c: id }));
+  unwrapRpcMaybe(await db.rpc("leave_challenge", { c: id }));
 }

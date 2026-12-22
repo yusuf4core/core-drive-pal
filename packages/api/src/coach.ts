@@ -3,15 +3,18 @@
 import { sseReader, type CoachEvent, type CoachRefusal, type PlanChange, type SupportKind } from "@4core/core/coach";
 import type { FoodMatch, WorkoutMatch } from "@4core/core/ai-logging";
 import { currentLanguage, LANGUAGE_HEADER, t } from "@4core/core/i18n";
-import { currentUserId, unwrap, unwrapMaybe, type Db } from "./client";
+import { currentUserId, MemberError, unwrap, unwrapMaybe, type Db } from "./client";
 
 export type CoachStatus = { consent: boolean; used: number; left: number; cap: number; resetsAt: number };
 export type CoachRefusalBody = { ok: false; code: CoachRefusal; message: string; resetsAt?: number; support?: SupportKind | null };
 
-/** A refusal the member should read: the cap, the minute limit, no consent, words, or the service being down. */
-export class CoachRefused extends Error {
-  constructor(readonly code: CoachRefusal, message: string, readonly resetsAt?: number) {
-    super(message);
+/**
+ * A refusal the member should read: the cap, the minute limit, no consent, words, or the service being down. A
+ * MemberError, so memberMessage shows its words.
+ */
+export class CoachRefused extends MemberError {
+  constructor(override readonly code: CoachRefusal, message: string, readonly resetsAt?: number) {
+    super(message, code);
   }
 }
 

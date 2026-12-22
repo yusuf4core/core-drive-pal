@@ -4,7 +4,7 @@ import {
   bestDaily, duplicatesToDrop, importedEntry, readinessFromVitals, resolveImport, shouldWriteSleep, vitalsBaseline,
   type ConnectionStatus, type DailyFigures, type HeldActivity, type ImportBatch, type Provider,
 } from "@4core/core/activity-sources";
-import { currentUserId, unwrap, unwrapMaybe, type Db } from "./client";
+import { currentUserId, MemberError, unwrap, unwrapMaybe, type Db } from "./client";
 import { afterGameWrite } from "./game";
 import { workoutToRows } from "./mappers";
 import { t } from "@4core/core/i18n";
@@ -29,9 +29,9 @@ async function call<T>(db: Db, body: Record<string, unknown>): Promise<T> {
     // The function's own words, such as the beta being full.
     const context = (error as { context?: Response }).context;
     const said = context ? await context.json().catch(() => null) : null;
-    throw new Error((said as { error?: string } | null)?.error ?? CANT());
+    throw new MemberError((said as { error?: string } | null)?.error ?? CANT());
   }
-  if (!data) throw new Error(CANT());
+  if (!data) throw new MemberError(CANT());
   return data;
 }
 

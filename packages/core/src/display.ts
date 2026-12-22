@@ -43,6 +43,14 @@ export function tileColumns(fontScale: number): 1 | 2 {
   return fontScale >= ACCESSIBILITY_TEXT_SCALE ? 1 : 2;
 }
 
+/**
+ * Whether a line of words and a short figure beside it (the coach's "not medical advice" line and its uses left) sit
+ * one above the other at this text size: from the accessibility sizes on, so the words take the full width.
+ */
+export function stackBesideFigure(fontScale: number): boolean {
+  return fontScale >= ACCESSIBILITY_TEXT_SCALE;
+}
+
 /** How far the button's bottom edge sits above the safe area: just over the tab bar, which is taller on Android. */
 export const LOG_BUTTON_LIFT = { ios: 60, android: 86 } as const;
 

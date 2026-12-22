@@ -21,9 +21,13 @@ describe("export my data", () => {
     const { db } = fake({ error: refused({ error: "Could not export workouts. Try again." }) });
     await expect(exportMyData(db)).rejects.toThrow("Could not export workouts. Try again.");
   });
-  it("says to check the connection when there is no answer", async () => {
+  it("says offline when there is no answer", async () => {
     const { db } = fake({ error: new Error("Failed to fetch") });
-    await expect(exportMyData(db)).rejects.toThrow(/Check your connection/);
+    await expect(exportMyData(db)).rejects.toThrow(/offline/);
+  });
+  it("never blames the connection for anything else", async () => {
+    const { db } = fake({ error: new Error("Edge Function returned a non-2xx status code") });
+    await expect(exportMyData(db)).rejects.toThrow("That didn’t work. Try again in a moment.");
   });
 });
 

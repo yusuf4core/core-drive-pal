@@ -366,6 +366,12 @@ export function syncWindow(lastSyncedAt: number | null, now: number): { from: nu
 
 export type ConnectionStatus = "connected" | "not_linked" | "needs_reconnect" | "off";
 
+/** The local calendar day of a moment, as a day count, so two moments can be compared by date. */
+const calendarDay = (ms: number) => {
+  const d = new Date(ms);
+  return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000);
+};
+
 /** The words on Connected apps for each state. Short. */
 export function connectionLine(provider: Provider, status: ConnectionStatus | null, lastSyncedAt: number | null, now: number): string {
   if (status === "not_linked") return provider === "google_health" ? tx("train:activitySources.setUpTheGoogleHealth") : tx("train:activitySources.notLinkedYet");
@@ -375,8 +381,15 @@ export function connectionLine(provider: Provider, status: ConnectionStatus | nu
   const mins = Math.max(0, Math.round((now - lastSyncedAt) / 60_000));
   if (mins < 2) return tx("train:activitySources.syncedJustNow");
   if (mins < 60) return tx("train:activitySources.syncedMinAgo", { mins });
+  // Calendar days on the phone’s clock, checked first: a sync at 00:10 read at 23:50 is today, not “yesterday”, and a
+  // sync at 23:00 two nights ago is not “yesterday” at 09:00.
+  const days = calendarDay(now) - calendarDay(lastSyncedAt);
   const hours = Math.round(mins / 60);
-  return hours < 24 ? tx("train:activitySources.syncedHAgo", { hours }) : tx("train:activitySources.syncedDAgo", { value: Math.round(hours / 24) });
+  // The same day never rounds up to a full day's hours. It can still say 24 h on the UK's 25-hour day in October, once
+  // 24 hours have really passed: that is true, and "yesterday" would not be.
+  if (days <= 0) return tx("train:activitySources.syncedHAgo", { hours: hours >= 24 ? Math.floor(mins / 60) : hours });
+  if (hours < 24) return tx("train:activitySources.syncedHAgo", { hours });
+  return days === 1 ? tx("train:activitySources.syncedYesterday") : tx("train:activitySources.syncedDAgo", { value: days });
 }
 
 // ---------------------------------------------------------------- Health Connect records

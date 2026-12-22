@@ -1,6 +1,6 @@
 // Edit profile: photo, name, username, bio. The photo and bio are checked before friends see them.
 import { t as tx } from "@/lib/i18n";
-import { checkUsername, updateProfile } from "@4core/api";
+import { checkUsername, isUniqueViolation, memberMessage, updateProfile } from "@4core/api";
 import { FIRST_NAME_MAX_LENGTH } from "@4core/core/signup";
 import { BIO_MAX } from "@4core/core/moderation";
 import { checkUsernameRules } from "@4core/core/username";
@@ -84,9 +84,8 @@ export default function ProfileSettingsScreen() {
       toast(tx("screens:settings.profile.profileSaved"));
       await refresh();
     } catch (e) {
-      const taken = e instanceof Error && /duplicate|unique/i.test(e.message);
-      if (taken) setCheck({ state: "unavailable", reason: tx("screens:settings.profile.thatUsernameIsTakenTry") });
-      else toast(e instanceof Error ? e.message : tx("errors:settings.profile.thatDidnTWorkTry"), "error");
+      if (isUniqueViolation(e)) setCheck({ state: "unavailable", reason: tx("screens:settings.profile.thatUsernameIsTakenTry") });
+      else toast(memberMessage(e, tx("errors:settings.profile.thatDidnTWorkTry")), "error");
     } finally {
       setBusy(false);
     }

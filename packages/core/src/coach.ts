@@ -66,7 +66,9 @@ export const AI_CONSENT_COPY = {
   get title() { return t("coach:consent.title"); },
   get intro() { return t("coach:consent.intro"); },
   get shared() { return t("coach:consent.shared"); },
-  get sharedList() { return [t("coach:consent.sharedLogs"), t("coach:consent.sharedPlan"), t("coach:consent.sharedTargets"), t("coach:consent.sharedWords")]; },
+  get loading() { return t("coach:consent.loading"); },
+  /** What is sent, for this member's age (aiSharedList). */
+  sharedList(age: number) { return aiSharedList(age); },
   get never() { return t("coach:consent.never"); },
   get neverList() { return [t("coach:consent.neverStrava"), t("coach:consent.neverPhotos"), t("coach:consent.neverOthers"), t("coach:consent.neverName")]; },
   get why() { return t("coach:consent.why"); },
@@ -77,6 +79,76 @@ export const AI_CONSENT_COPY = {
   get switchLabel() { return t("coach:consent.switchLabel"); },
   get switchDetail() { return t("coach:consent.switchDetail"); },
 };
+
+/**
+ * Every kind of member data the coach and AI logging can send OpenAI. coachContextLines (coach-prompt.ts) tags each
+ * line it sends with these; the rest go with the request itself (COACH_REQUEST_FIELDS).
+ */
+export type CoachField =
+  | "ageGroup" | "goal" | "dailyTargets"
+  | "experience" | "equipment" | "trainingDays" | "plan"
+  | "foodTotals" | "waterTotals" | "sleep" | "workouts"
+  | "weight" | "weightTrend" | "weightTrendDirection" | "bodyFat" | "skeletalMuscle" | "waist" | "targetWeight" | "checkIn"
+  | "message" | "recentChat" | "mealPhoto";
+
+/** Sent with a request, outside the member context: what is typed or said, the last chat turns, a meal photo. */
+export const COACH_REQUEST_FIELDS: readonly CoachField[] = ["message", "recentChat", "mealPhoto"];
+
+type SharedLine = "sharedLogs" | "sharedPlan" | "sharedTargets" | "sharedBody" | "sharedBodyYouth" | "sharedWords";
+
+/**
+ * The consent line that covers each field, for adults and for under 18s. Null for under 18s means it is never sent
+ * for them (body-metrics.ts and coachBodyParts). A new field does not compile until it has a line here, and the tests
+ * fail if the line is not on the list a member of that age agrees to.
+ */
+export const COACH_FIELD_LINES: Record<CoachField, { adult: SharedLine; youth: SharedLine | null }> = {
+  ageGroup: { adult: "sharedTargets", youth: "sharedTargets" },
+  goal: { adult: "sharedTargets", youth: "sharedTargets" },
+  dailyTargets: { adult: "sharedTargets", youth: "sharedTargets" },
+  experience: { adult: "sharedPlan", youth: "sharedPlan" },
+  equipment: { adult: "sharedPlan", youth: "sharedPlan" },
+  trainingDays: { adult: "sharedPlan", youth: "sharedPlan" },
+  plan: { adult: "sharedPlan", youth: "sharedPlan" },
+  foodTotals: { adult: "sharedLogs", youth: "sharedLogs" },
+  waterTotals: { adult: "sharedLogs", youth: "sharedLogs" },
+  sleep: { adult: "sharedLogs", youth: "sharedLogs" },
+  workouts: { adult: "sharedLogs", youth: "sharedLogs" },
+  weight: { adult: "sharedBody", youth: null },
+  weightTrend: { adult: "sharedBody", youth: null },
+  weightTrendDirection: { adult: "sharedBody", youth: "sharedBodyYouth" },
+  bodyFat: { adult: "sharedBody", youth: null },
+  skeletalMuscle: { adult: "sharedBody", youth: "sharedBodyYouth" },
+  waist: { adult: "sharedBody", youth: null },
+  targetWeight: { adult: "sharedBody", youth: null },
+  checkIn: { adult: "sharedBody", youth: null },
+  message: { adult: "sharedWords", youth: "sharedWords" },
+  recentChat: { adult: "sharedWords", youth: "sharedWords" },
+  mealPhoto: { adult: "sharedWords", youth: "sharedWords" },
+};
+
+/** The consent key that covers a field for this age, or null when it is never sent at that age. */
+export function consentLineFor(field: CoachField, age: number): string | null {
+  const line = COACH_FIELD_LINES[field][isYouth(age) ? "youth" : "adult"];
+  return line ? `coach:consent.${line}` : null;
+}
+
+/**
+ * What 4Core sends OpenAI, as the consent screen lists it, for this age. Body metrics go with food and general
+ * questions (contextNeeds: a question naming neither counts as both); only training-only questions leave them out.
+ * Adults may send weight, the weekly trend, body fat, skeletal muscle, waist, the target weight with its date and the
+ * weekly check-in; under 18s only whether weight is going up, down or steady, and skeletal muscle. An unknown age (0)
+ * gets the adult list, which says more, as the coach treats an unknown age as an adult. COACH_FIELD_LINES ties every
+ * sent field to one of these lines.
+ */
+export function aiSharedList(age: number): string[] {
+  return [
+    t("coach:consent.sharedLogs"),
+    t("coach:consent.sharedPlan"),
+    t("coach:consent.sharedTargets"),
+    t(isYouth(age) ? "coach:consent.sharedBodyYouth" : "coach:consent.sharedBody"),
+    t("coach:consent.sharedWords"),
+  ];
+}
 
 // ---------------------------------------------------------------- What the model is sent
 

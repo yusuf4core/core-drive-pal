@@ -1,4 +1,5 @@
 import { t } from "@/lib/i18n";
+import { isUniqueViolation, memberMessage } from "@4core/api";
 import { CUSTOM_KINDS, cuesFromText, MAX_CUES, validateCustomExercise, type CustomExerciseErrors, type CustomExerciseKind } from "@4core/core/custom-exercises";
 import { EQUIPMENT_TYPES, exerciseById, type EquipmentType } from "@4core/core/exercises";
 import { MUSCLE_REGIONS, PRIMARY_WEIGHT, REGION_LABELS, type MuscleRegion } from "@4core/core/muscle-regions";
@@ -47,7 +48,7 @@ export default function CustomExerciseSheet() {
             router.dismiss(2);
           } else router.back();
         },
-        onError: (e) => toast(/duplicate|unique/i.test(e.message) ? t("errors:library.new.youHaveAnExerciseWith") : t("errors:library.new.couldNotSaveCheckYour"), "error"),
+        onError: (e) => toast(isUniqueViolation(e) ? t("errors:library.new.youHaveAnExerciseWith") : memberMessage(e, t("errors:library.new.couldNotSaveCheckYour")), "error"),
       },
     );
   };
