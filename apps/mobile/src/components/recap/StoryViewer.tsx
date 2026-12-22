@@ -238,9 +238,10 @@ function Page({ ref, card, width, current, place, lastCard, intro, onTap, onAdju
             only when one word would not fit the card (figure.ts). Its size already includes the text size, so the
             Text does not scale it again. */}
         {figure ? (
-          <View style={{ gap: figure.lineGap }}>
+          <View>
+            {/* A negative margin, not gap: Yoga ignores a negative gap. */}
             {figure.lines.map((line, i) => (
-              <Text key={i} variant="figure" allowFontScaling={false} style={{ fontSize: figure.fontSize, lineHeight: figure.lineHeight, fontVariant: ["tabular-nums"] }}>
+              <Text key={i} variant="figure" allowFontScaling={false} style={{ fontSize: figure.fontSize, lineHeight: figure.lineHeight, marginTop: i > 0 ? figure.lineGap : 0, fontVariant: ["tabular-nums"] }}>
                 {line}
               </Text>
             ))}
