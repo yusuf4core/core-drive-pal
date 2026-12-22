@@ -93,6 +93,15 @@ export const RUN_PANEL_GAP = 16;
 export const RUN_FIXED = { statusLines: 1, statusMinScale: 0.6, controls: 96 } as const;
 
 /**
+ * The start screen (before a session): the round Start button is pinned below the content, which scrolls, so Start is
+ * on screen at every text size and for every activity, however tall the activity name, the location card and the
+ * spoken-splits row grow. `button` is its size in points; its one word grows with the text size up to `labelMaxScale`
+ * (the heading style’s cap), where “Start” still fits inside the circle. The footer under the scroll is the button
+ * with `gap` above it, so the screen looks as it did before at the default size.
+ */
+export const RUN_START = { button: 112, labelMaxScale: 1.5, gap: 32 } as const;
+
+/**
  * The height of the figures’ area, worked out rather than measured, so it never depends on whether a note is showing
  * or how long it is. `area` is the measured height of the part of the screen that holds the music panel, the figures
  * and the notes (it does not change when any of them do). `panelHeight` is the music panel’s measured height (null
@@ -160,13 +169,18 @@ export function musicBarA11y(tap: "expand" | "chooseApp" | "none"): { role: "but
 /**
  * The status line at the top of the live screen: `words` is the session’s own (Recording, Paused, Auto-paused). After a
  * crash it says so, and still says when the session is paused or auto-paused, because the auto-pause note under the
- * figures can give way (runGiveWay) and the dot’s colour is not heard: “Unfinished session, auto-paused”.
+ * figures can give way (runGiveWay) and the dot’s colour is not heard.
+ *
+ * The line is always one line, shrunk and then cut short (RUN_FIXED). So what is shown puts the session’s own word
+ * first and stays short: “Paused, unfinished” still fits an iPhone SE at the largest text size, and if a longer wording
+ * is cut, the part left still says what the session is doing. A screen reader hears `spoken`, the whole of it:
+ * “Unfinished session, paused”. (A recovered session is always paused, recoverRun in gps-run.ts, until it resumes.)
  */
-export function runStatusLine(o: { status: "recording" | "paused" | "auto-paused"; words: string; recovered: boolean }): string {
-  if (!o.recovered) return o.words;
-  if (o.status === "auto-paused") return t("screens:run.index.unfinishedAutoPaused");
-  if (o.status === "paused") return t("screens:run.index.unfinishedPaused");
-  return t("screens:run.index.unfinishedSession");
+export function runStatusLine(o: { status: "recording" | "paused" | "auto-paused"; words: string; recovered: boolean }): { shown: string; spoken: string } {
+  if (!o.recovered) return { shown: o.words, spoken: o.words };
+  if (o.status === "auto-paused") return { shown: t("screens:run.index.autoPausedUnfinished"), spoken: t("screens:run.index.unfinishedAutoPaused") };
+  if (o.status === "paused") return { shown: t("screens:run.index.pausedUnfinished"), spoken: t("screens:run.index.unfinishedPaused") };
+  return { shown: t("screens:run.index.recordingUnfinished"), spoken: t("screens:run.index.unfinishedSession") };
 }
 
 /** “Time: 12 minutes 34 seconds”. */

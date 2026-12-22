@@ -20,18 +20,10 @@ const sources = files("src").filter((f) => relative(f, TOKENS) !== "");
 
 // rgba() colours, which the hex pattern can't see: written out, or built in a template string (`rgba(${r}, …)`).
 const RGBA = /rgba?\(\s*(?:\d|\$\{)/gi;
-// rgba() colours still written outside the tokens, and how many. Their tokens exist (immersive.hairline,
-// hairlineStrong, accentGround, guide, guideFaint and fixed.scrim); the screens move to them in their own changes, and
-// each entry is lowered as its file cleans up and goes when it reaches 0. The count must match exactly, so a cleaned
-// file can't climb back and a stale entry is noticed: a new rgba() anywhere fails.
+// rgba() colours still written outside the tokens, and how many. Every screen now uses the tokens (immersive.hairline,
+// hairlineStrong, accentGround, guide, guideFaint and fixed.scrim); only a shadow string is left. The count must match
+// exactly, so a cleaned file can't climb back and a stale entry is noticed: a new rgba() anywhere fails.
 const RGBA_LEFT: Record<string, number> = {
-  "src/app/logger/index.tsx": 5,
-  "src/app/run/index.tsx": 3,
-  "src/app/(tabs)/train/index.tsx": 1,
-  "src/app/progress/photos/add.tsx": 3,
-  "src/app/progress/photos/compare.tsx": 2,
-  "src/app/squad/new-post.tsx": 1,
-  "src/components/music/MusicPlayer.tsx": 1,
   // The celebration pill's boxShadow, a shadow string rather than a colour.
   "src/components/celebrate/CorePop.tsx": 1,
 };
