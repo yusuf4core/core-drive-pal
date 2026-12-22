@@ -3,7 +3,7 @@
 Kept by the lead planner (Fable 5.2). Updated after every step. If a session stops, the next one resumes from here:
 read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 22 Dec 18:53 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 22 Dec 21:37 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -159,6 +159,14 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
   key in Supabase (step E4 in `WAITING_FOR_YUSUF.md` on the branch; I never see it); the paywall promises reminder
   emails, 30 days’ notice of a price change and “4Core Plus terms”, none of which exists yet, so the flag stays off
   until they are built or the words change.
+- **21:37 UTC: the computer slept from about 18:55 to 21:35 UTC and stalled all seven agents (about two and a half
+  hours lost).** Nothing was merged, deployed or lost. I have asked the app to keep the computer awake while the build
+  runs (idle sleep only: a closed lid still sleeps). The three locks are still held by agents from before the sleep (#121’s
+  builder on the made-up-member simulator, #124’s code review on the local stack, #118’s novice test on the iPhone SE
+  simulator); I am checking each agent and restarting any that did not wake. Hourly check at the same time: the Meshy
+  session is still working (a render is running), so the animation-lead stays held; one new PR, #125 (X2, Fuel: see and
+  correct a past day, a BIG proposal), opened by my builder at 18:52 UTC and not yet reported or reviewed; #121’s head
+  moved to `aa92bae` (its builder’s round 2, not yet reported).
 - **Resumed 22 Dec 17:13 UTC after the usage limit (stopped 14:04 UTC; about three hours lost).** All seven agents had
   been cut off mid-step with nothing posted, and all seven are running again from where they stopped: Plus stage 1L
   (#118, now at `89f02c8`), Today fix round 1 (#119), Follow-ups 5 fix round 2 (#120), the #117 UX review, the #116
