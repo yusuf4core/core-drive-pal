@@ -205,6 +205,13 @@ describe("Wrapped", () => {
     expect(story.cards.find((c) => c.id === "habit").value).toBe("The Early Riser");
   });
 
+  it("says “in a row” once on the streak card, not in every line", () => {
+    const streak = wrappedStory(wrappedStats(november), ADULT).cards.find((c) => c.id === "streak");
+    expect(streak.detail).toBe("With something logged each day.");
+    const said = [streak.eyebrow, streak.title, streak.detail].join(" ").match(/in a row/gi) ?? [];
+    expect(said.length).toBeLessThanOrEqual(2);
+  });
+
   it("shares no total at all when only Strava was moved", () => {
     const story = wrappedStory(wrappedStats({ month: "2026-11", workouts: [cardio("2026-11-02", 8, "Strava")], earlier: [], xp: [xp("2026-11-02")], cores: [], foods: [] }), ADULT);
     expect(story.cards.find((c) => c.id === "moved").share).toBeNull();
