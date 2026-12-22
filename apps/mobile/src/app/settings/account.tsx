@@ -5,15 +5,16 @@ import type { UserIdentity } from "@supabase/supabase-js";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, Linking } from "react-native";
+import { Alert, Linking, Platform } from "react-native";
+import { appleSubFromIdentities, type AppleRevokeCredential } from "@4core/core/apple-revoke";
 import { deleteLocalPhotos } from "@/data/progress";
 import { useAuth } from "@/lib/auth";
 import { shareExport } from "@/lib/export-data";
 import { clearExportFiles } from "@/lib/export-files";
 import { spotify } from "@/lib/music/spotify";
 import { haptic } from "@/lib/haptics";
-import { isPrivateRelayEmail } from "@4core/core/social-sign-in";
-import { appleAvailable, appleForDeletion, googleAvailable, signOutOfProviders } from "@/lib/social-sign-in";
+import { afterAppleForDeletion, isPrivateRelayEmail } from "@4core/core/social-sign-in";
+import { appleAsksOnDeletion, appleAvailable, appleForDeletion, googleAvailable, signOutOfProviders } from "@/lib/social-sign-in";
 import { clearThisPhone } from "@/lib/push";
 import { db } from "@/lib/supabase";
 import { ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours, useToast } from "@/ui";
@@ -76,15 +77,41 @@ export default function AccountScreen() {
 
   const remove = async () => {
     setBusy(true);
+    // Sign in with Apple: Apple asks that its token is revoked too, so it is asked for a fresh code first. A cancel
+    // stops here and says nothing was deleted. If Apple fails, the member can delete anyway: deleting never depends on
+    // Apple (afterAppleForDeletion in core). Nothing is asked while Apple is off.
+    const apple = await appleForDeletion(appleSubFromIdentities(linked));
+    const next = afterAppleForDeletion(apple.kind);
+    if (next === "stop") {
+      setBusy(false);
+      return toast(t("screens:settings.account.notDeletedConfirmWithApple"), "error");
+    }
+    if (next === "offer-delete-anyway") {
+      setBusy(false);
+      return offerDeleteAnyway();
+    }
+    await deleteNow(apple.kind === "ready" ? apple.credential : null);
+  };
+
+  const offerDeleteAnyway = () => {
+    haptic.warning();
+    Alert.alert(t("screens:settings.account.appleDidNotConfirm"), t(Platform.OS === "ios" ? "screens:settings.account.deleteAnywayIos" : "screens:settings.account.deleteAnywayAndroid"), [
+      { text: t("screens:settings.account.cancel"), style: "cancel" },
+      {
+        text: t("screens:settings.account.deleteAnyway"),
+        style: "destructive",
+        onPress: () => {
+          setBusy(true);
+          void deleteNow(null);
+        },
+      },
+    ]);
+  };
+
+  /** Deletes the account. `apple` is the fresh Apple code to revoke, or null to delete without Apple. */
+  const deleteNow = async (apple: AppleRevokeCredential | null) => {
     try {
-      // Sign in with Apple: Apple asks that its token is revoked too, so it is asked for a fresh credential first.
-      // Cancelling stops here; nothing is deleted. Nothing to ask while Apple is off.
-      const apple = await appleForDeletion(Boolean(has("apple")), uid);
-      if (apple.kind === "cancelled" || apple.kind === "error") {
-        setBusy(false);
-        return toast(apple.kind === "error" ? apple.message : t("screens:settings.account.confirmWithApple"), "error");
-      }
-      await deleteMyAccount(db, { apple: apple.kind === "ready" ? apple.credential : null });
+      await deleteMyAccount(db, { apple });
       // Google's grant to 4Core goes too, and the phone forgets the Google account.
       await signOutOfProviders({ revoke: true });
       // Nothing of theirs stays on this phone: progress photos kept here and the Spotify sign-in go too.
@@ -108,7 +135,8 @@ export default function AccountScreen() {
     haptic.warning();
     Alert.alert(
       t("screens:settings.account.deleteYourAccount"),
-      t("screens:settings.account.thisDeletesYourWorkoutsFood"),
+      // An Apple account: say before Apple's sheet appears why Apple asks.
+      appleAsksOnDeletion(Boolean(has("apple"))) ? `${t("screens:settings.account.thisDeletesYourWorkoutsFood")}\n\n${t("screens:settings.account.appleConfirmsNext")}` : t("screens:settings.account.thisDeletesYourWorkoutsFood"),
       [
         { text: t("screens:settings.account.exportMyDataFirst"), onPress: () => void exportData() },
         { text: t("screens:settings.account.cancel"), style: "cancel" },

@@ -3,7 +3,16 @@
 // over a fresh Apple credential with the delete request, the function swaps it for a token and revokes it at once.
 //
 // - iPhone: an authorization code from Apple's sheet, issued to the app (client ID = the bundle ID).
-// - Android: a refresh token from the web flow, issued to the Services ID.
+// - Android: an authorization code from Apple's sign-in page (apple-web.ts), issued to the Services ID. Its swap names
+//   the return URL it was issued for (appleReturnUrl).
+//
+// Both are swapped with the authorization_code grant. Apple's "Generate and validate tokens" page says that after
+// validating a code "the endpoint returns the identity token, an access token, and a refresh token": the identity
+// token (id_token) says whose Apple ID it is, and the refresh token is what is revoked. Refresh tokens are never sent
+// by the phone, so nothing here depends on the refresh_token grant's reply.
+//
+// A code is used once. If the deletion itself fails after the revoke and is tried again, the second revoke reports
+// "failed" (the code is spent); Apple's token is already revoked by then, and the account is still deleted.
 //
 // Inert until the Apple secrets exist (APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_PRIVATE_KEY, and APPLE_SERVICES_ID for
 // Android): without them the account is still deleted and the function says the revoke was skipped.
@@ -14,7 +23,7 @@ export const APPLE_AUDIENCE = "https://appleid.apple.com";
 export type AppleClient = "native" | "web";
 
 /** What the phone sends with the delete request. */
-export type AppleRevokeCredential = { client: AppleClient; authorizationCode: string } | { client: AppleClient; refreshToken: string };
+export type AppleRevokeCredential = { client: AppleClient; authorizationCode: string };
 
 /** The credential in a delete request's body, checked. Anything else is ignored. */
 export function appleCredentialFrom(body: unknown): AppleRevokeCredential | null {
@@ -25,8 +34,17 @@ export function appleCredentialFrom(body: unknown): AppleRevokeCredential | null
   const client = a["client"];
   const fit = (v: unknown) => typeof v === "string" && v.length > 0 && v.length <= 4096;
   if (fit(a["authorizationCode"])) return { client, authorizationCode: a["authorizationCode"] as string };
-  if (fit(a["refreshToken"])) return { client, refreshToken: a["refreshToken"] as string };
   return null;
+}
+
+/**
+ * The authorization_code grant Apple's token endpoint is sent. A code from the Android sign-in page was issued for a
+ * return URL, and Apple asks for the same one back; a code from the iPhone sheet has none.
+ */
+export function appleCodeGrant(credential: AppleRevokeCredential, webReturnUrl: string): Record<string, string> {
+  const grant: Record<string, string> = { grant_type: "authorization_code", code: credential.authorizationCode };
+  if (credential.client === "web") grant["redirect_uri"] = webReturnUrl;
+  return grant;
 }
 
 export type AppleSecrets = { teamId: string; keyId: string; privateKey: string; servicesId: string };
@@ -56,8 +74,7 @@ export type AppleRevokeOutcome =
   | "failed";
 
 /**
- * Why the revoke is skipped, from what is known before calling Apple, or null to go ahead. Both kinds of credential
- * are first swapped at Apple's token endpoint, whose ID token names the Apple ID, so a credential for another Apple ID
+ * Why the revoke is skipped, from what is known before calling Apple, or null to go ahead. The code is first swapped at Apple's token endpoint, whose ID token names the Apple ID, so a credential for another Apple ID
  * is never revoked ("mismatch").
  */
 export function appleRevokeSkip(s: { appleSub: string | null; configured: boolean; credential: AppleRevokeCredential | null; clientId: string | null }): AppleRevokeOutcome | null {

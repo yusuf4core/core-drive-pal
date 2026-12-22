@@ -3,11 +3,11 @@
 // when the account is deleted.
 import { describe, expect, it } from "bun:test";
 import {
-  APPLE_WEB_REDIRECT,
-  appleCallback,
+  afterAppleForDeletion,
   appleDeletionStep,
-  authRedirectUrls,
+  AUTH_REDIRECT_URLS,
   freshAppleCode,
+  sameAppleId,
   isPrivateRelayEmail,
   keepNewAccount,
   nameToKeep,
@@ -17,7 +17,8 @@ import {
   socialSignInMessage,
   socialSignInStep,
 } from "../src/social-sign-in.ts";
-import { appleClientId, appleClientSecretClaims, appleConfigured, appleCredentialFrom, appleRevokeSkip, appleSubFromIdentities, appleSubOf, APPLE_BUNDLE_ID } from "../src/apple-revoke.ts";
+import { APPLE_APP_RETURN, appleAppReturn, appleAuthorizeUrl, appleCallback, appleFirstName, appleReturnUrl } from "../src/apple-web.ts";
+import { appleClientId, appleClientSecretClaims, appleCodeGrant, appleConfigured, appleCredentialFrom, appleRevokeSkip, appleSubFromIdentities, appleSubOf, APPLE_BUNDLE_ID } from "../src/apple-revoke.ts";
 import { validateSignUp } from "../src/signup.ts";
 
 const ids = { googleWebClientId: "web.apps.googleusercontent.com", googleIosClientId: "ios.apps.googleusercontent.com" };
@@ -34,7 +35,7 @@ describe("which sign-in buttons show", () => {
   });
   it("with Apple on: Apple first and native on iPhone, after Google and through the web on Android", () => {
     expect(socialButtons({ platform: "ios", appleFlag: true, ...ids })).toEqual({ providers: ["apple", "google"], appleFlow: "native" });
-    expect(socialButtons({ platform: "android", appleFlag: true, ...ids })).toEqual({ providers: ["google", "apple"], appleFlow: "web" });
+    expect(socialButtons({ platform: "android", appleFlag: true, ...ids, appleServicesId: "s" })).toEqual({ providers: ["google", "apple"], appleFlow: "web" });
     expect(socialButtons({ platform: "ios", appleFlag: true, googleWebClientId: "", googleIosClientId: "" })).toEqual({ providers: ["apple"], appleFlow: "native" });
     expect(socialButtons({ platform: "web", appleFlag: true, ...ids }).appleFlow).toBeNull();
   });
@@ -71,7 +72,7 @@ describe("Apple accounts follow the same rules as Google", () => {
   it("no profile until start_profile; kept for onboarding; deleted if under 16 or stopped", () => {
     expect(socialSignInStep({ hasProfile: false, hasAnswers: true })).toBe("create-profile");
     expect(socialSignInStep({ hasProfile: false, hasAnswers: false })).toBe("finish-profile");
-    expect(socialSignInMessage("finish-profile", "apple")).toBe("Your Apple account is new to 4Core. Answer a few questions to finish.");
+    expect(socialSignInMessage("finish-profile", "apple")).toBe("Your Apple Account is new to 4Core. Answer a few questions to finish. Already have a 4Core account? Cancel, then sign in with your email.");
     expect(keepNewAccount("under-16")).toBe(false);
     expect(keepNewAccount("cancelled")).toBe(false);
   });
@@ -97,18 +98,47 @@ describe("Apple accounts follow the same rules as Google", () => {
   });
 });
 
-describe("Apple on Android: the web flow’s one redirect", () => {
-  it("the allow list stays empty while Apple is off, and gains exactly one address when on", () => {
-    expect(authRedirectUrls({ appleSignIn: false })).toEqual([]);
-    expect(authRedirectUrls({ appleSignIn: true })).toEqual(["fourcore://auth/callback"]);
-    expect(APPLE_WEB_REDIRECT).toBe("fourcore://auth/callback");
+describe("Supabase's redirect allow list", () => {
+  it("is empty, with Apple on or off", () => {
+    expect(AUTH_REDIRECT_URLS).toEqual([]);
   });
-  it("reads the code or the error, from that address only", () => {
-    expect(appleCallback("fourcore://auth/callback?code=abc")).toEqual({ kind: "code", code: "abc" });
-    expect(appleCallback("fourcore://auth/callback#error=access_denied&error_description=User+cancelled")).toEqual({ kind: "error", message: "User cancelled" });
-    expect(appleCallback("fourcore://auth/callback")).toEqual({ kind: "other" });
-    expect(appleCallback("fourcore://auth/callbackx?code=abc")).toEqual({ kind: "other" });
-    expect(appleCallback("https://evil.example/auth/callback?code=abc")).toEqual({ kind: "other" });
+});
+
+describe("Apple on Android: Apple's own page, returned by apple-return", () => {
+  const STATE = "a".repeat(32);
+  it("opens Apple's page for the Services ID, returning to apple-return, with the state and the hashed nonce", () => {
+    expect(appleReturnUrl("https://ref.supabase.co/")).toBe("https://ref.supabase.co/functions/v1/apple-return");
+    const url = new URL(appleAuthorizeUrl({ servicesId: "com.fourcorenutrition.signin", returnUrl: "https://ref.supabase.co/functions/v1/apple-return", state: STATE, hashedNonce: "h", askNameAndEmail: true }));
+    expect(url.origin + url.pathname).toBe("https://appleid.apple.com/auth/authorize");
+    expect(Object.fromEntries(url.searchParams)).toEqual({ client_id: "com.fourcorenutrition.signin", redirect_uri: "https://ref.supabase.co/functions/v1/apple-return", response_type: "code id_token", response_mode: "form_post", state: STATE, nonce: "h", scope: "name email" });
+    // Deleting asks for nothing: only a fresh code.
+    expect(new URL(appleAuthorizeUrl({ servicesId: "s", returnUrl: "r", state: STATE, hashedNonce: "h", askNameAndEmail: false })).searchParams.has("scope")).toBe(false);
+  });
+  it("apple-return passes on only the state, code, ID token and first name, size-checked", () => {
+    const back = new URL(appleAppReturn({ state: STATE, code: "c", id_token: "t", user: JSON.stringify({ name: { firstName: "Sam", lastName: "Lee" }, email: "x@privaterelay.appleid.com" }), extra: "nope" }));
+    expect(back.protocol + "//" + back.host + back.pathname).toBe(APPLE_APP_RETURN);
+    expect(Object.fromEntries(back.searchParams)).toEqual({ state: STATE, code: "c", id_token: "t", given_name: "Sam" });
+    expect(appleAppReturn({ code: "c", id_token: "t" })).toBe("fourcore://auth/apple?error=invalid_request");
+    expect(appleAppReturn({ state: "short", code: "c", id_token: "t" })).toBe("fourcore://auth/apple?error=invalid_request");
+    expect(appleAppReturn({ state: STATE, error: "user_cancelled_authorize" })).toBe(`fourcore://auth/apple?state=${STATE}&error=user_cancelled_authorize`);
+    expect(appleAppReturn({ state: STATE, error: "<script>" })).toBe(`fourcore://auth/apple?state=${STATE}&error=unknown`);
+    expect(appleAppReturn({ state: STATE, code: "c" })).toBe(`fourcore://auth/apple?state=${STATE}&error=invalid_response`);
+    expect(appleAppReturn({ state: STATE, code: "c", id_token: "x".repeat(5000) })).toBe(`fourcore://auth/apple?state=${STATE}&error=invalid_response`);
+    expect(appleFirstName("not json")).toBeNull();
+  });
+  it("the phone takes only its own return, with its own state", () => {
+    expect(appleCallback(`fourcore://auth/apple?state=${STATE}&code=c&id_token=t&given_name=Sam`, STATE)).toEqual({ kind: "tokens", code: "c", idToken: "t", givenName: "Sam" });
+    expect(appleCallback(`fourcore://auth/apple?state=${STATE}&error=user_cancelled_authorize`, STATE)).toEqual({ kind: "cancelled" });
+    expect(appleCallback(`fourcore://auth/apple?state=${STATE}&error=invalid_response`, STATE)).toEqual({ kind: "error", error: "invalid_response" });
+    expect(appleCallback(`fourcore://auth/apple?state=${"b".repeat(32)}&code=c&id_token=t`, STATE)).toEqual({ kind: "other" });
+    expect(appleCallback(`fourcore://auth/apple?code=c&id_token=t`, STATE)).toEqual({ kind: "other" });
+    expect(appleCallback(`fourcore://auth/applex?state=${STATE}&code=c&id_token=t`, STATE)).toEqual({ kind: "other" });
+    expect(appleCallback(`https://evil.example/auth/apple?state=${STATE}&code=c&id_token=t`, STATE)).toEqual({ kind: "other" });
+    expect(appleCallback(`fourcore://auth/apple?state=&code=c&id_token=t`, "")).toEqual({ kind: "other" });
+  });
+  it("needs the Services ID to show on Android", () => {
+    expect(socialButtons({ platform: "android", appleFlag: true, ...ids }).providers).toEqual(["google"]);
+    expect(socialButtons({ platform: "android", appleFlag: true, ...ids, appleServicesId: "s" }).providers).toEqual(["google", "apple"]);
   });
 });
 
@@ -126,7 +156,9 @@ describe("deleting an account that signs in with Apple", () => {
   });
   it("reads the credential from the request, and nothing else", () => {
     expect(appleCredentialFrom({ apple: { client: "native", authorizationCode: "c" } })).toEqual({ client: "native", authorizationCode: "c" });
-    expect(appleCredentialFrom({ apple: { client: "web", refreshToken: "r" } })).toEqual({ client: "web", refreshToken: "r" });
+    expect(appleCredentialFrom({ apple: { client: "web", authorizationCode: "c" } })).toEqual({ client: "web", authorizationCode: "c" });
+    // Refresh tokens are no longer accepted: only fresh codes, whose swap Apple documents as naming the Apple ID.
+    expect(appleCredentialFrom({ apple: { client: "web", refreshToken: "r" } })).toBeNull();
     expect(appleCredentialFrom({})).toBeNull();
     expect(appleCredentialFrom(null)).toBeNull();
     expect(appleCredentialFrom({ apple: { client: "desktop", authorizationCode: "c" } })).toBeNull();
@@ -143,10 +175,26 @@ describe("deleting an account that signs in with Apple", () => {
     expect(appleRevokeSkip({ appleSub: "001.a", configured: true, credential: cred, clientId: null })).toBe("not-configured");
     expect(appleRevokeSkip({ appleSub: "001.a", configured: true, credential: cred, clientId: APPLE_BUNDLE_ID })).toBeNull();
   });
-  it("uses the bundle ID for iPhone codes and the Services ID for Android tokens", () => {
+  it("uses the bundle ID for iPhone codes and the Services ID for Android codes", () => {
     expect(appleClientId("native", { servicesId: "" })).toBe("com.fourcorenutrition.app");
     expect(appleClientId("web", { servicesId: "" })).toBeNull();
     expect(appleClientId("web", { servicesId: "com.fourcorenutrition.signin" })).toBe("com.fourcorenutrition.signin");
+  });
+  it("swaps a code with the authorization_code grant, naming the return URL only for Android codes", () => {
+    expect(appleCodeGrant({ client: "native", authorizationCode: "c" }, "https://r")).toEqual({ grant_type: "authorization_code", code: "c" });
+    expect(appleCodeGrant({ client: "web", authorizationCode: "c" }, "https://r")).toEqual({ grant_type: "authorization_code", code: "c", redirect_uri: "https://r" });
+  });
+  it("never lets Apple stop a deletion: a cancel stops, a failure offers to delete anyway", () => {
+    expect(afterAppleForDeletion("none")).toBe("delete");
+    expect(afterAppleForDeletion("ready")).toBe("delete");
+    expect(afterAppleForDeletion("cancelled")).toBe("stop");
+    expect(afterAppleForDeletion("error")).toBe("offer-delete-anyway");
+  });
+  it("checks the Apple ID on the phone before deleting", () => {
+    expect(sameAppleId("001.a", "001.a")).toBe(true);
+    expect(sameAppleId("001.a", "001.b")).toBe(false);
+    expect(sameAppleId(null, null)).toBe(false);
+    expect(sameAppleId("001.a", null)).toBe(false);
   });
   it("signs a short-lived client secret for Apple", () => {
     expect(appleClientSecretClaims({ teamId: "TEAM", clientId: "com.fourcorenutrition.app", nowSeconds: 1000 })).toEqual({ iss: "TEAM", iat: 1000, exp: 1300, aud: "https://appleid.apple.com", sub: "com.fourcorenutrition.app" });

@@ -93,11 +93,12 @@ export type SocialButtons = { providers: SocialProvider[]; appleFlow: AppleFlow 
 /**
  * The sign-in buttons for this phone. Google needs the Web client ID everywhere, and the iOS client ID on iPhone.
  * Apple shows only with its flag on (FEATURES.appleSignIn): natively on iPhone, through the web flow on Android.
- * Apple comes first on iPhone, as Apple asks; Google first on Android.
+ * Apple comes first on iPhone, as Apple asks; Google first on Android. Apple on Android also needs the Services ID
+ * (EXPO_PUBLIC_APPLE_SERVICES_ID, public), which Apple's sign-in page is opened for.
  */
-export function socialButtons(s: { platform: Platform; appleFlag: boolean; googleWebClientId: string; googleIosClientId: string }): SocialButtons {
+export function socialButtons(s: { platform: Platform; appleFlag: boolean; googleWebClientId: string; googleIosClientId: string; appleServicesId?: string }): SocialButtons {
   const google = s.googleWebClientId !== "" && (s.platform !== "ios" || s.googleIosClientId !== "");
-  const appleFlow: AppleFlow | null = !s.appleFlag ? null : s.platform === "ios" ? "native" : s.platform === "android" ? "web" : null;
+  const appleFlow: AppleFlow | null = !s.appleFlag ? null : s.platform === "ios" ? "native" : s.platform === "android" && s.appleServicesId ? "web" : null;
   const providers: SocialProvider[] = [];
   if (s.platform === "ios" && appleFlow) providers.push("apple");
   if (google) providers.push("google");
@@ -158,36 +159,14 @@ export function nameToKeep(step: SocialSignInStep, givenName: string | null | un
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Apple on Android: Supabase's Apple page in an auth session, PKCE, back to one exact app address.
+// Supabase Auth's redirect allow list.
 
 /**
- * The one address Apple's web sign-in returns to. Supabase allows only listed redirect addresses, so this is the single
- * entry the allow list needs, and only once Apple is switched on (authRedirectUrls). With PKCE the code that comes back
- * is useless without the verifier, which never leaves the phone, so another app claiming the scheme gains nothing.
+ * Empty, with Apple on or off. Every auth email carries only a code (packages/api/src/email-templates.ts), and Apple on
+ * Android returns through 4Core's own apple-return function (apple-web.ts), so nothing in Supabase Auth ever redirects
+ * to the app. An entry here would be honoured by every Supabase auth flow, PKCE or not, which is why there is none.
  */
-export const APPLE_WEB_REDIRECT = "fourcore://auth/callback";
-
-/**
- * Supabase's redirect allow list. Empty while Apple is off: email sign-up and reset use a 6-digit code, so nothing
- * else ever redirects back to the app.
- */
-export function authRedirectUrls(s: { appleSignIn: boolean }): string[] {
-  return s.appleSignIn ? [APPLE_WEB_REDIRECT] : [];
-}
-
-export type AppleCallback = { kind: "code"; code: string } | { kind: "error"; message: string } | { kind: "other" };
-
-/** Reads the address the auth session came back on. Only the exact redirect counts. */
-export function appleCallback(url: string): AppleCallback {
-  if (!url.startsWith(APPLE_WEB_REDIRECT)) return { kind: "other" };
-  const rest = url.slice(APPLE_WEB_REDIRECT.length);
-  if (rest !== "" && !/^[?#]/.test(rest)) return { kind: "other" };
-  const params = new URLSearchParams(rest.slice(1).replace("#", "&"));
-  const code = params.get("code");
-  if (code) return { kind: "code", code };
-  const error = params.get("error_description") ?? params.get("error");
-  return error ? { kind: "error", message: error } : { kind: "other" };
-}
+export const AUTH_REDIRECT_URLS: readonly string[] = [];
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Deleting an account that signs in with Apple: Apple asks that its token is revoked too.
@@ -205,4 +184,26 @@ export const APPLE_CODE_FRESH_MS = 4 * 60 * 1000;
 
 export function freshAppleCode(kept: { code: string; at: number } | null, now: number): string | null {
   return kept && now - kept.at >= 0 && now - kept.at < APPLE_CODE_FRESH_MS ? kept.code : null;
+}
+
+/** What the phone got from Apple before deleting the account. */
+export type AppleForDeletionKind = "none" | "ready" | "cancelled" | "error";
+
+/**
+ * What happens next. Deleting an account never depends on Apple: a cancel stops (the member chose to), but when Apple
+ * fails or answers for another Apple ID, the member is offered to delete anyway without Apple (delete-account deletes
+ * with no credential, and Apple's link may then need removing by hand).
+ */
+export function afterAppleForDeletion(kind: AppleForDeletionKind): "delete" | "stop" | "offer-delete-anyway" {
+  if (kind === "cancelled") return "stop";
+  if (kind === "error") return "offer-delete-anyway";
+  return "delete";
+}
+
+/**
+ * Whether an Apple ID token (read on the phone, unverified) names the account's Apple ID. Only a courtesy before
+ * deleting: delete-account checks again with Apple's own answer and never revokes another Apple ID.
+ */
+export function sameAppleId(accountSub: string | null | undefined, tokenSub: string | null | undefined): boolean {
+  return Boolean(accountSub) && accountSub === tokenSub;
 }

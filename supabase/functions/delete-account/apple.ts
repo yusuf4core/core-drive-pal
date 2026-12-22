@@ -5,11 +5,14 @@
 //   APPLE_TEAM_ID       the 10-character Team ID
 //   APPLE_KEY_ID        the Key ID of a Sign in with Apple key
 //   APPLE_PRIVATE_KEY   that key's .p8 file contents
-//   APPLE_SERVICES_ID   the Services ID used by the Android web flow (the iPhone uses the bundle ID)
+//   APPLE_SERVICES_ID   the Services ID used by Apple sign-in on Android (the iPhone uses the bundle ID)
 //
 // Test accounts (app_metadata test_data) never reach Apple: their calls go to fakeApple below, which answers in Apple's
 // own format, so the local stack can check every path without an Apple account.
-import { APPLE_AUDIENCE, appleClientId, appleClientSecretClaims, appleConfigured, appleRevokeSkip, appleSubOf, type AppleRevokeCredential, type AppleRevokeOutcome, type AppleSecrets } from "../../../packages/core/src/apple-revoke.ts";
+import { APPLE_AUDIENCE, appleClientId, appleClientSecretClaims, appleCodeGrant, appleConfigured, appleRevokeSkip, appleSubOf, type AppleRevokeCredential, type AppleRevokeOutcome, type AppleSecrets } from "../../../packages/core/src/apple-revoke.ts";
+import { appleReturnUrl } from "../../../packages/core/src/apple-web.ts";
+
+const FAKE_SERVICES_ID = "fake.services.id";
 
 const TOKEN_URL = "https://appleid.apple.com/auth/token";
 const REVOKE_URL = "https://appleid.apple.com/auth/revoke";
@@ -42,14 +45,16 @@ type Post = (url: string, form: Record<string, string>) => Promise<Response>;
 const realPost: Post = (url, form) => fetch(url, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(form), signal: AbortSignal.timeout(10_000) });
 
 /**
- * Apple, for test accounts. A code or refresh token "fake:<sub>" is good for that Apple ID; "fake-bad" is refused.
- * It answers with an unsigned ID token naming the sub, as Apple's token endpoint does (signed).
+ * Apple, for test accounts. A code "fake:<sub>" is good for that Apple ID; "fake-bad" is refused. Like Apple, it
+ * wants the return URL back for an Android (Services ID) code and none for an iPhone code. It answers with an
+ * unsigned ID token naming the sub, as Apple's token endpoint does (signed).
  */
-const fakeApple: Post = (url, form) => {
+const fakeApple = (webReturnUrl: string): Post => (url, form) => {
   if (form["client_secret"] !== "fake-secret") return Promise.resolve(new Response(JSON.stringify({ error: "invalid_client" }), { status: 400 }));
   if (url === REVOKE_URL) return Promise.resolve(new Response("", { status: form["token"]?.startsWith("fake") ? 200 : 400 }));
-  const given = form["code"] ?? form["refresh_token"] ?? "";
-  if (!given.startsWith("fake:")) return Promise.resolve(new Response(JSON.stringify({ error: "invalid_grant" }), { status: 400 }));
+  const given = form["code"] ?? "";
+  const returnOk = form["client_id"] === FAKE_SERVICES_ID ? form["redirect_uri"] === webReturnUrl : form["redirect_uri"] === undefined;
+  if (form["grant_type"] !== "authorization_code" || !returnOk || !given.startsWith("fake:")) return Promise.resolve(new Response(JSON.stringify({ error: "invalid_grant" }), { status: 400 }));
   const sub = given.slice("fake:".length);
   const idToken = [b64urlText("{}"), b64urlText(JSON.stringify({ sub, aud: form["client_id"], iss: APPLE_AUDIENCE })), "fake"].join(".");
   return Promise.resolve(new Response(JSON.stringify({ access_token: `fake-access:${sub}`, refresh_token: `fake:${sub}`, id_token: idToken, token_type: "Bearer" }), { status: 200 }));
@@ -60,16 +65,15 @@ const fakeApple: Post = (url, form) => {
  * Never throws: the account is deleted whatever Apple says, and the outcome goes in the log line and the response.
  */
 export async function revokeApple(opts: { appleSub: string | null; credential: AppleRevokeCredential | null; fake: boolean }): Promise<AppleRevokeOutcome> {
-  const s = opts.fake ? { teamId: "FAKE", keyId: "FAKE", privateKey: "FAKE", servicesId: "fake.services.id" } : secrets();
+  const s = opts.fake ? { teamId: "FAKE", keyId: "FAKE", privateKey: "FAKE", servicesId: FAKE_SERVICES_ID } : secrets();
   const clientId = opts.credential ? appleClientId(opts.credential.client, s) : null;
   const skip = appleRevokeSkip({ appleSub: opts.appleSub, configured: appleConfigured(s), credential: opts.credential, clientId });
   if (skip) return skip;
-  const post = opts.fake ? fakeApple : realPost;
+  const webReturnUrl = appleReturnUrl(Deno.env.get("SUPABASE_URL") ?? "");
+  const post = opts.fake ? fakeApple(webReturnUrl) : realPost;
   try {
     const secret = opts.fake ? "fake-secret" : await clientSecret(s, clientId!);
-    const cred = opts.credential!;
-    const grant: Record<string, string> = "authorizationCode" in cred ? { grant_type: "authorization_code", code: cred.authorizationCode } : { grant_type: "refresh_token", refresh_token: cred.refreshToken };
-    const swapped = await post(TOKEN_URL, { client_id: clientId!, client_secret: secret, ...grant });
+    const swapped = await post(TOKEN_URL, { client_id: clientId!, client_secret: secret, ...appleCodeGrant(opts.credential!, webReturnUrl) });
     if (!swapped.ok) {
       console.error(JSON.stringify({ event: "apple-revoke", step: "token", status: swapped.status }));
       return "failed";

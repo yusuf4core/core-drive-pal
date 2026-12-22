@@ -40,9 +40,16 @@ describe("Sign in with Apple stays off until the owner switches it on", () => {
     expect(JSON.stringify(config({}).android)).toBe(JSON.stringify(config({ APPLE_SIGN_IN: "1" }).android));
   });
 
-  test("the auth settings script allows the one Apple redirect only with APPLE_SIGN_IN=1", () => {
-    expect(authConfig).toContain('authRedirectUrls({ appleSignIn: process.env["APPLE_SIGN_IN"] === "1" })');
-    expect(authConfig).toContain("uri_allow_list: APP_REDIRECT_URLS.join(\",\")");
+  test("the auth settings script keeps the redirect allow list empty, Apple on or off", () => {
+    // packages/api/tests/email-templates.test.ts also checks the list and that every auth email is code only.
+    expect(authConfig).toContain('uri_allow_list: AUTH_REDIRECT_URLS.join(","),');
+    expect(authConfig).not.toContain("APPLE_SIGN_IN");
+  });
+
+  test("nothing in the app asks Supabase to redirect anywhere", () => {
+    for (const file of [lib, account, read("src", "lib", "supabase.ts")]) {
+      expect(file).not.toMatch(/redirectTo|emailRedirectTo|signInWithOAuth|exchangeCodeForSession/);
+    }
   });
 });
 
@@ -67,6 +74,22 @@ describe("the buttons", () => {
     expect(buttons).toContain("if (off) return;");
     expect(buttons).toContain('pointerEvents={off ? "none" : "auto"}');
   });
+
+  test("VoiceOver hears both buttons as dimmed, and why", () => {
+    const apple = buttons.slice(buttons.indexOf('if (appleFlow === "native" && appleNative)'), buttons.indexOf("return pill(\"apple\""));
+    // The wrapper is the accessibility element (a plain View's state is ignored), and Apple's own view is hidden.
+    expect(apple).toContain("accessible\n");
+    expect(apple).toContain('accessibilityRole="button"');
+    expect(apple).toContain("accessibilityState={{ disabled: off, busy: busy === \"apple\" }}");
+    expect(apple).toContain("accessibilityElementsHidden");
+    expect(apple).toContain("{...hint}");
+    expect(buttons).toContain("const hint = disabled && disabledHint ? { accessibilityHint: disabledHint } : {};");
+    expect(read("src", "components", "onboarding", "steps.tsx")).toContain('disabledHint={tx("screens:onboarding.steps.tickTheFirstBoxTo")}');
+  });
+
+  test("the label wraps evenly at the largest text sizes", () => {
+    expect(buttons).toContain('maxFontSizeMultiplier={1.6} style={{ color: colours.text, flexShrink: 1, textAlign: "center" }}');
+  });
 });
 
 describe("cancel and error paths", () => {
@@ -77,34 +100,60 @@ describe("cancel and error paths", () => {
     expect(getting).toContain('return { kind: "error", message: socialSignInError(e, provider) };');
     expect(lib).toContain('return providerFailure(provider, errorCode(e)) === "cancelled";');
   });
-  test("Android's web flow returns only to the one redirect, with PKCE", () => {
-    expect(lib).toContain("WebBrowser.openAuthSessionAsync(url, APPLE_WEB_REDIRECT)");
-    expect(lib).toContain("const back = appleCallback(res.url);");
-    expect(read("src", "lib", "supabase.ts")).toContain('flowType: "pkce"');
+  test("Android opens Apple's own page and takes back only its own return, then signs in with the nonce", () => {
+    const web = lib.slice(lib.indexOf("async function appleWebTokens("), lib.indexOf("async function credentialFor("));
+    expect(web).toContain("WebBrowser.openAuthSessionAsync(url, APPLE_APP_RETURN)");
+    expect(web).toContain("const back = appleCallback(res.url, state);");
+    expect(web).toContain("hashedNonce: n.hashed");
+    // No Supabase call here: nothing can sign in or make an account until the ID token goes with the raw nonce.
+    expect(web).not.toMatch(/db\.|signIn|createFourCoreClient/);
+    expect(lib).toContain("await signInWithIdToken(db, provider, cred.token, cred.nonce)");
   });
   test("Apple's name, given once, is kept on a new account", () => {
-    expect(lib).toContain("const keep = nameToKeep(step, givenName, fullName);");
+    expect(lib).toContain("const keep = nameToKeep(step, cred.givenName, cred.fullName);");
     expect(lib).toContain("await db.auth.updateUser({ data: keep })");
+  });
+  test("apple-return is public and only redirects to the app", () => {
+    const fn = readFileSync(join(import.meta.dir, "..", "..", "..", "supabase", "functions", "apple-return", "index.ts"), "utf8");
+    expect(fn).toContain("Location: appleAppReturn(form)");
+    expect(fn).not.toMatch(/console\.|Deno\.env|fetch\(|createClient/);
+    expect(readFileSync(join(import.meta.dir, "..", "..", "..", "supabase", "config.jsonc"), "utf8")).toContain('"apple-return": { "verify_jwt": false }');
   });
 });
 
 describe("deleting an account", () => {
-  const remove = account.slice(account.indexOf("const remove = async () => {"), account.indexOf("const confirm = () => {"));
-  test("asks Apple first, stops if they cancel, and sends the credential to delete-account", () => {
-    const ask = remove.indexOf("await appleForDeletion(");
-    const del = remove.indexOf("await deleteMyAccount(db, { apple:");
-    expect(ask).toBeGreaterThan(-1);
-    expect(del).toBeGreaterThan(ask);
-    expect(remove).toContain('if (apple.kind === "cancelled" || apple.kind === "error") {');
+  const remove = account.slice(account.indexOf("const remove = async () => {"), account.indexOf("const offerDeleteAnyway = () => {"));
+  const anyway = account.slice(account.indexOf("const offerDeleteAnyway = () => {"), account.indexOf("const deleteNow = async ("));
+  const now = account.slice(account.indexOf("const deleteNow = async ("), account.indexOf("const confirm = () => {"));
+  const confirm = account.slice(account.indexOf("const confirm = () => {"), account.indexOf("return (\n"));
+  test("says before Apple's sheet why Apple asks", () => {
+    expect(confirm).toContain('appleAsksOnDeletion(Boolean(has("apple")))');
+    expect(confirm).toContain('t("screens:settings.account.appleConfirmsNext")');
+  });
+  test("asks Apple first, and a cancel stops and says the account is not deleted", () => {
+    expect(remove).toContain("await appleForDeletion(appleSubFromIdentities(linked))");
+    expect(remove).toContain("const next = afterAppleForDeletion(apple.kind);");
+    expect(remove).toContain('if (next === "stop") {');
+    expect(remove).toContain('t("screens:settings.account.notDeletedConfirmWithApple")');
+    expect(remove).toContain('await deleteNow(apple.kind === "ready" ? apple.credential : null);');
+  });
+  test("if Apple fails, the member can delete anyway, without Apple, and is told how to remove the link", () => {
+    expect(remove).toContain('if (next === "offer-delete-anyway") {');
+    expect(remove).toContain("return offerDeleteAnyway();");
+    expect(anyway).toContain('t("screens:settings.account.deleteAnyway")');
+    expect(anyway).toContain('style: "destructive"');
+    expect(anyway).toContain("void deleteNow(null);");
+    expect(anyway).toContain('"screens:settings.account.deleteAnywayIos" : "screens:settings.account.deleteAnywayAndroid"');
+    // delete-account deletes with no credential (outcome "missing"), checked on the local stack in test:social-sign-in.
+    expect(now).toContain("await deleteMyAccount(db, { apple });");
   });
   test("withdraws Google's grant too", () => {
-    expect(remove.indexOf("await signOutOfProviders({ revoke: true });")).toBeGreaterThan(remove.indexOf("await deleteMyAccount("));
+    expect(now.indexOf("await signOutOfProviders({ revoke: true });")).toBeGreaterThan(now.indexOf("await deleteMyAccount("));
   });
-  test("re-asking Apple on Android never touches the phone's own session", () => {
+  test("asking Apple again never signs in to Supabase, so it cannot make or link an account", () => {
     const fn = lib.slice(lib.indexOf("export async function appleForDeletion("), lib.indexOf("export async function abandonNewAccount("));
-    expect(fn).toContain("const side = createFourCoreClient(");
-    expect(fn).toContain("await appleWebCode(side)");
-    expect(fn).toContain("finishAppleWebSignIn(side, code)");
-    expect(fn).not.toContain("finishAppleWebSignIn(db");
+    expect(fn).not.toMatch(/signInWithIdToken|createFourCoreClient|db\.auth|exchangeCodeForSession/);
+    expect(fn).toContain("await appleWebTokens(false)");
+    expect(fn).toContain("if (!sameAppleId(accountAppleSub, appleSubOf(idToken)))");
   });
 });

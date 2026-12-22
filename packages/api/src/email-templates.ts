@@ -16,12 +16,42 @@ const PAPER = "#f5f5f5";
 const FONT = "Saira, Helvetica Neue, Helvetica, Arial, sans-serif";
 const BODY_FONT = "Geist, Helvetica Neue, Helvetica, Arial, sans-serif";
 
-export type AuthEmailKind = "signup" | "recovery";
+/**
+ * Every email Supabase Auth can send with a link in its default template. All of them are templated here, code only,
+ * so no auth email carries a link or a redirect, whatever is on the redirect allow list (which stays empty). The app
+ * uses signup, recovery, email_change and reauthentication; magic_link and invite are not used, and are templated so
+ * a request made outside the app still cannot send a link.
+ */
+export const AUTH_EMAIL_KINDS = ["signup", "recovery", "magic_link", "email_change", "invite", "reauthentication"] as const;
+export type AuthEmailKind = (typeof AUTH_EMAIL_KINDS)[number];
+
+/** The Management API's name for each kind's subject and template (mailer_subjects_<name>, mailer_templates_<name>_content). */
+const SETTING_NAME: Record<AuthEmailKind, string> = {
+  signup: "confirmation",
+  recovery: "recovery",
+  magic_link: "magic_link",
+  email_change: "email_change",
+  invite: "invite",
+  reauthentication: "reauthentication",
+};
 
 // The words are in packages/core/languages/<language>/emails.json. Supabase Auth sends one template for everyone, so
 // auth:config applies English (UK); a second language needs its own sender first (docs/languages.md).
-// Supabase's own variables go in as values, so the language files use plain {{token}} and {{email}} slots.
-const SUPABASE = { token: "{{ .Token }}", email: "{{ .Email }}" };
+// Supabase's own variables go in as values, so the language files use plain {{token}}, {{email}} and {{newEmail}}.
+const SUPABASE = { token: "{{ .Token }}", email: "{{ .Email }}", newEmail: "{{ .NewEmail }}" };
+
+/** The only Supabase template variables an auth email may hold. Anything that makes a link is left out on purpose. */
+export const ALLOWED_TEMPLATE_VARIABLES = ["{{ .Token }}", "{{ .Email }}", "{{ .NewEmail }}"] as const;
+
+/** Every subject and template auth:config sends, by Management API setting name. */
+export function authEmailSettings(lang: LanguageCode = FALLBACK_LANGUAGE): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const kind of AUTH_EMAIL_KINDS) {
+    out[`mailer_subjects_${SETTING_NAME[kind]}`] = authEmailSubject(kind, lang);
+    out[`mailer_templates_${SETTING_NAME[kind]}_content`] = authEmailHtml(kind, lang);
+  }
+  return out;
+}
 
 export function authEmailSubject(kind: AuthEmailKind, lang: LanguageCode = FALLBACK_LANGUAGE): string {
   return translate(lang, `emails:auth.${kind}.subject`, SUPABASE);

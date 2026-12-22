@@ -2163,7 +2163,12 @@
       "hiddenByApple": "Hidden by Apple. Emails still reach you.",
       "unlinksApple": "Unlinks Apple",
       "howToLinkApple": "How to link Apple",
-      "confirmWithApple": "Confirm with Apple to delete your account. Apple asks for this so it can forget 4Core too."
+      "appleConfirmsNext": "Apple asks you to confirm next, so 4Core is removed from your Apple Account too.",
+      "notDeletedConfirmWithApple": "Your account isn’t deleted. To delete it, confirm with Apple.",
+      "appleDidNotConfirm": "Apple didn’t confirm",
+      "deleteAnywayIos": "You can still delete your account. If 4Core is still listed in your Apple Account afterwards, remove it in Settings: tap your name, then Sign-In & Security, then Sign in with Apple.",
+      "deleteAnywayAndroid": "You can still delete your account. If 4Core is still listed in your Apple Account afterwards, remove it at account.apple.com, under Sign-In and Security.",
+      "deleteAnyway": "Delete anyway"
     },
     "appearance": {
       "appearance": "Appearance",

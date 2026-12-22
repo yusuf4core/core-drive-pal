@@ -5,19 +5,21 @@
 //    it, and can delete itself with no profile (under 16, or they stop onboarding).
 // 2. With GOOGLE_ID_TOKEN set (a real Google ID token, see apps/mobile/GOOGLE_SIGN_IN.md): a password account with the
 //    token's email, then a Google sign-in, is one account with both identities. No second account is made.
-// 3. Sign in with Apple, with Apple off: tokens and the Android web flow are refused in words the app explains. On the
-//    local stack only (bun run local:test -- social-sign-in, with functions:local-stack running), delete-account
-//    revokes Apple's token through the fake Apple test accounts get: swapped and revoked, another Apple ID refused,
+// 3. Sign in with Apple, with Apple off: a token is refused in words the app explains. On the local stack only
+//    (bun run local:test -- social-sign-in, with functions:local-stack running): apple-return hands Apple's answer to
+//    the app and nothing else, and delete-account revokes Apple's token through the fake Apple test accounts get:
+//    swapped and revoked, another Apple ID (with or without an account) refused with nothing made, linked or touched,
 //    and the account deleted whatever Apple says.
 //
 // Usage: bun packages/api/tests/social-sign-in.ts
 // Env: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY, optional GOOGLE_ID_TOKEN.
 import { createClient } from "@supabase/supabase-js";
 import { TEST_DATA } from "@4core/core/moderation";
-import { APPLE_WEB_REDIRECT, socialSignInError } from "@4core/core/social-sign-in";
-import { appleWebSignInUrl, createFourCoreClient, deleteMyAccount, finishAppleWebSignIn, getProfile, hasProfile, NoProfileError, signInWithIdToken, startProfile, UnderAgeError } from "../src/index";
+import { APPLE_APP_RETURN, APPLE_RETURN_FUNCTION } from "@4core/core/apple-web";
+import { socialSignInError } from "@4core/core/social-sign-in";
+import { createFourCoreClient, deleteMyAccount, getProfile, hasProfile, NoProfileError, signInWithIdToken, startProfile, UnderAgeError } from "../src/index";
 import { isLocalUrl } from "../scripts/local-guard";
-import { functionsFetch } from "./local-functions";
+import { functionsFetch, functionsLocal } from "./local-functions";
 
 const url = need("SUPABASE_URL");
 const admin = createClient(url, need("SUPABASE_SECRET_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });
@@ -99,7 +101,7 @@ try {
 
   // 3. Sign in with Apple, as far as a back end without Apple's servers allows. Apple is off here (as on the live
   //    project until the owner switches it on), so a token is refused with words the app turns into "Apple sign-in
-  //    isn't switched on yet", and the Android web flow's first step is refused the same way.
+  //    isn't switched on yet".
   const apple = client();
   // Shaped like Apple's (issuer appleid.apple.com), unsigned: Supabase stops at the provider being off.
   const part = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
@@ -108,15 +110,21 @@ try {
   check("Apple: a token is refused while Apple is off", refusedApple instanceof Error, refusedApple instanceof Error ? refusedApple.message : refusedApple);
   check("Apple: the app says Apple sign-in isn't switched on", socialSignInError(refusedApple, "apple") === "Apple sign-in isn’t switched on yet.", refusedApple instanceof Error ? refusedApple.message : refusedApple);
 
-  const memory = new Map<string, string>();
-  const web = createFourCoreClient(url, need("SUPABASE_PUBLISHABLE_KEY"), { auth: { flowType: "pkce", persistSession: true, autoRefreshToken: false, storageKey: "apple-test", storage: { getItem: (k) => memory.get(k) ?? null, setItem: (k, v) => void memory.set(k, v), removeItem: (k) => void memory.delete(k) } } });
-  const authorize = new URL(await appleWebSignInUrl(web, APPLE_WEB_REDIRECT));
-  check("Apple web flow: Supabase's Apple page, PKCE, back to the one redirect", authorize.pathname.endsWith("/auth/v1/authorize") && authorize.searchParams.get("provider") === "apple" && authorize.searchParams.get("redirect_to") === APPLE_WEB_REDIRECT && authorize.searchParams.get("code_challenge_method")?.toLowerCase() === "s256" && Boolean(authorize.searchParams.get("code_challenge")), authorize.search.replace(/code_challenge=[^&]+/, "code_challenge=…"));
-  check("Apple web flow: the verifier stays on the phone, not in the address", [...memory.values()].some((v) => v.length >= 43) && ![...memory.values()].some((v) => authorize.href.includes(v)));
-  const page = await fetch(authorize, { redirect: "manual" });
-  const pageText = page.status >= 400 ? await page.text() : "";
-  check("Apple web flow: refused while Apple is off", page.status >= 400 && /not enabled|unsupported provider/i.test(pageText), { status: page.status, body: pageText.slice(0, 120) });
-  check("Apple web flow: a made-up code is refused", await finishAppleWebSignIn(web, "made-up-code").then(() => false, () => true));
+  // Apple on Android returns through apple-return, not through Supabase Auth: Apple's form post becomes a redirect to
+  // the app carrying only the state, code, ID token and first name. Nothing is signed in or stored on the way.
+  if (!functionsLocal) console.log("SKIP apple-return: runs against functions served on this machine (bun run local:test -- social-sign-in).");
+  else {
+    const state = "s".repeat(32);
+    const post = (body: string, type = "application/x-www-form-urlencoded") => functionsFetch(`${url}/functions/v1/${APPLE_RETURN_FUNCTION}`, { method: "POST", headers: { "Content-Type": type }, body, redirect: "manual" });
+    const usersBefore = (await admin.auth.admin.listUsers({ perPage: 1000 })).data.users.length;
+    const back = await post(new URLSearchParams({ state, code: "c.1", id_token: "a.b.c", user: JSON.stringify({ name: { firstName: "Sam" }, email: "sam@privaterelay.appleid.com" }) }).toString());
+    const to = back.headers.get("Location") ?? "";
+    check("apple-return: hands Apple's answer to the app, and nothing else", back.status === 303 && to === `${APPLE_APP_RETURN}?state=${state}&code=c.1&id_token=a.b.c&given_name=Sam`, { status: back.status, to });
+    check("apple-return: never cached", back.headers.get("Cache-Control") === "no-store");
+    check("apple-return: a cancel goes back as a cancel", (await post(`state=${state}&error=user_cancelled_authorize`)).headers.get("Location") === `${APPLE_APP_RETURN}?state=${state}&error=user_cancelled_authorize`);
+    check("apple-return: refuses anything but Apple's form post", (await functionsFetch(`${url}/functions/v1/${APPLE_RETURN_FUNCTION}`, { redirect: "manual" })).status === 405 && (await post("{}", "application/json")).status === 415 && (await post("x=" + "y".repeat(30_000))).status === 413);
+    check("apple-return: makes no account", (await admin.auth.admin.listUsers({ perPage: 1000 })).data.users.length === usersBefore);
+  }
 
   // Revoking Apple's token on deletion, through delete-account with the fake Apple test accounts get (no Apple account
   // needed). The Apple identity is written straight into auth.identities, which only the local stack allows.
@@ -141,16 +149,37 @@ try {
       const sub = `001.${run}.apple`;
       const r1 = await deleting("native", sub, { apple: { client: "native", authorizationCode: `fake:${sub}` } });
       check("Apple revoke: an iPhone code is swapped and revoked, and the account is deleted", r1.apple === "revoked" && r1.deleted, r1);
-      const r2 = await deleting("web", `${sub}2`, { apple: { client: "web", refreshToken: `fake:${sub}2` } });
-      check("Apple revoke: an Android refresh token is revoked, and the account is deleted", r2.apple === "revoked" && r2.deleted, r2);
-      const r3 = await deleting("other", `${sub}3`, { apple: { client: "native", authorizationCode: "fake:001.someone-else" } });
+      const r2 = await deleting("web", `${sub}2`, { apple: { client: "web", authorizationCode: `fake:${sub}2` } });
+      check("Apple revoke: an Android code is swapped with its return URL and revoked, and the account is deleted", r2.apple === "revoked" && r2.deleted, r2);
+      const users = async () => Number((await sql`select count(*)::int as n from auth.users`)[0].n);
+
+      // Wrong Apple ID, case 1: one with no 4Core account. Nothing is revoked, no account is made, and this one goes.
+      const before1 = await users();
+      const r3 = await deleting("other", `${sub}3`, { apple: { client: "web", authorizationCode: "fake:001.nobody-here" } });
       check("Apple revoke: another Apple ID's code is not revoked, and the account is still deleted", r3.apple === "mismatch" && r3.deleted, r3);
+      check("Apple revoke: a code for an Apple ID with no account makes no account", (await users()) === before1, { before: before1, after: await users() });
+
+      // Wrong Apple ID, case 2: one that belongs to another member. Nothing of theirs is revoked, linked or deleted.
+      const otherSub = `001.${run}.other-member`;
+      const otherEmail = `apple-alex-${run}@example.com`;
+      const { data: other } = await admin.auth.admin.createUser({ email: otherEmail, password, email_confirm: true, app_metadata: TEST_DATA, user_metadata: { first_name: "Alex", date_of_birth: "1994-04-04" } });
+      if (!other.user) throw new Error("Could not make the other member.");
+      made.push(other.user.id);
+      await sql`insert into auth.identities (provider_id, user_id, identity_data, provider, created_at, updated_at) values (${otherSub}, ${other.user.id}, jsonb_build_object('sub', ${otherSub}::text, 'email', ${otherEmail}::text), 'apple', now(), now())`;
+      const before2 = await users();
+      const r3b = await deleting("other-member", `${sub}3b`, { apple: { client: "web", authorizationCode: `fake:${otherSub}` } });
+      check("Apple revoke: another member's Apple ID is not revoked, and the account is still deleted", r3b.apple === "mismatch" && r3b.deleted, r3b);
+      const { data: still } = await admin.auth.admin.getUserById(other.user.id);
+      const theirs = (still.user?.identities ?? []).map((i) => `${i.provider}:${i.identity_data?.["sub"] ?? ""}`).sort();
+      check("Apple revoke: the other member is untouched, Apple ID and all", Boolean(still.user) && theirs.includes(`apple:${otherSub}`) && theirs.length === 2, theirs);
+      check("Apple revoke: no account is made or linked", (await users()) === before2, { before: before2, after: await users() });
       const r4 = await deleting("missing", `${sub}4`, {});
       check("Apple revoke: no credential sent (Apple off on the phone): skipped, still deleted", r4.apple === "missing" && r4.deleted, r4);
       const r5 = await deleting("refused", `${sub}5`, { apple: { client: "native", authorizationCode: "fake-bad" } });
       check("Apple revoke: Apple refusing the code never stops the deletion", r5.apple === "failed" && r5.deleted, r5);
       const r6 = await deleting("none", null, { apple: { client: "native", authorizationCode: `fake:${sub}` } });
-      check("Apple revoke: an account without Apple sign-in sends nothing to Apple", r6.apple === "none" && r6.deleted, r6);    } finally {
+      check("Apple revoke: an account without Apple sign-in sends nothing to Apple", r6.apple === "none" && r6.deleted, r6);
+    } finally {
       await sql.close();
     }
   }

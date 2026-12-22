@@ -254,7 +254,7 @@ Both are built and off until their keys are set. The app runs normally without t
 ## Sign in with Apple and Google on Android (branch `claude/sign-in-apple-google`)
 
 Built and tested as far as possible without the Apple account. Nothing here was entered by an agent: every console,
-secret and setting below is yours. Sign in with Apple stays off until step B7.
+secret and setting below is yours. Sign in with Apple stays off until step C8.
 
 ### A. Google sign-in on Android (can be done now)
 
@@ -270,42 +270,69 @@ secret and setting below is yours. Sign in with Apple stays off until step B7.
    `development`, `preview` and `production`). No `google-services.json` is needed for sign-in.
 3. **Publish the consent screen** out of Testing (Google Auth Platform > **Audience** > **Publish app**) before
    anyone outside the test users signs in. The scopes are non-sensitive, so Google does not review it.
-4. **Check on an Android phone** with the preview build: a new Google account from the last onboarding step; an
+4. **Check on an Android phone** with a preview build (EAS Android builds are paused until the free allowance renews): a new Google account from the last onboarding step; an
    existing password account with the same email from Sign in (lands in it); a new Google account from Sign in
    (onboarding finishes it; under 16, or stopping at the first question, deletes it); sign out; delete the account
    (Profile > Account > Delete account).
 
-### B. Sign in with Apple (once the Apple developer account is approved)
+### B. Code-only auth emails (once this branch is merged, Apple or not)
+
+1. From an up-to-date main, after the merge: `bun run auth:config`. It now sends a code-only template for all six
+   Supabase auth emails (sign-up, password reset, magic link, email change, invite, reauthentication), so no auth
+   email carries a link, and it keeps the redirect allow list empty. Before this, the magic link, email change and
+   invite emails were Supabase's defaults with a link to click. Check its printout says
+   `templates_have_code_and_no_link: true` and `uri_allow_list: ""`.
+2. Check once on a phone: Profile > Account > Email, change it, and the code arrives with nothing to click.
+
+### C. Sign in with Apple (once the Apple developer account is approved)
+
+How Android works (so you can judge step C5): Apple has no sheet on Android, so the app opens Apple's own sign-in
+page. Apple posts the answer to 4Core's `apple-return` function, which sends it on to the app at
+`fourcore://auth/apple`. The app signs in with the ID token and a secret nonce that never leaves the phone. Supabase's
+redirect allow list is not used and stays empty, so no Supabase auth flow can send tokens to the app's scheme.
 
 1. **Apple developer account > Certificates, Identifiers & Profiles > Identifiers** > the App ID
    `com.fourcorenutrition.app` > tick **Sign in with Apple** (primary App ID). Save.
 2. **A Services ID for Android**: Identifiers > **+** > Services IDs, for example `com.fourcorenutrition.signin`,
    tick Sign in with Apple > Configure: primary App ID as above, domain `<project-ref>.supabase.co`, return URL
-   `https://<project-ref>.supabase.co/auth/v1/callback`. Save.
+   `https://<project-ref>.supabase.co/functions/v1/apple-return` (4Core's function, not Supabase's
+   `/auth/v1/callback`). Save.
 3. **A key**: Keys > **+** > tick Sign in with Apple, choose the primary App ID. Download the `.p8` (once only) and
    note its **Key ID** and your **Team ID**. Keep the file off git and out of chat.
 4. **Supabase > Authentication > Sign In / Providers > Apple**: enable. **Client IDs**: `com.fourcorenutrition.app`
-   (iPhone) and the Services ID from step 2 (Android), comma separated. **Secret Key (for OAuth)**: a client secret made
-   from the `.p8`, Team ID, Key ID and Services ID with the generator on Supabase's “Login with Apple” guide (it runs
-   in your browser). Only Android needs it; the iPhone sign-in works without. It lasts 6 months at most: put a
-   reminder in your calendar to make a new one before it expires, or Android Apple sign-in stops.
-5. **The one redirect address (your decision).** Apple on Android returns to the app through Supabase, which only
-   redirects to listed addresses. The list is empty today on purpose (email codes, no links). Turning Apple on for
-   Android needs exactly one entry: `fourcore://auth/callback`. Why it is safe: the sign-in uses PKCE, so the code that
-   comes back is useless without a secret that never leaves the phone; no email or other flow uses it. If you agree,
-   run from the repo root on an up-to-date main: `APPLE_SIGN_IN=1 bun run auth:config` (without `APPLE_SIGN_IN=1` the
-   list stays empty). If you would rather not, leave Apple for iPhone only: skip steps 2 and 5, and the Android button
-   would need to stay hidden (tell the next session to gate it on iOS).
+   (iPhone) and the Services ID from step 2 (Android), comma separated. Leave **Secret Key (for OAuth)** empty: the app
+   never uses Supabase's Apple web page, so there is no 6-monthly secret to renew. Leave the redirect allow list empty.
+5. **Your decision: Apple on Android, and how it comes back to the app.**
+   - **As built (custom scheme):** `apple-return` sends Apple's answer to `fourcore://auth/apple`. What is protected:
+     nobody can sign in with what comes back (the ID token needs the nonce that stays on the phone, and the code needs
+     4Core's Apple key, which only the delete-account function has), a return the phone did not start is ignored
+     (state check), and no Supabase auth flow can use this address. What is not: on Android any app can claim the
+     `fourcore` scheme, and if the member picks it, that app could read the ID token, which names their Apple ID and
+     email (often a Hide My Email address). The risk is a privacy leak of the email, not a way into the account.
+   - **Safer (verified https App Link):** `apple-return` would redirect to `https://app.4corefuel.com/auth/apple`
+     instead, which Android hands only to 4Core because `assetlinks.json` proves the site and app belong together.
+     This touches `apps/site` (the path in `_redirects`/a page, and the link path in `site.config.json`) and an Android
+     intent filter in `app.config.ts`, so it is yours to merge, and needs a new Android build. Not built: ask a session
+     to build it if you choose it.
+   - **Or iPhone only:** skip steps 2 and 6's `APPLE_SERVICES_ID`, and leave `EXPO_PUBLIC_APPLE_SERVICES_ID` unset:
+     the Apple button then shows on iPhone only.
 6. **Supabase > Edge Functions > Secrets** (so deleting an account revokes Apple's token, as Apple requires):
    `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` (the `.p8` file's contents) and `APPLE_SERVICES_ID` (step 2).
-   Until they exist, delete-account still deletes the account and logs `apple-revoke` `not-configured`.
-7. **Switch it on**: set `appleSignIn: true` in `apps/mobile/src/lib/features.ts` (the test
+   Until they exist, delete-account still deletes the account and logs `apple-revoke` `not-configured`. Deploy
+   functions from main as usual (`bun run functions:deploy`), which now includes `apple-return`.
+7. **Hide My Email, before switching on**: Apple developer account > Services > **Sign in with Apple for Email
+   Communication** > register the sending domain (`app.4corefuel.com`) and the from address Resend sends auth emails
+   from, with SPF passing. Until then, codes sent to `@privaterelay.appleid.com` addresses are dropped by Apple's relay,
+   and Account's line “Emails still reach you” would not be true.
+8. **Switch it on**: set `appleSignIn: true` in `apps/mobile/src/lib/features.ts` (the test
    `apps/mobile/tests/apple-sign-in.test.ts` must be changed in the same commit: it fails on purpose while the flag is
-   on), add `APPLE_SIGN_IN=1` to the EAS `development`, `preview` and `production` environments (plain text), and make
-   new iOS and Android builds: the capability is native config, so this cannot ship as an update.
-8. **Hide My Email**: Apple developer account > Services > **Sign in with Apple for Email Communication** > register
-   the sending domain (`app.4corefuel.com`) and the from address Resend sends auth emails from, with SPF passing. Until
-   then, codes sent to `@privaterelay.appleid.com` addresses are dropped by Apple's relay.
+   on); on EAS add `APPLE_SIGN_IN=1` and, for Android, `EXPO_PUBLIC_APPLE_SERVICES_ID` (the Services ID, public) to the
+   `development`, `preview` and `production` environments (plain text); and make new iOS and Android builds: the
+   capability is native config, so this cannot ship as an update.
 9. **Check**: on an iPhone, Continue with Apple from the last onboarding step, from Sign in, and with an email that
-   already has a password account; delete an Apple account (Apple's sheet asks once, then it goes) and confirm in
-   Settings > Apple ID > Sign in with Apple that 4Core is gone. On Android, the same with the Apple button.
+   already has a password account (once with Share My Email, once with Hide My Email). Delete an Apple account twice:
+   first close Apple's sheet (the account stays, and the app says so), then finish it, and confirm in Settings > your
+   name > Sign-In & Security > Sign in with Apple that 4Core is gone. On Android, the same with the Apple button.
+10. **After the first real deletion on each phone**: Supabase > Edge Functions > delete-account > Logs. The line
+    `apple-revoke` should say `revoked`. `mismatch` or `failed` means Apple's token was not revoked: tell a session,
+    with the outcome only (never the log's IDs).

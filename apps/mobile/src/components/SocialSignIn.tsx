@@ -42,12 +42,14 @@ type Props = {
   onPress: (provider: SocialProvider) => Promise<void>;
   disabled?: boolean;
   divider?: "before" | "after";
+  /** Why the buttons are off, read by VoiceOver and TalkBack while `disabled` (the consent box on the account step). */
+  disabledHint?: string;
   /** Development previews only: which buttons, in which order, and how Apple draws. The phone's own otherwise. */
   preview?: { providers: readonly SocialProvider[]; appleFlow: AppleFlow | null };
 };
 
 /** Continue with Apple and Google, in the order core gives (Apple first on iPhone). Hidden when neither is set up. */
-export function SocialSignIn({ onPress, disabled = false, divider = "after", preview }: Props) {
+export function SocialSignIn({ onPress, disabled = false, divider = "after", disabledHint, preview }: Props) {
   const c = useColours();
   const dark = useScheme() === "dark";
   const googleButton = brandMarks.google.button[dark ? "dark" : "light"];
@@ -57,6 +59,7 @@ export function SocialSignIn({ onPress, disabled = false, divider = "after", pre
   const appleFlow = preview ? preview.appleFlow : phoneAppleFlow;
   if (providers.length === 0) return null;
   const off = disabled || busy !== null;
+  const hint = disabled && disabledHint ? { accessibilityHint: disabledHint } : {};
   const run = async (p: SocialProvider) => {
     if (off) return;
     setBusy(p);
@@ -82,6 +85,7 @@ export function SocialSignIn({ onPress, disabled = false, divider = "after", pre
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: off, busy: busy === p }}
+      {...hint}
       style={({ pressed }) => [
         { minHeight: BUTTON_HEIGHT, borderRadius: radius.pill, borderWidth: colours.border ? 1 : 0, borderColor: colours.border, backgroundColor: colours.fill, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: space.md, paddingHorizontal: space.xxl },
         pressed && { opacity: 0.8 },
@@ -91,7 +95,8 @@ export function SocialSignIn({ onPress, disabled = false, divider = "after", pre
       {busy === p ? <ActivityIndicator color={colours.text} /> : (
         <>
           {mark}
-          <Text variant="bodyStrong" style={{ color: colours.text }}>{label}</Text>
+          {/* At the largest text sizes the label wraps to two balanced lines and the mark keeps its padding. */}
+          <Text variant="bodyStrong" maxFontSizeMultiplier={1.6} style={{ color: colours.text, flexShrink: 1, textAlign: "center" }}>{label}</Text>
         </>
       )}
     </Pressable>
@@ -99,11 +104,25 @@ export function SocialSignIn({ onPress, disabled = false, divider = "after", pre
   const button = (p: SocialProvider) => {
     if (p === "google") return pill("google", t("screens:components.socialSignIn.continueWithGoogle"), googleButton, <GoogleMark />);
     const label = t("screens:components.socialSignIn.continueWithApple");
-    // iPhone: Apple's own button, which Apple draws, labels and sizes text for. White on dark, black on light.
+    // iPhone: Apple's own button, which Apple draws, labels and sizes text for. White on dark, black on light. The
+    // wrapper is the one accessibility element, so VoiceOver says when it is dimmed and why; Apple's view inside is
+    // hidden from it, and taps reach it only while it is on.
     if (appleFlow === "native" && appleNative) {
       return (
-        <View key="apple" pointerEvents={off ? "none" : "auto"} style={{ opacity: disabled ? 0.45 : 1 }} accessibilityState={{ disabled: off, busy: busy === "apple" }}>
+        <View
+          key="apple"
+          pointerEvents={off ? "none" : "auto"}
+          style={{ opacity: disabled ? 0.45 : 1 }}
+          accessible
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          accessibilityState={{ disabled: off, busy: busy === "apple" }}
+          {...hint}
+          onAccessibilityTap={() => void run("apple")}
+        >
           <AppleAuthentication.AppleAuthenticationButton
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
             buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
             buttonStyle={dark ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
             cornerRadius={BUTTON_HEIGHT / 2}

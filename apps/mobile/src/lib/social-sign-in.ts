@@ -1,13 +1,13 @@
-// Google sign-in on the phone, and Sign in with Apple behind FEATURES.appleSignIn. Google's sheet and Apple's sheet on
-// iPhone hand back an ID token, which signs in to Supabase directly. Apple on Android has no sheet: Supabase's Apple
-// page opens in an auth session and returns to one exact app address with a PKCE code (core APPLE_WEB_REDIRECT). Which
-// buttons show, and what happens next, is decided in core (socialButtons, socialSignInStep).
-import { appleWebSignInUrl, createFourCoreClient, deleteMyAccount, finishAppleWebSignIn, hasProfile, signInWithIdToken, startProfile } from "@4core/api";
-import type { AppleRevokeCredential } from "@4core/core/apple-revoke";
+// Google sign-in on the phone, and Sign in with Apple behind FEATURES.appleSignIn. Every provider hands back an ID
+// token, which signs in to Supabase directly: Google's sheet, Apple's sheet on iPhone, and on Android Apple's own
+// sign-in page, opened in an auth session and handed back by 4Core's apple-return function (core apple-web.ts). Nothing
+// uses Supabase's redirect allow list, which stays empty. Which buttons show, and what happens next, is decided in core
+// (socialButtons, socialSignInStep).
+import { deleteMyAccount, hasProfile, signInWithIdToken, startProfile } from "@4core/api";
+import { appleSubOf, type AppleRevokeCredential } from "@4core/core/apple-revoke";
+import { APPLE_APP_RETURN, appleAuthorizeUrl, appleCallback, appleReturnUrl } from "@4core/core/apple-web";
 import {
   abandonAfterSignInError,
-  APPLE_WEB_REDIRECT,
-  appleCallback,
   appleDeletionStep,
   errorCode,
   freshAppleCode,
@@ -15,6 +15,7 @@ import {
   nameToKeep,
   providerFailure,
   providerFirstName,
+  sameAppleId,
   socialButtons,
   socialSignInError,
   socialSignInStep,
@@ -36,7 +37,7 @@ import { t } from "./i18n";
 import { db } from "./supabase";
 
 const platform: SignInPlatform = Platform.OS === "ios" || Platform.OS === "android" || Platform.OS === "web" ? Platform.OS : "other";
-const buttons = socialButtons({ platform, appleFlag: FEATURES.appleSignIn, googleWebClientId: services.googleWebClientId, googleIosClientId: services.googleIosClientId });
+const buttons = socialButtons({ platform, appleFlag: FEATURES.appleSignIn, googleWebClientId: services.googleWebClientId, googleIosClientId: services.googleIosClientId, appleServicesId: services.appleServicesId });
 
 /** The sign-in buttons on this phone, in order. Empty hides the whole block. */
 export const socialProviders: readonly SocialProvider[] = buttons.providers;
@@ -60,16 +61,14 @@ export type SocialResult =
   | { kind: "error"; message: string }
   | { kind: "done"; step: SocialSignInStep; email: string | null };
 
-/** What a provider handed back: an ID token (Google, Apple on iPhone), or a PKCE code (Apple on Android). */
-type Credential =
-  | { kind: "id-token"; token: string; nonce?: string; givenName: string | null; fullName: string | null; appleCode?: string }
-  | { kind: "apple-web-code"; code: string };
+/** What a provider handed back: an ID token, with Apple's nonce and authorization code. */
+type Credential = { token: string; nonce?: string; givenName: string | null; fullName: string | null; apple?: AppleRevokeCredential };
 
 /**
- * The last Apple credential from this session, kept in memory only, so deleting a brand-new account (under 16, or
+ * The last Apple code from this session, kept in memory only, so deleting a brand-new account (under 16, or
  * onboarding stopped) can revoke Apple's token without asking again. Never stored.
  */
-let keptApple: { code: string; at: number } | { refreshToken: string } | null = null;
+let keptApple: { code: string; at: number; client: AppleRevokeCredential["client"] } | null = null;
 
 async function googleCredential(): Promise<Credential | null> {
   configureGoogle();
@@ -77,47 +76,57 @@ async function googleCredential(): Promise<Credential | null> {
   const res = await GoogleSignin.signIn();
   if (res.type !== "success") return null;
   if (!res.data.idToken) throw new Error("Google returned no ID token.");
-  return { kind: "id-token", token: res.data.idToken, givenName: res.data.user.givenName, fullName: res.data.user.name };
+  return { token: res.data.idToken, givenName: res.data.user.givenName, fullName: res.data.user.name };
 }
 
-/** Apple's sheet on iPhone. Apple signs a hash of the nonce; Supabase checks it against the nonce itself. */
+/** A fresh nonce and the SHA-256 hash Apple signs. Supabase checks the token's hash against the nonce itself. */
+async function nonce(): Promise<{ raw: string; hashed: string }> {
+  const raw = randomUUID();
+  return { raw, hashed: await digestStringAsync(CryptoDigestAlgorithm.SHA256, raw) };
+}
+
+/** Apple's sheet on iPhone. */
 async function appleNativeCredential(scopes: AppleAuthentication.AppleAuthenticationScope[]): Promise<{ cred: AppleAuthentication.AppleAuthenticationCredential; nonce: string }> {
-  const nonce = randomUUID();
-  const hashed = await digestStringAsync(CryptoDigestAlgorithm.SHA256, nonce);
-  const cred = await AppleAuthentication.signInAsync({ requestedScopes: scopes, nonce: hashed });
-  return { cred, nonce };
+  const n = await nonce();
+  const cred = await AppleAuthentication.signInAsync({ requestedScopes: scopes, nonce: n.hashed });
+  return { cred, nonce: n.raw };
 }
 
 async function appleNativeSignIn(): Promise<Credential> {
-  const { cred, nonce } = await appleNativeCredential([AppleAuthentication.AppleAuthenticationScope.FULL_NAME, AppleAuthentication.AppleAuthenticationScope.EMAIL]);
+  const { cred, nonce: raw } = await appleNativeCredential([AppleAuthentication.AppleAuthenticationScope.FULL_NAME, AppleAuthentication.AppleAuthenticationScope.EMAIL]);
   if (!cred.identityToken) throw new Error("Apple returned no ID token.");
   return {
-    kind: "id-token",
     token: cred.identityToken,
-    nonce,
+    nonce: raw,
     // Apple gives the name only the first time this Apple ID signs in to 4Core.
     givenName: cred.fullName?.givenName ?? null,
     fullName: null,
-    ...(cred.authorizationCode ? { appleCode: cred.authorizationCode } : {}),
+    ...(cred.authorizationCode ? { apple: { client: "native" as const, authorizationCode: cred.authorizationCode } } : {}),
   };
 }
 
-/** Supabase's Apple page in an auth session (Android). Null when they closed it. */
-async function appleWebCode(client = db): Promise<string | null> {
-  const url = await appleWebSignInUrl(client, APPLE_WEB_REDIRECT);
-  const res = await WebBrowser.openAuthSessionAsync(url, APPLE_WEB_REDIRECT);
+/**
+ * Apple's own sign-in page on Android, in an auth session. Apple posts to apple-return, which hands the code and ID
+ * token back at APPLE_APP_RETURN with this sign-in's state. No Supabase call is made here, so nothing can sign in or
+ * make an account. Null when they closed it.
+ */
+async function appleWebTokens(askNameAndEmail: boolean): Promise<{ code: string; idToken: string; givenName: string | null; nonce: string } | null> {
+  const n = await nonce();
+  const state = randomUUID().replace(/-/g, "");
+  const url = appleAuthorizeUrl({ servicesId: services.appleServicesId, returnUrl: appleReturnUrl(env.supabaseUrl), state, hashedNonce: n.hashed, askNameAndEmail });
+  const res = await WebBrowser.openAuthSessionAsync(url, APPLE_APP_RETURN);
   if (res.type !== "success") return null;
-  const back = appleCallback(res.url);
-  if (back.kind === "code") return back.code;
-  if (back.kind === "error" && /cancel|denied/i.test(back.message)) return null;
-  throw new Error(back.kind === "error" ? back.message : "Apple returned no code.");
+  const back = appleCallback(res.url, state);
+  if (back.kind === "cancelled") return null;
+  if (back.kind === "tokens") return { code: back.code, idToken: back.idToken, givenName: back.givenName, nonce: n.raw };
+  throw new Error(back.kind === "error" ? `Apple: ${back.error}` : "Apple returned nothing.");
 }
 
 async function credentialFor(provider: SocialProvider): Promise<Credential | null> {
   if (provider === "google") return googleCredential();
   if (appleFlow === "web") {
-    const code = await appleWebCode();
-    return code ? { kind: "apple-web-code", code } : null;
+    const got = await appleWebTokens(true);
+    return got ? { token: got.idToken, nonce: got.nonce, givenName: got.givenName, fullName: null, apple: { client: "web", authorizationCode: got.code } } : null;
   }
   return appleNativeSignIn();
 }
@@ -150,29 +159,17 @@ export async function continueWith(provider: SocialProvider, opts: { answers?: S
   const release = holdAuth();
   let step: SocialSignInStep | null = null;
   try {
-    let user: { id: string; email: string | null };
-    let givenName: string | null = null;
-    let fullName: string | null = null;
-    if (cred.kind === "id-token") {
-      user = await signInWithIdToken(db, provider, cred.token, cred.nonce);
-      givenName = cred.givenName;
-      fullName = cred.fullName;
-      if (cred.appleCode) keptApple = { code: cred.appleCode, at: Date.now() };
-    } else {
-      const done = await finishAppleWebSignIn(db, cred.code);
-      user = { id: done.id, email: done.email };
-      fullName = done.fullName;
-      keptApple = done.appleRefreshToken ? { refreshToken: done.appleRefreshToken } : null;
-    }
+    const user = await signInWithIdToken(db, provider, cred.token, cred.nonce);
+    if (cred.apple) keptApple = { code: cred.apple.authorizationCode, at: Date.now(), client: cred.apple.client };
     step = socialSignInStep({ hasProfile: await hasProfile(db), hasAnswers: Boolean(opts.answers) });
     crumb("social:signed-in", { provider, step });
     if (step === "create-profile" && opts.answers) {
-      await startProfile(db, { dateOfBirth: opts.answers.dateOfBirth, firstName: providerFirstName(givenName, fullName), marketingConsent: opts.answers.marketingConsent });
+      await startProfile(db, { dateOfBirth: opts.answers.dateOfBirth, firstName: providerFirstName(cred.givenName, cred.fullName), marketingConsent: opts.answers.marketingConsent });
       if (user.email) opts.onNewAccount?.(user.email);
     }
     // "finish-profile": kept, signed in and without a profile. The root layout sends it to onboarding. Apple gives the
     // name only now, so it is saved on the account for finishNewProfile; without one the first name is empty.
-    const keep = nameToKeep(step, givenName, fullName);
+    const keep = nameToKeep(step, cred.givenName, cred.fullName);
     if (keep) await db.auth.updateUser({ data: keep }).catch(() => undefined);
     return { kind: "done", step, email: user.email };
   } catch (e) {
@@ -199,43 +196,48 @@ export async function finishNewProfile(input: { dateOfBirth: string; marketingCo
   return data.user?.email ?? null;
 }
 
-/** The Apple credential kept from this session's sign-in, if it can still be used. Never asks Apple. */
+/** The Apple code kept from this session's sign-in, if it can still be used. Never asks Apple. */
 function keptAppleCredential(): AppleRevokeCredential | null {
   if (!keptApple || !appleFlow) return null;
-  if ("refreshToken" in keptApple) return { client: "web", refreshToken: keptApple.refreshToken };
   const code = freshAppleCode(keptApple, Date.now());
-  return code ? { client: "native", authorizationCode: code } : null;
+  return code ? { client: keptApple.client, authorizationCode: code } : null;
+}
+
+/** Whether deleting this account asks Apple first (an Apple sign-in, with Apple switched on). */
+export function appleAsksOnDeletion(hasAppleIdentity: boolean): boolean {
+  return appleDeletionStep({ hasAppleIdentity, appleFlow }) !== "none";
 }
 
 export type AppleForDeletion = { kind: "none" } | { kind: "cancelled" } | { kind: "error"; message: string } | { kind: "ready"; credential: AppleRevokeCredential };
 
 /**
  * Before deleting an account that signs in with Apple, Apple asks that its token is revoked. This gets a fresh Apple
- * credential for delete-account to revoke: Apple's sheet on iPhone, its web page on Android (in a separate client, so
- * the session on the phone is never touched). Cancelling stops the deletion. Nothing to do while Apple is off.
+ * code for delete-account to revoke: Apple's sheet on iPhone, Apple's sign-in page on Android. Neither signs in to
+ * Supabase, so no account can be made or linked here, and the session on the phone is never touched. Apple's answer
+ * must name the account's Apple ID (`accountAppleSub`), or it is an error. What happens after a cancel or an error is
+ * afterAppleForDeletion in core: deleting never depends on Apple.
  */
-export async function appleForDeletion(hasAppleIdentity: boolean, currentUserId: string): Promise<AppleForDeletion> {
-  const step = appleDeletionStep({ hasAppleIdentity, appleFlow });
+export async function appleForDeletion(accountAppleSub: string | null): Promise<AppleForDeletion> {
+  const step = appleDeletionStep({ hasAppleIdentity: Boolean(accountAppleSub), appleFlow });
   if (step === "none") return { kind: "none" };
   const kept = keptAppleCredential();
   if (kept) return { kind: "ready", credential: kept };
   try {
+    let credential: AppleRevokeCredential;
+    let idToken: string | null;
     if (step === "native") {
       const { cred } = await appleNativeCredential([]);
       if (!cred.authorizationCode) throw new Error("Apple returned no code.");
-      return { kind: "ready", credential: { client: "native", authorizationCode: cred.authorizationCode } };
+      credential = { client: "native", authorizationCode: cred.authorizationCode };
+      idToken = cred.identityToken;
+    } else {
+      const got = await appleWebTokens(false);
+      if (!got) return { kind: "cancelled" };
+      credential = { client: "web", authorizationCode: got.code };
+      idToken = got.idToken;
     }
-    const memory = new Map<string, string>();
-    const side = createFourCoreClient(env.supabaseUrl, env.supabasePublishableKey, {
-      auth: { flowType: "pkce", persistSession: true, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "apple-delete", storage: { getItem: (k) => memory.get(k) ?? null, setItem: (k, v) => void memory.set(k, v), removeItem: (k) => void memory.delete(k) } },
-    });
-    const code = await appleWebCode(side);
-    if (!code) return { kind: "cancelled" };
-    const done = await finishAppleWebSignIn(side, code);
-    await side.auth.signOut({ scope: "local" }).catch(() => undefined);
-    if (done.id !== currentUserId) return { kind: "error", message: t("errors:socialSignIn.notTheSameAppleId") };
-    if (!done.appleRefreshToken) return { kind: "none" };
-    return { kind: "ready", credential: { client: "web", refreshToken: done.appleRefreshToken } };
+    if (!sameAppleId(accountAppleSub, appleSubOf(idToken))) return { kind: "error", message: t("errors:socialSignIn.notTheSameAppleId") };
+    return { kind: "ready", credential };
   } catch (e) {
     if (wasCancelled("apple", e)) return { kind: "cancelled" };
     crumb("social:apple-delete-failed", { kind: providerFailure("apple", errorCode(e)) });
@@ -246,7 +248,7 @@ export async function appleForDeletion(hasAppleIdentity: boolean, currentUserId:
 /**
  * Deletes a new Google or Apple account that has no profile yet, and signs out: they are under 16, or stopped
  * onboarding (keepNewAccount in core). Nothing is kept, not even the email. Apple's token is revoked with the
- * credential from this sign-in when it is still fresh.
+ * code from this sign-in when it is still fresh.
  */
 export async function abandonNewAccount(exit: Exclude<NewAccountExit, "finished">): Promise<void> {
   if (keepNewAccount(exit)) return;

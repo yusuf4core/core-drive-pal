@@ -45,9 +45,9 @@
     "couldnTSignInWith": "Couldn’t sign in with {{name}}. Try again, or use your email.",
     "couldnTFinishYourAccount": "Couldn’t finish your account. Try again.",
     "yourAccountIsNewToGoogle": "Your Google account is new to 4Core. Answer a few questions to finish.",
-    "yourAccountIsNewToApple": "Your Apple account is new to 4Core. Answer a few questions to finish.",
+    "yourAccountIsNewToApple": "Your Apple Account is new to 4Core. Answer a few questions to finish. Already have a 4Core account? Cancel, then sign in with your email.",
     "needsPlayServices": "Google sign-in needs Google Play services on this phone. Use your email instead.",
-    "notTheSameAppleId": "That Apple ID isn’t the one on this account. Try again with the same one."
+    "notTheSameAppleId": "That isn’t the Apple Account you used for 4Core. Try again with that one."
   },
   "data": {
     "fuel": {

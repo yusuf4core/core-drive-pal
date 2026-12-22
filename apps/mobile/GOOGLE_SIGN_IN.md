@@ -192,15 +192,21 @@ app, its native config and its Expo fingerprint are the same as before. The exac
 
 - **iPhone**: Apple's own button (Apple first, then Google), Apple's sheet, the ID token with a SHA-256 hashed nonce to
   Supabase `signInWithIdToken`. Needs the Apple provider on in Supabase with the bundle ID as a client ID.
-- **Android**: Apple has no sheet, so the drawn Apple button opens Supabase's Apple page in an auth session (PKCE) that
-  returns to `fourcore://auth/callback`. That one address must be on Supabase's redirect allow list, and only once
-  Apple is on: `APPLE_SIGN_IN=1 bun run auth:config` adds it, and without the variable the list stays empty.
+- **Android**: Apple has no sheet, so the drawn Apple button opens Apple's own sign-in page in an auth session. Apple
+  posts the answer to 4Core's `apple-return` function, which hands it to the app at `fourcore://auth/apple`; the app
+  signs in with the ID token and a nonce that never leaves the phone (`packages/core/src/apple-web.ts`, which also says
+  what is and is not protected). Needs `EXPO_PUBLIC_APPLE_SERVICES_ID`. Supabase's redirect allow list is not used and
+  stays empty, Apple on or off, and every auth email is a code with nothing to click.
 - **Accounts**: the same rules as Google. A new Apple account has no profile until `start_profile`; under 16 or
   stopping onboarding deletes it; a password account with the same email is linked by Supabase. Apple gives the name
   only on the first sign-in, so it is saved on the account at once (`nameToKeep`). Hide My Email addresses
   (`@privaterelay.appleid.com`) are real addresses; Account says “Hidden by Apple. Emails still reach you.”
-- **Deleting the account** revokes Apple's token, as Apple requires: the phone asks Apple for a fresh credential (the
-  sheet on iPhone, the web page on Android), and `delete-account` swaps it at Apple and revokes it
+- **Deleting the account** revokes Apple's token, as Apple requires. The confirm alert says Apple asks next. The phone
+  asks Apple for a fresh code (the sheet on iPhone, Apple's page on Android; neither signs in to Supabase, so no
+  account can be made or linked), and `delete-account` swaps it at Apple and revokes it
   (`supabase/functions/delete-account/apple.ts`, rules in `packages/core/src/apple-revoke.ts`). Nothing is stored.
+  Closing Apple's sheet stops, and says the account is not deleted. If Apple fails or answers for another Apple
+  Account, the member can **Delete anyway** without Apple, and is told where to remove 4Core from their Apple Account.
   Inert until its secrets exist; the account is deleted whatever Apple says.
-- Preview every button state: `fourcore://dev/sign-in-buttons` (add `?flow=web` for the Android button).
+- Preview every button state: `fourcore://dev/sign-in-buttons` (add `?flow=web` for the Android button). The deletion
+  alerts: `?show=confirm`, `?show=cancelled` or `?show=apple-failed`.
