@@ -35,14 +35,14 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Blocked:** Sign in with Apple, Apple Health and iOS store builds wait on the Apple developer account; Android
   preview builds wait for the free allowance on 1 January (no EAS build or update was started); Play test
   purchases wait for your Play products; the next 4Core Plus stage waits for your go-ahead on #118.
-- **Meshy credits used by me: 0** (935 left, stop at 850 used). The animation-lead is held: your Meshy session was
-  waiting for your answer, was active again at 07:47 UTC today and then stopped with an error, so I have left it.
+- **Meshy credits used by me: 0** (935 left, stop at 850 used). The animation-lead is held: your Meshy session is
+  in use for something else (at 10:16 UTC it was installing Android build tools ahead of a build), so I have left it.
 - **Slow point:** one simulator and one local stack serve every on-screen check. Three usage-limit pauses so far
   (the third 05:58 to 08:10 UTC) stopped every agent; all seven were resumed at 08:13 UTC.
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 10:14 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 10:16 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,17 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 10:16 UTC hourly check (the 09:17 one did not fire: the Mac was asleep).** (1) The Meshy session shows as idle,
+  but it is working for you on something else: its last messages say it has installed Java 17, is retrying the
+  Android build tools download in the background and will then start a build, and an Android `sdkmanager` process
+  is running now. Its worktree is clean (last commit 22 Dec 23:19 UTC, no render running). So it is not free, and
+  **the animation-lead stays held** (two writers never share that worktree); Meshy credits used by me: 0.
+  (2) No new PR without reviews: #135 (mine) has its UX pass and its code review running; #134 is in a builder
+  round. (3) No new work item started: seven of my agents are running (builders on #133 and #134, reviewers on
+  #128 and #135, the #127 first-time-member re-test), the simulator and stack queue is three deep, free memory is
+  about 5 GB, and a local Android build in the other session will take several more; the novice simulator shut
+  down once today for lack of memory. Next in line when a lane frees: rebuild the body and metrics previews so
+  they cannot touch the real cache, then X9’s back end, then X11.
 - **23 Dec 10:14 UTC: #135 UX review PASS at `9d24bdd`; code review running.**
   ([comment](https://github.com/yusuf4core/core-drive-pal/pull/135#issuecomment-7988584672)). Nothing a member sees
   changed. Seen on the SE, look only: the fuel-card preview (light and dark, default and largest text) now shows a
