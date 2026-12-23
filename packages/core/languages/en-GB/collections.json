@@ -52,7 +52,8 @@
     "sessionSpokenLive": "A ready session, in progress: {{moves}}",
     "sessionHint": "Opens the session. It starts only when you tap Start.",
     "sessionOpen": "See the session",
-    "resumeSession": "Resume session"
+    "resumeSession": "Resume session",
+    "startSession": "Start session"
   },
   "hint": {
     "body": "Tap anything to see it. Nothing is logged or started until you say so.",

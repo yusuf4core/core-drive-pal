@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { COLLECTION_TEXT, COLLECTIONS, LEFT_OUT, MAX_ITEMS, NEVER_OFFERED, NOT_UNDER_18, UNDER_18_MAX_MINUTES, BEFORE_MAX_FAT_G, SNACK_MAX_KCAL, blockedFor, collectionPage, fitsCollection, fitsKit, isSupplement, kitFor, needsKit, sameMoveKey, wholeFigures, pickSessionMoves, MAX_PER_PATTERN, MIN_SESSION_MOVES, SESSION_MOVES, BEFORE_MAX_FIBRE_G, AFTER_MIN_CARBS_G, AFTER_MIN_PROTEIN_G, STRETCH_REST_SEC, readySession, visibleCollections, youngRules } from "../src/collections.ts";
+import { COLLECTION_TEXT, COLLECTIONS, LEFT_OUT, MAX_ITEMS, NEVER_OFFERED, NOT_UNDER_18, UNDER_18_MAX_MINUTES, BEFORE_MAX_FAT_G, SNACK_MAX_KCAL, blockedFor, collectionPage, fitsCollection, fitsKit, isSupplement, kitFor, needsKit, sameMoveKey, wholeFigures, pickSessionMoves, sessionMovesOrNone, MAX_PER_PATTERN, MIN_SESSION_MOVES, SESSION_MOVES, BEFORE_MAX_FIBRE_G, AFTER_MIN_CARBS_G, AFTER_MIN_PROTEIN_G, STRETCH_REST_SEC, readySession, visibleCollections, youngRules } from "../src/collections.ts";
 import { collectionFoods, discoveryProgramme } from "../src/discovery.ts";
 import { nutrientsForItem, UK_FOODS } from "../src/foods.ts";
 import { EXERCISES, exerciseById } from "../src/exercises.ts";
@@ -564,11 +564,32 @@ describe("fix round 4: what the UX re-stamp found", () => {
     const thin = { id: "made-up-thin", area: "train", source: "dumbbells", frames: [], key: "homeDumbbells", kit: ["dumbbell"], moves: "mobility" };
     expect(readySession("discovery-dumbbells", on, [thin])).toBe(null);
     expect(collectionPage("made-up-thin", adult, [thin]).session).toBe(null);
+    // Exactly at the limit: two moves is no session, three is one (strength and stretches alike).
+    const stretch = (n) => ({ ...exerciseById("goblet-squat"), id: `made-up-stretch-${n}`, type: "mobility" });
+    expect(sessionMovesOrNone([stretch(1), stretch(2)], { moves: "mobility" })).toBe(null);
+    expect(sessionMovesOrNone([stretch(1)], { moves: "mobility" })).toBe(null);
+    expect(sessionMovesOrNone([stretch(1), stretch(2), stretch(3)], { moves: "mobility" })?.length).toBe(3);
+    expect(sessionMovesOrNone([squat(1), squat(2), squat(3)], {})).toBe(null);
+    const hinge = { ...exerciseById("goblet-squat"), id: "made-up-hinge", movementPattern: "hinge" };
+    expect(sessionMovesOrNone([squat(1), squat(2), squat(3), hinge], {})?.length).toBe(3);
+    // Through the real path: a made-up stretch collection on the glute list has exactly three moves, so it is offered.
+    const three = { id: "made-up-three", area: "train", source: "glutes", frames: [], key: "legsAndGlutes", kit: [], moves: "mobility" };
+    expect(collectionPage("made-up-three", adult, [three]).items.length).toBe(3);
+    expect(readySession("discovery-glutes", on, [three]).day.exercises.length).toBe(3);
     // Every real one has between three and four.
     for (const d of COLLECTIONS.filter((x) => x.area === "train")) {
       const n = readySession(`discovery-${d.source}`, on).day.exercises.length;
       expect(n).toBeGreaterThanOrEqual(MIN_SESSION_MOVES);
       expect(n).toBeLessThanOrEqual(SESSION_MOVES);
     }
+  });
+});
+
+describe("fix round 5", () => {
+  it("Collections has its own Start session, in the same words as Train together's", () => {
+    const en = languageResources("en-GB");
+    expect(en.collections.item.startSession).toBe("Start session");
+    expect(en.collections.item.startSession).toBe(en.screens.together.index.startSession);
+    expect(en.collections.item.resumeSession).toBe("Resume session");
   });
 });

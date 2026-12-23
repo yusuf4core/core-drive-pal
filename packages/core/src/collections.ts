@@ -435,6 +435,12 @@ export function pickSessionMoves(candidates: readonly Exercise[], def: Pick<Coll
   return chosen;
 }
 
+/** The moves of a ready session, or null when there are too few to offer one (under `MIN_SESSION_MOVES`). */
+export function sessionMovesOrNone(candidates: readonly Exercise[], def: Pick<CollectionDef, "moves" | "spread">): Exercise[] | null {
+  const chosen = pickSessionMoves(candidates, def);
+  return chosen.length < MIN_SESSION_MOVES ? null : chosen;
+}
+
 /** A ready session: its day, and whether it is all stretches (its start button then says session, not workout). */
 export type ReadySession = { programmeId: string; day: ProgrammeDay; stretch: boolean };
 
@@ -447,8 +453,8 @@ function sessionFor(def: CollectionDef, age: number | null | undefined, make: Ma
   // The template's own moves that fit first, then the collection's, easiest first.
   const kept = base.exercises.map((e) => fits(e.id)).filter((ex): ex is Exercise => !!ex);
   const rest = allowed.filter((ex) => !kept.includes(ex)).sort((a, b) => DIFFICULTY_RANK[a.difficulty] - DIFFICULTY_RANK[b.difficulty] || a.name.localeCompare(b.name));
-  const chosen = pickSessionMoves([...kept, ...rest], def);
-  if (chosen.length < MIN_SESSION_MOVES) return null;
+  const chosen = sessionMovesOrNone([...kept, ...rest], def);
+  if (!chosen) return null;
   const fromTemplate = (id: string) => base.exercises.find((e) => e.id === id);
   const exercises = chosen.map((ex) => {
     const entry = fromTemplate(ex.id) ?? sessionEntry(ex);
