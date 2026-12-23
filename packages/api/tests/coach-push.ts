@@ -1,6 +1,9 @@
 // Coach pushes against the real database (the local stack). Checks:
 // - the database's rule (private.coach_push_due) gives exactly what packages/core/src/coach-push.ts coachPushDue gives,
 //   over a grid of thousands of made-up members and moments;
+// - the database's pick of today's session (private.coach_week_session) is exactly the one Today and Train show
+//   (coach-session.ts coachTodaySession, from weekSchedule), over a grid of plans, workouts, week starts, time zones
+//   and dates around midnight and the clock changes;
 // - the job (run_coach_pushes) gathers the right facts and queues the right members at the right moment, exactly once,
 //   nothing for switched-off members, nothing in quiet hours, during a live session, without a phone, or past 2 a day;
 // - the sender then holds them to the switch, quiet hours, the daily cap and the under 18 rules, with the right words
@@ -9,8 +12,12 @@
 // queue pushes run only against a back end on this machine.
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { TEST_DATA } from "@4core/core/moderation";
-import { coachClock, coachPushDue, type CoachFacts } from "@4core/core/coach-push";
-import { addDays } from "@4core/core/time-zones";
+import { coachPushDue, type CoachFacts } from "@4core/core/coach-push";
+import { coachTodaySession } from "@4core/core/coach-session";
+import { customExerciseFromRow } from "@4core/core/custom-exercises";
+import { EXERCISES, setCustomExercises } from "@4core/core/exercises";
+import type { ProgrammeDay } from "@4core/core/programmes";
+import { addDays, wallClock } from "@4core/core/time-zones";
 import { drain } from "../../../supabase/functions/push-send/drain";
 import { isLocalUrl } from "../scripts/local-guard";
 
@@ -60,7 +67,7 @@ export function factsGrid(): CoachFacts[] {
     live: rand() < 0.1,
     ...pick(streaks),
     // game-sync wrote the row today (a freeze already used), yesterday, or never.
-    syncedOn: pick([null, date, addDays(date, -1)]),
+    syncedOn: pick([null, date, addDays(date, -1), addDays(date, -5)]),
     queued: pick(queuedList),
   });
   // Every time against every switch setting, with the rest random.
@@ -88,6 +95,103 @@ async function agreementChecks(admin: SupabaseClient, check: Check): Promise<voi
   check(`coach push: the database agrees with core over ${grid.length} members and moments (${pushes} pushes)`, differ.length === 0 && pushes > 400, differ.slice(0, 3));
 }
 
+type GridDay = { dayId: string; label: string; minutes: number; exercises: Array<{ id: string; lower: boolean }> };
+type GridWorkout = { dayId: string; date: string; programmeId: string };
+export type ScheduleCase = { days: GridDay[]; workouts: GridWorkout[]; at: string; zone: string; weekStart: "monday" | "sunday"; since: string | null; customCardio: string[] };
+
+/** The member's own exercises in the grid: two that count as cardio (time, distance) and two that do not. */
+const CUSTOM_ROWS = (["time", "distance", "weight_reps", "bodyweight"] as const).map((kind, i) => ({
+  id: `00000000-0000-4000-8000-00000000000${i}`, name: `Own ${kind}`, primary_muscles: [i % 2 ? "quads" : "chest"], secondary_muscles: [], equipment: "bodyweight", kind,
+}));
+const CUSTOM_CARDIO = CUSTOM_ROWS.filter((r) => r.kind === "time" || r.kind === "distance").map((r) => `custom-${r.id}`);
+
+/** Made-up plans, workouts, week starts and moments, seeded so the grid is the same every run. */
+export function scheduleGrid(): ScheduleCase[] {
+  const rand = rng(20271031);
+  const pick = <T>(xs: readonly T[]): T => xs[Math.floor(rand() * xs.length)]!;
+  const labels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  // Every kind of exercise: upper and lower strength, cardio, and the member's own.
+  const upper = EXERCISES.filter((e) => !e.isLower && e.type === "strength").map((e) => ({ id: e.id, lower: false }));
+  const lower = EXERCISES.filter((e) => e.isLower && e.type === "strength").map((e) => ({ id: e.id, lower: true }));
+  const cardio = EXERCISES.filter((e) => e.type === "cardio" || e.trackingType === "time").map((e) => ({ id: e.id, lower: e.isLower }));
+  const own = CUSTOM_ROWS.map((r) => ({ id: `custom-${r.id}`, lower: r.primary_muscles[0] === "quads" }));
+  const exercises = (): GridDay["exercises"] => {
+    const kind = pick(["upper", "lower", "full", "cardio", "none", "mixed", "own"] as const);
+    const n = 1 + Math.floor(rand() * 4);
+    const from = kind === "upper" ? [upper] : kind === "lower" ? [lower] : kind === "full" ? [upper, lower] : kind === "cardio" ? [cardio] : kind === "own" ? [own, upper] : [upper, lower, cardio];
+    return kind === "none" ? [] : Array.from({ length: n }, () => pick(pick(from)));
+  };
+  // Around the clocks going forward (28 March 2027) and back (31 October 2027), a year end, and plain weeks.
+  const dates = ["2027-03-26", "2027-03-27", "2027-03-28", "2027-03-29", "2027-10-30", "2027-10-31", "2027-11-01", "2027-12-31", "2028-01-02", "2027-06-13", "2027-06-16", "2027-06-19"];
+  const utcTimes = ["00:00", "00:30", "00:59", "01:00", "01:30", "02:00", "12:00", "22:59", "23:00", "23:30", "23:59"];
+  const zones = ["Europe/London", "Europe/London", "Europe/London", "America/New_York", "Australia/Sydney"];
+  const out: ScheduleCase[] = [];
+  for (let c = 0; c < 6000; c++) {
+    const at = `${pick(dates)}T${pick(utcTimes)}:00Z`;
+    const zone = pick(zones);
+    const today = wallClock(Date.parse(at), zone).date;
+    const count = 1 + Math.floor(rand() * 6);
+    const days: GridDay[] = Array.from({ length: count }, (_, i) => ({
+      dayId: `d${i}`,
+      // Now and then two sessions on one weekday, as a plan edited by hand can have.
+      label: rand() < 0.1 ? labels[i % 7]! : pick(labels),
+      minutes: pick([20, 30, 45, 50, 60, 75, 90]),
+      exercises: exercises(),
+    }));
+    const programme = "prog-1";
+    // Done sessions: any plan day, repeated sessions, other plans' workouts, and days from 9 back to tomorrow.
+    const workouts: GridWorkout[] = Array.from({ length: Math.floor(rand() * 7) }, () => ({
+      dayId: rand() < 0.9 ? pick(days).dayId : "other",
+      date: addDays(today, Math.floor(rand() * 11) - 9),
+      programmeId: rand() < 0.9 ? programme : "prog-2",
+    })).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+    const weekStart = pick(["monday", "sunday"] as const);
+    const since = rand() < 0.5 ? null : addDays(today, Math.floor(rand() * 11) - 8);
+    out.push({ days, workouts, at, zone, weekStart, since, customCardio: CUSTOM_CARDIO });
+  }
+  return out;
+}
+
+/** What Today and Train show as today's session for a case: core's weekSchedule. */
+function coreSession(c: ScheduleCase) {
+  const prog = {
+    id: "prog-1",
+    days: c.days.map((d) => ({
+      id: d.dayId, dayLabel: d.label, title: "Session", estMinutes: d.minutes, load: "normal",
+      exercises: d.exercises.map((e) => ({ id: e.id, name: e.id, sets: 3, reps: "8", targetRpe: 8, restSec: 90, isLower: e.lower, alternatives: [] })),
+    }) as unknown as ProgrammeDay),
+  };
+  return coachTodaySession(prog, c.workouts, wallClock(Date.parse(c.at), c.zone).date, { weekStart: c.weekStart, ...(c.since ? { weekStartSince: c.since } : {}) });
+}
+
+async function scheduleChecks(admin: SupabaseClient, check: Check): Promise<void> {
+  setCustomExercises(CUSTOM_ROWS.map((r) => customExerciseFromRow(r)));
+  try {
+    const grid = scheduleGrid();
+    const differ: unknown[] = [];
+    let sessions = 0;
+    let moved = 0;
+    for (let i = 0; i < grid.length; i += 200) {
+      const batch = grid.slice(i, i + 200);
+      const results = await Promise.all(batch.map((c) => admin.rpc("coach_week_session", {
+        days: c.days, workouts: c.workouts, programme: "prog-1", at: c.at, time_zone: c.zone, week_start: c.weekStart, week_start_since: c.since, custom_cardio: c.customCardio,
+      })));
+      batch.forEach((c, j) => {
+        const r = results[j]!;
+        const core = coreSession(c);
+        if (core) sessions++;
+        // A session today that the plan puts on another weekday: one moved forward.
+        const weekday = new Date(`${wallClock(Date.parse(c.at), c.zone).date}T12:00:00Z`).getUTCDay();
+        if (core && ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][weekday] !== c.days.find((d) => d.dayId === core.dayId)?.label) moved++;
+        if (r.error || canon(r.data ?? null) !== canon(core)) differ.push({ case: c, db: r.data, core, error: r.error?.message });
+      });
+    }
+    check(`coach push: today's session is the one Today shows, over ${grid.length} plans, weeks and moments (${sessions} with a session, ${moved} moved forward)`, differ.length === 0 && sessions > 1000 && moved > 50, differ.slice(0, 3));
+  } finally {
+    setCustomExercises([]);
+  }
+}
+
 export async function coachPushChecks(url: string, publishable: string, admin: SupabaseClient, check: Check): Promise<void> {
   const probe = await admin.rpc("coach_push_plan", { facts: {} });
   if (probe.error) {
@@ -95,6 +199,7 @@ export async function coachPushChecks(url: string, publishable: string, admin: S
     return;
   }
   await agreementChecks(admin, check);
+  await scheduleChecks(admin, check);
   // The rest queues pushes for chosen moments: never on the live project, where they could reach real members.
   if (!isLocalUrl(url)) return;
 
@@ -149,12 +254,22 @@ export async function coachPushChecks(url: string, publishable: string, admin: S
     }
     return id;
   }
-  /** An active plan with sessions on these weekdays (Mon, Tue...). */
-  async function plan(user_id: string, days: Array<[string, number]>) {
+  /** An active plan with sessions on these weekdays (Mon, Tue...), each training the upper or lower body if given. */
+  async function plan(user_id: string, days: Array<[string, number] | [string, number, "upper" | "lower"]>) {
     const p = await admin.from("plans").insert({ user_id, source: "generated", programme_id: `coach-${run}`, name: "Plan", goal: "build", days_per_week: days.length, is_active: true }).select("id").single();
     if (p.error) throw new Error(`plans: ${p.error.message}`);
-    const s = await admin.from("plan_sessions").insert(days.map(([label, minutes], position) => ({ user_id, plan_id: p.data.id, position, day_id: `day-${label.toLowerCase()}`, day_label: label, title: "Session", est_minutes: minutes })));
+    const s = await admin.from("plan_sessions").insert(days.map(([label, minutes], position) => ({ user_id, plan_id: p.data.id, position, day_id: `day-${label.toLowerCase()}`, day_label: label, title: "Session", est_minutes: minutes }))).select("id, position");
     if (s.error) throw new Error(`plan_sessions: ${s.error.message}`);
+    const exercises = days.flatMap(([, , focus], position) => {
+      if (!focus) return [];
+      const session_id = s.data.find((r) => r.position === position)!.id;
+      const ids = focus === "upper" ? ["bench-press", "overhead-press"] : ["back-squat", "leg-press"];
+      return ids.map((exercise_id, i) => ({ user_id, session_id, position: i, exercise_id, name: exercise_id, sets: 3, reps: "8-10", target_rpe: 8, rest_sec: 90, is_lower: focus === "lower" }));
+    });
+    if (exercises.length) {
+      const e = await admin.from("plan_exercises").insert(exercises);
+      if (e.error) throw new Error(`plan_exercises: ${e.error.message}`);
+    }
     return p.data.id as string;
   }
   async function workout(user_id: string, performed_on: string, o: { planId?: string; live?: string; dayId?: string } = {}) {
@@ -164,8 +279,9 @@ export async function coachPushChecks(url: string, publishable: string, admin: S
     });
     if (w.error) throw new Error(`workouts: ${w.error.message}`);
   }
-  async function streak(user_id: string, days: number, securedOn: string | null, freezes = 0) {
-    const g = await admin.from("game_state").upsert({ user_id, streak_days: days, streak_last_secured_on: securedOn, freezes }, { onConflict: "user_id" });
+  /** The game row as game-sync would leave it, synced at `syncedAt` (null: no sync recorded, as a row from before synced_at). */
+  async function streak(user_id: string, days: number, securedOn: string | null, freezes = 0, syncedAt: string | null = at(D, "06:00")) {
+    const g = await admin.from("game_state").upsert({ user_id, streak_days: days, streak_last_secured_on: securedOn, freezes, synced_at: syncedAt }, { onConflict: "user_id" });
     if (g.error) throw new Error(`game_state: ${g.error.message}`);
   }
   const rows = async (ids: string[]) =>
@@ -218,13 +334,14 @@ export async function coachPushChecks(url: string, publishable: string, admin: S
     await plan(cleo, [["Mon", 45]]);
     const cap = await member("Cap", { digest: true });
     await plan(cap, [["Mon", 45]]);
-    // Mon, Wed and Fri; Monday skipped, Wednesday's session done on Tuesday: Wednesday's reminder is Monday's session.
+    // Upper, lower, upper on Mon, Wed and Fri; Monday skipped, Wednesday's session done on Tuesday. Train shows Monday's
+    // as missed and Friday's moved to Wednesday, so Wednesday's reminder is Friday's session, never Monday's.
     const har = await member("Har", { session: true, slot: "after-work" });
-    const harPlan = await plan(har, [["Mon", 40], ["Wed", 50], ["Fri", 30]]);
+    const harPlan = await plan(har, [["Mon", 40, "upper"], ["Wed", 50, "lower"], ["Fri", 30, "upper"]]);
     await workout(har, addDays(D, 1), { planId: harPlan, dayId: "day-wed" });
-    // The same, with Monday's done too: nothing left to remind about on Wednesday.
+    // The same, with Monday's done too: Friday's is still on Wednesday.
     const ivy = await member("Ivy", { session: true, slot: "after-work" });
-    const ivyPlan = await plan(ivy, [["Mon", 40], ["Wed", 50], ["Fri", 30]]);
+    const ivyPlan = await plan(ivy, [["Mon", 40, "upper"], ["Wed", 50, "lower"], ["Fri", 30, "upper"]]);
     await workout(ivy, D, { planId: ivyPlan, dayId: "day-mon" });
     await workout(ivy, addDays(D, 1), { planId: ivyPlan, dayId: "day-wed" });
     // Cardio logged today counts as today's session done.
@@ -232,13 +349,27 @@ export async function coachPushChecks(url: string, publishable: string, admin: S
     await plan(car, [["Mon", 45]]);
     const cardio = await admin.from("cardio_sessions").insert({ user_id: car, performed_on: D, duration_sec: 1800, tracking_type: "cardio" });
     if (cardio.error) throw new Error(`cardio_sessions: ${cardio.error.message}`);
-    const all = [ada, ben, cal, dee, eve, off, quinn, liv, gus, don, min, syd, tom, nodev, wes, cleo, cap, har, ivy, car];
+    // Mon and Wed; Monday's session done twice (Monday and Tuesday). Sessions count by plan day: Wednesday's is still to do.
+    const rep = await member("Rep", { digest: true, session: true, slot: "after-work" });
+    const repPlan = await plan(rep, [["Mon", 40], ["Wed", 50]]);
+    await workout(rep, D, { planId: repPlan, dayId: "day-mon" });
+    await workout(rep, addDays(D, 1), { planId: repPlan, dayId: "day-mon" });
+    // A 6-day streak last kept 5 days ago, when game-sync last ran: it has ended. Then the Monday league move updates the
+    // game row today, as run_league_week does for a member moved down. That is not a sync: no streak push.
+    const lap = await member("Lap", { streak: true });
+    await streak(lap, 6, addDays(D, -5), 0, at(addDays(D, -5), "20:00"));
+    const moved = await admin.from("game_state").update({ league_tier: "Bronze" }).eq("user_id", lap).select("updated_at").single();
+    if (moved.error) throw new Error(`game_state: ${moved.error.message}`);
+    // A streak kept yesterday on a row from before synced_at (no sync recorded): nothing until the next sync.
+    const old = await member("Old", { streak: true });
+    await streak(old, 6, addDays(D, -1), 0, null);
+    const all = [ada, ben, cal, dee, eve, off, quinn, liv, gus, don, min, syd, tom, nodev, wes, cleo, cap, har, ivy, car, rep, lap, old];
 
     // The facts the job gathers for Ada at 08:00, as core would want them.
     const facts = (await admin.rpc("coach_push_facts", { member: ada, at: at(D, "08:00") })).data as CoachFacts;
     check("coach push: the job gathers the member's facts", canon(facts) === canon({
       minor: false, switches: { digest: true, session: true, streak: true, sessionTime: null }, slot: "after-work", quietHours: true, quietStart: "22:00", quietEnd: "07:00",
-      date: D, time: "08:00", hasPlan: true, session: { dayId: "day-mon", minutes: 45 }, sessionDone: false, live: false, streakDays: 5, securedOn: addDays(D, -1), freezes: 0, syncedOn: coachClock(Date.now(), "Europe/London").date, queued: [],
+      date: D, time: "08:00", hasPlan: true, session: { dayId: "day-mon", minutes: 45 }, sessionDone: false, live: false, streakDays: 5, securedOn: addDays(D, -1), freezes: 0, syncedOn: D, queued: [],
     }), facts);
 
     // Sydney's morning: 21:00 UTC the day before.
@@ -281,6 +412,10 @@ export async function coachPushChecks(url: string, publishable: string, admin: S
     // Dee kept today; Eve's streak is 1. (Even the evening before, when Dee's streak was kept on a later day, nothing.)
     const deeEve = seven.filter((r) => r.user_id === dee || r.user_id === eve);
     check("coach push: no streak push when today is kept or the streak is 1", deeEve.length === 0, deeEve.map((r) => r.payload));
+    // Lap's facts at 19:00: the league move moved updated_at to now, but syncedOn is still the day of the last sync.
+    const lapFacts = (await admin.rpc("coach_push_facts", { member: lap, at: at(D, "19:00") })).data as CoachFacts;
+    check("coach push: a league move is not a sync, so an ended streak gets no push", !seven.some((r) => r.user_id === lap) && lapFacts.syncedOn === addDays(D, -5) && Date.parse(moved.data.updated_at) > Date.parse(at(addDays(D, -5), "20:00")), { lap: seven.filter((r) => r.user_id === lap).map((r) => r.payload), syncedOn: lapFacts.syncedOn });
+    check("coach push: no streak push with no sync recorded", !seven.some((r) => r.user_id === old));
     check("coach push: never more than 2 a day", seven.filter((r) => r.user_id === ada).length === 2);
     await job(at(D, "19:15"));
     check("coach push: streak at risk goes once", (await rows([cal])).length === 1);
@@ -292,10 +427,19 @@ export async function coachPushChecks(url: string, publishable: string, admin: S
     await job(at(addDays(D, 2), "08:00"));
     check("coach push: a week with every session done is a rest day", canon((await rows([wes])).map((r) => r.payload)) === canon([{ type: "digest", day: addDays(D, 2), rest: true }]));
 
-    // Wednesday 17:00: Har did Wednesday's session on Tuesday, so the reminder is Monday's, still to do. Ivy has done both.
+    // Wednesday: what Train shows. Har and Ivy did Wednesday's session on Tuesday, so Friday's moved to Wednesday; Har's
+    // missed Monday stays missed. Rep repeated Monday's, and Wednesday's is still today's.
+    await job(at(addDays(D, 2), "08:00"));
+    const wedMorning = (await rows([rep])).filter((r) => r.payload["day"] === addDays(D, 2));
+    check("coach push: a repeated session never turns a training day into a rest day", canon(wedMorning.map((r) => r.payload)) === canon([{ type: "digest", day: addDays(D, 2), rest: false, dayId: "day-wed", minutes: 50 }]), wedMorning.map((r) => r.payload));
     await job(at(addDays(D, 2), "17:00"));
-    const wed = (await rows([har, ivy])).filter((r) => r.payload["day"] === addDays(D, 2));
-    check("coach push: a session done early is never reminded; the one still to do is", canon(wed.map((r) => [r.user_id === har ? "har" : "ivy", r.payload])) === canon([["har", { type: "session", day: addDays(D, 2), dayId: "day-mon", minutes: 40 }]]), wed.map((r) => r.payload));
+    const wed = (await rows([har, ivy, rep])).filter((r) => r.payload["day"] === addDays(D, 2) && r.payload["type"] === "session");
+    const who = (id: string) => (id === har ? "har" : id === ivy ? "ivy" : "rep");
+    check("coach push: the reminder is the session Train shows today, never a missed one", canon(wed.map((r) => [who(r.user_id), r.payload]).sort()) === canon([
+      ["har", { type: "session", day: addDays(D, 2), dayId: "day-fri", minutes: 30 }],
+      ["ivy", { type: "session", day: addDays(D, 2), dayId: "day-fri", minutes: 30 }],
+      ["rep", { type: "session", day: addDays(D, 2), dayId: "day-wed", minutes: 50 }],
+    ]), wed.map((r) => [who(r.user_id), r.payload]));
 
     // The clocks go forward on 28 March 2027: 08:00 in London is 07:00 UTC.
     await job(at("2027-03-28", "06:59"));

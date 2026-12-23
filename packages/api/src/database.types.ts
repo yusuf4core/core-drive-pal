@@ -988,6 +988,7 @@ export type Database = {
           milestone_days: number
           streak_days: number
           streak_last_secured_on: string | null
+          synced_at: string | null
           updated_at: string
           user_id: string
           week_key: string | null
@@ -1007,6 +1008,7 @@ export type Database = {
           milestone_days?: number
           streak_days?: number
           streak_last_secured_on?: string | null
+          synced_at?: string | null
           updated_at?: string
           user_id: string
           week_key?: string | null
@@ -1025,6 +1027,7 @@ export type Database = {
           milestone_days?: number
           streak_days?: number
           streak_last_secured_on?: string | null
+          synced_at?: string | null
           updated_at?: string
           user_id?: string
           week_key?: string | null
@@ -3559,6 +3562,19 @@ export type Database = {
       }
       coach_push_facts: { Args: { at: string; member: string }; Returns: Json }
       coach_push_plan: { Args: { facts: Json }; Returns: Json }
+      coach_week_session: {
+        Args: {
+          at: string
+          custom_cardio: string[]
+          days: Json
+          programme: string
+          time_zone: string
+          week_start: string
+          week_start_since: string
+          workouts: Json
+        }
+        Returns: Json
+      }
       group_by_code: {
         Args: { code: string }
         Returns: {
