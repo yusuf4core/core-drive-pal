@@ -2,6 +2,52 @@
 
 Things only you can do. Everything else is built around them, behind a flag or placeholder.
 
+## Create the Supabase test project (do this first)
+
+Cloud simulators (EAS Simulator) can’t reach the local Docker stack, and nobody may sign in to live Supabase from one.
+Until this project exists, cloud-simulator checks use sample data only: preview screens in development builds, with no
+sign-in. The live test suites (`test:rls`, `test:functions`, `test:squad` and the rest) also move here, so they stop
+making and deleting members in the live database.
+
+1. **Make the project.** supabase.com > New project, in the same organisation as live. Name `4core-test`, region
+   **London (eu-west-2)**, free plan. Generate a database password and keep it in your password manager.
+2. **Put its keys in `.env.test` at the repo root** (git-ignored by `.env*`, never in chat or git). From Project
+   settings > General, Project settings > API keys and Database:
+   ```
+   SUPABASE_PROJECT_REF=
+   SUPABASE_URL=
+   SUPABASE_PUBLISHABLE_KEY=
+   SUPABASE_SECRET_KEY=
+   SUPABASE_DB_PASSWORD=
+   SUPABASE_ACCESS_TOKEN=   # can be the same personal token as live
+   ```
+3. **Add an EAS environment for simulator builds.** expo.dev > fourcore > Environment variables. Create a custom
+   environment named `simulator` (Starter has custom environments). Add, with visibility Plain text:
+   - `EXPO_PUBLIC_SUPABASE_URL`: the test project URL.
+   - `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: the test project publishable key. Never the secret key.
+   - Optional, copy from `development` if you want them in simulator builds: `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`,
+     `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY`, `GOOGLE_SERVICES_JSON`. Leave out Sentry,
+     PostHog and Meta, so test sessions never reach live crash reports or analytics.
+4. **Function secrets on the test project** (Edge Functions > Secrets), test values only:
+   - `OPENAI_API_KEY`: a separate OpenAI key with a low monthly limit, so moderation is really checked.
+   - `OPENAI_COACH_API_KEY`: likewise (test accounts use the fake coach, so it can be tiny).
+   - `RESEND_API_KEY`, `MODERATION_ALERT_EMAIL`, `MODERATION_ALERT_FROM`, `SUPPORT_EMAIL`, `SUPPORT_FROM`: a Resend key
+     limited to sending, and an address of yours (never the team inbox, so test alerts don’t look real).
+   - Leave `STRAVA_*`, `GOOGLE_HEALTH_*` and `EXPO_ACCESS_TOKEN` unset: those suites use fakes.
+5. **Tell me it is done.** Nothing else from you: auth needs no changes by hand, and the `GOOGLE_ID_TOKEN` check in
+   `test:social-sign-in` stays optional (it needs the Google client IDs on the test project’s Google provider).
+
+What I set up once it exists, all from scripts that refuse to run unless `SUPABASE_URL` is the test project:
+- Every migration (`db:push`), every edge function, `auth:config` (6-digit code emails, no redirect URLs) and
+  `push:cron` (it sets `PUSH_SEND_SECRET`).
+- Seeded test accounts (a member, an under-18, Squad friends), passwords only in git-ignored `.env.test`, never the
+  live sim-user ones.
+- The live test suites switched to `.env.test`, and `bun run test:rls` run against it.
+- A `simulator` build profile in `apps/mobile/eas.json` (simulator builds, environment `simulator`), so cloud
+  simulators sign in only to the test project.
+
+After that, only `bun run db:push` and `bun run functions:deploy` from main touch live, and the tests never do.
+
 ## The AI coach’s own OpenAI key
 
 The coach, Describe a meal or workout and meal photos now read `OPENAI_COACH_API_KEY`, not the moderation key
@@ -23,35 +69,6 @@ To check:
 - Spoken splits: start a run, lock the screen, and walk or run past 1 km (or 1 mile in miles). The switch is on the
   run's start screen and in Profile > Appearance.
 - The Fuel card: at the bottom of the Fuel tab, on an 18+ account. Join, then leave.
-
-## A separate Supabase test project (before the friends beta)
-
-The live test suites (`test:rls`, `test:functions`, `test:push`, `test:squad` and the rest) make and delete their own
-members in the live database, and the live cron can see what they queue. Before real members arrive, they should
-run against a project of their own. Branches already run them against a local Docker stack (`bun run local:test`,
-see Local stack in `CLAUDE.md`); this project is for the checks run from main after a merge.
-
-1. **Make the project.** supabase.com > New project, in the same organisation, named `4core-test`, region London
-   (as live). The free plan is enough. Keep its database password in your password manager.
-2. **Send me, privately in `.env.test` at the repo root (git-ignored, never in chat):**
-   - `SUPABASE_PROJECT_REF`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `SUPABASE_DB_PASSWORD`
-     for the test project (Project settings > API keys, and Database).
-   - `SUPABASE_ACCESS_TOKEN` can be the same personal token as live.
-   I then apply every migration to it (`bun run db:push`), deploy every function, run `bun run auth:config` and
-   `bun run push:cron`, and change the test scripts to read `.env.test`, refusing to run if `SUPABASE_URL` is the live
-   one.
-3. **Function secrets on the test project** (Edge Functions > Secrets), test values only:
-   - `OPENAI_API_KEY`: a separate OpenAI key with a low monthly limit, so moderation is really checked.
-   - `OPENAI_COACH_API_KEY`: likewise, for the coach and AI logging (test accounts use the fake, so it can be tiny).
-   - `RESEND_API_KEY`, `MODERATION_ALERT_EMAIL`, `MODERATION_ALERT_FROM`, `SUPPORT_EMAIL`, `SUPPORT_FROM`: a Resend key
-     limited to sending, and an address of yours (never the team inbox, so test alerts don’t look real).
-   - Leave `STRAVA_*`, `GOOGLE_HEALTH_*` and `EXPO_ACCESS_TOKEN` unset: those suites use fakes.
-   - `PUSH_SEND_SECRET` is set by `push:cron`.
-4. **Auth:** nothing extra. `auth:config` sets the code emails; the tests make users with the secret key.
-5. **The `GOOGLE_ID_TOKEN` check** in `test:social-sign-in` stays optional: it needs the Google client IDs added to the
-   test project’s Google provider.
-
-After that, only `bun run db:push` and `bun run functions:deploy` from main touch live, and the tests never do.
 
 ## EAS builds (branch `eas-setup`)
 
