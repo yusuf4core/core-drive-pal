@@ -1,0 +1,221 @@
+import { describe, expect, it } from "bun:test";
+import { exerciseById } from "../src/exercises.ts";
+import { buildEnginePlan, defaultPlanAnswers, EVENT_IDS, SESSION_LENGTHS, YOUTH_MAX_MINUTES, YOUTH_MAX_RPE, YOUTH_MIN_PLAN_REPS } from "../src/plan-engine.ts";
+import {
+  addPlanExercise, blankPlan, copyPlan, exerciseLimits, LIMITS, planErrors, planWarnings, removePlanExercise, sessionMinutes, sessionTooLong, updatePlanExercise,
+  youthPlan, youthPlanErrors,
+} from "../src/plan-editor.ts";
+import { estimateSessionMinutes } from "../src/training-plan.ts";
+
+// The plan editor keeps the limits the engine gives an under 18: sessions within 60 minutes, lifting sets of 3 reps or
+// more, and at least 2 reps in reserve. From 18 nothing changes.
+
+const ex = (id) => {
+  const e = exerciseById(id);
+  if (!e) throw new Error(`no exercise ${id}`);
+  return e;
+};
+
+/** Three sessions, each well inside every limit. */
+function shortPlan() {
+  let p = blankPlan("u18");
+  p = addPlanExercise(p, p.days[0].id, ex("back-squat"));
+  p = addPlanExercise(p, p.days[0].id, ex("bench-press"));
+  p = addPlanExercise(p, p.days[1].id, ex("barbell-row"));
+  p = addPlanExercise(p, p.days[2].id, ex("rdl"));
+  return p;
+}
+
+/** Monday’s session made long: 7 exercises of 6 sets with 2 minutes’ rest. */
+function longPlan() {
+  let p = shortPlan();
+  const mon = p.days[0].id;
+  for (const id of ["ohp", "lat-pulldown", "leg-press", "incline-db", "cable-seated-row"]) p = addPlanExercise(p, mon, ex(id));
+  for (let i = 0; i < p.days[0].exercises.length; i++) p = updatePlanExercise(p, mon, i, { sets: 6, restSec: 120 });
+  return p;
+}
+
+const ADULT_AGES = [18, 19, 25, 40, 70];
+
+describe("under 18: no session over 60 minutes", () => {
+  it("blocks saving a session estimated over 60 minutes at 16 and 17, naming the day", () => {
+    const p = longPlan();
+    const min = estimateSessionMinutes(p.days[0].exercises);
+    expect(min).toBeGreaterThan(YOUTH_MAX_MINUTES);
+    expect(YOUTH_MAX_MINUTES).toBe(60);
+    for (const age of [16, 17]) {
+      expect(planErrors(p, age)).toEqual([`Monday’s session runs about ${min} min. At your age, sessions stay within 60 min, so take something out.`]);
+      expect(sessionTooLong(p.days[0], age)).toBe(true);
+      expect(sessionTooLong(p.days[1], age)).toBe(false);
+    }
+  });
+
+  it("lets a session of exactly 60 minutes through", () => {
+    let p = shortPlan();
+    const mon = p.days[0].id;
+    // Add sets until the estimate passes 60, then step back one.
+    let sets = 1;
+    while (estimateSessionMinutes(updatePlanExercise(p, mon, 0, { sets: sets + 1, restSec: 60 }).days[0].exercises) <= 60 && sets < 10) sets++;
+    p = updatePlanExercise(p, mon, 0, { sets, restSec: 60 });
+    expect(estimateSessionMinutes(p.days[0].exercises)).toBeLessThanOrEqual(60);
+    expect(planErrors(p, 16)).toEqual([]);
+  });
+
+  it("counts a long run’s minutes, so it cannot hide in a short estimate", () => {
+    let p = shortPlan();
+    const wed = p.days[1].id;
+    p = addPlanExercise(p, wed, ex("run-minutes"));
+    const at = p.days[1].exercises.length - 1;
+    p = updatePlanExercise(p, wed, at, { sets: 2, repsLow: 40, repsHigh: 40 });
+    // The estimate alone says under 60; the run asks for 80.
+    expect(estimateSessionMinutes(p.days[1].exercises)).toBeLessThan(60);
+    expect(sessionMinutes(p.days[1], 16)).toBe(80);
+    expect(planErrors(p, 16)).toEqual(["Wednesday’s session runs about 80 min. At your age, sessions stay within 60 min, so take something out."]);
+    // From 18 it is the estimate, as before, and nothing blocks.
+    expect(sessionMinutes(p.days[1], 18)).toBe(estimateSessionMinutes(p.days[1].exercises));
+    expect(planErrors(p, 18)).toEqual([]);
+  });
+
+  it("leaves out the 90-minute advice under 18, where the error says it", () => {
+    let p = longPlan();
+    const mon = p.days[0].id;
+    for (let i = 0; i < p.days[0].exercises.length; i++) p = updatePlanExercise(p, mon, i, { sets: 8, restSec: 180 });
+    expect(estimateSessionMinutes(p.days[0].exercises)).toBeGreaterThan(90);
+    expect(planWarnings(p, 30).some((w) => w.includes("Most sessions work best under 75"))).toBe(true);
+    expect(planWarnings(p, 16).some((w) => w.includes("Most sessions work best under 75"))).toBe(false);
+    expect(planErrors(p, 16).some((e) => e.startsWith("Monday’s session runs about"))).toBe(true);
+  });
+});
+
+describe("under 18: no heavy singles or doubles, no sets to failure", () => {
+  it("blocks 1 or 2 reps on a lifting set, and takes 3", () => {
+    const p = shortPlan();
+    const mon = p.days[0].id;
+    expect(YOUTH_MIN_PLAN_REPS).toBe(3);
+    for (const low of [1, 2]) {
+      const q = updatePlanExercise(p, mon, 0, { repsLow: low, repsHigh: low });
+      expect(planErrors(q, 16)).toEqual([`Back squat on Monday: at your age, sets stay at 3 reps or more, so raise the reps.`]);
+      expect(planErrors(q, 18)).toEqual([]);
+    }
+    // A range is judged by its low end.
+    expect(planErrors(updatePlanExercise(p, mon, 0, { repsLow: 2, repsHigh: 5 }), 17)).toHaveLength(1);
+    expect(planErrors(updatePlanExercise(p, mon, 0, { repsLow: 3, repsHigh: 5 }), 17)).toEqual([]);
+  });
+
+  it("blocks fewer than 2 reps in reserve on a lifting set, and takes 2", () => {
+    const p = shortPlan();
+    const mon = p.days[0].id;
+    expect(YOUTH_MAX_RPE).toBe(8);
+    for (const rir of [0, 1]) {
+      const q = updatePlanExercise(p, mon, 1, { rir });
+      expect(planErrors(q, 16)).toEqual(["Barbell bench press on Monday: at your age, leave at least 2 reps in reserve."]);
+      expect(planErrors(q, 18)).toEqual([]);
+    }
+    expect(planErrors(updatePlanExercise(p, mon, 1, { rir: 2 }), 16)).toEqual([]);
+  });
+
+  it("does not judge timed or distance work by reps", () => {
+    let p = shortPlan();
+    const fri = p.days[2].id;
+    p = addPlanExercise(p, fri, ex("front-plank"));
+    p = addPlanExercise(p, fri, ex("run-minutes"));
+    const n = p.days[2].exercises.length;
+    p = updatePlanExercise(p, fri, n - 2, { repsLow: 1, repsHigh: 1 });
+    p = updatePlanExercise(p, fri, n - 1, { repsLow: 2, repsHigh: 2 });
+    expect(planErrors(p, 16)).toEqual([]);
+  });
+});
+
+describe("the steppers stop at the under-18 limits", () => {
+  it("gives a lifting set 3 reps and 2 in reserve at the bottom under 18", () => {
+    for (const age of [16, 17]) {
+      expect(exerciseLimits(ex("back-squat"), age)).toEqual({ ...LIMITS, reps: [3, 50], rir: [2, 5] });
+    }
+  });
+
+  it("gives timed work and every adult exactly the limits from before", () => {
+    expect(exerciseLimits(ex("front-plank"), 16)).toBe(LIMITS);
+    expect(exerciseLimits(ex("run-minutes"), 16)).toBe(LIMITS);
+    for (const age of [...ADULT_AGES, null]) expect(exerciseLimits(ex("back-squat"), age)).toBe(LIMITS);
+  });
+});
+
+describe("unknown age", () => {
+  it("keeps the editor as it was while the profile loads (null), and fails safe on an unreadable age", () => {
+    const p = longPlan();
+    expect(youthPlan(null)).toBe(false);
+    expect(youthPlan(undefined)).toBe(false);
+    expect(planErrors(p, null)).toEqual(planErrors(p));
+    expect(planErrors(p)).toEqual([]);
+    // 0 is what ageOn gives with no birthday; NaN an unreadable one. Both count as under 18, as isYouth in body-metrics.
+    expect(youthPlan(0)).toBe(true);
+    expect(youthPlan(Number.NaN)).toBe(true);
+    expect(planErrors(p, 0)).toHaveLength(1);
+    expect([15, 16, 17, 17.9, 18, 18.1].map(youthPlan)).toEqual([true, true, true, true, false, false]);
+  });
+});
+
+describe("a plan already over a limit", () => {
+  it("opens untouched and can be brought down step by step", () => {
+    let p = longPlan();
+    const mon = p.days[0].id;
+    p = updatePlanExercise(p, mon, 0, { repsLow: 1, repsHigh: 1, rir: 0 });
+    const before = structuredClone(p);
+    const errors = planErrors(p, 16);
+    expect(errors).toHaveLength(3);
+    // Checking changes nothing: the plan is never changed on its own.
+    expect(p).toEqual(before);
+    expect(exerciseLimits(p.days[0].exercises[0], 16).reps[0]).toBe(3);
+    // The member fixes each one: reps up, effort down, then a shorter session.
+    p = updatePlanExercise(p, mon, 0, { repsLow: 3, repsHigh: 5 });
+    p = updatePlanExercise(p, mon, 0, { rir: 2 });
+    expect(planErrors(p, 16)).toHaveLength(1);
+    while (sessionTooLong(p.days[0], 16)) p = removePlanExercise(p, mon, p.days[0].exercises.length - 1);
+    expect(planErrors(p, 16)).toEqual([]);
+  });
+});
+
+describe("adults see no change", () => {
+  it("gives exactly what the editor gave before, for every age from 18", () => {
+    let odd = longPlan();
+    const mon = odd.days[0].id;
+    odd = updatePlanExercise(odd, mon, 0, { repsLow: 1, repsHigh: 1, rir: 0 });
+    for (let i = 1; i < odd.days[0].exercises.length; i++) odd = updatePlanExercise(odd, mon, i, { sets: 10, restSec: 300 });
+    odd = addPlanExercise(odd, odd.days[1].id, ex("run-minutes"));
+    odd = updatePlanExercise(odd, odd.days[1].id, odd.days[1].exercises.length - 1, { sets: 10, repsLow: 50, repsHigh: 50 });
+    for (const p of [shortPlan(), longPlan(), odd, blankPlan("empty")]) {
+      for (const age of ADULT_AGES) {
+        expect(planErrors(p, age)).toEqual(planErrors(p));
+        expect(planWarnings(p, age)).toEqual(planWarnings(p));
+        expect(youthPlanErrors(p, age)).toEqual([]);
+        for (const d of p.days) {
+          expect(sessionMinutes(d, age)).toBe(estimateSessionMinutes(d.exercises));
+          expect(sessionTooLong(d, age)).toBe(false);
+        }
+      }
+    }
+    // The over-90 advice still shows from 18.
+    expect(planWarnings(odd, 30).some((w) => w.includes("Most sessions work best under 75"))).toBe(true);
+  });
+});
+
+describe("every plan the engine makes for a 16 or 17 year old passes the editor’s checks", () => {
+  it("so an under 18 is only stopped by their own edits", () => {
+    const base = defaultPlanAnswers();
+    let plans = 0;
+    const variants = [
+      ...["build", "perform", "maintain", "lean", "lose"].map((goal) => ({ goal })),
+      ...EVENT_IDS.map((id) => ({ goal: "event", event: { id, date: "2027-03-20", level: {} } })),
+    ];
+    for (const age of [16, 17]) for (const experience of ["beginner", "advanced"]) for (const equipment of ["gym", "bodyweight"]) for (const sessionMinutes of SESSION_LENGTHS) for (const days of [2, 4, 6]) for (const v of variants) {
+      for (const today of v.goal === "event" ? ["2026-12-14", "2027-02-15", "2027-03-15"] : ["2026-12-14"]) {
+        const p = buildEnginePlan({ ...base, ...v, age, experience, equipment, sessionMinutes, days }, { today, startDate: "2026-12-14" });
+        plans++;
+        expect({ age, v, experience, equipment, sessionMinutes, days, today, errors: youthPlanErrors(p.programme, age) }).toEqual({ age, v, experience, equipment, sessionMinutes, days, today, errors: [] });
+        // The copy the editor opens is the same plan.
+        expect(youthPlanErrors(copyPlan(p.programme, "edit"), age)).toEqual([]);
+      }
+    }
+    expect(plans).toBeGreaterThan(1000);
+  });
+});

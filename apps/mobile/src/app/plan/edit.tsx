@@ -1,8 +1,8 @@
 import { t as tx } from "@/lib/i18n";
-import { addDay, movePlanExercise, planErrors, planWarnings, removeDay, removePlanExercise, renameDay, setDayWeekday, updatePlanExercise, WEEKDAY_SHORT } from "@4core/core/plan-editor";
+import { addDay, exerciseLimits, movePlanExercise, planErrors, planWarnings, removeDay, removePlanExercise, renameDay, sessionMinutes, sessionTooLong, setDayWeekday, updatePlanExercise, WEEKDAY_SHORT } from "@4core/core/plan-editor";
+import { ageOn } from "@4core/core/game-replay";
 import type { ProgrammeDay } from "@4core/core/programmes";
 import { weekdaysInOrder } from "@4core/core/week-start";
-import { estimateSessionMinutes } from "@4core/core/training-plan";
 import { router, Stack } from "expo-router";
 import { AlertTriangle, Plus, Trash2 } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { ExerciseList } from "@/components/train/PlanEditing";
 import { useSaveCustomPlan } from "@/data/library";
-import { useActivePlan } from "@/data/queries";
+import { useActivePlan, useProfile } from "@/data/queries";
 import { useWeekSetting } from "@/lib/prefs";
 import { haptic } from "@/lib/haptics";
 import { draftToken, endDraft, updateDraft, useDraft } from "@/lib/plan-draft";
@@ -25,6 +25,7 @@ export default function PlanEditorScreen() {
   const toast = useToast();
   const draft = useDraft();
   const active = useActivePlan();
+  const profile = useProfile();
   const save = useSaveCustomPlan();
   const [scroll, setScroll] = useState(true);
   const [tried, setTried] = useState(false);
@@ -34,8 +35,10 @@ export default function PlanEditorScreen() {
   }, []);
 
   const prog = draft?.kind === "plan" ? draft.programme : null;
-  const warnings = useMemo(() => (prog ? planWarnings(prog) : []), [prog]);
-  const errors = useMemo(() => (prog ? planErrors(prog) : []), [prog]);
+  // The under-18 limits (plan-editor.ts). Null until the profile loads, which keeps the editor as it was.
+  const age = profile.data ? ageOn(profile.data.date_of_birth, Date.now()) : null;
+  const warnings = useMemo(() => (prog ? planWarnings(prog, age) : []), [prog, age]);
+  const errors = useMemo(() => (prog ? planErrors(prog, age) : []), [prog, age]);
 
   if (!prog) {
     return (
@@ -96,7 +99,7 @@ export default function PlanEditorScreen() {
         ) : null}
 
         {prog.days.map((day) => (
-          <DayCard key={day.id} day={day} onDragging={(d) => setScroll(!d)} canRemove={prog.days.length > 1} />
+          <DayCard key={day.id} day={day} age={age} onDragging={(d) => setScroll(!d)} canRemove={prog.days.length > 1} />
         ))}
 
         {prog.days.length < 7 ? <Button label={tx("screens:plan.edit.addASession")} variant="secondary" icon={<Plus size={18} color={c.text} />} onPress={() => updateDraft((p) => addDay(p, 1))} /> : null}
@@ -119,7 +122,7 @@ export default function PlanEditorScreen() {
   );
 }
 
-function DayCard({ day, onDragging, canRemove }: { day: ProgrammeDay; onDragging: (d: boolean) => void; canRemove: boolean }) {
+function DayCard({ day, age, onDragging, canRemove }: { day: ProgrammeDay; age: number | null; onDragging: (d: boolean) => void; canRemove: boolean }) {
   const c = useColours();
   const { weekStart } = useWeekSetting();
   const sets = day.exercises.reduce((n, e) => n + e.sets, 0);
@@ -149,10 +152,12 @@ function DayCard({ day, onDragging, canRemove }: { day: ProgrammeDay; onDragging
           })}
         </View>
       </View>
-      <SectionLabel right={<Text variant="caption" tone="muted">{day.exercises.length ? tx("screens:plan.edit.setAboutMin", { count: sets, estimateSessionMinutes: estimateSessionMinutes(day.exercises) }) : ""}</Text>}>{tx("screens:plan.edit.exercises")}</SectionLabel>
+      {/* Under 18, the time turns red while the session is over 60 minutes; the reason is in Before you save. */}
+      <SectionLabel right={<Text variant="caption" tone={sessionTooLong(day, age) ? "danger" : "muted"}>{day.exercises.length ? tx("screens:plan.edit.setAboutMin", { count: sets, estimateSessionMinutes: sessionMinutes(day, age) }) : ""}</Text>}>{tx("screens:plan.edit.exercises")}</SectionLabel>
       <ExerciseList
         exercises={day.exercises}
         onDragging={onDragging}
+        limitsFor={(e) => exerciseLimits(e, age)}
         onMove={(from, to) => updateDraft((p) => movePlanExercise(p, day.id, from, to))}
         onPatch={(i, patch) => updateDraft((p) => updatePlanExercise(p, day.id, i, patch))}
         onRemove={(i) => updateDraft((p) => removePlanExercise(p, day.id, i))}
