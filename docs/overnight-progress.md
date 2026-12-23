@@ -3,7 +3,7 @@
 Kept by the lead planner (Fable 5.2). Updated after every step. If a session stops, the next one resumes from here:
 read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 00:22 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 00:23 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -181,6 +181,14 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 00:23 UTC: #121 code re-stamp: PASS at `cdcf37a`**
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/121#issuecomment-7973265492)): 4,221 tests, typecheck
+  clean, CI green, 6 of 6 mutations caught. The reviewer’s own sweeps find no wrong date (single edits 11,429, was 80
+  wrong; pairs 1,240,821; unfinished box 31,161), and every real date from 1910 to 2026 is still accepted typed key
+  by key, with one-digit days and months, and pasted in six formats. The only edits that now wait for more typing
+  are the 80 drags across both slashes. One small should-fix: the VoiceOver announcement also fires on ordinary
+  typing of a one-digit day or month (it never reads the date aloud); held to go with whatever the novice test of
+  onboarding finds. Waiting for that novice test (queued), then the UX re-stamp.
 - **23 Dec 00:22 UTC hourly check.** The Meshy session stopped at 23:46 UTC and is **waiting for an answer from
   you in that session** (not idle; no render running). It owns the only copy of the models in its worktree and PR
   #74, so the animation-lead stays held, as before: two writers never share a worktree. It starts once you have
