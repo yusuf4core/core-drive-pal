@@ -11,4 +11,7 @@ export const FEATURES = {
   /** The 4Core playlist list (Show list on the music card). On once every playlist has a real Spotify and Apple Music link
    * in `packages/core/src/music-playlists.ts`, so nobody can open a placeholder. */
   musicPlaylists: false,
+  /** Plan editor extras: Copy to another day under each session and the live Sets a week bars. A big design change,
+   * off until the owner approves it. Preview: fourcore://dev/plan-editor-extras. */
+  planEditorExtras: false,
 } as const;

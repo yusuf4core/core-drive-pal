@@ -1,6 +1,6 @@
 import { t as tx } from "@/lib/i18n";
 import { addDay, movePlanExercise, planErrors, planWarnings, removeDay, removePlanExercise, renameDay, setDayWeekday, updatePlanExercise, WEEKDAY_SHORT } from "@4core/core/plan-editor";
-import type { ProgrammeDay } from "@4core/core/programmes";
+import type { Programme, ProgrammeDay } from "@4core/core/programmes";
 import { weekdaysInOrder } from "@4core/core/week-start";
 import { estimateSessionMinutes } from "@4core/core/training-plan";
 import { router, Stack } from "expo-router";
@@ -10,6 +10,7 @@ import { Alert, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { ExerciseList } from "@/components/train/PlanEditing";
+import { CopyDay, PlanExtrasHint, PlanSetsBars } from "@/components/train/PlanEditorExtras";
 import { useSaveCustomPlan } from "@/data/library";
 import { useActivePlan } from "@/data/queries";
 import { useWeekSetting } from "@/lib/prefs";
@@ -86,6 +87,7 @@ export default function PlanEditorScreen() {
         }}
       />
       <KeyboardScroll scrollEnabled={scroll} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.huge + insets.bottom }}>
+        <PlanExtrasHint />
         <TextField label={tx("screens:plan.edit.planName")} value={prog.name} onChangeText={(name) => updateDraft((p) => ({ ...p, name: name.slice(0, 60) }))} maxLength={60} />
 
         {tried && errors.length ? (
@@ -96,10 +98,12 @@ export default function PlanEditorScreen() {
         ) : null}
 
         {prog.days.map((day) => (
-          <DayCard key={day.id} day={day} onDragging={(d) => setScroll(!d)} canRemove={prog.days.length > 1} />
+          <DayCard key={day.id} day={day} programme={prog} onDragging={(d) => setScroll(!d)} canRemove={prog.days.length > 1} />
         ))}
 
         {prog.days.length < 7 ? <Button label={tx("screens:plan.edit.addASession")} variant="secondary" icon={<Plus size={18} color={c.text} />} onPress={() => updateDraft((p) => addDay(p, 1))} /> : null}
+
+        <PlanSetsBars programme={prog} />
 
         {warnings.length ? (
           <Card style={{ gap: space.sm }}>
@@ -119,7 +123,7 @@ export default function PlanEditorScreen() {
   );
 }
 
-function DayCard({ day, onDragging, canRemove }: { day: ProgrammeDay; onDragging: (d: boolean) => void; canRemove: boolean }) {
+function DayCard({ day, programme, onDragging, canRemove }: { day: ProgrammeDay; programme: Programme; onDragging: (d: boolean) => void; canRemove: boolean }) {
   const c = useColours();
   const { weekStart } = useWeekSetting();
   const sets = day.exercises.reduce((n, e) => n + e.sets, 0);
@@ -158,6 +162,7 @@ function DayCard({ day, onDragging, canRemove }: { day: ProgrammeDay; onDragging
         onRemove={(i) => updateDraft((p) => removePlanExercise(p, day.id, i))}
       />
       <Button label={tx("screens:plan.edit.addExercise")} variant="secondary" icon={<Plus size={18} color={c.text} />} onPress={() => router.push({ pathname: "/library/pick", params: { dayId: day.id } })} />
+      <CopyDay programme={programme} day={day} />
     </Card>
   );
 }
