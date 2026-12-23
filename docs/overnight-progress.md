@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 16:25 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 16:32 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,23 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 16:32 UTC: #143 UX review CHANGES NEEDED at `5cdd06f` on screen (one blocking, small); added to the same fix round.**
+  - [Comment](https://github.com/yusuf4core/core-drive-pal/pull/143#issuecomment-8000363206): a made-up 16 year
+    old and adult on the simulator and local stack, light, dark, largest text; design class small,
+    confirmed. Blocking: a 16 year old who taps the bottom “Save plan” with a rule broken sees nothing
+    happen (a haptic only; the “Before you save” card is at the top, off screen). Main has the same gap,
+    but under 18s will now meet it in normal editing.
+  - Not blocking, in the round: show the card on opening an already-over plan (under 18s only); words with
+    the red time (“over 60”), not colour alone; a caption on a stepper stopped at an under-18 limit.
+  - My decision: the scroll to the card on a blocked save is for everyone, adults included (it is main’s
+    gap too); it is the one thing adults may notice and the PR is to say so.
+  - Works: adults unchanged (1 rep, 0 in reserve, 61 min not red, Save works); an already-over plan opens
+    unchanged and saves once brought down; card and red clear as each problem is fixed. Not seen:
+    VoiceOver, Android.
+  - The reviewer left everything put back (three made-up members deleted, stack stopped, simulator shut
+    down, light, default text size, locks released).
+  - Running: #143 fix round (code and UX items, to be proven on screen), #140 first-time-member test,
+    #142 fix round 1.
 - **23 Dec 16:25 UTC: #143 code review CHANGES NEEDED at `5cdd06f` (two blocking, both about one test); added to the builder’s fix.**
   - [Comment](https://github.com/yusuf4core/core-drive-pal/pull/143#issuecomment-8000140058). Blocking: (1) CI
     is red because the engine-plans test passes 5 s on GitHub (confirmed a timeout, not a wrong result);
