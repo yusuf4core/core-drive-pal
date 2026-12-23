@@ -93,7 +93,7 @@ describe("distance, minutes, rounds and calories", () => {
     const history = [{ id: "h", date: "2026-12-10", week: 1, programmeId: "p", dayId: "d", title: "", durationMin: 1, volumeKg: 0, prs: [], exercises: [{ exerciseId: "sled-push-distance", name: "Weighted sled push", isLower: false, sets: [{ weightKg: 80, reps: 20, rpe: 8, done: true }] }] }];
     const p = prefillSets({ id: "sled-push-distance", name: "Weighted sled push", sets: 2, reps: "40", targetRpe: 8, isLower: false }, { history, feedback: [], age: 30, equipment: [], week: 1, deloadEvery: 0 });
     expect(p.sets).toEqual([{ weightKg: 80, reps: 40 }, { weightKg: 80, reps: 40 }]);
-    expect(exerciseStats(exerciseById("sled-push-distance"), history)).toMatchObject({ bestSet: "20 m · 80 kg", est1RM: null });
+    expect(exerciseStats(exerciseById("sled-push-distance"), history, 30)).toMatchObject({ bestSet: "20 m · 80 kg", est1RM: null });
   });
 });
 

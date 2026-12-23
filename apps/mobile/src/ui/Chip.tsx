@@ -5,9 +5,9 @@ import { radius, space, touch } from "./tokens";
 
 const CHIP_HEIGHT = 36;
 
-type Props = { label: string; selected?: boolean; onPress?: () => void };
+type Props = { label: string; selected?: boolean; onPress?: () => void; accessibilityHint?: string };
 
-export function Chip({ label, selected = false, onPress }: Props) {
+export function Chip({ label, selected = false, onPress, accessibilityHint }: Props) {
   const c = useColours();
   return (
     <Pressable
@@ -15,6 +15,7 @@ export function Chip({ label, selected = false, onPress }: Props) {
       disabled={!onPress}
       accessibilityRole={onPress ? "button" : "text"}
       accessibilityState={{ selected }}
+      accessibilityHint={accessibilityHint}
       // 36 tall to look light in a row of filters; the touch area reaches the 48 the app uses everywhere.
       hitSlop={{ top: (touch - CHIP_HEIGHT) / 2, bottom: (touch - CHIP_HEIGHT) / 2 }}
       style={({ pressed }) => [

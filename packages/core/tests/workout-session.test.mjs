@@ -404,3 +404,27 @@ describe("a weight picked the first time", () => {
     expect(w.exercises[0].sets.map((x) => x.weightKg)).toEqual([40, 40, 45]);
   });
 });
+
+describe("cardio amounts say their unit once", async () => {
+  const { t } = await import("../src/i18n.ts");
+  const { targetText, exerciseTitle, targetSummary } = await import("../src/workout-session.ts");
+  // Plans write cardio amounts with the unit already in them, as the plan engine does.
+  const walk = { id: "walk-minutes", name: "Brisk walk", sets: 1, reps: t("plan:planEngine.min", { min: 40 }), targetRpe: 4, restSec: 0 };
+  const run = { id: "run-minutes", name: "Run", sets: 1, reps: t("plan:planEngine.min", { min: 25 }), targetRpe: 4, restSec: 0 };
+
+  it("does not say min twice", () => {
+    expect(targetText(walk.reps, walk.id, walk.name)).toBe("40 min");
+    expect(targetText(run.reps, run.id, run.name)).toBe("25 min");
+    expect(exerciseTitle(walk.id, walk.name, walk.reps)).toBe("Brisk walk · 40 min");
+    for (const e of [walk, run]) expect(`${exerciseTitle(e.id, e.name, e.reps)} ${targetSummary(e)}`).not.toContain("min min");
+  });
+
+  it("keeps the unit on amounts written without one", () => {
+    expect(targetText("40", "walk-minutes", "Brisk walk")).toBe("40 min");
+    expect(targetText("20-30", "run-minutes", "Run")).toBe("20-30 min");
+    expect(targetText("20-30 min", "run-minutes", "Run")).toBe("20-30 min");
+    expect(targetText("800", "run-distance", "")).toBe("800 m");
+    expect(targetText("1000m", "run-distance", "")).toBe("1,000 m");
+    expect(targetText("8-10", "back-squat", "")).toBe("8-10 reps");
+  });
+});
