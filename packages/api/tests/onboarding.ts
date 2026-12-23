@@ -5,7 +5,7 @@
 // Env: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY.
 import { createClient } from "@supabase/supabase-js";
 import { defaultOnboardingAnswers } from "@4core/core/onboarding-flow";
-import { createFourCoreClient, getActivePlan, saveOnboarding } from "../src/index";
+import { createFourCoreClient, currentPlanAnswers, getActivePlan, rebuildPlanWithAnswers, saveOnboarding } from "../src/index";
 import { TEST_DATA } from "@4core/core/moderation";
 
 const url = need("SUPABASE_URL");
@@ -66,6 +66,16 @@ try {
   const { data: lifts } = await admin.from("known_lifts").select("lift, weight_kg, reps").eq("user_id", userId).order("lift");
   check("best lifts saved, empty rows skipped", JSON.stringify(lifts) === JSON.stringify([{ lift: "pull-up", weight_kg: 0, reps: 6 }, { lift: "squat", weight_kg: 90, reps: 5 }]), lifts);
   check("first glass logged today", water?.length === 1 && water[0]?.amount_ml === 250 && water[0]?.logged_on === localDay(today), water);
+
+  // Plan answers: a new goal reaches the profile (Fuel’s label and targets) and the plan. Lose fat lifts like More
+  // energy, so its plan row says maintain: the profile must still say lose.
+  for (const goal of ["maintain", "lose", "build"] as const) {
+    const outcome = await rebuildPlanWithAnswers(db, { goal }, { today, localDay: localDay(today) });
+    const { data: after } = await admin.from("profiles").select("goal").eq("id", userId).single();
+    const plan = await getActivePlan(db);
+    const shown = await currentPlanAnswers(db);
+    check(`goal changed to ${goal}: profile, plan and answers agree`, outcome.kind === "saved" && after?.goal === goal && plan?.plan.id === outcome.plan.plan.id && shown?.goal === goal, { profile: after?.goal, plan: plan?.plan.name, answers: shown?.goal });
+  }
 } catch (error) {
   check("run", false, error instanceof Error ? error.message : error);
 } finally {

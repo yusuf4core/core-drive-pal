@@ -37,6 +37,23 @@ import { goalsForAge } from "../src/plan-engine.ts";
 const today = new Date(2026, 11, 9);
 const answers = (over = {}) => ({ ...defaultOnboardingAnswers(), dob: { d: "14", m: "03", y: "2000" }, goal: "build", experience: "intermediate", equipment: "gym", sex: "male", heightCm: "182", weightKg: "84", ...over });
 
+describe("Lose fat: the profile’s goal is not the plan’s", () => {
+  it("an adult’s Lose fat plan lifts like More energy, but the profile keeps Lose fat", () => {
+    const r = buildOnboardingResult(answers({ goal: "lose" }), today);
+    expect(r.plan.goal).toBe("maintain");
+    expect(r.goal).toBe("lose");
+    expect(r.plan.name).toBe("Lose fat");
+  });
+  it("every other goal is the same on the profile and the plan", () => {
+    for (const goal of ["build", "perform", "maintain", "lean"]) expect(buildOnboardingResult(answers({ goal }), today).goal).toBe(goal);
+  });
+  it("an under 18 is never given Lose fat, even if it reaches the answers", () => {
+    const r = buildOnboardingResult(answers({ goal: "lose", dob: { d: "14", m: "03", y: "2010" } }), today);
+    expect(r.goal).toBe("maintain");
+    expect(r.plan.name).not.toBe("Lose fat");
+  });
+});
+
 describe("checkBirthday", () => {
   it("accepts 16 and over", () => {
     expect(checkBirthday({ d: "9", m: "12", y: "2010" }, today)).toEqual({ ok: true, dateOfBirth: "2010-12-09", age: 16 });
