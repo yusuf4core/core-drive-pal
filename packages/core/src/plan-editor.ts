@@ -134,12 +134,16 @@ export function saveCheck(c: Pick<EditorChecks, "ageKnown" | "errors">): "fix" |
   return c.ageKnown ? "save" : "wait";
 }
 
+/** “Legs, glutes and chest”: every name, joined by the translated list words. */
+function allNames(names: readonly string[]): string {
+  return names.length > 1 ? t("plan:planEditor.namesAnd", { names: names.slice(0, -1).join(", "), last: names.at(-1) }) : (names[0] ?? "");
+}
+
 /** “Back squat, Bench press and 2 more”: up to three names, then how many more. */
 function nameList(names: readonly string[]): string {
-  const shown = names.slice(0, 3);
-  const more = names.length - shown.length;
-  if (more > 0) return t("plan:planEditor.namesAndMore", { names: shown.join(", "), more });
-  return shown.length > 1 ? t("plan:planEditor.namesAnd", { names: shown.slice(0, -1).join(", "), last: shown.at(-1) }) : (shown[0] ?? "");
+  const more = names.length - 3;
+  if (more > 0) return t("plan:planEditor.namesAndMore", { names: names.slice(0, 3).join(", "), more });
+  return allNames(names);
 }
 
 /**
@@ -362,9 +366,10 @@ function findings(p: Programme, age: number | null): Finding[] {
     const words = MUSCLE_WORDS.filter((w) => [...a].some(([z, n]) => MUSCLE_GROUP[z] === w && n >= NEIGHBOUR_MIN_SETS && (b.get(z) ?? 0) >= NEIGHBOUR_MIN_SETS));
     if (!words.length) continue;
     const key = (w: MuscleWord) => `neighbours:${day}:${day2}:${w}`;
+    // Every muscle is named (six at most), never “and 2 more”.
     out.push({
       keys: words.map(key),
-      text: (shown) => t("plan:planEditor.bothTrainYour", { day: weekdayName(day), day2: weekdayName(day2), muscles: nameList(words.filter((w) => shown.has(key(w))).map((w) => MUSCLE_TEXT[w]())) }),
+      text: (shown) => t("plan:planEditor.bothTrainYour", { day: weekdayName(day), day2: weekdayName(day2), muscles: allNames(words.filter((w) => shown.has(key(w))).map((w) => MUSCLE_TEXT[w]())) }),
     });
   }
   // Under 18 a long session is an error (youthPlanErrors), so the 90-minute advice is left out for them.

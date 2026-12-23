@@ -1,8 +1,8 @@
 // The exercise page shows a library exercise's safety note before its cues. howTo is the one source.
 import { describe, expect, it } from "bun:test";
 import cues from "../languages/en-GB/cues.json" with { type: "json" };
-import { customExerciseFromRow } from "../src/custom-exercises.ts";
-import { EXERCISES, exerciseById } from "../src/exercises.ts";
+import { cuesFor, customExerciseFromRow } from "../src/custom-exercises.ts";
+import { DEFAULT_CUES, EXERCISES, exerciseById } from "../src/exercises.ts";
 import { howTo } from "../src/exercise-library.ts";
 
 const withNote = Object.entries(cues.exercises).filter(([, v]) => typeof v.safety === "string").map(([id, v]) => [id, v.safety]);
@@ -26,6 +26,36 @@ describe("safety notes on the exercise page", () => {
     const row = { id: "11111111-1111-1111-1111-111111111111", name: "Prowler", primary_muscles: ["quads"], secondary_muscles: [], equipment: "machine", kind: "weight_reps" };
     expect(howTo(customExerciseFromRow(row))).toEqual({ cues: [], mistakes: [], general: false, own: true });
     expect(howTo(customExerciseFromRow({ ...row, cues: ["Arms locked"] }))).toEqual({ cues: ["Arms locked"], mistakes: [], general: false, own: true });
+  });
+
+  it("a note never changes the how-to it sits on", () => {
+    for (const [id] of withNote) {
+      const ex = exerciseById(id);
+      const { safety, ...rest } = howTo(ex);
+      expect([id, rest]).toEqual([id, cuesFor(ex)]);
+      expect([id, rest.cues.length > 0]).toEqual([id, true]);
+    }
+  });
+
+  it("a member’s own exercise never shows a note, even if one is set on it", () => {
+    const row = { id: "22222222-2222-2222-2222-222222222222", name: "Sled push", primary_muscles: ["quads"], secondary_muscles: [], equipment: "machine", kind: "weight_reps" };
+    expect("safety" in howTo({ ...customExerciseFromRow(row), safety: "x" })).toBe(false);
+  });
+
+  it("the glute bridge has floor bridge cues of its own and a real safety note", () => {
+    const how = howTo(exerciseById("glute-bridge"));
+    expect(how.general).toBe(false);
+    expect(how.cues[0]).toBe("Lie on your back, knees bent, feet flat on the floor and hip-width apart.");
+    for (const cue of DEFAULT_CUES.hinge) expect(how.cues).not.toContain(cue);
+    expect(how.safety).toBe("Use a mat or a soft floor. Stop if your lower back aches.");
+    // Still not a home option, so bodyweight plans treat it as before.
+    expect(exerciseById("glute-bridge").home).toBeUndefined();
+  });
+
+  it("the Nordic negative note agrees with its cues: something heavy or a helper", () => {
+    const how = howTo(exerciseById("nordic-negative"));
+    expect(how.cues[0]).toContain("held by someone");
+    expect(how.safety).toBe("Anchor your heels under something heavy that can’t move, or have someone hold them. Start with 3 to 5 slow reps.");
   });
 
   it("the notes are short and in the app’s voice", () => {

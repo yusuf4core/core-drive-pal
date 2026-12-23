@@ -24,4 +24,11 @@ describe("exercise page safety note", () => {
     expect(page).toContain('accessible accessibilityLabel={t("screens:library.id.beforeYouStartSpoken", { note: how.safety })}');
     expect(page).toContain('t("screens:library.id.beforeYouStart")');
   });
+
+  test("keeps the general cues line for exercises without cues of their own, after the note", () => {
+    const line = '{how.general ? <Text variant="caption" tone="muted">{t("screens:library.id.generalCuesForThisKind")}</Text> : null}';
+    expect(page).toContain(line);
+    expect(page.indexOf(line)).toBeGreaterThan(page.indexOf("{how.safety ? ("));
+    expect(page.indexOf(line)).toBeLessThan(page.indexOf("how.cues.map("));
+  });
 });
