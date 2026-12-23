@@ -159,3 +159,17 @@ npx --yes eas-cli@latest simulator:list --limit 5   # yours STOPPED
 - Two sessions at once: the tools allow it (`simulator:start --force` defaults to true, `.env.eas-simulator` is per
   folder). Another agent's iOS session ran beside this one without either breaking. The dotenv is per folder, so
   never run two sessions from the same `apps/mobile`. The one-lock-per-platform rule is about cost, not a tool limit.
+
+## Added 23 Dec: from the session that owns the widgets and Live Activity PRs (not proven by the lead’s agents)
+
+- Android: before a notification can show, grant it: `$AD settings permission grant notifications --platform android`.
+  A text-size change on Android restarts the app.
+- Android: if the dev-menu sheet is still up when a preview link is opened, the link is lost: press Continue first.
+- iOS widgets: `$AD open com.apple.springboard --platform ios`, then the home screen’s edit menu > Add Widget, search
+  4Core. iPhone widget and Live Activity layouts are bundled into the build, so a JavaScript change to them needs a
+  new iOS build; Android widget layouts come from Metro.
+- iOS Live Activities: the first one asks “Allow Live Activities from 4Core?” on the lock screen (the app’s own
+  prompt; allow it).
+- The sample screens in the batch builds: `fourcore://dev/home-widget?view=sample|full|new|signed-out` and
+  `fourcore://dev/outside?view=rest|rest-over|run|paused|end` (only on `claude/sim-test-batch`’s JavaScript).
+

@@ -220,6 +220,14 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 11:05 UTC: the other session’s cloud checks of #86, #113 and #115 (as it reports them; not checked by the
+  lead).** Both batch builds are finished and stay the batch’s builds (iOS `2e71cfe2`, Android `0a5461bd`; no
+  rebuild planned; build count for the batch: 2). iPhone: widgets small and medium, and the rest and run Live
+  Activities, good in light and dark. Android: rest, run and paused notifications good. One real bug found and fixed
+  on #113 (`997bd5a`: Android widget rings ignored their size), JavaScript only. Android widgets do not redraw on a
+  theme switch until their next update (noted on #113). #115’s Kotlin compiles for the first time; its media
+  controls are still not checked on a device. `claude/sim-test-batch` is at `f79627c`. Its tips are added to the
+  cloud simulator recipe. The entries for #86, #113 and #115 in the owner’s list get this in the next docs PR.
 - **23 Dec 11:05 UTC: #133 merged; #134 code PASS; three PRs up to date and being re-stamped; the list update is #138.**
   - **#133 Follow-ups 7: MERGED by the lead at 11:00 UTC (merge `238e8c6`).** The builder’s test-only fix
     (`2b9c15f`: the guard’s router.push mutant no longer depends on one import line; one file, checked by the lead)
