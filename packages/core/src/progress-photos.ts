@@ -2,6 +2,7 @@
 // and a monthly reminder. Copy talks about consistency and numbers, never appearance.
 import { t, translatedLabels } from "./i18n.ts";
 import { bestLifts, type MapSet } from "./muscle-map.ts";
+import { showsOneRepMax } from "./exercise-library.ts";
 import type { Sex } from "./goals.ts";
 import type { StandardLift } from "./strength-standards.ts";
 
@@ -79,6 +80,8 @@ export function compareRows(before: PhotoDay, after: PhotoDay, sets: MapSet[], w
       line: compareLine(before.bodyweightKg, after.bodyweightKg),
     });
   }
+  // Under 18s get no max lifts: bodyweight only.
+  if (!showsOneRepMax(who.age)) return rows;
   const at = (d: PhotoDay) => bestLifts({ ...who, bodyweightKg: d.bodyweightKg ?? who.bodyweightKg, today: d.date, sets });
   const a = at(before);
   const b = at(after);

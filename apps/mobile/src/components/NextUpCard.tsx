@@ -6,11 +6,15 @@ import { router } from "expo-router";
 import { Dumbbell, Footprints, Timer } from "lucide-react-native";
 import { View } from "react-native";
 import { useDisplay } from "@/lib/display";
+import { useProfile } from "@/data/queries";
+import { localDateKey } from "@4core/core/data";
 import { Card, ChevronRight, Chip, space, Text, useColours } from "@/ui";
 
 export function NextUpCard({ next, planName }: { next: NextUp | null; planName: string | null }) {
   const c = useColours();
   const { logButtonSide } = useDisplay();
+  const created = useProfile().data?.created_at;
+  const joinedOn = created ? localDateKey(new Date(created)) : null;
 
   if (!planName || !next) {
     return (
@@ -45,7 +49,7 @@ export function NextUpCard({ next, planName }: { next: NextUp | null; planName: 
         <ChevronRight size={20} color={c.textMuted} />
       </View>
       <Text variant="caption" tone="muted">
-        {nextUpLine(next, planName)}
+        {nextUpLine(next, planName, joinedOn)}
       </Text>
     </Card>
   );

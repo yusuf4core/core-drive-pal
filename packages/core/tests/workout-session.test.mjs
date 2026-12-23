@@ -404,3 +404,47 @@ describe("a weight picked the first time", () => {
     expect(w.exercises[0].sets.map((x) => x.weightKg)).toEqual([40, 40, 45]);
   });
 });
+
+describe("cardio amounts say their unit once", async () => {
+  const { t } = await import("../src/i18n.ts");
+  const { targetText, exerciseTitle, targetSummary } = await import("../src/workout-session.ts");
+  // Plans write cardio amounts with the unit already in them, as the plan engine does.
+  const walk = { id: "walk-minutes", name: "Brisk walk", sets: 1, reps: t("plan:planEngine.min", { min: 40 }), targetRpe: 4, restSec: 0 };
+  const run = { id: "run-minutes", name: "Run", sets: 1, reps: t("plan:planEngine.min", { min: 25 }), targetRpe: 4, restSec: 0 };
+
+  it("does not say min twice", () => {
+    expect(targetText(walk.reps, walk.id, walk.name)).toBe("40 min");
+    expect(targetText(run.reps, run.id, run.name)).toBe("25 min");
+    expect(exerciseTitle(walk.id, walk.name, walk.reps)).toBe("Brisk walk · 40 min");
+    for (const e of [walk, run]) expect(`${exerciseTitle(e.id, e.name, e.reps)} ${targetSummary(e)}`).not.toContain("min min");
+  });
+
+  it("keeps the unit on amounts written without one", () => {
+    expect(targetText("40", "walk-minutes", "Brisk walk")).toBe("40 min");
+    expect(targetText("20-30", "run-minutes", "Run")).toBe("20-30 min");
+    expect(targetText("20-30 min", "run-minutes", "Run")).toBe("20-30 min");
+    expect(targetText("800", "run-distance", "")).toBe("800 m");
+    expect(targetText("1000m", "run-distance", "")).toBe("1,000 m");
+    expect(targetText("8-10", "back-squat", "")).toBe("8-10 reps");
+  });
+
+  it("strips the unit only when it follows a number or a space, so a longer unit is never cut short", () => {
+    // “km” ends in “m” and “kcal” in “cal”, but neither is the plan’s own unit word after a number.
+    expect(targetText("5 km", "run-distance", "")).toBe("5 km");
+    expect(targetText("5km", "run-distance", "")).toBe("5km");
+    expect(targetText("15 kcal", "row-calories", "")).toBe("15 kcal");
+    // The unit word itself, after a number or a space, is said once.
+    expect(targetText("15 cal", "row-calories", "")).toBe("15 cal");
+    expect(targetText("40min", "run-minutes", "Run")).toBe("40 min");
+  });
+
+  it("keeps an amount that ends in a word as written, adding no unit", () => {
+    expect(targetText("AMRAP", "run-distance", "")).toBe("AMRAP");
+    expect(targetText("40 minutes", "run-minutes", "Run")).toBe("40 minutes");
+    expect(targetText("40 mins", "run-minutes", "Run")).toBe("40 mins");
+    expect(targetText("12 each side", "bench-rounds-12", "")).toBe("12 each side");
+    expect(targetText("6 rounds", "bench-rounds-12", "")).toBe("6 rounds");
+    // Spaces round the amount are not part of it.
+    expect(targetText(" 40 min ", "run-minutes", "Run")).toBe("40 min");
+  });
+});
