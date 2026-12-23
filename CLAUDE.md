@@ -129,11 +129,12 @@ bunx expo install <package>
   (snapshot-tested), and `lib/share-image.ts` saves the SVG at exactly 1080 x 1920 or 1080 x 1350. After changing a
   card on purpose: `bun test tests/share-cards.test.ts -u`. Instagram shows once `EXPO_PUBLIC_META_APP_ID` is set
   and Instagram is on the phone, and always gets the Story size. Never use or store the Meta app secret.
-- Music: each app that can be controlled is a `MusicPlayer` (`src/lib/music/types.ts`). Spotify needs
-  `EXPO_PUBLIC_SPOTIFY_CLIENT_ID`, Apple Music needs `FEATURES.appleMusicKit`. In the simulator, start Metro with
-  `EXPO_PUBLIC_FAKE_MUSIC=1` (or `free`, `no-device`, `not-invited`).
-- Spotify is a Personal tier app until Business access is approved: only testers on its dashboard allowlist connect.
-  Sign-in is PKCE, with no client secret anywhere. `SPOTIFY_SCOPES` is fixed by a test.
+- Music: each app that can be controlled is a `MusicPlayer` (`src/lib/music/types.ts`). On Android, every audio app
+  through its media session (`modules/media-controls`, `src/lib/music/media-session.ts`), once the member gives
+  notification access after a one-line primer; the listener service reads no notifications. Apple Music on iPhone
+  needs `FEATURES.appleMusicKit`. In the simulator, start Metro with `EXPO_PUBLIC_FAKE_MUSIC=1` (or `no-device`).
+- No Spotify Web API (Spotify grants it only from 250k monthly users): no sign-in and no client ID, which a test
+  checks. Spotify keeps OPEN SPOTIFY and GET SPOTIFY FREE, and on Android is controlled like any other app.
 - Squad: rules in `packages/core/src/squad.ts`, `league-week.ts` and `moderation.ts`, calls in `packages/api/src/squad.ts`,
   screens in `src/app/squad` and `src/components/squad`. Posts and comments only go through the `squad` edge function,
   which runs the word filter and strips photo metadata. Food, body and health data never appear in Squad.
@@ -229,7 +230,7 @@ bunx expo install <package>
   and 2 weigh-ins each. At most 150 kcal a week, never below the safe floor. Apply or Keep, saved in `plan_checkins`;
   calories never change on their own. Adaptive training (`adaptive-training.ts`): lighter sessions after hard weeks,
   low recovery or a break, load held or cut after misses, and fewer days only on the member's tap.
-- Our own native code is in `apps/mobile/modules` (Instagram Stories, MusicKit): a change there needs a new build.
+- Our own native code is in `apps/mobile/modules` (Instagram Stories, MusicKit, media controls): a change there needs a new build.
 - Profile (`src/app/profile.tsx`, opened from the profile picture) is also the settings screen: header, Progress, the settings
   groups, Help, Subscription, About and Sign out. There is no separate Settings screen; `/settings` redirects to it.
 - Each tab is its own native stack (`TabStack`) with a large title that collapses into a glass bar.

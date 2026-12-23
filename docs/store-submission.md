@@ -303,15 +303,16 @@ Draft text, describing the plan rather than code: check every sentence against t
 Demo video: the primer, Android’s contacts sheet, the matched friends list, and that declining still lets the member
 add friends by username.
 
-### 3.7 Notification access (only once built)
+### 3.7 Notification access
 
-Not in the app today. Android media controls are plan item G6 and need `BIND_NOTIFICATION_LISTENER_SERVICE`, which Play
-reviews closely. Draft text, describing the plan rather than code: check every sentence against the build when G6
-ships.
+Android media controls (`modules/media-controls`) use a `NotificationListenerService` bound with
+`BIND_NOTIFICATION_LISTENER_SERVICE`, which Play reviews closely. It overrides nothing that reads a notification: it is
+only what Android asks for before `MediaSessionManager.getActiveSessions`.
 
-> 4Core asks for notification access only when a member turns on music controls for apps other than Spotify, after a
-> screen that explains why. It reads only the active media session (track name, artist and play state) so the member
-> can play, pause and skip during a workout. It never reads, stores or sends the content of other notifications, and
+> 4Core asks for notification access only when a member turns on music controls, after a one-line message that
+> explains why. It reads only the chosen music app's active media session (title, artist, album, artwork, whether it
+> is playing, and which of play, pause, next and previous the app allows) so the member can play, pause and skip
+> during a workout. The artwork is kept only in the app's cache while it is shown. It never reads, stores or sends the content of other notifications, and
 > never reads listening history.
 
 Demo video: the primer, Android’s Notification access screen, music controls in a workout, and turning it off.
@@ -357,7 +358,7 @@ Apple’s questionnaire was rebuilt in 2025 (ratings 4+, 9+, 13+, 16+, 18+). Che
 | Health or wellness topics | Yes | Fitness, nutrition, sleep, body metrics; eating disorder signposts (Beat, Samaritans) |
 | User-generated content | Yes | Posts, comments, photos, group names, with report, block and moderation |
 | Messaging and chat | Yes | Private chats between friends and in groups |
-| Unrestricted web access | No | No web view or address bar. Only fixed links open, in a browser sheet or another app: help, privacy, terms, the delete-account page, licences, Strava, Google Health and Spotify sign-in, Google Health setup, the evidence links in Why this plan and How it’s worked out, support lines (Beat, Samaritans, Shout), playlist links, the store pages (Spotify, rating, manage subscriptions) and the support email |
+| Unrestricted web access | No | No web view or address bar. Only fixed links open, in a browser sheet or another app: help, privacy, terms, the delete-account page, licences, Strava and Google Health sign-in, Google Health setup, the evidence links in Why this plan and How it’s worked out, support lines (Beat, Samaritans, Shout), playlist links, the store pages (Spotify, rating, manage subscriptions) and the support email |
 | Advertising | No |  |
 | Parental controls | No |  |
 | Age assurance | Self-declared date of birth, 16+ enforced | `profiles_minimum_age` |
@@ -468,8 +469,8 @@ second account you make by hand, or you send a friend request to the demo accoun
 - Health Connect (Android, `FEATURES.healthConnect`, off on `main`; on in #84).
 - The 4Core playlist list (`FEATURES.musicPlaylists`, off).
 - Share to Instagram Stories (only with `EXPO_PUBLIC_META_APP_ID` and Instagram installed).
-- Spotify: only accounts on the Spotify dashboard allowlist can connect (Personal tier; from `CLAUDE.md`, Unverified in code). A reviewer’s Spotify sign-in
-  will fail unless added. Say so in the notes, or hide the row for the review build (section 8).
+- Music controls on Android need notification access, which the reviewer gives in Android settings when the music card
+  asks. On iPhone the card opens the music app.
 - Strava: the athlete limit is 1 until Strava raises it, so the reviewer cannot connect (Unverified: a Strava dashboard
   setting, not in the repo).
 - Google Health: capped at 90 listed test users until Google verification (Unverified: a Google Cloud setting, not in
@@ -655,8 +656,7 @@ shows in onboarding.
 16. **Apple Health wording.** Fixed on `main` by #89: member copy names only Strava, Google Health and Health Connect
     (`packages/core/tests/unbuilt-integrations.test.mjs`), and the seed labels Jake’s sleep `google_health`
     (`packages/api/scripts/seed-member.ts`). Make the review build from a `main` that includes #89.
-17. **Spotify for the reviewer.** Add Apple’s and Google’s review accounts to the Spotify allowlist (you would need
-    their emails), hide the Spotify row in the review build, or explain it in the notes?
+17. **Spotify for the reviewer.** Not needed any more: there is no Spotify sign-in.
 18. **Friends for the demo account.** The seed makes none. Make a second account by hand and friend Jake, so Squad
     has something to show?
 19. **4Core Plus “Coming soon” and Restore purchases.** Keep them for review, or hide until something is sold?

@@ -8,8 +8,8 @@ import { SheetScreen } from "@/components/fuel/SheetScreen";
 import { AppIcon } from "@/components/music/AppIcon";
 import { useMusicProblem } from "@/components/music/MusicPlayer";
 import { haptic } from "@/lib/haptics";
-import { capability, chooseApp, disconnectApp, openApp, useInstalledApps, useMusic } from "@/lib/music";
-import { Button, radius, space, Text, useColours } from "@/ui";
+import { capability, chooseApp, hasMediaControls, openApp, useInstalledApps, useMusic } from "@/lib/music";
+import { radius, space, Text, useColours } from "@/ui";
 
 /** "Audio apps": pick the one to use. Ones 4Core can control connect; the rest open. */
 export default function AudioAppsScreen() {
@@ -29,7 +29,7 @@ export default function AudioAppsScreen() {
     if (capability(id) === "open") await openApp(id);
     setBusy(null);
     problem(kind, id);
-    if ((!kind || kind === "not-invited") && router.canGoBack()) router.back();
+    if (!kind && router.canGoBack()) router.back();
   };
 
   return (
@@ -38,7 +38,7 @@ export default function AudioAppsScreen() {
         {AUDIO_APPS.map((a) => {
           const here = installed === null || installed.includes(a.id);
           const on = music.active === a.id;
-          const line = capabilityLine(a.id, { capability: capability(a.id), installed: here, free: on && music.free, unavailable: on && music.unavailable });
+          const line = capabilityLine(a.id, { capability: capability(a.id), installed: here });
           return (
             <Pressable key={a.id} disabled={!here} onPress={() => void choose(a.id)} accessibilityRole="radio" accessibilityState={{ checked: on, disabled: !here, busy: busy === a.id }} accessibilityLabel={`${a.label}. ${line}`} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.lg, borderRadius: radius.inner, backgroundColor: c.surface2, borderWidth: 1, borderColor: on ? c.accentText : "transparent", opacity: pressed ? 0.75 : 1 })}>
               <View style={{ opacity: here ? 1 : 0.4 }}><AppIcon id={a.id} size={32} /></View>
@@ -52,7 +52,7 @@ export default function AudioAppsScreen() {
         })}
       </View>
       <Text variant="caption" tone="muted">{t("screens:music.apps.n4coreShowsWhatIsPlaying")}</Text>
-      {music.active === "spotify" && music.connected ? <Button label={t("screens:music.apps.disconnectSpotify")} variant="ghost" onPress={() => void disconnectApp("spotify")} /> : null}
+      {hasMediaControls ? <Text variant="caption" tone="muted">{t("screens:music.apps.turnOffAccess")}</Text> : null}
     </SheetScreen>
   );
 }

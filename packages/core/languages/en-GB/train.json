@@ -572,8 +572,6 @@
     "amazonMusic": "Amazon Music",
     "youtubeMusic": "YouTube Music",
     "notOnThisPhone": "Not on this phone",
-    "opensTheAppControlsNeed": "Opens the app. Controls need Premium",
-    "playPauseAndSkipHere": "Play, pause and skip here with Premium",
     "playPauseAndSkipHere2": "Play, pause and skip here",
     "opensTheApp": "Opens the app",
     "todaySPlaylistAndYour": "Today’s playlist, and your pick last time",
@@ -582,12 +580,11 @@
     "alsoSuitsThisSession": "Also suits this session",
     "openSpotify": "OPEN SPOTIFY",
     "getSpotifyFree": "GET SPOTIFY FREE",
-    "isnTAvailableForYour": "{{app}} isn’t available for your account yet",
-    "controlsNeedPremiumYouCan": "Controls need {{app}} Premium. You can still open {{app}}.",
     "openingStartASongThen": "Opening {{app}}. Start a song, then come back.",
-    "connectAgainToControlIt": "Connect {{app}} again to control it here.",
+    "connectAgainToControlIt": "Notification access is off. Tap Control {{app}} here to turn it back on.",
     "isBusyTryAgainIn": "{{app}} is busy. Try again in a moment.",
     "noConnectionTryAgainIn": "No connection. Try again in a moment.",
+    "accessStillOff": "Notification access is still off, so 4Core can’t control {{app}}. Tap Control {{app}} here to turn it on.",
     "couldNotDoThat": "{{app}} could not do that."
   },
   "progressPhotos": {
