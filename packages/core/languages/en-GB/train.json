@@ -451,7 +451,23 @@
   "exerciseLibrary": {
     "repsKgHelp": "{{reps}} reps · {{weightKg}} kg help",
     "lastDoneToday": "Last done today",
-    "lastDone": "Last done {{d}} {{month}}{{value}}"
+    "lastDone": "Last done {{d}} {{month}}{{value}}",
+    "seconds": "{{sec}} sec",
+    "secondsWithLoad": "{{sec}} sec · {{load}}",
+    "empty": {
+      "reps": "Not done yet. Your most reps show here once you log it.",
+      "time": "Not done yet. Your longest time shows here once you log it.",
+      "distance": "Not done yet. Your longest distance shows here once you log it.",
+      "count": "Not done yet. Your best shows here once you log it.",
+      "stretch": "Not done yet. Your time and sessions show here once you log it."
+    },
+    "best": {
+      "reps": "Most reps",
+      "time": "Longest time",
+      "distance": "Longest distance",
+      "count": "Best",
+      "stretch": "Longest time"
+    }
   },
   "howWorkedOut": {
     "set_one": "{{count}} set",
