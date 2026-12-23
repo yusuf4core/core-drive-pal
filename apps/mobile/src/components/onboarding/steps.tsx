@@ -17,6 +17,8 @@ import {
   DOB_DIGITS,
   dobDropped,
   dobFromEvent,
+  dobKeyIgnored,
+  dobOldText,
   dobProblem,
   dobReadBack,
   dobText,
@@ -51,14 +53,14 @@ import { BODY_RESPONSE_QUESTION, BODY_RESPONSES } from "@4core/core/body-respons
 import { BodyResponseHeading } from "@/components/BodyResponseInfo";
 import { Check, MailCheck } from "lucide-react-native";
 import { LanguageList, languagePickerShown, useLanguageName } from "@/components/LanguageList";
-import { useRef, useState } from "react";
-import { AccessibilityInfo, Platform, useWindowDimensions, View } from "react-native";
+import { useRef, useState, type ComponentRef } from "react";
+import { AccessibilityInfo, Platform, useWindowDimensions, View, type TextInput } from "react-native";
 import { EmailCodeForm } from "@/components/EmailCodeForm";
 import { BestLiftsForm } from "@/components/progress/BestLiftsForm";
 import { knownLiftsFromForm, MAX_REPS_FOR_1RM } from "@4core/core/muscle-map";
 import { FourMark } from "@/components/FourMark";
 import { HexRing } from "@/components/HexRing";
-import { Button, Chip, ErrorText, firstError, fixed, isAccessibilityTextSize, radius, SegmentedControl, Sheet, space, useColours, Text, TextField, useFieldChain } from "@/ui";
+import { Button, Chip, ErrorText, firstError, fixed, isAccessibilityTextSize, radius, SegmentedControl, Sheet, space, useColours, Text, TextField, useFieldChain, type Chained } from "@/ui";
 import { setPrefs, useUnits, useWeekSetting } from "@/lib/prefs";
 import { dayLabelToWeekday } from "@4core/core/programmes";
 import { inWeekOrder } from "@4core/core/week-start";
@@ -119,16 +121,38 @@ export function BirthdayStep({ frame, a, update, error, attempt, onNext, canGo }
   const [cursor, setCursor] = useState<{ start: number; end: number } | undefined>(undefined);
   // A fast second key can land on the box's old text before it is redrawn (dobFromEvent in core). So the text the last
   // event carried, and the birthday it gave, are kept here: the last render may not have caught up yet.
-  const lastTyped = useRef<string | null>(null);
+  // Kept only briefly (dobOldText): a selection replaced or a paste later on is read on the text shown.
+  const lastChange = useRef<{ text: string; at: number } | null>(null);
   const latest = useRef(a.dob);
   latest.current = a.dob;
+  const box = useRef<ComponentRef<typeof TextInput> | null>(null);
+  // The chain's ref, and the box kept here too, to put the cursor back after an ignored key.
+  const fromChain = field(0);
+  const chained: Chained = {
+    ...fromChain,
+    ref: (input) => {
+      fromChain.ref(input);
+      box.current = input;
+    },
+  };
   const type = (typed: string) => {
-    const next = dobFromEvent(latest.current, lastTyped.current, typed);
-    lastTyped.current = typed;
+    const now = Date.now();
+    const old = dobOldText(lastChange.current, now);
+    const ignored = dobKeyIgnored(latest.current, old, typed);
+    const next = dobFromEvent(latest.current, old, typed);
+    lastChange.current = { text: typed, at: now };
     latest.current = next;
     const shown = dobText(next);
     const changed = shown.replace(/\D/g, "") !== typed.replace(/\D/g, "").slice(0, DOB_DIGITS);
     setCursor(changed ? { start: shown.length, end: shown.length } : undefined);
+    // An ignored key keeps the text the same, so the selection above may not be sent again, while the key itself moved
+    // the native cursor. Put it at the end once the box is redrawn, unless another key has come in since. Only a key on
+    // the old text is ever ignored: a deliberate edit on the box as shown is read as usual and keeps its cursor.
+    if (ignored) {
+      requestAnimationFrame(() => {
+        if (latest.current === next) box.current?.setSelection(shown.length, shown.length);
+      });
+    }
     // Only when digits were dropped by an edit in the middle (dobDropped, never for a 0 added to a one-digit day or
     // month): VoiceOver says what the box still needs. iOS ignores the hint's live region; Android reads it there.
     const spoken = dobDropped(next, typed) && Platform.OS === "ios" ? continueHint("birthday", { ...a, dob: next }) : null;
@@ -144,7 +168,7 @@ export function BirthdayStep({ frame, a, update, error, attempt, onNext, canGo }
         </View>
         <View style={{ gap: space.sm }}>
           <BigField
-            {...field(0)}
+            {...chained}
             label={tx("screens:onboarding.steps.dayMonthYear")}
             accessibilityLabel={tx("screens:onboarding.steps.birthdayField")}
             value={dobText(a.dob)}

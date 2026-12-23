@@ -46,5 +46,7 @@ describe("the onboarding preview writes nothing", () => {
   test("the preview works out ages from today, not a fixed year", () => {
     expect(code(preview)).not.toMatch(/\b20\d\d\b/);
     expect(code(preview)).toMatch(/new Date\(\)/);
+    // 29 February is clamped to the last day of the month in the birthday's own year.
+    expect(code(preview)).toMatch(/Math\.min\(ago\.getDate\(\), new Date\(y, m \+ 1, 0\)\.getDate\(\)\)/);
   });
 });

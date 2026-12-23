@@ -20,11 +20,17 @@ export default function OnboardingPreview() {
   return <Preview key={JSON.stringify(params)} params={params} />;
 }
 
-/** A birthday that makes the member `age` today: a month before today’s date, that many years ago. */
+/**
+ * A birthday that makes the member `age` today: a month before today’s date, that many years ago. 29 February becomes
+ * the 28th in a year that has none.
+ */
 function birthdayForAge(age: number): OnboardingAnswers["dob"] {
-  const d = new Date();
-  d.setDate(d.getDate() - 30);
-  return { d: String(d.getDate()).padStart(2, "0"), m: String(d.getMonth() + 1).padStart(2, "0"), y: String(d.getFullYear() - age) };
+  const ago = new Date();
+  ago.setDate(ago.getDate() - 30);
+  const y = ago.getFullYear() - age;
+  const m = ago.getMonth();
+  const day = Math.min(ago.getDate(), new Date(y, m + 1, 0).getDate());
+  return { d: String(day).padStart(2, "0"), m: String(m + 1).padStart(2, "0"), y: String(y) };
 }
 
 function Preview({ params }: { params: Params }) {

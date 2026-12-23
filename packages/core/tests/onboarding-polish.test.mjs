@@ -16,6 +16,9 @@ import {
   dobDropped,
   dobFromEvent,
   dobHint,
+  dobKeyIgnored,
+  dobOldText,
+  DOB_OLD_TEXT_MS,
   dobProblem,
   dobReadBack,
   dobText,
@@ -286,6 +289,100 @@ describe("a fast second key on the box’s old text never moves digits (dobFromE
     expect(dobText(part)).toBe("14/0");
     // After the redraw the member deletes again, on the text shown.
     expect(dobText(dobFromEvent(part, "14/0/1990", "14/"))).toBe("14");
+  });
+  it("reads a slow key on the redrawn box as a key, never as one on the old text (14/0, then 9)", () => {
+    const full = typeKeys("14031990");
+    // 03/1 selected in 14/03/1990 and 0 typed: the box keeps 14/0.
+    const typed = "14/0990";
+    const part = dobFromEvent(full, "14/03/1990", typed);
+    expect(dobText(part)).toBe("14/0");
+    // Then 9 at the end, after the redraw: 14/09 is one key on the text shown, not a Delete on the old text.
+    expect(dobText(dobFromEvent(part, typed, "14/09"))).toBe("14/09");
+    expect(dobText(dobFromEvent(part, "14/090", "14/09"))).toBe("14/09");
+  });
+  it("applies a fast Delete at the end of a rewritten box to the text shown", () => {
+    const full = typeKeys("14031990");
+    const typed = "14/0990";
+    const part = dobFromEvent(full, "14/03/1990", typed);
+    // The Delete lands on the old text 14/0990 before the redraw: it takes the last character of 14/0, as a slow one would.
+    const fast = dobFromEvent(part, typed, "14/099");
+    expect(fast).toEqual(typeDob(part, "14/"));
+    expect(dobText(fast)).not.toBe("14/0");
+    expect(dobKeyIgnored(part, typed, "14/099")).toBe(false);
+  });
+  it("says when a key was ignored, so the cursor can go back to the end, and only then", () => {
+    const start = { d: "15", m: "04", y: "1994" };
+    // First Delete after 04: the box keeps 15/0. The second, fast, lands in the middle of the old text 15/0/1994.
+    const first = "15/0/1994";
+    const part = dobFromEvent(start, "15/04/1994", first);
+    expect(dobText(part)).toBe("15/0");
+    expect(dobKeyIgnored(part, first, "15//1994")).toBe(true);
+    expect(dobFromEvent(part, first, "15//1994")).toBe(part);
+    // A key on the box as shown (a deliberate edit in the middle, or typing on) is never ignored.
+    expect(dobKeyIgnored(part, first, "1/0")).toBe(false);
+    expect(dobKeyIgnored(part, first, "15/05")).toBe(false);
+    expect(dobKeyIgnored(part, null, "15/")).toBe(false);
+    expect(dobKeyIgnored(part, "15/0", "1/0")).toBe(false);
+  });
+
+  it("keeps the old text only briefly, so a later selection or paste is read on the text shown", () => {
+    const last = { text: "14/0990", at: 1000 };
+    expect(dobOldText(null, 1000)).toBe(null);
+    expect(dobOldText(last, 1000)).toBe("14/0990");
+    expect(dobOldText(last, 1000 + DOB_OLD_TEXT_MS - 1)).toBe("14/0990");
+    expect(dobOldText(last, 1000 + DOB_OLD_TEXT_MS)).toBe(null);
+    // A clock that went back is not trusted.
+    expect(dobOldText(last, 999)).toBe(null);
+    // 04 (4 typed) selected and cleared, slowly: an empty box, as typeDob gives, not 0.
+    const four = typeDob({ d: "", m: "", y: "" }, "4");
+    expect(dobText(four)).toBe("04");
+    expect(dobFromEvent(four, dobOldText({ text: "4", at: 0 }, 2000), "")).toEqual(typeDob(four, ""));
+    expect(dobText(dobFromEvent(four, dobOldText({ text: "4", at: 0 }, 2000), ""))).toBe("");
+  });
+
+  it("with slow keys, gives exactly what typeDob gives, over 30,000 edit sequences", () => {
+    // A fixed pseudo-random run: select and replace, paste, edits in the middle, then ordinary keys at the end. Single
+    // keys keep the old text (the worst case: as if each came within DOB_OLD_TEXT_MS); a selection replaced or cleared,
+    // or a paste, comes later than that (dobOldText gives null).
+    let seed = 20261223;
+    const rnd = (n) => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return seed % n;
+    };
+    const digit = () => String(rnd(10));
+    /** [one key, the new text] */
+    const edit = (s) => {
+      const kind = rnd(7);
+      const i = rnd(s.length + 1);
+      const j = i + rnd(s.length - i + 1);
+      if (kind === 0) return [true, s + digit()];
+      if (kind === 1) return [true, s.slice(0, -1)];
+      if (kind === 2) return [true, i > 0 ? s.slice(0, i - 1) + s.slice(i) : s + digit()];
+      if (kind === 3) return [true, s.slice(0, i) + digit() + s.slice(i)];
+      if (kind === 4) {
+        const typed = Array.from({ length: rnd(4) }, digit).join("");
+        return [j - i <= 1 && typed.length <= 1, s.slice(0, i) + typed + s.slice(j)];
+      }
+      if (kind === 5) return [false, rnd(2) ? Array.from({ length: 8 }, digit).join("") : `${pad(1 + rnd(28))}/${pad(1 + rnd(12))}/${1930 + rnd(80)}`];
+      return [j - i <= 1, s.slice(0, i) + s.slice(j)];
+    };
+    let differ = 0;
+    for (let run = 0; run < 30000; run++) {
+      let plain = rnd(3) ? dates[rnd(dates.length)] : { d: "", m: "", y: "" };
+      let read = plain;
+      let last = null;
+      for (let step = 0; step < 8; step++) {
+        const [oneKey, incoming] = edit(dobText(read));
+        plain = typeDob(plain, incoming);
+        read = dobFromEvent(read, oneKey ? last : null, incoming);
+        last = incoming;
+        if (dobText(read) !== dobText(plain)) {
+          differ++;
+          break;
+        }
+      }
+    }
+    expect(differ).toBe(0);
   });
 });
 

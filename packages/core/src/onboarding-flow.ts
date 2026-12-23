@@ -1262,20 +1262,44 @@ function oneKeyFrom(from: string, to: string): boolean {
  * The birthday after a change event from the box. `lastTyped` is the text the previous event carried: what the box
  * held natively until the app redrew it. When the box was rewritten (digits dropped, a 0 added), a fast second key
  * can land on that old text before the redraw. Such a key is never read as a fresh entry, which could move digits:
+ * - a key on the text the box shows now is read as usual (typeDob), first, so a slow key after the redraw is never
+ *   mistaken for one on the old text;
  * - a digit typed, or a Delete, at the end of the old text is applied at the end of the text shown, as a slow key would be;
- * - a key on the text the box shows now is read as usual (typeDob);
- * - any other single key on the old text (a second Delete in the middle) is ignored, and the box stays as shown.
+ * - any other single key on the old text (a second Delete in the middle) is ignored: `before` itself comes back, and the
+ *   box stays as shown (dobKeyIgnored).
  * Anything else (a paste, a whole box typed over) is read as usual. When the box was not rewritten, every change is read
  * as usual.
  */
 export function dobFromEvent(before: Dob, lastTyped: string | null, incoming: string): Dob {
   const shown = dobText(before);
   if (lastTyped === null || lastTyped === shown) return typeDob(before, incoming);
+  if (oneKeyFrom(shown, incoming)) return typeDob(before, incoming);
   if (incoming.length === lastTyped.length + 1 && incoming.startsWith(lastTyped)) return typeDob(before, shown + incoming.slice(-1));
   if (incoming.length === lastTyped.length - 1 && lastTyped.startsWith(incoming)) return typeDob(before, shown.slice(0, -1));
-  if (oneKeyFrom(shown, incoming)) return typeDob(before, incoming);
   if (oneKeyFrom(lastTyped, incoming)) return before;
   return typeDob(before, incoming);
+}
+
+/**
+ * How long the box's old text is kept for dobFromEvent after a change. A key on old text comes straight after the one
+ * before, while the box is being redrawn. A selection replaced, a box cleared or a paste takes longer than this (a tap
+ * and hold, or a menu), and is then always read on the text shown, as typeDob alone reads it: from the text alone it
+ * could look like one key on the old text.
+ */
+export const DOB_OLD_TEXT_MS = 500;
+
+/** The old text to pass to dobFromEvent: the last change's text while it is recent, else null. */
+export function dobOldText(last: { text: string; at: number } | null, now: number): string | null {
+  return last && now - last.at >= 0 && now - last.at < DOB_OLD_TEXT_MS ? last.text : null;
+}
+
+/**
+ * Whether dobFromEvent ignored a key on the box's old text. The box then keeps its text, but the key moved the native
+ * cursor, so the app puts it back at the end: the member's next key types on, as it would have after a slow key.
+ */
+export function dobKeyIgnored(before: Dob, lastTyped: string | null, incoming: string): boolean {
+  const shown = dobText(before);
+  return lastTyped !== null && lastTyped !== shown && incoming !== shown && dobFromEvent(before, lastTyped, incoming) === before;
 }
 
 const daysInMonth = (m: number, y: number | null): number => (m === 2 ? (y === null || (y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0)) ? 29 : 28) : [4, 6, 9, 11].includes(m) ? 30 : 31);
