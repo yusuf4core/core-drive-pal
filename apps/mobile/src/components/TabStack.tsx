@@ -14,7 +14,7 @@ import { StreakBadge } from "./StreakBadge";
  * the content and returns as a compact title in a glass bar (blur before iOS 26) that content
  * scrolls under. Android uses the standard native header.
  */
-export function TabStack({ title, right, left }: { title: string; right?: () => ReactNode; /** The start of the tab's own header: the coach button when not given. */ left?: () => ReactNode }) {
+export function TabStack({ title, right }: { title: string; right?: () => ReactNode }) {
   const c = useColours();
   const scheme = useScheme();
   const ios = Platform.OS === "ios";
@@ -22,7 +22,7 @@ export function TabStack({ title, right, left }: { title: string; right?: () => 
     <Stack
       screenOptions={({ route }) => ({
         // The coach, at the start of the header on the tab itself (screens pushed on top keep their back button).
-        ...(route.name === "index" ? { headerLeft: left ?? (() => <CoachButton />) } : {}),
+        ...(route.name === "index" ? { headerLeft: () => <CoachButton /> } : {}),
         title,
         headerLargeTitleEnabled: ios,
         headerTransparent: ios,

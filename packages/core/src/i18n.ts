@@ -119,10 +119,22 @@ export function resolveLanguage(saved: string | null | undefined, phone: readonl
 // Looking text up.
 
 const pluralRules = new Map<string, Intl.PluralRules>();
-/** The plural form for a count. Hermes (the app) has no Intl.PluralRules: there the English (UK) rule, one or other. */
+
+/**
+ * Plural rules for where Intl.PluralRules is missing (Hermes, on the phone), by the locale's language. Only English so
+ * far: a language with other plural forms needs its rule here before it is added (tests/i18n.test.mjs checks every
+ * language in LANGUAGES has one).
+ */
+export const FALLBACK_PLURAL_RULES: Readonly<Record<string, (count: number) => string>> = {
+  en: (count) => (Math.abs(count) === 1 ? "one" : "other"),
+};
+
+/** The plural form for a count, from Intl.PluralRules, or FALLBACK_PLURAL_RULES where there is none. */
 export function pluralForm(lang: string, count: number): string {
-  if (typeof Intl === "undefined" || typeof Intl.PluralRules !== "function") return Math.abs(count) === 1 ? "one" : "other";
   const locale = languageInfo(lang).locale;
+  if (typeof Intl === "undefined" || typeof Intl.PluralRules !== "function") {
+    return (FALLBACK_PLURAL_RULES[locale.split("-")[0]!] ?? FALLBACK_PLURAL_RULES["en"]!)(count);
+  }
   let rules = pluralRules.get(locale);
   if (!rules) {
     rules = new Intl.PluralRules(locale);

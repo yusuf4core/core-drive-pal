@@ -1,10 +1,13 @@
 import { t } from "@/lib/i18n";
 import { TabStack } from "@/components/TabStack";
-import { TodayHeaderEnd, TodayHeaderStart } from "@/components/inbox/TodayHeader";
+import { TodayHeaderEnd } from "@/components/inbox/TodayHeader";
 import { FEATURES } from "@/lib/features";
 
 export default function TodayLayout() {
-  // The notifications inbox proposal: the bell beside the coach, the level beside the streak. Off, Today is as before.
-  if (FEATURES.notificationsInbox) return <TabStack title={t("screens:tabs.todayLayout.today")} left={() => <TodayHeaderStart />} right={() => <TodayHeaderEnd />} />;
+  // Two proposals for the owner, each behind its own flag: the bell (the notifications inbox) and the level as words,
+  // both beside the streak. With both off, Today is as before.
+  if (FEATURES.notificationsInbox || FEATURES.headerLevel) {
+    return <TabStack title={t("screens:tabs.todayLayout.today")} right={() => <TodayHeaderEnd bell={FEATURES.notificationsInbox} level={FEATURES.headerLevel} />} />;
+  }
   return <TabStack title={t("screens:tabs.todayLayout.today")} />;
 }

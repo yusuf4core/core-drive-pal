@@ -39,6 +39,7 @@ function Inbox() {
         seenBefore={before ?? null}
         now={Date.now()}
         timeZone={inbox.timeZone}
+        reach={inbox.reach}
         onOpen={(row: InboxRow) => openInboxLink(row.link)}
         onSettings={() => router.push("/settings/notifications")}
         onRetry={inbox.retry}

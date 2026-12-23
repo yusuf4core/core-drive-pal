@@ -2,15 +2,18 @@
 // packages/core/src/inbox.ts. Only used while FEATURES.notificationsInbox is on.
 import { getInbox } from "@4core/api";
 import { currentLanguage } from "@4core/core/i18n";
-import { inboxHasNew, inboxRows, type InboxRow } from "@4core/core/inbox";
-import { useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { inboxHasNew, inboxReach, inboxRows, type InboxRow } from "@4core/core/inbox";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import * as Notifications from "expo-notifications";
+import { useEffect, useMemo } from "react";
+import { AppState, Platform } from "react-native";
 import { useAuth } from "@/lib/auth";
 import { useInboxSeenAt } from "@/lib/inbox-seen";
 import { usePrefs } from "@/lib/prefs";
 import { db } from "@/lib/supabase";
 import { useLanguage } from "@/lib/i18n";
 import { useProfile } from "./queries";
+import { useSquadOn } from "./squad";
 
 export const inboxKey = (uid: string) => [uid, "inbox"] as const;
 
@@ -19,6 +22,8 @@ export type InboxView = {
   /** The last look, null if never, undefined while it is read from the phone. */
   seenAt: number | null | undefined;
   timeZone: string;
+  /** What the inbox can hold for this member, for the hint and the empty state. */
+  reach: "social" | "quiet";
   pending: boolean;
   error: boolean;
   refreshing: boolean;
@@ -32,7 +37,9 @@ export function useInbox(): InboxView {
   const lang = useLanguage();
   const query = useQuery({ queryKey: inboxKey(uid ?? "-"), queryFn: () => getInbox(db), enabled: uid !== null, staleTime: 60_000 });
   const seenAt = useInboxSeenAt(uid);
-  const minor = profile?.age_band === "16-17";
+  const squadOn = useSquadOn();
+  // An age not known yet counts as under 18, so nothing shows (or lights the bell) that an under 18 would not see.
+  const minor = !profile || profile.age_band === "16-17";
   const rows = useMemo(() => {
     const d = query.data;
     if (!d) return [];
@@ -43,14 +50,36 @@ export function useInbox(): InboxView {
     // lang: the words follow a language change.
   }, [query.data, minor, prefs, lang]);
   return {
-    rows, seenAt, timeZone: profile?.time_zone ?? "Europe/London",
+    rows, seenAt, timeZone: profile?.time_zone ?? "Europe/London", reach: inboxReach({ minor, squadOn, socialChosen: prefs.socialChosen }),
     pending: query.isPending || !profile, error: query.isError && !query.data, refreshing: query.isRefetching,
     retry: () => void query.refetch(),
   };
 }
 
-/** Whether the bell shows its dot: something arrived since the last look. Never while the last look is still loading. */
+/** Whether the bell shows its dot: something arrived since the last look. Never while the last look or the profile is still loading. */
 export function useInboxNew(): boolean {
-  const { rows, seenAt } = useInbox();
-  return seenAt !== undefined && inboxHasNew(rows, seenAt);
+  const { rows, seenAt, pending } = useInbox();
+  return !pending && seenAt !== undefined && inboxHasNew(rows, seenAt);
+}
+
+/**
+ * Keeps the bell's dot current: reads the inbox again when a push arrives while the app is open, and when the app comes
+ * back to the front. Used only by Today's header with the inbox on, so lib/push.ts stays as it was.
+ */
+export function useInboxLive(): void {
+  const uid = useAuth().session?.user.id ?? null;
+  const client = useQueryClient();
+  useEffect(() => {
+    if (!uid) return;
+    const refresh = () => void client.invalidateQueries({ queryKey: inboxKey(uid) });
+    const native = Platform.OS === "ios" || Platform.OS === "android";
+    const received = native ? Notifications.addNotificationReceivedListener(refresh) : null;
+    const active = AppState.addEventListener("change", (state) => {
+      if (state === "active") refresh();
+    });
+    return () => {
+      received?.remove();
+      active.remove();
+    };
+  }, [uid, client]);
 }

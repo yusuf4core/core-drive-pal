@@ -5,8 +5,7 @@
 // switches allow, nothing about why something was not sent.
 //
 // Pure: no React, no browser APIs. Imports use explicit .ts paths so Deno could bundle it.
-import { levelTitle } from "./game.ts";
-import { formatDate, t, type LanguageCode } from "./i18n.ts";
+import { formatDate, locale, t, translate, type LanguageCode } from "./i18n.ts";
 import type { NotificationPrefs, NotificationType } from "./preferences.ts";
 import { isPushPath, localDate, pushFrom, pushLink, pushSwitch, SOCIAL_TYPES, type QueueKind } from "./push.ts";
 import { pushText, type PushKind } from "./push-text.ts";
@@ -88,24 +87,50 @@ export function inboxVisible(item: InboxItem, ctx: Pick<InboxContext, "minor" | 
   return true;
 }
 
-/** A row's title and body: the push's own words, or null when there are none. */
-export function inboxWords(item: InboxItem, ctx: Pick<InboxContext, "lang" | "names" | "groups">): { title: string; body: string } | null {
-  if (!KNOWN.has(item.kind)) return savedWords(item);
-  const from = pushFrom(item);
-  const group = typeof item.payload["group"] === "string" ? item.payload["group"] : null;
-  const words = pushText(item.kind as PushKind, item.payload, { from: from ? ctx.names.get(from) ?? null : null, group: group ? ctx.groups.get(group) ?? null : null }, ctx.lang);
-  // A key with no words reads back as itself: never show that.
-  return /^push\.|^notifications:/.test(words.title) || /^push\.|^notifications:/.test(words.body) ? null : words;
+/** The group kinds whose push words need the group's name: without it they have their own words, never a gap. */
+const GROUP_KINDS: Readonly<Record<string, string>> = { group_invite: "groupInvite", group_joined: "groupJoined", group_leader: "groupLeader" };
+
+/**
+ * Words with a hole in them: empty, a space before a full stop or comma, two spaces, a space at either end, a key read
+ * back as itself (namespace:key or key.path) or a value that never got filled. Such a row is hidden, never shown half-written.
+ */
+export function wordsHaveHole(words: { title: string; body: string }): boolean {
+  return [words.title, words.body].some((s) => !s.trim() || s !== s.trim() || /\s[.,:;?]|\s{2}|\{\{|\}\}|\bundefined\b|\bNaN\b|\bnull\b|\b[a-z]+:[a-z][A-Za-z]*\b|\b[a-z][A-Za-z]*\.[a-z][A-Za-z_]*/.test(s));
 }
+
+/** A row's title and body: the push's own words, or null when there are none (or they would have a hole in them). */
+export function inboxWords(item: InboxItem, ctx: Pick<InboxContext, "lang" | "names" | "groups">): { title: string; body: string } | null {
+  if (!KNOWN.has(item.kind)) {
+    const saved = savedWords(item);
+    return saved && !wordsHaveHole(saved) ? saved : null;
+  }
+  const from = pushFrom(item);
+  const name = from ? ctx.names.get(from) ?? null : null;
+  const group = typeof item.payload["group"] === "string" ? item.payload["group"] : null;
+  const groupName = group ? ctx.groups.get(group)?.trim() || null : null;
+  const noGroup = GROUP_KINDS[item.kind];
+  // A group they left, declined or could not look up: the same news without the group's name.
+  const words = noGroup && !groupName
+    ? {
+        title: translate(ctx.lang, `inbox:noGroup.${noGroup}.title`),
+        body: translate(ctx.lang, `inbox:noGroup.${noGroup}.body`, { name: name ?? translate(ctx.lang, "common:people.aFriend") }),
+      }
+    : pushText(item.kind as PushKind, item.payload, { from: name, group: groupName }, ctx.lang);
+  return wordsHaveHole(words) ? null : words;
+}
+
+/** Paths an unknown kind may never open: a member, a post or a chat could be someone the reader has since blocked. */
+const PERSONAL = /^\/squad\/(member|post|chat)\//;
 
 /**
  * Where tapping a row goes: where the push went, unless what it pointed at has gone. A group they left goes to their
- * groups, a chat they left to their chats, someone no longer a friend to their friends.
+ * groups, a chat they left to their chats, someone no longer a friend to their friends. A kind this build does not
+ * know goes to its saved path only when that is a push path and not a member, post or chat; otherwise Today.
  */
 export function inboxLink(item: InboxItem, ctx: Pick<InboxContext, "myGroups" | "chats" | "friends">): string {
   if (!KNOWN.has(item.kind)) {
     const url = item.payload["url"];
-    return isPushPath(url) ? url : "/";
+    return isPushPath(url) && !PERSONAL.test(url) ? url : "/";
   }
   const path = pushLink({ kind: item.kind as QueueKind, payload: item.payload });
   const id = (prefix: string) => (path.startsWith(prefix) ? decodeURIComponent(path.slice(prefix.length)) : null);
@@ -118,17 +143,44 @@ export function inboxLink(item: InboxItem, ctx: Pick<InboxContext, "myGroups" | 
   return isPushPath(path) ? path : "/";
 }
 
-/** The rows to show, newest first, at most INBOX_LIMIT. */
+/**
+ * The rows to show, newest first, at most INBOX_LIMIT. Messages and photos in one chat are one row: the newest, with
+ * how many there were ("Sent you 3 messages."), never what they said. When more than one member wrote in that chat,
+ * the row names the newest and says "and others".
+ */
 export function inboxRows(items: readonly InboxItem[], ctx: InboxContext): InboxRow[] {
   const rows: InboxRow[] = [];
+  const chats = new Map<string, { row: InboxRow; count: number; senders: Set<string>; name: string }>();
   for (const item of [...items].sort((a, b) => when(b) - when(a))) {
     if (!inboxVisible(item, ctx)) continue;
+    const chat = item.kind === "message" && typeof item.payload["chat"] === "string" ? item.payload["chat"] : null;
+    const seen = chat ? chats.get(chat) : undefined;
+    if (seen) {
+      seen.count += 1;
+      seen.senders.add(pushFrom(item) ?? "");
+      const sender = seen.senders.size > 1;
+      seen.row.title = sender ? translate(ctx.lang, "inbox:messages.mixedTitle") : seen.row.title;
+      seen.row.body = sender
+        ? translate(ctx.lang, "inbox:messages.mixedBody", { name: seen.name, count: seen.count })
+        : translate(ctx.lang, "inbox:messages.body", { count: seen.count });
+      continue;
+    }
+    if (rows.length === INBOX_LIMIT) continue;
     const words = inboxWords(item, ctx);
     if (!words) continue;
-    rows.push({ id: item.id, ...words, at: when(item), link: inboxLink(item, ctx) });
-    if (rows.length === INBOX_LIMIT) break;
+    const row: InboxRow = { id: item.id, ...words, at: when(item), link: inboxLink(item, ctx) };
+    rows.push(row);
+    if (chat) chats.set(chat, { row, count: 1, senders: new Set([pushFrom(item) ?? ""]), name: words.title });
   }
   return rows;
+}
+
+/**
+ * What the inbox can hold for this member, for the hint and the empty state: Squad pushes for an adult with Squad on,
+ * or an under 18 who chose social pushes; otherwise only league results and notes from 4Core.
+ */
+export function inboxReach(m: { minor: boolean; squadOn: boolean | null; socialChosen: boolean }): "social" | "quiet" {
+  return m.squadOn !== false && (!m.minor || m.socialChosen) ? "social" : "quiet";
 }
 
 export type InboxSection = { key: "today" | "earlier"; rows: InboxRow[] };
@@ -167,7 +219,7 @@ export function parseSeenAt(raw: string | null | undefined): number | null {
 export function inboxWhen(at: number, now: number, timeZone: string): string {
   const zone = (() => {
     try {
-      new Intl.DateTimeFormat("en-GB", { timeZone });
+      new Intl.DateTimeFormat(locale(), { timeZone });
       return timeZone;
     } catch {
       return "Europe/London";
@@ -182,12 +234,15 @@ export function inboxWhen(at: number, now: number, timeZone: string): string {
 }
 
 /**
- * The level beside the streak in Today's header: game_state.level, never below 1. A brand-new member, or one whose
- * game state has not loaded, shows level 1, as Profile does.
+ * The level in Today's header (FEATURES.headerLevel): game_state.level, never below 1, as words ("Level 7"), with no
+ * shape that could read as one of the 4 Cores. A brand-new member, or one whose game state has not loaded, shows
+ * Level 1, as Profile does. "Level", not "Lv": with the bell and a 3-digit level and streak it still fits the iPhone SE
+ * at the largest text size.
  */
-export function headerLevel(level: number | null | undefined): { level: number; label: string } {
+export function headerLevel(level: number | null | undefined): { level: number; text: string; label: string } {
   const n = Math.max(1, Math.floor(Number(level) || 1));
-  return { level: n, label: t("inbox:level.label", { level: n, title: levelTitle(n) }) };
+  const text = t("inbox:level.text", { level: n });
+  return { level: n, text, label: text };
 }
 
 /** What a screen reader says for a row. */

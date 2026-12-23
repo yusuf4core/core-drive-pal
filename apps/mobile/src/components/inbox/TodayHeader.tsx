@@ -1,20 +1,18 @@
-// Today's header with the notifications inbox on (FEATURES.notificationsInbox): the coach and the bell at the start,
-// the level beside the streak and the avatar at the end. Each piece has a drawn-only form, so the development preview
-// shows made-up values. With the flag off, Today uses TabStack's own header and none of this is drawn.
+// The end of Today's header with either proposal on: the bell (FEATURES.notificationsInbox) and the level as words
+// (FEATURES.headerLevel), then the streak and the avatar as on every tab. Each piece has a drawn-only form, so the
+// development preview shows made-up values. With both flags off, Today uses TabStack's own header and none of this is
+// drawn. The coach stays at the start, as on every tab.
 import { headerLevel } from "@4core/core/inbox";
-import { hexPath } from "@4core/core/hex";
 import { router } from "expo-router";
 import { Bell } from "lucide-react-native";
 import { Pressable, View } from "react-native";
-import Svg, { Path } from "react-native-svg";
-import { CoachButton } from "@/components/CoachButton";
 import { HeaderActionsView } from "@/components/TabStack";
-import { useInboxNew } from "@/data/inbox";
+import { useInboxLive, useInboxNew } from "@/data/inbox";
 import { useGameState } from "@/data/queries";
 import { t } from "@/lib/i18n";
 import { radius, space, Text, useColours } from "@/ui";
 
-/** The bell: one round button, the size of the coach button beside it, with a dot (never a number) when something is new. */
+/** The bell: one round button, the size of the avatar beside it, with a dot (never a number) when something is new. */
 export function InboxBellButton({ hasNew, onPress }: { hasNew: boolean; onPress: () => void }) {
   const c = useColours();
   return (
@@ -31,16 +29,18 @@ export function InboxBellButton({ hasNew, onPress }: { hasNew: boolean; onPress:
       {hasNew ? (
         <View
           testID="inbox-dot"
-          style={{ position: "absolute", top: 10, end: 11, width: 9, height: 9, borderRadius: radius.pill, backgroundColor: c.accentMark, borderWidth: 1.5, borderColor: c.surface2 }}
+          style={{ position: "absolute", top: 8, end: 9, width: 11, height: 11, borderRadius: radius.pill, backgroundColor: c.accentMark, borderWidth: 1.5, borderColor: c.surface2 }}
         />
       ) : null}
     </Pressable>
   );
 }
 
-/** The level as number then hexagon, in the streak's style (number then flame). Opens how levels work. */
+/**
+ * The level as words in the header's text colour ("Level 7"): no shape or core colour, so it never reads as one of the
+ * 4 Cores, and lighter than the streak's number beside it. Opens how levels work.
+ */
 export function LevelButton({ level }: { level: number | null | undefined }) {
-  const c = useColours();
   const shown = headerLevel(level);
   return (
     <Pressable
@@ -50,44 +50,47 @@ export function LevelButton({ level }: { level: number | null | undefined }) {
       accessibilityLabel={shown.label}
       accessibilityHint={t("inbox:level.hint")}
       hitSlop={4}
-      style={({ pressed }) => [pressed && { opacity: 0.6 }]}
+      style={({ pressed }) => [{ height: 44, minWidth: 44, justifyContent: "center", paddingHorizontal: space.xxs }, pressed && { opacity: 0.6 }]}
     >
-      {/* Narrower than the streak's padding, so a 3-digit level and a 4-digit streak still fit the smallest phone at the
-          largest text size instead of folding into the header's overflow menu. hitSlop keeps the target 44 pt wide. */}
-      <View style={{ flexDirection: "row", alignItems: "center", gap: space.xxs, height: 44, minWidth: 44, justifyContent: "center", paddingHorizontal: space.xxs }}>
-        <Text variant="data" maxFontSizeMultiplier={1.2} style={{ fontSize: 18 }}>{shown.level}</Text>
-        <Svg width={20} height={20} viewBox="0 0 20 20">
-          <Path d={hexPath(8, 10)} fill="none" stroke={c.accentMark} strokeWidth={2} strokeLinejoin="round" />
-        </Svg>
-      </View>
+      <Text variant="label" maxFontSizeMultiplier={1.2} numberOfLines={1}>{shown.text}</Text>
     </Pressable>
   );
 }
 
-export function TodayHeaderStartView({ hasNew, onBell }: { hasNew: boolean; onBell: () => void }) {
-  return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
-      <CoachButton />
-      <InboxBellButton hasNew={hasNew} onPress={onBell} />
-    </View>
-  );
-}
+export type TodayHeaderEndProps = {
+  /** The bell, with the inbox on. */
+  bell?: { hasNew: boolean; onPress: () => void } | null;
+  /** The level, with headerLevel on (undefined while game state loads: Level 1). */
+  level?: { value: number | null | undefined } | null;
+  days: number;
+  initial?: string;
+};
 
-export function TodayHeaderEndView({ level, days, initial }: { level: number | null | undefined; days: number; initial?: string }) {
+/** The bell, then the level, then the streak and the avatar: the bell sits beside the streak when the level is off. */
+export function TodayHeaderEndView({ bell, level, days, initial }: TodayHeaderEndProps) {
   return (
     <HeaderActionsView days={days} {...(initial ? { initial } : {})}>
-      <LevelButton level={level} />
+      {bell ? <InboxBellButton hasNew={bell.hasNew} onPress={bell.onPress} /> : null}
+      {level ? <LevelButton level={level.value} /> : null}
     </HeaderActionsView>
   );
 }
 
 const openInbox = () => router.push("/inbox");
 
-export function TodayHeaderStart() {
-  return <TodayHeaderStartView hasNew={useInboxNew()} onBell={openInbox} />;
+function WithBell({ showLevel }: { showLevel: boolean }) {
+  useInboxLive();
+  const hasNew = useInboxNew();
+  const game = useGameState().data;
+  return <TodayHeaderEndView bell={{ hasNew, onPress: openInbox }} level={showLevel ? { value: game?.level } : null} days={game?.streak_days ?? 0} />;
 }
 
-export function TodayHeaderEnd() {
+function LevelOnly() {
   const game = useGameState().data;
-  return <TodayHeaderEndView level={game?.level} days={game?.streak_days ?? 0} />;
+  return <TodayHeaderEndView level={{ value: game?.level }} days={game?.streak_days ?? 0} />;
+}
+
+/** Today's header end for the flags that are on. Only drawn when at least one is. */
+export function TodayHeaderEnd({ bell, level }: { bell: boolean; level: boolean }) {
+  return bell ? <WithBell showLevel={level} /> : level ? <LevelOnly /> : null;
 }
