@@ -4,6 +4,7 @@ import {
   isRunDone, liveFields, maxHeartRate, maxRounds, nextLine, nudgeSeconds, nudgeSetup, observeIntervals, partLength, pauseIntervals, pausedLine, phaseLine,
   phaseWord, positionMs, resumeIntervals, roundLine, runningMs, setupLine, skipPart, startIntervals, targetZones, timeInZones, zoneFor, zoneRows,
   REST_LIMITS, WORK_LIMITS, READY_SEC, awayLine, countdownLeft, firstPartLine, partsPassed, planTimeLine, readSavedSetup, roundsDropLine, todaysIntervalsDay,
+  finishBody, isTodaysPlanDay, plannedRoundsLine,
 } from "../src/intervals.ts";
 import { quickCardioPlan, cardioEntryId } from "../src/cardio-entry.ts";
 import { EFFORTS, OWN_KINDS, OWN_MINUTES, matchOwnSession, ownSessionEntry, sessionPrefill, timedSessionMinutes } from "../src/own-sessions.ts";
@@ -363,6 +364,36 @@ describe("one coach: the timer counts for today's plan", () => {
     // matchOwnSession (Log a session) picks the open day that suits the kind, nearest today. On an intervals day a
     // club run stands in for today's intervals run; the timer stands in for the same day.
     expect(matchOwnSession(prog, [], "run", wed, started)?.id).toBe(todaysIntervalsDay(prog, [], wed, started)?.id);
+  });
+  it("calls the session today's only when its plan day is today", () => {
+    // Wednesday's own intervals: today's. Friday's, done early on Wednesday: named, never “today’s”.
+    expect(isTodaysPlanDay(prog, [], "wed", wed, started)).toBe(true);
+    expect(isTodaysPlanDay(prog, [], "fri", wed, started)).toBe(false);
+    expect(finishBody("Intervals", isTodaysPlanDay(prog, [], "wed", wed, started))).toBe("Next, check the details and log it. It counts as today’s Intervals in your plan.");
+    expect(finishBody("Hill intervals", isTodaysPlanDay(prog, [], "fri", wed, started))).toBe("Next, check the details and log it. It counts as Hill intervals in your plan.");
+    // On Friday, Friday's is today's; a day already done, a day not in the plan, or Monday's missed one is not.
+    expect(isTodaysPlanDay(prog, [], "fri", new Date(2026, 11, 25, 9), started)).toBe(true);
+    expect(isTodaysPlanDay(prog, [{ id: "w1", programmeId: "p", dayId: "wed", date: "2026-12-23" }], "wed", wed, started)).toBe(false);
+    expect(isTodaysPlanDay(prog, [], "nope", wed, started)).toBe(false);
+    expect(isTodaysPlanDay(prog, [], "mon", wed, started)).toBe(false);
+    // Whatever todaysIntervalsDay finds is today's by this rule too.
+    expect(isTodaysPlanDay(prog, [], todaysIntervalsDay(prog, [], wed, started).id, wed, started)).toBe(true);
+    // A Sunday week puts the same sessions on the same weekdays.
+    const sunday = { weekStart: "sunday" };
+    expect(isTodaysPlanDay(prog, [], "wed", wed, started, sunday)).toBe(true);
+    expect(isTodaysPlanDay(prog, [], "fri", wed, started, sunday)).toBe(false);
+    // With no planned day the line says nothing about the plan, today or not.
+    expect(finishBody(null, true)).toBe(t("intervals:finish.body"));
+    expect(finishBody(null, false)).toBe(t("intervals:finish.body"));
+    for (const today of [true, false]) expect(finishBody("Intervals", today).includes("today’s")).toBe(today);
+  });
+  it("says rounds, not sets, on a planned session of rounds", () => {
+    expect(plannedRoundsLine(rounds("wed", "Wed"), 29, "Hard session")).toBe("About 29 min · 4 rounds · Hard session");
+    // Anything the timer does not run keeps its own line.
+    expect(plannedRoundsLine(steady("mon", "Mon"), 30, "Easy session")).toBeNull();
+    const two = { ...rounds("x", "Thu"), exercises: [{ ...rounds("x", "Thu").exercises[0], sets: 2 }] };
+    expect(plannedRoundsLine(two, 10, "Hard session")).toBe("About 10 min · 2 rounds · Hard session");
+    expect(t("intervals:entry.cardLine", { count: 1, estMinutes: 5, loadLabel: "Hard session" })).toBe("About 5 min · 1 round · Hard session");
   });
 });
 

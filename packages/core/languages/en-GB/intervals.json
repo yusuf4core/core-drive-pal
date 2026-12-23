@@ -93,7 +93,8 @@
     "closeConfirm": "Close",
     "totalNote": "Pauses not counted.",
     "logsAs": "Logs as {{minutes}} min, the shortest session we log.",
-    "bodyPlan": "Next, check the details and log it. It counts as today’s {{title}} in your plan."
+    "bodyPlan": "Next, check the details and log it. It counts as today’s {{title}} in your plan.",
+    "bodyPlanDay": "Next, check the details and log it. It counts as {{title}} in your plan."
   },
   "zones": {
     "title": "Heart rate zones",
@@ -125,6 +126,8 @@
     "startPlanned": "Start intervals",
     "usePlanned": "Use the intervals timer",
     "logTileToday": "For today’s {{title}}",
+    "cardLine_one": "About {{estMinutes}} min · {{count}} round · {{loadLabel}}",
+    "cardLine_other": "About {{estMinutes}} min · {{count}} rounds · {{loadLabel}}",
     "gpsChoiceRun": "Record run tracks your route. The intervals timer tells you when to go hard and when to rest.",
     "gpsChoiceRide": "Record ride tracks your route. The intervals timer tells you when to go hard and when to rest.",
     "gpsChoiceWalk": "Record walk tracks your route. The intervals timer tells you when to go hard and when to rest."
@@ -140,8 +143,9 @@
     "logged": "{{title}} logged: {{minutes}} min"
   },
   "settings": {
-    "spokenSplitsHint": "Says your time every kilometre on runs, walks and rides. With Celebration sounds on, it also says Go and Rest in the intervals timer.",
-    "spokenSplitsHintMiles": "Says your time every mile on runs, walks and rides. With Celebration sounds on, it also says Go and Rest in the intervals timer."
+    "spokenSplitsHint": "Says your time every kilometre on runs, walks and rides. Also says Go and Rest in the intervals timer, when Celebration sounds is on too.",
+    "spokenSplitsHintMiles": "Says your time every mile on runs, walks and rides. Also says Go and Rest in the intervals timer, when Celebration sounds is on too.",
+    "celebrationSoundsHint": "For levels, streaks, badges and promotions, and Go and Rest in the intervals timer"
   },
   "preview": {
     "inert": "Preview: made-up numbers. Buttons here do nothing."

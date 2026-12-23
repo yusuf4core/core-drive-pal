@@ -1,11 +1,11 @@
 // Development only: the intervals timer drawn from made-up numbers, to check light, dark and the largest text size.
 // Open fourcore://dev/intervals?view=setup (or plan, today, youth, youthdrop, ready, work, soon, rest, away, paused,
-// last, finished, plandone, short, zones, nozones).
+// last, finished, plandone, planearly, short, zones, nozones).
 // setup: the quick defaults with the first-use hint. plan: filled in from a planned session, with why the plan's minutes
 // are more. today: opened from + Log on a day with intervals planned. youth: the setup as a 16 year old, held to 60
 // minutes; youthdrop: after a longer hard part brought the rounds down. ready: the 3, 2, 1 before the first Go. work,
 // soon (the last seconds before a switch), rest, away (back after missing switches), paused and last: a session
-// 8 x 1 min hard, 30 sec rest, at that point. finished: done, no heart rate. plandone: done, counting for the plan. short: a session under 5 minutes, with the
+// 8 x 1 min hard, 30 sec rest, at that point. finished: done, no heart rate. plandone: done, counting for today's plan. planearly: done, counting for a later day's session done early. short: a session under 5 minutes, with the
 // line on what it logs as. zones: done, with made-up heart rate zones. nozones: finished early, no heart rate.
 //
 // Made-up state only: everything is drawn from props here, nothing reads or writes the account, the query cache or the
@@ -22,7 +22,7 @@ import { IntervalsLive } from "@/components/intervals/IntervalsLive";
 import { IntervalsSetup } from "@/components/intervals/IntervalsSetup";
 import { space, Text, useColours } from "@/ui";
 
-type PreviewView = "setup" | "plan" | "today" | "youth" | "youthdrop" | "ready" | "work" | "soon" | "rest" | "away" | "paused" | "last" | "finished" | "plandone" | "short" | "zones" | "nozones";
+type PreviewView = "setup" | "plan" | "today" | "youth" | "youthdrop" | "ready" | "work" | "soon" | "rest" | "away" | "paused" | "last" | "finished" | "plandone" | "planearly" | "short" | "zones" | "nozones";
 
 const S = INTERVAL_DEFAULTS;
 const at = (sec: number) => intervalAt(S, sec * 1000);
@@ -73,6 +73,8 @@ export default function IntervalsPreview() {
       case "finished":
         return <IntervalsFinish summary={FULL} zones={null} onSave={nothing} onClose={nothing} />;
       case "plandone":
+        return <IntervalsFinish summary={FULL} zones={null} planTitle={t("intervals:setup.title")} planToday onSave={nothing} onClose={nothing} />;
+      case "planearly":
         return <IntervalsFinish summary={FULL} zones={null} planTitle={t("intervals:setup.title")} onSave={nothing} onClose={nothing} />;
       case "short":
         return <IntervalsFinish summary={SHORT} zones={null} logsAs={t("intervals:finish.logsAs", { minutes: 5 })} onSave={nothing} onClose={nothing} />;
@@ -84,7 +86,7 @@ export default function IntervalsPreview() {
         return setup(S, 30, { hint: true });
     }
   })();
-  const finish = view === "finished" || view === "plandone" || view === "short" || view === "zones" || view === "nozones";
+  const finish = view === "finished" || view === "plandone" || view === "planearly" || view === "short" || view === "zones" || view === "nozones";
   return (
     <>
       <Stack.Screen options={{ headerShown: true, title: finish ? t("intervals:finish.title") : t("intervals:setup.title") }} />

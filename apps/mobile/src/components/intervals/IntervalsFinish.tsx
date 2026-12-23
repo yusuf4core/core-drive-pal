@@ -3,17 +3,19 @@
 // and the plan's day count it the same way).
 import { t } from "@/lib/i18n";
 import { formatClock } from "@4core/core/workout-session";
-import type { IntervalSummary, ZoneRow } from "@4core/core/intervals";
+import { finishBody, type IntervalSummary, type ZoneRow } from "@4core/core/intervals";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ZonesCard } from "@/components/intervals/ZonesCard";
 import { Button, radius, space, Text, useColours } from "@/ui";
 import { spokenDuration } from "@4core/core/run-cues";
 
-export function IntervalsFinish({ summary, zones, zonesFromAge = false, planTitle = null, logsAs = null, onSave, onClose }: {
+export function IntervalsFinish({ summary, zones, zonesFromAge = false, planTitle = null, planToday = false, logsAs = null, onSave, onClose }: {
   summary: IntervalSummary;
   /** The planned session it counts for, when there is one: the body says so. */
   planTitle?: string | null;
+  /** Whether that planned session is today's (isTodaysPlanDay in core): only then is it called today's. */
+  planToday?: boolean;
   /** The line when the minutes saved will be more than the timer counted (the shortest session logged). */
   logsAs?: string | null;
   zones: ZoneRow[] | null;
@@ -29,7 +31,7 @@ export function IntervalsFinish({ summary, zones, zonesFromAge = false, planTitl
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg }}>
         <View style={{ gap: space.xs }}>
           <Text variant="title">{t("intervals:finish.heading", { count: summary.roundsDone })}</Text>
-          <Text tone="muted">{planTitle ? t("intervals:finish.bodyPlan", { title: planTitle }) : t("intervals:finish.body")}</Text>
+          <Text tone="muted">{finishBody(planTitle, planToday)}</Text>
         </View>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.md }}>
           {/* The heading already says the rounds: the tile shows only when some were not done. */}

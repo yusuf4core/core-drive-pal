@@ -119,6 +119,39 @@ export function todaysIntervalsDay(
 }
 
 /**
+ * Whether a planned day is today's: the schedule (weekSchedule, as Today and Train read it) puts it on today and it is
+ * not done yet. Friday's session opened early on Wednesday is not, and neither is one already done.
+ */
+export function isTodaysPlanDay(
+  prog: Pick<Programme, "id" | "days">,
+  workouts: Array<Pick<WorkoutEntry, "id" | "programmeId" | "dayId" | "date">>,
+  dayId: string,
+  date: Date,
+  startedAt: string | null | undefined,
+  week: WeekSetting = MONDAY_WEEK,
+): boolean {
+  return weekSchedule(prog, workouts, date, startedAt, week).some((i) => i.day.id === dayId && i.status === "today");
+}
+
+/**
+ * The finish screen's line under the heading. With a planned day it says the session counts for it, and calls it
+ * today's only when it is (isTodaysPlanDay); with none, it says to check and log.
+ */
+export function finishBody(planTitle: string | null | undefined, today: boolean): string {
+  if (!planTitle) return t("intervals:finish.body");
+  return t(today ? "intervals:finish.bodyPlan" : "intervals:finish.bodyPlanDay", { title: planTitle });
+}
+
+/**
+ * The planned session's line for a session of rounds: “About 29 min · 4 rounds · Hard session”, in place of exercises
+ * and sets. Null for anything the timer does not run (intervalsForDay), which keeps its own line.
+ */
+export function plannedRoundsLine(day: ProgrammeDay, estMinutes: number, loadLabel: string): string | null {
+  const s = intervalsForDay(day);
+  return s ? t("intervals:entry.cardLine", { count: s.rounds, estMinutes, loadLabel }) : null;
+}
+
+/**
  * The line under “From your plan” when the plan’s minutes are well over the rounds’: the plan counts a warm-up and a
  * cool-down, the timer runs only the rounds. Null when they are within 2 minutes.
  */

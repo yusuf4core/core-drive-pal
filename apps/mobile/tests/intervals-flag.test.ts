@@ -77,8 +77,17 @@ describe("intervals timer flag", () => {
   test("Settings words change only with the flag on", () => {
     const appearance = src("src/app/settings/appearance.tsx");
     const lines = appearance.split("\n").filter((l) => l.includes("intervals:"));
-    expect(lines).toHaveLength(1);
-    expect(lines[0]).toContain('detail={FEATURES.cardioIntervals ? tx(miles ? "intervals:settings.spokenSplitsHintMiles" : "intervals:settings.spokenSplitsHint") : tx(miles ? "train:runCues.settingHintMiles" : "train:runCues.settingHint")}');
+    expect(lines).toHaveLength(2);
+    // Off, each row's words are main's, and the hints are cut at 2 lines as before (wrapDetail is false).
+    expect(lines[0]).toContain('detail={FEATURES.cardioIntervals ? tx("intervals:settings.celebrationSoundsHint") : tx("screens:settings.appearance.forLevelsStreaksBadgesAnd")} wrapDetail={FEATURES.cardioIntervals} ');
+    expect(lines[1]).toContain('wrapDetail={FEATURES.cardioIntervals} detail={FEATURES.cardioIntervals ? tx(miles ? "intervals:settings.spokenSplitsHintMiles" : "intervals:settings.spokenSplitsHint") : tx(miles ? "train:runCues.settingHintMiles" : "train:runCues.settingHint")}');
+    expect(appearance.split("wrapDetail").length - 1).toBe(2);
+    expect(appearance.split("wrapDetail={FEATURES.cardioIntervals}").length - 1).toBe(2);
+    // ListRow with wrapDetail false draws the detail exactly as main does.
+    const row = src("src/ui/ListGroup.tsx");
+    expect(row).toContain("disabled = false, wrapDetail = false }: RowProps");
+    expect(row).toContain('{detail ? <Text variant="caption" tone="muted" numberOfLines={stacked || wrapDetail ? undefined : 2}>{detail}</Text> : null}');
+    expect(row.split("wrapDetail").length - 1).toBe(3); // the prop type, its default and the one use
   });
 
   test("a planned session changes only with the flag on", () => {
@@ -94,6 +103,12 @@ describe("intervals timer flag", () => {
     // The GPS block's extra button, whole, with nothing in its place when off.
     expect(session).toContain('{intervals ? <Button label={tx("intervals:entry.usePlanned")} variant="secondary" onPress={openIntervals} /> : null}');
     expect(session).toContain('{intervals ? <Text variant="caption" tone="muted">{tx(gps === "ride" ? "intervals:entry.gpsChoiceRide" : gps === "walk" ? "intervals:entry.gpsChoiceWalk" : "intervals:entry.gpsChoiceRun")}</Text> : null}');
+    // The card line says rounds only with `intervals` true; otherwise it is main's line, untouched after the colon.
+    expect(session).toContain("{intervals && detail ? plannedRoundsLine(day, detail.estMinutes, loadLabel(day.load, true)) : detail && !isOwnDay(day) ? (detail.totalSets === 1 ? ");
+    expect(session.split("plannedRoundsLine").length - 1).toBe(2); // the import and the flagged line
+    // The timer is opened from one place only: openIntervals, whose uses are counted above.
+    expect(session.split('"/intervals"').length - 1).toBe(1);
+    expect(session).toContain('const openIntervals = () => router.push({ pathname: "/intervals", params: { dayId: day.id } });');
     expect(session.split("\n").filter((l) => l.includes("intervals:")).every((l) => /\{?intervals \? |<Button label=\{tx\("intervals:entry\.startPlanned"\)\}/.test(l))).toBe(true);
   });
 

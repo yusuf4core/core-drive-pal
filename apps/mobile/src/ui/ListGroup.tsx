@@ -42,9 +42,11 @@ type RowProps = {
   accessibilityHint?: string;
   /** Shown but not usable for now (for example while something runs): VoiceOver says “dimmed”. */
   disabled?: boolean;
+  /** Show the whole detail, however many lines it takes (for a hint that must be read in full). Off: up to 2 lines. */
+  wrapDetail?: boolean;
 };
 
-export function ListRow({ label, detail, value, icon, onPress: press, destructive = false, selected, toggle, accessibilityLabel, accessibilityHint, disabled = false }: RowProps) {
+export function ListRow({ label, detail, value, icon, onPress: press, destructive = false, selected, toggle, accessibilityLabel, accessibilityHint, disabled = false, wrapDetail = false }: RowProps) {
   const choice = selected !== undefined;
   const c = useColours();
   // At large text the value goes under the label, so neither is cut short.
@@ -70,7 +72,7 @@ export function ListRow({ label, detail, value, icon, onPress: press, destructiv
       {icon}
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text variant="bodyStrong" tone={destructive ? "danger" : "default"} numberOfLines={stacked ? undefined : 2}>{label}</Text>
-        {detail ? <Text variant="caption" tone="muted" numberOfLines={stacked ? undefined : 2}>{detail}</Text> : null}
+        {detail ? <Text variant="caption" tone="muted" numberOfLines={stacked || wrapDetail ? undefined : 2}>{detail}</Text> : null}
         {value && stacked ? <Text variant="body" tone="muted">{value}</Text> : null}
       </View>
       {/* Long languages: the label and value wrap to two lines rather than cutting each other short. */}

@@ -5,7 +5,7 @@
 // session on a day with an intervals session planned and not yet done counts for that day (todaysIntervalsDay in core).
 import { t } from "@/lib/i18n";
 import {
-  askToFinish, awayLine, clampSetup, countdownLeft, firstPartLine, INTERVAL_DEFAULTS, keepGoing, intervalAt, intervalCue, intervalsForDay, intervalsSummary, intervalVoiceOn,
+  askToFinish, awayLine, clampSetup, countdownLeft, firstPartLine, INTERVAL_DEFAULTS, keepGoing, intervalAt, intervalCue, intervalsForDay, intervalsSummary, intervalVoiceOn, isTodaysPlanDay,
   isRunDone, observeIntervals, partsPassed, pauseIntervals, planTimeLine, positionMs, READY_SEC, resumeIntervals, skipPart, startIntervals, todaysIntervalsDay,
   type IntervalMoment, type IntervalRun, type IntervalSetup,
 } from "@4core/core/intervals";
@@ -41,6 +41,8 @@ function IntervalsFlow() {
   // Opened from + Log: today's planned intervals, if there is one not done yet, so it counts for the plan's day.
   const today = !dayId && plan.data ? todaysIntervalsDay(plan.data.programme, week.data ?? [], new Date(), plan.data.plan.created_at, weekSetting) : null;
   const day = planned ?? today;
+  // Called today's on the finish screen only when it is: a later day's session done early is named without it.
+  const dayIsToday = !!day && !!plan.data && isTodaysPlanDay(plan.data.programme, week.data ?? [], day.id, new Date(), plan.data.plan.created_at, weekSetting);
   const age = useAge();
   const [hint, hintSeen] = useIntervalsHint();
   const [lastSetup, rememberSetup] = useLastIntervals();
@@ -178,7 +180,7 @@ function IntervalsFlow() {
       <Stack.Screen options={{ title: summary ? t("intervals:finish.title") : (day?.title ?? t("intervals:setup.title")), headerBackVisible: !going, gestureEnabled: !going }} />
       {summary ? (
         // Zones need a live heart rate, which no watch gives yet: null, so nothing is drawn.
-        <IntervalsFinish summary={summary} zones={null} planTitle={day?.title ?? null} logsAs={logged?.raised ? t("intervals:finish.logsAs", { minutes: logged.minutes }) : null} onSave={save} onClose={close} />
+        <IntervalsFinish summary={summary} zones={null} planTitle={day?.title ?? null} planToday={dayIsToday} logsAs={logged?.raised ? t("intervals:finish.logsAs", { minutes: logged.minutes }) : null} onSave={save} onClose={close} />
       ) : run && moment ? (
         <IntervalsLive moment={moment} paused={paused} cue={cue} notice={notice} onPause={togglePause} onSkip={skip} onFinish={finishEarly} />
       ) : left !== null ? (

@@ -2,7 +2,7 @@ import { t as tx } from "@/lib/i18n";
 import { showsOneRepMax } from "@4core/core/exercise-library";
 import { e1rmLine, e1rmTrend, failureGuidance, isDeloadWeek, pct1rmFor, weeklySetsByMuscle, weeklySetsText } from "@4core/core/advanced-training";
 import { isCardioDay } from "@4core/core/cardio-entry";
-import { intervalsForDay } from "@4core/core/intervals";
+import { intervalsForDay, plannedRoundsLine } from "@4core/core/intervals";
 import { localDateKey } from "@4core/core/data";
 import { gpsKindForDay } from "@4core/core/gps-run";
 import { sessionTypeFor } from "@4core/core/music";
@@ -97,7 +97,7 @@ export default function SessionScreen() {
         <View style={{ gap: space.xs }}>
           <Text variant="label" tone={isToday ? "accent" : "muted"}>{when ?? dayLabelName(day.dayLabel, "long")}</Text>
           <Text variant="caption" tone="muted">
-            {detail && !isOwnDay(day) ? (detail.totalSets === 1 ? tx("screens:session.dayId.aboutMinExerciseSet", { count: detail.exercises.length, estMinutes: detail.estMinutes, totalSets: detail.totalSets, loadLabel: loadLabel(day.load, true) }) : tx("screens:session.dayId.aboutMinExerciseSets", { count: detail.exercises.length, estMinutes: detail.estMinutes, totalSets: detail.totalSets, loadLabel: loadLabel(day.load, true) })) : weekItemDetail(day)}
+            {intervals && detail ? plannedRoundsLine(day, detail.estMinutes, loadLabel(day.load, true)) : detail && !isOwnDay(day) ? (detail.totalSets === 1 ? tx("screens:session.dayId.aboutMinExerciseSet", { count: detail.exercises.length, estMinutes: detail.estMinutes, totalSets: detail.totalSets, loadLabel: loadLabel(day.load, true) }) : tx("screens:session.dayId.aboutMinExerciseSets", { count: detail.exercises.length, estMinutes: detail.estMinutes, totalSets: detail.totalSets, loadLabel: loadLabel(day.load, true) })) : weekItemDetail(day)}
           </Text>
         </View>
 
