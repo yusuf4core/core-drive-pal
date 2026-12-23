@@ -14,6 +14,7 @@ import { allExercises, canonicalExerciseId, exerciseById, findExerciseByName, sm
 import { canRecordLiftPr } from "./exercise-progress.ts";
 import { est1RM, type ExerciseTemplate, type LoggedExercise, type LoggedSet, type Programme, type ProgrammeDay, type WorkoutEntry } from "./programmes.ts";
 import { estimateFromRelated, firstTimeReps, firstTimeText } from "./lift-estimates.ts";
+import { historyKind, isCarried } from "./exercise-library.ts";
 import { feedbackAdjustment, type SessionFeedback } from "./session-feedback.ts";
 import { missedStreak, muscleMapTrim, REDUCE_AFTER_MISSES, REDUCE_SHARE, type Lighter } from "./adaptive-training.ts";
 import { estimateSessionMinutes, doubleProgression, exerciseTier } from "./training-plan.ts";
@@ -101,6 +102,8 @@ export type TrainingDefaults = { restCompoundSec: number; restIsolationSec: numb
 /** The default rest for an exercise added in a workout: compound or isolation. */
 export function defaultRestSec(exercise: Exercise, d: TrainingDefaults | undefined): number {
   if (!d) return DEFAULT_REST_SEC;
+  // A stretch is never a compound lift: it takes the shorter rest.
+  if (historyKind(exercise) === "stretch") return d.restIsolationSec;
   return exerciseTier(exercise) <= 2 ? d.restCompoundSec : d.restIsolationSec;
 }
 
@@ -215,7 +218,10 @@ export function effortFor(targetRpe: number): TargetEffort {
 
 /** The effort for a planned exercise that is not counted in reps. Null for one that is. */
 export function targetEffortOf(t: Target): TargetEffort | null {
-  return countsReps(t.id, t.name) ? null : effortFor(t.targetRpe);
+  if (countsReps(t.id, t.name)) return null;
+  // A stretch is held gently, so it gets no effort word: never "Hard".
+  const meta = exerciseMeta(t.id, t.name);
+  return meta && historyKind(meta) === "stretch" ? null : effortFor(t.targetRpe);
 }
 
 /**
@@ -301,7 +307,13 @@ export function firstWeights(exerciseId: string, name: string, history: WorkoutE
   const type = meta?.trackingType ?? "strength";
   if (!showsWeightInput(type) || isAssistedExercise(meta)) return { weightKg: 0, suggestion: null, pickWeight: false };
   const estimate = estimateFromRelated(exerciseId, history, { reps: opts.reps, rir: opts.rir ?? 2, step: weightStep(exerciseId, name) });
-  return estimate ? { weightKg: estimate.weightKg, suggestion: estimate.text, pickWeight: false } : { weightKg: 0, suggestion: firstTimeText(opts.reps, opts.rir), pickWeight: true };
+  return estimate ? { weightKg: estimate.weightKg, suggestion: estimate.text, pickWeight: false } : { weightKg: 0, suggestion: firstTimeWords(meta, opts.reps, opts.rir), pickWeight: true };
+}
+
+/** "First time? Pick a weight you could lift about 8 times.", or for a carry, a weight to carry for the full time or distance. */
+function firstTimeWords(meta: Exercise | undefined, reps: number, rir: number | null | undefined): string {
+  if (meta && isCarried(meta)) return tx(meta.unit ? "train:liftEstimates.firstTimeCarryDistance" : "train:liftEstimates.firstTimeCarryTime");
+  return firstTimeText(reps, rir);
 }
 
 /**
@@ -825,7 +837,7 @@ function swappedExercise(ex: LiveExercise, replacement: Exercise, history: Worko
     name: replacement.name,
     isLower: replacement.isLower,
     hasHistory: first.reps !== null,
-    ...(first.pickWeight ? { pickWeight: true, suggestion: firstTimeText(targetReps, ex.targetRir) } : est ? { suggestion: est } : {}),
+    ...(first.pickWeight ? { pickWeight: true, suggestion: firstTimeWords(replacement, targetReps, ex.targetRir) } : est ? { suggestion: est } : {}),
     sets: ex.sets.map((s, i) => ({ ...untimed(s), done: false, weightKg: at(first.weights, i) ?? 0, reps: (first.reps ? at(first.reps, i) : undefined) ?? s.reps })),
   };
 }
@@ -861,6 +873,8 @@ export function setsLeft(w: LiveWorkout): number {
 /** "Choose a weight you could lift about 8 times, then tick the set.": the set's reps plus the target RIR. */
 export function pickWeightPrompt(w: LiveWorkout, setId: string): string {
   const found = findSet(w, setId);
+  const meta = found ? exerciseMeta(found.exercise.exerciseId, found.exercise.name) : undefined;
+  if (meta && isCarried(meta)) return tx(meta.unit ? "train:workoutSession.chooseACarryWeightDistance" : "train:workoutSession.chooseACarryWeightTime");
   const times = firstTimeReps(found?.set.reps ?? 8, found?.exercise.targetRir);
   return tx("train:workoutSession.chooseAWeightYouCould", { times });
 }

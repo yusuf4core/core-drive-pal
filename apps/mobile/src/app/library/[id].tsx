@@ -1,17 +1,18 @@
 import { t } from "@/lib/i18n";
 import { EQUIPMENT_TYPES, exerciseById, MOVEMENT_PATTERNS } from "@4core/core/exercises";
-import { exerciseStats, historyLines, howTo, lastDoneText, musclesWorked } from "@4core/core/exercise-library";
+import { exerciseKindLabel, exerciseStats, historyLines, howTo, lastDoneText, musclesWorked } from "@4core/core/exercise-library";
 import { localDateKey } from "@4core/core/data";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useMemo } from "react";
 import { Alert, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
+import { SafetyNote } from "@/components/train/SafetyNote";
 import { useAge } from "@/data/body";
 import { useCustomExercises, useDeleteCustomExercise } from "@/data/library";
 import { useWorkoutHistory } from "@/data/train";
 import { useFormat } from "@/lib/units";
-import { Button, Card, EmptyState, radius, space, Text, useColours, useToast } from "@/ui";
+import { Button, Card, EmptyState, space, Text, useColours, useToast } from "@/ui";
 
 const label = (list: ReadonlyArray<{ id: string; label: string }>, id: string) => list.find((x) => x.id === id)?.label ?? t("exercises:equipment.other");
 
@@ -42,7 +43,7 @@ export default function ExerciseScreen() {
   }
   const muscles = musclesWorked(ex);
   const how = howTo(ex);
-  const kind = ex.unit ? t(`screens:library.id.kinds.${ex.unit}`) : ex.assisted ? t("screens:library.id.kinds.assisted") : ex.trackingType === "bodyweight" ? t("screens:library.id.kinds.bodyweight") : ex.trackingType === "time" ? t("screens:library.id.kinds.time") : ex.type === "cardio" ? t("screens:library.id.kinds.cardio") : t("screens:library.id.weightAndReps");
+  const kind = exerciseKindLabel(ex);
 
   const confirmDelete = () =>
     Alert.alert(t("screens:library.id.delete", { name: ex.name }), t("screens:library.id.pastWorkoutsKeepTheirSets"), [
@@ -88,13 +89,8 @@ export default function ExerciseScreen() {
 
       <Card style={{ gap: space.sm }}>
         <SectionLabel>{t("screens:library.id.howToDoIt")}</SectionLabel>
-        {how.safety ? (
-          // Read first, before the cues: one calm note, heard as one stop.
-          <View accessible accessibilityLabel={t("screens:library.id.beforeYouStartSpoken", { note: how.safety })} style={{ backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.md, gap: space.xs }}>
-            <Text variant="label" tone="muted">{t("screens:library.id.beforeYouStart")}</Text>
-            <Text>{how.safety}</Text>
-          </View>
-        ) : null}
+        {/* Read first, before the cues: one calm note, heard as one stop. */}
+        {how.safety ? <SafetyNote note={how.safety} /> : null}
         {how.general ? <Text variant="caption" tone="muted">{t("screens:library.id.generalCuesForThisKind")}</Text> : null}
         {how.cues.map((cue) => <Text key={cue}>{cue}</Text>)}
         {how.own && how.cues.length === 0 ? (

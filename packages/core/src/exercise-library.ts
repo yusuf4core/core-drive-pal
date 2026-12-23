@@ -2,7 +2,7 @@
 import { t, locale, monthName } from "./i18n.ts";
 import { isYouth } from "./body-metrics.ts";
 import { cuesFor } from "./custom-exercises.ts";
-import { canonicalExerciseId, MUSCLE_LABELS, type Exercise } from "./exercises.ts";
+import { canonicalExerciseId, exerciseById, findExerciseByName, MUSCLE_LABELS, type Exercise } from "./exercises.ts";
 import { PRIMARY_WEIGHT, REGION_LABELS } from "./muscle-regions.ts";
 import { est1RM, MAX_REPS_FOR_1RM, type LoggedSet, type WorkoutEntry } from "./programmes.ts";
 import { formatTrackedWeight, isAssistedExercise, showsWeightInput, unitAmount } from "./tracking.ts";
@@ -91,6 +91,26 @@ export function historyKind(ex: Exercise): HistoryKind {
 }
 
 /**
+ * A move whose load is carried for time or distance (farmer’s carry, sled push), not lifted for reps. Its number is
+ * seconds or metres, so it never reads as reps or "lift about 8 times".
+ */
+export function isCarried(ex: Exercise): boolean {
+  const kind = historyKind(ex);
+  return ex.trackingType === "loaded-time" && (kind === "time" || kind === "distance");
+}
+
+/** The kind under an exercise's name on its page: "Weight and reps", "Weight and time" for a carry, "Time", "Distance". */
+export function exerciseKindLabel(ex: Exercise): string {
+  if (ex.unit) return t(`screens:library.id.kinds.${ex.unit}`);
+  if (ex.assisted) return t("screens:library.id.kinds.assisted");
+  if (ex.trackingType === "bodyweight") return t("screens:library.id.kinds.bodyweight");
+  if (ex.trackingType === "time") return t("screens:library.id.kinds.time");
+  if (isCarried(ex)) return t("screens:library.id.kinds.weightAndTime");
+  if (ex.type === "cardio") return t("screens:library.id.kinds.cardio");
+  return t("screens:library.id.weightAndReps");
+}
+
+/**
  * The words on an exercise's history card: the line while it has never been logged, and the label for its best.
  * Only a loaded lift mentions a best set and, for adults, an estimated 1RM: those are the lines it always had.
  * A stretch or any move with no load never mentions either. Under 18s never see a 1RM (showsOneRepMax).
@@ -125,6 +145,16 @@ export function howTo(ex: Exercise): { cues: string[]; mistakes: string[]; gener
   const how = cuesFor(ex);
   const safety = ex.custom ? undefined : ex.safety?.trim();
   return safety ? { ...how, safety } : how;
+}
+
+/**
+ * The exercise page a planned exercise opens, and its "Before you start" note (howTo's, so a member's own exercise
+ * never has one). Null when the exercise has no page.
+ */
+export function exercisePageFor(exerciseId: string, name: string): { id: string; safety: string | null } | null {
+  const ex = exerciseById(canonicalExerciseId(exerciseId, name)) ?? findExerciseByName(name);
+  if (!ex) return null;
+  return { id: ex.id, safety: howTo(ex).safety ?? null };
 }
 
 /** "Last done today", "Last done 3 Dec". */
