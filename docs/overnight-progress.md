@@ -3,7 +3,7 @@
 Kept by the lead planner (Fable 5.2). Updated after every step. If a session stops, the next one resumes from here:
 read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 01:14 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 01:22 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -181,6 +181,11 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 01:22 UTC: hourly check.** The Meshy session is still waiting for the owner's answer (no activity since
+  23:46 UTC 22 Dec), so the animation-lead stays held; Meshy credits used by the lead: 0. No new pull requests without
+  reviews (#127 has both; #126 has its code review and is queued for UX). Both screens slots are busy (X6 builder, and
+  #127's fix round). The novice simulator is still held by #120's UX confirmation (since 00:40 UTC, active); five
+  checks wait behind it: #121 novice, #123 UX, #124 and #126 UX, #125 novice.
 - **23 Dec 01:14 UTC: #127 (X4 intervals timer) code review and UX review both CHANGES NEEDED at `1558400`; one round
   sent to the builder.**
   - **Code** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/127#issuecomment-7974585127)): 4,221 tests,
