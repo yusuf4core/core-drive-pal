@@ -15,6 +15,7 @@ import { collectionExercises, collectionFoods, discoveryProgramme } from "./disc
 import { EQUIPMENT_TYPES, MUSCLE_GROUPS, type EquipmentType, type Exercise, type MovementPattern } from "./exercises.ts";
 import { nutrientsForItem, type FoodItem } from "./foods.ts";
 import type { Programme, ProgrammeDay } from "./programmes.ts";
+import { estimateSessionMinutes } from "./training-plan.ts";
 import { t } from "./i18n.ts";
 import { fmtInt } from "./simple.ts";
 import { formatEnergy, type EnergyUnit } from "./units.ts";
@@ -26,7 +27,7 @@ export type CollectionId = "high-protein-snacks" | "before-training" | "after-tr
 
 /**
  * Kit a move can need beyond the member's own body: an equipment type, or something the library's equipment tag does
- * not say (a bench or other raised surface, a bar to hang from, a household item such as a table, door or towel, or
+ * not say (a bench or other raised surface, a bar to hang from, a household item such as a table, door, towel, sofa or wall, or
  * anything else such as a wheel, sliders or a weight plate).
  */
 export type Kit = Exclude<EquipmentType, "bodyweight"> | "bench" | "bar" | "household" | "other";
@@ -44,6 +45,8 @@ export type CollectionDef = {
   kit?: readonly Kit[];
   /** Train: strength moves (the default) or mobility moves. */
   moves?: "strength" | "mobility";
+  /** Train: the order the ready session covers patterns in (the default is the whole body, squat first). */
+  spread?: readonly MovementPattern[];
   /** Fuel: the meal a food opens in, instead of the one for the time of day. */
   meal?: "snacks";
 };
@@ -62,10 +65,10 @@ export const SESSION_MOVES = 4;
 export const COLLECTIONS: readonly CollectionDef[] = [
   { id: "high-protein-snacks", area: "fuel", source: "protein", frames: [], key: "highProteinSnacks", hasFigure: true, meal: "snacks" },
   { id: "before-training", area: "fuel", source: "before", frames: [], key: "beforeTraining" },
-  { id: "after-training", area: "fuel", source: "after", frames: [], key: "afterTraining", hasFigure: true },
+  { id: "after-training", area: "fuel", source: "after", frames: [], key: "afterTraining" },
   { id: "no-equipment", area: "train", source: "no-equipment", frames: [], key: "noEquipment", kit: [] },
   { id: "home-dumbbells", area: "train", source: "dumbbells", frames: [], key: "homeDumbbells", kit: ["dumbbell"] },
-  { id: "legs-and-glutes", area: "train", source: "glutes", frames: [], key: "legsAndGlutes", kit: ["dumbbell"] },
+  { id: "legs-and-glutes", area: "train", source: "glutes", frames: [], key: "legsAndGlutes", kit: ["dumbbell"], spread: ["hinge", "lunge", "squat"] },
   { id: "stretch-and-move", area: "train", source: "recovery", frames: [], key: "stretchAndMove", kit: [], moves: "mobility" },
 ];
 
@@ -87,7 +90,7 @@ export const LEFT_OUT = ["under400", "halal", "vegetarian", "20min"] as const;
 const NAMED_KIT: ReadonlyArray<readonly [Kit, RegExp]> = [
   ["bench", /\b(bench|incline|decline|chest-supported|seated|pullover|concentration|bulgarian|rear-foot|elevated|chest fly|box|step-?ups?|step)\b/i],
   ["bar", /\b(pull-?ups?|chin-?ups?|hanging|toes to bar|muscle-?ups?|dips?|rings?|suspension|trx|inverted)\b/i],
-  ["household", /\b(table|door|towel|chair|nordic|assisted)\b/i],
+  ["household", /\b(table|door|towel|chair|couch|sofa|wall|nordic|assisted)\b/i],
   ["machine", /\b(machine|sled|rower|bike|ghd|45-degree|back extension|leg extension|leg press)\b/i],
   ["cable", /\bcable\b/i],
   ["band", /\bband(ed)?\b/i],
@@ -190,10 +193,10 @@ export type CollectionPage =
       foot: string | null;
     };
 
-type FoodFigures = { kcal: number; protein: number; carbs: number; fat: number };
+type FoodFigures = { kcal: number; protein: number; carbs: number; fat: number; fibre: number };
 const perServing = (f: FoodItem): FoodFigures => {
   const n = nutrientsForItem(f, "serving", 1);
-  return { kcal: n.kcal, protein: n.protein, carbs: n.carbs, fat: n.fat };
+  return { kcal: n.kcal, protein: n.protein, carbs: n.carbs, fat: n.fat, fibre: n.fibre };
 };
 
 /** A snack, to a beginner: at most this much energy per serving. Before training and snacks keep to it. */
@@ -217,11 +220,18 @@ export function isSupplement(food: FoodItem): boolean {
 }
 
 const snackSized = (food: FoodItem, n: FoodFigures) => n.kcal <= SNACK_MAX_KCAL && !MEAL_WORDS.test(food.name);
+/** Before training: at most this much fibre per serving, so the list keeps to lighter carbs (from the food's own figures). */
+export const BEFORE_MAX_FIBRE_G = 4;
+/** After training is a plate, not a snack: more energy than a snack, with this much carbs and protein at least. */
+export const AFTER_MIN_CARBS_G = 20;
+export const AFTER_MIN_PROTEIN_G = 20;
 
 /** Extra rules on top of discovery.ts. */
 const FOOD_EXTRA: Record<string, (food: FoodItem, n: FoodFigures) => boolean> = {
-  before: (food, n) => n.fat < BEFORE_MAX_FAT_G && snackSized(food, n),
+  before: (food, n) => n.fat < BEFORE_MAX_FAT_G && n.fibre <= BEFORE_MAX_FIBRE_G && snackSized(food, n),
   protein: snackSized,
+  // A meal: never one of the snacks, never a supplement or a drink in place of a meal.
+  after: (food, n) => n.kcal > SNACK_MAX_KCAL && n.carbs >= AFTER_MIN_CARBS_G && n.protein >= AFTER_MIN_PROTEIN_G && !isSupplement(food),
 };
 
 /** Whether a food from discovery's list also passes this collection's own rule (and has any energy at all). */
@@ -241,15 +251,17 @@ const FOOD_SORT: Record<string, (a: FoodFigures, b: FoodFigures) => number> = {
   before: (a, b) => per100kcal(b.carbs, b.kcal) - per100kcal(a.carbs, a.kcal),
 };
 
-function foodItem(food: FoodItem, hidden: boolean, energy: EnergyUnit): CollectionItem {
+/** A food row: its serving, energy and the figure the collection is about (carbs before training, protein otherwise). */
+function foodItem(food: FoodItem, hidden: boolean, energy: EnergyUnit, figure: "protein" | "carbs"): CollectionItem {
   const n = perServing(food);
-  const values = { serving: food.servingLabel, energy: formatEnergy(n.kcal, energy), protein: fmtInt(n.protein) };
+  const values = { serving: food.servingLabel, energy: formatEnergy(n.kcal, energy), protein: fmtInt(n.protein), carbs: fmtInt(n.carbs) };
+  const carbs = figure === "carbs";
   return {
     kind: "food",
     key: `food-${food.id}`,
     title: food.name,
-    detail: hidden ? food.servingLabel : t("collections:item.food", values),
-    spoken: hidden ? t("collections:item.foodSpokenHidden", { name: food.name, serving: food.servingLabel }) : t("collections:item.foodSpoken", { name: food.name, ...values }),
+    detail: hidden ? food.servingLabel : t(carbs ? "collections:item.foodCarbs" : "collections:item.food", values),
+    spoken: hidden ? t("collections:item.foodSpokenHidden", { name: food.name, serving: food.servingLabel }) : t(carbs ? "collections:item.foodSpokenCarbs" : "collections:item.foodSpoken", { name: food.name, ...values }),
     food,
   };
 }
@@ -290,7 +302,7 @@ export function collectionPage(id: string | null | undefined, ctx: PageContext, 
       .map((food) => ({ food, n: perServing(food) }))
       .sort((a, b) => sort(a.n, b.n) || a.food.name.localeCompare(b.food.name))
       .slice(0, MAX_ITEMS)
-      .map(({ food }) => foodItem(food, ctx.hidden, ctx.energy));
+      .map(({ food }) => foodItem(food, ctx.hidden, ctx.energy, def.source === "before" ? "carbs" : "protein"));
     return { ...base, session: null, items: foods, foot: ctx.hidden ? null : t("collections:screen.foodSource") };
   }
   const ready = sessionFor(def, ctx.age, make);
@@ -328,7 +340,26 @@ function sessionItem(day: ProgrammeDay, live: boolean): CollectionItem {
 /** A Train collection's moves: of its kind, never cardio, never a member's own or an event move, and nothing beyond the card's kit. */
 function movesFor(def: CollectionDef): Exercise[] {
   const kind = def.moves ?? "strength";
-  return collectionExercises(def.source).filter((ex) => !ex.custom && !ex.event && ex.type === kind && EQUIPMENT_TYPES.some((e) => e.id === ex.equipment) && fitsKit(ex, def.kit ?? []));
+  const fit = collectionExercises(def.source).filter((ex) => !ex.custom && !ex.event && ex.type === kind && EQUIPMENT_TYPES.some((e) => e.id === ex.equipment) && fitsKit(ex, def.kit ?? []));
+  // One of each move as a beginner reads it ("Reverse lunge" and "Bodyweight reverse lunge" are one move): the one
+  // with the card's kit first (a dumbbell list shows the dumbbell one), then the easier.
+  const best = new Map<string, Exercise>();
+  const rank = (ex: Exercise) => (def.kit?.some((k) => k === ex.equipment) ? 0 : 1) * 10 + DIFFICULTY_RANK[ex.difficulty];
+  for (const ex of fit) {
+    const key = sameMoveKey(ex.name);
+    const had = best.get(key);
+    if (!had || rank(ex) < rank(had)) best.set(key, ex);
+  }
+  return fit.filter((ex) => best.get(sameMoveKey(ex.name)) === ex);
+}
+
+/** A move's name without its kit words, so two moves that read as the same to a beginner match. */
+export function sameMoveKey(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/\b(bodyweight|dumbbell|db|barbell|kettlebell|bw)\b/g, " ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
 }
 
 /** The order a ready session covers the body in: one move per pattern first, so it is never four chest moves. */
@@ -340,6 +371,9 @@ const SMALL_GROUPS: readonly string[] = ["arms", "shoulders"];
 
 type MakeProgramme = (id: string) => Programme | null;
 
+/** Rest between holds of a stretch, in seconds: a stretch needs a breath, not a recovery. */
+export const STRETCH_REST_SEC = 15;
+
 function sessionEntry(ex: Exercise): ProgrammeDay["exercises"][number] {
   return { id: ex.id, name: ex.name, sets: 2, reps: ex.type === "mobility" || ex.trackingType === "time" ? "30-45" : "8-12", targetRpe: 6, restSec: 60, isLower: ex.isLower, alternatives: [] };
 }
@@ -349,11 +383,13 @@ function sessionEntry(ex: Exercise): ProgrammeDay["exercises"][number] {
  * no move beyond the card's kit, spread across the body (strength), at least 3 moves, and nothing over 60 minutes for
  * under 18s.
  */
-function sessionFor(def: CollectionDef, age: number | null | undefined, make: MakeProgramme): { programmeId: string; day: ProgrammeDay } | null {
+/** A ready session: its day, and whether it is all stretches (its start button then says session, not workout). */
+export type ReadySession = { programmeId: string; day: ProgrammeDay; stretch: boolean };
+
+function sessionFor(def: CollectionDef, age: number | null | undefined, make: MakeProgramme): ReadySession | null {
   const programme = make(`discovery-${def.source}`);
   const base = programme?.days[0];
   if (!programme || !base) return null;
-  if (youngRules(age) && base.estMinutes > UNDER_18_MAX_MINUTES) return null;
   const allowed = movesFor(def);
   const fits = (id: string) => allowed.find((ex) => ex.id === id);
   // The template's own moves that fit first, then the collection's, easiest first.
@@ -364,7 +400,8 @@ function sessionFor(def: CollectionDef, age: number | null | undefined, make: Ma
   const used = (pattern: MovementPattern) => chosen.filter((c) => c.movementPattern === pattern).length;
   if ((def.moves ?? "strength") === "strength") {
     // One move per pattern, a whole-body one before an arm or shoulder one (a row before a curl).
-    for (const pattern of SPREAD) {
+    const order = def.spread ? [...def.spread, ...SPREAD.filter((p) => !def.spread?.includes(p))] : SPREAD;
+    for (const pattern of order) {
       if (chosen.length >= SESSION_MOVES) break;
       const open = candidates.filter((ex) => ex.movementPattern === pattern && !chosen.includes(ex));
       const pick = open.find((ex) => !SMALL_GROUPS.includes(ex.muscleGroup)) ?? open[0];
@@ -373,7 +410,7 @@ function sessionFor(def: CollectionDef, age: number | null | undefined, make: Ma
     // Then the least-used pattern, never more than two of one.
     while (chosen.length < SESSION_MOVES) {
       const open = candidates.filter((ex) => !chosen.includes(ex) && used(ex.movementPattern) < MAX_PER_PATTERN);
-      const pick = [...open].sort((a, b) => used(a.movementPattern) - used(b.movementPattern) || SPREAD.indexOf(a.movementPattern) - SPREAD.indexOf(b.movementPattern))[0];
+      const pick = [...open].sort((a, b) => used(a.movementPattern) - used(b.movementPattern) || order.indexOf(a.movementPattern) - order.indexOf(b.movementPattern))[0];
       if (!pick) break;
       chosen.push(pick);
     }
@@ -382,8 +419,14 @@ function sessionFor(def: CollectionDef, age: number | null | undefined, make: Ma
   }
   if (chosen.length < 3) return null;
   const fromTemplate = (id: string) => base.exercises.find((e) => e.id === id);
-  const exercises = chosen.map((ex) => fromTemplate(ex.id) ?? sessionEntry(ex));
-  return { programmeId: programme.id, day: { ...base, title: collectionTitle(def), exercises } };
+  const exercises = chosen.map((ex) => {
+    const entry = fromTemplate(ex.id) ?? sessionEntry(ex);
+    return ex.type === "mobility" ? { ...entry, restSec: STRETCH_REST_SEC } : entry;
+  });
+  // The time is the plan's own estimate for these sets and rests, so four stretches do not read as a full workout.
+  const estMinutes = estimateSessionMinutes(exercises);
+  if (youngRules(age) && estMinutes > UNDER_18_MAX_MINUTES) return null;
+  return { programmeId: programme.id, day: { ...base, title: collectionTitle(def), estMinutes, exercises }, stretch: def.moves === "mobility" };
 }
 
 /**
@@ -391,7 +434,7 @@ function sessionFor(def: CollectionDef, age: number | null | undefined, make: Ma
  * plan day, and nothing at all with the flag off (`enabled`), so a link cannot open one. It is not part of the
  * member's plan: it starts as a free workout, so it never counts as a plan session.
  */
-export function readySession(dayId: string | null | undefined, opts: { enabled: boolean; age: number | null | undefined }, catalogue: readonly CollectionDef[] = COLLECTIONS, make: MakeProgramme = discoveryProgramme): { programmeId: string; day: ProgrammeDay } | null {
+export function readySession(dayId: string | null | undefined, opts: { enabled: boolean; age: number | null | undefined }, catalogue: readonly CollectionDef[] = COLLECTIONS, make: MakeProgramme = discoveryProgramme): ReadySession | null {
   if (!opts.enabled || !dayId?.startsWith("discovery-")) return null;
   const def = catalogue.find((d) => d.area === "train" && `discovery-${d.source}` === dayId);
   if (!def || blockedFor(def, opts.age)) return null;
@@ -404,6 +447,7 @@ export const COLLECTION_TEXT = {
   hint: () => t("collections:hint.body"),
   hintDismiss: () => t("collections:hint.dismiss"),
   sessionSection: () => t("collections:screen.sessionSection"),
+  sessionOpen: () => t("collections:item.sessionOpen"),
   itemsSection: (area: CollectionArea) => t(area === "fuel" ? "collections:screen.foodsSection" : "collections:screen.movesSection"),
   empty: (area: CollectionArea) => ({
     title: t("collections:empty.title"),

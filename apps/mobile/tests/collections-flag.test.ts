@@ -20,7 +20,7 @@ mock.module("@/lib/features", () => ({ FEATURES: flags }));
 mock.module("@/data/queries", () => ({ useProfile: read("profile"), useActivePlan: read("plan"), useWeekWorkouts: read("week") }));
 mock.module("@/lib/prefs", () => ({ useWeekSetting: () => ({ weekStart: "monday", weekStartSince: null }) }));
 mock.module("@/lib/units", () => ({ useFormat: () => ({ hidden: false, units: { energy: "kcal" } }) }));
-mock.module("@/lib/collections-hint", () => ({ useCollectionsHint: () => false, dismissCollectionsHint: nothing }));
+mock.module("@/lib/collections-hint", () => ({ useCollectionsHint: () => ({ show: false, dismiss: nothing }), dismissCollectionsHint: nothing }));
 mock.module("@/lib/log-draft", () => ({ openConfirm: nothing }));
 mock.module("@/components/collections/CollectionViews", () => ({ CollectionStripView: nothing, CollectionStripLoading: nothing, CollectionView: nothing }));
 mock.module("expo-router", () => ({ Redirect, router: { push: nothing, replace: nothing }, Stack: { Screen: nothing }, useLocalSearchParams: () => ({ id: "no-equipment" }) }));
@@ -93,5 +93,17 @@ test("a move opened from a collection shows only the back arrow, and only with t
 test("a food from a collection opens in the collection’s meal, else the one for the time of day; any tap counts as reading the hint", () => {
   const screen = src("app/collections/[id].tsx");
   expect(screen).toContain("page.meal ? page.meal : slotForHour(");
-  expect(screen).toContain("if (hint) dismissCollectionsHint();");
+  expect(screen).toContain("if (hint.show) hint.dismiss();");
+});
+
+test("the first-use hint is remembered per member, not per phone, and is not read at launch", () => {
+  const hint = src("lib/collections-hint.ts");
+  expect(hint).toContain("`fourcore-collections-hint:${uid}`");
+  expect(hint).toContain("useAuth().session?.user.id");
+  // No read at module load: only when a collection screen asks.
+  expect(hint.split("\n").filter((l) => /^void AsyncStorage/.test(l))).toEqual([]);
+});
+
+test("a stretch session’s button says Start session, from words already in the language files", () => {
+  expect(src("app/session/[dayId].tsx")).toContain('quick?.stretch ? tx("screens:together.index.startSession")');
 });

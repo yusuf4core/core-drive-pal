@@ -11,7 +11,7 @@ import { ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CollectionView } from "@/components/collections/CollectionViews";
 import { useProfile } from "@/data/queries";
-import { dismissCollectionsHint, useCollectionsHint } from "@/lib/collections-hint";
+import { useCollectionsHint } from "@/lib/collections-hint";
 import { FEATURES } from "@/lib/features";
 import { useLive } from "@/lib/live-workout";
 import { openConfirm } from "@/lib/log-draft";
@@ -38,7 +38,7 @@ function CollectionList() {
   const area = page?.state === "ready" ? page.area : from === "fuel" ? "fuel" : "train";
   const open = (item: CollectionItem) => {
     // Opening anything counts as having read the hint.
-    if (hint) dismissCollectionsHint();
+    if (hint.show) hint.dismiss();
     const meal = page?.state === "ready" && page.meal ? page.meal : slotForHour(new Date().getHours());
     if (item.kind === "food") openConfirm({ drafts: [draftFromFood(item.food, "search", { shared: true })], meal, date: localDateKey() });
     // The move's page shows only the back arrow, not "Exercises": back comes here.
@@ -52,8 +52,8 @@ function CollectionList() {
       <CollectionView
         page={page}
         area={area}
-        hint={hint}
-        onDismissHint={dismissCollectionsHint}
+        hint={hint.show}
+        onDismissHint={hint.dismiss}
         onOpen={open}
         onEmptyAction={() => (area === "fuel" ? router.replace("/log/food") : router.replace("/library"))}
       />

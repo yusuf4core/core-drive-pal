@@ -15,8 +15,7 @@
     },
     "afterTraining": {
       "title": "After training",
-      "detail": "Foods with 20 g of protein or more",
-      "detailHidden": "Foods with plenty of protein"
+      "detail": "Meals with protein and carbs"
     },
     "noEquipment": {
       "title": "No equipment",
@@ -37,7 +36,9 @@
   },
   "item": {
     "food": "{{serving}} · {{energy}} · {{protein}} g protein",
+    "foodCarbs": "{{serving}} · {{energy}} · {{carbs}} g carbs",
     "foodSpoken": "{{name}}, {{serving}}, {{energy}}, {{protein}} grams of protein",
+    "foodSpokenCarbs": "{{name}}, {{serving}}, {{energy}}, {{carbs}} grams of carbs",
     "foodSpokenHidden": "{{name}}, {{serving}}",
     "foodHint": "Opens it to log. Nothing is added until you save.",
     "exerciseSpoken": "{{name}}, {{works}}",
@@ -47,7 +48,8 @@
     "sessionLive": "In progress · {{moves}}",
     "sessionSpoken": "A ready session, about {{minutes}} minutes: {{moves}}",
     "sessionSpokenLive": "A ready session, in progress: {{moves}}",
-    "sessionHint": "Opens the session. It starts only when you tap Start."
+    "sessionHint": "Opens the session. It starts only when you tap Start.",
+    "sessionOpen": "See the session"
   },
   "hint": {
     "body": "Tap anything to see it. Nothing is logged or started until you say so.",

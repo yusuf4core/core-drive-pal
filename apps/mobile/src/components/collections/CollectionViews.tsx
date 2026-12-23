@@ -6,7 +6,7 @@ import { ScrollView, useWindowDimensions, View } from "react-native";
 import Animated, { FadeOut, LinearTransition } from "react-native-reanimated";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { useReduceMotion } from "@/lib/motion";
-import { Bone, Button, ChevronRight, duration, ease, EmptyState, ListGroup, ListRow, PressableScale, radius, Skeleton, space, Text, useColours } from "@/ui";
+import { Bone, Button, Card, ChevronRight, duration, ease, EmptyState, ListGroup, ListRow, PressableScale, radius, Skeleton, space, Text, useColours } from "@/ui";
 
 /** Above this text size the strip becomes a list, so no title is cut short. */
 const LIST_AT = 1.35;
@@ -113,9 +113,7 @@ export function CollectionView({ page, area, hint, onDismissHint, onOpen, onEmpt
       ) : null}
       {page.session ? (
         <Animated.View layout={layout}>
-          <ListGroup title={COLLECTION_TEXT.sessionSection()}>
-            <Row item={page.session} onOpen={onOpen} />
-          </ListGroup>
+          <SessionCard item={page.session} onOpen={onOpen} />
         </Animated.View>
       ) : null}
       <Animated.View layout={layout} style={{ gap: space.xl }}>
@@ -126,6 +124,22 @@ export function CollectionView({ page, area, hint, onDismissHint, onOpen, onEmpt
         </ListGroup>
         {page.foot ? <Text variant="caption" tone="muted">{page.foot}</Text> : null}
       </Animated.View>
+    </View>
+  );
+}
+
+/** The ready session: the first thing to do here, so a card with its own button, not a plain row. */
+function SessionCard({ item, onOpen }: { item: CollectionItem; onOpen: (item: CollectionItem) => void }) {
+  return (
+    <View style={{ gap: space.sm }}>
+      <SectionLabel>{COLLECTION_TEXT.sessionSection()}</SectionLabel>
+      <Card style={{ gap: space.md }}>
+        <View accessible accessibilityLabel={item.spoken} style={{ gap: space.xxs }}>
+          <Text variant="bodyStrong">{item.title}</Text>
+          <Text variant="caption" tone="muted">{item.detail}</Text>
+        </View>
+        <Button label={COLLECTION_TEXT.sessionOpen()} accessibilityLabel={COLLECTION_TEXT.sessionOpen()} onPress={() => onOpen(item)} />
+      </Card>
     </View>
   );
 }
