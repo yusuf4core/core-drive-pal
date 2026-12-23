@@ -25,15 +25,19 @@ export default function HistoryPreview() {
     client.setQueryData(trainKeys.recent(uid), empty);
     // Made if Train has not read it yet, so the screen finds this and does not read its own.
     client.setQueryData(trainKeys.history(uid), { pages: [empty], pageParams: [null] });
-    if (view !== "empty") {
-      const query = client.getQueryCache().find({ queryKey: trainKeys.history(uid), exact: true });
-      query?.setState(
+    router.replace({ pathname: "/train", params: { segment: "history" } });
+    if (view === "empty") return;
+    // Once Train is showing: a list with no rows reads again as it mounts, so that read is stopped and the state set.
+    // Not cleared when this screen goes: it goes at once, and the timer is what sets the state.
+    setTimeout(async () => {
+      const key = trainKeys.history(uid);
+      await client.cancelQueries({ queryKey: key, exact: true });
+      client.getQueryCache().find({ queryKey: key, exact: true })?.setState(
         view === "error"
           ? { status: "error", data: undefined, error: new Error("preview"), fetchStatus: "idle" }
           : { status: "pending", data: undefined, error: null, fetchStatus: "fetching" },
       );
-    }
-    router.replace({ pathname: "/train", params: { segment: "history" } });
+    }, 800);
   }, [uid, client, view]);
 
   if (!__DEV__) return <Redirect href="/" />;
