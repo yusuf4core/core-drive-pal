@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 12:40 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 12:43 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,14 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 12:43 UTC: #128 code re-stamp PASS at `c332bd5`.**
+  - [Comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7992983429): with both flags
+    off the app is main’s for every way into Squad (the hook calls no hook and returns null; the push line returns
+    false at once); 12 sequences match main’s section and router calls; 9 of 9 mutants caught; 4,915 tests. The
+    comment names the three files touched outside the inbox (`lib/auth.tsx`, `lib/push.ts`, Squad’s screen) and
+    what each change is. Flag on: one stated limit (a repeated `segment` link after a hand pick is ignored), and
+    it fixes a case main gets wrong (the same push twice with a hand pick between).
+  - The on-screen UX re-stamp at `c332bd5` is in the simulator queue.
 - **23 Dec 12:40 UTC: #128 round 5 at `c332bd5`; code and UX re-stamps started.**
   - Builder’s [comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7992903782): with both
     flags off Squad’s screen is main’s file plus one import and two lines (the new store runs only with the inbox
