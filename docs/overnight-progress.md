@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 11:19 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 11:20 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,21 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 11:20 UTC: #118 re-stamped; #116 up to date, re-stamp running.**
+  - **#118 code re-stamp PASS at `ab516c6`**
+    ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-7990543335)): the list file is
+    main’s; `Button.tsx` differs from main only by an optional hint that one flagged caller passes; the delete-note
+    row is line for line the old view; the guard caught 9 of 9; 4,901 tests; export count 68 (main’s 65 plus 3). No
+    on-screen look needed. The local-stack results at `8e7fc04` still stand: main brought no migration or function
+    touching its tables since. Still the owner’s (after #102).
+  - **#116 up to date at `303ca3f`**
+    ([comment](https://github.com/yusuf4core/core-drive-pal/pull/116#issuecomment-7990550309)): main’s list file
+    taken whole (every step confirmed present in section 4); the sign-in buttons’ drawing split into
+    `SocialButtons.tsx`, with `SocialSignIn.tsx` keeping the sign-in part and the native-module check; the preview’s
+    deletion alerts are now a still card. **One thing a reviewer must agree to:** three lines added to
+    `free-forever.tsx`’s pinned list in main’s guard test (that preview reaches `SocialSignIn` through main’s own
+    onboarding steps). 4,845 tests, CI green, fingerprints unchanged. Code re-stamp running, with extra care: it
+    moves the code behind Continue with Apple and Google, though no auth path changed.
 - **23 Dec 11:19 UTC: #127 ready for the owner; #122 up to date with one guard allowance, being confirmed.**
   - **#127: UX confirmation PASS at `cf195e4`**
     ([comment](https://github.com/yusuf4core/core-drive-pal/pull/127#issuecomment-7990542061)), from the code. With
