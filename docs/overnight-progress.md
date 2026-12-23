@@ -220,6 +220,17 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 13:14 UTC: STOPPED at the usage limit. Both builders stopped by the lead minutes after they started; resume from here.**
+  - **#140 fix round 2: not done.** Its builder was stopped while still reading; nothing pushed (head still
+    `24453d8`). On resume: send the same round again (the items are in the bullet below; the UX review is
+    [this comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-7993904007)), then code
+    and UX re-stamps, then the first-time-member test with the flag on, then the owner list.
+  - **X11b plan editor extras: not started in effect.** Its builder was stopped in its look-first step; no
+    branch pushed. On resume: start it again with the scope in the 13:15 UTC bullet below.
+  - Nothing else is running. No lock folders left in the scratchpad (checked after the stop).
+  - Owner list on main is current to 13:06 UTC (#141, merged `6e3171d`); it does not yet say that #140’s UX
+    review needs changes, nor carry the two owner items from it (where the strip sits on Train; another
+    brand’s sports drink beside the 4Core Fuel card; supplements for under 18s).
 - **23 Dec 13:14 UTC: #140 UX review CHANGES NEEDED at `24453d8` on screen; fix round 2 started with its builder.**
   - The review ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-7993904007)), on
     the novice simulator against the local stack, flag on for the run only, a made-up member as a 16 year
