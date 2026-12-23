@@ -103,3 +103,17 @@ export function cardioLogExercise(day: ProgrammeDay): string {
 export function isOwnDay(day: Pick<ProgrammeDay, "exercises">): boolean {
   return day.exercises.length > 0 && day.exercises.every((e) => e.id.startsWith("sport-"));
 }
+
+export type SessionPrefill = { kind: OwnKind | null; effort: Effort | null; title: string | null };
+
+/**
+ * What another screen may fill in on Log a session, from its route parameters: the kind, the effort and a title (the
+ * intervals timer sends “Something else”, Hard and “Intervals”). Anything missing or unknown is null, so the sheet
+ * starts as it always has. The title is used only while the kind it came with is still picked.
+ */
+export function sessionPrefill(p: { kind?: unknown; effort?: unknown; title?: unknown }): SessionPrefill {
+  const kind = OWN_KINDS.find((k) => k.id === p.kind)?.id ?? null;
+  const effort = EFFORTS.find((e) => e.id === p.effort)?.id ?? null;
+  const title = typeof p.title === "string" && p.title.trim() && p.title.trim().length <= 40 ? p.title.trim() : null;
+  return { kind, effort, title: kind ? title : null };
+}

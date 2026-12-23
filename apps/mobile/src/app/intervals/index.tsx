@@ -36,7 +36,9 @@ function IntervalsFlow() {
   const voice = intervalVoiceOn({ spokenSplits: useRunCues(), sounds: useCelebrationSound() });
 
   const [edited, setEdited] = useState<IntervalSetup | null>(null);
-  const setup = clampSetup(edited ?? (day && intervalsForDay(day)) ?? INTERVAL_DEFAULTS, age);
+  // Fixed when Start is tapped: a plan refetch or the age loading later never changes a session that is going.
+  const [started, setStarted] = useState<IntervalSetup | null>(null);
+  const setup = started ?? clampSetup(edited ?? (day && intervalsForDay(day)) ?? INTERVAL_DEFAULTS, age);
   const [run, setRun] = useState<IntervalRun | null>(null);
   const [endedAt, setEndedAt] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -65,7 +67,7 @@ function IntervalsFlow() {
   // Each change, once: a haptic, a line for the screen reader and, only with both switches on, the voice.
   useEffect(() => {
     if (!running || !moment) return;
-    const said = intervalCue(last.current, moment);
+    const said = intervalCue(last.current, moment, run ? intervalsSummary(setup, run, now).roundsDone : undefined);
     last.current = moment;
     if (!said) return;
     if (said.kind === "done") haptic.success();
@@ -83,6 +85,7 @@ function IntervalsFlow() {
     hintSeen();
     const at = Date.now();
     last.current = null;
+    setStarted(setup);
     setRun(startIntervals(at));
     setNow(at);
   };
@@ -99,15 +102,16 @@ function IntervalsFlow() {
   };
   const finishEarly = () => {
     if (!run) return;
-    const done = intervalsSummary(setup, run, Date.now()).roundsDone;
+    // The end is when Finish early was tapped: time spent reading the question is not counted.
+    const asked = Date.now();
+    const done = intervalsSummary(setup, run, asked).roundsDone;
     Alert.alert(t("intervals:run.finishTitle"), t("intervals:run.finishBody", { count: done }), [
       { text: t("intervals:run.keepGoing"), style: "cancel" },
       {
         text: t("intervals:run.finish"),
         onPress: () => {
-          const at = Date.now();
-          setRun((r) => (r ? pauseIntervals(r, at) : r));
-          setEndedAt(at);
+          setRun((r) => (r ? pauseIntervals(r, asked) : r));
+          setEndedAt((e) => e ?? asked);
           haptic.success();
         },
       },
@@ -118,8 +122,10 @@ function IntervalsFlow() {
   const summary = run && finished ? intervalsSummary(setup, run, endedAt ?? now) : null;
   const save = () => {
     if (!summary) return;
-    // The same hand-over as the session timer: Log a session, with the minutes counted and the planned day if any.
-    router.replace({ pathname: "/log/session", params: { ...(day ? { dayId: day.id } : {}), minutes: String(summary.minutes) } });
+    // The same hand-over as the session timer: Log a session, with the minutes counted and the planned day if any. It
+    // starts at Hard and, with no planned day, as “Something else” titled Intervals (sessionPrefill in core). The XP is
+    // the same as for any session of those minutes.
+    router.replace({ pathname: "/log/session", params: { ...(day ? { dayId: day.id } : { kind: "other", title: t("intervals:setup.logTitle") }), effort: "hard", minutes: String(summary.minutes) } });
   };
   const close = () =>
     Alert.alert(t("intervals:finish.closeTitle"), t("intervals:finish.closeBody"), [

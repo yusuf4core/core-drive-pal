@@ -1,18 +1,19 @@
 // Time in each heart rate zone, for a session that has heart rate data: plain names, one line of what each feels
 // like, describing and never judging. With no data it draws nothing at all (zoneRows is null). Shown only on the
-// member's own screens; Strava data never leaves them.
+// member's own screens; Strava data never leaves them. It says the zones come from age only when 4Core worked them
+// out that way (fromAge): zones stored with a past workout came from whatever wrote them.
 import { t } from "@/lib/i18n";
 import type { ZoneRow } from "@4core/core/intervals";
 import { View } from "react-native";
 import { Card, radius, space, Text, useColours } from "@/ui";
 
-export function ZonesCard({ rows }: { rows: ZoneRow[] }) {
+export function ZonesCard({ rows, fromAge = false }: { rows: ZoneRow[]; fromAge?: boolean }) {
   const c = useColours();
   return (
     <Card style={{ gap: space.md }}>
       <View style={{ gap: space.xxs }}>
         <Text variant="subheading">{t("intervals:zones.title")}</Text>
-        <Text variant="caption" tone="muted">{t("intervals:zones.intro")}</Text>
+        <Text variant="caption" tone="muted">{fromAge ? t("intervals:zones.introAge") : t("intervals:zones.intro")}</Text>
       </View>
       {rows.map((r) => (
         <View key={r.zone} accessible accessibilityLabel={t("intervals:zones.rowLabel", { zone: r.zone, name: r.name, count: r.minutes, line: r.line })} style={{ gap: space.xs }}>

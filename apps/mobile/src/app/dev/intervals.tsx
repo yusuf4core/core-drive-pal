@@ -2,7 +2,7 @@
 // Open fourcore://dev/intervals?view=setup (or plan, work, rest, paused, last, finished, zones, nozones, youth).
 // setup: the quick defaults with the first-use hint. plan: filled in from a planned session. work, rest, paused and
 // last: a session 8 x 1 min hard, 30 sec rest, at that point. finished: done, no heart rate (nothing about zones
-// shows). zones: done, with made-up heart rate zones. nozones: finished early, no heart rate. youth: the setup as a
+// shows). zones: done, with made-up heart rate zones, as 4Core would work them out from age. nozones: finished early, no heart rate. youth: the setup as a
 // 16 year old, held to 60 minutes. Every button is inert or goes back; nothing is saved.
 import { clampSetup, INTERVAL_DEFAULTS, intervalAt, zoneRows, type IntervalSetup, type IntervalSummary } from "@4core/core/intervals";
 import { t } from "@/lib/i18n";
@@ -16,7 +16,7 @@ type View = "setup" | "plan" | "work" | "rest" | "paused" | "last" | "finished" 
 
 const S = INTERVAL_DEFAULTS;
 const at = (sec: number) => intervalAt(S, sec * 1000);
-const FULL: IntervalSummary = { roundsDone: 8, rounds: 8, workSec: 480, totalSec: 702, minutes: 12 };
+const FULL: IntervalSummary = { roundsDone: 8, rounds: 8, workSec: 480, totalSec: 690, minutes: 12 };
 const EARLY: IntervalSummary = { roundsDone: 5, rounds: 8, workSec: 312, totalSec: 437, minutes: 7 };
 
 export default function IntervalsPreview() {
@@ -38,7 +38,7 @@ export default function IntervalsPreview() {
       case "finished":
         return <IntervalsFinish summary={FULL} zones={null} onSave={back} onClose={back} />;
       case "zones":
-        return <IntervalsFinish summary={FULL} zones={zoneRows({ heartRateZones: [2, 3, 2, 4, 1] })} onSave={back} onClose={back} />;
+        return <IntervalsFinish summary={FULL} zones={zoneRows({ heartRateZones: [2, 3, 2, 4, 1] })} zonesFromAge onSave={back} onClose={back} />;
       case "nozones":
         return <IntervalsFinish summary={EARLY} zones={zoneRows({ heartRateZones: [] })} onSave={back} onClose={back} />;
       default:

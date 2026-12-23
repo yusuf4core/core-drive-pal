@@ -28,13 +28,36 @@ describe("intervals timer flag", () => {
 
   test("a planned session changes only with the flag on", () => {
     const session = src("src/app/session/[dayId].tsx");
-    expect(session).toContain("const intervals = FEATURES.cardioIntervals && ");
+    // The whole condition, so nothing can be added after the flag (an `|| ...` would turn it on with the flag off).
+    expect(session).toContain("\n  const intervals = FEATURES.cardioIntervals && cardio && !isOwnDay(day) && intervalsForDay(day) !== null;\n");
+    expect(session.split("\n").filter((l) => /\bconst intervals\b|\bintervals =/.test(l)).length).toBe(1);
     // Every use of the timer is behind `intervals`, and with it false the original Start timer button is kept.
     const uses = session.split("\n").filter((l) => l.includes("openIntervals") && !l.includes("const openIntervals"));
     expect(uses.length).toBe(2);
     for (const l of uses) expect(l).toMatch(/\{?intervals \? |<Button label=\{tx\("intervals:entry\.startPlanned"\)\}/);
     expect(session).toMatch(/\{intervals \? \(\n\s*<Button label=\{tx\("intervals:entry\.startPlanned"\)\}[^\n]*\n\s*\) : \(\n\s*<Button label=\{tx\("screens:session\.dayId\.startTimer"\)\}/);
-    expect(session).toContain('{intervals ? <Button label={tx("intervals:entry.usePlanned")}');
+    // The GPS block's extra button, whole, with nothing in its place when off.
+    expect(session).toContain('{intervals ? <Button label={tx("intervals:entry.usePlanned")} variant="secondary" onPress={openIntervals} /> : null}');
+  });
+
+  test("the preview route is for development builds only", () => {
+    expect(src("src/app/dev/intervals.tsx")).toMatch(/\n  if \(!__DEV__\) return <Redirect href="\/" \/>;\n/);
+    expect(src("src/app/_layout.tsx")).toContain('{__DEV__ && <Stack.Screen name="dev/intervals" />}');
+  });
+
+  test("Log a session is unchanged unless the intervals timer fills it in", () => {
+    const sheet = src("src/app/log/session.tsx");
+    // With no kind, effort or title in the route, it starts exactly as before: Club run (Boxing class on a fight camp),
+    // Steady, and the kind's own name as the title. sessionPrefill (core, tested) gives null for anything not sent.
+    expect(sheet).toContain('useState<OwnKind>(prefill.kind ?? (plan.data?.plan.goal_type === "boxing-camp" ? "boxing" : "run"))');
+    expect(sheet).toContain('useState<Effort>(prefill.effort ?? "steady")');
+    expect(sheet).toContain("title: (kind === prefill.kind ? prefill.title : null) ?? OWN_KINDS.find((k) => k.id === kind)!.label,");
+    // Only the intervals timer, behind the flag, sends them.
+    const { readdirSync, statSync } = require("node:fs") as typeof import("node:fs");
+    const walk = (dir: string): string[] => readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? walk(join(dir, n)) : [join(dir, n)]));
+    const root = join(import.meta.dir, "..", "src");
+    const senders = walk(root).filter((f) => /\.tsx?$/.test(f)).filter((f) => /pathname: "\/log\/session", params: \{[^\n]*\b(kind|effort|title):/.test(readFileSync(f, "utf8"))).map((f) => f.slice(root.length + 1));
+    expect(senders).toEqual(["app/intervals/index.tsx"]);
   });
 
   test("a past workout shows zones only with the flag on", () => {

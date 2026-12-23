@@ -14,10 +14,14 @@
     "rest": "Ease right off and get your breath back.",
     "done": "Every round is done."
   },
+  "pausedLine": {
+    "work": "Paused in the hard part. Resume when you’re ready.",
+    "rest": "Paused in the rest. Resume when you’re ready."
+  },
   "next": {
     "rest": "Next: rest {{length}}",
     "work": "Next: round {{round}}, go {{length}}",
-    "finish": "Next: finish"
+    "finish": "Then you’re done."
   },
   "round": {
     "nOfN": "Round {{round}} of {{rounds}}",
@@ -35,7 +39,7 @@
     "intro": "Go hard for a short time, rest, then do it again.",
     "fromPlan": "From your plan: {{title}}",
     "hintTitle": "New to intervals?",
-    "hintBody": "Each round is a hard part, then a rest. The timer tells you when to switch, so you can keep your eyes off the screen.",
+    "hintBody": "Each round is a hard part, then a rest. The phone buzzes and the colour changes at each switch. Keep the screen on: a locked phone stays quiet.",
     "hintDismiss": "Got it",
     "work": "Go hard for",
     "workHint": "The hard part of each round",
@@ -49,8 +53,9 @@
     "more": "{{part}}: more",
     "total_one": "About {{count}} minute in all.",
     "total_other": "About {{count}} minutes in all.",
-    "youthCap": "Up to 60 minutes in all, as in your plan.",
-    "start": "Start"
+    "youthCap": "Up to 60 minutes in all.",
+    "start": "Start",
+    "logTitle": "Intervals"
   },
   "run": {
     "leftInPart": "{{phase}}. {{left}} left. {{round}}.",
@@ -58,7 +63,6 @@
     "pause": "Pause",
     "resume": "Resume",
     "skip": "Skip",
-    "skipHint": "Moves straight on to what comes next.",
     "finishEarly": "Finish early",
     "finishTitle": "Finish now?",
     "finishBody_one": "You’ve done {{count}} round. You can save what you did.",
@@ -70,12 +74,12 @@
     "title": "Session done",
     "heading_one": "{{count}} round done",
     "heading_other": "{{count}} rounds done",
-    "body": "Save it and it counts for your week, like any session.",
+    "body": "Next, check the details and log it. It counts for your week like any session.",
     "rounds": "Rounds",
     "roundsValue": "{{done}} of {{rounds}}",
     "work": "Hard work",
     "total": "Total time",
-    "save": "Save to my week",
+    "save": "Log this session",
     "close": "Close without saving",
     "closeTitle": "Close without saving?",
     "closeBody": "This session won’t count for your week.",
@@ -84,7 +88,8 @@
   },
   "zones": {
     "title": "Heart rate zones",
-    "intro": "Time in each zone, from your watch. Zones are worked out from your age.",
+    "intro": "Time in each heart rate zone during this session.",
+    "introAge": "Time in each heart rate zone during this session. Zones are worked out from your age.",
     "minutes_one": "{{count}} min",
     "minutes_other": "{{count}} min",
     "rowLabel_one": "Zone {{zone}}, {{name}}: {{count}} minute. {{line}}",

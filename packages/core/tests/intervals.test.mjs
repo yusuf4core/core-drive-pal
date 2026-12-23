@@ -1,12 +1,16 @@
 import { describe, expect, it } from "bun:test";
 import {
   canNudgeUp, clampSetup, INTERVAL_DEFAULTS, intervalAt, intervalCue, intervalsForDay, intervalsSummary, intervalsTotalSec, intervalVoiceOn,
-  isRunDone, liveFields, maxHeartRate, maxRounds, nextLine, nudgeSeconds, nudgeSetup, observeIntervals, partLength, pauseIntervals, phaseLine,
+  isRunDone, liveFields, maxHeartRate, maxRounds, nextLine, nudgeSeconds, nudgeSetup, observeIntervals, partLength, pauseIntervals, pausedLine, phaseLine,
   phaseWord, positionMs, resumeIntervals, roundLine, runningMs, setupLine, skipPart, startIntervals, targetZones, timeInZones, zoneFor, zoneRows,
-  WORK_LIMITS,
+  REST_LIMITS, WORK_LIMITS,
 } from "../src/intervals.ts";
 import { quickCardioPlan, cardioEntryId } from "../src/cardio-entry.ts";
-import { buildEnginePlan, defaultPlanAnswers } from "../src/plan-engine.ts";
+import { ownSessionEntry, sessionPrefill } from "../src/own-sessions.ts";
+import { entryCredit } from "../src/workout-credit.ts";
+import { t } from "../src/i18n.ts";
+import { buildEnginePlan, CARDIO_CHOICES, defaultPlanAnswers, EVENT_IDS } from "../src/plan-engine.ts";
+import { cleanConfig, defaultKit, EVENT_GOALS, goalWeek } from "../src/goal-plans.ts";
 
 const S = { workSec: 60, restSec: 30, rounds: 8 };
 const sec = (n) => n * 1000;
@@ -30,7 +34,9 @@ describe("setup", () => {
     expect(nudgeSeconds(300, -1, WORK_LIMITS)).toBe(270);
     expect(nudgeSeconds(15, -1, WORK_LIMITS)).toBe(10);
     expect(nudgeSeconds(10, -1, WORK_LIMITS)).toBe(10);
-    expect(nudgeSeconds(600, 1, WORK_LIMITS)).toBe(600);
+    expect(nudgeSeconds(600, 1, WORK_LIMITS)).toBe(660);
+    expect(nudgeSeconds(1200, 1, WORK_LIMITS)).toBe(1200);
+    expect(nudgeSeconds(15, -1, REST_LIMITS)).toBe(15);
     // An odd value from a plan steps to the grid.
     expect(nudgeSeconds(50, 1, WORK_LIMITS)).toBe(60);
     expect(nudgeSeconds(50, -1, WORK_LIMITS)).toBe(45);
@@ -39,7 +45,7 @@ describe("setup", () => {
     expect(nudgeSetup({ ...S, rounds: 1 }, "rounds", -1, 30).rounds).toBe(1);
     expect(nudgeSetup({ ...S, rounds: 30 }, "rounds", 1, 30).rounds).toBe(30);
     expect(canNudgeUp({ ...S, rounds: 30 }, "rounds", 30)).toBe(false);
-    expect(clampSetup({ workSec: 2, restSec: -5, rounds: 0 }, 30)).toEqual({ workSec: 10, restSec: 0, rounds: 1 });
+    expect(clampSetup({ workSec: 2, restSec: -5, rounds: 0 }, 30)).toEqual({ workSec: 10, restSec: 15, rounds: 1 });
   });
   it("never lets an under 18 go past 60 minutes", () => {
     const long = { workSec: 240, restSec: 120, rounds: 30 };
@@ -70,6 +76,50 @@ describe("from a planned session", () => {
     expect(intervalsForDay(day("400", 8, 90, "run-distance"))).toBeNull();
     expect(intervalsForDay(day("8", 3, 90, "back-squat"))).toBeNull();
   });
+  it("leaves rounds with no rest, and sessions of more than one exercise, alone", () => {
+    expect(intervalsForDay(day("4 min", 2, 0))).toBeNull();
+    const d = day("4 min", 2, 90);
+    expect(intervalsForDay({ ...d, exercises: [...d.exercises, { ...d.exercises[0], id: "run-minutes" }] })).toBeNull();
+  });
+  it("runs every planned session exactly as the plan writes it, at every age", () => {
+    // Every day the plan engine (goals and events) and the event plans can build: the setup is never changed by the
+    // limits, so “From your plan” is always what the plan says. Under 18s stay inside 60 minutes as planned.
+    const seen = new Set();
+    const check = (d, age) => {
+      const s = intervalsForDay(d);
+      if (!s) return;
+      seen.add(`${d.title} ${s.rounds}x${s.workSec}`);
+      expect(clampSetup(s, age)).toEqual(s);
+      if (age < 18) expect(intervalsTotalSec(s)).toBeLessThanOrEqual(3600);
+    };
+    const opts = { today: "2026-12-14", startDate: "2026-12-07" };
+    for (const goal of ["build", "perform", "maintain", "lean", "lose"])
+      for (const cardio of CARDIO_CHOICES)
+        for (const days of [2, 3, 4, 5, 6])
+          for (const age of [16, 30])
+            for (const experience of ["beginner", "intermediate", "advanced"])
+              for (const d of buildEnginePlan({ ...defaultPlanAnswers(), goal, cardio, days, age, experience }, opts).programme.days) check(d, age);
+    for (const id of EVENT_IDS)
+      for (const days of [2, 3, 4, 5, 6])
+        for (const age of [16, 30])
+          for (const experience of ["beginner", "advanced"])
+            for (const today of ["2026-12-14", "2027-01-25", "2027-03-01", "2027-03-29", "2027-04-12"])
+              for (const cardio of ["run", "row"])
+                for (const d of buildEnginePlan({ ...defaultPlanAnswers(), goal: "event", event: { id, date: "2027-04-17", level: {} }, cardio, days, age, experience }, { today, startDate: "2026-12-14" }).programme.days) check(d, age);
+    const week = (over) => ({ week: 1, monday: "2026-12-14", phase: "build", step: 0, light: false, missedBefore: 0, volume: 1, missed: false, ...over });
+    for (const goal of EVENT_GOALS)
+      for (const days of [2, 3, 4, 5, 6])
+        for (const phase of ["base", "build", "peak", "taper"])
+          for (const equipment of ["gym", "dumbbells", "bodyweight"])
+            for (const [experience, age] of [["beginner", 30], ["advanced", 30], ["intermediate", 16]])
+              for (const n of [1, 3, 6]) {
+                const c = cleanConfig({ goal, eventDate: "2027-04-17", startDate: "2026-12-14", days, kit: defaultKit(goal, equipment), ownDays: [], preferences: { experience, equipment, minutes: 60, injuries: [] }, age });
+                for (const d of goalWeek(c, week({ phase, week: n, step: n - 1 })).days) check(d, age);
+              }
+    // The longest hard part any plan builds, a 15 minute tempo block, is in there and runs as 15 minutes.
+    expect(seen.has("Tempo ride 2x900")).toBe(true);
+    expect(seen.size).toBeGreaterThan(10);
+  }, 30_000);
   it("matches what the plan engine writes for an intervals day", () => {
     const plan = buildEnginePlan({ ...defaultPlanAnswers(), goal: "perform", days: 5, cardio: "row", age: 30 }, { today: "2026-12-14", startDate: "2026-12-07" });
     const found = Object.fromEntries(plan.programme.days.map((d) => [d.title, intervalsForDay(d)]));
@@ -91,7 +141,7 @@ describe("where it is", () => {
   it("says what comes next", () => {
     expect(nextLine(intervalAt(S, 0))).toBe("Next: rest 30 sec");
     expect(nextLine(intervalAt(S, sec(61)))).toBe("Next: round 2, go 1 min");
-    expect(nextLine(intervalAt(S, sec(7 * 90 + 1)))).toBe("Next: finish");
+    expect(nextLine(intervalAt(S, sec(7 * 90 + 1)))).toBe("Then you’re done.");
     expect(roundLine(intervalAt(S, sec(91)))).toBe("Round 2 of 8");
     expect(roundLine(intervalAt(S, sec(7 * 90 + 1)))).toBe("Last round");
     // With no rest, one hard part runs into the next.
@@ -105,6 +155,9 @@ describe("where it is", () => {
     expect(partLength(120)).toBe("2 min");
     expect(setupLine(S)).toBe("About 12 minutes in all.");
     for (const p of ["work", "rest", "done"]) expect(phaseLine(p)).not.toMatch(/max|all out|flat out/i);
+    // Paused keeps which part it was in, and asks for nothing hard.
+    expect(pausedLine("work")).toBe("Paused in the hard part. Resume when you’re ready.");
+    expect(pausedLine("rest")).toBe("Paused in the rest. Resume when you’re ready.");
   });
 });
 
@@ -176,11 +229,49 @@ describe("skip and finish", () => {
     const r = startIntervals(0);
     const end = sec(intervalsTotalSec(S));
     expect(isRunDone(S, r, end)).toBe(true);
-    expect(intervalsSummary(S, r, end + sec(60))).toEqual({ roundsDone: 8, rounds: 8, workSec: 480, totalSec: 750, minutes: 13 });
+    expect(intervalsSummary(S, r, end)).toEqual({ roundsDone: 8, rounds: 8, workSec: 480, totalSec: 690, minutes: 12 });
+    // Seen a minute after the end: the extra minute is not logged.
+    expect(intervalsSummary(S, r, end + sec(60))).toEqual({ roundsDone: 8, rounds: 8, workSec: 480, totalSec: 690, minutes: 12 });
+  });
+  it("logs only the session, however long the app was in the background after it", () => {
+    const r = startIntervals(0);
+    expect(intervalsSummary(S, r, sec(3 * 3600))).toMatchObject({ roundsDone: 8, totalSec: 690, minutes: 12 });
+    // The clock set forward a day while it runs.
+    const seen = observeIntervals(r, sec(24 * 3600 + 100));
+    expect(intervalsSummary(S, seen, sec(24 * 3600 + 100))).toMatchObject({ totalSec: 690, minutes: 12 });
+    // With a skip, the cap is the session less the part skipped.
+    const skipped = skipPart(r, S, sec(10));
+    expect(intervalsSummary(S, skipped, sec(3 * 3600))).toMatchObject({ roundsDone: 7, totalSec: 640, minutes: 11 });
+    // Paused for hours is never counted either.
+    const paused = pauseIntervals(r, sec(100));
+    expect(intervalsSummary(S, paused, sec(3 * 3600)).totalSec).toBe(100);
   });
   it("skipping when done changes nothing", () => {
     const r = startIntervals(0);
     expect(skipPart(r, S, sec(10_000))).toEqual(observeIntervals(r, sec(10_000)));
+  });
+});
+
+describe("logging it", () => {
+  it("fills Log a session in only when asked, and leaves every other way in as it was", () => {
+    // The plain session timer sends minutes and a day; + Log sends nothing. Neither fills anything in.
+    expect(sessionPrefill({})).toEqual({ kind: null, effort: null, title: null });
+    expect(sessionPrefill({ dayId: "d", minutes: "12" })).toEqual({ kind: null, effort: null, title: null });
+    // The intervals timer.
+    expect(sessionPrefill({ kind: "other", effort: "hard", title: t("intervals:setup.logTitle") })).toEqual({ kind: "other", effort: "hard", title: "Intervals" });
+    // Unknown values, or a title without a kind, are dropped.
+    expect(sessionPrefill({ kind: "sofa", effort: "huge", title: "x" })).toEqual({ kind: null, effort: null, title: null });
+    expect(sessionPrefill({ title: "Intervals" }).title).toBeNull();
+    expect(sessionPrefill({ kind: "other", title: "x".repeat(41) }).title).toBeNull();
+    expect(sessionPrefill({ kind: ["other"] }).kind).toBeNull();
+  });
+  it("earns the same XP as the plain timer for the same minutes", () => {
+    const base = { id: "w", minutes: 12, date: "2026-12-23", now: 0, programme: null, day: null, week: 1 };
+    const plain = ownSessionEntry({ ...base, exerciseId: "sport-run", title: "Club run", effort: "steady" });
+    const timed = ownSessionEntry({ ...base, exerciseId: "sport-other", title: "Intervals", effort: "hard" });
+    expect(timed.durationMin).toBe(plain.durationMin);
+    expect(timed.title).toBe("Intervals");
+    expect(entryCredit(timed)).toEqual(entryCredit(plain));
   });
 });
 
@@ -192,6 +283,8 @@ describe("cues", () => {
     expect(intervalCue(a, intervalAt(S, sec(60)))).toEqual({ kind: "rest", text: "Rest. 30 seconds." });
     expect(intervalCue(intervalAt(S, sec(7 * 90 - 1)), intervalAt(S, sec(7 * 90)))).toEqual({ kind: "work", text: "Last round. Go. 1 minute." });
     expect(intervalCue(intervalAt(S, sec(689)), intervalAt(S, sec(690)))).toEqual({ kind: "done", text: "All done. 8 rounds." });
+    // The done cue counts the rounds done in full when it is told them.
+    expect(intervalCue(intervalAt(S, sec(689)), intervalAt(S, sec(690)), 7)).toEqual({ kind: "done", text: "All done. 7 rounds." });
   });
   it("after the background, says only where it is now", () => {
     expect(intervalCue(intervalAt(S, 0), intervalAt(S, sec(240)))).toEqual({ kind: "rest", text: "Rest. 30 seconds." });

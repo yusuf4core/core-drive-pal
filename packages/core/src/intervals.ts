@@ -26,8 +26,10 @@ export const INTERVAL_DEFAULTS: IntervalSetup = (() => {
   return { workSec: plan.workSec, restSec: plan.restSec, rounds: plan.rounds };
 })();
 
-export const WORK_LIMITS: readonly [number, number] = [10, 600];
-export const REST_LIMITS: readonly [number, number] = [0, 600];
+/** Up to 20 minutes hard, so every hard part a plan builds (the longest is a 15 minute tempo block) runs as planned. */
+export const WORK_LIMITS: readonly [number, number] = [10, 1200];
+/** At least 15 seconds of rest: a round is a hard part and a rest. Every planned rest is longer. */
+export const REST_LIMITS: readonly [number, number] = [15, 600];
 export const ROUND_LIMITS: readonly [number, number] = [1, 30];
 
 const adult = (age: number) => age >= 18;
@@ -226,7 +228,9 @@ export function intervalsSummary(s: IntervalSetup, run: IntervalRun, now: number
     workMs += Math.max(0, Math.min(work, at - from) - skipped);
     if (at >= from + work && skipped === 0) roundsDone++;
   }
-  const totalSec = Math.floor(runningMs(run, now) / 1000);
+  // Never more than the session itself, less what was skipped: time in the background after the end (or a clock set
+  // forward) is not logged.
+  const totalSec = Math.floor(Math.min(runningMs(run, now), Math.max(0, intervalsTotalSec(s) * 1000 - skippedMs(run))) / 1000);
   return { roundsDone, rounds: s.rounds, workSec: Math.floor(workMs / 1000), totalSec, minutes: timerMinutes(totalSec) };
 }
 
@@ -248,6 +252,11 @@ export function phaseWord(phase: IntervalPhase): string {
 /** One line under the word: what to do now. Hard, never “all out” or “max”, for every age. */
 export function phaseLine(phase: IntervalPhase): string {
   return t(`intervals:phaseLine.${phase}`);
+}
+
+/** The line under “Paused”: which part it was paused in, and nothing to do until Resume. */
+export function pausedLine(phase: IntervalPhase): string {
+  return t(`intervals:pausedLine.${phase === "rest" ? "rest" : "work"}`);
 }
 
 /** “Next: rest 30 sec”, “Next: round 4, go 1 min”, “Next: finish”. */
@@ -274,11 +283,11 @@ export type IntervalCue = { kind: IntervalCueKind; text: string };
 
 /**
  * What to say when the part changes, once: never on a tick. Null when nothing changed. Several changes at once (the
- * app was in the background) say only where it is now.
+ * app was in the background) say only where it is now. The done cue counts the rounds done in full, when given.
  */
-export function intervalCue(before: IntervalMoment | null, after: IntervalMoment): IntervalCue | null {
+export function intervalCue(before: IntervalMoment | null, after: IntervalMoment, roundsDone?: number): IntervalCue | null {
   if (before && before.phase === after.phase && before.round === after.round) return null;
-  if (after.phase === "done") return { kind: "done", text: t("intervals:cue.done", { count: after.rounds }) };
+  if (after.phase === "done") return { kind: "done", text: t("intervals:cue.done", { count: roundsDone ?? after.rounds }) };
   const length = spokenDuration(after.partSec);
   if (after.phase === "rest") return { kind: "rest", text: t("intervals:cue.rest", { length }) };
   return { kind: "work", text: after.lastRound && after.rounds > 1 ? t("intervals:cue.lastRound", { length }) : t("intervals:cue.work", { round: after.round, rounds: after.rounds, length }) };

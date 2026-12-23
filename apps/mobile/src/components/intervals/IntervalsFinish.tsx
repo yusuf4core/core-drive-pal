@@ -10,7 +10,14 @@ import { ZonesCard } from "@/components/intervals/ZonesCard";
 import { Button, radius, space, Text, useColours } from "@/ui";
 import { spokenDuration } from "@4core/core/run-cues";
 
-export function IntervalsFinish({ summary, zones, onSave, onClose }: { summary: IntervalSummary; zones: ZoneRow[] | null; onSave: () => void; onClose: () => void }) {
+export function IntervalsFinish({ summary, zones, zonesFromAge = false, onSave, onClose }: {
+  summary: IntervalSummary;
+  zones: ZoneRow[] | null;
+  /** True only when 4Core worked the zones out from the member's age. */
+  zonesFromAge?: boolean;
+  onSave: () => void;
+  onClose: () => void;
+}) {
   const c = useColours();
   const insets = useSafeAreaInsets();
   return (
@@ -21,11 +28,12 @@ export function IntervalsFinish({ summary, zones, onSave, onClose }: { summary: 
           <Text tone="muted">{t("intervals:finish.body")}</Text>
         </View>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.md }}>
-          <Stat label={t("intervals:finish.rounds")} value={t("intervals:finish.roundsValue", { done: summary.roundsDone, rounds: summary.rounds })} />
+          {/* The heading already says the rounds: the tile shows only when some were not done. */}
+          {summary.roundsDone < summary.rounds ? <Stat label={t("intervals:finish.rounds")} value={t("intervals:finish.roundsValue", { done: summary.roundsDone, rounds: summary.rounds })} /> : null}
           <Stat label={t("intervals:finish.work")} value={formatClock(summary.workSec)} spoken={spokenDuration(summary.workSec)} />
           <Stat label={t("intervals:finish.total")} value={formatClock(summary.totalSec)} spoken={spokenDuration(summary.totalSec)} />
         </View>
-        {zones ? <ZonesCard rows={zones} /> : null}
+        {zones ? <ZonesCard rows={zones} fromAge={zonesFromAge} /> : null}
       </ScrollView>
       <View style={{ paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: Math.max(insets.bottom, space.lg), gap: space.sm, borderTopWidth: 1, borderTopColor: c.border }}>
         <Button label={t("intervals:finish.save")} onPress={onSave} />
