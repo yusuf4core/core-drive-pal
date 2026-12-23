@@ -27,7 +27,14 @@ const disk: Reader = (path) => {
 
 const ROUTES = readdirSync(join(ROOT, DEV)).filter((f) => f.endsWith(".tsx")).sort();
 
-type Exception = { kind: "tool" | "known"; why: string; problems: string[] };
+/**
+ * How a known route can do harm, read from its own call path (the guard itself is file-level):
+ * - "writes on open": it writes the moment it is opened.
+ * - "writes only if a button is tapped": a button it draws reaches a real write, a real screen or another app.
+ * - "shares a file with code that writes": a file it imports holds a write, but the preview's own path cannot reach it.
+ */
+type Group = "writes on open" | "writes only if a button is tapped" | "shares a file with code that writes";
+type Exception = { kind: "tool"; why: string; problems: string[] } | { kind: "known"; group: Group; why: string; problems: string[] };
 
 /** Routes that are not clean, with exactly what they reach. Keep this as short as the truth allows. */
 const EXCEPTIONS: Record<string, Exception> = {
@@ -43,7 +50,8 @@ const EXCEPTIONS: Record<string, Exception> = {
   },
   "body.tsx": {
     kind: "known",
-    why: "On open it puts made-up body, check-in, profile and workout rows into the app's saved query cache, then replaces itself with the real Body screens.",
+    group: "writes on open",
+    why: "Its useEffect calls setQueryData on the app's real client (body readings, check-ins, changes, intake, a changed profile, and workouts for view=session), then router.replace opens the real Body screens.",
     problems: [
       "app/dev/body.tsx: imports data/body.ts (the account and the query cache)",
       "app/dev/body.tsx: imports data/queries.ts (the account and the query cache)",
@@ -57,7 +65,8 @@ const EXCEPTIONS: Record<string, Exception> = {
   },
   "metrics.tsx": {
     kind: "known",
-    why: "On open it cancels reads and puts made-up health days and connected apps into the app's saved query cache, then opens the real Metrics screens.",
+    group: "writes on open",
+    why: "Its useEffect cancels the real metrics and connections reads, calls setQueryData on the app's real client (health days, connected apps), then router.replace opens /metrics and, with &area=, router.push opens /metrics/[area].",
     problems: [
       "app/dev/metrics.tsx: cancelQueries (a cache write)",
       "app/dev/metrics.tsx: imports data/connections.ts (the account and the query cache)",
@@ -72,12 +81,14 @@ const EXCEPTIONS: Record<string, Exception> = {
   },
   "play-fair.tsx": {
     kind: "known",
-    why: "It draws the real PlayFairSheet, whose “I promise” saves the pledge to the signed-in account (it cannot be unset).",
+    group: "shares a file with code that writes",
+    why: "dev/play-fair.tsx:11 passes onPromise={() => router.back()}, and PlayFair.tsx:38 `if (onPromise) return onPromise();` returns before promise.mutate, so “I promise” only goes back.",
     problems: ["components/PlayFair.tsx: imports data/play-fair.ts (the account and the query cache)", "components/PlayFair.tsx: mutate (a mutation)"],
   },
   "one-on-one.tsx": {
     kind: "known",
-    why: "It draws the real OneOnOneCard: Accept, Decline and Take back call the real 1v1 writes (with made-up ids), and Share opens a real route.",
+    group: "writes only if a button is tapped",
+    why: "OneOnOneCard calls the real 1v1 writes with the made-up id preview: Accept (answer, through playFairFirst, which can bring up the real pledge sheet whose “I promise” saves), Not this time (answer), Take it back (cancel); Share on the Won and Drawn cards opens the real /share/one-on-one.",
     problems: [
       "components/squad/Avatar.tsx: imports data/squad.ts (the account and the query cache)",
       "components/squad/OneOnOneCard.tsx: imports data/one-on-ones.ts (the account and the query cache)",
@@ -88,7 +99,8 @@ const EXCEPTIONS: Record<string, Exception> = {
   },
   "recap.tsx": {
     kind: "known",
-    why: "The story's share buttons save a picture to the photo library, open Instagram or the share sheet, and send an analytics event.",
+    group: "writes only if a button is tapped",
+    why: "“Share this card” (StoryViewer.tsx:333) opens the share sheet, which sends share_opened when analytics is on; in it Save image asks for Photos and saves the picture, Share opens the system share sheet, Instagram Stories opens Instagram. Close only goes back.",
     problems: [
       "components/share/useCardExport.tsx: Linking (a link out)",
       "components/share/useCardExport.tsx: imports lib/analytics.ts (the account, the cache or storage)",
@@ -100,7 +112,8 @@ const EXCEPTIONS: Record<string, Exception> = {
   },
   "wrapped.tsx": {
     kind: "known",
-    why: "The recap preview for a month: the same share buttons as recap.tsx.",
+    group: "writes only if a button is tapped",
+    why: "It draws recap.tsx's StoryPreview for a month: the same “Share this card” path as recap.tsx.",
     problems: [
       "components/share/useCardExport.tsx: Linking (a link out)",
       "components/share/useCardExport.tsx: imports lib/analytics.ts (the account, the cache or storage)",
@@ -112,12 +125,14 @@ const EXCEPTIONS: Record<string, Exception> = {
   },
   "under-18.tsx": {
     kind: "known",
-    why: "It draws HowSheetView, whose help links open the browser (Linking.openURL).",
+    group: "writes only if a button is tapped",
+    why: "With view=muscles it draws HowSheetView, whose rows under Sources call Linking.openURL (HowSheetView.tsx:29) and open the browser. The other views save nothing (Save shows a toast).",
     problems: ["components/HowSheetView.tsx: Linking (a link out)", "components/HowSheetView.tsx: openURL (a link out)"],
   },
   "fuel-card.tsx": {
     kind: "known",
-    why: "It draws only FuelCardView (buttons do nothing), but that shares a file with the connected FuelCard, which joins and leaves the real waitlist.",
+    group: "shares a file with code that writes",
+    why: "dev/fuel-card.tsx:13-14 draws only FuelCardView with onPress={() => undefined}; FuelCardView has no data hooks. The waitlist join and leave are in FuelCard (FuelCard.tsx:13), which it does not draw.",
     problems: [
       "components/fuel/FuelCard.tsx: imports data/fuel-waitlist.ts (the account and the query cache)",
       "components/fuel/FuelCard.tsx: imports data/queries.ts (the account and the query cache)",
@@ -127,7 +142,8 @@ const EXCEPTIONS: Record<string, Exception> = {
   },
   "together.tsx": {
     kind: "known",
-    why: "It draws only StripView, but that shares a file with the connected TogetherStrip, which links workouts, sets rest and opens Train together.",
+    group: "shares a file with code that writes",
+    why: "dev/together.tsx:80 draws StripView with onPress={() => {}}. The writes are in TogetherStrip and LoggerTogether in the same file, which it does not draw. Avatar only reads, and not at all with no photo.",
     problems: [
       "components/squad/Avatar.tsx: imports data/squad.ts (the account and the query cache)",
       "components/together/TogetherStrip.tsx: imports data/together.ts (the account and the query cache)",
@@ -137,7 +153,8 @@ const EXCEPTIONS: Record<string, Exception> = {
   },
   "free-forever.tsx": {
     kind: "known",
-    why: "It draws only FreeForeverList, but that lives in the onboarding steps file, which also holds the language picker and Google and Apple sign-in.",
+    group: "shares a file with code that writes",
+    why: "It draws only FreeForeverList (onboarding/steps.tsx:540), which reads freeForever() and nothing else. The language picker and sign-in are other parts of that file, which it does not draw.",
     problems: [
       "components/LanguageList.tsx: setPrefs (a setting write)",
       "components/LanguageList.tsx: setPrefs from lib/prefs.ts (not a read)",
@@ -159,7 +176,7 @@ describe("every development preview draws made-up state only", () => {
 
   for (const route of ROUTES) {
     const ex = EXCEPTIONS[route];
-    test(`${route}: ${ex ? `${ex.kind}, problems pinned` : "clean"}`, () => {
+    test(`${route}: ${ex ? `${ex.kind === "known" ? `known (${ex.group})` : "tool"}, problems pinned` : "clean"}`, () => {
       const { problems, walked } = checkPreview(disk, `${DEV}/${route}`);
       expect(walked.length).toBeGreaterThan(1);
       if (!ex) expect(problems).toEqual([]);
@@ -173,6 +190,7 @@ describe("every development preview draws made-up state only", () => {
       expect(`${route} ${ROUTES.includes(route)}`).toBe(`${route} true`);
       expect(ex.why.length).toBeGreaterThan(20);
       expect(ex.problems.length).toBeGreaterThan(0);
+      if (ex.kind === "known") expect(["writes on open", "writes only if a button is tapped", "shares a file with code that writes"]).toContain(ex.group);
     }
     expect(Object.values(EXCEPTIONS).filter((e) => e.kind === "tool").length).toBeLessThanOrEqual(1);
   });
