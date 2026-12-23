@@ -1,11 +1,11 @@
 // Manage or cancel 4Core Plus, outside Profile > Subscription: the row in Help, and the row above Delete account. Both
 // open the store's own subscription screen (manageUrl in core). Neither shows with Plus off or to an under 18.
-import { manageUrl, type Store } from "@4core/core/plus";
-import { Linking, View } from "react-native";
+import { manageUrl } from "@4core/core/plus";
+import { Linking } from "react-native";
 import { usePlusStanding } from "@/data/plus";
 import { t } from "@/lib/i18n";
 import { thisStore } from "@/lib/purchases";
-import { ListGroup, ListRow, space, Text } from "@/ui";
+import { PlusDeleteNoteView } from "./PlusDeleteNoteView";
 
 /** The Help row, for a member who can see Plus: its label and what it opens, or null. */
 export function usePlusManage(): { label: string; open: () => void } | null {
@@ -22,17 +22,6 @@ export function usePlusManage(): { label: string; open: () => void } | null {
 export function PlusDeleteNote() {
   const { standing } = usePlusStanding();
   if (standing?.kind !== "plus") return null;
-  return <PlusDeleteNoteView store={standing.store} />;
-}
-
-/** The row, drawn from props (also for the development preview). */
-export function PlusDeleteNoteView({ store }: { store: Store }) {
-  return (
-    <View style={{ gap: space.sm }}>
-      <ListGroup>
-        <ListRow label={t("plus:subscription.helpManage")} onPress={() => void Linking.openURL(manageUrl(store))} accessibilityHint={t("plus:subscription.manageHint")} />
-      </ListGroup>
-      <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>{t("plus:subscription.deleteNote")}</Text>
-    </View>
-  );
+  const store = standing.store;
+  return <PlusDeleteNoteView onManage={() => void Linking.openURL(manageUrl(store))} />;
 }

@@ -18,10 +18,12 @@ type Props = {
   /** What tapping does, or why it cannot be tapped yet, for VoiceOver and TalkBack. */
   accessibilityHint?: string;
   style?: ViewStyle;
+  /** What VoiceOver says when it differs from the label, such as "Add 8 fluid ounces" for "Add 8 fl oz". */
+  accessibilityLabel?: string;
 };
 
 /** A pill button, 52pt high like the web app's .fc-btn. */
-export function Button({ label, onPress, variant = "primary", icon, loading = false, disabled = false, waiting = false, style, accessibilityHint }: Props) {
+export function Button({ label, onPress, variant = "primary", icon, loading = false, disabled = false, waiting = false, style, accessibilityLabel, accessibilityHint }: Props) {
   const c = useColours();
   const bg = { primary: c.accent, secondary: c.surface2, ghost: "transparent", danger: c.dangerSolid }[variant];
   const fg = variant === "primary" ? c.onAccent : variant === "danger" ? c.onDanger : c.text;
@@ -31,7 +33,7 @@ export function Button({ label, onPress, variant = "primary", icon, loading = fa
       onPress={onPress}
       disabled={inactive}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: inactive, busy: loading || waiting }}
       style={[

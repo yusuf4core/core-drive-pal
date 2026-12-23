@@ -9,7 +9,7 @@ import { formatDate } from "@4core/core/i18n";
 import { Redirect, useLocalSearchParams } from "expo-router";
 import { Platform } from "react-native";
 import { PaywallView } from "@/components/plus/PaywallView";
-import { PlusDeleteNoteView } from "@/components/plus/PlusManage";
+import { PlusDeleteNoteView } from "@/components/plus/PlusDeleteNoteView";
 import { SubscriptionView } from "@/components/plus/SubscriptionView";
 import { t } from "@/lib/i18n";
 import { Header, ListGroup, ListRow, Screen, space, Text } from "@/ui";
@@ -89,7 +89,7 @@ export default function PlusPreview() {
   if (view === "delete") {
     return (
       <Screen header={<Header title={t("screens:settings.account.account")} />}>
-        <PlusDeleteNoteView store={store} />
+        <PlusDeleteNoteView onManage={noop} />
         <ListGroup>
           <ListRow label={t("screens:settings.account.deleteAccount")} destructive onPress={noop} />
         </ListGroup>
