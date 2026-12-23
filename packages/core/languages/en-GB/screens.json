@@ -287,8 +287,6 @@
       "postingIsOff": "Posting is off",
       "ifYouTurnItOn": "If you turn it on, friends can see the workouts you post and comment on them. You choose which ones.",
       "turnOnPosting": "Turn on posting",
-      "workoutNotFound": "Workout not found",
-      "pullToRefreshOnTrain": "Pull to refresh on Train and try again.",
       "alreadyPosted": "Already posted",
       "youVePostedThisWorkout": "You’ve posted this workout.",
       "seeThePost": "See the post",
@@ -2617,8 +2615,6 @@
   "workout": {
     "id": {
       "workout": "Workout",
-      "workoutNotFound": "Workout not found",
-      "pullToRefreshOnTrain": "Pull to refresh on Train and try again.",
       "finishedForYouAfter30": "Finished for you after 30 minutes idle",
       "from": "From {{source}}",
       "duration": "Duration",
