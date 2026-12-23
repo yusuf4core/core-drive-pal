@@ -4,31 +4,29 @@
 // fourcore://dev/today-brief?view=<state>, where state is new, before, inProgress, trained, rest, allDone, noPlan,
 // startsSoon (a member who joined today, plan starts tomorrow), noTargets or failed (the brief could not load)
 // (default before). Add &age=16 for an under 18, &hint=on or &hint=off for the 4 Cores note (on for new and before),
-// &numbers=hidden for Hide numbers, &energy=kj for kJ. Metrics, the check-in and body cards are left out: they read
-// the real account.
+// &numbers=hidden for Hide numbers, &energy=kj for kJ, &side=left for the + on the left. Metrics, the check-in and body
+// cards are left out: they read the real account. It draws through TodayBriefView and GettingStartedList, which take
+// everything as props, so nothing here reaches the account, storage or navigation (tests/dev-previews-guard.test.ts).
 import { gettingStarted } from "@4core/core/getting-started";
 import type { LogEntry } from "@4core/core/log";
 import type { NextUp } from "@4core/core/next-up";
 import { todayBrief, type TodayBriefInput } from "@4core/core/today-brief";
 import { Redirect, Stack, useLocalSearchParams } from "expo-router";
-import { LOG_BUTTON, LOG_BUTTON_LIFT } from "@4core/core/display";
+import { DEFAULT_LOG_BUTTON_SIDE, LOG_BUTTON, LOG_BUTTON_LIFT, type LogButtonSide } from "@4core/core/display";
 import { I18nManager, Platform, StyleSheet, View as RNView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LogHex } from "@/components/CoreIcon";
-import { useDisplay } from "@/lib/display";
-import { GettingStartedCard } from "@/components/today/GettingStartedCard";
+import { GettingStartedList } from "@/components/today/GettingStartedList";
 import { GreetingTitle } from "@/components/today/GreetingTitle";
-import { CoresScoreCard, TodayBriefLayout } from "@/components/today/TodayBrief";
-import { todayDateLabel } from "@/components/today/TodayBriefScreen";
+import { CoresScoreCard, logButtonClearance, TodayBriefLayout, todayDateLabel } from "@/components/today/TodayBriefView";
 import { useFormat } from "@/lib/units";
-import { fonts, Screen, useColours, useScheme, useToast, type CoreKey } from "@/ui";
+import { fonts, Screen, space, useColours, useScheme, useToast, type CoreKey } from "@/ui";
 
 /** A still copy of the tab bar's + button, where it floats on Today, so the preview shows what it would cover. */
-function PreviewLogButton() {
+function PreviewLogButton({ logButtonSide }: { logButtonSide: LogButtonSide }) {
   const insets = useSafeAreaInsets();
   const c = useColours();
   const dark = useScheme() === "dark";
-  const { logButtonSide } = useDisplay();
   const left = (logButtonSide === "left") !== I18nManager.isRTL;
   return (
     <RNView pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill, { justifyContent: "flex-end", alignItems: left ? "flex-start" : "flex-end" }]}>
@@ -81,13 +79,14 @@ export default function TodayBriefPreview() {
   const c = useColours();
   const toast = useToast();
   const fmt = useFormat();
-  const params = useLocalSearchParams<{ view?: string; age?: string; hint?: string; numbers?: string; energy?: string }>();
+  const params = useLocalSearchParams<{ view?: string; age?: string; hint?: string; numbers?: string; energy?: string; side?: string }>();
   if (!__DEV__) return <Redirect href="/" />;
   const view: View = VIEWS.includes(params.view as View) ? (params.view as View) : "before";
   const age = Number(params.age ?? 30) || 30;
   const s = sample(view);
   const now = new Date(2026, 11, 22, s.hour, s.minute);
   const hidden = params.numbers === "hidden";
+  const side: LogButtonSide = params.side === "left" ? "left" : params.side === "right" ? "right" : DEFAULT_LOG_BUTTON_SIDE;
   const energyUnit = params.energy === "kj" ? "kj" : params.energy === "kcal" ? "kcal" : fmt.units.energy;
   const brief = view === "failed" ? null : todayBrief({ ...s.input, now, today: TODAY, age, energyUnit, hideNumbers: hidden, formatLiquid: fmt.liquidTotal });
   const n = brief?.numbers;
@@ -122,17 +121,18 @@ export default function TodayBriefPreview() {
         }}
       />
       <TodayBriefLayout
+        logButtonSide={side}
         greeting={<GreetingTitle firstName="Sam" now={now} />}
         dateLabel={todayDateLabel(now)}
         brief={brief}
         error={view === "failed" ? { onRetry: nothing, retrying: false } : null}
         onAction={nothing}
         onAskCoach={nothing}
-        cores={<CoresScoreCard values={values} loading={view === "failed"} settled hint={{ show: hintOn, dismiss: nothing }} />}
-        below={setup?.show && setup.items.length > 0 ? <GettingStartedCard view={setup} clearLogButton preview /> : null}
+        cores={<CoresScoreCard values={values} loading={view === "failed"} settled hint={{ show: hintOn, dismiss: nothing }} onOpenCore={nothing} />}
+        below={setup?.show && setup.items.length > 0 ? <GettingStartedList items={setup.items} clearance={logButtonClearance(side, space.lg + space.lg)} waterBusy={false} onClose={nothing} onWater={nothing} onOpen={nothing} /> : null}
       />
     </Screen>
-    <PreviewLogButton />
+    <PreviewLogButton logButtonSide={side} />
     </>
   );
 }

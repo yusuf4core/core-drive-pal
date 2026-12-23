@@ -6,7 +6,6 @@ import { localDateKey } from "@4core/core/data";
 import { draftsFromEntries } from "@4core/core/fuel";
 import { ageOn } from "@4core/core/game-replay";
 import { gpsKind } from "@4core/core/gps-run";
-import { locale } from "@4core/core/i18n";
 import { nextUpSession } from "@4core/core/next-up";
 import { todayBrief, type BriefAction } from "@4core/core/today-brief";
 import { closesPerformance } from "@4core/core/workout-credit";
@@ -16,7 +15,8 @@ import { BodyCard, CheckInCard } from "@/components/today/BodyCards";
 import { GettingStartedCard } from "@/components/today/GettingStartedCard";
 import { GreetingTitle } from "@/components/today/GreetingTitle";
 import { MetricsRow } from "@/components/today/MetricsRow";
-import { CoresScoreCard, TodayBriefLayout, useCoresHint } from "@/components/today/TodayBrief";
+import { useCoresHint } from "@/components/today/TodayBrief";
+import { CoresScoreCard, TodayBriefLayout, todayDateLabel } from "@/components/today/TodayBriefView";
 import { useAiGate } from "@/data/coach";
 import { useSyncConnectedAppsOnOpen } from "@/data/connections";
 import { useFoodLog, useFuelActions, useSleep, useTodayCores, useWater } from "@/data/fuel";
@@ -26,13 +26,10 @@ import { useActivePlan, useGameState, useProfile, useWeekWorkouts } from "@/data
 import { useGpsSession } from "@/lib/gps-recorder";
 import { useLive } from "@/lib/live-workout";
 import { openConfirm } from "@/lib/log-draft";
+import { useDisplay } from "@/lib/display";
 import { useWeekSetting } from "@/lib/prefs";
 import { useFormat } from "@/lib/units";
 import { Screen, useToast, type CoreKey } from "@/ui";
-
-export function todayDateLabel(now = new Date()) {
-  return now.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" });
-}
 
 /** What each brief action does: the same screens Train, Fuel and + Log open. */
 export function useBriefActions() {
@@ -76,6 +73,7 @@ export function TodayBriefScreen() {
   const openCoach = useAiGate();
   const onAction = useBriefActions();
   const hint = useCoresHint();
+  const { logButtonSide } = useDisplay();
   usePlayFairOnToday(focused);
 
   const cores = today.cores;
@@ -123,13 +121,14 @@ export function TodayBriefScreen() {
   return (
     <Screen nativeHeader logButton refreshing={refreshing} onRefresh={refresh}>
       <TodayBriefLayout
+        logButtonSide={logButtonSide}
         greeting={<GreetingTitle firstName={profile.data?.first_name} />}
         dateLabel={todayDateLabel()}
         brief={brief}
         error={failed ? { onRetry: () => void refresh(), retrying: refreshing } : null}
         onAction={onAction}
         onAskCoach={() => openCoach("/coach")}
-        cores={<CoresScoreCard values={values} loading={today.loading} settled={!today.loading && focused} hint={hint} />}
+        cores={<CoresScoreCard values={values} loading={today.loading} settled={!today.loading && focused} hint={hint} onOpenCore={(id) => router.push({ pathname: "/core/[id]", params: { id } })} />}
         below={
           <>
             {setupView && setupView.items.length > 0 ? <GettingStartedCard view={setupView} clearLogButton /> : null}
