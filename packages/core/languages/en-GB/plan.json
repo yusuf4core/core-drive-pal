@@ -611,6 +611,7 @@
     "hintEquipment": "Pick what you can train with to carry on.",
     "hintInjuries": "Answer “Any injuries or pain?” to carry on.",
     "noteInjuryWhere": "Pick where it hurts, or tell us later on Today.",
+    "activityNotPicked": "Not sure? Leave it, and we’ll use “{{label}}”.",
     "hintRunning": "Pick how much you run to carry on.",
     "hintSex": "Pick female or male to carry on.",
     "hintOrSkip": "Or tap Skip.",

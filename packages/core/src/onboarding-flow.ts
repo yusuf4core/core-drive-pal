@@ -122,6 +122,19 @@ export const ACTIVITY_OPTIONS: ReadonlyArray<{ id: ActivityLevel; label: string 
   { id: "active", get label() { return t("plan:onboardingFlow.physicalJob"); } },
 ];
 
+/** What a plan is built with when “How active are you day to day?” is left: On my feet a lot, as on main. */
+export const UNPICKED_ACTIVITY: ActivityLevel = "moderate";
+
+/**
+ * The line under the activity chips while none is picked, naming what the plan will use, in that choice’s own words.
+ * Null once one is picked.
+ */
+export function activityNote(a: Pick<OnboardingAnswers, "activity">): string | null {
+  if (a.activity !== null) return null;
+  const label = ACTIVITY_OPTIONS.find((o) => o.id === UNPICKED_ACTIVITY)?.label ?? "";
+  return t("plan:onboardingFlow.activityNotPicked", { label });
+}
+
 /** Height and weight ranges the profile accepts. */
 export const HEIGHT_RANGE_CM = [100, 250] as const;
 export const WEIGHT_RANGE_KG = [30, 300] as const;
@@ -381,7 +394,7 @@ export function engineAnswers(a: OnboardingAnswers, today: Date = new Date()): P
     age: birthday.age,
     heightCm: stats.ok ? stats.heightCm : null,
     weightKg: stats.ok ? stats.weightKg : null,
-    activity: a.activity ?? "moderate",
+    activity: a.activity ?? UNPICKED_ACTIVITY,
     bodyResponse: a.bodyResponse,
     bestLifts: bestLiftsOf(a.bestLifts ?? {}),
     runningLevel: a.runningLevel ?? base.runningLevel,
@@ -1232,6 +1245,37 @@ export function typeDob(before: Dob, typed: string): Dob {
   const kept = (was.slice(0, p) + added).slice(0, DOB_DIGITS);
   const read = dobFromDigits(kept);
   return kept.length === DOB_DIGITS || dobComplete(read) ? dobInPlace(kept) : read;
+}
+
+/** Whether `to` is `from` with at most one character added, taken away or typed over: one key. */
+function oneKeyFrom(from: string, to: string): boolean {
+  if (from === to) return true;
+  if (Math.abs(from.length - to.length) > 1) return false;
+  let p = 0;
+  while (p < from.length && p < to.length && from[p] === to[p]) p++;
+  let s = 0;
+  while (s < from.length - p && s < to.length - p && from[from.length - 1 - s] === to[to.length - 1 - s]) s++;
+  return from.length - p - s <= 1 && to.length - p - s <= 1;
+}
+
+/**
+ * The birthday after a change event from the box. `lastTyped` is the text the previous event carried: what the box
+ * held natively until the app redrew it. When the box was rewritten (digits dropped, a 0 added), a fast second key
+ * can land on that old text before the redraw. Such a key is never read as a fresh entry, which could move digits:
+ * - a digit typed, or a Delete, at the end of the old text is applied at the end of the text shown, as a slow key would be;
+ * - a key on the text the box shows now is read as usual (typeDob);
+ * - any other single key on the old text (a second Delete in the middle) is ignored, and the box stays as shown.
+ * Anything else (a paste, a whole box typed over) is read as usual. When the box was not rewritten, every change is read
+ * as usual.
+ */
+export function dobFromEvent(before: Dob, lastTyped: string | null, incoming: string): Dob {
+  const shown = dobText(before);
+  if (lastTyped === null || lastTyped === shown) return typeDob(before, incoming);
+  if (incoming.length === lastTyped.length + 1 && incoming.startsWith(lastTyped)) return typeDob(before, shown + incoming.slice(-1));
+  if (incoming.length === lastTyped.length - 1 && lastTyped.startsWith(incoming)) return typeDob(before, shown.slice(0, -1));
+  if (oneKeyFrom(shown, incoming)) return typeDob(before, incoming);
+  if (oneKeyFrom(lastTyped, incoming)) return before;
+  return typeDob(before, incoming);
 }
 
 const daysInMonth = (m: number, y: number | null): number => (m === 2 ? (y === null || (y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0)) ? 29 : 28) : [4, 6, 9, 11].includes(m) ? 30 : 31);

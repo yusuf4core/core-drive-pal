@@ -1,16 +1,18 @@
-// Development only: one onboarding question at a time, with made-up answers kept on this screen alone (nothing is saved
-// and no account is touched), so a signed-in development build can check a step in light, dark and the largest text.
-// Open fourcore://dev/onboarding?step=birthday, experience, body or lifts; add &age=16 for an under 18, and
-// &experience=skipped on lifts for a member who skipped how long they have trained.
+// Development only: one onboarding question at a time, with made-up answers kept on this screen alone, so a signed-in
+// development build can check a step in light, dark and the largest text. Nothing on it writes anywhere: the answers
+// and the units switches are this screen's own state (no settings, no account, nothing on the phone), which
+// tests/dev-onboarding-preview.test.ts checks.
+// Open fourcore://dev/onboarding?step=birthday, experience, body or lifts; add &age=16 for an under 18,
+// &experience=skipped on lifts for a member who skipped how long they have trained, and &units=imperial on body.
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { canContinue, checkBodyStats, defaultOnboardingAnswers, type OnboardingAnswers } from "@4core/core/onboarding-flow";
-import { BirthdayStep, BodyStep, ExperienceStep, LiftsStep } from "@/components/onboarding/steps";
+import { BirthdayStep, BodyStep, ExperienceStep, LiftsStep, type LocalUnits } from "@/components/onboarding/steps";
 import type { Frame } from "@/components/onboarding/parts";
 
 type Errors = Partial<Record<"sex" | "heightCm" | "weightKg", string>>;
 
-type Params = { step?: string; age?: string; experience?: string };
+type Params = { step?: string; age?: string; experience?: string; units?: string };
 
 /** A new link starts afresh: the screen stays mounted between links, so it is keyed by them. */
 export default function OnboardingPreview() {
@@ -18,18 +20,25 @@ export default function OnboardingPreview() {
   return <Preview key={JSON.stringify(params)} params={params} />;
 }
 
+/** A birthday that makes the member `age` today: a month before today’s date, that many years ago. */
+function birthdayForAge(age: number): OnboardingAnswers["dob"] {
+  const d = new Date();
+  d.setDate(d.getDate() - 30);
+  return { d: String(d.getDate()).padStart(2, "0"), m: String(d.getMonth() + 1).padStart(2, "0"), y: String(d.getFullYear() - age) };
+}
+
 function Preview({ params }: { params: Params }) {
   const step = params.step ?? "birthday";
-  const year = String(2026 - Number(params.age ?? 36) - 1);
   const [a, setA] = useState<OnboardingAnswers>(() => ({
     ...defaultOnboardingAnswers(),
-    dob: step === "birthday" ? { d: "", m: "", y: "" } : { d: "14", m: "03", y: year },
+    dob: step === "birthday" ? { d: "", m: "", y: "" } : birthdayForAge(Number(params.age ?? 36)),
     goal: "build",
     experience: params.experience === "skipped" ? null : step === "lifts" ? "intermediate" : null,
     skipped: params.experience === "skipped" ? ["experience"] : [],
   }));
   const [errors, setErrors] = useState<Errors>({});
   const [attempt, setAttempt] = useState(0);
+  const [units, setUnits] = useState<LocalUnits["value"]>(() => (params.units === "imperial" ? { height: "ft-in", weight: "lb" } : { height: "cm", weight: "kg" }));
   if (!__DEV__) return <Redirect href="/" />;
   const update = (changes: Partial<OnboardingAnswers> | ((x: OnboardingAnswers) => Partial<OnboardingAnswers>)) => {
     setErrors({});
@@ -50,9 +59,10 @@ function Preview({ params }: { params: Params }) {
           errors={errors}
           attempt={attempt}
           canGo={canGo}
-          onNext={(units) => {
+          localUnits={{ value: units, set: (change) => setUnits((u) => ({ ...u, ...change })) }}
+          onNext={(typedIn) => {
             setAttempt((n) => n + 1);
-            const verdict = checkBodyStats(a, units);
+            const verdict = checkBodyStats(a, typedIn);
             if (verdict.ok) done();
             else setErrors(verdict.errors);
           }}

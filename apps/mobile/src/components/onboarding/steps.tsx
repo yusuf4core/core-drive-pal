@@ -6,6 +6,7 @@ import { SocialSignIn } from "@/components/SocialSignIn";
 import { TRAINING_TIME_SLOTS, type InviteProfile } from "@4core/core/onboarding";
 import {
   ACTIVITY_OPTIONS,
+  activityNote,
   answerNotTrainingYet,
   cardioShown,
   chooseTrainingDays,
@@ -15,6 +16,7 @@ import {
   continueNote,
   DOB_DIGITS,
   dobDropped,
+  dobFromEvent,
   dobProblem,
   dobReadBack,
   dobText,
@@ -23,7 +25,6 @@ import {
   SPLIT_PLAIN,
   stepQuestions,
   timeSlotQuestion,
-  typeDob,
   EXPERIENCE_OPTIONS,
   eventLevelQuestions,
   formatRaceTime,
@@ -50,18 +51,18 @@ import { BODY_RESPONSE_QUESTION, BODY_RESPONSES } from "@4core/core/body-respons
 import { BodyResponseHeading } from "@/components/BodyResponseInfo";
 import { Check, MailCheck } from "lucide-react-native";
 import { LanguageList, languagePickerShown, useLanguageName } from "@/components/LanguageList";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AccessibilityInfo, Platform, useWindowDimensions, View } from "react-native";
 import { EmailCodeForm } from "@/components/EmailCodeForm";
 import { BestLiftsForm } from "@/components/progress/BestLiftsForm";
-import { knownLiftsFromForm } from "@4core/core/muscle-map";
+import { knownLiftsFromForm, MAX_REPS_FOR_1RM } from "@4core/core/muscle-map";
 import { FourMark } from "@/components/FourMark";
 import { HexRing } from "@/components/HexRing";
 import { Button, Chip, ErrorText, firstError, fixed, isAccessibilityTextSize, radius, SegmentedControl, Sheet, space, useColours, Text, TextField, useFieldChain } from "@/ui";
 import { setPrefs, useUnits, useWeekSetting } from "@/lib/prefs";
 import { dayLabelToWeekday } from "@4core/core/programmes";
 import { inWeekOrder } from "@4core/core/week-start";
-import { cmToFtIn, ftInToCm, weightToKg, weightValue } from "@4core/core/units";
+import { cmToFtIn, ftInToCm, weightToKg, weightValue, type Units } from "@4core/core/units";
 import { BigField, CheckRow, ContinueFooter, ErrorStrip, FieldError, StepFrame, type Frame, InfoNote, LinkButton, NumberPills, OptionCard, PillRow, SectionLabel, Sub, Title } from "./parts";
 
 type Update = (changes: Partial<OnboardingAnswers> | ((a: OnboardingAnswers) => Partial<OnboardingAnswers>)) => void;
@@ -116,8 +117,15 @@ export function BirthdayStep({ frame, a, update, error, attempt, onNext, canGo }
   // the cursor goes to the end, so the next key types on from there. It is let go as soon as the member moves it.
   // Typing at the end is left alone, so fast typing never meets a cursor being set.
   const [cursor, setCursor] = useState<{ start: number; end: number } | undefined>(undefined);
+  // A fast second key can land on the box's old text before it is redrawn (dobFromEvent in core). So the text the last
+  // event carried, and the birthday it gave, are kept here: the last render may not have caught up yet.
+  const lastTyped = useRef<string | null>(null);
+  const latest = useRef(a.dob);
+  latest.current = a.dob;
   const type = (typed: string) => {
-    const next = typeDob(a.dob, typed);
+    const next = dobFromEvent(latest.current, lastTyped.current, typed);
+    lastTyped.current = typed;
+    latest.current = next;
     const shown = dobText(next);
     const changed = shown.replace(/\D/g, "") !== typed.replace(/\D/g, "").slice(0, DOB_DIGITS);
     setCursor(changed ? { start: shown.length, end: shown.length } : undefined);
@@ -125,7 +133,7 @@ export function BirthdayStep({ frame, a, update, error, attempt, onNext, canGo }
     // month): VoiceOver says what the box still needs. iOS ignores the hint's live region; Android reads it there.
     const spoken = dobDropped(next, typed) && Platform.OS === "ios" ? continueHint("birthday", { ...a, dob: next }) : null;
     if (spoken) AccessibilityInfo.announceForAccessibility(spoken);
-    update((cur) => ({ dob: typeDob(cur.dob, typed) }));
+    update({ dob: next });
   };
   return (
     <StepFrame {...frame} numberPad footer={<ContinueFooter onPress={onNext} disabled={!canGo} hint={null} />}>
@@ -422,14 +430,20 @@ export function CardioStep({ frame, a, update, onNext, canGo }: { frame: Frame; 
   );
 }
 
+/** Units kept on one screen only, for the development preview: the switches then write nothing to the app or account. */
+export type LocalUnits = { value: Pick<Units, "height" | "weight">; set: (change: Partial<Pick<Units, "height" | "weight">>) => void };
+
 /** `onNext` gets the units the member typed in, so a mistake is said in them (checkBodyStats in core). */
-export function BodyStep({ frame, a, update, errors, attempt, onNext, canGo }: { frame: Frame; a: OnboardingAnswers; update: Update; errors: Partial<Record<"sex" | "heightCm" | "weightKg", string>>; attempt?: number; onNext: (units: BodyStatsUnits) => void; canGo: boolean }) {
+export function BodyStep({ frame, a, update, errors, attempt, onNext, canGo, localUnits }: { frame: Frame; a: OnboardingAnswers; update: Update; errors: Partial<Record<"sex" | "heightCm" | "weightKg", string>>; attempt?: number; onNext: (units: BodyStatsUnits) => void; canGo: boolean; localUnits?: LocalUnits }) {
   // Sex comes first on screen, then height and weight: only the first error is said on Next.
   const first = firstError([errors.sex, errors.heightCm || errors.weightKg]);
   const decimal = (t: string) => t.replace(",", ".").replace(/[^\d.]/g, "");
   // The app's own units (Profile > Units and formats, from the phone's region: unitsForRegion in core), so onboarding
-  // and the rest of the app always agree. The two switches above the boxes change them for the whole app.
-  const units = useUnits();
+  // and the rest of the app always agree. The two switches above the boxes change them for the whole app, except in
+  // the development preview, which passes `localUnits` so nothing is saved.
+  const appUnits = useUnits();
+  const units = localUnits?.value ?? appUnits;
+  const saveUnits = (change: Partial<Pick<Units, "height" | "weight">>) => (localUnits ? localUnits.set(change) : setPrefs({ units: change }));
   const shows = stepQuestions("body", a);
   // Imperial entries are typed here and saved in metric, as the answers always are.
   const ftInOf = (cm: string) => (cm ? cmToFtIn(Number(cm)) : null);
@@ -454,7 +468,7 @@ export function BodyStep({ frame, a, update, errors, attempt, onNext, canGo }: {
     setInch(h ? String(h.in) : "");
     setLb(stats.weightKg ? String(weightValue(Number(stats.weightKg), "lb", 0)) : "");
     update(stats);
-    setPrefs({ units: { height } });
+    saveUnits({ height });
   };
   const switchWeight = (weight: "kg" | "lb") => {
     if (weight === units.weight) return;
@@ -464,7 +478,7 @@ export function BodyStep({ frame, a, update, errors, attempt, onNext, canGo }: {
     setInch(h ? String(h.in) : "");
     setLb(stats.weightKg ? String(weightValue(Number(stats.weightKg), "lb", 0)) : "");
     update(stats);
-    setPrefs({ units: { weight } });
+    saveUnits({ weight });
   };
   // Height (one box, or feet and inches), then weight. Return on the weight only closes the keyboard: there are
   // more questions under it.
@@ -544,6 +558,8 @@ export function BodyStep({ frame, a, update, errors, attempt, onNext, canGo }: {
               <Chip key={o.id} label={o.label} selected={a.activity === o.id} onPress={() => update({ activity: o.id })} />
             ))}
           </View>
+          {/* While none is picked: what the plan will use (activityNote), so an empty row is never a guess. */}
+          {activityNote(a) ? <Text variant="caption" tone="muted">{activityNote(a)}</Text> : null}
         </View>
         {/* From 18 only (bodyResponseAsked): under 18s are never asked about gaining weight. */}
         {shows.includes("bodyResponse") ? (
@@ -617,6 +633,8 @@ export function LiftsStep({ frame, a, update, onNext }: { frame: Frame; a: Onboa
           <Title>{tx("screens:onboarding.steps.knowYourBestLifts")}</Title>
           <Sub>{tx("screens:onboarding.steps.optionalARecentBestFills")}</Sub>
         </View>
+        {/* Under 18s: why the reps start at 6, kindly. */}
+        {minReps > 1 ? <InfoNote>{tx("screens:onboarding.steps.youthRepsNote", { min: minReps, max: MAX_REPS_FOR_1RM })}</InfoNote> : null}
         <BestLiftsForm value={a.bestLifts} onChange={(bestLifts) => { setErrors({}); update({ bestLifts }); }} errors={errors} bodyweightKg={Number(a.weightKg) || 0} minReps={minReps} />
       </>
     </StepFrame>

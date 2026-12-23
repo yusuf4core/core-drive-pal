@@ -4,6 +4,7 @@
 // The birthday rules (what is a date, the 16+ gate) are unchanged: every way of typing a date still gives that date.
 import { describe, expect, it } from "bun:test";
 import {
+  activityNote,
   bestLiftMinReps,
   bodyStatsOnUnitsChange,
   canContinue,
@@ -13,13 +14,16 @@ import {
   continueNote,
   defaultOnboardingAnswers,
   dobDropped,
+  dobFromEvent,
   dobHint,
+  dobProblem,
   dobReadBack,
   dobText,
   engineAnswers,
   liftsFormShown,
   stepQuestions,
   typeDob,
+  UNPICKED_ACTIVITY,
   YOUTH_BEST_LIFT_MIN_REPS,
 } from "../src/onboarding-flow.ts";
 import { knownLiftsFromForm } from "../src/muscle-map.ts";
@@ -210,5 +214,86 @@ describe("every way of typing a date still gives that date, and the 16+ gate is 
     expect(checkBirthday({ d: "09", m: "12", y: "2010" }, today)).toMatchObject({ ok: true, age: 16 });
     expect(checkBirthday({ d: "10", m: "12", y: "2010" }, today)).toMatchObject({ ok: false, underAge: true });
     expect(checkBirthday({ d: "29", m: "02", y: "1900" }, today).ok).toBe(false);
+  });
+});
+
+describe("a fast second key on the box’s old text never moves digits (dobFromEvent)", () => {
+  const pad = (n) => String(n).padStart(2, "0");
+  const del = (text, cursor) => text.slice(0, cursor - 1) + text.slice(cursor);
+  const valid = (dob) => dob.d.length === 2 && dob.m.length === 2 && dob.y.length === 4 && dobProblem(dob, today) === null;
+  // Every 5th day from 1925 to 2012.
+  const dates = [];
+  for (let t = Date.UTC(1925, 0, 1); t < Date.UTC(2013, 0, 1); t += 5 * 86400000) {
+    const d = new Date(t);
+    dates.push({ d: pad(d.getUTCDate()), m: pad(d.getUTCMonth() + 1), y: String(d.getUTCFullYear()) });
+  }
+  /** Two Deletes from `cursor` in a full box: slow (the second on the redrawn box) and fast (on the old text). */
+  const doubleDelete = (dob0, cursor, read) => {
+    const s0 = dobText(dob0);
+    const i1 = del(s0, cursor);
+    const dob1 = read(dob0, null, i1);
+    const s1 = dobText(dob1);
+    const c1 = s1 !== i1 ? s1.length : cursor - 1;
+    const slow = c1 > 0 ? read(dob1, i1, del(s1, c1)) : dob1;
+    const fast = cursor - 1 > 0 ? read(dob1, i1, del(i1, cursor - 1)) : dob1;
+    return { slow, fast };
+  };
+  const newRule = (before, last, incoming) => dobFromEvent(before, last, incoming);
+  const oldRule = (before, _last, incoming) => typeDob(before, incoming);
+  const differentValid = (read) => {
+    let bad = 0;
+    for (const dob of dates) {
+      for (let cursor = 1; cursor <= 10; cursor++) {
+        const { slow, fast } = doubleDelete(dob, cursor, read);
+        if (valid(fast) && dobText(fast) !== dobText(slow)) bad++;
+      }
+    }
+    return bad;
+  };
+
+  it(`never ends on a different valid date than deleting slowly would (${dates.length} dates x 10 positions)`, () => {
+    expect(differentValid(newRule)).toBe(0);
+  });
+  it("did on the old reading, which is what the reviewer saw (15/02/1990 became 10/02/1990)", () => {
+    expect(dobText(doubleDelete({ d: "15", m: "02", y: "1990" }, 3, oldRule).fast)).toBe("10/02/1990");
+    expect(differentValid(oldRule)).toBeGreaterThan(0);
+    expect(valid(doubleDelete({ d: "15", m: "02", y: "1990" }, 3, newRule).fast)).toBe(false);
+  });
+  it("still types a whole date when every key lands on the old text (a box never redrawn)", () => {
+    let bad = 0;
+    for (const dob of dates.filter((_, i) => i % 3 === 0)) {
+      const ways = [`${dob.d}${dob.m}${dob.y}`];
+      if (Number(dob.d) >= 4 && Number(dob.m) >= 2) ways.push(`${Number(dob.d)}${Number(dob.m)}${dob.y}`);
+      for (const keys of ways) {
+        let native = "";
+        let last = null;
+        let got = { d: "", m: "", y: "" };
+        for (const k of keys) {
+          native += k;
+          got = dobFromEvent(got, last, native);
+          last = native;
+        }
+        if (dobText(got) !== `${dob.d}/${dob.m}/${dob.y}`) bad++;
+      }
+    }
+    expect(bad).toBe(0);
+  });
+  it("reads a key on the redrawn box as usual, and a paste as usual", () => {
+    const full = typeKeys("14031990");
+    expect(dobFromEvent(full, "14/03/1990", "14/03/199")).toEqual(typeDob(full, "14/03/199"));
+    expect(dobFromEvent(full, null, "01/01/2000")).toEqual(typeDob(full, "01/01/2000"));
+    const part = typeDob(full, "14/0/1990");
+    expect(dobText(part)).toBe("14/0");
+    // After the redraw the member deletes again, on the text shown.
+    expect(dobText(dobFromEvent(part, "14/0/1990", "14/"))).toBe("14");
+  });
+});
+
+describe("the activity line names what an untouched answer builds with", () => {
+  it("is the label of the level the plan uses, and goes once one is picked", () => {
+    expect(UNPICKED_ACTIVITY).toBe("moderate");
+    expect(engineAnswers(answers({ activity: null }), today).activity).toBe(UNPICKED_ACTIVITY);
+    expect(activityNote({ activity: null })).toBe("Not sure? Leave it, and we’ll use “On my feet a lot”.");
+    for (const level of ["sedentary", "light", "moderate", "active"]) expect(activityNote({ activity: level })).toBe(null);
   });
 });
