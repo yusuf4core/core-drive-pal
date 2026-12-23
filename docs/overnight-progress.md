@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 13:05 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 13:07 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,12 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 13:07 UTC: owner list update opened as #141 (docs only); its docs review is running.**
+  - [#141](https://github.com/yusuf4core/core-drive-pal/pull/141) at `4f70177`: one table of where every waiting PR
+    of this session stands (head, checks at that head, anything left); the on-screen looks recorded; #125 and
+    #128 with the heads each check was at; a new entry for #140; why the animation agent is not started; a new
+    note that a first tap is sometimes lost just after a screen closes, on main.
+  - Running: the #140 UX review (simulator), the #141 docs review.
 - **23 Dec 13:05 UTC: #128 UX re-stamp PASS at `c332bd5` on screen; code and UX both pass there: the owner’s to decide.**
   - [Comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7993615767). Flags on: the walk
     that failed before lands right every time (friend, league three times with hand picks between, group invite,
