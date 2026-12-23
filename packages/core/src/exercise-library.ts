@@ -157,6 +157,24 @@ export function exercisePageFor(exerciseId: string, name: string): { id: string;
   return { id: ex.id, safety: howTo(ex).safety ?? null };
 }
 
+export type LiveExerciseAction = "how-to" | "swap" | "add-set" | "add-warm-up" | "note" | "remove";
+
+/**
+ * The live logger's "..." menu for one exercise, in order. "How to do it" comes first, and only for a move with a
+ * page: a member's own exercise has none, so it gets no dead link.
+ */
+export function liveExerciseMenu(exerciseId: string, name: string, hasNote: boolean): Array<{ action: LiveExerciseAction; label: string; pageId?: string }> {
+  const page = exercisePageFor(exerciseId, name);
+  return [
+    ...(page ? [{ action: "how-to" as const, label: t("screens:logger.index.howToDoIt"), pageId: page.id }] : []),
+    { action: "swap", label: t("screens:logger.index.swapExercise") },
+    { action: "add-set", label: t("screens:logger.index.addSet") },
+    { action: "add-warm-up", label: t("screens:logger.index.addWarmUpSet") },
+    { action: "note", label: hasNote ? t("screens:logger.index.editNote") : t("screens:logger.index.addNote") },
+    { action: "remove", label: t("screens:logger.index.removeExercise") },
+  ];
+}
+
 /** "Last done today", "Last done 3 Dec". */
 export function lastDoneText(date: string, today: string): string {
   if (date === today) return t("train:exerciseLibrary.lastDoneToday");

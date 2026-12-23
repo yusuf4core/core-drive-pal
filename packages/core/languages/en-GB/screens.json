@@ -739,7 +739,7 @@
       "noPlanYet": "No plan yet",
       "buildYourPlanInTrain": "Build your plan in Train.",
       "nextUp2": "Next up, {{when}}: {{title}}",
-      "todaySSessionIsDone": "Today’s session is done."
+      "todaySSessionIsDone": "You’re done for today."
     },
     "energyParts": {
       "calories": "Calories",
@@ -1778,6 +1778,7 @@
       "optionsFor": "Options for {{name}}",
       "editsTheNote": "Edits the note",
       "note": "Note: {{note}}",
+      "howToDoIt": "How to do it",
       "swapExercise": "Swap exercise",
       "addSet": "Add set",
       "addWarmUpSet": "Add warm-up set",
@@ -2609,6 +2610,8 @@
       "newPersonalBest": "New personal best",
       "warmUp": "Warm-up",
       "set": "Set {{value}}",
+      "time": "Time",
+      "round": "Round {{value}}",
       "share": "Share",
       "shareWorkout": "Share workout",
       "postToSquad": "Post to Squad",
