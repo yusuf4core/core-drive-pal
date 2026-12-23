@@ -22,8 +22,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
     day, #127 intervals timer, #128 notifications inbox, **#131 diet setting (new, item 20)**.
   - Small, but your call: #122 Squad scroll fix (shared keyboard code), **#126 Undo for a workout (one tap deletes a
     real session)**. #115 (item 9) is held: its Android code has never been compiled.
-- **Not ready yet, in work now (as of 23 Dec 08:42 UTC):** #123 the coach’s pushes (fix round done at `704deac`, back
-  end suites passed, UX passed; code re-review running; then your list, after #107); #127 intervals timer (round
+- **Not ready yet, in work now (as of 23 Dec 08:42 UTC):** #127 intervals timer (round
   2 at `11c05ab`, UX passed, code re-stamp running, then a short first-time-member re-test); #128 notifications
   inbox (fix round running after its first-time-member test); #133 Follow-ups 7 (small; second fix round to come:
   the streak-start toast can show twice; I merge it only if both reviews pass); **#134 number-pad keyboard fix
@@ -2735,8 +2734,8 @@ review links to its PR comment, which carries the real time. From here, times ar
       a 6,000-case schedule grid, SQL against `weekSchedule`, 0 differences; functions 128/128 (secret checks
       skipped); push 25; rls 555/555; game-sync 15/15; `tsc` and `deno check` clean.
     - **Back end:** one additive migration, `20270114090000_coach_pushes.sql` (a `game_state.synced_at` column
-      written only by `apply_game_sync`, the coach switches, a new queue kind, `private.coach_week_session`, an
-      hourly-or-finer pg_cron job), and a change to the `push-send` function. Existing members start with no
+      written only by `apply_game_sync`, the coach switches, a new queue kind, `private.coach_week_session`, a
+      pg_cron job), and a change to the `push-send` function. Existing members start with no
       recorded sync, so nobody gets a streak push until their next real sync.
     - **Merge order:** #107 (recap pushes, item 6) first, then this: neither needs a change. If this lands first,
       #107 must add `'coach'` to its kind list and take a migration version after `20270114090000`. The two also
