@@ -9,7 +9,7 @@ token, the EAS project and its settings, the applied migrations).
 ## Newest Android preview build (23 December 2026)
 
 **[Open the build page](https://expo.dev/accounts/fourcore-nutrition/projects/fourcore/builds/7b36c843-3b73-4384-af92-bbb120eb5031)**
-on the phone. Started 23 Dec 10:29 UTC from main at `93d37a8`; the page shows Install and a QR code once the build
+on the phone. Started 23 Dec 10:32 UTC from main at `93d37a8`; the page shows Install and a QR code once the build
 finishes (about 20 minutes), and the direct APK link is added here then. Preview channel. Allow installs from the
 browser and install over the old preview build.
 
@@ -18,24 +18,33 @@ accessibility passes (workout logger, GPS run, Fuel, Squad, coach), spoken rest 
 fixes from the first-time-member runs, Keep your streak on + Log, Undo on food logs, and the under-18 rule fixes.
 Flags for the big proposals in section 6 are off, so none of those shows.
 
+Still worth a check if you did not get to it on the 21 December build: spoken splits (start a run, lock the screen,
+pass 1 km; the switch is on the run’s start screen and in Profile > Appearance) and the 4Core Fuel card (bottom of
+the Fuel tab on an 18+ account: join, then leave).
+
 ## Start here: the order that unblocks most
 
-1. **Create the Supabase test project** (10 minutes, section 1). Until it exists nothing on a cloud simulator can
+1. **Two quick ones that stop data going where it should not, today** (5 minutes, no merge needed):
+   - From an up-to-date main, `bun run functions:deploy`. The fix that keeps Strava workouts from the coach and
+     OpenAI (#90, #93) is merged, but the `coach` function only has it once deployed. Skip it if you have deployed
+     since 22 December.
+   - In PostHog’s project settings, turn on “Discard client IP data” (section 4, “PostHog project settings”).
+2. **Create the Supabase test project** (10 minutes, section 1). Until it exists nothing on a cloud simulator can
    sign in, so every check there is sample data only, and the live test suites still make and delete members in
    the live database.
-2. **Merge the back end and site PRs in the order given** (section 2), then run `bun run db:push` and
-   `bun run functions:deploy` once from an up-to-date main. #102 closes a hole that is live today (a member can
-   change their own date of birth through the API and get past the under-18 rules). #107 must go before #123.
-3. **Phone test #84 (Health Connect)** and look at the native PRs #86, #113 and #115 (section 3). They hold up the
+3. **Merge the back end and site PRs in the order given** (section 2), then push the migrations and deploy once
+   from an up-to-date main. #102 closes a hole that is live today (a member can change their own date of birth
+   through the API and get past the under-18 rules). #107 must go before #123.
+4. **Phone test #84 (Health Connect)** and look at the native PRs #86, #113 and #115 (section 3). They hold up the
    next native build, and each now conflicts with main or with the others.
-4. **The Apple developer account** (section 4). It unblocks Sign in with Apple, iPhone pushes, iPhone device and
+5. **The Apple developer account** (section 4). It unblocks Sign in with Apple, iPhone pushes, iPhone device and
    store builds, Apple Health and the App Store subscription products.
-5. **Play Console products and the service account for RevenueCat** (section 4). They unblock test purchases of
+6. **Play Console products and the service account for RevenueCat** (section 4). They unblock test purchases of
    4Core Plus (#118).
-6. **Approve, change or drop the six big design proposals** (section 6). Onboarding (#121) first: it is every
+7. **Approve, change or drop the six big design proposals** (section 6). Onboarding (#121) first: it is every
    member’s first two minutes. All are behind flags that are off, so none of them blocks a merge of anything else.
-7. **Privacy and under-18 decisions** (section 8), then **the solicitor’s pack** (section 9).
-8. Everything else (sections 5, 7 and 10) can wait for a quiet hour.
+8. **Privacy and under-18 decisions** (section 8), then **the solicitor’s pack** (section 9).
+9. Everything else (sections 5, 7 and 10) can wait for a quiet hour.
 
 ## 1. Create the Supabase test project
 
@@ -95,6 +104,14 @@ bun run db:push
 ```bash
 bun run functions:deploy
 ```
+
+```bash
+bun run db:types
+```
+
+The regenerated types go in as a small PR (#107, #123, #95 and #109 each change the schema). #95 has steps of its
+own after the merge (Cloudflare Pages and its checks): they are in its entry. Then `bun run test:rls` and
+`bun run test:functions`.
 
 That deploy also puts live the Strava fix for the coach that is already on main (#90, #93): Strava workouts are kept
 from the coach and OpenAI in the code, and the `coach` function bundles that code, so it only holds once deployed.
@@ -230,7 +247,7 @@ by the lead; up to date with main `af8fa7c`, behind only by #132, no conflict). 
   written only by `apply_game_sync`, the coach switches, a new queue kind, `private.coach_week_session`, a
   pg_cron job), and a change to the `push-send` function. Existing members start with no
   recorded sync, so nobody gets a streak push until their next real sync.
-- **Merge order:** #107 (recap pushes, item 6) first, then this: neither needs a change. If this lands first,
+- **Merge order:** #107 (recap pushes, the entry above) first, then this: neither needs a change. If this lands first,
   #107 must add `'coach'` to its kind list and take a migration version after `20270114090000`. The two also
   touch the same import block in `apps/mobile/src/lib/push.ts` (keep all three lines).
 - **After merging, from an up-to-date main:** `bun run db:push`, then `bun run functions:deploy`, then
@@ -283,7 +300,7 @@ reviews passed at this commit; CI green (tests and the Cloudflare Pages build). 
   still shows on the public page (a small follow-up once this is on main); a member who closes the share sheet
   gets no sign that a public link now exists (suggested toast: “Link made. Find it in Shared links.”); the Shared
   links empty state reads awkwardly; `OPENAI_API_KEY` must be set (pictures are checked by it); the privacy notice
-  and legal review; your five decisions in Waiting for Yusuf 1e (hash-matching before public pictures, the friend
+  and legal review; your five decisions in the next entry (hash-matching before public pictures, the friend
   invite on the page, link lifetime, the report route, telling a member when their page is taken down).
 - **Not seen:** the app screens were not seen on the simulator in round 3 (read in code; earlier rounds’
   screenshots show “Copy link”, now “Share link”); no real card drawing was seen on the built page (a test
@@ -368,8 +385,8 @@ legally sufficient.
   and PostHog; Supabase backups gone within 7 days; OpenAI’s agreement, no training and 30-day retention; that
   the three moderation secrets are set on the live project; that the deployed functions match main and the #97
   consent wording has gone out over the air.
-- **Where the pages had to admit something, the code could change instead** (each a back end PR for you; Waiting
-  for Yusuf 1g): kept safety records have no time limit and can still name a deleted member; a chat with a
+- **Where the pages had to admit something, the code could change instead** (each a back end PR for you; section 9,
+  “Moderation and what the privacy pages say”): kept safety records have no time limit and can still name a deleted member; a chat with a
   friend is deleted for the friend too; Export my data leaves out what others started; step totals travel in
   1v1 push text; Strava and Google access is not revoked on deletion.
 - **For the lawyer:** the 27 items in the PR description, among them “Nothing is sold in the app” beside the
@@ -400,8 +417,7 @@ The lead does not touch #84. Checked on 23 December at your request, by reading 
 
 **#113 home-screen widgets need a look on a phone (22 Dec 17:13 UTC).** Four review rounds have been decided by
 estimated text widths within a few dp, and nobody has seen a widget drawn. The newest head `df24f30` sizes the
-Android 4 x 2 columns by their own names, which should end the guessing, but only a phone can say. No Android
-build can start until 1 January (reported), and the only simulator with a widget build is the one on your
+Android 4 x 2 columns by their own names, which should end the guessing, but only a phone can say. When this was written no Android build could start (builds are no longer blocked: see Now above), and the only simulator with a widget build is the one on your
 screen. Either look at it there (iPhone small and medium; what to check is in the last UX comment on the PR), or
 say if you want a build bought sooner. I will not start one.
 
@@ -423,7 +439,7 @@ widgets session.
   from font metrics, not measured.
 - **Nobody has seen it on a phone, and the Android code has not been compiled at this head.** The Live Activity
   needs an iPhone build (the Apple account); the Android build that exists is at `500f24a`, before the last fixes
-  (builds table), and no new build can start until 1 January. **Before a store release, on a real phone, light and
+  (the builds table in the progress log), and no new build could start when this was written (builds are no longer blocked). **Before a store release, on a real phone, light and
   dark, default and largest text:** Dynamic Island compact (rest from 10:00, rest over, a run under 10 km, over
   10 km, over 100 km), minimal (with a timer or music running too) and expanded; the Lock Screen banner, also
   paused for more than 3 minutes and after a force-quit; VoiceOver on both; sign out mid-rest and mid-run, then
@@ -439,12 +455,12 @@ widgets session.
 
 ### #115 Music: Android media controls for any app (was held)
 
-**Now (23 Dec 10:37 UTC):** it is in the simulator test batch’s Android development build, which was still building when this was written. If that build finishes, its Kotlin has compiled for the first time; the progress log says which.
+**Now (23 Dec 10:37 UTC):** its head is now `9a45608` (the second review’s fixes and a merge of main; it merges cleanly with main but conflicts with #86 and #113). It is in the simulator test batch’s Android development build, which was still building when this was written. If that build finishes, its Kotlin has compiled for the first time; the progress log says which.
 
 **HELD, not ready (22 Dec 13:33 UTC): both Android builds of this PR failed, so its Kotlin has never been compiled.
 Leave it until a build passes. Everything below is as it stood when both reviews passed.**
 Cause (13:35 UTC): the build was started with another branch’s packages installed, so EAS stopped on a runtime
-version mismatch before compiling. Not the code (builds table has the detail).
+version mismatch before compiling. Not the code (the builds table in the progress log has the detail).
 **#115 Android media controls for any music app; Spotify sign-in removed**
 ([PR](https://github.com/yusuf4core/core-drive-pal/pull/115), head `d08530f`, CI green, 3 commits behind main:
 press “Update branch”; no conflicts). **Big design change (a feature removed) with a native module and
@@ -465,7 +481,7 @@ press “Update branch”; no conflicts). **Big design change (a feature removed
   from code, words and site pages. I spot-checked the branch myself: no site page mentions Spotify, and the
   primer, button and “still off” lines read as the reviewers say.
 - **Nobody has seen it run.** No Android device or emulator here, and the Kotlin is only compiled by the EAS
-  build. **There is no build to check yet: both failed in “Configure expo-updates” (builds table).** Once one passes, check: Settings opens at 4Core’s own access
+  build. **There is no build to check yet: both failed in “Configure expo-updates” (the builds table in the progress log).** Once one passes, check: Settings opens at 4Core’s own access
   screen; Android’s warning beside our primer; coming back with access on and with it off; the “Restricted
   setting” steps for an APK installed from a file (in `WAITING_FOR_YUSUF.md` on the PR); controls, artwork and
   long titles in Spotify free and YouTube Music; turning access off, then the card offering Control again;
@@ -487,7 +503,7 @@ press “Update branch”; no conflicts). **Big design change (a feature removed
 
 **#85 Maestro flows on EAS Workflows.** Code review and UX review both passed, CI green. Held
 because merging starts spending EAS builds and the test job needs a paid plan. Details and the four fixes to make
-first are in the Review log at the bottom.
+first are in the Review log at the bottom of the progress log.
 
 ## 4. Accounts and consoles only you can open
 
@@ -598,7 +614,7 @@ and surveys at project level as a backstop.
 - **After merging, from an up-to-date main:** `bun run functions:deploy`, then `bun run auth:config` (owner step B1) and check one email change. The full steps are in `WAITING_FOR_YUSUF.md` on the branch, section “Sign in with Apple and Google on Android”: A (Google on Android now: an Android OAuth client for the EAS keystore SHA-1, publish the consent screen, check on a phone), B (code-only emails), C (Apple, once the account is approved). No secret is entered by me anywhere.
 - **Small things left, not blocking:** two wording should-fixes on the email-change steps and one slip in owner step C9 (in the UX comment); a missing space at `settings/account.tsx:24`; a percent-encoded form of the return link is not caught (it carries none of the member’s tokens).
 - **Screenshots:** the sign-in buttons and round 1’s deletion alerts are in `docs/screenshots/sign-in-116/` here (light, dark, largest text, the Android button). This round’s are kept outside git, because they were taken on the simulator that is signed in to your own account: a temporary folder on the Mac (ask the lead for them) (`r2-…` are this round: the deletion alerts, the email-change steps, light and dark). That folder can be cleared by a restart. To see the screens yourself in a development build: `fourcore://dev/sign-in-buttons` (`?flow=web` for Android, `?show=confirm`, `cancelled`, `apple-failed`, `other-apple-id`) and `fourcore://dev/email-change?step=new-code` or `old-code`.
-- **Android preview build:** one from round 1 only, which does not include the later rounds: https://expo.dev/accounts/fourcore-nutrition/projects/fourcore/builds/11b8cde8-242c-4080-a0d9-b776c53d164d. No further builds until the free Android allowance renews on 1 January; nothing is published as an update.
+- **Android preview build:** one from round 1 only, which does not include the later rounds: https://expo.dev/accounts/fourcore-nutrition/projects/fourcore/builds/11b8cde8-242c-4080-a0d9-b776c53d164d. No further build was made (builds are no longer blocked, so say if you want one); nothing is published as an update.
 
 ### Google sign-in on the simulator (from earlier)
 
@@ -620,7 +636,7 @@ Google’s sign-in page can be opened in the simulator: sign in with a test-user
 - **To do before the flag goes on (not blocking while it is off; I will put them in the next Plus stage):** a member who never had Plus could be told “Your Plus ended on” today’s date (two server paths write an inactive row with no product and no period end: the ended date must be empty for such a row); nothing ties a new promise line in the words to `PLUS_PROMISES`; the other-store renewing line has no price (the store does not give one); at the largest text size the done screen’s summary sits tight to Close; the largest-text screenshot is from before the last round.
 - **Not tested, and cannot be yet:** a real or test purchase (your Play products do not exist), the real webhook from RevenueCat, restore on a second phone, any Android phone (no device here), iPhone purchases (no Apple account), VoiceOver live on the paywall (the simulator reads it as one element; judged from the code).
 - **Screenshots:** every state, light and dark, in `docs/screenshots/plus/` on the branch (preview routes with made-up data: `fourcore://dev/plus?view=paywall`, `chosen`, `everything`, `year-only`, `done`, `free`, `subscribed`, `ending`, `ended`, `billing`, `other-store`, `other-store-ending`, `youth`). In a development build you can open the same routes yourself.
-- **Android preview build:** none. No builds until the free Android allowance renews on 1 January; nothing is published as an update.
+- **Android preview build:** none. (Builds are no longer blocked, so say if you want one.) nothing is published as an update.
 
 ### What free members see in history views (your decision for 4Core Plus)
 
@@ -770,8 +786,8 @@ the first-time-member test and a merge with main after #124; up to date with mai
   [comment](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7975442675)), flag turned on locally,
   made-up member. All nine tasks done with no help.
 - **Polish round for its small stumbles, head `9061d66`** (23 Dec 03:35 UTC): items added to yesterday after the day ended
-  show no time and sort last; the sheets say "Adding to today" and the toast says "Logged to today's Snacks" when
-  + Log is opened from yesterday; "Add food to yesterday instead" opens on the first empty main meal; "Removed
+  show no time and sort last; the sheets say "Adding to today" and the toast says "Logged to today's Snacks" when + Log
+  is opened from yesterday; "Add food to yesterday instead" opens on the first empty main meal; "Removed
   from yesterday" toasts; a second tap on the Fuel tab returns to today. Code re-stamp PASS at `29625f8`
   ([comment](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7977858584): 4,294 tests, 24 of 28
   mutations; the two commits after it change only five screenshots and one test file, checked by me, and close
@@ -932,7 +948,7 @@ members see exactly what main shows). [PR](https://github.com/yusuf4core/core-dr
 **Now (23 Dec 10:37 UTC):** the onboarding one is built as #121 above. The goal row on Train and the beginner’s first week are not built; say if you want them.
 
 **Three big changes the novice run points to (22 Dec 13:13 UTC).** By your rule each is built as a proposal
-on a branch, with light and dark screenshots on your Ready list, unmerged. Order: onboarding first (once the
+on a branch, with light and dark screenshots in section 6, unmerged. Order: onboarding first (once the
 sign-in builder is out of the same files), then the goal row (after Ease-of-use fixes 1), then the beginner’s
 first week. Tell me if you want one dropped or done differently.
 - **Changing the goal.** A beginner looked in Train > “Edit or switch plan” and it is not there: it is Profile >
@@ -963,7 +979,7 @@ first week. Tell me if you want one dropped or done differently.
 - **Code should-fixes, not blocking:** there are now two keyboard behaviours in the code (screens and sheets), and `KEYBOARD_SPACER = 1` copies a value from inside the keyboard library, which a library update could change.
 - **Already there on main, found in passing (for a later small PR):** Quick add’s Next key closes the keyboard instead of moving to the next field; in Edit profile, Save sits under the keyboard while Bio is focused; at the largest text size the welcome screen cuts off its Language line.
 - **Screenshots:** `docs/screenshots/squad-scroll-122/` here (Squad after Add friends on main and on the branch; Sign in with the password field focused on main and on the branch), and four on the branch under `docs/screenshots/squad-scroll-keyboard/`. Made-up members only.
-- **Android preview build:** none (no builds until the allowance renews on 1 January). In a development build you can check out the branch and run Metro to try it on your phone.
+- **Android preview build:** none yet (builds are no longer blocked, so say if you want one). In a development build you can check out the branch and run Metro to try it on your phone.
 
 ### #126 Undo for a workout logged from + Log
 
@@ -1008,9 +1024,13 @@ to decide)** (23 Dec 05:21 UTC, reviewed head `df9fe4b`, up to date with main `a
 ### #134 Number pad: the floating key no longer covers the button under it
 
 Split out of Follow-ups 7 because it changes the shared keyboard code, so it is yours to merge after a look on your
-phone. Code review passed at `3303395`. The on-screen UX review did not: the fix does not reach Quick add (“Add to
-Breakfast” is still covered and taps go to the key) or the onboarding birthday step. A builder has one round on its
-branch now. Not ready yet; this entry is updated when both reviews pass.
+phone. **Now (23 Dec 10:50 UTC):** a fix round is pushed at `8013dad` (CI green, 4,554 tests). The first version did
+not reach Quick add or the onboarding birthday step; this one keeps the end of the form 64 pt above the keyboard’s
+reported top while a number pad with the floating key is up, and was seen on the local iPhone 17 simulator
+(birthday, event date, Quick add, the water sheet, Body > Add a reading). Known limits, the same as main: a field
+high on a form too tall to fit can still leave the button under the key (Body > Add a reading with weight focused;
+Quick add at the largest text size). It conflicts with #122 in `ui/keyboard.tsx` only (keep both blocks; the PR
+says how). Code and UX re-reviews are running; wait for both. Not seen: a real phone, Android, iOS 26.0 to 27.1.
 
 ## 8. Decisions: privacy and the under-18 rules
 
