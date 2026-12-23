@@ -116,5 +116,6 @@ saved cache), so for every preview route:
   - **Look only, tap nothing:** `fourcore://dev/one-on-one` (Accept, Decline and Take it back call the real 1v1
     writes, and Accept can bring up the real Play fair pledge, whose button saves to the account for good; Share
     opens a real screen), `fourcore://dev/recap` and `fourcore://dev/wrapped` (the share buttons save to the photo
-    library, open Instagram and send an analytics event).
+    library, open Instagram and send an analytics event), `fourcore://dev/under-18?view=muscles` (the Sources rows
+    open the browser), and the Language tools (`fourcore://dev/language`: open, but change nothing).
   - `fourcore://dev/play-fair` is safe to open: its button only goes back. Do not tap “I promise” anywhere else.
