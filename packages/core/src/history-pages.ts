@@ -155,6 +155,25 @@ export function showNoWorkouts(s: { count: number; known: boolean }): boolean {
 }
 
 /**
+ * What History shows before it has any rows, and once it has them:
+ * - "list": at least one workout to show (saved on the phone or read), whatever any read since has done. A failed
+ *   refresh over saved rows keeps the rows; the row under the list and pull to refresh say what failed.
+ * - "empty": the server said there are none (“No workouts yet”). Only then.
+ * - "loading": the first read is on its way, or about to start.
+ * - "error": the first read failed, or is waiting for a connection, and nothing is saved: a message and Try again.
+ * Never “No workouts yet” or a count of 0 unless the server said so.
+ */
+export type HistoryFirstRead = "list" | "empty" | "loading" | "error";
+
+export function historyFirstRead(s: { count: number; known: boolean; isFetching: boolean; isError: boolean; isPaused?: boolean }): HistoryFirstRead {
+  if (s.count > 0) return "list";
+  if (showNoWorkouts(s)) return "empty";
+  if (s.isFetching) return "loading";
+  if (s.isError || s.isPaused) return "error";
+  return "loading";
+}
+
+/**
  * Whether the list may ask for the next page now: open, with more to read, and no page already on its way. After a
  * failed page it waits for Try again, so scrolling never retries on its own.
  */

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { historyQueryKey, isHistoryQueryKey, canLoadMoreHistory, firstPageOnly, HISTORY_FIRST_PAGE, HISTORY_PAGE, historyFooter, historyKnown, historyPageSize, historyTotal, loadedWorkouts, mergeFreshIntoPages, nearEndAsk, nearListEnd, compareWorkouts, savedWithFirstPageOnly, showNoWorkouts, upsertIntoPages, withUnsaved } from "../src/history-pages.ts";
+import { historyQueryKey, isHistoryQueryKey, canLoadMoreHistory, firstPageOnly, HISTORY_FIRST_PAGE, HISTORY_PAGE, historyFirstRead, historyFooter, historyKnown, historyPageSize, historyTotal, loadedWorkouts, mergeFreshIntoPages, nearEndAsk, nearListEnd, compareWorkouts, savedWithFirstPageOnly, showNoWorkouts, upsertIntoPages, withUnsaved } from "../src/history-pages.ts";
 
 const w = (id, date = "2026-12-01") => ({ id, date, week: 1, programmeId: "p", dayId: "d", title: "Upper", durationMin: 40, volumeKg: 0, prs: [], exercises: [] });
 const ids = (list) => list.map((x) => x.id);
@@ -221,5 +221,40 @@ describe("history pages", () => {
     // Still loading, or a read failed: nothing is known, so nothing is claimed.
     expect(showNoWorkouts({ count: 0, known: false })).toBe(false);
     expect(showNoWorkouts({ count: 3, known: true })).toBe(false);
+  });
+
+  describe("what History shows before and after its first read", () => {
+    const none = { count: 0, known: false, isFetching: false, isError: false };
+    test("loading: the first read is on its way, with nothing saved", () => {
+      expect(historyFirstRead({ ...none, isFetching: true })).toBe("loading");
+      // Not started yet (no account read yet): still loading, never empty.
+      expect(historyFirstRead(none)).toBe("loading");
+      // Try again after a failure: loading again while it runs.
+      expect(historyFirstRead({ ...none, isFetching: true, isError: true })).toBe("loading");
+    });
+
+    test("failed with no rows: the message and Try again, never “No workouts yet”", () => {
+      expect(historyFirstRead({ ...none, isError: true })).toBe("error");
+      // Offline: the read waits for a connection, which is the same message.
+      expect(historyFirstRead({ ...none, isPaused: true })).toBe("error");
+      expect(showNoWorkouts({ count: 0, known: false })).toBe(false);
+    });
+
+    test("failed with saved rows: the rows stay", () => {
+      expect(historyFirstRead({ count: 12, known: true, isFetching: false, isError: true })).toBe("list");
+      // A workout just finished on the phone before any read worked.
+      expect(historyFirstRead({ count: 1, known: false, isFetching: false, isError: true })).toBe("list");
+    });
+
+    test("empty: only once the server said there are none, even if a later refresh failed", () => {
+      expect(historyFirstRead({ count: 0, known: true, isFetching: false, isError: false })).toBe("empty");
+      expect(historyFirstRead({ count: 0, known: true, isFetching: false, isError: true })).toBe("empty");
+      expect(historyFirstRead({ count: 0, known: true, isFetching: true, isError: false })).toBe("empty");
+    });
+
+    test("loaded: the list, while a refresh runs too", () => {
+      expect(historyFirstRead({ count: 200, known: true, isFetching: false, isError: false })).toBe("list");
+      expect(historyFirstRead({ count: 200, known: true, isFetching: true, isError: false })).toBe("list");
+    });
   });
 });

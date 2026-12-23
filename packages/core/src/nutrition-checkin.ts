@@ -74,6 +74,17 @@ function slope(points: ReadonlyArray<{ day: number; kg: number }>): number {
   return den === 0 ? 0 : points.reduce((a, p) => a + (p.day - mx) * (p.kg - my), 0) / den;
 }
 
+/**
+ * The counts for the progress line while a check-in is not ready (screens:body.checkInNeeds), week by week: `b` and
+ * `d` are the last 7 days’ logged days and weigh-ins, `a` and `c` the 7 days before. Each is never more than is
+ * needed, so the line reads “5 of 5”, never “6 of 5”. Display only: what counts as enough is weeklyCheckIn’s.
+ */
+export function checkInNeedsCounts(c: { loggedDays: readonly [number, number]; weighIns: readonly [number, number] }) {
+  const days = (n: number) => Math.min(n, CHECKIN_MIN_LOGGED_DAYS);
+  const weighs = (n: number) => Math.min(n, CHECKIN_MIN_WEIGH_INS);
+  return { a: days(c.loggedDays[0]), b: days(c.loggedDays[1]), c: weighs(c.weighIns[0]), d: weighs(c.weighIns[1]), days: CHECKIN_MIN_LOGGED_DAYS, weighIns: CHECKIN_MIN_WEIGH_INS };
+}
+
 /** This week’s check-in: not enough data yet, on track, or a suggested change with the reason. */
 export function weeklyCheckIn(i: CheckInInput): CheckIn {
   const end = dayNumber(i.today);

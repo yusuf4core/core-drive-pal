@@ -23,13 +23,13 @@ describe("loads follow logged results", () => {
     const p = prefillSets(template, ctx([bench(back(3), 60, 6)]));
     expect(p.sets.map((s) => s.weightKg)).toEqual([60, 60, 60]);
     expect(p.sets.every((s) => s.reps === 8)).toBe(true);
-    expect(p.suggestion).toMatch(/Same weight/);
+    expect(p.suggestion).toBe("Same weight: last time some sets were under 8 reps. Aim for 8 on every set.");
   });
 
   test("missed twice running: a step lighter, and it says why", () => {
     const p = prefillSets(template, ctx([bench(back(3), 60, 6), bench(back(7), 60, 7)]));
     expect(p.sets.every((s) => s.weightKg < 60)).toBe(true);
-    expect(p.suggestion).toMatch(/last 2 sessions missed 8 reps/);
+    expect(p.suggestion).toBe("A little lighter: in your last 2 sessions some sets were under 8 reps. Build back up from here.");
   });
 
   test("the streak ends at the first session that was not missed", () => {
@@ -50,17 +50,17 @@ describe("lighter sessions", () => {
 
   test("low Recovery makes today lighter", () => {
     const l = lighterSession({ today: TODAY, feedback: [], recovery: [{ date: TODAY, pct: 30 }], history: [] });
-    expect(l.reason).toBe("Lighter today because your Recovery is low.");
+    expect(l.reason).toBe("Lighter today: your Recovery score is low, so take it easier.");
     expect(lighterSession({ today: TODAY, feedback: [], recovery: [{ date: TODAY, pct: 70 }], history: [] })).toBeNull();
   });
 
   test("the first session after a break is lighter", () => {
-    expect(lighterSession({ today: TODAY, feedback: [], recovery: [], history: [bench(back(12), 60, 10)] })).toMatchObject({ kind: "today" });
+    expect(lighterSession({ today: TODAY, feedback: [], recovery: [], history: [bench(back(12), 60, 10)] })).toMatchObject({ kind: "today", reason: "Welcome back. It’s been 12 days, so today’s weights are a little lighter." });
     expect(lighterSession({ today: TODAY, feedback: [], recovery: [], history: [bench(back(4), 60, 10)] })).toBeNull();
   });
 
   test("a lighter session takes weights down, and a planned deload wins", () => {
-    const lighter = { kind: "today", share: 0.9, reason: "Lighter today because your Recovery is low." };
+    const lighter = { kind: "today", share: 0.9, reason: "Lighter today: your Recovery score is low, so take it easier." };
     const p = prefillSets(template, ctx([bench(back(3), 60, 9)], { lighter }));
     expect(p.sets[0].weightKg).toBe(55);
     expect(p.suggestion).toBe(lighter.reason);
@@ -92,7 +92,7 @@ describe("big changes need a tap", () => {
 
   test("3 short weeks suggest fewer days, with the reason", () => {
     const c = bigChange({ today: TODAY, planDays: 5, history: weeks(3), since });
-    expect(c).toEqual({ kind: "fewer-days", from: 5, to: 3, reason: expect.stringMatching(/3 days a week for 3 weeks, not 5/) });
+    expect(c).toEqual({ kind: "fewer-days", from: 5, to: 3, reason: "Your plan has 5 days a week. Over the last 3 weeks you’ve trained about 3 days a week. A 3-day plan may fit your weeks better." });
   });
 
   test("no suggestion when the weeks were full, under 3 days, or after Not now this week", () => {
@@ -137,10 +137,10 @@ describe("big changes need a tap", () => {
     const c = bigChange({ today: TODAY, planDays: 3, history: sparse, since });
     expect(c?.to).toBe(2);
     expect(c?.reason).not.toMatch(/about 2/);
-    expect(c?.reason).toMatch(/fewer than 3 workouts a week/);
+    expect(c?.reason).toBe("Over the last 3 weeks, 3 days a week has been hard to fit in. A 2-day plan may be easier to keep to.");
     // 2, 2 and 2: “about 2” is true.
-    expect(bigChange({ today: TODAY, planDays: 4, history: weeks(2), since })?.reason).toMatch(/about 2 days a week/);
+    expect(bigChange({ today: TODAY, planDays: 4, history: weeks(2), since })?.reason).toBe("Your plan has 4 days a week. Over the last 3 weeks you’ve trained about 2 days a week. A 2-day plan may fit your weeks better.");
     // 1, 1 and 1 on a 4-day plan: a 2-day suggestion in the “fewer than” words.
-    expect(bigChange({ today: TODAY, planDays: 4, history: weeks(1), since })?.reason).toMatch(/fewer than 4 workouts a week\. A 2-day plan/);
+    expect(bigChange({ today: TODAY, planDays: 4, history: weeks(1), since })?.reason).toMatch(/4 days a week has been hard to fit in\. A 2-day plan/);
   });
 });

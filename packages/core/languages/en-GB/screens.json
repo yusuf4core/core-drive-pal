@@ -2668,7 +2668,7 @@
     "showOnProfileDetail": "A Body metrics row in Progress",
     "fromApps": "Readings from Google Health and Health Connect come in by themselves once connected. One you enter wins on the same day.",
     "checkIn": "Weekly check-in",
-    "checkInNeeds": "Your check-in needs 2 weeks with at least 5 logged days and 2 weigh-ins in each. So far: {{a}} and {{b}} logged days, {{c}} and {{d}} weigh-ins.",
+    "checkInNeeds": "Your check-in needs 2 weeks with at least 5 logged days and 2 weigh-ins in each. The last 7 days: {{b}} of {{days}} logged days, {{d}} of {{weighIns}} weigh-ins. The 7 days before: {{a}} of {{days}} logged days, {{c}} of {{weighIns}} weigh-ins.",
     "add": {
       "title": "Add a reading",
       "subtitle": "Today. Fill in any you have.",
