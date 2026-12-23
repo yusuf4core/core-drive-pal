@@ -87,15 +87,60 @@ describe("the muscle map", () => {
 
 describe("big changes need a tap", () => {
   const weeks = (perWeek) => [1, 2, 3].flatMap((w) => Array.from({ length: perWeek }, (_, i) => bench(back(7 * w - i), 60, 10)));
+  // The plan was made well before the 3 weeks looked at (Monday 30 November to Sunday 20 December).
+  const since = back(60);
 
   test("3 short weeks suggest fewer days, with the reason", () => {
-    const c = bigChange({ today: TODAY, planDays: 5, history: weeks(3) });
+    const c = bigChange({ today: TODAY, planDays: 5, history: weeks(3), since });
     expect(c).toEqual({ kind: "fewer-days", from: 5, to: 3, reason: expect.stringMatching(/3 days a week for 3 weeks, not 5/) });
   });
 
   test("no suggestion when the weeks were full, under 3 days, or after Not now this week", () => {
-    expect(bigChange({ today: TODAY, planDays: 3, history: weeks(3) })).toBeNull();
-    expect(bigChange({ today: TODAY, planDays: 2, history: [] })).toBeNull();
-    expect(bigChange({ today: TODAY, planDays: 5, history: weeks(3), dismissed: [TODAY] })).toBeNull();
+    expect(bigChange({ today: TODAY, planDays: 3, history: weeks(3), since })).toBeNull();
+    expect(bigChange({ today: TODAY, planDays: 2, history: [], since })).toBeNull();
+    expect(bigChange({ today: TODAY, planDays: 5, history: weeks(3), since, dismissed: [TODAY] })).toBeNull();
+  });
+
+  test("a member who joined today is never told they under-trained", () => {
+    expect(bigChange({ today: TODAY, planDays: 3, history: [], since: TODAY })).toBeNull();
+    // Still nothing after their first workout, on the same day or later that week.
+    expect(bigChange({ today: TODAY, planDays: 3, history: [bench(TODAY, 20, 15, 1)], since: TODAY })).toBeNull();
+    expect(bigChange({ today: back(-3), planDays: 3, history: [bench(TODAY, 20, 15, 1)], since: TODAY })).toBeNull();
+    // Even with workouts brought in from a health app for the weeks before they joined.
+    expect(bigChange({ today: TODAY, planDays: 3, history: weeks(1), since: TODAY })).toBeNull();
+  });
+
+  test("no suggestion when the plan began part way through the 3 weeks", () => {
+    // Made on the Tuesday of the oldest week, or in the middle week: those weeks were not all theirs to train.
+    expect(bigChange({ today: TODAY, planDays: 5, history: weeks(1), since: back(20) })).toBeNull();
+    expect(bigChange({ today: TODAY, planDays: 5, history: weeks(1), since: back(10) })).toBeNull();
+  });
+
+  test("exactly 3 full weeks on the plan is enough", () => {
+    expect(bigChange({ today: TODAY, planDays: 5, history: weeks(3), since: back(21) })?.to).toBe(3);
+    expect(bigChange({ today: TODAY, planDays: 5, history: weeks(3), since: back(22) })?.to).toBe(3);
+  });
+
+  test("no suggestion when the plan’s start is not known or cannot be read", () => {
+    expect(bigChange({ today: TODAY, planDays: 5, history: weeks(1), since: null })).toBeNull();
+    expect(bigChange({ today: TODAY, planDays: 5, history: weeks(1), since: "" })).toBeNull();
+    expect(bigChange({ today: TODAY, planDays: 5, history: weeks(1), since: "not a date" })).toBeNull();
+  });
+
+  test("no suggestion when nothing was logged at all", () => {
+    expect(bigChange({ today: TODAY, planDays: 3, history: [], since })).toBeNull();
+  });
+
+  test("the words never state a number the member did not do", () => {
+    // 0, 1 and 0 sessions: lifted to a 2-day plan, but not called “about 2 days”.
+    const sparse = [bench(back(10), 60, 10)];
+    const c = bigChange({ today: TODAY, planDays: 3, history: sparse, since });
+    expect(c?.to).toBe(2);
+    expect(c?.reason).not.toMatch(/about 2/);
+    expect(c?.reason).toMatch(/fewer than 3 workouts a week/);
+    // 2, 2 and 2: “about 2” is true.
+    expect(bigChange({ today: TODAY, planDays: 4, history: weeks(2), since })?.reason).toMatch(/about 2 days a week/);
+    // 1, 1 and 1 on a 4-day plan: a 2-day suggestion in the “fewer than” words.
+    expect(bigChange({ today: TODAY, planDays: 4, history: weeks(1), since })?.reason).toMatch(/fewer than 4 workouts a week\. A 2-day plan/);
   });
 });

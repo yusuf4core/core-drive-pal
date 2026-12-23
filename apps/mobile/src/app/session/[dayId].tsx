@@ -1,4 +1,5 @@
 import { t as tx } from "@/lib/i18n";
+import { showsOneRepMax } from "@4core/core/exercise-library";
 import { e1rmLine, e1rmTrend, failureGuidance, isDeloadWeek, pct1rmFor, weeklySetsByMuscle, weeklySetsText } from "@4core/core/advanced-training";
 import { isCardioDay } from "@4core/core/cardio-entry";
 import { localDateKey } from "@4core/core/data";
@@ -17,6 +18,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { TermInfo } from "@/components/train/TermInfo";
 import { MusicButton, MusicPanel } from "@/components/music/MusicPlayer";
+import { useAge } from "@/data/body";
 import { useWeekWorkouts } from "@/data/queries";
 import { usePrefill, useStartWorkout } from "@/data/train";
 import { haptic } from "@/lib/haptics";
@@ -175,8 +177,10 @@ export default function SessionScreen() {
 /** Advanced mode, under an exercise: %1RM, the e1RM trend and failure guidance, each with its (i). */
 function AdvancedLines({ e, history, today }: { e: { exerciseId: string; name: string; reps: string; targetRpe: number }; history: Parameters<typeof e1rmTrend>[0]; today: string }) {
   const unit = useUnits().weight;
+  const age = useAge();
   const t = { id: e.exerciseId, name: e.name, reps: e.reps, targetRpe: e.targetRpe };
-  const pct = pct1rmFor(t);
+  // Under 18s get no max lifts: no % of 1RM and no e1RM, only the failure guidance.
+  const pct = showsOneRepMax(age) ? pct1rmFor(t) : null;
   const trend = pct === null ? null : e1rmTrend(history, e.exerciseId, today);
   const failure = failureGuidance(t, "advanced");
   if (pct === null && !failure) return null;
