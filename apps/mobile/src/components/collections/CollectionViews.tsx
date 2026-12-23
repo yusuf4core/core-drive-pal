@@ -3,8 +3,10 @@
 // What is shown, in what order and in what words is packages/core/src/collections.ts.
 import { COLLECTION_TEXT, type CollectionCard, type CollectionItem, type CollectionPage } from "@4core/core/collections";
 import { ScrollView, useWindowDimensions, View } from "react-native";
+import Animated, { FadeOut, LinearTransition } from "react-native-reanimated";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
-import { Bone, Button, ChevronRight, EmptyState, ListGroup, ListRow, PressableScale, radius, Skeleton, space, Text, useColours } from "@/ui";
+import { useReduceMotion } from "@/lib/motion";
+import { Bone, Button, ChevronRight, duration, ease, EmptyState, ListGroup, ListRow, PressableScale, radius, Skeleton, space, Text, useColours } from "@/ui";
 
 /** Above this text size the strip becomes a list, so no title is cut short. */
 const LIST_AT = 1.35;
@@ -79,8 +81,14 @@ type ViewProps = {
   onEmptyAction: () => void;
 };
 
+// The hint leaves with a short fade and the list closes up under it; with Reduce Motion it fades and the list jumps.
+const hintExit = FadeOut.duration(duration.small);
+const closeUp = LinearTransition.duration(duration.item).easing(ease.inOut);
+
 /** One collection: a line on what it is, the hint the first time, a ready session for Train, then its items. */
 export function CollectionView({ page, area, hint, onDismissHint, onOpen, onEmptyAction }: ViewProps) {
+  const still = useReduceMotion();
+  const layout = still ? undefined : closeUp;
   if (page === null) {
     return (
       <Skeleton>
@@ -98,18 +106,26 @@ export function CollectionView({ page, area, hint, onDismissHint, onOpen, onEmpt
   return (
     <View style={{ gap: space.xl }}>
       <Text tone="muted">{page.intro}</Text>
-      {hint ? <FirstUseHint onDismiss={onDismissHint} /> : null}
-      {page.session ? (
-        <ListGroup title={COLLECTION_TEXT.sessionSection()}>
-          <Row item={page.session} onOpen={onOpen} />
-        </ListGroup>
+      {hint ? (
+        <Animated.View exiting={hintExit}>
+          <FirstUseHint onDismiss={onDismissHint} />
+        </Animated.View>
       ) : null}
-      <ListGroup title={COLLECTION_TEXT.itemsSection(page.area)}>
-        {page.items.map((item) => (
-          <Row key={item.key} item={item} onOpen={onOpen} />
-        ))}
-      </ListGroup>
-      {page.area === "fuel" ? <Text variant="caption" tone="muted">{COLLECTION_TEXT.foodSource()}</Text> : null}
+      {page.session ? (
+        <Animated.View layout={layout}>
+          <ListGroup title={COLLECTION_TEXT.sessionSection()}>
+            <Row item={page.session} onOpen={onOpen} />
+          </ListGroup>
+        </Animated.View>
+      ) : null}
+      <Animated.View layout={layout} style={{ gap: space.xl }}>
+        <ListGroup title={COLLECTION_TEXT.itemsSection(page.area)}>
+          {page.items.map((item) => (
+            <Row key={item.key} item={item} onOpen={onOpen} />
+          ))}
+        </ListGroup>
+        {page.foot ? <Text variant="caption" tone="muted">{page.foot}</Text> : null}
+      </Animated.View>
     </View>
   );
 }
@@ -124,7 +140,8 @@ function FirstUseHint({ onDismiss }: { onDismiss: () => void }) {
   return (
     <View accessibilityRole="summary" style={{ backgroundColor: c.accentSoft, borderRadius: radius.inner, padding: space.lg, gap: space.sm }}>
       <Text variant="body">{COLLECTION_TEXT.hint()}</Text>
-      <Button label={COLLECTION_TEXT.hintDismiss()} variant="ghost" onPress={onDismiss} style={{ alignSelf: "flex-start" }} />
+      {/* No side padding, so Got it lines up with the text above it. */}
+      <Button label={COLLECTION_TEXT.hintDismiss()} variant="ghost" onPress={onDismiss} style={{ alignSelf: "flex-start", paddingHorizontal: 0 }} />
     </View>
   );
 }

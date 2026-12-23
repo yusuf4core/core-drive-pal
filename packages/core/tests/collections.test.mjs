@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { COLLECTION_TEXT, COLLECTIONS, LEFT_OUT, MAX_ITEMS, NEVER_OFFERED, NOT_UNDER_18, UNDER_18_MAX_MINUTES, BEFORE_MAX_FAT_G, SNACK_MAX_KCAL, blockedFor, collectionPage, fitsCollection, needsKit, readySession, visibleCollections, youngRules } from "../src/collections.ts";
+import { COLLECTION_TEXT, COLLECTIONS, LEFT_OUT, MAX_ITEMS, NEVER_OFFERED, NOT_UNDER_18, UNDER_18_MAX_MINUTES, BEFORE_MAX_FAT_G, SNACK_MAX_KCAL, blockedFor, collectionPage, fitsCollection, fitsKit, isSupplement, kitFor, needsKit, readySession, visibleCollections, youngRules } from "../src/collections.ts";
 import { collectionFoods, discoveryProgramme } from "../src/discovery.ts";
 import { nutrientsForItem, UK_FOODS } from "../src/foods.ts";
 import { EXERCISES, exerciseById } from "../src/exercises.ts";
@@ -16,7 +16,7 @@ describe("which collections a member sees", () => {
     expect(visibleCollections(fuel()).every((c) => c.area === "fuel")).toBe(true);
     expect(visibleCollections(train()).every((c) => c.area === "train")).toBe(true);
     expect(visibleCollections(fuel()).length).toBe(3);
-    expect(visibleCollections(train()).length).toBe(5);
+    expect(visibleCollections(train()).length).toBe(4);
   });
 
   it("puts before and after training first in Fuel on a training day, protein first on a rest day", () => {
@@ -26,7 +26,7 @@ describe("which collections a member sees", () => {
 
   it("puts the gentle one first in Train on a rest day", () => {
     expect(ids(visibleCollections(train({ trainingToday: false })))[0]).toBe("stretch-and-move");
-    expect(ids(visibleCollections(train({ trainingToday: true })))[0]).toBe("short-sessions");
+    expect(ids(visibleCollections(train({ trainingToday: true })))[0]).toBe("no-equipment");
   });
 
   it("nothing framed around eating less, for anyone", () => {
@@ -37,8 +37,10 @@ describe("which collections a member sees", () => {
     expect(collectionPage("less", adult, [less]).state).toBe("missing");
   });
 
-  it("leaves out discovery's Under 400 kcal, Halal friendly and Vegetarian", () => {
-    expect(LEFT_OUT).toEqual(["under400", "halal", "vegetarian"]);
+  it("leaves out discovery's Under 400 kcal, Halal friendly, Vegetarian and 20-minute sessions", () => {
+    expect(LEFT_OUT).toEqual(["under400", "halal", "vegetarian", "20min"]);
+    expect(collectionPage("short-sessions", adult).state).toBe("missing");
+    expect(readySession("discovery-20min", { enabled: true, age: 30 })).toBe(null);
     expect(ids(visibleCollections(fuel()))).not.toContain("vegetarian");
     expect(collectionPage("vegetarian", adult).state).toBe("missing");
     for (const d of COLLECTIONS) expect(LEFT_OUT).not.toContain(d.source);
@@ -66,7 +68,7 @@ describe("which collections a member sees", () => {
 
   it("every collection is offered to under 18s as it stands", () => {
     expect(visibleCollections(fuel({ age: 16 })).length).toBe(3);
-    expect(visibleCollections(train({ age: 16 })).length).toBe(5);
+    expect(visibleCollections(train({ age: 16 })).length).toBe(4);
   });
 });
 
@@ -119,9 +121,12 @@ describe("the items", () => {
       expect(item.detail).toContain(`${Math.round(n.protein)} g protein`);
       expect(item.detail).toContain(`${Math.round(n.kcal)} kcal`);
     }
-    // Highest protein first.
-    const protein = page.items.map((i) => nutrientsForItem(i.food, "serving", 1).protein);
-    expect([...protein].sort((a, b) => b - a)).toEqual(protein);
+    // Most protein for the energy first.
+    const density = page.items.map((i) => {
+      const n = nutrientsForItem(i.food, "serving", 1);
+      return n.protein / n.kcal;
+    });
+    expect([...density].sort((a, b) => b - a)).toEqual(density);
   });
 
   it("energy follows the member's unit", () => {
@@ -140,7 +145,7 @@ describe("the items", () => {
   it("before training never offers a chocolate bar, crisps or a pastry", () => {
     const names = collectionPage("before-training", adult).items.map((i) => i.title);
     expect(names.length).toBeGreaterThan(2);
-    expect(names.join(" ")).not.toMatch(/Snickers|Crisps|Sausage Roll|Bake/);
+    expect(names.join(" ")).not.toMatch(/Snickers|Crisps|Sausage Roll|\bBake\b/);
   });
 
   it("discovery's vegetarian filter (not offered here) now catches steak and duck", () => {
@@ -173,7 +178,7 @@ describe("the items", () => {
   });
 
   it("a Train collection has a ready session first, then its moves", () => {
-    for (const id of ["short-sessions", "no-equipment", "home-dumbbells", "legs-and-glutes", "stretch-and-move"]) {
+    for (const id of ["no-equipment", "home-dumbbells", "legs-and-glutes", "stretch-and-move"]) {
       const page = collectionPage(id, adult);
       expect(page.state).toBe("ready");
       expect(page.session?.kind).toBe("session");
@@ -181,13 +186,15 @@ describe("the items", () => {
       expect(page.items.length).toBeGreaterThan(0);
       expect(page.items.every((i) => i.kind === "exercise")).toBe(true);
     }
-    expect(collectionPage("short-sessions", adult).session.minutes).toBe(20);
-    for (const id of ["short-sessions", "no-equipment"]) expect(readySession(collectionPage(id, adult).session.dayId, { enabled: true, age: 30 }).day.exercises.length).toBeGreaterThanOrEqual(3);
-    expect(collectionPage("home-dumbbells", adult).items.every((i) => i.detail === "Dumbbell")).toBe(true);
+    expect(readySession(collectionPage("no-equipment", adult).session.dayId, { enabled: true, age: 30 }).day.exercises.length).toBeGreaterThanOrEqual(3);
+    // The second line says what a move works, not the kit the card already says.
+    const details = collectionPage("no-equipment", adult).items.map((i) => i.detail);
+    expect(details).not.toContain("Bodyweight");
+    expect(details).toEqual(expect.arrayContaining(["Legs", "Core"]));
   });
 
   it("where the card says no kit, no move and no ready-session move needs kit", () => {
-    for (const id of ["short-sessions", "no-equipment"]) {
+    for (const id of ["no-equipment", "stretch-and-move"]) {
       const page = collectionPage(id, adult);
       for (const item of page.items) expect(`${item.title} ${needsKit(exerciseById(item.exerciseId))}`).toBe(`${item.title} false`);
       for (const e of readySession(page.session.dayId, { enabled: true, age: 30 }).day.exercises) expect(`${e.name} ${needsKit(exerciseById(e.id))}`).toBe(`${e.name} false`);
@@ -228,9 +235,9 @@ describe("the items", () => {
   });
 
   it("the ready session's moves come first, and no cardio is listed as a move", () => {
-    for (const id of ["short-sessions", "no-equipment", "legs-and-glutes"]) {
+    for (const id of ["no-equipment", "home-dumbbells", "legs-and-glutes"]) {
       const page = collectionPage(id, adult);
-      const day = discoveryProgramme(page.session.dayId).days[0];
+      const day = readySession(page.session.dayId, { enabled: true, age: 30 }).day;
       const listed = page.items.map((i) => i.exerciseId);
       const inBoth = day.exercises.map((e) => e.id).filter((x) => listed.includes(x));
       expect(listed.slice(0, inBoth.length)).toEqual(inBoth);
@@ -247,20 +254,148 @@ describe("the items", () => {
 describe("the ready session on the session screen", () => {
   it("finds a collection's session, and never a plan day", () => {
     const on = { enabled: true, age: 30 };
-    const s = readySession("discovery-20min", on);
-    expect(s.programmeId).toBe("discovery-20min");
-    expect(s.day.estMinutes).toBe(20);
+    const s = readySession("discovery-no-equipment", on);
+    expect(s.programmeId).toBe("discovery-no-equipment");
+    expect(s.day.estMinutes).toBe(25);
     expect(readySession("push-a", on)).toBe(null);
     expect(readySession(undefined, on)).toBe(null);
     expect(readySession("discovery-nope", on)).toBe(null);
     for (const d of COLLECTIONS.filter((x) => x.area === "train")) {
       const page = collectionPage(d.id, adult);
-      expect(readySession(page.session.dayId, on).day.exercises).toEqual(readySession(page.session.dayId, on).day.exercises);
-      expect(readySession(page.session.dayId, on).day.exercises.length).toBe(Number(page.session.detail.match(/(\d+) moves?/)[1]));
+      // The row lists exactly the moves the session screen starts, in order.
+      const names = readySession(page.session.dayId, on).day.exercises.map((e) => e.name);
+      expect(page.session.detail).toBe(`${names.join(", ")} · about ${page.session.minutes} min`);
     }
   });
 
   it("with the flag off, it finds nothing, so a link shows “Session not found”", () => {
     for (const d of COLLECTIONS.filter((x) => x.area === "train")) expect(readySession(`discovery-${d.source}`, { enabled: false, age: 30 })).toBe(null);
+  });
+});
+
+describe("fix round 2: the lists keep the card's promise", () => {
+  const on = { enabled: true, age: 30 };
+  const train = COLLECTIONS.filter((d) => d.area === "train");
+
+  it("one kit rule: every Train collection's moves and ready session need only the kit its card promises", () => {
+    for (const d of train) {
+      expect(Array.isArray(d.kit)).toBe(true);
+      const page = collectionPage(d.id, adult);
+      for (const item of page.items) expect(`${item.title}: ${kitFor(exerciseById(item.exerciseId)).filter((k) => !d.kit.includes(k))}`).toBe(`${item.title}: `);
+      for (const e of readySession(page.session.dayId, on).day.exercises) expect(`${e.name}: ${fitsKit(exerciseById(e.id), d.kit)}`).toBe(`${e.name}: true`);
+    }
+  });
+
+  it("Home dumbbells: no bench, box or step, only a pair of dumbbells and floor space", () => {
+    const page = collectionPage("home-dumbbells", adult);
+    const listed = page.items.map((i) => i.exerciseId);
+    for (const id of ["incline-db", "db-bench-press", "db-chest-fly", "chest-supported-row", "db-pullover", "seated-db-press", "incline-db-curl", "concentration-curl", "split-squat", "step-up"]) {
+      expect(kitFor(exerciseById(id))).toContain("bench");
+      expect(listed).not.toContain(id);
+    }
+    expect(listed).toContain("floor-press-db");
+    expect(fitsKit(exerciseById("goblet-squat"), ["dumbbell"])).toBe(true);
+    // A move added later is caught by its name, whatever its tag.
+    expect(fitsKit({ name: "Decline dumbbell fly", equipment: "dumbbell" }, ["dumbbell"])).toBe(false);
+    expect(fitsKit({ name: "Dumbbell box step-over", equipment: "dumbbell" }, ["dumbbell"])).toBe(false);
+  });
+
+  it("the ready session is spread across the body, never four of one kind", () => {
+    for (const d of train.filter((x) => (x.moves ?? "strength") === "strength")) {
+      const day = readySession(`discovery-${d.source}`, on).day;
+      const patterns = day.exercises.map((e) => exerciseById(e.id).movementPattern);
+      const most = Math.max(...patterns.map((p) => patterns.filter((q) => q === p).length));
+      expect(`${d.id} ${most <= 2}`).toBe(`${d.id} true`);
+      expect(new Set(patterns).size).toBeGreaterThanOrEqual(3);
+    }
+    const groups = readySession("discovery-dumbbells", on).day.exercises.map((e) => exerciseById(e.id).muscleGroup);
+    expect(groups.filter((g) => g === "chest").length).toBeLessThanOrEqual(1);
+    expect(groups).toEqual(expect.arrayContaining(["legs", "chest", "back"]));
+  });
+
+  it("the no-kit rule catches moves tagged bodyweight that need kit (hanging, a wheel, sliders, a weight)", () => {
+    for (const id of ["hanging-knee-raise", "hanging-leg-raise", "ab-wheel-rollout", "sliding-leg-curl", "weighted-push-up", "table-row", "towel-door-row", "incline-push-up", "inverted-row"]) {
+      expect(exerciseById(id).equipment).toBe("bodyweight");
+      expect(`${id} ${needsKit(exerciseById(id))}`).toBe(`${id} true`);
+    }
+    for (const id of ["push-up", "bodyweight-squat", "glute-bridge", "dead-bug", "front-plank", "bw-reverse-lunge", "hamstring-walkout", "worlds-greatest-stretch"]) {
+      expect(`${id} ${needsKit(exerciseById(id))}`).toBe(`${id} false`);
+    }
+  });
+
+  it("Legs and glutes says it is for home with dumbbells, and holds to it: no barbell, machine, cable or band", () => {
+    const def = COLLECTIONS.find((d) => d.id === "legs-and-glutes");
+    expect(def.kit).toEqual(["dumbbell"]);
+    expect(visibleCollections({ area: "train", age: 30, trainingToday: true, hidden: false }).find((c) => c.id === "legs-and-glutes").detail).toBe("Hips and legs, at home with dumbbells");
+    const page = collectionPage("legs-and-glutes", adult);
+    const all = [...page.items.map((i) => i.exerciseId), ...readySession(page.session.dayId, on).day.exercises.map((e) => e.id)];
+    for (const id of ["hip-thrust", "rdl", "leg-press", "banded-lateral-walk", "cable-pull-through", "hip-abduction", "back-extension"]) expect(all).not.toContain(id);
+    for (const id of all) expect(["bodyweight", "dumbbell"]).toContain(exerciseById(id).equipment);
+  });
+
+  it("under 18s get no supplements or protein bars in any Fuel collection, and still a useful list", () => {
+    const food = (id) => UK_FOODS.find((f) => f.id === id);
+    for (const id of ["uk-whey-isolate", "uk-grenade-bar", "uk-barebells", "uk-fulfil", "uk-huel-rtd"]) expect(`${id} ${isSupplement(food(id))}`).toBe(`${id} true`);
+    for (const id of ["uk-tuna", "uk-greek-yogurt", "uk-eggs", "uk-cottage-cheese", "uk-snickers", "uk-banana"]) expect(`${id} ${isSupplement(food(id))}`).toBe(`${id} false`);
+    for (const d of COLLECTIONS.filter((x) => x.area === "fuel")) {
+      for (const age of [16, 17, null]) {
+        const page = collectionPage(d.id, { ...teen, age });
+        expect(page.items.filter((i) => isSupplement(i.food)).map((i) => i.title)).toEqual([]);
+      }
+    }
+    const snacks = collectionPage("high-protein-snacks", teen).items.map((i) => i.food.id);
+    expect(snacks).toEqual(expect.arrayContaining(["uk-tuna", "uk-greek-yogurt", "uk-eggs"]));
+    // Adults still see them: the rule is for under 18s.
+    expect(collectionPage("high-protein-snacks", adult).items.map((i) => i.food.id)).toContain("uk-whey-isolate");
+  });
+
+  it("food lists do not lead with a big meal: snack-sized before training, protein for the energy after", () => {
+    const before = collectionPage("before-training", adult).items;
+    for (const i of before) expect(nutrientsForItem(i.food, "serving", 1).kcal).toBeLessThanOrEqual(SNACK_MAX_KCAL);
+    expect(before.map((i) => i.food.id)).not.toContain("uk-chicken-rice-bowl");
+    const after = collectionPage("after-training", adult).items;
+    const kcal = after.map((i) => nutrientsForItem(i.food, "serving", 1).kcal);
+    expect(kcal[0]).toBeLessThan(Math.max(...kcal));
+    expect(after.slice(0, 3).map((i) => i.food.id)).not.toContain("uk-nandos-half");
+    expect(after.slice(0, 3).map((i) => i.food.id)).toContain("uk-greek-yogurt");
+  });
+
+  it("under 18s: a collection whose frame is blocked has no ready session on the session screen", () => {
+    const maxLifts = { id: "x", area: "train", source: "dumbbells", frames: ["maxLifts"], key: "homeDumbbells", kit: ["dumbbell"] };
+    expect(readySession("discovery-dumbbells", { enabled: true, age: 16 }, [maxLifts])).toBe(null);
+    expect(readySession("discovery-dumbbells", { enabled: true, age: null }, [maxLifts])).toBe(null);
+    expect(readySession("discovery-dumbbells", { enabled: true, age: 30 }, [maxLifts])).not.toBe(null);
+  });
+
+  it("a ready session is named after its collection", () => {
+    for (const d of train) {
+      const page = collectionPage(d.id, adult);
+      expect(readySession(page.session.dayId, on).day.title).toBe(page.title);
+    }
+    expect(readySession("discovery-no-equipment", on).day.title).toBe("No equipment");
+  });
+
+  it("the session row says what is in it, and In progress while it is the live workout", () => {
+    const idle = collectionPage("home-dumbbells", adult).session;
+    expect(idle.live).toBe(false);
+    expect(idle.detail).toContain("Goblet squat");
+    expect(idle.detail).toContain("about 25 min");
+    const live = collectionPage("home-dumbbells", { ...adult, liveDayId: idle.dayId }).session;
+    expect(live.live).toBe(true);
+    expect(live.detail.startsWith("In progress · ")).toBe(true);
+    expect(live.spoken).toContain("in progress");
+    expect(collectionPage("home-dumbbells", { ...adult, liveDayId: "push-a" }).session.live).toBe(false);
+  });
+
+  it("High-protein snacks opens a food in Snacks; the others keep the time of day", () => {
+    expect(collectionPage("high-protein-snacks", adult).meal).toBe("snacks");
+    expect(collectionPage("before-training", adult).meal).toBe(null);
+    expect(collectionPage("after-training", adult).meal).toBe(null);
+  });
+
+  it("Hide numbers hides the line about the figures too", () => {
+    expect(collectionPage("after-training", adult).foot).toBe("Figures are per serving, from our food list.");
+    expect(collectionPage("after-training", { ...adult, hidden: true }).foot).toBe(null);
+    expect(collectionPage("no-equipment", adult).foot).toBe(null);
   });
 });

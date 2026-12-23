@@ -84,3 +84,14 @@ test("a food opens its log screen and nothing is saved from the collection itsel
 test("a live collection session’s Resume opens the logger, not the in-progress alert", () => {
   expect(src("app/session/[dayId].tsx")).toContain('if (quick) return live?.dayId === quick.day.id ? router.push("/logger") : beginFree(quick.day, quick.programmeId);');
 });
+
+test("a move opened from a collection shows only the back arrow, and only with the flag on", () => {
+  expect(src("app/collections/[id].tsx")).toContain('params: { id: item.exerciseId, from: "collection" }');
+  expect(src("app/library/[id].tsx")).toContain('FEATURES.collections && from === "collection"');
+});
+
+test("a food from a collection opens in the collection’s meal, else the one for the time of day; any tap counts as reading the hint", () => {
+  const screen = src("app/collections/[id].tsx");
+  expect(screen).toContain("page.meal ? page.meal : slotForHour(");
+  expect(screen).toContain("if (hint) dismissCollectionsHint();");
+});

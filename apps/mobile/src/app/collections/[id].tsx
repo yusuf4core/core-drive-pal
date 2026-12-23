@@ -13,6 +13,7 @@ import { CollectionView } from "@/components/collections/CollectionViews";
 import { useProfile } from "@/data/queries";
 import { dismissCollectionsHint, useCollectionsHint } from "@/lib/collections-hint";
 import { FEATURES } from "@/lib/features";
+import { useLive } from "@/lib/live-workout";
 import { openConfirm } from "@/lib/log-draft";
 import { useFormat } from "@/lib/units";
 import { space, useColours } from "@/ui";
@@ -30,12 +31,18 @@ function CollectionList() {
   const profile = useProfile();
   const fmt = useFormat();
   const hint = useCollectionsHint();
+  const live = useLive();
   const age = profile.data ? ageOn(profile.data.date_of_birth, Date.now()) : null;
-  const page = useMemo(() => (profile.isPending ? null : collectionPage(id, { age, hidden: fmt.hidden, energy: fmt.units.energy })), [id, age, fmt.hidden, fmt.units.energy, profile.isPending]);
+  const liveDayId = live?.dayId ?? null;
+  const page = useMemo(() => (profile.isPending ? null : collectionPage(id, { age, hidden: fmt.hidden, energy: fmt.units.energy, liveDayId })), [id, age, fmt.hidden, fmt.units.energy, profile.isPending, liveDayId]);
   const area = page?.state === "ready" ? page.area : from === "fuel" ? "fuel" : "train";
   const open = (item: CollectionItem) => {
-    if (item.kind === "food") openConfirm({ drafts: [draftFromFood(item.food, "search", { shared: true })], meal: slotForHour(new Date().getHours()), date: localDateKey() });
-    else if (item.kind === "exercise") router.push({ pathname: "/library/[id]", params: { id: item.exerciseId } });
+    // Opening anything counts as having read the hint.
+    if (hint) dismissCollectionsHint();
+    const meal = page?.state === "ready" && page.meal ? page.meal : slotForHour(new Date().getHours());
+    if (item.kind === "food") openConfirm({ drafts: [draftFromFood(item.food, "search", { shared: true })], meal, date: localDateKey() });
+    // The move's page shows only the back arrow, not "Exercises": back comes here.
+    else if (item.kind === "exercise") router.push({ pathname: "/library/[id]", params: { id: item.exerciseId, from: "collection" } });
     else router.push({ pathname: "/session/[dayId]", params: { dayId: item.dayId } });
   };
 

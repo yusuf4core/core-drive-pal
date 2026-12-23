@@ -18,10 +18,6 @@
       "detail": "Foods with 20 g of protein or more",
       "detailHidden": "Foods with plenty of protein"
     },
-    "shortSessions": {
-      "title": "Short sessions",
-      "detail": "About 20 minutes, no kit"
-    },
     "noEquipment": {
       "title": "No equipment",
       "detail": "Moves that use only your body"
@@ -32,7 +28,7 @@
     },
     "legsAndGlutes": {
       "title": "Legs and glutes",
-      "detail": "Moves for your hips and legs"
+      "detail": "Hips and legs, at home with dumbbells"
     },
     "stretchAndMove": {
       "title": "Stretch and move",
@@ -44,13 +40,13 @@
     "foodSpoken": "{{name}}, {{serving}}, {{energy}}, {{protein}} grams of protein",
     "foodSpokenHidden": "{{name}}, {{serving}}",
     "foodHint": "Opens it to log. Nothing is added until you save.",
-    "exerciseSpoken": "{{name}}, {{equipment}}",
+    "exerciseSpoken": "{{name}}, {{works}}",
     "exerciseHint": "Opens how to do it",
     "sessionTitle": "A ready session",
-    "session_one": "About {{minutes}} min · {{count}} move",
-    "session_other": "About {{minutes}} min · {{count}} moves",
-    "sessionSpoken_one": "A ready session, about {{minutes}} minutes, {{count}} move",
-    "sessionSpoken_other": "A ready session, about {{minutes}} minutes, {{count}} moves",
+    "session": "{{moves}} · about {{minutes}} min",
+    "sessionLive": "In progress · {{moves}}",
+    "sessionSpoken": "A ready session, about {{minutes}} minutes: {{moves}}",
+    "sessionSpokenLive": "A ready session, in progress: {{moves}}",
     "sessionHint": "Opens the session. It starts only when you tap Start."
   },
   "hint": {
