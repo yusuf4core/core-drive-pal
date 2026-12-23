@@ -63,7 +63,8 @@ export function cardioActivityBesideTitle(day: Pick<ProgrammeDay, "exercises" | 
 /** A cardio move logged in minutes (a walk, a ride, a swim): one block of time, never a lifting "set". */
 export function isMinutesCardio(exerciseId: string): boolean {
   const ex = exerciseById(exerciseId);
-  return !!ex && ex.type === "cardio" && ex.trackingType === "cardio";
+  // Only a block of minutes. Distance and calorie moves (a 1,000 m run, 20 cal on the bike) keep "Set n".
+  return !!ex && ex.type === "cardio" && ex.trackingType === "cardio" && ex.unit === "minutes";
 }
 
 /**

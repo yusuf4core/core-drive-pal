@@ -90,7 +90,6 @@ export function ownSessionEntry(input: OwnSessionInput): WorkoutEntry {
   };
 }
 
-/** The exercise a planned cardio day logs as, when it is done without the logger. */
 /**
  * The effort a logged session starts at: the plan's own for a planned session (its hardest part, so a brick or an
  * interval day reads as planned), Steady otherwise. The member can still change it before saving.
@@ -105,6 +104,7 @@ export function plannedEffort(day: Pick<ProgrammeDay, "exercises"> | null | unde
   return best.id;
 }
 
+/** The exercise a planned cardio day logs as, when it is done without the logger. */
 export function cardioLogExercise(day: ProgrammeDay): string {
   const first = day.exercises[0]?.id ?? "";
   if (first.startsWith("sport-")) return first;

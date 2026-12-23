@@ -14,6 +14,11 @@ describe("follow-ups 10", () => {
     expect(src).toContain('if (pick.action === "how-to" && pick.pageId) router.push({ pathname: "/library/[id]", params: { id: pick.pageId } });');
     // The old fixed list of options is gone, so the indices can never drift from the labels.
     expect(src).not.toContain('options: [tx("screens:logger.index.swapExercise")');
+    // The red row is found in the list, so it follows How to do it being there or not.
+    expect(src).toContain('destructiveButtonIndex: menu.findIndex((m) => m.action === "remove")');
+    // The exercise menu's own line, not the workout or set menus (their lists are fixed).
+    const line = src.split("\n").find((l) => l.includes("options: [...menu.map((m) => m.label)")) ?? "";
+    expect(line).not.toMatch(/destructiveButtonIndex: \d/);
   });
 
   test("a logged walk is not a set", () => {

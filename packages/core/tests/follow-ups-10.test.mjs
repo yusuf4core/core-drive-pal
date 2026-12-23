@@ -31,6 +31,16 @@ describe("the logger's menu opens a move's page", () => {
     expect(liveExerciseMenu("bench-press", "Barbell bench press", false).map((m) => m.label)).toEqual(["How to do it", "Swap exercise", "Add set", "Add warm-up set", "Add note", "Remove exercise"]);
     expect(liveExerciseMenu("bench-press", "Barbell bench press", true)[4].label).toBe("Edit note");
   });
+
+  it("puts the red Remove row where the list has it, not at a fixed place", () => {
+    // With How to do it it is sixth; without (a member's own move) it is fifth. The logger finds it in the list.
+    expect(liveExerciseMenu("bench-press", "Barbell bench press", false).findIndex((m) => m.action === "remove")).toBe(5);
+    expect(liveExerciseMenu("custom-abc123", "Own lift", false).findIndex((m) => m.action === "remove")).toBe(4);
+    for (const menu of [liveExerciseMenu("bench-press", "Barbell bench press", false), liveExerciseMenu("custom-abc123", "Own lift", true)]) {
+      expect(menu.at(-1).action).toBe("remove");
+      expect(menu.at(-1).label).toBe("Remove exercise");
+    }
+  });
 });
 
 describe("a planned cardio session says what it is", () => {
@@ -66,6 +76,49 @@ describe("a planned cardio session says what it is", () => {
     expect(loggedSetLabel("bench-press", "working", 2, 3)).toBe("Set 2");
     expect(loggedSetLabel("bench-press", "warmup", 1, 3)).toBe("Warm-up");
   });
+
+  // On main every row of a past workout read "Set n" (or "Warm-up"). Only blocks of minutes changed.
+  const mainLabel = (setType, n) => (setType === "warmup" ? "Warm-up" : `Set ${n}`);
+
+  it("leaves distance and calorie moves as they were on main", () => {
+    const counted = ["run-distance", "row-distance", "ski-distance", "shuttle-run", "row-calories", "bike-calories"];
+    for (const id of counted) {
+      expect(isMinutesCardio(id)).toBe(false);
+      expect(loggedSetLabel(id, "working", 1, 1)).toBe(mainLabel("working", 1));
+      expect(loggedSetLabel(id, "working", 2, 4)).toBe(mainLabel("working", 2));
+    }
+    // Every cardio move that is not counted in minutes keeps "Set n".
+    for (const ex of EXERCISES.filter((e) => e.type === "cardio" && e.unit !== "minutes")) {
+      expect(isMinutesCardio(ex.id)).toBe(false);
+      expect(loggedSetLabel(ex.id, "working", 3, 3)).toBe("Set 3");
+    }
+  });
+
+  it("does not widen to interval moves", () => {
+    for (const id of ["run-thresh", "hill-sprints", "assault-bike-intervals", "rowing-erg", "ski-erg"]) {
+      expect(isMinutesCardio(id)).toBe(false);
+      expect(loggedSetLabel(id, "working", 2, 6)).toBe("Set 2");
+    }
+    for (const ex of EXERCISES.filter((e) => e.trackingType === "intervals")) expect(isMinutesCardio(ex.id)).toBe(false);
+  });
+
+  it("only blocks of minutes are Time or Round", () => {
+    for (const ex of EXERCISES) expect(isMinutesCardio(ex.id)).toBe(ex.type === "cardio" && ex.trackingType === "cardio" && ex.unit === "minutes");
+  });
+
+  it("labels a mixed workout's rows as main did, except the minutes walk", () => {
+    const workout = [
+      { id: "bench-press", sets: ["warmup", "working", "working", "working"] },
+      { id: "run-distance", sets: ["working", "working"] },
+      { id: "row-calories", sets: ["working"] },
+      { id: "walk-minutes", sets: ["working"] },
+    ];
+    const rows = (labeller) => workout.map((e) => e.sets.map((s, i) => labeller(e.id, s, i + 1, e.sets.length)));
+    const now = rows((id, s, n, done) => loggedSetLabel(id, s, n, done));
+    const main = rows((_id, s, n) => mainLabel(s, n));
+    expect(now.slice(0, 3)).toEqual(main.slice(0, 3));
+    expect(now).toEqual([["Warm-up", "Set 2", "Set 3", "Set 4"], ["Set 1", "Set 2"], ["Set 1"], ["Time"]]);
+  });
 });
 
 describe("logging a planned session starts at the plan's effort", () => {
@@ -75,6 +128,13 @@ describe("logging a planned session starts at the plan's effort", () => {
     expect(plannedEffort(day("Intervals", [["run-minutes", "Run", 8, 6]]))).toBe("hard");
     // A brick: its hardest part.
     expect(plannedEffort(day("Brick", [["ride-minutes", "Bike ride", 4], ["run-minutes", "Run", 6]]))).toBe("steady");
+  });
+
+  it("starts a plan's RPE 5 on Easy and 7 on Steady (a tie goes to the easier word)", () => {
+    expect(plannedEffort(day("Steady cardio", [["walk-minutes", "Brisk walk", 5]]))).toBe("easy");
+    expect(plannedEffort(day("Tempo", [["run-minutes", "Run", 7]]))).toBe("steady");
+    expect(plannedEffort(day("Hard", [["run-minutes", "Run", 9]]))).toBe("hard");
+    expect(plannedEffort(day("Max", [["run-minutes", "Run", 10]]))).toBe("max");
   });
 
   it("is Steady with no plan, as before", () => {
