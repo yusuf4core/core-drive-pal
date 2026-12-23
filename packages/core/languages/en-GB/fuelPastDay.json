@@ -62,8 +62,7 @@
     "showLine": "Show the midnight prompt for an edit"
   },
   "logged": {
-    "today_one": "Logged to today’s {{label}}",
-    "today_other": "Logged {{count}} items to today’s {{label}}"
+    "todayMeal": "today’s {{label}}"
   },
   "mealHint": "Not the right meal? Pick another above.",
   "removed": {

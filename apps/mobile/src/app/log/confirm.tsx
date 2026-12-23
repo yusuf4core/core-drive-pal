@@ -14,7 +14,7 @@ import { DraftEditor } from "@/components/fuel/DraftEditor";
 import { MealChips } from "@/components/fuel/MealChips";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
 import { useFuelActions } from "@/data/fuel";
-import { useLoggedToToday, writeAllowed } from "@/lib/fuel-day";
+import { useLoggedTo, writeAllowed } from "@/lib/fuel-day";
 import { usePendingLog } from "@/lib/log-draft";
 import { useFormat } from "@/lib/units";
 import { Button, radius, space, Text, useColours, useToast } from "@/ui";
@@ -29,7 +29,7 @@ export default function ConfirmScreen() {
   const toast = useToast();
   const pending = usePendingLog();
   const actions = useFuelActions();
-  const loggedToToday = useLoggedToToday();
+  const loggedTo = useLoggedTo();
   const [drafts, setDrafts] = useState<FoodDraft[]>(pending?.drafts ?? []);
   const [included, setIncluded] = useState<Set<string>>(new Set(pending?.drafts.map((d) => d.key)));
   const [open, setOpen] = useState<string | null>(pending?.drafts.length === 1 ? (pending.drafts[0]?.key ?? null) : null);
@@ -68,9 +68,10 @@ export default function ConfirmScreen() {
           }
           return draftToEntry(draft, { id: randomUUID(), date, time, meal });
         });
-        // Checked just before (writeAllowed below), so it is written.
-        actions.logFood(entries, ownFoods);
-        toast(loggedToToday(entries.length, label, date) ?? t("screens:log.confirm.loggedTo", { count: entries.length, label }));
+        // Checked just before (writeAllowed below), so it is written, with the toast and its Undo (afterLog in core).
+        // Fuel past day: “today’s Snacks” from + Log opened while Fuel shows an earlier day; else the meal, as on main.
+        const to = loggedTo(label, date);
+        actions.logFood(entries, ownFoods, t("screens:log.confirm.loggedTo", { count: entries.length, name: entries[0]?.name ?? "", label: to }));
         router.dismissAll();
       };
       // If midnight passed while the sheet was open and its day can no longer be changed, nothing is written: the

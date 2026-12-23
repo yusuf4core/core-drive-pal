@@ -28,7 +28,8 @@ import {
   addedLater,
   forgottenMeal,
   laterLast,
-  loggedToToday,
+  loggedToLabel,
+  afterLog,
   mealHint,
   removedFrom,
   stampAddedLater,
@@ -44,6 +45,7 @@ import {
 import { ageOn, replayGame } from "../src/game-replay.ts";
 import { liveCores, previousDay } from "../src/fuel.ts";
 import { FRESH_PROFILE } from "../src/goals.ts";
+import { t } from "../src/i18n.ts";
 import en from "../languages/en-GB/fuelPastDay.json" with { type: "json" };
 
 const TODAY = "2026-12-22";
@@ -500,11 +502,28 @@ describe("sheets and toasts while Fuel shows an earlier day", () => {
     expect(logToLabel("2026-12-21", TODAY, "add", true)).toBe("Adding to yesterday");
   });
 
-  it("says the food went to today after + Log from an earlier day", () => {
-    expect(loggedToToday(1, "Snacks", true, TODAY, TODAY)).toBe("Logged to today’s Snacks");
-    expect(loggedToToday(3, "Lunch", true, TODAY, TODAY)).toBe("Logged 3 items to today’s Lunch");
-    expect(loggedToToday(1, "Snacks", false, TODAY, TODAY)).toBeNull();
-    expect(loggedToToday(1, "Snacks", true, "2026-12-21", TODAY)).toBeNull();
+  it("says the food went to today after + Log from an earlier day, in the sheet's own words", () => {
+    expect(loggedToLabel("Snacks", true, TODAY, TODAY)).toBe("today’s Snacks");
+    expect(loggedToLabel("Lunch", true, TODAY, TODAY)).toBe("today’s Lunch");
+    expect(loggedToLabel("Snacks", false, TODAY, TODAY)).toBe("Snacks");
+    expect(loggedToLabel("Snacks", true, "2026-12-21", TODAY)).toBe("Snacks");
+    // In the log sheets' own toasts: “{{name}} logged to {{label}}”, “{{count}} items logged to {{label}}”.
+    expect(t("screens:log.food.loggedTo", { name: "Flat white", label: loggedToLabel("Snacks", true, TODAY, TODAY) })).toBe("Flat white logged to today’s Snacks");
+    expect(t("screens:log.confirm.loggedTo", { count: 3, name: "Toast", label: loggedToLabel("Lunch", true, TODAY, TODAY) })).toBe("3 items logged to today’s Lunch");
+  });
+
+  it("offers Undo on a log only while its day can be changed, and the streak line only for today", () => {
+    const yesterday = "2026-12-21";
+    expect(afterLog(TODAY, TODAY, true)).toEqual({ undo: true, streakLine: true });
+    // Yesterday: Undo, which writeCheck checks again on the tap; never today's streak line.
+    expect(afterLog(yesterday, TODAY, true)).toEqual({ undo: true, streakLine: false });
+    expect(writeCheck(yesterday, TODAY, true)).toBe("ok");
+    // After midnight the same log is two days back: no Undo, and the tap is refused.
+    expect(afterLog(yesterday, "2026-12-23", true)).toEqual({ undo: false, streakLine: false });
+    expect(writeCheck(yesterday, "2026-12-23", true)).toBe("closed");
+    expect(afterLog("2026-12-15", TODAY, true)).toEqual({ undo: false, streakLine: false });
+    // With the feature off: main, for any day.
+    for (const day of [TODAY, yesterday, "2026-12-15"]) expect(afterLog(day, TODAY, false)).toEqual({ undo: true, streakLine: true });
   });
 
   it("starts a forgotten item on the first main meal with nothing logged that day", () => {

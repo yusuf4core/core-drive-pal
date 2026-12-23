@@ -10,7 +10,7 @@ import { describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { logDay, logToLabel, plusLogPill, writeCheck } from "@4core/core/fuel-past-day";
+import { afterLog, logDay, loggedToLabel, logToLabel, plusLogPill, writeCheck } from "@4core/core/fuel-past-day";
 
 const root = join(import.meta.dir, "..");
 const read = (path: string) => readFileSync(join(root, path), "utf8");
@@ -97,10 +97,24 @@ describe("Fuel with the day selector flag off", () => {
     // “Adding to today” from + Log, and its toast, read a store that is false with the flag off.
     const lib = read("src/lib/fuel-day.ts");
     expect(lib).toContain("return FEATURES.fuelPastDay ? held : false;");
-    expect(lib).toContain("return (count, label, day) => loggedToToday(count, label, via, day, localDateKey());");
+    expect(lib).toContain("return (label, day) => loggedToLabel(label, via, day, localDateKey());");
     expect(logToLabel("2026-12-22", "2026-12-22", "add", false)).toBeNull();
-    expect(read("src/app/log/confirm.tsx")).toContain('toast(loggedToToday(entries.length, label, date) ?? t("screens:log.confirm.loggedTo", { count: entries.length, label }));');
-    expect(read("src/app/log/food.tsx")).toContain('toast(loggedToToday(1, label, date) ?? tx("screens:log.food.loggedTo", { label }));');
+    // With `via` false the toast's label is the meal's own: main's words, with main's Undo (#124).
+    expect(loggedToLabel("Snacks", false, "2026-12-22", "2026-12-22")).toBe("Snacks");
+    const confirm = read("src/app/log/confirm.tsx");
+    expect(confirm).toContain("const to = loggedTo(label, date);");
+    expect(confirm).toContain('actions.logFood(entries, ownFoods, t("screens:log.confirm.loggedTo", { count: entries.length, name: entries[0]?.name ?? "", label: to }));');
+    const food = read("src/app/log/food.tsx");
+    expect(food).toContain("const label = loggedTo(mealLabel, date);");
+    expect(food).toContain('actions.logFood([entry], [], tx("screens:log.food.loggedTo", { name: entry.name, label }));');
+  });
+
+  test("the Undo toast and the streak line are main's with the flag off", () => {
+    for (const day of ["2026-12-22", "2026-12-21", "2026-12-01"]) expect(afterLog(day, "2026-12-22", false)).toEqual({ undo: true, streakLine: true });
+    const data = read("src/data/fuel.ts");
+    expect(data).toContain('offersUndo({ kind: "food" }) && days.every((d) => afterLog(d, today, FEATURES.fuelPastDay).undo)');
+    // ok() is writeAllowed, always yes with the flag off: main's Undo removes exactly the rows logged.
+    expect(data).toContain("onPress: () => { if (!ok(...days)) return; for (const entry of entries) deleteFood.mutate({ uid, entry },");
   });
 
   test("after a write, main's refresh runs unless it is a Fuel past-day write", () => {
@@ -161,7 +175,7 @@ describe("Fuel with the day selector flag on", () => {
     const data = read("src/data/fuel.ts");
     // Without these an edit opened on yesterday at 23:59 and saved after midnight writes the day before yesterday.
     expect(data).toMatch(/updateFood: \(entry: LogEntry\) => \{\s*if \(!ok\(entry\.date\)\) return false;/);
-    expect(data).toMatch(/logFood: \(entries: LogEntry\[\], ownFoods: OwnFood\[\] = \[\]\) => \{\s*if \(!ok\(\.\.\.new Set\(entries\.map\(\(e\) => e\.date\)\)\)\) return false;/);
+    expect(data).toMatch(/logFood: \(entries: LogEntry\[\], ownFoods: OwnFood\[\] = \[\], logged\?: string\) => \{\s*const days = \[\.\.\.new Set\(entries\.map\(\(e\) => e\.date\)\)\];\s*if \(!ok\(\.\.\.days\)\) return false;/);
     expect(data).toMatch(/removeFood: \(entry: LogEntry\) => \{\s*if \(!ok\(entry\.date\)\) return false;/);
     expect(data).toMatch(/removeWater: \(row: WaterRow\) => \{\s*if \(!ok\(row\.logged_on\)\) return false;/);
     expect(data).toMatch(/addWater: \(ml: number, day\?: string\) => \{\s*if \(day !== undefined && !ok\(day\)\) return false;/);
@@ -172,8 +186,15 @@ describe("Fuel with the day selector flag on", () => {
     expect(confirm).toContain("if (actions.updateFood(entry)) toast(");
   });
 
-  test("Undo after a delete or a water change is checked too", () => {
+  test("Undo after a log, a delete or a water change is checked too", () => {
     const data = read("src/data/fuel.ts");
+    // A food log's Undo (#124): offered only while the day can be changed, checked again on the tap, and removing the
+    // rows by id through deleteFood, whose settle refreshes that day (afterWrite with entry.date).
+    expect(data).toContain("onPress: () => { if (!ok(...days)) return; for (const entry of entries) deleteFood.mutate({ uid, entry },");
+    expect(data).toContain("onSettled: (_d, _e, { uid, entry }: EntryVars) => settle(uid, entry.date),");
+    // No streak line on any sheet that can add to an earlier day: only + Log has it, and + Log always adds to today.
+    for (const sheet of ["log/food.tsx", "log/confirm.tsx", "log/water.tsx", "log/copy.tsx"]) expect(read(`src/app/${sheet}`)).not.toMatch(/StreakLine|useKeepStreakLine/);
+    expect(read("src/app/log/index.tsx")).not.toMatch(/useLogDay|useWriteDay/);
     expect(data).toContain("onPress: () => ok(entry.date) && addFood.mutate({ uid, entries: [entry] },");
     expect(data).toContain("onPress: () => ok(row.logged_on) && deleteWaterM.mutate({ uid, row },");
     expect(data).toContain("onPress: () => ok(row.logged_on) && addWaterM.mutate({ uid, row },");

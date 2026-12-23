@@ -2,7 +2,7 @@
 // first-use tip (kept on this phone), the day a log sheet writes to, and the check made at the moment of a write. The
 // rules are packages/core/src/fuel-past-day.ts.
 import { localDateKey } from "@4core/core/data";
-import { backToToday, closedWords, logDay, loggedToToday, shownDay, tabTapToToday, writeCheck } from "@4core/core/fuel-past-day";
+import { backToToday, closedWords, logDay, loggedToLabel, shownDay, tabTapToToday, writeCheck } from "@4core/core/fuel-past-day";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useLocalSearchParams, type Href } from "expo-router";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -120,12 +120,12 @@ export function usePlusLogToday(): boolean {
 }
 
 /**
- * The toast after logging food to `day` from a sheet: “Logged to today’s Snacks” when + Log was opened while Fuel
- * showed an earlier day (Fuel is still on that day), else null for the sheet's own words, as on main.
+ * Where the toast after logging food to `day` from a sheet says it went: “today’s Snacks” when + Log was opened while
+ * Fuel showed an earlier day (Fuel is still on that day), else the meal's label, as on main.
  */
-export function useLoggedToToday(): (count: number, label: string, day: string) => string | null {
+export function useLoggedTo(): (label: string, day: string) => string {
   const via = usePlusLogToday();
-  return (count, label, day) => loggedToToday(count, label, via, day, localDateKey());
+  return (label, day) => loggedToLabel(label, via, day, localDateKey());
 }
 
 /**

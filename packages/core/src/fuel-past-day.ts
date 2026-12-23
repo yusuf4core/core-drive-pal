@@ -353,11 +353,26 @@ export function mealHint(day: string, today: string): string | null {
 }
 
 /**
- * The toast after logging from + Log opened while Fuel showed an earlier day: the food went to today, so it says so,
- * as Fuel is still on the other day. Null otherwise, for the sheet's own words.
+ * Where the toast after logging says the food went (the `label` slot of the sheet's own “… logged to {{label}}”):
+ * “today’s Snacks” after + Log opened while Fuel showed an earlier day (the food went to today, and Fuel is still on
+ * the other day), else the meal's own label, as on main.
  */
-export function loggedToToday(count: number, label: string, viaPlusLog: boolean, day: string, today: string): string | null {
-  return viaPlusLog && day === today ? t("fuelPastDay:logged.today", { count, label }) : null;
+export function loggedToLabel(label: string, viaPlusLog: boolean, day: string, today: string): string {
+  return viaPlusLog && day === today ? t("fuelPastDay:logged.todayMeal", { label }) : label;
+}
+
+/**
+ * What a food log to `day` gets of the Undo toast and + Log's “Keep your streak” line, with the feature on. With it
+ * off, both, as on main.
+ * - `undo`: only while the day can still be changed (today or yesterday). The tap is checked again (writeCheck), so
+ *   once midnight has closed the day the Undo removes nothing and says so. It removes exactly the rows logged, by id,
+ *   through the same delete as a swipe on that day, which refreshes that day's caches.
+ * - `streakLine`: only when the log goes to today. A log to an earlier day never speaks for today's streak: what it
+ *   earns or keeps is game-sync's replay of it, unchanged here (see the note at the top).
+ */
+export function afterLog(day: string, today: string, enabled: boolean): { undo: boolean; streakLine: boolean } {
+  if (!enabled) return { undo: true, streakLine: true };
+  return { undo: canChange(day, today), streakLine: daysBefore(day, today) === 0 };
 }
 
 /** The toast after removing food (or, with `amount`, a glass) from an earlier day, naming the day. Null for today. */

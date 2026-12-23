@@ -19,12 +19,12 @@ import { MealChips } from "@/components/fuel/MealChips";
 import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
 import { useFoodLog, useFuelActions, useSavedFoods, useSavedMeals } from "@/data/fuel";
 import { useProfile } from "@/data/queries";
-import { useLogDay, useLoggedToToday, useWriteDay, writeAllowed } from "@/lib/fuel-day";
+import { useLogDay, useLoggedTo, useWriteDay, writeAllowed } from "@/lib/fuel-day";
 import { openConfirm } from "@/lib/log-draft";
 import { db } from "@/lib/supabase";
 import { useFormat } from "@/lib/units";
 import { kjToKcal } from "@4core/core/units";
-import { Button, Chip, ErrorText, firstError, fixed, fonts, radius, SegmentedControl, space, useColours, useToast, Text, TextField } from "@/ui";
+import { Button, Chip, ErrorText, firstError, fixed, fonts, radius, SegmentedControl, space, useColours, Text, TextField } from "@/ui";
 
 type Tab = "search" | "quick" | "saved";
 type Hit = { food: FoodItem; shared: boolean; entry?: LogEntry };
@@ -167,9 +167,8 @@ function FoodHit({ hit, onPress }: { hit: Hit; onPress: () => void }) {
 // ---------------------------------------------------------------- Quick add: calories, optional macros and name, no food needed
 
 function QuickAddTab({ meal }: { meal: MealType }) {
-  const toast = useToast();
   const writeDay = useWriteDay();
-  const loggedToToday = useLoggedToToday();
+  const loggedTo = useLoggedTo();
   const actions = useFuelActions();
   const [form, setForm] = useState({ name: "", kcal: "", protein: "", carbs: "", fat: "" });
   // The submit count: 0 until the first try, then raised on each, so the same error is said again.
@@ -181,13 +180,16 @@ function QuickAddTab({ meal }: { meal: MealType }) {
   // Energy first, then the macros line: only the first error is said on Add.
   const first = firstError([errors.kcal, errors.macros]);
   const set = (k: keyof typeof form) => (t: string) => setForm((f) => ({ ...f, [k]: t }));
-  const label = slotLabel(slotOf(meal));
+  const mealLabel = slotLabel(slotOf(meal));
   const add = () => {
     setTried((n) => n + 1);
     const draft = quickAddDraft(inKcal);
     if (!draft) return;
     const log = (date: string) => {
-      if (actions.logFood([draftToEntry(draft, { id: randomUUID(), date, time: clockTime(new Date()), meal })])) toast(loggedToToday(1, label, date) ?? tx("screens:log.food.loggedTo", { label }));
+      const entry = draftToEntry(draft, { id: randomUUID(), date, time: clockTime(new Date()), meal });
+      // Fuel past day: “today’s Snacks” from + Log opened while Fuel shows an earlier day; else the meal, as on main.
+      const label = loggedTo(mealLabel, date);
+      actions.logFood([entry], [], tx("screens:log.food.loggedTo", { name: entry.name, label }));
       router.dismissAll();
     };
     // Fuel past day: a sheet opened for yesterday keeps that day, and if midnight closed it while the sheet was open,
@@ -206,7 +208,7 @@ function QuickAddTab({ meal }: { meal: MealType }) {
       </View>
       <ErrorText attempt={tried} quiet={first !== 1}>{tried ? errors.macros : null}</ErrorText>
       <TextField label={tx("screens:log.food.nameOptional")} value={form.name} onChangeText={set("name")} placeholder={tx("screens:log.food.postRunShake")} returnKeyType="done" onSubmitEditing={add} />
-      <Button label={tx("screens:log.food.addTo", { label })} onPress={add} disabled={!form.kcal.trim()} />
+      <Button label={tx("screens:log.food.addTo", { label: mealLabel })} onPress={add} disabled={!form.kcal.trim()} />
     </View>
   );
 }
