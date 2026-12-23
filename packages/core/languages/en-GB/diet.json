@@ -1,0 +1,24 @@
+{
+  "title": "Diet",
+  "reason": "Meal ideas in Log food follow your choice. Search still shows every food.",
+  "notSet": "Not set",
+  "notSetLine": "Not set yet, so meal ideas include meat and fish.",
+  "noIdeas": "No meal ideas for your diet yet. Search for any food above.",
+  "couldNotSave": "Couldn’t save your diet. Check your connection and try again.",
+  "back": "Back",
+  "choices": {
+    "omnivore": "Meat, fish and everything else",
+    "pescatarian": "Fish, but no meat",
+    "vegetarian": "No meat or fish",
+    "vegan": "No meat, fish, eggs or dairy",
+    "halal": "Ideas leave out meat, as we can’t check how it was prepared"
+  },
+  "preview": {
+    "title": "Diet preview",
+    "note": "Development preview. Made-up values, nothing is saved.",
+    "nutritionRow": "As a row in Nutrition settings",
+    "picker": "The picker",
+    "failNextSave": "Make the next save fail",
+    "ideasFor": "Meal ideas for this diet"
+  }
+}

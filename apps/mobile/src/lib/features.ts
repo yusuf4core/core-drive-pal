@@ -11,4 +11,7 @@ export const FEATURES = {
   /** The 4Core playlist list (Show list on the music card). On once every playlist has a real Spotify and Apple Music link
    * in `packages/core/src/music-playlists.ts`, so nobody can open a placeholder. */
   musicPlaylists: false,
+  /** X10 stage 1: the Diet row in Nutrition settings and its picker (settings/diet). A big design change: on only
+   * with the owner's go-ahead. Off, the app is as it was: no row, and the route goes back to Nutrition. */
+  dietSetting: false,
 } as const;

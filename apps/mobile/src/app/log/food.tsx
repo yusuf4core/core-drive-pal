@@ -127,6 +127,7 @@ function SearchTab({ meal, initial }: { meal: MealType; initial: string }) {
         <View style={{ gap: space.sm }}>
           <SectionLabel>{ideas.title}</SectionLabel>
           {ideas.foods.map((f) => <FoodHit key={`i-${f.id}`} hit={{ food: f, shared: true }} onPress={() => open({ food: f, shared: true })} />)}
+          {ideas.empty ? <Text tone="muted">{ideas.empty}</Text> : null}
         </View>
       ) : null}
       <View style={{ gap: space.sm }}>
