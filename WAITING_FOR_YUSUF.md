@@ -24,28 +24,38 @@ Still worth a check if you did not get to it on the 21 December build: spoken sp
 pass 1 km; the switch is on the run’s start screen and in Profile > Appearance) and the 4Core Fuel card (bottom of
 the Fuel tab on an 18+ account: join, then leave).
 
-## PRs being brought up to date with main (23 Dec 11:10 UTC)
+## PRs brought up to date with main (23 Dec 11:28 UTC)
 
-Two things changed on main on 23 December: a guard test that every development preview draws made-up data only
-(#135), and Follow-ups 7 (#133, merged 11:00 UTC: water totals read the same everywhere, “Your streak starts today.”
-is said at most once, toast and macro box fixes). Several waiting PRs fail that guard or conflict once main is
-merged in, so GitHub would show them red or blocked if you pressed Update branch. Builders are fixing them without
-changing what a member sees:
+Main changed several times on 23 December. Two changes touched waiting PRs: a guard test that every development
+preview draws made-up data only (#135), and Follow-ups 7 (#133: water totals read the same everywhere, “Your streak
+starts today.” is said at most once, toast and macro box fixes). Eight waiting PRs failed that guard or conflicted
+once main was merged in. Builders have brought all eight up to date without changing what a member sees, and a code
+reviewer has checked each change:
 
-- **Done, and the change re-reviewed (code re-stamp PASS):** #95 at `6f172b7`, #109 at `16690f8`, #119 at
-  `d412cb2`. Each split a drawing part from its data part so its preview passes the guard; the reviewers found
-  the real screens draw the same. #109 still gets one short on-screen look (the map inside its new wrapper).
-- **Done, re-review running:** #121 at `8f7b88b` (two conflicts resolved, and its preview now passes the guard).
-- **Now:** #125 (three conflicts after #133, and its two previews fail the guard).
-- **Next:** #116 (this file, and 2 guard tests), #118 (this file, one button file, and 1 guard test), #122 (one
-  screen file, and the guard).
-- **Fine as they are:** #100, #102, #106, #107, #123, #126, #127, #128, #131.
+| PR | Head now | Code check of the change | Still to come |
+| --- | --- | --- | --- |
+| #95 Public share links | `6f172b7` | PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/95#issuecomment-7990180042)) | Nothing |
+| #109 Route suggestions | `16690f8` | PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/109#issuecomment-7990246516)) | One on-screen look at the map (running) |
+| #116 Sign-in | `303ca3f` | PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/116#issuecomment-7990647713)) | Nothing |
+| #118 4Core Plus | `ab516c6` | PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-7990543335)) | Nothing |
+| #119 Today as the coach’s daily brief | `d412cb2` | PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/119#issuecomment-7990187055)) | One shot of a preview (running) |
+| #121 Onboarding in plain words | `8f7b88b` | PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/121#issuecomment-7990351953)) | One screenshot of the plan reveal (running) |
+| #122 Squad left scrolled | `5ab5c27` | PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/122#issuecomment-7990641641)) | One on-screen look (running) |
+| #125 Fuel: a past day | `be35fdb` | PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7990505831)) | An on-screen look with the flag on, and its screenshots retaken (running) |
+
+- **What the code checks were:** each reviewer read the change, ran the full tests and the typecheck, and confirmed
+  the real screens draw the same. They used no simulator and no local stack. None of the eight changes touched
+  `supabase/`, `apps/site` or native config, so the local-stack results at the earlier heads were not run again.
+- **The on-screen looks** are one batch on the simulator with made-up members. Each PR gets an “On-screen look”
+  comment when its turn is done.
+- **Also current:** #127 at `cf195e4` and #134 at `6904dd1` already include main.
+- **Head about to change:** #128 (a small fix round from its first-time-member re-test, then two re-stamps).
+- **Not touched:** #100, #102, #106, #107, #123, #126, #131. GitHub may show them as out of date. A trial merge of
+  each with main passed the preview guard; CI runs the full tests when you press Update branch.
 - **Not this session’s:** #86, #113 and #115 conflict with main in this file; the session that owns them brings
-  them up to date. Their owner steps are now in their entries in section 3.
+  them up to date. Their owner steps are in their entries in section 3.
 
-Each one gets an “Up to date with main” comment on its PR with the new head. Merge a PR in the “Now” or “Next”
-lines only after that comment, with CI green on its page. Further down, the heads quoted for these PRs are the
-earlier reviewed ones; the heads in this note are the current ones.
+Further down, where an entry quotes an older head, its **Now** line gives the current one.
 
 ## Start here: the order that unblocks most
 
@@ -289,6 +299,8 @@ by the lead; up to date with main `af8fa7c`, behind only by #132, no conflict). 
 
 ### #95 Public share links (flag off in the app and on the server)
 
+**Now (23 Dec 11:28 UTC):** head `6f172b7`, up to date with main, CI green, 4,893 tests. To pass main’s preview guard the share buttons were split from the code that makes a link; the code reviewer found the real screens draw the same ([comment](https://github.com/yusuf4core/core-drive-pal/pull/95#issuecomment-7990180042)). No file under `supabase/` or `apps/site` changed in this round, and the local-stack suites were not run again.
+
 **#95 Public share links** ([PR](https://github.com/yusuf4core/core-drive-pal/pull/95), head `02568bd` (**23 Dec 05:29 UTC: now head `4b56be3`, main `af8fa7c` merged in to clear a conflict in `_layout.tsx` (main’s `dev/history` route and this PR’s `dev/shared-links` on the same line; both kept); the lead checked the merge commit against git’s own merge: only the one conflicted file differs, and both sides’ lines are kept. CI green, mergeable. 4,627 tests, `tsc` clean. No reviewer re-stamp of the merge; the `rls`, `functions` and `share-links` suites were not re-run at this head (the local stack was in use). Migrations untouched, no version clash.**), updated with main and confirmed again 22 Dec 08:48 UTC; first ready at `8fafb50`, 03:11 UTC). Both third
 reviews passed at this commit; CI green (tests and the Cloudflare Pages build). It touches `supabase/` and
 `apps/site`, so it is yours to merge.
@@ -348,6 +360,8 @@ Left out for now.
 or a cap, and a line in the privacy notice.
 
 ### #109 Route suggestions from open map data
+
+**Now (23 Dec 11:28 UTC):** head `16690f8`, up to date with main, CI green, 4,810 tests. To pass main’s preview guard the map’s drawing was split from its data; the code re-stamp passed ([comment](https://github.com/yusuf4core/core-drive-pal/pull/109#issuecomment-7990246516)). One on-screen look at the map inside its new wrapper is running; wait for its comment on the PR.
 
 **#109 Route suggestions from open map data (G5)** ([PR](https://github.com/yusuf4core/core-drive-pal/pull/109), head `04f8ea1`, 22 Dec 12:43 UTC). Up to date with main `099f93a`, CI green.
 On the run start screen, behind `FEATURES.routeSuggestions` (**off**): “Suggest a route” opens a sheet, the member
@@ -909,6 +923,8 @@ and surveys at project level as a backstop.
 
 ### #116 Sign in with Apple behind its flag; Google sign-in ready for Android; every auth email code only
 
+**Now (23 Dec 11:28 UTC):** head `303ca3f`, up to date with main, CI green, 4,845 tests. The code re-stamp passed ([comment](https://github.com/yusuf4core/core-drive-pal/pull/116#issuecomment-7990647713)): the sign-in buttons on the real screens are unchanged, no sign-in path changed, and the Expo fingerprints the reviewer generated match the builder’s on both platforms. The buttons’ drawing moved to its own file so the preview passes main’s guard. Your exact steps are in section 4. The iPhone preview screenshots that showed Apple’s native button are still true of a real build with Apple on; the preview itself now draws a stand-in.
+
 **#116 Sign in with Apple behind its flag; Google sign-in ready for Android; every auth email code only (sign-in: yours to merge)** ([PR](https://github.com/yusuf4core/core-drive-pal/pull/116), head `dd66533`, ready 22 Dec 18:29 UTC). CI green, up to date with main, 37 files.
 - **What it is:** Sign in with Apple built fully and switched off (`FEATURES.appleSignIn` false, `APPLE_SIGN_IN` unset, no Android button without `EXPO_PUBLIC_APPLE_SERVICES_ID`). iPhone uses the native sheet; Android uses Apple’s own page, which posts to a new `apple-return` function and comes back to the app. Deleting an account revokes Apple’s token. Google on Android needed only set-up and two error paths. All six auth emails become code only, with nothing to click. Changing email now asks for the second code before it says “Email changed” (a fault that was on main).
 - **Why it waits for you:** it is sign-in, and it touches `supabase/` (`functions/apple-return` new and public, `functions/delete-account`, `config.jsonc`, local ports). No migration. Nothing in `apps/site`, `app.config.ts`, `package.json` or `bun.lock`. With the flag off the Expo fingerprint equals main’s on both platforms (the reviewer re-ran it), so no new build is needed for what ships now.
@@ -927,7 +943,7 @@ Google’s sign-in page can be opened in the simulator: sign in with a test-user
 
 ### #118 4Core Plus, stage 1: entitlement, paywall and the coach’s 40-a-day limit
 
-**Now (23 Dec 11:03 UTC):** it conflicts with main (this file, and `ui/Button.tsx` after #133), so a builder merges main in next; the head will change. Its exact owner steps now live in section 4 of this list. The Subscription row in Profile shows a placeholder and Restore purchases until it lands.
+**Now (23 Dec 11:28 UTC):** head `ab516c6`, up to date with main, CI green, 4,901 tests. The code re-stamp passed ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-7990543335)); the local-stack results at the earlier head stand and were not run again. Its exact owner steps live in section 4 of this list. The Subscription row in Profile shows a placeholder and Restore purchases until it lands.
 
 **#118 4Core Plus, stage 1: entitlement, paywall and the coach’s 40-a-day limit (monetisation and a BIG design change: yours to merge)** ([PR](https://github.com/yusuf4core/core-drive-pal/pull/118), head `7e1b541` (**23 Dec 05:29 UTC: now head `a4eba72`, main `af8fa7c` merged in to clear a conflict in `_layout.tsx` (main’s `dev/history` and this PR’s `dev/plus` on the same line; both kept); the lead checked the merge commit against git’s own merge: only the one conflicted file differs, and both sides’ lines are kept. CI green, mergeable. 4,639 tests, `tsc` clean; the flag-off tests in `purchases-gate.test.ts` still pass. No reviewer re-stamp of the merge; the `rls`, `functions` and `delete-account` suites were not re-run at this head. Migrations untouched, no version clash.**), ready 22 Dec 23:12 UTC). CI green, up to date with main, 106 files. **Never merged by me.**
 - **What it is:** everything behind `FEATURES.plus`, off. The paywall (monthly £4.99, yearly £37.99, nothing pre-selected, the button names the amount, the key information before the button), Plus in Profile > Subscription (free, subscribed, ending, ended, billing problem, bought on the other store, under 18), the `revenuecat` webhook that keeps `plus_entitlements`, and the coach’s limit of 40 AI uses a day for Plus (free stays at 10; the coach never mentions Plus). Under 18s get no paywall, price, offer or Plus word, on the phone and on the server. With the flag off a member sees what they see on main.
@@ -979,7 +995,7 @@ Each is built on a branch behind a flag that is off, with light and dark screens
 
 ### #121 Onboarding in plain words (do this one first)
 
-**Now (23 Dec 11:03 UTC):** #133 is merged, and a builder is bringing this up to date with main now (conflicts in `BestLiftsForm.tsx` and core’s `onboarding-flow.ts`). The head will change; what a member sees should not.
+**Now (23 Dec 11:28 UTC):** head `8f7b88b`, up to date with main (two conflicts resolved), CI green, 4,864 tests. The code re-stamp passed ([comment](https://github.com/yusuf4core/core-drive-pal/pull/121#issuecomment-7990351953)). One thing a member sees did change, from main’s #133: on the plan reveal, a water target that ends in 50 ml now shows two decimals. The light beginner reveal screenshot (“2.4 L a day”) may be out of date; one new shot is being taken. Still a follow-up: for an under 18, a reps mistake shows under the weight box.
 
 **#121 Onboarding in plain words (proposal, BIG: changes to onboarding; yours to approve)** (23 Dec 05:06 UTC, reviewed
 head `f308ada`, which has main `8b20263` merged in; behind main by #124 and #130, no conflicts expected).
@@ -1036,6 +1052,8 @@ head `f308ada`, which has main `8b20263` merged in; behind main by #124 and #130
 - **Before merging:** it is behind main (`af8fa7c`): update the branch; no conflicts are expected.
 
 ### #119 Today as the coach’s daily brief
+
+**Now (23 Dec 11:28 UTC):** head `d412cb2`, up to date with main, CI green, 4,818 tests. The brief’s drawing was split from its data so its preview passes main’s guard; the code re-stamp passed ([comment](https://github.com/yusuf4core/core-drive-pal/pull/119#issuecomment-7990187055)): Today with the flag off, and the brief with it on, draw as before.
 
 **#119 Today as the coach’s daily brief (proposal, BIG design change: a new layout for Today)** ([PR](https://github.com/yusuf4core/core-drive-pal/pull/119), head `bdd5cfd`, ready 22 Dec 17:30 UTC). **Yours to decide; never merged by me.**
 - **Reason, in one line:** Today should be where the member sees what their coach wants from them today, tying Train and Fuel together, and a first-time member should not have to read four rings to know what to do next.
@@ -1123,12 +1141,14 @@ the first-time-member test and a merge with main after #124; up to date with mai
   with it in `log/confirm.tsx`, `log/food.tsx` and `log/copy.tsx`; if #133 lands first, this branch also needs the
   `FUEL_ON_MAIN` hash in its flag test updated, #133’s toast padding and spoken water labels carried into the
   flag-on Fuel screen, and a rule for #133’s “Your streak starts today.” toast on a log to yesterday.
-  **Now (23 Dec 11:03 UTC):** #133 landed first (merged 23 Dec 11:00 UTC). A builder is merging main in and doing
-  exactly that now; the head will change.
+  **Now (23 Dec 11:28 UTC):** done at head `be35fdb` (CI green, 4,881 tests); the code re-stamp passed
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7990505831)). An on-screen look with the flag on is running, and the screenshots
+  that show water are being retaken (water totals now read as on main after #133). Wait for the “On-screen look”
+  comment on the PR. Not blocking: the past-day water sheet lacks the “Each 4Core can adds …” line.
 
 ### #127 Cardio intervals timer and zones
 
-**Now (23 Dec 11:03 UTC):** head `2ba1b21` after a polish round. The first-time-member re-test passed at `11c05ab` (7 taps from Today to a saved session, never lost). The code re-stamp passed at `2ba1b21` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/127#issuecomment-7989334163): with the flag off the app is the same as main). The on-screen UX re-stamp is still running; wait for it before approving. The away line and the voice need a real phone.
+**Now (23 Dec 11:03 UTC):** head `2ba1b21` after a polish round. The first-time-member re-test passed at `11c05ab` (7 taps from Today to a saved session, never lost). The code re-stamp passed at `2ba1b21` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/127#issuecomment-7989334163): with the flag off the app is the same as main). **Update (23 Dec 11:28 UTC):** head `cf195e4`. The on-screen UX re-stamp asked for one copy line (the Celebration sounds hint now says it also covers Go and Rest in the timer when Spoken splits is on); with that fixed it passed ([comment](https://github.com/yusuf4core/core-drive-pal/pull/127#issuecomment-7990542061)). Code, UX and the first-time-member test all hold, so it is ready for your decision. The away line and the voice need a real phone.
 
 **#127 Cardio intervals timer and zones (proposal, BIG: a new screen; flag `cardioIntervals` off; yours to
 approve)** (23 Dec 03:13 UTC, reviewed head `bfcb511`, up to date with main after #117).
@@ -1172,7 +1192,7 @@ approve)** (23 Dec 03:13 UTC, reviewed head `bfcb511`, up to date with main afte
 
 ### #128 Notifications inbox, and the level in the header
 
-**Now (23 Dec 11:03 UTC):** head `6d1c17d`. Code and UX re-stamps both passed there (the bell bug from the first-time-member test is fixed; the squad back end suite ran 143 of 143 on the local stack). The inbox preview was looked at on a cloud iPhone and a cloud Android phone, light and dark, largest text, with sample data and no sign-in ([comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7989936458)): the same on both, with these Android-only findings. Medium: at the largest font size the bell squeezes Today’s title to a few letters, more so with the level on; the fix is a cap on the Android header title size, which changes main too, so it is a follow-up of its own, and the level flag stays off. Low: the date line under Today’s header is cut off on Android (probably on main too); the new dot sits a little high and row lines are loose at the largest size. A short first-time-member re-test with both flags on is still to come.
+**Now (23 Dec 11:03 UTC):** head `6d1c17d`. Code and UX re-stamps both passed there (the bell bug from the first-time-member test is fixed; the squad back end suite ran 143 of 143 on the local stack). The inbox preview was looked at on a cloud iPhone and a cloud Android phone, light and dark, largest text, with sample data and no sign-in ([comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7989936458)): the same on both, with these Android-only findings. Medium: at the largest font size the bell squeezes Today’s title to a few letters, more so with the level on; the fix is a cap on the Android header title size, which changes main too, so it is a follow-up of its own, and the level flag stays off. Low: the date line under Today’s header is cut off on Android (probably on main too); the new dot sits a little high and row lines are loose at the largest size. **Update (23 Dec 11:28 UTC):** the first-time-member re-test with both flags on passed at `6d1c17d` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7990679532)): the bell’s dot and the “new” marks were right in every case tried, a friend request took 3 taps from Today to accept, and a 16-year-old saw only what under-18 rules allow. It found small things a builder is fixing now, so the head will change and both re-stamps run again: a league result row opened Squad > Friends once another Squad row had been opened; one lost first tap on Today after a row switched to Squad; an accepted friend request still read like a request. Left for later: the nudge row opens Today, where the member already is; “XP” is not explained on the level sheet.
 
 **#128 Notifications inbox, and the level in the header (two proposals, BIG: a new screen and a change to Today's
 header; flags `notificationsInbox` and `headerLevel` both off; yours to approve)** (23 Dec 03:39 UTC, reviewed head
@@ -1277,6 +1297,8 @@ first week. Tell me if you want one dropped or done differently.
 
 ### #122 Squad is left scrolled after typing on another screen
 
+**Now (23 Dec 11:28 UTC):** head `5ab5c27`, up to date with main (one conflict, in the import lines of `ui/Screen.tsx`), CI green, 4,765 tests. The code confirmation passed ([comment](https://github.com/yusuf4core/core-drive-pal/pull/122#issuecomment-7990641641)): the fix is unchanged, and lists end in the same place with #133’s toast padding. One name was added to the preview guard’s allow list (a hook that only reads whether a screen is in front), pinned by tests. An on-screen look is running. On your phone, also check Fuel scrolled to the end: the last card and the 4Core Fuel card’s button sit above the toast. It conflicts with #134 in `ui/keyboard.tsx` and the guard test, whichever lands second: keep both blocks (both orders were tried and pass).
+
 **#122 Squad is left scrolled after typing on another screen (a fix in the shared keyboard code; changes how the keyboard behaves on the sign-in screens, so yours to merge after a look on your phone)** ([PR](https://github.com/yusuf4core/core-drive-pal/pull/122), head `fab8c62`, ready 22 Dec 23:55 UTC). CI green, up to date with main, 9 files: `apps/mobile/src/ui/Screen.tsx`, `ui/keyboard.tsx`, one test, `packages/core/src/display.ts` and its test, four screenshots. Nothing under `supabase/`, `apps/site`, native config, `package.json` or `bun.lock`; no new build needed. **23 Dec 05:29 UTC: now head `a20d824`, main `af8fa7c` merged in to clear a conflict in one test file (`display.test.mjs`: both sides’ imports and tests kept); the lead checked the merge commit against git’s own merge: only the one conflicted file differs, and both sides’ lines are kept. CI green, mergeable. 4,498 tests, `tsc` clean. No reviewer re-stamp of the merge.**
 - **What it is:** on main, typing in a field on another screen (Add friends, Profile > Password, a chat, the coach, Fuel search, Quick add) and closing it with the keyboard up leaves Squad scrolled with its large title collapsed. The fix: a screen’s keyboard scroll is on only while that screen is in front, and the screen makes room for the keyboard by layout. No layout, copy or motion changes: a small design change.
 - **Why it waits for you:** the shared `Screen` is also under Sign in, Forgot password, Confirm email, Reset password, the onboarding username, Settings > Email and Password, and Edit profile, and real keyboard timing can only be judged on a phone. I treat anything that changes the sign-in screens as yours.
@@ -1331,13 +1353,13 @@ to decide)** (23 Dec 05:21 UTC, reviewed head `df9fe4b`, up to date with main `a
 ### #134 Number pad: the floating key no longer covers the button under it
 
 Split out of Follow-ups 7 because it changes the shared keyboard code, so it is yours to merge after a look on your
-phone. **Now (23 Dec 11:03 UTC):** round 3 is at `6904dd1` (main merged in; tests only since `8013dad`, CI green, 4,709 tests). The code re-review at `8013dad` found one mechanical problem (main’s new preview guard did not know a measuring call this PR uses), fixed in round 3 and being confirmed; it also listed limits that are now in the PR body: Next through stacked number fields can scroll further than needed, the real margin above the key is about 35 to 50 pt rather than 64, and on a 667 pt screen with a keyboard of 380 pt or more (taller than a real number pad) a field can sit under the header. `8013dad` was the fix round (4,554 tests). The first version did
+phone. **Now (23 Dec 11:03 UTC):** round 3 is at `6904dd1` (main merged in; tests only since `8013dad`, CI green, 4,709 tests). **Update (23 Dec 11:28 UTC):** both reviews now pass (code confirmation at `6904dd1`, [comment](https://github.com/yusuf4core/core-drive-pal/pull/134#issuecomment-7990081729); on-screen UX re-review at `8013dad`, [comment](https://github.com/yusuf4core/core-drive-pal/pull/134#issuecomment-7990275067), and only main and tests changed between the two), so it is ready for your look on a phone. The code re-review at `8013dad` found one mechanical problem (main’s new preview guard did not know a measuring call this PR uses), fixed in round 3; it also listed limits that are now in the PR body: Next through stacked number fields can scroll further than needed, the real margin above the key is about 35 to 50 pt rather than 64, and on a 667 pt screen with a keyboard of 380 pt or more (taller than a real number pad) a field can sit under the header. `8013dad` was the fix round (4,554 tests). The first version did
 not reach Quick add or the onboarding birthday step; this one keeps the end of the form 64 pt above the keyboard’s
 reported top while a number pad with the floating key is up, and was seen on the local iPhone 17 simulator
 (birthday, event date, Quick add, the water sheet, Body > Add a reading). Known limits, the same as main: a field
 high on a form too tall to fit can still leave the button under the key (Body > Add a reading with weight focused;
-Quick add at the largest text size). It conflicts with #122 in `ui/keyboard.tsx` only (keep both blocks; the PR
-says how). The code confirmation and the on-screen UX re-review are running; wait for both. Not seen: a real phone, Android, iOS 26.0 to 27.1.
+Quick add at the largest text size). It conflicts with #122 in `ui/keyboard.tsx` and the preview guard test (keep both blocks; the PRs
+say how). Small follow-ups from the UX look: a tap on the button moves focus on short forms, the birthday heading scrolls off, and Quick add’s meal chips sit under the sheet title. Not seen: a real phone, Android, iOS 26.0 to 27.1.
 
 ## 8. Decisions: privacy and the under-18 rules
 
