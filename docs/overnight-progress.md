@@ -3285,7 +3285,7 @@ the session that owns a native PR, starts a build. Agents never do.
   - The rest of December’s Android preview builds are older ones for the owner’s phone tests (see “Android preview
     builds for testing”).
 - **In progress now, all started by other sessions on 23 December:**
-  - iOS development (simulator) `2e71cfe2`, 10:20 UTC, and Android development `0a5461bd`, 10:21 UTC: the simulator
+  - iOS development (simulator) `2e71cfe2`, 10:20 UTC (**finished by 10:29 UTC**), and Android development `0a5461bd`, 10:21 UTC: the simulator
     test batch, `claude/sim-test-batch` at `2a12751` (main `b447321` + #86 + #113 + #115). **These are this batch’s
     one build per platform.** My reviewers and testers reuse them by build id with their own JavaScript.
   - Android preview `b618cfe7`, 10:17 UTC: PR #74 at `06371a9` (the exercise stills), from the Meshy session.
@@ -3295,7 +3295,7 @@ the session that owns a native PR, starts a build. Agents never do.
 
 | When (UTC) | Platform | Name | Minutes | For |
 |---|---|---|---|---|
-| none yet | | | | |
+| 23 Dec 10:29, running | iPhone, then Android | “PR 128 inbox preview check” | to come | First cloud run: proves the recipe, and looks at #128’s inbox preview on both platforms, light and dark, no sign-in |
 
 ## Android preview builds for testing
 
