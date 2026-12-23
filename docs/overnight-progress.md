@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 12:23 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 12:24 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,21 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 12:24 UTC: #128 round 4 at `4c3cea9`, seen working on the simulator by its builder; both re-stamps started.**
+  - Builder’s [comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7992421328): a core
+    rule `squadSectionStep` (the latest tap or inbox row wins; the route’s `segment` counts only when it brings a
+    new value); Squad rows go to plain `/squad`; Squad’s section lives in a small store outside the screen;
+    the answered friend row is titled “New friend”. 4,904 tests; its new mobile test fails on `bf108ab`’s code.
+    On screen (flags on, made-up members): friend, league, league after a hand pick, group invite, friend,
+    challenge all landed right; a hand pick survived largest text and dark mode; the stale-link case landed on
+    League.
+  - **For the owner to know:** it now touches `apps/mobile/src/lib/auth.tsx` (the sign-out handler clears the
+    store), and with both flags off Squad keeps a hand-picked section through a redraw, where main went back to
+    the route’s section. Both are named to the reviewers.
+  - Not done by the builder: Android, real pushes, a sign-out watched on the device. It left another session’s
+    old function server (PID 75409) alone.
+  - Code re-stamp from the code; UX re-stamp on the simulator, flags on and flags off, queued behind the
+    Collections builder’s screenshots and the #125 look.
 - **23 Dec 12:23 UTC: hourly check (12:22 UTC); #140 Collections open, code review started; animation-lead still held.**
   - **Meshy session:** now idle, no render running, worktree clean (last commit 22 Dec 23:19 UTC). **Not
     started, on purpose:** that session has carried the exercise images forward with the owner since 21 December
