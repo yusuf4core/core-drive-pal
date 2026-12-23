@@ -8,11 +8,11 @@ token, the EAS project and its settings, the applied migrations).
 
 ## Newest Android preview build (23 December 2026)
 
-**[Download the APK](https://expo.dev/artifacts/eas/Dalu_kLYJbr0DY3lJ-KmbuE_5UKZxOxZoE2PMa0DT-Y.apk)** on the phone
-(finished 23 Dec 11:06 UTC), or open the
-[build page](https://expo.dev/accounts/fourcore-nutrition/projects/fourcore/builds/7b36c843-3b73-4384-af92-bbb120eb5031)
-for Install and a QR code. Built from main at `93d37a8`, started 23 Dec 10:32 UTC. Preview channel. Allow installs
-from the browser and install over the old preview build.
+**[Open the build page](https://expo.dev/accounts/fourcore-nutrition/projects/fourcore/builds/7b36c843-3b73-4384-af92-bbb120eb5031)**
+on the phone: the build finished 23 Dec 11:06 UTC, so the page has Install and a QR code. Built from main at
+`93d37a8`, started 23 Dec 10:32 UTC. Preview channel. Allow installs from the browser and install over the old
+preview build. The page needs your Expo sign-in. A direct APK link needs none, and this file is public, so the
+direct link is not kept here: ask the lead for it, or copy it from the build page.
 
 New since the 21 December build: the Metrics screen, the weekly recap and Wrapped story cards, CSV export, the
 accessibility passes (workout logger, GPS run, Fuel, Squad, coach), spoken rest moments on timers, the ease-of-use
@@ -24,7 +24,7 @@ Still worth a check if you did not get to it on the 21 December build: spoken sp
 pass 1 km; the switch is on the run’s start screen and in Profile > Appearance) and the 4Core Fuel card (bottom of
 the Fuel tab on an 18+ account: join, then leave).
 
-## PRs being brought up to date with main (23 Dec 11:03 UTC)
+## PRs being brought up to date with main (23 Dec 11:10 UTC)
 
 Two things changed on main on 23 December: a guard test that every development preview draws made-up data only
 (#135), and Follow-ups 7 (#133, merged 11:00 UTC: water totals read the same everywhere, “Your streak starts today.”
@@ -32,12 +32,20 @@ is said at most once, toast and macro box fixes). Several waiting PRs fail that 
 merged in, so GitHub would show them red or blocked if you pressed Update branch. Builders are fixing them without
 changing what a member sees:
 
-- **Now:** #95, #109, #119 (their previews must pass the guard), #121 and #125 (conflicts with main).
-- **Next:** #116 and #118 (this file, and one button file in #118), #122 (one screen file, and the guard).
+- **Done, and the change re-reviewed (code re-stamp PASS):** #95 at `6f172b7`, #109 at `16690f8`, #119 at
+  `d412cb2`. Each split a drawing part from its data part so its preview passes the guard; the reviewers found
+  the real screens draw the same. #109 still gets one short on-screen look (the map inside its new wrapper).
+- **Done, re-review running:** #121 at `8f7b88b` (two conflicts resolved, and its preview now passes the guard).
+- **Now:** #125 (three conflicts after #133, and its two previews fail the guard).
+- **Next:** #116 (this file, and 2 guard tests), #118 (this file, one button file, and 1 guard test), #122 (one
+  screen file, and the guard).
 - **Fine as they are:** #100, #102, #106, #107, #123, #126, #127, #128, #131.
+- **Not this session’s:** #86, #113 and #115 conflict with main in this file; the session that owns them brings
+  them up to date. Their owner steps are now in their entries in section 3.
 
 Each one gets an “Up to date with main” comment on its PR with the new head. Merge a PR in the “Now” or “Next”
-lines only after that comment, with CI green on its page. The heads quoted further down are the reviewed ones.
+lines only after that comment, with CI green on its page. Further down, the heads quoted for these PRs are the
+earlier reviewed ones; the heads in this note are the current ones.
 
 ## Start here: the order that unblocks most
 
@@ -430,7 +438,16 @@ The lead does not touch #84. Checked on 23 December at your request, by reading 
 
 ### #113 Home-screen widgets
 
-**Now (23 Dec 11:07 UTC):** no longer blocked on builds. #86, #113 and #115 were built together on 23 December as the simulator test batch (one development build per platform). The session that owns them reports its cloud simulator look, with sample data and no sign-in: the iPhone widgets (small and medium) are good in light and dark; on Android it found and fixed one real bug (the rings ignored their size; `997bd5a`), and Android widgets do not redraw on a theme switch until their next update (noted on the PR). Screenshots are on the PR. A real phone is still the only place a widget sits on a real home screen. #113 conflicts with main.
+**Now (23 Dec 11:07 UTC):** no longer blocked on builds. #86, #113 and #115 were built together on 23 December as the simulator test batch (one development build per platform). The session that owns them reports its cloud simulator look, with sample data and no sign-in: the iPhone widgets (small and medium) are good in light and dark; on Android it found and fixed one real bug (the rings ignored their size; `997bd5a`), and Android widgets do not redraw on a theme switch until their next update (noted on the PR). Not looked at: Android widgets at large text, and tinted or accented iPhone home screens. Screenshots are on the PR. A real phone is still the only place a widget sits on a real home screen. #113 conflicts with main.
+
+**Your steps (moved here from the PR’s branch):**
+
+1. **Android: check on your phone** with the preview build linked in the pull request. Touch and hold the home screen,
+   Widgets, 4Core: there is a 4 x 2 and a 2 x 2. Both show today’s 4 Cores and the streak, follow light and dark, and
+   open Today when tapped. Log a glass of water: Hydration moves.
+2. **iPhone, once the Apple account is approved**: a device build needs the App Group `group.com.fourcorenutrition.app`
+   on the App ID and the widget extension `com.fourcorenutrition.app.widgets` (the Live Activities in #86 use the same
+   extension once merged).
 
 **#113 home-screen widgets need a look on a phone (22 Dec 17:13 UTC).** Four review rounds have been decided by
 estimated text widths within a few dp, and nobody has seen a widget drawn. The newest head `df24f30` sizes the
@@ -440,7 +457,16 @@ say if you want a build bought sooner. I will not start one.
 
 ### #86 Rest timer and runs outside the app
 
-**Now (23 Dec 11:07 UTC):** in the simulator test batch build with #113 and #115. Its own session reports its cloud simulator look: on iPhone the rest and run Live Activities (island, expanded, lock screen, paused, Rest over) are good in light and dark; on Android the rest, run and paused notifications are good. Screenshots are on the PR. Still not seen on a real phone. It conflicts with main.
+**Now (23 Dec 11:07 UTC):** in the simulator test batch build with #113 and #115. Its own session reports its cloud simulator look, with sample data: on iPhone the rest and run Live Activities (island, expanded, the lock-screen panel seen through Notification Centre, paused, Rest over) look right in dark, and Paused was also shown in light; the lock-screen panel stays dark in light appearance. On Android the rest, run and paused notifications look right. Pause, resume and stop were not checked inside a real recording. Screenshots are on the PR. Still not seen on a real phone. It conflicts with main.
+
+**Your steps (moved here from the PR’s branch):**
+
+1. **Android: check on your phone** with the preview build linked in the pull request. Start a workout, tick a set, lock
+   the phone: the rest countdown and the next set are in the shade and on the lock screen, and go when rest ends. Start a
+   run: one notification with the time counting, distance and pace. Pause, resume, finish: it goes at the end.
+2. **iPhone, once the Apple account is approved**: the Live Activity needs a device build. The
+   App Group `group.com.fourcorenutrition.app` must be on the App ID and the widget extension
+   `com.fourcorenutrition.app.widgets`. `eas build -p ios` offers to set both up when it signs in to Apple.
 
 **#86 Rest timer and runs outside the app** (22 Dec 13:50 UTC;
 [PR](https://github.com/yusuf4core/core-drive-pal/pull/86), head `b19d6e7`, CI green, no conflicts). A native
@@ -472,7 +498,24 @@ widgets session.
 
 ### #115 Music: Android media controls for any app (was held)
 
-**Now (23 Dec 10:37 UTC):** its head is now `9a45608` (the second review’s fixes and a merge of main; it merges cleanly with main but conflicts with #86 and #113). It is in the simulator test batch’s Android development build, which finished on 23 December, so its Kotlin has compiled for the first time. Its media controls have still not been checked on a device.
+**Now (23 Dec 11:10 UTC):** its head is `9a45608` (the second review’s fixes and a merge of main). It now conflicts with main in this file, and with #86 and #113. As the session that owns it reports: it is in the simulator test batch’s Android development build, which finished on 23 December, so its Kotlin has compiled for the first time; its media controls have still not been checked on a device.
+
+**Your steps (moved here from the PR’s branch; they apply once #115 is merged):**
+
+1. **Remove `EXPO_PUBLIC_SPOTIFY_CLIENT_ID`** from the EAS environment variables (preview and production) and from your
+   local `apps/mobile/.env` if it is there. With #115 the app no longer reads it: Spotify only opens, and on Android it
+   is controlled through its media session like any other app. You can also delete the app on developer.spotify.com.
+   Step 1 of “Spotify Business resubmission” in section 4 (the two scopes) then no longer applies; its playlists step
+   still does.
+2. **Android: check on your phone** with the preview build linked in the pull request. Start a workout, open the music
+   card, pick your music app, tap Control: a short message, then Android’s notification access screen with 4Core in
+   it. Allow, come back: play, pause and skip work, and the track shows. Turn access off in Settings: the card offers
+   Control again. On Android 13 and later, an APK installed from a file shows “Restricted setting” instead of the
+   switch: open Settings > Apps > 4Core, tap the three dots, Allow restricted settings, then try again. Apps from the
+   Play Store are not restricted.
+3. **Apple Music controls through MusicKit.** Waits for the Apple developer account: turn on MusicKit for the App ID
+   `com.fourcorenutrition.app`, then set `FEATURES.appleMusicKit` to true and make an iPhone build. The native side
+   is already in `apps/mobile/modules/apple-music`.
 
 **HELD, not ready (22 Dec 13:33 UTC): both Android builds of this PR failed, so its Kotlin has never been compiled.
 Leave it until a build passes. Everything below is as it stood when both reviews passed.**
@@ -500,7 +543,7 @@ press “Update branch”; no conflicts). **Big design change (a feature removed
 - **Nobody has seen it run.** No Android device or emulator here, and the Kotlin is only compiled by the EAS
   build. **There is no build to check yet: both failed in “Configure expo-updates” (the builds table in the progress log).** Once one passes, check: Settings opens at 4Core’s own access
   screen; Android’s warning beside our primer; coming back with access on and with it off; the “Restricted
-  setting” steps for an APK installed from a file (in `WAITING_FOR_YUSUF.md` on the PR); controls, artwork and
+  setting” steps for an APK installed from a file (step 2 of “Your steps” above); controls, artwork and
   long titles in Spotify free and YouTube Music; turning access off, then the card offering Control again;
   TalkBack, the largest font, the run screen’s bar.
 - **After merging:** the site pages go live by themselves (Cloudflare Pages). The app change needs a new build
@@ -536,7 +579,7 @@ Built and waiting behind flags for it:
   already work without it.
 - **Apple Health.** When it is built, restore the Apple Health wording in Nutrition, Privacy and safety and the steps
   challenge (they say Google Health and Health Connect until then). Listed under TODO in `CLAUDE.md`.
-- **App Store subscription products** for 4Core Plus: see the next entry.
+- **App Store subscription products** for 4Core Plus: see “4Core Plus: Play Console, RevenueCat and App Store Connect” below (step C of its exact steps).
 
 ### Sign in with Apple and Google on Android: the exact steps (moved here from #116)
 
@@ -562,7 +605,7 @@ secret and setting below is yours. Sign in with Apple stays off until step C8.
    (onboarding finishes it; under 16, or stopping at the first question, deletes it); sign out; delete the account
    (Profile > Account > Delete account).
 
-#### B. Code-only auth emails (once this branch is merged, Apple or not)
+#### B. Code-only auth emails (once #116 is merged, Apple or not)
 
 1. From an up-to-date main, after the merge: `bun run auth:config`. It now sends a code-only template for all six
    Supabase auth emails (sign-up, password reset, magic link, email change, invite, reauthentication), so no auth
@@ -724,8 +767,8 @@ put a secret value in chat, git or a file: only in the consoles below.
   tables each PR adds (this one adds 3: `plus_entitlements`, `plus_purchase_records`, `plus_events`; at the time of
   writing main expects 65, so 68 here, and 69 with #109’s `route_uses`); in `supabase/functions/_shared/http.ts` keep
   every row from both sides of `USER_TABLES`.
-- Merging changes the native fingerprint, flag on or off (the RevenueCat SDK is new native code). The reviewer’s
-  figures: main 5c5cf83… to 72d9520… at 3a24d4c. At this branch’s fix round 1 head, `@expo/fingerprint` on this machine gives 7c11916… without `apps/mobile/.env` and 53bcf00… with it; both are the same as at 3a24d4c, because the fix round changed no native input (pinning `react-native-purchases` to 12.4.0 does not move it). The reviewer’s figures came from their own environment, so compare like with like. So after this merges, a new build is needed before
+- Merging changes the native fingerprint, flag on or off (the RevenueCat SDK is new native code). Figures from 22 December (main has moved since, so only the conclusion holds). The reviewer’s
+  figures: main 5c5cf83… to 72d9520… at 3a24d4c. At the Plus branch’s fix round 1 head, `@expo/fingerprint` on the builder’s machine gave 7c11916… without `apps/mobile/.env` and 53bcf00… with it; both are the same as at 3a24d4c, because the fix round changed no native input (pinning `react-native-purchases` to 12.4.0 does not move it). The reviewer’s figures came from their own environment, so compare like with like. So after this merges, a new build is needed before
   any over-the-air update reaches phones: until then, every update published from main waits for that build.
 
 **D. After merging, from an up-to-date main**
@@ -797,7 +840,7 @@ Or, with the solicitor, change the paywall’s words to what is true on launch d
 1. Send the section to the solicitor. Their question 1 (on each store, is 4Core the trader?) decides whether 4Core must
    send the purchase confirmation, the renewal reminders, the cooling-off email after a yearly renewal and the
    end-of-contract email itself.
-2. The lead recommends building those emails as the next stage on this branch, from the RevenueCat webhook and the
+2. The lead recommends building those emails as the next stage on the Plus branch, from the RevenueCat webhook and the
    existing email sender, so Plus can launch whichever way the answer goes. Say yes or no.
 3. With switching Plus on (not before: a site change goes live on merge), add a “How to cancel 4Core Plus” page on
    app.4corefuel.com, and the 4Core Plus section in the terms.
@@ -891,10 +934,10 @@ Google’s sign-in page can be opened in the simulator: sign in with a test-user
 - **Why it waits for you:** it is money and a new set of screens, and it touches `supabase/` (two migrations `20270113090000_plus.sql` and `20270113091000_plus_records.sql`, the new `revenuecat` function, `coach`, the export’s table list), `app.config.ts`, `apps/mobile/package.json` and `bun.lock` (the RevenueCat SDK, new native code). **Merging changes the runtime version with the flag on or off** (the reviewer’s figures: main `5c5cf83…`, this PR `72d95204…`), so a new store build is needed before any over-the-air update from main reaches phones.
 - **Reviews at `7e1b541`:** code confirmation PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-7971017527)); UX confirmation PASS for the screens with the flag off ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-7971315543)); novice test PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-7971030198), with the full word-for-word list of what every Plus screen says, 33 items, for you and the solicitor). The first novice run was CHANGES NEEDED on the wording of the promises ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-7970292535)); that round fixed it.
 - **Tests the code reviewer ran:** at `7e1b541`: 4,301 pass, 0 fail; typecheck clean in mobile and api; 28 of 36 mutations caught (the 8 survivors are untested app wiring). At `8e7fc04`, on the local stack (the server side has not changed since): rls 589/589, functions 118/118, delete-account 6/6, and 26 attack cases against the webhook and the AI limit, all held.
-- **A guard that keeps the flag off:** `PLUS_PROMISES` in core lists seven things the paywall promises that do not exist yet (the renewal reminder emails, the price-change notice, the 4Core Plus terms, the purchase confirmation, cooling-off and end-of-contract emails, the How to cancel page). A test fails if `FEATURES.plus` is true while any is unbacked. The same list is the checklist “Before Plus is switched on” in `WAITING_FOR_YUSUF.md` on the branch.
+- **A guard that keeps the flag off:** `PLUS_PROMISES` in core lists seven things the paywall promises that do not exist yet (the renewal reminder emails, the price-change notice, the 4Core Plus terms, the purchase confirmation, cooling-off and end-of-contract emails, the How to cancel page). A test fails if `FEATURES.plus` is true while any is unbacked. The same list is the checklist “Before Plus is switched on” in section 4 of this list (“4Core Plus: the exact steps”).
 - **Before merging:** #102 must merge first (the server’s under-18 rules for Plus rely on the date of birth being locked, which #102 does). The data export’s table count will conflict with #109, whichever merges second; “Before merging” in section 4’s exact steps says how to resolve it.
 - **After merging, from an up-to-date main:** `bun run db:push`, `bun run functions:deploy`, `bun run db:types`. Then the owner steps in section 4 of this list, “4Core Plus: the exact steps”: A (Play Console: subscription `plus`, base plans `monthly` £4.99 and `annual` £37.99, no offers), B (Play to RevenueCat), C (App Store Connect, once the Apple account exists), E (the webhook: `REVENUECAT_WEBHOOK_AUTH`; E4, optional, the RevenueCat secret key in Supabase; E6, `REVENUECAT_SANDBOX=allow` only while testing, unset at launch), F (a test purchase on Android), G (the UK subscription rules to the solicitor: `docs/legal-review.md`). I have entered no secret and created no store product.
-- **Your decisions:** (1) approve the paywall and Subscription screens, or not. (2) Build the four emails next on this branch (recommended, so Plus can launch whichever way the solicitor answers “is 4Core the trader?”). (3) Small design calls left open on purpose: a “Not now” button under the paywall’s links; pre-picking the plan when the store offers only one; “Longer trends” against “Longer history views” (later stages; a first-timer could not tell them apart); the name “look pack”; the allergy wording in meal ideas (for the solicitor); merging “renews automatically until you cancel” with “You pay when you subscribe… until you cancel”.
+- **Your decisions:** (1) approve the paywall and Subscription screens, or not. (2) Build the four emails next on the Plus branch (recommended, so Plus can launch whichever way the solicitor answers “is 4Core the trader?”). (3) Small design calls left open on purpose: a “Not now” button under the paywall’s links; pre-picking the plan when the store offers only one; “Longer trends” against “Longer history views” (later stages; a first-timer could not tell them apart); the name “look pack”; the allergy wording in meal ideas (for the solicitor); merging “renews automatically until you cancel” with “You pay when you subscribe… until you cancel”.
 - **To do before the flag goes on (not blocking while it is off; I will put them in the next Plus stage):** a member who never had Plus could be told “Your Plus ended on” today’s date (two server paths write an inactive row with no product and no period end: the ended date must be empty for such a row); nothing ties a new promise line in the words to `PLUS_PROMISES`; the other-store renewing line has no price (the store does not give one); at the largest text size the done screen’s summary sits tight to Close; the largest-text screenshot is from before the last round.
 - **Not tested, and cannot be yet:** a real or test purchase (your Play products do not exist), the real webhook from RevenueCat, restore on a second phone, any Android phone (no device here), iPhone purchases (no Apple account), VoiceOver live on the paywall (the simulator reads it as one element; judged from the code).
 - **Screenshots:** every state, light and dark, in `docs/screenshots/plus/` on the branch (preview routes with made-up data: `fourcore://dev/plus?view=paywall`, `chosen`, `everything`, `year-only`, `done`, `free`, `subscribed`, `ending`, `ended`, `billing`, `other-store`, `other-store-ending`, `youth`). In a development build you can open the same routes yourself.
