@@ -20,15 +20,17 @@ export function HistoryNoWorkouts({ onViewPlan }: { onViewPlan: () => void }) {
  * The first read failed and nothing is saved: the app’s usual first-load failure, as Chats has it. Said to VoiceOver
  * once as it appears, since it is all there is on the screen.
  */
-export function HistoryCouldNotLoad({ onRetry }: { onRetry: () => void }) {
+export function HistoryCouldNotLoad({ onRetry, reason = "offline" }: { onRetry: () => void; reason?: "slow" | "offline" }) {
   const [cue, setCue] = useState<Cue | null>(null);
+  // Only the wait ran out: the connection may be fine (historyFirstReadError in core).
+  const body = reason === "slow" ? t("train:historyList.takingLonger") : t("train:historyList.checkConnection");
   useEffect(() => {
-    setCue({ text: `${t("train:historyList.couldNotLoadFirst")} ${t("train:historyList.checkConnection")}`, id: 1 });
-  }, []);
+    setCue({ text: `${t("train:historyList.couldNotLoadFirst")} ${body}`, id: 1 });
+  }, [body]);
   return (
     <>
       <SpokenCue cue={cue} />
-      <EmptyState title={t("train:historyList.couldNotLoadFirst")} body={t("train:historyList.checkConnection")} action={{ label: t("train:historyList.tryAgain"), onPress: onRetry }} />
+      <EmptyState title={t("train:historyList.couldNotLoadFirst")} body={body} action={{ label: t("train:historyList.tryAgain"), onPress: onRetry }} />
     </>
   );
 }

@@ -1,7 +1,8 @@
 import { t } from "@/lib/i18n";
-import { logButtonClearance, TOAST_TAP_SHIELD_MS, toastDuration, type LogButtonSide } from "@4core/core/display";
+import { logButtonClearance, TOAST_LIFT, TOAST_TAP_SHIELD_MS, toastDuration, toastStacked, type LogButtonSide } from "@4core/core/display";
+import { spokenVolumes } from "@4core/core/water-units";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { AccessibilityInfo, Keyboard, Platform, Pressable, View } from "react-native";
+import { AccessibilityInfo, Keyboard, Platform, Pressable, useWindowDimensions, View } from "react-native";
 import { FullWindowOverlay } from "react-native-screens";
 import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -60,6 +61,9 @@ export function ToastProvider({ children, logButtonSide = "right" }: { children:
     if (timer.current) clearTimeout(timer.current);
     if (shieldTimer.current) clearTimeout(shieldTimer.current);
   }, []);
+  // At accessibility text sizes Undo goes under the words, and the pill becomes a rounded card that grows with them.
+  const { fontScale } = useWindowDimensions();
+  const stacked = toastStacked(fontScale);
   const reader = useScreenReader();
   const readerRef = useRef(reader);
   readerRef.current = reader;
@@ -70,7 +74,9 @@ export function ToastProvider({ children, logButtonSide = "right" }: { children:
     const ms = toastDuration({ action: !!options.action, screenReader: readerRef.current, afterSheet: options.afterSheet === true, ...(options.durationMs ? { requested: options.durationMs } : {}) });
     timer.current = ms === null ? null : setTimeout(hide, ms);
     // iOS does not read a live region out, so say it. Android's live region on the toast does.
-    if (Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(options.action ? t("screens:ui.toast.isAvailable", { message, label: options.action.label }) : message);
+    // Volumes in words, so VoiceOver says “8 fluid ounces”, not “8 f l oz”.
+    const spoken = spokenVolumes(message);
+    if (Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(options.action ? t("screens:ui.toast.isAvailable", { message: spoken, label: options.action.label }) : spoken);
   }, [hide]);
 
   const dismiss = () => {
@@ -89,7 +95,7 @@ export function ToastProvider({ children, logButtonSide = "right" }: { children:
     <ToastContext.Provider value={show}>
       {children}
       <Overlay>
-        <View pointerEvents="box-none" style={{ position: "absolute", left: clear.left, right: clear.right, bottom: keyboard > 0 ? keyboard + space.md : insets.bottom + 96, alignItems: "center" }}>
+        <View pointerEvents="box-none" style={{ position: "absolute", left: clear.left, right: clear.right, bottom: keyboard > 0 ? keyboard + space.md : insets.bottom + TOAST_LIFT, alignItems: "center" }}>
           {toast ? (
             <Animated.View
               key={toast.id}
@@ -101,11 +107,15 @@ export function ToastProvider({ children, logButtonSide = "right" }: { children:
               // A tap on the message is the toast's own: it never falls through to the screen behind.
               onStartShouldSetResponder={() => true}
               onLayout={(e) => { const { x, width, height } = e.nativeEvent.layout; frame.current = { x, width, height }; }}
-              style={{ flexDirection: "row", alignItems: "center", gap: space.lg, backgroundColor: toast.tone === "error" ? c.danger : c.text, borderRadius: radius.pill, paddingStart: space.xl, paddingEnd: toast.action ? space.sm : space.xl, paddingVertical: toast.action ? space.xs : space.md, maxWidth: "100%" }}
+              style={
+                stacked
+                  ? { alignItems: "stretch", gap: space.xs, backgroundColor: toast.tone === "error" ? c.danger : c.text, borderRadius: radius.inner, paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: toast.action ? space.xs : space.md, width: "100%" }
+                  : { flexDirection: "row", alignItems: "center", gap: space.lg, backgroundColor: toast.tone === "error" ? c.danger : c.text, borderRadius: radius.pill, paddingStart: space.xl, paddingEnd: toast.action ? space.sm : space.xl, paddingVertical: toast.action ? space.xs : space.md, maxWidth: "100%" }
+              }
             >
-              <Text variant="label" style={{ color: c.bg, flexShrink: 1 }}>{toast.message}</Text>
+              <Text variant="label" accessibilityLabel={spokenVolumes(toast.message)} style={{ color: c.bg, flexShrink: 1 }}>{toast.message}</Text>
               {toast.action ? (
-                <Pressable onPress={act} accessibilityRole="button" hitSlop={8} style={({ pressed }) => [{ minHeight: 40, paddingHorizontal: space.md, justifyContent: "center", borderRadius: radius.pill }, pressed && { opacity: 0.6 }]}>
+                <Pressable onPress={act} accessibilityRole="button" hitSlop={8} style={({ pressed }) => [{ minHeight: 44, minWidth: 44, paddingHorizontal: space.md, justifyContent: "center", alignItems: "center", alignSelf: stacked ? "flex-end" : "auto", borderRadius: radius.pill }, pressed && { opacity: 0.6 }]}>
                   <Text variant="label" style={{ color: c.bg, fontFamily: "Geist_700Bold", textDecorationLine: "underline" }}>{toast.action.label}</Text>
                 </Pressable>
               ) : null}

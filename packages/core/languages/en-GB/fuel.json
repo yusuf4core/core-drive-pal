@@ -38,7 +38,6 @@
     "performance": "Performance",
     "hydration": "Hydration",
     "waterTargetClosed": "Water target closed",
-    "ofL": "{{litres}} of {{litres2}} L",
     "recovery2": "Recovery",
     "overByKj": "Over by {{energyValue}} kJ",
     "overByKcal": "Over by {{energyValue}} kcal",
@@ -141,5 +140,15 @@
     "toastJoined": "You’re on the waitlist.",
     "toastLeft": "You’ve left the waitlist.",
     "toastFailed": "Couldn’t update the waitlist. Check your connection."
+  },
+  "pastMeals": {
+    "today": "Today",
+    "yesterday": "Yesterday"
+  },
+  "loggedToast": {
+    "logged_one": "{{name}} logged to {{label}}",
+    "logged_other": "{{count}} items logged to {{label}}",
+    "streakStarts_one": "{{name}} logged to {{label}}. Your streak starts today.",
+    "streakStarts_other": "{{count}} items logged to {{label}}. Your streak starts today."
   }
 }
