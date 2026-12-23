@@ -9,6 +9,7 @@ import { formatDate, locale, t, translate, type LanguageCode } from "./i18n.ts";
 import type { NotificationPrefs, NotificationType } from "./preferences.ts";
 import { isPushPath, localDate, pushFrom, pushLink, pushSwitch, SOCIAL_TYPES, type QueueKind } from "./push.ts";
 import { pushText, type PushKind } from "./push-text.ts";
+import { isSquadSection, type SquadSection } from "./squad-section.ts";
 
 /** The most rows the inbox shows. The server keeps queue items for INBOX_DAYS, at most 10 pushes a day. */
 export const INBOX_LIMIT = 50;
@@ -130,7 +131,7 @@ export function inboxWords(item: InboxItem, ctx: Pick<InboxContext, "lang" | "na
   // A friend request they have since accepted: says so, so the row no longer reads like a request waiting for an answer.
   if (item.kind === "friend_request" && from && ctx.friends?.has(from)) {
     const body = name === null ? translate(ctx.lang, "inbox:friendRequest.acceptedNoName") : translate(ctx.lang, "inbox:friendRequest.accepted", { name });
-    const words = { title: translate(ctx.lang, "inbox:friendRequest.title"), body };
+    const words = { title: translate(ctx.lang, "inbox:friendRequest.acceptedTitle"), body };
     return wordsHaveHole({ title: words.title, body: name === null ? body : translate(ctx.lang, "inbox:friendRequest.accepted", { name: STAND_IN.name }) }) ? null : words;
   }
   // A friend request from someone the phone cannot name: plain words, not “A friend wants to be friends”.
@@ -157,20 +158,19 @@ const STAND_IN = { name: "Sam", group: "Runners" } as const;
 /** Paths an unknown kind may never open: a member, a post or a chat could be someone the reader has since blocked. */
 const PERSONAL = /^\/squad\/(member|post|chat)\//;
 
-export type SquadSection = "feed" | "league" | "friends" | "groups";
-const SQUAD_SECTIONS: readonly SquadSection[] = ["feed", "league", "friends", "groups"];
+export type { SquadSection };
 
 /**
  * The Squad section a row's link opens (“/squad?segment=league” is the league), or null when the link is not Squad's
- * own screen. Plain “/squad” opens the feed. The phone hands this to the Squad screen on every tap, so a row always
- * lands on its own section, even when Squad is already open on another one or the same one.
+ * own screen. Plain “/squad” opens the feed. The phone hands this to the Squad screen as a request on every tap (see
+ * squad-section.ts), so a row always lands on its own section, even when Squad is already open on another one.
  */
 export function inboxSquadSection(link: string): SquadSection | null {
   const [pathname, query] = link.split("?");
   if (pathname !== "/squad") return null;
   const asked = new URLSearchParams(query ?? "").get("segment");
   if (asked === null) return "feed";
-  return (SQUAD_SECTIONS as readonly string[]).includes(asked) ? (asked as SquadSection) : "feed";
+  return isSquadSection(asked) ? asked : "feed";
 }
 
 /**

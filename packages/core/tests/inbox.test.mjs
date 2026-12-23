@@ -545,9 +545,9 @@ describe("inbox: which Squad section a row opens", () => {
 
 describe("inbox: a friend request they answered", () => {
   it("reads as answered once they are friends, and as a request until then", () => {
-    expect(inboxWords(item("friend_request", { from: "sam" }), ctx())).toEqual({ title: "Friend request", body: "You’re now friends with Sam." });
+    expect(inboxWords(item("friend_request", { from: "sam" }), ctx())).toEqual({ title: "New friend", body: "You’re now friends with Sam." });
     expect(inboxWords(item("friend_request", { from: "kit" }), ctx()).body).toBe("Kit wants to be friends on 4Core.");
-    expect(inboxWords(item("friend_request", { from: "zed" }), ctx({ friends: new Set(["zed"]) }))).toEqual({ title: "Friend request", body: "You’re now friends." });
+    expect(inboxWords(item("friend_request", { from: "zed" }), ctx({ friends: new Set(["zed"]) }))).toEqual({ title: "New friend", body: "You’re now friends." });
     expect(inboxWords(item("friend_request", { from: "sam" }), ctx({ friends: null })).body).toBe("Sam wants to be friends on 4Core.");
   });
 });

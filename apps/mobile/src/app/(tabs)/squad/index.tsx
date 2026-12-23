@@ -18,22 +18,18 @@ import { FeedTab } from "@/components/squad/FeedTab";
 import { FriendsTab } from "@/components/squad/FriendsTab";
 import { LeagueTab } from "@/components/squad/LeagueTab";
 import { SquadOff } from "@/components/squad/SquadOff";
-import { takeSquadSections } from "@/lib/squad-section";
+import { pickSquadSection, squadSectionParam, useSquadSection } from "@/lib/squad-section";
 import { Button, Card, radius, Screen, SegmentedControl, space, useColours, useToast, Text } from "@/ui";
 import { locale } from "@4core/core/i18n";
 
-type Segment = "feed" | "league" | "friends" | "groups";
-
 export default function SquadScreen() {
   const toast = useToast();
-  const [segment, setSegment] = useState<Segment>("feed");
-  // A tapped push opens a section (friend requests, the league, groups and challenges).
+  // The section outlives a redraw. A tapped push opens one (friend requests, the league, groups and challenges)
+  // through the route's `segment`, an inbox row asks for one, and an old `segment` never undoes a later choice
+  // (lib/squad-section.ts).
+  const segment = useSquadSection();
   const opened = useLocalSearchParams<{ segment?: string }>().segment;
-  useEffect(() => {
-    if (opened === "feed" || opened === "league" || opened === "friends" || opened === "groups") setSegment(opened);
-  }, [opened]);
-  // A notifications inbox row asks for its section directly, every time (lib/squad-section.ts).
-  useEffect(() => takeSquadSections(setSegment), []);
+  useEffect(() => squadSectionParam(opened), [opened]);
   const [refreshing, setRefreshing] = useState(false);
   const settings = useSettings();
   const on = useSquadOn();
@@ -83,7 +79,7 @@ export default function SquadScreen() {
           <SegmentedControl
             options={[{ value: "feed", label: t("screens:tabs.squad.feed") }, { value: "league", label: t("screens:tabs.squad.league") }, { value: "friends", label: requests ? t("screens:tabs.squad.friends", { requests }) : t("screens:tabs.squad.friends2") }, { value: "groups", label: asked ? t("screens:tabs.squad.groups", { asked }) : t("screens:tabs.squad.groups2") }]}
             value={segment}
-            onChange={setSegment}
+            onChange={pickSquadSection}
           />
           {segment === "feed" ? <FeedTab /> : segment === "league" ? <LeagueTab /> : segment === "friends" ? <FriendsTab /> : <GroupsTab />}
         </>

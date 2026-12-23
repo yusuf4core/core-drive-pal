@@ -33,6 +33,7 @@
   },
   "friendRequest": {
     "title": "Friend request",
+    "acceptedTitle": "New friend",
     "noName": "Someone sent you a friend request.",
     "accepted": "You’re now friends with {{name}}.",
     "acceptedNoName": "You’re now friends."

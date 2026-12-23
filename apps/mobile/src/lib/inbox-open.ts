@@ -16,12 +16,16 @@ export function openInboxLink(path: string): void {
   }
   const [pathname, query] = path.split("?");
   const params = Object.fromEntries(new URLSearchParams(query ?? ""));
-  if (pathname === "/" || pathname === "/squad") {
-    // dismissTo does not give an already-open Squad screen the new `segment`, so the section is asked for directly,
-    // every time: a row always lands on its own section.
-    const section = inboxSquadSection(path);
-    if (section) requestSquadSection(section);
-    router.dismissTo({ pathname: pathname === "/" ? "/" : "/squad", params });
+  if (pathname === "/") {
+    router.dismissTo({ pathname: "/", params });
+    return;
+  }
+  const section = inboxSquadSection(path);
+  if (section) {
+    // Squad's section is asked for directly, and the route gets no `segment`: dismissTo can settle on a Squad route
+    // that still holds an earlier row's `segment`, and a parameter passed here would only add another stale one.
+    requestSquadSection(section);
+    router.dismissTo("/squad");
     return;
   }
   router.push(path as never);
