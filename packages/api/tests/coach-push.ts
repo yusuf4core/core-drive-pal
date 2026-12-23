@@ -306,6 +306,8 @@ export async function coachPushChecks(url: string, publishable: string, admin: S
     const today = (await rows(all)).filter((r) => r.payload["day"] === D);
     await admin.from("notification_queue").delete().eq("kind", "coach").in("user_id", all).neq("payload->>day", D);
     await admin.from("notification_queue").update({ local_test: true, created_at: new Date().toISOString() }).in("id", today.map((r) => r.id));
+    // Sent now, whatever the time of day: quiet hours off for everyone but Quinn, whose quiet hours are the check below.
+    await admin.from("notification_settings").update({ quiet_hours_enabled: false }).in("user_id", all.filter((id) => id !== quinn));
     // Cal turns streak at risk off after it was queued. Cap has had 10 today. Quinn's quiet hours now cover the next 3 hours.
     await admin.from("notification_settings").update({ coach_streak: false }).eq("user_id", cal);
     const now = new Date().toISOString();
