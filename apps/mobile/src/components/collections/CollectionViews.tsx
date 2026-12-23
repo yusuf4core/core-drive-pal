@@ -27,7 +27,7 @@ export function CollectionStripView({ cards, onOpen }: { cards: CollectionCard[]
     <View style={{ gap: space.sm }}>
       <SectionLabel>{COLLECTION_TEXT.strip()}</SectionLabel>
       {/* Bleeds to the screen edges so the next card peeks in, which says there is more to scroll. */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.lg }} contentContainerStyle={{ paddingHorizontal: space.lg, gap: space.sm }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.lg }} contentContainerStyle={{ paddingHorizontal: space.lg, gap: space.sm, alignItems: "stretch" }}>
         {cards.map((card) => (
           <PressableScale
             key={card.id}
@@ -35,7 +35,9 @@ export function CollectionStripView({ cards, onOpen }: { cards: CollectionCard[]
             accessibilityRole="button"
             accessibilityLabel={COLLECTION_TEXT.openCollection(card.title, card.detail)}
             scale={0.97}
-            style={{ width: 176, minHeight: 104, padding: space.lg, gap: space.xs, borderRadius: radius.inner, backgroundColor: c.surface, justifyContent: "space-between" }}
+            // flexGrow 0: the card keeps its width, and its surface fills the touch area, so every card in the strip
+            // is as tall as the tallest (PressableScale grows the inner view when told how the outer one grows).
+            style={{ width: 176, flexGrow: 0, minHeight: 104, padding: space.lg, gap: space.xs, borderRadius: radius.inner, backgroundColor: c.surface, justifyContent: "space-between" }}
           >
             <View style={{ gap: space.xxs }}>
               <Text variant="bodyStrong" numberOfLines={2}>{card.title}</Text>
