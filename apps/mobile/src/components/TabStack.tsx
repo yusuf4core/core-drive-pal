@@ -49,11 +49,7 @@ export function TabStack({ title, right }: { title: string; right?: () => ReactN
  */
 export function HeaderActions({ children }: { children?: ReactNode }) {
   const game = useGameState();
-  return <HeaderActionsView days={game.data?.streak_days ?? 0}>{children}</HeaderActionsView>;
-}
-
-/** HeaderActions as drawn, from given values: development previews pass made-up ones. */
-export function HeaderActionsView({ days, initial, children }: { days: number; initial?: string; children?: ReactNode }) {
+  const days = game.data?.streak_days ?? 0;
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
       {children}
@@ -67,7 +63,7 @@ export function HeaderActionsView({ days, initial, children }: { days: number; i
       >
         <StreakBadge days={days} bare />
       </Pressable>
-      <AvatarButton {...(initial ? { initial } : {})} />
+      <AvatarButton />
     </View>
   );
 }

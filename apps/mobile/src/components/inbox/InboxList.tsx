@@ -13,6 +13,8 @@ export type InboxListProps = {
   rows: readonly InboxRow[];
   /** The last look before this one: null if never. Rows newer than it are new. */
   seenBefore: number | null;
+  /** Chats with unread messages, as Squad's badge counts them; null when not known. A chat read in Squad is not new. */
+  unreadChats?: ReadonlySet<string> | null;
   now: number;
   timeZone: string;
   onOpen: (row: InboxRow) => void;
@@ -61,9 +63,9 @@ function MessageRow({ row, isNew, when, onPress }: { row: InboxRow; isNew: boole
   );
 }
 
-export function InboxList({ state, rows, seenBefore, now, timeZone, onOpen, onSettings, onRetry, reach }: InboxListProps) {
+export function InboxList({ state, rows, seenBefore, unreadChats = null, now, timeZone, onOpen, onSettings, onRetry, reach }: InboxListProps) {
   const sections = useMemo(() => inboxSections(rows, now, timeZone), [rows, now, timeZone]);
-  const fresh = useMemo(() => newRowIds(rows, seenBefore), [rows, seenBefore]);
+  const fresh = useMemo(() => newRowIds(rows, seenBefore, unreadChats), [rows, seenBefore, unreadChats]);
   const c = useColours();
 
   if (state === "loading") {

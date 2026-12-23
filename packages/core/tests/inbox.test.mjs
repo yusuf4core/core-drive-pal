@@ -2,9 +2,10 @@ import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  headerLevel, INBOX_LIMIT, INBOX_STATES, inboxHasNew, inboxLink, inboxReach, inboxRowLabel, inboxRows, inboxSeenAt, inboxSections, inboxVisible, inboxWhen,
-  inboxWords, newRowIds, parseSeenAt, wordsHaveHole,
+  headerLevel, INBOX_LIMIT, INBOX_LOOK_START, INBOX_STATES, inboxHasNew, inboxLink, inboxLookStep, inboxReach, inboxRowLabel, inboxRows, inboxSeenAt, inboxSections,
+  inboxVisible, inboxWhen, inboxWords, newRowIds, parseSeenAt, unreadChatIds, wordsHaveHole,
 } from "../src/inbox.ts";
+import { tabBadge } from "../src/messages.ts";
 import { pushLink } from "../src/push.ts";
 import { pushText } from "../src/push-text.ts";
 import { FALLBACK_PLURAL_RULES, LANGUAGES } from "../src/i18n.ts";
@@ -89,7 +90,15 @@ describe("inbox: the words are the push's own", () => {
   });
 
   it("a sender the phone cannot name is “A friend”, as the push says with no name", () => {
-    expect(inboxWords(item("friend_request", { from: "stranger" }), ctx()).body).toBe("A friend wants to be friends on 4Core.");
+    expect(inboxWords(item("nudge", { from: "stranger" }), ctx()).title).toBe("A friend nudged you");
+  });
+
+  it("a friend request from someone with no name says so plainly, never “A friend wants to be friends”", () => {
+    expect(inboxWords(item("friend_request", { from: "stranger" }), ctx())).toEqual({ title: "Friend request", body: "Someone sent you a friend request." });
+    expect(inboxWords(item("friend_request", { from: "blank" }), ctx({ names: new Map([["blank", "  "]]) })).body).toBe("Someone sent you a friend request.");
+    expect(inboxWords(item("friend_request", {}), ctx()).body).toBe("Someone sent you a friend request.");
+    // Named, it is the push's own words.
+    expect(inboxWords(item("friend_request", { from: "sam" }), ctx()).body).toBe("Sam wants to be friends on 4Core.");
   });
 
   it("never adds food, body, health or Strava data the push did not say", () => {
@@ -327,6 +336,164 @@ describe("inbox: one row per chat", () => {
   it("a blocked sender's messages are not counted", () => {
     const rows = inboxRows([item("message", { from: "sam", chat: "c1" }, 5), item("message", { from: "kit", chat: "c1" }, 9)], ctx({ blocked: new Set(["kit"]) }));
     expect(rows.map((r) => r.body)).toEqual(["Sent you a message."]);
+  });
+
+  it("a chat's row carries its chat, so the bell can agree with Squad", () => {
+    const rows = inboxRows([item("message", { from: "sam", chat: "c1" }, 5), item("nudge", { from: "kit" }, 9)], ctx());
+    expect(rows.map((r) => r.chat)).toEqual(["c1", undefined]);
+  });
+});
+
+describe("inbox: group chats are the group's, never a direct message", () => {
+  const group = (more = {}) => ctx({ chats: new Set(["c1", "gc"]), chatGroups: new Map([["gc", "g1"]]), ...more });
+
+  it("one message names the group, then the sender", () => {
+    const [row] = inboxRows([item("message", { from: "sam", chat: "gc" }, 5)], group());
+    expect([row.title, row.body]).toEqual(["Cambridge Lifters", "Sam sent a message."]);
+    expect(row.link).toBe("/squad/chat/gc");
+  });
+
+  it("a photo, several from one sender, and several senders", () => {
+    expect(inboxRows([item("message", { from: "sam", chat: "gc", kind: "photo" }, 5)], group()).map((r) => r.body)).toEqual(["Sam sent a photo."]);
+    expect(inboxRows([item("message", { from: "sam", chat: "gc" }, 5), item("message", { from: "sam", chat: "gc", kind: "photo" }, 6), item("message", { from: "sam", chat: "gc" }, 7)], group()).map((r) => [r.title, r.body]))
+      .toEqual([["Cambridge Lifters", "Sam sent 3 messages."]]);
+    expect(inboxRows([item("message", { from: "sam", chat: "gc" }, 5), item("message", { from: "kit", chat: "gc" }, 6)], group()).map((r) => [r.title, r.body]))
+      .toEqual([["Cambridge Lifters", "Sam and others sent 2 messages."]]);
+  });
+
+  it("a group whose name the phone cannot see reads “Group chat”; a sender with no name is “A friend”", () => {
+    const rows = inboxRows([item("message", { from: "stranger", chat: "gc" }, 5)], group({ groups: new Map() }));
+    expect(rows.map((r) => [r.title, r.body])).toEqual([["Group chat", "A friend sent a message."]]);
+  });
+
+  it("never what was written, and no name but the newest sender's", () => {
+    const rows = inboxRows([item("message", { from: "sam", chat: "gc", text: "secret", body: "secret" }, 5), item("message", { from: "kit", chat: "gc" }, 6)], group());
+    expect(JSON.stringify(rows)).not.toMatch(/secret|Kit/);
+  });
+
+  it("a direct chat is unchanged: the sender, then what they sent you", () => {
+    expect(inboxRows([item("message", { from: "sam", chat: "c1" }, 5)], group()).map((r) => [r.title, r.body])).toEqual([["Sam", "Sent you a message."]]);
+  });
+
+  it("a blocked member's group messages are not counted, and their name never shows", () => {
+    const rows = inboxRows([item("message", { from: "kit", chat: "gc" }, 4), item("message", { from: "sam", chat: "gc" }, 5)], group({ blocked: new Set(["kit"]) }));
+    expect(rows.map((r) => [r.title, r.body])).toEqual([["Cambridge Lifters", "Sam sent a message."]]);
+  });
+
+  it("a group or name with odd characters still reads whole", () => {
+    const rows = inboxRows([item("message", { from: "p", chat: "gc" }, 5)], group({ names: new Map([["p", "o.k"]]), groups: new Map([["g1", "run.club"]]) }));
+    expect(rows.map((r) => [r.title, r.body])).toEqual([["run.club", "o.k sent a message."]]);
+  });
+
+  it("under 18s who have not chosen social pushes see no group chat rows", () => {
+    expect(inboxRows([item("message", { from: "sam", chat: "gc" }, 5)], group({ minor: true, prefs: { ...adultPrefs, socialChosen: false } }))).toEqual([]);
+  });
+});
+
+describe("inbox: messages folded into one push still count", () => {
+  const folded = (payload, minutes) => ({ ...item("message", payload, minutes), folded: true });
+
+  it("three messages in one send run read “Sent you 3 messages.”", () => {
+    const rows = inboxRows([item("message", { from: "sam", chat: "c1" }, 5), folded({ from: "sam", chat: "c1" }, 6), folded({ from: "sam", chat: "c1" }, 7)], ctx());
+    expect(rows.map((r) => [r.title, r.body])).toEqual([["Sam", "Sent you 3 messages."]]);
+  });
+
+  it("a folded message never makes a row of its own, even when the push it went into was not sent", () => {
+    expect(inboxRows([folded({ from: "sam", chat: "c1" }, 6)], ctx())).toEqual([]);
+    const rows = inboxRows([folded({ from: "sam", chat: "c1" }, 3), item("message", { from: "sam", chat: "c1" }, 5)], ctx());
+    expect(rows.map((r) => r.body)).toEqual(["Sent you a message."]);
+  });
+
+  it("folded messages from a blocked member, or for an under 18 who has not chosen them, are not counted", () => {
+    const items = [item("message", { from: "sam", chat: "c1" }, 5), folded({ from: "kit", chat: "c1" }, 6)];
+    expect(inboxRows(items, ctx({ blocked: new Set(["kit"]) })).map((r) => r.body)).toEqual(["Sent you a message."]);
+    expect(inboxRows(items, ctx({ minor: true, prefs: { ...adultPrefs, socialChosen: false } }))).toEqual([]);
+  });
+});
+
+describe("inbox: the bell and Squad's badge agree on chats", () => {
+  const rows = inboxRows([item("message", { from: "sam", chat: "c1" }, 5), item("nudge", { from: "kit" }, 9)], ctx());
+
+  it("a chat row is new only while its chat still has unread messages", () => {
+    expect([...newRowIds(rows, NOW - 60 * 60_000, new Set(["c1"]))].length).toBe(2);
+    expect([...newRowIds(rows, NOW - 60 * 60_000, new Set())].map((id) => rows.find((r) => r.id === id).title)).toEqual(["Kit nudged you"]);
+    expect(inboxHasNew(rows.slice(0, 1), NOW - 60 * 60_000, new Set())).toBe(false);
+  });
+
+  it("counts unread chats as Squad's badge does: muted chats and read ones left out", () => {
+    const chats = [{ id: "a", unread: 2, muted: false }, { id: "b", unread: 0, muted: false }, { id: "c", unread: 4, muted: true }];
+    expect([...unreadChatIds(chats)]).toEqual(["a"]);
+    expect(tabBadge(chats)).toBe("2");
+  });
+
+  it("when the chats are not known, it is new by time alone", () => {
+    expect(newRowIds(rows, NOW - 60 * 60_000, null).size).toBe(2);
+    expect(newRowIds(rows, NOW - 60 * 60_000).size).toBe(2);
+  });
+});
+
+describe("inbox: rows are seen only while the member is looking", () => {
+  // Runs the screen's steps in order: each step is what the screen knows at that moment. Returns the saved last look
+  // after each step and what the screen showed as new.
+  const run = (steps, seenAt = null) => {
+    let look = INBOX_LOOK_START;
+    let saved = seenAt;
+    const out = [];
+    for (const s of steps) {
+      const next = inboxLookStep(look, { looking: s.looking, ready: s.ready ?? true, rows: s.rows, seenAt: saved });
+      look = next.look;
+      if (next.mark !== null) saved = next.mark;
+      out.push({ saved, dots: look.looking ? [...newRowIds(s.rows, look.before ?? null)].length : null, bell: inboxHasNew(s.rows, saved) });
+    }
+    return out;
+  };
+  const at = (minutesAgo) => item("nudge", { from: "sam" }, minutesAgo);
+  const old = inboxRows([at(120), at(90)], ctx());
+  const three = inboxRows([at(3), at(2), at(1), at(120), at(90)], ctx());
+
+  it("the tester's run: open the inbox, go to Today, background, three arrive, foreground: the bell lights and the rows are new", () => {
+    const out = run([
+      { looking: true, rows: old }, // opens the inbox
+      { looking: false, rows: old }, // back to Today
+      { looking: false, rows: old }, // the app goes to the background
+      { looking: false, rows: three }, // back to the front: the refetch brings three new rows, the inbox not on screen
+      { looking: true, rows: three }, // opens the inbox again
+    ], null);
+    expect(out[1].saved).toBe(old[0].at);
+    expect(out[3]).toEqual({ saved: old[0].at, dots: null, bell: true });
+    expect(out[4].dots).toBe(3);
+  });
+
+  it("the inbox left mounted under another screen marks nothing when rows arrive", () => {
+    const out = run([{ looking: true, rows: old }, { looking: false, rows: old }, { looking: false, rows: three }, { looking: false, rows: three }]);
+    expect(out.at(-1).bell).toBe(true);
+    expect(out.at(-1).saved).toBe(old[0].at);
+  });
+
+  it("rows that arrive while the member is looking show as new, and are seen when they leave", () => {
+    const out = run([{ looking: true, rows: old }, { looking: true, rows: three }, { looking: false, rows: three }], old[0].at);
+    expect(out[0].dots).toBe(0);
+    expect(out[1].dots).toBe(3);
+    expect(out[1].saved).toBe(old[0].at);
+    expect(out[2]).toMatchObject({ saved: three[0].at, bell: false });
+  });
+
+  it("the app going to the background ends the look; coming back starts a new one, measured from then", () => {
+    const out = run([{ looking: true, rows: old }, { looking: false, rows: old }, { looking: true, rows: old }, { looking: true, rows: three }]);
+    expect(out[1].saved).toBe(old[0].at);
+    expect(out[2].dots).toBe(0);
+    expect(out[3].dots).toBe(3);
+  });
+
+  it("no look starts while the rows or the saved last look are loading, so nothing is marked early", () => {
+    expect(inboxLookStep(INBOX_LOOK_START, { looking: true, ready: false, rows: [], seenAt: null })).toEqual({ look: INBOX_LOOK_START, mark: null });
+    expect(inboxLookStep(INBOX_LOOK_START, { looking: true, ready: true, rows: old, seenAt: undefined })).toEqual({ look: INBOX_LOOK_START, mark: null });
+  });
+
+  it("the mark only moves forward", () => {
+    const later = old[0].at + 60_000;
+    const out = run([{ looking: true, rows: old }, { looking: false, rows: old }], later);
+    expect(out[1].saved).toBe(later);
   });
 });
 

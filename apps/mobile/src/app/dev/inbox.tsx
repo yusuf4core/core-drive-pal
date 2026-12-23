@@ -10,10 +10,9 @@ import { DEFAULT_NOTIFICATIONS } from "@4core/core/preferences";
 import { Redirect, Stack, useLocalSearchParams } from "expo-router";
 import { isLiquidGlassAvailable } from "expo-glass-effect";
 import { Platform } from "react-native";
-import { CoachButton } from "@/components/CoachButton";
 import { CoreRings } from "@/components/CoreRings";
+import { CoachDrawing, TodayHeaderEndDrawing } from "@/components/inbox/HeaderDrawing";
 import { InboxList } from "@/components/inbox/InboxList";
-import { TodayHeaderEndView } from "@/components/inbox/TodayHeader";
 import { GreetingTitle } from "@/components/today/GreetingTitle";
 import { t } from "@/lib/i18n";
 import { Card, fonts, radius, Screen, space, Text, useColours, useScheme } from "@/ui";
@@ -27,13 +26,17 @@ const sent = (id: string, kind: string, payload: Record<string, unknown>, minute
 
 const ITEMS: InboxItem[] = [
   sent("1", "message", { from: "sam", chat: "c1" }, 6),
+  // Folded into the push before it: counted, never a row of its own.
+  { ...sent("1a", "message", { from: "sam", chat: "c1" }, 7), folded: true },
   sent("1b", "message", { from: "sam", chat: "c1", kind: "photo" }, 20),
-  sent("1c", "message", { from: "sam", chat: "c1" }, 22),
+  sent("g", "message", { from: "alex", chat: "c3" }, 31),
+  sent("g2", "message", { from: "kit", chat: "c3" }, 33),
   sent("2", "challenge", { type: "one_on_one_invite", from: "priya", metric: "workouts" }, 48),
   sent("3", "nudge", { from: "jordan" }, 130),
   sent("4", "league_result", { tier: "Gold", outcome: "promoted", rank: 2 }, 60 * 16),
   sent("5", "group_joined", { from: "alex", group: "g1" }, 60 * 26),
   sent("6", "friend_request", { from: "kit" }, 60 * 50),
+  sent("6b", "friend_request", { from: "someone-new" }, 60 * 52),
   sent("7", "comment", { from: "sam", post: "p1" }, 60 * 75),
   sent("8", "warning", {}, 60 * 100),
 ];
@@ -54,8 +57,9 @@ const context = (minor: boolean): InboxContext => ({
   names: new Map([["sam", "Sam"], ["priya", "Priya"], ["jordan", "Jordan"], ["alex", "Alex"], ["kit", "Kit"]]),
   groups: new Map([["g1", "Saturday Runners"]]),
   myGroups: new Set(["g1"]),
-  chats: new Set(["c1", "c2"]),
+  chats: new Set(["c1", "c2", "c3"]),
   friends: new Set(["sam", "priya", "jordan", "alex", "kit"]),
+  chatGroups: new Map([["c3", "g1"]]),
 });
 
 const nothing = () => undefined;
@@ -95,9 +99,9 @@ export default function InboxPreview() {
             title: t("screens:tabs.todayLayout.today"),
             headerLargeTitleEnabled: ios,
             headerBackVisible: false,
-            headerLeft: () => <CoachButton />,
+            headerLeft: () => <CoachDrawing />,
             headerRight: () => (
-              <TodayHeaderEndView bell={bell ? { hasNew: view === "header-bell-dot" || long, onPress: nothing } : null} level={level ? { value: levelValue } : null} days={days} initial="S" />
+              <TodayHeaderEndDrawing bell={bell ? { hasNew: view === "header-bell-dot" || long } : null} level={level ? levelValue : null} days={days} initial="S" />
             ),
           }}
         />

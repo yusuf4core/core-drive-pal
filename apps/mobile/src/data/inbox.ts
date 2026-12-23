@@ -2,7 +2,7 @@
 // packages/core/src/inbox.ts. Only used while FEATURES.notificationsInbox is on.
 import { getInbox } from "@4core/api";
 import { currentLanguage } from "@4core/core/i18n";
-import { inboxHasNew, inboxReach, inboxRows, type InboxRow } from "@4core/core/inbox";
+import { inboxHasNew, inboxReach, inboxRows, unreadChatIds, type InboxRow } from "@4core/core/inbox";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Notifications from "expo-notifications";
 import { useEffect, useMemo } from "react";
@@ -12,6 +12,7 @@ import { useInboxSeenAt } from "@/lib/inbox-seen";
 import { usePrefs } from "@/lib/prefs";
 import { db } from "@/lib/supabase";
 import { useLanguage } from "@/lib/i18n";
+import { useChats } from "./chats";
 import { useProfile } from "./queries";
 import { useSquadOn } from "./squad";
 
@@ -19,6 +20,8 @@ export const inboxKey = (uid: string) => [uid, "inbox"] as const;
 
 export type InboxView = {
   rows: InboxRow[];
+  /** Chats with unread messages, as Squad's badge counts them (live, from the same query); null until known. */
+  unreadChats: ReadonlySet<string> | null;
   /** The last look, null if never, undefined while it is read from the phone. */
   seenAt: number | null | undefined;
   timeZone: string;
@@ -46,20 +49,26 @@ export function useInbox(): InboxView {
     return inboxRows(d.items, {
       lang: currentLanguage(), minor, prefs, blocked: new Set(d.blocked), names: new Map(Object.entries(d.names)), groups: new Map(Object.entries(d.groups)),
       myGroups: d.myGroups ? new Set(d.myGroups) : null, chats: d.chats ? new Set(d.chats) : null, friends: d.friends ? new Set(d.friends) : null,
+      chatGroups: new Map(Object.entries(d.chatGroups)),
     });
     // lang: the words follow a language change.
   }, [query.data, minor, prefs, lang]);
+  const chatList = useChats().data;
+  const unreadChats = useMemo(() => (chatList ? unreadChatIds(chatList) : null), [chatList]);
   return {
-    rows, seenAt, timeZone: profile?.time_zone ?? "Europe/London", reach: inboxReach({ minor, squadOn, socialChosen: prefs.socialChosen }),
+    rows, unreadChats, seenAt, timeZone: profile?.time_zone ?? "Europe/London", reach: inboxReach({ minor, squadOn, socialChosen: prefs.socialChosen }),
     pending: query.isPending || !profile, error: query.isError && !query.data, refreshing: query.isRefetching,
     retry: () => void query.refetch(),
   };
 }
 
-/** Whether the bell shows its dot: something arrived since the last look. Never while the last look or the profile is still loading. */
+/**
+ * Whether the bell shows its dot: something arrived since the last look. Never while the last look or the profile is
+ * still loading. A chat already read in Squad does not light it, so the bell and Squad's badge agree.
+ */
 export function useInboxNew(): boolean {
-  const { rows, seenAt, pending } = useInbox();
-  return !pending && seenAt !== undefined && inboxHasNew(rows, seenAt);
+  const { rows, seenAt, pending, unreadChats } = useInbox();
+  return !pending && seenAt !== undefined && inboxHasNew(rows, seenAt, unreadChats);
 }
 
 /**

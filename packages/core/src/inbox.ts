@@ -10,8 +10,20 @@ import type { NotificationPrefs, NotificationType } from "./preferences.ts";
 import { isPushPath, localDate, pushFrom, pushLink, pushSwitch, SOCIAL_TYPES, type QueueKind } from "./push.ts";
 import { pushText, type PushKind } from "./push-text.ts";
 
-/** The most rows the inbox reads. The server keeps queue items for INBOX_DAYS, at most 10 pushes a day. */
+/** The most rows the inbox shows. The server keeps queue items for INBOX_DAYS, at most 10 pushes a day. */
 export const INBOX_LIMIT = 50;
+
+/**
+ * The most queue items the inbox reads: the sent ones and the messages folded into them, which only add to a chat's
+ * count. At most 70 pushes go in a week (10 a day), so this leaves room for folded messages.
+ */
+export const INBOX_READ_LIMIT = 200;
+
+/**
+ * Messages the sender folded into a newer push in the same chat are dropped with this reason, never sent on their own.
+ * They never make a row: they only add to their chat's count, so “Sent you 3 messages.” counts messages, not pushes.
+ */
+export const INBOX_FOLDED_REASON = "folded";
 
 /** How long the server keeps what was sent (the hourly league job clears the queue after a week). */
 export const INBOX_DAYS = 7;
@@ -39,6 +51,8 @@ export type InboxItem = {
   createdAt: string;
   /** ISO time it was sent, when known. */
   sentAt: string | null;
+  /** A message folded into a newer push in its chat: counted on that chat's row, never a row of its own. */
+  folded?: boolean;
 };
 
 export type InboxContext = {
@@ -57,9 +71,12 @@ export type InboxContext = {
   myGroups: ReadonlySet<string> | null;
   chats: ReadonlySet<string> | null;
   friends: ReadonlySet<string> | null;
+  /** Group chats the member is in: chat id to group id. A message there is worded as the group's, never as a direct message. */
+  chatGroups?: ReadonlyMap<string, string> | null;
 };
 
-export type InboxRow = { id: string; title: string; body: string; at: number; link: string };
+/** One row. `chat` is set on a chat's row, so the bell and Squad's badge can agree on what has been read. */
+export type InboxRow = { id: string; title: string; body: string; at: number; link: string; chat?: string };
 
 const when = (item: InboxItem) => Date.parse(item.sentAt ?? item.createdAt);
 const str = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
@@ -110,6 +127,10 @@ export function inboxWords(item: InboxItem, ctx: Pick<InboxContext, "lang" | "na
   const group = typeof item.payload["group"] === "string" ? item.payload["group"] : null;
   const groupName = group ? ctx.groups.get(group)?.trim() || null : null;
   const noGroup = GROUP_KINDS[item.kind];
+  // A friend request from someone the phone cannot name: plain words, not “A friend wants to be friends”.
+  if (item.kind === "friend_request" && name === null) {
+    return { title: translate(ctx.lang, "inbox:friendRequest.title"), body: translate(ctx.lang, "inbox:friendRequest.noName") };
+  }
   // A group they left, declined or could not look up: the same news without the group's name.
   const build = (from: string | null, group: string | null) =>
     noGroup && !group
@@ -151,34 +172,73 @@ export function inboxLink(item: InboxItem, ctx: Pick<InboxContext, "myGroups" | 
   return isPushPath(path) ? path : "/";
 }
 
+type ChatTally = { row: InboxRow; count: number; senders: Set<string>; photo: boolean; name: string | null; group: string | null; groupName: string | null };
+
+/**
+ * A chat row's words. A direct chat: the sender, then “Sent you 3 messages.”. A group chat: the group's name, then who
+ * sent how many (“Sam sent 3 messages.”, “Sam and others sent 4 messages.”), so it never looks like a direct message.
+ * Never what was written, and no name but the newest sender's. Null for one direct message (the push's own words
+ * stand), or when the words would have a hole.
+ */
+function chatWords(tally: ChatTally, lang: LanguageCode): { title: string; body: string } | null {
+  const mixed = tally.senders.size > 1;
+  const build = (name: string | null, groupName: string | null): { title: string; body: string } | null => {
+    const who = name ?? translate(lang, "common:people.aFriend");
+    if (tally.group !== null) {
+      const title = groupName ?? translate(lang, "inbox:groupChat.unnamed");
+      if (mixed) return { title, body: translate(lang, "inbox:groupChat.mixedBody", { name: who, count: tally.count }) };
+      if (tally.count === 1 && tally.photo) return { title, body: translate(lang, "inbox:groupChat.photo", { name: who }) };
+      return { title, body: translate(lang, "inbox:groupChat.body", { name: who, count: tally.count }) };
+    }
+    if (mixed) return { title: translate(lang, "inbox:messages.mixedTitle"), body: translate(lang, "inbox:messages.mixedBody", { name: who, count: tally.count }) };
+    if (tally.count === 1) return null;
+    return { title: who, body: translate(lang, "inbox:messages.body", { count: tally.count }) };
+  };
+  // Holes are looked for with stand-in names, as in inboxWords.
+  const probe = build(tally.name === null ? null : STAND_IN.name, tally.groupName === null ? null : STAND_IN.group);
+  if (probe && wordsHaveHole(probe)) return null;
+  return build(tally.name, tally.groupName);
+}
+
 /**
  * The rows to show, newest first, at most INBOX_LIMIT. Messages and photos in one chat are one row: the newest, with
- * how many there were ("Sent you 3 messages."), never what they said. When more than one member wrote in that chat,
- * the row names the newest and says "and others".
+ * how many there were (“Sent you 3 messages.”), never what they said. Messages the sender folded into a newer push
+ * count too, but never make a row of their own. A group chat's row is the group's; when more than one member wrote,
+ * it names the newest and says “and others”.
  */
 export function inboxRows(items: readonly InboxItem[], ctx: InboxContext): InboxRow[] {
   const rows: InboxRow[] = [];
-  const chats = new Map<string, { row: InboxRow; count: number; senders: Set<string>; name: string }>();
+  const chats = new Map<string, ChatTally>();
   for (const item of [...items].sort((a, b) => when(b) - when(a))) {
     if (!inboxVisible(item, ctx)) continue;
     const chat = item.kind === "message" && typeof item.payload["chat"] === "string" ? item.payload["chat"] : null;
-    const seen = chat ? chats.get(chat) : undefined;
-    if (seen) {
-      seen.count += 1;
-      seen.senders.add(pushFrom(item) ?? "");
-      const sender = seen.senders.size > 1;
-      seen.row.title = sender ? translate(ctx.lang, "inbox:messages.mixedTitle") : seen.row.title;
-      seen.row.body = sender
-        ? translate(ctx.lang, "inbox:messages.mixedBody", { name: seen.name, count: seen.count })
-        : translate(ctx.lang, "inbox:messages.body", { count: seen.count });
+    const tally = chat ? chats.get(chat) : undefined;
+    if (tally) {
+      tally.count += 1;
+      tally.senders.add(pushFrom(item) ?? "");
+      const words = chatWords(tally, ctx.lang);
+      if (words) Object.assign(tally.row, words);
       continue;
     }
-    if (rows.length === INBOX_LIMIT) continue;
+    // A folded message whose chat has no row: the push it was folded into was not sent, so nothing shows.
+    if (item.folded || rows.length === INBOX_LIMIT) continue;
     const words = inboxWords(item, ctx);
     if (!words) continue;
-    const row: InboxRow = { id: item.id, ...words, at: when(item), link: inboxLink(item, ctx) };
+    const row: InboxRow = { id: item.id, ...words, at: when(item), link: inboxLink(item, ctx), ...(chat ? { chat } : {}) };
+    if (chat) {
+      const from = pushFrom(item);
+      const group = ctx.chatGroups?.get(chat) ?? null;
+      const next: ChatTally = {
+        row, count: 1, senders: new Set([from ?? ""]), photo: item.payload["kind"] === "photo",
+        name: from ? ctx.names.get(from)?.trim() || null : null, group, groupName: group ? ctx.groups.get(group)?.trim() || null : null,
+      };
+      // A group chat's row is the group's from its first message.
+      const groupWords = group !== null ? chatWords(next, ctx.lang) : null;
+      if (group !== null && !groupWords) continue;
+      if (groupWords) Object.assign(row, groupWords);
+      chats.set(chat, next);
+    }
     rows.push(row);
-    if (chat) chats.set(chat, { row, count: 1, senders: new Set([pushFrom(item) ?? ""]), name: words.title });
   }
   return rows;
 }
@@ -201,13 +261,64 @@ export function inboxSections(rows: readonly InboxRow[], now: number, timeZone: 
   return sections.filter((s) => s.rows.length > 0);
 }
 
-/** Rows newer than the last look. Before the first look, every row is new. */
-export function newRowIds(rows: readonly InboxRow[], seenAt: number | null): Set<string> {
-  return new Set(rows.filter((r) => seenAt === null || r.at > seenAt).map((r) => r.id));
+/**
+ * Rows newer than the last look. Before the first look, every row is new. A chat's row is new only while that chat
+ * still has unread messages (when known): a chat read in Squad is not new here either, so the bell and Squad's badge agree.
+ */
+export function newRowIds(rows: readonly InboxRow[], seenAt: number | null, unreadChats: ReadonlySet<string> | null = null): Set<string> {
+  return new Set(rows.filter((r) => (seenAt === null || r.at > seenAt) && (!r.chat || unreadChats === null || unreadChats.has(r.chat))).map((r) => r.id));
+}
+
+/** Chats with unread messages, as Squad's badge counts them (tabBadge in messages.ts, muted chats left out). */
+export function unreadChatIds(chats: ReadonlyArray<{ id: string; unread: number; muted: boolean }>): Set<string> {
+  return new Set(chats.filter((c) => !c.muted && c.unread > 0).map((c) => c.id));
 }
 
 /** Whether the bell shows its dot. */
-export const inboxHasNew = (rows: readonly InboxRow[], seenAt: number | null) => newRowIds(rows, seenAt).size > 0;
+export const inboxHasNew = (rows: readonly InboxRow[], seenAt: number | null, unreadChats: ReadonlySet<string> | null = null) =>
+  newRowIds(rows, seenAt, unreadChats).size > 0;
+
+/**
+ * What the inbox screen keeps while it is mounted. Rows are seen only while the member is looking: the inbox is the
+ * focused screen and the app is in the foreground.
+ */
+export type InboxLook = {
+  /** Looking now. */
+  looking: boolean;
+  /** The last look before this one, for the new dots; undefined until the first look starts. */
+  before: number | null | undefined;
+  /** The newest row on screen during this look. */
+  shown: number | null;
+};
+
+export const INBOX_LOOK_START: InboxLook = { looking: false, before: undefined, shown: null };
+
+const newestAt = (rows: readonly InboxRow[]) => rows.reduce<number | null>((m, r) => (m === null || r.at > m ? r.at : m), null);
+
+/**
+ * One step of a look, run whenever the screen's focus, the app's state, the rows or the saved last look change.
+ * Returns the next look and the time to save as seen (null: save nothing).
+ * - Not looking (another screen on top, or the app in the background): nothing is marked, whatever arrives, so a
+ *   refetch on coming back lights the bell.
+ * - A look starts: the dots are measured from the last look, and stay while the member reads.
+ * - During a look, rows that arrive show as new.
+ * - The look ends (they leave the inbox, or the app goes to the background): everything that was on screen is seen.
+ * `ready` is false while the rows are loading: no look starts until they and the saved last look are there.
+ */
+export function inboxLookStep(
+  look: InboxLook,
+  now: { looking: boolean; ready: boolean; rows: readonly InboxRow[]; seenAt: number | null | undefined },
+): { look: InboxLook; mark: number | null } {
+  if (!look.looking) {
+    if (!now.looking || !now.ready || now.seenAt === undefined) return { look, mark: null };
+    return { look: { looking: true, before: now.seenAt, shown: newestAt(now.rows) }, mark: null };
+  }
+  const latest = now.ready ? newestAt(now.rows) : null;
+  const shown = latest === null ? look.shown : look.shown === null ? latest : Math.max(look.shown, latest);
+  if (now.looking) return { look: shown === look.shown ? look : { ...look, shown }, mark: null };
+  const saved = now.seenAt ?? null;
+  return { look: { looking: false, before: look.before, shown: null }, mark: shown !== null && (saved === null || shown > saved) ? shown : null };
+}
 
 /** What to remember after a look: the newest row's time, never earlier than the last look. */
 export function inboxSeenAt(rows: readonly InboxRow[], before: number | null): number | null {

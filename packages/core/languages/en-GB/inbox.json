@@ -23,6 +23,18 @@
     "mixedBody_one": "{{name}} sent a message.",
     "mixedBody_other": "{{name}} and others sent {{count}} messages."
   },
+  "groupChat": {
+    "unnamed": "Group chat",
+    "body_one": "{{name}} sent a message.",
+    "body_other": "{{name}} sent {{count}} messages.",
+    "photo": "{{name}} sent a photo.",
+    "mixedBody_one": "{{name}} sent a message.",
+    "mixedBody_other": "{{name}} and others sent {{count}} messages."
+  },
+  "friendRequest": {
+    "title": "Friend request",
+    "noName": "Someone sent you a friend request."
+  },
   "noGroup": {
     "groupInvite": {
       "title": "Group invite",
@@ -52,7 +64,7 @@
   },
   "bell": {
     "label": "Notifications",
-    "labelNew": "Notifications, new",
+    "labelNew": "Notifications, something new",
     "hint": "Shows what 4Core sent you."
   },
   "level": {
