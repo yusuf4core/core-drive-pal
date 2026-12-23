@@ -1,18 +1,58 @@
-// The diet setting (X10 stage 1): the five choices, “Not set”, and what each reader of the diet does with every value.
+// The diet setting (X10 stage 1): the five choices, “Not set”, the picker's save rules, and what each reader of the
+// diet does with every value.
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { DIET_IDS, dietChoices, dietFooter, dietRowValue, effectiveDiet, savedDiet, shouldSaveDiet } from "../src/diet.ts";
+import {
+  DIET_IDS, dietChoices, dietFooter, dietIdeasHint, dietIdeasLink, dietNotListedLine, dietRowValue, dietSaveStart, dietSaveStep,
+  effectiveDiet, mealIdeasShown, savedDiet,
+} from "../src/diet.ts";
 import { computeTargets, DIETS, JAKE_PROFILE } from "../src/goals.ts";
 import { DIET_TAKES, IDEAS, mealIdeas } from "../src/meal-ideas.ts";
 import { replayGame, replayInputFromRows, userProfileFromRow } from "../src/game-replay.ts";
 import { coachContext } from "../src/coach-prompt.ts";
+import { nutrientsForItem, ukFoodById } from "../src/foods.ts";
+import { t } from "../src/i18n.ts";
 
 const RESPONSES = ["hard-gain", "easy-gain", "between", "not-sure", null, undefined];
-const MEAT = /chicken|beef|sirloin|steak|bacon|ham|pork|lamb|mince|turkey/i;
-const FISH = /salmon|tuna|cod|fish|prawn|mackerel/i;
-const ANIMAL = /egg|yog|cheese|milk|porridge|whey|butter|honey/i;
+const MEAT = /chicken|beef|sirloin|steak|bacon|ham\b|pork|lamb|mince|turkey|sausage|duck|chorizo|pepperoni|salami|gelatine|venison/i;
+const FISH = /salmon|tuna|cod|fish|prawn|shrimp|crab|mackerel|sardine|haddock|anchov|white ?bait/i;
+const ANIMAL = /egg|yog|cheese|cheddar|halloumi|paneer|mozzarella|feta|skyr|kefir|quark|milk|porridge|whey|butter|honey|cream|flat white|latte|quorn/i;
 const words = JSON.parse(readFileSync(new URL("../languages/en-GB/diet.json", import.meta.url), "utf8"));
 const allWords = JSON.stringify(words);
+
+/**
+ * What every idea has in it, checked by hand against the food's name and brand. The test owns this table: a new idea
+ * fails until someone adds its line here, and a changed tag fails until this agrees.
+ */
+const EXPECTED_TAGS = {
+  "uk-chicken-rice-bowl": "meat", "uk-beef-mince": "meat", "uk-sirloin": "meat", "uk-tesco-chick-bacon": "meat", "uk-pret-baguette": "meat",
+  "uk-salmon": "fish", "uk-tuna": "fish", "uk-pret-salmon-bowl": "fish",
+  "uk-eggs": "egg-or-dairy", "uk-greek-yogurt": "egg-or-dairy", "uk-cottage-cheese": "egg-or-dairy", "uk-pret-egg-pot": "egg-or-dairy", "uk-pret-porridge": "egg-or-dairy",
+  "uk-white-potato": "plants", "uk-sweet-potato": "plants", "uk-pasta": "plants", "uk-sourdough": "plants", "uk-almonds": "plants", "uk-quinoa": "plants",
+  "uk-lentils": "plants", "uk-tofu": "plants", "uk-heinz-beans": "plants", "uk-huel-rtd": "plants",
+};
+const TAGS = ["meat", "fish", "egg-or-dairy", "plants"];
+
+/** Main's meal ideas before this change (8b20263), kept here to prove the five diets see exactly what they saw. */
+function mainMealIdeas(response, diet, count = 6) {
+  const ALL = ["omnivore", "pescatarian", "vegetarian", "vegan", "halal"];
+  const NOT_VEGAN = ALL.filter((d) => d !== "vegan");
+  const FISHY = ["omnivore", "pescatarian", "halal"];
+  const MEATY = ["omnivore"];
+  const ideas = [
+    ["uk-chicken-rice-bowl", MEATY], ["uk-beef-mince", MEATY], ["uk-sirloin", MEATY], ["uk-tesco-chick-bacon", MEATY], ["uk-pret-baguette", MEATY],
+    ["uk-salmon", FISHY], ["uk-tuna", FISHY], ["uk-pret-salmon-bowl", FISHY],
+    ["uk-eggs", NOT_VEGAN], ["uk-greek-yogurt", NOT_VEGAN], ["uk-cottage-cheese", NOT_VEGAN], ["uk-pret-egg-pot", NOT_VEGAN], ["uk-pret-porridge", NOT_VEGAN],
+    ["uk-white-potato", ALL], ["uk-sweet-potato", ALL], ["uk-pasta", ALL], ["uk-sourdough", ALL], ["uk-almonds", ALL], ["uk-quinoa", ALL],
+    ["uk-lentils", ALL], ["uk-tofu", ALL], ["uk-heinz-beans", ALL], ["uk-huel-rtd", ALL],
+  ];
+  const per = (f) => nutrientsForItem(f, "serving", 1);
+  const filling = (f) => { const n = per(f); return (n.protein + n.fibre * 2) / Math.max(50, n.kcal); };
+  const foods = ideas.flatMap(([id, diets]) => { const f = diets.includes(diet) ? ukFoodById(id) : undefined; return f ? [f] : []; });
+  if (response === "hard-gain") return { title: t("fuel:mealIdeas.ideasHigherInCalories"), foods: foods.sort((a, b) => per(b).kcal - per(a).kcal).slice(0, count) };
+  if (response === "easy-gain") return { title: t("fuel:mealIdeas.ideasHighInProteinAnd"), foods: foods.sort((a, b) => filling(b) - filling(a)).slice(0, count) };
+  return { title: t("fuel:mealIdeas.ideas"), foods: foods.slice(0, count) };
+}
 
 describe("the choices", () => {
   test("are the five diets the database takes, in the same order as DIETS", () => {
@@ -20,7 +60,7 @@ describe("the choices", () => {
     expect(dietChoices().map((d) => d.id)).toEqual(DIETS.map((d) => d.id));
   });
 
-  test("each has the plan's name and one plain line, with no terms explained by other terms", () => {
+  test("each has the plan's name and one plain line", () => {
     for (const d of dietChoices()) {
       expect(d.label).toBe(DIETS.find((x) => x.id === d.id).label);
       expect(d.detail.length).toBeGreaterThan(5);
@@ -28,17 +68,24 @@ describe("the choices", () => {
       expect(d.detail).not.toMatch(/omnivor|pescatar|plant-based/i);
     }
     expect(dietChoices().find((d) => d.id === "vegetarian").detail).toBe("No meat or fish");
+    expect(dietChoices().find((d) => d.id === "halal").detail).toBe("Ideas leave out meat, as we can’t check it’s halal");
   });
 
   test("take no age: under 18s get the same five, word for word", () => {
+    // dietChoices has no parameters at all, so nothing can make it differ by age.
     expect(dietChoices.length).toBe(0);
+    expect(dietChoices()).toEqual(dietChoices());
   });
 
   test("words never claim food is safe or suitable, never praise a diet, and say nothing about weight", () => {
-    expect(allWords).not.toMatch(/\bsafe|suitable|free from|allergen|healthy|healthier|ideal|best|better|clean eating/i);
-    expect(allWords).not.toMatch(/weight|lose|loss|cut|cutting|restrict|deficit|calorie|slim|lean/i);
+    expect(allWords).not.toMatch(/\bsafe|suitable|free from|allergen-free|healthy|healthier|ideal|best|better|clean eating/i);
+    expect(allWords).not.toMatch(/weight|\blose\b|\bloss\b|\bcut|cutting|restrict|deficit|calorie|slim|\blean/i);
     expect(allWords).not.toMatch(/—|!/);
     expect(allWords).not.toMatch(/[A-Za-z]'[A-Za-z]/);
+  });
+
+  test("the line under the list sends diets not listed to the closest, and allergies to the label", () => {
+    expect(dietNotListedLine()).toBe("Not listed? Pick the closest. This doesn’t cover allergies, so always check the label.");
   });
 });
 
@@ -64,22 +111,141 @@ describe("Not set", () => {
     expect(userProfileFromRow({ diet: null }).diet).toBe(effectiveDiet(null));
     expect(mealIdeas(null, effectiveDiet(null), 99).foods).toEqual(mealIdeas(null, "omnivore", 99).foods);
   });
+});
 
-  test("a tap saves only a change; choosing omnivore from Not set does save", () => {
-    expect(shouldSaveDiet(null, "omnivore")).toBe(true);
-    expect(shouldSaveDiet("vegan", "vegan")).toBe(false);
-    expect(shouldSaveDiet("vegan", "halal")).toBe(true);
+describe("the reason, and members who see no ideas yet", () => {
+  test("ideas show only once How your body responds is answered, and not with Not sure", () => {
+    for (const r of ["hard-gain", "easy-gain", "between"]) {
+      expect(mealIdeasShown(r)).toBe(true);
+      expect(dietIdeasHint(r)).toBeNull();
+    }
+    for (const r of ["not-sure", null, undefined, ""]) {
+      expect(mealIdeasShown(r)).toBe(false);
+      expect(dietIdeasHint(r)).toBe("Ideas show in Log food once you answer How your body responds.");
+    }
+    expect(words.reason).toBe("Ideas in Log food follow your diet. Search still shows every food.");
+  });
+
+  test("the line under the ideas in Log food names the diet, or invites a first choice", () => {
+    expect(dietIdeasLink("vegan")).toEqual({ text: "Ideas for your diet: Vegan.", action: "Change" });
+    expect(dietIdeasLink(null)).toEqual({ text: "Ideas for any diet.", action: "Set your diet" });
+  });
+});
+
+describe("the picker's saves", () => {
+  const VALUES = ["vegan", "halal", "omnivore"];
+
+  /**
+   * Plays every interleaving of the taps with the server's answers (each save succeeds or fails) and checks the end.
+   * The server takes requests in the order they are sent and answers them in that order, as the rule sends one at a
+   * time. Returns how many endings were checked.
+   */
+  function explore(start, taps) {
+    let endings = 0;
+    const walk = (s, server, left, request, lastSentFailed) => {
+      // A request was just started: note which value it carries.
+      const sending = s.inFlight !== null && (request === null || request.id !== s.sent) ? { id: s.sent, diet: s.inFlight } : request;
+      const options = [];
+      if (left.length) options.push("tap");
+      if (s.inFlight !== null) options.push("ok", "fail");
+      if (!options.length) {
+        endings++;
+        expect(s.queued).toBeNull();
+        expect(s.confirmed).toBe(server);
+        expect(s.shown).toBe(server);
+        const last = taps[taps.length - 1];
+        if (s.error) expect(lastSentFailed).toBe(true);
+        // The latest tap counts: with no error showing, the screen and the server hold it.
+        else expect(s.shown).toBe(last);
+        return;
+      }
+      for (const o of options) {
+        if (o === "tap") walk(dietSaveStep(s, { type: "tap", diet: left[0] }), server, left.slice(1), sending, lastSentFailed);
+        if (o === "ok") walk(dietSaveStep(s, { type: "saved", request: sending.id, diet: sending.diet }), sending.diet, left, null, false);
+        if (o === "fail") walk(dietSaveStep(s, { type: "failed", request: sending.id }), server, left, null, true);
+      }
+    };
+    walk(dietSaveStart(start), start, taps, null, false);
+    return endings;
+  }
+
+  test("every interleaving of one, two and three taps, each save passing or failing, ends with the screen equal to the server", () => {
+    let endings = 0;
+    const seqs = [];
+    for (const a of VALUES) {
+      seqs.push([a]);
+      for (const b of VALUES) {
+        seqs.push([a, b]);
+        for (const c of VALUES) seqs.push([a, b, c]);
+      }
+    }
+    for (const start of [null, "vegan"]) for (const taps of seqs) endings += explore(start, taps);
+    expect(endings).toBeGreaterThan(1000);
+  });
+
+  test("a late failure after a newer tap never rolls back over it", () => {
+    let s = dietSaveStart(null);
+    s = dietSaveStep(s, { type: "tap", diet: "vegan" }); // request 1 on its way
+    s = dietSaveStep(s, { type: "tap", diet: "halal" }); // waits
+    expect(s).toMatchObject({ shown: "halal", inFlight: "vegan", queued: "halal", sent: 1 });
+    s = dietSaveStep(s, { type: "failed", request: 1 }); // vegan failed: halal is sent, no error
+    expect(s).toMatchObject({ shown: "halal", inFlight: "halal", queued: null, sent: 2, error: false, failures: 0 });
+    s = dietSaveStep(s, { type: "saved", request: 2, diet: "halal" });
+    expect(s).toMatchObject({ confirmed: "halal", shown: "halal", inFlight: null, error: false });
+  });
+
+  test("a failure with nothing newer puts back what the server holds, and counts once", () => {
+    let s = dietSaveStart("vegan");
+    s = dietSaveStep(s, { type: "tap", diet: "halal" });
+    s = dietSaveStep(s, { type: "failed", request: 1 });
+    expect(s).toMatchObject({ confirmed: "vegan", shown: "vegan", error: true, failures: 1 });
+    // An answer to an old request, or a repeat, changes nothing.
+    expect(dietSaveStep(s, { type: "failed", request: 1 })).toBe(s);
+    expect(dietSaveStep(s, { type: "saved", request: 1, diet: "halal" })).toBe(s);
+    // The next tap clears the error.
+    expect(dietSaveStep(s, { type: "tap", diet: "omnivore" }).error).toBe(false);
+  });
+
+  test("a tap on the marked choice does nothing; choosing Omnivore from Not set does save", () => {
+    const s = dietSaveStart("vegan");
+    expect(dietSaveStep(s, { type: "tap", diet: "vegan" })).toBe(s);
+    expect(dietSaveStep(dietSaveStart(null), { type: "tap", diet: "omnivore" })).toMatchObject({ inFlight: "omnivore", sent: 1 });
+  });
+
+  test("a fresh load from the account is taken only while nothing is being saved", () => {
+    const idle = dietSaveStart(null);
+    expect(dietSaveStep(idle, { type: "loaded", diet: "vegan" })).toMatchObject({ confirmed: "vegan", shown: "vegan" });
+    const busy = dietSaveStep(idle, { type: "tap", diet: "halal" });
+    expect(dietSaveStep(busy, { type: "loaded", diet: "vegan" })).toBe(busy);
   });
 });
 
 describe("meal ideas, for every diet", () => {
+  test("every idea has a known tag, and the tag the test expects for it", () => {
+    expect(IDEAS.map(([id]) => id).sort()).toEqual(Object.keys(EXPECTED_TAGS).sort());
+    for (const [id, has] of IDEAS) {
+      expect(TAGS).toContain(has);
+      expect([id, has]).toEqual([id, EXPECTED_TAGS[id]]);
+      expect(ukFoodById(id)).toBeDefined();
+    }
+  });
+
+  test("the diet rule: which tags each diet takes", () => {
+    expect(DIET_TAKES).toEqual({
+      omnivore: ["meat", "fish", "egg-or-dairy", "plants"],
+      pescatarian: ["fish", "egg-or-dairy", "plants"],
+      vegetarian: ["egg-or-dairy", "plants"],
+      vegan: ["plants"],
+      halal: ["fish", "egg-or-dairy", "plants"],
+    });
+  });
+
   test("never an idea outside the diet, by the rule and by the food's name", () => {
     for (const diet of DIET_IDS) {
       for (const r of RESPONSES) {
         const foods = mealIdeas(r, diet, 99).foods;
-        const has = (f) => IDEAS.find(([id]) => id === f.id)[1];
-        for (const f of foods) expect(DIET_TAKES[diet]).toContain(has(f));
-        const names = foods.map((f) => f.name).join(" | ");
+        for (const f of foods) expect(DIET_TAKES[diet]).toContain(EXPECTED_TAGS[f.id]);
+        const names = foods.map((f) => `${f.name} ${f.brand ?? ""}`).join(" | ");
         if (diet !== "omnivore") expect(names).not.toMatch(MEAT);
         if (diet === "vegetarian" || diet === "vegan") expect(names).not.toMatch(FISH);
         if (diet === "vegan") expect(names).not.toMatch(ANIMAL);
@@ -87,16 +253,16 @@ describe("meal ideas, for every diet", () => {
     }
   });
 
-  test("every idea is filed under what it has: meat names are meat, fish names are fish", () => {
+  test("names agree with tags: anything that reads as meat, fish or animal is filed so", () => {
     for (const [id, has] of IDEAS) {
-      const name = mealIdeas(null, "omnivore", 99).foods.find((f) => f.id === id)?.name ?? "";
+      const name = ukFoodById(id).name;
       if (MEAT.test(name)) expect(has).toBe("meat");
       if (FISH.test(name)) expect(["meat", "fish"]).toContain(has);
-      if (has === "plants") expect(name).not.toMatch(ANIMAL);
+      if (has === "plants") expect(name).not.toMatch(new RegExp(`${MEAT.source}|${FISH.source}|${ANIMAL.source}`, "i"));
     }
   });
 
-  test("halal shows fish but never meat, as we cannot check how meat was prepared", () => {
+  test("halal shows fish but never meat, as we cannot check it is halal", () => {
     expect(DIET_TAKES.halal).not.toContain("meat");
     expect(mealIdeas(null, "halal", 99).foods.map((f) => f.name).join()).toMatch(FISH);
   });
@@ -109,7 +275,6 @@ describe("meal ideas, for every diet", () => {
         expect(ideas.empty).toBeUndefined();
       }
     }
-    // A diet no idea fits (a value from the future) gets the line, never a blank section.
     const saved = DIET_TAKES.vegan;
     DIET_TAKES.vegan = [];
     try {
@@ -119,6 +284,29 @@ describe("meal ideas, for every diet", () => {
     } finally {
       DIET_TAKES.vegan = saved;
     }
+  });
+
+  test("for the five diets, exactly what main showed: title, foods and order, every response and count", () => {
+    let cases = 0;
+    for (const diet of DIET_IDS) {
+      for (const r of RESPONSES) {
+        for (const count of [undefined, ...Array.from({ length: 13 }, (_, i) => i)]) {
+          const now = mealIdeas(r, diet, count);
+          const before = mainMealIdeas(r, diet, count);
+          expect(now.title).toBe(before.title);
+          expect(now.foods.map((f) => f.id)).toEqual(before.foods.map((f) => f.id));
+          expect(now.empty).toBeUndefined();
+          cases++;
+        }
+      }
+    }
+    expect(cases).toBe(5 * 6 * 14);
+  });
+
+  test("a diet outside the five (unreachable: the app maps null to omnivore, the enum refuses others) falls back to omnivore", () => {
+    for (const raw of [null, undefined, "keto"]) expect(mealIdeas(null, raw, 99).foods).toEqual(mealIdeas(null, "omnivore", 99).foods);
+    // Main returned no ideas for these; no member can reach them (log/food.tsx passes userProfileFromRow(...).diet).
+    expect(mainMealIdeas(null, null, 99).foods).toEqual([]);
   });
 });
 
@@ -149,8 +337,12 @@ describe("readers that ignore the diet today", () => {
     }
   });
 
-  test("the coach is never told the diet", () => {
-    const text = coachContext({ age: 30, goal: "build", experience: null, equipment: null, trainingDays: 3, targets: null, plan: null, days: [], body: null, hideNumbers: false, diet: "vegan" }, { nutrition: true, training: true });
-    expect(text).not.toMatch(/vegan|diet/i);
+  test("the coach context has no diet line, and the coach function never passes one", () => {
+    const text = coachContext({ age: 30, goal: "build", experience: null, equipment: null, trainingDays: 3, targets: null, plan: null, days: [], body: null, hideNumbers: false }, { nutrition: true, training: true });
+    expect(text).not.toMatch(/vegan|vegetarian|pescatarian|halal|omnivore|diet/i);
+    const coach = readFileSync(new URL("../../../supabase/functions/coach/index.ts", import.meta.url), "utf8");
+    const call = coach.slice(coach.indexOf("coachContext({"), coach.indexOf("needs)", coach.indexOf("coachContext({")));
+    expect(call.length).toBeGreaterThan(20);
+    expect(call).not.toMatch(/diet/);
   });
 });

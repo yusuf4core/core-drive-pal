@@ -1,11 +1,12 @@
-// The Diet picker (X10 stage 1, behind FEATURES.dietSetting): five choices, a mark on the saved one, saved on the tap.
-// It only renders and dispatches. The choices, words and “Not set” rule are packages/core/src/diet.ts; what saving
-// does is up to the caller (the real screen saves to the account, the preview keeps it in memory), so the same view is
-// shown in both. A failed save puts the old choice back and says so under the list.
+// The Diet picker (X10 stage 1, behind FEATURES.dietSetting): five choices, a mark on the chosen one, saved on the tap.
+// It only renders and dispatches. The choices, words and save rules are packages/core/src/diet.ts (dietSaveStep: one
+// save at a time, the latest tap counts, a failure falls back to what the server last confirmed). What saving does is
+// up to the caller (the real screen saves to the account, the preview keeps it in memory), so the same view shows in
+// both. The error sits above the list, so it is in view even at the largest text size on a small phone.
 import { t } from "@/lib/i18n";
-import { dietChoices, dietFooter, shouldSaveDiet } from "@4core/core/diet";
+import { dietChoices, dietFooter, dietIdeasHint, dietNotListedLine, dietSaveStart, dietSaveStep } from "@4core/core/diet";
 import type { DietType } from "@4core/core/goals";
-import { useEffect, useState } from "react";
+import { useEffect, useReducer } from "react";
 import { View } from "react-native";
 import { haptic } from "@/lib/haptics";
 import { ListGroup, ListRow, space, Text, useAnnounce } from "@/ui";
@@ -13,43 +14,60 @@ import { ListGroup, ListRow, space, Text, useAnnounce } from "@/ui";
 type Props = {
   /** The saved value as the account has it: null until the member chooses. */
   value: string | null;
+  /** Their answer to How your body responds: ideas only show once it is answered. */
+  response: string | null;
   /** Saves the choice. Throws if it could not. */
   onSave: (diet: DietType) => Promise<void>;
 };
 
-export function DietPicker({ value, onSave }: Props) {
-  // What the list shows: the tap at once, then the saved value (or the old one back if the save failed).
-  const [shown, setShown] = useState<string | null>(value);
-  const [failed, setFailed] = useState(0);
-  useEffect(() => setShown(value), [value]);
-  const error = failed > 0 ? t("diet:couldNotSave") : null;
-  const { region } = useAnnounce(error, { attempt: failed });
+export function DietPicker({ value, response, onSave }: Props) {
+  const [s, dispatch] = useReducer(dietSaveStep, value, dietSaveStart);
+  useEffect(() => dispatch({ type: "loaded", diet: value }), [value]);
 
-  const pick = async (next: DietType) => {
-    if (!shouldSaveDiet(shown, next)) return;
-    const before = shown;
-    haptic.selection();
-    setShown(next);
-    setFailed(0);
-    try {
-      await onSave(next);
-    } catch {
-      setShown(before);
-      setFailed((n) => n + 1);
-    }
-  };
+  // Sends each save the rules start, once, and answers it by its number.
+  useEffect(() => {
+    if (s.inFlight === null) return;
+    const request = s.sent;
+    const diet = s.inFlight;
+    onSave(diet).then(
+      () => dispatch({ type: "saved", request, diet }),
+      () => dispatch({ type: "failed", request }),
+    );
+    // Only a new request number starts a save.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s.sent]);
 
-  const footer = dietFooter(shown);
+  const error = s.error ? t("diet:couldNotSave") : null;
+  const { region } = useAnnounce(error, { attempt: s.failures });
+  const hint = dietIdeasHint(response);
+  const footer = dietFooter(s.shown);
+
   return (
     <View style={{ gap: space.sm }}>
-      <Text variant="body" tone="muted" style={{ paddingHorizontal: space.xs }}>{t("diet:reason")}</Text>
+      <View style={{ gap: space.xs, paddingHorizontal: space.xs }}>
+        <Text variant="body" tone="muted">{t("diet:reason")}</Text>
+        {hint ? <Text variant="body" tone="muted">{hint}</Text> : null}
+        {error ? <Text variant="body" tone="danger">{error}</Text> : null}
+      </View>
       <ListGroup>
         {dietChoices().map((d) => (
-          <ListRow key={d.id} label={d.label} detail={d.detail} selected={shown === d.id} onPress={() => void pick(d.id)} />
+          <ListRow
+            key={d.id}
+            label={d.label}
+            detail={d.detail}
+            selected={s.shown === d.id}
+            onPress={() => {
+              if (d.id === s.shown) return;
+              haptic.selection();
+              dispatch({ type: "tap", diet: d.id });
+            }}
+          />
         ))}
       </ListGroup>
-      {error ? <Text variant="caption" tone="danger" style={{ paddingHorizontal: space.xs }}>{error}</Text> : null}
-      {footer ? <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>{footer}</Text> : null}
+      <View style={{ gap: space.xs, paddingHorizontal: space.xs }}>
+        {footer ? <Text variant="caption" tone="muted">{footer}</Text> : null}
+        <Text variant="caption" tone="muted">{dietNotListedLine()}</Text>
+      </View>
       {region}
     </View>
   );

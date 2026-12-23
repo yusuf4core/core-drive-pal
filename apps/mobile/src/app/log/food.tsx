@@ -2,6 +2,7 @@ import { t as tx } from "@/lib/i18n";
 import { searchCatalogue, searchOff } from "@4core/api";
 import { localDateKey } from "@4core/core/data";
 import { isBodyResponse } from "@4core/core/body-response";
+import { mealIdeasShown } from "@4core/core/diet";
 import { userProfileFromRow } from "@4core/core/game-replay";
 import { mealIdeas } from "@4core/core/meal-ideas";
 import { UK_FOODS, nutrientsForItem, searchLocalFoods, type FoodItem } from "@4core/core/foods";
@@ -14,10 +15,12 @@ import { Search, Trash2 } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
+import { DietIdeasLink } from "@/components/diet/DietIdeasLink";
 import { MealChips } from "@/components/fuel/MealChips";
 import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
 import { useFoodLog, useFuelActions, useSavedFoods, useSavedMeals } from "@/data/fuel";
 import { useProfile } from "@/data/queries";
+import { FEATURES } from "@/lib/features";
 import { openConfirm } from "@/lib/log-draft";
 import { db } from "@/lib/supabase";
 import { useFormat } from "@/lib/units";
@@ -107,7 +110,7 @@ function SearchTab({ meal, initial }: { meal: MealType; initial: string }) {
   const open = (h: Hit) => openConfirm({ drafts: [h.entry ? draftFromEntry(h.entry, "search") : draftFromFood(h.food, "search", { shared: h.shared })], meal, date: today });
   const { data: profile } = useProfile();
   const response = isBodyResponse(profile?.body_response) ? profile.body_response : null;
-  const ideas = useMemo(() => (response && response !== "not-sure" && profile ? mealIdeas(response, userProfileFromRow(profile).diet) : null), [response, profile]);
+  const ideas = useMemo(() => (response && mealIdeasShown(response) && profile ? mealIdeas(response, userProfileFromRow(profile).diet) : null), [response, profile]);
   const staples = UK_FOODS.slice(0, 12).map((f): Hit => ({ food: f, shared: true }));
   const results: Hit[] = q ? (remote.q === q ? remote.items.map((f) => ({ food: f, shared: !f.id.startsWith("saved:") })) : []) : staples;
 
@@ -128,6 +131,7 @@ function SearchTab({ meal, initial }: { meal: MealType; initial: string }) {
           <SectionLabel>{ideas.title}</SectionLabel>
           {ideas.foods.map((f) => <FoodHit key={`i-${f.id}`} hit={{ food: f, shared: true }} onPress={() => open({ food: f, shared: true })} />)}
           {ideas.empty ? <Text tone="muted">{ideas.empty}</Text> : null}
+          {FEATURES.dietSetting ? <DietIdeasLink diet={profile?.diet} onPress={() => router.push("/log/diet")} /> : null}
         </View>
       ) : null}
       <View style={{ gap: space.sm }}>

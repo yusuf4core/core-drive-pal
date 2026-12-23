@@ -233,6 +233,8 @@ function RootStack() {
           <Stack.Screen name="log/water" options={sheet(c, [0.6, 1])} />
           <Stack.Screen name="log/sleep" options={sheet(c, [0.55, 1])} />
           <Stack.Screen name="log/weight" options={sheet(c, [0.5, 1])} />
+          {/* X10: the Diet picker over Log food. Only reachable while FEATURES.dietSetting is on. */}
+          <Stack.Screen name="log/diet" options={sheet(c, [1])} />
           <Stack.Screen name="body/index" />
           <Stack.Screen name="body/add" options={sheet(c, [1])} />
           <Stack.Screen name="body/target" options={sheet(c, [1])} />
