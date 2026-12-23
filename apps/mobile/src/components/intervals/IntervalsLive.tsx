@@ -18,9 +18,11 @@ import { HexRing } from "@/components/HexRing";
 import { Button, space, Text, useColours } from "@/ui";
 import { SpokenCue, type Cue } from "@/ui/spoken-cue";
 
-export function IntervalsLive({ moment, paused, cue, onPause, onSkip, onFinish }: {
+export function IntervalsLive({ moment, paused, cue, notice = null, onPause, onSkip, onFinish }: {
   moment: IntervalMoment;
   paused: boolean;
+  /** One line after coming back to switches missed (awayLine in core), until the next change. */
+  notice?: string | null;
   /** The line a screen reader says at each change, once. */
   cue: Cue | null;
   onPause: () => void;
@@ -61,6 +63,7 @@ export function IntervalsLive({ moment, paused, cue, onPause, onSkip, onFinish }
         </View>
         <Text variant="bodyStrong" align="center" maxFontSizeMultiplier={big ? 1.3 : undefined}>{paused ? pausedLine(moment.phase) : phaseLine(moment.phase)}</Text>
         <Text tone="muted" align="center" maxFontSizeMultiplier={big ? 1.3 : undefined}>{nextLine(moment)}</Text>
+        {notice ? <Text variant="caption" tone="muted" align="center" maxFontSizeMultiplier={big ? 1.3 : undefined}>{notice}</Text> : null}
       </ScrollView>
       <View style={{ paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: Math.max(insets.bottom, space.md), gap: space.xs, borderTopWidth: 1, borderTopColor: c.border }}>
         <Button

@@ -48,6 +48,19 @@ export function matchText(prog: Pick<Programme, "id"> | null, day: ProgrammeDay 
   return prog ? t("plan:ownSessions.anExtraSessionItStill") : t("plan:ownSessions.itCountsTowardsYourTraining");
 }
 
+/**
+ * The minutes a timer hands to Log a session, as they will be saved: ownSessionEntry never saves under 5 or over 300,
+ * so the sheet starts on that, and `raised` says the timer counted less than the shortest session logged. Nothing
+ * saved or scored changes: the member sees the number before saving instead of after.
+ */
+export function timedSessionMinutes(raw: unknown): { minutes: number; timed: number; raised: boolean } | null {
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  const timed = Math.max(1, Math.round(n));
+  const minutes = Math.min(OWN_MINUTES[1], Math.max(OWN_MINUTES[0], timed));
+  return { minutes, timed, raised: timed < OWN_MINUTES[0] };
+}
+
 export function ownMinutesError(minutes: number): string | null {
   if (!Number.isFinite(minutes) || minutes < OWN_MINUTES[0]) return t("plan:ownSessions.atLeastMinutes", { value: OWN_MINUTES[0] });
   return minutes > OWN_MINUTES[1] ? t("plan:ownSessions.minutesAtMost", { value: OWN_MINUTES[1] }) : null;
@@ -58,6 +71,8 @@ export type OwnSessionInput = {
   /** What it was: an own kind, or the plan's cardio session. */
   exerciseId: string;
   title: string;
+  /** The name on the session’s one exercise, when the screen that filled it in gave one (the intervals timer). */
+  exerciseName?: string | null;
   minutes: number;
   effort: Effort;
   distanceKm?: number | null;
@@ -83,7 +98,7 @@ export function ownSessionEntry(input: OwnSessionInput): WorkoutEntry {
     durationMin: minutes,
     volumeKg: 0,
     prs: [],
-    exercises: [{ exerciseId: input.exerciseId, name: ex?.name ?? input.title, isLower: ex?.isLower ?? false, ...(km ? { note: t("plan:ownSessions.km", { km }) } : {}), sets: [{ weightKg: 0, reps: minutes, rpe: EFFORTS.find((e) => e.id === input.effort)!.rpe, done: true, setType: "working", completedAt: input.now }] }],
+    exercises: [{ exerciseId: input.exerciseId, name: input.exerciseName || (ex?.name ?? input.title), isLower: ex?.isLower ?? false, ...(km ? { note: t("plan:ownSessions.km", { km }) } : {}), sets: [{ weightKg: 0, reps: minutes, rpe: EFFORTS.find((e) => e.id === input.effort)!.rpe, done: true, setType: "working", completedAt: input.now }] }],
     startedAt: input.now - minutes * 60_000,
     finishedAt: input.now,
     plannedSets: 1,
@@ -104,7 +119,7 @@ export function isOwnDay(day: Pick<ProgrammeDay, "exercises">): boolean {
   return day.exercises.length > 0 && day.exercises.every((e) => e.id.startsWith("sport-"));
 }
 
-export type SessionPrefill = { kind: OwnKind | null; effort: Effort | null; title: string | null };
+export type SessionPrefill = { kind: OwnKind | null; effort: Effort | null; title: string | null; fromIntervals: boolean };
 
 /** Titles another screen may ask for, by key. The words come from the language files, never from the link. */
 const PREFILL_TITLES: Readonly<Record<string, () => string>> = { intervals: () => t("intervals:setup.logTitle") };
@@ -113,11 +128,12 @@ const PREFILL_TITLES: Readonly<Record<string, () => string>> = { intervals: () =
  * What another screen may fill in on Log a session, from its route parameters: the kind, the effort and a title key
  * (the intervals timer sends “other”, “hard” and “intervals”). Anything missing or unknown is null, so the sheet
  * starts as it always has, and no text from a link ever becomes a title. The title is used only while the kind it
- * came with is still picked.
+ * came with is still picked. `from: "intervals"` marks the intervals timer (planned day or not), so the sheet shows
+ * the minutes as they will be saved and the toast says them.
  */
-export function sessionPrefill(p: { kind?: unknown; effort?: unknown; title?: unknown }): SessionPrefill {
+export function sessionPrefill(p: { kind?: unknown; effort?: unknown; title?: unknown; from?: unknown }): SessionPrefill {
   const kind = OWN_KINDS.find((k) => k.id === p.kind)?.id ?? null;
   const effort = EFFORTS.find((e) => e.id === p.effort)?.id ?? null;
   const title = typeof p.title === "string" && Object.prototype.hasOwnProperty.call(PREFILL_TITLES, p.title) ? PREFILL_TITLES[p.title]!() : null;
-  return { kind, effort, title: kind ? title : null };
+  return { kind, effort, title: kind ? title : null, fromIntervals: p.from === "intervals" };
 }

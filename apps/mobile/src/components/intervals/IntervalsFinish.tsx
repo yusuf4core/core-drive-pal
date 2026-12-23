@@ -10,8 +10,10 @@ import { ZonesCard } from "@/components/intervals/ZonesCard";
 import { Button, radius, space, Text, useColours } from "@/ui";
 import { spokenDuration } from "@4core/core/run-cues";
 
-export function IntervalsFinish({ summary, zones, zonesFromAge = false, onSave, onClose }: {
+export function IntervalsFinish({ summary, zones, zonesFromAge = false, logsAs = null, onSave, onClose }: {
   summary: IntervalSummary;
+  /** The line when the minutes saved will be more than the timer counted (the shortest session logged). */
+  logsAs?: string | null;
   zones: ZoneRow[] | null;
   /** True only when 4Core worked the zones out from the member's age. */
   zonesFromAge?: boolean;
@@ -32,6 +34,10 @@ export function IntervalsFinish({ summary, zones, zonesFromAge = false, onSave, 
           {summary.roundsDone < summary.rounds ? <Stat label={t("intervals:finish.rounds")} value={t("intervals:finish.roundsValue", { done: summary.roundsDone, rounds: summary.rounds })} /> : null}
           <Stat label={t("intervals:finish.work")} value={formatClock(summary.workSec)} spoken={spokenDuration(summary.workSec)} />
           <Stat label={t("intervals:finish.total")} value={formatClock(summary.totalSec)} spoken={spokenDuration(summary.totalSec)} />
+        </View>
+        <View style={{ gap: space.xxs }}>
+          <Text variant="caption" tone="muted">{t("intervals:finish.totalNote")}</Text>
+          {logsAs ? <Text variant="caption" tone="muted">{logsAs}</Text> : null}
         </View>
         {zones ? <ZonesCard rows={zones} fromAge={zonesFromAge} /> : null}
       </ScrollView>

@@ -1,24 +1,29 @@
-// The intervals timer: set up, run, finish. Opened from + Log (Intervals timer) or a planned intervals session
-// (?dayId=), behind FEATURES.cardioIntervals. All the rules are packages/core/src/intervals.ts; this screen keeps the
-// clock (read from Date.now(), never counted from ticks, so it is right after the background), says each change once
-// and hands the minutes to Log a session, the same path as the plain session timer.
+// The intervals timer: set up, get ready, run, finish. Opened from + Log (Intervals timer) or a planned intervals
+// session (?dayId=), behind FEATURES.cardioIntervals. All the rules are packages/core/src/intervals.ts; this screen keeps
+// the clock (read from Date.now(), never counted from ticks, so it is right after the background), says each change
+// once and hands the minutes to Log a session, the same path as the plain session timer. However it was opened, a
+// session on a day with an intervals session planned and not yet done counts for that day (todaysIntervalsDay in core).
 import { t } from "@/lib/i18n";
 import {
-  askToFinish, clampSetup, INTERVAL_DEFAULTS, keepGoing, intervalAt, intervalCue, intervalsForDay, intervalsSummary, intervalVoiceOn, isRunDone, observeIntervals,
-  pauseIntervals, positionMs, resumeIntervals, skipPart, startIntervals, type IntervalMoment, type IntervalRun, type IntervalSetup,
+  askToFinish, awayLine, clampSetup, countdownLeft, firstPartLine, INTERVAL_DEFAULTS, keepGoing, intervalAt, intervalCue, intervalsForDay, intervalsSummary, intervalVoiceOn,
+  isRunDone, observeIntervals, partsPassed, pauseIntervals, planTimeLine, positionMs, READY_SEC, resumeIntervals, skipPart, startIntervals, todaysIntervalsDay,
+  type IntervalMoment, type IntervalRun, type IntervalSetup,
 } from "@4core/core/intervals";
+import { timedSessionMinutes } from "@4core/core/own-sessions";
 import { Redirect, router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Alert, AppState } from "react-native";
+import { IntervalsCountdown } from "@/components/intervals/IntervalsCountdown";
 import { IntervalsFinish } from "@/components/intervals/IntervalsFinish";
 import { IntervalsLive } from "@/components/intervals/IntervalsLive";
 import { IntervalsSetup } from "@/components/intervals/IntervalsSetup";
 import { useAge } from "@/data/body";
-import { useActivePlan } from "@/data/queries";
+import { useActivePlan, useWeekWorkouts } from "@/data/queries";
 import { useCelebrationSound } from "@/lib/celebration-sound";
 import { FEATURES } from "@/lib/features";
 import { haptic } from "@/lib/haptics";
-import { useIntervalsHint } from "@/lib/intervals-hint";
+import { useIntervalsHint, useLastIntervals } from "@/lib/intervals-hint";
+import { useWeekSetting } from "@/lib/prefs";
 import { speakRunCues, useRunCues } from "@/lib/run-cues";
 import type { Cue } from "@/ui/spoken-cue";
 
@@ -30,30 +35,40 @@ export default function IntervalsScreen() {
 function IntervalsFlow() {
   const { dayId } = useLocalSearchParams<{ dayId?: string }>();
   const plan = useActivePlan();
-  const day = dayId ? (plan.data?.programme.days.find((d) => d.id === dayId) ?? null) : null;
+  const week = useWeekWorkouts();
+  const weekSetting = useWeekSetting();
+  const planned = dayId ? (plan.data?.programme.days.find((d) => d.id === dayId) ?? null) : null;
+  // Opened from + Log: today's planned intervals, if there is one not done yet, so it counts for the plan's day.
+  const today = !dayId && plan.data ? todaysIntervalsDay(plan.data.programme, week.data ?? [], new Date(), plan.data.plan.created_at, weekSetting) : null;
+  const day = planned ?? today;
   const age = useAge();
   const [hint, hintSeen] = useIntervalsHint();
+  const [lastSetup, rememberSetup] = useLastIntervals();
   const voice = intervalVoiceOn({ spokenSplits: useRunCues(), sounds: useCelebrationSound() });
 
   const [edited, setEdited] = useState<IntervalSetup | null>(null);
   // Fixed when Start is tapped: a plan refetch or the age loading later never changes a session that is going.
   const [started, setStarted] = useState<IntervalSetup | null>(null);
-  const setup = started ?? clampSetup(edited ?? (day && intervalsForDay(day)) ?? INTERVAL_DEFAULTS, age);
+  const setup = started ?? clampSetup(edited ?? (day && intervalsForDay(day)) ?? lastSetup ?? INTERVAL_DEFAULTS, age);
+  // Start opens 3, 2, 1 (READY_SEC); the session itself starts at readyAt, from the clock.
+  const [readyAt, setReadyAt] = useState<number | null>(null);
   const [run, setRun] = useState<IntervalRun | null>(null);
   const [endedAt, setEndedAt] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [cue, setCue] = useState<Cue | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const last = useRef<IntervalMoment | null>(null);
 
+  const counting = readyAt !== null && run === null;
   const running = run !== null && endedAt === null;
   const paused = run?.pausedAt != null;
-  // Look at the clock a few times a second while going, and at once when the app comes back to the front.
+  // Look at the clock a few times a second while getting ready or going, and at once when the app comes back.
   useEffect(() => {
-    if (!running || paused) return;
+    if (!counting && (!running || paused)) return;
     const look = () => {
       const at = Date.now();
       setNow(at);
-      setRun((r) => (r ? observeIntervals(r, at) : r));
+      setRun((r) => (r ? observeIntervals(r, at) : readyAt !== null && at >= readyAt ? startIntervals(readyAt) : r));
     };
     const id = setInterval(look, 250);
     const sub = AppState.addEventListener("change", (s) => s === "active" && look());
@@ -61,15 +76,24 @@ function IntervalsFlow() {
       clearInterval(id);
       sub.remove();
     };
-  }, [running, paused]);
+  }, [counting, running, paused, readyAt]);
+
+  // A tap each second of the countdown (the first came with Start).
+  const left = readyAt !== null && run === null ? countdownLeft(readyAt, now) : null;
+  useEffect(() => {
+    if (left !== null && left > 0 && left < READY_SEC) haptic.selection();
+  }, [left]);
 
   const moment = run ? intervalAt(setup, positionMs(run, endedAt ?? now)) : null;
-  // Each change, once: a haptic, a line for the screen reader and, only with both switches on, the voice.
+  // Each change, once: a haptic, a line for the screen reader and, only with both switches on, the voice. Coming back
+  // to more than one change missed also shows how many went by.
   useEffect(() => {
     if (!running || !moment) return;
     const said = intervalCue(last.current, moment, run ? intervalsSummary(setup, run, now).roundsDone : undefined);
+    const passed = partsPassed(last.current, moment);
     last.current = moment;
     if (!said) return;
+    setNotice(awayLine(passed));
     if (said.kind === "done") haptic.success();
     else haptic.change();
     setCue({ text: said.text, id: Date.now() });
@@ -83,11 +107,14 @@ function IntervalsFlow() {
 
   const start = () => {
     hintSeen();
+    rememberSetup(setup);
     const at = Date.now();
     last.current = null;
     setStarted(setup);
-    setRun(startIntervals(at));
+    setReadyAt(at + READY_SEC * 1000);
     setNow(at);
+    setCue({ text: t("intervals:ready.cue"), id: at });
+    haptic.selection();
   };
   const togglePause = () => {
     haptic.selection();
@@ -130,12 +157,14 @@ function IntervalsFlow() {
 
   const finished = run !== null && (endedAt !== null || isRunDone(setup, run, now));
   const summary = run && finished ? intervalsSummary(setup, run, endedAt ?? now) : null;
+  // The minutes as Log a session will save them (never under the shortest session logged), said before saving.
+  const logged = summary ? timedSessionMinutes(summary.minutes) : null;
   const save = () => {
     if (!summary) return;
-    // The same hand-over as the session timer: Log a session, with the minutes counted and the planned day if any. It
-    // starts at Hard and, with no planned day, as “Something else” titled Intervals (sessionPrefill in core). The XP is
-    // the same as for any session of those minutes.
-    router.replace({ pathname: "/log/session", params: { ...(day ? { dayId: day.id } : { kind: "other", title: "intervals" }), effort: "hard", minutes: String(summary.minutes) } });
+    // The same hand-over as the session timer: Log a session, with the minutes counted. With a planned day (opened from
+    // it, or today's open intervals) it is that day; with none, “Something else” titled Intervals (sessionPrefill in
+    // core). It starts at Hard. The XP is the same as for any session of those minutes.
+    router.replace({ pathname: "/log/session", params: { ...(day ? { dayId: day.id } : { kind: "other", title: "intervals" }), effort: "hard", minutes: String(summary.minutes), from: "intervals" } });
   };
   const close = () =>
     Alert.alert(t("intervals:finish.closeTitle"), t("intervals:finish.closeBody"), [
@@ -143,16 +172,19 @@ function IntervalsFlow() {
       { text: t("intervals:finish.closeConfirm"), style: "destructive", onPress: () => router.back() },
     ]);
 
+  const going = run !== null || readyAt !== null;
   return (
     <>
-      <Stack.Screen options={{ title: summary ? t("intervals:finish.title") : (day?.title ?? t("intervals:setup.title")), headerBackVisible: !run, gestureEnabled: !run }} />
+      <Stack.Screen options={{ title: summary ? t("intervals:finish.title") : (day?.title ?? t("intervals:setup.title")), headerBackVisible: !going, gestureEnabled: !going }} />
       {summary ? (
         // Zones need a live heart rate, which no watch gives yet: null, so nothing is drawn.
-        <IntervalsFinish summary={summary} zones={null} onSave={save} onClose={close} />
+        <IntervalsFinish summary={summary} zones={null} logsAs={logged?.raised ? t("intervals:finish.logsAs", { minutes: logged.minutes }) : null} onSave={save} onClose={close} />
       ) : run && moment ? (
-        <IntervalsLive moment={moment} paused={paused} cue={cue} onPause={togglePause} onSkip={skip} onFinish={finishEarly} />
+        <IntervalsLive moment={moment} paused={paused} cue={cue} notice={notice} onPause={togglePause} onSkip={skip} onFinish={finishEarly} />
+      ) : left !== null ? (
+        <IntervalsCountdown left={Math.max(1, left)} firstLine={firstPartLine(setup)} cue={cue} />
       ) : (
-        <IntervalsSetup setup={setup} age={age} planTitle={day?.title ?? null} hint={hint} onHintSeen={hintSeen} onChange={setEdited} onStart={start} />
+        <IntervalsSetup setup={setup} age={age} planTitle={day?.title ?? null} planNote={day ? planTimeLine(day, setup) : null} hint={hint} onHintSeen={hintSeen} onChange={setEdited} onStart={start} />
       )}
     </>
   );

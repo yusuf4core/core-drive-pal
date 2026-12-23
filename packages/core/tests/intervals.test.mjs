@@ -3,10 +3,11 @@ import {
   askToFinish, canNudgeUp, canSkip, clampSetup, keepGoing, INTERVAL_DEFAULTS, intervalAt, intervalCue, intervalsForDay, intervalsSummary, intervalsTotalSec, intervalVoiceOn,
   isRunDone, liveFields, maxHeartRate, maxRounds, nextLine, nudgeSeconds, nudgeSetup, observeIntervals, partLength, pauseIntervals, pausedLine, phaseLine,
   phaseWord, positionMs, resumeIntervals, roundLine, runningMs, setupLine, skipPart, startIntervals, targetZones, timeInZones, zoneFor, zoneRows,
-  REST_LIMITS, WORK_LIMITS,
+  REST_LIMITS, WORK_LIMITS, READY_SEC, awayLine, countdownLeft, firstPartLine, partsPassed, planTimeLine, readSavedSetup, roundsDropLine, todaysIntervalsDay,
 } from "../src/intervals.ts";
 import { quickCardioPlan, cardioEntryId } from "../src/cardio-entry.ts";
-import { EFFORTS, OWN_KINDS, ownSessionEntry, sessionPrefill } from "../src/own-sessions.ts";
+import { EFFORTS, OWN_KINDS, OWN_MINUTES, matchOwnSession, ownSessionEntry, sessionPrefill, timedSessionMinutes } from "../src/own-sessions.ts";
+import { weekSchedule } from "../src/week-schedule.ts";
 import { replayGame, replayInputFromRows } from "../src/game-replay.ts";
 import { t } from "../src/i18n.ts";
 import { buildEnginePlan, CARDIO_CHOICES, defaultPlanAnswers, EVENT_IDS } from "../src/plan-engine.ts";
@@ -25,21 +26,34 @@ describe("setup", () => {
     expect(intervalsTotalSec(S)).toBe(8 * 60 + 7 * 30);
     expect(intervalsTotalSec({ workSec: 20, restSec: 10, rounds: 1 })).toBe(20);
   });
-  it("steps in 15 seconds, then 30, then a minute, inside the limits", () => {
+  it("steps in 10 seconds up to a minute, then 15, 30 and a minute, inside the limits", () => {
     expect(nudgeSeconds(60, 1, WORK_LIMITS)).toBe(75);
-    expect(nudgeSeconds(60, -1, WORK_LIMITS)).toBe(45);
+    expect(nudgeSeconds(60, -1, WORK_LIMITS)).toBe(50);
+    // 20 and 40 seconds can be picked (the novice test wanted 20).
+    expect(nudgeSeconds(10, 1, WORK_LIMITS)).toBe(20);
+    expect(nudgeSeconds(30, 1, WORK_LIMITS)).toBe(40);
+    expect(nudgeSeconds(20, -1, WORK_LIMITS)).toBe(10);
+    expect(nudgeSeconds(15, 1, REST_LIMITS)).toBe(20);
+    expect(nudgeSeconds(20, -1, REST_LIMITS)).toBe(15);
+    expect(nudgeSeconds(75, -1, WORK_LIMITS)).toBe(60);
     expect(nudgeSeconds(120, 1, WORK_LIMITS)).toBe(150);
     expect(nudgeSeconds(120, -1, WORK_LIMITS)).toBe(105);
     expect(nudgeSeconds(300, 1, WORK_LIMITS)).toBe(360);
     expect(nudgeSeconds(300, -1, WORK_LIMITS)).toBe(270);
     expect(nudgeSeconds(15, -1, WORK_LIMITS)).toBe(10);
     expect(nudgeSeconds(10, -1, WORK_LIMITS)).toBe(10);
+    // Going up a step at a time from 10 seconds reaches a minute in 5 taps and every planned length on the grid.
+    let v = 10;
+    const path = [v];
+    while (v < 120) path.push((v = nudgeSeconds(v, 1, WORK_LIMITS)));
+    expect(path).toEqual([10, 20, 30, 40, 50, 60, 75, 90, 105, 120]);
     expect(nudgeSeconds(600, 1, WORK_LIMITS)).toBe(660);
     expect(nudgeSeconds(1200, 1, WORK_LIMITS)).toBe(1200);
     expect(nudgeSeconds(15, -1, REST_LIMITS)).toBe(15);
     // An odd value from a plan steps to the grid.
-    expect(nudgeSeconds(50, 1, WORK_LIMITS)).toBe(60);
-    expect(nudgeSeconds(50, -1, WORK_LIMITS)).toBe(45);
+    expect(nudgeSeconds(45, 1, WORK_LIMITS)).toBe(50);
+    expect(nudgeSeconds(45, -1, WORK_LIMITS)).toBe(40);
+    expect(nudgeSeconds(100, -1, WORK_LIMITS)).toBe(90);
   });
   it("keeps rounds from 1 to 30", () => {
     expect(nudgeSetup({ ...S, rounds: 1 }, "rounds", -1, 30).rounds).toBe(1);
@@ -140,8 +154,15 @@ describe("where it is", () => {
   });
   it("says what comes next", () => {
     expect(nextLine(intervalAt(S, 0))).toBe("Next: rest 30 sec");
-    expect(nextLine(intervalAt(S, sec(61)))).toBe("Next: round 2, go 1 min");
+    expect(nextLine(intervalAt(S, sec(61)))).toBe("Next: round 2, 1 min hard");
     expect(nextLine(intervalAt(S, sec(7 * 90 + 1)))).toBe("Then you’re done.");
+    // The last 3 seconds of a part count down to the switch, on screen.
+    expect(nextLine(intervalAt(S, sec(57)))).toBe("Rest in 3");
+    expect(nextLine(intervalAt(S, sec(58.5)))).toBe("Rest in 2");
+    expect(nextLine(intervalAt(S, sec(89.2)))).toBe("Go in 1");
+    expect(nextLine(intervalAt(S, sec(56.9)))).toBe("Next: rest 30 sec");
+    // Not before the end: the last part still says “Then you’re done.”
+    expect(nextLine(intervalAt(S, sec(7 * 90 + 58)))).toBe("Then you’re done.");
     expect(roundLine(intervalAt(S, sec(91)))).toBe("Round 2 of 8");
     expect(roundLine(intervalAt(S, sec(7 * 90 + 1)))).toBe("Last round");
     // With no rest, one hard part runs into the next.
@@ -255,16 +276,18 @@ describe("skip and finish", () => {
 describe("logging it", () => {
   it("fills Log a session in only when asked, and leaves every other way in as it was", () => {
     // The plain session timer sends minutes and a day; + Log sends nothing. Neither fills anything in.
-    expect(sessionPrefill({})).toEqual({ kind: null, effort: null, title: null });
-    expect(sessionPrefill({ dayId: "d", minutes: "12" })).toEqual({ kind: null, effort: null, title: null });
+    expect(sessionPrefill({})).toEqual({ kind: null, effort: null, title: null, fromIntervals: false });
+    expect(sessionPrefill({ dayId: "d", minutes: "12" })).toEqual({ kind: null, effort: null, title: null, fromIntervals: false });
+    expect(sessionPrefill({ dayId: "d", minutes: "2", effort: "hard", from: "intervals" })).toEqual({ kind: null, effort: "hard", title: null, fromIntervals: true });
+    expect(sessionPrefill({ from: "Intervals" }).fromIntervals).toBe(false);
     // The intervals timer sends a key, never words: the words come from the language file.
-    expect(sessionPrefill({ kind: "other", effort: "hard", title: "intervals" })).toEqual({ kind: "other", effort: "hard", title: t("intervals:setup.logTitle") });
+    expect(sessionPrefill({ kind: "other", effort: "hard", title: "intervals" })).toEqual({ kind: "other", effort: "hard", title: t("intervals:setup.logTitle"), fromIntervals: false });
     expect(sessionPrefill({ kind: "other", title: "intervals" }).title).toBe("Intervals");
     // Unknown values, or a title without a kind, are dropped.
-    expect(sessionPrefill({ kind: "sofa", effort: "huge", title: "x" })).toEqual({ kind: null, effort: null, title: null });
+    expect(sessionPrefill({ kind: "sofa", effort: "huge", title: "x" })).toEqual({ kind: null, effort: null, title: null, fromIntervals: false });
     expect(sessionPrefill({ title: "intervals" }).title).toBeNull();
     expect(sessionPrefill({ kind: ["other"] }).kind).toBeNull();
-    for (const key of ["__proto__", "toString", "constructor", "hasOwnProperty"]) expect(sessionPrefill({ kind: key, effort: key, title: key })).toEqual({ kind: null, effort: null, title: null });
+    for (const key of ["__proto__", "toString", "constructor", "hasOwnProperty"]) expect(sessionPrefill({ kind: key, effort: key, title: key, from: key })).toEqual({ kind: null, effort: null, title: null, fromIntervals: false });
   });
   it("never takes words for the title from a link", () => {
     // Any text that is not a known key gives no title, so the sheet uses the kind's own name, as on main.
@@ -274,8 +297,8 @@ describe("logging it", () => {
   it("scores the same whatever the kind, effort or title: no scoring change", () => {
     // What game-sync replays for a session saved through Log a session: the same rows for every kind and effort.
     const now = Date.parse("2026-12-23T12:00:00Z");
-    const snapshot = (exerciseId, effort, title) => {
-      const e = ownSessionEntry({ id: "w", exerciseId, title, minutes: 12, effort, date: "2026-12-23", now: now - 3_600_000, programme: null, day: null, week: 1 });
+    const snapshot = (exerciseId, effort, title, exerciseName = null) => {
+      const e = ownSessionEntry({ id: "w", exerciseId, title, exerciseName, minutes: 12, effort, date: "2026-12-23", now: now - 3_600_000, programme: null, day: null, week: 1 });
       const row = {
         id: e.id, performed_on: e.date, prs: [], volume_kg: e.volumeKg, created_at: new Date(e.finishedAt).toISOString(), finished_at: new Date(e.finishedAt).toISOString(),
         planned_sets: e.plannedSets, programme_id: e.programmeId, day_id: e.dayId, title: e.title,
@@ -287,7 +310,7 @@ describe("logging it", () => {
     expect(plain.xp).toBeGreaterThan(0);
     for (const kind of OWN_KINDS)
       for (const effort of EFFORTS) {
-        const s = snapshot(kind.exerciseId, effort.id, kind.id === "other" ? "Intervals" : kind.label);
+        const s = snapshot(kind.exerciseId, effort.id, kind.id === "other" ? "Intervals" : kind.label, kind.id === "other" ? "Intervals" : null);
         expect({ xp: s.xp, level: s.level, weeklyXp: s.weeklyXp, streakDays: s.streakDays, badges: s.badges, days: s.days, ledger: s.ledger.map((l) => [l.type, l.amount, l.date]) })
           .toEqual({ xp: plain.xp, level: plain.level, weeklyXp: plain.weeklyXp, streakDays: plain.streakDays, badges: plain.badges, days: plain.days, ledger: plain.ledger.map((l) => [l.type, l.amount, l.date]) });
       }
@@ -312,6 +335,117 @@ describe("logging it", () => {
     // Asked while already paused: Keep going leaves it paused.
     const paused = askToFinish(pauseIntervals(r, sec(100)), sec(120));
     expect(keepGoing(paused, sec(130)).pausedAt).not.toBeNull();
+  });
+});
+
+describe("one coach: the timer counts for today's plan", () => {
+  // Wednesday 23 December 2026. A plan with intervals on Wednesday and Friday, and a club run on Monday.
+  const wed = new Date(2026, 11, 23, 18, 0);
+  const rounds = (id, dayLabel, title = "Intervals") => ({ id, dayLabel, title, estMinutes: 29, load: "high", exercises: [{ id: "run-minutes", name: "Run", sets: 4, reps: "2 min", targetRpe: 8, restSec: 90, isLower: true, alternatives: [] }] });
+  const steady = (id, dayLabel) => ({ id, dayLabel, title: "Easy run", estMinutes: 30, load: "low", exercises: [{ id: "run-minutes", name: "Run", sets: 1, reps: "30 min", targetRpe: 5, restSec: 0, isLower: true, alternatives: [] }] });
+  const prog = { id: "p", days: [steady("mon", "Mon"), rounds("wed", "Wed"), rounds("fri", "Fri", "Hill intervals")] };
+  const started = "2026-12-01T09:00:00Z";
+  it("finds today's planned intervals, not yet done, however the timer was opened", () => {
+    expect(todaysIntervalsDay(prog, [], wed, started)?.id).toBe("wed");
+    // It is the day weekSchedule calls today: the same schedule Today and Train > Plan read.
+    expect(weekSchedule(prog, [], wed, started).find((i) => i.day.id === "wed")?.status).toBe("today");
+  });
+  it("finds nothing once today's is done, on another day, or with no intervals today", () => {
+    expect(todaysIntervalsDay(prog, [{ id: "w1", programmeId: "p", dayId: "wed", date: "2026-12-23" }], wed, started)).toBeNull();
+    // Thursday: Friday's intervals are not today's, so the session is an extra, as before.
+    expect(todaysIntervalsDay(prog, [], new Date(2026, 11, 24, 9), started)).toBeNull();
+    // A steady run today is not a session the timer runs.
+    expect(todaysIntervalsDay({ id: "p", days: [steady("wed", "Wed")] }, [], wed, started)).toBeNull();
+    // Another plan's workout does not count.
+    expect(todaysIntervalsDay(prog, [{ id: "w1", programmeId: "other", dayId: "wed", date: "2026-12-23" }], wed, started)?.id).toBe("wed");
+  });
+  it("follows the own-session rule: the open day a session would stand in for", () => {
+    // matchOwnSession (Log a session) picks the open day that suits the kind, nearest today. On an intervals day a
+    // club run stands in for today's intervals run; the timer stands in for the same day.
+    expect(matchOwnSession(prog, [], "run", wed, started)?.id).toBe(todaysIntervalsDay(prog, [], wed, started)?.id);
+  });
+});
+
+describe("before saving: the minutes shown are the minutes saved", () => {
+  it("shows the shortest session logged when the timer counted less, and says so", () => {
+    expect(timedSessionMinutes("1")).toEqual({ minutes: 5, timed: 1, raised: true });
+    expect(timedSessionMinutes(1.18)).toEqual({ minutes: 5, timed: 1, raised: true });
+    expect(timedSessionMinutes("0.2")).toEqual({ minutes: 5, timed: 1, raised: true });
+    expect(timedSessionMinutes("12")).toEqual({ minutes: 12, timed: 12, raised: false });
+    expect(timedSessionMinutes("5")).toEqual({ minutes: 5, timed: 5, raised: false });
+    expect(timedSessionMinutes("999")).toEqual({ minutes: 300, timed: 999, raised: false });
+    for (const bad of [undefined, null, "", "x", "0", "-3", NaN, Infinity]) expect(timedSessionMinutes(bad)).toBeNull();
+    expect(t("intervals:log.raised", { timed: 1, minutes: 5 })).toBe("Your timer counted 1 min. The shortest session we log is 5 min, so it counts as 5 min.");
+  });
+  it("is exactly what ownSessionEntry saves, for every count a timer can give", () => {
+    // Core already never saves under 5 minutes. Saving the true time would change that rule (and what a session
+    // is worth), so the sheet shows the saved number instead: no rule, XP or streak change.
+    for (let raw = 0.1; raw < 400; raw += 0.7) {
+      const shown = timedSessionMinutes(raw);
+      const saved = ownSessionEntry({ id: "w", exerciseId: "sport-other", title: "Intervals", minutes: shown.minutes, effort: "hard", date: "2026-12-23", now: 0, programme: null, day: null, week: 1 }).durationMin;
+      const savedRaw = ownSessionEntry({ id: "w", exerciseId: "sport-other", title: "Intervals", minutes: raw, effort: "hard", date: "2026-12-23", now: 0, programme: null, day: null, week: 1 }).durationMin;
+      expect(saved).toBe(shown.minutes);
+      if (raw >= 1) expect(savedRaw).toBe(shown.minutes);
+    }
+    expect(OWN_MINUTES[0]).toBe(5);
+  });
+  it("names the exercise as the sheet did, only when asked", () => {
+    const base = { id: "w", exerciseId: "sport-other", title: "Intervals", minutes: 12, effort: "hard", date: "2026-12-23", now: 0, programme: null, day: null, week: 1 };
+    expect(ownSessionEntry({ ...base, exerciseName: "Intervals" }).exercises[0].name).toBe("Intervals");
+    // Every other caller sends none, and keeps the exercise's own name, as on main.
+    expect(ownSessionEntry(base).exercises[0].name).toBe(ownSessionEntry({ ...base, exerciseName: null }).exercises[0].name);
+    expect(ownSessionEntry(base).exercises[0].name).not.toBe("Intervals");
+  });
+});
+
+describe("small fixes from the novice test", () => {
+  it("counts down 3, 2, 1 before the first Go", () => {
+    expect(READY_SEC).toBe(3);
+    expect([0, 1, 999, 1000, 1500, 2000, 2999, 3000, 3500].map((ms) => countdownLeft(3000, ms))).toEqual([3, 3, 3, 2, 2, 1, 1, 0, 0]);
+    // A clock set back during the countdown never shows more than 3.
+    expect(countdownLeft(3000, -60_000)).toBe(3);
+    expect(firstPartLine(S)).toBe("Round 1: 1 min hard");
+  });
+  it("explains the plan's minutes against the rounds'", () => {
+    const s = { workSec: 120, restSec: 90, rounds: 4 };
+    expect(planTimeLine({ estMinutes: 29 }, s)).toBe("Your plan says 29 min: that adds a warm-up and cool-down. The timer runs the rounds, about 13 min.");
+    expect(planTimeLine({ estMinutes: 15 }, s)).toBeNull();
+    expect(planTimeLine({ estMinutes: 13 }, s)).toBeNull();
+  });
+  it("says when rounds come down for an under 18, and why", () => {
+    const s = clampSetup({ workSec: 240, restSec: 60, rounds: 12 }, 16);
+    const next = nudgeSetup(s, "work", 1, 16);
+    expect(next.rounds).toBeLessThan(s.rounds);
+    expect(roundsDropLine(s, next)).toBe(`Down to ${next.rounds} rounds, to stay within 60 minutes.`);
+    expect(roundsDropLine({ ...s, rounds: 2 }, { ...s, rounds: 1, workSec: s.workSec + 60 })).toBe("Down to 1 round, to stay within 60 minutes.");
+    // Taking a round off by hand, or an adult, says nothing.
+    expect(roundsDropLine(s, nudgeSetup(s, "rounds", -1, 16))).toBeNull();
+    expect(roundsDropLine(s, nudgeSetup(s, "work", 1, 30))).toBeNull();
+    expect(t("intervals:setup.youthCap")).toContain("Under 18s");
+  });
+  it("tells a member coming back how many switches they missed", () => {
+    expect(partsPassed(null, intervalAt(S, 0))).toBe(0);
+    expect(partsPassed(intervalAt(S, sec(10)), intervalAt(S, sec(20)))).toBe(0);
+    expect(partsPassed(intervalAt(S, sec(10)), intervalAt(S, sec(61)))).toBe(1);
+    expect(partsPassed(intervalAt(S, sec(10)), intervalAt(S, sec(200)))).toBe(4);
+    expect(partsPassed(intervalAt(S, sec(10)), intervalAt(S, sec(9999)))).toBe(15);
+    expect(awayLine(1)).toBeNull();
+    expect(awayLine(0)).toBeNull();
+    expect(awayLine(4)).toBe("While you were away, 4 parts went by.");
+  });
+  it("remembers the last setup, and nothing that is not one", () => {
+    expect(readSavedSetup(JSON.stringify({ workSec: 20, restSec: 40, rounds: 6 }))).toEqual({ workSec: 20, restSec: 40, rounds: 6 });
+    expect(readSavedSetup({ workSec: 9999, restSec: 1, rounds: 99 })).toEqual({ workSec: 1200, restSec: 15, rounds: 30 });
+    for (const bad of [null, undefined, "", "{", "null", "[]", "1", { workSec: "20", restSec: 40, rounds: 6 }, { workSec: 20, restSec: 40 }, { workSec: NaN, restSec: 40, rounds: 6 }]) expect(readSavedSetup(bad)).toBeNull();
+    // Held to the member's age by the screen, like any setup.
+    const saved = readSavedSetup({ workSec: 240, restSec: 120, rounds: 30 });
+    expect(intervalsTotalSec(clampSetup(saved, 16))).toBeLessThanOrEqual(3600);
+  });
+  it("keeps the words plain and never maximum-effort", () => {
+    for (const key of ["next.work", "next.soon", "setup.youthCap", "setup.planTime", "ready.title", "ready.first", "ready.cue", "run.away_other", "finish.totalNote", "finish.logsAs", "log.raised", "log.logged", "entry.logTileToday", "entry.gpsChoice", "settings.spokenSplitsHint"]) {
+      const text = t(`intervals:${key}`, { round: 2, length: "1 min", part: "Rest", seconds: 3, plan: 29, rounds: 13, count: 2, minutes: 5, timed: 1, title: "Intervals" });
+      expect(text).not.toMatch(/\ball[ -]out\b|\bmax(imum)?\b|—|intervals:/i);
+    }
   });
 });
 

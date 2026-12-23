@@ -15,7 +15,9 @@ import { cardioEntryId, isCardioDay, quickCardioPlan } from "./cardio-entry.ts";
 import { YOUTH_MAX_MINUTES } from "./plan-engine.ts";
 import { spokenDuration } from "./run-cues.ts";
 import { timerMinutes } from "./session-timer.ts";
-import type { ProgrammeDay } from "./programmes.ts";
+import type { Programme, ProgrammeDay, WorkoutEntry } from "./programmes.ts";
+import { weekSchedule } from "./week-schedule.ts";
+import { MONDAY_WEEK, type WeekSetting } from "./week-start.ts";
 
 export type IntervalSetup = { workSec: number; restSec: number; rounds: number };
 export type IntervalPhase = "work" | "rest" | "done";
@@ -54,10 +56,13 @@ export function clampSetup(s: IntervalSetup, age: number): IntervalSetup {
   return { workSec, restSec, rounds: Math.min(clamp(s.rounds, ROUND_LIMITS), maxRounds({ workSec, restSec }, age)) };
 }
 
-/** The step for − and +: 15 seconds up to 2 minutes, 30 up to 5, then a minute. Going down uses the step below. */
+/**
+ * The step for − and +: 10 seconds up to a minute (so 20 and 40 can be picked), 15 up to 2 minutes, 30 up to 5, then
+ * a minute. Going down uses the step below.
+ */
 export function nudgeSeconds(value: number, direction: 1 | -1, limits: readonly [number, number]): number {
   const base = direction > 0 ? value : value - 1;
-  const step = base < 120 ? 15 : base < 300 ? 30 : 60;
+  const step = base < 60 ? 10 : base < 120 ? 15 : base < 300 ? 30 : 60;
   const next = direction > 0 ? Math.floor(value / step) * step + step : Math.ceil(value / step) * step - step;
   return clamp(next, limits);
 }
@@ -95,6 +100,70 @@ export function intervalsForDay(day: ProgrammeDay): IntervalSetup | null {
   const workSec = partSeconds(e.reps);
   if (workSec === null || e.sets < 2 || e.restSec <= 0) return null;
   return { workSec, restSec: e.restSec, rounds: e.sets };
+}
+
+/**
+ * Today's planned intervals session, not done yet, however the timer was opened. The same rule as an own session
+ * logged from Log a session (matchOwnSession in own-sessions.ts): this week's schedule, an open day that suits it.
+ * The timer is stricter: only today's day, and only a session it can run (intervalsForDay). Null when there is none,
+ * and then the session is logged as an extra, as before.
+ */
+export function todaysIntervalsDay(
+  prog: Pick<Programme, "id" | "days">,
+  workouts: Array<Pick<WorkoutEntry, "id" | "programmeId" | "dayId" | "date">>,
+  date: Date,
+  startedAt: string | null | undefined,
+  week: WeekSetting = MONDAY_WEEK,
+): ProgrammeDay | null {
+  return weekSchedule(prog, workouts, date, startedAt, week).find((i) => i.status === "today" && intervalsForDay(i.day) !== null)?.day ?? null;
+}
+
+/**
+ * The line under “From your plan” when the plan’s minutes are well over the rounds’: the plan counts a warm-up and a
+ * cool-down, the timer runs only the rounds. Null when they are within 2 minutes.
+ */
+export function planTimeLine(day: Pick<ProgrammeDay, "estMinutes">, s: IntervalSetup): string | null {
+  const rounds = Math.max(1, Math.round(intervalsTotalSec(s) / 60));
+  const plan = Math.round(day.estMinutes ?? 0);
+  return plan - rounds > 2 ? t("intervals:setup.planTime", { plan, rounds }) : null;
+}
+
+/** Under 18: the line when a longer hard part or rest brought the rounds down on its own. Null when they did not. */
+export function roundsDropLine(before: IntervalSetup, after: IntervalSetup): string | null {
+  return after.rounds < before.rounds && (after.workSec !== before.workSec || after.restSec !== before.restSec) ? t("intervals:setup.roundsDown", { count: after.rounds }) : null;
+}
+
+/** The last setup the member started, read back from the phone: null for anything that is not one. */
+export function readSavedSetup(raw: unknown): IntervalSetup | null {
+  let v: unknown = raw;
+  if (typeof raw === "string") {
+    try {
+      v = JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  }
+  if (!v || typeof v !== "object") return null;
+  const r = v as Record<string, unknown>;
+  const ok = (n: unknown) => typeof n === "number" && Number.isFinite(n);
+  if (!ok(r["workSec"]) || !ok(r["restSec"]) || !ok(r["rounds"])) return null;
+  // Within the adult limits here; the screen holds it to the member's age (clampSetup) like any other setup.
+  return clampSetup({ workSec: r["workSec"] as number, restSec: r["restSec"] as number, rounds: r["rounds"] as number }, 18);
+}
+
+// ---------------------------------------------------------------------------------------------------------------- Get ready
+
+/** Seconds of “Get ready” between Start and the first Go. */
+export const READY_SEC = 3;
+
+/** The number to show before the first Go: 3, 2, 1, then 0 once it is time to go. */
+export function countdownLeft(readyAt: number, now: number): number {
+  return Math.max(0, Math.min(READY_SEC, Math.ceil((readyAt - now) / 1000)));
+}
+
+/** The line under the countdown: what the first part is. */
+export function firstPartLine(s: IntervalSetup): string {
+  return t("intervals:ready.first", { length: partLength(s.workSec) });
 }
 
 // ---------------------------------------------------------------------------------------------------------------- Where it is
@@ -279,9 +348,16 @@ export function pausedLine(phase: IntervalPhase): string {
   return t(`intervals:pausedLine.${phase === "rest" ? "rest" : "work"}`);
 }
 
-/** “Next: rest 30 sec”, “Next: round 4, go 1 min”, “Next: finish”. */
+/** The last seconds of a part, counted down on screen before the switch. */
+export const SOON_SEC = 3;
+
+/**
+ * “Next: rest 30 sec”, “Next: round 4, 1 min hard”, “Then you’re done.”, and in the last 3 seconds of a part “Rest in
+ * 3” or “Go in 2”, so a glance shows the switch coming.
+ */
 export function nextLine(m: IntervalMoment): string {
   if (m.next.phase === "done") return t("intervals:next.finish");
+  if (m.phase !== "done" && m.leftSec > 0 && m.leftSec <= SOON_SEC) return t("intervals:next.soon", { part: phaseWord(m.next.phase), seconds: m.leftSec });
   if (m.next.phase === "rest") return t("intervals:next.rest", { length: partLength(m.next.sec) });
   return t("intervals:next.work", { round: m.next.round, length: partLength(m.next.sec) });
 }
@@ -289,6 +365,22 @@ export function nextLine(m: IntervalMoment): string {
 /** “Round 3 of 8”, or “Last round”. */
 export function roundLine(m: IntervalMoment): string {
   return m.lastRound && m.rounds > 1 ? t("intervals:round.last") : t("intervals:round.nOfN", { round: m.round, rounds: m.rounds });
+}
+
+/** Where a moment is as a count of parts: round 1’s hard part is 0, its rest 1, round 2’s hard part 2, and so on. */
+function partIndex(m: IntervalMoment): number {
+  if (m.phase === "done") return m.rounds * 2 - 1;
+  return (m.round - 1) * 2 + (m.phase === "rest" ? 1 : 0);
+}
+
+/** How many parts went by between two looks: 0 or 1 on a normal tick, more after the background or a locked phone. */
+export function partsPassed(before: IntervalMoment | null, after: IntervalMoment): number {
+  return before ? Math.max(0, partIndex(after) - partIndex(before)) : 0;
+}
+
+/** The line after coming back to more than one switch missed. Null for 0 or 1 (the change itself says that one). */
+export function awayLine(passed: number): string | null {
+  return passed >= 2 ? t("intervals:run.away", { count: passed }) : null;
 }
 
 /** “About 12 minutes in all.” for the setup. */

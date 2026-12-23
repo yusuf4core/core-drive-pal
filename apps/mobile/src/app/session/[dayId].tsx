@@ -166,6 +166,7 @@ export default function SessionScreen() {
             <View style={{ gap: space.sm }}>
               <Button label={gps === "ride" ? tx("screens:session.dayId.recordRide") : gps === "walk" ? tx("screens:session.dayId.recordWalk") : tx("screens:session.dayId.recordRun")} icon={<Play size={18} color={c.onAccent} />} onPress={() => router.push({ pathname: "/run", params: { dayId: day.id, kind: gps } })} />
               {intervals ? <Button label={tx("intervals:entry.usePlanned")} variant="secondary" onPress={openIntervals} /> : null}
+              {intervals ? <Text variant="caption" tone="muted">{tx("intervals:entry.gpsChoice")}</Text> : null}
               <Button label={tx("screens:session.dayId.logItInstead")} variant="ghost" onPress={() => router.push({ pathname: "/log/session", params: { dayId: day.id } })} />
             </View>
           ) : cardio && !doneId && !isOwnDay(day) ? (

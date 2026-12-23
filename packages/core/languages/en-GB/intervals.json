@@ -20,8 +20,9 @@
   },
   "next": {
     "rest": "Next: rest {{length}}",
-    "work": "Next: round {{round}}, go {{length}}",
-    "finish": "Then you’re done."
+    "work": "Next: round {{round}}, {{length}} hard",
+    "finish": "Then you’re done.",
+    "soon": "{{part}} in {{seconds}}"
   },
   "round": {
     "nOfN": "Round {{round}} of {{rounds}}",
@@ -53,9 +54,12 @@
     "more": "{{part}}: more",
     "total_one": "About {{count}} minute in all.",
     "total_other": "About {{count}} minutes in all.",
-    "youthCap": "Up to 60 minutes in all.",
+    "youthCap": "Under 18s: up to 60 minutes in all, as in every plan for under 18s.",
     "start": "Start",
-    "logTitle": "Intervals"
+    "logTitle": "Intervals",
+    "roundsDown_one": "Down to {{count}} round, to stay within 60 minutes.",
+    "roundsDown_other": "Down to {{count}} rounds, to stay within 60 minutes.",
+    "planTime": "Your plan says {{plan}} min: that adds a warm-up and cool-down. The timer runs the rounds, about {{rounds}} min."
   },
   "run": {
     "leftInPart": "{{phase}}. {{left}} left. {{round}}.",
@@ -68,7 +72,9 @@
     "finishBody_one": "You’ve done {{count}} round. You can save what you did.",
     "finishBody_other": "You’ve done {{count}} rounds. You can save what you did.",
     "keepGoing": "Keep going",
-    "finish": "Finish"
+    "finish": "Finish",
+    "away_one": "While you were away, {{count}} part went by.",
+    "away_other": "While you were away, {{count}} parts went by."
   },
   "finish": {
     "title": "Session done",
@@ -78,13 +84,15 @@
     "rounds": "Rounds",
     "roundsValue": "{{done}} of {{rounds}}",
     "work": "Hard work",
-    "total": "Total time",
+    "total": "Time going",
     "save": "Log this session",
     "close": "Close without logging",
     "closeTitle": "Close without logging?",
     "closeBody": "This session won’t count for your week.",
     "closeKeep": "Keep it",
-    "closeConfirm": "Close"
+    "closeConfirm": "Close",
+    "totalNote": "Time going leaves out pauses.",
+    "logsAs": "Logs as {{minutes}} min, the shortest session 4Core logs."
   },
   "zones": {
     "title": "Heart rate zones",
@@ -114,6 +122,25 @@
     "logTile": "Intervals timer",
     "logTileDetail": "Go hard, rest, repeat",
     "startPlanned": "Start intervals",
-    "usePlanned": "Use the intervals timer"
+    "usePlanned": "Use the intervals timer",
+    "logTileToday": "For today’s {{title}}",
+    "gpsChoice": "Record run tracks your route. The intervals timer tells you when to go hard and when to rest."
+  },
+  "ready": {
+    "title": "Get ready",
+    "first": "Round 1: {{length}} hard",
+    "cue": "Get ready. Starting in 3.",
+    "label": "Starting in {{seconds}}"
+  },
+  "log": {
+    "raised": "Your timer counted {{timed}} min. The shortest session we log is {{minutes}} min, so it counts as {{minutes}} min.",
+    "logged": "{{title}} logged: {{minutes}} min"
+  },
+  "settings": {
+    "spokenSplitsHint": "Says your time every kilometre on runs, walks and rides. With Celebration sounds on, it also calls each switch in the intervals timer.",
+    "spokenSplitsHintMiles": "Says your time every mile on runs, walks and rides. With Celebration sounds on, it also calls each switch in the intervals timer."
+  },
+  "preview": {
+    "inert": "Preview: made-up numbers. Buttons here do nothing."
   }
 }

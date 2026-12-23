@@ -5,6 +5,7 @@ import { THEME_LABEL, type ThemeChoice } from "@4core/core/preferences";
 import { router } from "expo-router";
 import { setCelebrationSound, useCelebrationSound } from "@/lib/celebration-sound";
 import { useDisplay } from "@/lib/display";
+import { FEATURES } from "@/lib/features";
 import { haptic } from "@/lib/haptics";
 import { setPrefs, usePrefs, useUnits } from "@/lib/prefs";
 import { setRunCues, useRunCues } from "@/lib/run-cues";
@@ -57,7 +58,7 @@ export default function AppearanceScreen() {
         <ListRow label={tx("screens:settings.appearance.haptics")} detail={tx("screens:settings.appearance.smallTapsWhenYouLog")} toggle={{ value: prefs.haptics, onChange: (v) => { setPrefs({ haptics: v }); if (v) haptic.selection(); } }} />
         <ListRow label={tx("screens:settings.appearance.reduceAnimations")} detail={tx("screens:settings.appearance.fadesInsteadOfMovement")} toggle={{ value: prefs.reduceAnimations, onChange: (v) => setPrefs({ reduceAnimations: v }) }} />
         <ListRow label={tx("screens:settings.appearance.celebrationSounds")} detail={tx("screens:settings.appearance.forLevelsStreaksBadgesAnd")} toggle={{ value: sound, onChange: setCelebrationSound }} />
-        <ListRow label={tx("train:runCues.setting")} detail={tx(miles ? "train:runCues.settingHintMiles" : "train:runCues.settingHint")} toggle={{ value: cues, onChange: setRunCues }} />
+        <ListRow label={tx("train:runCues.setting")} detail={FEATURES.cardioIntervals ? tx(miles ? "intervals:settings.spokenSplitsHintMiles" : "intervals:settings.spokenSplitsHint") : tx(miles ? "train:runCues.settingHintMiles" : "train:runCues.settingHint")} toggle={{ value: cues, onChange: setRunCues }} />
       </ListGroup>
       <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>{tx("screens:settings.appearance.reduceAnimationsWorksOnTop")}</Text>
     </Screen>

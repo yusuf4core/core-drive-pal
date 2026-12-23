@@ -21,9 +21,19 @@ describe("intervals timer flag", () => {
 
   test("+ Log shows the tile only with the flag on", () => {
     const log = src("src/app/log/index.tsx");
-    const lines = log.split("\n").filter((l) => l.includes("/intervals") || l.includes("intervals:"));
-    expect(lines.length).toBe(1);
-    expect(lines[0]).toMatch(/^\s*\{FEATURES\.cardioIntervals \? <Tile .* : null\}$/);
+    const lines = log.split("\n").filter((l) => (l.includes("/intervals") || l.includes("intervals:") || l.includes("timerDay")) && !l.trim().startsWith("//"));
+    // The core import, today's planned intervals (computed only with the flag on), and the tile.
+    expect(lines).toHaveLength(3);
+    expect(lines[0]).toBe('import { todaysIntervalsDay } from "@4core/core/intervals";');
+    expect(lines[1]).toBe("  const timerDay = FEATURES.cardioIntervals && programme ? todaysIntervalsDay(programme, week.data ?? [], new Date(), plan.data?.plan.created_at ?? null, weekSetting) : null;");
+    expect(lines[2]).toMatch(/^\s*\{FEATURES\.cardioIntervals \? <Tile .* : null\}$/);
+  });
+
+  test("Settings words change only with the flag on", () => {
+    const appearance = src("src/app/settings/appearance.tsx");
+    const lines = appearance.split("\n").filter((l) => l.includes("intervals:"));
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain('detail={FEATURES.cardioIntervals ? tx(miles ? "intervals:settings.spokenSplitsHintMiles" : "intervals:settings.spokenSplitsHint") : tx(miles ? "train:runCues.settingHintMiles" : "train:runCues.settingHint")}');
   });
 
   test("a planned session changes only with the flag on", () => {
@@ -38,6 +48,8 @@ describe("intervals timer flag", () => {
     expect(session).toMatch(/\{intervals \? \(\n\s*<Button label=\{tx\("intervals:entry\.startPlanned"\)\}[^\n]*\n\s*\) : \(\n\s*<Button label=\{tx\("screens:session\.dayId\.startTimer"\)\}/);
     // The GPS block's extra button, whole, with nothing in its place when off.
     expect(session).toContain('{intervals ? <Button label={tx("intervals:entry.usePlanned")} variant="secondary" onPress={openIntervals} /> : null}');
+    expect(session).toContain('{intervals ? <Text variant="caption" tone="muted">{tx("intervals:entry.gpsChoice")}</Text> : null}');
+    expect(session.split("\n").filter((l) => l.includes("intervals:")).every((l) => /\{?intervals \? |<Button label=\{tx\("intervals:entry\.startPlanned"\)\}/.test(l))).toBe(true);
   });
 
   test("the preview route is for development builds only", () => {
@@ -59,9 +71,17 @@ describe("intervals timer flag", () => {
     const senders = walk(root).filter((f) => /\.tsx?$/.test(f)).filter((f) => /pathname: "\/log\/session", params: \{[^\n]*\b(kind|effort|title):/.test(readFileSync(f, "utf8"))).map((f) => f.slice(root.length + 1));
     expect(senders).toEqual(["app/intervals/index.tsx"]);
     // With the flag off the route's kind, effort and title are not read at all: the sheet is exactly main.
-    expect(sheet).toContain("\n  const prefill = sessionPrefill(FEATURES.cardioIntervals ? { kind: askedKind, effort: askedEffort, title: askedTitle } : {});\n");
+    expect(sheet).toContain("\n  const prefill = sessionPrefill(FEATURES.cardioIntervals ? { kind: askedKind, effort: askedEffort, title: askedTitle, from: askedFrom } : {});\n");
     expect(sheet.split("\n").filter((l) => /\bsessionPrefill\(/.test(l))).toHaveLength(1);
-    for (const name of ["askedKind", "askedEffort", "askedTitle"]) expect(sheet.split(name).length - 1).toBe(2);
+    for (const name of ["askedKind", "askedEffort", "askedTitle", "askedFrom"]) expect(sheet.split(name).length - 1).toBe(2);
+    // The minutes as saved, the line about them, the exercise name and the toast hang only on what sessionPrefill gave,
+    // which is all null or false with the flag off (core tests): so off, the minutes, name and toast are main's.
+    expect(sheet).toContain("\n  const timedAs = prefill.fromIntervals ? timedSessionMinutes(timed) : null;\n");
+    expect(sheet).toContain("useState(timedAs?.minutes ?? (Number(timed) > 0 ? Math.round(Number(timed)) : (planned?.estMinutes ?? 60)))");
+    expect(sheet).toContain("exerciseName: planned ? null : kind === prefill.kind ? prefill.title : null,");
+    expect(sheet).toContain('toast(prefill.fromIntervals ? tx("intervals:log.logged", { title: entry.title, minutes: entry.durationMin }) : tx("screens:log.session.logged", { title: entry.title }));');
+    expect(sheet).toContain("{timedAs?.raised && minutes === timedAs.minutes ? <Text");
+    expect(sheet.split("\n").filter((l) => l.includes("intervals:")).every((l) => l.includes("prefill.fromIntervals ?") || l.includes("timedAs?.raised &&"))).toBe(true);
     // The timer sends a title key, never words.
     expect(src("src/app/intervals/index.tsx")).toContain('{ kind: "other", title: "intervals" }');
   });
@@ -69,7 +89,10 @@ describe("intervals timer flag", () => {
   test("the running screen keeps its session rules", () => {
     const screen = src("src/app/intervals/index.tsx");
     // The setup is fixed when Start is tapped, and used from then on.
-    expect(screen).toContain("\n  const setup = started ?? clampSetup(edited ?? (day && intervalsForDay(day)) ?? INTERVAL_DEFAULTS, age);\n");
+    expect(screen).toContain("\n  const setup = started ?? clampSetup(edited ?? (day && intervalsForDay(day)) ?? lastSetup ?? INTERVAL_DEFAULTS, age);\n");
+    // However it was opened, today's open intervals day is the day it logs for (todaysIntervalsDay, tested in core).
+    expect(screen).toContain("\n  const day = planned ?? today;\n");
+    expect(screen).toContain("{ ...(day ? { dayId: day.id } : { kind: \"other\", title: \"intervals\" }), effort: \"hard\", minutes: String(summary.minutes), from: \"intervals\" }");
     expect(screen).toMatch(/const start = \(\) => \{[^}]*\n    setStarted\(setup\);\n/);
     // Finish early pauses at the tap (askToFinish, tested in core), Keep going resumes, Finish ends at the tap.
     expect(screen).toContain("const question = askToFinish(run, asked);\n    setRun(question.run);");
