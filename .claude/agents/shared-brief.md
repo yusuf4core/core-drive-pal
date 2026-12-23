@@ -108,3 +108,13 @@ saved cache), so for every preview route:
   draws before opening it on the SE; if it can write or touch the real cache, do not open it, and the verdict is
   CHANGES NEEDED.
 - Anything that needs typing, saving or a made-up member is done on the novice simulator against the local stack.
+- **Older previews on main that break this rule (found 23 December; PR #135 lists them).** Until they are rebuilt:
+  - **Never open on the SE:** `fourcore://dev/body` and `fourcore://dev/metrics` (any view). On open, each writes
+    made-up readings into the app’s real saved cache (body readings, a made-up profile goal, height and target
+    weight; metrics days and a made-up list of connected apps) and then opens the real Body or Metrics screens.
+    Use the novice simulator with a made-up member for these.
+  - **Look only, tap nothing:** `fourcore://dev/one-on-one` (Accept, Decline and Take it back call the real 1v1
+    writes, and Accept can bring up the real Play fair pledge, whose button saves to the account for good; Share
+    opens a real screen), `fourcore://dev/recap` and `fourcore://dev/wrapped` (the share buttons save to the photo
+    library, open Instagram and send an analytics event).
+  - `fourcore://dev/play-fair` is safe to open: its button only goes back. Do not tap “I promise” anywhere else.
