@@ -10,7 +10,7 @@ import { Alert, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { ExerciseList } from "@/components/train/PlanEditing";
-import { CopyDay, PlanExtrasHint, PlanSetsBars, type PlanExtrasEditor } from "@/components/train/PlanEditorExtras";
+import { CopiedHere, CopyDay, PlanExtrasHint, PlanSetsBars, type PlanExtrasEditor } from "@/components/train/PlanEditorExtras";
 import { useSaveCustomPlan } from "@/data/library";
 import { useActivePlan, useProfile } from "@/data/queries";
 import { useWeekSetting } from "@/lib/prefs";
@@ -163,6 +163,7 @@ function DayCard({ day, checks, extras, onDragging, canRemove }: { day: Programm
     ]);
   return (
     <Card style={{ gap: space.md, padding: space.lg }}>
+      <CopiedHere editor={extras} day={day} />
       <View style={{ flexDirection: "row", alignItems: "flex-end", gap: space.sm }}>
         <View style={{ flex: 1 }}>
           <TextField label={tx("screens:plan.edit.session")} value={day.title} onChangeText={(t) => updateDraft((p) => renameDay(p, day.id, t))} maxLength={40} />

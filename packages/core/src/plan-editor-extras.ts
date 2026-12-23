@@ -96,8 +96,13 @@ export function copyDay(p: Programme, dayId: string, weekday: number, age: numbe
 
 // ---------------------------------------------------------------- Sets a week
 
-/** How far past the top of the guide (or the biggest bar) the scale runs, so no bar ever looks full or finished. */
+/** For counts only: how far past the biggest bar the scale runs, so no bar ever looks full or finished. */
 export const SCALE_ROOM = 1.25;
+/**
+ * With the coach's guide: the scale is twice the guide's top and never moves while the member edits, so the two marks
+ * stay still (8 to 10 sits at 40% and 50% of the track). A bar past it is drawn full, with its number still shown.
+ */
+export const GUIDE_SCALE = 2;
 /** The scale for counts only (under 18, or no guide): fixed, so the biggest muscle never fills its bar. */
 export const COUNTS_SCALE = 20;
 
@@ -118,7 +123,10 @@ export type SetsAWeek = {
   rows: SetsRow[];
   /** The coach's guide for the bigger muscle groups, adults only. Null under 18 or when the age is not known. */
   guide: [number, number] | null;
-  /** The number a full bar stands for. Always past the top of the guide and past the biggest bar. */
+  /**
+   * The number a full bar stands for. With a guide, fixed at twice its top, so the marks never move (a bigger bar is
+   * drawn full, its number still shown). Counts only: past the biggest bar, never under COUNTS_SCALE.
+   */
   scale: number;
   /** Sets in the whole plan that count for a muscle. Zero means there is nothing to count yet. */
   total: number;
@@ -147,6 +155,6 @@ export function setsAWeek(p: Pick<Programme, "days" | "name" | "daysPerWeek" | "
   });
   const total = rows.reduce((n, r) => n + r.sets, 0);
   const top = Math.max(0, ...rows.map((r) => r.sets));
-  const scale = Math.max(guide ? Math.ceil(guide[1] * SCALE_ROOM) : COUNTS_SCALE, Math.ceil(top * SCALE_ROOM));
+  const scale = guide ? Math.ceil(guide[1] * GUIDE_SCALE) : Math.max(COUNTS_SCALE, Math.ceil(top * SCALE_ROOM));
   return { rows, guide, scale, total };
 }

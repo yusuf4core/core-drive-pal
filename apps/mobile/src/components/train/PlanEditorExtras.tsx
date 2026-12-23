@@ -12,6 +12,7 @@ import { weekdaysInOrder } from "@4core/core/week-start";
 import { useEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { useActivePlan } from "@/data/queries";
+import { useAuth } from "@/lib/auth";
 import { FEATURES } from "@/lib/features";
 import { haptic } from "@/lib/haptics";
 import { useReduceMotion } from "@/lib/motion";
@@ -29,9 +30,13 @@ export function PlanExtrasHint() {
   return <Hint />;
 }
 
+/** The signed-in member's id: the hint is remembered per member, not per phone. */
+const useMemberId = () => useAuth().session?.user.id ?? null;
+
 function Hint() {
-  const show = usePlanExtrasHint();
-  return show ? <ExtrasHintView onDismiss={dismissPlanExtrasHint} /> : null;
+  const uid = useMemberId();
+  const show = usePlanExtrasHint(uid);
+  return show ? <ExtrasHintView onDismiss={() => dismissPlanExtrasHint(uid)} /> : null;
 }
 
 export function PlanSetsBars({ programme, age }: { programme: Programme; age: number | null }) {
@@ -69,29 +74,42 @@ export function placeCopy(dayId: string, weekday: number, age: number | null): C
 // The session a copy just made: its card scrolls into view when it first draws.
 let justCopied: string | null = null;
 
-function Copy({ editor, day }: { editor: PlanExtrasEditor; day: ProgrammeDay }) {
-  const { programme, age } = editor;
-  const toast = useToast();
+/**
+ * A marker at the top of each session card (out of the card's flow, so it moves nothing). When the card is the one a
+ * copy just made, the editor scrolls its top (the session name and its new day) into view, a fifth of the way down the
+ * screen, with no animation under Reduce Motion. Nothing with the flag off.
+ */
+export function CopiedHere({ editor, day }: { editor: PlanExtrasEditor; day: ProgrammeDay }) {
+  if (!FEATURES.planEditorExtras) return null;
+  return <Landing editor={editor} dayId={day.id} />;
+}
+
+function Landing({ editor, dayId }: { editor: PlanExtrasEditor; dayId: string }) {
   const still = useReduceMotion();
   const { height } = useWindowDimensions();
-  const { weekStart } = useWeekSetting();
   const anchor = useRef<ComponentRef<typeof View>>(null);
+  useEffect(() => {
+    if (justCopied !== dayId) return;
+    justCopied = null;
+    const scroll = editor.scroll.current;
+    const content = scroll?.getInnerViewRef?.();
+    if (!scroll || !content) return;
+    requestAnimationFrame(() => anchor.current?.measureLayout(content, (_x, y) => scroll.scrollTo({ y: Math.max(0, y - height * 0.2), animated: !still })));
+  }, [dayId]);
+  return <View ref={anchor} collapsable={false} pointerEvents="none" style={{ position: "absolute", top: 0, start: 0, width: 1, height: 1 }} />;
+}
+
+function Copy({ editor, day }: { editor: PlanExtrasEditor; day: ProgrammeDay }) {
+  const { programme, age } = editor;
+  const uid = useMemberId();
+  const toast = useToast();
+  const { weekStart } = useWeekSetting();
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState<CopyTarget | null>(null);
   // Until the age is known the under-18 limits hold; a session they would stop says it is waiting (copyBlock).
   const blocked = copyBlock(programme, day.id, age);
   const session = sessionName(programme, day.id);
   const targets = useMemo(() => copyTargets(programme, day.id, weekdaysInOrder(weekStart)), [programme, day.id, weekStart]);
-
-  useEffect(() => {
-    if (justCopied !== day.id) return;
-    justCopied = null;
-    const scroll = editor.scroll.current;
-    const content = scroll?.getInnerViewRef?.();
-    if (!scroll || !content) return;
-    // The new card's last row (this button) comes up to two thirds of the screen, with the session above it.
-    requestAnimationFrame(() => anchor.current?.measureLayout(content, (_x, y, _w, h) => scroll.scrollTo({ y: Math.max(0, y + h - height * 0.66), animated: !still })));
-  }, [day.id]);
 
   const place = (target: CopyTarget) => {
     const r = placeCopy(day.id, target.weekday, age);
@@ -103,7 +121,7 @@ function Copy({ editor, day }: { editor: PlanExtrasEditor; day: ProgrammeDay }) 
     }
     justCopied = r.copyId;
     haptic.success();
-    dismissPlanExtrasHint();
+    dismissPlanExtrasHint(uid);
     toast(t("planExtras:copy.done", { day: target.name }));
   };
 
@@ -124,7 +142,7 @@ function Copy({ editor, day }: { editor: PlanExtrasEditor; day: ProgrammeDay }) 
   // An empty session has nothing to copy: no button until it has an exercise (Add exercise sits just above).
   if (day.exercises.length === 0) return null;
   return (
-    <View ref={anchor} collapsable={false}>
+    <View>
       <CopyDayButtonView session={session} blocked={blocked} onPress={() => setOpen(true)} />
       <CopyDaySheetView visible={open} session={session} targets={targets} confirming={confirming} onPick={pick} onConfirm={confirm} onBack={() => setConfirming(null)} onClose={close} />
     </View>

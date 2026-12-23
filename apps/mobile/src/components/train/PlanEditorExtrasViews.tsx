@@ -31,7 +31,8 @@ const MARK_OUT = 4;
 /**
  * Sets a week for each muscle group, live as the plan changes. Adults' bigger muscles carry two quiet marks for the
  * coach's guide, drawn over the bar and standing out past it, so the guide shows however long the bar is; the scale
- * runs past the guide's top, so a bar beyond it is plainly beyond it. Under 18 it shows counts only.
+ * is fixed at twice the guide's top, so the marks never move while editing (a bar past it is full, its number shown).
+ * Under 18 it shows counts only.
  */
 export function SetsAWeekView({ data }: { data: SetsAWeek }) {
   const c = useColours();
@@ -166,7 +167,11 @@ export function CopyDaySheetView({ visible, session, targets, confirming, onPick
           </>
         ) : (
           <>
-            <Text tone="muted">{t("planExtras:copy.body")}</Text>
+            <View style={{ gap: space.xs }}>
+              <Text tone="muted">{t("planExtras:copy.body")}</Text>
+              {/* A copy is to the plan, not one week: said before the member picks a day. */}
+              <Text variant="bodyStrong">{t("planExtras:copy.everyWeek")}</Text>
+            </View>
             {/* Six days at the largest text are taller than the sheet: the list scrolls, Close stays in view. No field here. */}
             <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ flexGrow: 0 }}>
               <ListGroup>

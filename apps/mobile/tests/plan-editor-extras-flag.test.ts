@@ -1,5 +1,5 @@
 // Plan editor extras are a big design change waiting for the owner: the flag stays off until approved, and with it
-// off the editor is main's for every way in. The three pieces the editor draws are called for real (their app parts
+// off the editor is main's for every way in. The four pieces the editor draws are called for real (their app parts
 // stood in for), with the flag off and on, so a piece that draws whatever the flag says fails here.
 import { describe, expect, mock, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
@@ -20,11 +20,13 @@ const nothing = () => null;
 // (which the editor does, with the flag off) must not read the phone.
 const storage: string[] = [];
 mock.module("@react-native-async-storage/async-storage", () => ({
-  default: { getItem: async () => (storage.push("getItem"), null), setItem: async () => (storage.push("setItem"), undefined) },
+  default: { getItem: async (k: string) => (storage.push(`getItem ${k}`), null), setItem: async (k: string) => (storage.push(`setItem ${k}`), undefined) },
 }));
-const realHint = await import("../src/lib/plan-extras-hint");
+// Taken out now: mock.module below swaps the module's exports in place for the rest of the file.
+const realHint = { ...(await import("../src/lib/plan-extras-hint")) };
 
 mock.module("@/lib/features", () => ({ FEATURES: flags }));
+mock.module("@/lib/auth", () => ({ useAuth: () => (reads.push("auth"), { session: null }) }));
 mock.module("@/data/queries", () => ({ useProfile: read("profile"), useActivePlan: read("plan") }));
 mock.module("@/lib/prefs", () => ({ useWeekSetting: () => (reads.push("week"), { weekStart: "monday", weekStartSince: null }) }));
 mock.module("@/lib/plan-extras-hint", () => ({ usePlanExtrasHint: () => (reads.push("hint"), true), dismissPlanExtrasHint: nothing }));
@@ -45,7 +47,7 @@ mock.module("@/ui", () => ({ useToast: () => nothing }));
 mock.module("./PlanEditorExtrasViews", () => ({ CopyDayButtonView: nothing, CopyDaySheetView: nothing, ExtrasHintView: nothing, SetsAWeekView: nothing }));
 mock.module("@/components/train/PlanEditorExtrasViews", () => ({ CopyDayButtonView: nothing, CopyDaySheetView: nothing, ExtrasHintView: nothing, SetsAWeekView: nothing }));
 
-const { CopyDay, PlanExtrasHint, PlanSetsBars, placeCopy } = await import("../src/components/train/PlanEditorExtras");
+const { CopiedHere, CopyDay, PlanExtrasHint, PlanSetsBars, placeCopy } = await import("../src/components/train/PlanEditorExtras");
 const plan = blankPlan("p");
 const day = plan.days[0]!;
 const editor = { programme: plan, age: null, scroll: { current: null } };
@@ -61,6 +63,7 @@ describe("with the flag off, the plan editor is main's", () => {
     expect(PlanExtrasHint()).toBe(null);
     expect(PlanSetsBars({ programme: plan, age: null })).toBe(null);
     expect(CopyDay({ editor, day })).toBe(null);
+    expect(CopiedHere({ editor, day })).toBe(null);
     expect(reads).toEqual([]);
   });
 
@@ -69,11 +72,22 @@ describe("with the flag off, the plan editor is main's", () => {
     expect(storage).toEqual([]);
   });
 
+  test("the hint is remembered per member, keyed by their account id, so a second member on the phone sees it once", () => {
+    expect(storage).toEqual([]);
+    realHint.dismissPlanExtrasHint(null);
+    expect(storage).toEqual([]);
+    realHint.dismissPlanExtrasHint("member-a");
+    expect(storage).toEqual(["setItem fourcore-plan-extras-hint:member-a"]);
+    expect(realHint.planExtrasHintKey("member-b")).not.toBe(realHint.planExtrasHintKey("member-a"));
+    storage.length = 0;
+  });
+
   test("with the flag on, each draws (so the test above tests something)", () => {
     flags.planEditorExtras = true;
     expect(PlanExtrasHint()).not.toBe(null);
     expect(PlanSetsBars({ programme: plan, age: null })).not.toBe(null);
     expect(CopyDay({ editor, day })).not.toBe(null);
+    expect(CopiedHere({ editor, day })).not.toBe(null);
     flags.planEditorExtras = false;
   });
 });
@@ -119,7 +133,9 @@ test("the editor's warnings line is main's; core gives each sentence once, so ke
 
 test("the editor reaches the extras only through the flagged pieces, once each, with its own age and scroll view", () => {
   const editor = src("app/plan/edit.tsx");
-  expect(editor).toContain('import { CopyDay, PlanExtrasHint, PlanSetsBars, type PlanExtrasEditor } from "@/components/train/PlanEditorExtras";');
+  expect(editor).toContain('import { CopiedHere, CopyDay, PlanExtrasHint, PlanSetsBars, type PlanExtrasEditor } from "@/components/train/PlanEditorExtras";');
+  expect(editor).toContain("<CopiedHere editor={extras} day={day} />");
+  expect(editor.match(/<CopiedHere /g)?.length).toBe(1);
   // main's scroll ref, unchanged; the extras are handed it and the age the under-18 checks use, not a second read.
   expect(editor).toContain("<KeyboardScroll ref={scrollRef} scrollEnabled={scroll}");
   expect(editor).toContain("const age = profile.data ? ageOn(profile.data.date_of_birth, Date.now()) : null;");

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { COUNTS_SCALE, copyBlock, copyDay, copyTargets, sessionName, setsAWeek, weekdayOfDay } from "../src/plan-editor-extras.ts";
+import { COUNTS_SCALE, GUIDE_SCALE, copyBlock, copyDay, copyTargets, sessionName, setsAWeek, weekdayOfDay } from "../src/plan-editor-extras.ts";
 import { addPlanExercise, blankPlan, editorChecks, finalisePlan, planErrors, planWarnings, removeDay, renameDay, setDayWeekday, updatePlanExercise } from "../src/plan-editor.ts";
 import { buildEnginePlan, defaultPlanAnswers, strengthBand } from "../src/plan-engine.ts";
 import { planReasoning } from "../src/train.ts";
@@ -250,6 +250,12 @@ describe("copy a session to another day", () => {
     }
   });
 
+  it("the copy sheet and the toast say plainly that a copy is for every week", async () => {
+    const { t } = await import("../src/i18n.ts");
+    expect(t("planExtras:copy.everyWeek")).toBe("Once you save, this changes your plan for every week, not just this one.");
+    expect(t("planExtras:copy.done", { day: "Friday" })).toBe("Copied to Friday, every week from now. Save the plan to keep it.");
+  });
+
   it("saves the way the editor saves: finalisePlan works the copy's time and load out", () => {
     const p = plan();
     const r = copyDay(p, p.days[0].id, 2, 30);
@@ -320,17 +326,22 @@ describe("sets a week", () => {
     }
   });
 
-  it("the scale always runs past the top of the guide and past the biggest bar", () => {
+  it("with the guide, the scale is fixed at twice its top, so the marks never move while editing", () => {
     const p = coachPlan();
     const s = setsAWeek(p, 30, { band: [8, 10] });
-    expect(s.scale).toBeGreaterThan(10);
+    expect(s.scale).toBe(10 * GUIDE_SCALE);
     expect(s.rows.every((r) => r.sets < s.scale)).toBe(true);
-    // Copied onto two more days: well past the guide, still short of a full bar.
-    let more = copyDay(p, p.days[0].id, 2, 30).programme;
-    more = copyDay(more, p.days[0].id, 4, 30).programme;
+    // Copied onto three more days: the scale (and so the marks at 8 and 10) stays where it was.
+    let more = p;
+    for (const wd of [2, 4, 5]) more = copyDay(more, p.days[0].id, wd, 30).programme;
     const m = setsAWeek(more, 30, { band: [8, 10] });
-    expect(Math.max(...m.rows.map((r) => r.sets))).toBeGreaterThan(10);
-    expect(m.rows.every((r) => r.sets < m.scale)).toBe(true);
+    expect(m.scale).toBe(s.scale);
+    // A bar past the scale is drawn full; its number is still the real count.
+    const over = m.rows.filter((r) => r.sets > m.scale);
+    expect(over.length).toBeGreaterThan(0);
+    for (const r of over) expect(r.shown).toBe(String(r.sets));
+    // Another guide gives another fixed scale, the same way.
+    expect(setsAWeek(p, 30, { band: [10, 14] }).scale).toBe(28);
   });
 
   it("counts only: a fixed scale, so the biggest muscle never fills its bar", () => {
