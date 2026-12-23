@@ -58,6 +58,29 @@ describe("intervals timer flag", () => {
     const root = join(import.meta.dir, "..", "src");
     const senders = walk(root).filter((f) => /\.tsx?$/.test(f)).filter((f) => /pathname: "\/log\/session", params: \{[^\n]*\b(kind|effort|title):/.test(readFileSync(f, "utf8"))).map((f) => f.slice(root.length + 1));
     expect(senders).toEqual(["app/intervals/index.tsx"]);
+    // With the flag off the route's kind, effort and title are not read at all: the sheet is exactly main.
+    expect(sheet).toContain("\n  const prefill = sessionPrefill(FEATURES.cardioIntervals ? { kind: askedKind, effort: askedEffort, title: askedTitle } : {});\n");
+    expect(sheet.split("\n").filter((l) => /\bsessionPrefill\(/.test(l))).toHaveLength(1);
+    for (const name of ["askedKind", "askedEffort", "askedTitle"]) expect(sheet.split(name).length - 1).toBe(2);
+    // The timer sends a title key, never words.
+    expect(src("src/app/intervals/index.tsx")).toContain('{ kind: "other", title: "intervals" }');
+  });
+
+  test("the running screen keeps its session rules", () => {
+    const screen = src("src/app/intervals/index.tsx");
+    // The setup is fixed when Start is tapped, and used from then on.
+    expect(screen).toContain("\n  const setup = started ?? clampSetup(edited ?? (day && intervalsForDay(day)) ?? INTERVAL_DEFAULTS, age);\n");
+    expect(screen).toMatch(/const start = \(\) => \{[^}]*\n    setStarted\(setup\);\n/);
+    // Finish early pauses at the tap (askToFinish, tested in core), Keep going resumes, Finish ends at the tap.
+    expect(screen).toContain("const question = askToFinish(run, asked);\n    setRun(question.run);");
+    expect(screen).toContain("setRun(keepGoing(question, at));");
+    expect(screen).toContain("setEndedAt(asked);");
+    expect(screen.split("\n").filter((l) => l.includes("setEndedAt(")).length).toBe(2);
+    // Skip shows only where core's canSkip allows it (never in the last part).
+    const live = src("src/components/intervals/IntervalsLive.tsx");
+    expect(live).toContain("const skippable = canSkip(moment);");
+    expect(live).toContain('{skippable ? <Button label={t("intervals:run.skip")}');
+    expect(live.split("\n").filter((l) => l.includes('t("intervals:run.skip")'))).toHaveLength(1);
   });
 
   test("a past workout shows zones only with the flag on", () => {

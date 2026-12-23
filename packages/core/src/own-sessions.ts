@@ -106,14 +106,18 @@ export function isOwnDay(day: Pick<ProgrammeDay, "exercises">): boolean {
 
 export type SessionPrefill = { kind: OwnKind | null; effort: Effort | null; title: string | null };
 
+/** Titles another screen may ask for, by key. The words come from the language files, never from the link. */
+const PREFILL_TITLES: Readonly<Record<string, () => string>> = { intervals: () => t("intervals:setup.logTitle") };
+
 /**
- * What another screen may fill in on Log a session, from its route parameters: the kind, the effort and a title (the
- * intervals timer sends “Something else”, Hard and “Intervals”). Anything missing or unknown is null, so the sheet
- * starts as it always has. The title is used only while the kind it came with is still picked.
+ * What another screen may fill in on Log a session, from its route parameters: the kind, the effort and a title key
+ * (the intervals timer sends “other”, “hard” and “intervals”). Anything missing or unknown is null, so the sheet
+ * starts as it always has, and no text from a link ever becomes a title. The title is used only while the kind it
+ * came with is still picked.
  */
 export function sessionPrefill(p: { kind?: unknown; effort?: unknown; title?: unknown }): SessionPrefill {
   const kind = OWN_KINDS.find((k) => k.id === p.kind)?.id ?? null;
   const effort = EFFORTS.find((e) => e.id === p.effort)?.id ?? null;
-  const title = typeof p.title === "string" && p.title.trim() && p.title.trim().length <= 40 ? p.title.trim() : null;
+  const title = typeof p.title === "string" && Object.prototype.hasOwnProperty.call(PREFILL_TITLES, p.title) ? PREFILL_TITLES[p.title]!() : null;
   return { kind, effort, title: kind ? title : null };
 }

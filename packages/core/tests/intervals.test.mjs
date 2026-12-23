@@ -1,13 +1,13 @@
 import { describe, expect, it } from "bun:test";
 import {
-  canNudgeUp, clampSetup, INTERVAL_DEFAULTS, intervalAt, intervalCue, intervalsForDay, intervalsSummary, intervalsTotalSec, intervalVoiceOn,
+  askToFinish, canNudgeUp, canSkip, clampSetup, keepGoing, INTERVAL_DEFAULTS, intervalAt, intervalCue, intervalsForDay, intervalsSummary, intervalsTotalSec, intervalVoiceOn,
   isRunDone, liveFields, maxHeartRate, maxRounds, nextLine, nudgeSeconds, nudgeSetup, observeIntervals, partLength, pauseIntervals, pausedLine, phaseLine,
   phaseWord, positionMs, resumeIntervals, roundLine, runningMs, setupLine, skipPart, startIntervals, targetZones, timeInZones, zoneFor, zoneRows,
   REST_LIMITS, WORK_LIMITS,
 } from "../src/intervals.ts";
 import { quickCardioPlan, cardioEntryId } from "../src/cardio-entry.ts";
-import { ownSessionEntry, sessionPrefill } from "../src/own-sessions.ts";
-import { entryCredit } from "../src/workout-credit.ts";
+import { EFFORTS, OWN_KINDS, ownSessionEntry, sessionPrefill } from "../src/own-sessions.ts";
+import { replayGame, replayInputFromRows } from "../src/game-replay.ts";
 import { t } from "../src/i18n.ts";
 import { buildEnginePlan, CARDIO_CHOICES, defaultPlanAnswers, EVENT_IDS } from "../src/plan-engine.ts";
 import { cleanConfig, defaultKit, EVENT_GOALS, goalWeek } from "../src/goal-plans.ts";
@@ -257,21 +257,61 @@ describe("logging it", () => {
     // The plain session timer sends minutes and a day; + Log sends nothing. Neither fills anything in.
     expect(sessionPrefill({})).toEqual({ kind: null, effort: null, title: null });
     expect(sessionPrefill({ dayId: "d", minutes: "12" })).toEqual({ kind: null, effort: null, title: null });
-    // The intervals timer.
-    expect(sessionPrefill({ kind: "other", effort: "hard", title: t("intervals:setup.logTitle") })).toEqual({ kind: "other", effort: "hard", title: "Intervals" });
+    // The intervals timer sends a key, never words: the words come from the language file.
+    expect(sessionPrefill({ kind: "other", effort: "hard", title: "intervals" })).toEqual({ kind: "other", effort: "hard", title: t("intervals:setup.logTitle") });
+    expect(sessionPrefill({ kind: "other", title: "intervals" }).title).toBe("Intervals");
     // Unknown values, or a title without a kind, are dropped.
     expect(sessionPrefill({ kind: "sofa", effort: "huge", title: "x" })).toEqual({ kind: null, effort: null, title: null });
-    expect(sessionPrefill({ title: "Intervals" }).title).toBeNull();
-    expect(sessionPrefill({ kind: "other", title: "x".repeat(41) }).title).toBeNull();
+    expect(sessionPrefill({ title: "intervals" }).title).toBeNull();
     expect(sessionPrefill({ kind: ["other"] }).kind).toBeNull();
+    for (const key of ["__proto__", "toString", "constructor", "hasOwnProperty"]) expect(sessionPrefill({ kind: key, effort: key, title: key })).toEqual({ kind: null, effort: null, title: null });
   });
-  it("earns the same XP as the plain timer for the same minutes", () => {
-    const base = { id: "w", minutes: 12, date: "2026-12-23", now: 0, programme: null, day: null, week: 1 };
-    const plain = ownSessionEntry({ ...base, exerciseId: "sport-run", title: "Club run", effort: "steady" });
-    const timed = ownSessionEntry({ ...base, exerciseId: "sport-other", title: "Intervals", effort: "hard" });
-    expect(timed.durationMin).toBe(plain.durationMin);
-    expect(timed.title).toBe("Intervals");
-    expect(entryCredit(timed)).toEqual(entryCredit(plain));
+  it("never takes words for the title from a link", () => {
+    // Any text that is not a known key gives no title, so the sheet uses the kind's own name, as on main.
+    const hostile = ["Intervals", "INTERVALS", " intervals", "intervals ", "\u202Eslavretni", "a\u0000b", "line\nbreak", "<script>alert(1)</script>", "", "x".repeat(41), ["intervals"], 1, null, { toString: () => "intervals" }];
+    for (const title of hostile) expect(sessionPrefill({ kind: "other", effort: "hard", title }).title).toBeNull();
+  });
+  it("scores the same whatever the kind, effort or title: no scoring change", () => {
+    // What game-sync replays for a session saved through Log a session: the same rows for every kind and effort.
+    const now = Date.parse("2026-12-23T12:00:00Z");
+    const snapshot = (exerciseId, effort, title) => {
+      const e = ownSessionEntry({ id: "w", exerciseId, title, minutes: 12, effort, date: "2026-12-23", now: now - 3_600_000, programme: null, day: null, week: 1 });
+      const row = {
+        id: e.id, performed_on: e.date, prs: [], volume_kg: e.volumeKg, created_at: new Date(e.finishedAt).toISOString(), finished_at: new Date(e.finishedAt).toISOString(),
+        planned_sets: e.plannedSets, programme_id: e.programmeId, day_id: e.dayId, title: e.title,
+        workout_sets: e.exercises.flatMap((x) => x.sets.map((s) => ({ done: s.done, set_type: s.setType, exercise_id: x.exerciseId, exercise_name: x.name, weight_kg: s.weightKg, reps: s.reps, rpe: s.rpe }))),
+      };
+      return replayGame(replayInputFromRows({ profile: null, foods: [], water: [], workouts: [row] }, now));
+    };
+    const plain = snapshot("sport-run", "steady", "Club run");
+    expect(plain.xp).toBeGreaterThan(0);
+    for (const kind of OWN_KINDS)
+      for (const effort of EFFORTS) {
+        const s = snapshot(kind.exerciseId, effort.id, kind.id === "other" ? "Intervals" : kind.label);
+        expect({ xp: s.xp, level: s.level, weeklyXp: s.weeklyXp, streakDays: s.streakDays, badges: s.badges, days: s.days, ledger: s.ledger.map((l) => [l.type, l.amount, l.date]) })
+          .toEqual({ xp: plain.xp, level: plain.level, weeklyXp: plain.weeklyXp, streakDays: plain.streakDays, badges: plain.badges, days: plain.days, ledger: plain.ledger.map((l) => [l.type, l.amount, l.date]) });
+      }
+  });
+  it("lets Skip end nothing: never offered in the last part", () => {
+    expect(canSkip(intervalAt(S, sec(10)))).toBe(true);
+    expect(canSkip(intervalAt(S, sec(61)))).toBe(true);
+    expect(canSkip(intervalAt(S, sec(7 * 90 + 1)))).toBe(false);
+    expect(canSkip(intervalAt(S, sec(intervalsTotalSec(S))))).toBe(false);
+    expect(canSkip(intervalAt({ workSec: 60, restSec: 30, rounds: 1 }, 0))).toBe(false);
+  });
+  it("finishes early at the tap, however long the question is open", () => {
+    let r = startIntervals(0);
+    r = observeIntervals(r, sec(100));
+    const asked = askToFinish(r, sec(100));
+    // Ticks while the question is open do not move it on.
+    expect(positionMs(observeIntervals(asked.run, sec(130)), sec(130))).toBe(sec(100));
+    expect(intervalsSummary(S, asked.run, sec(130)).totalSec).toBe(100);
+    // Keep going carries on from where it was asked.
+    const kept = keepGoing(asked, sec(130));
+    expect(positionMs(kept, sec(140))).toBe(sec(110));
+    // Asked while already paused: Keep going leaves it paused.
+    const paused = askToFinish(pauseIntervals(r, sec(100)), sec(120));
+    expect(keepGoing(paused, sec(130)).pausedAt).not.toBeNull();
   });
 });
 

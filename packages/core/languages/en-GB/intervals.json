@@ -80,8 +80,8 @@
     "work": "Hard work",
     "total": "Total time",
     "save": "Log this session",
-    "close": "Close without saving",
-    "closeTitle": "Close without saving?",
+    "close": "Close without logging",
+    "closeTitle": "Close without logging?",
     "closeBody": "This session won’t count for your week.",
     "closeKeep": "Keep it",
     "closeConfirm": "Close"

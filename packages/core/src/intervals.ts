@@ -200,7 +200,27 @@ export function skipPart(run: IntervalRun, s: IntervalSetup, now: number): Inter
   return { ...seen, skips: [...seen.skips, { round: m.round, phase: m.phase, ms: Math.max(0, partEnd - at) }] };
 }
 
-export const isRunDone = (s: IntervalSetup, run: IntervalRun, now: number) => intervalAt(s, positionMs(run, now)).phase === "done";
+/** Skip is offered in every part but the last, so it never ends the session: that goes through Finish early. */
+export function canSkip(m: IntervalMoment): boolean {
+  return m.phase !== "done" && m.next.phase !== "done";
+}
+
+export type FinishQuestion = { run: IntervalRun; wasPaused: boolean };
+
+/**
+ * Finish early is tapped: the session pauses at once, so the time the question is open is never counted, and Finish
+ * ends it at the tap.
+ */
+export function askToFinish(run: IntervalRun, now: number): FinishQuestion {
+  return { run: pauseIntervals(run, now), wasPaused: run.pausedAt !== null };
+}
+
+/** Keep going: carries on from where it was asked, or stays paused if it already was. */
+export function keepGoing(q: FinishQuestion, now: number): IntervalRun {
+  return q.wasPaused ? q.run : resumeIntervals(q.run, now);
+}
+
+export const isRunDone =(s: IntervalSetup, run: IntervalRun, now: number) => intervalAt(s, positionMs(run, now)).phase === "done";
 
 // ---------------------------------------------------------------------------------------------------------------- The summary
 

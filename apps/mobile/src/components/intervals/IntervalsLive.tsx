@@ -7,7 +7,7 @@
 // tap meant for Pause does not skip a part. Skip is not offered in the last part: ending the session goes through
 // Finish early, which asks first, then the finish summary.
 import { t } from "@/lib/i18n";
-import { nextLine, pausedLine, phaseLine, phaseWord, roundLine, type IntervalMoment } from "@4core/core/intervals";
+import { canSkip, nextLine, pausedLine, phaseLine, phaseWord, roundLine, type IntervalMoment } from "@4core/core/intervals";
 import { spokenDuration } from "@4core/core/run-cues";
 import { formatClock } from "@4core/core/workout-session";
 import { useKeepAwake } from "expo-keep-awake";
@@ -39,7 +39,7 @@ export function IntervalsLive({ moment, paused, cue, onPause, onSkip, onFinish }
   const work = moment.phase === "work";
   const ring = paused ? c.textMuted : work ? c.core.performance : c.core.recovery;
   const word = paused ? c.textMuted : work ? c.coreText.performance : c.coreText.recovery;
-  const lastPart = moment.next.phase === "done";
+  const skippable = canSkip(moment);
   const clock = formatClock(moment.leftSec);
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
@@ -53,7 +53,8 @@ export function IntervalsLive({ moment, paused, cue, onPause, onSkip, onFinish }
         {/* A clock, read in words when focused. Never a live region: the cue says each change once. */}
         <View accessible accessibilityRole="timer" accessibilityLabel={t("intervals:run.leftInPart", { phase: paused ? t("intervals:run.paused") : phaseWord(moment.phase), left: spokenDuration(moment.leftSec), round: roundLine(moment) })}>
           {big ? (
-            <Text variant="figure" align="center" maxFontSizeMultiplier={1.5} style={{ fontVariant: ["tabular-nums"] }}>{clock}</Text>
+            // In the part's text colour, so the colour cue stays with the biggest thing on screen (the word says it too).
+            <Text variant="figure" align="center" maxFontSizeMultiplier={1.5} style={{ color: word, fontVariant: ["tabular-nums"] }}>{clock}</Text>
           ) : (
             <HexRing key={`${moment.phase}-${moment.round}`} colour={ring} value={moment.share * 100} size={size} stroke={10} lines={[{ text: clock, variant: "display" }]} />
           )}
@@ -68,8 +69,8 @@ export function IntervalsLive({ moment, paused, cue, onPause, onSkip, onFinish }
           icon={paused ? <Play size={18} color={c.onAccent} /> : <Pause size={18} color={c.text} />}
           onPress={onPause}
         />
-        <View style={{ flexDirection: "row", justifyContent: lastPart ? "center" : "space-between", gap: space.sm }}>
-          {lastPart ? null : <Button label={t("intervals:run.skip")} variant="ghost" onPress={onSkip} style={{ paddingHorizontal: space.md, flexShrink: 1 }} />}
+        <View style={{ flexDirection: "row", justifyContent: skippable ? "space-between" : "center", gap: space.sm }}>
+          {skippable ? <Button label={t("intervals:run.skip")} variant="ghost" onPress={onSkip} style={{ paddingHorizontal: space.md, flexShrink: 1 }} /> : null}
           <Button label={t("intervals:run.finishEarly")} variant="ghost" onPress={onFinish} style={{ paddingHorizontal: space.md, flexShrink: 1 }} />
         </View>
       </View>

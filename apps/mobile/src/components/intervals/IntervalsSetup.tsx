@@ -55,7 +55,7 @@ export function IntervalsSetup({ setup, age, planTitle, hint, onHintSeen, onChan
               </View>
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: big ? "space-between" : undefined, gap: space.xs }}>
                 <IconButton icon={<Minus size={20} color={c.text} />} label={t("intervals:setup.less", { part: r.label })} disabled={!r.downOk} onPress={() => nudge(r.part, -1)} />
-                <Text variant="data" align="center" accessibilityLiveRegion="polite" style={{ minWidth: 92, flexShrink: 1 }}>{r.value}</Text>
+                <Text variant="data" align="center" accessibilityLiveRegion="polite" style={{ minWidth: 84, flexShrink: 1 }}>{r.value}</Text>
                 <IconButton icon={<Plus size={20} color={c.text} />} label={t("intervals:setup.more", { part: r.label })} disabled={!canNudgeUp(setup, r.part, age)} onPress={() => nudge(r.part, 1)} />
               </View>
             </View>
@@ -65,7 +65,7 @@ export function IntervalsSetup({ setup, age, planTitle, hint, onHintSeen, onChan
       </ScrollView>
       {/* How long it takes sits just above Start, so it is seen before starting, whatever the hint above takes. */}
       <View style={{ paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: Math.max(insets.bottom, space.lg), gap: space.sm, borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.bg }}>
-        <Text variant="bodyStrong" align="center">{setupLine(setup)}</Text>
+        <Text variant="bodyStrong" align="center" maxFontSizeMultiplier={1.4}>{setupLine(setup)}</Text>
         <Button label={t("intervals:setup.start")} icon={<Play size={18} color={c.onAccent} />} onPress={onStart} />
       </View>
     </View>

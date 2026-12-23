@@ -8,6 +8,7 @@ import { Minus, Plus } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
+import { FEATURES } from "@/lib/features";
 import { useActivePlan, useWeekWorkouts } from "@/data/queries";
 import { useTrainActions } from "@/data/train";
 import { haptic } from "@/lib/haptics";
@@ -21,9 +22,9 @@ export default function LogSessionSheet() {
   const c = useColours();
   const toast = useToast();
   // From the session timer, the minutes it counted. The intervals timer also fills in what it was (sessionPrefill in
-  // core); with none of those, the sheet starts as it always has.
-  const { dayId, minutes: timed, ...asked } = useLocalSearchParams<{ dayId?: string; minutes?: string; kind?: string; effort?: string; title?: string }>();
-  const prefill = sessionPrefill(asked);
+  // core, a title by key only), read only with FEATURES.cardioIntervals on; off, the sheet starts as it always has.
+  const { dayId, minutes: timed, kind: askedKind, effort: askedEffort, title: askedTitle } = useLocalSearchParams<{ dayId?: string; minutes?: string; kind?: string; effort?: string; title?: string }>();
+  const prefill = sessionPrefill(FEATURES.cardioIntervals ? { kind: askedKind, effort: askedEffort, title: askedTitle } : {});
   const plan = useActivePlan();
   const week = useWeekWorkouts();
   const weekSetting = useWeekSetting();

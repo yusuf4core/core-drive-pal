@@ -4,7 +4,7 @@
 // and hands the minutes to Log a session, the same path as the plain session timer.
 import { t } from "@/lib/i18n";
 import {
-  clampSetup, INTERVAL_DEFAULTS, intervalAt, intervalCue, intervalsForDay, intervalsSummary, intervalVoiceOn, isRunDone, observeIntervals,
+  askToFinish, clampSetup, INTERVAL_DEFAULTS, keepGoing, intervalAt, intervalCue, intervalsForDay, intervalsSummary, intervalVoiceOn, isRunDone, observeIntervals,
   pauseIntervals, positionMs, resumeIntervals, skipPart, startIntervals, type IntervalMoment, type IntervalRun, type IntervalSetup,
 } from "@4core/core/intervals";
 import { Redirect, router, Stack, useLocalSearchParams } from "expo-router";
@@ -102,16 +102,26 @@ function IntervalsFlow() {
   };
   const finishEarly = () => {
     if (!run) return;
-    // The end is when Finish early was tapped: time spent reading the question is not counted.
+    // Paused at the tap (askToFinish in core): the time the question is open is never counted, and Finish ends it there.
     const asked = Date.now();
-    const done = intervalsSummary(setup, run, asked).roundsDone;
+    const question = askToFinish(run, asked);
+    setRun(question.run);
+    setNow(asked);
+    const done = intervalsSummary(setup, question.run, asked).roundsDone;
     Alert.alert(t("intervals:run.finishTitle"), t("intervals:run.finishBody", { count: done }), [
-      { text: t("intervals:run.keepGoing"), style: "cancel" },
+      {
+        text: t("intervals:run.keepGoing"),
+        style: "cancel",
+        onPress: () => {
+          const at = Date.now();
+          setRun(keepGoing(question, at));
+          setNow(at);
+        },
+      },
       {
         text: t("intervals:run.finish"),
         onPress: () => {
-          setRun((r) => (r ? pauseIntervals(r, asked) : r));
-          setEndedAt((e) => e ?? asked);
+          setEndedAt(asked);
           haptic.success();
         },
       },
@@ -125,7 +135,7 @@ function IntervalsFlow() {
     // The same hand-over as the session timer: Log a session, with the minutes counted and the planned day if any. It
     // starts at Hard and, with no planned day, as “Something else” titled Intervals (sessionPrefill in core). The XP is
     // the same as for any session of those minutes.
-    router.replace({ pathname: "/log/session", params: { ...(day ? { dayId: day.id } : { kind: "other", title: t("intervals:setup.logTitle") }), effort: "hard", minutes: String(summary.minutes) } });
+    router.replace({ pathname: "/log/session", params: { ...(day ? { dayId: day.id } : { kind: "other", title: "intervals" }), effort: "hard", minutes: String(summary.minutes) } });
   };
   const close = () =>
     Alert.alert(t("intervals:finish.closeTitle"), t("intervals:finish.closeBody"), [
