@@ -520,7 +520,7 @@
     "betterRecovery": "better recovery",
     "losingFat": "losing fat",
     "your": "your {{name}}",
-    "builtForDaysAWeek": "{{days}} days a week, built from your answers.",
+    "builtForDaysAWeek": "Built for {{what}}, {{days}} days a week.",
     "energy": "Energy",
     "kcal": "{{kcal}} kcal",
     "gProteinOnTrainingDays": "{{protein}} g protein on training days",

@@ -22,6 +22,12 @@ describe("follow-ups 10", () => {
     expect(src).toContain("w.exercises.every((e) => isMinutesCardio(e.exerciseId))");
   });
 
+  test("the session view does not count a walk in exercises and sets, or repeat its line", () => {
+    const src = read("app/session/[dayId].tsx");
+    expect(src).toContain('detail && !isOwnDay(day) && cardio ? tx("screens:session.dayId.aboutMinLoad"');
+    expect(src).toContain('{isOwnDay(day) ? <Text tone="muted">{weekItemDetail(day)}</Text> : null}');
+  });
+
   test("logging a planned session starts at the plan's effort", () => {
     const src = read("app/log/session.tsx");
     expect(src).toContain("const effort: Effort = picked ?? plannedEffort(planned);");

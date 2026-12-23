@@ -88,7 +88,7 @@ describe("buildOnboardingResult", () => {
   it("builds the plan and targets from the answers", () => {
     const r = buildOnboardingResult(answers({ trainingDays: 4 }), today);
     expect(r.age).toBe(26);
-    expect(r.intro).toBe("4 days a week, built from your answers.");
+    expect(r.intro).toBe("Built for building muscle, 4 days a week.");
     expect(r.plan.days.length).toBe(4);
     expect(r.preferences.experience).toBe("intermediate");
     expect(r.answers.experience).toBe("intermediate");
@@ -251,7 +251,7 @@ describe("the plan engine questions", () => {
   it("builds an event week and scores it as Get fitter for sport", () => {
     const r = buildOnboardingResult(answers({ goal: "event", event: event(), runningLevel: "10-25" }), today);
     expect(r.goal).toBe("perform");
-    expect(r.intro).toBe("4 days a week, built from your answers.");
+    expect(r.intro).toBe("Built for your marathon, 4 days a week.");
     expect(r.week.some((w) => w.target)).toBe(true);
   });
   it("never cuts under 18: Lose fat is not offered, and is More energy if it gets through", () => {

@@ -93,7 +93,8 @@ export default function SessionScreen() {
         <View style={{ gap: space.xs }}>
           <Text variant="label" tone={isToday ? "accent" : "muted"}>{when ?? dayLabelName(day.dayLabel, "long")}</Text>
           <Text variant="caption" tone="muted">
-            {detail && !isOwnDay(day) ? (detail.totalSets === 1 ? tx("screens:session.dayId.aboutMinExerciseSet", { count: detail.exercises.length, estMinutes: detail.estMinutes, totalSets: detail.totalSets, loadLabel: loadLabel(day.load, true) }) : tx("screens:session.dayId.aboutMinExerciseSets", { count: detail.exercises.length, estMinutes: detail.estMinutes, totalSets: detail.totalSets, loadLabel: loadLabel(day.load, true) })) : weekItemDetail(day)}
+            {/* A walk or a ride is timed, not counted in sets or exercises. */}
+            {detail && !isOwnDay(day) && cardio ? tx("screens:session.dayId.aboutMinLoad", { estMinutes: detail.estMinutes, loadLabel: loadLabel(day.load, true) }) : detail && !isOwnDay(day) ? (detail.totalSets === 1 ? tx("screens:session.dayId.aboutMinExerciseSet", { count: detail.exercises.length, estMinutes: detail.estMinutes, totalSets: detail.totalSets, loadLabel: loadLabel(day.load, true) }) : tx("screens:session.dayId.aboutMinExerciseSets", { count: detail.exercises.length, estMinutes: detail.estMinutes, totalSets: detail.totalSets, loadLabel: loadLabel(day.load, true) })) : weekItemDetail(day)}
           </Text>
         </View>
 
@@ -123,7 +124,7 @@ export default function SessionScreen() {
         {cardio ? (
           <Card>
             <Text variant="heading">{day.title}</Text>
-            <Text tone="muted">{weekItemDetail(day)}</Text>
+            {isOwnDay(day) ? <Text tone="muted">{weekItemDetail(day)}</Text> : null}
             {isOwnDay(day) ? <Text tone="muted">{tx("screens:session.dayId.trainWithYourClubOr")}</Text> : day.exercises.map((e, i) => (
               <Text key={i} variant="bodyStrong">{e.name} · {e.sets > 1 ? `${e.sets} × ` : ""}{targetText(e.reps, e.id, e.name)} · {targetHint(e, view)}{e.sets > 1 && e.restSec > 0 ? ` · ${restText(e.restSec)}` : ""}</Text>
             ))}

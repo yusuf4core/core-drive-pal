@@ -2087,6 +2087,7 @@
       "resumeWorkout": "Resume workout",
       "startWorkout": "Start workout",
       "e1rmLogASetOf": "e1RM: log a set of 10 reps or fewer to see it",
+      "aboutMinLoad": "About {{estMinutes}} min · {{loadLabel}}",
       "aboutMinExerciseSet_one": "About {{estMinutes}} min · {{count}} exercise · {{totalSets}} set · {{loadLabel}}",
       "aboutMinExerciseSet_other": "About {{estMinutes}} min · {{count}} exercises · {{totalSets}} set · {{loadLabel}}",
       "aboutMinExerciseSets_one": "About {{estMinutes}} min · {{count}} exercise · {{totalSets}} sets · {{loadLabel}}",
