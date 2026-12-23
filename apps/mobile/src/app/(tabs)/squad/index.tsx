@@ -18,18 +18,24 @@ import { FeedTab } from "@/components/squad/FeedTab";
 import { FriendsTab } from "@/components/squad/FriendsTab";
 import { LeagueTab } from "@/components/squad/LeagueTab";
 import { SquadOff } from "@/components/squad/SquadOff";
-import { pickSquadSection, squadSectionParam, useSquadSection } from "@/lib/squad-section";
+import { useInboxSquadSection } from "@/lib/squad-section";
 import { Button, Card, radius, Screen, SegmentedControl, space, useColours, useToast, Text } from "@/ui";
 import { locale } from "@4core/core/i18n";
 
+type Segment = "feed" | "league" | "friends" | "groups";
+
 export default function SquadScreen() {
   const toast = useToast();
-  // The section outlives a redraw. A tapped push opens one (friend requests, the league, groups and challenges)
-  // through the route's `segment`, an inbox row asks for one, and an old `segment` never undoes a later choice
-  // (lib/squad-section.ts).
-  const segment = useSquadSection();
+  const [segment, setSegment] = useState<Segment>("feed");
+  // A tapped push opens a section (friend requests, the league, groups and challenges).
   const opened = useLocalSearchParams<{ segment?: string }>().segment;
-  useEffect(() => squadSectionParam(opened), [opened]);
+  useEffect(() => {
+    if (opened === "feed" || opened === "league" || opened === "friends" || opened === "groups") setSegment(opened);
+  }, [opened]);
+  // With the notifications inbox on, the section comes from lib/squad-section.ts instead; with it off, this is null and
+  // the state above works as it always has.
+  const inbox = useInboxSquadSection(opened);
+  const shown = inbox ? inbox.segment : segment;
   const [refreshing, setRefreshing] = useState(false);
   const settings = useSettings();
   const on = useSquadOn();
@@ -78,10 +84,10 @@ export default function SquadScreen() {
           <Notices />
           <SegmentedControl
             options={[{ value: "feed", label: t("screens:tabs.squad.feed") }, { value: "league", label: t("screens:tabs.squad.league") }, { value: "friends", label: requests ? t("screens:tabs.squad.friends", { requests }) : t("screens:tabs.squad.friends2") }, { value: "groups", label: asked ? t("screens:tabs.squad.groups", { asked }) : t("screens:tabs.squad.groups2") }]}
-            value={segment}
-            onChange={pickSquadSection}
+            value={shown}
+            onChange={inbox ? inbox.pick : setSegment}
           />
-          {segment === "feed" ? <FeedTab /> : segment === "league" ? <LeagueTab /> : segment === "friends" ? <FriendsTab /> : <GroupsTab />}
+          {shown === "feed" ? <FeedTab /> : shown === "league" ? <LeagueTab /> : shown === "friends" ? <FriendsTab /> : <GroupsTab />}
         </>
       )}
     </Screen>

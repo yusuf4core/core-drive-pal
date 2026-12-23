@@ -14,6 +14,7 @@ import { trackPrompt } from "./analytics";
 import { crumb } from "./breadcrumbs";
 import { t } from "./i18n";
 import { pushTokenGate } from "./push-token-gate";
+import { openSquadPush } from "./squad-section";
 import { appVersion } from "./support";
 import { db } from "./supabase";
 
@@ -161,6 +162,8 @@ export function usePush(signedIn: boolean, onTabs: boolean): void {
       void openTogether(path);
       return;
     }
+    // A Squad section asked for directly, only behind its flag (lib/squad-section.ts). With the flag off it does nothing.
+    if (openSquadPush(path)) return;
     const [pathname, query] = path.split("?");
     const params = Object.fromEntries(new URLSearchParams(query ?? ""));
     if (pathname === "/" || pathname === "/squad") {

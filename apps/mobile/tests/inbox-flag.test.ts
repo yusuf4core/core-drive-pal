@@ -1,8 +1,8 @@
 // Two proposals, each behind its own flag, both off: the notifications inbox (FEATURES.notificationsInbox, the bell
 // and the list) and the level as words in Today's header (FEATURES.headerLevel). With both off the app is main as it
 // was: every tab's header is TabStack's own (TabStack.tsx and AvatarButton.tsx are main's, untouched), the inbox
-// screen is not registered and sends anyone who reaches it to Today, lib/push.ts is main's apart from one export, and
-// nothing else reads the inbox.
+// screen is not registered and sends anyone who reaches it to Today, lib/push.ts is main's apart from one export and
+// one line that does nothing with the flag off, Squad keeps main's own section state, and nothing else reads the inbox.
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -80,6 +80,9 @@ describe("notifications inbox and header level flags", () => {
   test("lib/push.ts is main's: the inbox refresh lives in the flagged header, not in the push code", () => {
     const push = read("lib/push.ts");
     expect(push).toContain("export async function openTogether(path: string): Promise<void> {");
+    // The one other line: a Squad push asks for its section only with the flag on (openSquadPush returns false when off).
+    expect(push.match(/openSquadPush/g)?.length).toBe(2);
+    expect(push).toContain("    if (openSquadPush(path)) return;\n    const [pathname, query] = path.split(\"?\");");
     expect(push).not.toMatch(/inbox|FEATURES|addNotificationReceivedListener|AppState|invalidateQueries/);
     const header = read("components/inbox/TodayHeader.tsx");
     expect(header.match(/useInboxLive\(\)/g)?.length).toBe(1);
