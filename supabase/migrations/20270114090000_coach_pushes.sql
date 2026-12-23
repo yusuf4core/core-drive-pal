@@ -59,7 +59,8 @@ $$;
 /*
  * coachPushDue: the coach push to queue for one member now, or null. f is the facts coach-push.ts CoachFacts names:
  * { minor, switches: { digest, session, streak, sessionTime }, slot, quietHours, quietStart, quietEnd, date, time,
- *   hasPlan, session: { dayId, minutes } | null, sessionDone, live, streakDays, securedOn, freezes, queued: [{ type, time }] }
+ *   hasPlan, session: { dayId, minutes } | null, sessionDone, live, streakDays, securedOn, freezes, syncedOn,
+ *   queued: [{ type, time }] }
  */
 create function private.coach_push_due(f jsonb) returns jsonb
 language plpgsql immutable set search_path = '' as $$
@@ -109,7 +110,7 @@ begin
     and not exists (select 1 from jsonb_array_elements(queued) q where q ->> 'type' = 'streak')
     and now_min >= 1140 and now_min < 1290
     and streak_days >= 2 and secured is not null and secured::date < d::date
-    and d::date - secured::date <= 1 + greatest(0, freezes) then
+    and (d::date - secured::date <= 1 + greatest(0, freezes) or f ->> 'syncedOn' = d) then
     return jsonb_build_object('type', 'streak', 'day', d, 'streak', streak_days);
   end if;
 
@@ -128,31 +129,46 @@ $$;
 
 /*
  * What the rule needs to know about a member at a moment, from their rows. In their own time zone (profiles.time_zone):
- * - session: the active plan's first session on today's weekday, unless the week's sessions are already all done
- *   (finished workouts from the plan since the week began, by the member's week start);
- * - sessionDone: any workout finished today; live: a workout not finished, started in the last 12 hours, or a GPS
- *   session the phone says is running (coach_paused_until);
- * - the streak as game-sync last wrote it, and the coach pushes already queued today, with the local time of each.
+ * - session: the active plan's first session on today's weekday not already done this week (finished workouts from
+ *   the plan or its programme since the week began, by the member's week start, matched by plan day). When today's was
+ *   done early, the earliest earlier session still to do this week moves to today instead, as the Train week does.
+ *   None once the week's sessions are all done;
+ * - sessionDone: a workout finished today, or cardio logged today; live: a workout not finished, started in the last
+ *   12 hours, or a GPS session the phone says is running (coach_paused_until);
+ * - the streak as game-sync last wrote it, the local date of that write (syncedOn), and the coach pushes already
+ *   queued today, with the local time of each.
  */
 create function private.coach_push_facts(member uuid, at timestamptz) returns jsonb
 language sql stable security definer set search_path = '' as $$
   with me as (
-    select p.id, p.age_band <> '18+' as minor, (at at time zone p.time_zone) as lt, p.time_zone as tz
+    select p.id, p.age_band <> '18+' as minor, (at at time zone p.time_zone) as lt, p.time_zone as tz,
+      coalesce((select s.units ->> 'weekStart' from public.settings s where s.user_id = p.id) = 'sunday', false) as sunday
     from public.profiles p where p.id = member
   ), day as (
     select me.*, me.lt::date as today, to_char(me.lt, 'HH24:MI') as now_time,
-      me.lt::date - case when (select s.units ->> 'weekStart' from public.settings s where s.user_id = me.id) = 'sunday'
-        then extract(dow from me.lt::date)::integer else extract(isodow from me.lt::date)::integer - 1 end as week_from
+      me.lt::date - case when me.sunday then extract(dow from me.lt::date)::integer else extract(isodow from me.lt::date)::integer - 1 end as week_from
     from me
   ), plan as (
     select pl.id, pl.programme_id from public.plans pl, day where pl.user_id = day.id and pl.is_active limit 1
+  ), done as (
+    select w.day_id from public.workouts w, plan, day
+    where w.user_id = day.id and w.finished_at is not null and w.performed_on between day.week_from and day.today
+      and (w.plan_id = plan.id or w.programme_id = plan.programme_id)
+  ), sessions as (
+    -- Each plan session with its day of the week counted from the member's week start (0 is the first day).
+    select ps.day_id, ps.est_minutes, ps.position,
+      (array_position(array['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], ps.day_label::text) - case when day.sunday then 7 else 1 end + 7) % 7 as week_day,
+      day.today - day.week_from as today_day,
+      exists (select 1 from done where done.day_id = ps.day_id) as is_done
+    from public.plan_sessions ps, plan, day where ps.plan_id = plan.id
   ), today_session as (
-    select ps.day_id, ps.est_minutes from public.plan_sessions ps, plan, day
-    where ps.plan_id = plan.id and ps.day_label = to_char(day.today, 'Dy')
-      and (select count(*) from public.workouts w where w.user_id = day.id and w.finished_at is not null
-             and w.performed_on between day.week_from and day.today and (w.plan_id = plan.id or w.programme_id = plan.programme_id))
-        < (select count(*) from public.plan_sessions x where x.plan_id = plan.id)
-    order by ps.position limit 1
+    select s.day_id, s.est_minutes from sessions s
+    where (select count(*) from done) < (select count(*) from sessions) and not s.is_done
+      and (s.week_day = s.today_day
+        or (s.week_day < s.today_day
+          and not exists (select 1 from sessions t where t.week_day = t.today_day and not t.is_done)
+          and exists (select 1 from sessions t where t.week_day = t.today_day)))
+    order by s.week_day = s.today_day desc, s.week_day, s.position limit 1
   )
   select jsonb_build_object(
     'minor', day.minor,
@@ -166,13 +182,15 @@ language sql stable security definer set search_path = '' as $$
     'time', day.now_time,
     'hasPlan', exists (select 1 from plan),
     'session', (select jsonb_build_object('dayId', ts.day_id, 'minutes', ts.est_minutes) from today_session ts),
-    'sessionDone', exists (select 1 from public.workouts w where w.user_id = day.id and w.finished_at is not null and w.performed_on = day.today),
+    'sessionDone', exists (select 1 from public.workouts w where w.user_id = day.id and w.finished_at is not null and w.performed_on = day.today)
+      or exists (select 1 from public.cardio_sessions cs where cs.user_id = day.id and cs.performed_on = day.today),
     'live', exists (select 1 from public.workouts w where w.user_id = day.id and w.finished_at is null
         and coalesce(w.started_at, w.created_at) between at - interval '12 hours' and at)
       or coalesce(ns.coach_paused_until > at, false),
     'streakDays', coalesce(g.streak_days, 0),
     'securedOn', to_char(g.streak_last_secured_on, 'YYYY-MM-DD'),
     'freezes', coalesce(g.freezes, 0),
+    'syncedOn', to_char((g.updated_at at time zone day.tz)::date, 'YYYY-MM-DD'),
     'queued', coalesce((select jsonb_agg(jsonb_build_object('type', q.payload ->> 'type', 'time', to_char(q.created_at at time zone day.tz, 'HH24:MI')) order by q.created_at)
       from public.notification_queue q where q.user_id = day.id and q.kind = 'coach' and q.payload ->> 'day' = to_char(day.today, 'YYYY-MM-DD')), '[]')
   )
@@ -198,6 +216,9 @@ begin
     from public.notification_settings ns
     join public.profiles p on p.id = ns.user_id
     where (ns.coach_digest or ns.coach_session or ns.coach_streak)
+      -- Nothing can be due outside 07:00 to 23:00 local (coach-push.ts COACH_ACTIVE_FROM/UNTIL), so no facts are
+      -- gathered for members whose local time is outside them: an idle run costs little.
+      and to_char(at at time zone p.time_zone, 'HH24:MI') >= '07:00' and to_char(at at time zone p.time_zone, 'HH24:MI') < '23:00'
       and exists (select 1 from public.devices dv where dv.user_id = ns.user_id)
   ) x
   where x.push is not null

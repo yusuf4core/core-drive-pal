@@ -56,7 +56,7 @@ export function coachPushText(payload: Record<string, unknown>, lang: LanguageCo
     case "session":
       return { title: say("session.title"), body: minutes ? say("session.body", { minutes }) : say("session.bodyNoLength") };
     case "streak":
-      return { title: say("streak.title"), body: say("streak.body", { days: Math.max(2, Number(payload["streak"]) || 2) }) };
+      return { title: say("streak.title"), body: say("streak.body", { count: Math.max(2, Number(payload["streak"]) || 2) }) };
     default:
       if (payload["rest"] === true) return { title: say("digest.title"), body: say("digest.rest") };
       return { title: say("digest.title"), body: minutes ? say("digest.session", { minutes }) : say("digest.sessionNoLength") };

@@ -40,6 +40,7 @@ export default function NotificationsScreen() {
           <ListRow key={type.id} label={type.label} detail={type.detail} toggle={{ value: switchOn(type.id, n, minor), onChange: (v) => toggle(type.id, v) }} />
         ))}
       </ListGroup>
+      {coach.caption ? <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>{coach.caption}</Text> : null}
       <ListGroup title={tx("screens:settings.notifications.quietHours")}>
         <ListRow label={tx("screens:settings.notifications.quietHours")} detail={tx("screens:settings.notifications.nothingArrivesInTheseHours")} toggle={{ value: n.quietHours, onChange: (v) => set({ quietHours: v }) }} />
         {n.quietHours ? (

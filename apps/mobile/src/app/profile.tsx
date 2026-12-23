@@ -5,6 +5,8 @@ import { levelFromXp, leagueTierName } from "@4core/core/game";
 import { HOW_TITLE } from "@4core/core/how-worked-out";
 import { leagueNow } from "@4core/core/league-week";
 import { THEME_LABEL } from "@4core/core/preferences";
+import { notificationsOnCount } from "@4core/core/notification-count";
+import { useCoachPushes } from "@/data/coach-pushes";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
@@ -39,6 +41,7 @@ export default function ProfileScreen() {
   const email = useAuth().session?.user.email ?? "";
   const photo = useProfilePhoto();
   const prefs = usePrefs();
+  const coach = useCoachPushes().data;
   const languageName = useLanguageName();
   const advanced = useAdvancedMode();
   const badges = useBadgeSections();
@@ -53,7 +56,8 @@ export default function ProfileScreen() {
   const tier = leagueNow({ gameTier: game?.league_tier ?? "Bronze", league: null, last, nowMs: Date.now() }).tier;
   const levelTitle = levelFromXp(game?.xp ?? 0).title;
   const u = prefs.units;
-  const notificationsOn = Object.values(prefs.notifications).filter((v) => v === true).length - (prefs.notifications.quietHours ? 1 : 0);
+  // What the Notifications screen shows as on: the coach switches in place of the rows they replace, once the account has them.
+  const notificationsOn = notificationsOnCount(prefs.notifications, profile?.age_band === "16-17", coach?.available ? coach : null);
   const editProfile = () => router.push("/settings/profile");
 
   return (

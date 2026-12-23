@@ -3,13 +3,14 @@
 // sign-out, and opening the right screen when a push is tapped. What may be sent, and when, is decided on the server
 // (packages/core/src/push.ts, run by the push-send edge function).
 import { registerDevice, sendTestPush, togetherSessionOpen, unregisterDevice } from "@4core/api";
+import type { PushPermission } from "@4core/core/coach-push";
 import { isPushPath } from "@4core/core/push";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Constants from "expo-constants";
 import * as Notifications from "expo-notifications";
-import { router } from "expo-router";
-import { useEffect, useSyncExternalStore } from "react";
-import { Alert, Platform } from "react-native";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { Alert, AppState, Platform } from "react-native";
 import { trackPrompt } from "./analytics";
 import { crumb } from "./breadcrumbs";
 import { t } from "./i18n";
@@ -126,11 +127,30 @@ export async function askForCoachPush(): Promise<boolean> {
   return next.granted;
 }
 
-/** Where a coach push opens: the session over Train, logging a meal over Today. Null for any other path. */
-function coachTab(path: string): "/train" | "/" | null {
-  if (path.startsWith("/session/")) return "/train";
-  if (path === "/log/food") return "/";
-  return null;
+/**
+ * A coach push's screen (the session, or + Log): both are root screens, so they open straight over whichever tab is
+ * showing, in one move, and closing them leaves the member there.
+ */
+const isCoachScreen = (path: string) => path.startsWith("/session/") || path === "/log";
+
+/**
+ * The phone's push permission, read now, again whenever the screen comes back into focus, and when the app comes
+ * back from the phone's Settings. Null until read, or off a phone.
+ */
+export function usePushPermission(): { permission: PushPermission; recheck: () => void } {
+  const [permission, setPermission] = useState<PushPermission>(null);
+  const read = useCallback(() => {
+    if (!native) return;
+    void Notifications.getPermissionsAsync().then((p) => setPermission({ granted: p.granted, canAskAgain: p.canAskAgain })).catch(() => undefined);
+  }, []);
+  useFocusEffect(read);
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") read();
+    });
+    return () => sub.remove();
+  }, [read]);
+  return { permission, recheck: read };
 }
 
 // A tapped push waits here until the member is on the tabs (the launch checks come first), then opens once.
@@ -193,10 +213,8 @@ export function usePush(signedIn: boolean, onTabs: boolean): void {
       void openTogether(path);
       return;
     }
-    const tab = coachTab(path);
-    if (tab) {
-      router.navigate(tab);
-      setTimeout(() => router.push(path as never), 400);
+    if (isCoachScreen(path)) {
+      router.push(path as never);
       return;
     }
     const [pathname, query] = path.split("?");

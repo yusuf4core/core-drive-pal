@@ -2,7 +2,9 @@ import { describe, expect, it } from "bun:test";
 import {
   accountHasCoachPushes, COACH_SWITCHES_OFF, coachClock, coachPushDue, coachPushLink, coachPushSwitch, coachSwitchPatch, dayPart,
   DEFAULT_SESSION_TIME, readCoachSwitches, reminderTime, SESSION_TIME_CHOICES, SLOT_TIMES, streakAtRisk,
+  COACH_ACTIVE_FROM, COACH_ACTIVE_UNTIL, coachPermissionNote, reminderInQuiet, streakInQuiet, usualReminder,
 } from "../src/coach-push.ts";
+import { notificationsOnCount } from "../src/notification-count.ts";
 import { TRAINING_TIME_SLOTS } from "../src/onboarding.ts";
 import { DEFAULT_NOTIFICATIONS } from "../src/preferences.ts";
 import { countsTowardsCap, DAILY_PUSH_CAP, decidePush, isPushPath, pushLink, pushMaxAgeHours, pushSwitch } from "../src/push.ts";
@@ -27,6 +29,7 @@ const facts = (over = {}) => ({
   streakDays: 6,
   securedOn: "2027-01-11",
   freezes: 0,
+  syncedOn: null,
   queued: [],
   ...over,
 });
@@ -246,12 +249,12 @@ describe("at send time (push.ts)", () => {
     expect(decidePush(item(digest, late.toISOString()), to(), late)).toEqual({ action: "drop", reason: "stale" });
   });
 
-  it("opens Today, the session or logging a meal", () => {
+  it("opens Today, the session or + Log", () => {
     expect(pushLink({ kind: "coach", payload: digest })).toBe("/");
     expect(pushLink({ kind: "coach", payload: { type: "session", day: "d", dayId: "bul-upper-a" } })).toBe("/session/bul-upper-a");
     expect(pushLink({ kind: "coach", payload: { type: "session", day: "d", dayId: "../x?y" } })).toBe("/");
-    expect(pushLink({ kind: "coach", payload: { type: "streak", day: "d", streak: 3 } })).toBe("/log/food");
-    for (const path of ["/", "/session/bul-upper-a", "/session/own-3", "/log/food"]) expect(isPushPath(path)).toBe(true);
+    expect(pushLink({ kind: "coach", payload: { type: "streak", day: "d", streak: 3 } })).toBe("/log");
+    for (const path of ["/", "/session/bul-upper-a", "/session/own-3", "/log"]) expect(isPushPath(path)).toBe(true);
     expect(isPushPath("/session/../x")).toBe(false);
     expect(coachPushLink({})).toBe("/");
     expect(coachPushSwitch({ type: "session" })).toBeNull();
@@ -260,12 +263,12 @@ describe("at send time (push.ts)", () => {
 
 describe("the words", () => {
   it("are short, plain and say the one thing", () => {
-    expect(coachPushText({ type: "digest", rest: false, minutes: 45 }, "en-GB")).toEqual({ title: "Today’s plan", body: "A 45-minute session is on the plan today." });
-    expect(coachPushText({ type: "digest", rest: false }, "en-GB")).toEqual({ title: "Today’s plan", body: "A session is on the plan today." });
-    expect(coachPushText({ type: "digest", rest: true }, "en-GB")).toEqual({ title: "Today’s plan", body: "Rest day today. Rest is part of the plan." });
-    expect(coachPushText({ type: "session", dayId: "d", minutes: 30 }, "en-GB")).toEqual({ title: "Time to train", body: "Your 30-minute session is ready when you are." });
-    expect(coachPushText({ type: "session", dayId: "d" }, "en-GB")).toEqual({ title: "Time to train", body: "Today’s session is ready when you are." });
-    expect(coachPushText({ type: "streak", streak: 6 }, "en-GB")).toEqual({ title: "Keep your streak going", body: "Log one meal or snack to keep your 6-day streak." });
+    expect(coachPushText({ type: "digest", rest: false, minutes: 45 }, "en-GB")).toEqual({ title: "Today’s plan", body: "A 45-minute session is on the plan." });
+    expect(coachPushText({ type: "digest", rest: false }, "en-GB")).toEqual({ title: "Today’s plan", body: "A session is on the plan." });
+    expect(coachPushText({ type: "digest", rest: true }, "en-GB")).toEqual({ title: "Today’s plan", body: "A rest day. Rest is part of the plan." });
+    expect(coachPushText({ type: "session", dayId: "d", minutes: 30 }, "en-GB")).toEqual({ title: "Time to train", body: "Your 30-minute session is ready." });
+    expect(coachPushText({ type: "session", dayId: "d" }, "en-GB")).toEqual({ title: "Time to train", body: "Today’s session is ready." });
+    expect(coachPushText({ type: "streak", streak: 6 }, "en-GB")).toEqual({ title: "Keep your streak going", body: "Log a meal, a snack or a workout to keep your 6-day streak." });
     expect(queuedPushText("coach", { type: "streak", streak: 6 }, {}, "en-GB").title).toBe("Keep your streak going");
     expect(queuedPushText("comment", {}, { from: "Sam" }, "en-GB").body).toBe("Sam commented on your post.");
   });
@@ -297,12 +300,117 @@ describe("the words", () => {
     }
     // A session over 60 minutes never reaches an under 18's words: the rule leaves the length out.
     const teen = coachPushDue(facts({ minor: true, session: { dayId: "d", minutes: 90 }, time: "17:00" }));
-    expect(coachPushText(teen, "en-GB").body).toBe("Today’s session is ready when you are.");
+    expect(coachPushText(teen, "en-GB").body).toBe("Today’s session is ready.");
     const teenPlan = coachPushDue(facts({ minor: true, session: { dayId: "d", minutes: 90 } }));
     expect(coachPushText(teenPlan, "en-GB").body).not.toMatch(/\d/);
   });
 
   it("falls back to English (UK) for a language without the words", () => {
     expect(coachPushText({ type: "digest", rest: true }, "fr-FR").title).toBe("Today’s plan");
+  });
+});
+
+describe("freezes, the cap and the active hours", () => {
+  const evening = (over = {}) => coachPushDue(facts({ time: "19:05", sessionDone: true, ...over }));
+
+  it("a freeze already used by a sync today still leaves the streak at risk", () => {
+    // Kept 2 days ago; game-sync used the freeze for yesterday this morning, so none are left.
+    expect(evening({ securedOn: "2027-01-10", freezes: 0, syncedOn: "2027-01-12" })?.type).toBe("streak");
+    // Without a sync today, a gap with no freezes means the streak has ended.
+    expect(evening({ securedOn: "2027-01-10", freezes: 0, syncedOn: "2027-01-11" })).toBeNull();
+    // A sync today never brings back a streak of 1 or a day already kept.
+    expect(evening({ streakDays: 1, securedOn: "2027-01-10", syncedOn: "2027-01-12" })).toBeNull();
+    expect(evening({ securedOn: "2027-01-12", syncedOn: "2027-01-12" })).toBeNull();
+    expect(streakAtRisk({ securedOn: "2027-01-05", freezes: 0, date: "2027-01-12", syncedOn: "2027-01-12" })).toBe(true);
+  });
+
+  it("2 a day holds on its own, with each part of the day free", () => {
+    // A morning plan and an afternoon reminder: streak at risk in the evening would be a third, so none.
+    const two = [{ type: "digest", time: "08:00" }, { type: "session", time: "13:00" }];
+    expect(coachPushDue(facts({ time: "19:30", sessionDone: true, queued: two }))).toBeNull();
+    expect(coachPushDue(facts({ time: "19:30", sessionDone: true, queued: two.slice(1) }))?.type).toBe("streak");
+  });
+
+  it("nothing is due outside 07:00 to 23:00, so the job may skip those members", () => {
+    const quarter = Array.from({ length: 96 }, (_, i) => `${String(Math.floor(i / 4)).padStart(2, "0")}:${String((i % 4) * 15).padStart(2, "0")}`);
+    for (const time of quarter.filter((t) => t < COACH_ACTIVE_FROM || t >= COACH_ACTIVE_UNTIL)) {
+      for (const sessionTime of [null, ...SESSION_TIME_CHOICES]) {
+        for (const slot of [null, "morning", "after-work", "evening"]) {
+          expect(coachPushDue(facts({ time, slot, quietHours: false, switches: { ...ALL_ON, sessionTime } }))).toBeNull();
+        }
+      }
+    }
+  });
+});
+
+describe("what the Notifications screen says", () => {
+  const on = { digest: false, session: true, streak: false };
+  it("says nothing can arrive while a switch is on and permission is off, and how to fix it", () => {
+    expect(coachPermissionNote({ granted: false, canAskAgain: true }, on)).toBe("ask");
+    expect(coachPermissionNote({ granted: false, canAskAgain: false }, on)).toBe("settings");
+    expect(coachPermissionNote({ granted: true, canAskAgain: true }, on)).toBeNull();
+    expect(coachPermissionNote(null, on)).toBeNull();
+    expect(coachPermissionNote({ granted: false, canAskAgain: false }, { digest: false, session: false, streak: false })).toBeNull();
+  });
+
+  const quiet = (quietStart, quietEnd, quietHours = true) => ({ quietHours, quietStart, quietEnd });
+  it("says when quiet hours mean a reminder never arrives, as the rule decides", () => {
+    expect(reminderInQuiet("21:00", quiet("21:00", "07:00"))).toBe(true);
+    expect(reminderInQuiet("21:00", quiet("22:00", "07:00"))).toBe(false);
+    expect(reminderInQuiet("21:00", quiet("21:00", "07:00", false))).toBe(false);
+    expect(reminderInQuiet("20:00", quiet("19:00", "07:00"))).toBe(true);
+    // Quiet until 08:00: a 07:00 reminder still goes, late, at 08:00. Until 09:00, its 2 hours are gone.
+    expect(reminderInQuiet("07:00", quiet("22:00", "08:00"))).toBe(false);
+    expect(reminderInQuiet("07:00", quiet("22:00", "09:00"))).toBe(true);
+    // Every choice against every quiet start: the line shows exactly when the rule never sends it.
+    for (const sessionTime of SESSION_TIME_CHOICES) {
+      for (const start of ["19:00", "20:00", "21:00", "22:00", "01:00"]) {
+        for (const end of ["05:00", "07:00", "09:00", "10:00"]) {
+          const q = quiet(start, end);
+          const sends = Array.from({ length: 8 }, (_, i) => i * 15).some((m) => {
+            const t = Number(sessionTime.slice(0, 2)) * 60 + m;
+            const time = `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
+            return coachPushDue(facts({ ...q, time, switches: { ...ALL_ON, digest: false, streak: false, sessionTime } }))?.type === "session";
+          });
+          expect(reminderInQuiet(sessionTime, q)).toBe(!sends);
+        }
+      }
+    }
+  });
+
+  it("says when quiet hours cover all of streak at risk", () => {
+    expect(streakInQuiet(quiet("19:00", "07:00"))).toBe(true);
+    expect(streakInQuiet(quiet("20:00", "07:00"))).toBe(false);
+    expect(streakInQuiet(quiet("22:00", "07:00"))).toBe(false);
+    expect(streakInQuiet(quiet("19:00", "07:00", false))).toBe(false);
+  });
+
+  it("calls it the usual time only when the member gave one", () => {
+    expect(usualReminder("after-work")).toEqual({ time: "17:00", fromAnswer: true });
+    expect(usualReminder(null)).toEqual({ time: "18:30", fromAnswer: false });
+    expect(usualReminder("someday")).toEqual({ time: "18:30", fromAnswer: false });
+  });
+
+  it("counts on Profile what the screen shows", () => {
+    // Before the coach columns: the 8 default switches on (news and offers off).
+    expect(notificationsOnCount(DEFAULT_NOTIFICATIONS, false, null)).toBe(8);
+    // With them: the two replaced rows go, and the coach switches count.
+    expect(notificationsOnCount(DEFAULT_NOTIFICATIONS, false, { digest: false, session: false, streak: false })).toBe(6);
+    expect(notificationsOnCount(DEFAULT_NOTIFICATIONS, false, { digest: true, session: true, streak: false })).toBe(8);
+    // An under 18: no social switches until chosen, never news and offers, even if on: water, league results, the plan.
+    expect(notificationsOnCount({ ...DEFAULT_NOTIFICATIONS, newsOffers: true }, true, { digest: true, session: false, streak: false })).toBe(3);
+    // Quiet hours are not a notification.
+    expect(notificationsOnCount({ ...DEFAULT_NOTIFICATIONS, quietHours: false }, false, null)).toBe(8);
+  });
+
+  it("opens + Log, never the food search", () => {
+    expect(isPushPath("/log/food")).toBe(false);
+    expect(isPushPath("/log")).toBe(true);
+  });
+
+  it("keeps the plan and reminder words short enough for one line on most phones", () => {
+    for (const p of [{ type: "session", minutes: 120 }, { type: "session" }, { type: "digest", rest: false, minutes: 120 }, { type: "digest", rest: true }]) {
+      expect(coachPushText(p, "en-GB").body.length).toBeLessThanOrEqual(40);
+    }
   });
 });

@@ -246,7 +246,7 @@ export function pushLink(item: Pick<QueueItem, "kind" | "payload">): string {
 
 /** Paths a push may open. The app checks a tapped push against these before going anywhere. */
 const PUSH_PATHS = [
-  /^\/$/, /^\/session\/[\w-]{1,80}$/, /^\/log\/food$/, /^\/squad(\?segment=(feed|league|friends|groups))?$/, /^\/squad\/chats$/, /^\/squad\/chat\/[\w-]+$/, /^\/squad\/member\/[\w-]+$/,
+  /^\/$/, /^\/session\/[\w-]{1,80}$/, /^\/log$/, /^\/squad(\?segment=(feed|league|friends|groups))?$/, /^\/squad\/chats$/, /^\/squad\/chat\/[\w-]+$/, /^\/squad\/member\/[\w-]+$/,
   /^\/squad\/post\/[\w-]+$/, /^\/squad\/group\/[\w-]+$/, /^\/together(\?session=[\w-]+)?$/, /^\/together\/join\?(code=[A-Z0-9]+)?(&?session=[\w-]+)?$/,
 ];
 export const isPushPath = (path: unknown): path is string => typeof path === "string" && PUSH_PATHS.some((r) => r.test(path));

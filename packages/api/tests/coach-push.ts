@@ -9,7 +9,7 @@
 // queue pushes run only against a back end on this machine.
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { TEST_DATA } from "@4core/core/moderation";
-import { coachPushDue, type CoachFacts } from "@4core/core/coach-push";
+import { coachClock, coachPushDue, type CoachFacts } from "@4core/core/coach-push";
 import { addDays } from "@4core/core/time-zones";
 import { drain } from "../../../supabase/functions/push-send/drain";
 import { isLocalUrl } from "../scripts/local-guard";
@@ -36,7 +36,9 @@ export function factsGrid(): CoachFacts[] {
   const times = ["00:30", "04:59", "05:00", "07:00", "07:29", "07:30", "07:59", "08:00", "08:15", "09:00", "09:29", "09:30", "10:00", "10:59", "11:00", "11:59", "12:00", "13:00", "16:59", "17:00", "17:15", "18:29", "18:30", "18:59", "19:00", "19:30", "20:00", "20:29", "21:00", "21:29", "21:30", "22:00", "23:00", "23:59"];
   const switchesList = [true, false].flatMap((digest) => [true, false].flatMap((session) => [true, false].flatMap((streak) => [null, "07:00", "09:00", "10:00", "13:00", "19:00", "21:00"].map((sessionTime) => ({ digest, session, streak, sessionTime })))));
   const sessions = [null, { dayId: "bul-upper-a", minutes: 45 }, { dayId: "own-3", minutes: 75 }, { dayId: "d", minutes: 60 }, { dayId: "d", minutes: 0 }, { dayId: "d", minutes: 3 }, { dayId: "d", minutes: 300 }];
-  const queuedList: CoachFacts["queued"][] = [[], [{ type: "digest", time: "08:00" }], [{ type: "session", time: "17:00" }], [{ type: "streak", time: "19:00" }], [{ type: "session", time: "13:00" }], [{ type: "digest", time: "08:00" }, { type: "session", time: "17:00" }], [{ type: "session", time: "07:30" }]];
+  const queuedList: CoachFacts["queued"][] = [[], [{ type: "digest", time: "08:00" }], [{ type: "session", time: "17:00" }], [{ type: "streak", time: "19:00" }], [{ type: "session", time: "13:00" }], [{ type: "digest", time: "08:00" }, { type: "session", time: "17:00" }], [{ type: "session", time: "07:30" }],
+    // Where 2 a day is the only thing that stops the evening push.
+    [{ type: "digest", time: "08:00" }, { type: "session", time: "13:00" }]];
   const quiets = [{ quietHours: true, quietStart: "22:00", quietEnd: "07:00" }, { quietHours: false, quietStart: "22:00", quietEnd: "07:00" }, { quietHours: true, quietStart: "20:00", quietEnd: "09:00" }, { quietHours: true, quietStart: "07:00", quietEnd: "10:00" }, { quietHours: true, quietStart: "21:00", quietEnd: "21:00" }];
   const date = "2027-03-15";
   const streaks = [
@@ -57,6 +59,8 @@ export function factsGrid(): CoachFacts[] {
     sessionDone: rand() < 0.2,
     live: rand() < 0.1,
     ...pick(streaks),
+    // game-sync wrote the row today (a freeze already used), yesterday, or never.
+    syncedOn: pick([null, date, addDays(date, -1)]),
     queued: pick(queuedList),
   });
   // Every time against every switch setting, with the rest random.
@@ -153,9 +157,9 @@ export async function coachPushChecks(url: string, publishable: string, admin: S
     if (s.error) throw new Error(`plan_sessions: ${s.error.message}`);
     return p.data.id as string;
   }
-  async function workout(user_id: string, performed_on: string, o: { planId?: string; live?: string } = {}) {
+  async function workout(user_id: string, performed_on: string, o: { planId?: string; live?: string; dayId?: string } = {}) {
     const w = await admin.from("workouts").insert({
-      user_id, programme_id: `coach-${run}`, day_id: "d", title: "Session", performed_on, duration_min: 40,
+      user_id, programme_id: `coach-${run}`, day_id: o.dayId ?? "d", title: "Session", performed_on, duration_min: 40,
       ...(o.planId ? { plan_id: o.planId } : {}), ...(o.live ? { finished_at: null, started_at: o.live } : {}),
     });
     if (w.error) throw new Error(`workouts: ${w.error.message}`);
@@ -214,13 +218,27 @@ export async function coachPushChecks(url: string, publishable: string, admin: S
     await plan(cleo, [["Mon", 45]]);
     const cap = await member("Cap", { digest: true });
     await plan(cap, [["Mon", 45]]);
-    const all = [ada, ben, cal, dee, eve, off, quinn, liv, gus, don, min, syd, tom, nodev, wes, cleo, cap];
+    // Mon, Wed and Fri; Monday skipped, Wednesday's session done on Tuesday: Wednesday's reminder is Monday's session.
+    const har = await member("Har", { session: true, slot: "after-work" });
+    const harPlan = await plan(har, [["Mon", 40], ["Wed", 50], ["Fri", 30]]);
+    await workout(har, addDays(D, 1), { planId: harPlan, dayId: "day-wed" });
+    // The same, with Monday's done too: nothing left to remind about on Wednesday.
+    const ivy = await member("Ivy", { session: true, slot: "after-work" });
+    const ivyPlan = await plan(ivy, [["Mon", 40], ["Wed", 50], ["Fri", 30]]);
+    await workout(ivy, D, { planId: ivyPlan, dayId: "day-mon" });
+    await workout(ivy, addDays(D, 1), { planId: ivyPlan, dayId: "day-wed" });
+    // Cardio logged today counts as today's session done.
+    const car = await member("Car", { session: true, slot: "after-work" });
+    await plan(car, [["Mon", 45]]);
+    const cardio = await admin.from("cardio_sessions").insert({ user_id: car, performed_on: D, duration_sec: 1800, tracking_type: "cardio" });
+    if (cardio.error) throw new Error(`cardio_sessions: ${cardio.error.message}`);
+    const all = [ada, ben, cal, dee, eve, off, quinn, liv, gus, don, min, syd, tom, nodev, wes, cleo, cap, har, ivy, car];
 
     // The facts the job gathers for Ada at 08:00, as core would want them.
     const facts = (await admin.rpc("coach_push_facts", { member: ada, at: at(D, "08:00") })).data as CoachFacts;
     check("coach push: the job gathers the member's facts", canon(facts) === canon({
       minor: false, switches: { digest: true, session: true, streak: true, sessionTime: null }, slot: "after-work", quietHours: true, quietStart: "22:00", quietEnd: "07:00",
-      date: D, time: "08:00", hasPlan: true, session: { dayId: "day-mon", minutes: 45 }, sessionDone: false, live: false, streakDays: 5, securedOn: addDays(D, -1), freezes: 0, queued: [],
+      date: D, time: "08:00", hasPlan: true, session: { dayId: "day-mon", minutes: 45 }, sessionDone: false, live: false, streakDays: 5, securedOn: addDays(D, -1), freezes: 0, syncedOn: coachClock(Date.now(), "Europe/London").date, queued: [],
     }), facts);
 
     // Sydney's morning: 21:00 UTC the day before.
@@ -255,6 +273,7 @@ export async function coachPushChecks(url: string, publishable: string, admin: S
     check("coach push: no reminder during a live workout", !five.some((r) => r.user_id === liv));
     check("coach push: no reminder during a GPS session", !five.some((r) => r.user_id === gus));
     check("coach push: no reminder once the session is done", !five.some((r) => r.user_id === don));
+    check("coach push: no reminder once cardio is logged today", !five.some((r) => r.user_id === car));
 
     await job(at(D, "19:00"));
     const seven = await rows(all);
@@ -272,6 +291,11 @@ export async function coachPushChecks(url: string, publishable: string, admin: S
     // Wes on Wednesday: both sessions done on Monday and Tuesday, so Wednesday reads as a rest day.
     await job(at(addDays(D, 2), "08:00"));
     check("coach push: a week with every session done is a rest day", canon((await rows([wes])).map((r) => r.payload)) === canon([{ type: "digest", day: addDays(D, 2), rest: true }]));
+
+    // Wednesday 17:00: Har did Wednesday's session on Tuesday, so the reminder is Monday's, still to do. Ivy has done both.
+    await job(at(addDays(D, 2), "17:00"));
+    const wed = (await rows([har, ivy])).filter((r) => r.payload["day"] === addDays(D, 2));
+    check("coach push: a session done early is never reminded; the one still to do is", canon(wed.map((r) => [r.user_id === har ? "har" : "ivy", r.payload])) === canon([["har", { type: "session", day: addDays(D, 2), dayId: "day-mon", minutes: 40 }]]), wed.map((r) => r.payload));
 
     // The clocks go forward on 28 March 2027: 08:00 in London is 07:00 UTC.
     await job(at("2027-03-28", "06:59"));
@@ -294,10 +318,10 @@ export async function coachPushChecks(url: string, publishable: string, admin: S
     const after = await rows(all);
     const state = (id: string, type: string) => after.find((r) => r.user_id === id && r.payload["type"] === type && r.payload["day"] === D);
     const to = (label: string) => sent.filter((s) => s.to === tokens(label));
-    check("coach push: the morning plan's words and link", canon(to("Ben").map((s) => [s.title, s.body, s.data.url, s.data.kind])) === canon([["Today’s plan", "Rest day today. Rest is part of the plan.", "/", "coach"]]), to("Ben"));
+    check("coach push: the morning plan's words and link", canon(to("Ben").map((s) => [s.title, s.body, s.data.url, s.data.kind])) === canon([["Today’s plan", "A rest day. Rest is part of the plan.", "/", "coach"]]), to("Ben"));
     const ada2 = to("Ada").map((s) => [s.title, s.body, s.data.url]).sort();
-    check("coach push: the plan and the reminder, with the session's link", canon(ada2) === canon([["Time to train", "Your 45-minute session is ready when you are.", "/session/day-mon"], ["Today’s plan", "A 45-minute session is on the plan today.", "/"]]), ada2);
-    check("coach push: an under 18's words carry no length over 60 minutes", canon(to("Min").map((s) => s.body).sort()) === canon(["A session is on the plan today.", "Today’s session is ready when you are."]), to("Min"));
+    check("coach push: the plan and the reminder, with the session's link", canon(ada2) === canon([["Time to train", "Your 45-minute session is ready.", "/session/day-mon"], ["Today’s plan", "A 45-minute session is on the plan.", "/"]]), ada2);
+    check("coach push: an under 18's words carry no length over 60 minutes", canon(to("Min").map((s) => s.body).sort()) === canon(["A session is on the plan.", "Today’s session is ready."]), to("Min"));
     check("coach push: switched off before sending, it is dropped", state(cal, "streak")?.state === "dropped" && state(cal, "streak")?.reason === "switched-off", state(cal, "streak"));
     check("coach push: the daily cap of 10 holds", after.some((r) => r.user_id === cap && r.state === "dropped" && r.reason === "daily-cap"));
     const q = state(quinn, "digest");
@@ -310,7 +334,7 @@ export async function coachPushChecks(url: string, publishable: string, admin: S
     await admin.from("notification_queue").delete().eq("kind", "coach").eq("user_id", cal);
     await admin.from("notification_queue").insert({ user_id: cal, kind: "coach", payload: { type: "streak", day: D, streak: 6 }, local_test: true });
     await drain(admin as unknown as Parameters<typeof drain>[0], { expoUrl, testRows: true, receiptsAfter: "0 seconds" });
-    check("coach push: streak at risk says the one thing to do and opens it", canon(to("Cal").map((s) => [s.title, s.body, s.data.url])) === canon([["Keep your streak going", "Log one meal or snack to keep your 6-day streak.", "/log/food"]]), to("Cal"));
+    check("coach push: streak at risk says the one thing to do and opens it", canon(to("Cal").map((s) => [s.title, s.body, s.data.url])) === canon([["Keep your streak going", "Log a meal, a snack or a workout to keep your 6-day streak.", "/log"]]), to("Cal"));
 
     // Members cannot run the job, read the facts or the rule, or queue a coach push.
     const anon = createClient(url, publishable, { auth: { persistSession: false, autoRefreshToken: false } });

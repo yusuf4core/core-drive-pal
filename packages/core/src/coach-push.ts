@@ -4,7 +4,7 @@
 // - Morning plan (digest): from 08:00, what the coach wants today in one line: the session, or a rest day.
 // - Workout reminder (session): at the time the member trains, on a day the plan has a session not yet done or started.
 // - Streak at risk (streak): in the evening, when a streak of 2 days or more has not been kept today, with the one
-//   easiest thing that keeps it (logging a meal or snack, which secures the day: game-replay.ts).
+//   easiest things that keep it (a meal, a snack or a workout, each of which secures the day: game-replay.ts).
 //
 // So the coach never nags: at most one of these in each part of the day (morning, afternoon, evening), at most 2 a
 // day, none at night, none in quiet hours, none during a live workout or GPS session. A digest due within two hours of
@@ -135,6 +135,12 @@ export type CoachFacts = {
   /** The last day the streak was kept (game_state.streak_last_secured_on). */
   securedOn: string | null;
   freezes: number;
+  /**
+   * The member's local date when game-sync last wrote their game row (game_state.updated_at). A sync settles every day
+   * before it, using up a freeze for a missed day or ending the streak, so a streak of 2 or more after a sync today is
+   * still going whatever the freezes left.
+   */
+  syncedOn: string | null;
   /** Coach pushes already queued today, with the local time each was queued. */
   queued: ReadonlyArray<{ type: CoachPushType; time: string }>;
 };
@@ -153,13 +159,15 @@ function sessionMinutes(f: Pick<CoachFacts, "minor" | "session">): { minutes?: n
 }
 
 /**
- * Whether the streak is at risk today: still going (kept yesterday, or with freezes to cover the days between) and
- * not yet kept today (or on a later day, as a member just back from a journey may have).
+ * Whether the streak is at risk today: still going (kept yesterday, freezes left to cover the days between, or a
+ * game-sync today that has already settled them) and not yet kept today (or on a later day, as a member just back
+ * from a journey may have).
  */
-export function streakAtRisk(f: Pick<CoachFacts, "securedOn" | "freezes" | "date">): boolean {
+export function streakAtRisk(f: Pick<CoachFacts, "securedOn" | "freezes" | "date" | "syncedOn">): boolean {
   if (!f.securedOn) return false;
   const gap = daysBetween(f.securedOn, f.date);
-  return gap >= 1 && gap <= 1 + Math.max(0, f.freezes);
+  if (gap < 1) return false;
+  return gap <= 1 + Math.max(0, f.freezes) || f.syncedOn === f.date;
 }
 
 /**
@@ -205,14 +213,70 @@ export function coachPushSwitch(payload: Record<string, unknown>): CoachPushType
   return isCoachPush(payload) ? payload.type : null;
 }
 
-/** Where a tap opens: the morning plan opens Today, the reminder the session, streak at risk logging a meal. */
+/**
+ * Where a tap opens: the morning plan opens Today, the reminder the session, streak at risk + Log (food, water and a
+ * session one tap away, never straight into a food search with calories on every row).
+ */
 export function coachPushLink(payload: Record<string, unknown>): string {
   const type = payload["type"];
   const dayId = payload["dayId"];
   if (type === "session" && typeof dayId === "string" && /^[\w-]{1,80}$/.test(dayId)) return `/session/${dayId}`;
-  if (type === "streak") return "/log/food";
+  if (type === "streak") return "/log";
   return "/";
 }
 
 /** A coach push is worth sending for 2 hours: held past that by quiet hours changed after it was queued, it is dropped. */
 export const COACH_PUSH_MAX_AGE_HOURS = 2;
+
+/**
+ * The only local hours a coach push can be due (the earliest reminder time to the latest end of a reminder's window).
+ * The job skips members outside them before gathering any facts, so idle runs cost little; coachPushDue is null
+ * outside them anyway (a test checks).
+ */
+export const COACH_ACTIVE_FROM = "07:00";
+export const COACH_ACTIVE_UNTIL = "23:00";
+
+/** The earlier Notifications rows these replace (preferences.ts NOTIFICATION_TYPES ids), once the account has the columns. */
+export const COACH_REPLACES: readonly string[] = ["workoutReminders", "streakAtRisk"];
+
+// What the Notifications screen says about the coach rows.
+
+/** The phone's push permission as the app reads it, or null when unknown (not read yet, or not a phone). */
+export type PushPermission = { granted: boolean; canAskAgain: boolean } | null;
+
+/**
+ * Whether a coach switch is on while nothing can arrive, and what the member can do about it: "ask" (the phone has not
+ * said no for good: the primer and the phone's prompt again, on their tap) or "settings" (only the phone's Settings can
+ * turn it on). Null: nothing to say (no switch on, permission allowed or not known).
+ */
+export function coachPermissionNote(permission: PushPermission, switches: Pick<CoachSwitches, "digest" | "session" | "streak">): "ask" | "settings" | null {
+  if (!permission || permission.granted) return null;
+  if (!switches.digest && !switches.session && !switches.streak) return null;
+  return permission.canAskAgain ? "ask" : "settings";
+}
+
+export type QuietHoursSetting = { quietHours: boolean; quietStart: string; quietEnd: string };
+
+/** Whether quiet hours cover every run of the job (each quarter hour) from `from` for `length` minutes, never past midnight. */
+function windowInQuiet(from: number, length: number, q: QuietHoursSetting): boolean {
+  if (!q.quietHours) return false;
+  const until = Math.min(from + length, 24 * 60);
+  const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  for (let m = from; m < until; m += 15) if (!inQuiet(hhmm(m), q.quietStart, q.quietEnd)) return false;
+  return true;
+}
+
+/** The workout reminder can never arrive: its whole window (its time to 2 hours after) is inside quiet hours. */
+export const reminderInQuiet = (time: string, q: QuietHoursSetting): boolean => windowInQuiet(minutes(time), SESSION_WINDOW_MIN, q);
+
+/** Streak at risk can never arrive: quiet hours cover all of 19:00 to 21:30. */
+export const streakInQuiet = (q: QuietHoursSetting): boolean => windowInQuiet(minutes(STREAK_FROM), minutes(STREAK_UNTIL) - minutes(STREAK_FROM), q);
+
+/**
+ * The usual reminder time and whether it is the member's own answer to "When do you usually train?". With no answer
+ * the screen shows only the time, never “Usual time”, as the member never gave one.
+ */
+export function usualReminder(slot: string | null | undefined): { time: string; fromAnswer: boolean } {
+  const own = slot ? SLOT_TIMES[slot] : undefined;
+  return own ? { time: own, fromAnswer: true } : { time: DEFAULT_SESSION_TIME, fromAnswer: false };
+}
