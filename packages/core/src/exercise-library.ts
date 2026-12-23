@@ -1,5 +1,6 @@
 // The exercise library: what an exercise works, how to do it, and the member's own history with it. Pure.
 import { t, locale, monthName } from "./i18n.ts";
+import { isYouth } from "./body-metrics.ts";
 import { cuesFor } from "./custom-exercises.ts";
 import { canonicalExerciseId, MUSCLE_LABELS, type Exercise } from "./exercises.ts";
 import { PRIMARY_WEIGHT, REGION_LABELS } from "./muscle-regions.ts";
@@ -15,8 +16,17 @@ export type ExerciseStats = {
   sessions: number;
 };
 
-/** The member's history with an exercise, from finished workouts. Warm-ups never count. Null when never done. */
-export function exerciseStats(ex: Exercise, history: WorkoutEntry[]): ExerciseStats | null {
+/**
+ * Whether a member sees a one-rep max (estimated or typed in) as a figure. Never under 18, and not while the age is
+ * unknown: under 18s get no max lifts. Their best sets and levels still show.
+ */
+export const showsOneRepMax = (age: number): boolean => !isYouth(age);
+
+/**
+ * The member's history with an exercise, from finished workouts. Warm-ups never count. Null when never done.
+ * No estimated 1RM under 18 (showsOneRepMax).
+ */
+export function exerciseStats(ex: Exercise, history: WorkoutEntry[], age: number): ExerciseStats | null {
   const done: Array<{ date: string; set: LoggedSet }> = [];
   const dates = new Set<string>();
   for (const w of history) {
@@ -42,7 +52,7 @@ export function exerciseStats(ex: Exercise, history: WorkoutEntry[]): ExerciseSt
   if (loaded) {
     const top = done.reduce((a, b) => (est1RM(b.set.weightKg, b.set.reps) > est1RM(a.set.weightKg, a.set.reps) ? b : a)).set;
     const e1 = Math.max(0, ...done.filter((x) => x.set.reps <= MAX_REPS_FOR_1RM).map((x) => est1RM(x.set.weightKg, x.set.reps)));
-    return { bestSet: `${formatTrackedWeight(top.weightKg, type)} × ${top.reps}`, est1RM: e1 > 0 ? e1 : null, lastDone, sessions: dates.size };
+    return { bestSet: `${formatTrackedWeight(top.weightKg, type)} × ${top.reps}`, est1RM: e1 > 0 && showsOneRepMax(age) ? e1 : null, lastDone, sessions: dates.size };
   }
   if (isAssistedExercise(ex)) {
     // Less help is better; then more reps.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { ADVANCED_TERMS, e1rmLine, e1rmTrend, failureGuidance, isDeloadWeek, pct1rmFor, weeklySetsByMuscle, weeklySetsText } from "../src/advanced-training.ts";
+import { ADVANCED_TERMS, termsShown, e1rmLine, e1rmTrend, failureGuidance, isDeloadWeek, pct1rmFor, weeklySetsByMuscle, weeklySetsText } from "../src/advanced-training.ts";
 import { buildEnginePlan, defaultPlanAnswers } from "../src/plan-engine.ts";
 import { plainRir, targetHint, targetHintSpoken, targetSummary } from "../src/workout-session.ts";
 
@@ -77,5 +77,13 @@ describe("weekly sets, deloads and failure", () => {
     expect(failureGuidance({ ...bench, targetRpe: 10 }, "advanced")).toBe("Last set to failure. Stop when form breaks.");
     expect(failureGuidance({ ...bench, targetRpe: 10 }, "plain")).toMatch(/as many good reps/);
     expect(failureGuidance({ ...bench, targetRpe: 9 }, "advanced")).toBeNull();
+  });
+});
+
+describe("terms explained in Training settings", () => {
+  it("leaves out the one-rep max terms under 18, and while the age is unknown", () => {
+    expect(termsShown(30)).toEqual(["rir", "rpe", "pct1rm", "e1rm", "weekly-sets", "deload", "failure"]);
+    expect(termsShown(16)).toEqual(["rir", "rpe", "weekly-sets", "deload", "failure"]);
+    expect(termsShown(0)).not.toContain("e1rm");
   });
 });

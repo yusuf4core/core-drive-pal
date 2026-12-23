@@ -23,7 +23,20 @@
     "cm": "{{cm}} cm",
     "ftIn": "{{ft}} ft {{in}} in",
     "flOz": "{{num}} fl oz",
-    "ml": "{{ml}} ml"
+    "ml": "{{ml}} ml",
+    "litres": "{{num}} L",
+    "waterOf": "{{total}} of {{target}}",
+    "flOzWord": "fl oz",
+    "mlWord": "ml",
+    "litreWord": "L",
+    "flOzSpokenWord": "fluid ounces",
+    "mlSpokenWord": "millilitres",
+    "flOzSpoken_one": "{{num}} fluid ounce",
+    "flOzSpoken_other": "{{num}} fluid ounces",
+    "mlSpoken_one": "{{num}} millilitre",
+    "mlSpoken_other": "{{num}} millilitres",
+    "litresSpoken_one": "{{num}} litre",
+    "litresSpoken_other": "{{num}} litres"
   },
   "simple": {
     "kj": "{{value}} kJ",

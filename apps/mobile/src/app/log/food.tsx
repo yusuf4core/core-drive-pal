@@ -16,13 +16,14 @@ import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import { MealChips } from "@/components/fuel/MealChips";
 import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
+import { useFoodLoggedToast } from "@/components/fuel/useKeepStreakLine";
 import { useFoodLog, useFuelActions, useSavedFoods, useSavedMeals } from "@/data/fuel";
 import { useProfile } from "@/data/queries";
 import { openConfirm } from "@/lib/log-draft";
 import { db } from "@/lib/supabase";
 import { useFormat } from "@/lib/units";
 import { kjToKcal } from "@4core/core/units";
-import { Button, Chip, ErrorText, firstError, fixed, fonts, radius, SegmentedControl, space, useColours, useToast, Text, TextField } from "@/ui";
+import { Button, Chip, ErrorText, firstError, fixed, fonts, radius, SegmentedControl, space, useColours, Text, TextField } from "@/ui";
 
 type Tab = "search" | "quick" | "saved";
 type Hit = { food: FoodItem; shared: boolean; entry?: LogEntry };
@@ -162,8 +163,8 @@ function FoodHit({ hit, onPress }: { hit: Hit; onPress: () => void }) {
 // ---------------------------------------------------------------- Quick add: calories, optional macros and name, no food needed
 
 function QuickAddTab({ meal }: { meal: MealType }) {
-  const toast = useToast();
   const actions = useFuelActions();
+  const loggedToast = useFoodLoggedToast();
   const [form, setForm] = useState({ name: "", kcal: "", protein: "", carbs: "", fat: "" });
   // The submit count: 0 until the first try, then raised on each, so the same error is said again.
   const [tried, setTried] = useState(0);
@@ -179,8 +180,8 @@ function QuickAddTab({ meal }: { meal: MealType }) {
     setTried((n) => n + 1);
     const draft = quickAddDraft(inKcal);
     if (!draft) return;
-    actions.logFood([draftToEntry(draft, { id: randomUUID(), date: localDateKey(), time: clockTime(new Date()), meal })]);
-    toast(tx("screens:log.food.loggedTo", { label }));
+    const entry = draftToEntry(draft, { id: randomUUID(), date: localDateKey(), time: clockTime(new Date()), meal });
+    actions.logFood([entry], [], loggedToast({ names: [entry.name], kinds: [entry.kind], label, loggedOn: entry.date, ids: [entry.id] }));
     router.dismissAll();
   };
   const numeric = { keyboardType: "decimal-pad" as const, returnKeyType: "next" as const };

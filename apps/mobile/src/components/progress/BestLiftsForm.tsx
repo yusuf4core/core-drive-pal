@@ -2,7 +2,7 @@
 // instead (the swap buttons). Used in onboarding and in Progress. Rules, conversions and checks are in packages/core
 // (LIFT_SWAPS, swapEstimateLine, knownLiftsFromForm).
 import { t as tx } from "@/lib/i18n";
-import { KNOWN_LIFT_HINT, LIFT_SWAPS, ONBOARDING_LIFTS, swapEstimateLine, type KnownLiftForm, type OnboardingLift } from "@4core/core/muscle-map";
+import { KNOWN_LIFT_HINT, LIFT_SWAPS, MAX_REPS_FOR_1RM, ONBOARDING_LIFTS, swapEstimateLine, type KnownLiftForm, type OnboardingLift } from "@4core/core/muscle-map";
 import { LIFT_LABELS, type StandardLift } from "@4core/core/strength-standards";
 import { ScrollView, View } from "react-native";
 import { useUnits } from "@/lib/prefs";
@@ -16,9 +16,13 @@ type Props = {
   errors?: Partial<Record<StandardLift, string>>;
   /** For the pull-up estimates, which need a bodyweight. 0 when unknown. */
   bodyweightKg?: number;
+  /** The fewest reps allowed: 1, or 6 for under 18s in onboarding (bestLiftMinReps in core). Shown in the reps box. */
+  minReps?: number;
+  /** Reps mistakes, shown under the reps box and read with it. Under 18s only (checkBestLiftsForAge in core). */
+  repsErrors?: Partial<Record<StandardLift, string>>;
 };
 
-export function BestLiftsForm({ value, onChange, errors = {}, bodyweightKg = 0 }: Props) {
+export function BestLiftsForm({ value, onChange, errors = {}, bodyweightKg = 0, minReps = 1, repsErrors = {} }: Props) {
   const rowOf = (lift: StandardLift) => value[lift] ?? { weight: "", reps: "" };
   const unit = useUnits().weight;
   // Return goes weight, reps, then the next lift; the last one closes the keyboard.
@@ -61,7 +65,7 @@ export function BestLiftsForm({ value, onChange, errors = {}, bodyweightKg = 0 }
                 <TextField label={tx("screens:progress.bestLiftsForm.weight", { unit })} accessibilityLabel={(unit === "lb" ? tx("screens:progress.bestLiftsForm.weightInPounds", { label: chosen.label }) : tx("screens:progress.bestLiftsForm.weightInKilograms", { label: chosen.label }))} value={shown(lift)} onChangeText={(t) => set(lift, "weight", t)} keyboardType="decimal-pad" placeholder={unit} maxLength={6} error={errors[lift]} {...field(i * 2)} />
               </View>
               <View style={{ flex: 2 }}>
-                <TextField label={tx("screens:progress.bestLiftsForm.reps")} accessibilityLabel={tx("screens:progress.bestLiftsForm.reps2", { label: chosen.label })} value={row.reps} onChangeText={(t) => set(lift, "reps", t)} keyboardType="number-pad" placeholder={tx("screens:progress.bestLiftsForm.n1To10")} maxLength={2} {...field(i * 2 + 1)} />
+                <TextField label={tx("screens:progress.bestLiftsForm.reps")} accessibilityLabel={tx("screens:progress.bestLiftsForm.reps2", { label: chosen.label })} value={row.reps} onChangeText={(t) => set(lift, "reps", t)} keyboardType="number-pad" placeholder={minReps === 1 ? tx("screens:progress.bestLiftsForm.n1To10") : tx("screens:progress.bestLiftsForm.repsRange", { min: minReps, max: MAX_REPS_FOR_1RM })} maxLength={2} error={repsErrors[lift]} {...field(i * 2 + 1)} />
               </View>
             </View>
             {chosen.estimate ? <Text variant="caption" tone="muted">{tx("screens:progress.bestLiftsForm.aRoughGuideNotA", { line: line ?? chosen.estimate })}</Text> : null}

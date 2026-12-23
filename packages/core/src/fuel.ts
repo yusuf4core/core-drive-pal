@@ -8,6 +8,7 @@ import { profileDayTargets } from "./plan-nutrition.ts";
 import { UK_FOODS, emptyNutrients, nutrientsForItem, scaleNutrients, sumNutrients, type FoodItem, type Nutrients } from "./foods.ts";
 import type { LogEntry, LogSource, MealType, PortionUnit, SavedMeal, SavedMealItem } from "./log.ts";
 import { fmtPortion, massUnitOf, parseServingLabel, servingsCount, servingsText, spaceUnits } from "./portion.ts";
+import { mlToFlOz, type LiquidUnit } from "./units.ts";
 
 // ---------------------------------------------------------------- Slots and days
 
@@ -299,19 +300,37 @@ export function yesterdaySlots(log: LogEntry[], today: string): SlotSummary[] {
 
 export type PastMeal = { date: string; slot: Slot; label: string; entries: LogEntry[]; kcal: number; protein: number };
 
-/** Every meal logged before today, newest first, for the "copy a past meal" menu. */
-export function pastMeals(log: LogEntry[], today: string, days = 14): PastMeal[] {
+/**
+ * Every meal logged today and in the two weeks before, newest first, for the "copy a meal" menu. Today is in it, so a
+ * day that already has food never reads "Nothing logged", and today's breakfast can go to lunch. With `into`, the slot
+ * being copied to, today's meal in that slot is left out: copying it onto itself would log it twice.
+ */
+export function pastMeals(log: LogEntry[], today: string, days = 14, into?: Slot): PastMeal[] {
   const out: PastMeal[] = [];
-  for (let i = 1; i <= days; i++) {
+  for (let i = 0; i <= days; i++) {
     const date = previousDay(today, i);
-    for (const s of fuelDay(log, date).slots) if (s.entries.length) out.push({ date, slot: s.slot, label: s.label, entries: s.entries, kcal: s.kcal, protein: s.protein });
+    for (const s of fuelDay(log, date).slots) {
+      if (!s.entries.length || (date === today && s.slot === into)) continue;
+      out.push({ date, slot: s.slot, label: s.label, entries: s.entries, kcal: s.kcal, protein: s.protein });
+    }
   }
   return out;
 }
 
-/** "Yesterday", "Monday 7 Dec" and so on, for past meal menus. */
+/**
+ * The copy a meal menu for one slot: the meals to pick from, and, when there are none, why. "only-this-meal" when
+ * the one meal in two weeks is today's meal in that same slot (so "Nothing logged" would be untrue).
+ */
+export function copyMenu(log: LogEntry[], today: string, into: Slot, days = 14): { meals: PastMeal[]; empty: null | "nothing" | "only-this-meal" } {
+  const meals = pastMeals(log, today, days, into);
+  if (meals.length) return { meals, empty: null };
+  return { meals, empty: pastMeals(log, today, days).length ? "only-this-meal" : "nothing" };
+}
+
+/** "Today", "Yesterday", "Monday 7 Dec" and so on, for past meal menus. */
 export function dayLabel(date: string, today: string): string {
-  if (date === previousDay(today)) return "Yesterday";
+  if (date === today) return tx("fuel:pastMeals.today");
+  if (date === previousDay(today)) return tx("fuel:pastMeals.yesterday");
   const [y = 1970, m = 1, d = 1] = date.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" });
 }
@@ -481,8 +500,27 @@ export function quickAddDraft(input: QuickAddInput): FoodDraft | null {
 
 export const WATER_QUICK_ML = [250, 500] as const;
 
-export function waterAmountError(ml: number): string | null {
-  return Number.isFinite(ml) && ml >= 50 && ml <= 2000 ? null : tx("fuel:fuel.enter50To2000Ml");
+export const WATER_MIN_ML = 50;
+export const WATER_MAX_ML = 2000;
+
+/** The whole fluid ounces a member can type: every one of them, once in ml, is inside 50 to 2000 ml. */
+export function waterFlOzRange(): { min: number; max: number } {
+  return { min: Math.ceil(mlToFlOz(WATER_MIN_ML)), max: Math.floor(mlToFlOz(WATER_MAX_ML)) };
+}
+
+/** Checks the amount in ml, and says the limits in the unit the member types in. */
+export function waterAmountError(ml: number, unit: LiquidUnit = "ml"): string | null {
+  if (Number.isFinite(ml) && ml >= WATER_MIN_ML && ml <= WATER_MAX_ML) return null;
+  return unit === "fl-oz" ? tx("fuel:fuel.enterFlOzRange", waterFlOzRange()) : tx("fuel:fuel.enter50To2000Ml");
+}
+
+/**
+ * Whether the water sheet's Add button is off: while nothing is typed, and while the field shows its error (after a
+ * try with an amount out of range), until the amount is one that can be added.
+ */
+export function waterAddDisabled(input: { typed: string; ml: number; unit?: LiquidUnit; tried: number }): boolean {
+  if (!input.typed.trim()) return true;
+  return input.tried > 0 && waterAmountError(input.ml, input.unit) !== null;
 }
 
 // ---------------------------------------------------------------- Barcodes
@@ -543,6 +581,8 @@ export type LiveCoresInput = {
   activityKcal?: number;
   /** Readiness from a connected watch, 0 to 100, used when the member has not rated their sleep. */
   watchReadiness?: number | null;
+  /** The member's Units setting for water: the Hydration line is written in it (water-units.ts). */
+  liquidUnit?: LiquidUnit;
 };
 
 /** Readiness from how well the member slept, 1 to 5, and what it is when they do not say. */
@@ -559,7 +599,17 @@ export type LiveCores = {
   eaten: { kcal: number; protein: number };
   /** One line per core on where it stands, such as “1,530 of 3,390 kcal”. */
   details: Record<CoreId, string>;
+  /** The part of today’s water target added for training, in ml: 0 on a rest day. See waterTargetLine. */
+  waterTrainingMl: number;
 };
+
+/**
+ * Why today’s water target is what it is, when it differs from the rest-day base: the part added for training.
+ * `amount` is that part already formatted in the member’s units. Null on a rest day.
+ */
+export function waterTargetLine(waterTrainingMl: number, amount: string): string | null {
+  return waterTrainingMl > 0 ? tx("fuel:fuel.waterForTraining", { amount }) : null;
+}
 
 /**
  * The day's 4 Cores worked out from what was logged, so Today moves the moment food or water is added.
@@ -568,6 +618,7 @@ export type LiveCores = {
  */
 export function liveCores(input: LiveCoresInput): LiveCores {
   const base = profileDayTargets(input.profile, input.age, input.trainingDay);
+  const restWaterMl = input.trainingDay ? profileDayTargets(input.profile, input.age, false).waterMl : base.waterMl;
   // Session calories put on the day go to carbs, the fuel for training. Protein and fat stay as set.
   const extra = importedKcalAdded({ enabled: input.addImported === true, age: input.age, importedKcal: input.importedKcal ?? 0 }) + Math.max(0, Math.round(input.activityKcal ?? 0));
   const targets = extra ? { ...base, kcal: base.kcal + extra, carbs: base.carbs + Math.round(extra / 4) } : base;
@@ -589,6 +640,7 @@ export function liveCores(input: LiveCoresInput): LiveCores {
     sessionTime: null,
     sleepHours: input.sleep?.hours ?? 0,
     readinessScore: quality ? Math.min(100, Math.max(0, quality * READINESS_PER_QUALITY)) : (input.watchReadiness ?? READINESS_UNRATED),
+    ...(input.liquidUnit ? { liquidUnit: input.liquidUnit } : {}),
   });
   const value = (id: string) => cores.find((c) => c.id === id)?.value ?? 0;
   const detail = (id: CoreId) => cores.find((c) => c.id === id)?.detail ?? "";
@@ -606,5 +658,6 @@ export function liveCores(input: LiveCoresInput): LiveCores {
       hydration: detail("hydration"),
       recovery: input.sleep ? detail("recovery") : tx("fuel:fuel.logLastNightSSleep"),
     },
+    waterTrainingMl: Math.max(0, targets.waterMl - restWaterMl),
   };
 }

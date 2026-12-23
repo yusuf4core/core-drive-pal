@@ -9,7 +9,9 @@ import appConfig from "../app.config";
 
 const read = (...p: string[]) => readFileSync(join(import.meta.dir, "..", ...p), "utf8");
 const lib = read("src", "lib", "social-sign-in.ts");
-const buttons = read("src", "components", "SocialSignIn.tsx");
+// The drawing (SocialButtons, which previews use) and the sign-in part around it (SocialSignIn).
+const buttons = read("src", "components", "SocialButtons.tsx");
+const signIn = read("src", "components", "SocialSignIn.tsx");
 const account = read("src", "app", "settings", "account.tsx");
 const authConfig = readFileSync(join(import.meta.dir, "..", "..", "..", "packages", "api", "scripts", "auth-config.ts"), "utf8");
 
@@ -56,17 +58,22 @@ describe("Sign in with Apple stays off until the owner switches it on", () => {
 describe("the buttons", () => {
   test("come from core, in core's order, and hide when there are none", () => {
     expect(lib).toContain("socialButtons({ platform, appleFlag: FEATURES.appleSignIn,");
+    // The real screens always get the phone's own buttons: there is no preview override on SocialSignIn.
+    expect(signIn).toContain("providers={socialProviders} appleFlow={appleFlow}");
+    expect(signIn).not.toMatch(/preview\??:|preview=/);
+    expect(buttons).not.toMatch(/@\/lib\/social-sign-in|expo-apple-authentication|requireOptionalNativeModule/);
     expect(buttons).toContain("if (providers.length === 0) return null;");
     expect(buttons).toContain("{providers.map(button)}");
   });
 
   test("Apple's own button on iPhone, only when the build has it, else the drawn one", () => {
-    expect(buttons).toContain('requireOptionalNativeModule("ExpoAppleAuthentication") !== null');
+    expect(signIn).toContain('requireOptionalNativeModule("ExpoAppleAuthentication") !== null');
+    expect(signIn).toContain("appleNative={appleNative ? appleButton : undefined}");
     expect(buttons).toContain('if (appleFlow === "native" && appleNative)');
-    expect(buttons).toContain("AppleAuthenticationButtonStyle.WHITE : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK");
+    expect(signIn).toContain("AppleAuthenticationButtonStyle.WHITE : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK");
     // The same height as Google's.
-    expect(buttons).toContain("style={{ height: BUTTON_HEIGHT }}");
-    expect(buttons).toContain("minHeight: BUTTON_HEIGHT");
+    expect(signIn).toContain("style={{ height: SOCIAL_BUTTON_HEIGHT }}");
+    expect(buttons).toContain("minHeight: SOCIAL_BUTTON_HEIGHT");
   });
 
   test("one tap at a time, and nothing while disabled", () => {
@@ -81,7 +88,7 @@ describe("the buttons", () => {
     expect(apple).toContain("accessible\n");
     expect(apple).toContain('accessibilityRole="button"');
     expect(apple).toContain("accessibilityState={{ disabled: off, busy: busy === \"apple\" }}");
-    expect(apple).toContain("accessibilityElementsHidden");
+    expect(signIn).toContain("accessibilityElementsHidden\n    importantForAccessibility=\"no-hide-descendants\"");
     expect(apple).toContain("{...hint}");
     expect(buttons).toContain("const hint = disabled && disabledHint ? { accessibilityHint: disabledHint } : {};");
     expect(read("src", "components", "onboarding", "steps.tsx")).toContain('disabledHint={tx("screens:onboarding.steps.tickTheFirstBoxTo")}');

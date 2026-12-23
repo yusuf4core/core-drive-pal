@@ -5,8 +5,8 @@ import { isCardioDay } from "./cardio-entry.ts";
 import { isOwnDay } from "./own-sessions.ts";
 import { MONDAY_WEEK, weekPosition, type WeekSetting } from "./week-start.ts";
 import { dayLabelToWeekday, weekdayNumber, type Programme, type ProgrammeDay, type WorkoutEntry } from "./programmes.ts";
-import type { EquipmentType } from "./exercises.ts";
-import { fmtInt } from "./simple.ts";
+import { exerciseById, type EquipmentType } from "./exercises.ts";
+import { formatTonnage, type WeightUnit } from "./units.ts";
 import { averageSessionMinutes, sessionLengthNote } from "./session-length.ts";
 import { PLAN_EVIDENCE, PLAN_MUSCLES, SPLITS, weightedSets, type PlanMuscle, type Split } from "./training-plan.ts";
 
@@ -137,8 +137,11 @@ export function workoutDateLabel(date: string, now = new Date()): string {
 
 export type HistoryRow = { id: string; title: string; date: string; detail: string; volume: string | null; prs: string | null; autoFinished: boolean };
 
-/** Past workouts, newest first, with date, duration, volume and PRs in words. */
-export function historyRows(workouts: WorkoutEntry[], now = new Date()): HistoryRow[] {
+/**
+ * Past workouts, newest first, with date, duration, volume and PRs in words. Volume is in the member's weight unit,
+ * as the workout itself shows it (formatTonnage).
+ */
+export function historyRows(workouts: WorkoutEntry[], now = new Date(), unit: WeightUnit = "kg"): HistoryRow[] {
   return [...workouts]
     .sort((a, b) => b.date.localeCompare(a.date) || (b.finishedAt ?? 0) - (a.finishedAt ?? 0))
     .map((w) => ({
@@ -146,14 +149,20 @@ export function historyRows(workouts: WorkoutEntry[], now = new Date()): History
       title: w.title,
       date: workoutDateLabel(w.date, now),
       detail: [workoutDateLabel(w.date, now), t("train:train.min2", { durationMin: w.durationMin }), setsCountText(w)].filter(Boolean).join(" · "),
-      volume: w.volumeKg > 0 ? t("train:train.kg", { volumeKg: fmtInt(w.volumeKg) }) : null,
+      volume: w.volumeKg > 0 ? formatTonnage(w.volumeKg, unit) : null,
       prs: w.prs.length === 1 ? t("train:train.n1Pr") : w.prs.length > 1 ? t("train:train.prs", { prs: w.prs.length }) : null,
       autoFinished: w.autoFinished === true,
     }));
 }
 
+/**
+ * "12 sets", or nothing. A session logged in minutes (a class, a club run, an activity from Log activity) is saved as
+ * one set of minutes: it has no sets to count, so it never reads "1 set".
+ */
 function setsCountText(w: WorkoutEntry): string | null {
-  const n = w.exercises.reduce((sum, e) => sum + e.sets.filter((s) => s.done && s.setType !== "warmup").length, 0);
+  const n = w.exercises
+    .filter((e) => exerciseById(e.exerciseId)?.unit !== "minutes")
+    .reduce((sum, e) => sum + e.sets.filter((s) => s.done && s.setType !== "warmup").length, 0);
   return n > 0 ? t("train:train.set", { count: n }) : null;
 }
 
