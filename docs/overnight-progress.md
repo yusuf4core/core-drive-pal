@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 10:47 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 10:59 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,26 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 10:59 UTC: the new preview guard (#135) bites on merge with main; six PRs sent back.**
+  - **#133:** on-screen UX confirmation PASS at `a06bb4e`
+    ([comment](https://github.com/yusuf4core/core-drive-pal/pull/133#issuecomment-7989810833)); both stamps now pass
+    there. It was behind main, so the lead updated the branch (`a28f360`, main’s changes only). CI then failed on one
+    test from #135 (“a router.push in a clean preview is caught”: its text anchor is the old import line of
+    `dev/history.tsx`, which #133 changed). Back with its builder for a test-only fix; merge when CI is green.
+  - **#134:** code re-review CHANGES NEEDED at `8013dad`
+    ([comment](https://github.com/yusuf4core/core-drive-pal/pull/134#issuecomment-7989846972)): with main merged in,
+    17 guard tests fail (`findNodeHandle` in `ui/keyboard.tsx` is not on the guard’s list). Round 3 with its builder:
+    merge main, the guard allowance with a reason, the test gaps; no source change, so the on-screen UX re-review still
+    running at `8013dad` stays valid. Not blocking, for a later round: overshoot on Next through stacked number
+    fields, the caret offset eating part of the margin, and a 667 pt screen with a 380 pt keyboard being worse than main.
+  - **Lead’s trial merge of every open PR of this session with main, guard test only** (scratch checkout, nothing
+    pushed): pass: #100, #102, #106, #107, #123, #126, #127, #128, #131. Fail: #95 (3), #109 (1), #119 (1), #122 (17,
+    `useIsFocused`), #125 (2). Conflict with main: #116 and #118 (`WAITING_FOR_YUSUF.md` only: their branches carry
+    the full owner steps), #121 (`BestLiftsForm.tsx`).
+  - **Sent back now** (merge main, make the preview draw made-up state, never loosen the guard): #95, #109, #119.
+    **After #133 merges** (it conflicts with them): #125, #122, #121, #118. #116’s and #118’s full owner steps go into
+    the single list on main in the lead’s next docs PR, so their branches can take main’s file.
+  - The Android preview build `7b36c843` was still building at this time.
 - **23 Dec 10:47 UTC: #137 merged; one list from now on.** Docs confirmation PASS at `9a3c587`
   ([comment](https://github.com/yusuf4core/core-drive-pal/pull/137#issuecomment-7989573493)), CI green, one file,
   merged by the lead at the owner’s request. The two lists are cut from this file and replaced by a pointer; item
