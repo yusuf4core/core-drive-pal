@@ -279,7 +279,8 @@
   "under18": {
     "youthRepsNote": "At your age we ask for a set of {{min}} to {{max}} reps, not your heaviest lift.",
     "enterRepsFromTo": "Enter {{min}} to {{max}} reps.",
-    "yourLevelComesFromSets": "Your level comes from your best sets of up to {{max}} reps."
+    "yourLevelComesFromSets": "Your level comes from your best sets of up to {{max}} reps.",
+    "previewNothingSaved": "Preview only. Nothing is saved."
   },
   "liftEstimates": {
     "frontSquat": "front squat",

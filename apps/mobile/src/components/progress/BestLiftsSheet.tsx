@@ -1,0 +1,45 @@
+// “Know your best lifts?” as a sheet: the form, its checks and its Save button. It takes the saved lifts and the age as
+// props and hands the lifts to save to onSave, so it reads and writes nothing itself. Progress
+// (app/progress/best-lifts.tsx) saves them; the development preview (app/dev/under-18.tsx) does not. Under 18s give a
+// set of 6 to 10 reps, never their heaviest lift (under-18-rules in core).
+import { t } from "@/lib/i18n";
+import type { KnownLift, KnownLiftForm } from "@4core/core/muscle-map";
+import { bestLiftsFormForAge, bestLiftsYouthNote, checkBestLiftsForAge } from "@4core/core/under-18-rules";
+import { useState } from "react";
+import { SheetScreen } from "@/components/fuel/SheetScreen";
+import { BestLiftsForm } from "@/components/progress/BestLiftsForm";
+import { Button, Text } from "@/ui";
+
+type Checked = ReturnType<typeof checkBestLiftsForAge>;
+
+type Props = {
+  /** The lifts saved now. */
+  known: readonly KnownLift[];
+  /** From the birthday, null until the profile is known. */
+  age: number | null;
+  bodyweightKg: number;
+  saving: boolean;
+  onSave: (lifts: Checked["lifts"]) => void;
+};
+
+export function BestLiftsSheet({ known, age, bodyweightKg, saving, onSave }: Props) {
+  const [form, setForm] = useState<KnownLiftForm | null>(null);
+  const [errors, setErrors] = useState<Checked["errors"]>({});
+  const value: KnownLiftForm = form ?? bestLiftsFormForAge(Object.fromEntries(known.map((k) => [k.lift, { weight: String(k.weightKg), reps: String(k.reps), ...(k.exerciseId ? { exerciseId: k.exerciseId } : {}) }])), age);
+  const youthNote = bestLiftsYouthNote(age);
+
+  const submit = () => {
+    const checked = checkBestLiftsForAge(value, age);
+    setErrors(checked.errors);
+    if (Object.keys(checked.errors).length) return;
+    onSave(checked.lifts);
+  };
+
+  return (
+    <SheetScreen numberPad title={t("screens:progress.bestLifts.knowYourBestLifts")} subtitle={t("screens:progress.bestLifts.aRecentBestWithinThe")} footer={<Button label={t("screens:progress.bestLifts.save")} onPress={submit} loading={saving} />}>
+      <Text tone="muted">{t("screens:progress.bestLifts.theseFillYourMapNow")}</Text>
+      {youthNote ? <Text tone="muted">{youthNote}</Text> : null}
+      <BestLiftsForm value={value} onChange={(next) => { setErrors({}); setForm(next); }} errors={errors} bodyweightKg={bodyweightKg} />
+    </SheetScreen>
+  );
+}

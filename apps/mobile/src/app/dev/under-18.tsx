@@ -1,42 +1,43 @@
-// Development only: the under-18 rules on the real screens. Open fourcore://dev/under-18?view=lifts (or fine-tune,
-// muscles, goals) with &age=16, 17 or 18. It puts a birthday for that age, sample best lifts (one typed in as a single
-// rep) and plan answers with Lose fat saved into the cache on this phone, then opens the screen. It saves nothing:
-// leave the screen without tapping Save or Rebuild, and pull to refresh or relaunch to get the real data back.
-import { defaultOnboardingAnswers } from "@4core/core/onboarding-flow";
+// Development only: the under-18 rules, drawn with made-up data. Open fourcore://dev/under-18?view=lifts (or muscles,
+// goals) with &age=16, 17 or 18. It draws the same parts the real screens draw (BestLiftsSheet, HowSheetView,
+// PlanAnswerGoals) from made-up values held in this screen: it reads and writes no data, no cache, no settings and no
+// account, so nothing can be saved from it and it leaves nothing behind (tests/dev-under-18-preview.test.ts). Save
+// here only says that nothing is saved.
+import { t } from "@/lib/i18n";
+import { howWorkedOut } from "@4core/core/how-worked-out";
 import type { KnownLift } from "@4core/core/muscle-map";
-import { useQueryClient } from "@tanstack/react-query";
+import { GOAL_OPTIONS } from "@4core/core/onboarding-flow";
+import type { EngineGoal } from "@4core/core/plan-engine";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
-import { useEffect } from "react";
-import { progressKeys } from "@/data/progress";
-import { queryKeys, useProfile } from "@/data/queries";
-import { useAuth } from "@/lib/auth";
-import { Screen } from "@/ui";
+import { useState } from "react";
+import { HowSheetView } from "@/components/HowSheetView";
+import { PlanAnswerGoals } from "@/components/PlanAnswerGoals";
+import { BestLiftsSheet } from "@/components/progress/BestLiftsSheet";
+import { ChevronLeft, Header, IconButton, Screen, useColours, useToast } from "@/ui";
 
-const PATHS = { lifts: "/progress/best-lifts", "fine-tune": "/plan/fine-tune", muscles: "/how/muscles", goals: "/settings/plan-answers" } as const;
+type PreviewView = "lifts" | "muscles" | "goals";
+
+/** A made-up squat typed in as a single (before the rule), and a bench set of 8. */
+const KNOWN: readonly KnownLift[] = [
+  { lift: "squat", weightKg: 100, reps: 1, date: "2026-12-01", exerciseId: null },
+  { lift: "bench", weightKg: 50, reps: 8, date: "2026-12-01", exerciseId: null },
+];
 
 export default function Under18Preview() {
-  const uid = useAuth().session?.user.id ?? null;
-  const client = useQueryClient();
-  const profile = useProfile();
-  const params = useLocalSearchParams<{ view?: keyof typeof PATHS; age?: string }>();
+  const c = useColours();
+  const toast = useToast();
+  const params = useLocalSearchParams<{ view?: string; age?: string }>();
+  const view: PreviewView = params.view === "muscles" || params.view === "goals" ? params.view : "lifts";
   const age = Math.max(16, Math.min(99, Number(params.age ?? 16) || 16));
-
-  useEffect(() => {
-    if (!__DEV__ || !uid || !profile.data) return;
-    // Born on 1 January, so the member is `age` all year.
-    const now = new Date();
-    const by = String(now.getFullYear() - age);
-    client.setQueryData(queryKeys.profile(uid), { ...profile.data, date_of_birth: `${by}-01-01`, weight_kg: 70, sex: "male" });
-    const today = now.toISOString().slice(0, 10);
-    const lifts: KnownLift[] = [
-      { lift: "squat", weightKg: 100, reps: 1, date: today, exerciseId: null },
-      { lift: "bench", weightKg: 50, reps: 8, date: today, exerciseId: null },
-    ];
-    client.setQueryData(progressKeys.knownLifts(uid), lifts);
-    client.setQueryData(["plan-answers", uid], { ...defaultOnboardingAnswers(), dob: { d: "01", m: "01", y: by }, goal: "lose", experience: "beginner", equipment: "gym", injuryAnswer: "no", healthConsent: true });
-    router.replace(PATHS[params.view ?? "lifts"]);
-  }, [uid, profile.data, client, age, params.view]);
+  // Plan answers with Lose fat saved, held here only.
+  const [goal, setGoal] = useState<EngineGoal>("lose");
 
   if (!__DEV__) return <Redirect href="/" />;
-  return <Screen>{null}</Screen>;
+  if (view === "lifts") return <BestLiftsSheet known={KNOWN} age={age} bodyweightKg={70} saving={false} onSave={() => toast(t("train:under18.previewNothingSaved"))} />;
+  if (view === "muscles") return <HowSheetView sheet={howWorkedOut("muscles", { strength: { sex: "male", age, bodyweightKg: 70 }, age })} />;
+  return (
+    <Screen header={<Header title={t("screens:settings.planAnswers.planAnswers")} left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label={t("screens:settings.planAnswers.back")} onPress={() => router.back()} />} />}>
+      <PlanAnswerGoals options={GOAL_OPTIONS} goal={goal} age={age} onPick={setGoal} />
+    </Screen>
+  );
 }
