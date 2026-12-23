@@ -19,6 +19,9 @@ import {
   BACK_TO_TODAY_MS,
   backToToday,
   closedWords,
+  dayDate,
+  dayLoad,
+  loadFailed,
   daySelectorValue,
   dayView,
   logToLabel,
@@ -31,7 +34,7 @@ import {
   writeCheck,
 } from "../src/fuel-past-day.ts";
 import { ageOn, replayGame } from "../src/game-replay.ts";
-import { liveCores } from "../src/fuel.ts";
+import { liveCores, previousDay } from "../src/fuel.ts";
 import { FRESH_PROFILE } from "../src/goals.ts";
 import en from "../languages/en-GB/fuelPastDay.json" with { type: "json" };
 
@@ -218,8 +221,21 @@ describe("the check at the moment of a write", () => {
   });
 
   it("says plainly what happened, and offers yesterday for a new entry", () => {
-    expect(closedWords(Y, "2026-12-23", true)).toEqual({ title: "The day has changed", body: "It’s past midnight, so Mon 21 Dec can’t be changed now. Add this to Tue 22 Dec instead?", move: "Add to Tue 22 Dec" });
-    expect(closedWords(Y, "2026-12-23", false).body).toBe("It’s past midnight, so Mon 21 Dec can’t be changed now. Nothing was changed.");
+    expect(closedWords(Y, "2026-12-23", true)).toEqual({ title: "It’s past midnight", body: "Mon 21 Dec can’t be changed now. Add this to Tue 22 Dec instead?", move: "Add to Tue 22 Dec", moveTo: "2026-12-22" });
+    expect(closedWords(Y, "2026-12-23", false).body).toBe("Mon 21 Dec can’t be changed now. Nothing was changed.");
+  });
+
+  it("says the time once: the title, not the body", () => {
+    for (const offer of [true, false]) expect(closedWords(Y, "2026-12-23", offer).body).not.toMatch(/midnight/i);
+  });
+
+  it("moves the entry to the day its button names, never to today", () => {
+    for (const today of ["2026-12-23", "2027-01-01", "2027-03-29", "2027-11-01", "2028-03-01"]) {
+      const w = closedWords(previousDay(today, 2), today, true);
+      expect(w.moveTo).toBe(previousDay(today));
+      expect(w.moveTo).not.toBe(today);
+      expect(w.move).toBe(`Add to ${dayDate(w.moveTo)}`);
+    }
   });
 
   it("names every day by its date, never yesterday, as that word has just changed meaning", () => {
@@ -228,6 +244,29 @@ describe("the check at the moment of a write", () => {
     for (const s of [w.body, w.move]) expect(s).not.toMatch(/yesterday|today/i);
     expect(closedWords("2026-12-22", "2026-12-24", false).body).toContain("Tue 22 Dec");
     expect(closedWords("2027-03-27", "2027-03-29", true).move).toBe("Add to Sun 28 Mar");
+  });
+});
+
+describe("loading a day", () => {
+  it("keeps a day that is showing when a refresh fails over it", () => {
+    // TanStack Query: a failed refetch with cached data is isError with data still there.
+    const cached = [{ id: "a" }];
+    expect(loadFailed({ isError: true, data: cached })).toBe(false);
+    expect(loadFailed({ isError: true, data: [] })).toBe(false);
+    expect(loadFailed({ isError: true, data: null })).toBe(false);
+    expect(dayLoad(false, loadFailed({ isError: true, data: cached }))).toBe("ready");
+  });
+
+  it("shows the error only for a day that never loaded", () => {
+    expect(loadFailed({ isError: true, data: undefined })).toBe(true);
+    expect(loadFailed({ isError: false, data: undefined })).toBe(false);
+    expect(dayLoad(false, loadFailed({ isError: true, data: undefined }))).toBe("failed");
+  });
+
+  it("shows the skeleton while loading, before any error or figures", () => {
+    expect(dayLoad(true, false)).toBe("loading");
+    expect(dayLoad(true, true)).toBe("loading");
+    expect(dayLoad(false, false)).toBe("ready");
   });
 });
 

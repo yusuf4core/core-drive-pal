@@ -5,7 +5,7 @@
 import { t } from "@/lib/i18n";
 import { canFluidMl, ENERGY_FILLS } from "@4core/core/cores";
 import { caffeineState } from "@4core/core/data";
-import { dayLine, dayTitle, dayView, emptyLine, mealsHeading } from "@4core/core/fuel-past-day";
+import { dayLine, dayLoad, dayTitle, dayView, emptyLine, mealsHeading } from "@4core/core/fuel-past-day";
 import { fuelDay, slotEntries, previousDay, type SlotSummary } from "@4core/core/fuel";
 import type { LogEntry } from "@4core/core/log";
 import { fmtGrams, fmtInt } from "@4core/core/simple";
@@ -76,7 +76,8 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
   const readOnlyTap = () => on.readOnlyTap(dayLine(day, today) ?? "");
   // The day's figures, and anything that writes to it, only once the day has loaded: never zeros for a day that failed
   // or is still on its way.
-  const ready = !loading && !error;
+  const load = dayLoad(loading, error);
+  const ready = load === "ready";
   // At the largest text sizes the bars need the card’s full width, so they go below the ring.
   const stackTargets = useWindowDimensions().fontScale >= 1.35;
 
@@ -99,7 +100,7 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
 
   return (
     <>
-      <DaySelector day={day} today={today} todayLine={todayLine} onChange={on.pickDay} onStep={on.step} hint={hint} onDismissHint={on.dismissHint} />
+      <DaySelector day={day} today={today} todayLine={todayLine} loaded={ready} onChange={on.pickDay} onStep={on.step} hint={hint} onDismissHint={on.dismissHint} />
 
       {ready ? (
         <View style={{ gap: space.lg }}>
@@ -139,8 +140,8 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
       {/* Only the meals and water cross-fade when the day changes, so they read as a new day. Still with Reduce Motion. */}
       <Animated.View key={day} entering={still ? undefined : FadeIn.duration(duration.small).easing(ease.out)} style={{ gap: space.lg }}>
         {/* Not loaded: the error with Try again, or the skeleton, in place of the day's figures and every button. */}
-        {error && !loading ? <EmptyState title={t("fuelPastDay:loadFailed.title")} body={t("fuelPastDay:loadFailed.body")} action={{ label: t("fuelPastDay:loadFailed.retry"), onPress: on.retry }} /> : null}
-        {loading ? <MealsSkeleton /> : null}
+        {load === "failed" ? <EmptyState title={t("fuelPastDay:loadFailed.title")} body={t("fuelPastDay:loadFailed.body")} action={{ label: t("fuelPastDay:loadFailed.retry"), onPress: on.retry }} /> : null}
+        {load === "loading" ? <MealsSkeleton /> : null}
         {ready ? (
           <>
           <SectionLabel right={summary.count > 0 ? <Text variant="caption" tone="muted">{t("screens:tabs.fuel.itemCount", { count: summary.count })}</Text> : undefined}>{isToday ? t("screens:tabs.fuel.todaySMeals") : mealsHeading(day, today)}</SectionLabel>

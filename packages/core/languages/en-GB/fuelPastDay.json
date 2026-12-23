@@ -34,7 +34,7 @@
     "body": "Check your connection.",
     "retry": "Try again"
   },
-  "targetsNote": "Targets for this day use your details as they are now.",
+  "targetsNote": "These targets use your profile and plan as they are today.",
   "copyFromDayBefore": "Copy from the day before",
   "nothingTheDayBefore": "Nothing logged for {{label}} the day before.",
   "logTo": {
@@ -48,9 +48,9 @@
     "yesterdayInstead": "Add food to yesterday instead"
   },
   "closed": {
-    "title": "The day has changed",
-    "offer": "It’s past midnight, so {{day}} can’t be changed now. Add this to {{to}} instead?",
-    "line": "It’s past midnight, so {{day}} can’t be changed now. Nothing was changed.",
+    "title": "It’s past midnight",
+    "offer": "{{day}} can’t be changed now. Add this to {{to}} instead?",
+    "line": "{{day}} can’t be changed now. Nothing was changed.",
     "move": "Add to {{to}}",
     "notNow": "Not now",
     "ok": "OK"

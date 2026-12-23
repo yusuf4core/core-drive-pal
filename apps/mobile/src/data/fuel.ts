@@ -30,7 +30,7 @@ import { liveCores, previousDay, type LiveCores } from "@4core/core/fuel";
 import { ageOn, userProfileFromRow } from "@4core/core/game-replay";
 import type { LogEntry, SavedMeal } from "@4core/core/log";
 import { isTrainingDay, weekRange } from "@4core/core/next-up";
-import { canChange, dayView, recentCovers } from "@4core/core/fuel-past-day";
+import { canChange, dayView, loadFailed, recentCovers } from "@4core/core/fuel-past-day";
 import { listDailyProgress, listWorkouts } from "@4core/api";
 import { FEATURES } from "@/lib/features";
 import { writeAllowed } from "@/lib/fuel-day";
@@ -176,8 +176,9 @@ export function useDayFood(day: string, today: string) {
   const source = covered ? recent : own;
   const entries = covered ? (recent.data ?? []).filter((e) => e.date === day) : (own.data ?? []);
   // Loading until the day is known: the recent list first, then the day's own read when it is needed.
+  // Failed only with nothing to show: a refresh that fails over a day already read keeps showing it (loadFailed).
   const isPending = recent.isPending || (!covered && own.isPending);
-  return { entries, log: recent.data ?? [], isPending, isError: recent.isError || (!covered && own.isError), refetch: source.refetch };
+  return { entries, log: recent.data ?? [], isPending, isError: loadFailed(recent) || (!covered && loadFailed(own)), refetch: source.refetch };
 }
 
 /**
@@ -206,7 +207,7 @@ export function useDayCores(day: string, today: string) {
   const settings = useSettings();
   const cores = coresFrom({ profile: profile.data, food: food.entries, water: water.data, plan: plan.data, workouts: workouts.data, sleep: sleep.data, daily: daily.data, watchReadiness: watch.data, burnBack: settings.data?.burn_back }, day, at);
   const refetch = () => Promise.allSettled([profile.refetch(), food.refetch(), water.refetch(), plan.refetch(), workouts.refetch(), ...(view.recovery ? [sleep.refetch(), daily.refetch(), watch.refetch()] : [])]);
-  return { cores, water, loading: profile.isPending || food.isPending || water.isPending, isError: food.isError || water.isError, refetch };
+  return { cores, water, loading: profile.isPending || food.isPending || water.isPending, isError: food.isError || loadFailed(water), refetch };
 }
 
 /**

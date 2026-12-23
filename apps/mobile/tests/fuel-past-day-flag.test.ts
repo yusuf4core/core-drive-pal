@@ -142,4 +142,47 @@ describe("Fuel with the day selector flag on", () => {
     expect(confirm).toContain("if (writeAllowed(pending.date, add)) add(pending.date);");
     expect(confirm).toContain("if (actions.updateFood(entry)) toast(");
   });
+
+  test("Undo after a delete or a water change is checked too", () => {
+    const data = read("src/data/fuel.ts");
+    expect(data).toContain("onPress: () => ok(entry.date) && addFood.mutate({ uid, entries: [entry] },");
+    expect(data).toContain("onPress: () => ok(row.logged_on) && deleteWaterM.mutate({ uid, row },");
+    expect(data).toContain("onPress: () => ok(row.logged_on) && addWaterM.mutate({ uid, row },");
+  });
+
+  test("the midnight prompt's button writes to the day it names", () => {
+    // closedWords gives the day with the words (tested in core); the button must use it, never today.
+    const lib = read("src/lib/fuel-day.ts");
+    expect(lib).toContain("{ text: words.move, onPress: () => moveTo(words.moveTo) },");
+    expect(body(lib, "export function showClosedAlert(")).not.toMatch(/moveTo\(today\)/);
+  });
+
+  test("a Quick add sheet opened on today is not held to that day", () => {
+    // Only an earlier day is frozen when the sheet opens; today stays null, so the write reads today at that moment.
+    const lib = read("src/lib/fuel-day.ts");
+    expect(lib).toContain("return day === today ? null : day;");
+    expect(lib).toContain("return () => past ?? localDateKey();");
+  });
+
+  test("a failed refresh keeps a day that is showing; only a day never read shows the error", () => {
+    const data = read("src/data/fuel.ts");
+    expect(data).toContain("isError: loadFailed(recent) || (!covered && loadFailed(own)),");
+    expect(data).toContain("loading: profile.isPending || food.isPending || water.isPending, isError: food.isError || loadFailed(water), refetch };");
+    expect(data).not.toMatch(/(recent|own|water)\.isError/);
+  });
+
+  test("the day's figures and buttons wait for the day, behind the skeleton or the error", () => {
+    const screen = read("src/components/fuel/FuelDayScreen.tsx");
+    expect(screen).toContain("const { cores, water, refetch, isError, loading } = useDayCores(day, today);");
+    expect(screen).toContain("loading={loading}");
+    expect(screen).toContain("error={isError}");
+    const layout = read("src/components/fuel/FuelDayLayout.tsx");
+    expect(layout).toContain("const load = dayLoad(loading, error);");
+    expect(layout).toContain('const ready = load === "ready";');
+    // The targets card, and the meals and water with every button that writes.
+    expect(layout.split("{ready ? (").length - 1).toBe(2);
+    expect(layout).toContain('{load === "failed" ? <EmptyState title={t("fuelPastDay:loadFailed.title")}');
+    expect(layout).toContain('{load === "loading" ? <MealsSkeleton /> : null}');
+    expect(layout).toContain("loaded={ready}");
+  });
 });

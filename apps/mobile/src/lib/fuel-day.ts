@@ -2,7 +2,6 @@
 // first-use tip (kept on this phone), the day a log sheet writes to, and the check made at the moment of a write. The
 // rules are packages/core/src/fuel-past-day.ts.
 import { localDateKey } from "@4core/core/data";
-import { previousDay } from "@4core/core/fuel";
 import { backToToday, closedWords, logDay, shownDay, writeCheck } from "@4core/core/fuel-past-day";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useLocalSearchParams, type Href } from "expo-router";
@@ -122,7 +121,7 @@ export function showClosedAlert(day: string, today: string, moveTo?: (to: string
   if (moveTo) {
     Alert.alert(words.title, words.body, [
       { text: t("fuelPastDay:closed.notNow"), style: "cancel" },
-      { text: words.move, onPress: () => moveTo(previousDay(today)) },
+      { text: words.move, onPress: () => moveTo(words.moveTo) },
     ]);
   } else {
     Alert.alert(words.title, words.body, [{ text: t("fuelPastDay:closed.ok") }]);

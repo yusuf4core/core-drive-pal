@@ -244,14 +244,37 @@ export function dayDate(day: string): string {
  * yesterday, `move` is its button. Every day is named by its date, never “yesterday”: just after midnight the member
  * may still think of the day before as today, so “yesterday” would point at the wrong day.
  */
-export function closedWords(day: string, today: string, offer: boolean): { title: string; body: string; move: string } {
+export function closedWords(day: string, today: string, offer: boolean): { title: string; body: string; move: string; moveTo: string } {
   const name = dayDate(day);
-  const to = dayDate(previousDay(today));
+  // The day the move button writes to: the day it names, worked out once from the same `today`.
+  const moveTo = previousDay(today);
+  const to = dayDate(moveTo);
   return {
     title: t("fuelPastDay:closed.title"),
     body: offer ? t("fuelPastDay:closed.offer", { day: name, to }) : t("fuelPastDay:closed.line", { day: name }),
     move: t("fuelPastDay:closed.move", { to }),
+    moveTo,
   };
+}
+
+// ---------------------------------------------------------------- Loading a day
+
+/**
+ * Whether a read failed with nothing to show. TanStack Query marks a read as an error both when it never loaded and
+ * when a refresh fails over data it already holds; only the first stands in for the day. A failed refresh keeps
+ * showing what was read, as Fuel on main does.
+ */
+export function loadFailed(read: { isError: boolean; data: unknown }): boolean {
+  return read.isError && read.data === undefined;
+}
+
+/**
+ * What Fuel draws for a day: the skeleton while it loads, the error with Try again if it did not load, else the day.
+ * The day's figures and every button that writes to it show only when it is "ready": never zeros for a day not read.
+ */
+export function dayLoad(loading: boolean, failed: boolean): "loading" | "failed" | "ready" {
+  if (loading) return "loading";
+  return failed ? "failed" : "ready";
 }
 
 // ---------------------------------------------------------------- Which food list a day can be read from

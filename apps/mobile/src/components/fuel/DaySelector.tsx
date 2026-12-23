@@ -13,13 +13,15 @@ type Props = {
   today: string;
   /** The line under the title on today: the long date and the goal, as Fuel shows it on main. */
   todayLine: string;
+  /** False while the day is loading or did not load: its line (what can be done on it) waits, Back to today stays. */
+  loaded?: boolean;
   onChange: (day: string | null) => void;
   onStep: (by: -1 | 1) => void;
   hint: boolean;
   onDismissHint: () => void;
 };
 
-export function DaySelector({ day, today, todayLine, onChange, onStep, hint, onDismissHint }: Props) {
+export function DaySelector({ day, today, todayLine, loaded = true, onChange, onStep, hint, onDismissHint }: Props) {
   const c = useColours();
   const isToday = day === today;
   const back = canStep(day, today, -1);
@@ -55,8 +57,8 @@ export function DaySelector({ day, today, todayLine, onChange, onStep, hint, onD
       </View>
 
       {line ? (
-        <View style={[{ borderRadius: radius.inner, backgroundColor: c.accentSoft, paddingStart: space.lg, paddingEnd: space.sm, paddingVertical: space.xs }, stack ? { alignItems: "flex-start" } : { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md }]}>
-          <Text variant="caption" style={[{ paddingVertical: space.sm }, stack ? { paddingEnd: space.sm } : { flex: 1 }]}>{line}</Text>
+        <View style={[{ borderRadius: radius.inner, backgroundColor: c.accentSoft, paddingStart: space.lg, paddingEnd: space.sm, paddingVertical: space.xs }, stack ? { alignItems: "flex-start" } : { flexDirection: "row", alignItems: "center", justifyContent: loaded ? "space-between" : "flex-end", gap: space.md }]}>
+          {loaded ? <Text variant="caption" style={[{ paddingVertical: space.sm }, stack ? { paddingEnd: space.sm } : { flex: 1 }]}>{line}</Text> : null}
           <Pressable
             onPress={() => {
               haptic.selection();
