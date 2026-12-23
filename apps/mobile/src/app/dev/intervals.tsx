@@ -14,6 +14,7 @@
 import { awayLine, clampSetup, firstPartLine, INTERVAL_DEFAULTS, intervalAt, nudgeSetup, planTimeLine, roundsDropLine, zoneRows, type IntervalSetup, type IntervalSummary } from "@4core/core/intervals";
 import { t } from "@/lib/i18n";
 import { Redirect, Stack, useLocalSearchParams } from "expo-router";
+import { useHeaderHeight } from "expo-router/react-navigation";
 import { View } from "react-native";
 import { IntervalsCountdown } from "@/components/intervals/IntervalsCountdown";
 import { IntervalsFinish } from "@/components/intervals/IntervalsFinish";
@@ -36,12 +37,13 @@ export default function IntervalsPreview() {
   const params = useLocalSearchParams<{ view?: PreviewView }>();
   const view: PreviewView = params.view ?? "setup";
   const c = useColours();
+  const headerHeight = useHeaderHeight();
   if (!__DEV__) return <Redirect href="/" />;
   const live = (sec: number, extra: { paused?: boolean; notice?: string | null } = {}) => (
     <IntervalsLive moment={at(sec)} paused={extra.paused ?? false} notice={extra.notice ?? null} cue={null} onPause={nothing} onSkip={nothing} onFinish={nothing} />
   );
   const setup = (s: IntervalSetup, age: number, more: { planTitle?: string; planNote?: string | null; hint?: boolean; note?: string | null } = {}) => (
-    <IntervalsSetup setup={s} age={age} planTitle={more.planTitle ?? null} planNote={more.planNote ?? null} note={more.note ?? null} hint={more.hint ?? false} onHintSeen={nothing} onChange={nothing} onStart={nothing} />
+    <IntervalsSetup key={view} setup={s} age={age} planTitle={more.planTitle ?? null} planNote={more.planNote ?? null} note={more.note ?? null} hint={more.hint ?? false} onHintSeen={nothing} onChange={nothing} onStart={nothing} />
   );
   const youthDropped = nudgeSetup(YOUTH, "work", 1, 16);
   const body = (() => {
@@ -84,8 +86,9 @@ export default function IntervalsPreview() {
   return (
     <>
       <Stack.Screen options={{ headerShown: true, title: finish ? t("intervals:finish.title") : t("intervals:setup.title") }} />
-      <View style={{ flex: 1, backgroundColor: c.bg }}>
-        <Text variant="caption" tone="muted" align="center" style={{ paddingHorizontal: space.lg, paddingTop: space.xs }}>{t("intervals:preview.inert")}</Text>
+      {/* The banner sits under the glass header, so the screen below it starts where it would on its own. */}
+      <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: headerHeight }}>
+        <Text variant="caption" tone="muted" align="center" style={{ paddingHorizontal: space.lg, paddingVertical: space.xs }}>{t("intervals:preview.inert")}</Text>
         {body}
       </View>
     </>
