@@ -3,7 +3,31 @@
 Kept by the lead planner (Fable 5.2). Updated after every step. If a session stops, the next one resumes from here:
 read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 03:13 UTC UTC)
+## Morning summary, 23 December 2026 (written 23 Dec 03:14 UTC)
+
+Short version. The full log, newest last in each block, is under “Latest summary” below.
+
+- **Merged by me since yesterday morning (8):** #104, #108 and #110 (accessibility), #105, #111 and #114 (follow-ups),
+  #112 (release checklist run) and **#117 Ease-of-use fixes 1** (23 Dec 00:57 UTC, main is `eb03e04`, its Test run
+  passed). Each had CI green and a code and UX pass at the merged commit; none touches `supabase/`, the site, native
+  config or sign-in. Nothing was deployed or published.
+- **New on your Ready list since yesterday morning:** #109 route suggestions (item 7), the free history-view
+  proposal for Plus (8), #86 timers outside the app (10), **#119 Today as the coach’s brief** (11), **#116 sign-in**
+  (12), **#118 4Core Plus stage 1** (13), #122 the Squad scroll fix (14), **#125 Fuel past day** (15) and **#127
+  intervals timer** (16). The proposals are behind flags that are off. #115 (item 9) is held: its Android code has
+  never been compiled, and the free build allowance is used up until 1 January.
+- **In review now:** #120 Follow-ups 5 (fixes a crash that is on main: Train > History fails after the app restarts;
+  mine to merge once its on-screen check passes), #124 small gaps (mine to merge after UX and a first-time-member
+  pass), #126 Undo for a workout (yours), #121 onboarding in plain words (yours), #123 the coach’s pushes (back end,
+  yours) and #128 notifications inbox (yours).
+- **Slow point:** one simulator and one local stack serve every on-screen review, and five agents are queued for
+  them. Two usage-limit pauses overnight (the second 01:56 to 03:10 UTC) stopped every agent; all were resumed.
+- **Held:** the animation-lead (the Meshy session is still waiting for your answer; Meshy credits used by me: 0),
+  the next stage of 4Core Plus (waits for your go-ahead on #118), and no EAS build or update was started.
+- **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
+  under-18 rules need #102, and #123 needs #107 merged first).
+
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 03:13 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
