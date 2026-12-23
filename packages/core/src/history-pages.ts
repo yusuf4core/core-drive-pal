@@ -164,16 +164,31 @@ export function showNoWorkouts(s: { count: number; known: boolean }): boolean {
  *   again. Offline wins over a read on its way: Try again while offline keeps the message, not “Loading”, until the
  *   connection is back and the read can run.
  * Never “No workouts yet” or a count of 0 unless the server said so.
+ * A first read that has been loading for HISTORY_FIRST_READ_WAIT_MS (`waitedTooLong`) is an error too, so a read that
+ * never finishes ends in Try again, not a spinner with no way out.
  */
 export type HistoryFirstRead = "list" | "empty" | "loading" | "error";
 
-export function historyFirstRead(s: { count: number; known: boolean; isFetching: boolean; isError: boolean; isPaused?: boolean }): HistoryFirstRead {
+/** How long History's first read may load before it says it could not load, with Try again. */
+export const HISTORY_FIRST_READ_WAIT_MS = 15_000;
+
+export function historyFirstRead(s: { count: number; known: boolean; isFetching: boolean; isError: boolean; isPaused?: boolean; waitedTooLong?: boolean }): HistoryFirstRead {
   if (s.count > 0) return "list";
   if (showNoWorkouts(s)) return "empty";
   if (s.isPaused) return "error";
+  if (s.waitedTooLong) return "error";
   if (s.isFetching) return "loading";
   if (s.isError) return "error";
   return "loading";
+}
+
+/**
+ * Why the first read shows could-not-load: "slow" when it is only the wait running out (the read may still be on its
+ * way, so “Check your connection.” might be untrue), "offline" when the phone is offline or the read failed.
+ */
+export function historyFirstReadError(s: { isError: boolean; isPaused?: boolean; waitedTooLong?: boolean }): "slow" | "offline" {
+  if (s.isPaused || s.isError) return "offline";
+  return s.waitedTooLong ? "slow" : "offline";
 }
 
 /**

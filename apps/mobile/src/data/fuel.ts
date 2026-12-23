@@ -44,7 +44,8 @@ import { db } from "@/lib/supabase";
 import { useToast } from "@/ui";
 import { queryKeys, useActivePlan, useDailyProgress, useProfile, useWeekWorkouts } from "./queries";
 import { crumbSave } from "@/lib/breadcrumbs";
-import { currentWeekSetting } from "@/lib/prefs";
+import { currentPrefs, currentWeekSetting, useUnits } from "@/lib/prefs";
+import type { LiquidUnit } from "@4core/core/units";
 import { track } from "@/lib/analytics";
 
 /** Recents and copy menus look back this far. */
@@ -112,6 +113,8 @@ type CoreSources = {
   daily: Tables<"daily_progress"> | null | undefined;
   watchReadiness: number | null | undefined;
   burnBack: boolean | undefined;
+  /** The member's water unit, from usePrefs while rendering, so a change in Units redraws the Hydration line. */
+  liquidUnit: LiquidUnit;
 };
 
 function coresFrom(s: CoreSources, day: string): LiveCores | null {
@@ -134,6 +137,8 @@ function coresFrom(s: CoreSources, day: string): LiveCores | null {
     addImported: s.burnBack === true,
     importedKcal: dayImportedKcal((s.workouts ?? []).filter((w) => w.date === day)),
     activityKcal: dayActivityKcal((s.workouts ?? []).filter((w) => w.date === day), s.profile.goal),
+    // The Hydration line in the member's water unit, as every other water amount (water-units.ts in core).
+    liquidUnit: s.liquidUnit,
   });
 }
 
@@ -149,7 +154,8 @@ export function useTodayCores() {
   const daily = useDailyProgress(day);
   const watch = useWatchReadiness(day);
   const settings = useSettings();
-  const cores = coresFrom({ profile: profile.data, food: food.data, water: water.data, plan: plan.data, workouts: workouts.data, sleep: sleep.data, daily: daily.data, watchReadiness: watch.data, burnBack: settings.data?.burn_back }, day);
+  const liquidUnit = useUnits().liquid;
+  const cores = coresFrom({ profile: profile.data, food: food.data, water: water.data, plan: plan.data, workouts: workouts.data, sleep: sleep.data, daily: daily.data, watchReadiness: watch.data, burnBack: settings.data?.burn_back, liquidUnit }, day);
   const refetch = () => Promise.allSettled([profile.refetch(), food.refetch(), water.refetch(), plan.refetch(), workouts.refetch(), sleep.refetch(), daily.refetch(), watch.refetch()]);
   return { cores, loading: profile.isPending || food.isPending || water.isPending, refetch };
 }
@@ -199,6 +205,7 @@ export async function refreshTodayProgress(client: QueryClient, uid: string) {
       daily: client.getQueryData(queryKeys.dailyProgress(uid, day)),
       watchReadiness: client.getQueryData(fuelKeys.watchReadiness(uid, day)),
       burnBack: client.getQueryData<{ burn_back?: boolean }>(settingsKey(uid))?.burn_back,
+      liquidUnit: currentPrefs().units.liquid,
     },
     day,
   );
