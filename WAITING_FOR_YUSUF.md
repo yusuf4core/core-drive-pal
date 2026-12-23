@@ -24,6 +24,15 @@ To check:
   run's start screen and in Profile > Appearance.
 - The Fuel card: at the bottom of the Fuel tab, on an 18+ account. Join, then leave.
 
+## Rest timer and runs outside the app (branch `claude/rest-run-outside`)
+
+1. **Android: check on your phone** with the preview build linked in the pull request. Start a workout, tick a set, lock
+   the phone: the rest countdown and the next set are in the shade and on the lock screen, and go when rest ends. Start a
+   run: one notification with the time counting, distance and pace. Pause, resume, finish: it goes at the end.
+2. **iPhone, once the Apple account is approved**: the Live Activity needs a device build. The
+   App Group `group.com.fourcorenutrition.app` must be on the App ID and the widget extension
+   `com.fourcorenutrition.app.widgets`. `eas build -p ios` offers to set both up when it signs in to Apple.
+
 ## A separate Supabase test project (before the friends beta)
 
 The live test suites (`test:rls`, `test:functions`, `test:push`, `test:squad` and the rest) make and delete their own

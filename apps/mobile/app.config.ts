@@ -143,6 +143,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ["@sentry/react-native", { ...(sentryUpload ? { organization: sentryOrg, project: sentryProject } : {}), disableAutoUpload: !sentryUpload }],
     // Plays the celebration sound. It never records.
     ["expo-audio", { microphonePermission: "4Core uses the microphone when you tap Speak, so you can talk to your coach or say what you ate.", recordAudioAndroid: false, enableBackgroundPlayback: false, enableBackgroundRecording: false }],
+    // Live Activities on iPhone: the rest timer and runs in progress, on the lock screen and in the Dynamic Island
+    // (src/widgets, lib/outside-app.ts). Android shows an ongoing notification instead (modules/session-notification).
+    // The App Group is the one the widget extension shares with the app; device builds need it on the App ID.
+    ["expo-widgets", { bundleIdentifier: "com.fourcorenutrition.app.widgets", groupIdentifier: "group.com.fourcorenutrition.app", frequentUpdates: true }],
     [
       "expo-splash-screen",
       {

@@ -4,6 +4,7 @@
 import { t as tx } from "@/lib/i18n";
 import { ageOn } from "@4core/core/game-replay";
 import { focused, isIdle, lastActivityAt, liveEntry, restRemainingSec, endRestCountdown } from "@4core/core/workout-session";
+import { nextSetLine } from "@4core/core/outside-app";
 import { router, useSegments } from "expo-router";
 import { useEffect, useRef } from "react";
 import { Alert, AppState } from "react-native";
@@ -60,7 +61,7 @@ export function LiveWorkoutSync({ uid }: { uid: string }) {
     return () => clearTimeout(t);
   }, [exercises]);
 
-  // The end-of-rest alert for when the phone is in a pocket, and the Live Activity hook for Step 11.
+  // The end-of-rest alert for when the phone is in a pocket, and the countdown on the lock screen (lib/outside-app.ts).
   const endsAt = live?.rest?.endsAt ?? null;
   const title = live?.title ?? "";
   useEffect(() => {
@@ -72,7 +73,7 @@ export function LiveWorkoutSync({ uid }: { uid: string }) {
     const w = getLive();
     const next = w ? focused(w).exercise?.name ?? null : null;
     void scheduleRestEnd(endsAt, next);
-    restActivity.start({ workoutTitle: title, endsAt, nextUp: next });
+    if (w) restActivity.show(w);
     // The first rest timer is the moment the alert makes sense, so that is when we ask.
     void shouldAskForRestAlerts().then((ask) => {
       if (!ask) return;
@@ -89,6 +90,13 @@ export function LiveWorkoutSync({ uid }: { uid: string }) {
       ]);
     }).catch(() => undefined);
   }, [endsAt, title]);
+
+  // A change of focus or exercise during a rest changes the next set outside the app too.
+  const nextLine = live?.rest ? nextSetLine(live) : null;
+  useEffect(() => {
+    const w = getLive();
+    if (w?.rest) restActivity.show(w);
+  }, [nextLine]);
 
   // In the app, the logger shows the countdown; here the phone buzzes when it reaches zero.
   useEffect(() => {
