@@ -116,9 +116,15 @@ export function musclesWorked(ex: Exercise): { primary: string[]; secondary: str
   return { primary: ex.primaryMuscles.map((m) => MUSCLE_LABELS[m]), secondary: ex.secondaryMuscles.map((m) => MUSCLE_LABELS[m]) };
 }
 
-/** How to do it: the exercise's own cues, or general cues for its movement for a custom one. */
-export function howTo(ex: Exercise): { cues: string[]; mistakes: string[]; general: boolean; own: boolean } {
-  return cuesFor(ex);
+/**
+ * How to do it: the exercise's own cues, or general cues for its movement for a custom one. `safety` is a library
+ * exercise's safety note ("Only under a heavy, sturdy table..."), shown before the cues; absent when it has none.
+ * A member's own exercise never has one.
+ */
+export function howTo(ex: Exercise): { cues: string[]; mistakes: string[]; general: boolean; own: boolean; safety?: string } {
+  const how = cuesFor(ex);
+  const safety = ex.custom ? undefined : ex.safety?.trim();
+  return safety ? { ...how, safety } : how;
 }
 
 /** "Last done today", "Last done 3 Dec". */
