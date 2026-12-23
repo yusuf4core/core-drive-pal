@@ -7,6 +7,7 @@ import {
 } from "../src/inbox.ts";
 import { pushLink } from "../src/push.ts";
 import { pushText } from "../src/push-text.ts";
+import { pluralForm } from "../src/i18n.ts";
 import { DEFAULT_NOTIFICATIONS } from "../src/preferences.ts";
 
 const NOW = Date.parse("2027-01-14T12:00:00Z");
@@ -205,5 +206,20 @@ describe("inbox: the words", () => {
     expect(words).not.toMatch(/—|forever/i);
     expect(words).not.toMatch(/\p{Extended_Pictographic}/u);
     expect(words.replace(/\\"/g, "")).not.toMatch(/[a-z]'[a-z]/i);
+  });
+});
+
+describe("inbox: words with a count on the phone", () => {
+  it("still words a league result where Intl.PluralRules is missing (Hermes)", () => {
+    const saved = Intl.PluralRules;
+    try {
+      Intl.PluralRules = undefined;
+      expect(pluralForm("en-GB", 1)).toBe("one");
+      expect(pluralForm("en-GB", 4)).toBe("other");
+      const [row] = inboxRows([item("league_result", { tier: "Gold", outcome: "stayed", rank: 4 })], ctx());
+      expect(row.title).toBe("Staying in Gold");
+    } finally {
+      Intl.PluralRules = saved;
+    }
   });
 });

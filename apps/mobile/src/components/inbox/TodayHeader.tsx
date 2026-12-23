@@ -52,7 +52,9 @@ export function LevelButton({ level }: { level: number | null | undefined }) {
       hitSlop={4}
       style={({ pressed }) => [pressed && { opacity: 0.6 }]}
     >
-      <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs, height: 44, paddingHorizontal: space.sm }}>
+      {/* Narrower than the streak's padding, so a 3-digit level and a 4-digit streak still fit the smallest phone at the
+          largest text size instead of folding into the header's overflow menu. hitSlop keeps the target 44 pt wide. */}
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.xxs, height: 44, minWidth: 44, justifyContent: "center", paddingHorizontal: space.xxs }}>
         <Text variant="data" maxFontSizeMultiplier={1.2} style={{ fontSize: 18 }}>{shown.level}</Text>
         <Svg width={20} height={20} viewBox="0 0 20 20">
           <Path d={hexPath(8, 10)} fill="none" stroke={c.accentMark} strokeWidth={2} strokeLinejoin="round" />
@@ -64,7 +66,7 @@ export function LevelButton({ level }: { level: number | null | undefined }) {
 
 export function TodayHeaderStartView({ hasNew, onBell }: { hasNew: boolean; onBell: () => void }) {
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
       <CoachButton />
       <InboxBellButton hasNew={hasNew} onPress={onBell} />
     </View>

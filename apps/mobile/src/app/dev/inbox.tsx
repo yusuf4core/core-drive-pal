@@ -12,6 +12,7 @@ import { Platform } from "react-native";
 import { CoreRings } from "@/components/CoreRings";
 import { InboxList } from "@/components/inbox/InboxList";
 import { TodayHeaderEndView, TodayHeaderStartView } from "@/components/inbox/TodayHeader";
+import { GreetingTitle } from "@/components/today/GreetingTitle";
 import { t } from "@/lib/i18n";
 import { Card, fonts, radius, Screen, space, Text, useColours, useScheme } from "@/ui";
 
@@ -87,6 +88,7 @@ export default function InboxPreview() {
             headerRight: () => <TodayHeaderEndView level={long ? 120 : 7} days={long ? 1095 : 12} initial="S" />,
           }}
         />
+        <GreetingTitle firstName="Sam" now={new Date(2027, 0, 14, 15, 40)} />
         <Text variant="label" tone="muted" style={{ marginTop: -space.sm }}>Thursday 14 January</Text>
         <Card style={{ alignItems: "stretch", gap: space.xl, borderRadius: radius.hero }}>
           <Text variant="heading">{t("screens:tabs.today.your4Cores")}</Text>
