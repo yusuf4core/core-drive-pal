@@ -228,6 +228,20 @@
       "core": "Abs"
     }
   },
+  "historyList": {
+    "loading": "Loading older workouts",
+    "end": "That’s all your workouts.",
+    "couldNotLoad": "Couldn’t load older workouts. Check your connection.",
+    "tryAgain": "Try again"
+  },
+  "workoutLookup": {
+    "loading": "Loading workout",
+    "couldNotLoad": "Couldn’t load this workout.",
+    "checkConnection": "Check your connection.",
+    "tryAgain": "Try again",
+    "notFound": "Workout not found",
+    "mayBeDeleted": "It may have been deleted."
+  },
   "strengthStandards": {
     "squatBenchPressAndDeadlift": "Squat, bench press and deadlift",
     "vanDenHoekAndOthers": "van den Hoek and others, 2024. 809,986 competition lifts.",
@@ -377,6 +391,7 @@
     "muscleStillToCome_one": "{{count}} muscle still to come.",
     "muscleStillToCome_other": "{{count}} muscles still to come.",
     "behindAfterAMissedSession": "Behind after a missed session: {{listLabels}}.{{value}}",
+    "plannedNotTrained": "Planned but not trained yet: {{listLabels}}.{{value}}",
     "onTrack": "On track. ",
     "onTrackEveryPlannedMuscle": "On track. Every planned muscle trained.",
     "addedWeight0ForBodyweight": "Added weight, 0 for bodyweight",
@@ -466,7 +481,7 @@
     "waterTargetHit": "Water target hit",
     "workoutFinished": "Workout finished",
     "personalBest": "Personal best",
-    "aCoreClosed": "A core closed",
+    "aCoreClosed": "A Core closed",
     "all4CoresClosed": "All 4 Cores closed",
     "dayStreak": "{{days}}-day streak",
     "aMuscleReaches": "A muscle reaches {{value}}",
