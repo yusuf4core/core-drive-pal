@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 16:06 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 16:15 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,25 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 16:15 UTC: the under-18 plan editor fix is PR #143 at `5cdd06f`; code and UX reviews started.**
+  - [#143](https://github.com/yusuf4core/core-drive-pal/pull/143) “Plan editor keeps the under-18 rules
+    (small)”, no flag. For an under 18: a session over 60 minutes cannot be saved (`YOUTH_MAX_MINUTES`,
+    timed cardio counted), lifting sets need 3 reps or more and at least 2 reps in reserve (two constants
+    that name numbers already in the plan engine); the steppers stop there. Adults: no change. A profile
+    still loading (age null) works as main; age 0 counts as under 18. 4,767 tests; seen by the builder
+    on the simulator with a made-up 16 year old and adult on the local stack. No restricted files (checked).
+  - **A rules question for the owner, found by this:** core says two different things about under 18s. The
+    logger’s rule and the coach have a 6-rep floor (`under-18-rules.ts`, `coach.ts`), while the plan engine
+    itself gives under 18s 5-rep and 3-rep sets, about 20 weekly sets a muscle where `YOUTH_MAX_SETS` says
+    12, and a conventional deadlift (marked advanced) in the under-18 meet plan. The fix uses the engine’s
+    numbers so that no generated plan is refused. The code reviewer is asked for an exact table of what is
+    enforced where; it then goes on the owner’s list as one decision.
+  - Also seen on main by the builder, not fixed: nothing on the server checks these limits; for adults the
+    editor’s time estimate ignores cardio minutes (a 50-minute run shows as about 10); the workout
+    template editor has no under-18 limits; maybe “5 days a week” on the plan list for a 4-day plan.
+  - The builder used both locks 16:05 to 16:12 UTC, deleted its two made-up members, stopped the stack
+    and left the simulator shut down, light, default text size.
+  - Running: #143 code review, #143 UX review, #140 UX re-stamp, #142 fix round 1.
 - **23 Dec 16:06 UTC: #142 UX review CHANGES NEEDED at `903e92f`, seen in the real editor; fix round 1 started with both reviews in it.**
   - [Comment](https://github.com/yusuf4core/core-drive-pal/pull/142#issuecomment-7999508164): the real plan
     editor with the flag on for the run, on the local stack, a made-up adult and a made-up 16 year old,
@@ -3062,7 +3081,7 @@ they stood are in this branch’s history at commit `25eb23f`.
 | A1 Exercise images | animation-lead held; UX review of the stills done | #65, #74 | **UX review of the stills on the exercise screen: changes needed** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/74#issuecomment-7929148405)). Of 62 bundled exercises: 29 good, 23 acceptable for launch, 10 not good enough. Redraw priority list below. The Meshy session is still waiting on Yusuf (Waiting for Yusuf, 1a), so nothing has been redrawn. |
 | X11a Collections in Fuel and Train (proposal, BIG, flag off) | builder | [#140](https://github.com/yusuf4core/core-drive-pal/pull/140) `claude/collections` | **23 Dec 15:57 UTC: fix round 2 in; head `9c9244b` (up to date with main); code and UX re-stamps running.** **23 Dec 13:14 UTC: UX review CHANGES NEEDED at `24453d8` (three blocking: a bench in Home dumbbells, Legs and glutes is a gym session, supplements shown to under 18s); fix round 2 running.** **Code confirmation PASS at `24453d8`.** **23 Dec 12:23 UTC: PR open at `a032dbe`, CI green; code review running; screenshots, UX review and first-time-member test to come.** New screens, so the owner’s. No back end, site or native change. |
 | X11b Plan editor extras (proposal, BIG, flag off) | builder | [#142](https://github.com/yusuf4core/core-drive-pal/pull/142) `claude/plan-editor-extras` | **23 Dec 15:42 UTC: PR open at `903e92f`, CI green; code and UX reviews running.** **23 Dec 13:13 UTC: started.** Duplicate a session, sets-a-week bars, supersets only with no schema change; sharing is a design note. |
-| Plan editor keeps the under-18 rules (small, on main) | builder | `claude/under-18-plan-editor` (no PR yet) | **23 Dec 15:42 UTC: started.** The editor ignores age today; the fix applies the limits core already has. |
+| Plan editor keeps the under-18 rules (small, on main) | builder | [#143](https://github.com/yusuf4core/core-drive-pal/pull/143) `claude/under-18-plan-editor` | **23 Dec 16:15 UTC: PR open at `5cdd06f`; code and UX reviews running.** **23 Dec 15:42 UTC: started.** The editor ignores age today; the fix applies the limits core already has. |
 
 Next when a lane frees (22 Dec 08:44 UTC): the last two accessibility fix PRs (4: A-033, A-009, A-035; 5: the stricter
 hard-coded text test) wait for #95 to merge, because #95 owns the files they change. **Back end lanes are held**
