@@ -18,6 +18,7 @@ import { MusicButton, MusicPanel } from "@/components/music/MusicPlayer";
 import { RouteMap } from "@/components/run/RouteMap";
 import { useActivePlan, useProfile } from "@/data/queries";
 import { useFinishRun } from "@/data/run";
+import { useOffersPostToSquad } from "@/data/squad";
 import { useAuth } from "@/lib/auth";
 import { askLocation, beginGpsSession, clearRunFinished, locationAccess, pauseGpsSession, resumeGpsSession, tickRun, useGpsSession, type LocationAccess, type RunFinished } from "@/lib/gps-recorder";
 import { haptic } from "@/lib/haptics";
@@ -393,6 +394,7 @@ function Summary({ f }: { f: RunFinished }) {
   const c = useColours();
   const insets = useSafeAreaInsets();
   const profile = useProfile();
+  const offersPost = useOffersPostToSquad();
   const { entry } = f;
   const cardio = entry.cardio!;
   const unit = units.distance;
@@ -457,7 +459,7 @@ function Summary({ f }: { f: RunFinished }) {
           <Share2 size={18} color={c.onAccent} />
           <Text variant="bodyStrong" style={{ color: c.onAccent }}>{tx("screens:run.index.share", { label: gpsKind((cardio.activity as GpsKind | undefined) ?? "run").label.toLowerCase() })}</Text>
         </Pressable>
-        <Pill label={tx("screens:run.index.postToSquad")} onPress={() => router.push({ pathname: "/squad/new-post", params: { workoutId: entry.id } })} />
+        {offersPost ? <Pill label={tx("screens:run.index.postToSquad")} onPress={() => router.push({ pathname: "/squad/new-post", params: { workoutId: entry.id } })} /> : null}
         <Pill label={tx("screens:run.index.backToToday")} solid onPress={() => leave("/")} />
         <Pill label={tx("screens:run.index.viewTraining")} onPress={() => leave("/train")} />
       </View>

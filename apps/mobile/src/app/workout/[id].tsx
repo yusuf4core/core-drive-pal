@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { PoweredByStrava } from "@/components/strava/StravaBrand";
 import { WorkoutLookup } from "@/components/train/WorkoutLookup";
+import { useOffersPostToSquad } from "@/data/squad";
 import { useHistoryWorkout } from "@/data/train";
 import { useUnits } from "@/lib/prefs";
 import { formatTonnage } from "@4core/core/units";
@@ -25,6 +26,7 @@ export default function WorkoutScreen() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const history = useHistoryWorkout(id);
+  const offersPost = useOffersPostToSquad();
   const w = history.data?.workouts.find((x) => x.id === id) ?? null;
 
   if (!w) {
@@ -93,7 +95,7 @@ export default function WorkoutScreen() {
             <SectionLabel>{t("screens:workout.id.share")}</SectionLabel>
             {w.volumeKg > 0 || w.cardio ? <Text tone="muted">{describeComparison(w).text}</Text> : null}
             <Button label={t("screens:workout.id.shareWorkout")} variant="secondary" icon={<Share2 size={18} color={c.text} />} onPress={share} />
-            <Button label={t("screens:workout.id.postToSquad")} variant="secondary" icon={<Users size={18} color={c.text} />} onPress={() => router.push({ pathname: "/squad/new-post", params: { workoutId: w.id } })} />
+            {offersPost ? <Button label={t("screens:workout.id.postToSquad")} variant="secondary" icon={<Users size={18} color={c.text} />} onPress={() => router.push({ pathname: "/squad/new-post", params: { workoutId: w.id } })} /> : null}
           </>
         ) : (
           <Text variant="caption" tone="muted">{t("screens:workout.id.activitiesFromStravaArePrivate")}</Text>
