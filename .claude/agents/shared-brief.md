@@ -89,7 +89,7 @@ accepted, no billing changed; the local Supabase stack only for branches; nothin
 branch; no EAS update publishing; **no EAS builds either (the account’s free Android builds are used up until
 1 January, and starting one is the lead’s call, never an agent’s)**; never touch PR #84; the under-18 rules, Strava privacy rules and the 16+ launch
 rules on every feature; no agent reviews its own work; the owner’s name, email and account details never appear in PR
-text, comments, file names or kept screenshots (say “the owner”).
+text, comments, file names or kept screenshots (say “the owner”). **The repository is public, and GitHub keeps every earlier version of an edited comment: before posting any PR text or comment, check it holds no local folder path (a path under the home folder carries the owner’s account name), no email and no name. Write paths from the repository root. If one slips through, do not edit it: tell the lead, who replaces the comment.**
 
 ## Development previews and the owner’s simulator (added by the lead, 23 December 2026)
 
