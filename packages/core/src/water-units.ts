@@ -6,7 +6,7 @@
 // - Whole fluid ounces when the member's Units setting is fl oz ("8 fl oz").
 // - Numbers through formatNumber, in the language's own way.
 import { formatNumber, t } from "./i18n.ts";
-import { mlToFlOz, type LiquidUnit } from "./units.ts";
+import { flOzToMl, mlToFlOz, type LiquidUnit } from "./units.ts";
 
 /** From here an amount of water is written in litres. */
 export const LITRE_FROM_ML = 1000;
@@ -42,14 +42,37 @@ export function spokenWater(ml: number, unit: LiquidUnit = "ml"): string {
   return t("common:units.litresSpoken", { count: n, num: formatNumber(n, { maximumFractionDigits: 2 }) });
 }
 
-/** The day so far against its target: "250 ml of 3 L". */
+/**
+ * The total to show against a target. A total under the target that would round up to the target's own figure is
+ * rounded down instead: 2,995 ml of 3 L reads "2.99 L of 3 L", not "3 L of 3 L", and 2,928 ml of 2,940 ml in fl oz reads
+ * "98 fl oz of 99 fl oz". Every other total is shown as formatWater shows it. Only the words change: what counts as met
+ * is the core's own rule, on the real amounts.
+ */
+export function shownWaterTotal(totalMl: number, targetMl: number, unit: LiquidUnit = "ml"): number {
+  const total = safeMl(totalMl);
+  const target = safeMl(targetMl);
+  if (total >= target) return total;
+  // The figures as formatWater writes them, in its steps: whole fl oz, whole ml under a litre, hundredths of a litre.
+  if (unit === "fl-oz") {
+    const targetOz = Math.round(mlToFlOz(target));
+    if (Math.round(mlToFlOz(total)) < targetOz) return total;
+    return flOzToMl(Math.max(0, Math.min(Math.floor(mlToFlOz(total)), targetOz - 1)));
+  }
+  const stepOf = (ml: number) => (ml < LITRE_FROM_ML ? 1 : 10);
+  const targetShown = Math.round(target / stepOf(target)) * stepOf(target);
+  const step = stepOf(total);
+  if (Math.round(total / step) * step < targetShown) return total;
+  return Math.max(0, Math.min(Math.floor(total / step) * step, targetShown - step));
+}
+
+/** The day so far against its target: "250 ml of 3 L". Under the target it never reads as met (shownWaterTotal). */
 export function formatWaterProgress(totalMl: number, targetMl: number, unit: LiquidUnit = "ml"): string {
-  return t("common:units.waterOf", { total: formatWater(totalMl, unit), target: formatWater(targetMl, unit) });
+  return t("common:units.waterOf", { total: formatWater(shownWaterTotal(totalMl, targetMl, unit), unit), target: formatWater(targetMl, unit) });
 }
 
 /** The same, spoken: "250 millilitres of 3 litres". */
 export function spokenWaterProgress(totalMl: number, targetMl: number, unit: LiquidUnit = "ml"): string {
-  return t("common:units.waterOf", { total: spokenWater(totalMl, unit), target: spokenWater(targetMl, unit) });
+  return t("common:units.waterOf", { total: spokenWater(shownWaterTotal(totalMl, targetMl, unit), unit), target: spokenWater(targetMl, unit) });
 }
 
 /** The written unit a field asks for: "ml" or "fl oz". */

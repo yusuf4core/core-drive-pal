@@ -1543,6 +1543,7 @@
       "copyTo": "Copy to {{label}}",
       "pickAnyMealFromThe": "Pick any meal from the last two weeks.",
       "nothingLoggedInTheLast": "Nothing logged in the last two weeks yet.",
+      "onlyThisMeal": "Nothing else to copy yet. Pick another meal above to copy this one to it.",
       "gProtein": "{{energy}} · {{protein}} g protein"
     },
     "food": {
@@ -1595,7 +1596,7 @@
       "quickAdd": "Quick add",
       "caloriesAndMacros": "Calories and macros",
       "copyAMeal": "Copy a meal",
-      "yesterdayOrEarlier": "Yesterday or earlier",
+      "fromTheLastTwoWeeks": "From the last two weeks",
       "searchFood": "Search food",
       "ukFoodsAndBarcodes": "UK foods and barcodes",
       "recordARun": "Record a run",
@@ -1688,8 +1689,6 @@
       "add": "Add {{value}}",
       "add2": "Add",
       "each4coreCanAddsOf": "Each 4Core can adds {{liquid}} of fluid. Caffeine never fills a Core.",
-      "typedFlOz": "{{value}} fl oz",
-      "typedMl": "{{value}} ml",
       "customAmountFlOz": "Custom amount (fl oz)",
       "customAmountMl": "Custom amount (ml)",
       "customAmountSpoken": "Custom amount in {{unit}}",

@@ -25,7 +25,7 @@ import { FlatList, Pressable, RefreshControl, useWindowDimensions, View } from "
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { logButtonContentPadding } from "@4core/core/display";
 import { useLogButtonRoom } from "@/ui/log-button-room";
-import { canLoadMoreHistory, HISTORY_FIRST_PAGE, HISTORY_FIRST_READ_WAIT_MS, historyFirstRead, historyFooter, nearEndAsk, singleFlight, type HistoryFooter } from "@4core/core/history-pages";
+import { canLoadMoreHistory, HISTORY_FIRST_PAGE, HISTORY_FIRST_READ_WAIT_MS, historyFirstRead, historyFirstReadError, historyFooter, nearEndAsk, singleFlight, type HistoryFooter } from "@4core/core/history-pages";
 import { onlineManager } from "@tanstack/react-query";
 import { HistoryCouldNotLoad, HistoryNoWorkouts, HistoryStatusRow } from "@/components/train/HistoryStates";
 import { linkRowsStack, linkRowTextWidth } from "@/lib/label-rows";
@@ -238,7 +238,7 @@ export default function TrainScreen() {
       ) : firstRead === "empty" ? (
         <HistoryNoWorkouts onViewPlan={() => setSegment("plan")} />
       ) : firstRead === "error" ? (
-        <HistoryCouldNotLoad onRetry={() => { setAttempt((n) => n + 1); void retryFirst(); }} />
+        <HistoryCouldNotLoad reason={historyFirstReadError({ ...readState, waitedTooLong })} onRetry={() => { setAttempt((n) => n + 1); void retryFirst(); }} />
       ) : (
         <SectionLabel right={history.data?.known || rows.length ? <Text variant="caption" tone="muted">{t("screens:tabs.train.workoutCount", { count: history.data?.total ?? rows.length })}</Text> : undefined}>{t("screens:tabs.train.pastWorkouts")}</SectionLabel>
       )}

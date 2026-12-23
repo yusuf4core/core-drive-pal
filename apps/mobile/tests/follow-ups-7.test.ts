@@ -10,7 +10,18 @@ describe("Follow-ups 7 wiring", () => {
     const units = src("lib/units.ts");
     expect(units).not.toMatch(/formatLitres|formatLiquid|formatWaterAmount/);
     for (const name of ["liquid", "water", "liquidTotal"]) expect(units).toMatch(new RegExp(`${name}: \\(ml: number\\) => formatWater\\(ml, u\\.liquid\\)`));
-    expect(src("data/fuel.ts")).toContain("liquidUnit: currentPrefs().units.liquid");
+  });
+
+  test("1. the Hydration line follows a change in Units while on screen: the unit comes through the prefs hook", () => {
+    const fuel = src("data/fuel.ts");
+    const hook = fuel.slice(fuel.indexOf("export function useTodayCores"), fuel.indexOf("// ---------------------------------------------------------------- Writes"));
+    // useUnits is usePrefs().units, a subscription (useSyncExternalStore), so a switch to fl oz redraws the line.
+    expect(hook).toContain("const liquidUnit = useUnits().liquid;");
+    expect(hook).toMatch(/coresFrom\(\{[^)]*liquidUnit \}, day\)/);
+    expect(hook).not.toContain("currentPrefs()");
+    expect(fuel).toContain("    liquidUnit: s.liquidUnit,");
+    expect(src("lib/prefs.ts")).toContain("export const useUnits = (): Units => usePrefs().units;");
+    expect(src("lib/prefs.ts")).toContain("export const usePrefs = (): Prefs => useSyncExternalStore(subscribe");
   });
 
   test("2. the toast stacks at accessibility sizes, grows with its words and keeps a 44 pt Undo", () => {
@@ -31,6 +42,9 @@ describe("Follow-ups 7 wiring", () => {
     expect(train).toContain("setTimeout(() => setWaitedTooLong(true), HISTORY_FIRST_READ_WAIT_MS)");
     expect(train).toContain("historyFirstRead({ ...readState, waitedTooLong })");
     expect(src("app/dev/history.tsx")).toContain("onPress={() => router.back()}");
+    // The wait running out says “Try again in a moment”, not “Check your connection”.
+    expect(train).toContain("<HistoryCouldNotLoad reason={historyFirstReadError({ ...readState, waitedTooLong })}");
+    expect(src("components/train/HistoryStates.tsx")).toContain('reason === "slow" ? t("train:historyList.takingLonger")');
   });
 
   test("8. Fuel's list ends clear of the toast", () => {
@@ -46,11 +60,9 @@ describe("Follow-ups 7 wiring", () => {
     expect(src("ui/Toast.tsx")).toContain("spokenVolumes(message)");
   });
 
-  test("the fuel-text preview is development only and reads or writes no data", () => {
-    const preview = src("app/dev/fuel-text.tsx");
-    expect(preview).toContain('if (!__DEV__) return <Redirect href="/" />;');
-    for (const from of [...preview.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]!)) expect(from).not.toMatch(/^@tanstack\/|^@4core\/api|^@\/data\/|^@\/lib\/(supabase|query|auth|prefs|storage)|async-storage|secure-store/);
-    for (const word of ["setQueryData", "useQueryClient", "AsyncStorage", "mutate("]) expect(preview).not.toContain(word);
+  // The fuel-text preview's guard walks everything it imports: dev-fuel-text-preview.test.ts.
+  test("the fuel-text preview says its toast buttons do nothing", () => {
+    expect(src("app/dev/fuel-text.tsx")).toContain("Undo and other buttons in these toasts do nothing here.");
   });
 
   test("10. the water sheet's Add is off while its field shows an error", () => {

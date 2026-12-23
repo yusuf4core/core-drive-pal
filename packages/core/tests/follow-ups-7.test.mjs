@@ -4,8 +4,8 @@ import { activityBasis, activityBasisLine, activityEntry } from "../src/activiti
 import { buildCores } from "../src/cores.ts";
 import { macroBoxColumns, TOAST_HEIGHT, TOAST_LIFT, toastClearPadding, toastName, toastStacked } from "../src/display.ts";
 import { foodLoggedToast, logStartsStreak } from "../src/food-toast.ts";
-import { dayLabel, liveCores, pastMeals, waterAddDisabled } from "../src/fuel.ts";
-import { HISTORY_FIRST_READ_WAIT_MS, historyFirstRead } from "../src/history-pages.ts";
+import { copyMenu, dayLabel, liveCores, pastMeals, waterAddDisabled } from "../src/fuel.ts";
+import { HISTORY_FIRST_READ_WAIT_MS, historyFirstRead, historyFirstReadError } from "../src/history-pages.ts";
 import { t } from "../src/i18n.ts";
 import { buildOnboardingResult, defaultOnboardingAnswers } from "../src/onboarding-flow.ts";
 import { ownSessionEntry } from "../src/own-sessions.ts";
@@ -104,6 +104,43 @@ describe("4. macro boxes show whole numbers at every text size", () => {
   });
 });
 
+describe("1. a total under its target never reads as met", () => {
+  test("just under the target, the total is rounded down, below the target's figure", () => {
+    expect(formatWaterProgress(2995, 3000)).toBe("2.99 L of 3 L");
+    expect(formatWaterProgress(2999, 3000)).toBe("2.99 L of 3 L");
+    expect(formatWaterProgress(2928, 2940, "fl-oz")).toBe("98 fl oz of 99 fl oz");
+    expect(formatWaterProgress(999.6, 1000)).toBe("999 ml of 1 L");
+    expect(spokenWaterProgress(2995, 3000)).toBe("2.99 litres of 3 litres");
+  });
+  test("met, or over, reads as met; every other total is written as formatWater writes it", () => {
+    expect(formatWaterProgress(3000, 3000)).toBe("3 L of 3 L");
+    expect(formatWaterProgress(3004, 3000)).toBe("3 L of 3 L");
+    expect(formatWaterProgress(2940, 2940, "fl-oz")).toBe("99 fl oz of 99 fl oz");
+    expect(formatWaterProgress(2994, 3000)).toBe("2.99 L of 3 L");
+    expect(formatWaterProgress(1255, 3000)).toBe("1.26 L of 3 L");
+    expect(formatWaterProgress(250, 3000)).toBe("250 ml of 3 L");
+    expect(formatWaterProgress(0, 3000)).toBe("0 ml of 3 L");
+  });
+  test("over every target from 1.5 to 5 L, a total under it never shows the target's figure, and a met one always does", () => {
+    const figure = (text) => text.split(" of ");
+    for (let target = 1500; target <= 5000; target += 7) {
+      for (const unit of ["ml", "fl-oz"]) {
+        for (const total of [target - 1, target - 5, target - 15, target - 30, target]) {
+          const [shown, of] = figure(formatWaterProgress(total, target, unit));
+          if (total < target) expect(`${total}/${target} ${unit}: ${shown === of}`).toBe(`${total}/${target} ${unit}: false`);
+          else expect(shown).toBe(of);
+        }
+      }
+    }
+  });
+  test("what counts as met does not change: Hydration still closes on the real amount", () => {
+    const hydration = (waterMl) => buildCores({ kcal: 0, kcalTarget: 2000, protein: 0, proteinTarget: 100, waterMl, waterTargetMl: 3000, canCount: 0, trainingDay: false, workoutLoggedToday: false, restDayLogged: false, sessionTime: null, sleepHours: 0, readinessScore: 0 }).find((c) => c.id === "hydration");
+    expect(hydration(2995).detail).toBe("2.99 L of 3 L");
+    expect(hydration(2995).closed).toBe(false);
+    expect(hydration(3000).closed).toBe(true);
+  });
+});
+
 describe("5. plain words for sessions without sets and for activity estimates", () => {
   const now = new Date("2026-12-20T12:00:00Z");
   test("a class or club run logged in minutes never reads “1 set”", () => {
@@ -124,6 +161,16 @@ describe("5. plain words for sessions without sets and for activity estimates", 
     expect(historyRows([lift], now)[0].detail).toContain("3 sets");
   });
 
+  test("minutes items inside a mixed workout (plan cardio such as run-minutes) are not counted as sets either", () => {
+    const working = [1, 2, 3].map(() => ({ weightKg: 60, reps: 8, rpe: 8, done: true, setType: "working" }));
+    const mixed = { id: "m", date: "2026-12-19", week: 1, programmeId: "p", dayId: "d", title: "Hybrid", durationMin: 60, volumeKg: 1440, prs: [], exercises: [
+      { exerciseId: "barbell-bench-press", name: "Bench press", isLower: false, sets: working },
+      { exerciseId: "run-minutes", name: "Run for Time", isLower: true, sets: [{ weightKg: 0, reps: 20, rpe: 6, done: true, setType: "working" }] },
+    ] };
+    expect(historyRows([mixed], now)[0].detail).toContain("3 sets");
+    expect(historyRows([mixed], now)[0].detail).not.toContain("4 sets");
+  });
+
   test("the activity estimate line has no MET", () => {
     const saved = activityBasisLine(activityBasis("walk", "easy", 80));
     const typical = activityBasisLine(activityBasis("walk", "easy", null));
@@ -133,6 +180,12 @@ describe("5. plain words for sessions without sets and for activity estimates", 
     }
     expect(saved).toContain("your saved weight of 80 kg");
     expect(t("screens:log.activity.anEstimateFrom", { activityBasisLine: saved })).toBe("An estimate from the activity, how hard it was and your saved weight of 80 kg.");
+  });
+
+  test("the activity estimate line uses the member's weight unit", () => {
+    expect(activityBasisLine(activityBasis("walk", "easy", 80), "lb")).toBe("the activity, how hard it was and your saved weight of 176 lb.");
+    expect(activityBasisLine(activityBasis("walk", "easy", null, "female"), "lb")).toBe("the activity, how hard it was and a typical weight of 143 lb until you save yours.");
+    expect(activityBasisLine(activityBasis("walk", "easy", 80), "kg")).toContain("80 kg.");
   });
 });
 
@@ -148,6 +201,17 @@ describe("6. Copy a meal counts today", () => {
     expect(meals.map((m) => m.date)).toEqual(["2026-12-20", "2026-12-19", "2026-12-06"]);
     expect(dayLabel("2026-12-19", "2026-12-20")).toBe("Yesterday");
   });
+  test("today's meal in the slot being copied to is left out, so it is never logged twice; other slots today stay", () => {
+    const log = [entry("2026-12-20", "breakfast"), entry("2026-12-20", "lunch"), entry("2026-12-19", "breakfast")];
+    expect(pastMeals(log, "2026-12-20", 14, "breakfast").map((m) => `${m.date} ${m.slot}`)).toEqual(["2026-12-20 lunch", "2026-12-19 breakfast"]);
+    expect(pastMeals(log, "2026-12-20", 14, "lunch").map((m) => `${m.date} ${m.slot}`)).toEqual(["2026-12-20 breakfast", "2026-12-19 breakfast"]);
+    expect(copyMenu(log, "2026-12-20", "dinner").meals.length).toBe(3);
+  });
+  test("when the only meal is today's in that slot, the menu says so instead of “Nothing logged”", () => {
+    expect(copyMenu([entry("2026-12-20", "breakfast")], "2026-12-20", "breakfast")).toEqual({ meals: [], empty: "only-this-meal" });
+    expect(copyMenu([], "2026-12-20", "breakfast")).toEqual({ meals: [], empty: "nothing" });
+    expect(copyMenu([entry("2026-12-20", "breakfast")], "2026-12-20", "lunch").empty).toBeNull();
+  });
 });
 
 describe("7. History's first read that never finishes ends in Try again", () => {
@@ -162,6 +226,13 @@ describe("7. History's first read that never finishes ends in Try again", () => 
   test("rows, or the server’s “No workouts yet”, always win over the wait", () => {
     expect(historyFirstRead({ ...loading, count: 3, waitedTooLong: true })).toBe("list");
     expect(historyFirstRead({ ...loading, known: true, isFetching: false, waitedTooLong: true })).toBe("empty");
+  });
+  test("a wait that ran out does not blame the connection; offline and a failed read still do", () => {
+    expect(historyFirstReadError({ ...loading, waitedTooLong: true })).toBe("slow");
+    expect(historyFirstReadError({ ...loading, isPaused: true, waitedTooLong: true })).toBe("offline");
+    expect(historyFirstReadError({ ...loading, isFetching: false, isError: true })).toBe("offline");
+    expect(historyFirstReadError({ ...loading, isPaused: true })).toBe("offline");
+    expect(t("train:historyList.takingLonger")).toBe("This is taking longer than usual. Try again in a moment.");
   });
 });
 

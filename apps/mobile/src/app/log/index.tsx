@@ -1,5 +1,4 @@
 import { t } from "@/lib/i18n";
-import { formatLitres } from "@4core/core/cores";
 import { localDateKey } from "@4core/core/data";
 import { draftFromEntry, draftFromFood, draftsFromEntries, logSheetSearch, logSheetStart, slotForHour, yesterdaySlots, type LogResult } from "@4core/core/fuel";
 import { fmtInt } from "@4core/core/simple";
@@ -140,7 +139,7 @@ export default function LogSheet() {
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
             <Tile icon={<ScanBarcode size={22} color={c.accentText} />} title={t("screens:log.index.scanBarcode")} detail={t("screens:log.index.freeAlways")} onPress={() => go({ pathname: "/log/scan", params: { meal } })} />
             <Tile icon={<PenLine size={22} color={c.accentText} />} title={t("screens:log.index.quickAdd")} detail={t("screens:log.index.caloriesAndMacros")} onPress={() => go({ pathname: "/log/food", params: { meal, tab: "quick" } })} />
-            <Tile icon={<Copy size={22} color={c.accentText} />} title={t("screens:log.index.copyAMeal")} detail={t("screens:log.index.yesterdayOrEarlier")} onPress={() => go({ pathname: "/log/copy", params: { slot: meal } })} />
+            <Tile icon={<Copy size={22} color={c.accentText} />} title={t("screens:log.index.copyAMeal")} detail={t("screens:log.index.fromTheLastTwoWeeks")} onPress={() => go({ pathname: "/log/copy", params: { slot: meal } })} />
             <Tile icon={<Utensils size={22} color={c.accentText} />} title={t("screens:log.index.searchFood")} detail={t("screens:log.index.ukFoodsAndBarcodes")} onPress={() => go({ pathname: "/log/food", params: { meal } })} />
             <Tile icon={<Dumbbell size={22} color={c.core.performance} />} title={workout.title} detail={workout.detail} testID="log-start-workout" onPress={startWorkout} />
             <Tile icon={<Footprints size={22} color={c.core.performance} />} title={t("screens:log.index.recordARun")} detail={t("screens:log.index.runWalkOrRideWith")} onPress={() => { router.dismissAll(); router.push("/run"); }} />

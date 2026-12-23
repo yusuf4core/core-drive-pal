@@ -24,6 +24,7 @@ export default function FuelTextPreview() {
   return (
     <Screen header={<Header title="Fuel text" left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label="Back" onPress={() => router.back()} />} />}>
       <SectionLabel>Toasts</SectionLabel>
+      <Text tone="muted">Undo and other buttons in these toasts do nothing here.</Text>
       <View style={{ gap: space.sm }}>
         <Button variant="secondary" label="Long food name" onPress={() => toast(foodLoggedToast({ names: [LONG_NAME], label: "Breakfast", startsStreak: false }), "default", { action: undo, durationMs: 60_000 })} />
         <Button variant="secondary" label="First log of a streak" onPress={() => toast(foodLoggedToast({ names: ["Porridge oats"], label: "Breakfast", startsStreak: true }), "default", { action: undo, durationMs: 60_000 })} />

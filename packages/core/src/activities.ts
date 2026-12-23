@@ -3,6 +3,7 @@
 // Its energy is (MET - 1) x kg x hours, net of rest, with METs from the 2024 Adult Compendium of Physical
 // Activities (Herrmann et al. 2024), one code per effort. PLAN_ENGINE.md, Log activity. Pure.
 import { t } from "./i18n.ts";
+import { formatWeight, type WeightUnit } from "./units.ts";
 import type { WeekSetting } from "./week-start.ts";
 import { EXTRA_DAY_ID as EXTRA, matchOwnSession, OWN_MINUTES, type OwnKind } from "./own-sessions.ts";
 import { isImported } from "./activity-sources.ts";
@@ -104,11 +105,13 @@ export function activityBasis(activityId: string, effort: ActivityEffort, weight
 }
 
 /**
- * What the estimate is from, in plain words: "the activity, how hard it was and your saved weight of 80 kg." The MET
- * figure is ours, a term a member does not need, so it is never shown (activityBasis still carries it).
+ * What the estimate is from, in plain words: "the activity, how hard it was and your saved weight of 80 kg", or of
+ * 176 lb in the member's weight unit. The MET figure is ours, a term a member does not need, so it is never shown
+ * (activityBasis still carries it).
  */
-export function activityBasisLine(b: { met: number; kg: number; savedWeight: boolean }): string {
-  return b.savedWeight ? t("train:activities.basisYourSavedWeight", { kg: Math.round(b.kg) }) : t("train:activities.basisATypicalWeight", { kg: Math.round(b.kg) });
+export function activityBasisLine(b: { met: number; kg: number; savedWeight: boolean }, unit: WeightUnit = "kg"): string {
+  const weight = formatWeight(b.kg, unit, 0);
+  return b.savedWeight ? t("train:activities.basisYourSavedWeight", { weight }) : t("train:activities.basisATypicalWeight", { weight });
 }
 
 /** Net energy of an activity, `(MET - 1) x kg x hours`, rounded to 5 kcal. */

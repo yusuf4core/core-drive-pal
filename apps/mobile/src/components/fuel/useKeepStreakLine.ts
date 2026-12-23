@@ -23,6 +23,6 @@ export function useFoodLoggedToast(): (input: { names: readonly string[]; kinds:
     foodLoggedToast({
       names: input.names,
       label: input.label,
-      startsStreak: logStartsStreak({ loaded: game.isSuccess, streakDays: g?.streak_days, securedOn: g?.streak_last_secured_on, nowMs: Date.now(), loggedOn: input.loggedOn, kinds: input.kinds }),
+      startsStreak: logStartsStreak({ loaded: game.isSuccess, streakDays: g?.streak_days, securedOn: g?.streak_last_secured_on, freezes: g?.freezes, syncedAtMs: g?.updated_at ? Date.parse(g.updated_at) : null, nowMs: Date.now(), loggedOn: input.loggedOn, kinds: input.kinds }),
     });
 }

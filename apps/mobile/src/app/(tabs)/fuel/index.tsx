@@ -1,5 +1,5 @@
 import { t } from "@/lib/i18n";
-import { canFluidMl, ENERGY_FILLS, formatLitres } from "@4core/core/cores";
+import { canFluidMl, ENERGY_FILLS } from "@4core/core/cores";
 import { caffeineState, localDateKey, longDate } from "@4core/core/data";
 import { draftFromEntry, draftsFromEntries, fuelDay, slotEntries, previousDay, waterTargetLine, type SlotSummary } from "@4core/core/fuel";
 import { goalLabel, type GoalType } from "@4core/core/goals";

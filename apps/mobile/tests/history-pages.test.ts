@@ -66,7 +66,7 @@ describe("history readers", () => {
     expect(train).toContain('<HistoryStatusRow key="first" first state="loading" onRetry={() => undefined} />');
     // “No workouts yet” and the failure, each from firstRead.
     expect(train).toContain('firstRead === "empty" ? (\n        <HistoryNoWorkouts onViewPlan={() => setSegment("plan")} />');
-    expect(train).toContain('firstRead === "error" ? (\n        <HistoryCouldNotLoad onRetry={() => { setAttempt((n) => n + 1); void retryFirst(); }} />');
+    expect(train).toContain('firstRead === "error" ? (\n        <HistoryCouldNotLoad reason={historyFirstReadError({ ...readState, waitedTooLong })} onRetry={() => { setAttempt((n) => n + 1); void retryFirst(); }} />');
     // Try again reads the most recent 200, one read at a time.
     expect(train).toContain("singleFlight(async () => {");
     expect(train).toContain("await refreshHistory().catch(() => undefined);");
@@ -78,7 +78,8 @@ describe("history readers", () => {
     const states = read("src/components/train/HistoryStates.tsx");
     expect(states).toContain("<SpokenCue cue={cue} />");
     expect(states).toContain("{still ? null : <ActivityIndicator");
-    expect(states).toContain('title={t("train:historyList.couldNotLoadFirst")} body={t("train:historyList.checkConnection")} action={{ label: t("train:historyList.tryAgain"), onPress: onRetry }}');
+    expect(states).toContain('title={t("train:historyList.couldNotLoadFirst")} body={body} action={{ label: t("train:historyList.tryAgain"), onPress: onRetry }}');
+    expect(states).toContain('const body = reason === "slow" ? t("train:historyList.takingLonger") : t("train:historyList.checkConnection");');
   });
 
   test("refreshes read the most recent 200 again, never the list's pages, and the saved list keeps its first page", () => {

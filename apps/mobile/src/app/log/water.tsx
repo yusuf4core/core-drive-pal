@@ -30,7 +30,8 @@ export default function WaterSheet() {
   const total = (water.data ?? []).reduce((n, w) => n + w.amount_ml, 0) + canMl;
   // Off while nothing is typed, and while the field shows its error, until the amount can be added.
   const addOff = waterAddDisabled({ typed: text, ml, unit: fmt.units.liquid, tried });
-  const addLabel = text ? tx("screens:log.water.add", { value: oz ? tx("screens:log.water.typedFlOz", { value: Number(text) || 0 }) : tx("screens:log.water.typedMl", { value: Math.round(ml) || 0 }) }) : tx("screens:log.water.add2");
+  // The typed amount through the one water rule, as the rest of the sheet: “Add 1.5 L”, not “Add 1500 ml”.
+  const addLabel = text ? tx("screens:log.water.add", { value: fmt.water(oz ? ml : Math.round(ml) || 0) }) : tx("screens:log.water.add2");
   const target = cores?.targets.waterMl ?? 0;
   const add = (amount: number) => {
     setTried((n) => n + 1);

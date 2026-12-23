@@ -183,6 +183,15 @@ export function historyFirstRead(s: { count: number; known: boolean; isFetching:
 }
 
 /**
+ * Why the first read shows could-not-load: "slow" when it is only the wait running out (the read may still be on its
+ * way, so “Check your connection.” might be untrue), "offline" when the phone is offline or the read failed.
+ */
+export function historyFirstReadError(s: { isError: boolean; isPaused?: boolean; waitedTooLong?: boolean }): "slow" | "offline" {
+  if (s.isPaused || s.isError) return "offline";
+  return s.waitedTooLong ? "slow" : "offline";
+}
+
+/**
  * One run at a time: while `run`’s promise is on its way, calling again returns that same promise and starts nothing.
  * For Try again, so two taps in the same frame make one read, never two where the second cancels the first.
  */
