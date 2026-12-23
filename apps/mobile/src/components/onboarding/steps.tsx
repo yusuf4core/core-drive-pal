@@ -46,7 +46,7 @@ import { BodyResponseHeading } from "@/components/BodyResponseInfo";
 import { Check, MailCheck } from "lucide-react-native";
 import { LanguageList, languagePickerShown, useLanguageName } from "@/components/LanguageList";
 import { useState } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { AccessibilityInfo, Platform, useWindowDimensions, View } from "react-native";
 import { EmailCodeForm } from "@/components/EmailCodeForm";
 import { BestLiftsForm } from "@/components/progress/BestLiftsForm";
 import { knownLiftsFromForm } from "@4core/core/muscle-map";
@@ -110,9 +110,14 @@ export function BirthdayStep({ frame, a, update, error, attempt, onNext, canGo }
   // Typing at the end is left alone, so fast typing never meets a cursor being set.
   const [cursor, setCursor] = useState<{ start: number; end: number } | undefined>(undefined);
   const type = (typed: string) => {
-    const shown = dobText(typeDob(a.dob, typed));
+    const next = typeDob(a.dob, typed);
+    const shown = dobText(next);
     const changed = shown.replace(/\D/g, "") !== typed.replace(/\D/g, "").slice(0, DOB_DIGITS);
     setCursor(changed ? { start: shown.length, end: shown.length } : undefined);
+    // Digits dropped by an edit in the middle: VoiceOver says what the box still needs (iOS ignores the hint's live
+    // region; Android reads it there).
+    const hint = changed && Platform.OS === "ios" ? continueHint("birthday", { ...a, dob: next }) : null;
+    if (hint) AccessibilityInfo.announceForAccessibility(hint);
     update((cur) => ({ dob: typeDob(cur.dob, typed) }));
   };
   return (
@@ -488,7 +493,7 @@ export function BodyStep({ frame, a, update, errors, attempt, onNext, canGo }: {
         <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 10 }}>
           {imperial ? (
             <>
-              <BigField label={tx("screens:onboarding.steps.heightFt")} value={ft} onChangeText={(t) => setHeight(t.replace(/\D/g, ""), inch)} keyboardType="number-pad" maxLength={1} {...field(0)} error={errors.heightCm} />
+              <BigField label={tx("screens:onboarding.steps.heightFt")} value={ft} onChangeText={(t) => setHeight(t.replace(/\D/g, ""), inch)} keyboardType="number-pad" maxLength={1} {...field(0)} error={Number(inch || 0) > 11 ? null : errors.heightCm} />
               <BigField label={tx("screens:onboarding.steps.heightIn")} value={inch} onChangeText={(t) => setHeight(ft, t.replace(/\D/g, ""))} keyboardType="number-pad" maxLength={2} {...field(1)} error={errors.heightCm} accessibilityLabel={tx("screens:onboarding.steps.heightInches")} />
             </>
           ) : (

@@ -1038,7 +1038,7 @@ export function continueHint(step: OnboardingStep, a: OnboardingAnswers, opts: {
   const line = ((): string | null => {
     switch (step) {
       case "birthday":
-        return dobProblem(a.dob) ?? t("plan:onboardingFlow.hintBirthday");
+        return dobProblem(a.dob) ?? dobHint(a.dob);
       case "goal":
         return t("plan:onboardingFlow.hintGoal");
       case "event":
@@ -1105,6 +1105,18 @@ export function dobText(dob: Dob): string {
   return [shown.d, shown.m, shown.y].filter(Boolean).join("/");
 }
 
+const dobComplete = (dob: Dob): boolean => dob.d.length === 2 && dob.m.length === 2 && dob.y.length === 4;
+
+/**
+ * What the birthday box still needs, for the line by Continue while it is part typed: the month and year once the day
+ * is there, the year once the month is. Anything less asks for the whole birthday.
+ */
+export function dobHint(dob: Dob): string {
+  if (dob.d.length === 2 && dob.m.length < 2) return t("plan:onboardingFlow.hintBirthdayMonthAndYear");
+  if (dob.d.length === 2 && dob.y.length < 4) return t("plan:onboardingFlow.hintBirthdayYear");
+  return t("plan:onboardingFlow.hintBirthday");
+}
+
 /** Digits in their places as the box shows them (day 1 and 2, month 3 and 4, year 5 to 8), with no padding. */
 function dobInPlace(digits: string): Dob {
   return { d: digits.slice(0, 2), m: digits.slice(2, 4), y: digits.slice(4, DOB_DIGITS) };
@@ -1132,9 +1144,13 @@ export function typeDob(before: Dob, typed: string): Dob {
     const front = shown.slice(0, p).replace(/\D/g, "").length;
     return dobFromDigits(was.slice(0, Math.max(0, front - 1)));
   }
-  // No slash left: the whole box was typed over or pasted into (an edit in the middle keeps the slashes around it), or
-  // it holds only a day so far.
-  if (!typed.includes("/")) return dobFromDigits(now.slice(0, DOB_DIGITS));
+  // No slash left: the whole box was typed over, or it holds only a day so far, or a drag across both slashes was typed
+  // over. Read as typed only while that leaves the date unfinished; a whole date goes by the rules below, so a drag
+  // over 4/03/ in 14/03/1990 typed as 12 never becomes 11/02/1990.
+  if (!typed.includes("/")) {
+    const fresh = dobFromDigits(now.slice(0, DOB_DIGITS));
+    if (!dobComplete(fresh)) return fresh;
+  }
   // Where the digits changed: the same digits before (p) and after (s) the change.
   let p = 0;
   while (p < was.length && p < now.length && was[p] === now[p]) p++;
@@ -1149,7 +1165,11 @@ export function typeDob(before: Dob, typed: string): Dob {
   // A full box takes no more digits.
   if (removed === 0 && was.length >= DOB_DIGITS) return dobInPlace(was);
   // Anything else in the middle would move the digits after it: they go.
-  return dobFromDigits((was.slice(0, p) + added).slice(0, DOB_DIGITS));
+  // A 0 added for a one-digit day or month never finishes the date here: when it would (a long paste in the middle),
+  // every digit stays where it was typed instead.
+  const kept = (was.slice(0, p) + added).slice(0, DOB_DIGITS);
+  const read = dobFromDigits(kept);
+  return kept.length === DOB_DIGITS || dobComplete(read) ? dobInPlace(kept) : read;
 }
 
 const daysInMonth = (m: number, y: number | null): number => (m === 2 ? (y === null || (y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0)) ? 29 : 28) : [4, 6, 9, 11].includes(m) ? 30 : 31);

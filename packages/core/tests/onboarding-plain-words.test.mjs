@@ -19,6 +19,7 @@ import {
   continueHint,
   defaultOnboardingAnswers,
   dobDigits,
+  dobFromDigits,
   dobProblem,
   dobText,
   EXPERIENCE_OPTIONS,
@@ -395,6 +396,107 @@ describe("an edit in the middle of the birthday never makes a different date", (
       }
     }
     expect(checked).toBe(DATES.length * (10 + 100 + 30));
+  });
+
+  it("a drag across both slashes typed over never makes a different date (14/03/1990, 4/03/ typed as 12 is not 11/02/1990)", () => {
+    const fourteenth = { d: "14", m: "03", y: "1990" };
+    for (const [start, end, text] of [[1, 6, "12"], [0, 6, "99"], [1, 6, "99"], [2, 6, "4"]]) {
+      const got = edit(fourteenth, start, end, text);
+      expect(ready(got)).toBe(false);
+    }
+  });
+
+  it("no one edit anywhere (any selection, 1 to 8 digits or a paste) gives a different date that can continue, unless it is exactly what was typed or the whole box was replaced", () => {
+    // Every selection range of each date, typed over with every 1 and 2 digit string, a spread of 3 to 8 digit
+    // strings, and pastes with and without slashes.
+    let seed = 7;
+    const rand = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+    const texts = [];
+    for (let k = 0; k < 10; k++) texts.push(String(k));
+    for (let k = 0; k < 100; k++) texts.push(String(k).padStart(2, "0"));
+    for (let len = 3; len <= 8; len++) for (let k = 0; k < 15; k++) texts.push(Array.from({ length: len }, () => Math.floor(rand() * 10)).join(""));
+    for (const p of DATES) texts.push(at(p), dobDigits(p), at(p).slice(0, 5), at(p).slice(3), "3/", "/1", "/");
+    texts.push("");
+    let checked = 0;
+    let bad = [];
+    for (const dob of DATES) {
+      const s = at(dob);
+      for (let start = 0; start <= s.length; start++) {
+        for (let end = start; end <= s.length; end++) {
+          for (const text of texts) {
+            const typed = s.slice(0, start) + text + s.slice(end);
+            const got = typeDob(dob, typed);
+            checked++;
+            const whole = start === 0 && end === s.length;
+            // Exactly what the edit says: the digits of the box in the places they were typed (any past the 8th
+            // dropped), a whole date pasted in, or everything from the cursor to the end typed again (read as typing).
+            const digits = typed.replace(/\D/g, "").slice(0, 8);
+            const asTyped =
+              dobDigits(got) === digits ||
+              dobDigits(got) === text.replace(/\D/g, "") ||
+              (end === s.length && at(got) === at(dobFromDigits(digits)));
+            if (ready(got) && at(got) !== s && !whole && !asTyped) bad.push(`${s} [${start},${end}) "${text}" → ${at(got)}`);
+          }
+        }
+      }
+    }
+    expect(bad.slice(0, 10)).toEqual([]);
+    expect(checked).toBeGreaterThan(100000);
+  });
+
+  it("two edits in a row, and edits on an unfinished box, never give a different date that can continue", () => {
+    const keys = ["", ..."0123456789", "/"];
+    for (const dob of DATES) {
+      const s = at(dob);
+      // Every one-key edit (delete or a key at any place), then every one-key edit of what it left.
+      const once = (d) => {
+        const t0 = at(d);
+        const out = [];
+        for (let i = 0; i <= t0.length; i++) for (const k of keys) {
+          if (k === "" && i === t0.length) continue;
+          out.push(typeDob(d, k === "" ? t0.slice(0, i) + t0.slice(i + 1) : t0.slice(0, i) + k + t0.slice(i)));
+        }
+        return out;
+      };
+      for (const first of once(dob)) {
+        const firstOk = at(first) === s || !ready(first);
+        expect(firstOk).toBe(true);
+        if (ready(first)) continue;
+        for (const second of once(first)) {
+          // From an unfinished box, one key can finish a date only by typing its last digit at the end.
+          if (ready(second) && at(second) !== s) expect(at(second).startsWith(at(first))).toBe(true);
+        }
+      }
+    }
+  });
+
+  it("is never a trap: any box empties with Delete at the end, and typing on finishes it", () => {
+    for (const dob of DATES) {
+      const s = at(dob);
+      for (let i = 0; i < s.length; i++) {
+        let got = edit(dob, i, i + 1, "");
+        let guard = 0;
+        while (at(got) && guard++ < 20) got = typeDob(got, at(got).slice(0, -1));
+        expect(at(got)).toBe("");
+        const typed = dobDigits(dob).split("").reduce((d, k) => typeDob(d, at(d) + k), got);
+        expect(at(typed)).toBe(s);
+      }
+    }
+  });
+
+  it("the line by Continue says what the birthday still needs", () => {
+    const hint = (dob) => continueHint("birthday", answers({ dob }));
+    expect(hint({ d: "", m: "", y: "" })).toBe("Type your birthday: day, month and year.");
+    expect(hint({ d: "2", m: "", y: "" })).toBe("Type your birthday: day, month and year.");
+    expect(hint({ d: "23", m: "", y: "" })).toBe("Now type the month and year.");
+    expect(hint({ d: "23", m: "1", y: "" })).toBe("Now type the month and year.");
+    expect(hint({ d: "23", m: "12", y: "" })).toBe("Now type the year.");
+    expect(hint({ d: "23", m: "12", y: "19" })).toBe("Now type the year.");
+    expect(hint({ d: "23", m: "12", y: "1985" })).toBeNull();
+    // A date that cannot be one still says why.
+    expect(hint({ d: "35", m: "", y: "" })).toBe("Check the day: 1 to 31.");
+    // 23/12/1985 with Delete after 23/: the line now says what to type.
+    expect(hint(edit({ d: "23", m: "12", y: "1985" }, 5, 6, ""))).toBe("Now type the month and year.");
   });
 
   it("keeps what works: typing through, deleting from the end, a tap that selects all, pasting", () => {

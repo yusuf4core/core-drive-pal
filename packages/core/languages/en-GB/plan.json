@@ -589,6 +589,8 @@
     "whenDoYouUsuallyTrain": "When do you usually train?",
     "whenWouldYouLikeToTrain": "When would you like to train?",
     "hintBirthday": "Type your birthday: day, month and year.",
+    "hintBirthdayMonthAndYear": "Now type the month and year.",
+    "hintBirthdayYear": "Now type the year.",
     "hintGoal": "Pick a goal to carry on.",
     "hintEvent": "Pick your event to carry on.",
     "hintEventDate": "Add the event date to carry on.",
