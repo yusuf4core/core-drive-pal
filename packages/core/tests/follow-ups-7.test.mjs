@@ -11,7 +11,7 @@ import { buildOnboardingResult, defaultOnboardingAnswers } from "../src/onboardi
 import { ownSessionEntry } from "../src/own-sessions.ts";
 import { historyRows } from "../src/train.ts";
 import { liquidToMl } from "../src/units.ts";
-import { formatWater, formatWaterProgress, litresFigure, spokenVolumes, spokenWater, spokenWaterProgress, spokenWaterUnit } from "../src/water-units.ts";
+import { formatWater, formatWaterProgress, litresFigure, shownWaterTotal, spokenVolumes, spokenWater, spokenWaterProgress, spokenWaterUnit } from "../src/water-units.ts";
 
 describe("1. one rule for water amounts and targets", () => {
   test("ml under a litre, litres from a litre with up to two decimals, never a rounded tenth", () => {
@@ -108,6 +108,11 @@ describe("1. a total under its target never reads as met", () => {
   test("just under the target, the total is rounded down, below the target's figure", () => {
     expect(formatWaterProgress(2995, 3000)).toBe("2.99 L of 3 L");
     expect(formatWaterProgress(2999, 3000)).toBe("2.99 L of 3 L");
+    // Seen on screen: 2,645 ml against a 2.65 L target read “2.65 L” on Fuel and + Log, “2.64 L” on the core line.
+    expect(formatWaterProgress(2645, 2650)).toBe("2.64 L of 2.65 L");
+    expect(formatWater(shownWaterTotal(2645, 2650))).toBe("2.64 L");
+    expect(spokenWater(shownWaterTotal(2645, 2650))).toBe("2.64 litres");
+    expect(formatWater(shownWaterTotal(2650, 2650))).toBe("2.65 L");
     expect(formatWaterProgress(2928, 2940, "fl-oz")).toBe("98 fl oz of 99 fl oz");
     expect(formatWaterProgress(999.6, 1000)).toBe("999 ml of 1 L");
     expect(spokenWaterProgress(2995, 3000)).toBe("2.99 litres of 3 litres");
@@ -285,7 +290,7 @@ describe("10. the water sheet's Add is off while the field shows an error", () =
 
 describe("11. the food-logged toast says the streak started", () => {
   const nowMs = Date.UTC(2026, 11, 20, 12);
-  const fresh = { loaded: true, streakDays: 0, securedOn: null, nowMs, timeZone: "Europe/London", loggedOn: "2026-12-20", kinds: ["food"] };
+  const fresh = { loaded: true, streakDays: 0, securedOn: null, nowMs, timeZone: "Europe/London", loggedOn: "2026-12-20", kinds: ["food"], phoneAhead: false };
   test("the first food log of a new streak", () => {
     expect(logStartsStreak(fresh)).toBe(true);
     expect(foodLoggedToast({ names: ["Oats"], label: "Breakfast", startsStreak: true })).toBe("Oats logged to Breakfast. Your streak starts today.");

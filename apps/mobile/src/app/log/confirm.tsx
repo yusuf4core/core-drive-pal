@@ -64,7 +64,7 @@ export default function ConfirmScreen() {
         }
         return draftToEntry(draft, { id: randomUUID(), date: pending.date, time, meal });
       });
-      actions.logFood(entries, ownFoods, loggedToast({ names: entries.map((e) => e.name), kinds: entries.map((e) => e.kind), label, loggedOn: pending.date }));
+      actions.logFood(entries, ownFoods, loggedToast({ names: entries.map((e) => e.name), kinds: entries.map((e) => e.kind), label, loggedOn: pending.date, ids: entries.map((e) => e.id) }));
     }
     router.dismissAll();
   };

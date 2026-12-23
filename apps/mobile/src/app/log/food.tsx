@@ -181,7 +181,7 @@ function QuickAddTab({ meal }: { meal: MealType }) {
     const draft = quickAddDraft(inKcal);
     if (!draft) return;
     const entry = draftToEntry(draft, { id: randomUUID(), date: localDateKey(), time: clockTime(new Date()), meal });
-    actions.logFood([entry], [], loggedToast({ names: [entry.name], kinds: [entry.kind], label, loggedOn: entry.date }));
+    actions.logFood([entry], [], loggedToast({ names: [entry.name], kinds: [entry.kind], label, loggedOn: entry.date, ids: [entry.id] }));
     router.dismissAll();
   };
   const numeric = { keyboardType: "decimal-pad" as const, returnKeyType: "next" as const };

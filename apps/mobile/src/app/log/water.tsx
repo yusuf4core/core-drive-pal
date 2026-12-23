@@ -41,8 +41,8 @@ export default function WaterSheet() {
   };
   return (
     <SheetScreen numberPad title={tx("screens:log.water.waterLog")} footer={<Button label={addLabel} accessibilityLabel={spokenVolumes(addLabel)} onPress={() => add(Math.round(ml))} disabled={addOff} />}>
-      <View accessible accessibilityLabel={`${fmt.waterSpoken(total)}, ${canMl > 0 ? tx("screens:log.water.ofTargetCans", { target: fmt.waterSpoken(target), liquid: fmt.waterSpoken(canMl) }) : tx("screens:log.water.ofTarget", { target: fmt.waterSpoken(target) })}`}>
-        <Text variant="display">{fmt.liquidTotal(total)}</Text>
+      <View accessible accessibilityLabel={`${fmt.waterTotalOfSpoken(total, target)}, ${canMl > 0 ? tx("screens:log.water.ofTargetCans", { target: fmt.waterSpoken(target), liquid: fmt.waterSpoken(canMl) }) : tx("screens:log.water.ofTarget", { target: fmt.waterSpoken(target) })}`}>
+        <Text variant="display">{fmt.waterTotalOf(total, target)}</Text>
         <Text tone="muted">{canMl > 0 ? tx("screens:log.water.ofTargetCans", { target: fmt.liquidTotal(target), liquid: fmt.liquid(canMl) }) : tx("screens:log.water.ofTarget", { target: fmt.liquidTotal(target) })}</Text>
       </View>
       <TextField label={(oz ? tx("screens:log.water.customAmountFlOz") : tx("screens:log.water.customAmountMl"))} accessibilityLabel={tx("screens:log.water.customAmountSpoken", { unit: spokenWaterUnit(fmt.units.liquid) })} value={text} onChangeText={(t) => setText(t.replace(/\D/g, ""))} keyboardType="number-pad" placeholder={oz ? "24" : "750"} autoFocus error={tried ? error : null} attempt={tried} returnKeyType="done" onSubmitEditing={() => add(Math.round(ml))} />

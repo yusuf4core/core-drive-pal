@@ -179,7 +179,7 @@ export default function FuelScreen() {
           </View>
           <Text variant="label" tone="accent">{t("screens:tabs.fuel.ofTarget", { waterPct: Math.floor(waterPct) })}</Text>
         </View>
-        <Text variant="title" accessibilityLabel={fmt.waterOfSpoken(hydrationTotal, targets?.waterMl ?? 0)}>{fmt.liquidTotal(hydrationTotal)} <Text variant="caption" tone="muted">/ {fmt.liquidTotal(targets?.waterMl ?? 0)}</Text></Text>
+        <Text variant="title" accessibilityLabel={fmt.waterOfSpoken(hydrationTotal, targets?.waterMl ?? 0)}>{fmt.waterTotalOf(hydrationTotal, targets?.waterMl ?? 0)} <Text variant="caption" tone="muted">/ {fmt.liquidTotal(targets?.waterMl ?? 0)}</Text></Text>
         {waterReason ? <Text variant="caption" tone="muted">{waterReason}</Text> : null}
         <Bar pct={waterPct} colour={c.core.hydration} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>

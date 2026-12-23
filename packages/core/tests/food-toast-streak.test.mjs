@@ -2,7 +2,8 @@
 // the game state saved at the last sync, so the missed days since are worked out with game-sync's own rule. Checked
 // against game-replay itself, over generated histories.
 import { describe, expect, test } from "bun:test";
-import { logStartsStreak, streakBeforeLog } from "../src/food-toast.ts";
+import { phoneAheadOfGame, logStartsStreak, streakBeforeLog } from "../src/food-toast.ts";
+import { effectiveStreakDate } from "../src/game.ts";
 import { replayGame } from "../src/game-replay.ts";
 import { JAKE_PROFILE } from "../src/goals.ts";
 import { addDays } from "../src/time-zones.ts";
@@ -19,7 +20,11 @@ const saved = (foods, syncAt) => {
   const s = replay(foods, syncAt);
   return { streakDays: s.streakDays, securedOn: s.streakLastSecuredOn, freezes: s.freezes, syncedAtMs: syncAt };
 };
-const says = (row, nowMs, loggedOn) => logStartsStreak({ loaded: true, ...row, nowMs, timeZone: LONDON, loggedOn, kinds: ["food"] });
+/** The toast's answer, from the saved row and the food already in the phone's cache (`phone`), not counting `ids`. */
+const says = (row, nowMs, loggedOn, phone = [], ids = ["now"]) => {
+  const phoneAhead = phoneAheadOfGame({ day: effectiveStreakDate(nowMs, 0, LONDON), securedOn: row.securedOn, foods: phone, loggingIds: ids });
+  return logStartsStreak({ loaded: true, ...row, nowMs, timeZone: LONDON, loggedOn, kinds: ["food"], phoneAhead });
+};
 
 /** Whether game-sync starts a streak at 1 with this log: not kept today before it, and 1 after it. */
 const gameSyncStarts = (prior, log) => {
@@ -104,15 +109,110 @@ describe("the line matches game-sync over generated histories", () => {
     else if (expected && row.streakDays > 0) kinds.restart++;
     else if (!expected && before.streakLastSecuredOn !== addDays(today, -1) && before.streakDays > 0) kinds.frozenGap++;
     else kinds.ordinary++;
-    cases.push({ n, today, row, log, expected });
+    cases.push({ n, today, row, log, expected, prior });
   }
 
   test("every case: the toast says it exactly when game-sync starts the streak at 1", () => {
-    const wrong = cases.filter((c) => says(c.row, c.log.recordedAt, c.today) !== c.expected).map((c) => ({ n: c.n, today: c.today, row: c.row, expected: c.expected }));
+    const wrong = cases.filter((c) => says(c.row, c.log.recordedAt, c.today, c.prior) !== c.expected).map((c) => ({ n: c.n, today: c.today, row: c.row, expected: c.expected }));
     expect(wrong).toEqual([]);
   });
 
   test("the histories cover the first day ever, a restart after a break, a frozen gap, an earlier log today and an ordinary day", () => {
     for (const k of Object.keys(kinds)) expect(kinds[k]).toBeGreaterThan(3);
+  });
+});
+
+describe("the phone's game state is behind: the line is never said again", () => {
+  const day = "2026-12-20";
+  const none = { streakDays: 0, securedOn: null, freezes: 0, syncedAtMs: at("2026-12-01") };
+  const porridge = food("p", day, at(day, 8));
+
+  test("two quick logs: the first says it, the second (before game-sync comes back) does not", () => {
+    expect(says(none, at(day, 8), day, [], ["p"])).toBe(true);
+    // The food cache already has the porridge; the game state still says no streak.
+    expect(says(none, at(day, 8, 0) + 5_000, day, [porridge], ["b"])).toBe(false);
+    expect(gameSyncStarts([porridge], food("b", day, at(day, 8) + 5_000))).toBe(false);
+  });
+
+  test("a log a minute after the first does not say it again", () => {
+    expect(says(none, at(day, 8, 1), day, [porridge], ["b"])).toBe(false);
+    expect(gameSyncStarts([porridge], food("b", day, at(day, 8, 1)))).toBe(false);
+  });
+
+  test("several logs offline: only the first says it", () => {
+    const logs = [8, 10, 13, 19].map((h, i) => food(`o${i}`, day, at(day, h)));
+    const answers = logs.map((log, i) => says(none, log.recordedAt, day, logs.slice(0, i), [log.id]));
+    expect(answers).toEqual([true, false, false, false]);
+  });
+
+  test("the entries being logged now do not count as already on the phone", () => {
+    expect(says(none, at(day, 8), day, [food("x", day, at(day, 8))], ["x"])).toBe(true);
+  });
+
+  test("a 4Core can alone earlier does not keep the day, so a first real food still starts it", () => {
+    expect(says(none, at(day, 9), day, [food("can", day, at(day, 8), "4core")], ["f"])).toBe(true);
+    expect(gameSyncStarts([food("can", day, at(day, 8), "4core")], food("f", day, at(day, 9)))).toBe(true);
+  });
+
+  test("a workout or the water target earlier today kept the day: not said", () => {
+    expect(phoneAheadOfGame({ day, securedOn: "2026-12-18", foods: [], loggingIds: [], workoutDates: [day] })).toBe(true);
+    expect(phoneAheadOfGame({ day, securedOn: "2026-12-18", foods: [], loggingIds: [], waterTargetMet: true })).toBe(true);
+    // Already counted by the game state (kept the 19th): nothing new on the phone.
+    expect(phoneAheadOfGame({ day, securedOn: "2026-12-19", foods: [food("y", "2026-12-19", at("2026-12-19"))], loggingIds: [], workoutDates: ["2026-12-19"] })).toBe(false);
+    expect(logStartsStreak({ loaded: true, ...none, nowMs: at(day), timeZone: LONDON, loggedOn: day, kinds: ["food"], phoneAhead: true })).toBe(false);
+  });
+
+  test("food from yesterday that game-sync has not seen yet (a streak kept offline): not said", () => {
+    const yesterday = food("y", "2026-12-19", at("2026-12-19", 18));
+    expect(says(none, at(day, 9), day, [yesterday])).toBe(false);
+    expect(gameSyncStarts([yesterday], food("now", day, at(day, 9)))).toBe(false);
+  });
+
+  test("the reviewer's restart case still says it: the phone has only what the game state counted", () => {
+    const row = { streakDays: 5, securedOn: "2026-12-15", freezes: 0, syncedAtMs: at("2026-12-15", 9) };
+    expect(says(row, at(day), day, run("2026-12-11", 5))).toBe(true);
+  });
+
+  test("nothing known about the phone (food cache not loaded): not said", () => {
+    expect(logStartsStreak({ loaded: true, ...none, nowMs: at(day), timeZone: LONDON, loggedOn: day, kinds: ["food"] })).toBe(false);
+  });
+
+  test("midnight to 3am: the streak's day is still yesterday, so “starts today” is not said", () => {
+    const night = "2026-12-21";
+    for (const [h, m] of [[0, 1], [1, 0], [2, 59]]) expect(says(none, at(night, h, m), night)).toBe(false);
+    expect(says(none, at(night, 3, 1), night)).toBe(true);
+  });
+
+  test("generated: a game state older than the last log never makes the line untrue", () => {
+    let seed = 1002;
+    const rand = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+    const pick = (n) => Math.floor(rand() * n);
+    let wrong = 0;
+    let stale = 0;
+    let said = 0;
+    for (let n = 0; n < 300; n++) {
+      const today = addDays("2026-12-10", pick(10));
+      const prior = [];
+      // Days of logs, then often a break of a few days before today.
+      const gap = rand() < 0.6 ? 2 + pick(4) : 1;
+      for (let d = 12; d >= gap; d--) if (rand() < 0.6) prior.push(food(`x${d}`, addDays(today, -d), at(addDays(today, -d), 7 + pick(14))));
+      // Earlier today, not yet seen by game-sync: sometimes food, sometimes only 4Core cans.
+      const canOnly = rand() < 0.5;
+      const todays = Array.from({ length: pick(4) }, (_, i) => food(`t${i}`, today, at(today, 6 + i, pick(60)), canOnly || rand() < 0.2 ? "4core" : "food"));
+      const all = [...prior, ...todays];
+      const log = food("now", today, at(today, 11, pick(60)));
+      // The phone's game state: from a sync before some of those logs, or a day or more back.
+      const cut = all.length ? all[pick(all.length)].recordedAt - 1 : at(addDays(today, -1));
+      const syncAt = rand() < 0.5 ? cut : cut - pick(3) * 86_400_000;
+      const synced = all.filter((f) => f.recordedAt <= syncAt);
+      if (synced.length < all.length) stale++;
+      const row = saved(synced, syncAt);
+      const answer = says(row, log.recordedAt, today, all);
+      if (answer) said++;
+      if (answer && !gameSyncStarts(all, log)) wrong++;
+    }
+    expect(stale).toBeGreaterThan(100);
+    expect(said).toBeGreaterThan(10);
+    expect(wrong).toBe(0);
   });
 });

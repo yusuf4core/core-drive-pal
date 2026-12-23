@@ -15,8 +15,11 @@ const LIB_ALLOWED = new Set(["lib/i18n.ts", "lib/haptics.ts", "lib/motion.ts", "
 const PREFS = "lib/prefs.ts";
 /** The reads lib/prefs offers: the theme, units and haptics read these. Nothing that sets or syncs. */
 const PREFS_READS = new Set(["usePrefs", "useUnits", "currentPrefs", "usePrefsReady", "useWeekSetting", "currentWeekSetting", "phoneRegion", "Prefs"]);
-/** Writes to the cache, the account or storage, by any route. */
-const WRITES = [/setQueryData/, /useQueryClient/, /\bQueryClient\b/, /invalidateQueries/, /refetchQueries/, /resetQueries/, /removeQueries/, /useMutation/, /\bmutate\s*\(/, /\.mutate\b/, /mutateAsync/, /AsyncStorage/, /SecureStore/, /\bsetPrefs\b/, /\bPrefsSync\b/];
+/**
+ * Writes to the cache, the account or storage, by any route; navigation to a real route; and the network. Going back
+ * (router.back()) is allowed: it leaves the preview.
+ */
+const WRITES = [/setQueryData/, /useQueryClient/, /\bQueryClient\b/, /invalidateQueries/, /refetchQueries/, /resetQueries/, /removeQueries/, /useMutation/, /\bmutate\s*\(/, /\.mutate\b/, /mutateAsync/, /AsyncStorage/, /SecureStore/, /\bsetPrefs\b/, /\bPrefsSync\b/, /\brouter\s*\.\s*(?:push|replace|navigate|dismissTo|setParams)\b/, /\buseRouter\b/, /<Link\b/, /\bLinking\s*\.\s*openURL\b/, /\bfetch\s*\(/, /\bXMLHttpRequest\b/, /\bWebSocket\b/];
 
 /** Every module a source names: import and export from, side-effect imports, import() and require(), any quotes. */
 export function specifiers(source: string): string[] {
@@ -124,11 +127,20 @@ describe("the Fuel text preview leaves nothing behind", () => {
       mutateAsync: "const go = (m: { mutateAsync: () => void }) => m.mutateAsync();",
       "storage module": 'import { save } from "@/lib/secure-storage";',
       "auth module": 'import { useAuth } from "@/lib/auth";',
+      "router.push": 'const go = () => router.push("/log/water");',
+      "router.replace": "const go = () => router.replace('/log/water');",
+      "router.navigate": 'const go = () => router.navigate("/log/water");',
+      useRouter: "const nav = () => useRouter();",
+      "<Link": 'const L = () => <Link href="/log/water">Water</Link>;',
+      "Linking.openURL": 'const open = () => Linking.openURL("fourcore://log/water");',
+      "raw fetch": 'const post = () => fetch("https://example.invalid/rest/v1/water_logs", { method: "POST" });',
     };
     for (const [name, line] of Object.entries(tries)) {
       const { problems } = previewProblems({ [file]: `${line}\n${source}` });
       expect(`${name}: ${problems.length > 0}`).toBe(`${name}: true`);
     }
+    // Going back leaves the preview, and is allowed.
+    expect(previewProblems({ [file]: `const back = () => router.back();\n${source}` }).problems).toEqual([]);
     // A named read from prefs is allowed.
     expect(previewProblems({ [file]: `import { currentPrefs as read } from "@/lib/prefs";\n${source}` }).problems).toEqual([]);
   });

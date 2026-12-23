@@ -9,7 +9,7 @@
 // already have lapsed: the missed days since are worked out here with game-sync's own rule (reconcileStreak, freezes
 // first) before asking whether the streak is at 0.
 import { toastName } from "./display.ts";
-import { effectiveStreakDate, freshUserGameState, reconcileStreak, type StreakDayStatus } from "./game.ts";
+import { dateKeyFrom, effectiveStreakDate, freshUserGameState, reconcileStreak, type StreakDayStatus } from "./game.ts";
 import { t } from "./i18n.ts";
 import { addDays } from "./time-zones.ts";
 
@@ -45,7 +45,35 @@ export function streakBeforeLog(input: {
   return reconcileStreak(state, input.nowMs, today).streakDays;
 }
 
-/** Whether game-sync will start a streak at 1 with this food log: real food, on the streak's day, with the streak at 0. */
+/**
+ * Whether the phone holds something the saved game state has not counted yet, before this log: real food (not a 4Core
+ * can alone, and not the entries being logged now) dated after the last day the game state kept, a workout dated after
+ * it, or today's water target reached. The phone's food cache changes the moment food is logged, while the game state
+ * waits for game-sync, which needs a finished write (and none finishes offline). So a second quick log, a log while
+ * offline, or a streak kept yesterday that game-sync has not seen yet, all show here, and the line is not said.
+ */
+export function phoneAheadOfGame(input: {
+  /** The streak's day. */
+  day: string;
+  /** The last day the saved game state kept (streak_last_secured_on). */
+  securedOn: string | null | undefined;
+  foods: ReadonlyArray<{ id: string; date: string; kind: string }>;
+  /** The entries being logged now. */
+  loggingIds: readonly string[];
+  workoutDates?: readonly string[] | undefined;
+  waterTargetMet?: boolean | undefined;
+}): boolean {
+  const now = new Set(input.loggingIds);
+  const after = (date: string) => date <= input.day && (!input.securedOn || date > input.securedOn);
+  if (input.foods.some((f) => f.kind !== "4core" && !now.has(f.id) && after(f.date))) return true;
+  if ((input.workoutDates ?? []).some(after)) return true;
+  return input.waterTargetMet === true;
+}
+
+/**
+ * Whether game-sync will start a streak at 1 with this food log: real food, on the streak's day, with the streak at 0
+ * and nothing on the phone that the game state has not counted yet. It may go unsaid, but it is never said wrongly.
+ */
 export function logStartsStreak(input: {
   loaded: boolean;
   streakDays: number | null | undefined;
@@ -60,10 +88,15 @@ export function logStartsStreak(input: {
   loggedOn: string;
   /** The kinds logged: a 4Core can alone does not keep a day. */
   kinds: ReadonlyArray<"4core" | "food">;
+  /** phoneAheadOfGame. Missing: nothing known about the phone, so nothing is said. */
+  phoneAhead?: boolean | undefined;
 }): boolean {
   if (!input.loaded) return false;
   if (!input.kinds.includes("food")) return false;
+  if (input.phoneAhead !== false) return false;
   const day = effectiveStreakDate(input.nowMs, 0, input.timeZone);
+  // From midnight to 3am the streak's day is still yesterday: “starts today” would be untrue, so it is not said.
+  if (day !== dateKeyFrom(input.nowMs, 0, input.timeZone)) return false;
   // A past day does not start today's streak. After midnight and before 3am the streak's day is still yesterday,
   // and a log then is dated today.
   if (input.loggedOn < day) return false;

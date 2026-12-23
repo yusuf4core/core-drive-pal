@@ -24,6 +24,36 @@ describe("Follow-ups 7 wiring", () => {
     expect(src("lib/prefs.ts")).toContain("export const usePrefs = (): Prefs => useSyncExternalStore(subscribe");
   });
 
+  test("1. every water total drawn against a target goes through the one rule (shownWaterTotal), written and spoken", () => {
+    expect(src("lib/units.ts")).toContain("waterTotalOf: (totalMl: number, targetMl: number) => formatWater(shownWaterTotal(totalMl, targetMl, u.liquid), u.liquid)");
+    expect(src("lib/units.ts")).toContain("waterTotalOfSpoken: (totalMl: number, targetMl: number) => spokenWater(shownWaterTotal(totalMl, targetMl, u.liquid), u.liquid)");
+    // The three places a day's water total sits beside its target.
+    expect(src("app/(tabs)/fuel/index.tsx")).toContain("{fmt.waterTotalOf(hydrationTotal, targets?.waterMl ?? 0)} <Text");
+    expect(src("app/(tabs)/fuel/index.tsx")).toContain("accessibilityLabel={fmt.waterOfSpoken(hydrationTotal, targets?.waterMl ?? 0)}");
+    expect(src("app/log/index.tsx")).toContain("{ total: fmt.waterTotalOf(waterMl, cores.targets.waterMl), target: fmt.liquidTotal(cores.targets.waterMl) }");
+    expect(src("app/log/index.tsx")).toContain("{ total: fmt.waterTotalOfSpoken(waterMl, cores.targets.waterMl), target: fmt.waterSpoken(cores.targets.waterMl) }");
+    expect(src("app/log/water.tsx")).toContain('<Text variant="display">{fmt.waterTotalOf(total, target)}</Text>');
+    expect(src("app/log/water.tsx")).toContain("accessibilityLabel={`${fmt.waterTotalOfSpoken(total, target)}, ");
+    // Anywhere else in the app: a screen that writes a water target never writes a day total the plain way.
+    const files = new Bun.Glob("**/*.tsx").scanSync({ cwd: join(import.meta.dir, "..", "src") });
+    const plain = /fmt\.(?:liquidTotal|liquid|water|waterSpoken)\(([^()]*(?:\([^()]*\))?[^()]*)\)/g;
+    const totals = /total|hydration|waterMl\b|sum|drunk/i;
+    const offenders: string[] = [];
+    for (const file of files) {
+      const text = src(file);
+      if (!/fmt\.(?:liquidTotal|waterSpoken)\([^)]*[Tt]arget/.test(text)) continue;
+      for (const m of text.matchAll(plain)) {
+        const arg = m[1]!;
+        if (/[Tt]arget/.test(arg) || !totals.test(arg)) continue;
+        // + Log with no target known yet says only the total.
+        const before = text.slice(Math.max(0, m.index! - 60), m.index!);
+        if (before.includes('"screens:log.index.today", { total: ')) continue;
+        offenders.push(`${file}: ${m[0]}`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
   test("2. the toast stacks at accessibility sizes, grows with its words and keeps a 44 pt Undo", () => {
     const toast = src("ui/Toast.tsx");
     expect(toast).toContain("toastStacked(fontScale)");
