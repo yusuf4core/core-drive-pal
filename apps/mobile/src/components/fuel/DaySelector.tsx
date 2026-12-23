@@ -13,7 +13,7 @@ type Props = {
   today: string;
   /** The line under the title on today: the long date and the goal, as Fuel shows it on main. */
   todayLine: string;
-  /** False while the day is loading or did not load: its line (what can be done on it) waits, Back to today stays. */
+  /** False while the day is loading or did not load: its line (what can be done on it) waits, and the bar shrinks to Back to today. */
   loaded?: boolean;
   onChange: (day: string | null) => void;
   onStep: (by: -1 | 1) => void;
@@ -57,7 +57,7 @@ export function DaySelector({ day, today, todayLine, loaded = true, onChange, on
       </View>
 
       {line ? (
-        <View style={[{ borderRadius: radius.inner, backgroundColor: c.accentSoft, paddingStart: space.lg, paddingEnd: space.sm, paddingVertical: space.xs }, stack ? { alignItems: "flex-start" } : { flexDirection: "row", alignItems: "center", justifyContent: loaded ? "space-between" : "flex-end", gap: space.md }]}>
+        <View style={[{ borderRadius: radius.inner, backgroundColor: c.accentSoft, paddingStart: space.lg, paddingEnd: space.sm, paddingVertical: space.xs }, stack ? { alignItems: "flex-start" } : { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md }, !loaded && { alignSelf: "center", paddingStart: space.sm }]}>
           {loaded ? <Text variant="caption" style={[{ paddingVertical: space.sm }, stack ? { paddingEnd: space.sm } : { flex: 1 }]}>{line}</Text> : null}
           <Pressable
             onPress={() => {

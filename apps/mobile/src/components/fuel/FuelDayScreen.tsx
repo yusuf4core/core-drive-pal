@@ -80,6 +80,7 @@ export function FuelDayScreen() {
         error={isError}
         water={water.data ?? []}
         targets={cores?.targets ?? null}
+        waterTrainingMl={cores?.waterTrainingMl ?? 0}
         change={change?.message ?? null}
         hint={showDayHint(hintDismissed, firstDay, today)}
         footer={<FuelCard />}

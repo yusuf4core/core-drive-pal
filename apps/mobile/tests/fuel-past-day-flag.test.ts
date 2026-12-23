@@ -2,7 +2,7 @@
 // Fuel must be exactly as on main. This pins that:
 // - the flag is off;
 // - the Fuel tab renders ClassicFuelScreen when it is off, and ClassicFuelScreen's body is byte for byte the body of
-//   FuelScreen on main at 7cf6a97 (its SHA-256 below);
+//   FuelScreen on main at eb03e04, after #117 (its SHA-256 below);
 // - the log sheets only write to another day with the flag on (logDay in core, tested there), and every shared piece
 //   the proposal added an option to keeps its main behaviour when the option is left out.
 // If Fuel is changed on purpose before this proposal is decided, update FUEL_ON_MAIN with the new body's hash.
@@ -15,8 +15,8 @@ import { logDay, plusLogPill, writeCheck } from "@4core/core/fuel-past-day";
 const root = join(import.meta.dir, "..");
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 
-/** SHA-256 of FuelScreen's body on main (everything between its opening brace and its closing one). */
-const FUEL_ON_MAIN = "120b5a3cdae1bc3de4830e00eff95dd0a50eefecf3d07955e30d8806ece03457";
+/** SHA-256 of FuelScreen's body on main at eb03e04 (everything between its opening brace and its closing one). */
+const FUEL_ON_MAIN = "c993a9ebe6fb5f8f9dd480eb020c3620b160b26969404996ddfa1d3bd4e5429a";
 
 function body(source: string, opening: string): string {
   const i = source.indexOf(opening);
@@ -184,5 +184,22 @@ describe("Fuel with the day selector flag on", () => {
     expect(layout).toContain('{load === "failed" ? <EmptyState title={t("fuelPastDay:loadFailed.title")}');
     expect(layout).toContain('{load === "loading" ? <MealsSkeleton /> : null}');
     expect(layout).toContain("loaded={ready}");
+  });
+
+  test("the day's line waits for the day, and the bar shrinks to Back to today", () => {
+    const selector = read("src/components/fuel/DaySelector.tsx");
+    expect(selector).toContain("loaded = true,");
+    expect(selector).toContain("{loaded ? <Text variant=\"caption\"");
+    expect(selector).toContain('!loaded && { alignSelf: "center", paddingStart: space.sm }');
+  });
+
+  test("water on an earlier day is in the member's unit, as on main", () => {
+    const layout = read("src/components/fuel/FuelDayLayout.tsx");
+    expect(layout).toContain('t("screens:tabs.fuel.glass", { amount: fmt.water(w.amount_ml),');
+    expect(layout).toContain('a11y={t("screens:tabs.fuel.addWater", { label: fmt.liquid(250) })}');
+    expect(layout).toContain('t("screens:tabs.fuel.includesFrom4coreCans", { amount: fmt.water(canMl) })');
+    // The training line speaks about today, so it shows on today only.
+    expect(layout).toContain("const waterReason = isToday ? waterTargetLine(waterTrainingMl, fmt.liquid(waterTrainingMl)) : null;");
+    expect(read("src/app/log/water.tsx").split("waterAmountError(ml, fmt.units.liquid)").length - 1).toBe(2);
   });
 });

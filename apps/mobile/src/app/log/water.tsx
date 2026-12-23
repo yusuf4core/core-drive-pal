@@ -67,7 +67,7 @@ function WaterSheetFor({ day }: { day: string }) {
   const fmt = useFormat();
   const oz = fmt.units.liquid === "fl-oz";
   const ml = oz ? liquidToMl(Number(text), "fl-oz") : Number(text);
-  const error = waterAmountError(ml);
+  const error = waterAmountError(ml, fmt.units.liquid);
   const canMl = canFluidMl((food.data ?? []).filter((e) => e.date === day));
   const total = (water.data ?? []).reduce((n, w) => n + w.amount_ml, 0) + canMl;
   const add = (amount: number) => {

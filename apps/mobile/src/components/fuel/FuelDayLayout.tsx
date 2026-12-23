@@ -6,7 +6,7 @@ import { t } from "@/lib/i18n";
 import { canFluidMl, ENERGY_FILLS } from "@4core/core/cores";
 import { caffeineState } from "@4core/core/data";
 import { dayLine, dayLoad, dayTitle, dayView, emptyLine, mealsHeading } from "@4core/core/fuel-past-day";
-import { fuelDay, slotEntries, previousDay, type SlotSummary } from "@4core/core/fuel";
+import { fuelDay, slotEntries, previousDay, waterTargetLine, type SlotSummary } from "@4core/core/fuel";
 import type { LogEntry } from "@4core/core/log";
 import { fmtGrams, fmtInt } from "@4core/core/simple";
 import { locale } from "@4core/core/i18n";
@@ -41,6 +41,8 @@ export type FuelDayLayoutProps<W extends DayWater> = {
   error?: boolean;
   water: W[];
   targets: DayTargets | null;
+  /** The part of today's water target added for training (`LiveCores.waterTrainingMl`), for main's line under it. */
+  waterTrainingMl?: number;
   /** The weekly check-in's note about a calorie change: today only, as on main. */
   change?: string | null;
   hint: boolean;
@@ -66,7 +68,7 @@ export type FuelDayLayoutProps<W extends DayWater> = {
 
 const itemsText = (n: number) => t("screens:tabs.fuel.itemLogged", { count: n });
 
-export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, entries, loading, error = false, water, targets, change, hint, footer, on }: FuelDayLayoutProps<W>) {
+export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, entries, loading, error = false, water, targets, waterTrainingMl = 0, change, hint, footer, on }: FuelDayLayoutProps<W>) {
   const fmt = useFormat();
   const c = useColours();
   const still = useReduceMotion();
@@ -85,6 +87,8 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
   const waterMl = water.reduce((n, w) => n + w.amount_ml, 0);
   const canMl = canFluidMl(entries);
   const hydrationTotal = waterMl + canMl;
+  // Why today's target is above the rest-day one, as on main. It speaks about today, so an earlier day has none.
+  const waterReason = isToday ? waterTargetLine(waterTrainingMl, fmt.liquid(waterTrainingMl)) : null;
   const waterPct = targets ? Math.min(100, (hydrationTotal / targets.waterMl) * 100) : 0;
   const drinks = entries.filter((e) => e.kind === "4core" || e.nutrients.caffeine > 0 || e.unit === "ml");
   const caffeine = entries.reduce((n, e) => n + e.nutrients.caffeine, 0);
@@ -200,15 +204,16 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
               <Text variant="label" tone="accent">{t("screens:tabs.fuel.ofTarget", { waterPct: Math.floor(waterPct) })}</Text>
             </View>
             <Text variant="title">{fmt.liquidTotal(hydrationTotal)} <Text variant="caption" tone="muted">/ {fmt.liquidTotal(targets?.waterMl ?? 0)}</Text></Text>
+            {waterReason ? <Text variant="caption" tone="muted">{waterReason}</Text> : null}
             <Bar pct={waterPct} colour={c.core.hydration} />
             {editable ? (
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-                <WaterButton label={t("screens:tabs.fuel.n250Ml")} onPress={() => on.addWater(250)} />
-                <WaterButton label={t("screens:tabs.fuel.n500Ml")} onPress={() => on.addWater(500)} />
-                <WaterButton label={t("screens:tabs.fuel.custom")} onPress={on.customWater} />
+                <WaterButton label={t("screens:tabs.fuel.addAmount", { amount: fmt.liquid(250) })} a11y={t("screens:tabs.fuel.addWater", { label: fmt.liquid(250) })} onPress={() => on.addWater(250)} />
+                <WaterButton label={t("screens:tabs.fuel.addAmount", { amount: fmt.liquid(500) })} a11y={t("screens:tabs.fuel.addWater", { label: fmt.liquid(500) })} onPress={() => on.addWater(500)} />
+                <WaterButton label={t("screens:tabs.fuel.custom")} a11y={t("screens:tabs.fuel.customWaterAmount")} onPress={on.customWater} />
               </View>
             ) : null}
-            {canMl > 0 ? <Text variant="caption" tone="muted">{t("screens:tabs.fuel.includesMlFrom4coreCans", { canMl })}</Text> : null}
+            {canMl > 0 ? <Text variant="caption" tone="muted">{t("screens:tabs.fuel.includesFrom4coreCans", { amount: fmt.water(canMl) })}</Text> : null}
             {drinks.length ? (
               <View style={{ gap: space.sm }}>
                 {/* The caffeine warning speaks about today, so an earlier day shows the total only, never in red. */}
@@ -228,10 +233,10 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
                 {editable ? <Text variant="caption" tone="muted">{t("screens:tabs.fuel.tapAGlassToRemove")}</Text> : null}
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
                   {water.map((w) => {
-                    const label = t("screens:tabs.fuel.ml", { amount_ml: w.amount_ml, localeTimeString: new Date(w.logged_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) });
+                    const label = t("screens:tabs.fuel.glass", { amount: fmt.water(w.amount_ml), time: new Date(w.logged_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) });
                     // On a day that can only be looked at a glass is plain text, not a chip that looks tappable.
                     return editable ? (
-                      <Chip key={w.id} label={label} onPress={() => on.removeWater(w)} />
+                      <Chip key={w.id} label={label} accessibilityHint={t("screens:tabs.fuel.removesThisGlass")} onPress={() => on.removeWater(w)} />
                     ) : (
                       <ReadOnly key={w.id} onTap={readOnlyTap}>
                         <Text variant="caption" tone="muted">{label}</Text>
@@ -263,10 +268,10 @@ function ReadOnly({ onTap, children }: { onTap: () => void; children: ReactNode 
   );
 }
 
-function WaterButton({ label, onPress }: { label: string; onPress: () => void }) {
+function WaterButton({ label, a11y, onPress }: { label: string; a11y: string; onPress: () => void }) {
   const c = useColours();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label === t("screens:tabs.fuel.custom") ? t("screens:tabs.fuel.customWaterAmount") : t("screens:tabs.fuel.addWater", { label: label.slice(1) })} style={({ pressed }) => [{ minHeight: 44, paddingHorizontal: space.lg, borderRadius: radius.pill, justifyContent: "center", backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={a11y} style={({ pressed }) => [{ minHeight: 44, paddingHorizontal: space.lg, borderRadius: radius.pill, justifyContent: "center", backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
       <Text variant="label">{label}</Text>
     </Pressable>
   );
