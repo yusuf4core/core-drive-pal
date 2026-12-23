@@ -2,7 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import { activityBasis, activityBasisLine, activityEntry } from "../src/activities.ts";
 import { buildCores } from "../src/cores.ts";
-import { FLOATING_RETURN_ROOM, keyboardGap, macroBoxColumns, TOAST_HEIGHT, TOAST_LIFT, toastClearPadding, toastName, toastStacked } from "../src/display.ts";
+import { macroBoxColumns, TOAST_HEIGHT, TOAST_LIFT, toastClearPadding, toastName, toastStacked } from "../src/display.ts";
 import { foodLoggedToast, logStartsStreak } from "../src/food-toast.ts";
 import { dayLabel, liveCores, pastMeals, waterAddDisabled } from "../src/fuel.ts";
 import { HISTORY_FIRST_READ_WAIT_MS, historyFirstRead } from "../src/history-pages.ts";
@@ -91,17 +91,7 @@ describe("2. the food-logged toast at the largest text size", () => {
   });
 });
 
-describe("3. a number pad's floating Return key never covers the button after a field", () => {
-  test("number pads get the key's room where the key floats (iOS 26 on)", () => {
-    for (const type of ["number-pad", "decimal-pad", "numeric", "phone-pad"]) expect(keyboardGap(116, type, true)).toBe(116 + FLOATING_RETURN_ROOM);
-  });
-  test("text keyboards, and number pads with a toolbar instead, keep the usual gap", () => {
-    expect(keyboardGap(116, "default", true)).toBe(116);
-    expect(keyboardGap(116, "email-address", true)).toBe(116);
-    expect(keyboardGap(116, "decimal-pad", false)).toBe(116);
-    expect(keyboardGap(116, undefined, true)).toBe(116);
-  });
-});
+// 3. (the number pad's floating key) is in its own pull request: it changes the shared keyboard code.
 
 describe("4. macro boxes show whole numbers at every text size", () => {
   test("four to a row, then two, then one", () => {

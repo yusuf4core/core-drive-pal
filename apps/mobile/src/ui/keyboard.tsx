@@ -8,7 +8,6 @@
 import { useRef, type ComponentRef, type ReactNode, type Ref } from "react";
 import { Platform, useWindowDimensions, type TextInput, type TextInputProps } from "react-native";
 import { KeyboardAwareScrollView, KeyboardToolbar, useKeyboardState, type KeyboardAwareScrollViewProps, type KeyboardAwareScrollViewRef } from "react-native-keyboard-controller";
-import { keyboardGap } from "@4core/core/display";
 import { palette, space } from "./tokens";
 
 type Input = ComponentRef<typeof TextInput>;
@@ -27,11 +26,8 @@ export type KeyboardScrollRef = KeyboardAwareScrollViewRef;
 
 /** The scroll view for any screen with fields. A drop-in for ScrollView, ref included (scrollTo). */
 export function KeyboardScroll({ children, ref, ...props }: KeyboardAwareScrollViewProps & { children?: ReactNode; ref?: Ref<KeyboardAwareScrollViewRef> }) {
-  // From iOS 26 a number pad's Return key (Next, Done) floats above the keyboard's top edge, over whatever sits there:
-  // more room under the field keeps the button after it (Add to Breakfast, Continue) clear of it, and tappable.
-  const type = useKeyboardState((s) => s.type);
   return (
-    <KeyboardAwareScrollView ref={ref} bottomOffset={keyboardGap(KEYBOARD_GAP, type, numberPadHasReturn)} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...props}>
+    <KeyboardAwareScrollView ref={ref} bottomOffset={KEYBOARD_GAP} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...props}>
       {children}
     </KeyboardAwareScrollView>
   );

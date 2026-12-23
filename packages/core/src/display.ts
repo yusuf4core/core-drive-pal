@@ -178,22 +178,6 @@ export function toastClearPadding(padding: number, screenSafeBottom: number, tab
   return Math.max(padding, Math.ceil(screenSafeBottom + TOAST_LIFT + TOAST_HEIGHT + gap - tabSafeBottom));
 }
 
-// ---------------------------------------------------------------- Keyboard
-
-/** Keyboards that are number pads: from iOS 26 their Return key floats above the keyboard, not on it. */
-export const NUMBER_PAD_TYPES: readonly string[] = ["number-pad", "decimal-pad", "numeric", "phone-pad"];
-/** The floating Return key's height and the space around it, above the keyboard's top edge. */
-export const FLOATING_RETURN_ROOM = 64;
-
-/**
- * Clear space between a focused field and the keyboard. `base` is the room for the button after a field; a number
- * pad whose Return key floats above the keyboard (`floatingReturn`, iOS 26 on) needs that key's height more, or the
- * key covers the button and takes its taps.
- */
-export function keyboardGap(base: number, keyboardType: string | null | undefined, floatingReturn: boolean): number {
-  return floatingReturn && NUMBER_PAD_TYPES.includes(keyboardType ?? "") ? base + FLOATING_RETURN_ROOM : base;
-}
-
 // ---------------------------------------------------------------- Macro boxes
 
 /** How many macro boxes (calories, protein, carbs, fat) share a row at this text size: 4, then 2, then 1. */

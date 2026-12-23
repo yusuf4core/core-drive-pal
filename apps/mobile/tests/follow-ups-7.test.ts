@@ -22,10 +22,6 @@ describe("Follow-ups 7 wiring", () => {
     expect(src("app/log/confirm.tsx")).toContain("loggedToast({ names: entries.map((e) => e.name)");
   });
 
-  test("3. every keyboard scroll view makes room for a floating number pad key", () => {
-    expect(src("ui/keyboard.tsx")).toContain("bottomOffset={keyboardGap(KEYBOARD_GAP, type, numberPadHasReturn)}");
-  });
-
   test("4. the macro boxes wrap into rows by text size", () => {
     expect(src("components/fuel/DraftEditor.tsx")).toContain("macroBoxColumns(fontScale)");
   });
