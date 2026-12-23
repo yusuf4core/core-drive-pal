@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 11:18 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 11:19 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,21 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 11:19 UTC: #127 ready for the owner; #122 up to date with one guard allowance, being confirmed.**
+  - **#127: UX confirmation PASS at `cf195e4`**
+    ([comment](https://github.com/yusuf4core/core-drive-pal/pull/127#issuecomment-7990542061)), from the code. With
+    the code re-stamp at `2ba1b21` (the delta since is an automatic merge of main, one string and one test, checked
+    by the lead) and the first-time-member PASS at `11c05ab`, every stamp holds. **BIG: the owner’s to approve.**
+    One look to batch: Appearance with the flag on, dark, largest text, the Celebration sounds row.
+  - **#122 up to date at `5ab5c27`**
+    ([comment](https://github.com/yusuf4core/core-drive-pal/pull/122#issuecomment-7990526746)), by a new builder:
+    only `Screen.tsx`’s import lines conflicted, and its diff against main is the reviewed one; the guard gets one
+    more allowed name, `useIsFocused` (a boolean, no callback), with 10 tests that navigation and writes beside it
+    are still refused; 4,765 tests, CI green. Getting focus another way would have changed what the reviewed fix
+    does. Code confirmation of the allowance and of the arithmetic with #133’s toast space is running. It now
+    conflicts with #134 in the guard’s test file as well as `keyboard.tsx` (keep both sides; a trial merge of the
+    two passed 4,801 tests). For the owner’s phone check: Fuel scrolled to the end, the 4Core Fuel card button
+    above its toast.
 - **23 Dec 11:18 UTC: #125 code re-stamp PASS; #118 up to date; #127 copy fix pushed.**
   - **#125 code re-stamp PASS at `be35fdb`**
     ([comment](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7990505831)): flag off is main
