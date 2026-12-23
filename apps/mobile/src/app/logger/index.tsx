@@ -40,6 +40,7 @@ import {
   type LiveWorkout,
 } from "@4core/core/workout-session";
 import type { SessionFeeling } from "@4core/core/session-feedback";
+import { liveExerciseMenu } from "@4core/core/exercise-library";
 import { focusAfterCue, keepPending, restClockLabel, restCue, restDurationWords, restSnapshot, scheduleCue, settleCue, type PendingCue, type RestCue, type RestSnapshot } from "@4core/core/rest-announcements";
 import { finishAnywayTitle, performanceLine, workingSetsDone, workoutCredit } from "@4core/core/workout-credit";
 import { restChips, startLabel, tickLabel, tickPress } from "@4core/core/set-row-labels";
@@ -315,14 +316,20 @@ function ExerciseHeader({ w, e }: { w: LiveWorkout; e: LiveExercise }) {
 }
 
 function exerciseOptions(w: LiveWorkout, e: LiveExercise) {
+  // The menu's order and its "How to do it" row (only for a move with a page) come from core.
+  const menu = liveExerciseMenu(e.exerciseId, e.name, !!e.note);
   ActionSheetIOS.showActionSheetWithOptions(
-    { title: e.name, options: [tx("screens:logger.index.swapExercise"), tx("screens:logger.index.addSet"), tx("screens:logger.index.addWarmUpSet"), e.note ? tx("screens:logger.index.editNote") : tx("screens:logger.index.addNote"), tx("screens:logger.index.removeExercise"), tx("screens:lib.choose.cancel")], destructiveButtonIndex: 4, cancelButtonIndex: 5 },
+    { title: e.name, options: [...menu.map((m) => m.label), tx("screens:lib.choose.cancel")], destructiveButtonIndex: menu.findIndex((m) => m.action === "remove"), cancelButtonIndex: menu.length },
     (i) => {
-      if (i === 0) router.push({ pathname: "/logger/swap", params: { key: e.key } });
-      if (i === 1) apply((x) => addSet(x, e.key));
-      if (i === 2) apply((x) => addWarmupSet(x, e.key));
-      if (i === 3) editNote(e);
-      if (i === 4) {
+      const pick = menu[i];
+      if (!pick) return;
+      // The exercise page opens over the logger: the workout and its rest clock keep running underneath.
+      if (pick.action === "how-to" && pick.pageId) router.push({ pathname: "/library/[id]", params: { id: pick.pageId } });
+      if (pick.action === "swap") router.push({ pathname: "/logger/swap", params: { key: e.key } });
+      if (pick.action === "add-set") apply((x) => addSet(x, e.key));
+      if (pick.action === "add-warm-up") apply((x) => addWarmupSet(x, e.key));
+      if (pick.action === "note") editNote(e);
+      if (pick.action === "remove") {
         const done = e.sets.some((s) => s.done);
         if (!done) return void apply((x) => removeExercise(x, e.key));
         Alert.alert(tx("screens:logger.index.remove", { name: e.name }), tx("screens:logger.index.itsDoneSetsGoWith"), [

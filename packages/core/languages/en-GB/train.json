@@ -193,6 +193,7 @@
     "ofDone": "{{done}} of {{total}} done",
     "yourSessionMin": "Your session · {{estMinutes}} min",
     "outdoorMin": "Outdoor · {{estMinutes}} min",
+    "activityMin": "{{activity}} · {{estMinutes}} min",
     "exercise_one": "{{count}} exercise",
     "exercise_other": "{{count}} exercises",
     "min": "{{estMinutes}} min",

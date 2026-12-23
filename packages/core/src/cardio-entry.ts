@@ -30,13 +30,51 @@ export function quickCardioPlan(id: string): CardioPlan | null {
   };
 }
 
-export function isCardioDay(day: ProgrammeDay): boolean {
+export function isCardioDay(day: Pick<ProgrammeDay, "exercises">): boolean {
   return day.exercises.length > 0 && day.exercises.every((template) => {
     const exercise = exerciseById(template.id);
     // Event work such as a sled push or a conditioning round is logged set by set, like strength.
     if (exercise?.event) return exercise.type === "cardio";
     return exercise?.type === "cardio" || exercise?.trackingType === "cardio" || exercise?.trackingType === "intervals" || exercise?.trackingType === "time";
   });
+}
+
+/**
+ * What a planned cardio session is, in the plan's own words: its moves' names, once each ("Brisk walk", "Bike ride ·
+ * Run"). Empty for a day that is not cardio.
+ */
+export function cardioActivityName(day: Pick<ProgrammeDay, "exercises">): string {
+  if (!isCardioDay(day)) return "";
+  const names: string[] = [];
+  for (const e of day.exercises) {
+    const name = (e.name || exerciseById(e.id)?.name || "").trim();
+    if (name && !names.some((n) => n.toLowerCase() === name.toLowerCase())) names.push(name);
+  }
+  return names.join(" · ");
+}
+
+/** The activity, unless the session's title already says it ("Easy run" and "Run"): the line never repeats the title. */
+export function cardioActivityBesideTitle(day: Pick<ProgrammeDay, "exercises" | "title">): string {
+  const activity = cardioActivityName(day);
+  const word = activity.split(/[\s,·]+/)[0]?.toLowerCase() ?? "";
+  return word && day.title.toLowerCase().split(/[\s,·]+/).includes(word) ? "" : activity;
+}
+
+/** A cardio move logged in minutes (a walk, a ride, a swim): one block of time, never a lifting "set". */
+export function isMinutesCardio(exerciseId: string): boolean {
+  const ex = exerciseById(exerciseId);
+  // Only a block of minutes. Distance and calorie moves (a 1,000 m run, 20 cal on the bike) keep "Set n".
+  return !!ex && ex.type === "cardio" && ex.trackingType === "cardio" && ex.unit === "minutes";
+}
+
+/**
+ * The label beside one done set of a past workout: "Warm-up", "Set 2", or for minutes of cardio "Time" (one block)
+ * and "Round 2" (several).
+ */
+export function loggedSetLabel(exerciseId: string, setType: string | undefined, n: number, doneSets: number): string {
+  if (setType === "warmup") return t("screens:workout.id.warmUp");
+  if (isMinutesCardio(exerciseId)) return doneSets > 1 ? t("screens:workout.id.round", { value: n }) : t("screens:workout.id.time");
+  return t("screens:workout.id.set", { value: n });
 }
 
 export function workoutRouteForDay(day: ProgrammeDay): "/workout/$dayId" | "/cardio/$dayId" {
