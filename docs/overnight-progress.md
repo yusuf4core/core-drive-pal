@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 13:13 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 13:14 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,30 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 13:14 UTC: #140 UX review CHANGES NEEDED at `24453d8` on screen; fix round 2 started with its builder.**
+  - The review ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-7993904007)), on
+    the novice simulator against the local stack, flag on for the run only, a made-up member as a 16 year
+    old and then as an adult. Blocking: Home dumbbells promises “a pair of dumbbells and a little space”
+    but three of its four session moves need a bench and all four are chest; Legs and glutes is a gym
+    session (barbell, leg press) with no warning; a 16 year old is shown whey protein and protein bars in
+    High-protein snacks.
+  - What works: Fuel to a logged food in 3 taps, Train to a started session in 3 taps, Resume keeps the
+    logged set, the hint shows once, flag off Fuel is main’s (seen; Train’s one flagged line read, not seen).
+  - In the round: the three blocking items by rule in core with tests (one kit rule for every collection that
+    promises kit; supplements and protein bars left out for under 18s as the cautious default, for the
+    owner to confirm), the code review’s three held items, the ready session named after its collection,
+    Snacks preselected from High-protein snacks, the back button label, the per-serving line with Hide
+    numbers, and screenshots retaken from the real screens. Smaller ones only if simple: the two near-same
+    collections, what the ready-session row says, big meals leading the food lists, the hint, “Bodyweight”
+    repeated, largest text.
+  - Not in the round, for the owner’s list: where the strip sits on Train (about two and a half screens
+    down; a big change), and another brand’s sports drink listed on the tab with the 4Core Fuel card.
+    Exercise names with jargon (RDL, DB) are library-wide, a follow-up of their own.
+  - Not seen by the reviewer: VoiceOver order (read from code), Reduce Motion on the device, the smallest
+    phone, Android. A direct `fourcore://collections/...` link never opened for it; the builder checks that.
+  - The reviewer left the simulator in light theme, default text size and shut down, the local stack
+    stopped, the made-up member deleted, both locks released (I checked: no lock folders).
+  - Running: #140 fix round 2; X11b builder.
 - **23 Dec 13:13 UTC: X11b plan editor extras started (builder, branch `claude/plan-editor-extras`, flag off, BIG).**
   - Scope: duplicate a session; live sets-a-week bars per muscle (maths in core, counts only for under 18s);
     supersets only if the plan can hold the pair with no schema change, else written up; sharing a plan is
@@ -2920,7 +2944,7 @@ they stood are in this branch’s history at commit `25eb23f`.
 | M3a What free members see in history views (proposal) | read-only agent, done 22 Dec 13:08 UTC | no PR; `docs/history-views-proposal.md` | **Done: Ready for Yusuf, item 8.** 27 views listed. Only the body metrics chart shows more than 30 days today (up to a year). Three findings beyond the tier question are in item 8. |
 | M0 RevenueCat set-up | the lead, in Chrome; done 22 Dec 13:10 UTC | RevenueCat | **Done as far as it goes without Yusuf.** In the existing project “4Core Nutrition Ltd” (made by Yusuf today, with entitlement `4core_plus`, offering `default`, packages `$rc_monthly` and `$rc_annual`, Test Store products `monthly` and `yearly`). **Made by the lead:** the Play Store app (`com.fourcorenutrition.app`); products `plus:monthly` (“4Core Plus monthly”) and `plus:annual` (“4Core Plus annual”); both attached to `4core_plus`; both set as the Play product of their package in `default`. **Tried and not made:** an App Store app (refused without the in-app purchase key) and a `plus` entitlement (refused: the display name “4Core Plus” exists, so the existing `4core_plus` is used). **Read:** the Android public SDK key only (sent to the Plus builder for app config). **Not opened:** the API keys page, Project settings, billing. **Not made:** a RevenueCat paywall (the app draws its own, your call), a webhook, anything in Play Console or App Store Connect. Store status of the two products shows “Could not check” until the Play products and the service account file exist. |
 | A1 Exercise images | animation-lead held; UX review of the stills done | #65, #74 | **UX review of the stills on the exercise screen: changes needed** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/74#issuecomment-7929148405)). Of 62 bundled exercises: 29 good, 23 acceptable for launch, 10 not good enough. Redraw priority list below. The Meshy session is still waiting on Yusuf (Waiting for Yusuf, 1a), so nothing has been redrawn. |
-| X11a Collections in Fuel and Train (proposal, BIG, flag off) | builder | [#140](https://github.com/yusuf4core/core-drive-pal/pull/140) `claude/collections` | **23 Dec 12:23 UTC: PR open at `a032dbe`, CI green; code review running; screenshots, UX review and first-time-member test to come.** New screens, so the owner’s. No back end, site or native change. |
+| X11a Collections in Fuel and Train (proposal, BIG, flag off) | builder | [#140](https://github.com/yusuf4core/core-drive-pal/pull/140) `claude/collections` | **23 Dec 13:14 UTC: UX review CHANGES NEEDED at `24453d8` (three blocking: a bench in Home dumbbells, Legs and glutes is a gym session, supplements shown to under 18s); fix round 2 running.** **Code confirmation PASS at `24453d8`.** **23 Dec 12:23 UTC: PR open at `a032dbe`, CI green; code review running; screenshots, UX review and first-time-member test to come.** New screens, so the owner’s. No back end, site or native change. |
 | X11b Plan editor extras (proposal, BIG, flag off) | builder | `claude/plan-editor-extras` (no PR yet) | **23 Dec 13:13 UTC: started.** Duplicate a session, sets-a-week bars, supersets only with no schema change; sharing is a design note. |
 
 Next when a lane frees (22 Dec 08:44 UTC): the last two accessibility fix PRs (4: A-033, A-009, A-035; 5: the stricter
