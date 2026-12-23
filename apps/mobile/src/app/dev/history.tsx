@@ -1,0 +1,37 @@
+// Development only: Train > History before it has any rows, to check light, dark and large text. Open
+// fourcore://dev/history?view=loading (the first read on its way), error (the first read failed, with Try again) or
+// empty (the server said there are none). It draws the same parts Train draws (components/train/HistoryStates.tsx)
+// from made-up state: it reads and writes no data, no cache and no account, so it leaves nothing behind
+// (tests/dev-history-preview.test.ts).
+import { t } from "@/lib/i18n";
+import { Redirect, useLocalSearchParams } from "expo-router";
+import { View } from "react-native";
+import { SectionLabel } from "@/components/fuel/SheetScreen";
+import { HistoryCouldNotLoad, HistoryNoWorkouts, HistoryStatusRow } from "@/components/train/HistoryStates";
+import { Screen, SegmentedControl, space } from "@/ui";
+
+type PreviewView = "loading" | "error" | "empty";
+const nothing = () => undefined;
+
+export default function HistoryPreview() {
+  const params = useLocalSearchParams<{ view?: PreviewView }>();
+  const view: PreviewView = params.view === "loading" || params.view === "error" ? params.view : "empty";
+  if (!__DEV__) return <Redirect href="/" />;
+  return (
+    <Screen>
+      <View style={{ gap: space.lg }}>
+        <SegmentedControl options={[{ value: "plan", label: t("screens:tabs.train.plan") }, { value: "history", label: t("screens:tabs.train.history") }]} value="history" onChange={nothing} />
+        {view === "empty" ? (
+          <HistoryNoWorkouts onViewPlan={nothing} />
+        ) : view === "error" ? (
+          <HistoryCouldNotLoad onRetry={nothing} />
+        ) : (
+          <>
+            <SectionLabel>{t("screens:tabs.train.pastWorkouts")}</SectionLabel>
+            <HistoryStatusRow first state="loading" onRetry={nothing} />
+          </>
+        )}
+      </View>
+    </Screen>
+  );
+}

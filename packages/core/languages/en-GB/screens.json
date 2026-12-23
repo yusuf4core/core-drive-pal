@@ -1533,8 +1533,8 @@
     },
     "confirm": {
       "saved": "Saved",
-      "loggedTo_one": "Logged to {{label}}",
-      "loggedTo_other": "Logged {{count}} items to {{label}}",
+      "loggedTo_one": "{{name}} logged to {{label}}",
+      "loggedTo_other": "{{count}} items logged to {{label}}",
       "editFood": "Edit food",
       "addTo": "Add to {{label}}",
       "ofItems": "{{chosen}} of {{drafts}} items · {{energy}}",
@@ -1566,7 +1566,7 @@
       "noMatchesTryABroader": "No matches. Try a broader term or use Quick add.",
       "openFoodFactsDidNot": "Open Food Facts did not answer. Showing our foods.",
       "gramsProtein": "{{name}}, {{portion}}, {{energy}}, {{protein}} grams protein",
-      "loggedTo": "Logged to {{label}}",
+      "loggedTo": "{{name}} logged to {{label}}",
       "energy": "Energy ({{energyUnit}})",
       "proteinG": "Protein (g)",
       "optional": "Optional",
@@ -2668,7 +2668,7 @@
     "showOnProfileDetail": "A Body metrics row in Progress",
     "fromApps": "Readings from Google Health and Health Connect come in by themselves once connected. One you enter wins on the same day.",
     "checkIn": "Weekly check-in",
-    "checkInNeeds": "Your check-in needs 2 weeks with at least 5 logged days and 2 weigh-ins in each. So far: {{a}} and {{b}} logged days, {{c}} and {{d}} weigh-ins.",
+    "checkInNeeds": "Your check-in needs 2 weeks with at least {{days}} logged days and {{weighIns}} weigh-ins in each.\nLogged days: {{b}} of {{days}} in the 7 days before today, and {{a}} of {{days}} in the 7 days before that.\nWeigh-ins: {{d}} of {{weighIns}} today and in the 7 days before, and {{c}} of {{weighIns}} in the 7 days before that.",
     "add": {
       "title": "Add a reading",
       "subtitle": "Today. Fill in any you have.",

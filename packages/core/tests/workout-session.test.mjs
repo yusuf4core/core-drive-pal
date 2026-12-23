@@ -427,4 +427,24 @@ describe("cardio amounts say their unit once", async () => {
     expect(targetText("1000m", "run-distance", "")).toBe("1,000 m");
     expect(targetText("8-10", "back-squat", "")).toBe("8-10 reps");
   });
+
+  it("strips the unit only when it follows a number or a space, so a longer unit is never cut short", () => {
+    // “km” ends in “m” and “kcal” in “cal”, but neither is the plan’s own unit word after a number.
+    expect(targetText("5 km", "run-distance", "")).toBe("5 km");
+    expect(targetText("5km", "run-distance", "")).toBe("5km");
+    expect(targetText("15 kcal", "row-calories", "")).toBe("15 kcal");
+    // The unit word itself, after a number or a space, is said once.
+    expect(targetText("15 cal", "row-calories", "")).toBe("15 cal");
+    expect(targetText("40min", "run-minutes", "Run")).toBe("40 min");
+  });
+
+  it("keeps an amount that ends in a word as written, adding no unit", () => {
+    expect(targetText("AMRAP", "run-distance", "")).toBe("AMRAP");
+    expect(targetText("40 minutes", "run-minutes", "Run")).toBe("40 minutes");
+    expect(targetText("40 mins", "run-minutes", "Run")).toBe("40 mins");
+    expect(targetText("12 each side", "bench-rounds-12", "")).toBe("12 each side");
+    expect(targetText("6 rounds", "bench-rounds-12", "")).toBe("6 rounds");
+    // Spaces round the amount are not part of it.
+    expect(targetText(" 40 min ", "run-minutes", "Run")).toBe("40 min");
+  });
 });
