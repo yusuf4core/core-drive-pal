@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 12:31 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 12:40 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,17 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 12:40 UTC: #128 round 5 at `c332bd5`; code and UX re-stamps started.**
+  - Builder’s [comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7992903782): with both
+    flags off Squad’s screen is main’s file plus one import and two lines (the new store runs only with the inbox
+    flag on); `lib/push.ts` gains one line that does nothing with the flag off; `lib/auth.tsx` keeps its one
+    guarded line. 7 sequences give main’s section and router calls with the flag off (the reviewer’s two among
+    them); 4,915 tests; CI green. Seen on the simulator: flags on, the inbox walk and a link standing in for a
+    push tap; flags off, no bell and the reviewer’s two sequences as on main.
+  - **Not seen:** a real push tap (the simulator refused a simulated push: no notification permission); links
+    stood in. **Known limit, flag on only:** a `segment` link that repeats the last link’s section after a hand
+    pick is ignored.
+  - Files touched outside the inbox, for the owner: `lib/auth.tsx`, `lib/push.ts`, Squad’s screen.
 - **23 Dec 12:31 UTC: #125 at `11e6940` (the can line off the past-day sheet again); UX re-stamp queued for the simulator.**
   - Builder’s [comment](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7992635877). The lead
     read `1e848aa..11e6940`: two files, one line deleted in `WaterSheetFor` (the line the code re-stamp at
