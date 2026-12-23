@@ -678,7 +678,7 @@
   },
   "checkIn": {
     "notEnough": "Your check-in needs 2 weeks with at least {{days}} logged days and 2 weigh-ins in each.",
-    "logsLookIncomplete": "Your logs look incomplete this time, so we’ve left your calories as they are.",
+    "logsLookIncomplete": "We couldn’t get a clear picture from your recent logs, so we’ve left your calories as they are.",
     "trendDown": "down {{kg}} kg a week",
     "trendUp": "up {{kg}} kg a week",
     "trendSteady": "steady",

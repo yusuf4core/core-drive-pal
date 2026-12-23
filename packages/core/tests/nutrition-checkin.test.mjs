@@ -25,8 +25,8 @@ describe("weekly check-in: enough data", () => {
   });
 
   test("the progress line names the windows the rule uses, and never more than is needed", () => {
-    // 7 to 14 days ago: 3 logged days and 1 weigh-in. The 7 days before today: all 7 logged. Weigh-ins in the last 8
-    // days, counting today: 3 (5 days ago, yesterday and today).
+    // Slots: b and d are the recent window, a and c the earlier one. 8 to 14 days ago: 3 logged days and 1 weigh-in.
+    // The 7 days before today: all 7 logged. Weigh-ins today and in the 7 days before: 3 (5 days ago, yesterday, today).
     const r = run({ intake: intake(2500, [8, 9, 10, 11]), weighIns: [{ date: back(13), kg: 80 }, { date: back(5), kg: 80 }, { date: back(1), kg: 80 }, { date: TODAY, kg: 80 }] });
     expect(r.status).toBe("not-enough");
     expect(r.loggedDays).toEqual([3, 7]);
@@ -34,12 +34,15 @@ describe("weekly check-in: enough data", () => {
     const counts = checkInNeedsCounts(r);
     expect(counts).toEqual({ a: 3, b: 5, c: 1, d: 2, days: 5, weighIns: 2 });
     expect(checkInNotReadyLine(r)).toBe(
-      "Your check-in needs 2 weeks with at least 5 logged days and 2 weigh-ins in each.\nLogged days: 5 of 5 in the 7 days before today, 3 of 5 in the 7 days before that.\nWeigh-ins: 2 of 2 in the last 8 days, counting today, 1 of 2 in the 7 days before that.",
+      "Your check-in needs 2 weeks with at least 5 logged days and 2 weigh-ins in each.\nLogged days: 5 of 5 in the 7 days before today, and 3 of 5 in the 7 days before that.\nWeigh-ins: 2 of 2 today and in the 7 days before, and 1 of 2 in the 7 days before that.",
     );
-    // A weigh-in today counts in the recent window; one 8 days ago in the earlier one. Food logged today does not count yet.
-    const edges = run({ intake: [...intake(2500), { date: TODAY, kg: 0, kcal: 2500 }], weighIns: [{ date: TODAY, kg: 80 }, { date: back(8), kg: 80 }] });
-    expect(edges.loggedDays).toEqual([7, 7]);
-    expect(edges.weighIns).toEqual([1, 1]);
+    // The weigh-in windows the words name: today and the 7 days before (days 0 to 7) is recent; days 8 to 14 the 7 days
+    // before that; day 15 is in neither. Food logged today does not count yet.
+    // (Days 1 to 3 not logged, so the check-in is still not ready and the counts are given.)
+    const edges = run({ intake: [...intake(2500, [1, 2, 3]), { date: TODAY, kg: 0, kcal: 2500 }], weighIns: [{ date: TODAY, kg: 80 }, { date: back(7), kg: 80 }, { date: back(8), kg: 80 }, { date: back(14), kg: 80 }, { date: back(15), kg: 80 }] });
+    expect(edges.status).toBe("not-enough");
+    expect(edges.loggedDays).toEqual([7, 4]);
+    expect(edges.weighIns).toEqual([2, 2]);
     // Nothing yet.
     expect(checkInNeedsCounts({ loggedDays: [0, 0], weighIns: [0, 0] })).toMatchObject({ a: 0, b: 0, c: 0, d: 0 });
   });
@@ -49,8 +52,21 @@ describe("weekly check-in: enough data", () => {
     const r = run({ intake: intake(700), weighIns: scales(1.5) });
     expect(r.status).toBe("not-enough");
     expect(r.loggedDays.every((n) => n >= 5) && r.weighIns.every((n) => n >= 2)).toBe(true);
+    expect(checkInNotReadyLine(r)).toBe("We couldn’t get a clear picture from your recent logs, so we’ve left your calories as they are.");
     expect(checkInNotReadyLine(r)).toBe(t("plan:checkIn.logsLookIncomplete"));
     expect(checkInNotReadyLine(r)).not.toContain("needs");
+  });
+
+  test("weigh-ins are part of “every count met”: days met but a weigh-in short still says what is needed", () => {
+    const reason = t("plan:checkIn.logsLookIncomplete");
+    expect(checkInNotReadyLine({ reason, loggedDays: [5, 5], weighIns: [2, 2] })).toBe(reason);
+    for (const weighIns of [[1, 2], [2, 1], [0, 0]]) {
+      const line = checkInNotReadyLine({ reason, loggedDays: [5, 5], weighIns });
+      expect(line).not.toBe(reason);
+      expect(line).toContain("Weigh-ins:");
+    }
+    // And logged days, the same way.
+    expect(checkInNotReadyLine({ reason, loggedDays: [4, 5], weighIns: [2, 2] })).not.toBe(reason);
   });
 
   test("partial days do not count as logged", () => {
