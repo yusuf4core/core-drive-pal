@@ -464,6 +464,24 @@ describe("something added after its day ended", () => {
     expect(addedLater("2026-12-21", "2026-12-21T19:30:00", "19:30")).toBe(false);
   });
 
+  it("allows up to 5 minutes between an item’s time and its save, either way", () => {
+    expect(addedLater("2026-12-21", "2026-12-22T01:34:00", "01:30")).toBe(true);
+    expect(addedLater("2026-12-21", "2026-12-22T01:35:00", "01:30")).toBe(true);
+    expect(addedLater("2026-12-21", "2026-12-22T01:36:00", "01:30")).toBe(false);
+    expect(addedLater("2026-12-21", "2026-12-22T01:25:00", "01:30")).toBe(true);
+    expect(addedLater("2026-12-21", "2026-12-22T01:24:00", "01:30")).toBe(false);
+  });
+
+  it("counts the gap the short way round midnight", () => {
+    // Typed at 23:58, saved at 00:01 two days on: 3 minutes apart, not 23 hours 57.
+    expect(addedLater("2026-12-21", "2026-12-23T00:01:00", "23:58")).toBe(true);
+    // The mirror: typed at 00:01, saved at 23:58 on a later day.
+    expect(addedLater("2026-12-20", "2026-12-21T23:58:00", "00:01")).toBe(true);
+    // Exactly 5 minutes across midnight still counts, 6 does not.
+    expect(addedLater("2026-12-21", "2026-12-23T00:02:00", "23:57")).toBe(true);
+    expect(addedLater("2026-12-21", "2026-12-23T00:03:00", "23:57")).toBe(false);
+  });
+
   it("is marked on the phone only for an earlier day, and only once", () => {
     const now = "2026-12-22T01:30:00.000Z";
     const entries = [{ id: "y", date: "2026-12-21" }, { id: "t", date: TODAY }, { id: "s", date: "2026-12-21", addedAt: "2026-12-21T19:30:00" }];
