@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 16:32 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 16:41 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,27 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 16:41 UTC: #142 fix round 1 in at `a21b23b` (CI green, CLEAN, flag off); code and UX re-stamps started. #143’s code items are in at `34f2f4c` (CI green); its UX items are being done.**
+  - #142 ([comment](https://github.com/yusuf4core/core-drive-pal/pull/142#issuecomment-8000622279)), 4,809
+    tests: the bars count through `canonicalExerciseId`; the guide is read as “Why this plan” reads it and
+    redrawn as two marks on a scale that runs past the guide and the largest bar (no “below the guide”
+    words, on purpose); sessions named by their day; a repeated warning shown once (this line changes
+    main’s editor for everyone); bars moved under the warnings; scroll to the copied session; one
+    `isYouth`; weak tests fixed; preview built from the engine’s real beginner plan; 11 screenshots from
+    the real editor. Seen by the builder in the real editor with a made-up adult and 16 year old. Not seen:
+    the first-use hint (already dismissed on the simulator).
+  - #143 ([comment](https://github.com/yusuf4core/core-drive-pal/pull/143#issuecomment-8000332097)), 4,804
+    tests, CI passed in 38.7 s: the red CI was only the 5 s limit; the test is now one per goal and event
+    plan (slowest 0.57 s on CI) and covers hybrid race, functional fitness and boxing fight camp at 16 and
+    17 (raising weekly volume to 1.2 fails all six); `saveCheck` makes Save wait for the profile when the
+    age is unknown; `editorChecks` and `stepperBounds` put the age wiring in core (7 of 7 breaks caught);
+    effort judged by the reps in reserve shown. The UX items (scroll to the card on a blocked save, words
+    with the red time, a caption at a stopped stepper, the card on opening an over-limit plan) reached the
+    builder after it finished; it was resumed for them and is to prove them on screen.
+  - Seen once by the #143 builder, not looked into: the plan list said “5 days a week” for a plan generated
+    as 4 days after an adult saved an edit. A follow-up to check on main.
+  - Running: #142 code re-stamp, #142 UX re-stamp, #143 UX items, #140 first-time-member test (the last
+    three share the simulator).
 - **23 Dec 16:32 UTC: #143 UX review CHANGES NEEDED at `5cdd06f` on screen (one blocking, small); added to the same fix round.**
   - [Comment](https://github.com/yusuf4core/core-drive-pal/pull/143#issuecomment-8000363206): a made-up 16 year
     old and adult on the simulator and local stack, light, dark, largest text; design class small,
