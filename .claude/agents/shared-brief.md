@@ -144,6 +144,8 @@ authority. These rules sit on top of it.
   - Never run two sessions from the same `apps/mobile` folder. Put shell loops in a small scratchpad script.
   - The development builds are from `claude/sim-test-batch` (main plus #86, #113, #115). A PR that adds its own
     native code cannot be judged on them: say so instead of guessing.
+- **No direct build artifact links in anything pushed or posted** (an `expo.dev/artifacts/...` APK link needs no
+  sign-in, and the repository is public). Link the build page instead, which needs the owner’s sign-in.
 - **Never share a session.** The web preview link, the job link, the session id and anything in `.env.eas-simulator`
   stay out of PR text, comments, commits and kept files (the repository is public). Never open the web preview link
   on the simulator.

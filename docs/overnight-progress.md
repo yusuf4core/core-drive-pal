@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 11:07 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 11:11 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,35 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 11:11 UTC: #95 and #109 re-stamped; #121 up to date; #138 docs review CHANGES NEEDED, fixed.**
+  - **#95 code re-stamp PASS at `6f172b7`**
+    ([comment](https://github.com/yusuf4core/core-drive-pal/pull/95#issuecomment-7990180042)): screens without a link
+    match main element by element; flag on, the link flow is line for line as at `4b56be3`; hook order safe; the
+    guard caught 7 of 7; 4,893 tests. No on-screen look needed.
+  - **#109 code re-stamp PASS at `16690f8`**
+    ([comment](https://github.com/yusuf4core/core-drive-pal/pull/109#issuecomment-7990246516)): no real screen falls
+    back to the outline; the moved map code is byte for byte the old one; the guard caught 8 of 8; 4,810 tests. **One
+    short on-screen look to batch** (flag on, novice simulator and local stack): the Suggest a route sheet’s loops on
+    Apple Maps with numbered badges, and the guide on a live run. **A gap in main’s guard, for a follow-up:** a
+    preview that calls `setRouteGuide` from `lib/route-guide` passes; the guard does not check stores that live only
+    in the app’s memory.
+  - **#121 up to date at `8f7b88b`**
+    ([comment](https://github.com/yusuf4core/core-drive-pal/pull/121#issuecomment-7990217124)): both conflicts
+    resolved with no disagreement about what a member sees; the preview’s steps split into `question-steps.tsx`,
+    `BodyStep` takes its units as a prop; 4,864 tests, CI green. One visible difference, from main: the reveal’s
+    water figure can show two decimals. Code re-stamp running. The under-18 reps mistake under the weight box
+    stays a follow-up.
+  - **#138 docs review CHANGES NEEDED at `b70c899`**
+    ([comment](https://github.com/yusuf4core/core-drive-pal/pull/138#issuecomment-7990228417)); the moved #116 and
+    #118 text was exact. Fixed at `0faca66`: three pointers; the guard note (the reviewer found #116 fails 2 guard
+    tests and #118 fails 1 once main is merged, and #125 fails as well as conflicting); the owner steps that lived
+    only on the branches of #86, #113 and #115 moved into their entries; wording of the other session’s results cut
+    back to what its report supports; branch-only wording in the moved text. Confirmation asked.
+  - **The direct APK link.** The reviewer pointed out that an expo.dev artifact link needs no sign-in, and this
+    repository is public. I had put it in #138 (`b70c899`) and in this file (`a446111`). Both now carry only the
+    build page link, which needs the owner’s sign-in. The two commits stay in history (never rewritten). The owner
+    is told in chat, with the choice of deleting that build on expo.dev if they want the link dead. From now on:
+    no direct artifact links in anything pushed.
 - **23 Dec 11:07 UTC: #119 code re-stamp PASS at `d412cb2`**
   ([comment](https://github.com/yusuf4core/core-drive-pal/pull/119#issuecomment-7990187055)). The delta is six files;
   flag off, Getting started on Today is the same as main’s element by element; flag on, the brief is the same as at
@@ -2566,9 +2595,10 @@ the session that owns a native PR, starts a build. Agents never do.
 
 **The newest, from main, for the owner (23 December):** Android preview `7b36c843`, started by the lead at 10:32 UTC
 from main `93d37a8` at the owner’s request, **finished 11:06 UTC**.
-[APK](https://expo.dev/artifacts/eas/Dalu_kLYJbr0DY3lJ-KmbuE_5UKZxOxZoE2PMa0DT-Y.apk) ·
-[build page](https://expo.dev/accounts/fourcore-nutrition/projects/fourcore/builds/7b36c843-3b73-4384-af92-bbb120eb5031).
-It does not have #133 (merged 11:00 UTC; JavaScript only). The link goes to the top of the owner’s list with #138.
+[Build page](https://expo.dev/accounts/fourcore-nutrition/projects/fourcore/builds/7b36c843-3b73-4384-af92-bbb120eb5031)
+(needs the owner’s Expo sign-in; it has Install and a QR code). It does not have #133 (merged 11:00 UTC; JavaScript
+only). **No direct APK link is kept in this public repository:** such a link needs no sign-in. One was in two pushed
+commits for a short time (see the 23 December notes); history is not rewritten, and the owner has been told.
 
 Started by the Maestro, timers and widgets session on 22 December (it reported the links; I have not opened or
 checked them, and whether each build finished is on its page). None of these PRs is merged, and each has review
