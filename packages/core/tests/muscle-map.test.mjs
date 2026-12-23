@@ -241,6 +241,32 @@ describe("this week", () => {
     expect(line(bench(4), [session("done", "bench-press"), session("upcoming", "calf-raise")])).toBe("On track. 1 muscle still to come.");
     expect(line([], [session("missed", "bench-press", "back-squat", "barbell-row", "conv-deadlift"), session("today", "calf-raise")])).toMatch(/^Behind after a missed session: [a-z ,]+ and \d+ more\. 1 muscle still to come\.$/);
   });
+
+  it("is never on track when a done session left planned muscles with no sets", () => {
+    const line = (sets, sessions) => weekSummary(weekByRegion(sets, sessions, TODAY));
+    // One set of squats from a full-body session: the other muscles it planned are not on track.
+    const squat = [set("2026-12-14", "back-squat", 20, 15)];
+    const fullBody = session("done", "back-squat", "bench-press", "barbell-row");
+    const week = weekByRegion(squat, [fullBody, session("upcoming", "calf-raise")], TODAY);
+    expect(chest(week)).toMatchObject({ status: "none", skipped: true });
+    expect(week.find((w) => w.region === "quadriceps").skipped).toBe(false);
+    const text = line(squat, [fullBody, session("upcoming", "calf-raise")]);
+    expect(text).not.toMatch(/On track/);
+    expect(text).toMatch(/^Planned but not trained yet: [a-z0-9 ,]+\. 1 muscle still to come\.$/);
+    expect(text).toContain("chest");
+    // Half a set (a secondary muscle once) where the session planned whole sets of it is not trained yet, and the
+    // map does not colour it Trained either; one whole set is.
+    const triceps = (w) => w.find((x) => x.region === "triceps");
+    const pushdowns = session("done", "cable-tricep-pushdown");
+    expect(triceps(weekByRegion(bench(1), [pushdowns], TODAY))).toMatchObject({ done: 0.5, skipped: true, status: "none" });
+    expect(triceps(weekByRegion([set("2026-12-14", "cable-tricep-pushdown", 20, 12)], [pushdowns], TODAY)).skipped).toBe(false);
+    // A muscle behind after a missed session is never also counted as skipped: the behind line covers it.
+    const both = weekByRegion([], [session("done", "bench-press"), session("missed", "bench-press")], TODAY);
+    expect(chest(both)).toMatchObject({ status: "behind", skipped: false });
+    expect(weekSummary(both)).toMatch(/^Behind after a missed session: chest/);
+    // Every planned muscle with sets, some short: still on track, as before.
+    expect(line(bench(2), [session("done", "bench-press")])).toBe("On track. Every planned muscle trained.");
+  });
 });
 
 describe("level colours", () => {
@@ -438,5 +464,50 @@ describe("lift swaps in Know your best lifts", () => {
     // Assisted never comes out stronger than a bodyweight pull-up.
     const assisted = bestLifts({ ...base, knownLifts: [{ lift: "pull-up", weightKg: 0, reps: 10, date: TODAY, exerciseId: "assisted-pullup" }] }).get("pull-up");
     expect(assisted.e1rmKg).toBeLessThan(80);
+  });
+});
+
+describe("this week: the map and the line agree", async () => {
+  const { buildEnginePlan, defaultPlanAnswers } = await import("../src/plan-engine.ts");
+  const TODAY_ = "2026-12-16";
+  const setsFor = (day, share = 1) => day.exercises.flatMap((e) => Array.from({ length: Math.max(0, Math.round(e.sets * share)) }, () => ({ date: "2026-12-14", exerciseId: e.id, weightKg: 20, reps: 10, done: true, setType: "working" })));
+  const plans = [];
+  for (const goal of ["build", "lean", "perform", "maintain", "lose"])
+    for (const days of [2, 3, 4, 5])
+      for (const sessionMinutes of [30, 45, 60])
+        for (const age of [16, 30]) {
+          if (goal === "lose" && age < 18) continue;
+          plans.push({ label: `${goal} ${days}d ${sessionMinutes}m ${age}`, plan: buildEnginePlan({ ...defaultPlanAnswers(), goal, days, sessionMinutes, age }, { today: "2026-12-14", startDate: "2026-12-14" }) });
+        }
+
+  it("never names a muscle as not trained after a session done in full, in any engine plan", () => {
+    let withOneSet = 0;
+    for (const { label, plan } of plans) {
+      for (const day of plan.programme.days.filter((d) => d.exercises.length)) {
+        if (day.exercises.some((e) => e.sets === 1)) withOneSet++;
+        const week = weekByRegion(setsFor(day), [{ status: "done", day }], TODAY_);
+        const skipped = week.filter((w) => w.skipped).map((w) => w.region);
+        expect({ label, day: day.title, skipped }).toEqual({ label, day: day.title, skipped: [] });
+        expect(weekSummary(week)).not.toMatch(/not trained/);
+      }
+    }
+    // The sweep covers 1-set exercises, the case that went wrong.
+    expect(withOneSet).toBeGreaterThan(0);
+  });
+
+  it("after a part-done session, no muscle is both coloured Trained and named as not trained", () => {
+    for (const { label, plan } of plans) {
+      const day = plan.programme.days.find((d) => d.exercises.length > 2);
+      if (!day) continue;
+      // Only the first set of the first exercise, as a beginner might log.
+      const one = setsFor({ exercises: [{ ...day.exercises[0], sets: 1 }] });
+      const week = weekByRegion(one, [{ status: "done", day }], TODAY_);
+      for (const w of week) {
+        if (w.skipped) expect({ label, region: w.region, status: w.status }).toEqual({ label, region: w.region, status: "none" });
+        if (w.status === "trained") expect(w.skipped).toBe(false);
+      }
+      const named = week.filter((w) => w.skipped).length;
+      expect(named).toBeGreaterThan(0);
+    }
   });
 });

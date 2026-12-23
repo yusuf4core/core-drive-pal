@@ -38,6 +38,7 @@ import { useCallback } from "react";
 import { settingsKey, useSettings } from "./settings";
 import { useAuth } from "@/lib/auth";
 import { haptic } from "@/lib/haptics";
+import { useFormat } from "@/lib/units";
 import { db } from "@/lib/supabase";
 import { useToast } from "@/ui";
 import { queryKeys, useActivePlan, useDailyProgress, useProfile, useWeekWorkouts } from "./queries";
@@ -289,6 +290,7 @@ export function registerFuelMutations(client: QueryClient) {
 export function useFuelActions() {
   const uid = useUid() ?? "-";
   const toast = useToast();
+  const fmt = useFormat();
   const queryClient = useQueryClient();
   const addFood = useMutation<LogEntry[], Error, AddFoodVars>({ mutationKey: K.addFood });
   const updateFood = useMutation<LogEntry, Error, EntryVars>({ mutationKey: K.updateFood });
@@ -324,12 +326,12 @@ export function useFuelActions() {
       addWaterM.mutate({ uid, row }, failed(t("screens:data.fuel.addWater")));
       void track("log_water");
       haptic.tap();
-      toast(t("screens:data.fuel.addedMlWater", { amount_ml: row.amount_ml }), "default", { action: { label: t("screens:data.fuel.undo"), onPress: () => deleteWaterM.mutate({ uid, row }, failed(t("screens:data.fuel.undoThat"))) } });
+      toast(t("screens:data.fuel.addedWater", { amount: fmt.water(row.amount_ml) }), "default", { action: { label: t("screens:data.fuel.undo"), onPress: () => deleteWaterM.mutate({ uid, row }, failed(t("screens:data.fuel.undoThat"))) } });
     },
     removeWater: (row: WaterRow) => {
       deleteWaterM.mutate({ uid, row }, failed(t("screens:data.fuel.removeThat")));
       haptic.warning();
-      toast(t("screens:data.fuel.removedMlWater", { amount_ml: row.amount_ml }), "default", { action: { label: t("screens:data.fuel.undo"), onPress: () => addWaterM.mutate({ uid, row }, failed(t("screens:data.fuel.restoreThat"))) } });
+      toast(t("screens:data.fuel.removedWater", { amount: fmt.water(row.amount_ml) }), "default", { action: { label: t("screens:data.fuel.undo"), onPress: () => addWaterM.mutate({ uid, row }, failed(t("screens:data.fuel.restoreThat"))) } });
     },
     /** Saves a food as the member's own (such as a manual entry for an unknown barcode) and returns its FoodItem. */
     saveOwnFood: (food: FoodItem & { basedOn?: string }): FoodItem => {
