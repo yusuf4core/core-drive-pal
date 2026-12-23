@@ -1,45 +1,37 @@
 // Development only: Train > History before it has any rows, to check light, dark and large text. Open
 // fourcore://dev/history?view=loading (the first read on its way), error (the first read failed, with Try again) or
-// empty (the server said there are none). It sets the history caches on this phone and saves nothing to the account:
-// Try again or pull to refresh reads the real list again, and Recent reads it again within a minute anyway.
-import type { WorkoutHistoryPage } from "@4core/api";
-import { useQueryClient } from "@tanstack/react-query";
-import { Redirect, router, useLocalSearchParams } from "expo-router";
-import { useEffect } from "react";
-import { trainKeys } from "@/data/train";
-import { useAuth } from "@/lib/auth";
-import { Screen } from "@/ui";
+// empty (the server said there are none). It draws the same parts Train draws (components/train/HistoryStates.tsx)
+// from made-up state: it reads and writes no data, no cache and no account, so it leaves nothing behind
+// (tests/dev-history-preview.test.ts).
+import { t } from "@/lib/i18n";
+import { Redirect, useLocalSearchParams } from "expo-router";
+import { View } from "react-native";
+import { SectionLabel } from "@/components/fuel/SheetScreen";
+import { HistoryCouldNotLoad, HistoryNoWorkouts, HistoryStatusRow } from "@/components/train/HistoryStates";
+import { Screen, SegmentedControl, space } from "@/ui";
 
 type PreviewView = "loading" | "error" | "empty";
+const nothing = () => undefined;
 
 export default function HistoryPreview() {
-  const uid = useAuth().session?.user.id ?? null;
-  const client = useQueryClient();
   const params = useLocalSearchParams<{ view?: PreviewView }>();
   const view: PreviewView = params.view === "loading" || params.view === "error" ? params.view : "empty";
-
-  useEffect(() => {
-    if (!__DEV__ || !uid) return;
-    const empty: WorkoutHistoryPage = { workouts: [], next: null, total: 0 };
-    // Recent is fresh for a minute, so it does not read the real list back into History straight away.
-    client.setQueryData(trainKeys.recent(uid), empty);
-    // Made if Train has not read it yet, so the screen finds this and does not read its own.
-    client.setQueryData(trainKeys.history(uid), { pages: [empty], pageParams: [null] });
-    router.replace({ pathname: "/train", params: { segment: "history" } });
-    if (view === "empty") return;
-    // Once Train is showing: a list with no rows reads again as it mounts, so that read is stopped and the state set.
-    // Not cleared when this screen goes: it goes at once, and the timer is what sets the state.
-    setTimeout(async () => {
-      const key = trainKeys.history(uid);
-      await client.cancelQueries({ queryKey: key, exact: true });
-      client.getQueryCache().find({ queryKey: key, exact: true })?.setState(
-        view === "error"
-          ? { status: "error", data: undefined, error: new Error("preview"), fetchStatus: "idle" }
-          : { status: "pending", data: undefined, error: null, fetchStatus: "fetching" },
-      );
-    }, 800);
-  }, [uid, client, view]);
-
   if (!__DEV__) return <Redirect href="/" />;
-  return <Screen>{null}</Screen>;
+  return (
+    <Screen>
+      <View style={{ gap: space.lg }}>
+        <SegmentedControl options={[{ value: "plan", label: t("screens:tabs.train.plan") }, { value: "history", label: t("screens:tabs.train.history") }]} value="history" onChange={nothing} />
+        {view === "empty" ? (
+          <HistoryNoWorkouts onViewPlan={nothing} />
+        ) : view === "error" ? (
+          <HistoryCouldNotLoad onRetry={nothing} />
+        ) : (
+          <>
+            <SectionLabel>{t("screens:tabs.train.pastWorkouts")}</SectionLabel>
+            <HistoryStatusRow first state="loading" onRetry={nothing} />
+          </>
+        )}
+      </View>
+    </Screen>
+  );
 }

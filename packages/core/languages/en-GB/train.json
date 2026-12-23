@@ -230,7 +230,8 @@
   "historyList": {
     "loading": "Loading older workouts",
     "loadingFirst": "Loading your workouts",
-    "couldNotLoadFirst": "Couldn’t load your workouts. Check your connection.",
+    "couldNotLoadFirst": "Couldn’t load your workouts",
+    "checkConnection": "Check your connection.",
     "end": "That’s all your workouts.",
     "couldNotLoad": "Couldn’t load older workouts. Check your connection.",
     "tryAgain": "Try again"

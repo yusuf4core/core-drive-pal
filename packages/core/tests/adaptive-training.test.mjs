@@ -50,7 +50,7 @@ describe("lighter sessions", () => {
 
   test("low Recovery makes today lighter", () => {
     const l = lighterSession({ today: TODAY, feedback: [], recovery: [{ date: TODAY, pct: 30 }], history: [] });
-    expect(l.reason).toBe("Lighter today: your Recovery score is low, so take it easier.");
+    expect(l.reason).toBe("Lighter today: your Recovery core is low, so take it easier.");
     expect(lighterSession({ today: TODAY, feedback: [], recovery: [{ date: TODAY, pct: 70 }], history: [] })).toBeNull();
   });
 
@@ -60,7 +60,7 @@ describe("lighter sessions", () => {
   });
 
   test("a lighter session takes weights down, and a planned deload wins", () => {
-    const lighter = { kind: "today", share: 0.9, reason: "Lighter today: your Recovery score is low, so take it easier." };
+    const lighter = { kind: "today", share: 0.9, reason: "Lighter today: your Recovery core is low, so take it easier." };
     const p = prefillSets(template, ctx([bench(back(3), 60, 9)], { lighter }));
     expect(p.sets[0].weightKg).toBe(55);
     expect(p.suggestion).toBe(lighter.reason);
@@ -92,7 +92,7 @@ describe("big changes need a tap", () => {
 
   test("3 short weeks suggest fewer days, with the reason", () => {
     const c = bigChange({ today: TODAY, planDays: 5, history: weeks(3), since });
-    expect(c).toEqual({ kind: "fewer-days", from: 5, to: 3, reason: "Your plan has 5 days a week. Over the last 3 weeks you’ve trained about 3 days a week. A 3-day plan may fit your weeks better." });
+    expect(c).toEqual({ kind: "fewer-days", from: 5, to: 3, reason: "Your plan has 5 days a week. Over the last 3 weeks you’ve trained about 3 days a week. A 3-day plan may fit your week better." });
   });
 
   test("no suggestion when the weeks were full, under 3 days, or after Not now this week", () => {
@@ -139,7 +139,7 @@ describe("big changes need a tap", () => {
     expect(c?.reason).not.toMatch(/about 2/);
     expect(c?.reason).toBe("Over the last 3 weeks, 3 days a week has been hard to fit in. A 2-day plan may be easier to keep to.");
     // 2, 2 and 2: “about 2” is true.
-    expect(bigChange({ today: TODAY, planDays: 4, history: weeks(2), since })?.reason).toBe("Your plan has 4 days a week. Over the last 3 weeks you’ve trained about 2 days a week. A 2-day plan may fit your weeks better.");
+    expect(bigChange({ today: TODAY, planDays: 4, history: weeks(2), since })?.reason).toBe("Your plan has 4 days a week. Over the last 3 weeks you’ve trained about 2 days a week. A 2-day plan may fit your week better.");
     // 1, 1 and 1 on a 4-day plan: a 2-day suggestion in the “fewer than” words.
     expect(bigChange({ today: TODAY, planDays: 4, history: weeks(1), since })?.reason).toMatch(/4 days a week has been hard to fit in\. A 2-day plan/);
   });

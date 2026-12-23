@@ -75,14 +75,25 @@ function slope(points: ReadonlyArray<{ day: number; kg: number }>): number {
 }
 
 /**
- * The counts for the progress line while a check-in is not ready (screens:body.checkInNeeds), week by week: `b` and
- * `d` are the last 7 days’ logged days and weigh-ins, `a` and `c` the 7 days before. Each is never more than is
- * needed, so the line reads “5 of 5”, never “6 of 5”. Display only: what counts as enough is weeklyCheckIn’s.
+ * The counts for the progress line while a check-in is not ready (screens:body.checkInNeeds), in the windows
+ * weeklyCheckIn really uses: `b`, logged days in the 7 days before today (today is not over); `d`, weigh-ins in those
+ * 7 days and today; `a` and `c`, the same in the 7 days before that. Each is never more than is needed, so the line
+ * reads “5 of 5”, never “6 of 5”. Display only: what counts as enough is weeklyCheckIn’s.
  */
 export function checkInNeedsCounts(c: { loggedDays: readonly [number, number]; weighIns: readonly [number, number] }) {
   const days = (n: number) => Math.min(n, CHECKIN_MIN_LOGGED_DAYS);
   const weighs = (n: number) => Math.min(n, CHECKIN_MIN_WEIGH_INS);
   return { a: days(c.loggedDays[0]), b: days(c.loggedDays[1]), c: weighs(c.weighIns[0]), d: weighs(c.weighIns[1]), days: CHECKIN_MIN_LOGGED_DAYS, weighIns: CHECKIN_MIN_WEIGH_INS };
+}
+
+/**
+ * What Body metrics says while the check-in is not ready. Still short of days or weigh-ins: what is needed and how far
+ * each window has got. Every count met but not ready for another reason (the logs look incomplete): that reason, as
+ * weeklyCheckIn gives it, never a line saying more is needed. Display only.
+ */
+export function checkInNotReadyLine(c: { reason: string; loggedDays: readonly [number, number]; weighIns: readonly [number, number] }): string {
+  const met = c.loggedDays.every((n) => n >= CHECKIN_MIN_LOGGED_DAYS) && c.weighIns.every((n) => n >= CHECKIN_MIN_WEIGH_INS);
+  return met ? c.reason : t("screens:body.checkInNeeds", checkInNeedsCounts(c));
 }
 
 /** This week’s check-in: not enough data yet, on track, or a suggested change with the reason. */

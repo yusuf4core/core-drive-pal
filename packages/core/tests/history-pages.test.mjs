@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { historyQueryKey, isHistoryQueryKey, canLoadMoreHistory, firstPageOnly, HISTORY_FIRST_PAGE, HISTORY_PAGE, historyFirstRead, historyFooter, historyKnown, historyPageSize, historyTotal, loadedWorkouts, mergeFreshIntoPages, nearEndAsk, nearListEnd, compareWorkouts, savedWithFirstPageOnly, showNoWorkouts, upsertIntoPages, withUnsaved } from "../src/history-pages.ts";
+import { historyQueryKey, isHistoryQueryKey, canLoadMoreHistory, firstPageOnly, HISTORY_FIRST_PAGE, HISTORY_PAGE, historyFirstRead, historyFooter, historyKnown, singleFlight, historyPageSize, historyTotal, loadedWorkouts, mergeFreshIntoPages, nearEndAsk, nearListEnd, compareWorkouts, savedWithFirstPageOnly, showNoWorkouts, upsertIntoPages, withUnsaved } from "../src/history-pages.ts";
 
 const w = (id, date = "2026-12-01") => ({ id, date, week: 1, programmeId: "p", dayId: "d", title: "Upper", durationMin: 40, volumeKg: 0, prs: [], exercises: [] });
 const ids = (list) => list.map((x) => x.id);
@@ -237,6 +237,10 @@ describe("history pages", () => {
       expect(historyFirstRead({ ...none, isError: true })).toBe("error");
       // Offline: the read waits for a connection, which is the same message.
       expect(historyFirstRead({ ...none, isPaused: true })).toBe("error");
+      // Try again while offline: the read waits for the connection, and the message stays, never “Loading”.
+      expect(historyFirstRead({ ...none, isError: true, isFetching: true, isPaused: true })).toBe("error");
+      // Back online, the read runs: loading.
+      expect(historyFirstRead({ ...none, isError: true, isFetching: true, isPaused: false })).toBe("loading");
       expect(showNoWorkouts({ count: 0, known: false })).toBe(false);
     });
 
@@ -250,6 +254,31 @@ describe("history pages", () => {
       expect(historyFirstRead({ count: 0, known: true, isFetching: false, isError: false })).toBe("empty");
       expect(historyFirstRead({ count: 0, known: true, isFetching: false, isError: true })).toBe("empty");
       expect(historyFirstRead({ count: 0, known: true, isFetching: true, isError: false })).toBe("empty");
+    });
+
+    test("offline never hides saved rows or the server’s empty answer", () => {
+      expect(historyFirstRead({ count: 3, known: true, isFetching: false, isError: false, isPaused: true })).toBe("list");
+      expect(historyFirstRead({ count: 0, known: true, isFetching: false, isError: false, isPaused: true })).toBe("empty");
+    });
+
+    test("Try again runs one read at a time: two taps in the same frame make one read", async () => {
+      let runs = 0;
+      let finish;
+      const retry = singleFlight(() => { runs++; return new Promise((r) => { finish = r; }); });
+      const a = retry();
+      const b = retry();
+      expect(runs).toBe(1);
+      expect(b).toBe(a);
+      finish("done");
+      expect(await a).toBe("done");
+      // Once it has settled, the next tap reads again, and a failure frees it too.
+      void retry();
+      expect(runs).toBe(2);
+      finish("again");
+      const failing = singleFlight(() => { runs++; return Promise.reject(new Error("offline")); });
+      await failing().catch(() => undefined);
+      await failing().catch(() => undefined);
+      expect(runs).toBe(4);
     });
 
     test("loaded: the list, while a refresh runs too", () => {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { CHECKIN_MAX_STEP, CHECKIN_MAX_TOTAL, PACE_TOLERANCE_KG, checkInDue, checkInNeedsCounts, checkInWeek, weeklyCheckIn } from "../src/nutrition-checkin.ts";
+import { CHECKIN_MAX_STEP, CHECKIN_MAX_TOTAL, PACE_TOLERANCE_KG, checkInDue, checkInNeedsCounts, checkInNotReadyLine, checkInWeek, weeklyCheckIn } from "../src/nutrition-checkin.ts";
 import { t } from "../src/i18n.ts";
 import { SAFE_MIN_KCAL } from "../src/body-response.ts";
 
@@ -24,19 +24,33 @@ describe("weekly check-in: enough data", () => {
     expect(r.weighIns).toEqual([1, 2]);
   });
 
-  test("the progress line says which week is which, and never more than is needed", () => {
-    // The week before: 3 logged days (days 8 to 14, less 4) and 1 weigh-in. The last 7 days: all 7 days and 3 weigh-ins.
+  test("the progress line names the windows the rule uses, and never more than is needed", () => {
+    // 7 to 14 days ago: 3 logged days and 1 weigh-in. The 7 days before today: all 7 logged. Weigh-ins in the last 8
+    // days, counting today: 3 (5 days ago, yesterday and today).
     const r = run({ intake: intake(2500, [8, 9, 10, 11]), weighIns: [{ date: back(13), kg: 80 }, { date: back(5), kg: 80 }, { date: back(1), kg: 80 }, { date: TODAY, kg: 80 }] });
     expect(r.status).toBe("not-enough");
     expect(r.loggedDays).toEqual([3, 7]);
     expect(r.weighIns).toEqual([1, 3]);
     const counts = checkInNeedsCounts(r);
     expect(counts).toEqual({ a: 3, b: 5, c: 1, d: 2, days: 5, weighIns: 2 });
-    expect(t("screens:body.checkInNeeds", counts)).toBe(
-      "Your check-in needs 2 weeks with at least 5 logged days and 2 weigh-ins in each. The last 7 days: 5 of 5 logged days, 2 of 2 weigh-ins. The 7 days before: 3 of 5 logged days, 1 of 2 weigh-ins.",
+    expect(checkInNotReadyLine(r)).toBe(
+      "Your check-in needs 2 weeks with at least 5 logged days and 2 weigh-ins in each.\nLogged days: 5 of 5 in the 7 days before today, 3 of 5 in the 7 days before that.\nWeigh-ins: 2 of 2 in the last 8 days, counting today, 1 of 2 in the 7 days before that.",
     );
+    // A weigh-in today counts in the recent window; one 8 days ago in the earlier one. Food logged today does not count yet.
+    const edges = run({ intake: [...intake(2500), { date: TODAY, kg: 0, kcal: 2500 }], weighIns: [{ date: TODAY, kg: 80 }, { date: back(8), kg: 80 }] });
+    expect(edges.loggedDays).toEqual([7, 7]);
+    expect(edges.weighIns).toEqual([1, 1]);
     // Nothing yet.
     expect(checkInNeedsCounts({ loggedDays: [0, 0], weighIns: [0, 0] })).toMatchObject({ a: 0, b: 0, c: 0, d: 0 });
+  });
+
+  test("every count met but not ready for another reason: that reason, never “needs more”", () => {
+    // Plenty logged, but too little eaten for the weight trend: the logs look incomplete.
+    const r = run({ intake: intake(700), weighIns: scales(1.5) });
+    expect(r.status).toBe("not-enough");
+    expect(r.loggedDays.every((n) => n >= 5) && r.weighIns.every((n) => n >= 2)).toBe(true);
+    expect(checkInNotReadyLine(r)).toBe(t("plan:checkIn.logsLookIncomplete"));
+    expect(checkInNotReadyLine(r)).not.toContain("needs");
   });
 
   test("partial days do not count as logged", () => {

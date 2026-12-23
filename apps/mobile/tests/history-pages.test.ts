@@ -57,15 +57,26 @@ describe("history readers", () => {
     expect(train).toContain("onRetry={() => (history.isFetching ? undefined : void history.fetchNextPage())}");
     expect(train).toContain("known: history.data?.known ?? false, isFetching: history.isFetching");
     expect(train).not.toContain("history.refetch()");
-    // Before any rows: the first read's state from core, in the same row, and Try again reads the most recent 200.
-    expect(train).toContain("const firstRead = historyFirstRead({ count: rows.length, known: history.data?.known ?? false, isFetching: history.isFetching || retrying, isError: history.isError, isPaused: history.isPaused });");
-    expect(train).toContain('<HistoryEnd key="first" first state={firstState} onRetry={() => void retryFirst()} />');
+    // Before any rows: the first read's state from core. Offline counts as paused, so Try again keeps the failure.
+    expect(train).toContain("const firstRead = historyFirstRead({ count: rows.length, known: history.data?.known ?? false, isFetching: history.isFetching || retrying, isError: history.isError, isPaused: history.isPaused || !online });");
+    // The quiet loading row only while loading, never under “No workouts yet” or the failure.
+    expect(train).toContain('const firstLoading = segment === "history" && firstRead === "loading";');
+    expect(train).toContain('<HistoryStatusRow key="first" first state="loading" onRetry={() => undefined} />');
+    // “No workouts yet” and the failure, each from firstRead.
+    expect(train).toContain('firstRead === "empty" ? (\n        <HistoryNoWorkouts onViewPlan={() => setSegment("plan")} />');
+    expect(train).toContain('firstRead === "error" ? (\n        <HistoryCouldNotLoad onRetry={() => void retryFirst()} />');
+    // Try again reads the most recent 200, one read at a time.
+    expect(train).toContain("singleFlight(async () => {");
     expect(train).toContain("await refreshHistory().catch(() => undefined);");
+    // Rows in the member's weight unit.
+    expect(train).toContain("historyRows(history.data?.workouts ?? [], new Date(), weightUnit)");
+    expect(train).toContain("const weightUnit = useUnits().weight;");
     const end = train.slice(train.indexOf("function HistoryEnd("));
-    expect(end).toContain('t("train:historyList.couldNotLoadFirst")');
     expect(end).toContain("useTrimHistoryOnLeave();");
-    expect(end).toContain("<SpokenCue cue={cue} />");
-    expect(end).toContain("{still ? null : <ActivityIndicator");
+    const states = read("src/components/train/HistoryStates.tsx");
+    expect(states).toContain("<SpokenCue cue={cue} />");
+    expect(states).toContain("{still ? null : <ActivityIndicator");
+    expect(states).toContain('title={t("train:historyList.couldNotLoadFirst")} body={t("train:historyList.checkConnection")} action={{ label: t("train:historyList.tryAgain"), onPress: onRetry }}');
   });
 
   test("refreshes read the most recent 200 again, never the list's pages, and the saved list keeps its first page", () => {

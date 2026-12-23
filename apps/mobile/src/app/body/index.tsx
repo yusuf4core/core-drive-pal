@@ -2,7 +2,7 @@ import { t } from "@/lib/i18n";
 import { bmi, metricsFor, MUSCLE_NOTE, SCALES_VARY, series, type MetricId } from "@4core/core/body-metrics";
 import { formatDate, formatNumber } from "@4core/core/i18n";
 import { formatWeight } from "@4core/core/units";
-import { checkInNeedsCounts } from "@4core/core/nutrition-checkin";
+import { checkInNotReadyLine } from "@4core/core/nutrition-checkin";
 import { router } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
@@ -88,7 +88,7 @@ export default function BodyMetricsScreen() {
           <View style={{ padding: space.lg }}>
             <Text tone="muted">
               {checkIn.status === "not-enough"
-                ? t("screens:body.checkInNeeds", checkInNeedsCounts(checkIn))
+                ? checkInNotReadyLine(checkIn)
                 : checkIn.reason}
             </Text>
           </View>

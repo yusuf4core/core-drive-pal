@@ -705,11 +705,11 @@
     "reduce": "A little lighter: in your last 2 sessions some sets were under {{lo}} reps. Build back up from here.",
     "hold": "Same weight: last time some sets were under {{lo}} reps. Aim for {{lo}} on every set.",
     "lighterWeekHard": "Lighter this week: your last 2 weeks felt hard.",
-    "lighterRecovery": "Lighter today: your Recovery score is low, so take it easier.",
+    "lighterRecovery": "Lighter today: your Recovery core is low, so take it easier.",
     "lighterBreak": "Welcome back. It’s been {{days}} days, so today’s weights are a little lighter.",
     "muscleBusy": "One set fewer: this muscle did a lot in the last 2 days.",
-    "fewerDays_one": "Your plan has {{planned}} days a week. Over the last 3 weeks you’ve trained about {{count}} day a week. A {{count}}-day plan may fit your weeks better.",
-    "fewerDays_other": "Your plan has {{planned}} days a week. Over the last 3 weeks you’ve trained about {{count}} days a week. A {{count}}-day plan may fit your weeks better.",
+    "fewerDays_one": "Your plan has {{planned}} days a week. Over the last 3 weeks you’ve trained about {{count}} day a week. A {{count}}-day plan may fit your week better.",
+    "fewerDays_other": "Your plan has {{planned}} days a week. Over the last 3 weeks you’ve trained about {{count}} days a week. A {{count}}-day plan may fit your week better.",
     "fewerDaysFewer": "Over the last 3 weeks, {{planned}} days a week has been hard to fit in. A {{count}}-day plan may be easier to keep to."
   }
 }
