@@ -8,6 +8,7 @@ import { describe, expect, test } from "bun:test";
 import { bigChange, lighterSession, missedStreak, muscleMapTrim, recentMuscleSets, REDUCE_AFTER_MISSES } from "../src/adaptive-training.ts";
 import { prefillSets } from "../src/workout-session.ts";
 import { weeklyCheckIn } from "../src/nutrition-checkin.ts";
+import { t } from "../src/i18n.ts";
 
 const MONDAY = "2026-12-21";
 const SUNDAY = "2026-12-20";
@@ -163,13 +164,21 @@ describe("loads only move on sessions that were logged", () => {
 });
 
 describe("the muscle map trim needs a lot of sets in the 2 days before today", () => {
-  each(({ label, join, age, n }) => {
+  // Days 2 and 3 as well as the usual days, so the 2-day window is pinned at both ends.
+  const eachWithWindow = (fn) => {
+    each(fn);
+    for (const [label, join] of [["Monday", MONDAY], ["Sunday", SUNDAY]]) {
+      for (const age of AGES) for (const n of [2, 3]) fn({ label, join, age, n });
+    }
+  };
+  eachWithWindow(({ label, join, age, n }) => {
     test(`joined on a ${label}, age ${age}, day ${n}`, () => {
       // A long first session on day 0: 12 sets for the chest.
       const history = [workout(join, 12)];
       const r = rulesFor({ join, n, age, planDays: 3, history });
-      // Today’s own sets never count, and after 2 days they drop out. Only day 1 trims, and says why.
-      if (n === 1) {
+      // Today’s own sets never count, and after 2 days they drop out. Day 1 and day 2 trim, and say why; day 3 is
+      // outside the window.
+      if (n === 1 || n === 2) {
         expect(r.trim).toMatchObject({ sets: 2, reason: expect.any(String) });
         expect(r.prefill.sets).toHaveLength(2);
       } else {
@@ -187,10 +196,13 @@ describe("low Recovery on day 0 with nothing logged", () => {
         // A short night’s sleep logged on day 0 gives a low Recovery reading today: the rule may say so, but with no
         // weights logged there is nothing to take down, and the first session reads as a first session.
         const r = rulesFor({ join, n: 0, age, planDays: 3, history: [], recovery: [{ date: join, pct: 25 }] });
-        expect(r.lighter).toMatchObject({ kind: "today", reason: "Lighter today because your Recovery is low." });
+        expect(r.lighter).toMatchObject({ kind: "today", reason: t("plan:adaptive.lighterRecovery") });
         expect(r.prefill.pickWeight).toBe(true);
         expect(r.prefill.sets.every((s) => s.weightKg === 0)).toBe(true);
         expect(r.prefill.suggestion).toMatch(/^First time\?/);
+        // The Recovery line is never added to a first session’s “First time?” line.
+        expect(r.prefill.suggestion).not.toContain(t("plan:adaptive.lighterRecovery"));
+        expect(r.prefill.suggestion).not.toContain("Recovery");
         expect(r.bigChange).toBeNull();
         expect(r.trim).toBeNull();
       });
