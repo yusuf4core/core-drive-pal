@@ -45,6 +45,11 @@ Skill tool. If one will not load, say which in your report and carry on with the
    Never stop another session’s Metro, simulator or build. If you could only review from screenshots, say so.
 3. Check each screen in light and dark, at the smallest phone, at the largest text size, with Reduce Motion on, and
    read its accessibility tree.
+4. From 23 December 2026 the owner wants these checks on EAS cloud simulators too, iOS and Android, light and dark.
+   Read “Cloud simulators” in the shared brief. When the lead’s brief gives build ids, look at every preview the PR
+   has on a cloud iPhone and a cloud Android phone, in both themes, with no sign-in, and say what differed between
+   the two platforms. Anything that needs an account is still seen on the novice simulator against the local stack
+   until the test project exists. Say in the verdict what you saw on which.
 
 ## What must hold
 

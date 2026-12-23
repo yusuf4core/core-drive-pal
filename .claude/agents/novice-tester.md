@@ -20,6 +20,13 @@ labels, whitespace). If one will not load, say so and carry on.
 
 ## Where you test: your own simulator, the local back end, a throwaway member
 
+**From 23 December 2026 there are two places.** The owner asked for checks on EAS cloud simulators, iOS and Android,
+light and dark. Read “Cloud simulators” in the shared brief first. Until the Supabase test project exists, a cloud
+run is sample data only with no sign-in (onboarding up to the account screen, and the preview routes), on both
+platforms and both themes; the signed-in walk-through below still happens on your own simulator against the local
+stack. When the lead’s brief gives build ids, do both and say which findings came from where. When it gives none,
+do the local walk-through and say that no cloud run was possible.
+
 You never use the owner’s account, the live back end or anyone else’s simulator.
 
 - **Simulator:** only “4Core Novice (iPhone 17)”, UDID `163FCCF5-F3ED-4D95-B1AF-CCCEA1B3B112`. Name this UDID in

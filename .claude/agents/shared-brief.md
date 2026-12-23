@@ -91,6 +91,49 @@ branch; no EAS update publishing; **no EAS builds either (the account’s free A
 rules on every feature; no agent reviews its own work; the owner’s name, email and account details never appear in PR
 text, comments, file names or kept screenshots (say “the owner”). **The repository is public, and GitHub keeps every earlier version of an edited comment: before posting any PR text or comment, check it holds no local folder path (a path under the home folder carries the owner’s account name), no email and no name. Write paths from the repository root. If one slips through, do not edit it: tell the lead, who replaces the comment.**
 
+## Cloud simulators (the owner’s instruction, 23 December 2026)
+
+The owner upgraded Expo to Starter: “Use EAS cloud simulators (iOS and Android) for testing, with the
+expo:eas-simulator skill. novice-tester and ux-reviewer should run their checks on the cloud simulators, iOS and
+Android, light and dark.” Load that skill with the Skill tool before any `simulator:*` command; its commands are the
+authority. These rules sit on top of it.
+
+- **No sign-in from a cloud simulator, at all, until the Supabase test project exists.** A cloud simulator cannot
+  reach the local stack, and nobody may sign in to live Supabase from one: not with a real password, not with a
+  sim-user password, not with a made-up sign-up. Make it impossible, not just forbidden: the Metro that serves your
+  JavaScript reads an `apps/mobile/.env` you wrote yourself, with only `EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321`
+  and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=not-a-real-key` (on a cloud simulator that address is the simulator itself,
+  so nothing answers). Check the file says exactly that before Metro starts. Never the root `.env`, the live
+  `apps/mobile/.env`, `.env.sim-user` or `.env.local-stack` on a cloud run. Never type a password there.
+- **What a cloud run covers for now: sample data only.** Onboarding up to the account screen (stop there), and the
+  `fourcore://dev/...` sample-data previews, on iOS and Android, light and dark. A feature with no preview that can
+  be reached this way gets a finding: “cannot be seen on a cloud simulator until the test project exists”.
+- **Signed-in walk-throughs** (typing, saving, a made-up member) stay on the novice simulator against the local
+  stack, as before, until the test project exists. Say in your report which parts you saw where.
+- **Builds: you never start one.** No `eas build`, no `eas update`, ever. The lead’s brief gives you the build ids
+  (development clients, one per platform per merged batch). You bring your own JavaScript: Metro with a tunnel from
+  your own worktree at the commit under test (`EXPO_UNSTABLE_TUNNEL_V2=1 npx expo start --dev-client --tunnel --port
+  <a free port>`), and the session is started with `--build-id` and `--open-url
+  "fourcore://expo-development-client/?url=https://<your manifest host>"` as the skill’s Mode C, Method 1 shows.
+  The app id is `com.fourcorenutrition.app` on both platforms.
+- **Sessions cost money by the minute.** One session per platform at a time across all of the lead’s agents: take
+  `mkdir /private/tmp/claude-501/s/639675607786/scratchpad/cloud-sim-ios.lock` (or `cloud-sim-android.lock`) with an
+  `owner` file first, waiting as for the other locks. Start with `--max-duration-minutes 40` and a `--name` of 3 to 6
+  plain words with the PR number (“PR 133 water totals check”). Build nothing and plan your steps before you start;
+  drive at once; run `simulator:stop` and reset `.env.eas-simulator` on every way out, then stop Metro and remove
+  your lock. Report each session’s name and how many minutes it ran.
+- **Be sure you are on the cloud machine before every tap.** With no session in `.env.eas-simulator`, agent-device
+  quietly drives a simulator on this Mac instead, and the owner’s signed-in iPhone SE is booted here. Run agent-device
+  only through `simulator:exec`, from the `apps/mobile` folder of your own worktree; after `simulator:start`, and
+  again whenever a result looks odd, check that `simulator:get --json` shows your session IN_PROGRESS and that the
+  verb’s “Session state” path is under `/Users/expo/`. If it is not, stop: tap nothing, and report.
+- **Never share a session.** The web preview link, the job link, the session id and anything in `.env.eas-simulator`
+  stay out of PR text, comments, commits and kept files (the repository is public). Never open the web preview link
+  on the simulator.
+- **Screenshots** from a cloud run are sample data only, with no account on screen.
+- Sign in with Apple and push stay flagged and are not tested there. No purchase, no outside service, no “Allow”
+  beyond the app’s own prompts.
+
 ## Development previews and the owner’s simulator (added by the lead, 23 December 2026)
 
 The iPhone SE simulator is signed in to the owner’s own account. It is look-only: open `fourcore://dev/...` preview
