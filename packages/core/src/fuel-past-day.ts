@@ -234,10 +234,24 @@ export function writeCheck(day: string, today: string, enabled: boolean, rules: 
   return canChange(day, today, rules) ? "ok" : "closed";
 }
 
-/** The words when a write is refused because the day can no longer be changed. `offer`: a new entry can go to yesterday. */
-export function closedWords(day: string, today: string, offer: boolean): { title: string; body: string } {
-  const name = dayTitle(day, today);
-  return { title: t("fuelPastDay:closed.title"), body: offer ? t("fuelPastDay:closed.offer", { day: name }) : t("fuelPastDay:closed.line", { day: name }) };
+/** A day as a short date, never “Today” or “Yesterday”: “Tue 22 Dec”. */
+export function dayDate(day: string): string {
+  return formatDate(noon(day), { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+}
+
+/**
+ * The words when a write is refused because the day can no longer be changed. `offer`: a new entry can go to the new
+ * yesterday, `move` is its button. Every day is named by its date, never “yesterday”: just after midnight the member
+ * may still think of the day before as today, so “yesterday” would point at the wrong day.
+ */
+export function closedWords(day: string, today: string, offer: boolean): { title: string; body: string; move: string } {
+  const name = dayDate(day);
+  const to = dayDate(previousDay(today));
+  return {
+    title: t("fuelPastDay:closed.title"),
+    body: offer ? t("fuelPastDay:closed.offer", { day: name, to }) : t("fuelPastDay:closed.line", { day: name }),
+    move: t("fuelPastDay:closed.move", { to }),
+  };
 }
 
 // ---------------------------------------------------------------- Which food list a day can be read from

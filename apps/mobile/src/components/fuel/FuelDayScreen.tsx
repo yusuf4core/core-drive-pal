@@ -30,7 +30,7 @@ export function FuelDayScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const profile = useProfile();
   const food = useDayFood(day, today);
-  const { cores, water, refetch, isError } = useDayCores(day, today);
+  const { cores, water, refetch, isError, loading } = useDayCores(day, today);
   const actions = useFuelActions();
   const hintDismissed = useDayHintDismissed();
   const change = useCalorieChanges().data?.findLast((x) => x.date >= previousDay(today, 3));
@@ -76,7 +76,7 @@ export function FuelDayScreen() {
         todayLine={`${longDate()}${profile.data?.goal ? ` · ${goalLabel(profile.data.goal as GoalType)}` : ""}`}
         log={food.log}
         entries={food.entries}
-        loading={food.isPending}
+        loading={loading}
         error={isError}
         water={water.data ?? []}
         targets={cores?.targets ?? null}

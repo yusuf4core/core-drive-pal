@@ -45,17 +45,19 @@
   },
   "plusLog": {
     "today": "Adding to today",
-    "yesterdayInstead": "Add to yesterday instead"
+    "yesterdayInstead": "Add food to yesterday instead"
   },
   "closed": {
     "title": "The day has changed",
-    "offer": "It’s past midnight, so {{day}} can’t be changed now. Add this to yesterday instead?",
+    "offer": "It’s past midnight, so {{day}} can’t be changed now. Add this to {{to}} instead?",
     "line": "It’s past midnight, so {{day}} can’t be changed now. Nothing was changed.",
-    "move": "Add to yesterday",
+    "move": "Add to {{to}}",
     "notNow": "Not now",
     "ok": "OK"
   },
   "preview": {
-    "nothingSaved": "Preview: nothing saved"
+    "nothingSaved": "Preview: nothing saved",
+    "showOffer": "Show the midnight prompt for a new entry",
+    "showLine": "Show the midnight prompt for an edit"
   }
 }

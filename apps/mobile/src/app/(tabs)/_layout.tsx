@@ -13,6 +13,7 @@ import { LogButtonRoom } from "@/ui/log-button-room";
 import { useCustomExerciseSync } from "@/data/library";
 import { useUnreadBadge } from "@/data/chats";
 import { plusLogHref } from "@/lib/fuel-day";
+import { FEATURES } from "@/lib/features";
 
 type Icon = { outline: ImageSourcePropType; light: ImageSourcePropType; dark: ImageSourcePropType };
 
@@ -37,8 +38,6 @@ export default function TabsLayout() {
   // The window's safe area, here outside the tabs: each tab's own safe area also counts the tab bar.
   const insets = useSafeAreaInsets();
   const { logButtonSide } = useDisplay();
-  // + Log knows when it was opened from Fuel (Fuel past day only; "/log" exactly as before with the feature off).
-  const pathname = usePathname();
   const room = { bottom: logButtonListBottom(insets.bottom, Platform.OS === "android" ? "android" : "ios"), side: logButtonSide };
 
   return (
@@ -63,9 +62,16 @@ export default function TabsLayout() {
           {unread ? <NativeTabs.Trigger.Badge>{unread}</NativeTabs.Trigger.Badge> : null}
         </NativeTabs.Trigger>
       </NativeTabs>
-      <LogButton onPress={() => router.push(plusLogHref(pathname))} />
+      {/* Fuel past day: + Log says when it was opened from Fuel. With the feature off, exactly main's button. */}
+      {FEATURES.fuelPastDay ? <PastDayLogButton /> : <LogButton onPress={() => router.push("/log")} />}
     </LogButtonRoom.Provider>
   );
+}
+
+/** + Log with Fuel past day on: reads the path only here, so the tabs layout does no more work than main with it off. */
+function PastDayLogButton() {
+  const pathname = usePathname();
+  return <LogButton onPress={() => router.push(plusLogHref(pathname))} />;
 }
 
 // Native Tabs only separates the search tab, which carries a system Search title. So + Log is its own button

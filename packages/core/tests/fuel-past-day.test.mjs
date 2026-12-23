@@ -169,7 +169,7 @@ describe("which day a log sheet writes to", () => {
   });
 
   it("puts the + Log line up only when + Log is opened from Fuel while Fuel is on yesterday", () => {
-    expect(plusLogPill("2026-12-21", true, TODAY)).toEqual({ text: "Adding to today", action: "Add to yesterday instead", day: "2026-12-21" });
+    expect(plusLogPill("2026-12-21", true, TODAY)).toEqual({ text: "Adding to today", action: "Add food to yesterday instead", day: "2026-12-21" });
     expect(plusLogPill("2026-12-21", false, TODAY)).toBeNull();
     expect(plusLogPill(null, true, TODAY)).toBeNull();
     expect(plusLogPill(TODAY, true, TODAY)).toBeNull();
@@ -218,8 +218,16 @@ describe("the check at the moment of a write", () => {
   });
 
   it("says plainly what happened, and offers yesterday for a new entry", () => {
-    expect(closedWords(Y, "2026-12-23", true)).toEqual({ title: "The day has changed", body: "It’s past midnight, so Mon 21 Dec can’t be changed now. Add this to yesterday instead?" });
+    expect(closedWords(Y, "2026-12-23", true)).toEqual({ title: "The day has changed", body: "It’s past midnight, so Mon 21 Dec can’t be changed now. Add this to Tue 22 Dec instead?", move: "Add to Tue 22 Dec" });
     expect(closedWords(Y, "2026-12-23", false).body).toBe("It’s past midnight, so Mon 21 Dec can’t be changed now. Nothing was changed.");
+  });
+
+  it("names every day by its date, never yesterday, as that word has just changed meaning", () => {
+    // Just after midnight on the 22nd the closed day is the 21st (“yesterday” a minute ago) and the offer is the 22nd.
+    const w = closedWords("2026-12-21", "2026-12-23", true);
+    for (const s of [w.body, w.move]) expect(s).not.toMatch(/yesterday|today/i);
+    expect(closedWords("2026-12-22", "2026-12-24", false).body).toContain("Tue 22 Dec");
+    expect(closedWords("2027-03-27", "2027-03-29", true).move).toBe("Add to Sun 28 Mar");
   });
 });
 

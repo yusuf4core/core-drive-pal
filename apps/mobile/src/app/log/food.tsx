@@ -19,7 +19,7 @@ import { MealChips } from "@/components/fuel/MealChips";
 import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
 import { useFoodLog, useFuelActions, useSavedFoods, useSavedMeals } from "@/data/fuel";
 import { useProfile } from "@/data/queries";
-import { useLogDay, writeAllowed, writeDay } from "@/lib/fuel-day";
+import { useLogDay, useWriteDay, writeAllowed } from "@/lib/fuel-day";
 import { openConfirm } from "@/lib/log-draft";
 import { db } from "@/lib/supabase";
 import { useFormat } from "@/lib/units";
@@ -41,7 +41,7 @@ export default function FoodSheet() {
       <LogDayTag day={day} today={localDateKey()} />
       <SegmentedControl options={[{ value: "search", label: tx("screens:log.food.search") }, { value: "quick", label: tx("screens:log.food.quickAdd") }, { value: "saved", label: tx("screens:log.food.saved") }]} value={tab} onChange={setTab} />
       <MealChips value={meal} onChange={setMeal} />
-      {tab === "search" ? <SearchTab meal={meal} initial={params.q ?? ""} day={day} /> : tab === "quick" ? <QuickAddTab meal={meal} day={day} /> : <SavedTab meal={meal} day={day} />}
+      {tab === "search" ? <SearchTab meal={meal} initial={params.q ?? ""} day={day} /> : tab === "quick" ? <QuickAddTab meal={meal} /> : <SavedTab meal={meal} day={day} />}
     </SheetScreen>
   );
 }
@@ -165,8 +165,9 @@ function FoodHit({ hit, onPress }: { hit: Hit; onPress: () => void }) {
 
 // ---------------------------------------------------------------- Quick add: calories, optional macros and name, no food needed
 
-function QuickAddTab({ meal, day }: { meal: MealType; day: string }) {
+function QuickAddTab({ meal }: { meal: MealType }) {
   const toast = useToast();
+  const writeDay = useWriteDay();
   const actions = useFuelActions();
   const [form, setForm] = useState({ name: "", kcal: "", protein: "", carbs: "", fat: "" });
   // The submit count: 0 until the first try, then raised on each, so the same error is said again.
@@ -187,9 +188,9 @@ function QuickAddTab({ meal, day }: { meal: MealType; day: string }) {
       if (actions.logFood([draftToEntry(draft, { id: randomUUID(), date, time: clockTime(new Date()), meal })])) toast(tx("screens:log.food.loggedTo", { label }));
       router.dismissAll();
     };
-    // Fuel past day: if midnight closed the sheet's day while it was open, it offers what is now yesterday instead.
-    // With the feature off, today as read now, as on main.
-    const date = writeDay(day);
+    // Fuel past day: a sheet opened for yesterday keeps that day, and if midnight closed it while the sheet was open,
+    // it offers the new yesterday instead. A sheet opened for today writes today as read now, as on main.
+    const date = writeDay();
     if (writeAllowed(date, log)) log(date);
   };
   const numeric = { keyboardType: "decimal-pad" as const, returnKeyType: "next" as const };

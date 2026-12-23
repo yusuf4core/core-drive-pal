@@ -10,24 +10,30 @@
 //   sheetFood     yesterday, with Fuel's own Add open: the food sheet's “Adding to yesterday” tag
 //   sheetPlusLog  yesterday, with + Log open: “Adding to today” and “Add to yesterday instead”
 // The two sheets are app/dev/fuel-past-day-sheet.tsx, opened over this made-up Fuel.
+//   failed        yesterday that did not load: the error with Try again, no figures, nothing to tap
+//   loading       yesterday on its way: the skeleton, no figures, nothing to tap
+//   midnight      yesterday, with buttons that raise the alerts shown when midnight closes a day mid-sheet (the
+//                 new-entry one opens by itself): a sheet opened on Mon 21 Dec, saved at 00:01 on Wed 23 Dec
 // Add &hint=off to hide the tip.
 import { longDate } from "@4core/core/data";
 import { stepDay } from "@4core/core/fuel-past-day";
 import { goalLabel } from "@4core/core/goals";
 import type { LogEntry } from "@4core/core/log";
 import { Redirect, router, Stack, useLocalSearchParams, type Href } from "expo-router";
-import { Platform } from "react-native";
+import { Platform, View } from "react-native";
 import { useEffect, useState } from "react";
 import { FuelDayLayout, type DayWater } from "@/components/fuel/FuelDayLayout";
 import { t } from "@/lib/i18n";
-import { fonts, Screen, useColours, useToast } from "@/ui";
+import { showClosedAlert } from "@/lib/fuel-day";
+import { Button, fonts, Screen, space, useColours, useToast } from "@/ui";
 
-type PreviewView = "today" | "yesterday" | "empty" | "older" | "olderEmpty" | "sheetFood" | "sheetPlusLog";
-const VIEWS: PreviewView[] = ["today", "yesterday", "empty", "older", "olderEmpty", "sheetFood", "sheetPlusLog"];
+type PreviewView = "today" | "yesterday" | "empty" | "older" | "olderEmpty" | "sheetFood" | "sheetPlusLog" | "failed" | "loading" | "midnight";
+const VIEWS: PreviewView[] = ["today", "yesterday", "empty", "older", "olderEmpty", "sheetFood", "sheetPlusLog", "failed", "loading", "midnight"];
 
 const TODAY = "2026-12-22";
 const YESTERDAY = "2026-12-21";
 const WEEK_BACK = "2026-12-15";
+const AFTER_MIDNIGHT = "2026-12-23";
 const ZERO = { kcal: 0, protein: 0, carbs: 0, sugar: 0, fat: 0, satFat: 0, fibre: 0, sodium: 0, potassium: 0, caffeine: 0, creatine: 0 };
 const food = (id: string, date: string, meal: LogEntry["meal"], time: string, name: string, kcal: number, protein: number, carbs: number, fat: number, caffeine = 0): LogEntry => ({ id, date, time, meal, kind: "food", name, servingLabel: "1 serving", qty: 1, nutrients: { ...ZERO, kcal, protein, carbs, fat, caffeine }, source: "search", pts: 0 });
 const glass = (id: string, date: string, time: string, ml: number): DayWater => ({ id, amount_ml: ml, logged_at: `${date}T${time}:00` });
@@ -44,7 +50,7 @@ const LOG: LogEntry[] = [
 const WATER: DayWater[] = [glass("a", TODAY, "09:00", 500), glass("b", TODAY, "12:45", 250), glass("c", YESTERDAY, "10:00", 500), glass("d", YESTERDAY, "15:30", 500), glass("e", WEEK_BACK, "11:00", 750)];
 const TARGETS = { kcal: 2400, protein: 140, carbs: 290, fat: 75, waterMl: 2500 };
 
-const START: Record<PreviewView, string> = { today: TODAY, yesterday: YESTERDAY, empty: YESTERDAY, older: WEEK_BACK, olderEmpty: WEEK_BACK, sheetFood: YESTERDAY, sheetPlusLog: YESTERDAY };
+const START: Record<PreviewView, string> = { today: TODAY, yesterday: YESTERDAY, empty: YESTERDAY, older: WEEK_BACK, olderEmpty: WEEK_BACK, sheetFood: YESTERDAY, sheetPlusLog: YESTERDAY, failed: YESTERDAY, loading: YESTERDAY, midnight: YESTERDAY };
 
 export default function FuelPastDayPreview() {
   const params = useLocalSearchParams<{ view?: string; hint?: string }>();
@@ -60,6 +66,14 @@ function Preview({ view, tip }: { view: PreviewView; tip: boolean }) {
   const c = useColours();
   const ios = Platform.OS === "ios";
   // The sheet views open their sheet over this made-up Fuel.
+  // The midnight case: a sheet opened on yesterday (the 21st), saved after the next midnight (the 23rd).
+  const offer = () => showClosedAlert(YESTERDAY, AFTER_MIDNIGHT, () => toast(t("fuelPastDay:preview.nothingSaved")));
+  const line = () => showClosedAlert(YESTERDAY, AFTER_MIDNIGHT);
+  useEffect(() => {
+    if (view !== "midnight") return;
+    const timer = setTimeout(offer, 900);
+    return () => clearTimeout(timer);
+  }, [view]);
   useEffect(() => {
     if (view !== "sheetFood" && view !== "sheetPlusLog") return;
     const timer = setTimeout(() => router.push(`/dev/fuel-past-day-sheet?view=${view === "sheetFood" ? "food" : "plusLog"}` as Href), 600);
@@ -77,6 +91,12 @@ function Preview({ view, tip }: { view: PreviewView; tip: boolean }) {
 
   return (
     <Screen nativeHeader logButton>
+      {view === "midnight" ? (
+        <View style={{ gap: space.sm }}>
+          <Button label={t("fuelPastDay:preview.showOffer")} onPress={offer} />
+          <Button label={t("fuelPastDay:preview.showLine")} onPress={line} variant="secondary" />
+        </View>
+      ) : null}
       {header}
       <FuelDayLayout
         day={day}
@@ -84,7 +104,8 @@ function Preview({ view, tip }: { view: PreviewView; tip: boolean }) {
         todayLine={`${longDate(new Date(2026, 11, 22, 12))} · ${goalLabel("build")}`}
         log={LOG}
         entries={entries}
-        loading={false}
+        loading={view === "loading" && day === START[view]}
+        error={view === "failed" && day === START[view]}
         water={water}
         targets={TARGETS}
         hint={hint}

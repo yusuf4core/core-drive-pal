@@ -45,12 +45,13 @@ describe("Fuel with the day selector flag off", () => {
 
   test("a date parameter can never move a log sheet's write off today", () => {
     const lib = read("src/lib/fuel-day.ts");
-    // useLogDay reads the date through logDay with the flag, and with the flag off returns today as each render reads it.
-    expect(lib).toContain("const [frozen] = useState(() => logDay(date, localDateKey(), FEATURES.fuelPastDay));");
-    expect(lib).toContain("return FEATURES.fuelPastDay ? frozen : localDateKey();");
-    // Quick add writes to today as read at the moment of the write, as on main.
-    expect(lib).toContain("return FEATURES.fuelPastDay ? day : localDateKey();");
-    expect(read("src/app/log/food.tsx")).toContain("const date = writeDay(day);");
+    // The sheet's day is read through logDay with the flag, and with the flag off there is no earlier day at all.
+    expect(lib).toContain("const day = logDay(date, today, FEATURES.fuelPastDay);");
+    expect(lib).toContain("return FEATURES.fuelPastDay ? frozen : null;");
+    // useLogDay is then today as each render reads it, and Quick add today as read at the moment of the write, as on main.
+    expect(lib).toContain("return useSheetPastDay() ?? localDateKey();");
+    expect(lib).toContain("return () => past ?? localDateKey();");
+    expect(read("src/app/log/food.tsx")).toContain("const date = writeDay();");
   });
 
   test("every write goes ahead with the flag off: the midnight check is the feature's only", () => {
@@ -63,14 +64,23 @@ describe("Fuel with the day selector flag off", () => {
     const lib = read("src/lib/fuel-day.ts");
     expect(lib).toContain("return FEATURES.fuelPastDay ? stored : null;");
     expect(lib).toContain('return FEATURES.fuelPastDay && pathname === "/fuel" ? { pathname: "/log", params: { from: "fuel" } } : "/log";');
+    // The tabs layout reads the path only with the flag on; off, it renders main's button and nothing more.
+    const tabs = read("src/app/(tabs)/_layout.tsx");
+    expect(tabs).toContain('{FEATURES.fuelPastDay ? <PastDayLogButton /> : <LogButton onPress={() => router.push("/log")} />}');
+    expect(body(tabs, "export default function TabsLayout() {")).not.toContain("usePathname");
   });
 
   test("no sheet shows a day tag with the flag off", () => {
     expect(read("src/components/fuel/DaySelector.tsx")).toContain("const label = FEATURES.fuelPastDay ? logToLabel(day, today, mode) : null;");
   });
 
-  test("after a write, main's refresh runs unless the flag is on", () => {
-    expect(read("src/data/fuel.ts")).toContain("if (FEATURES.fuelPastDay && day) {");
+  test("after a write, main's refresh runs unless it is a Fuel past-day write", () => {
+    const data = read("src/data/fuel.ts");
+    expect(data).toContain("if (FEATURES.fuelPastDay && day && day !== today) {");
+    // Main's broad refresh (every Fuel query, the metrics screen's days included) follows for every other write.
+    expect(data).toMatch(/if \(FEATURES\.fuelPastDay && day && day !== today\) \{[^]*?return;\s*\}\s*await Promise\.allSettled\(\[client\.invalidateQueries\(\{ queryKey: \[uid, "fuel"\] \}\), client\.invalidateQueries\(\{ queryKey: queryKeys\.gameState\(uid\) \}\)\]\);/);
+    // A past-day write refreshes the metrics screen too.
+    expect(data).toContain('client.invalidateQueries({ queryKey: [uid, "fuel", "metric-days"] }),');
   });
 
   test("the shared pieces keep main's behaviour when the new options are left out", () => {
@@ -113,7 +123,23 @@ describe("Fuel with the day selector flag on", () => {
 
   test("a change to yesterday saves yesterday's row the way today's is saved, worked out for that day", () => {
     const data = read("src/data/fuel.ts");
-    expect(data).toContain("if (day !== today && canChange(day, today)) await refreshDayProgress(client, uid, day);");
+    // Inside the branch taken only for a write to an earlier day, and only while that day can still be changed.
+    expect(data).toMatch(/if \(FEATURES\.fuelPastDay && day && day !== today\) \{[^]*?if \(canChange\(day, today\)\) await refreshDayProgress\(client, uid, day\);/);
     expect(data).toMatch(/async function refreshDayProgress[^]*?const at = new Date\(y, m - 1, d, 12\);[^]*?day,\s*at,\s*\);[^]*?await saveDailyProgress\(db, day, cores\);/);
+  });
+
+  test("every write is checked at the moment it is made", () => {
+    const data = read("src/data/fuel.ts");
+    // Without these an edit opened on yesterday at 23:59 and saved after midnight writes the day before yesterday.
+    expect(data).toMatch(/updateFood: \(entry: LogEntry\) => \{\s*if \(!ok\(entry\.date\)\) return false;/);
+    expect(data).toMatch(/logFood: \(entries: LogEntry\[\], ownFoods: OwnFood\[\] = \[\]\) => \{\s*if \(!ok\(\.\.\.new Set\(entries\.map\(\(e\) => e\.date\)\)\)\) return false;/);
+    expect(data).toMatch(/removeFood: \(entry: LogEntry\) => \{\s*if \(!ok\(entry\.date\)\) return false;/);
+    expect(data).toMatch(/removeWater: \(row: WaterRow\) => \{\s*if \(!ok\(row\.logged_on\)\) return false;/);
+    expect(data).toMatch(/addWater: \(ml: number, day\?: string\) => \{\s*if \(day !== undefined && !ok\(day\)\) return false;/);
+    expect(data).toContain("const ok = (...days: string[]) => days.every((d) => writeAllowed(d));");
+    // The confirm sheet checks a new entry before writing, so it can offer the new yesterday.
+    const confirm = read("src/app/log/confirm.tsx");
+    expect(confirm).toContain("if (writeAllowed(pending.date, add)) add(pending.date);");
+    expect(confirm).toContain("if (actions.updateFood(entry)) toast(");
   });
 });

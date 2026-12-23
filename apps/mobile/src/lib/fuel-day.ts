@@ -80,41 +80,64 @@ export function useFuelPickedDay(): string | null {
 }
 
 /**
- * The day a log sheet writes to: its `date` route parameter when that is a day that can be changed, else today. Read
- * once when the sheet opens, so midnight never quietly moves a half-filled sheet to another day: the write is checked
- * again instead (writeAllowed).
+ * The earlier day a log sheet was opened for (its `date` route parameter, when that day can be changed), read once when
+ * the sheet opens, so midnight never quietly moves a half-filled sheet to another day: the write is checked again
+ * instead (writeAllowed). Null for a sheet opened for today, and always with the feature off.
  */
-export function useLogDay(): string {
+function useSheetPastDay(): string | null {
   const { date } = useLocalSearchParams<{ date?: string }>();
-  const [frozen] = useState(() => logDay(date, localDateKey(), FEATURES.fuelPastDay));
-  // With the feature off, today as each render reads it, exactly as the sheets did on main.
-  return FEATURES.fuelPastDay ? frozen : localDateKey();
+  const [frozen] = useState(() => {
+    const today = localDateKey();
+    const day = logDay(date, today, FEATURES.fuelPastDay);
+    return day === today ? null : day;
+  });
+  return FEATURES.fuelPastDay ? frozen : null;
 }
 
-/** For a write made straight from a sheet (Quick add): the sheet's day, or with the feature off today as read now, as on main. */
-export function writeDay(day: string): string {
-  return FEATURES.fuelPastDay ? day : localDateKey();
+/**
+ * The day a log sheet writes to: the earlier day it was opened for, else today as each render reads it, exactly as the
+ * sheets did on main.
+ */
+export function useLogDay(): string {
+  return useSheetPastDay() ?? localDateKey();
+}
+
+/**
+ * For a write made straight from a sheet (Quick add): the earlier day it was opened for, else today as read at the
+ * moment of the write, as on main (a today sheet saved after midnight writes to the new today).
+ */
+export function useWriteDay(): () => string {
+  const past = useSheetPastDay();
+  return () => past ?? localDateKey();
 }
 
 // ---------------------------------------------------------------- At the moment of a write
+
+/**
+ * The alert when a write is refused at midnight. Every day in it is named by its date (closedWords in core). With
+ * `moveTo`, a new entry is offered to the new yesterday.
+ */
+export function showClosedAlert(day: string, today: string, moveTo?: (to: string) => void): void {
+  const words = closedWords(day, today, moveTo !== undefined);
+  if (moveTo) {
+    Alert.alert(words.title, words.body, [
+      { text: t("fuelPastDay:closed.notNow"), style: "cancel" },
+      { text: words.move, onPress: () => moveTo(previousDay(today)) },
+    ]);
+  } else {
+    Alert.alert(words.title, words.body, [{ text: t("fuelPastDay:closed.ok") }]);
+  }
+}
 
 /**
  * Before a write to `day`: true when it may go ahead (always with the feature off). If midnight has passed and the day
  * can no longer be changed, nothing is written and the member is told. With `moveTo`, a new entry is offered to what is
  * now yesterday instead.
  */
-export function writeAllowed(day: string, moveTo?: (yesterday: string) => void): boolean {
+export function writeAllowed(day: string, moveTo?: (to: string) => void): boolean {
   const today = localDateKey();
   if (writeCheck(day, today, FEATURES.fuelPastDay) === "ok") return true;
-  const words = closedWords(day, today, moveTo !== undefined);
-  if (moveTo) {
-    Alert.alert(words.title, words.body, [
-      { text: t("fuelPastDay:closed.notNow"), style: "cancel" },
-      { text: t("fuelPastDay:closed.move"), onPress: () => moveTo(previousDay(today)) },
-    ]);
-  } else {
-    Alert.alert(words.title, words.body, [{ text: t("fuelPastDay:closed.ok") }]);
-  }
+  showClosedAlert(day, today, moveTo);
   return false;
 }
 

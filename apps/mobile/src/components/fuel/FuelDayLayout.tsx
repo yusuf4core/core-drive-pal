@@ -74,6 +74,9 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
   const isToday = view.today;
   const editable = view.editable;
   const readOnlyTap = () => on.readOnlyTap(dayLine(day, today) ?? "");
+  // The day's figures, and anything that writes to it, only once the day has loaded: never zeros for a day that failed
+  // or is still on its way.
+  const ready = !loading && !error;
   // At the largest text sizes the bars need the card’s full width, so they go below the ring.
   const stackTargets = useWindowDimensions().fontScale >= 1.35;
 
@@ -98,141 +101,148 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
     <>
       <DaySelector day={day} today={today} todayLine={todayLine} onChange={on.pickDay} onStep={on.step} hint={hint} onDismissHint={on.dismissHint} />
 
-      <View style={{ gap: space.lg }}>
-        {/* The targets card stays in place when the day changes: the ring moves to the new figure as it does on main. */}
-        <Card style={{ gap: space.lg }}>
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md }}>
-            <Text variant="heading" style={{ flexShrink: 1 }}>{t("screens:tabs.fuel.dailyTargets")}</Text>
-            {/* Edit changes today's targets, so it is on today only. */}
-            {view.editTargets ? (
-              <Pressable onPress={on.editTargets} accessibilityRole="link" accessibilityLabel={t("screens:tabs.fuel.editDailyTargets")} hitSlop={10} style={({ pressed }) => [{ minHeight: 32, justifyContent: "center" }, pressed && { opacity: 0.6 }]}>
-                <Text variant="label" tone="accent">{t("screens:tabs.fuel.edit")}</Text>
-              </Pressable>
-            ) : null}
-          </View>
-          {targets ? (
-            <View style={stackTargets ? { alignItems: "center", gap: space.xl } : { flexDirection: "row", alignItems: "center", gap: space.lg }}>
-              <CalorieRing eaten={summary.total.kcal} target={targets.kcal} size={stackTargets ? 184 : 156} {...(isToday ? {} : { pastDay: dayTitle(day, today) })} />
-              <View onLayout={macroRows.onLayout} style={stackTargets ? { alignSelf: "stretch", gap: space.md } : { flex: 1, minWidth: 0, gap: space.md }}>
-                {macros.map((m) => (
-                  <MacroBar key={m.label} label={m.label} value={m.value} target={m.target} colour={m.colour} stacked={macroRows.stacked} />
-                ))}
+      {ready ? (
+        <View style={{ gap: space.lg }}>
+          {/* The targets card stays in place when the day changes: the ring moves to the new figure as it does on main. */}
+          <Card style={{ gap: space.lg }}>
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md }}>
+              <Text variant="heading" style={{ flexShrink: 1 }}>{t("screens:tabs.fuel.dailyTargets")}</Text>
+              {/* Edit changes today's targets, so it is on today only. */}
+              {view.editTargets ? (
+                <Pressable onPress={on.editTargets} accessibilityRole="link" accessibilityLabel={t("screens:tabs.fuel.editDailyTargets")} hitSlop={10} style={({ pressed }) => [{ minHeight: 32, justifyContent: "center" }, pressed && { opacity: 0.6 }]}>
+                  <Text variant="label" tone="accent">{t("screens:tabs.fuel.edit")}</Text>
+                </Pressable>
+              ) : null}
+            </View>
+            {targets ? (
+              <View style={stackTargets ? { alignItems: "center", gap: space.xl } : { flexDirection: "row", alignItems: "center", gap: space.lg }}>
+                <CalorieRing eaten={summary.total.kcal} target={targets.kcal} size={stackTargets ? 184 : 156} {...(isToday ? {} : { pastDay: dayTitle(day, today) })} />
+                <View onLayout={macroRows.onLayout} style={stackTargets ? { alignSelf: "stretch", gap: space.md } : { flex: 1, minWidth: 0, gap: space.md }}>
+                  {macros.map((m) => (
+                    <MacroBar key={m.label} label={m.label} value={m.value} target={m.target} colour={m.colour} stacked={macroRows.stacked} />
+                  ))}
+                </View>
               </View>
-            </View>
-          ) : null}
-          {targets ? (
-            <View style={{ gap: space.xs }}>
-              {/* “Over by” is a note for today only: an earlier day is never told what it went over by. */}
-              {view.overNote ? <EnergyOverNote kcal={summary.total.kcal} kcalTarget={targets.kcal} /> : null}
-              <Text variant="caption" tone="muted">{isToday ? ENERGY_FILLS() : t("fuelPastDay:targetsNote")}</Text>
-            </View>
-          ) : null}
-          {isToday && change ? <Text variant="caption" tone="muted">{change}</Text> : null}
-        </Card>
-      </View>
+            ) : null}
+            {targets ? (
+              <View style={{ gap: space.xs }}>
+                {/* “Over by” is a note for today only: an earlier day is never told what it went over by. */}
+                {view.overNote ? <EnergyOverNote kcal={summary.total.kcal} kcalTarget={targets.kcal} /> : null}
+                <Text variant="caption" tone="muted">{isToday ? ENERGY_FILLS() : t("fuelPastDay:targetsNote")}</Text>
+              </View>
+            ) : null}
+            {isToday && change ? <Text variant="caption" tone="muted">{change}</Text> : null}
+          </Card>
+        </View>
+      ) : null}
 
       {/* Only the meals and water cross-fade when the day changes, so they read as a new day. Still with Reduce Motion. */}
       <Animated.View key={day} entering={still ? undefined : FadeIn.duration(duration.small).easing(ease.out)} style={{ gap: space.lg }}>
-        <SectionLabel right={summary.count > 0 ? <Text variant="caption" tone="muted">{t("screens:tabs.fuel.itemCount", { count: summary.count })}</Text> : undefined}>{isToday ? t("screens:tabs.fuel.todaySMeals") : mealsHeading(day, today)}</SectionLabel>
+        {/* Not loaded: the error with Try again, or the skeleton, in place of the day's figures and every button. */}
         {error && !loading ? <EmptyState title={t("fuelPastDay:loadFailed.title")} body={t("fuelPastDay:loadFailed.body")} action={{ label: t("fuelPastDay:loadFailed.retry"), onPress: on.retry }} /> : null}
-        {summary.count === 0 && !loading && !error ? <Text tone="muted">{isToday ? t("screens:tabs.fuel.nothingLoggedYetAddYour") : emptyLine(day, today)}</Text> : null}
         {loading ? <MealsSkeleton /> : null}
-        {loading || error ? null : summary.slots.map((s) => {
-          const hadYesterday = isToday && slotEntries(log, previousDay(today), s.slot).length > 0;
-          // A day that can only be looked at shows its meals that had anything, with nothing to tap.
-          if (!editable && s.entries.length === 0) return null;
-          return (
-            <Card key={s.slot} style={{ gap: space.md, padding: space.lg }}>
-              <MealHeader
-                title={s.label}
-                summary={mealSummary(s)}
-                heading={
-                  <View accessible accessibilityRole="header" accessibilityLabel={t("screens:tabs.fuel.mealHeading", { label: s.label, value: s.entries.length ? (fmt.hidden ? itemsText(s.entries.length) : t("screens:tabs.fuel.energyProtein", { energy: fmt.energy(s.kcal), protein: fmtGrams(s.protein) })) : t("screens:tabs.fuel.nothingLogged") })} style={{ flexGrow: 1, flexShrink: 1, minWidth: 0 }}>
-                    <Text variant="heading">{s.label}</Text>
-                    <Text variant="caption" tone="muted">{mealSummary(s)}</Text>
-                  </View>
-                }
-                buttons={
-                  editable ? (
-                    <>
-                      <Pressable onPress={() => on.menu(s)} accessibilityRole="button" accessibilityLabel={t("screens:tabs.fuel.options", { label: s.label })} hitSlop={6} style={({ pressed }) => [{ width: 44, height: 44, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" }, pressed && { backgroundColor: c.pressed }]}>
-                        <Ellipsis size={22} color={c.textMuted} />
-                      </Pressable>
-                      <Pressable onPress={() => on.add(s)} accessibilityRole="button" accessibilityLabel={t("screens:tabs.fuel.addTo", { label: s.label })} style={({ pressed }) => [{ minHeight: touch, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
-                        <Plus size={16} color={c.text} />
-                        <Text variant="label">{t("screens:tabs.fuel.add")}</Text>
-                      </Pressable>
-                    </>
-                  ) : null
-                }
-              />
-              <ListItems>
-                {s.entries.map((e) => (
-                  <ListItem key={e.id}>
-                    {editable ? <FoodRow entry={e} onEdit={() => on.edit(e)} onDelete={() => on.remove(e)} /> : <ReadOnly onTap={readOnlyTap}><FoodRow entry={e} onEdit={readOnlyTap} onDelete={readOnlyTap} readOnly /></ReadOnly>}
-                  </ListItem>
-                ))}
-              </ListItems>
-              {hadYesterday ? (
-                <Pressable onPress={() => on.copyYesterday(s)} accessibilityRole="button" style={({ pressed }) => [{ alignSelf: "flex-start", minHeight: touch, justifyContent: "center", paddingHorizontal: space.xs }, pressed && { opacity: 0.6 }]}>
-                  <Text variant="label" tone="accent">{t("screens:tabs.fuel.copyFromYesterday")}</Text>
-                </Pressable>
-              ) : null}
-            </Card>
-          );
-        })}
+        {ready ? (
+          <>
+          <SectionLabel right={summary.count > 0 ? <Text variant="caption" tone="muted">{t("screens:tabs.fuel.itemCount", { count: summary.count })}</Text> : undefined}>{isToday ? t("screens:tabs.fuel.todaySMeals") : mealsHeading(day, today)}</SectionLabel>
+          {summary.count === 0 ? <Text tone="muted">{isToday ? t("screens:tabs.fuel.nothingLoggedYetAddYour") : emptyLine(day, today)}</Text> : null}
+          {summary.slots.map((s) => {
+            const hadYesterday = isToday && slotEntries(log, previousDay(today), s.slot).length > 0;
+            // A day that can only be looked at shows its meals that had anything, with nothing to tap.
+            if (!editable && s.entries.length === 0) return null;
+            return (
+              <Card key={s.slot} style={{ gap: space.md, padding: space.lg }}>
+                <MealHeader
+                  title={s.label}
+                  summary={mealSummary(s)}
+                  heading={
+                    <View accessible accessibilityRole="header" accessibilityLabel={t("screens:tabs.fuel.mealHeading", { label: s.label, value: s.entries.length ? (fmt.hidden ? itemsText(s.entries.length) : t("screens:tabs.fuel.energyProtein", { energy: fmt.energy(s.kcal), protein: fmtGrams(s.protein) })) : t("screens:tabs.fuel.nothingLogged") })} style={{ flexGrow: 1, flexShrink: 1, minWidth: 0 }}>
+                      <Text variant="heading">{s.label}</Text>
+                      <Text variant="caption" tone="muted">{mealSummary(s)}</Text>
+                    </View>
+                  }
+                  buttons={
+                    editable ? (
+                      <>
+                        <Pressable onPress={() => on.menu(s)} accessibilityRole="button" accessibilityLabel={t("screens:tabs.fuel.options", { label: s.label })} hitSlop={6} style={({ pressed }) => [{ width: 44, height: 44, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" }, pressed && { backgroundColor: c.pressed }]}>
+                          <Ellipsis size={22} color={c.textMuted} />
+                        </Pressable>
+                        <Pressable onPress={() => on.add(s)} accessibilityRole="button" accessibilityLabel={t("screens:tabs.fuel.addTo", { label: s.label })} style={({ pressed }) => [{ minHeight: touch, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
+                          <Plus size={16} color={c.text} />
+                          <Text variant="label">{t("screens:tabs.fuel.add")}</Text>
+                        </Pressable>
+                      </>
+                    ) : null
+                  }
+                />
+                <ListItems>
+                  {s.entries.map((e) => (
+                    <ListItem key={e.id}>
+                      {editable ? <FoodRow entry={e} onEdit={() => on.edit(e)} onDelete={() => on.remove(e)} /> : <ReadOnly onTap={readOnlyTap}><FoodRow entry={e} onEdit={readOnlyTap} onDelete={readOnlyTap} readOnly /></ReadOnly>}
+                    </ListItem>
+                  ))}
+                </ListItems>
+                {hadYesterday ? (
+                  <Pressable onPress={() => on.copyYesterday(s)} accessibilityRole="button" style={({ pressed }) => [{ alignSelf: "flex-start", minHeight: touch, justifyContent: "center", paddingHorizontal: space.xs }, pressed && { opacity: 0.6 }]}>
+                    <Text variant="label" tone="accent">{t("screens:tabs.fuel.copyFromYesterday")}</Text>
+                  </Pressable>
+                ) : null}
+              </Card>
+            );
+          })}
 
-        <Card style={{ gap: space.md }}>
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-              <Droplet size={18} color={c.core.hydration} />
-              <Text variant="heading">{t("screens:tabs.fuel.water")}</Text>
-            </View>
-            <Text variant="label" tone="accent">{t("screens:tabs.fuel.ofTarget", { waterPct: Math.floor(waterPct) })}</Text>
-          </View>
-          <Text variant="title">{fmt.liquidTotal(hydrationTotal)} <Text variant="caption" tone="muted">/ {fmt.liquidTotal(targets?.waterMl ?? 0)}</Text></Text>
-          <Bar pct={waterPct} colour={c.core.hydration} />
-          {editable ? (
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-              <WaterButton label={t("screens:tabs.fuel.n250Ml")} onPress={() => on.addWater(250)} />
-              <WaterButton label={t("screens:tabs.fuel.n500Ml")} onPress={() => on.addWater(500)} />
-              <WaterButton label={t("screens:tabs.fuel.custom")} onPress={on.customWater} />
-            </View>
-          ) : null}
-          {canMl > 0 ? <Text variant="caption" tone="muted">{t("screens:tabs.fuel.includesMlFrom4coreCans", { canMl })}</Text> : null}
-          {drinks.length ? (
-            <View style={{ gap: space.sm }}>
-              {/* The caffeine warning speaks about today, so an earlier day shows the total only, never in red. */}
-              <SectionLabel right={<Text variant="caption" tone={view.caffeineWarning && caffeine >= 300 ? "danger" : "muted"}>{t("screens:tabs.fuel.n400MgCaffeine", { caffeine: fmtInt(caffeine) })}</Text>}>{t("screens:tabs.fuel.drinks")}</SectionLabel>
-              <ListItems>
-                {drinks.map((e) => (
-                  <ListItem key={e.id}>
-                    {editable ? <FoodRow entry={e} onEdit={() => on.edit(e)} onDelete={() => on.remove(e)} /> : <ReadOnly onTap={readOnlyTap}><FoodRow entry={e} onEdit={readOnlyTap} onDelete={readOnlyTap} readOnly /></ReadOnly>}
-                  </ListItem>
-                ))}
-              </ListItems>
-              {view.caffeineWarning && caffeine >= 300 ? <Text variant="caption" tone="danger">{caffeineState(caffeine).msg}</Text> : null}
-            </View>
-          ) : null}
-          {water.length ? (
-            <View style={{ gap: space.sm }}>
-              {editable ? <Text variant="caption" tone="muted">{t("screens:tabs.fuel.tapAGlassToRemove")}</Text> : null}
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-                {water.map((w) => {
-                  const label = t("screens:tabs.fuel.ml", { amount_ml: w.amount_ml, localeTimeString: new Date(w.logged_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) });
-                  // On a day that can only be looked at a glass is plain text, not a chip that looks tappable.
-                  return editable ? (
-                    <Chip key={w.id} label={label} onPress={() => on.removeWater(w)} />
-                  ) : (
-                    <ReadOnly key={w.id} onTap={readOnlyTap}>
-                      <Text variant="caption" tone="muted">{label}</Text>
-                    </ReadOnly>
-                  );
-                })}
+          <Card style={{ gap: space.md }}>
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+                <Droplet size={18} color={c.core.hydration} />
+                <Text variant="heading">{t("screens:tabs.fuel.water")}</Text>
               </View>
+              <Text variant="label" tone="accent">{t("screens:tabs.fuel.ofTarget", { waterPct: Math.floor(waterPct) })}</Text>
             </View>
-          ) : null}
-        </Card>
+            <Text variant="title">{fmt.liquidTotal(hydrationTotal)} <Text variant="caption" tone="muted">/ {fmt.liquidTotal(targets?.waterMl ?? 0)}</Text></Text>
+            <Bar pct={waterPct} colour={c.core.hydration} />
+            {editable ? (
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+                <WaterButton label={t("screens:tabs.fuel.n250Ml")} onPress={() => on.addWater(250)} />
+                <WaterButton label={t("screens:tabs.fuel.n500Ml")} onPress={() => on.addWater(500)} />
+                <WaterButton label={t("screens:tabs.fuel.custom")} onPress={on.customWater} />
+              </View>
+            ) : null}
+            {canMl > 0 ? <Text variant="caption" tone="muted">{t("screens:tabs.fuel.includesMlFrom4coreCans", { canMl })}</Text> : null}
+            {drinks.length ? (
+              <View style={{ gap: space.sm }}>
+                {/* The caffeine warning speaks about today, so an earlier day shows the total only, never in red. */}
+                <SectionLabel right={<Text variant="caption" tone={view.caffeineWarning && caffeine >= 300 ? "danger" : "muted"}>{t("screens:tabs.fuel.n400MgCaffeine", { caffeine: fmtInt(caffeine) })}</Text>}>{t("screens:tabs.fuel.drinks")}</SectionLabel>
+                <ListItems>
+                  {drinks.map((e) => (
+                    <ListItem key={e.id}>
+                      {editable ? <FoodRow entry={e} onEdit={() => on.edit(e)} onDelete={() => on.remove(e)} /> : <ReadOnly onTap={readOnlyTap}><FoodRow entry={e} onEdit={readOnlyTap} onDelete={readOnlyTap} readOnly /></ReadOnly>}
+                    </ListItem>
+                  ))}
+                </ListItems>
+                {view.caffeineWarning && caffeine >= 300 ? <Text variant="caption" tone="danger">{caffeineState(caffeine).msg}</Text> : null}
+              </View>
+            ) : null}
+            {water.length ? (
+              <View style={{ gap: space.sm }}>
+                {editable ? <Text variant="caption" tone="muted">{t("screens:tabs.fuel.tapAGlassToRemove")}</Text> : null}
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+                  {water.map((w) => {
+                    const label = t("screens:tabs.fuel.ml", { amount_ml: w.amount_ml, localeTimeString: new Date(w.logged_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) });
+                    // On a day that can only be looked at a glass is plain text, not a chip that looks tappable.
+                    return editable ? (
+                      <Chip key={w.id} label={label} onPress={() => on.removeWater(w)} />
+                    ) : (
+                      <ReadOnly key={w.id} onTap={readOnlyTap}>
+                        <Text variant="caption" tone="muted">{label}</Text>
+                      </ReadOnly>
+                    );
+                  })}
+                </View>
+              </View>
+            ) : null}
+          </Card>
+          </>
+        ) : null}
 
         {isToday ? footer : null}
       </Animated.View>

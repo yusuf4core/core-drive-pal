@@ -109,10 +109,11 @@ export function LogDayTagView({ label }: { label: string }) {
 export function PlusLogDayLine({ text, action, onPress }: { text: string; action: string; onPress: () => void }) {
   const c = useColours();
   return (
-    <View style={{ borderRadius: radius.inner, backgroundColor: c.accentSoft, paddingHorizontal: space.md, paddingTop: space.md }}>
+    <View style={{ gap: space.xs, borderRadius: radius.inner, backgroundColor: c.accentSoft, paddingHorizontal: space.md, paddingVertical: space.md }}>
+      {/* The statement in the text colour, so the action is the one purple thing on the line. */}
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-        <CalendarDays size={16} color={c.accentText} />
-        <Text variant="label" tone="accent">{text}</Text>
+        <CalendarDays size={16} color={c.text} />
+        <Text variant="label">{text}</Text>
       </View>
       <Pressable
         onPress={() => {
@@ -121,8 +122,9 @@ export function PlusLogDayLine({ text, action, onPress }: { text: string; action
         }}
         accessibilityRole="button"
         accessibilityLabel={action}
-        hitSlop={4}
-        style={({ pressed }) => [{ alignSelf: "flex-start", minHeight: touch, justifyContent: "center", paddingStart: 16 + space.sm }, pressed && { opacity: 0.6 }]}
+        // Compact on the line; the touch area reaches the app's 48 points through the pill's padding.
+        hitSlop={{ top: space.md, bottom: space.md, left: space.sm, right: space.sm }}
+        style={({ pressed }) => [{ alignSelf: "flex-start", paddingStart: 16 + space.sm }, pressed && { opacity: 0.6 }]}
       >
         <Text variant="label" style={{ textDecorationLine: "underline", color: c.accentText }}>{action}</Text>
       </Pressable>

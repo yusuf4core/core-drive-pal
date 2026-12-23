@@ -280,18 +280,21 @@ const withoutId = <T extends { id: string }>(list: T[] | undefined, id: string) 
  * are, and a change to yesterday saves yesterday's row too.
  */
 async function afterWrite(client: QueryClient, uid: string, day?: string) {
-  if (FEATURES.fuelPastDay && day) {
+  const today = localDateKey();
+  // Only a write to an earlier day takes the narrow refresh. Any other write (today's food, water, sleep) refreshes
+  // everything main refreshes, the metrics screen's days included.
+  if (FEATURES.fuelPastDay && day && day !== today) {
     await Promise.allSettled([
       client.invalidateQueries({ queryKey: fuelKeys.food(uid) }),
       client.invalidateQueries({ queryKey: fuelKeys.savedFoods(uid) }),
       client.invalidateQueries({ queryKey: fuelKeys.water(uid, day) }),
       client.invalidateQueries({ queryKey: fuelKeys.sleep(uid, day) }),
       client.invalidateQueries({ queryKey: [uid, "fuel", "food-day", day] }),
+      client.invalidateQueries({ queryKey: [uid, "fuel", "metric-days"] }),
       client.invalidateQueries({ queryKey: queryKeys.gameState(uid) }),
     ]);
     await refreshTodayProgress(client, uid);
-    const today = localDateKey();
-    if (day !== today && canChange(day, today)) await refreshDayProgress(client, uid, day);
+    if (canChange(day, today)) await refreshDayProgress(client, uid, day);
     return;
   }
   await Promise.allSettled([client.invalidateQueries({ queryKey: [uid, "fuel"] }), client.invalidateQueries({ queryKey: queryKeys.gameState(uid) })]);
