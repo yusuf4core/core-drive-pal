@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 11:29 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 11:31 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,14 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 11:31 UTC: #128 fix round at `bf108ab`; code and UX re-stamps started.**
+  - Builder’s [comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7990868139): main
+    merged in; the league row now lands on League every time (`inboxSquadSection` in core, a small section request
+    the Squad screen takes); an accepted friend request reads “You’re now friends with …”. 4,890 tests, CI green,
+    CLEAN. **Not fixed:** the lost first tap on Today (not reproduced, no cause found in the code); a declined
+    request still reads like a request (needs a small `packages/api` read, a follow-up).
+  - Code re-stamp from the code; UX re-stamp on screen with both flags on, queued behind the batch of looks for
+    the novice simulator and the local stack. The UX reviewer also counts lost first taps here and on main.
 - **23 Dec 11:29 UTC: owner list update opened as #139 (docs only); its docs review is running.**
   - [#139](https://github.com/yusuf4core/core-drive-pal/pull/139) at `0ce1833`: the “brought up to date” note
     becomes a table of all eight PRs with their current heads and code checks; new Now lines for #95, #109, #116,
