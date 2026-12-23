@@ -30,7 +30,7 @@ import { liveCores, previousDay, type LiveCores } from "@4core/core/fuel";
 import { ageOn, userProfileFromRow } from "@4core/core/game-replay";
 import type { LogEntry, SavedMeal } from "@4core/core/log";
 import { isTrainingDay, weekRange } from "@4core/core/next-up";
-import { canChange, dayView, loadFailed, recentCovers } from "@4core/core/fuel-past-day";
+import { canChange, dayView, loadFailed, recentCovers, removedFrom, stampAddedLater } from "@4core/core/fuel-past-day";
 import { listDailyProgress, listWorkouts } from "@4core/api";
 import { FEATURES } from "@/lib/features";
 import { writeAllowed } from "@/lib/fuel-day";
@@ -427,10 +427,15 @@ export function useFuelActions() {
   // Fuel past day: every write that carries a day is checked again when it is made (writeAllowed: always yes with the
   // feature off), so midnight passing with a screen or sheet open never writes to a day that can no longer be changed.
   const ok = (...days: string[]) => days.every((d) => writeAllowed(d));
+  // Fuel past day: the toast after a removal from an earlier day names the day. Null for today, and with the flag off.
+  const removedFromDay = (day: string, amount?: string) => (FEATURES.fuelPastDay ? removedFrom(day, localDateKey(), amount) : null);
   return {
     logFood: (entries: LogEntry[], ownFoods: OwnFood[] = []) => {
       if (!ok(...new Set(entries.map((e) => e.date)))) return false;
       crumbSave(t("screens:data.fuel.foodX", { entries: entries.length }));
+      // Fuel past day: food added to an earlier day carries the moment it was added, as its saved row will, so it shows
+      // with no clock time from the start (stampAddedLater in core). Never saved: the row's own created_at is used.
+      if (FEATURES.fuelPastDay) entries = stampAddedLater(entries, localDateKey(), new Date().toISOString());
       addFood.mutate({ uid, entries, ownFoods }, failed(t("screens:data.fuel.saveThat")));
       if (entries.length > 0) void track("log_food");
       haptic.success();
@@ -447,7 +452,7 @@ export function useFuelActions() {
       if (!ok(entry.date)) return false;
       deleteFood.mutate({ uid, entry }, failed(t("screens:data.fuel.removeThat")));
       haptic.warning();
-      toast(t("screens:data.fuel.removedFromFuel"), "default", { action: { label: t("screens:data.fuel.undo"), onPress: () => ok(entry.date) && addFood.mutate({ uid, entries: [entry] }, failed(t("screens:data.fuel.restoreThat"))) } });
+      toast(removedFromDay(entry.date) ?? t("screens:data.fuel.removedFromFuel"), "default", { action: { label: t("screens:data.fuel.undo"), onPress: () => ok(entry.date) && addFood.mutate({ uid, entries: [entry] }, failed(t("screens:data.fuel.restoreThat"))) } });
       return true;
     },
     /** `day`: the day it counts for (Fuel past day); today when left out. */
@@ -466,7 +471,7 @@ export function useFuelActions() {
       if (!ok(row.logged_on)) return false;
       deleteWaterM.mutate({ uid, row }, failed(t("screens:data.fuel.removeThat")));
       haptic.warning();
-      toast(t("screens:data.fuel.removedWater", { amount: fmt.water(row.amount_ml) }), "default", { action: { label: t("screens:data.fuel.undo"), onPress: () => ok(row.logged_on) && addWaterM.mutate({ uid, row }, failed(t("screens:data.fuel.restoreThat"))) } });
+      toast(removedFromDay(row.logged_on, fmt.water(row.amount_ml)) ?? t("screens:data.fuel.removedWater", { amount: fmt.water(row.amount_ml) }), "default", { action: { label: t("screens:data.fuel.undo"), onPress: () => ok(row.logged_on) && addWaterM.mutate({ uid, row }, failed(t("screens:data.fuel.restoreThat"))) } });
       return true;
     },
     /** Saves a food as the member's own (such as a manual entry for an unknown barcode) and returns its FoodItem. */

@@ -2,7 +2,7 @@
 // first-use tip (kept on this phone), the day a log sheet writes to, and the check made at the moment of a write. The
 // rules are packages/core/src/fuel-past-day.ts.
 import { localDateKey } from "@4core/core/data";
-import { backToToday, closedWords, logDay, shownDay, writeCheck } from "@4core/core/fuel-past-day";
+import { backToToday, closedWords, logDay, loggedToToday, shownDay, tabTapToToday, writeCheck } from "@4core/core/fuel-past-day";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useLocalSearchParams, type Href } from "expo-router";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -76,6 +76,56 @@ export function plusLogHref(pathname: string): Href {
 export function useFuelPickedDay(): string | null {
   const stored = useSyncExternalStore(subscribeDay, () => picked);
   return FEATURES.fuelPastDay ? stored : null;
+}
+
+/**
+ * A tap on the Fuel tab (the tabs layout calls this with the feature on only). `focused`: Fuel was already in front,
+ * so it is a second tap: an earlier day goes back to today (tabTapToToday in core). The tab bar's own scroll to the
+ * top happens as before.
+ */
+export function fuelTabTap(focused: boolean): void {
+  if (tabTapToToday(picked, focused)) setPicked(null);
+}
+
+// ---------------------------------------------------------------- + Log opened from Fuel on an earlier day
+
+let viaPlusLog = false;
+const plusListeners = new Set<() => void>();
+const setViaPlusLog = (next: boolean) => {
+  if (next === viaPlusLog) return;
+  viaPlusLog = next;
+  for (const l of plusListeners) l();
+};
+const subscribePlus = (l: () => void) => {
+  plusListeners.add(l);
+  return () => plusListeners.delete(l);
+};
+
+/**
+ * Held by + Log while it says “Adding to today” (opened from Fuel on an earlier day). The sheets it opens stay above
+ * it, so they read it to say the same: a tag, and the toast after logging.
+ */
+export function useHoldPlusLogToday(on: boolean): void {
+  useEffect(() => {
+    if (!on) return;
+    setViaPlusLog(true);
+    return () => setViaPlusLog(false);
+  }, [on]);
+}
+
+/** Whether this sheet was opened from + Log while Fuel showed an earlier day. Always false with the feature off. */
+export function usePlusLogToday(): boolean {
+  const held = useSyncExternalStore(subscribePlus, () => viaPlusLog);
+  return FEATURES.fuelPastDay ? held : false;
+}
+
+/**
+ * The toast after logging food to `day` from a sheet: “Logged to today’s Snacks” when + Log was opened while Fuel
+ * showed an earlier day (Fuel is still on that day), else null for the sheet's own words, as on main.
+ */
+export function useLoggedToToday(): (count: number, label: string, day: string) => string | null {
+  const via = usePlusLogToday();
+  return (count, label, day) => loggedToToday(count, label, via, day, localDateKey());
 }
 
 /**

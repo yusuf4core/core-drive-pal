@@ -1,7 +1,8 @@
 // Fuel's day selector (FEATURES.fuelPastDay, a proposal): step back and forward a day, back to today in one tap, never
 // past today. The rules and words are packages/core/src/fuel-past-day.ts; this only draws them.
 import { t } from "@/lib/i18n";
-import { canStep, dayLine, daySelectorValue, daySubtitle, dayTitle, logToLabel } from "@4core/core/fuel-past-day";
+import { canStep, dayLine, daySelectorValue, daySubtitle, dayTitle, logToLabel, mealHint } from "@4core/core/fuel-past-day";
+import { usePlusLogToday } from "@/lib/fuel-day";
 import { FEATURES } from "@/lib/features";
 import { CalendarDays, X } from "lucide-react-native";
 import { Pressable, useWindowDimensions, View } from "react-native";
@@ -89,8 +90,16 @@ export function DaySelector({ day, today, todayLine, loaded = true, onChange, on
  * yesterday” for an entry already there). Nothing for today, and nothing with the feature off.
  */
 export function LogDayTag({ day, today, mode = "add" }: { day: string; today: string; mode?: "add" | "change" }) {
-  const label = FEATURES.fuelPastDay ? logToLabel(day, today, mode) : null;
+  // From + Log opened while Fuel showed an earlier day, a sheet adding to today says so (usePlusLogToday: off, false).
+  const viaPlusLog = usePlusLogToday();
+  const label = FEATURES.fuelPastDay ? logToLabel(day, today, mode, viaPlusLog) : null;
   return label ? <LogDayTagView label={label} /> : null;
+}
+
+/** Under the meal choices on a food sheet for an earlier day: the meal can be changed. Nothing for today, or flag off. */
+export function PastDayMealHint({ day, today }: { day: string; today: string }) {
+  const hint = FEATURES.fuelPastDay ? mealHint(day, today) : null;
+  return hint ? <Text variant="caption" tone="muted">{hint}</Text> : null;
 }
 
 /** The tag itself, for the preview (app/dev/fuel-past-day-sheet.tsx), which shows it with the feature off. */

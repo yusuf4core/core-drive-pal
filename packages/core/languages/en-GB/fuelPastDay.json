@@ -41,7 +41,8 @@
     "yesterday": "Adding to yesterday",
     "other": "Adding to {{day}}",
     "changeYesterday": "Changing yesterday",
-    "changeOther": "Changing {{day}}"
+    "changeOther": "Changing {{day}}",
+    "today": "Adding to today"
   },
   "plusLog": {
     "today": "Adding to today",
@@ -59,5 +60,16 @@
     "nothingSaved": "Preview: nothing saved",
     "showOffer": "Show the midnight prompt for a new entry",
     "showLine": "Show the midnight prompt for an edit"
+  },
+  "logged": {
+    "today_one": "Logged to today’s {{label}}",
+    "today_other": "Logged {{count}} items to today’s {{label}}"
+  },
+  "mealHint": "Not the right meal? Pick another above.",
+  "removed": {
+    "yesterday": "Removed from yesterday",
+    "other": "Removed from {{day}}",
+    "waterYesterday": "Removed {{amount}} water from yesterday",
+    "waterOther": "Removed {{amount}} water from {{day}}"
   }
 }

@@ -25,6 +25,14 @@ import {
   daySelectorValue,
   dayView,
   logToLabel,
+  addedLater,
+  forgottenMeal,
+  laterLast,
+  loggedToToday,
+  mealHint,
+  removedFrom,
+  stampAddedLater,
+  tabTapToToday,
   mealsHeading,
   plusLogPill,
   recentCovers,
@@ -421,5 +429,82 @@ describe("yesterday's saved row, worked out for yesterday", () => {
     const none = (age) => liveCores({ ...input(age), addImported: false }).targets.kcal;
     expect(liveCores(input(17)).targets.kcal).toBe(none(17));
     expect(liveCores(input(18)).targets.kcal).toBeGreaterThan(none(18));
+  });
+});
+
+describe("something added after its day ended", () => {
+  // Local times (no zone), as the phone reads them.
+  it("is later only when it was added on a day after its own", () => {
+    expect(addedLater("2026-12-21", "2026-12-22T01:30:00")).toBe(true);
+    expect(addedLater("2026-12-21", "2026-12-21T23:59:00")).toBe(false);
+    expect(addedLater("2026-12-21", "2026-12-21T01:30:00")).toBe(false);
+    expect(addedLater(TODAY, "2026-12-22T09:00:00")).toBe(false);
+    expect(addedLater("2026-12-21", undefined)).toBe(false);
+    expect(addedLater("2026-12-21", "soon")).toBe(false);
+  });
+
+  it("comes last, and everything else keeps its order", () => {
+    const rows = [
+      { id: "late", at: "2026-12-22T01:30:00" },
+      { id: "breakfast", at: "2026-12-21T07:50:00" },
+      { id: "dinner", at: "2026-12-21T19:30:00" },
+      { id: "later still", at: "2026-12-22T08:00:00" },
+    ];
+    expect(laterLast(rows, "2026-12-21", (r) => r.at).map((r) => r.id)).toEqual(["breakfast", "dinner", "late", "later still"]);
+    expect(laterLast(rows.slice(1, 3), "2026-12-21", (r) => r.at)).toEqual(rows.slice(1, 3));
+  });
+
+  it("is marked on the phone only for an earlier day, and only once", () => {
+    const now = "2026-12-22T01:30:00.000Z";
+    const entries = [{ id: "y", date: "2026-12-21" }, { id: "t", date: TODAY }, { id: "s", date: "2026-12-21", addedAt: "2026-12-21T19:30:00" }];
+    const stamped = stampAddedLater(entries, TODAY, now);
+    expect(stamped[0]).toEqual({ id: "y", date: "2026-12-21", addedAt: now });
+    expect(stamped[1]).toBe(entries[1]);
+    expect(stamped[2]).toBe(entries[2]);
+  });
+});
+
+describe("sheets and toasts while Fuel shows an earlier day", () => {
+  it("tags a today sheet opened from + Log on an earlier day, and nothing else that adds to today", () => {
+    expect(logToLabel(TODAY, TODAY, "add", true)).toBe("Adding to today");
+    expect(logToLabel(TODAY, TODAY, "add", false)).toBeNull();
+    expect(logToLabel(TODAY, TODAY, "change", true)).toBeNull();
+    expect(logToLabel("2026-12-21", TODAY, "add", true)).toBe("Adding to yesterday");
+  });
+
+  it("says the food went to today after + Log from an earlier day", () => {
+    expect(loggedToToday(1, "Snacks", true, TODAY, TODAY)).toBe("Logged to today’s Snacks");
+    expect(loggedToToday(3, "Lunch", true, TODAY, TODAY)).toBe("Logged 3 items to today’s Lunch");
+    expect(loggedToToday(1, "Snacks", false, TODAY, TODAY)).toBeNull();
+    expect(loggedToToday(1, "Snacks", true, "2026-12-21", TODAY)).toBeNull();
+  });
+
+  it("starts a forgotten item on the first main meal with nothing logged that day", () => {
+    const e = (date, meal) => ({ date, meal });
+    expect(forgottenMeal([e("2026-12-21", "breakfast"), e("2026-12-21", "lunch"), e(TODAY, "dinner")], "2026-12-21")).toBe("dinner");
+    expect(forgottenMeal([e("2026-12-21", "breakfast")], "2026-12-21")).toBe("lunch");
+    expect(forgottenMeal([], "2026-12-21")).toBe("breakfast");
+    expect(forgottenMeal([e("2026-12-21", "breakfast"), e("2026-12-21", "lunch"), e("2026-12-21", "dinner")], "2026-12-21")).toBe("snacks");
+    // Before and after training count as snacks, as Fuel shows them.
+    expect(forgottenMeal([e("2026-12-21", "after-training")], "2026-12-21")).toBe("breakfast");
+  });
+
+  it("shows the meal hint on an earlier day only", () => {
+    expect(mealHint("2026-12-21", TODAY)).toBe("Not the right meal? Pick another above.");
+    expect(mealHint(TODAY, TODAY)).toBeNull();
+  });
+
+  it("names the day something was removed from", () => {
+    expect(removedFrom("2026-12-21", TODAY)).toBe("Removed from yesterday");
+    expect(removedFrom("2026-12-21", TODAY, "250 ml")).toBe("Removed 250 ml water from yesterday");
+    expect(removedFrom("2026-12-19", TODAY)).toBe("Removed from Sat 19 Dec");
+    expect(removedFrom(TODAY, TODAY)).toBeNull();
+    expect(removedFrom(TODAY, TODAY, "250 ml")).toBeNull();
+  });
+
+  it("goes back to today on a second tap of the Fuel tab only", () => {
+    expect(tabTapToToday("2026-12-21", true)).toBe(true);
+    expect(tabTapToToday("2026-12-21", false)).toBe(false);
+    expect(tabTapToToday(null, true)).toBe(false);
   });
 });

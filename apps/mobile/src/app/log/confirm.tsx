@@ -14,7 +14,7 @@ import { DraftEditor } from "@/components/fuel/DraftEditor";
 import { MealChips } from "@/components/fuel/MealChips";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
 import { useFuelActions } from "@/data/fuel";
-import { writeAllowed } from "@/lib/fuel-day";
+import { useLoggedToToday, writeAllowed } from "@/lib/fuel-day";
 import { usePendingLog } from "@/lib/log-draft";
 import { useFormat } from "@/lib/units";
 import { Button, radius, space, Text, useColours, useToast } from "@/ui";
@@ -29,6 +29,7 @@ export default function ConfirmScreen() {
   const toast = useToast();
   const pending = usePendingLog();
   const actions = useFuelActions();
+  const loggedToToday = useLoggedToToday();
   const [drafts, setDrafts] = useState<FoodDraft[]>(pending?.drafts ?? []);
   const [included, setIncluded] = useState<Set<string>>(new Set(pending?.drafts.map((d) => d.key)));
   const [open, setOpen] = useState<string | null>(pending?.drafts.length === 1 ? (pending.drafts[0]?.key ?? null) : null);
@@ -69,7 +70,7 @@ export default function ConfirmScreen() {
         });
         // Checked just before (writeAllowed below), so it is written.
         actions.logFood(entries, ownFoods);
-        toast(t("screens:log.confirm.loggedTo", { count: entries.length, label }));
+        toast(loggedToToday(entries.length, label, date) ?? t("screens:log.confirm.loggedTo", { count: entries.length, label }));
         router.dismissAll();
       };
       // If midnight passed while the sheet was open and its day can no longer be changed, nothing is written: the

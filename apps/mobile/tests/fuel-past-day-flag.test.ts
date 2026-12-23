@@ -10,7 +10,7 @@ import { describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { logDay, plusLogPill, writeCheck } from "@4core/core/fuel-past-day";
+import { logDay, logToLabel, plusLogPill, writeCheck } from "@4core/core/fuel-past-day";
 
 const root = join(import.meta.dir, "..");
 const read = (path: string) => readFileSync(join(root, path), "utf8");
@@ -59,6 +59,26 @@ describe("Fuel with the day selector flag off", () => {
     expect(read("src/lib/fuel-day.ts")).toContain('if (writeCheck(day, today, FEATURES.fuelPastDay) === "ok") return true;');
   });
 
+  test("a tap on a tab is main's with the flag off; with it on a second tap on Fuel goes back to today", () => {
+    const tabs = read("src/app/(tabs)/_layout.tsx");
+    expect(tabs).toContain("screenListeners={FEATURES.fuelPastDay ? pastDayTabListeners : ({ route }) => ({ tabPress: () => crumbTabPress(route.name) })}>");
+    expect(tabs).toMatch(/tabPress: \(\) => \{\s*crumbTabPress\(route\.name\);\s*if \(route\.name === "fuel"\) fuelTabTap\(navigation\.isFocused\(\)\);/);
+    expect(read("src/lib/fuel-day.ts")).toContain("if (tabTapToToday(picked, focused)) setPicked(null);");
+  });
+
+  test("rows keep main's time and toasts keep main's words with the flag off", () => {
+    const row = read("src/components/fuel/FoodRow.tsx");
+    expect(row).toContain("noTime = false");
+    expect(row).toContain('{noTime ? "" : entry.time}');
+    expect(row).toContain("{stacked && !noTime ?");
+    const data = read("src/data/fuel.ts");
+    expect(data).toContain("const removedFromDay = (day: string, amount?: string) => (FEATURES.fuelPastDay ? removedFrom(day, localDateKey(), amount) : null);");
+    expect(data).toContain('toast(removedFromDay(entry.date) ?? t("screens:data.fuel.removedFromFuel"), "default",');
+    expect(data).toContain("if (FEATURES.fuelPastDay) entries = stampAddedLater(entries, localDateKey(), new Date().toISOString());");
+    // The moment a row was saved is read, never written back.
+    expect(read("../../packages/api/src/mappers.ts")).not.toMatch(/created_at: entry/);
+  });
+
   test("+ Log opens as on main and has no day line with the flag off", () => {
     expect(plusLogPill(null, true, "2026-12-22")).toBeNull();
     const lib = read("src/lib/fuel-day.ts");
@@ -71,7 +91,16 @@ describe("Fuel with the day selector flag off", () => {
   });
 
   test("no sheet shows a day tag with the flag off", () => {
-    expect(read("src/components/fuel/DaySelector.tsx")).toContain("const label = FEATURES.fuelPastDay ? logToLabel(day, today, mode) : null;");
+    const selector = read("src/components/fuel/DaySelector.tsx");
+    expect(selector).toContain("const label = FEATURES.fuelPastDay ? logToLabel(day, today, mode, viaPlusLog) : null;");
+    expect(selector).toContain("const hint = FEATURES.fuelPastDay ? mealHint(day, today) : null;");
+    // “Adding to today” from + Log, and its toast, read a store that is false with the flag off.
+    const lib = read("src/lib/fuel-day.ts");
+    expect(lib).toContain("return FEATURES.fuelPastDay ? held : false;");
+    expect(lib).toContain("return (count, label, day) => loggedToToday(count, label, via, day, localDateKey());");
+    expect(logToLabel("2026-12-22", "2026-12-22", "add", false)).toBeNull();
+    expect(read("src/app/log/confirm.tsx")).toContain('toast(loggedToToday(entries.length, label, date) ?? t("screens:log.confirm.loggedTo", { count: entries.length, label }));');
+    expect(read("src/app/log/food.tsx")).toContain('toast(loggedToToday(1, label, date) ?? tx("screens:log.food.loggedTo", { label }));');
   });
 
   test("after a write, main's refresh runs unless it is a Fuel past-day write", () => {
@@ -111,7 +140,7 @@ describe("Fuel with the day selector flag on", () => {
   test("an older day is never editable: rows, glasses and water buttons follow dayView", () => {
     const layout = read("src/components/fuel/FuelDayLayout.tsx");
     expect(layout).toContain("const editable = view.editable;");
-    expect(layout).toContain("{editable ? <FoodRow entry={e} onEdit={() => on.edit(e)} onDelete={() => on.remove(e)} /> : <ReadOnly");
+    expect(layout).toContain("{editable ? <FoodRow entry={e} onEdit={() => on.edit(e)} onDelete={() => on.remove(e)} noTime={addedLater(day, e.addedAt)} /> : <ReadOnly");
     expect(layout).toContain("return editable ? (");
     expect(layout).toMatch(/\{editable \? \(\s*<View style=\{\{ flexDirection: "row", flexWrap: "wrap", gap: space\.sm \}\}>\s*<WaterButton/);
     expect(layout).toContain("{view.editTargets ? (");
@@ -184,6 +213,19 @@ describe("Fuel with the day selector flag on", () => {
     expect(layout).toContain('{load === "failed" ? <EmptyState title={t("fuelPastDay:loadFailed.title")}');
     expect(layout).toContain('{load === "loading" ? <MealsSkeleton /> : null}');
     expect(layout).toContain("loaded={ready}");
+  });
+
+  test("something added after its day ended shows no time and comes last", () => {
+    const layout = read("src/components/fuel/FuelDayLayout.tsx");
+    expect(layout).toContain("{laterLast(s.entries, day, entryAdded).map((e) => (");
+    expect(layout).toContain("{laterLast(water, day, glassAdded).map((w) => {");
+    expect(layout).toContain("const label = addedLater(day, w.logged_at) ? fmt.water(w.amount_ml) :");
+    expect(layout.split("noTime={addedLater(day, e.addedAt)}").length - 1).toBe(4);
+  });
+
+  test("Add food to yesterday instead starts on the meal most likely forgotten", () => {
+    expect(read("src/app/log/index.tsx")).toContain("params: { meal: forgottenMeal(food.data ?? [], pill.day), date: pill.day }");
+    expect(read("src/app/log/index.tsx")).toContain("useHoldPlusLogToday(pill !== null);");
   });
 
   test("the day's line waits for the day, and the bar shrinks to Back to today", () => {

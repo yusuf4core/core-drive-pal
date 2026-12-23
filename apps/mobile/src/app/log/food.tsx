@@ -14,12 +14,12 @@ import { Search, Trash2 } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
-import { LogDayTag } from "@/components/fuel/DaySelector";
+import { LogDayTag, PastDayMealHint } from "@/components/fuel/DaySelector";
 import { MealChips } from "@/components/fuel/MealChips";
 import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
 import { useFoodLog, useFuelActions, useSavedFoods, useSavedMeals } from "@/data/fuel";
 import { useProfile } from "@/data/queries";
-import { useLogDay, useWriteDay, writeAllowed } from "@/lib/fuel-day";
+import { useLogDay, useLoggedToToday, useWriteDay, writeAllowed } from "@/lib/fuel-day";
 import { openConfirm } from "@/lib/log-draft";
 import { db } from "@/lib/supabase";
 import { useFormat } from "@/lib/units";
@@ -41,6 +41,7 @@ export default function FoodSheet() {
       <LogDayTag day={day} today={localDateKey()} />
       <SegmentedControl options={[{ value: "search", label: tx("screens:log.food.search") }, { value: "quick", label: tx("screens:log.food.quickAdd") }, { value: "saved", label: tx("screens:log.food.saved") }]} value={tab} onChange={setTab} />
       <MealChips value={meal} onChange={setMeal} />
+      <PastDayMealHint day={day} today={localDateKey()} />
       {tab === "search" ? <SearchTab meal={meal} initial={params.q ?? ""} day={day} /> : tab === "quick" ? <QuickAddTab meal={meal} /> : <SavedTab meal={meal} day={day} />}
     </SheetScreen>
   );
@@ -168,6 +169,7 @@ function FoodHit({ hit, onPress }: { hit: Hit; onPress: () => void }) {
 function QuickAddTab({ meal }: { meal: MealType }) {
   const toast = useToast();
   const writeDay = useWriteDay();
+  const loggedToToday = useLoggedToToday();
   const actions = useFuelActions();
   const [form, setForm] = useState({ name: "", kcal: "", protein: "", carbs: "", fat: "" });
   // The submit count: 0 until the first try, then raised on each, so the same error is said again.
@@ -185,7 +187,7 @@ function QuickAddTab({ meal }: { meal: MealType }) {
     const draft = quickAddDraft(inKcal);
     if (!draft) return;
     const log = (date: string) => {
-      if (actions.logFood([draftToEntry(draft, { id: randomUUID(), date, time: clockTime(new Date()), meal })])) toast(tx("screens:log.food.loggedTo", { label }));
+      if (actions.logFood([draftToEntry(draft, { id: randomUUID(), date, time: clockTime(new Date()), meal })])) toast(loggedToToday(1, label, date) ?? tx("screens:log.food.loggedTo", { label }));
       router.dismissAll();
     };
     // Fuel past day: a sheet opened for yesterday keeps that day, and if midnight closed it while the sheet was open,

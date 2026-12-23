@@ -11,10 +11,11 @@ import { useFormat } from "@/lib/units";
 import { fixed, radius, space, useColours, Text } from "@/ui";
 
 /** readOnly: a day that can only be looked at (Fuel past day): no edit, no delete, no swipe, and an outline, not a filled row. */
-type Props = { entry: LogEntry; onEdit: () => void; onDelete: () => void; readOnly?: boolean };
+/** noTime: added to its day after the day ended (Fuel past day), so its clock time says nothing about when it was had. */
+type Props = { entry: LogEntry; onEdit: () => void; onDelete: () => void; readOnly?: boolean; noTime?: boolean };
 
 /** A logged food. Tap to edit; swipe left for Edit and Delete. Screen readers get both as actions. */
-export function FoodRow({ entry, onEdit, onDelete, readOnly = false }: Props) {
+export function FoodRow({ entry, onEdit, onDelete, readOnly = false, noTime = false }: Props) {
   const fmt = useFormat();
   const c = useColours();
   const ref = useRef<SwipeableMethods>(null);
@@ -34,11 +35,11 @@ export function FoodRow({ entry, onEdit, onDelete, readOnly = false }: Props) {
   const label = t("screens:fuel.foodRow.protein", { name: entry.name, portion, energy: fmt.energy(entry.nutrients.kcal), grams: fmtGrams(entry.nutrients.protein) });
   const content = (
     <>
-      {stacked ? null : <Text variant="caption" tone="muted" style={{ width: 44, fontVariant: ["tabular-nums"] }}>{entry.time}</Text>}
+      {stacked ? null : <Text variant="caption" tone="muted" style={{ width: 44, fontVariant: ["tabular-nums"] }}>{noTime ? "" : entry.time}</Text>}
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Text variant="bodyStrong" numberOfLines={stacked ? undefined : 2}>{entry.name}</Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm }}>
-          <Text variant="caption" tone="muted">{stacked ? `${entry.time} · ${portion}` : portion}</Text>
+          <Text variant="caption" tone="muted">{stacked && !noTime ? `${entry.time} · ${portion}` : portion}</Text>
           {entry.kind === "4core" ? <Tag label={t("screens:fuel.foodRow.n4core")} /> : null}
           {entry.pts > 0 ? <Text variant="caption" tone="accent">{t("screens:fuel.foodRow.pts", { pts: entry.pts })}</Text> : null}
         </View>

@@ -14,7 +14,9 @@
 // - A closed league week is never rewritten: game-sync only writes this UK week's row.
 // The rule is checked when a sheet opens and again at the moment of a write (writeCheck), so midnight passing with a
 // sheet open never lets a write land on the day before yesterday.
-import { previousDay } from "./fuel.ts";
+import { localDateKey } from "./data.ts";
+import { previousDay, slotOf } from "./fuel.ts";
+import type { MealType } from "./log.ts";
 import { formatDate, t } from "./i18n.ts";
 import { mealMenu, type MealMenuKey, type MenuPick } from "./meal-menu.ts";
 
@@ -148,9 +150,11 @@ export function emptyLine(day: string, today: string, rules: DayRules = PAST_DAY
 }
 
 /** The tag on a log sheet that writes to an earlier day: adding, or changing an entry already there. None for today. */
-export function logToLabel(day: string, today: string, mode: "add" | "change" = "add"): string | null {
+export function logToLabel(day: string, today: string, mode: "add" | "change" = "add", viaPlusLog = false): string | null {
   const back = daysBefore(day, today);
-  if (back === 0) return null;
+  // Today has no tag, except on a sheet opened from + Log while Fuel showed an earlier day (viaPlusLog): + Log said
+  // “Adding to today”, so the sheet the member saves on says it too.
+  if (back === 0) return viaPlusLog && mode === "add" ? t("fuelPastDay:logTo.today") : null;
   if (mode === "change") return back === 1 ? t("fuelPastDay:logTo.changeYesterday") : t("fuelPastDay:logTo.changeOther", { day: dayTitle(day, today) });
   return back === 1 ? t("fuelPastDay:logTo.yesterday") : t("fuelPastDay:logTo.other", { day: dayTitle(day, today) });
 }
@@ -290,4 +294,75 @@ export function recentCovers(day: string, today: string, recent: { days: number;
   if (recent.dates.length < recent.limit) return true;
   const oldest = recent.dates.reduce((a, b) => (b < a ? b : a), recent.dates[0] ?? today);
   return day > oldest;
+}
+
+// ---------------------------------------------------------------- Things added after their day ended
+
+/**
+ * Whether something on `day` was added after that day had ended: a forgotten dinner added the next morning. Its clock
+ * time is when it was typed, not when it was had, so Fuel shows it with no time. `addedAt` is when it was saved (the
+ * food row's created_at, a glass's logged_at), read on this phone's calendar; nothing saved is changed.
+ */
+export function addedLater(day: string, addedAt: string | undefined): boolean {
+  if (!addedAt) return false;
+  const at = new Date(addedAt);
+  if (Number.isNaN(at.getTime())) return false;
+  return localDateKey(at) > day;
+}
+
+/** A meal's entries, or a day's glasses, in the order Fuel shows them: as they were, with anything added later last. */
+export function laterLast<T>(items: T[], day: string, addedAt: (item: T) => string | undefined): T[] {
+  const later = items.filter((i) => addedLater(day, addedAt(i)));
+  return later.length ? [...items.filter((i) => !later.includes(i)), ...later] : items;
+}
+
+/**
+ * Entries saved on the phone to an earlier day get the moment they were added (`addedAt`), as the saved row will have
+ * it, so they show with no time from the start. Today's entries, and any already stamped, are returned as they were.
+ */
+export function stampAddedLater<T extends { date: string; addedAt?: string }>(entries: T[], today: string, now: string): T[] {
+  return entries.map((e) => (e.date < today && !e.addedAt ? { ...e, addedAt: now } : e));
+}
+
+// ---------------------------------------------------------------- Words for sheets and toasts on an earlier day
+
+/**
+ * The meal a food sheet starts on when it adds to an earlier day without one being picked (+ Log's “Add food to
+ * yesterday instead”). The clock says nothing about a day that has ended, so it is the first of breakfast, lunch and
+ * dinner with nothing logged that day (the meal most likely forgotten), or snacks when all three have something.
+ */
+export function forgottenMeal(entries: Array<{ date: string; meal: MealType }>, day: string): MealType {
+  const had = new Set(entries.filter((e) => e.date === day).map((e) => slotOf(e.meal)));
+  for (const meal of ["breakfast", "lunch", "dinner"] as const) if (!had.has(meal)) return meal;
+  return "snacks";
+}
+
+/** Under the meal choices on a food sheet for an earlier day, so changing the meal is plain. None for today. */
+export function mealHint(day: string, today: string): string | null {
+  return daysBefore(day, today) > 0 ? t("fuelPastDay:mealHint") : null;
+}
+
+/**
+ * The toast after logging from + Log opened while Fuel showed an earlier day: the food went to today, so it says so,
+ * as Fuel is still on the other day. Null otherwise, for the sheet's own words.
+ */
+export function loggedToToday(count: number, label: string, viaPlusLog: boolean, day: string, today: string): string | null {
+  return viaPlusLog && day === today ? t("fuelPastDay:logged.today", { count, label }) : null;
+}
+
+/** The toast after removing food (or, with `amount`, a glass) from an earlier day, naming the day. Null for today. */
+export function removedFrom(day: string, today: string, amount?: string): string | null {
+  const back = daysBefore(day, today);
+  if (back <= 0) return null;
+  const name = back === 1 ? null : dayDate(day);
+  if (amount !== undefined) return name ? t("fuelPastDay:removed.waterOther", { amount, day: name }) : t("fuelPastDay:removed.waterYesterday", { amount });
+  return name ? t("fuelPastDay:removed.other", { day: name }) : t("fuelPastDay:removed.yesterday");
+}
+
+/**
+ * A tap on the Fuel tab while Fuel is already showing (`focused`) goes back to today when an earlier day is on show,
+ * as a second tap on a tab goes back to its start. A tap from another tab keeps the day.
+ */
+export function tabTapToToday(picked: string | null, focused: boolean): boolean {
+  return focused && picked !== null;
 }

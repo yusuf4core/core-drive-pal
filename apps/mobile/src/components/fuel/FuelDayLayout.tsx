@@ -5,7 +5,7 @@
 import { t } from "@/lib/i18n";
 import { canFluidMl, ENERGY_FILLS } from "@4core/core/cores";
 import { caffeineState } from "@4core/core/data";
-import { dayLine, dayLoad, dayTitle, dayView, emptyLine, mealsHeading } from "@4core/core/fuel-past-day";
+import { addedLater, dayLine, dayLoad, dayTitle, dayView, emptyLine, laterLast, mealsHeading } from "@4core/core/fuel-past-day";
 import { fuelDay, slotEntries, previousDay, waterTargetLine, type SlotSummary } from "@4core/core/fuel";
 import type { LogEntry } from "@4core/core/log";
 import { fmtGrams, fmtInt } from "@4core/core/simple";
@@ -27,6 +27,9 @@ import { Card, Chip, duration, ease, ListItem, ListItems, radius, space, Text, t
 
 export type DayTargets = { kcal: number; protein: number; carbs: number; fat: number; waterMl: number };
 export type DayWater = { id: string; amount_ml: number; logged_at: string };
+/** Something added after its day ended shows no clock time, and comes last (addedLater, laterLast in core). */
+const entryAdded = (e: LogEntry) => e.addedAt;
+const glassAdded = (w: DayWater) => w.logged_at;
 
 export type FuelDayLayoutProps<W extends DayWater> = {
   day: string;
@@ -180,9 +183,9 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
                   }
                 />
                 <ListItems>
-                  {s.entries.map((e) => (
+                  {laterLast(s.entries, day, entryAdded).map((e) => (
                     <ListItem key={e.id}>
-                      {editable ? <FoodRow entry={e} onEdit={() => on.edit(e)} onDelete={() => on.remove(e)} /> : <ReadOnly onTap={readOnlyTap}><FoodRow entry={e} onEdit={readOnlyTap} onDelete={readOnlyTap} readOnly /></ReadOnly>}
+                      {editable ? <FoodRow entry={e} onEdit={() => on.edit(e)} onDelete={() => on.remove(e)} noTime={addedLater(day, e.addedAt)} /> : <ReadOnly onTap={readOnlyTap}><FoodRow entry={e} onEdit={readOnlyTap} onDelete={readOnlyTap} readOnly noTime={addedLater(day, e.addedAt)} /></ReadOnly>}
                     </ListItem>
                   ))}
                 </ListItems>
@@ -219,9 +222,9 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
                 {/* The caffeine warning speaks about today, so an earlier day shows the total only, never in red. */}
                 <SectionLabel right={<Text variant="caption" tone={view.caffeineWarning && caffeine >= 300 ? "danger" : "muted"}>{t("screens:tabs.fuel.n400MgCaffeine", { caffeine: fmtInt(caffeine) })}</Text>}>{t("screens:tabs.fuel.drinks")}</SectionLabel>
                 <ListItems>
-                  {drinks.map((e) => (
+                  {laterLast(drinks, day, entryAdded).map((e) => (
                     <ListItem key={e.id}>
-                      {editable ? <FoodRow entry={e} onEdit={() => on.edit(e)} onDelete={() => on.remove(e)} /> : <ReadOnly onTap={readOnlyTap}><FoodRow entry={e} onEdit={readOnlyTap} onDelete={readOnlyTap} readOnly /></ReadOnly>}
+                      {editable ? <FoodRow entry={e} onEdit={() => on.edit(e)} onDelete={() => on.remove(e)} noTime={addedLater(day, e.addedAt)} /> : <ReadOnly onTap={readOnlyTap}><FoodRow entry={e} onEdit={readOnlyTap} onDelete={readOnlyTap} readOnly noTime={addedLater(day, e.addedAt)} /></ReadOnly>}
                     </ListItem>
                   ))}
                 </ListItems>
@@ -232,8 +235,8 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
               <View style={{ gap: space.sm }}>
                 {editable ? <Text variant="caption" tone="muted">{t("screens:tabs.fuel.tapAGlassToRemove")}</Text> : null}
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-                  {water.map((w) => {
-                    const label = t("screens:tabs.fuel.glass", { amount: fmt.water(w.amount_ml), time: new Date(w.logged_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) });
+                  {laterLast(water, day, glassAdded).map((w) => {
+                    const label = addedLater(day, w.logged_at) ? fmt.water(w.amount_ml) : t("screens:tabs.fuel.glass", { amount: fmt.water(w.amount_ml), time: new Date(w.logged_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) });
                     // On a day that can only be looked at a glass is plain text, not a chip that looks tappable.
                     return editable ? (
                       <Chip key={w.id} label={label} accessibilityHint={t("screens:tabs.fuel.removesThisGlass")} onPress={() => on.removeWater(w)} />

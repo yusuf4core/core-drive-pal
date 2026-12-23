@@ -3,12 +3,14 @@
 // every button only shows “Preview: nothing saved”, and the arrows move through the made-up days.
 // Open fourcore://dev/fuel-past-day?view=<state> in a development build, where state is
 //   today      today, with the first-use tip (default)
-//   yesterday  yesterday, with meals and water, all of it can be changed
+//   yesterday  yesterday, with meals and water, all of it can be changed; a flat white (lunch) and a glass added
+//              the next morning show with no time, last
 //   empty      yesterday with nothing logged: the empty state
 //   older      a day a week back: to look at only
 //   olderEmpty a day a week back with nothing logged
 //   sheetFood     yesterday, with Fuel's own Add open: the food sheet's “Adding to yesterday” tag
 //   sheetPlusLog  yesterday, with + Log open: “Adding to today” and “Add to yesterday instead”
+//   sheetPlusLogFood  yesterday, with the food sheet that + Log opens: it adds to today, and says so
 // The two sheets are app/dev/fuel-past-day-sheet.tsx, opened over this made-up Fuel.
 //   failed        yesterday that did not load: the error with Try again, no figures, nothing to tap
 //   loading       yesterday on its way: the skeleton, no figures, nothing to tap
@@ -27,8 +29,8 @@ import { t } from "@/lib/i18n";
 import { showClosedAlert } from "@/lib/fuel-day";
 import { Button, fonts, Screen, space, useColours, useToast } from "@/ui";
 
-type PreviewView = "today" | "yesterday" | "empty" | "older" | "olderEmpty" | "sheetFood" | "sheetPlusLog" | "failed" | "loading" | "midnight";
-const VIEWS: PreviewView[] = ["today", "yesterday", "empty", "older", "olderEmpty", "sheetFood", "sheetPlusLog", "failed", "loading", "midnight"];
+type PreviewView = "today" | "yesterday" | "empty" | "older" | "olderEmpty" | "sheetFood" | "sheetPlusLog" | "sheetPlusLogFood" | "failed" | "loading" | "midnight";
+const VIEWS: PreviewView[] = ["today", "yesterday", "empty", "older", "olderEmpty", "sheetFood", "sheetPlusLog", "sheetPlusLogFood", "failed", "loading", "midnight"];
 
 const TODAY = "2026-12-22";
 const YESTERDAY = "2026-12-21";
@@ -36,21 +38,24 @@ const WEEK_BACK = "2026-12-15";
 const AFTER_MIDNIGHT = "2026-12-23";
 const ZERO = { kcal: 0, protein: 0, carbs: 0, sugar: 0, fat: 0, satFat: 0, fibre: 0, sodium: 0, potassium: 0, caffeine: 0, creatine: 0 };
 const food = (id: string, date: string, meal: LogEntry["meal"], time: string, name: string, kcal: number, protein: number, carbs: number, fat: number, caffeine = 0): LogEntry => ({ id, date, time, meal, kind: "food", name, servingLabel: "1 serving", qty: 1, nutrients: { ...ZERO, kcal, protein, carbs, fat, caffeine }, source: "search", pts: 0 });
-const glass = (id: string, date: string, time: string, ml: number): DayWater => ({ id, amount_ml: ml, logged_at: `${date}T${time}:00` });
+// `added`: the day it was added on, when that is after its own day (a forgotten glass added the next morning).
+const glass = (id: string, date: string, time: string, ml: number, added = date): DayWater & { day: string } => ({ id, day: date, amount_ml: ml, logged_at: `${added}T${time}:00` });
 
 const LOG: LogEntry[] = [
   food("t1", TODAY, "breakfast", "08:05", "Porridge with banana", 420, 16, 68, 9),
   food("t2", TODAY, "lunch", "12:40", "Chicken wrap", 610, 41, 58, 20),
   food("y1", YESTERDAY, "breakfast", "07:50", "Greek yoghurt and berries", 310, 22, 30, 9),
   food("y2", YESTERDAY, "lunch", "13:10", "Tuna pasta salad", 560, 34, 62, 16),
-  food("y3", YESTERDAY, "snacks", "16:00", "Flat white", 120, 7, 10, 6, 130),
+  // Added the next morning at 01:30, so its clock time is not when it was had: shown with no time, after the lunch
+  // logged on the day.
+  { ...food("y3", YESTERDAY, "lunch", "01:30", "Flat white", 120, 7, 10, 6, 130), addedAt: `${TODAY}T01:30:00` },
   food("w1", WEEK_BACK, "breakfast", "08:30", "Scrambled eggs on toast", 450, 26, 34, 22),
   food("w2", WEEK_BACK, "dinner", "19:15", "Salmon, rice and greens", 720, 45, 70, 24),
 ];
-const WATER: DayWater[] = [glass("a", TODAY, "09:00", 500), glass("b", TODAY, "12:45", 250), glass("c", YESTERDAY, "10:00", 500), glass("d", YESTERDAY, "15:30", 500), glass("e", WEEK_BACK, "11:00", 750)];
+const WATER: Array<DayWater & { day: string }> = [glass("a", TODAY, "09:00", 500), glass("b", TODAY, "12:45", 250), glass("c", YESTERDAY, "10:00", 500), glass("d", YESTERDAY, "01:32", 500, TODAY), glass("e", WEEK_BACK, "11:00", 750)];
 const TARGETS = { kcal: 2400, protein: 140, carbs: 290, fat: 75, waterMl: 2500 };
 
-const START: Record<PreviewView, string> = { today: TODAY, yesterday: YESTERDAY, empty: YESTERDAY, older: WEEK_BACK, olderEmpty: WEEK_BACK, sheetFood: YESTERDAY, sheetPlusLog: YESTERDAY, failed: YESTERDAY, loading: YESTERDAY, midnight: YESTERDAY };
+const START: Record<PreviewView, string> = { today: TODAY, yesterday: YESTERDAY, empty: YESTERDAY, older: WEEK_BACK, olderEmpty: WEEK_BACK, sheetFood: YESTERDAY, sheetPlusLog: YESTERDAY, sheetPlusLogFood: YESTERDAY, failed: YESTERDAY, loading: YESTERDAY, midnight: YESTERDAY };
 
 export default function FuelPastDayPreview() {
   const params = useLocalSearchParams<{ view?: string; hint?: string }>();
@@ -75,8 +80,9 @@ function Preview({ view, tip }: { view: PreviewView; tip: boolean }) {
     return () => clearTimeout(timer);
   }, [view]);
   useEffect(() => {
-    if (view !== "sheetFood" && view !== "sheetPlusLog") return;
-    const timer = setTimeout(() => router.push(`/dev/fuel-past-day-sheet?view=${view === "sheetFood" ? "food" : "plusLog"}` as Href), 600);
+    if (view !== "sheetFood" && view !== "sheetPlusLog" && view !== "sheetPlusLogFood") return;
+    const sheet = view === "sheetFood" ? "food" : view === "sheetPlusLog" ? "plusLog" : "plusLogFood";
+    const timer = setTimeout(() => router.push(`/dev/fuel-past-day-sheet?view=${sheet}` as Href), 600);
     return () => clearTimeout(timer);
   }, [view]);
   // The same large “Fuel” title the tab has, so the preview shows the screen as members see it.
@@ -87,7 +93,7 @@ function Preview({ view, tip }: { view: PreviewView; tip: boolean }) {
   const nothing = () => toast(t("fuelPastDay:preview.nothingSaved"));
   const empty = view === "empty" || view === "olderEmpty";
   const entries = empty && day === START[view] ? [] : LOG.filter((e) => e.date === day);
-  const water = empty && day === START[view] ? [] : WATER.filter((w) => w.logged_at.startsWith(day));
+  const water = empty && day === START[view] ? [] : WATER.filter((w) => w.day === day);
 
   return (
     <Screen nativeHeader logButton>

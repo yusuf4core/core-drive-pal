@@ -17,8 +17,8 @@ import { useLive } from "@/lib/live-workout";
 import { useWeekSetting } from "@/lib/prefs";
 import { useFoodLog, useFuelActions, useSavedFoods, useSavedMeals, useTodayCores, useWater } from "@/data/fuel";
 import { FEATURES } from "@/lib/features";
-import { useFuelPickedDay } from "@/lib/fuel-day";
-import { plusLogPill } from "@4core/core/fuel-past-day";
+import { useFuelPickedDay, useHoldPlusLogToday } from "@/lib/fuel-day";
+import { forgottenMeal, plusLogPill } from "@4core/core/fuel-past-day";
 import { PlusLogDayLine } from "@/components/fuel/DaySelector";
 import { openConfirm } from "@/lib/log-draft";
 import { useFormat } from "@/lib/units";
@@ -51,6 +51,8 @@ export default function LogSheet() {
   // with one tap to Fuel's own Add for yesterday instead: food only.
   const { from } = useLocalSearchParams<{ from?: string }>();
   const pill = plusLogPill(useFuelPickedDay(), from === "fuel", today);
+  // The sheets opened from here say “Adding to today” too, and so does the toast after logging.
+  useHoldPlusLogToday(pill !== null);
 
   const log = food.data ?? [];
   const start = useMemo(() => logSheetStart({ log, savedMeals: savedMeals.data ?? [] }), [log, savedMeals.data]);
@@ -83,7 +85,7 @@ export default function LogSheet() {
 
   return (
     <SheetScreen title={t("screens:log.index.log")}>
-      {pill ? <PlusLogDayLine text={pill.text} action={pill.action} onPress={() => router.replace({ pathname: "/log/food", params: { meal, date: pill.day } })} /> : null}
+      {pill ? <PlusLogDayLine text={pill.text} action={pill.action} onPress={() => router.replace({ pathname: "/log/food", params: { meal: forgottenMeal(food.data ?? [], pill.day), date: pill.day } })} /> : null}
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 48, borderRadius: radius.inner, backgroundColor: c.surface2, paddingHorizontal: space.md }}>
         <Search size={18} color={c.textMuted} />
         <TextInput
