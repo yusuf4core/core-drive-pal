@@ -49,6 +49,13 @@ export function exerciseStats(ex: Exercise, history: WorkoutEntry[], age: number
     const most = done.reduce((a, b) => (b.set.weightKg > a.set.weightKg || (b.set.weightKg === a.set.weightKg && b.set.reps > a.set.reps) ? b : a)).set;
     return { bestSet: `${unitAmount(most.reps, ex.unit)}${loaded && most.weightKg > 0 ? ` · ${most.weightKg} kg` : ""}`, est1RM: null, lastDone, sessions: dates.size };
   }
+  if (type === "loaded-time") {
+    // A carry: the longest time, then the heavier load. Its seconds are not reps, so no 1RM.
+    const top = done.reduce((a, b) => (b.set.reps > a.set.reps || (b.set.reps === a.set.reps && b.set.weightKg > a.set.weightKg) ? b : a)).set;
+    const sec = top.reps.toLocaleString(locale());
+    const bestSet = top.weightKg > 0 ? t("train:exerciseLibrary.secondsWithLoad", { sec, load: formatTrackedWeight(top.weightKg, type) }) : t("train:exerciseLibrary.seconds", { sec });
+    return { bestSet, est1RM: null, lastDone, sessions: dates.size };
+  }
   if (loaded) {
     const top = done.reduce((a, b) => (est1RM(b.set.weightKg, b.set.reps) > est1RM(a.set.weightKg, a.set.reps) ? b : a)).set;
     const e1 = Math.max(0, ...done.filter((x) => x.set.reps <= MAX_REPS_FOR_1RM).map((x) => est1RM(x.set.weightKg, x.set.reps)));
@@ -62,6 +69,39 @@ export function exerciseStats(ex: Exercise, history: WorkoutEntry[], age: number
   const most = Math.max(...done.map((d) => d.set.reps));
   const unit = type === "time" || type === "cardio" || type === "intervals" ? " sec" : " reps";
   return { bestSet: `${most.toLocaleString(locale())}${unit}`, est1RM: null, lastDone, sessions: dates.size };
+}
+
+/**
+ * What kind of record an exercise keeps, for the words on its page. `lift`: weight and reps, the only kind with a 1RM.
+ * `assisted`: reps with help taken off. `reps`: bodyweight or band reps. `time`: seconds or minutes, carries included.
+ * `distance`: metres. `count`: rounds or calories. `stretch`: a stretch or mobility move, which has no best set.
+ */
+export type HistoryKind = "lift" | "assisted" | "reps" | "time" | "distance" | "count" | "stretch";
+
+export function historyKind(ex: Exercise): HistoryKind {
+  if (ex.type === "mobility" || ex.movementPattern === "mobility") return "stretch";
+  if (ex.unit === "metres") return "distance";
+  if (ex.unit === "minutes") return "time";
+  if (ex.unit) return "count";
+  if (isAssistedExercise(ex)) return "assisted";
+  const type = ex.trackingType;
+  if (type === "strength" || type === "weighted-bodyweight") return "lift";
+  if (type === "bodyweight" || type === "band") return "reps";
+  return "time";
+}
+
+/**
+ * The words on an exercise's history card: the line while it has never been logged, and the label for its best.
+ * Only a loaded lift mentions a best set and, for adults, an estimated 1RM: those are the lines it always had.
+ * A stretch or any move with no load never mentions either. Under 18s never see a 1RM (showsOneRepMax).
+ */
+export function historyLines(ex: Exercise, age: number): { empty: string; best: string } {
+  const kind = historyKind(ex);
+  if (kind === "lift") {
+    return { empty: showsOneRepMax(age) ? t("screens:library.id.notDoneYetYourBest") : t("screens:library.id.notDoneYetYourBestSet"), best: t("screens:library.id.bestSet") };
+  }
+  if (kind === "assisted") return { empty: t("screens:library.id.notDoneYetYourBestSet"), best: t("screens:library.id.bestSet") };
+  return { empty: t(`train:exerciseLibrary.empty.${kind}`), best: t(`train:exerciseLibrary.best.${kind}`) };
 }
 
 /** "Chest, Triceps" and "Front shoulders": the muscles an exercise works. */
