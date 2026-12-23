@@ -26,6 +26,7 @@ import { useBeginWorkout } from "@/components/train/useBeginWorkout";
 import { haptic } from "@/lib/haptics";
 import { useTrainingView } from "@/lib/advanced-mode";
 import { useLive } from "@/lib/live-workout";
+import { FEATURES } from "@/lib/features";
 import { useWeekSetting, useUnits } from "@/lib/prefs";
 import { formatWeight } from "@4core/core/units";
 import { Button, Card, EmptyState, radius, space, Text, useColours } from "@/ui";
@@ -41,8 +42,10 @@ export default function SessionScreen() {
   const live = useLive();
   const [music, setMusic] = useState(false);
   const start = useStartWorkout();
-  // A collection's ready session (FEATURES.collections): not in the plan, so it starts as a free workout.
-  const quick = useMemo(() => readySession(dayId), [dayId]);
+  // A collection's ready session: not in the plan, so it starts as a free workout. Nothing with the flag off, so a
+  // link to one shows “Session not found”, as before collections.
+  const age = useAge();
+  const quick = useMemo(() => readySession(dayId, { enabled: FEATURES.collections, age }), [dayId, age]);
   const beginFree = useBeginWorkout();
   const day = quick?.day ?? plan?.programme.days.find((d) => d.id === dayId) ?? null;
   const detail = useMemo(() => (day && ready ? sessionDetail(day, ctx) : null), [day, ready, ctx]);
@@ -61,7 +64,7 @@ export default function SessionScreen() {
   const isToday = scheduled?.status === "today";
 
   const begin = () => {
-    if (quick) return beginFree(quick.day, quick.programmeId);
+    if (quick) return live?.dayId === quick.day.id ? router.push("/logger") : beginFree(quick.day, quick.programmeId);
     if (!day || !plan) return;
     if (live) {
       if (live.dayId === day.id) return router.push("/logger");

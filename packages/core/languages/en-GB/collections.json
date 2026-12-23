@@ -1,7 +1,6 @@
 {
   "strip": {
     "title": "Ideas from your coach",
-    "hint": "Small lists to pick from",
     "spoken": "{{title}}. {{detail}}"
   },
   "list": {
@@ -18,10 +17,6 @@
       "title": "After training",
       "detail": "Foods with 20 g of protein or more",
       "detailHidden": "Foods with plenty of protein"
-    },
-    "vegetarian": {
-      "title": "Vegetarian",
-      "detail": "No meat or fish"
     },
     "shortSessions": {
       "title": "Short sessions",
@@ -66,8 +61,7 @@
     "sessionSection": "Try it as a session",
     "foodsSection": "Foods",
     "movesSection": "Moves",
-    "foodSource": "Figures are per serving, from our food list.",
-    "loading": "Loading this list"
+    "foodSource": "Figures are per serving, from our food list."
   },
   "empty": {
     "title": "Nothing here right now",

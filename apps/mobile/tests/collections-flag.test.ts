@@ -1,18 +1,72 @@
-// Collections are a big design change waiting for the owner: the flag stays off on every branch until approved, and
-// every way in checks it.
-import { expect, test } from "bun:test";
+// Collections are a big design change waiting for the owner: the flag stays off until approved, and with it off the
+// app is main's for every way in. The strip and the screen are called for real (their app parts stood in for), with
+// the flag off and on, so a strip that draws whatever the flag says fails here, whatever its source text says.
+import { describe, expect, mock, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { readySession } from "@4core/core/collections";
 
 const src = (p: string) => readFileSync(join(import.meta.dir, "..", "src", p), "utf8");
+const flags = { collections: false };
+const reads: string[] = [];
+const read = (name: string) => () => {
+  reads.push(name);
+  return { data: undefined, isPending: true };
+};
+const Redirect = () => null;
+const nothing = () => null;
 
-test("FEATURES.collections is off", () => {
-  expect(src("lib/features.ts")).toMatch(/\bcollections: false,/);
-});
+mock.module("@/lib/features", () => ({ FEATURES: flags }));
+mock.module("@/data/queries", () => ({ useProfile: read("profile"), useActivePlan: read("plan"), useWeekWorkouts: read("week") }));
+mock.module("@/lib/prefs", () => ({ useWeekSetting: () => ({ weekStart: "monday", weekStartSince: null }) }));
+mock.module("@/lib/units", () => ({ useFormat: () => ({ hidden: false, units: { energy: "kcal" } }) }));
+mock.module("@/lib/collections-hint", () => ({ useCollectionsHint: () => false, dismissCollectionsHint: nothing }));
+mock.module("@/lib/log-draft", () => ({ openConfirm: nothing }));
+mock.module("@/components/collections/CollectionViews", () => ({ CollectionStripView: nothing, CollectionStripLoading: nothing, CollectionView: nothing }));
+mock.module("expo-router", () => ({ Redirect, router: { push: nothing, replace: nothing }, Stack: { Screen: nothing }, useLocalSearchParams: () => ({ id: "no-equipment" }) }));
+mock.module("react-native", () => ({ ScrollView: nothing }));
+mock.module("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ bottom: 0 }) }));
+mock.module("@/ui", () => ({ space: { lg: 16, xxl: 24 }, useColours: () => ({ bg: "#fff" }) }));
 
-test("the strip and the screen both check the flag", () => {
-  expect(src("components/collections/CollectionStrip.tsx")).toContain("if (!FEATURES.collections) return null;");
-  expect(src("app/collections/[id].tsx")).toContain('if (!FEATURES.collections) return <Redirect href="/" />;');
+const { CollectionStrip } = await import("../src/components/collections/CollectionStrip");
+const { default: CollectionScreen } = await import("../src/app/collections/[id]");
+
+describe("with the flag off, the app is main's", () => {
+  test("FEATURES.collections is off in the app", () => {
+    expect(src("lib/features.ts")).toMatch(/\bcollections: false,/);
+  });
+
+  test("the strip draws nothing and reads nothing", () => {
+    flags.collections = false;
+    reads.length = 0;
+    expect(CollectionStrip({ area: "fuel" })).toBe(null);
+    expect(CollectionStrip({ area: "train" })).toBe(null);
+    expect(reads).toEqual([]);
+  });
+
+  test("the collection screen goes home before any read", () => {
+    flags.collections = false;
+    reads.length = 0;
+    const out = CollectionScreen() as { type: unknown; props: { href: string } };
+    expect(out.type).toBe(Redirect);
+    expect(out.props.href).toBe("/");
+    expect(reads).toEqual([]);
+  });
+
+  test("a link to a collection session finds nothing, so it shows “Session not found”", () => {
+    expect(readySession("discovery-no-equipment", { enabled: false, age: 30 })).toBe(null);
+    expect(readySession("discovery-20min", { enabled: false, age: 30 })).toBe(null);
+    expect(src("app/session/[dayId].tsx")).toContain("readySession(dayId, { enabled: FEATURES.collections, age })");
+    expect(src("app/session/[dayId].tsx").match(/readySession\(/g)?.length).toBe(1);
+  });
+
+  test("with the flag on, the strip and the screen draw (so the tests above test something)", () => {
+    flags.collections = true;
+    expect(CollectionStrip({ area: "fuel" })).not.toBe(null);
+    expect((CollectionScreen() as { type: unknown }).type).not.toBe(Redirect);
+    expect(readySession("discovery-no-equipment", { enabled: true, age: 30 })).not.toBe(null);
+    flags.collections = false;
+  });
 });
 
 test("Fuel and Train draw the strip, not the views directly", () => {
@@ -25,4 +79,8 @@ test("a food opens its log screen and nothing is saved from the collection itsel
   const screen = src("app/collections/[id].tsx");
   expect(screen).toContain("openConfirm(");
   expect(screen).not.toMatch(/mutate|addFood|useFuelActions/);
+});
+
+test("a live collection session’s Resume opens the logger, not the in-progress alert", () => {
+  expect(src("app/session/[dayId].tsx")).toContain('if (quick) return live?.dayId === quick.day.id ? router.push("/logger") : beginFree(quick.day, quick.programmeId);');
 });

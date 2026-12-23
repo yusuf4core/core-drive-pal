@@ -18,6 +18,12 @@ import { useFormat } from "@/lib/units";
 import { space, useColours } from "@/ui";
 
 export default function CollectionScreen() {
+  // The flag first, before any read: with it off the route goes home and nothing loads.
+  if (!FEATURES.collections) return <Redirect href="/" />;
+  return <CollectionList />;
+}
+
+function CollectionList() {
   const c = useColours();
   const insets = useSafeAreaInsets();
   const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
@@ -27,8 +33,6 @@ export default function CollectionScreen() {
   const age = profile.data ? ageOn(profile.data.date_of_birth, Date.now()) : null;
   const page = useMemo(() => (profile.isPending ? null : collectionPage(id, { age, hidden: fmt.hidden, energy: fmt.units.energy })), [id, age, fmt.hidden, fmt.units.energy, profile.isPending]);
   const area = page?.state === "ready" ? page.area : from === "fuel" ? "fuel" : "train";
-  if (!FEATURES.collections) return <Redirect href="/" />;
-
   const open = (item: CollectionItem) => {
     if (item.kind === "food") openConfirm({ drafts: [draftFromFood(item.food, "search", { shared: true })], meal: slotForHour(new Date().getHours()), date: localDateKey() });
     else if (item.kind === "exercise") router.push({ pathname: "/library/[id]", params: { id: item.exerciseId } });
