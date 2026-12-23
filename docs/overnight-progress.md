@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 12:01 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 12:05 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,16 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 12:05 UTC: #125 fix round at `1e848aa`; code re-stamp and UX confirmation started.**
+  - Builder’s [comment](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7991845958): main
+    `7daf390` merged in; a core rule `waterSheetLine` picks the line under the water total (today: main’s own
+    words; an earlier day: no “today”), used for the text and the spoken label; the past-day sheet now also has
+    the “Each 4Core can adds …” line; 23 screenshots replaced with the reviewer’s retakes and one added (iPhone
+    17 simulator; four kept as the iPhone SE originals). 4,884 tests, CI green. No mutation check by the builder:
+    the code reviewer does one.
+  - UX confirmation: from the code, then one on-screen look of the fixed sheet, queued for the simulator.
+  - **Simulator queue now:** #128 UX re-stamp (then the #116 look), Collections builder (screenshots), #121
+    builder (four retakes), #125 UX look.
 - **23 Dec 12:01 UTC: #121 at `aaf8661` (one screenshot commit; reviews stand); four more stale shots queued.**
   - The lead checked `8f7b88b..aaf8661`: two image files only (the beginner reveal, light replaced and dark
     added). [Comment](https://github.com/yusuf4core/core-drive-pal/pull/121#issuecomment-7991745229).
