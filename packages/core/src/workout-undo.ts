@@ -3,6 +3,20 @@
 // Removing a workout runs game-sync again, so its XP and the streak day it kept go. Badges and streak milestones
 // already earned stay (game-sync keeps held badges), as for any removed log.
 
+import { t } from "./i18n.ts";
+
+/**
+ * What is said once Undo is tapped (read out by VoiceOver and TalkBack; nothing new on screen), and if the removal
+ * fails (a toast). One workout is named; several are counted.
+ */
+export function workoutUndoLines(titles: readonly string[]): { removed: string; failed: string } {
+  const count = titles.length;
+  return {
+    removed: t("common:workoutUndo.removed", { count, name: titles[0] ?? "" }),
+    failed: t("common:workoutUndo.failed", { count }),
+  };
+}
+
 /** A workout just logged, as far as Undo needs to know. */
 export type LoggedWorkout = { feedback: boolean; shared: boolean; imported: boolean; together: boolean };
 

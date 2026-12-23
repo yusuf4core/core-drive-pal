@@ -5,16 +5,24 @@
 import { t } from "@/lib/i18n";
 import { deleteWorkout } from "@4core/api";
 import type { WorkoutEntry } from "@4core/core/programmes";
-import { offersWorkoutUndo, withoutWorkout, type LoggedWorkout } from "@4core/core/workout-undo";
+import { offersWorkoutUndo, withoutWorkout, workoutUndoLines, type LoggedWorkout } from "@4core/core/workout-undo";
 import { useMutation, type QueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
+import { AccessibilityInfo } from "react-native";
 import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/supabase";
 import { useToast } from "@/ui";
 import { refreshTodayProgress } from "./fuel";
 import { queryKeys } from "./queries";
 
-type RemoveVars = { uid: string; id: string };
+/** `failed` is the words for a failed Undo, made when it was tapped, so a write replayed after a restart has them. */
+type RemoveVars = { uid: string; id: string; failed?: string };
+
+/**
+ * Says a failed Undo. Set from the root toast (which outlives any sheet) each time a log sheet uses Undo: the sheet
+ * has closed by the time a delete fails, so a callback passed to mutate there would never run.
+ */
+let reportFailure: ((message: string) => void) | null = null;
 
 const REMOVE = ["train", "remove-logged"] as const;
 /** The same queue as the workout writes in data/train.ts. */
@@ -33,6 +41,10 @@ export function registerUndoWorkoutMutations(client: QueryClient) {
         for (const [key] of client.getQueriesData({ queryKey })) client.setQueryData(key, (old: unknown) => withoutWorkout(old, id));
       }
     },
+    // In the defaults, not the call, so it runs after the sheet has gone. The workout is back on the next read.
+    onError: (_e, { failed }: RemoveVars) => {
+      if (failed) reportFailure?.(failed);
+    },
     onSettled: (_d, _e, { uid }: RemoveVars) => {
       void Promise.allSettled([
         client.invalidateQueries({ queryKey: [uid, "workouts"] }),
@@ -47,12 +59,14 @@ export function registerUndoWorkoutMutations(client: QueryClient) {
 /**
  * Says a workout was logged, with Undo when offersWorkoutUndo allows it. Call it after the finish has been queued, as
  * the sheet closes: the toast stays 8 seconds, and with VoiceOver on until it is used or dismissed (Toast in @/ui).
- * No haptic on Undo, as for food and water.
+ * No haptic on Undo, as for food and water. Once tapped, the removal is read out (VoiceOver, TalkBack): the workout
+ * leaves Today and Train at once, so nothing new is shown.
  */
 export function useLoggedWorkoutToast() {
   const uid = useAuth().session?.user.id ?? "-";
   const toast = useToast();
   const { mutate: remove } = useMutation<void, Error, RemoveVars>({ mutationKey: REMOVE });
+  reportFailure = (message) => toast(message, "error");
   return useCallback(
     (message: string, entries: WorkoutEntry[], log: LoggedWorkout = PLAIN) => {
       if (!entries.length || !offersWorkoutUndo(log)) return toast(message);
@@ -61,7 +75,9 @@ export function useLoggedWorkoutToast() {
         action: {
           label: t("screens:data.fuel.undo"),
           onPress: () => {
-            for (const entry of entries) remove({ uid, id: entry.id }, { onError: () => toast(t("errors:data.fuel.couldNotTryAgain", { what: t("screens:data.fuel.undoThat") }), "error") });
+            const lines = workoutUndoLines(entries.map((e) => e.title));
+            for (const entry of entries) remove({ uid, id: entry.id, failed: lines.failed });
+            AccessibilityInfo.announceForAccessibility(lines.removed);
           },
         },
       });

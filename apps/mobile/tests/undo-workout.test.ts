@@ -29,11 +29,25 @@ describe("workout Undo", () => {
     expect(undo).not.toMatch(/haptic\.|lib\/haptics/);
   });
 
+  test("a failed Undo is said from the write's own defaults, which outlive the sheet", () => {
+    const registered = undo.slice(undo.indexOf("export function registerUndoWorkoutMutations"), undo.indexOf("export function useLoggedWorkoutToast"));
+    expect(registered).toMatch(/onError: \(_e, \{ failed \}: RemoveVars\) => \{\n\s+if \(failed\) reportFailure\?\.\(failed\);/);
+    // The words travel with the write, and nothing relies on a callback passed to mutate from the sheet.
+    expect(undo).toMatch(/remove\(\{ uid, id: entry\.id, failed: lines\.failed \}\);/);
+    expect(undo).not.toMatch(/remove\([^)]*\}, \{ onError/);
+    expect(undo).toMatch(/reportFailure = \(message\) => toast\(message, "error"\);/);
+  });
+
+  test("Undo is read out once tapped, with no new toast", () => {
+    expect(undo).toMatch(/const lines = workoutUndoLines\(entries\.map\(\(e\) => e\.title\)\);/);
+    expect(undo).toMatch(/AccessibilityInfo\.announceForAccessibility\(lines\.removed\);/);
+  });
+
   test("each + Log workout path uses it with the workouts it saved", () => {
     expect(src("app/log/activity.tsx")).toMatch(/logged\(tx\("screens:log\.activity\.logged", \{ label: act\.label \}\), \[entry\]\)/);
     expect(src("app/log/session.tsx")).toMatch(/logged\(tx\("screens:log\.session\.logged", \{ title: entry\.title \}\), \[entry\]\)/);
     const describe = src("app/log/describe.tsx");
-    expect(describe).toMatch(/logged\(t\("coach:describe\.workoutSaved"\), saved\)/);
+    expect(describe).toMatch(/logged\(t\("coach:describe\.workoutSaved", \{ count: Math\.max\(1, saved\.length\) \}\), saved\)/);
     expect(describe.match(/saved\.push\(/g)?.length).toBe(2);
   });
 });

@@ -1,7 +1,19 @@
 import { describe, expect, test } from "vitest";
 import { JAKE_PROFILE } from "../src/goals.ts";
 import { replayGame } from "../src/game-replay.ts";
-import { offersWorkoutUndo, withoutWorkout } from "../src/workout-undo.ts";
+import { offersWorkoutUndo, withoutWorkout, workoutUndoLines } from "../src/workout-undo.ts";
+import { t } from "../src/i18n.ts";
+
+describe("what Undo says", () => {
+  test("names one workout, counts several", () => {
+    expect(workoutUndoLines(["Walk"])).toEqual({ removed: "Walk removed", failed: "Couldn’t undo. Your workout is still logged." });
+    expect(workoutUndoLines(["Walk", "Swim"])).toEqual({ removed: "2 workouts removed", failed: "Couldn’t undo. Your workouts are still logged." });
+  });
+  test("Describe a workout counts what it logged", () => {
+    expect(t("coach:describe.workoutSaved", { count: 1 })).toBe("Workout logged");
+    expect(t("coach:describe.workoutSaved", { count: 3 })).toBe("3 workouts logged");
+  });
+});
 
 const LONDON = [{ from: 0, zone: "Europe/London" }];
 const at = (date, time) => Date.parse(`${date}T${time}:00Z`);

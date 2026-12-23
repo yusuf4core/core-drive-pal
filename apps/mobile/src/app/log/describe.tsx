@@ -230,7 +230,7 @@ function WorkoutResults({ title, subtitle, items, note, onAgain }: { title: stri
       saved.push(entry);
     }
     haptic.success();
-    logged(t("coach:describe.workoutSaved"), saved);
+    logged(t("coach:describe.workoutSaved", { count: Math.max(1, saved.length) }), saved);
     router.dismissAll();
   };
 
