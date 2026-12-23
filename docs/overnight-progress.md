@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 11:31 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 11:34 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,24 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 11:34 UTC: #128 code re-stamp PASS at `bf108ab`; #109 and #134 took one more clean merge of main; #139 fixed.**
+  - **#128 code re-stamp PASS at `bf108ab`**
+    ([comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7990958147)): the only hand-made
+    change is one commit in 7 files; the merge of main is git’s own; 4,890 tests; 10 mutants caught; flags off is
+    main’s. Nit: clear the pending section request on sign-out. The lost first tap has no cause in this round; the
+    reviewer’s guess is the tab bar lagging the router after `dismissTo` (round 2). The UX re-stamp, on screen, is
+    queued for the simulator and will count it both straight away and after a pause.
+  - **#139 docs review: CHANGES NEEDED at `0ce1833`**
+    ([comment](https://github.com/yusuf4core/core-drive-pal/pull/139#issuecomment-7990878053)): #109 and #134
+    did not yet include #133, so “up to date” was wrong for them; #116 still has a look worth doing; #127’s
+    “all hold” went further than the checks; one #134 known limit was out of date. Fixed at `88bd1fb`;
+    confirmation running.
+  - **#109 and #134 brought up to date by the lead (Update branch, 11:31 UTC):** both merged with main with no
+    conflict. #109 `16690f8` → `b4a7b7b`, #134 `6904dd1` → `2261a6f`; each new tree equals git’s own merge of
+    the reviewed head and main `d6ab6a5`; CI passed on both; a comment on each PR. No re-stamp (a clean automatic
+    merge).
+  - **#116 on-screen look queued** (flag off: the account step, Sign in, the buttons preview), with the UX
+    reviewer after #128.
 - **23 Dec 11:31 UTC: #128 fix round at `bf108ab`; code and UX re-stamps started.**
   - Builder’s [comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7990868139): main
     merged in; the league row now lands on League every time (`inboxSquadSection` in core, a small section request
