@@ -100,12 +100,23 @@ export function keyboardSpacerPadding(bottom: number, gap: number, spacer: boole
 /**
  * How long a toast stays, in milliseconds. A plain message stays 3 seconds and one with an action (such as Undo)
  * 5. With VoiceOver or TalkBack on, reading and reaching the action takes longer, so a plain message stays 8 seconds
- * and one with an action stays until it is used, dismissed or replaced (null: no timer).
+ * and one with an action stays until it is used, dismissed or replaced (null: no timer). An action shown as a sheet
+ * closes (Undo after a log) stays 8 seconds: the first second or so goes on the sheet sliding away.
  */
-export function toastDuration(opts: { action: boolean; screenReader: boolean; requested?: number }): number | null {
+export function toastDuration(opts: { action: boolean; screenReader: boolean; requested?: number; afterSheet?: boolean }): number | null {
   if (opts.screenReader) return opts.action ? null : Math.max(opts.requested ?? 0, 8000);
+  if (opts.action && opts.afterSheet) return Math.max(opts.requested ?? 0, TOAST_AFTER_SHEET_MS);
   return opts.requested ?? (opts.action ? 5000 : 3000);
 }
+
+/** How long an action toast shown as a sheet closes stays. */
+export const TOAST_AFTER_SHEET_MS = 8000;
+
+/**
+ * After a toast goes, taps where it was are held this long (its fade, and a late reach for its action), so a tap meant
+ * for Undo never lands on the card behind it.
+ */
+export const TOAST_TAP_SHIELD_MS = 600;
 
 /** A font one step heavier, for the phone's Bold Text setting. Families not listed are left as they are. */
 export const BOLDER_FONT: Readonly<Record<string, string>> = {

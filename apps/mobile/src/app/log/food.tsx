@@ -22,7 +22,7 @@ import { openConfirm } from "@/lib/log-draft";
 import { db } from "@/lib/supabase";
 import { useFormat } from "@/lib/units";
 import { kjToKcal } from "@4core/core/units";
-import { Button, Chip, ErrorText, firstError, fixed, fonts, radius, SegmentedControl, space, useColours, useToast, Text, TextField } from "@/ui";
+import { Button, Chip, ErrorText, firstError, fixed, fonts, radius, SegmentedControl, space, useColours, Text, TextField } from "@/ui";
 
 type Tab = "search" | "quick" | "saved";
 type Hit = { food: FoodItem; shared: boolean; entry?: LogEntry };
@@ -162,7 +162,6 @@ function FoodHit({ hit, onPress }: { hit: Hit; onPress: () => void }) {
 // ---------------------------------------------------------------- Quick add: calories, optional macros and name, no food needed
 
 function QuickAddTab({ meal }: { meal: MealType }) {
-  const toast = useToast();
   const actions = useFuelActions();
   const [form, setForm] = useState({ name: "", kcal: "", protein: "", carbs: "", fat: "" });
   // The submit count: 0 until the first try, then raised on each, so the same error is said again.
@@ -179,8 +178,8 @@ function QuickAddTab({ meal }: { meal: MealType }) {
     setTried((n) => n + 1);
     const draft = quickAddDraft(inKcal);
     if (!draft) return;
-    actions.logFood([draftToEntry(draft, { id: randomUUID(), date: localDateKey(), time: clockTime(new Date()), meal })]);
-    toast(tx("screens:log.food.loggedTo", { label }));
+    const entry = draftToEntry(draft, { id: randomUUID(), date: localDateKey(), time: clockTime(new Date()), meal });
+    actions.logFood([entry], [], tx("screens:log.food.loggedTo", { name: entry.name, label }));
     router.dismissAll();
   };
   const numeric = { keyboardType: "decimal-pad" as const, returnKeyType: "next" as const };
