@@ -63,7 +63,7 @@ export function StoryPreview({ kind }: { kind: "week" | "month" }) {
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
-      <StoryViewer story={story} kind={kind} onClose={() => (router.canGoBack() ? router.back() : router.replace("/"))} />
+      <StoryViewer story={story} kind={kind} onClose={() => (router.canGoBack() ? router.back() : undefined)} />
     </>
   );
 }
