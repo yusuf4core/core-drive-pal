@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 11:15 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 11:18 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,27 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 11:18 UTC: #125 code re-stamp PASS; #118 up to date; #127 copy fix pushed.**
+  - **#125 code re-stamp PASS at `be35fdb`**
+    ([comment](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7990505831)): flag off is main
+    with #133 (the reviewer recomputed the Fuel hash from main); `intoDay` on `copyMenu` and `pastMeals` defaults to
+    today and is accepted in this PR; flag-on rules hold; the guard caught 9 of 9; 8 pin mutants caught; 4,881
+    tests. Not blocking: the past-day water sheet lacks the “Each 4Core can adds …” line (flag on, already so at
+    `f65e513`). **On-screen look to batch, flag on:** the water card under 1 L and spoken labels on yesterday and an
+    older day; the past-day water sheet in ml and fl oz; a swipe on a yesterday row and none on an older day;
+    `dev/fuel-past-day?view=midnight`; the sheet previews from `view=yesterday`. **Screenshots to retake:** the
+    `today-*`, `yesterday-*`, `older-*` shots with a water total under 1 L, `midnight-prompt-*`, `sheet-*`.
+  - **Guard gap on main, second sighting (follow-up):** a preview can call an in-memory app store’s setter
+    (`setRouteGuide`, `useHoldPlusLogToday(true)`) and pass. The guard should refuse stores that live in memory.
+  - **#118 up to date at `ab516c6`**
+    ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-7990473780)): main’s list file
+    taken whole (its steps confirmed present in section 4); `Button.tsx` keeps both optional props; one small split
+    (`PlusDeleteNoteView.tsx`) for the guard; 4,901 tests, CI green; export count still 65 on main and 68 here;
+    fingerprints unchanged. Light code re-stamp running.
+  - **#127 copy fix at `cf195e4`**
+    ([comment](https://github.com/yusuf4core/core-drive-pal/pull/127#issuecomment-7990480576)): the lead checked the
+    delta since `2ba1b21`: an automatic merge of main (same tree as `git merge-tree`), one string, one test. 4,877
+    tests, CI green. UX confirmation of the wording asked (from code; the simulator is in use).
 - **23 Dec 11:15 UTC: #134 UX PASS; #127 one copy fix; #125 up to date (a bigger round); #128 novice re-test started.**
   - **#134: on-screen UX re-review PASS at `8013dad`**
     ([comment](https://github.com/yusuf4core/core-drive-pal/pull/134#issuecomment-7990275067)), seen on the novice
