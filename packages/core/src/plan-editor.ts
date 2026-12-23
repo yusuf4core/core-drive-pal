@@ -57,18 +57,30 @@ export function exerciseLimits(e: Pick<ExerciseTemplate, "id" | "name">, age: nu
   return { ...LIMITS, reps: [YOUTH_MIN_PLAN_REPS, LIMITS.reps[1]], rir: [rirFor(YOUTH_MAX_RPE) ?? LIMITS.rir[0], LIMITS.rir[1]] };
 }
 
-/** The under-18 problems in a plan, each naming its session. None from 18 or while the age is null. */
+/** “Back squat, Bench press and 2 more”: up to three names, then how many more. */
+function nameList(names: readonly string[]): string {
+  const shown = names.slice(0, 3);
+  const more = names.length - shown.length;
+  if (more > 0) return t("plan:planEditor.namesAndMore", { names: shown.join(", "), more });
+  return shown.length > 1 ? t("plan:planEditor.namesAnd", { names: shown.slice(0, -1).join(", "), last: shown.at(-1) }) : (shown[0] ?? "");
+}
+
+/**
+ * The under-18 problems in a plan: at most three lines a session (its time, then reps, then effort), each naming the
+ * session and the exercises to change, so a plan with many to fix reads as a short list. None from 18 or while the
+ * age is null.
+ */
 export function youthPlanErrors(p: Programme, age: number | null = null): string[] {
   if (!youthPlan(age)) return [];
   const errors: string[] = [];
   for (const d of p.days) {
     const day = weekdayName(weekdayOf(d));
     if (sessionTooLong(d, age)) errors.push(t("plan:planEditor.youthSessionLong", { day, min: sessionMinutes(d, age), max: YOUTH_MAX_MINUTES }));
-    for (const e of d.exercises) {
-      if (!countsReps(e.id, e.name)) continue;
-      if (repRange(e.reps)[0] < YOUTH_MIN_PLAN_REPS) errors.push(t("plan:planEditor.youthFewReps", { name: e.name, day, min: YOUTH_MIN_PLAN_REPS }));
-      if (e.targetRpe > YOUTH_MAX_RPE) errors.push(t("plan:planEditor.youthTooHard", { name: e.name, day, rir: rirFor(YOUTH_MAX_RPE) }));
-    }
+    const lifts = d.exercises.filter((e) => countsReps(e.id, e.name));
+    const fewReps = lifts.filter((e) => repRange(e.reps)[0] < YOUTH_MIN_PLAN_REPS).map((e) => e.name);
+    const tooHard = lifts.filter((e) => e.targetRpe > YOUTH_MAX_RPE).map((e) => e.name);
+    if (fewReps.length) errors.push(t("plan:planEditor.youthFewReps", { day, names: nameList(fewReps), min: YOUTH_MIN_PLAN_REPS }));
+    if (tooHard.length) errors.push(t("plan:planEditor.youthTooHard", { day, names: nameList(tooHard), rir: rirFor(YOUTH_MAX_RPE) }));
   }
   return errors;
 }

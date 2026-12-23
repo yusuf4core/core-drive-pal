@@ -94,7 +94,7 @@ describe("under 18: no heavy singles or doubles, no sets to failure", () => {
     expect(YOUTH_MIN_PLAN_REPS).toBe(3);
     for (const low of [1, 2]) {
       const q = updatePlanExercise(p, mon, 0, { repsLow: low, repsHigh: low });
-      expect(planErrors(q, 16)).toEqual([`Back squat on Monday: at your age, sets stay at 3 reps or more, so raise the reps.`]);
+      expect(planErrors(q, 16)).toEqual(["Monday: at your age, sets stay at 3 reps or more. Raise the reps on Back squat."]);
       expect(planErrors(q, 18)).toEqual([]);
     }
     // A range is judged by its low end.
@@ -108,10 +108,24 @@ describe("under 18: no heavy singles or doubles, no sets to failure", () => {
     expect(YOUTH_MAX_RPE).toBe(8);
     for (const rir of [0, 1]) {
       const q = updatePlanExercise(p, mon, 1, { rir });
-      expect(planErrors(q, 16)).toEqual(["Barbell bench press on Monday: at your age, leave at least 2 reps in reserve."]);
+      expect(planErrors(q, 16)).toEqual(["Monday: at your age, leave at least 2 reps in reserve on Barbell bench press."]);
       expect(planErrors(q, 18)).toEqual([]);
     }
     expect(planErrors(updatePlanExercise(p, mon, 1, { rir: 2 }), 16)).toEqual([]);
+  });
+
+  it("says one line a session for each rule, naming up to three exercises", () => {
+    let p = longPlan();
+    const mon = p.days[0].id;
+    // Two with too few reps, five too hard.
+    for (const i of [0, 1]) p = updatePlanExercise(p, mon, i, { repsLow: 1, repsHigh: 2 });
+    for (const i of [2, 3, 4, 5, 6]) p = updatePlanExercise(p, mon, i, { rir: 1 });
+    p = updatePlanExercise(p, p.days[1].id, 0, { rir: 0 });
+    const errors = youthPlanErrors(p, 16);
+    expect(errors).toHaveLength(4);
+    expect(errors[1]).toBe("Monday: at your age, sets stay at 3 reps or more. Raise the reps on Back squat and Barbell bench press.");
+    expect(errors[2]).toMatch(/^Monday: at your age, leave at least 2 reps in reserve on [^,]+, [^,]+, [^,]+ and 2 more\.$/);
+    expect(errors[3]).toBe("Wednesday: at your age, leave at least 2 reps in reserve on Barbell row.");
   });
 
   it("does not judge timed or distance work by reps", () => {
