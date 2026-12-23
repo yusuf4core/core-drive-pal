@@ -1,5 +1,4 @@
 import { t } from "@/lib/i18n";
-import { formatLitres } from "@4core/core/cores";
 import { localDateKey } from "@4core/core/data";
 import { draftFromEntry, draftFromFood, draftsFromEntries, logSheetSearch, logSheetStart, slotForHour, yesterdaySlots, type LogResult } from "@4core/core/fuel";
 import { fmtInt } from "@4core/core/simple";
@@ -17,7 +16,8 @@ import { useLive } from "@/lib/live-workout";
 import { useWeekSetting } from "@/lib/prefs";
 import { useFoodLog, useFuelActions, useSavedFoods, useSavedMeals, useTodayCores, useWater } from "@/data/fuel";
 import { FEATURES } from "@/lib/features";
-import { useFuelPickedDay, useHoldPlusLogToday } from "@/lib/fuel-day";
+import { useFuelPickedDay } from "@/lib/fuel-day";
+import { useHoldPlusLogToday } from "@/lib/plus-log-today";
 import { forgottenMeal, plusLogPill } from "@4core/core/fuel-past-day";
 import { PlusLogDayLine } from "@/components/fuel/DaySelector";
 import { openConfirm } from "@/lib/log-draft";
@@ -119,12 +119,12 @@ export default function LogSheet() {
               <Droplet size={22} color={c.core.hydration} />
               <View style={{ flex: 1 }}>
                 <Text variant="bodyStrong">{t("screens:log.index.addWater")}</Text>
-                <Text variant="caption" tone="muted">{cores ? t("screens:log.index.ofToday", { total: fmt.liquidTotal(waterMl), target: fmt.liquidTotal(cores.targets.waterMl) }) : t("screens:log.index.today", { total: fmt.liquidTotal(waterMl) })}</Text>
+                <Text variant="caption" tone="muted" accessibilityLabel={cores ? t("screens:log.index.ofToday", { total: fmt.waterTotalOfSpoken(waterMl, cores.targets.waterMl), target: fmt.waterSpoken(cores.targets.waterMl) }) : t("screens:log.index.today", { total: fmt.waterSpoken(waterMl) })}>{cores ? t("screens:log.index.ofToday", { total: fmt.waterTotalOf(waterMl, cores.targets.waterMl), target: fmt.liquidTotal(cores.targets.waterMl) }) : t("screens:log.index.today", { total: fmt.liquidTotal(waterMl) })}</Text>
               </View>
             </View>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-              <Pill label={t("screens:log.index.addAmount", { amount: fmt.liquid(250) })} primary testID="water-250" onPress={() => actions.addWater(250)} />
-              <Pill label={t("screens:log.index.addAmount", { amount: fmt.liquid(500) })} testID="water-500" onPress={() => actions.addWater(500)} />
+              <Pill label={t("screens:log.index.addAmount", { amount: fmt.liquid(250) })} accessibilityLabel={t("screens:log.index.addAmount", { amount: fmt.waterSpoken(250) })} primary testID="water-250" onPress={() => actions.addWater(250)} />
+              <Pill label={t("screens:log.index.addAmount", { amount: fmt.liquid(500) })} accessibilityLabel={t("screens:log.index.addAmount", { amount: fmt.waterSpoken(500) })} testID="water-500" onPress={() => actions.addWater(500)} />
               <Pill label={t("screens:log.index.custom")} testID="water-custom" onPress={() => go("/log/water")} />
             </View>
           </View>
@@ -150,7 +150,7 @@ export default function LogSheet() {
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
             <Tile icon={<ScanBarcode size={22} color={c.accentText} />} title={t("screens:log.index.scanBarcode")} detail={t("screens:log.index.freeAlways")} onPress={() => go({ pathname: "/log/scan", params: { meal } })} />
             <Tile icon={<PenLine size={22} color={c.accentText} />} title={t("screens:log.index.quickAdd")} detail={t("screens:log.index.caloriesAndMacros")} onPress={() => go({ pathname: "/log/food", params: { meal, tab: "quick" } })} />
-            <Tile icon={<Copy size={22} color={c.accentText} />} title={t("screens:log.index.copyAMeal")} detail={t("screens:log.index.yesterdayOrEarlier")} onPress={() => go({ pathname: "/log/copy", params: { slot: meal } })} />
+            <Tile icon={<Copy size={22} color={c.accentText} />} title={t("screens:log.index.copyAMeal")} detail={t("screens:log.index.fromTheLastTwoWeeks")} onPress={() => go({ pathname: "/log/copy", params: { slot: meal } })} />
             <Tile icon={<Utensils size={22} color={c.accentText} />} title={t("screens:log.index.searchFood")} detail={t("screens:log.index.ukFoodsAndBarcodes")} onPress={() => go({ pathname: "/log/food", params: { meal } })} />
             <Tile icon={<Dumbbell size={22} color={c.core.performance} />} title={workout.title} detail={workout.detail} testID="log-start-workout" onPress={startWorkout} />
             <Tile icon={<Footprints size={22} color={c.core.performance} />} title={t("screens:log.index.recordARun")} detail={t("screens:log.index.runWalkOrRideWith")} onPress={() => { router.dismissAll(); router.push("/run"); }} />

@@ -8,29 +8,27 @@
 //   empty      yesterday with nothing logged: the empty state
 //   older      a day a week back: to look at only
 //   olderEmpty a day a week back with nothing logged
-//   sheetFood     yesterday, with Fuel's own Add open: the food sheet's “Adding to yesterday” tag
-//   sheetPlusLog  yesterday, with + Log open: “Adding to today” and “Add to yesterday instead”
-//   sheetPlusLogFood  yesterday, with the food sheet that + Log opens: it adds to today, and says so
-// The two sheets are app/dev/fuel-past-day-sheet.tsx, opened over this made-up Fuel.
 //   failed        yesterday that did not load: the error with Try again, no figures, nothing to tap
 //   loading       yesterday on its way: the skeleton, no figures, nothing to tap
-//   midnight      yesterday, with buttons that raise the alerts shown when midnight closes a day mid-sheet (the
-//                 new-entry one opens by itself): a sheet opened on Mon 21 Dec, saved at 00:01 on Wed 23 Dec
+//   midnight      yesterday, with the words of the two alerts shown when midnight closes a day mid-sheet, drawn as
+//                 cards (a sheet opened on Mon 21 Dec, saved at 00:01 on Wed 23 Dec). The app shows them as alerts.
 // Add &hint=off to hide the tip.
+// The log sheets over this Fuel: open view=yesterday, then fourcore://dev/fuel-past-day-sheet?view=food, plusLog or
+// plusLogFood, which opens as a sheet over it. The preview never opens a route itself.
 import { longDate } from "@4core/core/data";
-import { stepDay } from "@4core/core/fuel-past-day";
+import { closedWords, stepDay } from "@4core/core/fuel-past-day";
 import { goalLabel } from "@4core/core/goals";
 import type { LogEntry } from "@4core/core/log";
-import { Redirect, router, Stack, useLocalSearchParams, type Href } from "expo-router";
+import { Redirect, Stack, useLocalSearchParams } from "expo-router";
 import { Platform, View } from "react-native";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { FoodRowView } from "@/components/fuel/FoodRowView";
 import { FuelDayLayout, type DayWater } from "@/components/fuel/FuelDayLayout";
 import { t } from "@/lib/i18n";
-import { showClosedAlert } from "@/lib/fuel-day";
-import { Button, fonts, Screen, space, useColours, useToast } from "@/ui";
+import { Button, Card, fonts, Screen, space, Text, useColours, useToast } from "@/ui";
 
-type PreviewView = "today" | "yesterday" | "empty" | "older" | "olderEmpty" | "sheetFood" | "sheetPlusLog" | "sheetPlusLogFood" | "failed" | "loading" | "midnight";
-const VIEWS: PreviewView[] = ["today", "yesterday", "empty", "older", "olderEmpty", "sheetFood", "sheetPlusLog", "sheetPlusLogFood", "failed", "loading", "midnight"];
+type PreviewView = "today" | "yesterday" | "empty" | "older" | "olderEmpty" | "failed" | "loading" | "midnight";
+const VIEWS: PreviewView[] = ["today", "yesterday", "empty", "older", "olderEmpty", "failed", "loading", "midnight"];
 
 const TODAY = "2026-12-22";
 const YESTERDAY = "2026-12-21";
@@ -55,7 +53,7 @@ const LOG: LogEntry[] = [
 const WATER: Array<DayWater & { day: string }> = [glass("a", TODAY, "09:00", 500), glass("b", TODAY, "12:45", 250), glass("c", YESTERDAY, "10:00", 500), glass("d", YESTERDAY, "01:32", 500, TODAY), glass("e", WEEK_BACK, "11:00", 750)];
 const TARGETS = { kcal: 2400, protein: 140, carbs: 290, fat: 75, waterMl: 2500 };
 
-const START: Record<PreviewView, string> = { today: TODAY, yesterday: YESTERDAY, empty: YESTERDAY, older: WEEK_BACK, olderEmpty: WEEK_BACK, sheetFood: YESTERDAY, sheetPlusLog: YESTERDAY, sheetPlusLogFood: YESTERDAY, failed: YESTERDAY, loading: YESTERDAY, midnight: YESTERDAY };
+const START: Record<PreviewView, string> = { today: TODAY, yesterday: YESTERDAY, empty: YESTERDAY, older: WEEK_BACK, olderEmpty: WEEK_BACK, failed: YESTERDAY, loading: YESTERDAY, midnight: YESTERDAY };
 
 export default function FuelPastDayPreview() {
   const params = useLocalSearchParams<{ view?: string; hint?: string }>();
@@ -70,21 +68,6 @@ function Preview({ view, tip }: { view: PreviewView; tip: boolean }) {
   const toast = useToast();
   const c = useColours();
   const ios = Platform.OS === "ios";
-  // The sheet views open their sheet over this made-up Fuel.
-  // The midnight case: a sheet opened on yesterday (the 21st), saved after the next midnight (the 23rd).
-  const offer = () => showClosedAlert(YESTERDAY, AFTER_MIDNIGHT, () => toast(t("fuelPastDay:preview.nothingSaved")));
-  const line = () => showClosedAlert(YESTERDAY, AFTER_MIDNIGHT);
-  useEffect(() => {
-    if (view !== "midnight") return;
-    const timer = setTimeout(offer, 900);
-    return () => clearTimeout(timer);
-  }, [view]);
-  useEffect(() => {
-    if (view !== "sheetFood" && view !== "sheetPlusLog" && view !== "sheetPlusLogFood") return;
-    const sheet = view === "sheetFood" ? "food" : view === "sheetPlusLog" ? "plusLog" : "plusLogFood";
-    const timer = setTimeout(() => router.push(`/dev/fuel-past-day-sheet?view=${sheet}` as Href), 600);
-    return () => clearTimeout(timer);
-  }, [view]);
   // The same large “Fuel” title the tab has, so the preview shows the screen as members see it.
   const header = (
     <Stack.Screen options={{ headerShown: true, title: t("screens:tabs.fuelLayout.fuel"), headerLargeTitleEnabled: ios, headerTransparent: ios, headerShadowVisible: false, headerLargeTitleShadowVisible: false, headerTintColor: c.text, headerBackButtonDisplayMode: "minimal", headerTitleStyle: { fontFamily: fonts.display, color: c.text }, headerLargeTitleStyle: { fontFamily: fonts.display, color: c.text }, contentStyle: { backgroundColor: c.bg } }} />
@@ -97,12 +80,7 @@ function Preview({ view, tip }: { view: PreviewView; tip: boolean }) {
 
   return (
     <Screen nativeHeader logButton>
-      {view === "midnight" ? (
-        <View style={{ gap: space.sm }}>
-          <Button label={t("fuelPastDay:preview.showOffer")} onPress={offer} />
-          <Button label={t("fuelPastDay:preview.showLine")} onPress={line} variant="secondary" />
-        </View>
-      ) : null}
+      {view === "midnight" ? <MidnightWords onPress={nothing} /> : null}
       {header}
       <FuelDayLayout
         day={day}
@@ -115,6 +93,7 @@ function Preview({ view, tip }: { view: PreviewView; tip: boolean }) {
         water={water}
         targets={TARGETS}
         hint={hint}
+        row={FoodRowView}
         on={{
           pickDay: (d) => setDay(d ?? TODAY),
           step: (by) => setDay(stepDay(day, TODAY, by)),
@@ -133,5 +112,33 @@ function Preview({ view, tip }: { view: PreviewView; tip: boolean }) {
         }}
       />
     </Screen>
+  );
+}
+
+/**
+ * The words of the two alerts shown when midnight closes a day while its sheet is open (closedWords in core, as
+ * showClosedAlert in lib/fuel-day.ts uses them), drawn as cards: the preview raises no alerts. The new-entry one offers
+ * the new yesterday; the edit one only says nothing was changed. Every button only shows “Preview: nothing saved”.
+ */
+function MidnightWords({ onPress }: { onPress: () => void }) {
+  // A sheet opened on yesterday (the 21st), saved after the next midnight (the 23rd).
+  const offer = closedWords(YESTERDAY, AFTER_MIDNIGHT, true);
+  const line = closedWords(YESTERDAY, AFTER_MIDNIGHT, false);
+  return (
+    <View style={{ gap: space.md }}>
+      <Card style={{ gap: space.sm }}>
+        <Text variant="heading">{offer.title}</Text>
+        <Text>{offer.body}</Text>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+          <Button label={t("fuelPastDay:closed.notNow")} onPress={onPress} variant="secondary" />
+          <Button label={offer.move} onPress={onPress} />
+        </View>
+      </Card>
+      <Card style={{ gap: space.sm }}>
+        <Text variant="heading">{line.title}</Text>
+        <Text>{line.body}</Text>
+        <Button label={t("fuelPastDay:closed.ok")} onPress={onPress} variant="secondary" />
+      </Card>
+    </View>
   );
 }

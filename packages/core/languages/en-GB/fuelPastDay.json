@@ -57,9 +57,7 @@
     "ok": "OK"
   },
   "preview": {
-    "nothingSaved": "Preview: nothing saved",
-    "showOffer": "Show the midnight prompt for a new entry",
-    "showLine": "Show the midnight prompt for an edit"
+    "nothingSaved": "Preview: nothing saved"
   },
   "logged": {
     "todayMeal": "today’s {{label}}"

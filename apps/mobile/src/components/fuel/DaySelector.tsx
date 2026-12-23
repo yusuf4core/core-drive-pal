@@ -2,7 +2,7 @@
 // past today. The rules and words are packages/core/src/fuel-past-day.ts; this only draws them.
 import { t } from "@/lib/i18n";
 import { canStep, dayLine, daySelectorValue, daySubtitle, dayTitle, logToLabel, mealHint } from "@4core/core/fuel-past-day";
-import { usePlusLogToday } from "@/lib/fuel-day";
+import { usePlusLogToday } from "@/lib/plus-log-today";
 import { FEATURES } from "@/lib/features";
 import { CalendarDays, X } from "lucide-react-native";
 import { Pressable, useWindowDimensions, View } from "react-native";

@@ -1,7 +1,7 @@
 // Development only: the tops of the two log sheets while Fuel is on yesterday (FEATURES.fuelPastDay), drawn as the real
-// sheets draw them, with made-up days. Opened over the made-up Fuel by fourcore://dev/fuel-past-day?view=sheetFood or
-// view=sheetPlusLog. Nothing reads or writes the account: the search fields are not editable, and every button only
-// shows “Preview: nothing saved”.
+// sheets draw them, with made-up days. Open fourcore://dev/fuel-past-day?view=yesterday first, then this route's link:
+// it opens as a sheet over that made-up Fuel. Nothing reads or writes the account: the search fields are not editable,
+// and every button only shows “Preview: nothing saved”.
 //   food     Fuel's own Add on yesterday: the food sheet with its “Adding to yesterday” tag
 //   plusLog  + Log opened from Fuel on yesterday: “Adding to today”, with “Add to yesterday instead”
 //   plusLogFood  the food sheet opened from that + Log: it adds to today, and its tag says so

@@ -17,6 +17,7 @@ import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeabl
 import { LogDayTag, PastDayMealHint } from "@/components/fuel/DaySelector";
 import { MealChips } from "@/components/fuel/MealChips";
 import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
+import { useFoodLoggedToast } from "@/components/fuel/useKeepStreakLine";
 import { useFoodLog, useFuelActions, useSavedFoods, useSavedMeals } from "@/data/fuel";
 import { useProfile } from "@/data/queries";
 import { useLogDay, useLoggedTo, useWriteDay, writeAllowed } from "@/lib/fuel-day";
@@ -170,6 +171,7 @@ function QuickAddTab({ meal }: { meal: MealType }) {
   const writeDay = useWriteDay();
   const loggedTo = useLoggedTo();
   const actions = useFuelActions();
+  const loggedToast = useFoodLoggedToast();
   const [form, setForm] = useState({ name: "", kcal: "", protein: "", carbs: "", fat: "" });
   // The submit count: 0 until the first try, then raised on each, so the same error is said again.
   const [tried, setTried] = useState(0);
@@ -188,8 +190,9 @@ function QuickAddTab({ meal }: { meal: MealType }) {
     const log = (date: string) => {
       const entry = draftToEntry(draft, { id: randomUUID(), date, time: clockTime(new Date()), meal });
       // Fuel past day: “today’s Snacks” from + Log opened while Fuel shows an earlier day; else the meal, as on main.
+      // The toast and streak line as on main (useFoodLoggedToast), told the day really written.
       const label = loggedTo(mealLabel, date);
-      actions.logFood([entry], [], tx("screens:log.food.loggedTo", { name: entry.name, label }));
+      actions.logFood([entry], [], loggedToast({ names: [entry.name], kinds: [entry.kind], label, loggedOn: entry.date, ids: [entry.id] }));
       router.dismissAll();
     };
     // Fuel past day: a sheet opened for yesterday keeps that day, and if midnight closed it while the sheet was open,

@@ -9,6 +9,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { Alert, AppState } from "react-native";
 import { t } from "./i18n";
 import { FEATURES } from "./features";
+import { usePlusLogToday } from "./plus-log-today";
 
 // ---------------------------------------------------------------- Today, kept current across midnight
 
@@ -89,35 +90,7 @@ export function fuelTabTap(focused: boolean): void {
 
 // ---------------------------------------------------------------- + Log opened from Fuel on an earlier day
 
-let viaPlusLog = false;
-const plusListeners = new Set<() => void>();
-const setViaPlusLog = (next: boolean) => {
-  if (next === viaPlusLog) return;
-  viaPlusLog = next;
-  for (const l of plusListeners) l();
-};
-const subscribePlus = (l: () => void) => {
-  plusListeners.add(l);
-  return () => plusListeners.delete(l);
-};
-
-/**
- * Held by + Log while it says “Adding to today” (opened from Fuel on an earlier day). The sheets it opens stay above
- * it, so they read it to say the same: a tag, and the toast after logging.
- */
-export function useHoldPlusLogToday(on: boolean): void {
-  useEffect(() => {
-    if (!on) return;
-    setViaPlusLog(true);
-    return () => setViaPlusLog(false);
-  }, [on]);
-}
-
-/** Whether this sheet was opened from + Log while Fuel showed an earlier day. Always false with the feature off. */
-export function usePlusLogToday(): boolean {
-  const held = useSyncExternalStore(subscribePlus, () => viaPlusLog);
-  return FEATURES.fuelPastDay ? held : false;
-}
+// The store itself (useHoldPlusLogToday, usePlusLogToday) is lib/plus-log-today.ts.
 
 /**
  * Where the toast after logging food to `day` from a sheet says it went: “today’s Snacks” when + Log was opened while

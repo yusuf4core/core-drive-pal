@@ -49,7 +49,8 @@ import { db } from "@/lib/supabase";
 import { useToast } from "@/ui";
 import { queryKeys, useActivePlan, useDailyProgress, useProfile, useWeekWorkouts } from "./queries";
 import { crumbSave } from "@/lib/breadcrumbs";
-import { currentWeekSetting } from "@/lib/prefs";
+import { currentPrefs, currentWeekSetting, useUnits } from "@/lib/prefs";
+import type { LiquidUnit } from "@4core/core/units";
 import { track } from "@/lib/analytics";
 
 /** Recents and copy menus look back this far. */
@@ -117,6 +118,8 @@ type CoreSources = {
   daily: Tables<"daily_progress"> | null | undefined;
   watchReadiness: number | null | undefined;
   burnBack: boolean | undefined;
+  /** The member's water unit, from usePrefs while rendering, so a change in Units redraws the Hydration line. */
+  liquidUnit: LiquidUnit;
 };
 
 /** `at`: the moment the day is worked out for. Now for today; midday of the day for an earlier one (Fuel past day). */
@@ -140,6 +143,8 @@ function coresFrom(s: CoreSources, day: string, at?: Date): LiveCores | null {
     addImported: s.burnBack === true,
     importedKcal: dayImportedKcal((s.workouts ?? []).filter((w) => w.date === day)),
     activityKcal: dayActivityKcal((s.workouts ?? []).filter((w) => w.date === day), s.profile.goal),
+    // The Hydration line in the member's water unit, as every other water amount (water-units.ts in core).
+    liquidUnit: s.liquidUnit,
   });
 }
 
@@ -155,7 +160,8 @@ export function useTodayCores() {
   const daily = useDailyProgress(day);
   const watch = useWatchReadiness(day);
   const settings = useSettings();
-  const cores = coresFrom({ profile: profile.data, food: food.data, water: water.data, plan: plan.data, workouts: workouts.data, sleep: sleep.data, daily: daily.data, watchReadiness: watch.data, burnBack: settings.data?.burn_back }, day);
+  const liquidUnit = useUnits().liquid;
+  const cores = coresFrom({ profile: profile.data, food: food.data, water: water.data, plan: plan.data, workouts: workouts.data, sleep: sleep.data, daily: daily.data, watchReadiness: watch.data, burnBack: settings.data?.burn_back, liquidUnit }, day);
   const refetch = () => Promise.allSettled([profile.refetch(), food.refetch(), water.refetch(), plan.refetch(), workouts.refetch(), sleep.refetch(), daily.refetch(), watch.refetch()]);
   return { cores, loading: profile.isPending || food.isPending || water.isPending, refetch };
 }
@@ -207,10 +213,14 @@ export function useDayCores(day: string, today: string) {
   const daily = useQuery({ queryKey: queryKeys.dailyProgress(key, day), queryFn: async () => (await listDailyProgress(db, day, day))[0] ?? null, enabled: on && view.recovery, ...stale });
   const watch = useQuery({ queryKey: fuelKeys.watchReadiness(key, day), queryFn: () => watchReadiness(db, day), enabled: on && view.recovery, staleTime: 5 * 60_000 });
   const settings = useSettings();
-  const cores = coresFrom({ profile: profile.data, food: food.entries, water: water.data, plan: plan.data, workouts: workouts.data, sleep: sleep.data, daily: daily.data, watchReadiness: watch.data, burnBack: settings.data?.burn_back }, day, at);
+  // The member's liquid unit, as useTodayCores, so the Hydration line reads as Fuel's water card does.
+  const liquidUnit = useUnits().liquid;
+  const cores = coresFrom({ profile: profile.data, food: food.entries, water: water.data, plan: plan.data, workouts: workouts.data, sleep: sleep.data, daily: daily.data, watchReadiness: watch.data, burnBack: settings.data?.burn_back, liquidUnit }, day, at);
   const refetch = () => Promise.allSettled([profile.refetch(), food.refetch(), water.refetch(), plan.refetch(), workouts.refetch(), ...(view.recovery ? [sleep.refetch(), daily.refetch(), watch.refetch()] : [])]);
   return { cores, water, loading: profile.isPending || food.isPending || water.isPending, isError: food.isError || loadFailed(water), refetch };
 }
+
+// ---------------------------------------------------------------- Writes
 
 /**
  * Saves an earlier day's 4 Cores row after a change to it (Fuel past day: yesterday only), as main saves today's: the
@@ -243,6 +253,8 @@ async function refreshDayProgress(client: QueryClient, uid: string, day: string)
         daily,
         watchReadiness: watch,
         burnBack: client.getQueryData<{ burn_back?: boolean }>(settingsKey(uid))?.burn_back,
+        // As refreshTodayProgress.
+        liquidUnit: currentPrefs().units.liquid,
       },
       day,
       at,
@@ -254,8 +266,6 @@ async function refreshDayProgress(client: QueryClient, uid: string, day: string)
     // As for today's row: a record for history, worked out live on screen, so a failed save changes nothing there.
   }
 }
-
-// ---------------------------------------------------------------- Writes
 
 type AddFoodVars = { uid: string; entries: LogEntry[]; ownFoods?: OwnFood[] };
 type EntryVars = { uid: string; entry: LogEntry };
@@ -321,6 +331,7 @@ export async function refreshTodayProgress(client: QueryClient, uid: string) {
       daily: client.getQueryData(queryKeys.dailyProgress(uid, day)),
       watchReadiness: client.getQueryData(fuelKeys.watchReadiness(uid, day)),
       burnBack: client.getQueryData<{ burn_back?: boolean }>(settingsKey(uid))?.burn_back,
+      liquidUnit: currentPrefs().units.liquid,
     },
     day,
   );

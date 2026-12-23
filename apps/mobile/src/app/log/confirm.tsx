@@ -13,6 +13,7 @@ import { LogDayTag } from "@/components/fuel/DaySelector";
 import { DraftEditor } from "@/components/fuel/DraftEditor";
 import { MealChips } from "@/components/fuel/MealChips";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
+import { useFoodLoggedToast } from "@/components/fuel/useKeepStreakLine";
 import { useFuelActions } from "@/data/fuel";
 import { useLoggedTo, writeAllowed } from "@/lib/fuel-day";
 import { usePendingLog } from "@/lib/log-draft";
@@ -30,6 +31,7 @@ export default function ConfirmScreen() {
   const pending = usePendingLog();
   const actions = useFuelActions();
   const loggedTo = useLoggedTo();
+  const loggedToast = useFoodLoggedToast();
   const [drafts, setDrafts] = useState<FoodDraft[]>(pending?.drafts ?? []);
   const [included, setIncluded] = useState<Set<string>>(new Set(pending?.drafts.map((d) => d.key)));
   const [open, setOpen] = useState<string | null>(pending?.drafts.length === 1 ? (pending.drafts[0]?.key ?? null) : null);
@@ -70,8 +72,9 @@ export default function ConfirmScreen() {
         });
         // Checked just before (writeAllowed below), so it is written, with the toast and its Undo (afterLog in core).
         // Fuel past day: “today’s Snacks” from + Log opened while Fuel shows an earlier day; else the meal, as on main.
+        // The toast and streak line as on main (useFoodLoggedToast), told the day really written.
         const to = loggedTo(label, date);
-        actions.logFood(entries, ownFoods, t("screens:log.confirm.loggedTo", { count: entries.length, name: entries[0]?.name ?? "", label: to }));
+        actions.logFood(entries, ownFoods, loggedToast({ names: entries.map((e) => e.name), kinds: entries.map((e) => e.kind), label: to, loggedOn: date, ids: entries.map((e) => e.id) }));
         router.dismissAll();
       };
       // If midnight passed while the sheet was open and its day can no longer be changed, nothing is written: the

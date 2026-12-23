@@ -2,7 +2,7 @@
 // Fuel must be exactly as on main. This pins that:
 // - the flag is off;
 // - the Fuel tab renders ClassicFuelScreen when it is off, and ClassicFuelScreen's body is byte for byte the body of
-//   FuelScreen on main at eb03e04, after #117 (its SHA-256 below);
+//   FuelScreen on main at 238e8c6, after #133 (its SHA-256 below);
 // - the log sheets only write to another day with the flag on (logDay in core, tested there), and every shared piece
 //   the proposal added an option to keeps its main behaviour when the option is left out.
 // If Fuel is changed on purpose before this proposal is decided, update FUEL_ON_MAIN with the new body's hash.
@@ -10,13 +10,14 @@ import { describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { logStartsStreak } from "@4core/core/food-toast";
 import { afterLog, logDay, loggedToLabel, logToLabel, plusLogPill, writeCheck } from "@4core/core/fuel-past-day";
 
 const root = join(import.meta.dir, "..");
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 
-/** SHA-256 of FuelScreen's body on main at eb03e04 (everything between its opening brace and its closing one). */
-const FUEL_ON_MAIN = "c993a9ebe6fb5f8f9dd480eb020c3620b160b26969404996ddfa1d3bd4e5429a";
+/** SHA-256 of FuelScreen's body on main at 238e8c6 (everything between its opening brace and its closing one). */
+const FUEL_ON_MAIN = "f933a3a8c590dde6c9888899a9023a84b343d7953b9d84ebf10109a5e099cc46";
 
 function body(source: string, opening: string): string {
   const i = source.indexOf(opening);
@@ -67,7 +68,7 @@ describe("Fuel with the day selector flag off", () => {
   });
 
   test("rows keep main's time and toasts keep main's words with the flag off", () => {
-    const row = read("src/components/fuel/FoodRow.tsx");
+    const row = read("src/components/fuel/FoodRowView.tsx");
     expect(row).toContain("noTime = false");
     expect(row).toContain('{noTime ? "" : entry.time}');
     expect(row).toContain("{stacked && !noTime ?");
@@ -96,17 +97,20 @@ describe("Fuel with the day selector flag off", () => {
     expect(selector).toContain("const hint = FEATURES.fuelPastDay ? mealHint(day, today) : null;");
     // “Adding to today” from + Log, and its toast, read a store that is false with the flag off.
     const lib = read("src/lib/fuel-day.ts");
-    expect(lib).toContain("return FEATURES.fuelPastDay ? held : false;");
+    expect(read("src/lib/plus-log-today.ts")).toContain("return FEATURES.fuelPastDay ? held : false;");
     expect(lib).toContain("return (label, day) => loggedToLabel(label, via, day, localDateKey());");
     expect(logToLabel("2026-12-22", "2026-12-22", "add", false)).toBeNull();
     // With `via` false the toast's label is the meal's own: main's words, with main's Undo (#124).
     expect(loggedToLabel("Snacks", false, "2026-12-22", "2026-12-22")).toBe("Snacks");
     const confirm = read("src/app/log/confirm.tsx");
     expect(confirm).toContain("const to = loggedTo(label, date);");
-    expect(confirm).toContain('actions.logFood(entries, ownFoods, t("screens:log.confirm.loggedTo", { count: entries.length, name: entries[0]?.name ?? "", label: to }));');
+    // main's toast and streak line (#133), told the day written: a log to yesterday never says the streak starts today.
+    expect(confirm).toContain('actions.logFood(entries, ownFoods, loggedToast({ names: entries.map((e) => e.name), kinds: entries.map((e) => e.kind), label: to, loggedOn: date, ids: entries.map((e) => e.id) }));');
     const food = read("src/app/log/food.tsx");
     expect(food).toContain("const label = loggedTo(mealLabel, date);");
-    expect(food).toContain('actions.logFood([entry], [], tx("screens:log.food.loggedTo", { name: entry.name, label }));');
+    expect(food).toContain('actions.logFood([entry], [], loggedToast({ names: [entry.name], kinds: [entry.kind], label, loggedOn: entry.date, ids: [entry.id] }));');
+    // The copy menu leaves out the meal it copies into on the day it copies to: today with the flag off, as on main.
+    expect(read("src/app/log/copy.tsx")).toContain("copyMenu(food.data ?? [], today, slot, 14, day)");
   });
 
   test("the Undo toast and the streak line are main's with the flag off", () => {
@@ -129,14 +133,14 @@ describe("Fuel with the day selector flag off", () => {
   test("the shared pieces keep main's behaviour when the new options are left out", () => {
     const ring = read("src/components/fuel/Visuals.tsx");
     expect(ring).toContain("const reached = (target > 0 && eaten >= target) || pastDay !== undefined;");
-    const row = read("src/components/fuel/FoodRow.tsx");
+    const row = read("src/components/fuel/FoodRowView.tsx");
     expect(row).toContain("readOnly = false");
     const data = read("src/data/fuel.ts");
     expect(data).toContain("age: ageOn(s.profile.date_of_birth, at ? at.getTime() : Date.now()),");
     expect(data).toContain("isTrainingDay(s.plan.programme, at ?? new Date(),");
     expect(data).toContain("logged_on: day ?? localDateKey(),");
     // Today's 4 Cores and the saved daily row are worked out with no day given, as on main.
-    expect(data).toMatch(/useTodayCores\(\) \{[^]*?burnBack: settings\.data\?\.burn_back \}, day\);/);
+    expect(data).toMatch(/useTodayCores\(\) \{[^]*?burnBack: settings\.data\?\.burn_back, liquidUnit \}, day\);/);
   });
 });
 
@@ -192,8 +196,17 @@ describe("Fuel with the day selector flag on", () => {
     // rows by id through deleteFood, whose settle refreshes that day (afterWrite with entry.date).
     expect(data).toContain("onPress: () => { if (!ok(...days)) return; for (const entry of entries) deleteFood.mutate({ uid, entry },");
     expect(data).toContain("onSettled: (_d, _e, { uid, entry }: EntryVars) => settle(uid, entry.date),");
-    // No streak line on any sheet that can add to an earlier day: only + Log has it, and + Log always adds to today.
-    for (const sheet of ["log/food.tsx", "log/confirm.tsx", "log/water.tsx", "log/copy.tsx"]) expect(read(`src/app/${sheet}`)).not.toMatch(/StreakLine|useKeepStreakLine/);
+    // No “Keep your streak” line on any sheet that can add to an earlier day: only + Log has it, and + Log always adds
+    // to today.
+    for (const sheet of ["log/food.tsx", "log/confirm.tsx", "log/water.tsx", "log/copy.tsx"]) expect(read(`src/app/${sheet}`)).not.toMatch(/useKeepStreakLine\(|<\w*StreakLine/);
+    // The food toast's “Your streak starts today.” (#133) is told the day really written, and never says it for an
+    // earlier day.
+    const noon = new Date(2026, 11, 22, 12).getTime();
+    const starts = (loggedOn: string) => logStartsStreak({ loaded: true, streakDays: 0, securedOn: null, freezes: 0, syncedAtMs: noon, nowMs: noon, loggedOn, kinds: ["food"], phoneAhead: false });
+    expect(starts("2026-12-22")).toBe(true);
+    expect(starts("2026-12-21")).toBe(false);
+    expect(read("src/app/log/food.tsx")).toContain("loggedOn: entry.date");
+    expect(read("src/app/log/confirm.tsx")).toContain("loggedOn: date,");
     expect(read("src/app/log/index.tsx")).not.toMatch(/useLogDay|useWriteDay/);
     expect(data).toContain("onPress: () => ok(entry.date) && addFood.mutate({ uid, entries: [entry] },");
     expect(data).toContain("onPress: () => ok(row.logged_on) && deleteWaterM.mutate({ uid, row },");
@@ -261,10 +274,43 @@ describe("Fuel with the day selector flag on", () => {
   test("water on an earlier day is in the member's unit, as on main", () => {
     const layout = read("src/components/fuel/FuelDayLayout.tsx");
     expect(layout).toContain('t("screens:tabs.fuel.glass", { amount: fmt.water(w.amount_ml),');
-    expect(layout).toContain('a11y={t("screens:tabs.fuel.addWater", { label: fmt.liquid(250) })}');
+    // Water reads and is read aloud as on main's Fuel (#133): one total beside the target, spoken amounts.
+    expect(layout).toContain('a11y={t("screens:tabs.fuel.addWater", { label: fmt.waterSpoken(250) })}');
+    expect(layout).toContain("{fmt.waterTotalOf(hydrationTotal, targets?.waterMl ?? 0)}");
+    expect(layout).toContain('accessibilityLabel={fmt.waterOfSpoken(hydrationTotal, targets?.waterMl ?? 0)}');
+    expect(read("src/data/fuel.ts")).toContain("burnBack: settings.data?.burn_back, liquidUnit }, day, at);");
+    expect(read("src/components/fuel/FuelDayScreen.tsx")).toContain("<Screen nativeHeader logButton clearToast");
     expect(layout).toContain('t("screens:tabs.fuel.includesFrom4coreCans", { amount: fmt.water(canMl) })');
     // The training line speaks about today, so it shows on today only.
     expect(layout).toContain("const waterReason = isToday ? waterTargetLine(waterTrainingMl, fmt.liquid(waterTrainingMl)) : null;");
     expect(read("src/app/log/water.tsx").split("waterAmountError(ml, fmt.units.liquid)").length - 1).toBe(2);
+  });
+
+  test("each sheet writes to its own day, and + Log always to today", () => {
+    // The search and saved-meal sheets hand the confirm sheet the day the sheet is for (useLogDay: today with the flag off).
+    const food = read("src/app/log/food.tsx");
+    expect(food).toContain('openConfirm({ drafts: [h.entry ? draftFromEntry(h.entry, "search") : draftFromFood(h.food, "search", { shared: h.shared })], meal, date: day })');
+    expect(food).toContain('openConfirm({ drafts: draftsFromEntries(m.items, "saved-meal"), meal, date: day })');
+    // Copy a meal copies to the sheet's own day.
+    expect(read("src/app/log/copy.tsx")).toContain('openConfirm({ drafts: draftsFromEntries(m.entries, "copy"), meal: slot, date: day })');
+    // The past-day water sheet writes to its day, checked at the moment of writing.
+    const water = read("src/app/log/water.tsx");
+    expect(water).toContain("actions.addWater(amount, to);");
+    expect(water).toContain("if (writeAllowed(day, add)) add(day);");
+    // + Log writes only to today, so its streak line is never about another day: water with no day, every confirm today.
+    const plus = read("src/app/log/index.tsx");
+    expect(plus).toContain("onPress={() => actions.addWater(250)} />");
+    expect(plus).toContain("onPress={() => actions.addWater(500)} />");
+    expect([...plus.matchAll(/openConfirm\(\{[^\n]*?date: (\w+)/g)].map((m) => m[1])).toEqual(["today", "today", "today", "today"]);
+  });
+
+  test("the previews draw the same rows without the swipe, and the real screen keeps it", () => {
+    // FoodRow is FoodRowView inside the swipe; a read-only row has none. The real past-day screen passes FoodRow.
+    const row = read("src/components/fuel/FoodRow.tsx");
+    expect(row).toContain("if (readOnly) return <FoodRowView {...props} />;");
+    expect(row).toContain("<ReanimatedSwipeable ref={ref} renderRightActions={actions} overshootRight={false} rightThreshold={40} friction={1.6}>\n      <FoodRowView {...props} />");
+    expect(read("src/components/fuel/FuelDayScreen.tsx")).toContain("row={FoodRow}");
+    expect(read("src/app/(tabs)/fuel/index.tsx")).toContain('import { FoodRow } from "@/components/fuel/FoodRow";');
+    expect(read("src/app/dev/fuel-past-day.tsx")).toContain("row={FoodRowView}");
   });
 });

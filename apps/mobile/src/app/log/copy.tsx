@@ -1,6 +1,6 @@
 import { t } from "@/lib/i18n";
 import { localDateKey } from "@4core/core/data";
-import { dayLabel, draftsFromEntries, pastMeals, SLOTS, type Slot } from "@4core/core/fuel";
+import { copyMenu, dayLabel, draftsFromEntries, SLOTS, type Slot } from "@4core/core/fuel";
 import { fmtInt } from "@4core/core/simple";
 import { useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
@@ -23,13 +23,15 @@ export default function CopySheet() {
   const today = localDateKey();
   // The day it copies to: today, or yesterday when opened from Fuel on yesterday (FEATURES.fuelPastDay).
   const day = useLogDay();
-  const meals = useMemo(() => pastMeals(food.data ?? [], today), [food.data, today]);
+  // That day's meal in this slot is left out (copyMenu in core): today's, as on main, or yesterday's.
+  const { meals, empty } = useMemo(() => copyMenu(food.data ?? [], today, slot, 14, day), [food.data, today, slot, day]);
   const label = SLOTS.find((s) => s.id === slot)?.label ?? "";
   return (
     <SheetScreen title={t("screens:log.copy.copyTo", { label })} subtitle={t("screens:log.copy.pickAnyMealFromThe")}>
       <LogDayTag day={day} today={today} />
       <SegmentedControl role="choice" options={SLOTS.map((s) => ({ value: s.id, label: s.label }))} value={slot} onChange={setSlot} />
-      {meals.length === 0 ? <Text tone="muted">{t("screens:log.copy.nothingLoggedInTheLast")}</Text> : null}
+      {/* Today's meals count, but not the meal it copies into (copyMenu in core). Nothing is said while loading. */}
+      {empty && !food.isPending ? <Text tone="muted">{empty === "only-this-meal" ? t("screens:log.copy.onlyThisMeal") : t("screens:log.copy.nothingLoggedInTheLast")}</Text> : null}
       {meals.map((m) => (
         <Pressable
           key={`${m.date}-${m.slot}`}

@@ -11,6 +11,7 @@ import type { LogEntry } from "@4core/core/log";
 import { router } from "expo-router";
 import { useRef, useState } from "react";
 import { ActionSheetIOS, Alert, Platform } from "react-native";
+import { FoodRow } from "@/components/fuel/FoodRow";
 import { FuelCard } from "@/components/fuel/FuelCard";
 import { FuelDayLayout } from "@/components/fuel/FuelDayLayout";
 import { useDayCores, useDayFood, useFuelActions } from "@/data/fuel";
@@ -69,7 +70,7 @@ export function FuelDayScreen() {
   };
 
   return (
-    <Screen nativeHeader logButton refreshing={refreshing} onRefresh={refresh}>
+    <Screen nativeHeader logButton clearToast refreshing={refreshing} onRefresh={refresh}>
       <FuelDayLayout
         day={day}
         today={today}
@@ -84,6 +85,7 @@ export function FuelDayScreen() {
         change={change?.message ?? null}
         hint={showDayHint(hintDismissed, firstDay, today)}
         footer={<FuelCard />}
+        row={FoodRow}
         on={{
           pickDay: setDay,
           step: (by) => {

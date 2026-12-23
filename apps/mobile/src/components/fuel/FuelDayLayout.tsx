@@ -11,11 +11,11 @@ import type { LogEntry } from "@4core/core/log";
 import { fmtGrams, fmtInt } from "@4core/core/simple";
 import { locale } from "@4core/core/i18n";
 import { Droplet, Ellipsis, Plus } from "lucide-react-native";
-import { useMemo, type ReactNode } from "react";
+import { useMemo, type ComponentType, type ReactNode } from "react";
 import { Pressable, useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { DaySelector } from "@/components/fuel/DaySelector";
-import { FoodRow } from "@/components/fuel/FoodRow";
+import type { FoodRowProps } from "@/components/fuel/FoodRowView";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { Bar, CalorieRing, EnergyOverNote, MacroBar, macroFigure } from "@/components/fuel/Visuals";
 import { MealHeader, useLabelRows } from "@/components/LabelRows";
@@ -47,6 +47,11 @@ export type FuelDayLayoutProps<W extends DayWater> = {
   change?: string | null;
   hint: boolean;
   footer?: ReactNode;
+  /**
+   * How a logged food is drawn: FoodRow (with the swipe for Edit and Delete) on the real screen, FoodRowView (the same
+   * row, no swipe) in the development preview, so the preview reaches no gesture code.
+   */
+  row: ComponentType<FoodRowProps>;
   on: {
     pickDay: (day: string | null) => void;
     step: (by: -1 | 1) => void;
@@ -68,7 +73,7 @@ export type FuelDayLayoutProps<W extends DayWater> = {
 
 const itemsText = (n: number) => t("screens:tabs.fuel.itemLogged", { count: n });
 
-export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, entries, loading, error = false, water, targets, waterTrainingMl = 0, change, hint, footer, on }: FuelDayLayoutProps<W>) {
+export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, entries, loading, error = false, water, targets, waterTrainingMl = 0, change, hint, footer, row: FoodRow, on }: FuelDayLayoutProps<W>) {
   const fmt = useFormat();
   const c = useColours();
   const still = useReduceMotion();
@@ -206,17 +211,17 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
               </View>
               <Text variant="label" tone="accent">{t("screens:tabs.fuel.ofTarget", { waterPct: Math.floor(waterPct) })}</Text>
             </View>
-            <Text variant="title">{fmt.liquidTotal(hydrationTotal)} <Text variant="caption" tone="muted">/ {fmt.liquidTotal(targets?.waterMl ?? 0)}</Text></Text>
+            <Text variant="title" accessibilityLabel={fmt.waterOfSpoken(hydrationTotal, targets?.waterMl ?? 0)}>{fmt.waterTotalOf(hydrationTotal, targets?.waterMl ?? 0)} <Text variant="caption" tone="muted">/ {fmt.liquidTotal(targets?.waterMl ?? 0)}</Text></Text>
             {waterReason ? <Text variant="caption" tone="muted">{waterReason}</Text> : null}
             <Bar pct={waterPct} colour={c.core.hydration} />
             {editable ? (
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-                <WaterButton label={t("screens:tabs.fuel.addAmount", { amount: fmt.liquid(250) })} a11y={t("screens:tabs.fuel.addWater", { label: fmt.liquid(250) })} onPress={() => on.addWater(250)} />
-                <WaterButton label={t("screens:tabs.fuel.addAmount", { amount: fmt.liquid(500) })} a11y={t("screens:tabs.fuel.addWater", { label: fmt.liquid(500) })} onPress={() => on.addWater(500)} />
+                <WaterButton label={t("screens:tabs.fuel.addAmount", { amount: fmt.liquid(250) })} a11y={t("screens:tabs.fuel.addWater", { label: fmt.waterSpoken(250) })} onPress={() => on.addWater(250)} />
+                <WaterButton label={t("screens:tabs.fuel.addAmount", { amount: fmt.liquid(500) })} a11y={t("screens:tabs.fuel.addWater", { label: fmt.waterSpoken(500) })} onPress={() => on.addWater(500)} />
                 <WaterButton label={t("screens:tabs.fuel.custom")} a11y={t("screens:tabs.fuel.customWaterAmount")} onPress={on.customWater} />
               </View>
             ) : null}
-            {canMl > 0 ? <Text variant="caption" tone="muted">{t("screens:tabs.fuel.includesFrom4coreCans", { amount: fmt.water(canMl) })}</Text> : null}
+            {canMl > 0 ? <Text variant="caption" tone="muted" accessibilityLabel={t("screens:tabs.fuel.includesFrom4coreCans", { amount: fmt.waterSpoken(canMl) })}>{t("screens:tabs.fuel.includesFrom4coreCans", { amount: fmt.water(canMl) })}</Text> : null}
             {drinks.length ? (
               <View style={{ gap: space.sm }}>
                 {/* The caffeine warning speaks about today, so an earlier day shows the total only, never in red. */}
@@ -236,13 +241,16 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
                 {editable ? <Text variant="caption" tone="muted">{t("screens:tabs.fuel.tapAGlassToRemove")}</Text> : null}
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
                   {laterLast(water, glassLater).map((w) => {
-                    const label = glassLater(w) ? fmt.water(w.amount_ml) : t("screens:tabs.fuel.glass", { amount: fmt.water(w.amount_ml), time: new Date(w.logged_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) });
+                    const time = new Date(w.logged_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
+                    const label = glassLater(w) ? fmt.water(w.amount_ml) : t("screens:tabs.fuel.glass", { amount: fmt.water(w.amount_ml), time });
+                    // Read aloud as on main's Fuel: "500 millilitres", not "500 ml".
+                    const spoken = glassLater(w) ? fmt.waterSpoken(w.amount_ml) : t("screens:tabs.fuel.glass", { amount: fmt.waterSpoken(w.amount_ml), time });
                     // On a day that can only be looked at a glass is plain text, not a chip that looks tappable.
                     return editable ? (
-                      <Chip key={w.id} label={label} accessibilityHint={t("screens:tabs.fuel.removesThisGlass")} onPress={() => on.removeWater(w)} />
+                      <Chip key={w.id} label={label} accessibilityLabel={spoken} accessibilityHint={t("screens:tabs.fuel.removesThisGlass")} onPress={() => on.removeWater(w)} />
                     ) : (
                       <ReadOnly key={w.id} onTap={readOnlyTap}>
-                        <Text variant="caption" tone="muted">{label}</Text>
+                        <Text variant="caption" tone="muted" accessibilityLabel={spoken}>{label}</Text>
                       </ReadOnly>
                     );
                   })}

@@ -42,8 +42,9 @@ import {
   stepDay,
   writeCheck,
 } from "../src/fuel-past-day.ts";
+import { foodLoggedToast } from "../src/food-toast.ts";
 import { ageOn, replayGame } from "../src/game-replay.ts";
-import { liveCores, previousDay } from "../src/fuel.ts";
+import { copyMenu, liveCores, previousDay } from "../src/fuel.ts";
 import { FRESH_PROFILE } from "../src/goals.ts";
 import { t } from "../src/i18n.ts";
 import en from "../languages/en-GB/fuelPastDay.json" with { type: "json" };
@@ -507,9 +508,10 @@ describe("sheets and toasts while Fuel shows an earlier day", () => {
     expect(loggedToLabel("Lunch", true, TODAY, TODAY)).toBe("today’s Lunch");
     expect(loggedToLabel("Snacks", false, TODAY, TODAY)).toBe("Snacks");
     expect(loggedToLabel("Snacks", true, "2026-12-21", TODAY)).toBe("Snacks");
-    // In the log sheets' own toasts: “{{name}} logged to {{label}}”, “{{count}} items logged to {{label}}”.
-    expect(t("screens:log.food.loggedTo", { name: "Flat white", label: loggedToLabel("Snacks", true, TODAY, TODAY) })).toBe("Flat white logged to today’s Snacks");
-    expect(t("screens:log.confirm.loggedTo", { count: 3, name: "Toast", label: loggedToLabel("Lunch", true, TODAY, TODAY) })).toBe("3 items logged to today’s Lunch");
+    // In the log sheets' own toast (foodLoggedToast, #133): “{{name}} logged to {{label}}”, with the streak line too.
+    expect(foodLoggedToast({ names: ["Flat white"], label: loggedToLabel("Snacks", true, TODAY, TODAY), startsStreak: false })).toBe("Flat white logged to today’s Snacks");
+    expect(foodLoggedToast({ names: ["Toast", "Eggs", "Tea"], label: loggedToLabel("Lunch", true, TODAY, TODAY), startsStreak: false })).toBe("3 items logged to today’s Lunch");
+    expect(foodLoggedToast({ names: ["Flat white"], label: loggedToLabel("Snacks", true, TODAY, TODAY), startsStreak: true })).toBe("Flat white logged to today’s Snacks. Your streak starts today.");
   });
 
   it("offers Undo on a log only while its day can be changed, and the streak line only for today", () => {
@@ -553,5 +555,23 @@ describe("sheets and toasts while Fuel shows an earlier day", () => {
     expect(tabTapToToday("2026-12-21", true)).toBe(true);
     expect(tabTapToToday("2026-12-21", false)).toBe(false);
     expect(tabTapToToday(null, true)).toBe(false);
+  });
+});
+
+describe("copying a meal to yesterday", () => {
+  const meal = (date, meal) => ({ id: date + meal, date, time: "08:00", meal, kind: "food", name: "Oats", qty: 1, nutrients: { kcal: 300, protein: 10, carbs: 50, fat: 5, fibre: 5, sugar: 1, salt: 0, satFat: 1 } });
+  const log = [meal(TODAY, "breakfast"), meal("2026-12-21", "breakfast"), meal("2026-12-20", "breakfast")];
+  const shown = (into, day) => copyMenu(log, TODAY, into, 14, day).meals.map((m) => m.date + " " + m.slot);
+
+  it("leaves out the meal it copies into, on the day it copies to", () => {
+    // To yesterday's breakfast: today's breakfast can go, yesterday's own cannot.
+    expect(shown("breakfast", "2026-12-21")).toEqual([TODAY + " breakfast", "2026-12-20 breakfast"]);
+    // To today, exactly as copyMenu without the day.
+    expect(copyMenu(log, TODAY, "breakfast", 14, TODAY)).toEqual(copyMenu(log, TODAY, "breakfast"));
+    expect(shown("breakfast", TODAY)).toEqual(["2026-12-21 breakfast", "2026-12-20 breakfast"]);
+  });
+
+  it("says “only this meal” when yesterday's own meal is the only one", () => {
+    expect(copyMenu([meal("2026-12-21", "lunch")], TODAY, "lunch", 14, "2026-12-21")).toEqual({ meals: [], empty: "only-this-meal" });
   });
 });
