@@ -90,3 +90,21 @@ branch; no EAS update publishing; **no EAS builds either (the account’s free A
 1 January, and starting one is the lead’s call, never an agent’s)**; never touch PR #84; the under-18 rules, Strava privacy rules and the 16+ launch
 rules on every feature; no agent reviews its own work; the owner’s name, email and account details never appear in PR
 text, comments, file names or kept screenshots (say “the owner”).
+
+## Development previews and the owner’s simulator (added by the lead, 23 December 2026)
+
+The iPhone SE simulator is signed in to the owner’s own account. It is look-only: open `fourcore://dev/...` preview
+routes only, never a real screen that can save, and never type, tap Save, or change a setting there. Three previews
+have broken this by touching real data (#121 saved a setting, #130 emptied a real list, #132 put made-up rows into the
+saved cache), so for every preview route:
+
+- **A preview draws made-up state only.** It takes its data as props, or wraps its screen in its own in-memory
+  `QueryClient` with nothing reaching Supabase. It never calls `setQueryData`, `removeQueries`, `invalidateQueries` or
+  a mutation on the app’s real client, never calls `setPrefs`, AsyncStorage or SecureStore, and never navigates to a
+  real route. The app’s query cache is saved to the phone for a day, so anything put in it stays.
+- **Buttons in a preview do nothing**, and say so.
+- **A test proves it:** walk everything the preview imports and fail if it can reach any of the above.
+- **Builders:** build the preview this way from the start. **Reviewers:** read the preview’s code and everything it
+  draws before opening it on the SE; if it can write or touch the real cache, do not open it, and the verdict is
+  CHANGES NEEDED.
+- Anything that needs typing, saving or a made-up member is done on the novice simulator against the local stack.

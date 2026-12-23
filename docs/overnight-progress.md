@@ -225,8 +225,9 @@ Short version. The full log, newest last in each block, is under “Latest summa
   The builder is back on it: rebuild the preview so it draws made-up state in its own memory and cannot save (as
   #130’s preview was rebuilt), clear the two entries without any write to the account, trace whether anything
   derived from the made-up profile could have been sent to the back end during the check, and add a test. Reviews
-  start only after that. This is the third preview to touch real data (#121, #130, now #132); the reviewers’ and
-  builders’ briefs now say it in words, and a shared test for every `dev/` route goes on the follow-ups list.
+  start only after that. This is the third preview to touch real data (#121, #130, now #132); the rule is now
+  written into the shared brief every agent reads (`.claude/agents/shared-brief.md`), and one shared test covering
+  every `dev/` route goes on the follow-ups list.
 - **23 Dec 05:29 UTC: #122, #118 and #95 are back in step with main** (heads `a20d824`, `a4eba72`, `4b56be3`; merge
   commits of main `af8fa7c`, nothing rebased). Each conflict was two lines added in the same place, and both are
   kept. The lead checked each merge commit against git’s own merge of the old head and main: only the conflicted
