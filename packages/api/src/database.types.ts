@@ -3483,6 +3483,7 @@ export type Database = {
           milestone_days: number
           streak_days: number
           streak_last_secured_on: string | null
+          synced_at: string | null
           updated_at: string
           user_id: string
           week_key: string | null

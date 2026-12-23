@@ -140,11 +140,19 @@ export function scheduleGrid(): ScheduleCase[] {
     }));
     const programme = "prog-1";
     // Done sessions: any plan day, repeated sessions, other plans' workouts, and days from 9 back to tomorrow.
-    const workouts: GridWorkout[] = Array.from({ length: Math.floor(rand() * 7) }, () => ({
+    const logged: GridWorkout[] = Array.from({ length: Math.floor(rand() * 7) }, () => ({
       dayId: rand() < 0.9 ? pick(days).dayId : "other",
       date: addDays(today, Math.floor(rand() * 11) - 9),
       programmeId: rand() < 0.9 ? programme : "prog-2",
-    })).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+    }));
+    // Often a session done early: one planned later in the week, done 1 to 3 days ago, so others move forward.
+    const weekday = (new Date(`${today}T12:00:00Z`).getUTCDay() + 6) % 7;
+    const later = days.filter((d) => labels.indexOf(d.label) > weekday);
+    if (later.length && rand() < 0.5) logged.push({ dayId: pick(later).dayId, date: addDays(today, -1 - Math.floor(rand() * 3)), programmeId: programme });
+    // And often today's own session done early, which frees today for a later one to move into.
+    const todays = days.filter((d) => labels.indexOf(d.label) === weekday);
+    if (todays.length && rand() < 0.6) logged.push({ dayId: pick(todays).dayId, date: addDays(today, -1 - Math.floor(rand() * 2)), programmeId: programme });
+    const workouts = logged.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
     const weekStart = pick(["monday", "sunday"] as const);
     const since = rand() < 0.5 ? null : addDays(today, Math.floor(rand() * 11) - 8);
     out.push({ days, workouts, at, zone, weekStart, since, customCardio: CUSTOM_CARDIO });
@@ -171,8 +179,8 @@ async function scheduleChecks(admin: SupabaseClient, check: Check): Promise<void
     const differ: unknown[] = [];
     let sessions = 0;
     let moved = 0;
-    for (let i = 0; i < grid.length; i += 200) {
-      const batch = grid.slice(i, i + 200);
+    for (let i = 0; i < grid.length; i += 50) {
+      const batch = grid.slice(i, i + 50);
       const results = await Promise.all(batch.map((c) => admin.rpc("coach_week_session", {
         days: c.days, workouts: c.workouts, programme: "prog-1", at: c.at, time_zone: c.zone, week_start: c.weekStart, week_start_since: c.since, custom_cardio: c.customCardio,
       })));
@@ -328,8 +336,8 @@ export async function coachPushChecks(url: string, publishable: string, admin: S
     await plan(nodev, [["Mon", 45]]);
     const wes = await member("Wes", { digest: true });
     const wesPlan = await plan(wes, [["Mon", 45], ["Wed", 45]]);
-    await workout(wes, D, { planId: wesPlan });
-    await workout(wes, addDays(D, 1), { planId: wesPlan });
+    await workout(wes, D, { planId: wesPlan, dayId: "day-mon" });
+    await workout(wes, addDays(D, 1), { planId: wesPlan, dayId: "day-wed" });
     const cleo = await member("Cleo", { digest: true });
     await plan(cleo, [["Mon", 45]]);
     const cap = await member("Cap", { digest: true });
@@ -355,9 +363,11 @@ export async function coachPushChecks(url: string, publishable: string, admin: S
     await workout(rep, D, { planId: repPlan, dayId: "day-mon" });
     await workout(rep, addDays(D, 1), { planId: repPlan, dayId: "day-mon" });
     // A 6-day streak last kept 5 days ago, when game-sync last ran: it has ended. Then the Monday league move updates the
-    // game row today, as run_league_week does for a member moved down. That is not a sync: no streak push.
+    // game row today, as run_league_week does for a member moved down. That is not a sync: no streak push. The row's
+    // updated_at is stamped with the real clock, so Lap's day is the real UK date (T), not D.
+    const T = wallClock(Date.now(), "Europe/London").date;
     const lap = await member("Lap", { streak: true });
-    await streak(lap, 6, addDays(D, -5), 0, at(addDays(D, -5), "20:00"));
+    await streak(lap, 6, addDays(T, -5), 0, at(addDays(T, -5), "20:00"));
     const moved = await admin.from("game_state").update({ league_tier: "Bronze" }).eq("user_id", lap).select("updated_at").single();
     if (moved.error) throw new Error(`game_state: ${moved.error.message}`);
     // A streak kept yesterday on a row from before synced_at (no sync recorded): nothing until the next sync.
@@ -413,12 +423,16 @@ export async function coachPushChecks(url: string, publishable: string, admin: S
     const deeEve = seven.filter((r) => r.user_id === dee || r.user_id === eve);
     check("coach push: no streak push when today is kept or the streak is 1", deeEve.length === 0, deeEve.map((r) => r.payload));
     // Lap's facts at 19:00: the league move moved updated_at to now, but syncedOn is still the day of the last sync.
-    const lapFacts = (await admin.rpc("coach_push_facts", { member: lap, at: at(D, "19:00") })).data as CoachFacts;
-    check("coach push: a league move is not a sync, so an ended streak gets no push", !seven.some((r) => r.user_id === lap) && lapFacts.syncedOn === addDays(D, -5) && Date.parse(moved.data.updated_at) > Date.parse(at(addDays(D, -5), "20:00")), { lap: seven.filter((r) => r.user_id === lap).map((r) => r.payload), syncedOn: lapFacts.syncedOn });
     check("coach push: no streak push with no sync recorded", !seven.some((r) => r.user_id === old));
     check("coach push: never more than 2 a day", seven.filter((r) => r.user_id === ada).length === 2);
     await job(at(D, "19:15"));
     check("coach push: streak at risk goes once", (await rows([cal])).length === 1);
+    // Lap on the real day of the league move, at 19:30 UK time: updated_at is today, synced_at 5 days ago.
+    const lapAt = new Date(Date.parse(`${T}T12:00:00Z`) + (19.5 - Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", hourCycle: "h23" }).format(new Date(`${T}T12:00:00Z`)))) * 3_600_000).toISOString();
+    await job(lapAt);
+    const lapFacts = (await admin.rpc("coach_push_facts", { member: lap, at: lapAt })).data as CoachFacts;
+    const lapRows = await rows([lap]);
+    check("coach push: a league move is not a sync, so an ended streak gets no push", lapRows.length === 0 && lapFacts.syncedOn === addDays(T, -5) && lapFacts.time === "19:30" && wallClock(Date.parse(moved.data.updated_at), "Europe/London").date === T, { lap: lapRows.map((r) => r.payload), syncedOn: lapFacts.syncedOn, time: lapFacts.time });
     // What the job counts for Ada's day: the plan at 08:00 and the reminder at 17:00, in her time.
     const adaLater = (await admin.rpc("coach_push_facts", { member: ada, at: at(D, "19:15") })).data as CoachFacts;
     check("coach push: the day's queued pushes are counted with their local times", canon(adaLater.queued) === canon([{ type: "digest", time: "08:00" }, { type: "session", time: "17:00" }]), adaLater.queued);
