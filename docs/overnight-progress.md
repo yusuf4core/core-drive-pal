@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 12:27 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 12:28 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,17 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 12:28 UTC: #140 Collections code review CHANGES NEEDED at `a032dbe`; one fix round sent before its screenshots.**
+  - [Comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-7992540570). 4,800 tests, 24 of
+    27 mutants caught, under-18 rules hold at 16, 17, an 18th birthday and an unknown age, the preview is made-up
+    only. **Blocking:** (1) with the flag off a `fourcore://session/discovery-…` link still opens a startable
+    collection session and Start writes a workout (main shows “Session not found”); (2) “No equipment” and
+    “Short sessions” include the 45-degree back extension, which needs a machine.
+  - Also sent: tests for the 60-minute cap, the fat rule and the flag gate (three surviving mutants); Resume on a
+    live collection session; unused keys; snacks that are not snacks. **Vegetarian is taken out** unless the food
+    database has a real diet field (it was guessed from food names; a wrong diet label is a real harm) and listed
+    for the owner.
+  - The #128 UX reviewer left the simulator queue and stands by for round 5’s head.
 - **23 Dec 12:27 UTC: #128 code re-stamp CHANGES NEEDED at `4c3cea9` (a flags-off regression on push taps); round 5 with the builder.**
   - [Comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7992517308). The inbox fix
     itself is confirmed (the new test fails on `bf108ab`’s code; 9 of 9 mutants caught). **Blocking:** with both
