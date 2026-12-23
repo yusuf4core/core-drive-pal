@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 12:11 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 12:18 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,15 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 12:18 UTC: #121 at `0d694f6`: 18 onboarding screenshots retaken (images only; reviews stand).**
+  - [Comment](https://github.com/yusuf4core/core-drive-pal/pull/121#issuecomment-7992250510). The lead checked
+    `aaf8661..0d694f6`: only files under `docs/screenshots/`. Birthday, training, experience, About you (also at
+    the largest text and for age 16), lifts and the experienced reveal now show the current words.
+  - **Seen while retaking (not changed):** on the birthday step with the number pad up, taps on Continue did
+    nothing (twice here, once in the earlier look); the floating Next key worked. This is the fault #134 is
+    about (the floating key over the button under it), so it should be tried again once #134 is in. At the
+    largest text, About you’s Continue scrolls with the form and is no longer pinned.
+  - #128’s builder has its fix written and is in the simulator queue to prove it on screen.
 - **23 Dec 12:11 UTC: #128 UX re-stamp CHANGES NEEDED at `bf108ab` (the league row fix fails on the device); #116 look fine.**
   - **#128** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7992016133)): with
     flags on, only the first Squad row of a launch lands on its section; every later one lands on Friends,
