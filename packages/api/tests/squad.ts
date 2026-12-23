@@ -1,5 +1,6 @@
 // Live check of Squad: posting, comments and the words filter through the squad edge function, and the Monday league
 // reset for a test week, against the rules in packages/core. Makes its own members and deletes them.
+// Also the notifications inbox read (packages/api/src/inbox.ts).
 // Usage: bun run test:squad
 import { createClient } from "@supabase/supabase-js";
 import { type LeagueTier } from "@4core/core/game";
@@ -8,6 +9,9 @@ import { scoringRulesAt } from "@4core/core/scoring";
 import { isTestData, KEEP_FRIENDLY, TEST_DATA } from "@4core/core/moderation";
 import { TOPIC_COPY } from "@4core/core/safety-words";
 import { answerOneOnOne, cancelOneOnOne, finishWorkout, inviteTogether, joinTogether, leaveTogether, importedWorkoutsSince, linkTogetherWorkout, listOneOnOnes, myTogether, postTogetherLabels, sendTogetherLive, shareRest, startOneOnOne, startTogether, togetherLabels, togetherMembers } from "../src/index";
+import { inboxRows } from "@4core/core/inbox";
+import { DEFAULT_NOTIFICATIONS } from "@4core/core/preferences";
+import { blockMember, getInbox, listInboxItems } from "../src/index";
 import { JOIN_REFUSAL_TEXT, sessionKind, trainedWithLabel } from "@4core/core/together";
 import type { CardioSummary } from "@4core/core/tracking";
 import { acceptFriendRequest, addComment, createFourCoreClient, createGroup, getChat, getMessages, joinChallenge, joinGroupByCode, listChallenges, listChats, listGroups, markChatRead, getModerationLog, getModerationQueue, moderate, openDirectChat, reactToMessage, reportItem, sendMessage, startChallenge, syncGame, createPost, deletePost, getLastLeague, getMyLeague, getPost, listComments, listFeed, listSquadPeople, memberByCode, nudgeFriend, saveWorkout, searchMembers, sendFriendRequest, setLiked, signPaths, uploadPostPhoto } from "../src/index";
@@ -547,6 +551,39 @@ async function together(a: Member, b: Member) {
   const offered = (await importedWorkoutsSince(a.db, since)).map((w) => `${w.title}:${w.source}`);
   check("together: Add from watch or app offers connected apps, never Strava", offered.includes("Watch run:Health Connect") && !offered.some((x) => x.startsWith("Strava")), offered);
   check("together: and only the member's own", !(await importedWorkoutsSince(b.db, since)).some((w) => w.title === "Watch run"));
+
+  await inboxChecks(a, b);
+}
+
+/** The notifications inbox (packages/api/src/inbox.ts): only sent items, only your own, never why, blocks hidden. */
+async function inboxChecks(a: Awaited<ReturnType<typeof user>>, b: Awaited<ReturnType<typeof user>>) {
+  const inbox = await user("Inbox");
+  const sentAt = new Date().toISOString();
+  const { error } = await admin.from("notification_queue").insert([
+    { user_id: inbox.id, kind: "friend_request", payload: { from: a.id }, state: "sent", decided_at: sentAt },
+    { user_id: inbox.id, kind: "nudge", payload: { from: b.id }, state: "sent", decided_at: sentAt },
+    { user_id: inbox.id, kind: "comment", payload: { from: a.id, post: crypto.randomUUID() }, state: "held", send_after: sentAt },
+    { user_id: inbox.id, kind: "message", payload: { from: a.id, chat: crypto.randomUUID() }, state: "dropped", reason: "daily-cap", decided_at: sentAt },
+    { user_id: inbox.id, kind: "league_result", payload: { tier: "Gold", outcome: "stayed", rank: 4 }, state: "new" },
+    { user_id: inbox.id, kind: "test", payload: {}, state: "sent", decided_at: sentAt, local_test: true },
+    { user_id: a.id, kind: "nudge", payload: { from: b.id }, state: "sent", decided_at: sentAt },
+  ]);
+  if (error) throw error;
+  const items = await listInboxItems(inbox.db);
+  check("inbox: only sent items, test-run rows left out", items.length === 2 && items.every((i) => i.kind === "friend_request" || i.kind === "nudge"), items.map((i) => i.kind));
+  check("inbox: never the reason or other queue columns", items.every((i) => Object.keys(i).sort().join() === "createdAt,id,kind,payload,sentAt"), items[0]);
+  const { data: theirs } = await inbox.db.from("notification_queue").select("id").eq("user_id", a.id);
+  check("inbox: another member's rows are not readable at all", (theirs ?? []).length === 0, theirs);
+
+  await blockMember(inbox.db, b.id);
+  const full = await getInbox(inbox.db);
+  check("inbox: the blocked list comes with it", full.blocked.includes(b.id), full.blocked);
+  const rows = inboxRows(full.items, {
+    lang: "en-GB", minor: false, prefs: DEFAULT_NOTIFICATIONS, blocked: new Set(full.blocked), names: new Map(Object.entries(full.names)),
+    groups: new Map(Object.entries(full.groups)), myGroups: full.myGroups ? new Set(full.myGroups) : null, chats: full.chats ? new Set(full.chats) : null,
+    friends: full.friends ? new Set(full.friends) : null,
+  });
+  check("inbox: a row from a blocked member is hidden", rows.length === 1 && rows[0]!.title === "Friend request", rows);
 }
 
 let crashed = false;

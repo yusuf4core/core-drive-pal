@@ -31,3 +31,4 @@ export * from "./connections";
 export * from "./metrics";
 export * from "./coach";
 export * from "./recap";
+export * from "./inbox";

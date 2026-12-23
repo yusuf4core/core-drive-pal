@@ -1,0 +1,40 @@
+{
+  "title": "Notifications",
+  "hint": "Everything 4Core sends you shows here, newest first.",
+  "sections": {
+    "today": "Today",
+    "earlier": "Earlier"
+  },
+  "new": "New",
+  "when": {
+    "yesterday": "Yesterday"
+  },
+  "row": {
+    "spoken": "{{title}}. {{body}} {{when}}.",
+    "spokenNew": "New. {{title}}. {{body}} {{when}}.",
+    "opens": "Opens it in the app."
+  },
+  "empty": {
+    "title": "Nothing yet",
+    "body": "When a friend messages you, sends a request or starts a challenge, or your league week ends, it shows here."
+  },
+  "settings": "Notification settings",
+  "settingsHint": "Choose what 4Core sends you.",
+  "footer_one": "Notifications from the last day, up to {{limit}}.",
+  "footer_other": "Notifications from the last {{count}} days, up to {{limit}}.",
+  "loading": "Loading your notifications",
+  "error": {
+    "title": "Couldn’t load your notifications",
+    "body": "Check your connection and try again.",
+    "retry": "Try again"
+  },
+  "bell": {
+    "label": "Notifications",
+    "labelNew": "Notifications, new",
+    "hint": "Shows what 4Core sent you."
+  },
+  "level": {
+    "label": "Level {{level}}, {{title}}",
+    "hint": "Shows how levels work."
+  }
+}

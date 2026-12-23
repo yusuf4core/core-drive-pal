@@ -118,7 +118,7 @@ function tapped(response: Notifications.NotificationResponse | null) {
 }
 
 /** Opens a train together push: the session if it is still on, else the Train together screen with a note. */
-async function openTogether(path: string): Promise<void> {
+export async function openTogether(path: string): Promise<void> {
   const query = new URLSearchParams(path.split("?")[1] ?? "");
   const session = query.get("session");
   const open = session ? await togetherSessionOpen(db, session).catch(() => true) : true;

@@ -4,11 +4,11 @@ import { Pressable } from "react-native";
 import { useProfile } from "@/data/queries";
 import { radius, Text, useColours } from "@/ui";
 
-/** The header avatar. Opens Profile. */
-export function AvatarButton() {
+/** The header avatar. Opens Profile. A development preview may pass a made-up initial. */
+export function AvatarButton({ initial: shown }: { initial?: string } = {}) {
   const c = useColours();
   const { data: profile } = useProfile();
-  const initial = (profile?.first_name ?? "").trim().charAt(0).toUpperCase() || "4";
+  const initial = shown ?? ((profile?.first_name ?? "").trim().charAt(0).toUpperCase() || "4");
   return (
     <Pressable
       onPress={() => router.push("/profile")}

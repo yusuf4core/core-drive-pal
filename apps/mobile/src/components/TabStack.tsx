@@ -14,7 +14,7 @@ import { StreakBadge } from "./StreakBadge";
  * the content and returns as a compact title in a glass bar (blur before iOS 26) that content
  * scrolls under. Android uses the standard native header.
  */
-export function TabStack({ title, right }: { title: string; right?: () => ReactNode }) {
+export function TabStack({ title, right, left }: { title: string; right?: () => ReactNode; /** The start of the tab's own header: the coach button when not given. */ left?: () => ReactNode }) {
   const c = useColours();
   const scheme = useScheme();
   const ios = Platform.OS === "ios";
@@ -22,7 +22,7 @@ export function TabStack({ title, right }: { title: string; right?: () => ReactN
     <Stack
       screenOptions={({ route }) => ({
         // The coach, at the start of the header on the tab itself (screens pushed on top keep their back button).
-        ...(route.name === "index" ? { headerLeft: () => <CoachButton /> } : {}),
+        ...(route.name === "index" ? { headerLeft: left ?? (() => <CoachButton />) } : {}),
         title,
         headerLargeTitleEnabled: ios,
         headerTransparent: ios,
@@ -49,7 +49,11 @@ export function TabStack({ title, right }: { title: string; right?: () => ReactN
  */
 export function HeaderActions({ children }: { children?: ReactNode }) {
   const game = useGameState();
-  const days = game.data?.streak_days ?? 0;
+  return <HeaderActionsView days={game.data?.streak_days ?? 0}>{children}</HeaderActionsView>;
+}
+
+/** HeaderActions as drawn, from given values: development previews pass made-up ones. */
+export function HeaderActionsView({ days, initial, children }: { days: number; initial?: string; children?: ReactNode }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
       {children}
@@ -63,7 +67,7 @@ export function HeaderActions({ children }: { children?: ReactNode }) {
       >
         <StreakBadge days={days} bare />
       </Pressable>
-      <AvatarButton />
+      <AvatarButton {...(initial ? { initial } : {})} />
     </View>
   );
 }
