@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 16:45 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 16:58 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,32 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 16:58 UTC: #140 first-time-member test: PROBLEMS at `9c9244b`. Fix round 3 started (small items); a small fix for main’s exercise page started.**
+  - [Comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-8001156853): a made-up
+    beginner then a 16 year old, the real app on the local stack, flag on for the run. Tasks 1 to 4 done in
+    4 taps each (food before training, a protein snack, a home dumbbell workout started, logged, left,
+    resumed and finished, a stretch on a rest day). Task 5 fails its goal: **a move’s page does not explain
+    a stretch** (two stretches show the same generic how-to, no starting position, and a 1RM line).
+  - That fault is main’s exercise page, not #140’s. A builder is on a small fix on main (branch
+    `claude/exercise-page-plain`): each stretch and mobility move gets its own short how-to, and the empty
+    line never speaks of a best set or 1RM where there is no load.
+  - **Big, for the owner (not changed):** the Train strip is the last thing on Train, under the whole
+    Workouts list, and nobody would find it untold; on Fuel it is about two scrolls down; it feels like a
+    separate tool because Today never points to the ideas and the strip never reacts to what was logged.
+  - In #140’s round 3 (small): Before training rows show carbs; After training made different from
+    High-protein snacks; no two moves that read as one; Stretch and move honest about a wall or sofa and
+    about its length; the ready session as a clear first action; the hint remembered per member, not per
+    phone; two held code items. Left: library names (whey isolate, RDL, thoracic), a meal defaulting by
+    time of day (main’s), a tap lost after a sideways swipe (tracked with main’s lost tap).
+  - Under 18: nothing unsuitable seen (no whey or bars, sessions about 25 minutes, nothing on weight).
+  - **Met on the way, on main:** Today shows nothing about a workout in progress; after finishing, “Back to
+    Today” needs two taps because the badge comes between; a 16 year old’s finish screen offers “Post to
+    Squad” (the exercise-page builder is asked to read what that button does for an under 18 with Squad
+    off; not fixed yet).
+  - Not tried by the tester: the first-use hint (already seen on this simulator), largest text, Reduce
+    Motion, VoiceOver, Hide numbers, Android. It left everything put back, both locks released.
+  - Running: #140 fix round 3, the exercise-page builder, #142 UX re-stamp, #143 UX items (all four want
+    the simulator in turn).
 - **23 Dec 16:45 UTC: #142 code re-stamp PASS at `a21b23b`; its UX re-stamp is queued for the simulator.**
   - [Comment](https://github.com/yusuf4core/core-drive-pal/pull/142#issuecomment-8000772841): all nine earlier
     findings closed; the new scale, the contrast test (a real 3:1 check against the theme in light, dark
@@ -3184,9 +3210,10 @@ they stood are in this branch’s history at commit `25eb23f`.
 | M3a What free members see in history views (proposal) | read-only agent, done 22 Dec 13:08 UTC | no PR; `docs/history-views-proposal.md` | **Done: Ready for Yusuf, item 8.** 27 views listed. Only the body metrics chart shows more than 30 days today (up to a year). Three findings beyond the tier question are in item 8. |
 | M0 RevenueCat set-up | the lead, in Chrome; done 22 Dec 13:10 UTC | RevenueCat | **Done as far as it goes without Yusuf.** In the existing project “4Core Nutrition Ltd” (made by Yusuf today, with entitlement `4core_plus`, offering `default`, packages `$rc_monthly` and `$rc_annual`, Test Store products `monthly` and `yearly`). **Made by the lead:** the Play Store app (`com.fourcorenutrition.app`); products `plus:monthly` (“4Core Plus monthly”) and `plus:annual` (“4Core Plus annual”); both attached to `4core_plus`; both set as the Play product of their package in `default`. **Tried and not made:** an App Store app (refused without the in-app purchase key) and a `plus` entitlement (refused: the display name “4Core Plus” exists, so the existing `4core_plus` is used). **Read:** the Android public SDK key only (sent to the Plus builder for app config). **Not opened:** the API keys page, Project settings, billing. **Not made:** a RevenueCat paywall (the app draws its own, your call), a webhook, anything in Play Console or App Store Connect. Store status of the two products shows “Could not check” until the Play products and the service account file exist. |
 | A1 Exercise images | animation-lead held; UX review of the stills done | #65, #74 | **UX review of the stills on the exercise screen: changes needed** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/74#issuecomment-7929148405)). Of 62 bundled exercises: 29 good, 23 acceptable for launch, 10 not good enough. Redraw priority list below. The Meshy session is still waiting on Yusuf (Waiting for Yusuf, 1a), so nothing has been redrawn. |
-| X11a Collections in Fuel and Train (proposal, BIG, flag off) | builder | [#140](https://github.com/yusuf4core/core-drive-pal/pull/140) `claude/collections` | **23 Dec 16:23 UTC: code re-stamp PASS and UX re-stamp PASS at `9c9244b`; first-time-member test running; then the owner list.** **23 Dec 15:57 UTC: fix round 2 in; head `9c9244b` (up to date with main); code and UX re-stamps running.** **23 Dec 13:14 UTC: UX review CHANGES NEEDED at `24453d8` (three blocking: a bench in Home dumbbells, Legs and glutes is a gym session, supplements shown to under 18s); fix round 2 running.** **Code confirmation PASS at `24453d8`.** **23 Dec 12:23 UTC: PR open at `a032dbe`, CI green; code review running; screenshots, UX review and first-time-member test to come.** New screens, so the owner’s. No back end, site or native change. |
+| X11a Collections in Fuel and Train (proposal, BIG, flag off) | builder | [#140](https://github.com/yusuf4core/core-drive-pal/pull/140) `claude/collections` | **23 Dec 16:58 UTC: first-time-member test PROBLEMS at `9c9244b` (a stretch’s page explains nothing: main’s; the Train strip is hard to find: the owner’s); fix round 3 (small items) running.** **23 Dec 16:23 UTC: code re-stamp PASS and UX re-stamp PASS at `9c9244b`; first-time-member test running; then the owner list.** **23 Dec 15:57 UTC: fix round 2 in; head `9c9244b` (up to date with main); code and UX re-stamps running.** **23 Dec 13:14 UTC: UX review CHANGES NEEDED at `24453d8` (three blocking: a bench in Home dumbbells, Legs and glutes is a gym session, supplements shown to under 18s); fix round 2 running.** **Code confirmation PASS at `24453d8`.** **23 Dec 12:23 UTC: PR open at `a032dbe`, CI green; code review running; screenshots, UX review and first-time-member test to come.** New screens, so the owner’s. No back end, site or native change. |
 | X11b Plan editor extras (proposal, BIG, flag off) | builder | [#142](https://github.com/yusuf4core/core-drive-pal/pull/142) `claude/plan-editor-extras` | **23 Dec 15:42 UTC: PR open at `903e92f`, CI green; code and UX reviews running.** **23 Dec 13:13 UTC: started.** Duplicate a session, sets-a-week bars, supersets only with no schema change; sharing is a design note. |
 | Plan editor keeps the under-18 rules (small, on main) | builder | [#143](https://github.com/yusuf4core/core-drive-pal/pull/143) `claude/under-18-plan-editor` | **23 Dec 16:15 UTC: PR open at `5cdd06f`; code and UX reviews running.** **23 Dec 15:42 UTC: started.** The editor ignores age today; the fix applies the limits core already has. |
+| Exercise page explains stretches; no 1RM line with no load (small, on main) | builder | `claude/exercise-page-plain` (no PR yet) | **23 Dec 16:58 UTC: started.** Found by the #140 first-time-member test. |
 
 Next when a lane frees (22 Dec 08:44 UTC): the last two accessibility fix PRs (4: A-033, A-009, A-035; 5: the stricter
 hard-coded text test) wait for #95 to merge, because #95 owns the files they change. **Back end lanes are held**
