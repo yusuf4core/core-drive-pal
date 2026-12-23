@@ -418,6 +418,7 @@
     "enterTheAddedWeightOr": "Enter the added weight, or 0.",
     "enterAWeightInKg": "Enter a weight in kg.",
     "enter1ToReps": "Enter 1 to {{MAX_REPS_FOR_1RM}} reps.",
+    "enterRepsFromTo": "Enter {{min}} to {{max}} reps.",
     "volumeBasisNote": "Based on your training, not a strength test",
     "notEnoughData": "Log 2 weeks of training to see this",
     "behind": "Behind",

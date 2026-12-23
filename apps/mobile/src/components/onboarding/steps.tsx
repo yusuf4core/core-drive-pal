@@ -9,9 +9,14 @@ import {
   answerNotTrainingYet,
   cardioShown,
   chooseTrainingDays,
+  bestLiftMinReps,
+  bodyStatsOnUnitsChange,
   continueHint,
+  continueNote,
   DOB_DIGITS,
+  dobDropped,
   dobProblem,
+  dobReadBack,
   dobText,
   EQUIPMENT_OPTIONS,
   runningLevelNote,
@@ -105,6 +110,7 @@ export function BirthdayStep({ frame, a, update, error, attempt, onNext, canGo }
   // digit can be lost, and a whole date can be pasted. Tapping it selects what is there, to type it again.
   const field = useFieldChain(1, () => canGo && onNext(), "next");
   const problem = dobProblem(a.dob);
+  const readBack = dobReadBack(a.dob);
   // When the box keeps different digits from those typed (the digits after a middle edit dropped, or a key refused),
   // the cursor goes to the end, so the next key types on from there. It is let go as soon as the member moves it.
   // Typing at the end is left alone, so fast typing never meets a cursor being set.
@@ -114,9 +120,9 @@ export function BirthdayStep({ frame, a, update, error, attempt, onNext, canGo }
     const shown = dobText(next);
     const changed = shown.replace(/\D/g, "") !== typed.replace(/\D/g, "").slice(0, DOB_DIGITS);
     setCursor(changed ? { start: shown.length, end: shown.length } : undefined);
-    // Digits dropped by an edit in the middle: VoiceOver says what the box still needs (iOS ignores the hint's live
-    // region; Android reads it there).
-    const hint = changed && Platform.OS === "ios" ? continueHint("birthday", { ...a, dob: next }) : null;
+    // Only when digits were dropped by an edit in the middle (dobDropped, never for a 0 added to a one-digit day or
+    // month): VoiceOver says what the box still needs. iOS ignores the hint's live region; Android reads it there.
+    const hint = dobDropped(next, typed) && Platform.OS === "ios" ? continueHint("birthday", { ...a, dob: next }) : null;
     if (hint) AccessibilityInfo.announceForAccessibility(hint);
     update((cur) => ({ dob: typeDob(cur.dob, typed) }));
   };
@@ -145,6 +151,8 @@ export function BirthdayStep({ frame, a, update, error, attempt, onNext, canGo }
             error={problem ?? !!error}
           />
           {problem ? <FieldError>{problem}</FieldError> : null}
+          {/* The date in words (“2 November 1990”), so 21 for 2 then 1, or 03 for 04, is seen before Continue. */}
+          {readBack ? <Text variant="bodyStrong" accessibilityLiveRegion="polite">{readBack}</Text> : null}
         </View>
         {error ? <ErrorStrip attempt={attempt}>{error}</ErrorStrip> : null}
         {/* While a date mistake shows, the note makes way for it, so Continue does not move down under the number
@@ -204,6 +212,7 @@ export function TrainingStep({ frame, a, update, onNext, canGo }: { frame: Frame
         </View>
         <View style={{ gap: 10 }}>
           <SectionLabel>{when}</SectionLabel>
+          <Text variant="caption" tone="muted">{tx("screens:onboarding.steps.timeSlotSub")}</Text>
           <View accessibilityRole="radiogroup" accessibilityLabel={when} style={{ gap: 10 }}>
             {TRAINING_TIME_SLOTS.map((slot) => (
               <PillRow key={slot.id} label={slot.label} value={slot.time} selected={a.timeSlot === slot.id} onPress={() => update({ timeSlot: slot.id })} />
@@ -229,7 +238,7 @@ export function TrainingStep({ frame, a, update, onNext, canGo }: { frame: Frame
 
 export function ExperienceStep({ frame, a, update, onNext, canGo }: { frame: Frame; a: OnboardingAnswers; update: Update; onNext: () => void; canGo: boolean }) {
   return (
-    <StepFrame {...frame} footer={<ContinueFooter onPress={onNext} disabled={!canGo} hint={continueHint("experience", a, { canSkip: !!frame.onSkip })} />}>
+    <StepFrame {...frame} footer={<ContinueFooter onPress={onNext} disabled={!canGo} hint={continueHint("experience", a, { canSkip: !!frame.onSkip })} note={continueNote("experience", a)} />}>
       <>
         <Title>{tx("screens:onboarding.steps.howLongHaveYouTrained")}</Title>
         <View accessibilityRole="radiogroup" style={{ gap: space.md }}>
@@ -240,6 +249,7 @@ export function ExperienceStep({ frame, a, update, onNext, canGo }: { frame: Fra
         {/* Chips, not rows: all three questions are needed to continue, so the last one stays near the top. */}
         <View style={{ gap: 10 }}>
           <SectionLabel>{tx("screens:onboarding.steps.whatCanYouTrainWith")}</SectionLabel>
+          <Text variant="caption" tone="muted">{tx("screens:onboarding.steps.equipmentSub")}</Text>
           <View accessibilityRole="radiogroup" accessibilityLabel={tx("screens:onboarding.steps.whatCanYouTrainWith")} style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
             {EQUIPMENT_OPTIONS.map((o) => (
               <Chip key={o.id} label={o.label} selected={a.equipment === o.id} onPress={() => update({ equipment: o.id })} />
@@ -430,14 +440,27 @@ export function BodyStep({ frame, a, update, errors, attempt, onNext, canGo }: {
     update({ heightCm: f ? String(Math.round(ftInToCm(Number(f), Number(i || 0)))) : "" });
   };
   // The other boxes show what was typed already, so nothing is lost on a switch.
+  // A value that is wrong in the units it was typed in is cleared, never converted (bodyStatsOnUnitsChange), and the
+  // update clears the red lines that spoke of the old units.
+  const kept = () => bodyStatsOnUnitsChange(a, { height: units.height, weight: units.weight, ftIn: { ft, in: inch } });
   const switchHeight = (height: "cm" | "ft-in") => {
-    const h = ftInOf(a.heightCm);
+    if (height === units.height) return;
+    const stats = kept();
+    const h = ftInOf(stats.heightCm);
     setFt(h ? String(h.ft) : "");
     setInch(h ? String(h.in) : "");
+    setLb(stats.weightKg ? String(weightValue(Number(stats.weightKg), "lb", 0)) : "");
+    update(stats);
     setPrefs({ units: { height } });
   };
   const switchWeight = (weight: "kg" | "lb") => {
-    setLb(a.weightKg ? String(weightValue(Number(a.weightKg), "lb", 0)) : "");
+    if (weight === units.weight) return;
+    const stats = kept();
+    const h = ftInOf(stats.heightCm);
+    setFt(h ? String(h.ft) : "");
+    setInch(h ? String(h.in) : "");
+    setLb(stats.weightKg ? String(weightValue(Number(stats.weightKg), "lb", 0)) : "");
+    update(stats);
     setPrefs({ units: { weight } });
   };
   // Height (one box, or feet and inches), then weight. Return on the weight only closes the keyboard: there are
@@ -515,7 +538,7 @@ export function BodyStep({ frame, a, update, errors, attempt, onNext, canGo }: {
           <SectionLabel>{tx("screens:onboarding.steps.howActiveDayToDay")}</SectionLabel>
           <View accessibilityRole="radiogroup" accessibilityLabel={tx("screens:onboarding.steps.howActiveDayToDay")} style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
             {ACTIVITY_OPTIONS.map((o) => (
-              <Chip key={o.id} label={o.label} selected={(a.activity ?? "moderate") === o.id} onPress={() => update({ activity: o.id })} />
+              <Chip key={o.id} label={o.label} selected={a.activity === o.id} onPress={() => update({ activity: o.id })} />
             ))}
           </View>
         </View>
@@ -557,7 +580,7 @@ export function LiftsStep({ frame, a, update, onNext }: { frame: Frame; a: Onboa
       >
         <>
           <View style={{ gap: 6 }}>
-            <Title>{tx("screens:onboarding.steps.yourStartingWeights")}</Title>
+            <Title>{tx("screens:onboarding.steps.howMuchToLift")}</Title>
             <Sub>{tx("screens:onboarding.steps.newToLiftingSub")}</Sub>
           </View>
           <InfoNote>{tx("screens:onboarding.steps.addBestLiftsLater")}</InfoNote>
@@ -565,8 +588,10 @@ export function LiftsStep({ frame, a, update, onNext }: { frame: Frame; a: Onboa
       </StepFrame>
     );
   }
+  // Under 18s type a best of 6 reps or more: never a one-rep or near-max lift (bestLiftMinReps in core).
+  const minReps = bestLiftMinReps(a.dob);
   const next = () => {
-    const checked = knownLiftsFromForm(a.bestLifts);
+    const checked = knownLiftsFromForm(a.bestLifts, { minReps });
     setErrors(checked.errors);
     if (Object.keys(checked.errors).length === 0) onNext();
   };
@@ -574,7 +599,6 @@ export function LiftsStep({ frame, a, update, onNext }: { frame: Frame; a: Onboa
     <StepFrame
       {...frame}
       numberPad
-      onSkip={null}
       footer={
         <View style={{ gap: space.sm }}>
           {filled ? (
@@ -590,7 +614,7 @@ export function LiftsStep({ frame, a, update, onNext }: { frame: Frame; a: Onboa
           <Title>{tx("screens:onboarding.steps.knowYourBestLifts")}</Title>
           <Sub>{tx("screens:onboarding.steps.optionalARecentBestFills")}</Sub>
         </View>
-        <BestLiftsForm value={a.bestLifts} onChange={(bestLifts) => { setErrors({}); update({ bestLifts }); }} errors={errors} bodyweightKg={Number(a.weightKg) || 0} />
+        <BestLiftsForm value={a.bestLifts} onChange={(bestLifts) => { setErrors({}); update({ bestLifts }); }} errors={errors} bodyweightKg={Number(a.weightKg) || 0} minReps={minReps} />
       </>
     </StepFrame>
   );

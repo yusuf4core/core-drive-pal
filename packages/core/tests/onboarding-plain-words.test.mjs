@@ -199,7 +199,8 @@ describe("Know your best lifts? for a beginner", () => {
   it("opens on one plain line for New to it, and on the form for everyone else", () => {
     expect(liftsFormShown({ experience: "beginner", goal: "build", event: null })).toBe(false);
     expect(liftsFormShown({ experience: "intermediate", goal: "build", event: null })).toBe(true);
-    expect(liftsFormShown({ experience: null, goal: "build", event: null })).toBe(true);
+    // Experience skipped: the plain screen too (polish round after the first-time-member test).
+    expect(liftsFormShown({ experience: null, goal: "build", event: null })).toBe(false);
   });
 
   it("a lifting competition always asks", () => {
@@ -487,16 +488,16 @@ describe("an edit in the middle of the birthday never makes a different date", (
   it("the line by Continue says what the birthday still needs", () => {
     const hint = (dob) => continueHint("birthday", answers({ dob }));
     expect(hint({ d: "", m: "", y: "" })).toBe("Type your birthday: day, month and year.");
-    expect(hint({ d: "2", m: "", y: "" })).toBe("Type your birthday: day, month and year.");
+    expect(hint({ d: "2", m: "", y: "" })).toBe("Use two digits for the day, such as 02.");
     expect(hint({ d: "23", m: "", y: "" })).toBe("Now type the month and year.");
-    expect(hint({ d: "23", m: "1", y: "" })).toBe("Now type the month and year.");
+    expect(hint({ d: "23", m: "1", y: "" })).toBe("Use two digits for the month, such as 01.");
     expect(hint({ d: "23", m: "12", y: "" })).toBe("Now type the year.");
     expect(hint({ d: "23", m: "12", y: "19" })).toBe("Now type the year.");
     expect(hint({ d: "23", m: "12", y: "1985" })).toBeNull();
     // A date that cannot be one still says why.
     expect(hint({ d: "35", m: "", y: "" })).toBe("Check the day: 1 to 31.");
-    // 23/12/1985 with Delete after 23/: the line now says what to type.
-    expect(hint(edit({ d: "23", m: "12", y: "1985" }, 5, 6, ""))).toBe("Now type the month and year.");
+    // 23/12/1985 with the 2 of the month deleted leaves 23/1: the line says the month needs two digits.
+    expect(hint(edit({ d: "23", m: "12", y: "1985" }, 5, 6, ""))).toBe("Use two digits for the month, such as 01.");
   });
 
   it("keeps what works: typing through, deleting from the end, a tap that selects all, pasting", () => {

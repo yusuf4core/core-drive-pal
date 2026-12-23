@@ -112,7 +112,11 @@ export default function AnswerScreen() {
         <BodyStep
           frame={frame}
           a={a}
-          update={update}
+          update={(changes) => {
+            // Any edit (a unit switch included) clears the red lines, as onboarding does.
+            setErrors({});
+            update(changes);
+          }}
           errors={errors}
           canGo={canGo}
           onNext={(units) => {

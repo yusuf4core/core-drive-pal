@@ -1,6 +1,6 @@
 // The native onboarding flow: the answers a new member gives before they have an account, and the
 // plan and 4 Cores targets built from them. Pure. The web demo's own steps live in onboarding.ts.
-import { t, locale } from "./i18n.ts";
+import { t, locale, formatDate } from "./i18n.ts";
 import type { ActivityLevel, DailyTargets, GoalType, Sex } from "./goals.ts";
 import type { Dob } from "./data.ts";
 import { ageBandDefaults, defaultPendingOnboarding, TRAINING_TIME_SLOTS, type PendingOnboarding, type TrainingTimeSlot } from "./onboarding.ts";
@@ -973,13 +973,34 @@ export function runningLevelMissing(a: Partial<Pick<OnboardingAnswers, "goal" | 
 }
 
 /**
- * Whether Know your best lifts? opens on the form. A member new to training gets one plain line and Continue (the same
- * as Skip, so their plan works their weights out from the first sessions), with the form a tap away. An event that
- * asks for lifts (a lifting competition) always shows it.
+ * Whether Know your best lifts? opens on the form. A member new to training, or one who skipped how long they have
+ * trained, gets one plain line and Continue (the same as Skip, so their plan works their weights out from the first
+ * sessions), with the form a tap away. An event that asks for lifts (a lifting competition) always shows it.
  */
 export function liftsFormShown(a: Pick<OnboardingAnswers, "experience" | "goal" | "event">): boolean {
   if (a.goal === "event" && a.event && EVENTS[a.event.id].asks.includes("lifts")) return true;
-  return a.experience !== "beginner";
+  return a.experience === "intermediate" || a.experience === "advanced";
+}
+
+/**
+ * The fewest reps a best lift may be typed with: 1 from 18, and 6 under 18, so a 16 or 17 year old never enters a
+ * one-rep or near-max lift (the same floor the coach keeps for their plan changes).
+ */
+export const YOUTH_BEST_LIFT_MIN_REPS = 6;
+export function bestLiftMinReps(dob: Dob, today: Date = new Date()): number {
+  const b = checkBirthday(dob, today);
+  return b.ok && b.age >= 18 ? 1 : YOUTH_BEST_LIFT_MIN_REPS;
+}
+
+/**
+ * Height and weight when the member switches units on About you. A value that is wrong in the units it was typed in
+ * (5 ft 13 in, 400 kg) is cleared rather than converted, so a typo never turns into a real-looking height or weight
+ * in the other units. A value that was right is kept, and shows converted.
+ */
+export function bodyStatsOnUnitsChange(a: Pick<OnboardingAnswers, "heightCm" | "weightKg">, typedIn: BodyStatsUnits): Pick<OnboardingAnswers, "heightCm" | "weightKg"> {
+  const verdict = checkBodyStats({ sex: "female", heightCm: a.heightCm, weightKg: a.weightKg }, typedIn);
+  const errors = verdict.ok ? {} : verdict.errors;
+  return { heightCm: errors.heightCm ? "" : a.heightCm, weightKg: errors.weightKg ? "" : a.weightKg };
 }
 
 /**
@@ -1061,6 +1082,16 @@ export function continueHint(step: OnboardingStep, a: OnboardingAnswers, opts: {
   return opts.canSkip && step !== "birthday" ? `${line} ${t("plan:onboardingFlow.hintOrSkip")}` : line;
 }
 
+/**
+ * A line by a Continue that can be used, for an answer that is fine but not finished. “Yes” to injuries with nowhere
+ * picked may carry on (where it hurts can wait for Getting started on Today), but the list sits below the question, so
+ * the line says it is there and that it can wait.
+ */
+export function continueNote(step: OnboardingStep, a: Pick<OnboardingAnswers, "injuryAnswer" | "injuries">): string | null {
+  if (step === "experience" && a.injuryAnswer === "yes" && a.injuries.length === 0) return t("plan:onboardingFlow.noteInjuryWhere");
+  return null;
+}
+
 // ---------------------------------------------------------------- The birthday box
 
 /**
@@ -1112,9 +1143,40 @@ const dobComplete = (dob: Dob): boolean => dob.d.length === 2 && dob.m.length ==
  * is there, the year once the month is. Anything less asks for the whole birthday.
  */
 export function dobHint(dob: Dob): string {
+  // A lone 1, 2 or 3 may be the start of 14 or a day of its own: say a day of its own needs its 0 (02), and the
+  // month likewise for a lone 1.
+  if (dob.d.length === 1 && !dob.m && !dob.y) return t("plan:onboardingFlow.hintBirthdayTwoDigitDay");
+  if (dob.d.length === 2 && dob.m.length === 1 && !dob.y) return t("plan:onboardingFlow.hintBirthdayTwoDigitMonth");
   if (dob.d.length === 2 && dob.m.length < 2) return t("plan:onboardingFlow.hintBirthdayMonthAndYear");
   if (dob.d.length === 2 && dob.y.length < 4) return t("plan:onboardingFlow.hintBirthdayYear");
   return t("plan:onboardingFlow.hintBirthday");
+}
+
+/**
+ * The birthday read back in words under the box, so a slip (03 for 04, 21 for 2 then 1) is seen before Continue:
+ * “21 November” once the day and month are in, “2 November 1990” once the whole date is. Null while there is a
+ * problem, or before the month is in.
+ */
+export function dobReadBack(dob: Dob, today: Date = new Date()): string | null {
+  if (dobProblem(dob, today) !== null) return null;
+  const digits = dobDigits(dob);
+  if (digits.length < 4) return null;
+  const day = Number(digits.slice(0, 2));
+  const month = Number(digits.slice(2, 4));
+  if (digits.length === DOB_DIGITS) {
+    return formatDate(Date.UTC(Number(digits.slice(4)), month - 1, day, 12), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  }
+  // 2000 was a leap year, so 29 February reads back while the year is still to come.
+  return formatDate(Date.UTC(2000, month - 1, day, 12), { day: "numeric", month: "long", timeZone: "UTC" });
+}
+
+/**
+ * Whether a change to the box dropped digits the member typed (an edit in the middle: typeDob). Only then does
+ * VoiceOver say what the box still needs: a 0 added for a one-digit day or month is not a drop.
+ */
+export function dobDropped(next: Dob, typed: string): boolean {
+  // A 0 added only makes the box longer, and a ninth digit refused by a full box leaves it full.
+  return dobDigits(next).length < Math.min(DOB_DIGITS, typed.replace(/\D/g, "").length);
 }
 
 /** Digits in their places as the box shows them (day 1 and 2, month 3 and 4, year 5 to 8), with no padding. */
