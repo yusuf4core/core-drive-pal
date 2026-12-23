@@ -16,14 +16,22 @@ import {
   emptyLine,
   isDateKey,
   logDay,
-  logSheetNote,
+  BACK_TO_TODAY_MS,
+  backToToday,
+  closedWords,
+  daySelectorValue,
+  dayView,
   logToLabel,
   mealsHeading,
+  plusLogPill,
+  recentCovers,
   shownDay,
   showDayHint,
   stepDay,
+  writeCheck,
 } from "../src/fuel-past-day.ts";
-import { replayGame } from "../src/game-replay.ts";
+import { ageOn, replayGame } from "../src/game-replay.ts";
+import { liveCores } from "../src/fuel.ts";
 import { FRESH_PROFILE } from "../src/goals.ts";
 import en from "../languages/en-GB/fuelPastDay.json" with { type: "json" };
 
@@ -155,19 +163,129 @@ describe("which day a log sheet writes to", () => {
     expect(logToLabel("2026-12-21", TODAY)).toBe("Adding to yesterday");
   });
 
-  it("tells + Log users it adds to today while Fuel shows yesterday", () => {
-    expect(logSheetNote(null, TODAY)).toBeNull();
-    expect(logSheetNote(TODAY, TODAY)).toBeNull();
-    expect(logSheetNote("2026-12-14", TODAY)).toBeNull();
-    expect(logSheetNote("2026-12-21", TODAY)).toBe("This adds to today. To add to yesterday, use Add on Fuel.");
+  it("says Changing, not Adding, when an entry already on that day is edited", () => {
+    expect(logToLabel("2026-12-21", TODAY, "change")).toBe("Changing yesterday");
+    expect(logToLabel(TODAY, TODAY, "change")).toBeNull();
   });
 
-  it("shows the first-use tip only once it is known not to be dismissed", () => {
-    expect(showDayHint(false)).toBe(true);
-    expect(showDayHint(true)).toBe(false);
-    expect(showDayHint(null)).toBe(false);
+  it("puts the + Log line up only when + Log is opened from Fuel while Fuel is on yesterday", () => {
+    expect(plusLogPill("2026-12-21", true, TODAY)).toEqual({ text: "Adding to today", action: "Add to yesterday instead", day: "2026-12-21" });
+    expect(plusLogPill("2026-12-21", false, TODAY)).toBeNull();
+    expect(plusLogPill(null, true, TODAY)).toBeNull();
+    expect(plusLogPill(TODAY, true, TODAY)).toBeNull();
+    expect(plusLogPill("2026-12-14", true, TODAY)).toBeNull();
+  });
+
+  it("shows the first-use tip from the second day of use, until dismissed", () => {
+    expect(showDayHint(false, "2026-12-21", TODAY)).toBe(true);
+    expect(showDayHint(false, "2026-01-01", TODAY)).toBe(true);
+    // The first day: there is no yesterday to go back to.
+    expect(showDayHint(false, TODAY, TODAY)).toBe(false);
+    expect(showDayHint(true, "2026-12-01", TODAY)).toBe(false);
+    expect(showDayHint(null, "2026-12-01", TODAY)).toBe(false);
+    expect(showDayHint(false, null, TODAY)).toBe(false);
   });
 });
+
+describe("the check at the moment of a write", () => {
+  const Y = "2026-12-21";
+
+  it("lets a sheet opened on yesterday at 23:59 save before midnight, and refuses it at 00:01", () => {
+    expect(writeCheck(Y, "2026-12-22", true)).toBe("ok");
+    expect(writeCheck(Y, "2026-12-23", true)).toBe("closed");
+  });
+
+  it("refuses a Fuel screen left on yesterday across midnight, and lets the new yesterday through", () => {
+    expect(writeCheck(Y, "2026-12-23", true)).toBe("closed");
+    expect(writeCheck("2026-12-22", "2026-12-23", true)).toBe("ok");
+  });
+
+  it("holds across the UK clock changes", () => {
+    expect(writeCheck("2027-03-27", "2027-03-28", true)).toBe("ok");
+    expect(writeCheck("2027-03-27", "2027-03-29", true)).toBe("closed");
+    expect(writeCheck("2027-10-30", "2027-10-31", true)).toBe("ok");
+    expect(writeCheck("2027-10-30", "2027-11-01", true)).toBe("closed");
+  });
+
+  it("refuses a day still to come, a day 2 back and anything unreadable", () => {
+    expect(writeCheck("2026-12-23", TODAY, true)).toBe("closed");
+    expect(writeCheck("2026-12-20", TODAY, true)).toBe("closed");
+    expect(writeCheck("soon", TODAY, true)).toBe("closed");
+  });
+
+  it("lets every write through with the feature off, as on main", () => {
+    for (const day of [TODAY, Y, "2026-12-20", "2026-12-23", "2025-01-01"]) expect(writeCheck(day, "2026-12-23", false)).toBe("ok");
+  });
+
+  it("says plainly what happened, and offers yesterday for a new entry", () => {
+    expect(closedWords(Y, "2026-12-23", true)).toEqual({ title: "The day has changed", body: "It’s past midnight, so Mon 21 Dec can’t be changed now. Add this to yesterday instead?" });
+    expect(closedWords(Y, "2026-12-23", false).body).toBe("It’s past midnight, so Mon 21 Dec can’t be changed now. Nothing was changed.");
+  });
+});
+
+describe("what each day draws", () => {
+  it("keeps today as Fuel on main", () => {
+    expect(dayView(TODAY, TODAY)).toEqual({ today: true, editable: true, overNote: true, caffeineWarning: true, editTargets: true, recovery: true });
+  });
+
+  it("lets yesterday be changed, with nothing that speaks about today", () => {
+    expect(dayView("2026-12-21", TODAY)).toEqual({ today: false, editable: true, overNote: false, caffeineWarning: false, editTargets: false, recovery: true });
+  });
+
+  it("never lets an older day be changed", () => {
+    for (let back = 2; back <= 30; back += 1) {
+      const v = dayView(earlier(back), TODAY);
+      expect(v.editable).toBe(false);
+      expect(v.overNote).toBe(false);
+      expect(v.editTargets).toBe(false);
+      expect(v.recovery).toBe(false);
+    }
+  });
+
+  it("goes back to today after 15 minutes away, not before", () => {
+    expect(BACK_TO_TODAY_MS).toBe(900_000);
+    expect(backToToday(null, 1_000_000)).toBe(false);
+    expect(backToToday(0, 899_999)).toBe(false);
+    expect(backToToday(0, 900_000)).toBe(true);
+  });
+
+  it("tells a screen reader what can be done on an earlier day, in the same value", () => {
+    expect(daySelectorValue(TODAY, TODAY)).toBe("Today, Tuesday 22 December");
+    expect(daySelectorValue("2026-12-21", TODAY)).toBe("Yesterday, Monday 21 December. Add, change or remove anything you had on this day.");
+    expect(daySelectorValue("2026-12-15", TODAY)).toBe("Tuesday 15 December. This day is to look back on. You can change today and yesterday.");
+  });
+
+  it("clamps a step from a day out of range back to today first", () => {
+    expect(stepDay("2026-10-01", TODAY, -1)).toBe("2026-12-21");
+    expect(stepDay("2026-12-30", TODAY, 1)).toBe(TODAY);
+  });
+});
+
+describe("reading a day from the recent food list", () => {
+  const recent = (dates, limit = 300) => ({ days: 15, limit, dates });
+
+  it("trusts the list for any day in its window when it was not cut short", () => {
+    expect(recentCovers("2026-12-08", TODAY, recent(["2026-12-22", "2026-12-21"]))).toBe(true);
+    expect(recentCovers("2026-12-06", TODAY, recent(["2026-12-22"]))).toBe(false);
+    expect(recentCovers("2026-12-23", TODAY, recent([]))).toBe(false);
+    expect(recentCovers(TODAY, TODAY, null)).toBe(false);
+  });
+
+  it("trusts only the days after the oldest one when the list hit its limit", () => {
+    const full = recent(["2026-12-22", "2026-12-21", "2026-12-12", "2026-12-12"], 4);
+    expect(recentCovers("2026-12-21", TODAY, full)).toBe(true);
+    expect(recentCovers("2026-12-13", TODAY, full)).toBe(true);
+    // The oldest day may be missing entries, and anything before it is not in the list at all.
+    expect(recentCovers("2026-12-12", TODAY, full)).toBe(false);
+    expect(recentCovers("2026-12-10", TODAY, full)).toBe(false);
+  });
+});
+
+function earlier(back) {
+  let d = TODAY;
+  for (let i = 0; i < back; i += 1) d = stepDay(d, TODAY, -1);
+  return d;
+}
 
 describe("the words", () => {
   const all = [];
@@ -240,3 +358,21 @@ describe("a meal added to an earlier day, as the game replays it now", () => {
   });
 });
 
+
+// Yesterday's 4 Cores row is saved again after a change to yesterday (refreshDayProgress in the app), with the same
+// rules as today's: worked out for that day, so the age is the age on that day and the under-18 rules follow it.
+describe("yesterday's saved row, worked out for yesterday", () => {
+  const noon = (day) => new Date(`${day}T12:00:00`).getTime();
+  const input = (age) => ({ profile: FRESH_PROFILE, age, entries: [], waterMl: 0, trainingDay: false, workoutLoggedToday: false, importedKcal: 400, addImported: true });
+
+  it("uses the age on that day: a member who turns 18 today was 17 yesterday", () => {
+    expect(ageOn("2008-12-22", noon("2026-12-21"))).toBe(17);
+    expect(ageOn("2008-12-22", noon("2026-12-22"))).toBe(18);
+  });
+
+  it("keeps watch calories off an under-18 day, as on today's row", () => {
+    const none = (age) => liveCores({ ...input(age), addImported: false }).targets.kcal;
+    expect(liveCores(input(17)).targets.kcal).toBe(none(17));
+    expect(liveCores(input(18)).targets.kcal).toBeGreaterThan(none(18));
+  });
+});

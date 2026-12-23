@@ -10,7 +10,7 @@ import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reani
 import { useFormat } from "@/lib/units";
 import { fixed, radius, space, useColours, Text } from "@/ui";
 
-/** readOnly: a day that can only be looked at (Fuel past day): no edit, no delete, no swipe. */
+/** readOnly: a day that can only be looked at (Fuel past day): no edit, no delete, no swipe, and an outline, not a filled row. */
 type Props = { entry: LogEntry; onEdit: () => void; onDelete: () => void; readOnly?: boolean };
 
 /** A logged food. Tap to edit; swipe left for Edit and Delete. Screen readers get both as actions. */
@@ -49,7 +49,7 @@ export function FoodRow({ entry, onEdit, onDelete, readOnly = false }: Props) {
   );
   if (readOnly) {
     return (
-      <View accessible accessibilityLabel={label} style={{ flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.md, paddingHorizontal: space.md, borderRadius: radius.inner, backgroundColor: c.surface2 }}>
+      <View accessible accessibilityLabel={label} style={{ flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.md, paddingHorizontal: space.md, borderRadius: radius.inner, borderWidth: 1, borderColor: c.border }}>
         {content}
       </View>
     );

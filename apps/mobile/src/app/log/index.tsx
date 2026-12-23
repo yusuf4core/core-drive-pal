@@ -3,7 +3,7 @@ import { formatLitres } from "@4core/core/cores";
 import { localDateKey } from "@4core/core/data";
 import { draftFromEntry, draftFromFood, draftsFromEntries, logSheetSearch, logSheetStart, slotForHour, yesterdaySlots, type LogResult } from "@4core/core/fuel";
 import { fmtInt } from "@4core/core/simple";
-import { router, type Href } from "expo-router";
+import { router, useLocalSearchParams, type Href } from "expo-router";
 import { BedDouble, Camera, Copy, Droplet, Dumbbell, Footprints, MessageSquareText, PenLine, ScanBarcode, Scale, Search, Sparkles, Timer, Utensils } from "lucide-react-native";
 import { useMemo, useState, type ReactNode } from "react";
 import { Pressable, TextInput, View } from "react-native";
@@ -12,7 +12,8 @@ import { useAiGate } from "@/data/coach";
 import { useFoodLog, useFuelActions, useSavedFoods, useSavedMeals, useTodayCores, useWater } from "@/data/fuel";
 import { FEATURES } from "@/lib/features";
 import { useFuelPickedDay } from "@/lib/fuel-day";
-import { logSheetNote } from "@4core/core/fuel-past-day";
+import { plusLogPill } from "@4core/core/fuel-past-day";
+import { PlusLogDayLine } from "@/components/fuel/DaySelector";
 import { openConfirm } from "@/lib/log-draft";
 import { useFormat } from "@/lib/units";
 import { ChevronRight, fonts, radius, space, Text, useColours } from "@/ui";
@@ -34,8 +35,10 @@ export default function LogSheet() {
   const { cores } = useTodayCores();
   const actions = useFuelActions();
   const ai = useAiGate();
-  // + Log always adds to today. While Fuel shows yesterday (FEATURES.fuelPastDay) it says so, and where to go instead.
-  const pastNote = logSheetNote(useFuelPickedDay(), today);
+  // + Log always adds to today. Opened from Fuel while Fuel shows yesterday (FEATURES.fuelPastDay) it says so at the top,
+  // with one tap to Fuel's own Add for yesterday instead: food only.
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  const pill = plusLogPill(useFuelPickedDay(), from === "fuel", today);
 
   const log = food.data ?? [];
   const start = useMemo(() => logSheetStart({ log, savedMeals: savedMeals.data ?? [] }), [log, savedMeals.data]);
@@ -56,7 +59,7 @@ export default function LogSheet() {
 
   return (
     <SheetScreen title={t("screens:log.index.log")}>
-      {pastNote ? <Text variant="caption" tone="muted">{pastNote}</Text> : null}
+      {pill ? <PlusLogDayLine text={pill.text} action={pill.action} onPress={() => router.replace({ pathname: "/log/food", params: { meal, date: pill.day } })} /> : null}
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 48, borderRadius: radius.inner, backgroundColor: c.surface2, paddingHorizontal: space.md }}>
         <Search size={18} color={c.textMuted} />
         <TextInput

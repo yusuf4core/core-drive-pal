@@ -10,7 +10,7 @@ import { describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { logDay, logSheetNote } from "@4core/core/fuel-past-day";
+import { logDay, plusLogPill, writeCheck } from "@4core/core/fuel-past-day";
 
 const root = join(import.meta.dir, "..");
 const read = (path: string) => readFileSync(join(root, path), "utf8");
@@ -43,9 +43,34 @@ describe("Fuel with the day selector flag off", () => {
     for (const date of ["2026-12-21", "2026-12-15", "2026-12-23", undefined]) expect(logDay(date, "2026-12-22", false)).toBe("2026-12-22");
   });
 
-  test("+ Log has no note while nothing is picked, which is always so with the flag off", () => {
-    expect(logSheetNote(null, "2026-12-22")).toBeNull();
-    expect(read("src/lib/fuel-day.ts")).toContain("return FEATURES.fuelPastDay ? stored : null;");
+  test("a date parameter can never move a log sheet's write off today", () => {
+    const lib = read("src/lib/fuel-day.ts");
+    // useLogDay reads the date through logDay with the flag, and with the flag off returns today as each render reads it.
+    expect(lib).toContain("const [frozen] = useState(() => logDay(date, localDateKey(), FEATURES.fuelPastDay));");
+    expect(lib).toContain("return FEATURES.fuelPastDay ? frozen : localDateKey();");
+    // Quick add writes to today as read at the moment of the write, as on main.
+    expect(lib).toContain("return FEATURES.fuelPastDay ? day : localDateKey();");
+    expect(read("src/app/log/food.tsx")).toContain("const date = writeDay(day);");
+  });
+
+  test("every write goes ahead with the flag off: the midnight check is the feature's only", () => {
+    for (const day of ["2026-12-22", "2026-12-20", "2026-12-25"]) expect(writeCheck(day, "2026-12-22", false)).toBe("ok");
+    expect(read("src/lib/fuel-day.ts")).toContain('if (writeCheck(day, today, FEATURES.fuelPastDay) === "ok") return true;');
+  });
+
+  test("+ Log opens as on main and has no day line with the flag off", () => {
+    expect(plusLogPill(null, true, "2026-12-22")).toBeNull();
+    const lib = read("src/lib/fuel-day.ts");
+    expect(lib).toContain("return FEATURES.fuelPastDay ? stored : null;");
+    expect(lib).toContain('return FEATURES.fuelPastDay && pathname === "/fuel" ? { pathname: "/log", params: { from: "fuel" } } : "/log";');
+  });
+
+  test("no sheet shows a day tag with the flag off", () => {
+    expect(read("src/components/fuel/DaySelector.tsx")).toContain("const label = FEATURES.fuelPastDay ? logToLabel(day, today, mode) : null;");
+  });
+
+  test("after a write, main's refresh runs unless the flag is on", () => {
+    expect(read("src/data/fuel.ts")).toContain("if (FEATURES.fuelPastDay && day) {");
   });
 
   test("the shared pieces keep main's behaviour when the new options are left out", () => {
@@ -59,5 +84,36 @@ describe("Fuel with the day selector flag off", () => {
     expect(data).toContain("logged_on: day ?? localDateKey(),");
     // Today's 4 Cores and the saved daily row are worked out with no day given, as on main.
     expect(data).toMatch(/useTodayCores\(\) \{[^]*?burnBack: settings\.data\?\.burn_back \}, day\);/);
+  });
+});
+
+// The proposal's own rules, pinned where the screen uses them, so a change that undoes one fails here as well as in core.
+describe("Fuel with the day selector flag on", () => {
+  test("goes back to today after 15 minutes away", () => {
+    expect(read("src/lib/fuel-day.ts")).toContain('if (state === "active" && backToToday(leftAt, Date.now())) setPicked(null);');
+  });
+
+  test("water added on an earlier day keeps that day", () => {
+    expect(read("src/components/fuel/FuelDayScreen.tsx")).toContain("addWater: (ml) => actions.addWater(ml, isToday ? undefined : day),");
+    expect(read("src/data/fuel.ts")).toContain("logged_on: day ?? localDateKey(),");
+  });
+
+  test("an older day is never editable: rows, glasses and water buttons follow dayView", () => {
+    const layout = read("src/components/fuel/FuelDayLayout.tsx");
+    expect(layout).toContain("const editable = view.editable;");
+    expect(layout).toContain("{editable ? <FoodRow entry={e} onEdit={() => on.edit(e)} onDelete={() => on.remove(e)} /> : <ReadOnly");
+    expect(layout).toContain("return editable ? (");
+    expect(layout).toMatch(/\{editable \? \(\s*<View style=\{\{ flexDirection: "row", flexWrap: "wrap", gap: space\.sm \}\}>\s*<WaterButton/);
+    expect(layout).toContain("{view.editTargets ? (");
+  });
+
+  test("an earlier day is never told what it went over by", () => {
+    expect(read("src/components/fuel/FuelDayLayout.tsx")).toContain("{view.overNote ? <EnergyOverNote");
+  });
+
+  test("a change to yesterday saves yesterday's row the way today's is saved, worked out for that day", () => {
+    const data = read("src/data/fuel.ts");
+    expect(data).toContain("if (day !== today && canChange(day, today)) await refreshDayProgress(client, uid, day);");
+    expect(data).toMatch(/async function refreshDayProgress[^]*?const at = new Date\(y, m - 1, d, 12\);[^]*?day,\s*at,\s*\);[^]*?await saveDailyProgress\(db, day, cores\);/);
   });
 });

@@ -19,7 +19,7 @@ import { MealChips } from "@/components/fuel/MealChips";
 import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
 import { useFoodLog, useFuelActions, useSavedFoods, useSavedMeals } from "@/data/fuel";
 import { useProfile } from "@/data/queries";
-import { useLogDay } from "@/lib/fuel-day";
+import { useLogDay, writeAllowed, writeDay } from "@/lib/fuel-day";
 import { openConfirm } from "@/lib/log-draft";
 import { db } from "@/lib/supabase";
 import { useFormat } from "@/lib/units";
@@ -183,9 +183,14 @@ function QuickAddTab({ meal, day }: { meal: MealType; day: string }) {
     setTried((n) => n + 1);
     const draft = quickAddDraft(inKcal);
     if (!draft) return;
-    actions.logFood([draftToEntry(draft, { id: randomUUID(), date: day, time: clockTime(new Date()), meal })]);
-    toast(tx("screens:log.food.loggedTo", { label }));
-    router.dismissAll();
+    const log = (date: string) => {
+      if (actions.logFood([draftToEntry(draft, { id: randomUUID(), date, time: clockTime(new Date()), meal })])) toast(tx("screens:log.food.loggedTo", { label }));
+      router.dismissAll();
+    };
+    // Fuel past day: if midnight closed the sheet's day while it was open, it offers what is now yesterday instead.
+    // With the feature off, today as read now, as on main.
+    const date = writeDay(day);
+    if (writeAllowed(date, log)) log(date);
   };
   const numeric = { keyboardType: "decimal-pad" as const, returnKeyType: "next" as const };
   return (

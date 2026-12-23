@@ -7,22 +7,23 @@
 //   empty      yesterday with nothing logged: the empty state
 //   older      a day a week back: to look at only
 //   olderEmpty a day a week back with nothing logged
-//   sheet      the log sheet's tag and the note + Log shows while Fuel is on yesterday
+//   sheetFood     yesterday, with Fuel's own Add open: the food sheet's “Adding to yesterday” tag
+//   sheetPlusLog  yesterday, with + Log open: “Adding to today” and “Add to yesterday instead”
+// The two sheets are app/dev/fuel-past-day-sheet.tsx, opened over this made-up Fuel.
 // Add &hint=off to hide the tip.
 import { longDate } from "@4core/core/data";
-import { logSheetNote, stepDay } from "@4core/core/fuel-past-day";
+import { stepDay } from "@4core/core/fuel-past-day";
 import { goalLabel } from "@4core/core/goals";
 import type { LogEntry } from "@4core/core/log";
-import { Redirect, Stack, useLocalSearchParams } from "expo-router";
+import { Redirect, router, Stack, useLocalSearchParams, type Href } from "expo-router";
 import { Platform } from "react-native";
-import { useState } from "react";
-import { LogDayTag } from "@/components/fuel/DaySelector";
+import { useEffect, useState } from "react";
 import { FuelDayLayout, type DayWater } from "@/components/fuel/FuelDayLayout";
 import { t } from "@/lib/i18n";
-import { Card, fonts, Screen, space, Text, useColours, useToast } from "@/ui";
+import { fonts, Screen, useColours, useToast } from "@/ui";
 
-type PreviewView = "today" | "yesterday" | "empty" | "older" | "olderEmpty" | "sheet";
-const VIEWS: PreviewView[] = ["today", "yesterday", "empty", "older", "olderEmpty", "sheet"];
+type PreviewView = "today" | "yesterday" | "empty" | "older" | "olderEmpty" | "sheetFood" | "sheetPlusLog";
+const VIEWS: PreviewView[] = ["today", "yesterday", "empty", "older", "olderEmpty", "sheetFood", "sheetPlusLog"];
 
 const TODAY = "2026-12-22";
 const YESTERDAY = "2026-12-21";
@@ -43,7 +44,7 @@ const LOG: LogEntry[] = [
 const WATER: DayWater[] = [glass("a", TODAY, "09:00", 500), glass("b", TODAY, "12:45", 250), glass("c", YESTERDAY, "10:00", 500), glass("d", YESTERDAY, "15:30", 500), glass("e", WEEK_BACK, "11:00", 750)];
 const TARGETS = { kcal: 2400, protein: 140, carbs: 290, fat: 75, waterMl: 2500 };
 
-const START: Record<PreviewView, string> = { today: TODAY, yesterday: YESTERDAY, empty: YESTERDAY, older: WEEK_BACK, olderEmpty: WEEK_BACK, sheet: YESTERDAY };
+const START: Record<PreviewView, string> = { today: TODAY, yesterday: YESTERDAY, empty: YESTERDAY, older: WEEK_BACK, olderEmpty: WEEK_BACK, sheetFood: YESTERDAY, sheetPlusLog: YESTERDAY };
 
 export default function FuelPastDayPreview() {
   const params = useLocalSearchParams<{ view?: string; hint?: string }>();
@@ -58,6 +59,12 @@ function Preview({ view, tip }: { view: PreviewView; tip: boolean }) {
   const toast = useToast();
   const c = useColours();
   const ios = Platform.OS === "ios";
+  // The sheet views open their sheet over this made-up Fuel.
+  useEffect(() => {
+    if (view !== "sheetFood" && view !== "sheetPlusLog") return;
+    const timer = setTimeout(() => router.push(`/dev/fuel-past-day-sheet?view=${view === "sheetFood" ? "food" : "plusLog"}` as Href), 600);
+    return () => clearTimeout(timer);
+  }, [view]);
   // The same large “Fuel” title the tab has, so the preview shows the screen as members see it.
   const header = (
     <Stack.Screen options={{ headerShown: true, title: t("screens:tabs.fuelLayout.fuel"), headerLargeTitleEnabled: ios, headerTransparent: ios, headerShadowVisible: false, headerLargeTitleShadowVisible: false, headerTintColor: c.text, headerBackButtonDisplayMode: "minimal", headerTitleStyle: { fontFamily: fonts.display, color: c.text }, headerLargeTitleStyle: { fontFamily: fonts.display, color: c.text }, contentStyle: { backgroundColor: c.bg } }} />
@@ -67,19 +74,6 @@ function Preview({ view, tip }: { view: PreviewView; tip: boolean }) {
   const empty = view === "empty" || view === "olderEmpty";
   const entries = empty && day === START[view] ? [] : LOG.filter((e) => e.date === day);
   const water = empty && day === START[view] ? [] : WATER.filter((w) => w.logged_at.startsWith(day));
-
-  if (view === "sheet") {
-    const note = logSheetNote(YESTERDAY, TODAY);
-    return (
-      <Screen nativeHeader>
-        {header}
-        <Card style={{ gap: space.md }}>
-          <LogDayTag day={YESTERDAY} today={TODAY} />
-          <Text variant="caption" tone="muted">{note}</Text>
-        </Card>
-      </Screen>
-    );
-  }
 
   return (
     <Screen nativeHeader logButton>
@@ -107,6 +101,8 @@ function Preview({ view, tip }: { view: PreviewView; tip: boolean }) {
           addWater: nothing,
           customWater: nothing,
           removeWater: nothing,
+          readOnlyTap: (line) => toast(line),
+          retry: nothing,
         }}
       />
     </Screen>

@@ -4,19 +4,18 @@
   "spoken": {
     "today": "Today, {{date}}",
     "yesterday": "Yesterday, {{date}}",
-    "other": "{{date}}"
+    "other": "{{date}}",
+    "withLine": "{{day}}. {{line}}"
   },
   "selector": {
     "label": "Day shown",
-    "hint": "Swipe up or down to change the day",
     "previous": "Previous day",
     "next": "Next day",
-    "backToToday": "Back to today",
-    "backToTodayShort": "Today"
+    "backToToday": "Back to today"
   },
   "line": {
     "edit": "Add, change or remove anything you had on this day.",
-    "view": "You can change today and yesterday. Older days are here to look back on."
+    "view": "This day is to look back on. You can change today and yesterday."
   },
   "hint": {
     "text": "Forgot something yesterday? Use the arrows to go back a day.",
@@ -30,16 +29,31 @@
     "edit": "Nothing logged on this day. Add what you had.",
     "view": "Nothing logged on this day."
   },
+  "loadFailed": {
+    "title": "This day did not load",
+    "body": "Check your connection.",
+    "retry": "Try again"
+  },
   "targetsNote": "Targets for this day use your details as they are now.",
   "copyFromDayBefore": "Copy from the day before",
   "nothingTheDayBefore": "Nothing logged for {{label}} the day before.",
   "logTo": {
     "yesterday": "Adding to yesterday",
-    "other": "Adding to {{day}}"
+    "other": "Adding to {{day}}",
+    "changeYesterday": "Changing yesterday",
+    "changeOther": "Changing {{day}}"
   },
-  "logSheetToday": {
-    "yesterday": "This adds to today. To add to yesterday, use Add on Fuel.",
-    "other": "This adds to today. To add to {{day}}, use Add on Fuel."
+  "plusLog": {
+    "today": "Adding to today",
+    "yesterdayInstead": "Add to yesterday instead"
+  },
+  "closed": {
+    "title": "The day has changed",
+    "offer": "It’s past midnight, so {{day}} can’t be changed now. Add this to yesterday instead?",
+    "line": "It’s past midnight, so {{day}} can’t be changed now. Nothing was changed.",
+    "move": "Add to yesterday",
+    "notNow": "Not now",
+    "ok": "OK"
   },
   "preview": {
     "nothingSaved": "Preview: nothing saved"

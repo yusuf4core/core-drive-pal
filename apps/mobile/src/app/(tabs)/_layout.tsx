@@ -1,6 +1,6 @@
 import { t } from "@/lib/i18n";
 import { LOG_BUTTON, LOG_BUTTON_LIFT, logButtonListBottom } from "@4core/core/display";
-import { router } from "expo-router";
+import { router, usePathname } from "expo-router";
 import { NativeTabs } from "expo-router/native-tabs";
 import { I18nManager, Platform, StyleSheet, View, type ImageSourcePropType } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -12,6 +12,7 @@ import { haptic } from "@/lib/haptics";
 import { LogButtonRoom } from "@/ui/log-button-room";
 import { useCustomExerciseSync } from "@/data/library";
 import { useUnreadBadge } from "@/data/chats";
+import { plusLogHref } from "@/lib/fuel-day";
 
 type Icon = { outline: ImageSourcePropType; light: ImageSourcePropType; dark: ImageSourcePropType };
 
@@ -36,6 +37,8 @@ export default function TabsLayout() {
   // The window's safe area, here outside the tabs: each tab's own safe area also counts the tab bar.
   const insets = useSafeAreaInsets();
   const { logButtonSide } = useDisplay();
+  // + Log knows when it was opened from Fuel (Fuel past day only; "/log" exactly as before with the feature off).
+  const pathname = usePathname();
   const room = { bottom: logButtonListBottom(insets.bottom, Platform.OS === "android" ? "android" : "ios"), side: logButtonSide };
 
   return (
@@ -60,7 +63,7 @@ export default function TabsLayout() {
           {unread ? <NativeTabs.Trigger.Badge>{unread}</NativeTabs.Trigger.Badge> : null}
         </NativeTabs.Trigger>
       </NativeTabs>
-      <LogButton onPress={() => router.push("/log")} />
+      <LogButton onPress={() => router.push(plusLogHref(pathname))} />
     </LogButtonRoom.Provider>
   );
 }

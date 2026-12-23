@@ -10,7 +10,7 @@ import { View } from "react-native";
 import { LogDayTag } from "@/components/fuel/DaySelector";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
 import { useDayCores, useFoodLog, useFuelActions, useTodayCores, useWater } from "@/data/fuel";
-import { useLogDay } from "@/lib/fuel-day";
+import { useLogDay, writeAllowed } from "@/lib/fuel-day";
 import { Button, Chip, space, Text, TextField } from "@/ui";
 
 /** A custom amount of water, as the web Water log sheet. */
@@ -61,7 +61,7 @@ function WaterSheetFor({ day }: { day: string }) {
   const actions = useFuelActions();
   const water = useWater(day);
   const food = useFoodLog();
-  const { cores } = useDayCores(day);
+  const { cores } = useDayCores(day, localDateKey());
   const [text, setText] = useState("");
   const [tried, setTried] = useState(0);
   const fmt = useFormat();
@@ -73,8 +73,12 @@ function WaterSheetFor({ day }: { day: string }) {
   const add = (amount: number) => {
     setTried((n) => n + 1);
     if (waterAmountError(amount)) return;
-    actions.addWater(amount, day);
-    router.back();
+    const add = (to: string) => {
+      actions.addWater(amount, to);
+      router.back();
+    };
+    // If midnight passed while the sheet was open, nothing is written: it offers what is now yesterday instead.
+    if (writeAllowed(day, add)) add(day);
   };
   return (
     <SheetScreen numberPad title={tx("screens:log.water.waterLog")} footer={<Button label={text ? tx("screens:log.water.add", { value: oz ? tx("screens:log.water.typedFlOz", { value: Number(text) || 0 }) : tx("screens:log.water.typedMl", { value: Math.round(ml) || 0 }) }) : tx("screens:log.water.add2")} onPress={() => add(Math.round(ml))} disabled={!text} />}>

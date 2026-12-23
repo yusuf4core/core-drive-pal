@@ -1,7 +1,8 @@
 // Fuel's day selector (FEATURES.fuelPastDay, a proposal): step back and forward a day, back to today in one tap, never
 // past today. The rules and words are packages/core/src/fuel-past-day.ts; this only draws them.
 import { t } from "@/lib/i18n";
-import { canStep, dayLine, daySpoken, daySubtitle, dayTitle, logToLabel } from "@4core/core/fuel-past-day";
+import { canStep, dayLine, daySelectorValue, daySubtitle, dayTitle, logToLabel } from "@4core/core/fuel-past-day";
+import { FEATURES } from "@/lib/features";
 import { CalendarDays, X } from "lucide-react-native";
 import { Pressable, useWindowDimensions, View } from "react-native";
 import { haptic } from "@/lib/haptics";
@@ -39,8 +40,7 @@ export function DaySelector({ day, today, todayLine, onChange, onStep, hint, onD
           accessible
           accessibilityRole="adjustable"
           accessibilityLabel={t("fuelPastDay:selector.label")}
-          accessibilityValue={{ text: daySpoken(day, today) }}
-          accessibilityHint={t("fuelPastDay:selector.hint")}
+          accessibilityValue={{ text: daySelectorValue(day, today) }}
           accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
           onAccessibilityAction={(e) => {
             if (e.nativeEvent.actionName === "increment" && forward) onStep(1);
@@ -82,15 +82,50 @@ export function DaySelector({ day, today, todayLine, onChange, onStep, hint, onD
   );
 }
 
-/** On a log sheet that writes to an earlier day: which day, plainly, at the top. Nothing for today. */
-export function LogDayTag({ day, today }: { day: string; today: string }) {
+/**
+ * On a log sheet that writes to an earlier day: which day, plainly, at the top (“Adding to yesterday”, or “Changing
+ * yesterday” for an entry already there). Nothing for today, and nothing with the feature off.
+ */
+export function LogDayTag({ day, today, mode = "add" }: { day: string; today: string; mode?: "add" | "change" }) {
+  const label = FEATURES.fuelPastDay ? logToLabel(day, today, mode) : null;
+  return label ? <LogDayTagView label={label} /> : null;
+}
+
+/** The tag itself, for the preview (app/dev/fuel-past-day-sheet.tsx), which shows it with the feature off. */
+export function LogDayTagView({ label }: { label: string }) {
   const c = useColours();
-  const label = logToLabel(day, today);
-  if (!label) return null;
   return (
     <View accessible accessibilityRole="text" accessibilityLabel={label} style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 32, borderRadius: radius.pill, backgroundColor: c.accentSoft, paddingHorizontal: space.md }}>
       <CalendarDays size={16} color={c.accentText} />
       <Text variant="label" tone="accent">{label}</Text>
+    </View>
+  );
+}
+
+/**
+ * At the top of + Log when it is opened from Fuel on yesterday: + Log adds to today (it also starts workouts and logs
+ * sleep and weight), with one tap to add food to yesterday instead.
+ */
+export function PlusLogDayLine({ text, action, onPress }: { text: string; action: string; onPress: () => void }) {
+  const c = useColours();
+  return (
+    <View style={{ borderRadius: radius.inner, backgroundColor: c.accentSoft, paddingHorizontal: space.md, paddingTop: space.md }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+        <CalendarDays size={16} color={c.accentText} />
+        <Text variant="label" tone="accent">{text}</Text>
+      </View>
+      <Pressable
+        onPress={() => {
+          haptic.selection();
+          onPress();
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={action}
+        hitSlop={4}
+        style={({ pressed }) => [{ alignSelf: "flex-start", minHeight: touch, justifyContent: "center", paddingStart: 16 + space.sm }, pressed && { opacity: 0.6 }]}
+      >
+        <Text variant="label" style={{ textDecorationLine: "underline", color: c.accentText }}>{action}</Text>
+      </Pressable>
     </View>
   );
 }
