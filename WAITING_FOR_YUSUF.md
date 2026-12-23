@@ -79,7 +79,7 @@ Further down, where an entry quotes an older head, its **Now** line gives the cu
    store builds, Apple Health and the App Store subscription products.
 6. **Play Console products and the service account for RevenueCat** (section 4). They unblock test purchases of
    4Core Plus (#118).
-7. **Approve, change or drop the six big design proposals** (section 6). Onboarding (#121) first: it is every
+7. **Approve, change or drop the seven big design proposals** (section 6). Onboarding (#121) first: it is every
    member’s first two minutes. All are behind flags that are off, so none of them blocks a merge of anything else.
 8. **Privacy and under-18 decisions** (section 8), then **the solicitor’s pack** (section 9).
 9. Everything else (sections 5, 7 and 10) can wait for a quiet hour.
@@ -998,7 +998,7 @@ Each is built on a branch behind a flag that is off, with light and dark screens
 
 ### #121 Onboarding in plain words (do this one first)
 
-**Now (23 Dec 13:06 UTC):** head `0d694f6`, CI green. Code re-stamp PASS at `8f7b88b` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/121#issuecomment-7990351953), 4,864 tests) and the on-screen look there was fine ([comment](https://github.com/yusuf4core/core-drive-pal/pull/121#issuecomment-7991380012)): a water target that ends in 50 ml shows two decimals (“2.95 L a day”), which reads well. Since `8f7b88b` only screenshots changed: the look found the beginner reveal shot out of date, and the builder then retook every onboarding screenshot whose words had moved on (20 files in two commits, [list](https://github.com/yusuf4core/core-drive-pal/pull/121#issuecomment-7992250510)). Seen while retaking, not changed: on the birthday step with the number pad up, taps on Continue did nothing three times, and the floating Next key worked; this looks like the fault #134 fixes, so try it again once #134 is in. At the largest text, About you’s Continue scrolls with the form. Still a follow-up: for an under 18, a reps mistake shows under the weight box.
+**Now (23 Dec 13:06 UTC):** head `0d694f6`, CI green. Code re-stamp PASS at `8f7b88b` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/121#issuecomment-7990351953), 4,864 tests) and the on-screen look there was fine ([comment](https://github.com/yusuf4core/core-drive-pal/pull/121#issuecomment-7991380012)): a water target that ends in 50 ml shows two decimals (“2.95 L a day”), which reads well. Since `8f7b88b` only screenshots changed: the look found the beginner reveal shot out of date, and the builder then retook every onboarding screenshot whose words had moved on (20 files in two commits, [list](https://github.com/yusuf4core/core-drive-pal/pull/121#issuecomment-7992250510)). Seen, not changed: on the birthday step with the number pad up, the on-screen look had the first tap on Continue do nothing once (“maybe timing”), and the floating Next key worked. The builder who retook the screenshots told the lead the same happened to it three times, and that at the largest text About you’s Continue scrolls with the form; neither of those two is written on the PR. It looks like the fault #134 fixes, so try the birthday step again once #134 is in. Still a follow-up: for an under 18, a reps mistake shows under the weight box.
 
 **#121 Onboarding in plain words (proposal, BIG: changes to onboarding; yours to approve)** (23 Dec 05:06 UTC, reviewed
 head `f308ada`, which has main `8b20263` merged in; behind main by #124 and #130, no conflicts expected).
@@ -1150,9 +1150,10 @@ the first-time-member test and a merge with main after #124; up to date with mai
   Code re-stamp PASS at `1e848aa` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7991903391): 8 deliberate breaks each failed a test). UX PASS
   on screen at `11e6940` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7992999329)), in ml and fl oz, light and dark, and at the largest text.
   Between those two heads one line was deleted (a can line tried on the past-day sheet and taken off again because
-  it pushed “Adding to yesterday” under the title); the lead read that change, and no code reviewer has. `3892148`
-  adds two screenshots only. The owner screenshots were retaken on an iPhone 17 simulator (four keep the earlier
-  iPhone SE pictures). Not blocking: the past-day water sheet lacks the “Each 4Core can adds …” line.
+  it pushed “Adding to yesterday” under the title) and the flag test changed to match (3 lines); the lead read that
+  change, and no code reviewer has. `3892148`
+  adds two screenshots only. The owner screenshots were retaken on an iPhone 17 simulator (eight keep the earlier
+  iPhone SE pictures: failed, loading, older-empty and yesterday-empty, each in light and dark). Not blocking: the past-day water sheet lacks the “Each 4Core can adds …” line.
 
 ### #127 Cardio intervals timer and zones
 
@@ -1200,7 +1201,7 @@ approve)** (23 Dec 03:13 UTC, reviewed head `bfcb511`, up to date with main afte
 
 ### #128 Notifications inbox, and the level in the header
 
-**Now (23 Dec 13:06 UTC):** head `c332bd5`, CI green, 4,915 tests. Code re-stamp PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7992983429)) and UX re-stamp PASS on screen ([comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7993615767)), both at this head. How it got here: the first-time-member re-test passed at `6d1c17d` with both flags on ([comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7990679532)) and found that a league row opened Squad > Friends once another Squad row had been opened, and that an accepted friend request still read like a request. The first fix failed on the simulator and the second changed Squad with the flags off; the third (this head) holds on both counts. **With both flags off the app is main’s:** the reviewer replayed 12 sequences against main’s logic. With the flags on, every inbox row and push tap lands on its own Squad section (links stood in for push taps), a section picked by hand survives a text size or theme change, an accepted request reads “New friend / You’re now friends with …”, and a second made-up member sees nothing of the first. **Files it touches outside the inbox, so you see them:** `lib/auth.tsx` (one line on sign-out that clears the remembered Squad section), `lib/push.ts` (one line, which does nothing with the flag off) and Squad’s screen (one import and two lines). Known limit, flag on only: a `segment` link that repeats the last one after a hand pick is ignored; only a link typed by hand would show it. Left for later: a declined request still reads like a request; the nudge row opens Today, where the member already is; “XP” is not explained on the level sheet. Not seen: real push taps, a live VoiceOver read, and no first-time-member run at this head. The earlier cloud look ([comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7989936458)) found Android-only things at the largest font (the bell squeezes Today’s title; the fix is a cap on the Android header title size, a follow-up of its own, so the level flag stays off). The lost first tap the tester saw is main’s, not this PR’s: see “For your information”.
+**Now (23 Dec 13:06 UTC):** head `c332bd5`, CI green, 4,915 tests. Code re-stamp PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7992983429)) and UX re-stamp PASS on screen ([comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7993615767)), both at this head. How it got here: the first-time-member re-test passed at `6d1c17d` with both flags on ([comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7990679532)) and found that a league row opened Squad > Friends once another Squad row had been opened, and that an accepted friend request still read like a request. The first fix failed on the simulator and the second changed Squad with the flags off; the third (this head) holds on both counts. **With both flags off the app is main’s:** the reviewer replayed 12 sequences against main’s logic. With the flags on, every inbox row and push tap lands on its own Squad section (links stood in for push taps), a section picked by hand survives a text size or theme change, an accepted request reads “New friend / You’re now friends with …”, and a second made-up member sees nothing of the first. **Files it touches outside the inbox, so you see them:** `lib/auth.tsx` (one line on sign-out that clears the remembered Squad section), `lib/push.ts` (one line, which does nothing with the flag off, and `openTogether` is now exported) and Squad’s screen (one import and two lines). Known limit, flag on only: a `segment` link that repeats the last one after a hand pick is ignored; only a link typed by hand would show it. Left for later: a declined request still reads like a request; the nudge row opens Today, where the member already is; “XP” is not explained on the level sheet. Not seen: real push taps, a live VoiceOver read, and no first-time-member run at this head. The earlier cloud look ([comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7989936458)) found Android-only things at the largest font (the bell squeezes Today’s title; the fix is a cap on the Android header title size, a follow-up of its own, so the level flag stays off). The lost first tap the tester saw looks like main’s, not this PR’s (it was seen on this branch’s build with no inbox, not on a checkout of main): see “For your information”.
 
 **#128 Notifications inbox, and the level in the header (two proposals, BIG: a new screen and a change to Today's
 header; flags `notificationsInbox` and `headerLevel` both off; yours to approve)** (23 Dec 03:39 UTC, reviewed head
@@ -1296,8 +1297,9 @@ members, is queued; the first-time-member test follows it. Wait for both before 
 - **Your decision, Vegetarian:** the builder’s Vegetarian list was guessed from food names, and a wrong diet label
   is a real harm, so the lead had it taken out. It needs a diet field on foods; the Diet setting proposal (#131)
   may bring that.
-- **Not blocking, held for the next round:** a test for the under-18 block inside the ready session; four moves the
-  no-kit rule would miss (none is in today’s lists).
+- **Not blocking, held for the next round:** a test for the under-18 block inside the ready session; five moves the
+  no-kit rule would miss (hanging knee raise, hanging straight-leg raise, ab wheel rollout, sliding leg curl,
+  weighted push-up; none is in today’s lists).
 - **Not checked yet:** any screen signed in (the builder used the sample-data preview only). Nothing under
   `supabase/`, `apps/site` or native config. Screenshots: `docs/screenshots/collections/` on the branch (14).
 
@@ -1588,7 +1590,7 @@ the app, sign in on a simulator with the details in `apps/mobile/.env.sim-user`,
 
 ## For your information
 
-### A first tap is sometimes lost just after a screen closes (on main, found 23 Dec)
+### A first tap is sometimes lost just after a screen closes (probably on main, found 23 Dec)
 
 Found while testing #128, and not caused by it. A tap made while a screen above the tabs is still closing, or just
 after an alert closes, can do nothing. On the simulator: a tab tapped straight after such a screen closed was lost
