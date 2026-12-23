@@ -570,21 +570,21 @@ async function inboxChecks(a: Awaited<ReturnType<typeof user>>, b: Awaited<Retur
   if (!groupChat) return;
   const direct = crypto.randomUUID();
   const at = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).toISOString();
-  // Every row says local_test: a bulk insert with mixed keys sends null for a key a row leaves out (23502).
+  // Every row states local_test and created_at: a bulk insert with mixed keys sends null for a key a row leaves out (23502).
   const { error } = await admin.from("notification_queue").insert([
     { user_id: inbox.id, kind: "friend_request", payload: { from: a.id }, state: "sent", decided_at: at(30), created_at: at(31), local_test: false },
     { user_id: inbox.id, kind: "nudge", payload: { from: b.id }, state: "sent", decided_at: at(29), created_at: at(30), local_test: false },
-    { user_id: inbox.id, kind: "comment", payload: { from: a.id, post: crypto.randomUUID() }, state: "held", send_after: at(0), local_test: false },
-    { user_id: inbox.id, kind: "message", payload: { from: a.id, chat: crypto.randomUUID() }, state: "dropped", reason: "daily-cap", decided_at: at(20), local_test: false },
-    { user_id: inbox.id, kind: "league_result", payload: { tier: "Gold", outcome: "stayed", rank: 4 }, state: "new", local_test: false },
-    { user_id: inbox.id, kind: "test", payload: {}, state: "sent", decided_at: at(1), local_test: true },
+    { user_id: inbox.id, kind: "comment", payload: { from: a.id, post: crypto.randomUUID() }, state: "held", send_after: at(0), created_at: at(0), local_test: false },
+    { user_id: inbox.id, kind: "message", payload: { from: a.id, chat: crypto.randomUUID() }, state: "dropped", reason: "daily-cap", decided_at: at(20), created_at: at(21), local_test: false },
+    { user_id: inbox.id, kind: "league_result", payload: { tier: "Gold", outcome: "stayed", rank: 4 }, state: "new", created_at: at(0), local_test: false },
+    { user_id: inbox.id, kind: "test", payload: {}, state: "sent", decided_at: at(1), created_at: at(1), local_test: true },
     // Three messages in one direct chat in one send run: the newest is sent, the two before it folded into it.
     { user_id: inbox.id, kind: "message", payload: { from: a.id, chat: direct, kind: "text" }, state: "sent", decided_at: at(10), created_at: at(10), local_test: false },
     { user_id: inbox.id, kind: "message", payload: { from: a.id, chat: direct, kind: "text" }, state: "dropped", reason: "folded", decided_at: at(10), created_at: at(11), local_test: false },
     { user_id: inbox.id, kind: "message", payload: { from: a.id, chat: direct, kind: "text" }, state: "dropped", reason: "folded", decided_at: at(10), created_at: at(12), local_test: false },
     // A message in the group's chat.
     { user_id: inbox.id, kind: "message", payload: { from: a.id, chat: groupChat.id, kind: "text" }, state: "sent", decided_at: at(5), created_at: at(5), local_test: false },
-    { user_id: a.id, kind: "nudge", payload: { from: b.id }, state: "sent", decided_at: at(1), local_test: false },
+    { user_id: a.id, kind: "nudge", payload: { from: b.id }, state: "sent", decided_at: at(1), created_at: at(1), local_test: false },
   ]);
   if (error) throw error;
   const items = await listInboxItems(inbox.db);
