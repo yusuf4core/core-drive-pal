@@ -6,15 +6,36 @@ import { parseFriendCode } from "./squad.ts";
 
 export type DeepLink = { kind: "group"; code: string } | { kind: "invite"; code: string } | { kind: "post"; id: string } | { kind: "collection"; id: string };
 
+/** The longest collection id a link may carry: the longest real one is 19 characters, so this leaves room. */
+export const COLLECTION_ID_MAX = 40;
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** A link is outside input: a bad escape such as "%E0%A4%A" makes it not ours, never an error. */
+export function safeDecode(part: string): string | null {
+  try {
+    return decodeURIComponent(part);
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Reads https://app.4corefuel.com/group/<code>, fourcore://group/<code> and /group/<code> (and the same for invite),
  * and a post as https://app.4corefuel.com/post/<id>, fourcore://post/<id>, /squad/post/<id> or /post/<id>. Anything
  * else is null and left to the router. A collection, fourcore://collections/<id> or /collections/<id>, is read too; the
- * app keeps it only while collections are switched on.
+ * app keeps it only while collections are switched on. Never throws, whatever it is given.
  */
-export function parseDeepLink(raw: string): DeepLink | null {
+export function parseDeepLink(raw: unknown): DeepLink | null {
+  if (typeof raw !== "string") return null;
+  try {
+    return readLink(raw);
+  } catch {
+    return null;
+  }
+}
+
+function readLink(raw: string): DeepLink | null {
   const path = raw
     .trim()
     .replace(/^https?:\/\/app\.4corefuel\.com/i, "")
@@ -23,17 +44,20 @@ export function parseDeepLink(raw: string): DeepLink | null {
     .replace(/\/+/g, "/");
   const parts = path.split("/").filter(Boolean);
   if (parts.length === 2 && parts[0] === "group") {
-    const code = parseGroupCode(decodeURIComponent(parts[1]!));
+    const part = safeDecode(parts[1]!);
+    const code = part === null ? null : parseGroupCode(part);
     return code ? { kind: "group", code } : null;
   }
   if (parts.length === 2 && parts[0] === "invite") {
-    const code = parseFriendCode(decodeURIComponent(parts[1]!));
+    const part = safeDecode(parts[1]!);
+    const code = part === null ? null : parseFriendCode(part);
     return code ? { kind: "invite", code } : null;
   }
   if (parts.length === 2 && parts[0] === "collections") {
-    const slug = decodeURIComponent(parts[1]!).toLowerCase();
-    return /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) ? { kind: "collection", id: slug } : null;
+    const slug = safeDecode(parts[1]!)?.toLowerCase();
+    return slug && slug.length <= COLLECTION_ID_MAX && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) ? { kind: "collection", id: slug } : null;
   }
+  // A post id is read as it stands, as before: an escaped id is not a UUID, so it is not ours.
   const id = parts.length === 3 && parts[0] === "squad" && parts[1] === "post" ? parts[2] : parts.length === 2 && parts[0] === "post" ? parts[1] : null;
   return id && UUID.test(id) ? { kind: "post", id: id.toLowerCase() } : null;
 }

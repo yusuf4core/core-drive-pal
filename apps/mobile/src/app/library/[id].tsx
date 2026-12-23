@@ -12,7 +12,7 @@ import { useCustomExercises, useDeleteCustomExercise } from "@/data/library";
 import { useWorkoutHistory } from "@/data/train";
 import { FEATURES } from "@/lib/features";
 import { useFormat } from "@/lib/units";
-import { Button, Card, EmptyState, space, Text, useColours, useToast } from "@/ui";
+import { Button, Card, EmptyState, radius, space, Text, useColours, useToast } from "@/ui";
 
 const label = (list: ReadonlyArray<{ id: string; label: string }>, id: string) => list.find((x) => x.id === id)?.label ?? t("exercises:equipment.other");
 
@@ -92,6 +92,13 @@ export default function ExerciseScreen() {
 
       <Card style={{ gap: space.sm }}>
         <SectionLabel>{t("screens:library.id.howToDoIt")}</SectionLabel>
+        {how.safety ? (
+          // Read first, before the cues: one calm note, heard as one stop.
+          <View accessible accessibilityLabel={t("screens:library.id.beforeYouStartSpoken", { note: how.safety })} style={{ backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.md, gap: space.xs }}>
+            <Text variant="label" tone="muted">{t("screens:library.id.beforeYouStart")}</Text>
+            <Text>{how.safety}</Text>
+          </View>
+        ) : null}
         {how.general ? <Text variant="caption" tone="muted">{t("screens:library.id.generalCuesForThisKind")}</Text> : null}
         {how.cues.map((cue) => <Text key={cue}>{cue}</Text>)}
         {how.own && how.cues.length === 0 ? (

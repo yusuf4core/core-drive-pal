@@ -107,7 +107,7 @@ test("the first-use hint is remembered per member, not per phone, and is not rea
 });
 
 test("a stretch session’s button says Start session, from words already in the language files", () => {
-  expect(src("app/session/[dayId].tsx")).toContain('quick?.stretch ? tx("screens:together.index.startSession")');
+  expect(src("app/session/[dayId].tsx")).toContain('quick?.stretch ? tx("collections:item.startSession")');
 });
 
 test("a collection link from closed: flag off goes to its route as before, flag on is kept and opened over Today", () => {
@@ -120,6 +120,14 @@ test("a collection link from closed: flag off goes to its route as before, flag 
   expect(takePendingLink()).toEqual({ kind: "collection", id: "before-training" });
   // While the app is open, links go straight to their routes, flag or not.
   expect(redirectSystemPath({ path: "fourcore://collections/before-training", initial: false })).toBe("fourcore://collections/before-training");
+  // A malformed or over-long collection link is left to the router, flag on or off, and nothing is kept.
+  for (const on of [true, false]) {
+    flags.collections = on;
+    for (const path of ["fourcore://collections/%E0%A4%A", `fourcore://collections/${"a".repeat(500)}`]) {
+      expect(redirectSystemPath({ path, initial: true })).toBe(path);
+      expect(takePendingLink()).toBe(null);
+    }
+  }
   flags.collections = false;
   // The root layout opens a kept link over its own tab, so closing a collection leaves Today.
   expect(src("app/_layout.tsx")).toContain("router.navigate(deepLinkBase(link));");

@@ -6,11 +6,17 @@ import { parseDeepLink } from "@4core/core/deep-links";
 import { FEATURES } from "@/lib/features";
 import { setPendingLink } from "@/lib/pending-link";
 
+// A link is outside input and the router calls this with no catch, so nothing here may throw: anything that goes
+// wrong leaves the path to the router, as for any link that is not ours.
 export function redirectSystemPath({ path, initial }: { path: string; initial: boolean }): string {
-  if (!initial) return path;
-  const link = parseDeepLink(path);
-  // A collection link is kept only while collections are on; off, it goes to its route as before (which sends it home).
-  if (!link || (link.kind === "collection" && !FEATURES.collections)) return path;
-  setPendingLink(link);
-  return "/";
+  try {
+    if (!initial) return path;
+    const link = parseDeepLink(path);
+    // A collection link is kept only while collections are on; off, it goes to its route as before (which sends it home).
+    if (!link || (link.kind === "collection" && !FEATURES.collections)) return path;
+    setPendingLink(link);
+    return "/";
+  } catch {
+    return path;
+  }
 }
