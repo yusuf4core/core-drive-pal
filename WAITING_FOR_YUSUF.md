@@ -24,12 +24,15 @@ Still worth a check if you did not get to it on the 21 December build: spoken sp
 pass 1 km; the switch is on the run’s start screen and in Profile > Appearance) and the 4Core Fuel card (bottom of
 the Fuel tab on an 18+ account: join, then leave).
 
-## Where every waiting PR of this session stands (23 Dec 17:38 UTC)
+## Where every waiting PR of this session stands (23 Dec 20:37 UTC)
 
 On 23 December main gained a guard test for development previews (#135) and Follow-ups 7 (#133). Eight waiting PRs
 failed that guard or conflicted, and were brought up to date without changing what a member sees. Each change was
 then checked by a code reviewer, and the ones that needed it were looked at on the simulator with made-up members.
 Two of those looks found something, and both are fixed.
+
+The rows for #140, #142, #146, #147 and #149 were written at 20:37 UTC on 23 December; the rest have not changed
+since 17:38 UTC.
 
 | PR | Head now | Checks at or since the up-to-date round | Anything left |
 | --- | --- | --- | --- |
@@ -44,9 +47,11 @@ Two of those looks found something, and both are fixed.
 | #127 Cardio intervals timer | `cf195e4` | On-screen look fine ([comment](https://github.com/yusuf4core/core-drive-pal/pull/127#issuecomment-7991650085)) | Nothing |
 | #128 Notifications inbox | `c332bd5` | Code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7992983429)); UX PASS on screen ([comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7993615767)) | Nothing. See its entry: three fix rounds since the first-time-member re-test |
 | #134 Number pad key | `2261a6f` | Code PASS at `6904dd1`, UX PASS at `8013dad`; `2261a6f` is a clean merge of main on top | Your look on a phone |
-| #140 Collections | `092f423` (fix round 3, then a clean merge of main) | At `9c9244b`: code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-7999305641)), UX PASS on screen ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-8000071134)), first-time-member test PROBLEMS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-8001156853)). At `092f423`: code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-8002410942)); the UX check on screen was still running when this was written | The UX check at `092f423`; its verdict will be the newest comment on the PR. Three new decisions of yours in its entry in section 6 |
-| #142 Plan editor extras (new) | `a21b23b` | Code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/142#issuecomment-8000772841)) and UX PASS on screen ([comment](https://github.com/yusuf4core/core-drive-pal/pull/142#issuecomment-8001708381)) | It changes the same screen as #143, which merged after those checks, so it conflicts with main until its builder joins the two (asked for at 17:30 UTC). A newer head than `a21b23b` means that is done; both checks then run again, then the first-time-member test |
-| #144 Exercise page (new, small) | `f0f16dd` | CI green. No review verdict yet when this was written (both were asked for at 17:30 UTC) | Nothing of yours unless a review turns something up: the lead may merge it if both pass, so it may already be merged when you read this. Nobody had seen it on screen yet; the UX reviewer is the first |
+| #140 Collections | `ee54349` (fix round 4, then a clean merge of main) | At `092f423`: code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-8002410942)) and UX PASS on screen ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-8002957693)). At `ee54349`: code CHANGES NEEDED ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-8004226565)): a malformed collection link makes the link reader throw, even with the flag off. The UX check on screen at `ee54349` was still running when this was written | One more fix round, which waits for #149 (the same fault on main), then the first-time-member re-check. Three decisions of yours in its entry in section 6 |
+| #142 Plan editor extras | `a1ae41e` (joined with #143) | Code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/142#issuecomment-8003769624)), UX PASS on screen ([comment](https://github.com/yusuf4core/core-drive-pal/pull/142#issuecomment-8004657930)), first-time-member test CHANGES NEEDED ([comment](https://github.com/yusuf4core/core-drive-pal/pull/142#issuecomment-8007524686)) | A fix round is running (the join with #148 and the test’s small findings); both checks run again after it. Two new decisions of yours in its entry in section 6 |
+| #146 No “Post to Squad” for under 18s with Squad off (new, small, yours) | `ab40a81` | Code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/146#issuecomment-8003421174)), UX PASS on screen ([comment](https://github.com/yusuf4core/core-drive-pal/pull/146#issuecomment-8004133197)), CI green | Your decision and your merge, because it is an under-18 rule. See section 8. It is behind main only by other merges; Update branch is safe |
+| #147 Exercise page shows the safety note (new, small) | `36bd0d4` | Code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/147#issuecomment-8004395960)). The UX check on screen was still running when this was written | Nothing of yours: the lead may merge it if both pass. A small fix round from the code review comes first |
+| #149 A malformed link never throws (new, small) | `e7b4305` | Code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/149#issuecomment-8007694434)). The on-screen look was still running when this was written | Nothing of yours: the lead may merge it if both pass |
 
 - **What the code checks were:** each reviewer read the change, ran the full tests and the typecheck, and confirmed
   the real screens draw the same. None of the up-to-date rounds touched `supabase/`, `apps/site` or native config,
@@ -59,6 +64,9 @@ Two of those looks found something, and both are fixed.
   passed the preview guard, and CI runs the full tests when you press Update branch.
 - **Not this session’s:** #86, #113 and #115 conflict with main in this file; the session that owns them brings
   them up to date. Their owner steps are in their entries in section 3.
+
+- **Also merged on 23 December by the lead, under the same rule:** #144 “Exercise page: stretches get their own how-to; no 1RM line where there is no load” (`5068b23`). What members notice: the 10 stretch and mobility exercises now say how to do them; exercises with no how-to of their own are labelled as general guidance; a stretch or a timed hold no longer shows an estimated 1RM line. Code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/144#issuecomment-8002728419)) and UX PASS on screen at default and largest text ([comment](https://github.com/yusuf4core/core-drive-pal/pull/144#issuecomment-8003600959)) at `6186937`.
+- **Also merged on 23 December by the lead, under the same rule:** #148 “Plan editor: Worth a look shows only what the member’s changes caused” (`4db4da7`). Before it, the “Worth a look” card nagged about plans the coach itself had built: the builder counted 93,456 untouched coach plans on main, and 44,868 of them opened with at least one warning (180 showed a sentence twice). Now a warning shows only when the member’s own edit caused it. The back-to-back warning compares the muscles the two days really train and names the days: “Saturday and Sunday both train your legs and glutes. Leave a day between them if you can.” What stops a Save is unchanged, and so are #143’s under-18 limits. One thing is new: Sunday and the Monday after it now count as neighbours. Code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/148#issuecomment-8005080441)) and UX PASS in the real editor ([comment](https://github.com/yusuf4core/core-drive-pal/pull/148#issuecomment-8007874794)) at `52f8abb`. It leaves you one question, in section 10.
 
 - **Merged on 23 December by the lead (small, both reviews passed, no back end, site, native or sign-in file):** #143 “Plan editor keeps the under-18 rules” (`4ae597d`). Before it, the plan editor let a 16 or 17 year old save a session over 60 minutes, sets under 3 reps or an effort above 8 out of 10; the plans the coach builds already kept those limits. Now the editor checks them and says which session and why. What adults may notice: when Save is blocked for any reason, the screen scrolls to the card that says why; and if the profile could not be read, Save now says “One moment, try again.” where main saved. Code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/143#issuecomment-8001642858)) and UX PASS on screen ([comment](https://github.com/yusuf4core/core-drive-pal/pull/143#issuecomment-8002041670)) at `e57e4ea`. The review also listed where the under-18 training rules disagree with each other: see section 8.
 
@@ -1286,7 +1294,9 @@ members see exactly what main shows). [PR](https://github.com/yusuf4core/core-dr
 
 ### #140 Collections in Fuel and Train (new, 23 December)
 
-**Now (23 Dec 17:38 UTC):** [PR](https://github.com/yusuf4core/core-drive-pal/pull/140), head `092f423`: fix round 3 for the small items from the first-time-member test
+**Now (23 Dec 20:37 UTC):** head `ee54349`: fix round 4 ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-8003851243)), then a clean merge of main. The UX check at `092f423` passed on screen ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-8002957693)); round 4 fixed its small findings. One of them is only partly done: a collection link that starts the app from closed opens over Today and is closed by swiping down, with no close button (the builder reports a Squad post link does the same in a development build). The code check at `ee54349` found one fault ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-8004226565)): a malformed collection link makes the link reader throw, even with the flag off. Main has the same fault for group and invite links; #149 fixes it there, and this PR’s next round uses that fix. Two more code items are open and not blocking: a collection id in a link has no length limit, and one of the limits on what a ready session may hold still has no test. After that round the first-time-member test runs again; the tap counts in its first report are from before round 3. **The three decisions below can be made now; wait for the re-test before deciding on the screens.**
+
+**At 17:38 UTC:** [PR](https://github.com/yusuf4core/core-drive-pal/pull/140), head `092f423`: fix round 3 for the small items from the first-time-member test
 ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-8002267795)), then a clean merge of main. Code PASS at `092f423` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-8002410942)). The UX check on
 screen at that head was still running when this was written; its verdict will be the newest comment on the PR.
 Before round 3, at `9c9244b`: code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-7999305641)), UX PASS on screen in the real app as an adult and a
@@ -1342,7 +1352,16 @@ still stands).
 
 ### #142 Plan editor extras: copy a session to another day, and sets a week (new, 23 December)
 
-**Now (23 Dec 17:38 UTC):** [PR](https://github.com/yusuf4core/core-drive-pal/pull/142), reviewed head `a21b23b`: code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/142#issuecomment-8000772841)) and UX PASS on screen in
+**Now (23 Dec 20:37 UTC):** head `a1ae41e`, joined with #143. Code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/142#issuecomment-8003769624)) and UX PASS on screen ([comment](https://github.com/yusuf4core/core-drive-pal/pull/142#issuecomment-8004657930)). The first-time-member test came back CHANGES NEEDED ([comment](https://github.com/yusuf4core/core-drive-pal/pull/142#issuecomment-8007524686)). It took 6 taps from Train to a saved copy; the replace question, the discard dialog and the under-18 handling were all clear. A fix round is running: the join with #148 (same function), the words “every week” in the copy sheet and its toast, the first-use hint remembered per member (it was per phone, so the tester never saw it), and guide marks that stay still as bars grow. Both checks run again after it.
+
+**Two new decisions of yours, from that test:**
+
+- **A one-off swap.** The tester was asked to do Wednesday’s session on Thursday “this week”. Copy then Save changes the plan for every week, and it turns the coach’s plan into the member’s own plan (“Build muscle (custom)”; “Why this plan” leaves the Train card). That is how main’s editor works, but this PR adds the button a beginner reaches for. The fix round only says “every week”. A this-week-only move, from the This week list on Train where the tester looked first, would be a new feature: say if you want it designed.
+- **Where the bars sit.** “Sets a week” is the last card on a long screen, so it is never in view while sets change; the tester never saw a bar move. Moving it, or showing a short line by the exercise being changed, is a layout choice for you.
+
+Not tried in that test: the first-use hint, largest text, Reduce Motion, VoiceOver, Android.
+
+**At 17:38 UTC:** [PR](https://github.com/yusuf4core/core-drive-pal/pull/142), reviewed head `a21b23b`: code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/142#issuecomment-8000772841)) and UX PASS on screen in
 the real plan editor, as an adult and a 16 year old, light, dark and largest text ([comment](https://github.com/yusuf4core/core-drive-pal/pull/142#issuecomment-8001708381)). Since then #143 merged
 and changes the same screen, so this PR conflicts with main until its builder joins the two (asked for at 17:30
 UTC; a newer head than `a21b23b` means that is done). Both checks run again after it, then the first-time-member
@@ -1552,6 +1571,8 @@ makes the server refuse the rest.
 
 ### The finish screen offers “Post to Squad” to under 18s whose Squad is off (found 23 Dec)
 
+**Now (23 Dec 20:37 UTC):** built as [#146](https://github.com/yusuf4core/core-drive-pal/pull/146), head `ab40a81`, waiting for you. For an under 18 the button shows only when Squad and posting are both on; adults see no change. Code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/146#issuecomment-8003421174)): the three finish screens are the only places the button lives. UX PASS on screen ([comment](https://github.com/yusuf4core/core-drive-pal/pull/146#issuecomment-8004133197)) on the workout finish screen and a past workout, as a 16 year old and an adult. Not seen: the run finish screen, VoiceOver. Merge it if you agree with the recommendation below; close it if you would rather leave the button.
+
 Seen by the first-time member as a 16 year old ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-8001156853)), then read in main’s code by a builder and
 checked by the lead. The button on the workout finish screen, the run finish screen and a past workout always
 shows; none of them reads the Squad setting. For an under 18 Squad and posting start off. Tapping the button opens
@@ -1699,17 +1720,18 @@ Their saved weeks are in `docs/screenshots/plan-engine/members-weeks.md` (read f
 the app, sign in on a simulator with the details in `apps/mobile/.env.sim-user`, then delete the test members with
 `bun run test:sim-user -- --delete`. Agents never type those passwords into a build that talks to live Supabase.
 
+### Should the coach’s plans train the same muscles on neighbouring days? (found 23 Dec)
+
+Found while fixing the plan editor’s “Worth a look” card (#148, merged). The builder ran every coach plan on main through the editor’s checks: 93,456 plans (33,480 from the plan engine, 59,976 event-plan weeks), none edited by a member. By the rule #148 now uses (3 or more sets for the same main muscle on both of two neighbouring days), 14,643 of them train a main muscle on back-to-back days. #148 stops the editor warning about plans the coach built; it does not change any plan. Whether those layouts are what you want is a training question the lead has not judged: 5 and 6 day plans have few rest gaps to give. **Your decision:** leave the plans as they are, or ask for the plan engine to space main muscles where the week allows (a `packages/core` change with tests; nothing is built).
+
 ## For your information
 
 ### Seen on 23 December on screens that are main’s (say if you want any built)
 
 - **Exercise safety notes are never shown.** Some exercises have a short safety note in the language files (for
   example the table row’s “Only under a heavy, sturdy table that can’t tip or slide.”). No screen reads it. Found
-  by the #144 builder; the lead checked the code. Showing it on the exercise page is a small change and is next in
-  line after #144.
-- **163 of 215 exercises show general how-to text on main** (the builder’s count). #144 writes the 10 stretch and
-  mobility ones and labels the rest as general, which leaves 153: 39 bodyweight, band or holds, 16 cardio, 98
-  loaded.
+  by the #144 builder; the lead checked the code. **Now (23 Dec 20:37 UTC):** built as [#147](https://github.com/yusuf4core/core-drive-pal/pull/147): the 12 exercises that have a note show it on the exercise page under “Before you start”. Code PASS; the UX check is running; the lead may merge it. The session preview and the workout logger still do not show the note.
+- **153 of 215 exercises show general how-to text**, labelled as general since #144 merged (the builder’s count: 39 bodyweight, band or holds, 16 cardio, 98 loaded). Before #144 it was 163, a figure the lead worked out by adding the 10 that #144 wrote.
 - **Today shows nothing about a workout in progress**; only Train’s top card does. This and the next one were met
   by the first-time member on the #140 branch, on screens that PR does not change ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-8001156853)).
 - **After a workout, “Back to Today” needs two taps** when a badge appears in between.
@@ -1718,6 +1740,11 @@ the app, sign in on a simulator with the details in `apps/mobile/.env.sim-user`,
   by a reviewer in its hand-back, in no PR comment, seen once and not looked into.
 - **Jargon a beginner meets:** “RIR” and “reps in reserve” in the plan editor; exercise names with RDL, DB,
   thoracic; “Whey Protein Isolate” in the food list.
+- **A malformed link made main’s link reader throw** (for example a group or invite link ending in a broken `%` escape). Found by the code reviewer of #140; the lead ran main’s reader and confirmed it. Whether it breaks a launch on a phone was not run. [#149](https://github.com/yusuf4core/core-drive-pal/pull/149) fixes it; the lead may merge it.
+- **The plan editor jumps when its cards change height** (from #143, on main): about 87 points for each line that leaves the “Before you save” card, about 330 when the card goes. Seen by the UX reviewer of #142 ([comment](https://github.com/yusuf4core/core-drive-pal/pull/142#issuecomment-8004657930)). A small fix, not built yet.
+- **“Worth a look”, small things left after #148:** with 4 or more muscles the sentence ends “and 2 more”; two full-body days side by side are named for glutes and chest but not legs; the warning icon does not grow with the largest text.
+- **Under 18s on Profile:** the Subscription row (“4Core Plus”) shows and opens a “Coming soon” screen, and the Body metrics row says “Weight, body fat, muscle and waist” although under 18s cannot log body fat or waist. Seen on screen by reviewers on 23 December. The lead will check that #118 hides the Plus row for under 18s and will have the Body metrics words fixed as a small change.
+- **In the workout logger:** a stretch shows “Hard · 150 s rest”; a carry says “Weight and reps” on its page and “lift about 14 times” in the logger; the summary counts kilograms times seconds as volume for a carry. Reported to the lead by reviewers on 23 December; nothing is built.
 
 ### A first tap is sometimes lost just after a screen closes (probably on main, found 23 Dec)
 
