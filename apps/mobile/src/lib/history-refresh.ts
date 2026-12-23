@@ -52,11 +52,29 @@ export function recentHistoryOptions<C>(client: QueryClient, uid: string | null,
   };
 }
 
+/**
+ * Reads of older workouts (the list's pages, one workout by id) give up after this long, then try once more at once:
+ * a hung or refused connection reaches “Couldn’t load” and Try again in about 10 seconds, not 30 or more. Other reads
+ * keep the app's usual retries.
+ */
+export const OLDER_READ_LIMIT_MS = 5_000;
+export const olderReadRetry = { retry: 1, retryDelay: 0 } as const;
+
+/** The read, or a failure once `ms` have passed without an answer. */
+export function withTimeLimit<T>(read: Promise<T>, ms: number = OLDER_READ_LIMIT_MS): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("timed out")), ms);
+  });
+  return Promise.race([read, late]).finally(() => clearTimeout(timer));
+}
+
 /** The History list in pages. It reads its own first page only when it has none (Recent usually gives it one). */
-export function historyListOptions<C>(uid: string | null, read: (after: C | null) => Promise<HistoryPage<C>>) {
+export function historyListOptions<C>(uid: string | null, read: (after: C | null) => Promise<HistoryPage<C>>, limitMs: number = OLDER_READ_LIMIT_MS) {
   return {
     queryKey: historyQueryKey(uid ?? "-"),
-    queryFn: ({ pageParam }: { pageParam: C | null }) => read(pageParam),
+    queryFn: ({ pageParam }: { pageParam: C | null }) => withTimeLimit(read(pageParam), limitMs),
+    ...olderReadRetry,
     initialPageParam: null as C | null,
     getNextPageParam: (last: HistoryPage<C>) => last.next ?? undefined,
     enabled: uid !== null,

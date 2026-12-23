@@ -21,7 +21,7 @@ describe("history readers", () => {
   });
 
   test("screens that open a workout from the list find it on any loaded page, or read it by id, and show loading or a failed read", () => {
-    expect(data).toContain("queryFn: () => getWorkout(db, id!), enabled: Boolean(uid) && before.needsSingle");
+    expect(data).toContain("queryFn: () => withTimeLimit(getWorkout(db, id!)), ...olderReadRetry, enabled: Boolean(uid) && before.needsSingle");
     for (const path of ["src/app/workout/[id].tsx", "src/app/share/[id].tsx", "src/app/templates/save.tsx", "src/app/squad/new-post.tsx"]) {
       const src = read(path);
       expect(src).toMatch(/const history = useHistoryWorkout\((id|workoutId)\);/);

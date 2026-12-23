@@ -5,7 +5,7 @@
 import { t } from "@/lib/i18n";
 import { discardLiveWorkout, finishWorkout, getWorkoutXp, getWorkout, goalConfigOf, listSessionFeedback, listWorkoutHistoryPage, saveLiveWorkout, saveSessionFeedback, syncGame, type GameSyncResult, type HistoryCursor, type SavedPlan, type WorkoutHistoryPage } from "@4core/api";
 import { firstPageOnly, historyKnown, historyPageSize, historyQueryKey, historyTotal, loadedWorkouts, upsertIntoPages } from "@4core/core/history-pages";
-import { finishOnItsWay, historyListOptions, pickHistoryWorkout, recentHistoryKey, recentHistoryOptions, workoutLookupState } from "@/lib/history-refresh";
+import { finishOnItsWay, historyListOptions, olderReadRetry, pickHistoryWorkout, recentHistoryKey, recentHistoryOptions, withTimeLimit, workoutLookupState } from "@/lib/history-refresh";
 import { localDateKey } from "@4core/core/data";
 import { ageOn } from "@4core/core/game-replay";
 import { goalPlanState } from "@4core/core/goal-plans";
@@ -91,7 +91,7 @@ export function useHistoryWorkout(id: string | null | undefined) {
   const inList = id ? (list.data?.workouts.find((w) => w.id === id) ?? null) : null;
   const listReady = list.data !== undefined;
   const before = pickHistoryWorkout({ id, inList, single: undefined, shown: shown.current, listReady });
-  const single = useQuery({ queryKey: [uid ?? "-", "train", "workout", id ?? "-"], queryFn: () => getWorkout(db, id!), enabled: Boolean(uid) && before.needsSingle });
+  const single = useQuery({ queryKey: [uid ?? "-", "train", "workout", id ?? "-"], queryFn: () => withTimeLimit(getWorkout(db, id!)), ...olderReadRetry, enabled: Boolean(uid) && before.needsSingle });
   const { workout, needsSingle } = pickHistoryWorkout({ id, inList, single: single.data, shown: shown.current, listReady });
   if (id && workout) shown.current = { id, workout };
   const state = workoutLookupState({ found: workout !== null, listPending: list.isPending, listError: list.isError, needsSingle, singlePending: single.isPending, singleError: single.isError });
