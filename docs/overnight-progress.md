@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 15:22 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 15:42 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,30 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 15:42 UTC: X11b is PR #142 at `903e92f` (CI green, CLEAN); code and UX reviews started. A small under-18 fix for main’s plan editor started.**
+  - [#142](https://github.com/yusuf4core/core-drive-pal/pull/142) “Plan editor extras: duplicate a session,
+    sets-a-week bars (proposal, BIG, flag off)”, behind `FEATURES.planEditorExtras`. Built: Copy to another
+    day (draft only, replace asks first, an under 18 cannot copy a session over 60 minutes), sets-a-week
+    bars that count as the plan engine does (adults see core’s guide range, under 18s counts only), a
+    one-line hint, a sample-data preview, 13 screenshots. 4,793 tests. I checked its files: nothing under
+    `supabase/`, `apps/site`, native config, `package.json` or the lockfile.
+  - Left out, written up in the PR: supersets (`plan_exercises` has no field for a pair, and
+    `apply_plan_week` and `apply_goal_week` rebuild rows and drop unknown fields: a schema change);
+    sharing a plan (design note only).
+  - Not checked by the builder: a signed-in save, the real editor with the flag on, VoiceOver, Android.
+    The UX reviewer is asked to see the real editor with a made-up adult and a made-up 16 year old.
+  - **Found on main by the builder, and I confirmed it in the code:** the plan editor ignores age.
+    `planErrors` and `planWarnings` take no age, reps go 1 to 50 and the only length check is advice over
+    90 minutes, so an under 18 can hand-edit a session past 60 minutes. A builder is on a small fix
+    (branch `claude/under-18-plan-editor`): the editor keeps the under-18 limits core already has, adults
+    see no change. The database functions do not enforce these either: a back end follow-up, not in it.
+  - Also seen on main, not fixed: “RIR” in the editor is unexplained jargon; `apply_plan_week` and
+    `apply_goal_week` drop exercise `alternatives` on every rebuild (back end); #142 and #140 will have a
+    one-line conflict in `i18n.ts` and `language-files.ts`, whichever lands second.
+  - Changed by the builder that it did not create: the novice simulator was booted, left on light theme and
+    shut down; the simulator lock taken 15:29 and released about 15:38 UTC.
+  - Running: #140 fix round 2 (holds the simulator lock), #142 code review, #142 UX review (waits for the
+    simulator), the under-18 plan editor builder.
 - **23 Dec 15:22 UTC: RESUMED after the usage limit (about two hours lost). Hourly check done; both builders restarted.**
   - Hourly check: the exercise-images session is idle (last active 10:49 UTC), no render process, its
     worktree clean at the 22 Dec 23:19 UTC commit. Animation agent still not started, for the reason in the
@@ -2966,7 +2990,8 @@ they stood are in this branch’s history at commit `25eb23f`.
 | M0 RevenueCat set-up | the lead, in Chrome; done 22 Dec 13:10 UTC | RevenueCat | **Done as far as it goes without Yusuf.** In the existing project “4Core Nutrition Ltd” (made by Yusuf today, with entitlement `4core_plus`, offering `default`, packages `$rc_monthly` and `$rc_annual`, Test Store products `monthly` and `yearly`). **Made by the lead:** the Play Store app (`com.fourcorenutrition.app`); products `plus:monthly` (“4Core Plus monthly”) and `plus:annual` (“4Core Plus annual”); both attached to `4core_plus`; both set as the Play product of their package in `default`. **Tried and not made:** an App Store app (refused without the in-app purchase key) and a `plus` entitlement (refused: the display name “4Core Plus” exists, so the existing `4core_plus` is used). **Read:** the Android public SDK key only (sent to the Plus builder for app config). **Not opened:** the API keys page, Project settings, billing. **Not made:** a RevenueCat paywall (the app draws its own, your call), a webhook, anything in Play Console or App Store Connect. Store status of the two products shows “Could not check” until the Play products and the service account file exist. |
 | A1 Exercise images | animation-lead held; UX review of the stills done | #65, #74 | **UX review of the stills on the exercise screen: changes needed** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/74#issuecomment-7929148405)). Of 62 bundled exercises: 29 good, 23 acceptable for launch, 10 not good enough. Redraw priority list below. The Meshy session is still waiting on Yusuf (Waiting for Yusuf, 1a), so nothing has been redrawn. |
 | X11a Collections in Fuel and Train (proposal, BIG, flag off) | builder | [#140](https://github.com/yusuf4core/core-drive-pal/pull/140) `claude/collections` | **23 Dec 13:14 UTC: UX review CHANGES NEEDED at `24453d8` (three blocking: a bench in Home dumbbells, Legs and glutes is a gym session, supplements shown to under 18s); fix round 2 running.** **Code confirmation PASS at `24453d8`.** **23 Dec 12:23 UTC: PR open at `a032dbe`, CI green; code review running; screenshots, UX review and first-time-member test to come.** New screens, so the owner’s. No back end, site or native change. |
-| X11b Plan editor extras (proposal, BIG, flag off) | builder | `claude/plan-editor-extras` (no PR yet) | **23 Dec 13:13 UTC: started.** Duplicate a session, sets-a-week bars, supersets only with no schema change; sharing is a design note. |
+| X11b Plan editor extras (proposal, BIG, flag off) | builder | [#142](https://github.com/yusuf4core/core-drive-pal/pull/142) `claude/plan-editor-extras` | **23 Dec 15:42 UTC: PR open at `903e92f`, CI green; code and UX reviews running.** **23 Dec 13:13 UTC: started.** Duplicate a session, sets-a-week bars, supersets only with no schema change; sharing is a design note. |
+| Plan editor keeps the under-18 rules (small, on main) | builder | `claude/under-18-plan-editor` (no PR yet) | **23 Dec 15:42 UTC: started.** The editor ignores age today; the fix applies the limits core already has. |
 
 Next when a lane frees (22 Dec 08:44 UTC): the last two accessibility fix PRs (4: A-033, A-009, A-035; 5: the stricter
 hard-coded text test) wait for #95 to merge, because #95 owns the files they change. **Back end lanes are held**
