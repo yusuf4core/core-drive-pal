@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 17:07 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 17:12 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,21 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 17:12 UTC: #143 code re-stamp PASS at `e57e4ea`; the UX re-stamp is queued for the simulator; the lead merges if it passes.**
+  - [Comment](https://github.com/yusuf4core/core-drive-pal/pull/143#issuecomment-8001642858): both blocking
+    findings closed (slowest test 0.86 s on CI; the event plans tested for 16 and 17, and raising volume
+    10% fails 9 tests). Adults: 2,301 plan and age pairs compared with main’s editor, all the same. Engine
+    unchanged. 18 of 18 deliberate breaks caught. 4,810 tests, typecheck clean. The blocked-save scroll is
+    only a scroll, a spoken line and main’s haptic; the under-18 lines show only under 18.
+  - Follow-ups, not blocking: (1) the event-week sampling misses hybrid race’s station rotation (up to 8
+    stations by week); no real week is longer (59 min either way), but add `(week - 1) % 8` to the sampling
+    key or test all 192 weeks; (2) on the narrow path where the profile read keeps failing, every Save tap
+    shows “One moment, try again.” with nothing about the connection, and an adult who could save on main
+    now waits too: a plainer line after a second failed try.
+  - I read the wording on the branch myself: the “lost space” the reviewer mentions is JSON formatting in
+    the language file (`"namesAnd":"…"`), not in any text a member sees.
+  - Not seen by it: the scroll and the spoken line on a device (the UX re-stamp covers the scroll).
+  - Running: #143 UX re-stamp, #142 UX re-stamp, #140 fix round 3, the exercise-page builder.
 - **23 Dec 17:07 UTC: #143 fix round 1 complete at `e57e4ea` (CI green, CLEAN, 4,810 tests); code and UX re-stamps started.**
   - One [comment](https://github.com/yusuf4core/core-drive-pal/pull/143#issuecomment-8000332097) answers both
     reviews. The UX items, each seen by the builder on the simulator with a made-up adult and 16 year old:
