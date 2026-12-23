@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 15:57 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 15:59 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,18 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 15:59 UTC: #140 code re-stamp PASS at `9c9244b`; the UX re-stamp is queued for the simulator.**
+  - [Comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-7999305641): 4,824 tests,
+    typecheck clean, 31 of 34 deliberate breaks caught (the 9 new flag gates all caught). The kit rule read
+    against the real library: No equipment 16 moves, Home dumbbells 20, Legs and glutes 13, Stretch and
+    move 9, nothing needing more than the card says, no list thin. Under 18s and unknown age see four
+    high-protein snacks (tuna, yogurt, cottage cheese, eggs); `isSupplement` does not catch milk, yogurt
+    or ordinary bars. Flag off is main’s for every way in.
+  - Not blocking, held: two session limits and the Before training order are untested; “Single-arm
+    dumbbell row” passes Home dumbbells though usually done on a bench (not in today’s top 12); the Legs
+    and glutes session has two squats; the library back-arrow gate is tested only by matching source text.
+  - Running: #140 UX re-stamp, #142 UX review, the under-18 plan editor builder (all three share the
+    simulator).
 - **23 Dec 15:57 UTC: #140 fix round 2 in at `ef767f3`; brought up to date with main at `9c9244b` by the lead; code and UX re-stamps started.**
   - The round (4,824 tests, CI passed at `ef767f3`): one kit rule in core (`kitFor`, `fitsKit`; it reads
     move names by kind of word because the library has no kit field); Home dumbbells has no bench moves and
