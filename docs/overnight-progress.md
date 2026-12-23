@@ -220,6 +220,13 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 11:07 UTC: #119 code re-stamp PASS at `d412cb2`**
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/119#issuecomment-7990187055)). The delta is six files;
+  flag off, Getting started on Today is the same as main’s element by element; flag on, the brief is the same as at
+  `bdd5cfd`; the guard files are main’s byte for byte and caught 11 of 11 mutants on the new props-only parts; 4,818
+  tests. No on-screen look needed for real screens (optional: one shot of the preview’s new `&side=left`). Nit:
+  `logButtonClearance` in `TodayBriefView.tsx` shares a name with core’s. Still the owner’s (BIG). Its entry in the
+  owner’s list gets the new head in the next docs PR.
 - **23 Dec 11:07 UTC: the Android preview build finished (11:06 UTC, 34 minutes).** The direct APK link and the other
   session’s results for #86, #113 and #115 are added to #138 (head `b70c899`); the docs reviewer was told the head
   moved. Links under “Android preview builds for testing”.
