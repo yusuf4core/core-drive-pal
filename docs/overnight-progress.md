@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 11:13 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 11:15 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,31 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 11:15 UTC: #134 UX PASS; #127 one copy fix; #125 up to date (a bigger round); #128 novice re-test started.**
+  - **#134: on-screen UX re-review PASS at `8013dad`**
+    ([comment](https://github.com/yusuf4core/core-drive-pal/pull/134#issuecomment-7990275067)), seen on the novice
+    simulator with a made-up member: Quick add’s button sits about 49 pt above the Next key and Birthday’s Continue
+    about 65 pt, and lower-edge taps work; the workout logger is better than main. Since `8013dad` only main and test
+    files changed (code confirmation PASS at `6904dd1`), so **both stamps hold at `6904dd1`. It is the owner’s to
+    merge after a look on a phone.** Limits seen: Body > Add a reading leaves Save in the key band whichever field is
+    tapped first (as on main; the PR body says only weight); Quick add at the largest text needs one scroll.
+    Follow-ups: on short forms a tap on the button moves focus instead of saving; the birthday heading scrolls off;
+    Quick add’s meal chips go half under the sheet title. **Not from the PR:** the workout logger froze at the
+    largest text size after a reload, on main too (may be the simulator: one separate check).
+  - **#127: UX re-stamp CHANGES NEEDED at `2ba1b21`**
+    ([comment](https://github.com/yusuf4core/core-drive-pal/pull/127#issuecomment-7990359287)): one copy line. The
+    Celebration sounds hint implies that switch alone turns on the timer’s voice, which also needs Spoken splits.
+    With its builder (merge main, fix the line). Flag off, Appearance matches main row for row.
+  - **#125 up to date at `be35fdb`**
+    ([comment](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7990376012)), 4,881 tests, CI
+    green. Three conflicts resolved; #133’s water totals, spoken amounts and toast carried to the past-day screens
+    (flag on only); both previews pass the guard with no exception (the row’s drawing split from its swipe, the + Log
+    store moved to a file with no storage); the five unpinned call sites now pinned. One small core change beyond the
+    conflict: `intoDay` on `copyMenu` and `pastMeals` (default today). **Code re-stamp running; then a light
+    on-screen UX pass and new screenshots** (the 750 ml water totals and the midnight preview are out of date).
+  - **#128: short first-time-member re-test with both flags on, started** on the novice simulator and local stack.
+    **Next in that queue:** one UX hold for #125’s flag-on water wording and screenshots, #109’s map look and
+    #121’s reveal shot.
 - **23 Dec 11:13 UTC: #138 merged (the list update); #121 re-stamped; #116, #118 and #122 sent to builders.**
   - **#138 MERGED by the lead at 11:12 UTC (merge `d6ab6a5`):** docs confirmation PASS at `0faca66`
     ([comment](https://github.com/yusuf4core/core-drive-pal/pull/138#issuecomment-7990327472)), CI green, one file.
