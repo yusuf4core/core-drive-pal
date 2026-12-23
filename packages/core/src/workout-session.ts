@@ -137,7 +137,14 @@ export function setText(set: Pick<LoggedSet, "weightKg" | "reps">, exerciseId: s
 /** The amount in a plan: "8-12 reps", "800 m", "30 sec", "6 rounds". */
 export function targetText(reps: string, exerciseId: string, name: string): string {
   const meta = exerciseMeta(exerciseId, name);
-  if (meta?.unit) return `${/^\d+$/.test(reps) ? unitAmount(Number(reps), meta.unit) : `${reps} ${UNIT_WORDS[meta.unit]}`}`;
+  if (meta?.unit) {
+    // Plans write some amounts with their unit already ("40 min"): the unit is said once.
+    const word = UNIT_WORDS[meta.unit];
+    const own = reps.trim();
+    const bare = own.endsWith(word) && /[\d\s]$/.test(own.slice(0, -word.length)) ? own.slice(0, -word.length).trim() : own;
+    if (/^\d+$/.test(bare)) return unitAmount(Number(bare), meta.unit);
+    return /\p{L}$/u.test(bare) ? bare : `${bare} ${word}`;
+  }
   return `${reps} ${showsRepsInput(meta?.trackingType ?? "strength") ? (reps === "1" ? "rep" : "reps") : "sec"}`;
 }
 
