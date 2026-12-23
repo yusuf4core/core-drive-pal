@@ -3313,6 +3313,7 @@ the session that owns a native PR, starts a build. Agents never do.
 | Month | Android preview | Android development | iOS development (simulator) | Total |
 |---|---|---|---|---|
 | December 2026, to 23 Dec 10:26 UTC | 23 | 2 | 3 | 28 |
+| December 2026, to 23 Dec 10:45 UTC | 24 | 2 | 3 | 29 |
 
 - **Flag for the owner: the Android preview count looks high.** 8 were started on 22 December between 12:40 and
   13:21 UTC (two failed), one per commit, by other sessions. From now on a preview build should wait for a merged
