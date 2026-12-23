@@ -66,15 +66,40 @@ export function stepperBounds(e: Pick<ExerciseTemplate, "id">, limits: ExerciseL
 }
 
 /**
+ * A stepper’s line when it is held at an under-18 floor, so it does not just go dead: the reps From stepper at
+ * YOUTH_MIN_PLAN_REPS and the reps in reserve stepper at 2. Null at any other value, from 18, and for distances.
+ */
+export function stepperNote(kind: "reps" | "rir", value: number, bounds: Pick<StepperBounds, "reps" | "rir">): string | null {
+  const floor = bounds[kind][0];
+  if (floor <= LIMITS[kind][0] || value > floor) return null;
+  return kind === "reps" ? t("plan:planEditor.youthRepsNote", { min: floor }) : t("plan:planEditor.youthRirNote", { rir: floor });
+}
+
+type SessionLine = { minutes: number; tooLong: boolean; caption: string };
+
+/** A session’s “N sets · about M min”, which says “over 60” in words under 18 while it is too long, not in red alone. */
+function sessionLine(day: Pick<ProgrammeDay, "title" | "exercises">, age: number | null): SessionLine {
+  const count = day.exercises.reduce((n, e) => n + e.sets, 0);
+  const minutes = sessionMinutes(day, age);
+  const tooLong = sessionTooLong(day, age);
+  const caption = tooLong
+    ? t("plan:planEditor.setsAboutMinOver", { count, min: minutes, max: YOUTH_MAX_MINUTES })
+    : t("screens:plan.edit.setAboutMin", { count, estimateSessionMinutes: minutes });
+  return { minutes, tooLong, caption };
+}
+
+/**
  * Everything the plan editor shows that depends on the age, worked out once: the errors that block Save, the advice,
- * each session’s time (and whether it is over the under-18 limit) and each exercise’s stepper limits. `age` is null
- * until the profile has been read: the editor then shows what it did before, and Save waits (saveCheck).
+ * each session’s time line (and whether it is over the under-18 limit) and each exercise’s stepper limits. `age` is
+ * null until the profile has been read: the editor then shows what it did before, and Save waits (saveCheck).
  */
 export type EditorChecks = {
   ageKnown: boolean;
   errors: string[];
+  /** The under-18 ones among them. */
+  youthErrors: string[];
   warnings: string[];
-  session: (day: Pick<ProgrammeDay, "title" | "exercises">) => { minutes: number; tooLong: boolean };
+  session: (day: Pick<ProgrammeDay, "title" | "exercises">) => SessionLine;
   limits: (e: Pick<ExerciseTemplate, "id" | "name">) => ExerciseLimits;
 };
 
@@ -82,10 +107,19 @@ export function editorChecks(p: Programme, age: number | null): EditorChecks {
   return {
     ageKnown: age !== null,
     errors: planErrors(p, age),
+    youthErrors: youthPlanErrors(p, age),
     warnings: planWarnings(p, age),
-    session: (day) => ({ minutes: sessionMinutes(day, age), tooLong: sessionTooLong(day, age) }),
+    session: (day) => sessionLine(day, age),
     limits: (e) => exerciseLimits(e, age),
   };
+}
+
+/**
+ * Whether “Before you save” shows: after a Save that was stopped, as before, and under 18 also whenever the plan breaks
+ * an under-18 limit, so a plan saved over a limit says why as soon as it opens. From 18 only after Save, as before.
+ */
+export function reasonsShown(c: Pick<EditorChecks, "errors" | "youthErrors">, tried: boolean): boolean {
+  return c.errors.length > 0 && (tried || c.youthErrors.length > 0);
 }
 
 /**

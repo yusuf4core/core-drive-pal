@@ -5,7 +5,7 @@ import { addDays, layOutWeeks } from "../src/goal-phases.ts";
 import { daysRange, defaultKit, EVENT_GOALS, goalWeek } from "../src/goal-plans.ts";
 import { buildEnginePlan, defaultPlanAnswers, EVENT_IDS, INJURIES, SESSION_LENGTHS, YOUTH_MAX_MINUTES, YOUTH_MAX_RPE, YOUTH_MIN_PLAN_REPS } from "../src/plan-engine.ts";
 import {
-  addPlanExercise, blankPlan, copyPlan, editorChecks, exerciseLimits, saveCheck, stepperBounds, LIMITS, planErrors, planWarnings, removePlanExercise, sessionMinutes, sessionTooLong, updatePlanExercise,
+  addPlanExercise, blankPlan, copyPlan, editorChecks, exerciseLimits, reasonsShown, saveCheck, stepperBounds, stepperNote, LIMITS, planErrors, planWarnings, removePlanExercise, sessionMinutes, sessionTooLong, updatePlanExercise,
   youthPlan, youthPlanErrors,
 } from "../src/plan-editor.ts";
 import { estimateSessionMinutes } from "../src/training-plan.ts";
@@ -193,7 +193,7 @@ describe("what the editor screen gets from the age (editorChecks, saveCheck, ste
     expect(c.errors).toEqual(planErrors(p, 16));
     expect(c.errors.length).toBeGreaterThan(0);
     expect(c.warnings).toEqual(planWarnings(p, 16));
-    expect(c.session(p.days[0])).toEqual({ minutes: sessionMinutes(p.days[0], 16), tooLong: true });
+    expect(c.session(p.days[0])).toMatchObject({ minutes: sessionMinutes(p.days[0], 16), tooLong: true });
     expect(c.limits(p.days[0].exercises[0])).toEqual(exerciseLimits(p.days[0].exercises[0], 16));
     expect(c.limits(p.days[0].exercises[0]).rir[0]).toBe(2);
     expect(saveCheck(c)).toBe("fix");
@@ -206,7 +206,7 @@ describe("what the editor screen gets from the age (editorChecks, saveCheck, ste
       const c = editorChecks(p, age);
       expect(c.errors).toEqual(planErrors(p));
       expect(c.warnings).toEqual(planWarnings(p));
-      expect(c.session(p.days[0])).toEqual({ minutes: estimateSessionMinutes(p.days[0].exercises), tooLong: false });
+      expect(c.session(p.days[0])).toMatchObject({ minutes: estimateSessionMinutes(p.days[0].exercises), tooLong: false });
       expect(c.limits(p.days[0].exercises[0])).toBe(LIMITS);
       expect(saveCheck(c)).toBe("save");
     }
@@ -224,6 +224,50 @@ describe("what the editor screen gets from the age (editorChecks, saveCheck, ste
     expect(saveCheck(editorChecks({ ...shortPlan(), name: " " }, null))).toBe("fix");
     // The words for it.
     expect(t("plan:planEditor.oneMomentTryAgain")).toBe("One moment, try again.");
+  });
+
+  it("says “over 60” in the time line in words under 18, and keeps the line from before otherwise", () => {
+    const p = over();
+    expect(editorChecks(p, 16).session(p.days[0]).caption).toMatch(/^\d+ sets · about \d+ min, over 60$/);
+    expect(editorChecks(shortPlan(), 16).session(shortPlan().days[0]).caption).toBe(t("screens:plan.edit.setAboutMin", { count: 6, estimateSessionMinutes: sessionMinutes(shortPlan().days[0]) }));
+    for (const age of [...ADULT_AGES, null]) {
+      const d = p.days[0];
+      expect(editorChecks(p, age).session(d).caption).toBe(t("screens:plan.edit.setAboutMin", { count: d.exercises.reduce((n, e) => n + e.sets, 0), estimateSessionMinutes: estimateSessionMinutes(d.exercises) }));
+    }
+  });
+
+  it("shows Before you save on open under 18 when a limit is broken; otherwise only after Save, as before", () => {
+    const p = over();
+    expect(reasonsShown(editorChecks(p, 16), false)).toBe(true);
+    expect(reasonsShown(editorChecks(shortPlan(), 16), false)).toBe(false);
+    for (const age of [...ADULT_AGES, null]) {
+      expect(reasonsShown(editorChecks({ ...p, name: " " }, age), false)).toBe(false);
+      expect(reasonsShown(editorChecks({ ...p, name: " " }, age), true)).toBe(true);
+      expect(reasonsShown(editorChecks(p, age), true)).toBe(false);
+    }
+    // An under 18 with only a missing name sees it after Save, as everyone does.
+    expect(reasonsShown(editorChecks({ ...shortPlan(), name: " " }, 16), false)).toBe(false);
+    expect(reasonsShown(editorChecks({ ...shortPlan(), name: " " }, 16), true)).toBe(true);
+  });
+
+  it("says why a stepper stopped at an under-18 floor, and nothing otherwise", () => {
+    const lift = ex("back-squat");
+    const young = stepperBounds(lift, exerciseLimits(lift, 16));
+    expect(stepperNote("reps", 3, young)).toBe("3 reps or more at your age.");
+    expect(stepperNote("reps", 2, young)).toBe("3 reps or more at your age.");
+    expect(stepperNote("reps", 4, young)).toBeNull();
+    expect(stepperNote("rir", 2, young)).toBe("At least 2 reps in reserve at your age.");
+    expect(stepperNote("rir", 3, young)).toBeNull();
+    for (const age of [...ADULT_AGES, null]) {
+      const b = stepperBounds(lift, exerciseLimits(lift, age));
+      for (const v of [0, 1, 2, 3]) {
+        expect(stepperNote("reps", v, b)).toBeNull();
+        expect(stepperNote("rir", v, b)).toBeNull();
+      }
+    }
+    const metres = EXERCISES.find((x) => x.unit === "metres");
+    expect(stepperNote("reps", 1, stepperBounds(metres, exerciseLimits(metres, 16)))).toBeNull();
+    expect(stepperNote("reps", 1, stepperBounds(lift, LIMITS))).toBeNull();
   });
 
   it("gives each stepper the row’s limits; distances keep 1 to 10,000 at any age", () => {

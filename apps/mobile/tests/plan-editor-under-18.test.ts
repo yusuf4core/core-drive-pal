@@ -31,18 +31,34 @@ describe("plan editor under-18 wiring", () => {
     expect(edit).not.toMatch(/<DayCard[^>]*\bage=/);
     expect(edit).toContain("const time = checks.session(day);");
     expect(edit).toContain('tone={time.tooLong ? "danger" : "muted"}');
-    expect(edit).toContain("estimateSessionMinutes: time.minutes }");
+    // The line says “over 60” in words too, not in red alone.
+    expect(edit).toContain('{day.exercises.length ? time.caption : ""}');
     expect(edit).toContain("limitsFor={checks.limits}");
   });
 
   it("saves only when saveCheck says so: a reason to fix stops it, and an unknown age waits for the profile", () => {
     const submit = edit.slice(edit.indexOf("const submit = () => {"), edit.indexOf("const cancel = () => {"));
     expect(submit).toContain("const next = saveCheck(checks);");
-    expect(submit).toContain('if (next === "fix") return haptic.warning();');
+    expect(submit).toMatch(/if \(next === "fix"\) \{[\s\S]*?return haptic\.warning\(\);\s*\}/);
     expect(submit).toMatch(/if \(next === "wait"\) \{\s*void profile\.refetch\(\);\s*return toast\(tx\("plan:planEditor\.oneMomentTryAgain"\)\);\s*\}/);
     // The save call comes after both checks.
     expect(submit.indexOf("save.mutate(")).toBeGreaterThan(submit.indexOf('if (next === "wait")'));
     expect(submit).not.toMatch(/errors\.length/);
+  });
+
+  it("a stopped Save brings the reasons into view and takes a screen reader to them", () => {
+    const submit = edit.slice(edit.indexOf("const submit = () => {"), edit.indexOf("const cancel = () => {"));
+    expect(submit).toMatch(/if \(next === "fix"\) \{\s*setStopped\([\s\S]*?\);\s*scrollRef\.current\?\.scrollTo\(\{ y: 0, animated: !reduceMotion \}\);\s*return haptic\.warning\(\);\s*\}/);
+    expect(edit).toContain("<KeyboardScroll ref={scrollRef} ");
+    expect(edit).toContain("useAnnounce(stopped?.words, { attempt: stopped?.n, field: reasonsRef })");
+    expect(edit).toContain("<View ref={reasonsRef} accessible>");
+    expect(edit).toContain("{spoken}");
+  });
+
+  it("shows the reasons when reasonsShown says so: on open under 18 with a limit broken, else after Save", () => {
+    expect(edit).toContain("const showReasons = checks ? reasonsShown(checks, tried) : false;");
+    expect(edit).toContain("{showReasons ? (");
+    expect(edit).not.toContain("tried && errors.length");
   });
 
   it("sets every stepper's bounds from stepperBounds, with no number of its own", () => {
@@ -52,6 +68,11 @@ describe("plan editor under-18 wiring", () => {
     const steppers = row.match(/<MiniStepper [\s\S]*?\/>/g) ?? [];
     expect(steppers).toHaveLength(5);
     for (const s of steppers) expect(s).toMatch(/min=\{b\.(sets|reps|restSec|rir)\[0\]\} max=\{b\.\1\[1\]\}/);
+  });
+
+  it("says why the reps From and reps in reserve steppers stopped, under each", () => {
+    expect(editing).toContain('<FloorNote text={stepperNote("reps", lo, b)} />');
+    expect(editing).toContain('<FloorNote text={stepperNote("rir", rir, b)} />');
   });
 
   it("leaves the template editor on the limits from before", () => {
