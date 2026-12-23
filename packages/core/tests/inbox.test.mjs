@@ -4,6 +4,7 @@ import { join } from "node:path";
 import {
   headerLevel, INBOX_LIMIT, INBOX_LOOK_START, INBOX_STATES, inboxHasNew, inboxLink, inboxLookStep, inboxReach, inboxRowLabel, inboxRows, inboxSeenAt, inboxSections,
   inboxVisible, inboxWhen, inboxWords, newRowIds, parseSeenAt, unreadChatIds, wordsHaveHole,
+  inboxSquadSection,
 } from "../src/inbox.ts";
 import { tabBadge } from "../src/messages.ts";
 import { pushLink } from "../src/push.ts";
@@ -76,9 +77,9 @@ describe("inbox: the words are the push's own", () => {
     ["group_leader", { group: "g1" }], ["message", { from: "sam", chat: "c1" }], ["message", { from: "sam", chat: "c1", kind: "photo" }],
     ["challenge", { type: "one_on_one_invite", from: "sam", metric: "cores" }], ["nudge", { type: "together_invite", from: "sam", code: "K7QM4X", session: "s1" }], ["warning", {}], ["offer", {}],
   ];
-  it("matches pushText for every kind, with the same names", () => {
+  it("matches pushText for every kind, with the same names (a friend request not yet answered)", () => {
     for (const [kind, payload] of cases) {
-      const words = inboxWords({ id: "x", kind, payload, createdAt: ago(1), sentAt: null }, ctx());
+      const words = inboxWords({ id: "x", kind, payload, createdAt: ago(1), sentAt: null }, ctx({ friends: new Set() }));
       const names = { from: payload.from ? ctx().names.get(payload.from) ?? null : null, group: payload.group ? ctx().groups.get(payload.group) ?? null : null };
       expect(words).toEqual(pushText(kind, payload, names, "en-GB"));
     }
@@ -98,7 +99,7 @@ describe("inbox: the words are the push's own", () => {
     expect(inboxWords(item("friend_request", { from: "blank" }), ctx({ names: new Map([["blank", "  "]]) })).body).toBe("Someone sent you a friend request.");
     expect(inboxWords(item("friend_request", {}), ctx()).body).toBe("Someone sent you a friend request.");
     // Named, it is the push's own words.
-    expect(inboxWords(item("friend_request", { from: "sam" }), ctx()).body).toBe("Sam wants to be friends on 4Core.");
+    expect(inboxWords(item("friend_request", { from: "sam" }), ctx({ friends: new Set() })).body).toBe("Sam wants to be friends on 4Core.");
   });
 
   it("never adds food, body, health or Strava data the push did not say", () => {
@@ -519,5 +520,34 @@ describe("inbox: edges", () => {
       expect(inboxLink(item("cheer", { title: "a", body: "b", url }), ctx({ blocked: new Set(["kit"]) }))).toBe("/");
     }
     expect(inboxLink(item("coach", { title: "a", body: "b", url: "/squad" }), ctx())).toBe("/squad");
+  });
+});
+
+describe("inbox: which Squad section a row opens", () => {
+  it("each Squad row names its own section, from the push's own link", () => {
+    const section = (kind, payload) => inboxSquadSection(inboxLink(item(kind, payload), ctx()));
+    expect(section("league_result", { tier: "Silver", outcome: "promoted", rank: 2 })).toBe("league");
+    expect(section("friend_request", { from: "kit" })).toBe("friends");
+    expect(section("friend_accepted", { from: "kit" })).toBe("friends");
+    expect(section("group_leader", { group: "gone" })).toBe("groups");
+    expect(section("nudge", { from: "sam" })).toBe(null);
+    expect(section("message", { from: "sam", chat: "c1" })).toBe(null);
+  });
+
+  it("plain Squad is the feed; anything else on Squad is the feed; other screens are none", () => {
+    expect(inboxSquadSection("/squad")).toBe("feed");
+    expect(inboxSquadSection("/squad?segment=groups")).toBe("groups");
+    expect(inboxSquadSection("/squad?segment=nonsense")).toBe("feed");
+    expect(inboxSquadSection("/")).toBe(null);
+    expect(inboxSquadSection("/squad/chats")).toBe(null);
+  });
+});
+
+describe("inbox: a friend request they answered", () => {
+  it("reads as answered once they are friends, and as a request until then", () => {
+    expect(inboxWords(item("friend_request", { from: "sam" }), ctx())).toEqual({ title: "Friend request", body: "You’re now friends with Sam." });
+    expect(inboxWords(item("friend_request", { from: "kit" }), ctx()).body).toBe("Kit wants to be friends on 4Core.");
+    expect(inboxWords(item("friend_request", { from: "zed" }), ctx({ friends: new Set(["zed"]) }))).toEqual({ title: "Friend request", body: "You’re now friends." });
+    expect(inboxWords(item("friend_request", { from: "sam" }), ctx({ friends: null })).body).toBe("Sam wants to be friends on 4Core.");
   });
 });

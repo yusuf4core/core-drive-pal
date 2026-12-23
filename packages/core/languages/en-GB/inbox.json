@@ -33,7 +33,9 @@
   },
   "friendRequest": {
     "title": "Friend request",
-    "noName": "Someone sent you a friend request."
+    "noName": "Someone sent you a friend request.",
+    "accepted": "You’re now friends with {{name}}.",
+    "acceptedNoName": "You’re now friends."
   },
   "noGroup": {
     "groupInvite": {

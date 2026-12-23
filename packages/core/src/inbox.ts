@@ -116,7 +116,7 @@ export function wordsHaveHole(words: { title: string; body: string }): boolean {
 }
 
 /** A row's title and body: the push's own words, or null when there are none (or they would have a hole in them). */
-export function inboxWords(item: InboxItem, ctx: Pick<InboxContext, "lang" | "names" | "groups">): { title: string; body: string } | null {
+export function inboxWords(item: InboxItem, ctx: Pick<InboxContext, "lang" | "names" | "groups"> & { friends?: ReadonlySet<string> | null }): { title: string; body: string } | null {
   if (!KNOWN.has(item.kind)) {
     const saved = savedWords(item);
     return saved && !wordsHaveHole(saved) ? saved : null;
@@ -127,6 +127,12 @@ export function inboxWords(item: InboxItem, ctx: Pick<InboxContext, "lang" | "na
   const group = typeof item.payload["group"] === "string" ? item.payload["group"] : null;
   const groupName = group ? ctx.groups.get(group)?.trim() || null : null;
   const noGroup = GROUP_KINDS[item.kind];
+  // A friend request they have since accepted: says so, so the row no longer reads like a request waiting for an answer.
+  if (item.kind === "friend_request" && from && ctx.friends?.has(from)) {
+    const body = name === null ? translate(ctx.lang, "inbox:friendRequest.acceptedNoName") : translate(ctx.lang, "inbox:friendRequest.accepted", { name });
+    const words = { title: translate(ctx.lang, "inbox:friendRequest.title"), body };
+    return wordsHaveHole({ title: words.title, body: name === null ? body : translate(ctx.lang, "inbox:friendRequest.accepted", { name: STAND_IN.name }) }) ? null : words;
+  }
   // A friend request from someone the phone cannot name: plain words, not “A friend wants to be friends”.
   if (item.kind === "friend_request" && name === null) {
     return { title: translate(ctx.lang, "inbox:friendRequest.title"), body: translate(ctx.lang, "inbox:friendRequest.noName") };
@@ -150,6 +156,22 @@ const STAND_IN = { name: "Sam", group: "Runners" } as const;
 
 /** Paths an unknown kind may never open: a member, a post or a chat could be someone the reader has since blocked. */
 const PERSONAL = /^\/squad\/(member|post|chat)\//;
+
+export type SquadSection = "feed" | "league" | "friends" | "groups";
+const SQUAD_SECTIONS: readonly SquadSection[] = ["feed", "league", "friends", "groups"];
+
+/**
+ * The Squad section a row's link opens (“/squad?segment=league” is the league), or null when the link is not Squad's
+ * own screen. Plain “/squad” opens the feed. The phone hands this to the Squad screen on every tap, so a row always
+ * lands on its own section, even when Squad is already open on another one or the same one.
+ */
+export function inboxSquadSection(link: string): SquadSection | null {
+  const [pathname, query] = link.split("?");
+  if (pathname !== "/squad") return null;
+  const asked = new URLSearchParams(query ?? "").get("segment");
+  if (asked === null) return "feed";
+  return (SQUAD_SECTIONS as readonly string[]).includes(asked) ? (asked as SquadSection) : "feed";
+}
 
 /**
  * Where tapping a row goes: where the push went, unless what it pointed at has gone. A group they left goes to their

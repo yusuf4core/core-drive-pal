@@ -18,6 +18,7 @@ import { FeedTab } from "@/components/squad/FeedTab";
 import { FriendsTab } from "@/components/squad/FriendsTab";
 import { LeagueTab } from "@/components/squad/LeagueTab";
 import { SquadOff } from "@/components/squad/SquadOff";
+import { takeSquadSections } from "@/lib/squad-section";
 import { Button, Card, radius, Screen, SegmentedControl, space, useColours, useToast, Text } from "@/ui";
 import { locale } from "@4core/core/i18n";
 
@@ -31,6 +32,8 @@ export default function SquadScreen() {
   useEffect(() => {
     if (opened === "feed" || opened === "league" || opened === "friends" || opened === "groups") setSegment(opened);
   }, [opened]);
+  // A notifications inbox row asks for its section directly, every time (lib/squad-section.ts).
+  useEffect(() => takeSquadSections(setSegment), []);
   const [refreshing, setRefreshing] = useState(false);
   const settings = useSettings();
   const on = useSquadOn();
