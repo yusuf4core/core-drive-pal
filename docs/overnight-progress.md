@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 12:59 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 13:05 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,19 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 13:05 UTC: #128 UX re-stamp PASS at `c332bd5` on screen; code and UX both pass there: the owner’s to decide.**
+  - [Comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7993615767). Flags on: the walk
+    that failed before lands right every time (friend, league three times with hand picks between, group invite,
+    challenge, “New friend”), the stale-link case lands on League, a hand pick survives largest text and dark
+    mode, and a second made-up member sees nothing of the first. Flags off: no bell, no level, a `segment` link
+    opens its section, the code reviewer’s sequence ends on Friends (links stood in for push taps).
+  - Known limit reproduced once (flag on: a repeated `segment` link after a hand pick is ignored); only a link
+    typed by hand would show it. Not seen: real push taps, a live VoiceOver read.
+  - **Main’s lost tap again:** a first tap right after a tab switch or an alert closing was lost 6 times; after a
+    short pause it always landed. Not this PR’s.
+  - The first-time-member test of #128 was at `6d1c17d`; the rounds since fixed what it found and were walked on
+    screen by the UX reviewer. No new first-time-member run at `c332bd5`.
+  - Next: a list update on main (docs only) carrying everything since #139.
 - **23 Dec 12:59 UTC: #140 Collections code confirmation PASS at `24453d8`.**
   - [Comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-7993488503): flag off is main’s
     again (the session link, the collection route, a leftover hint and a workout started with the flag on were
