@@ -280,13 +280,23 @@ describe("inbox: never a sentence with a hole in it", () => {
   });
 
   it("a real name with dots, colons, spaces or braces never hides a row: holes are looked for with stand-in names", () => {
-    const odd = ["run.club", "the a.m. crew", "gym:legs", "o.k", "to .", " Lead", "Trail ", "Mr: X", "{{x}}"];
+    const odd = ["run.club", "the a.m. crew", "gym:legs", "o.k", "to .", " Lead", "Trail ", "Mr: X", "{{x}}", "", "   ", "\u00a0"];
+    const kinds = [["friend_request", { from: "p" }], ["message", { from: "p", chat: "c1" }], ["group_joined", { from: "p", group: "g" }], ["group_invite", { from: "p", group: "g" }], ["group_leader", { group: "g" }]];
+    const none = ctx({ names: new Map(), groups: new Map() });
     for (const name of odd) {
       const c = ctx({ names: new Map([["p", name]]), groups: new Map([["g", name]]) });
-      for (const [kind, payload] of [["friend_request", { from: "p" }], ["message", { from: "p", chat: "c1" }], ["group_joined", { from: "p", group: "g" }], ["group_invite", { from: "p", group: "g" }], ["group_leader", { group: "g" }]]) {
+      const real = name.trim() || null;
+      for (const [kind, payload] of kinds) {
         const words = inboxWords({ id: "x", kind, payload, createdAt: ago(1), sentAt: null }, c);
-        expect({ name, kind, words }).toEqual({ name, kind, words: pushText(kind, payload, { from: name, group: payload.group ? name.trim() : null }, "en-GB") });
+        // A padded name shows trimmed; a blank one reads as no name at all (“A friend”, or the group's no-name words).
+        const expected = real === null ? inboxWords({ id: "x", kind, payload, createdAt: ago(1), sentAt: null }, none) : pushText(kind, payload, { from: real, group: payload.group ? real : null }, "en-GB");
+        expect({ name, kind, words }).toEqual({ name, kind, words: expected });
+        expect({ name, kind, hole: words !== null && /^\s|\s$|\s\s|\s[.,]|\|\s|\s\|/.test((words.title + "|" + words.body).split(real ?? "\u0000").join("X")) }).toEqual({ name, kind, hole: false });
       }
+      // Chat rows with a count, and “… and others”, carry the same name.
+      const rows = inboxRows([item("message", { from: "p", chat: "c1" }, 5), item("message", { from: "p", chat: "c1" }, 6), item("message", { from: "q", chat: "c2" }, 7), item("message", { from: "p", chat: "c2" }, 8)], ctx({ names: new Map([["p", name], ["q", name]]) }));
+      for (const r of rows) expect({ name, title: r.title, body: r.body, hole: wordsHaveHole({ title: r.title.split(real ?? "\u0000").join("X"), body: r.body.split(real ?? "\u0000").join("X") }) }).toEqual({ name, title: r.title, body: r.body, hole: false });
+      if (real === null) expect(rows.map((r) => r.body)).toEqual(["Sent you 2 messages.", "A friend and others sent 2 messages."]);
     }
   });
 

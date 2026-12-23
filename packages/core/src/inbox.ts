@@ -105,7 +105,8 @@ export function inboxWords(item: InboxItem, ctx: Pick<InboxContext, "lang" | "na
     return saved && !wordsHaveHole(saved) ? saved : null;
   }
   const from = pushFrom(item);
-  const name = from ? ctx.names.get(from) ?? null : null;
+  // Trimmed, and blank counts as missing (profiles.first_name defaults to an empty string): a blank name reads “A friend”.
+  const name = from ? ctx.names.get(from)?.trim() || null : null;
   const group = typeof item.payload["group"] === "string" ? item.payload["group"] : null;
   const groupName = group ? ctx.groups.get(group)?.trim() || null : null;
   const noGroup = GROUP_KINDS[item.kind];
