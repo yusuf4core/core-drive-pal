@@ -33,7 +33,7 @@ For every screen you build or review, ask:
 - removing or merging features;
 - a new layout for an existing main screen (Today, Fuel, Train, Squad, Profile).
 
-A big change goes on the “Ready for Yusuf” list in `docs/overnight-progress.md` with light and dark screenshots and a
+A big change goes on the owner’s single list, `WAITING_FOR_YUSUF.md` on main (the lead adds it; from 23 December 2026 there is no separate “Ready for Yusuf” list in `docs/overnight-progress.md`), with light and dark screenshots and a
 one-line reason. The builder’s PR says “Design change: BIG” at the top of its description, with that one-line reason.
 
 **Small changes can be approved by the lead:** spacing, alignment, copy tweaks, component polish, motion and haptics
