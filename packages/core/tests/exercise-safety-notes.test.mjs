@@ -3,7 +3,7 @@ import { describe, expect, it } from "bun:test";
 import cues from "../languages/en-GB/cues.json" with { type: "json" };
 import { cuesFor, customExerciseFromRow } from "../src/custom-exercises.ts";
 import { DEFAULT_CUES, EXERCISES, exerciseById } from "../src/exercises.ts";
-import { howTo } from "../src/exercise-library.ts";
+import { exercisePageFor, howTo } from "../src/exercise-library.ts";
 
 const withNote = Object.entries(cues.exercises).filter(([, v]) => typeof v.safety === "string").map(([id, v]) => [id, v.safety]);
 
@@ -52,10 +52,22 @@ describe("safety notes on the exercise page", () => {
     expect(exerciseById("glute-bridge").home).toBeUndefined();
   });
 
-  it("the Nordic negative note agrees with its cues: something heavy or a helper", () => {
+  it("the Nordic negative note agrees with its cues: something heavy or a helper, and the catch", () => {
     const how = howTo(exerciseById("nordic-negative"));
     expect(how.cues[0]).toContain("held by someone");
-    expect(how.safety).toBe("Anchor your heels under something heavy that can’t move, or have someone hold them. Start with 3 to 5 slow reps.");
+    expect(how.safety).toBe("Anchor your heels under something heavy that can’t move, or have someone hold them. Catch yourself with your hands.");
+    // The rep count moved from the note to the steps, so nothing was lost.
+    expect(how.cues[1]).toContain("Start with 3 to 5 reps.");
+    expect(how.cues[2]).toContain("Catch yourself with your hands");
+  });
+
+  it("the session preview finds each planned move’s page and the same note as its page", () => {
+    for (const ex of EXERCISES) {
+      expect(exercisePageFor(ex.id, ex.name)).toEqual({ id: ex.id, safety: howTo(ex).safety ?? null });
+    }
+    expect(exercisePageFor("table-row", "Table inverted row").safety).toBe(howTo(exerciseById("table-row")).safety);
+    expect(exercisePageFor("bench-press", "Barbell bench press").safety).toBeNull();
+    expect(exercisePageFor("no-such-move", "Nothing we know")).toBeNull();
   });
 
   it("the notes are short and in the app’s voice", () => {

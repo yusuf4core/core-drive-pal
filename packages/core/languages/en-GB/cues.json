@@ -188,14 +188,14 @@
     "nordic-negative": {
       "cues": [
         "Kneel on a cushion, heels anchored under a heavy sofa or held by someone.",
-        "Body straight, lower forward as slowly as you can.",
+        "Body straight, lower forward as slowly as you can. Start with 3 to 5 reps.",
         "Catch yourself with your hands, push back up. Lowering only."
       ],
       "mistakes": [
         "Bending at the hips.",
         "Dropping fast at the end."
       ],
-      "safety": "Anchor your heels under something heavy that can’t move, or have someone hold them. Start with 3 to 5 slow reps."
+      "safety": "Anchor your heels under something heavy that can’t move, or have someone hold them. Catch yourself with your hands."
     },
     "hamstring-walkout": {
       "cues": [
