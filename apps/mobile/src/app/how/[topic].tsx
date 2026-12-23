@@ -22,6 +22,7 @@ export default function HowSheetScreen() {
     targets: today.cores?.targets,
     xp: game.data?.xp,
     strength: p && bodyweightKg > 0 ? { sex: p.sex === "female" ? "female" : "male", age: ageOn(p.date_of_birth, Date.now()), bodyweightKg } : null,
+    age: p ? ageOn(p.date_of_birth, Date.now()) : null,
   });
 
   return (

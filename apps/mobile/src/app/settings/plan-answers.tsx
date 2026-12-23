@@ -10,6 +10,7 @@ import { plannedStrengthMinutes } from "@4core/core/session-length";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
+import { planAnswerGoalOffered, planAnswerGoalShown } from "@4core/core/under-18-rules";
 import { Alert } from "react-native";
 import { queryKeys, useActivePlan } from "@/data/queries";
 import { libraryKeys } from "@/data/library";
@@ -81,7 +82,7 @@ export default function PlanAnswersScreen() {
       {a ? (
         <>
           <ListGroup title={t("screens:settings.planAnswers.goal")}>
-            {GOAL_OPTIONS.filter((g) => g.id !== "event").map((g) => <ListRow key={g.id} label={g.label} selected={a.goal === g.id} onPress={() => set({ goal: g.id })} />)}
+            {GOAL_OPTIONS.filter((g) => planAnswerGoalOffered(g.id, age)).map((g) => <ListRow key={g.id} label={g.label} selected={planAnswerGoalShown(a.goal, age) === g.id} onPress={() => set({ goal: g.id })} />)}
           </ListGroup>
           <ListGroup title={t("screens:settings.planAnswers.yourWeek")}>
             <ListRow label={t("screens:settings.planAnswers.daysAWeek")} value={`${a.trainingDays}`} onPress={() => pickFrom(t("screens:settings.planAnswers.daysAWeek"), DAYS, (d) => t("screens:settings.planAnswers.days", { d }), (d) => set({ trainingDays: d }))} />

@@ -5,6 +5,7 @@
 import { t } from "@/lib/i18n";
 import { fineTuneSessionLengths, type OnboardingAnswers } from "@4core/core/onboarding-flow";
 import { knownLiftsFromForm, type KnownLiftForm } from "@4core/core/muscle-map";
+import { bestLiftsFormForAge, bestLiftsYouthNote, checkBestLiftsForAge } from "@4core/core/under-18-rules";
 import { INJURIES, INJURY_LABELS, type Injury } from "@4core/core/plan-engine";
 import { router, Stack } from "expo-router";
 import { useState } from "react";
@@ -70,10 +71,13 @@ export default function FineTuneScreen() {
     }
   };
 
+  // Under 18s give a set of 6 to 10 reps, never their heaviest lift (under-18-rules in core).
+  const liftsShown = lifts ?? bestLiftsFormForAge(nowLifts, state.age);
+  const youthNote = bestLiftsYouthNote(state.age);
   const saveLifts = () => {
-    const checked = knownLiftsFromForm(nowLifts);
+    const checked = checkBestLiftsForAge(liftsShown, state.age);
     setLiftErrors(checked.errors);
-    if (Object.keys(checked.errors).length === 0 && checked.lifts.length > 0) void run("lifts", { bestLifts: nowLifts });
+    if (Object.keys(checked.errors).length === 0 && checked.lifts.length > 0) void run("lifts", { bestLifts: liftsShown });
   };
 
   return (
@@ -150,7 +154,8 @@ export default function FineTuneScreen() {
           <Text variant="heading">{t("screens:plan.fineTune.bestLifts")}</Text>
           <Text variant="caption" tone="muted">{t("screens:plan.fineTune.aRecentBestSetsYour", { value: value("lifts", knownLiftsFromForm(saved?.bestLifts ?? {}).lifts.length ? t("screens:plan.fineTune.added") : t("screens:plan.fineTune.noneAdded")) })}</Text>
         </View>
-        <BestLiftsForm value={nowLifts} onChange={(v) => { setLiftErrors({}); setLifts(v); }} errors={liftErrors} bodyweightKg={Number(profile.data?.weight_kg ?? 0) || 0} />
+        {youthNote ? <Text variant="caption" tone="muted">{youthNote}</Text> : null}
+        <BestLiftsForm value={liftsShown} onChange={(v) => { setLiftErrors({}); setLifts(v); }} errors={liftErrors} bodyweightKg={Number(profile.data?.weight_kg ?? 0) || 0} />
         <Button label={t("screens:plan.fineTune.saveAndRebuild")} variant="secondary" loading={busy === "lifts"} disabled={busy !== null || lifts === null} onPress={saveLifts} />
       </Card>
       <Button label={t("screens:plan.fineTune.done")} variant="secondary" onPress={() => router.back()} />
