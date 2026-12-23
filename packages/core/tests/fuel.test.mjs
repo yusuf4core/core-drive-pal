@@ -222,8 +222,8 @@ describe("copying meals", () => {
     expect(yesterdaySlots(log, "2026-12-10").map((s) => [s.slot, s.entries.map((e) => e.name)])).toEqual([["breakfast", ["Eggs", "Toast"]], ["dinner", ["Salmon"]]]);
   });
 
-  it("lists past meals newest first, not today's", () => {
-    expect(pastMeals(log, "2026-12-10").map((m) => `${m.date} ${m.slot}`)).toEqual(["2026-12-09 breakfast", "2026-12-09 dinner", "2026-12-07 lunch"]);
+  it("lists meals newest first, today's included, so a day with food never reads “Nothing logged”", () => {
+    expect(pastMeals(log, "2026-12-10").map((m) => `${m.date} ${m.slot}`)).toEqual(["2026-12-10 breakfast", "2026-12-09 breakfast", "2026-12-09 dinner", "2026-12-07 lunch"]);
     expect(dayLabel("2026-12-09", "2026-12-10")).toBe("Yesterday");
     expect(dayLabel("2026-12-07", "2026-12-10")).toBe("Monday 7 Dec");
   });
@@ -454,7 +454,7 @@ describe("live 4 Cores", () => {
   it("says where each core stands in one line", () => {
     const empty = liveCores(base);
     expect(empty.details.energy).toBe(`0 of ${empty.targets.kcal.toLocaleString("en-GB")} kcal`);
-    expect(empty.details.hydration).toMatch(/^0 of [\d.]+ L$/);
+    expect(empty.details.hydration).toMatch(/^0 ml of [\d.]+ L$/);
     expect(empty.details.recovery).toBe("Log last night’s sleep");
     expect(empty.details.performance).toMatch(/^(Rest day|Training day. Log your workout)$/);
     expect(liveCores({ ...base, trainingDay: true }).details.performance).toBe("Training day. Log your workout");

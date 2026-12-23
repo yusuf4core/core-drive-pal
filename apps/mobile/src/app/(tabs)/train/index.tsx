@@ -20,12 +20,12 @@ import { useGoalPlan } from "@/data/goal-plan";
 import { useMyTogether, useTogetherLabels } from "@/data/together";
 import { trainedWithLabel } from "@4core/core/together";
 import { useTemplates } from "@/data/library";
-import { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { FlatList, Pressable, RefreshControl, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { logButtonContentPadding } from "@4core/core/display";
 import { useLogButtonRoom } from "@/ui/log-button-room";
-import { canLoadMoreHistory, HISTORY_FIRST_PAGE, historyFirstRead, historyFooter, nearEndAsk, singleFlight, type HistoryFooter } from "@4core/core/history-pages";
+import { canLoadMoreHistory, HISTORY_FIRST_PAGE, HISTORY_FIRST_READ_WAIT_MS, historyFirstRead, historyFirstReadError, historyFooter, nearEndAsk, singleFlight, type HistoryFooter } from "@4core/core/history-pages";
 import { onlineManager } from "@tanstack/react-query";
 import { HistoryCouldNotLoad, HistoryNoWorkouts, HistoryStatusRow } from "@/components/train/HistoryStates";
 import { linkRowsStack, linkRowTextWidth } from "@/lib/label-rows";
@@ -130,7 +130,19 @@ export default function TrainScreen() {
       }),
     [refreshHistory],
   );
-  const firstRead = historyFirstRead({ count: rows.length, known: history.data?.known ?? false, isFetching: history.isFetching || retrying, isError: history.isError, isPaused: history.isPaused || !online });
+  const readState = { count: rows.length, known: history.data?.known ?? false, isFetching: history.isFetching || retrying, isError: history.isError, isPaused: history.isPaused || !online };
+  // A first read still loading after HISTORY_FIRST_READ_WAIT_MS says it could not load, with Try again, which waits
+  // afresh (`attempt`).
+  const stillLoading = segment === "history" && historyFirstRead(readState) === "loading";
+  const [attempt, setAttempt] = useState(0);
+  const [waitedTooLong, setWaitedTooLong] = useState(false);
+  useEffect(() => {
+    setWaitedTooLong(false);
+    if (!stillLoading) return;
+    const timer = setTimeout(() => setWaitedTooLong(true), HISTORY_FIRST_READ_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [stillLoading, attempt]);
+  const firstRead = historyFirstRead({ ...readState, waitedTooLong });
   const firstLoading = segment === "history" && firstRead === "loading";
 
   const header = (
@@ -226,7 +238,7 @@ export default function TrainScreen() {
       ) : firstRead === "empty" ? (
         <HistoryNoWorkouts onViewPlan={() => setSegment("plan")} />
       ) : firstRead === "error" ? (
-        <HistoryCouldNotLoad onRetry={() => void retryFirst()} />
+        <HistoryCouldNotLoad reason={historyFirstReadError({ ...readState, waitedTooLong })} onRetry={() => { setAttempt((n) => n + 1); void retryFirst(); }} />
       ) : (
         <SectionLabel right={history.data?.known || rows.length ? <Text variant="caption" tone="muted">{t("screens:tabs.train.workoutCount", { count: history.data?.total ?? rows.length })}</Text> : undefined}>{t("screens:tabs.train.pastWorkouts")}</SectionLabel>
       )}

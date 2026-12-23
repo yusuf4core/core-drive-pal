@@ -34,9 +34,6 @@
       "yourDataStaysInYour": "Your data stays in your account. Sign in again to pick up where you left off.",
       "cancel": "Cancel",
       "signOut": "Sign out"
-    },
-    "units": {
-      "flOz": "{{mlToFlOz}} fl oz"
     }
   },
   "share": {
@@ -1535,8 +1532,6 @@
     },
     "confirm": {
       "saved": "Saved",
-      "loggedTo_one": "{{name}} logged to {{label}}",
-      "loggedTo_other": "{{count}} items logged to {{label}}",
       "editFood": "Edit food",
       "addTo": "Add to {{label}}",
       "ofItems": "{{chosen}} of {{drafts}} items · {{energy}}",
@@ -1550,6 +1545,7 @@
       "copyTo": "Copy to {{label}}",
       "pickAnyMealFromThe": "Pick any meal from the last two weeks.",
       "nothingLoggedInTheLast": "Nothing logged in the last two weeks yet.",
+      "onlyThisMeal": "Nothing else to copy yet. Pick another meal above to copy this one to it.",
       "gProtein": "{{energy}} · {{protein}} g protein"
     },
     "food": {
@@ -1568,7 +1564,6 @@
       "noMatchesTryABroader": "No matches. Try a broader term or use Quick add.",
       "openFoodFactsDidNot": "Open Food Facts did not answer. Showing our foods.",
       "gramsProtein": "{{name}}, {{portion}}, {{energy}}, {{protein}} grams protein",
-      "loggedTo": "{{name}} logged to {{label}}",
       "energy": "Energy ({{energyUnit}})",
       "proteinG": "Protein (g)",
       "optional": "Optional",
@@ -1603,7 +1598,7 @@
       "quickAdd": "Quick add",
       "caloriesAndMacros": "Calories and macros",
       "copyAMeal": "Copy a meal",
-      "yesterdayOrEarlier": "Yesterday or earlier",
+      "fromTheLastTwoWeeks": "From the last two weeks",
       "searchFood": "Search food",
       "ukFoodsAndBarcodes": "UK foods and barcodes",
       "recordARun": "Record a run",
@@ -1695,13 +1690,10 @@
       "waterLog": "Water log",
       "add": "Add {{value}}",
       "add2": "Add",
-      "flOz": "{{v}} fl oz",
-      "ml": "{{v}} ml",
       "each4coreCanAddsOf": "Each 4Core can adds {{liquid}} of fluid. Caffeine never fills a Core.",
-      "typedFlOz": "{{value}} fl oz",
-      "typedMl": "{{value}} ml",
       "customAmountFlOz": "Custom amount (fl oz)",
       "customAmountMl": "Custom amount (ml)",
+      "customAmountSpoken": "Custom amount in {{unit}}",
       "ofTarget": "of {{target}} today",
       "ofTargetCans": "of {{target}} today, including {{liquid}} from 4Core cans"
     },
