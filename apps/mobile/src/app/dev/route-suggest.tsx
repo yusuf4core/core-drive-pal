@@ -1,17 +1,18 @@
 // Development only: every state of Suggest a route with sample loops, without the flag, a location or the routes
 // function. Open fourcore://dev/route-suggest?view=choose (or loading, loops, empty, error, cap, slow, toobig,
-// offline, location, settings, servicesoff, entry, chosen, guide, guideopen, guideheld) in a development build. Nothing is fetched, asked or saved.
+// offline, location, settings, servicesoff, entry, chosen, guide, guideopen, guideheld) in a development build. Nothing is fetched, asked or saved:
+// it draws only the drawing parts, from made-up routes. Maps are drawn as the outline the app uses on Android with no
+// Maps key (no RouteMapProvider here); the real map is seen in the real flow.
 import { choiceMetres, loopLengthM, ROUTE_DISTANCE_CHOICES, type RouteLoop, type RoutePoint } from "@4core/core/route-suggest";
 import { Redirect, Stack, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ChosenRoute, EntryButton, GuideCard } from "@/components/routes/SuggestRoute";
+import { ChosenRouteRow, EntryButton, GuideCard } from "@/components/routes/RouteParts";
 import { SuggestRouteActions, SuggestRouteContent, type SuggestProps, type SuggestState } from "@/components/routes/SuggestRouteViews";
 import { t } from "@/lib/i18n";
 import { useUnits } from "@/lib/prefs";
-import { setRouteGuide } from "@/lib/route-guide";
-import { routeDistance } from "@4core/core/route-suggest-text";
+import { chosenLine, routeDistance } from "@4core/core/route-suggest-text";
 import { immersive, space, Text, useColours } from "@/ui";
 
 // Sample loops round a public park (Hyde Park, London): made-up shapes, not anyone's route.
@@ -99,14 +100,10 @@ function OnRunScreen({ view }: { view: RunView }) {
   const unit = useUnits().distance;
   const [shown, setShown] = useState(view === "guideopen");
   const sample = SAMPLE[0]!;
-  // The chosen route lives in memory only, so the preview puts a sample there.
-  useEffect(() => {
-    if (view === "chosen") setRouteGuide({ activity: "run", points: sample.points, distanceM: sample.distanceM, toStartM: 320 });
-  }, [view, sample]);
   return (
     <View style={{ flex: 1, backgroundColor: immersive.bg, padding: space.xl, paddingTop: insets.top + space.lg, gap: space.xl }}>
       {view === "entry" ? <EntryButton onPress={() => {}} /> : null}
-      {view === "chosen" ? <ChosenRoute onClear={() => {}} /> : null}
+      {view === "chosen" ? <ChosenRouteRow line={chosenLine({ distanceM: sample.distanceM, toStartM: 320 }, unit)} onClear={() => {}} /> : null}
       {view === "guide" || view === "guideopen" || view === "guideheld" ? <GuideCard distance={routeDistance(sample.distanceM, unit)} points={sample.points} shown={shown && view !== "guideheld"} held={view === "guideheld"} onToggle={() => setShown(!shown)} /> : null}
     </View>
   );
