@@ -15,11 +15,10 @@ const TodayCoresAndroid = (props: TodayCoresProps, env: WidgetEnvironment) => {
   const c = env.colorScheme === "dark" ? props.colours.dark : props.colours.light;
   // expo-widgets turns this into a tap that opens the link; @expo/ui has no helper for it on Android yet.
   const open = { $type: "openURL", url: props.url };
+  // Glance draws the ring at its own size whatever size() asks for, from the top start of the space it is given, so the
+  // ring gets no size and the number goes under it, not inside it.
   const ring = (core: HomeWidgetCore) => (
-    <Box contentAlignment="center" modifiers={[size(48, 48)]}>
-      <CircularProgressIndicator progress={core.pct / 100} color={c.core[core.id]} trackColor={c.track[core.id]} modifiers={[size(48, 48)]} />
-      <Text color={c.text} maxLines={1} style={{ fontSize: 13, fontWeight: "bold" }}>{core.text}</Text>
-    </Box>
+    <CircularProgressIndicator progress={core.pct / 100} color={c.core[core.id]} trackColor={c.track[core.id]} />
   );
   if (!props.signedIn) {
     return (
@@ -42,6 +41,7 @@ const TodayCoresAndroid = (props: TodayCoresProps, env: WidgetEnvironment) => {
         {props.cores.map((core) => (
           <Column key={core.id} horizontalAlignment="center" modifiers={[wrapContentWidth(), padding(5, 1, 5, 1)]}>
             {ring(core)}
+            <Text color={c.text} maxLines={1} modifiers={[padding(0, 2, 0, 0)]} style={{ fontSize: 14, fontWeight: "bold" }}>{core.text}</Text>
             <Text color={c.muted} maxLines={1} style={{ fontSize: 12 }}>{core.label}</Text>
           </Column>
         ))}
@@ -54,13 +54,14 @@ const TodayCoresSmallAndroid = (props: TodayCoresProps, env: WidgetEnvironment) 
   "widget";
   const c = env.colorScheme === "dark" ? props.colours.dark : props.colours.light;
   const open = { $type: "openURL", url: props.url };
-  // One row per Core: a small ring, the number, then the full name. The number takes its own width, which grows with
+  // One row per Core: a dot in the Core's colour, the number, then the full name. Glance will not draw a ring smaller
+  // than its own size (it cuts it to a quarter), so the dot stands in for it. The number takes its own width, which grows with
   // the phone's font size, so it is never cut; the name takes what is left and is the part cut short on a narrow
   // phone or at a large font. Colour alone never tells the Cores apart, and four big rings would leave room only for
   // letters.
   const row = (core: HomeWidgetCore) => (
     <Row verticalAlignment="center" modifiers={[padding(0, 1, 0, 1)]}>
-      <CircularProgressIndicator progress={core.pct / 100} color={c.core[core.id]} trackColor={c.track[core.id]} modifiers={[size(14, 14)]} />
+      <Box modifiers={[size(10, 10), background(c.core[core.id]), cornerRadius(5)]}>{null}</Box>
       <Text color={c.text} maxLines={1} modifiers={[wrapContentWidth(), padding(5, 0, 5, 0)]} style={{ fontSize: 15, fontWeight: "bold" }}>{core.text}</Text>
       <Text color={c.text} maxLines={1} style={{ fontSize: 12 }}>{core.label}</Text>
     </Row>
