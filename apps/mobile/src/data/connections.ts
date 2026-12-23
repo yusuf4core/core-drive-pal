@@ -3,6 +3,7 @@
 import { connectHealthConnect, disconnectApp, importHealthConnect, listConnections, startConnection, syncConnections, type ConnectedApp } from "@4core/api";
 import type { Provider } from "@4core/core/activity-sources";
 import { syncWindow } from "@4core/core/activity-sources";
+import { safeDecode } from "@4core/core/deep-links";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import * as WebBrowser from "expo-web-browser";
 import { useCallback, useEffect, useRef } from "react";
@@ -30,7 +31,7 @@ function refreshAfterImport(client: QueryClient, uid: string) {
 /** The query of the link the sign-in page sends back to (fourcore://connected?provider=...&result=...). */
 function queryOf(url: string): Record<string, string> {
   const q = url.split("?")[1]?.split("#")[0] ?? "";
-  return Object.fromEntries(q.split("&").filter(Boolean).map((p) => p.split("=").map((x) => decodeURIComponent(x.replace(/\+/g, " "))) as [string, string]));
+  return Object.fromEntries(q.split("&").filter(Boolean).map((p) => p.split("=").map((x) => safeDecode(x.replace(/\+/g, " ")) ?? "") as [string, string]));
 }
 
 export type ConnectResult = "ok" | "not_linked" | "denied" | "error" | "full" | "cancelled";
@@ -61,7 +62,7 @@ export function useConnectionActions() {
       await refreshAfterImport(client, uid);
       if (answer.type !== "success") return { result: "cancelled" };
       const back = queryOf(answer.url);
-      return { result: (back["result"] as ConnectResult | undefined) ?? "error", setupUrl: back["setup"] };
+      return { result: (back["result"] as ConnectResult | undefined) || "error", setupUrl: back["setup"] };
     },
     [uid, client],
   );
