@@ -8,10 +8,11 @@ token, the EAS project and its settings, the applied migrations).
 
 ## Newest Android preview build (23 December 2026)
 
-**[Open the build page](https://expo.dev/accounts/fourcore-nutrition/projects/fourcore/builds/7b36c843-3b73-4384-af92-bbb120eb5031)**
-on the phone. Started 23 Dec 10:32 UTC from main at `93d37a8`; the page shows Install and a QR code once the build
-finishes (about 20 minutes), and the direct APK link is added here then. Preview channel. Allow installs from the
-browser and install over the old preview build.
+**[Download the APK](https://expo.dev/artifacts/eas/Dalu_kLYJbr0DY3lJ-KmbuE_5UKZxOxZoE2PMa0DT-Y.apk)** on the phone
+(finished 23 Dec 11:06 UTC), or open the
+[build page](https://expo.dev/accounts/fourcore-nutrition/projects/fourcore/builds/7b36c843-3b73-4384-af92-bbb120eb5031)
+for Install and a QR code. Built from main at `93d37a8`, started 23 Dec 10:32 UTC. Preview channel. Allow installs
+from the browser and install over the old preview build.
 
 New since the 21 December build: the Metrics screen, the weekly recap and Wrapped story cards, CSV export, the
 accessibility passes (workout logger, GPS run, Fuel, Squad, coach), spoken rest moments on timers, the ease-of-use
@@ -429,7 +430,7 @@ The lead does not touch #84. Checked on 23 December at your request, by reading 
 
 ### #113 Home-screen widgets
 
-**Now (23 Dec 10:37 UTC):** no longer blocked on builds. #86, #113 and #115 were built together on 23 December as the simulator test batch (one development build per platform), and the session that owns them is looking at the widgets and the Live Activity on cloud simulators, light and dark, with sample data. A real phone is still the only place a widget sits on a real home screen. #113 conflicts with main.
+**Now (23 Dec 11:07 UTC):** no longer blocked on builds. #86, #113 and #115 were built together on 23 December as the simulator test batch (one development build per platform). The session that owns them reports its cloud simulator look, with sample data and no sign-in: the iPhone widgets (small and medium) are good in light and dark; on Android it found and fixed one real bug (the rings ignored their size; `997bd5a`), and Android widgets do not redraw on a theme switch until their next update (noted on the PR). Screenshots are on the PR. A real phone is still the only place a widget sits on a real home screen. #113 conflicts with main.
 
 **#113 home-screen widgets need a look on a phone (22 Dec 17:13 UTC).** Four review rounds have been decided by
 estimated text widths within a few dp, and nobody has seen a widget drawn. The newest head `df24f30` sizes the
@@ -439,7 +440,7 @@ say if you want a build bought sooner. I will not start one.
 
 ### #86 Rest timer and runs outside the app
 
-**Now (23 Dec 10:37 UTC):** in the simulator test batch build with #113 and #115; being checked on cloud simulators by its own session. It conflicts with main.
+**Now (23 Dec 11:07 UTC):** in the simulator test batch build with #113 and #115. Its own session reports its cloud simulator look: on iPhone the rest and run Live Activities (island, expanded, lock screen, paused, Rest over) are good in light and dark; on Android the rest, run and paused notifications are good. Screenshots are on the PR. Still not seen on a real phone. It conflicts with main.
 
 **#86 Rest timer and runs outside the app** (22 Dec 13:50 UTC;
 [PR](https://github.com/yusuf4core/core-drive-pal/pull/86), head `b19d6e7`, CI green, no conflicts). A native
@@ -471,7 +472,7 @@ widgets session.
 
 ### #115 Music: Android media controls for any app (was held)
 
-**Now (23 Dec 10:37 UTC):** its head is now `9a45608` (the second review’s fixes and a merge of main; it merges cleanly with main but conflicts with #86 and #113). It is in the simulator test batch’s Android development build, which was still building when this was written. If that build finishes, its Kotlin has compiled for the first time; the progress log says which.
+**Now (23 Dec 10:37 UTC):** its head is now `9a45608` (the second review’s fixes and a merge of main; it merges cleanly with main but conflicts with #86 and #113). It is in the simulator test batch’s Android development build, which finished on 23 December, so its Kotlin has compiled for the first time. Its media controls have still not been checked on a device.
 
 **HELD, not ready (22 Dec 13:33 UTC): both Android builds of this PR failed, so its Kotlin has never been compiled.
 Leave it until a build passes. Everything below is as it stood when both reviews passed.**
