@@ -17,9 +17,9 @@ import { Button, fixed, IconButton, immersive, radius, space, useToast, Text } f
 import { trackPrompt } from "@/lib/analytics";
 
 const WHITE = immersive.text;
-const GUIDE = "rgba(255,255,255,0.8)";
+const GUIDE = immersive.guide;
 /** Keeps white text readable over a bright photo or camera feed. */
-const SCRIM = "rgba(0,0,0,0.55)";
+const SCRIM = fixed.scrim;
 
 /** The outline to stand inside. Front and back follow the body diagram; side is a simple profile. */
 function Outline({ pose, gender }: { pose: Pose; gender: "male" | "female" }) {
@@ -29,7 +29,7 @@ function Outline({ pose, gender }: { pose: Pose; gender: "male" | "female" }) {
         <Svg width="60%" height="100%" viewBox="0 0 100 300">
           <Circle cx="52" cy="22" r="16" stroke={GUIDE} strokeWidth="1.5" fill="none" strokeDasharray="5 4" />
           <Path d="M46 38 C40 50 34 60 36 80 C38 100 34 120 38 140 C40 160 36 170 40 190 C42 220 40 250 42 284 L62 284 C62 250 64 220 62 190 C66 170 64 150 66 130 C70 110 66 90 66 70 C66 56 60 46 58 38" stroke={GUIDE} strokeWidth="1.5" fill="none" strokeDasharray="5 4" />
-          <Line x1="50" y1="0" x2="50" y2="300" stroke="rgba(255,255,255,0.35)" strokeWidth="0.8" />
+          <Line x1="50" y1="0" x2="50" y2="300" stroke={immersive.guideFaint} strokeWidth="0.8" />
           <Line x1="10" y1="292" x2="90" y2="292" stroke={GUIDE} strokeWidth="1.5" />
         </Svg>
       ) : (

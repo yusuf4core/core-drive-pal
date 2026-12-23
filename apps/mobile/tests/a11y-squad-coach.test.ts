@@ -45,6 +45,13 @@ describe("coach", () => {
     expect(coach).toContain("{spoken}");
   });
 
+  test("the not-medical-advice line takes the full width at accessibility text sizes", () => {
+    expect(coach).toContain("const { fontScale } = useWindowDimensions();\n  const stackHeader = stackBesideFigure(fontScale);");
+    expect(coach).toContain('flexDirection: stackHeader ? "column" : "row"');
+    expect(coach).toContain('style={{ flexGrow: stackHeader ? 0 : 1, flexShrink: 1, flexBasis: stackHeader ? "auto" : 0 }}>{t("coach:screen.notAdvice")}');
+    expect(coach).not.toContain('style={{ flex: 1 }}>{t("coach:screen.notAdvice")}');
+  });
+
   test("Send is disabled, not just faded, with nothing typed (A-031)", () => {
     expect(coach).toContain('variant="accent" disabled={!body.trim()} onPress={send}');
     expect(coach).not.toContain("0.45");
@@ -74,7 +81,21 @@ describe("1v1 and challenge cards", () => {
     expect(card).not.toContain("<HeadToHead item={x} />");
     // The mark's line is always laid out, so the card keeps its height, and the icon grows with the text.
     expect(card).toContain("opacity: s.mark ? 1 : 0");
-    expect(card).toContain("Math.round(14 * Math.min(fontScale, 2))");
+    expect(card).toContain("const { stacked, icon, fit } = headToHeadLayout(useWindowDimensions().fontScale);");
+  });
+
+  test("the tiles follow a text size change while the screen is open, with no fixed height that clips", () => {
+    const card = read("components/squad/OneOnOneCard.tsx");
+    // Every flex value is set in both layouts: going back to side by side leaves no stale basis.
+    expect(card).toContain('flexGrow: stacked ? 0 : 1, flexShrink: stacked ? 0 : 1, flexBasis: stacked ? "auto" : 0, minWidth: 0');
+    expect(card).not.toContain("flex: stacked ? undefined : 1");
+    // Keyed by the text size, so a score fitted to its width measures again.
+    expect(card).toContain("key={`${s.key}-${fit}`}");
+    expect(card).toContain("adjustsFontSizeToFit");
+    // The Me dot grows if it must; nothing in the card has a fixed height.
+    expect(card).toContain("minWidth: 32, minHeight: 32");
+    expect(card).not.toMatch(/\bheight: \d/);
+    expect(card).not.toContain("allowFontScaling={false}");
   });
 
   test("the challenge bar fill is accentMark, not brand purple, so it shows in dark", () => {

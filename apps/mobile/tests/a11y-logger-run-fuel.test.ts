@@ -5,6 +5,10 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { RUN_KIND_TEXT, runKindsFitOneRow } from "../src/lib/label-rows";
+import { lineWidth, ringFont } from "../src/lib/ring-label";
+import { BOLDER_FONT } from "@4core/core/display";
+import { type as typeScale } from "../src/ui/tokens";
 import { space, touch } from "../src/ui/tokens";
 
 const root = join(import.meta.dir, "..");
@@ -198,7 +202,10 @@ describe("A-025 and the run figures' spoken labels", () => {
 
   test("the status line still says paused or auto-paused after a crash, on one line whatever it says", () => {
     const status = elementAt(live, live.indexOf('accessibilityLiveRegion="polite"'));
-    expect(status).toContain("{runStatusLine({ status: run.status, words: GPS_STATUS_TEXT[run.status], recovered })}</Text>");
+    expect(live).toContain("const status = runStatusLine({ status: run.status, words: GPS_STATUS_TEXT[run.status], recovered });");
+    // Shown short, with the session's own word first; heard as the same words (runStatusLine in core).
+    expect(status).toContain("{status.shown}</Text>");
+    expect(prop(status, "accessibilityLabel")).toBe("status.spoken");
     // A wrap would change the header's height at a stop, and with it the figures' area (runFiguresRoom).
     expect(prop(status, "numberOfLines")).toBe("RUN_FIXED.statusLines");
     expect(status).toContain(" adjustsFontSizeToFit ");
@@ -250,17 +257,139 @@ describe("A-025 and the run figures' spoken labels", () => {
   });
 });
 
-describe("A-002: switches on the always-dark screens use the immersive purple", () => {
+describe("A-002: switches on the always-dark screens use the immersive mark purple", () => {
+  // immersive.accent is too light under the switch's white thumb; accentMark keeps 3:1 (text-contrast.test.ts).
   test("the spoken splits switch on the run screen", () => {
-    expect(fn(run, "CuesRow")).toContain("trackColor={{ true: immersive.accent }}");
+    expect(fn(run, "CuesRow")).toContain("trackColor={{ true: immersive.accentMark }}");
   });
 
-  test("the together strip's switch follows its ground", () => {
-    expect(read("src/components/together/TogetherStrip.tsx")).toContain("trackColor={{ true: tone.accent }}");
+  test("the together strip's switch follows its ground: immersive.accentMark on dark, accentMark on the theme", () => {
+    const strip = read("src/components/together/TogetherStrip.tsx");
+    expect(strip).toContain("trackColor={{ true: tone.mark }}");
+    expect(strip).toContain("mark: immersive.accentMark");
+    expect(strip).toContain("mark: c.accentMark");
+  });
+});
+
+describe("the run start screen: Start is always on screen", () => {
+  const start = fn(run, "Start");
+
+  test("scrolled content never runs under the status bar: a plain view the height of the top inset covers it", () => {
+    const scrollEnd = start.indexOf("</KeyboardScroll>");
+    const cover = elementAt(start, start.indexOf('<View pointerEvents="none"', scrollEnd));
+    // After the scroll, so it is drawn over it; before the pinned footer.
+    expect(start.indexOf(cover)).toBeGreaterThan(scrollEnd);
+    expect(start.indexOf(cover)).toBeLessThan(start.indexOf("onPress={() => void start()}"));
+    expect(prop(cover, "style")).toBe("{ position: \"absolute\", top: 0, start: 0, end: 0, height: insets.top, backgroundColor: immersive.bg }");
+    expect(cover).toContain("accessibilityElementsHidden");
+  });
+
+  test("the content scrolls in the app's scroll view, and Start is pinned below it, outside the scroll", () => {
+    const scroll = elementAt(start, start.indexOf("<KeyboardScroll "));
+    // The content fills the scroll, so the spacer still pushes the card down when it fits (as before).
+    expect(prop(scroll, "contentContainerStyle")).toMatch(/^\{ flexGrow: 1, /);
+    // The scroll takes the room left above the footer, inside a column that fills the screen: the footer can never be
+    // pushed off the bottom, however tall the content.
+    expect(prop(scroll, "style")).toBe("{ flex: 1 }");
+    const column = start.slice(start.indexOf("  return (\n") + 11, start.indexOf("<KeyboardScroll ")).trim();
+    expect(column).toBe("<View style={{ flex: 1 }}>");
+    expect(start).not.toContain("<ScrollView");
+    for (const pinned of ["onPress={() => void start()}", 'tx("screens:run.index.openSettings")']) {
+      expect(scroll).not.toContain(pinned);
+      expect(start.indexOf(pinned)).toBeGreaterThan(start.indexOf(scroll) + scroll.length);
+    }
+    // Everything else stays in the scroll: the activities, the location card, spoken splits and an error.
+    // (With route suggestions merged, its entry goes here too, straight after the choices.)
+    for (const inside of ["GPS_KINDS.map(", "<CuesRow />", "<MapPin", 'accessibilityRole="alert"']) expect(scroll).toContain(inside);
+  });
+
+  test("Start keeps its size from core, and its word is capped so it fits inside it", () => {
+    const button = elementAt(start, start.indexOf("onPress={() => void start()}"));
+    expect(button).toContain("width: RUN_START.button, height: RUN_START.button");
+    expect(button).toContain("maxFontSizeMultiplier={RUN_START.labelMaxScale}");
+    expect(start).toContain("paddingTop: RUN_START.gap");
+  });
+
+  test("the activity choices are one row while every word fits, else wrap as whole names; each a full-size target", () => {
+    const choices = elementAt(start, start.indexOf("{GPS_KINDS.map(") - 20);
+    expect(choices).toContain('flexWrap: "wrap"');
+    expect(choices).toContain("minHeight: touch");
+    // Wrapped, a choice keeps its name's width: nothing grows, so a name alone on a row is not a full-width bar.
+    expect(choices).toContain("oneRow ? { flex: 1 } : { paddingHorizontal: space.md, paddingVertical: space.xs }");
+    expect(choices).not.toContain("flexGrow");
+    // The rows start at the start edge (no justifyContent on the wrapping row).
+    expect(choices).toContain('<View key={oneRow ? "one-row" : "wrapped"} style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>');
+    expect(start).toContain("const oneRow = runKindsFitOneRow(GPS_KINDS.map((k) => k.label), windowWidth - 2 * space.xl, space.sm, fontScale, bold);");
+  });
+
+  test("on an iPhone SE the choices are one row at the default size, as before, and wrap from the larger sizes", () => {
+    const names = ["Run", "Walk", "Ride", "Hike", "Open-water swim"];
+    const se = 375 - 2 * space.xl;
+    expect(runKindsFitOneRow(names, se, space.sm, 1)).toBe(true);
+    expect(runKindsFitOneRow(names, se, space.sm, 1, true)).toBe(true);
+    // xxxLarge (1.35) and the accessibility sizes: “water” no longer fits a fifth of the row, so they wrap.
+    expect(runKindsFitOneRow(names, se, space.sm, 1.35)).toBe(false);
+    expect(runKindsFitOneRow(names, se, space.sm, 3.1, true)).toBe(false);
+  });
+
+  test("the names are measured in the style they are drawn in, one weight up with Bold Text, as Text draws it", () => {
+    const choices = elementAt(start, start.indexOf("{GPS_KINDS.map(") - 20);
+    expect(choices).toContain("<Text variant={RUN_KIND_TEXT}");
+    expect(RUN_KIND_TEXT).toBe("bodyStrong");
+    expect(ringFont(RUN_KIND_TEXT, false)).toBe(typeScale.bodyStrong.fontFamily);
+    // Text steps every weight up once for Bold Text (BOLDER_FONT): the measure takes the same step.
+    expect(ringFont(RUN_KIND_TEXT, true)).toBe(BOLDER_FONT[typeScale.bodyStrong.fontFamily]!);
+    expect(ringFont(RUN_KIND_TEXT, true)).toBe("Geist_700Bold");
+  });
+
+  test("Bold Text reaches the measure: a row where the regular names fit and the bold ones do not", () => {
+    const names = ["Run", "Walk", "Ride", "Hike", "Open-water swim"];
+    const widest = (bold: boolean) => Math.max(...["Open-", "water", "swim"].map((w) => lineWidth(w, ringFont("bodyStrong", bold), 16)));
+    // A column between the two widths of “Open-”.
+    const column = (widest(false) + widest(true)) / 2;
+    const row = column * 5 + space.sm * 4;
+    expect(runKindsFitOneRow(names, row, space.sm, 1, false)).toBe(true);
+    expect(runKindsFitOneRow(names, row, space.sm, 1, true)).toBe(false);
+  });
+
+  test("the 16 pt names are measured, not the 14 pt label style: a row where label would fit and the names do not", () => {
+    const names = ["Run", "Walk", "Ride", "Hike", "Open-water swim"];
+    const asLabel = lineWidth("Open-", ringFont("label", false), typeScale.label.fontSize);
+    const asDrawn = lineWidth("Open-", ringFont("bodyStrong", false), typeScale.bodyStrong.fontSize);
+    expect(asLabel).toBeLessThan(asDrawn);
+    const column = (asLabel + asDrawn) / 2;
+    expect(runKindsFitOneRow(names, column * 5 + space.sm * 4, space.sm, 1)).toBe(false);
+  });
+
+  test("on the SE at the default size, Bold Text keeps the one row: the widest part, bold, fits its column with room", () => {
+    const se = 375 - 2 * space.xl;
+    const column = (se - space.sm * 4) / 5;
+    const bold = Math.max(...["Open-", "water", "swim", "Walk"].map((w) => lineWidth(w, ringFont("bodyStrong", true), 16)));
+    // About 52 pt measured (with its safety margins) in a column of about 60.6 pt.
+    expect(column).toBeCloseTo(60.6, 1);
+    expect(bold).toBeLessThan(column - 8);
+    // xLarge (1.12) still one row with Bold; xxLarge (1.24) wraps with or without it.
+    expect(runKindsFitOneRow(["Run", "Walk", "Ride", "Hike", "Open-water swim"], se, space.sm, 1.12, true)).toBe(true);
+    expect(runKindsFitOneRow(["Run", "Walk", "Ride", "Hike", "Open-water swim"], se, space.sm, 1.24, false)).toBe(false);
+  });
+
+  test("the choices' row is a new view when it switches between one row and wrapped, so no old layout sticks", () => {
+    expect(start).toContain('key={oneRow ? "one-row" : "wrapped"}');
+  });
+
+  test("a change of text size or Bold Text while open returns the scroll to the top, at once", () => {
+    expect(start).toContain("<KeyboardScroll ref={scroller}");
+    expect(start).toMatch(/scroller\.current\?\.scrollTo\(\{ y: 0, animated: false \}\);\n  \}, \[fontScale, bold\]\);/);
   });
 });
 
 describe("A-018 and A-019: the Fuel meal cards", () => {
+  test("Add on each meal card is a full-size target, as the audit asks of primary actions", () => {
+    const add = elementAt(fuel, fuel.indexOf('accessibilityLabel={t("screens:tabs.fuel.addTo"'));
+    expect(add).toContain("minHeight: touch");
+    expect(add).not.toContain("minHeight: 44");
+  });
+
   test("Copy from yesterday is a full-size target", () => {
     const copy = elementAt(fuel, fuel.indexOf("onPress={() => copyYesterday(s)}"));
     expect(copy).toContain("minHeight: touch");

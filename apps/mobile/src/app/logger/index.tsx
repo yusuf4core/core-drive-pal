@@ -47,6 +47,7 @@ import { LoggerTogether } from "@/components/together/TogetherStrip";
 import { useFormat } from "@/lib/units";
 import { useKeepAwake } from "expo-keep-awake";
 import { sessionTypeForWorkout } from "@4core/core/music";
+import { EMPTY_DAY_ID } from "@4core/core/workout-templates";
 import { MusicButton, MusicPanel } from "@/components/music/MusicPlayer";
 import { useMusic } from "@/lib/music";
 import { router, Stack } from "expo-router";
@@ -239,8 +240,14 @@ function FocusView({ w, now, onFinish }: { w: LiveWorkout; now: number; onFinish
   if (!ex) {
     return (
       <Card style={{ alignItems: "center", gap: space.sm }}>
-        <Text variant="heading">{tx("screens:logger.index.noExercisesLeftInThis")}</Text>
-        <Text tone="muted">{tx("screens:logger.index.addOneOrFinishThe")}</Text>
+        {w.dayId === EMPTY_DAY_ID ? (
+          <Text variant="heading">{tx("screens:logger.index.noExercisesYet")}</Text>
+        ) : (
+          <>
+            <Text variant="heading">{tx("screens:logger.index.noExercisesLeftInThis")}</Text>
+            <Text tone="muted">{tx("screens:logger.index.addOneOrFinishThe")}</Text>
+          </>
+        )}
       </Card>
     );
   }
@@ -680,7 +687,7 @@ function FinishSummary({ f }: { f: Finished }) {
       {summary.warmups > 0 ? <Text variant="caption" style={{ color: DARK.muted }}>{tx("screens:logger.index.n1WarmUpSet", { count: summary.warmups })} {" "}{tx("screens:logger.index.notCounted")}</Text> : null}
 
       {summary.prs.length > 0 ? (
-        <View style={{ backgroundColor: "rgba(88,2,174,0.28)", borderRadius: radius.card, padding: space.lg, gap: space.xs }}>
+        <View style={{ backgroundColor: immersive.accentGround, borderRadius: radius.card, padding: space.lg, gap: space.xs }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
             <Trophy size={18} color={immersive.accentSoft} />
             <Text variant="label" style={{ color: immersive.accentSoft }}>{tx("screens:logger.index.newPersonalBest")}</Text>
@@ -700,7 +707,7 @@ function FinishSummary({ f }: { f: Finished }) {
                 key={o.value}
                 onPress={() => { haptic.tap(); feel(entry, o.value); updateFinished((x) => ({ ...x, feeling: o.value })); }}
                 accessibilityRole="button"
-                style={({ pressed }) => ({ flexGrow: 1, minHeight: touch, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1, borderColor: "rgba(255,255,255,0.24)", alignItems: "center", justifyContent: "center", opacity: pressed ? 0.75 : 1 })}
+                style={({ pressed }) => ({ flexGrow: 1, minHeight: touch, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1, borderColor: immersive.hairlineStrong, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.75 : 1 })}
               >
                 <Text variant="bodyStrong" style={{ color: DARK.text }}>{o.label}</Text>
               </Pressable>
@@ -712,16 +719,16 @@ function FinishSummary({ f }: { f: Finished }) {
       <View style={{ gap: space.md }}>
         {summary.volumeKg > 0 || entry.cardio ? <Text style={{ color: DARK.muted }}>{describeComparison(entry).text}</Text> : null}
         <Button label={tx("screens:logger.index.shareWorkout")} icon={<Share2 size={18} color={c.onAccent} />} onPress={share} />
-        <Pressable onPress={() => router.push({ pathname: "/squad/new-post", params: { workoutId: entry.id } })} accessibilityRole="button" style={({ pressed }) => ({ minHeight: touch, borderRadius: radius.pill, borderWidth: 1, borderColor: "rgba(255,255,255,0.24)", alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
+        <Pressable onPress={() => router.push({ pathname: "/squad/new-post", params: { workoutId: entry.id } })} accessibilityRole="button" style={({ pressed }) => ({ minHeight: touch, borderRadius: radius.pill, borderWidth: 1, borderColor: immersive.hairlineStrong, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
           <Text variant="bodyStrong" style={{ color: DARK.text }}>{tx("screens:logger.index.postToSquad")}</Text>
         </Pressable>
-        <Pressable onPress={() => router.push({ pathname: "/templates/save", params: { workoutId: entry.id } })} accessibilityRole="button" style={({ pressed }) => ({ minHeight: touch, borderRadius: radius.pill, borderWidth: 1, borderColor: "rgba(255,255,255,0.24)", alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
+        <Pressable onPress={() => router.push({ pathname: "/templates/save", params: { workoutId: entry.id } })} accessibilityRole="button" style={({ pressed }) => ({ minHeight: touch, borderRadius: radius.pill, borderWidth: 1, borderColor: immersive.hairlineStrong, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
           <Text variant="bodyStrong" style={{ color: DARK.text }}>{tx("screens:logger.index.saveAsTemplate")}</Text>
         </Pressable>
         <Pressable onPress={() => leave("/")} accessibilityRole="button" style={({ pressed }) => ({ minHeight: touch, borderRadius: radius.pill, backgroundColor: fixed.white, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
           <Text variant="bodyStrong" style={{ color: fixed.black }}>{tx("screens:logger.index.backToToday")}</Text>
         </Pressable>
-        <Pressable onPress={() => leave("/train")} accessibilityRole="button" style={({ pressed }) => ({ minHeight: touch, borderRadius: radius.pill, borderWidth: 1, borderColor: "rgba(255,255,255,0.24)", alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
+        <Pressable onPress={() => leave("/train")} accessibilityRole="button" style={({ pressed }) => ({ minHeight: touch, borderRadius: radius.pill, borderWidth: 1, borderColor: immersive.hairlineStrong, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
           <Text variant="bodyStrong" style={{ color: DARK.text }}>{tx("screens:logger.index.viewTraining")}</Text>
         </Pressable>
       </View>

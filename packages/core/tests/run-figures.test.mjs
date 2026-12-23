@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { musicBarA11y, musicBarTap, runFigureSizes, runFiguresFit, runFiguresRoom, runGiveWay, runNotesHeight, runStatusLine, RUN_FIXED, RUN_NOTE, spokenRunDistance, spokenRunPace, spokenRunTime } from "../src/run-figures.ts";
+import { musicBarA11y, musicBarTap, RUN_START, runKindsOneRow, runKindWords, runFigureSizes, runFiguresFit, runFiguresRoom, runGiveWay, runNotesHeight, runStatusLine, RUN_FIXED, RUN_NOTE, spokenRunDistance, spokenRunPace, spokenRunTime } from "../src/run-figures.ts";
 
 // Every expected size below is worked out by hand from the rule, not from the module:
 //   label line = ceil(18 x min(text size, 1.5)); room = available - 3 x label line - 3
@@ -215,17 +215,45 @@ describe("how the slim bar is heard", () => {
 
 describe("the status line", () => {
   it("says the session’s own word, and after a crash still says paused or auto-paused", () => {
-    expect(runStatusLine({ status: "auto-paused", words: "Auto-paused", recovered: false })).toBe("Auto-paused");
-    expect(runStatusLine({ status: "recording", words: "Recording", recovered: true })).toBe("Unfinished session");
-    expect(runStatusLine({ status: "auto-paused", words: "Auto-paused", recovered: true })).toBe("Unfinished session, auto-paused");
-    expect(runStatusLine({ status: "paused", words: "Paused", recovered: true })).toBe("Unfinished session, paused");
+    expect(runStatusLine({ status: "auto-paused", words: "Auto-paused", recovered: false })).toEqual({ shown: "Auto-paused", spoken: "Auto-paused" });
+    expect(runStatusLine({ status: "recording", words: "Recording", recovered: true })).toEqual({ shown: "Recording, unfinished", spoken: "Recording, unfinished" });
+    expect(runStatusLine({ status: "auto-paused", words: "Auto-paused", recovered: true })).toEqual({ shown: "Auto-paused, unfinished", spoken: "Auto-paused, unfinished" });
+    expect(runStatusLine({ status: "paused", words: "Paused", recovered: true })).toEqual({ shown: "Paused, unfinished", spoken: "Paused, unfinished" });
+  });
+
+  it("after a crash, shows the session’s own word first, so a line cut short still says what the session is doing", () => {
+    const words = { recording: "Recording", paused: "Paused", "auto-paused": "Auto-paused" };
+    for (const [status, word] of Object.entries(words)) {
+      const line = runStatusLine({ status, words: word, recovered: true });
+      expect(line.shown.startsWith(word)).toBe(true);
+      // The screen reader hears the same words as shown, whole: the session's own word and that it is unfinished.
+      expect(line.spoken).toBe(line.shown);
+      expect(line.spoken.startsWith(word)).toBe(true);
+      expect(line.spoken).toContain("unfinished");
+    }
+  });
+
+  it("keeps the recovered line short enough to be whole on an iPhone SE at the largest text size", () => {
+    // A recovered session is always paused (recoverRun) until it resumes, which ends the recovered state. The status
+    // text is about 211 points wide on an SE beside the two 40 point buttons; at the largest size its text is capped
+    // at 32 points and shrinks to 0.6 of that, about 19 points, where Geist semibold fits about 19 characters.
+    const recovered = runStatusLine({ status: "paused", words: "Paused", recovered: true });
+    const fits = Math.floor(211 / (32 * RUN_FIXED.statusMinScale * 0.55));
+    expect(recovered.shown.length).toBeLessThanOrEqual(fits);
+    // What is said matches what is shown, in every state.
+    for (const status of ["recording", "paused", "auto-paused"]) {
+      for (const rec of [false, true]) {
+        const line = runStatusLine({ status, words: status, recovered: rec });
+        expect(line.spoken).toBe(line.shown);
+      }
+    }
   });
 
   it("takes the same height whatever it says, so the figures' area never changes at a stop", () => {
     // Every wording differs in length (and will in every language), so the line never wraps: one line, shrunk to fit.
     const lines = new Set();
     for (const recovered of [false, true]) {
-      for (const status of ["recording", "paused", "auto-paused"]) lines.add(runStatusLine({ status, words: status, recovered }));
+      for (const status of ["recording", "paused", "auto-paused"]) lines.add(runStatusLine({ status, words: status, recovered }).shown);
     }
     expect(Math.max(...[...lines].map((l) => l.length))).toBeGreaterThan(Math.min(...[...lines].map((l) => l.length)) * 2);
     expect(RUN_FIXED.statusLines).toBe(1);
@@ -316,5 +344,56 @@ describe("live run figures spoken in words", () => {
       expect(spokenRunPace(sec, "km")).toBe("Pace: none yet");
       expect(spokenRunPace(sec, "mi", true)).toBe("Average pace: none yet");
     }
+  });
+});
+
+describe("the start screen", () => {
+  it("pins a Start button whose one word fits inside it at the largest text size", () => {
+    // Start is the heading style: Saira semibold, 20 points, capped at 1.5 times. Saira's letters average under 0.6 em.
+    const word = "Start";
+    expect(word.length * 20 * RUN_START.labelMaxScale * 0.6).toBeLessThan(RUN_START.button - 16);
+    // At least a full-size target, as the audit asks of primary actions.
+    expect(RUN_START.button).toBeGreaterThanOrEqual(48);
+    // The gap above the pinned button is the screen's own gap, space.xl (20), as it was before Start was pinned.
+    expect(RUN_START.gap).toBe(20);
+  });
+
+  it("fits an iPhone SE at the default text size without scrolling, laid out as before (Run, location on)", () => {
+    // The SE is 667 points tall, 20 of them the status bar, no home indicator. Heights at the default size, from the
+    // type scale (apps/mobile/src/ui/tokens.ts): label 18, bodyStrong 22, display 44, body 22, caption 18; space.lg 16,
+    // space.xl 20, space.md 12. The choices are one row (runKindsOneRow), as tall as “Open-water swim” in three lines
+    // of its 61 point column; the location card’s text takes 4 lines at the SE’s width, the spoken-splits hint 2.
+    const top = 20;
+    const footer = RUN_START.gap + RUN_START.button + 0 + 20;
+    const room = 667 - footer;
+    const gaps = 5 * 20;
+    const content =
+      top + 16 + // padding above, under the status bar
+      22 + // “Record a session” and Close
+      44 + // the activity's name
+      3 * 22 + // the choices, one row
+      (16 + 18 + 8 + 4 * 22 + 16) + // the location card
+      (12 + 18 + 2 * 18 + 12) + // spoken splits
+      gaps;
+    expect(content).toBeLessThanOrEqual(room);
+    // About 20 points to spare, as on main. Not enough for another entry of about 80 points: with one more, it scrolls.
+    expect(room - content).toBeLessThan(80);
+  });
+});
+
+describe("the start screen's activity choices", () => {
+  it("breaks names only between words and after a hyphen", () => {
+    expect(runKindWords("Open-water swim")).toEqual(["Open-", "water", "swim"]);
+    expect(runKindWords("Run")).toEqual(["Run"]);
+  });
+
+  it("stays one row while every part fits its column, and wraps by whole names once one would not", () => {
+    // Five choices in 335 points with 8 between: 60.6 points a column.
+    const words = (w) => [[30], [36], [33], [31], [40, w, 35]];
+    expect(runKindsOneRow({ words: words(48), width: 335, gap: 8 })).toBe(true);
+    expect(runKindsOneRow({ words: words(60.6), width: 335, gap: 8 })).toBe(true);
+    expect(runKindsOneRow({ words: words(61), width: 335, gap: 8 })).toBe(false);
+    // Not measured yet: one row, as before.
+    expect(runKindsOneRow({ words: words(200), width: 0, gap: 8 })).toBe(true);
   });
 });

@@ -248,7 +248,8 @@ function RootStack() {
           <Stack.Screen name="targets" options={sheet(c, [0.6, 1])} />
           <Stack.Screen name="streak" options={sheet(c, [0.6, 1])} />
           {/* Train: the session and past workouts push with a native header; the logger covers the tabs. */}
-          <Stack.Screen name="session/[dayId]" options={pushed(c)} />
+          {/* Opened from Train, Today and + Log, so the back button shows no title rather than the wrong one. */}
+          <Stack.Screen name="session/[dayId]" options={{ ...pushed(c), headerBackTitle: undefined, headerBackButtonDisplayMode: "minimal" }} />
           <Stack.Screen name="timer/[dayId]" options={{ ...pushed(c), gestureEnabled: false }} />
           <Stack.Screen name="workout/[id]" options={pushed(c)} />
           <Stack.Screen name="why-plan" options={sheet(c, [0.75, 1])} />
@@ -322,6 +323,7 @@ function RootStack() {
         {__DEV__ && <Stack.Screen name="dev/together" />}
         {__DEV__ && <Stack.Screen name="dev/body" />}
         {__DEV__ && <Stack.Screen name="dev/shared-links" />}
+        {__DEV__ && <Stack.Screen name="dev/history" />}
         {__DEV__ && <Stack.Screen name="dev/metrics" />}
         {__DEV__ && <Stack.Screen name="dev/recap" />}
         {__DEV__ && <Stack.Screen name="dev/wrapped" />}

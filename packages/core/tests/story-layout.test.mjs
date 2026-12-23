@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { STORY_TAP_SLOP, storyArtWidth, storyFooter, storyMoreBelow, storyOverflows, storyTap } from "../src/story-layout.ts";
+import { STORY_END_SLACK, STORY_TAP_SLOP, storyActivation, storyArtWidth, storyFooter, storyMoreAbove, storyMoreBelow, storyOverflows, storyTap } from "../src/story-layout.ts";
 
 // iPhone SE: 375 pt wide, less the card's 24 pt padding on both sides.
 const SE = 327;
@@ -94,5 +94,43 @@ describe("cue that more of the card is below", () => {
     expect(storyMoreBelow(700, 600, 97)).toBe(false);
     expect(storyMoreBelow(700, 600, 100)).toBe(false);
     expect(storyMoreBelow(500, 600, 0)).toBe(false);
+  });
+});
+
+describe("a screen reader's double tap on a card", () => {
+  it("goes to the next card, as a tap does", () => {
+    expect(storyActivation(0, 5)).toBe(1);
+    expect(storyActivation(3, 5)).toBe(4);
+  });
+
+  it("on the last card, or a lone card, does what Done does, as the hint says, so a double tap is never a dead end", () => {
+    expect(storyActivation(4, 5)).toBe("done");
+    expect(storyActivation(0, 1)).toBe("done");
+  });
+
+  it("goes nowhere for a card out of range", () => {
+    expect(storyActivation(0, 0)).toBeNull();
+    expect(storyActivation(-1, 5)).toBeNull();
+    expect(storyActivation(5, 5)).toBeNull();
+  });
+});
+
+describe("the fade at the top of a card", () => {
+  it("shows only once an overflowing card has been scrolled down", () => {
+    expect(storyMoreAbove(900, 600, 0)).toBe(false);
+    expect(storyMoreAbove(900, 600, STORY_END_SLACK)).toBe(false);
+    expect(storyMoreAbove(900, 600, STORY_END_SLACK + 1)).toBe(true);
+    expect(storyMoreAbove(900, 600, 300)).toBe(true);
+  });
+
+  it("never shows on a card that fits, or one not yet measured, even if it bounced", () => {
+    expect(storyMoreAbove(500, 600, 20)).toBe(false);
+    expect(storyMoreAbove(0, 0, 20)).toBe(false);
+  });
+
+  it("mirrors the fade below: in the middle of a long card both show, at either end only one", () => {
+    expect([storyMoreAbove(1200, 600, 0), storyMoreBelow(1200, 600, 0)]).toEqual([false, true]);
+    expect([storyMoreAbove(1200, 600, 300), storyMoreBelow(1200, 600, 300)]).toEqual([true, true]);
+    expect([storyMoreAbove(1200, 600, 600), storyMoreBelow(1200, 600, 600)]).toEqual([true, false]);
   });
 });

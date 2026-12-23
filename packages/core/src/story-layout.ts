@@ -58,12 +58,32 @@ export function storyTap(down: Point, up: Point, x: number, width: number, rtl =
   return fromStart < width * STORY_BACK_ZONE ? "back" : "next";
 }
 
+/**
+ * Where a screen reader's double tap on card `index` (of `total`) goes: the next card, as a tap does, or "done" on the
+ * last card (and a lone one), which does what Done does, as its hint says ("Use Done to close"). A double tap that did
+ * nothing would be dishonest: TalkBack announces "double tap to activate" on every card, since the card takes taps.
+ * The card takes the double tap itself, as an action. Left to the system, VoiceOver would touch the middle of the card,
+ * and on a card taller than its page that point can be below the card, on Share. Null only for a card out of range.
+ */
+export function storyActivation(index: number, total: number): number | "done" | null {
+  if (!(index >= 0 && index < total)) return null;
+  return index < total - 1 ? index + 1 : "done";
+}
+
 /** How close to the end, in points, still counts as having reached it. */
 export const STORY_END_SLACK = 4;
 
 /** Whether a card is taller than its page, so it scrolls. */
 export function storyOverflows(contentHeight: number, pageHeight: number): boolean {
   return pageHeight > 0 && contentHeight - pageHeight > STORY_END_SLACK;
+}
+
+/**
+ * Whether to show the fade at the top of a card: it overflows and has been scrolled down, so its words run under the
+ * date line above it. The mirror of storyMoreBelow. A card at its top (or one that fits) has nothing above.
+ */
+export function storyMoreAbove(contentHeight: number, pageHeight: number, scrolled: number): boolean {
+  return storyOverflows(contentHeight, pageHeight) && scrolled > STORY_END_SLACK;
 }
 
 /** Whether to show the cue that more of the card is below: it overflows and has not been scrolled to its end. */

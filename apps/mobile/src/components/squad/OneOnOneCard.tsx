@@ -1,6 +1,6 @@
 import { t } from "@/lib/i18n";
 import type { OneOnOne } from "@4core/api";
-import { awardLine, headToHead, inviteTimeLeft, oneOnOneMetric, oneOnOneStage, oneOnOneTimeLeft, resultTitle, type OneOnOneStage } from "@4core/core/one-on-one";
+import { awardLine, headToHead, headToHeadLayout, inviteTimeLeft, oneOnOneMetric, oneOnOneStage, oneOnOneTimeLeft, resultTitle, type OneOnOneStage } from "@4core/core/one-on-one";
 import { ukDate } from "@4core/core/time-zones";
 import { router } from "expo-router";
 import { ArrowUp, Share2, Swords, Trophy } from "lucide-react-native";
@@ -86,15 +86,16 @@ export function OneOnOneCard({ item: x }: { item: OneOnOne }) {
 
 /**
  * Both names and both scores, side by side. While it runs the leader is marked "Ahead"; once settled the winner is
- * marked "Won" (`headToHead` in core). Stacked at accessibility text sizes.
+ * marked "Won" (`headToHead` in core). Stacked at accessibility text sizes (`headToHeadLayout`).
+ *
+ * The layout follows the text size while the screen is open: every flex value is set in both layouts, so going from
+ * stacked back to side by side leaves no stale basis, and each tile is keyed by the text size, so a score fitted to its
+ * width measures again. Nothing has a fixed height.
  */
 function HeadToHead({ item: x, stage }: { item: OneOnOne; stage: OneOnOneStage }) {
   const c = useColours();
-  const fontScale = useWindowDimensions().fontScale;
-  const stacked = fontScale >= 1.6;
+  const { stacked, icon, fit } = headToHeadLayout(useWindowDimensions().fontScale);
   const shown = headToHead(stage, x.metric, x.myScore, x.theirScore, x.them.firstName);
-  // The mark grows with the caption beside it.
-  const icon = Math.round(14 * Math.min(fontScale, 2));
   const sides = [
     { key: "me", name: t("screens:squad.oneOnOneCard.you"), path: null as string | null, score: x.myScore, mark: shown.me },
     { key: "them", name: x.them.firstName, path: x.them.avatarPath, score: x.theirScore, mark: shown.them },
@@ -102,7 +103,7 @@ function HeadToHead({ item: x, stage }: { item: OneOnOne; stage: OneOnOneStage }
   return (
     <View accessible accessibilityLabel={shown.spoken} style={{ flexDirection: stacked ? "column" : "row", gap: space.sm }}>
       {sides.map((s) => (
-        <View key={s.key} style={{ flex: stacked ? undefined : 1, minWidth: 0, backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.md, gap: space.xs, alignItems: "center", borderWidth: 2, borderColor: s.mark ? c.accentMark : c.surface2 }}>
+        <View key={`${s.key}-${fit}`} style={{ flexGrow: stacked ? 0 : 1, flexShrink: stacked ? 0 : 1, flexBasis: stacked ? "auto" : 0, minWidth: 0, backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.md, gap: space.xs, alignItems: "center", borderWidth: 2, borderColor: s.mark ? c.accentMark : c.surface2 }}>
           {s.key === "them" ? <Avatar name={s.name} path={s.path} size={32} /> : <MeDot />}
           <Text variant="label" tone={s.mark ? "accent" : "muted"} numberOfLines={1}>{s.name}</Text>
           <Text variant="display" style={{ fontVariant: ["tabular-nums"] }} numberOfLines={1} adjustsFontSizeToFit>{s.score.toLocaleString(locale())}</Text>
@@ -122,5 +123,6 @@ function HeadToHead({ item: x, stage }: { item: OneOnOne; stage: OneOnOneStage }
 
 function MeDot() {
   const c = useColours();
-  return <View style={{ width: 32, height: 32, borderRadius: radius.pill, backgroundColor: c.accent, alignItems: "center", justifyContent: "center" }}><Text variant="label" tone="onAccent" maxFontSizeMultiplier={1.2}>{t("screens:squad.oneOnOneCard.me")}</Text></View>;
+  // At least 32 pt round, and wider or taller if "Me" ever needs it.
+  return <View style={{ minWidth: 32, minHeight: 32, paddingHorizontal: space.xs, borderRadius: radius.pill, backgroundColor: c.accent, alignItems: "center", justifyContent: "center" }}><Text variant="label" tone="onAccent" maxFontSizeMultiplier={1.2}>{t("screens:squad.oneOnOneCard.me")}</Text></View>;
 }
