@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 08:24 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 08:27 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,19 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 08:27 UTC: two UX re-stamps PASS; both code re-stamps still running.** **#125 at `f65e513`**
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7985438607), from code only, nothing
+  seen on screen at this head): flag off shows nothing different from main; which day the food went to is clear in
+  each path; decision 13: the reviewer would hide the streak line while “Adding to today” shows. Not blocking: add
+  toasts do not name yesterday while removals do; “It’s still logged.” would be plainer after midnight. **#127 at
+  `1271383`** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/127#issuecomment-7985446239), on the SE
+  preview, light, dark and largest text, all 11 skills): the countdown helps; three word fixes before the flag
+  goes on (“Time going” is not plain English; the GPS line says “Record run” on ride and walk days; “calls each
+  switch” on the Spoken splits row). **For you:** a session under a minute, logged as 5 min, now completes a
+  planned Intervals day; the reviewer suggests counting it only if half the rounds are done. Its view on the open
+  decisions: “4 rounds” for “4 sets” as its own small PR; the timer tile straight after Start workout on an
+  intervals day; yes to a small first-intervals card. The word fixes go to the builder with the code re-stamp’s
+  findings in one round.
 - **23 Dec 08:24 UTC: #125 Fuel past day is back in step with main at `f65e513`** (merge commit of `9061d66` and main
   `af8fa7c`; CI passed, mergeable, flag still off; builder: 4,610 tests). Ten files differ from git’s own merge:
   the four conflicted ones plus six the resolution needed. What was decided where past-day logging meets #124’s
