@@ -4,7 +4,7 @@
 // last: a session 8 x 1 min hard, 30 sec rest, at that point. finished: done, no heart rate (nothing about zones
 // shows). zones: done, with made-up heart rate zones. nozones: finished early, no heart rate. youth: the setup as a
 // 16 year old, held to 60 minutes. Every button is inert or goes back; nothing is saved.
-import { INTERVAL_DEFAULTS, intervalAt, zoneRows, type IntervalSetup, type IntervalSummary } from "@4core/core/intervals";
+import { clampSetup, INTERVAL_DEFAULTS, intervalAt, zoneRows, type IntervalSetup, type IntervalSummary } from "@4core/core/intervals";
 import { t } from "@/lib/i18n";
 import { Redirect, router, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -21,7 +21,6 @@ const EARLY: IntervalSummary = { roundsDone: 5, rounds: 8, workSec: 312, totalSe
 
 export default function IntervalsPreview() {
   const { view = "setup" } = useLocalSearchParams<{ view?: View }>();
-  const [setup, setSetup] = useState<IntervalSetup>(view === "plan" ? { workSec: 120, restSec: 90, rounds: 5 } : view === "youth" ? { workSec: 240, restSec: 120, rounds: 10 } : S);
   if (!__DEV__) return <Redirect href="/" />;
   const back = () => router.back();
   const none = () => undefined;
@@ -43,17 +42,7 @@ export default function IntervalsPreview() {
       case "nozones":
         return <IntervalsFinish summary={EARLY} zones={zoneRows({ heartRateZones: [] })} onSave={back} onClose={back} />;
       default:
-        return (
-          <IntervalsSetup
-            setup={setup}
-            age={view === "youth" ? 16 : 30}
-            planTitle={title ?? null}
-            hint={view === "setup"}
-            onHintSeen={none}
-            onChange={setSetup}
-            onStart={back}
-          />
-        );
+        return <SetupPreview key={view} view={view} title={title ?? null} />;
     }
   })();
   return (
@@ -62,4 +51,11 @@ export default function IntervalsPreview() {
       {body}
     </>
   );
+}
+
+/** Its own component, keyed on the view, so each view starts from its own numbers. */
+function SetupPreview({ view, title }: { view: View; title: string | null }) {
+  const [setup, setSetup] = useState<IntervalSetup>(view === "plan" ? { workSec: 120, restSec: 90, rounds: 5 } : view === "youth" ? { workSec: 240, restSec: 120, rounds: 14 } : S);
+  const age = view === "youth" ? 16 : 30;
+  return <IntervalsSetup setup={clampSetup(setup, age)} age={age} planTitle={title} hint={view === "setup"} onHintSeen={() => undefined} onChange={setSetup} onStart={() => router.back()} />;
 }

@@ -39,28 +39,26 @@ export function IntervalsSetup({ setup, age, planTitle, hint, onHintSeen, onChan
         <Text tone="muted">{planTitle ? t("intervals:setup.fromPlan", { title: planTitle }) : t("intervals:setup.intro")}</Text>
         {hint ? (
           <Card style={{ gap: space.sm, backgroundColor: c.accentSoft }}>
-            <Text variant="subheading">{t("intervals:setup.hintTitle")}</Text>
+            <Text variant="subheading" tone="accent">{t("intervals:setup.hintTitle")}</Text>
             <Text>{t("intervals:setup.hintBody")}</Text>
-            <Button label={t("intervals:setup.hintDismiss")} variant="ghost" onPress={onHintSeen} style={{ alignSelf: "flex-start" }} />
+            <Button label={t("intervals:setup.hintDismiss")} variant="secondary" onPress={onHintSeen} style={{ alignSelf: "flex-start", paddingHorizontal: space.xl }} />
           </Card>
         ) : null}
-        <View style={{ gap: space.md }}>
-          {rows.map((r) => (
-            <Card key={r.part} style={{ gap: space.sm }}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: space.md, flexWrap: "wrap" }}>
-                <View style={{ flex: 1, minWidth: 140, gap: space.xxs }}>
-                  <Text variant="subheading">{r.label}</Text>
-                  <Text variant="caption" tone="muted">{r.detail}</Text>
-                </View>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-                  <IconButton icon={<Minus size={20} color={c.text} />} label={t("intervals:setup.less", { part: r.label })} disabled={!r.downOk} onPress={() => nudge(r.part, -1)} />
-                  <Text variant="data" align="center" accessibilityLiveRegion="polite" style={{ minWidth: 96, fontSize: 18 }}>{r.value}</Text>
-                  <IconButton icon={<Plus size={20} color={c.text} />} label={t("intervals:setup.more", { part: r.label })} disabled={!canNudgeUp(setup, r.part, age)} onPress={() => nudge(r.part, 1)} />
-                </View>
+        <Card style={{ gap: 0, paddingVertical: space.xs }}>
+          {rows.map((r, i) => (
+            <View key={r.part} style={{ flexDirection: "row", alignItems: "center", gap: space.sm, flexWrap: "wrap", paddingVertical: space.md, borderTopWidth: i ? 1 : 0, borderTopColor: c.border }}>
+              <View style={{ flex: 1, minWidth: 104, gap: space.xxs }}>
+                <Text variant="subheading">{r.label}</Text>
+                <Text variant="caption" tone="muted">{r.detail}</Text>
               </View>
-            </Card>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs, marginStart: "auto" }}>
+                <IconButton icon={<Minus size={20} color={c.text} />} label={t("intervals:setup.less", { part: r.label })} disabled={!r.downOk} onPress={() => nudge(r.part, -1)} />
+                <Text variant="data" align="center" accessibilityLiveRegion="polite" style={{ minWidth: 76 }}>{r.value}</Text>
+                <IconButton icon={<Plus size={20} color={c.text} />} label={t("intervals:setup.more", { part: r.label })} disabled={!canNudgeUp(setup, r.part, age)} onPress={() => nudge(r.part, 1)} />
+              </View>
+            </View>
           ))}
-        </View>
+        </Card>
         <View style={{ gap: space.xs }}>
           <Text variant="bodyStrong">{setupLine(setup)}</Text>
           {age < 18 ? <Text variant="caption" tone="muted">{t("intervals:setup.youthCap")}</Text> : null}
