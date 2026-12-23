@@ -3,13 +3,12 @@
 // still suggests weights and progression for every exercise (workout-session.ts prefillSets). Pure.
 import { t, weekdayName } from "./i18n.ts";
 import { isYouth } from "./body-metrics.ts";
-import { exerciseById, type Exercise } from "./exercises.ts";
+import { exerciseById, type Exercise, type MuscleZone } from "./exercises.ts";
 import { plannedCardioTarget } from "./gps-run.ts";
 import { YOUTH_MAX_MINUTES, YOUTH_MAX_RPE, YOUTH_MIN_PLAN_REPS } from "./plan-engine.ts";
 import type { ExerciseTemplate, Programme, ProgrammeDay } from "./programmes.ts";
 import { estimateSessionMinutes } from "./training-plan.ts";
 import { countsReps, repRange, rirFor, targetEffortOf, targetRirOf, targetText } from "./workout-session.ts";
-import { sessionFocus } from "./week-schedule.ts";
 
 export const WEEKDAY_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 export const MAX_PLAN_EXERCISES = 12;
@@ -103,13 +102,16 @@ export type EditorChecks = {
   limits: (e: Pick<ExerciseTemplate, "id" | "name">) => ExerciseLimits;
 };
 
-export function editorChecks(p: Programme, age: number | null): EditorChecks {
+/**
+ * `opened` is the plan as the editor opened it: Worth a look then shows only what the member’s changes caused. It has
+ * no default, so a caller says what it compares with; null shows every warning, as before.
+ */
+export function editorChecks(p: Programme, age: number | null, opened: Programme | null): EditorChecks {
   return {
     ageKnown: age !== null,
     errors: planErrors(p, age),
     youthErrors: youthPlanErrors(p, age),
-    // Each sentence once: two copies of a session (plan-editor-extras.ts) can make planWarnings say one twice.
-    warnings: [...new Set(planWarnings(p, age))],
+    warnings: planWarnings(p, age, opened ?? null),
     session: (day) => sessionLine(day, age),
     limits: (e) => exerciseLimits(e, age),
   };
@@ -292,40 +294,99 @@ export function planErrors(p: Programme, age: number | null = null): string[] {
   return [...errors, ...youthPlanErrors(p, age)];
 }
 
-/**
- * Signs a plan may be unbalanced. Shown as advice; saving is never blocked. Under 18 a long session is an error
- * (youthPlanErrors), so the 90-minute advice is left out for them.
- */
-export function planWarnings(p: Programme, age: number | null = null): string[] {
-  const warnings: string[] = [];
+// ---------------------------------------------------------------- Worth a look
+// Advice, never a block. The editor shows only what the member’s own changes caused: a warning shows when it is true
+// of the plan as edited and was not true of the plan as it opened. So a plan the coach made, or one of the member’s
+// own, opens with none, and a plan built from empty (nothing to compare with) shows every one. Warnings are compared
+// by what they are about (their kind, days and muscle), never by their words, so renaming a session or a change of
+// wording never makes an old one look new; moving a pair onto other days does.
+
+/** The muscles a neighbouring-days warning names, in everyday words. Core, calves and forearms are left out. */
+const MUSCLE_GROUP: Partial<Record<MuscleZone, MuscleWord>> = {
+  quads: "legs", hamstrings: "legs", glutes: "glutes", chest: "chest", upper_back: "back", lats: "back", lower_back: "back",
+  front_delts: "shoulders", side_delts: "shoulders", rear_delts: "shoulders", biceps: "arms", triceps: "arms",
+};
+type MuscleWord = "legs" | "glutes" | "chest" | "back" | "shoulders" | "arms";
+const MUSCLE_WORDS: readonly MuscleWord[] = ["legs", "glutes", "chest", "back", "shoulders", "arms"];
+const MUSCLE_TEXT: Record<MuscleWord, () => string> = {
+  legs: () => t("plan:planEditor.muscleLegs"), glutes: () => t("plan:planEditor.muscleGlutes"), chest: () => t("plan:planEditor.muscleChest"),
+  back: () => t("plan:planEditor.muscleBack"), shoulders: () => t("plan:planEditor.muscleShoulders"), arms: () => t("plan:planEditor.muscleArms"),
+};
+/** Sets on one muscle, in one session, that count as training it: a member’s one added lift is 3. */
+export const NEIGHBOUR_MIN_SETS = 3;
+
+/** Sets each main muscle gets from lifts in a session: lifts counted in reps, not conditioning, carries or timed work. */
+function liftSetsByMuscle(day: Pick<ProgrammeDay, "exercises">): Map<MuscleZone, number> {
+  const sets = new Map<MuscleZone, number>();
+  for (const e of day.exercises) {
+    const ex = exerciseById(e.id);
+    if (!ex || ex.type !== "strength" || ex.event || !countsReps(e.id, e.name)) continue;
+    for (const z of ex.primaryMuscles) if (MUSCLE_GROUP[z]) sets.set(z, (sets.get(z) ?? 0) + e.sets);
+  }
+  return sets;
+}
+
+/** One thing worth a look, with the key it is compared by. A neighbours one carries one key per muscle word. */
+type Finding = { keys: string[]; text: (keys: Set<string>) => string };
+
+function findings(p: Programme, age: number | null): Finding[] {
+  const out: Finding[] = [];
+  const plain = (key: string, text: string) => out.push({ keys: [key], text: () => text });
   const all = p.days.flatMap((d) => d.exercises.map((e) => ({ e, ex: exerciseById(e.id) })));
-  if (!all.length) return warnings;
+  if (!all.length) return out;
   const setsFor = (test: (ex: Exercise) => boolean) => all.reduce((n, { e, ex }) => n + (ex && test(ex) ? e.sets : 0), 0);
   const push = setsFor((ex) => ex.movementPattern === "push");
   const pull = setsFor((ex) => ex.movementPattern === "pull");
   const legs = setsFor((ex) => ex.movementPattern === "squat" || ex.movementPattern === "hinge" || ex.movementPattern === "lunge");
   const hinge = setsFor((ex) => ex.movementPattern === "hinge" || ex.primaryMuscles.includes("hamstrings"));
-  if (pull === 0 && push > 0) warnings.push(t("plan:planEditor.noPullingWorkAddA"));
-  if (push === 0 && pull > 0) warnings.push(t("plan:planEditor.noPushingWorkAddA"));
-  if (push > 0 && pull > 0 && push > pull * 2) warnings.push(t("plan:planEditor.muchMorePushingThanPulling"));
-  if (pull > 0 && push > 0 && pull > push * 2) warnings.push(t("plan:planEditor.muchMorePullingThanPushing"));
-  if (legs === 0) warnings.push(t("plan:planEditor.noLegWorkAddA"));
-  else if (hinge === 0) warnings.push(t("plan:planEditor.nothingForYourHamstringsAdd"));
-  const ordered = [...p.days].sort((a, b) => weekdayOf(a) - weekdayOf(b));
-  for (let i = 1; i < ordered.length; i++) {
-    const a = ordered[i - 1]!;
-    const b = ordered[i]!;
-    const fa = sessionFocus(a);
-    const fb = sessionFocus(b);
-    if (weekdayOf(b) - weekdayOf(a) === 1 && fa === fb && fa !== "cardio" && a.exercises.length && b.exercises.length) {
-      warnings.push(t("plan:planEditor.andTrainTheSameMuscles", { title: a.title, title2: b.title }));
-    }
+  if (pull === 0 && push > 0) plain("no-pull", t("plan:planEditor.noPullingWorkAddA"));
+  if (push === 0 && pull > 0) plain("no-push", t("plan:planEditor.noPushingWorkAddA"));
+  if (push > 0 && pull > 0 && push > pull * 2) plain("more-push", t("plan:planEditor.muchMorePushingThanPulling"));
+  if (pull > 0 && push > 0 && pull > push * 2) plain("more-pull", t("plan:planEditor.muchMorePullingThanPushing"));
+  if (legs === 0) plain("no-legs", t("plan:planEditor.noLegWorkAddA"));
+  else if (hinge === 0) plain("no-hamstrings", t("plan:planEditor.nothingForYourHamstringsAdd"));
+  // Neighbouring days: the same main muscle gets NEIGHBOUR_MIN_SETS or more sets from lifts on both. Sunday and the
+  // next Monday are neighbours too, whichever day the member’s week starts on.
+  const byDay = new Map<number, Map<MuscleZone, number>>();
+  for (const d of p.days) {
+    const sets = liftSetsByMuscle(d);
+    const had = byDay.get(weekdayOf(d));
+    if (had) for (const [z, n] of sets) had.set(z, (had.get(z) ?? 0) + n);
+    else byDay.set(weekdayOf(d), sets);
   }
+  for (let day = 1; day <= 7; day++) {
+    const day2 = day === 7 ? 1 : day + 1;
+    const a = byDay.get(day);
+    const b = byDay.get(day2);
+    if (!a || !b || day === day2) continue;
+    const words = MUSCLE_WORDS.filter((w) => [...a].some(([z, n]) => MUSCLE_GROUP[z] === w && n >= NEIGHBOUR_MIN_SETS && (b.get(z) ?? 0) >= NEIGHBOUR_MIN_SETS));
+    if (!words.length) continue;
+    const key = (w: MuscleWord) => `neighbours:${day}:${day2}:${w}`;
+    out.push({
+      keys: words.map(key),
+      text: (shown) => t("plan:planEditor.bothTrainYour", { day: weekdayName(day), day2: weekdayName(day2), muscles: nameList(words.filter((w) => shown.has(key(w))).map((w) => MUSCLE_TEXT[w]())) }),
+    });
+  }
+  // Under 18 a long session is an error (youthPlanErrors), so the 90-minute advice is left out for them.
   for (const d of youthPlan(age) ? [] : p.days) {
     const min = estimateSessionMinutes(d.exercises);
-    if (min > 90) warnings.push(t("plan:planEditor.runsAboutMinMostSessions", { title: d.title, min }));
+    if (min > 90) plain(`long:${weekdayOf(d)}`, t("plan:planEditor.runsAboutMinMostSessions", { title: d.title, min }));
   }
-  return warnings;
+  return out;
+}
+
+/**
+ * What “Worth a look” shows, each once. With `opened` (the plan as the editor opened it), only what is true now and
+ * was not true then; with null, everything, as for a plan built from empty.
+ */
+export function planWarnings(p: Programme, age: number | null = null, opened: Programme | null = null): string[] {
+  const before = new Set(opened ? findings(opened, age).flatMap((f) => f.keys) : []);
+  const shown: string[] = [];
+  for (const f of findings(p, age)) {
+    const fresh = new Set(f.keys.filter((k) => !before.has(k)));
+    if (fresh.size) shown.push(f.text(fresh));
+  }
+  return [...new Set(shown)];
 }
 
 /** "3 sets · 8-12 reps · 90 s rest · 2 RIR". The editor sets RIR itself, so it always shows it. */

@@ -51,7 +51,8 @@ export function copyBlock(p: Programme, dayId: string, age: number | null | unde
   if (!day) return t("planExtras:copy.gone");
   if (day.exercises.length === 0) return t("planExtras:copy.empty");
   const cautious = age ?? 0;
-  const youth = editorChecks({ ...p, days: [day] }, cautious).youthErrors;
+  // Only the errors are used, which do not depend on the plan as it opened (that is for Worth a look), so null.
+  const youth = editorChecks({ ...p, days: [day] }, cautious, null).youthErrors;
   if (!youth.length) return null;
   if (age === null || age === undefined) return t("planExtras:copy.waitAge");
   if (sessionTooLong(day, cautious)) return t("planExtras:copy.youthLong", { max: YOUTH_MAX_MINUTES, session: sessionName(p, dayId) });

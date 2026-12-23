@@ -230,19 +230,24 @@ describe("copy a session to another day", () => {
     expect(copyDay(plan(), plan().days[0].id, 2, null).ok).toBe(true);
   });
 
-  it("copied onto two days in a row, the editor's back-to-back sentence comes more than once (it shows each once)", () => {
-    const p = coachPlan();
-    const wed = p.days[1];
-    let q = copyDay(p, wed.id, 4, 30).programme;
-    q = copyDay(q, wed.id, 5, 30).programme;
-    const w = planWarnings(q);
-    expect(w.length).toBe(3);
-    expect(new Set(w).size).toBe(1);
-    // The editor shows what editorChecks gives: each sentence once, in the order planWarnings says them, at any age.
-    for (const age of [30, 16, null]) expect(editorChecks(q, age).warnings).toEqual([...new Set(planWarnings(q, age))]);
-    expect(editorChecks(q, 30).warnings).toEqual([w[0]]);
-    // A plan with no repeat is unchanged.
-    expect(editorChecks(p, 30).warnings).toEqual(planWarnings(p, 30));
+  it("a copy onto a neighbouring day shows the editor’s “both train your” line, naming the days, each once", () => {
+    for (const age of [30, 16]) {
+      const p = coachPlan(age);
+      const wed = p.days[1];
+      // The coach’s plan as it opened: nothing worth a look.
+      expect(editorChecks(p, age, p).warnings).toEqual([]);
+      let q = copyDay(p, wed.id, 4, age).programme;
+      const one = editorChecks(q, age, p).warnings;
+      expect(one).toHaveLength(1);
+      expect(one[0]).toStartWith("Wednesday and Thursday both train your ");
+      expect(one[0]).toEndWith("Leave a day between them if you can.");
+      // Onto two days in a row: one line for each pair of days, never the same line twice.
+      q = copyDay(q, wed.id, 5, age).programme;
+      const w = editorChecks(q, age, p).warnings;
+      expect(w.map((x) => x.split(" both ")[0])).toEqual(["Wednesday and Thursday", "Thursday and Friday", "Friday and Saturday"]);
+      expect(new Set(w).size).toBe(w.length);
+      expect(planWarnings(q, age)).toEqual(w);
+    }
   });
 
   it("saves the way the editor saves: finalisePlan works the copy's time and load out", () => {

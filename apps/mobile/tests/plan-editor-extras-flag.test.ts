@@ -105,12 +105,16 @@ describe("a copy changes the draft only when it is made", () => {
   });
 });
 
-test("the editor's warnings line is main's (after #143); the checks give each sentence once, so keys are safe", () => {
+test("the editor's warnings line is main's; core gives each sentence once, so keys are safe", () => {
   const editor = src("app/plan/edit.tsx");
   expect(editor).toContain("const warnings = checks?.warnings ?? [];");
   expect(editor).toContain("{warnings.map((w) => <Text key={w}>{w}</Text>)}");
-  // The once-only rule is in core (editorChecks), tested in packages/core/tests/plan-editor-extras.test.mjs.
-  expect(readFileSync(join(SRC, "..", "..", "..", "packages", "core", "src", "plan-editor.ts"), "utf8")).toContain("warnings: [...new Set(planWarnings(p, age))],");
+  // Main's own rule since #148 (planWarnings returns each sentence once); this branch adds no second dedupe.
+  const core = readFileSync(join(SRC, "..", "..", "..", "packages", "core", "src", "plan-editor.ts"), "utf8");
+  expect(core).toContain("warnings: planWarnings(p, age, opened ?? null),");
+  expect(core).toContain("return [...new Set(shown)];");
+  // main's opened line sits beside the extras prop.
+  expect(editor).toContain("editorChecks(prog, age, opened)");
 });
 
 test("the editor reaches the extras only through the flagged pieces, once each, with its own age and scroll view", () => {

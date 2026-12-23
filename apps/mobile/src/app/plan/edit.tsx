@@ -47,7 +47,9 @@ export default function PlanEditorScreen() {
   // The under-18 limits (plan-editor.ts). Null until the profile is read: the editor shows what it did before, and
   // Save waits for the profile (saveCheck), so an under 18 never saves a plan the limits were not checked on.
   const age = profile.data ? ageOn(profile.data.date_of_birth, Date.now()) : null;
-  const checks = useMemo(() => (prog ? editorChecks(prog, age) : null), [prog, age]);
+  // Worth a look shows only what the member’s own changes caused, compared with the plan as it opened.
+  const opened = draft?.kind === "plan" ? draft.opened : null;
+  const checks = useMemo(() => (prog ? editorChecks(prog, age, opened) : null), [prog, age, opened]);
   const errors = checks?.errors ?? [];
   const warnings = checks?.warnings ?? [];
   const showReasons = checks ? reasonsShown(checks, tried) : false;

@@ -364,6 +364,122 @@
         "Move slowly through each position.",
         "Breathe out as you ease in.",
         "Nothing should hurt."
+      ],
+      "mistakes": [
+        "Bouncing to go further.",
+        "Holding your breath."
+      ]
+    },
+    "worlds-greatest-stretch": {
+      "cues": [
+        "Start in a long lunge, right foot forward, both hands on the floor inside your front foot.",
+        "Drop your right elbow towards the floor, then reach that arm up to the ceiling and look at your hand.",
+        "You should feel it in your hips, the backs of your legs and your upper back. Swap sides."
+      ],
+      "mistakes": [
+        "Rushing from one side to the other.",
+        "Holding your breath."
+      ]
+    },
+    "cat-cow": {
+      "cues": [
+        "Start on your hands and knees, hands under your shoulders, knees under your hips.",
+        "Breathe in as you let your tummy drop and lift your head. Breathe out as you round your back up like a cat.",
+        "You should feel your whole back loosen. Go slowly, one breath each way."
+      ],
+      "mistakes": [
+        "Moving fast without breathing.",
+        "Bending your elbows instead of moving your back."
+      ]
+    },
+    "90-90-hip-switch": {
+      "cues": [
+        "Sit on the floor, knees bent, feet flat and wider than your hips, hands on the floor behind you.",
+        "Let both knees drop to one side, so each leg makes an L shape. Lift them and drop them to the other side.",
+        "You should feel it in your hips and the sides of your bottom. Go only as far as feels easy."
+      ],
+      "mistakes": [
+        "Forcing your knees down to the floor.",
+        "Swinging fast from side to side."
+      ]
+    },
+    "couch-stretch": {
+      "cues": [
+        "You need a sofa or a wall. Kneel with your back to it, a cushion under your knees.",
+        "Slide one foot up the sofa or wall behind you, then step the other foot forward into a lunge.",
+        "Lift your chest and squeeze your bottom. You should feel it along the front of the thigh on the leg behind you. Swap sides.",
+        "Ease off if your knee hurts."
+      ],
+      "mistakes": [
+        "Arching your lower back to sit up taller.",
+        "Going straight to the deepest position."
+      ]
+    },
+    "thoracic-open-book": {
+      "cues": [
+        "Lie on your side, knees bent up to hip height, arms straight out in front, palms together.",
+        "Keep your knees together and slowly lift your top arm up and over to the other side, like opening a book. Watch your hand.",
+        "You should feel it across your chest and the middle of your back. Close the book slowly. Swap sides halfway."
+      ],
+      "mistakes": [
+        "Letting your knees come apart.",
+        "Forcing your arm down to the floor."
+      ]
+    },
+    "band-shoulder-dislocate": {
+      "cues": [
+        "You need a light exercise band. Stand tall and hold it in front of your hips, hands wide apart.",
+        "Keep your arms straight and lift the band up over your head and down behind you, then bring it back.",
+        "You should feel it across your chest and the front of your shoulders. If it pinches, hold the band wider."
+      ],
+      "mistakes": [
+        "Bending your elbows to get it over.",
+        "Holding the band too narrow at first."
+      ]
+    },
+    "ankle-knee-to-wall": {
+      "cues": [
+        "You need a wall. Stand facing it in a short lunge, front toes a hand’s width from the wall.",
+        "Keep your front heel down and push your knee forward to touch the wall, then back.",
+        "You should feel it in your ankle and the back of your lower leg. Swap sides."
+      ],
+      "mistakes": [
+        "Letting your heel lift.",
+        "Letting your knee fall inwards."
+      ]
+    },
+    "pigeon-stretch": {
+      "cues": [
+        "Start on your hands and knees. Bring your right knee forward behind your right hand, shin across in front of you.",
+        "Slide your left leg straight back and lower your hips. Stay up on your hands or rest on your forearms.",
+        "You should feel it deep in your right hip and bottom. Swap sides.",
+        "Ease off if your knee hurts. A cushion under your hip helps."
+      ],
+      "mistakes": [
+        "Twisting your hips to one side.",
+        "Sinking lower than feels comfortable."
+      ]
+    },
+    "downward-dog": {
+      "cues": [
+        "Start on your hands and knees, hands a little in front of your shoulders.",
+        "Tuck your toes, push the floor away and lift your hips up and back, so your body makes an upside-down V.",
+        "You should feel it in your calves and the backs of your legs. Bend your knees as much as you need."
+      ],
+      "mistakes": [
+        "Rounding your back to get your heels down.",
+        "Shrugging your shoulders up to your ears."
+      ]
+    },
+    "childs-pose-lat": {
+      "cues": [
+        "Kneel on the floor, big toes together, knees apart.",
+        "Sit back towards your heels and walk your hands forward until your arms are long and your forehead rests on the floor.",
+        "You should feel it along the sides of your back and under your arms. Walk both hands to one side to stretch the other side more."
+      ],
+      "mistakes": [
+        "Lifting your hips off your heels.",
+        "Holding your breath."
       ]
     },
     "sport-boxing": {
