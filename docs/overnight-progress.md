@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 16:15 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 16:22 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,16 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 16:22 UTC: hourly check. CI FAILED on #143 at `5cdd06f` (one slow test); its builder is fixing it.**
+  - Exercise-images session: idle (last active 10:49 UTC), no render process, worktree unchanged. Animation
+    agent still held, as at 12:22 UTC. No new PR from another session. Main `6e3171d`. Meshy credits used
+    by the lead: 0. Builds this month: 29, none started.
+  - #143: CI `test` failed, 4,766 pass and 1 fail. The failing test is the PR’s own “every plan the engine
+    makes for a 16 or 17 year old passes the editor’s checks”, at 6,437 ms on the CI machine: most likely
+    bun’s 5 second limit, not a wrong result. The builder is to confirm that from the log, then make the
+    test fast (not only patient) and push a test-only commit. The reviews running at `5cdd06f` carry on.
+  - Lanes: none free. Running: #143 code review, #143 UX review and #140 UX re-stamp (the #140 re-stamp
+    holds the simulator and stack locks since 16:12 UTC), #142 fix round 1, the #143 test fix.
 - **23 Dec 16:15 UTC: the under-18 plan editor fix is PR #143 at `5cdd06f`; code and UX reviews started.**
   - [#143](https://github.com/yusuf4core/core-drive-pal/pull/143) “Plan editor keeps the under-18 rules
     (small)”, no flag. For an under 18: a session over 60 minutes cannot be saved (`YOUTH_MAX_MINUTES`,
