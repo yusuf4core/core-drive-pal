@@ -4,14 +4,15 @@
 import { parseGroupCode } from "./groups.ts";
 import { parseFriendCode } from "./squad.ts";
 
-export type DeepLink = { kind: "group"; code: string } | { kind: "invite"; code: string } | { kind: "post"; id: string };
+export type DeepLink = { kind: "group"; code: string } | { kind: "invite"; code: string } | { kind: "post"; id: string } | { kind: "collection"; id: string };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Reads https://app.4corefuel.com/group/<code>, fourcore://group/<code> and /group/<code> (and the same for invite),
  * and a post as https://app.4corefuel.com/post/<id>, fourcore://post/<id>, /squad/post/<id> or /post/<id>. Anything
- * else is null and left to the router.
+ * else is null and left to the router. A collection, fourcore://collections/<id> or /collections/<id>, is read too; the
+ * app keeps it only while collections are switched on.
  */
 export function parseDeepLink(raw: string): DeepLink | null {
   const path = raw
@@ -29,6 +30,10 @@ export function parseDeepLink(raw: string): DeepLink | null {
     const code = parseFriendCode(decodeURIComponent(parts[1]!));
     return code ? { kind: "invite", code } : null;
   }
+  if (parts.length === 2 && parts[0] === "collections") {
+    const slug = decodeURIComponent(parts[1]!).toLowerCase();
+    return /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) ? { kind: "collection", id: slug } : null;
+  }
   const id = parts.length === 3 && parts[0] === "squad" && parts[1] === "post" ? parts[2] : parts.length === 2 && parts[0] === "post" ? parts[1] : null;
   return id && UUID.test(id) ? { kind: "post", id: id.toLowerCase() } : null;
 }
@@ -36,8 +41,9 @@ export function parseDeepLink(raw: string): DeepLink | null {
 /** The link to a Squad post. Without the app the page says only to open 4Core: posts are private to friends. */
 export const postLink = (id: string) => `https://app.4corefuel.com/post/${id.toLowerCase()}`;
 
-/** Where a link opens, over the Squad tab: the route and its params. */
+/** Where a link opens, over its tab (`deepLinkBase`): the route and its params. */
 export type DeepLinkRoute =
+  | { pathname: "/collections/[id]"; params: { id: string } }
   | { pathname: "/squad/group/join"; params: { code: string } }
   | { pathname: "/squad/add"; params: { code: string } }
   | { pathname: "/squad/post/[id]"; params: { id: string } };
@@ -49,5 +55,12 @@ export function deepLinkRoute(link: DeepLink): DeepLinkRoute {
       return { pathname: "/squad/add", params: { code: link.code } };
     case "post":
       return { pathname: "/squad/post/[id]", params: { id: link.id } };
+    case "collection":
+      return { pathname: "/collections/[id]", params: { id: link.id } };
   }
+}
+
+/** The tab a link opens over, so closing it leaves somewhere to be: Today for a collection, Squad for the rest. */
+export function deepLinkBase(link: DeepLink): "/" | "/squad" {
+  return link.kind === "collection" ? "/" : "/squad";
 }

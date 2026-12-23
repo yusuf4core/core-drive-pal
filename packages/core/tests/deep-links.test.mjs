@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { deepLinkRoute, parseDeepLink, postLink } from "../src/deep-links.ts";
+import { deepLinkBase, deepLinkRoute, parseDeepLink, postLink } from "../src/deep-links.ts";
 
 const POST = "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b";
 
@@ -34,5 +34,23 @@ describe("deep links", () => {
     expect(deepLinkRoute({ kind: "group", code: "ABCD2345" })).toEqual({ pathname: "/squad/group/join", params: { code: "ABCD2345" } });
     expect(deepLinkRoute({ kind: "invite", code: "WXYZ6789" })).toEqual({ pathname: "/squad/add", params: { code: "WXYZ6789" } });
     expect(deepLinkRoute({ kind: "post", id: POST })).toEqual({ pathname: "/squad/post/[id]", params: { id: POST } });
+  });
+});
+
+describe("collection links", () => {
+  test("a collection link is read, and opens over Today so closing it leaves Today", () => {
+    for (const raw of ["fourcore://collections/before-training", "/collections/before-training", "fourcore://collections/Before-Training?x=1"]) {
+      expect(parseDeepLink(raw)).toEqual({ kind: "collection", id: "before-training" });
+    }
+    const link = { kind: "collection", id: "home-dumbbells" };
+    expect(deepLinkRoute(link)).toEqual({ pathname: "/collections/[id]", params: { id: "home-dumbbells" } });
+    expect(deepLinkBase(link)).toBe("/");
+    // The others still open over Squad.
+    expect(deepLinkBase({ kind: "post", id: "x" })).toBe("/squad");
+    expect(deepLinkBase({ kind: "group", code: "ABCD2345" })).toBe("/squad");
+  });
+
+  test("anything else under collections is left to the router", () => {
+    for (const raw of ["fourcore://collections", "/collections/a/b", "/collections/..", "/collections/has space"]) expect(parseDeepLink(raw)).toBe(null);
   });
 });

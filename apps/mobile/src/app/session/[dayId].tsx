@@ -178,7 +178,7 @@ export default function SessionScreen() {
               <Button label={tx("screens:session.dayId.startTimer")} icon={<Play size={18} color={c.onAccent} />} onPress={() => router.push({ pathname: "/timer/[dayId]", params: { dayId: day.id } })} />
               <Button label={tx("screens:session.dayId.logItInstead")} variant="ghost" onPress={() => router.push({ pathname: "/log/session", params: { dayId: day.id } })} />
             </View>
-          ) : cardio ? <Button label={doneId ? tx("screens:session.dayId.viewSession") : tx("screens:session.dayId.logSession")} onPress={() => (doneId ? router.push({ pathname: "/workout/[id]", params: { id: doneId } }) : router.push({ pathname: "/log/session", params: { dayId: day.id } }))} /> : <Button label={resuming ? tx("screens:session.dayId.resumeWorkout") : quick?.stretch ? tx("screens:together.index.startSession") : tx("screens:session.dayId.startWorkout")} icon={<Play size={18} color={c.onAccent} />} onPress={begin} disabled={!detail} />}
+          ) : cardio ? <Button label={doneId ? tx("screens:session.dayId.viewSession") : tx("screens:session.dayId.logSession")} onPress={() => (doneId ? router.push({ pathname: "/workout/[id]", params: { id: doneId } }) : router.push({ pathname: "/log/session", params: { dayId: day.id } }))} /> : <Button label={resuming ? (quick?.stretch ? tx("collections:item.resumeSession") : tx("screens:session.dayId.resumeWorkout")) : quick?.stretch ? tx("screens:together.index.startSession") : tx("screens:session.dayId.startWorkout")} icon={<Play size={18} color={c.onAccent} />} onPress={begin} disabled={!detail} />}
         </View>
     </View>
   );

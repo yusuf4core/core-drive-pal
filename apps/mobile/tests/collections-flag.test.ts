@@ -30,6 +30,8 @@ mock.module("@/ui", () => ({ space: { lg: 16, xxl: 24 }, useColours: () => ({ bg
 
 const { CollectionStrip } = await import("../src/components/collections/CollectionStrip");
 const { default: CollectionScreen } = await import("../src/app/collections/[id]");
+const { redirectSystemPath } = await import("../src/app/+native-intent");
+const { takePendingLink } = await import("../src/lib/pending-link");
 
 describe("with the flag off, the app is main's", () => {
   test("FEATURES.collections is off in the app", () => {
@@ -106,4 +108,23 @@ test("the first-use hint is remembered per member, not per phone, and is not rea
 
 test("a stretch session’s button says Start session, from words already in the language files", () => {
   expect(src("app/session/[dayId].tsx")).toContain('quick?.stretch ? tx("screens:together.index.startSession")');
+});
+
+test("a collection link from closed: flag off goes to its route as before, flag on is kept and opened over Today", () => {
+  takePendingLink();
+  flags.collections = false;
+  expect(redirectSystemPath({ path: "fourcore://collections/before-training", initial: true })).toBe("fourcore://collections/before-training");
+  expect(takePendingLink()).toBe(null);
+  flags.collections = true;
+  expect(redirectSystemPath({ path: "fourcore://collections/before-training", initial: true })).toBe("/");
+  expect(takePendingLink()).toEqual({ kind: "collection", id: "before-training" });
+  // While the app is open, links go straight to their routes, flag or not.
+  expect(redirectSystemPath({ path: "fourcore://collections/before-training", initial: false })).toBe("fourcore://collections/before-training");
+  flags.collections = false;
+  // The root layout opens a kept link over its own tab, so closing a collection leaves Today.
+  expect(src("app/_layout.tsx")).toContain("router.navigate(deepLinkBase(link));");
+});
+
+test("resuming a stretch session says Resume session; every other session keeps main's words", () => {
+  expect(src("app/session/[dayId].tsx")).toContain('resuming ? (quick?.stretch ? tx("collections:item.resumeSession") : tx("screens:session.dayId.resumeWorkout"))');
 });

@@ -11,7 +11,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { NoProfileError } from "@4core/api";
 import { nextSignedInStep } from "@4core/core/onboarding-flow";
-import { deepLinkRoute } from "@4core/core/deep-links";
+import { deepLinkBase, deepLinkRoute } from "@4core/core/deep-links";
 import { ErrorScreen } from "@/components/ErrorScreen";
 import { LaunchCover } from "@/components/LaunchCover";
 import { Celebrations } from "@/components/celebrate/Celebrations";
@@ -174,8 +174,8 @@ function RootStack() {
     const link = takePendingLink();
     if (!link) return;
     crumb("link:open", { kind: link.kind });
-    router.navigate("/squad");
-    // Once Squad is showing beneath it, so closing the screen leaves somewhere to be.
+    router.navigate(deepLinkBase(link));
+    // Once its tab (Squad, or Today for a collection) is showing beneath it, so closing the screen leaves somewhere to be.
     setTimeout(() => router.push(deepLinkRoute(link)), 600);
   }, [pendingLink, onTabs, signedIn, loading, onboarding.ready, updateOnboarding]);
 

@@ -251,17 +251,38 @@ const FOOD_SORT: Record<string, (a: FoodFigures, b: FoodFigures) => number> = {
   before: (a, b) => per100kcal(b.carbs, b.kcal) - per100kcal(a.carbs, a.kcal),
 };
 
-/** A food row: its serving, energy and the figure the collection is about (carbs before training, protein otherwise). */
-function foodItem(food: FoodItem, hidden: boolean, energy: EnergyUnit, figure: "protein" | "carbs"): CollectionItem {
+/** A food row: its serving, energy and the figures the collection is about (carbs before training, protein and carbs
+ * after it, protein for snacks). */
+type FoodFigure = "protein" | "carbs" | "both";
+const FOOD_TEXT: Record<FoodFigure, { detail: string; spoken: string }> = {
+  protein: { detail: "collections:item.food", spoken: "collections:item.foodSpoken" },
+  carbs: { detail: "collections:item.foodCarbs", spoken: "collections:item.foodSpokenCarbs" },
+  both: { detail: "collections:item.foodBoth", spoken: "collections:item.foodSpokenBoth" },
+};
+const FOOD_FIGURE: Record<string, FoodFigure> = { before: "carbs", after: "both" };
+
+/** Where a row's figures are cut: a line breaks only between whole pieces, never before a separator. */
+export const FIGURE_SEPARATOR = " · ";
+const NO_BREAK = "\u00a0";
+/** Keeps each figure ("107 kcal", "27 g carbs") whole and its separator on the line before it. The serving keeps its
+ * own spaces, so a long one can still wrap. */
+export function wholeFigures(detail: string): string {
+  return detail
+    .split(FIGURE_SEPARATOR)
+    .map((piece, i) => (i === 0 ? piece : piece.replace(/ /g, NO_BREAK)))
+    .join(`${NO_BREAK}· `);
+}
+
+function foodItem(food: FoodItem, hidden: boolean, energy: EnergyUnit, figure: FoodFigure): CollectionItem {
   const n = perServing(food);
   const values = { serving: food.servingLabel, energy: formatEnergy(n.kcal, energy), protein: fmtInt(n.protein), carbs: fmtInt(n.carbs) };
-  const carbs = figure === "carbs";
+  const text = FOOD_TEXT[figure];
   return {
     kind: "food",
     key: `food-${food.id}`,
     title: food.name,
-    detail: hidden ? food.servingLabel : t(carbs ? "collections:item.foodCarbs" : "collections:item.food", values),
-    spoken: hidden ? t("collections:item.foodSpokenHidden", { name: food.name, serving: food.servingLabel }) : t(carbs ? "collections:item.foodSpokenCarbs" : "collections:item.foodSpoken", { name: food.name, ...values }),
+    detail: hidden ? food.servingLabel : wholeFigures(t(text.detail, values)),
+    spoken: hidden ? t("collections:item.foodSpokenHidden", { name: food.name, serving: food.servingLabel }) : t(text.spoken, { name: food.name, ...values }),
     food,
   };
 }
@@ -302,7 +323,7 @@ export function collectionPage(id: string | null | undefined, ctx: PageContext, 
       .map((food) => ({ food, n: perServing(food) }))
       .sort((a, b) => sort(a.n, b.n) || a.food.name.localeCompare(b.food.name))
       .slice(0, MAX_ITEMS)
-      .map(({ food }) => foodItem(food, ctx.hidden, ctx.energy, def.source === "before" ? "carbs" : "protein"));
+      .map(({ food }) => foodItem(food, ctx.hidden, ctx.energy, FOOD_FIGURE[def.source] ?? "protein"));
     return { ...base, session: null, items: foods, foot: ctx.hidden ? null : t("collections:screen.foodSource") };
   }
   const ready = sessionFor(def, ctx.age, make);
@@ -365,7 +386,7 @@ export function sameMoveKey(name: string): string {
 /** The order a ready session covers the body in: one move per pattern first, so it is never four chest moves. */
 const SPREAD: readonly MovementPattern[] = ["squat", "push", "pull", "hinge", "core", "lunge", "carry"];
 /** No more than this many moves of one pattern in a ready session. */
-const MAX_PER_PATTERN = 2;
+export const MAX_PER_PATTERN = 2;
 /** Muscle groups a ready session leads with only when nothing bigger fits a pattern. */
 const SMALL_GROUPS: readonly string[] = ["arms", "shoulders"];
 
@@ -383,6 +404,37 @@ function sessionEntry(ex: Exercise): ProgrammeDay["exercises"][number] {
  * no move beyond the card's kit, spread across the body (strength), at least 3 moves, and nothing over 60 minutes for
  * under 18s.
  */
+/** A ready session needs at least this many moves, or it is not offered. */
+export const MIN_SESSION_MOVES = 3;
+
+/**
+ * The moves of a ready session, from candidates in order of preference. Strength: one move per pattern first (a
+ * whole-body one before an arm or shoulder one), then the least-used pattern, never more than `MAX_PER_PATTERN` of one.
+ * Mobility: the first `SESSION_MOVES`.
+ */
+export function pickSessionMoves(candidates: readonly Exercise[], def: Pick<CollectionDef, "moves" | "spread">): Exercise[] {
+  const chosen: Exercise[] = [];
+  const used = (pattern: MovementPattern) => chosen.filter((c) => c.movementPattern === pattern).length;
+  if ((def.moves ?? "strength") === "strength") {
+    const order = def.spread ? [...def.spread, ...SPREAD.filter((p) => !def.spread?.includes(p))] : SPREAD;
+    for (const pattern of order) {
+      if (chosen.length >= SESSION_MOVES) break;
+      const open = candidates.filter((ex) => ex.movementPattern === pattern && !chosen.includes(ex));
+      const pick = open.find((ex) => !SMALL_GROUPS.includes(ex.muscleGroup)) ?? open[0];
+      if (pick) chosen.push(pick);
+    }
+    while (chosen.length < SESSION_MOVES) {
+      const open = candidates.filter((ex) => !chosen.includes(ex) && used(ex.movementPattern) < MAX_PER_PATTERN);
+      const pick = [...open].sort((a, b) => used(a.movementPattern) - used(b.movementPattern) || order.indexOf(a.movementPattern) - order.indexOf(b.movementPattern))[0];
+      if (!pick) break;
+      chosen.push(pick);
+    }
+  } else {
+    for (const ex of candidates) if (chosen.length < SESSION_MOVES) chosen.push(ex);
+  }
+  return chosen;
+}
+
 /** A ready session: its day, and whether it is all stretches (its start button then says session, not workout). */
 export type ReadySession = { programmeId: string; day: ProgrammeDay; stretch: boolean };
 
@@ -395,29 +447,8 @@ function sessionFor(def: CollectionDef, age: number | null | undefined, make: Ma
   // The template's own moves that fit first, then the collection's, easiest first.
   const kept = base.exercises.map((e) => fits(e.id)).filter((ex): ex is Exercise => !!ex);
   const rest = allowed.filter((ex) => !kept.includes(ex)).sort((a, b) => DIFFICULTY_RANK[a.difficulty] - DIFFICULTY_RANK[b.difficulty] || a.name.localeCompare(b.name));
-  const candidates = [...kept, ...rest];
-  const chosen: Exercise[] = [];
-  const used = (pattern: MovementPattern) => chosen.filter((c) => c.movementPattern === pattern).length;
-  if ((def.moves ?? "strength") === "strength") {
-    // One move per pattern, a whole-body one before an arm or shoulder one (a row before a curl).
-    const order = def.spread ? [...def.spread, ...SPREAD.filter((p) => !def.spread?.includes(p))] : SPREAD;
-    for (const pattern of order) {
-      if (chosen.length >= SESSION_MOVES) break;
-      const open = candidates.filter((ex) => ex.movementPattern === pattern && !chosen.includes(ex));
-      const pick = open.find((ex) => !SMALL_GROUPS.includes(ex.muscleGroup)) ?? open[0];
-      if (pick) chosen.push(pick);
-    }
-    // Then the least-used pattern, never more than two of one.
-    while (chosen.length < SESSION_MOVES) {
-      const open = candidates.filter((ex) => !chosen.includes(ex) && used(ex.movementPattern) < MAX_PER_PATTERN);
-      const pick = [...open].sort((a, b) => used(a.movementPattern) - used(b.movementPattern) || order.indexOf(a.movementPattern) - order.indexOf(b.movementPattern))[0];
-      if (!pick) break;
-      chosen.push(pick);
-    }
-  } else {
-    for (const ex of candidates) if (chosen.length < SESSION_MOVES) chosen.push(ex);
-  }
-  if (chosen.length < 3) return null;
+  const chosen = pickSessionMoves([...kept, ...rest], def);
+  if (chosen.length < MIN_SESSION_MOVES) return null;
   const fromTemplate = (id: string) => base.exercises.find((e) => e.id === id);
   const exercises = chosen.map((ex) => {
     const entry = fromTemplate(ex.id) ?? sessionEntry(ex);

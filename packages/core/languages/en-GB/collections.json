@@ -37,8 +37,10 @@
   "item": {
     "food": "{{serving}} · {{energy}} · {{protein}} g protein",
     "foodCarbs": "{{serving}} · {{energy}} · {{carbs}} g carbs",
+    "foodBoth": "{{serving}} · {{energy}} · {{protein}} g protein · {{carbs}} g carbs",
     "foodSpoken": "{{name}}, {{serving}}, {{energy}}, {{protein}} grams of protein",
     "foodSpokenCarbs": "{{name}}, {{serving}}, {{energy}}, {{carbs}} grams of carbs",
+    "foodSpokenBoth": "{{name}}, {{serving}}, {{energy}}, {{protein}} grams of protein, {{carbs}} grams of carbs",
     "foodSpokenHidden": "{{name}}, {{serving}}",
     "foodHint": "Opens it to log. Nothing is added until you save.",
     "exerciseSpoken": "{{name}}, {{works}}",
@@ -49,7 +51,8 @@
     "sessionSpoken": "A ready session, about {{minutes}} minutes: {{moves}}",
     "sessionSpokenLive": "A ready session, in progress: {{moves}}",
     "sessionHint": "Opens the session. It starts only when you tap Start.",
-    "sessionOpen": "See the session"
+    "sessionOpen": "See the session",
+    "resumeSession": "Resume session"
   },
   "hint": {
     "body": "Tap anything to see it. Nothing is logged or started until you say so.",

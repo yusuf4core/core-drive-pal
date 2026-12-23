@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { COLLECTION_TEXT, COLLECTIONS, LEFT_OUT, MAX_ITEMS, NEVER_OFFERED, NOT_UNDER_18, UNDER_18_MAX_MINUTES, BEFORE_MAX_FAT_G, SNACK_MAX_KCAL, blockedFor, collectionPage, fitsCollection, fitsKit, isSupplement, kitFor, needsKit, sameMoveKey, BEFORE_MAX_FIBRE_G, AFTER_MIN_CARBS_G, AFTER_MIN_PROTEIN_G, STRETCH_REST_SEC, readySession, visibleCollections, youngRules } from "../src/collections.ts";
+import { COLLECTION_TEXT, COLLECTIONS, LEFT_OUT, MAX_ITEMS, NEVER_OFFERED, NOT_UNDER_18, UNDER_18_MAX_MINUTES, BEFORE_MAX_FAT_G, SNACK_MAX_KCAL, blockedFor, collectionPage, fitsCollection, fitsKit, isSupplement, kitFor, needsKit, sameMoveKey, wholeFigures, pickSessionMoves, MAX_PER_PATTERN, MIN_SESSION_MOVES, SESSION_MOVES, BEFORE_MAX_FIBRE_G, AFTER_MIN_CARBS_G, AFTER_MIN_PROTEIN_G, STRETCH_REST_SEC, readySession, visibleCollections, youngRules } from "../src/collections.ts";
 import { collectionFoods, discoveryProgramme } from "../src/discovery.ts";
 import { nutrientsForItem, UK_FOODS } from "../src/foods.ts";
 import { EXERCISES, exerciseById } from "../src/exercises.ts";
@@ -11,6 +11,9 @@ const teen = { age: 16, hidden: false, energy: "kcal" };
 const ids = (cards) => cards.map((c) => c.id);
 const fuel = (over = {}) => ({ area: "fuel", age: 30, trainingToday: false, hidden: false, ...over });
 const train = (over = {}) => ({ area: "train", age: 30, trainingToday: true, hidden: false, ...over });
+
+/** A row's detail with its no-break spaces read as plain spaces. */
+const plain = (text) => text.replace(/\u00a0/g, " ");
 
 describe("which collections a member sees", () => {
   it("Fuel and Train each get their own, never the other area's", () => {
@@ -119,8 +122,8 @@ describe("the items", () => {
       expect(item.kind).toBe("food");
       const n = nutrientsForItem(item.food, "serving", 1);
       expect(n.protein).toBeGreaterThanOrEqual(15);
-      expect(item.detail).toContain(`${Math.round(n.protein)} g protein`);
-      expect(item.detail).toContain(`${Math.round(n.kcal)} kcal`);
+      expect(plain(item.detail)).toContain(`${Math.round(n.protein)} g protein`);
+      expect(plain(item.detail)).toContain(`${Math.round(n.kcal)} kcal`);
     }
     // Most protein for the energy first.
     const density = page.items.map((i) => {
@@ -410,7 +413,7 @@ describe("fix round 3: what a first-time member found", () => {
   it("Before training shows carbs, not protein, and Hide numbers still hides them", () => {
     const page = collectionPage("before-training", adult);
     for (const i of page.items) {
-      expect(i.detail).toContain(`${Math.round(figures(i).carbs)} g carbs`);
+      expect(plain(i.detail)).toContain(`${Math.round(figures(i).carbs)} g carbs`);
       expect(i.detail).not.toContain("protein");
       expect(i.spoken).toContain("grams of carbs");
     }
@@ -419,7 +422,7 @@ describe("fix round 3: what a first-time member found", () => {
       expect(i.spoken).not.toMatch(/carbs|kcal/);
     }
     // The others still show protein.
-    expect(collectionPage("high-protein-snacks", adult).items[0].detail).toContain("g protein");
+    expect(plain(collectionPage("high-protein-snacks", adult).items[0].detail)).toContain("g protein");
   });
 
   it("Before training keeps to lighter carbs by the food's own fibre figure, and the words say nothing about timing", () => {
@@ -503,5 +506,69 @@ describe("fix round 3: the stretch session", () => {
     const on = { enabled: true, age: 30 };
     expect(readySession("discovery-recovery", on).stretch).toBe(true);
     for (const id of ["discovery-no-equipment", "discovery-dumbbells", "discovery-glutes"]) expect(readySession(id, on).stretch).toBe(false);
+  });
+});
+
+describe("fix round 4: what the UX re-stamp found", () => {
+  const on = { enabled: true, age: 30 };
+  const figures = (i) => nutrientsForItem(i.food, "serving", 1);
+
+  it("After training shows protein and carbs, from the food list, and Hide numbers hides both", () => {
+    const after = collectionPage("after-training", adult).items;
+    expect(after.length).toBeGreaterThan(0);
+    for (const i of after) {
+      expect(plain(i.detail)).toContain(`${Math.round(figures(i).protein)} g protein · ${Math.round(figures(i).carbs)} g carbs`);
+      expect(i.spoken).toContain(`${Math.round(figures(i).protein)} grams of protein, ${Math.round(figures(i).carbs)} grams of carbs`);
+    }
+    for (const i of collectionPage("after-training", { ...adult, hidden: true }).items) {
+      expect(i.detail).toBe(i.food.servingLabel);
+      expect(i.spoken).not.toMatch(/protein|carbs|kcal/);
+    }
+    // Snacks still show protein only.
+    expect(plain(collectionPage("high-protein-snacks", adult).items[0].detail)).not.toContain("carbs");
+  });
+
+  it("a row's figures wrap as whole pieces: no line can start with the separator", () => {
+    expect(wholeFigures("1 medium (120g) · 107 kcal · 27 g carbs")).toBe("1 medium (120g)\u00a0· 107\u00a0kcal\u00a0· 27\u00a0g\u00a0carbs");
+    for (const id of ["before-training", "after-training", "high-protein-snacks"]) {
+      for (const i of collectionPage(id, adult).items) {
+        // Every separator is held to the piece before it, and every break left is a plain space after one.
+        expect(i.detail).not.toMatch(/ ·/);
+        expect(i.detail).toMatch(/\u00a0· /);
+        const [, ...figuresOnly] = i.detail.split("\u00a0· ");
+        for (const piece of figuresOnly) expect(piece).not.toContain(" ");
+      }
+    }
+  });
+
+  it("a ready session never has more than two moves of one pattern", () => {
+    expect(MAX_PER_PATTERN).toBe(2);
+    // Made-up candidates: five squats and a hinge.
+    const squat = (n) => ({ ...exerciseById("goblet-squat"), id: `made-up-squat-${n}`, movementPattern: "squat" });
+    const hinge = { ...exerciseById("goblet-squat"), id: "made-up-hinge", movementPattern: "hinge" };
+    const picked = pickSessionMoves([squat(1), squat(2), squat(3), squat(4), squat(5), hinge], {});
+    expect(picked.filter((ex) => ex.movementPattern === "squat").length).toBe(2);
+    expect(picked.map((ex) => ex.id)).toContain("made-up-hinge");
+    for (const d of COLLECTIONS.filter((x) => x.area === "train" && x.moves !== "mobility")) {
+      const patterns = readySession(`discovery-${d.source}`, on).day.exercises.map((e) => exerciseById(e.id).movementPattern);
+      for (const p of new Set(patterns)) expect(patterns.filter((x) => x === p).length).toBeLessThanOrEqual(MAX_PER_PATTERN);
+    }
+  });
+
+  it("a ready session needs at least three moves, or none is offered", () => {
+    expect(MIN_SESSION_MOVES).toBe(3);
+    const squat = (n) => ({ ...exerciseById("goblet-squat"), id: `made-up-squat-${n}`, movementPattern: "squat" });
+    // Only squats: the cap leaves two, under the least, so a collection like this offers no session.
+    expect(pickSessionMoves([squat(1), squat(2), squat(3)], {}).length).toBeLessThan(MIN_SESSION_MOVES);
+    // A made-up collection with too few moves: mobility moves from the dumbbell list.
+    const thin = { id: "made-up-thin", area: "train", source: "dumbbells", frames: [], key: "homeDumbbells", kit: ["dumbbell"], moves: "mobility" };
+    expect(readySession("discovery-dumbbells", on, [thin])).toBe(null);
+    expect(collectionPage("made-up-thin", adult, [thin]).session).toBe(null);
+    // Every real one has between three and four.
+    for (const d of COLLECTIONS.filter((x) => x.area === "train")) {
+      const n = readySession(`discovery-${d.source}`, on).day.exercises.length;
+      expect(n).toBeGreaterThanOrEqual(MIN_SESSION_MOVES);
+      expect(n).toBeLessThanOrEqual(SESSION_MOVES);
+    }
   });
 });
