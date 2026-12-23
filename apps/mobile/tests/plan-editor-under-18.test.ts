@@ -19,11 +19,19 @@ describe("plan editor under-18 wiring", () => {
 
   it("works out every age-dependent result once, from the profile's age", () => {
     expect(edit.match(/editorChecks\(/g)).toHaveLength(1);
-    expect(edit).toContain("editorChecks(prog, age)");
+    expect(edit).toContain("editorChecks(prog, age, opened)");
     expect(edit).toContain("const errors = checks?.errors ?? [];");
     expect(edit).toContain("const warnings = checks?.warnings ?? [];");
     // No rule called on the side, where an age could be left out.
     expect(edit).not.toMatch(/\b(planErrors|planWarnings|sessionMinutes|sessionTooLong|exerciseLimits|estimateSessionMinutes)\(/);
+  });
+
+  it("compares Worth a look with the plan as it opened, kept with the draft", () => {
+    expect(edit).toContain('const opened = draft?.kind === "plan" ? draft.opened : null;');
+    expect(edit).toContain("{warnings.map((w) => <Text key={w}>{w}</Text>)}");
+    const draft = src("lib/plan-draft.ts");
+    expect(draft).toContain("draft = { ...next, opened: next.programme, dirty: false } as Draft;");
+    expect(draft).not.toMatch(/opened: (?!next\.programme|Programme)/);
   });
 
   it("gives each session card the same checks, for its time, its colour and its steppers", () => {
