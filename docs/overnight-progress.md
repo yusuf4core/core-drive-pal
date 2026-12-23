@@ -220,6 +220,15 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 12:28 UTC: #125 UX confirmation CHANGES NEEDED at `1e848aa` (layout, from the added can line); a one-step round sent.**
+  - [Comment](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7992549116). The words pass on
+    screen, in ml and fl oz, light and dark (“of 3.45 L, including 330 ml from 4Core cans”), written and spoken;
+    the replaced screenshots are the reviewer’s retakes byte for byte. **Problem:** the added “Each 4Core can
+    adds …” line (an extra the lead asked for) makes the sheet taller, so on opening “Adding to yesterday” sits
+    half under the “Water log” title, and that tag is the only day cue left.
+  - **Sent to the builder:** take the can line off the past-day sheet again (back to a known limit), nothing
+    else. Then a small code re-stamp and one on-screen shot by the UX reviewer.
+  - The lead’s mistake to note: an optional extra added to a fix round widened it and cost a round.
 - **23 Dec 12:28 UTC: #140 Collections code review CHANGES NEEDED at `a032dbe`; one fix round sent before its screenshots.**
   - [Comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-7992540570). 4,800 tests, 24 of
     27 mutants caught, under-18 rules hold at 16, 17, an 18th birthday and an unknown age, the preview is made-up
