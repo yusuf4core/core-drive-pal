@@ -11,7 +11,7 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { checkPreview, type Reader } from "./helpers/preview-guard";
+import { checkPreview, hasReleaseGuard, type Reader } from "./helpers/preview-guard";
 
 const ROOT = join(import.meta.dir, "..", "..", "..");
 const DEV = "apps/mobile/src/app/dev";
@@ -57,7 +57,7 @@ const EXCEPTIONS: Record<string, Exception> = {
       "app/dev/body.tsx: imports data/queries.ts (the account and the query cache)",
       "app/dev/body.tsx: imports data/train.ts (the account and the query cache)",
       "app/dev/body.tsx: imports lib/auth.tsx (the account, the cache or storage)",
-      "app/dev/body.tsx: package @tanstack/react-query (the query cache)",
+      "app/dev/body.tsx: package @tanstack/react-query (not on the allow list)",
       "app/dev/body.tsx: router (navigation)",
       "app/dev/body.tsx: setQueryData (a cache write)",
       "app/dev/body.tsx: useQueryClient (the app's query client)",
@@ -73,7 +73,7 @@ const EXCEPTIONS: Record<string, Exception> = {
       "app/dev/metrics.tsx: imports data/metrics.ts (the account and the query cache)",
       "app/dev/metrics.tsx: imports data/queries.ts (the account and the query cache)",
       "app/dev/metrics.tsx: imports lib/auth.tsx (the account, the cache or storage)",
-      "app/dev/metrics.tsx: package @tanstack/react-query (the query cache)",
+      "app/dev/metrics.tsx: package @tanstack/react-query (not on the allow list)",
       "app/dev/metrics.tsx: router (navigation)",
       "app/dev/metrics.tsx: setQueryData (a cache write)",
       "app/dev/metrics.tsx: useQueryClient (the app's query client)",
@@ -83,7 +83,11 @@ const EXCEPTIONS: Record<string, Exception> = {
     kind: "known",
     group: "shares a file with code that writes",
     why: "dev/play-fair.tsx:11 passes onPromise={() => router.back()}, and PlayFair.tsx:38 `if (onPromise) return onPromise();` returns before promise.mutate, so “I promise” only goes back.",
-    problems: ["components/PlayFair.tsx: imports data/play-fair.ts (the account and the query cache)", "components/PlayFair.tsx: mutate (a mutation)"],
+    problems: [
+      "components/PlayFair.tsx: closePlayFair from lib/play-fair.ts (not a read)",
+      "components/PlayFair.tsx: imports data/play-fair.ts (the account and the query cache)",
+      "components/PlayFair.tsx: mutate (a mutation)",
+    ],
   },
   "one-on-one.tsx": {
     kind: "known",
@@ -104,10 +108,15 @@ const EXCEPTIONS: Record<string, Exception> = {
     problems: [
       "components/share/useCardExport.tsx: Linking (a link out)",
       "components/share/useCardExport.tsx: imports lib/analytics.ts (the account, the cache or storage)",
+      "components/share/useCardExport.tsx: react-native Linking (not a drawing part)",
       "lib/share-image.ts: Linking (a link out)",
+      "lib/share-image.ts: imports apps/mobile/modules/instagram-stories/index.ts (our own native code (Instagram Stories, MusicKit))",
       "lib/share-image.ts: imports lib/analytics.ts (the account, the cache or storage)",
-      "lib/share-image.ts: package expo-file-system (files on the phone)",
-      "lib/share-image.ts: package expo-media-library (the photo library)",
+      "lib/share-image.ts: package expo-file-system (not on the allow list)",
+      "lib/share-image.ts: package expo-image-manipulator (not on the allow list)",
+      "lib/share-image.ts: package expo-media-library (not on the allow list)",
+      "lib/share-image.ts: package expo-sharing (not on the allow list)",
+      "lib/share-image.ts: react-native Linking (not a drawing part)",
     ],
   },
   "wrapped.tsx": {
@@ -117,17 +126,26 @@ const EXCEPTIONS: Record<string, Exception> = {
     problems: [
       "components/share/useCardExport.tsx: Linking (a link out)",
       "components/share/useCardExport.tsx: imports lib/analytics.ts (the account, the cache or storage)",
+      "components/share/useCardExport.tsx: react-native Linking (not a drawing part)",
       "lib/share-image.ts: Linking (a link out)",
+      "lib/share-image.ts: imports apps/mobile/modules/instagram-stories/index.ts (our own native code (Instagram Stories, MusicKit))",
       "lib/share-image.ts: imports lib/analytics.ts (the account, the cache or storage)",
-      "lib/share-image.ts: package expo-file-system (files on the phone)",
-      "lib/share-image.ts: package expo-media-library (the photo library)",
+      "lib/share-image.ts: package expo-file-system (not on the allow list)",
+      "lib/share-image.ts: package expo-image-manipulator (not on the allow list)",
+      "lib/share-image.ts: package expo-media-library (not on the allow list)",
+      "lib/share-image.ts: package expo-sharing (not on the allow list)",
+      "lib/share-image.ts: react-native Linking (not a drawing part)",
     ],
   },
   "under-18.tsx": {
     kind: "known",
     group: "writes only if a button is tapped",
     why: "With view=muscles it draws HowSheetView, whose rows under Sources call Linking.openURL (HowSheetView.tsx:29) and open the browser. The other views save nothing (Save shows a toast).",
-    problems: ["components/HowSheetView.tsx: Linking (a link out)", "components/HowSheetView.tsx: openURL (a link out)"],
+    problems: [
+      "components/HowSheetView.tsx: Linking (a link out)",
+      "components/HowSheetView.tsx: openURL (a link out)",
+      "components/HowSheetView.tsx: react-native Linking (not a drawing part)",
+    ],
   },
   "fuel-card.tsx": {
     kind: "known",
@@ -158,12 +176,13 @@ const EXCEPTIONS: Record<string, Exception> = {
     problems: [
       "components/LanguageList.tsx: setPrefs (a setting write)",
       "components/LanguageList.tsx: setPrefs from lib/prefs.ts (not a read)",
-      "components/SocialSignIn.tsx: package expo-apple-authentication (sign-in)",
+      "components/SocialSignIn.tsx: package expo-apple-authentication (not on the allow list)",
       "lib/social-sign-in.ts: imports lib/auth.tsx (the account, the cache or storage)",
       "lib/social-sign-in.ts: imports lib/supabase.ts (the account, the cache or storage)",
-      "lib/social-sign-in.ts: package @4core/api (the account (packages/api))",
-      "lib/social-sign-in.ts: package @react-native-google-signin/google-signin (sign-in)",
-      "lib/social-sign-in.ts: package expo-apple-authentication (sign-in)",
+      "lib/social-sign-in.ts: package @4core/api (not on the allow list)",
+      "lib/social-sign-in.ts: package @react-native-google-signin/google-signin (not on the allow list)",
+      "lib/social-sign-in.ts: package expo-apple-authentication (not on the allow list)",
+      "lib/social-sign-in.ts: package expo-crypto (not on the allow list)",
     ],
   },
 };
@@ -198,9 +217,18 @@ describe("every development preview draws made-up state only", () => {
   test("every route is development only: it, or the dev route it draws, sends a release build home", () => {
     for (const route of ROUTES) {
       const { walked } = checkPreview(disk, `${DEV}/${route}`);
-      const guarded = walked.filter((f) => f.startsWith(`${DEV}/`)).some((f) => disk(f)!.includes('if (!__DEV__) return <Redirect href="/" />;'));
+      const guarded = walked.filter((f) => f.startsWith(`${DEV}/`)).some((f) => hasReleaseGuard(f, disk(f)!));
       expect(`${route} ${guarded}`).toBe(`${route} true`);
     }
+  });
+
+  test("the release guard is read as code: one in a comment or a string does not count", () => {
+    const real = 'export default function P() {\n  if (!__DEV__) return <Redirect href="/" />;\n  return null;\n}\n';
+    expect(hasReleaseGuard("p.tsx", real)).toBe(true);
+    expect(hasReleaseGuard("p.tsx", real.replace("  if (!__DEV__)", "  // if (!__DEV__)"))).toBe(false);
+    expect(hasReleaseGuard("p.tsx", 'const s = \'if (!__DEV__) return <Redirect href="/" />;\';\nexport default function P() { return null; }\n')).toBe(false);
+    expect(hasReleaseGuard("p.tsx", real.replace('href="/"', 'href="/log"'))).toBe(false);
+    expect(hasReleaseGuard("p.tsx", real.replace("!__DEV__", "__DEV__"))).toBe(false);
   });
 
   test("the walk is real: it reaches what a preview draws, through @/, relative paths and @4core/core", () => {
@@ -299,6 +327,8 @@ export const helper = (s: string) => tail(s.trim());
   "apps/mobile/src/lib/query-client.ts": `export const queryClient = {};\n`,
   "apps/mobile/src/data/train.ts": `export const useFinishWorkout = () => ({ mutate: () => undefined });\n`,
   "packages/api/src/index.ts": `export const updateSettings = () => undefined;\n`,
+  "apps/mobile/src/lib/play-fair.ts": `export function askPlayFair(_: unknown) {}\nexport function closePlayFair() { return null; }\nexport const usePlayFairAsk = () => null;\n`,
+  "apps/mobile/modules/instagram-stories/index.ts": `import { requireOptionalNativeModule } from "expo";\nexport const InstagramStories = requireOptionalNativeModule("FourCoreInstagramStories");\n`,
 };
 
 const tree = (changes: Record<string, string> = {}): Reader => (p) => changes[p] ?? TREE[p] ?? null;
@@ -331,6 +361,8 @@ describe("the guard itself", () => {
       }),
     ],
     ["the header height from expo-router/react-navigation", first(CARD, 'import { useHeaderHeight } from "expo-router/react-navigation";\nexport const useTop = () => useHeaderHeight();')],
+    ["reading I18nManager.isRTL and the play fair sheet state", first(CARD, 'import { I18nManager } from "react-native";\nimport { usePlayFairAsk } from "@/lib/play-fair";\nexport const useRead = () => [I18nManager.isRTL, usePlayFairAsk()];')],
+    ["the drawing packages", first(CARD, 'import Svg from "react-native-svg";\nimport Animated from "react-native-reanimated";\nimport { Image } from "expo-image";\nimport * as Haptics from "expo-haptics";\nimport { Check } from "lucide-react-native";\nexport const parts = [Svg, Animated, Image, Haptics, Check];')],
     ["an image by require and by @/assets", first(CARD, 'const a = require("../../../assets/a.png");\nimport b from "@/assets/b.png";\nexport const pics = [a, b];')],
   ];
   for (const [name, reader] of allowed)
@@ -425,6 +457,26 @@ describe("the guard itself", () => {
     ["a file that cannot be followed", first(CARD, 'import { x } from "@/lib/not-there";')],
     ["a string with // before a write", last(CARD, 'const u = "http://example.com"; import AsyncStorage from "@react-native-async-storage/async-storage";\nexport const k = () => AsyncStorage.setItem(u, "1");')],
     ["a string that opens a block comment before a write", last(CARD, 'const a = "/*";\nimport { setPrefs as s } from "@/lib/prefs";\nconst b = "*/";\nexport const k = () => s({ a, b });')],
+    ["the share sheet from react-native", first(CARD, 'import { Share } from "react-native";\nexport const send = () => Share.share({ message: "Join me" });')],
+    ["the share sheet from react-native, renamed", first(CARD, 'import { Share as S } from "react-native";\nexport const send = () => S.share({ message: "Join me" });')],
+    ["a namespace import of react-native", first(CARD, 'import * as RN from "react-native";\nexport const send = () => RN.Share.share({ message: "Join me" });')],
+    ["expo-sharing", first(CARD, 'import * as Sharing from "expo-sharing";\nexport const send = (uri: string) => Sharing.shareAsync(uri);')],
+    ["our Instagram Stories module by a relative path", first(CARD, 'import { InstagramStories } from "../../../modules/instagram-stories";')],
+    ["requireNativeModule", last(CARD, "export const m = (requireNativeModule: (n: string) => unknown) => requireNativeModule(\"FourCoreInstagramStories\");")],
+    ["NativeModules", first(CARD, 'import { NativeModules } from "react-native";\nexport const m = NativeModules.SettingsManager;')],
+    ["askPlayFair, which raises the real pledge sheet", first(CARD, 'import { askPlayFair } from "@/lib/play-fair";\nexport const ask = () => askPlayFair({ moment: "today", then: null });')],
+    ["closePlayFair", first(CARD, 'import { closePlayFair as close } from "@/lib/play-fair";')],
+    ["a namespace import of play-fair", first(CARD, 'import * as PF from "@/lib/play-fair";')],
+    ["I18nManager.forceRTL", first(CARD, 'import { I18nManager } from "react-native";\nexport const flip = () => I18nManager.forceRTL(true);')],
+    ["Appearance.setColorScheme", first(CARD, 'import { Appearance } from "react-native";\nexport const dark = () => Appearance.setColorScheme("dark");')],
+    ["i18next.changeLanguage called directly", first(CARD, 'import i18next from "i18next";\nexport const lang = () => i18next.changeLanguage("fr");')],
+    ["a permission prompt", first(CARD, 'import * as Location from "expo-location";\nexport const ask = () => Location.requestForegroundPermissionsAsync();')],
+    ["the camera", first(CARD, 'import { useCameraPermissions } from "expo-camera";')],
+    ["the photo picker", first(CARD, 'import { launchImageLibraryAsync } from "expo-image-picker";')],
+    ["store review", first(CARD, 'import * as StoreReview from "expo-store-review";\nexport const rate = () => StoreReview.requestReview();')],
+    ["a background task", first(CARD, 'import * as TaskManager from "expo-task-manager";\nexport const t = TaskManager;')],
+    ["expo-updates reloadAsync", first(CARD, 'import { reloadAsync } from "expo-updates";')],
+    ["a package nobody has looked at", first(CARD, 'import { thing } from "some-new-package";')],
     ["a backquoted string with // before an import()", last(CARD, 'const u = `see // ${"x"}`;\nexport const k = () => import("@/data/train").then(() => u);')],
   ];
   test("there are at least 30 mutants", () => {

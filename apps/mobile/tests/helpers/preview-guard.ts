@@ -8,7 +8,8 @@
 // function over a file reader, so tests can run it on an in-memory tree as well as on disk.
 //
 // What it refuses, in every file reached:
-// - Modules and packages that reach data, the cache, storage, auth, the network, purchases or navigation (below).
+// - App modules that reach data, the cache, storage or our own native code (below), and any package that is not on
+//   the allow list of drawing packages; from react-native, any name that is not a drawing part (Share, Linking, ...).
 // - Names that write, clear, mutate or navigate, found as identifiers anywhere in the syntax tree: a call, a property
 //   access (useRouter().push), a JSX tag (<Link>), a destructured key, the original name of a renamed import, or a
 //   string used as a property key (client["setQueryData"]).
@@ -34,32 +35,54 @@ export type GuardResult = { problems: string[]; walked: string[] };
 const SRC = "apps/mobile/src/";
 const CORE = "packages/core/src/";
 
-/** Packages that reach data, the cache, storage, auth, the network, purchases, notifications or navigation. */
-const BANNED_PACKAGES: Array<[RegExp, string]> = [
-  [/^@tanstack\//, "the query cache"],
-  [/^@4core\/api(\/|$)/, "the account (packages/api)"],
-  [/^@supabase\//, "Supabase"],
-  [/async-storage/, "storage on the phone"],
-  [/^expo-secure-store/, "secure storage"],
-  [/^expo-file-system/, "files on the phone"],
-  [/^expo-sqlite/, "a database on the phone"],
-  [/mmkv/, "storage on the phone"],
-  [/^expo-media-library/, "the photo library"],
-  [/^expo-notifications/, "notifications"],
-  [/^react-native-purchases/, "purchases"],
-  [/^expo-linking/, "links"],
-  [/^expo-web-browser/, "the browser"],
-  [/^expo-auth-session/, "sign-in"],
-  [/^@react-native-google-signin\//, "sign-in"],
-  [/^expo-apple-authentication/, "sign-in"],
-  [/^@react-navigation\//, "navigation"],
-  [/^posthog/, "analytics"],
+/**
+ * Packages a preview may reach: only ones that draw, animate, lay out, load fonts or buzz. Anything else (data, storage,
+ * the share sheet, other apps, permissions, the network, store review, updates, background tasks) fails until someone
+ * has looked at it and added it here. expo-router, react-native and the entry's in-memory query client are judged by
+ * name below, not here.
+ */
+const ALLOWED_PACKAGES: RegExp[] = [
+  /^react$/,
+  /^react\/jsx-runtime$/,
+  /^react-native-svg$/,
+  /^react-native-reanimated$/,
+  /^react-native-gesture-handler$/,
+  /^react-native-screens$/,
+  /^react-native-safe-area-context$/,
+  /^react-native-keyboard-controller$/,
+  /^react-native-body-highlighter\/dist\/assets\//,
+  /^lucide-react-native$/,
+  /^expo-image$/,
+  /^expo-haptics$/,
+  /^expo-glass-effect$/,
+  /^expo-symbols$/,
+  /^@expo\/ui(\/|$)/,
+  /^expo-font$/,
+  /^@expo-google-fonts\//,
+  /^expo-keep-awake$/,
+  /^qrcode$/,
 ];
 
-/** App modules that read or write the account or the cache: refused outright, not walked. */
+/**
+ * The named imports react-native may give. Left out on purpose: Share (the share sheet), Linking, NativeModules,
+ * TurboModuleRegistry, Settings, DevSettings, Appearance, BackHandler, PermissionsAndroid, Alert and Vibration.
+ * I18nManager is here because components read isRTL; its writes (forceRTL, allowRTL, swapLeftAndRightInRTL) are
+ * refused by name below.
+ */
+const REACT_NATIVE_NAMES = new Set([
+  "AccessibilityInfo", "ActivityIndicator", "Animated", "AppState", "Dimensions", "Easing", "FlatList", "I18nManager", "Image", "ImageBackground",
+  "InteractionManager", "Keyboard", "LayoutAnimation", "Modal", "PixelRatio", "Platform", "Pressable", "RefreshControl", "ScrollView", "SectionList",
+  "StyleSheet", "Switch", "Text", "TextInput", "TouchableOpacity", "TouchableWithoutFeedback", "View", "VirtualizedList", "processColor", "useAnimatedValue",
+  "useColorScheme", "useWindowDimensions",
+  // Types imported without `type`: erased, but named here so they pass.
+  "ColorValue", "GestureResponderEvent", "ImageSourcePropType", "ImageStyle", "LayoutChangeEvent", "NativeScrollEvent", "NativeSyntheticEvent", "StyleProp", "TextStyle", "ViewStyle",
+]);
+
+/** App modules that read or write the account or the cache, or run our own native code: refused outright, not walked. */
 const BANNED_FILES: Array<[RegExp, string]> = [
   [/^apps\/mobile\/src\/data\//, "the account and the query cache"],
   [/^apps\/mobile\/src\/lib\/(supabase|query|query-client|history-refresh|auth|secure-storage|live-saves|sign-out|purchases|analytics|analytics-sync|push)\.tsx?$/, "the account, the cache or storage"],
+  [/^apps\/mobile\/modules\//, "our own native code (Instagram Stories, MusicKit)"],
   [/^packages\/api\//, "the account (packages/api)"],
   [/^supabase\//, "the back end"],
 ];
@@ -69,6 +92,8 @@ export const MIXED: Record<string, readonly string[]> = {
   "apps/mobile/src/lib/prefs.ts": ["usePrefs", "useUnits", "useWeekSetting", "usePrefsReady", "currentPrefs", "currentWeekSetting", "phoneRegion"],
   "apps/mobile/src/lib/i18n.ts": ["t", "listParts", "useLanguage"],
   "apps/mobile/src/lib/language.tsx": ["useDevLanguage", "phoneLanguages"],
+  // askPlayFair raises the real pledge sheet, whose only button saves the pledge to the account.
+  "apps/mobile/src/lib/play-fair.ts": ["usePlayFairAsk"],
 };
 
 /** The names expo-router may give anything a preview reaches. router, useNavigation and Redirect only in the narrow uses below. */
@@ -113,6 +138,15 @@ const BANNED_NAMES: Record<string, string> = {
   fetch: "the network",
   XMLHttpRequest: "the network",
   WebSocket: "the network",
+  requireNativeModule: "native code",
+  requireOptionalNativeModule: "native code",
+  NativeModules: "native code",
+  TurboModuleRegistry: "native code",
+  forceRTL: "a setting kept on the phone",
+  allowRTL: "a setting kept on the phone",
+  swapLeftAndRightInRTL: "a setting kept on the phone",
+  setColorScheme: "a setting kept on the phone",
+  reloadAsync: "a restart",
   eval: "code from a string",
   Function: "code from a string",
   Reflect: "a hidden property access",
@@ -332,6 +366,18 @@ function formText(ref: Ref): string {
   return ref.form === "named" ? "" : ` (${ref.form === "export-all" ? "export *" : ref.form})`;
 }
 
+/** True when the source has the release guard in code (not in a comment or string): `if (!__DEV__) return <Redirect href="/" />`. */
+export function hasReleaseGuard(path: string, text: string): boolean {
+  const sf = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  let found = false;
+  const visit = (n: ts.Node) => {
+    if (ts.isJsxSelfClosingElement(n) && ts.isIdentifier(n.tagName) && n.tagName.text === "Redirect" && isReleaseGuard(n.tagName)) found = true;
+    ts.forEachChild(n, visit);
+  };
+  visit(sf);
+  return found;
+}
+
 /** Everything wrong with the preview at `entry` (a repo path), read through `read`. Empty problems when it is safe. */
 export function checkPreview(read: Reader, entry: string): GuardResult {
   const problems = new Set<string>();
@@ -366,7 +412,12 @@ export function checkPreview(read: Reader, entry: string): GuardResult {
           continue;
         }
         if (pkg === "@tanstack/react-query" && isEntry && ref.form === "named" && ref.names.every((n) => !n.renamed && (n.name === "QueryClient" || n.name === "QueryClientProvider"))) continue;
-        for (const [re, why] of BANNED_PACKAGES) if (re.test(pkg)) problems.add(`${here}: package ${pkg} (${why})`);
+        if (pkg === "react-native") {
+          if (ref.form !== "named") problems.add(`${here}: react-native${formText(ref)} (only named drawing parts)`);
+          else for (const n of ref.names) if (!REACT_NATIVE_NAMES.has(n.name)) problems.add(`${here}: react-native ${n.name} (not a drawing part)`);
+          continue;
+        }
+        if (!ALLOWED_PACKAGES.some((re) => re.test(pkg))) problems.add(`${here}: package ${pkg} (not on the allow list)`);
         continue;
       }
       const target = where.file;
