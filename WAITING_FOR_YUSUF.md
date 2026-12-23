@@ -1,8 +1,43 @@
 # Waiting for Yusuf
 
-Things only you can do. Everything else is built around them, behind a flag or placeholder.
+**The single list, from 23 December 2026.** Everything only you can do: set-up, merges, approvals and decisions, in
+the order that unblocks most. The lead’s running log (`docs/overnight-progress.md`, on the lead’s branch) no longer
+keeps a list of its own; it points here. Entries below keep the date they were written; a line starting **Now** gives
+the latest. Things already done have been taken out (the coach’s OpenAI key, Firebase and the FCM key, the Sentry
+token, the EAS project and its settings, the applied migrations).
 
-## Create the Supabase test project (do this first)
+## Newest Android preview build (23 December 2026)
+
+**[Open the build page](https://expo.dev/accounts/fourcore-nutrition/projects/fourcore/builds/7b36c843-3b73-4384-af92-bbb120eb5031)**
+on the phone. Started 23 Dec 10:29 UTC from main at `93d37a8`; the page shows Install and a QR code once the build
+finishes (about 20 minutes), and the direct APK link is added here then. Preview channel. Allow installs from the
+browser and install over the old preview build.
+
+New since the 21 December build: the Metrics screen, the weekly recap and Wrapped story cards, CSV export, the
+accessibility passes (workout logger, GPS run, Fuel, Squad, coach), spoken rest moments on timers, the ease-of-use
+fixes from the first-time-member runs, Keep your streak on + Log, Undo on food logs, and the under-18 rule fixes.
+Flags for the big proposals in section 6 are off, so none of those shows.
+
+## Start here: the order that unblocks most
+
+1. **Create the Supabase test project** (10 minutes, section 1). Until it exists nothing on a cloud simulator can
+   sign in, so every check there is sample data only, and the live test suites still make and delete members in
+   the live database.
+2. **Merge the back end and site PRs in the order given** (section 2), then run `bun run db:push` and
+   `bun run functions:deploy` once from an up-to-date main. #102 closes a hole that is live today (a member can
+   change their own date of birth through the API and get past the under-18 rules). #107 must go before #123.
+3. **Phone test #84 (Health Connect)** and look at the native PRs #86, #113 and #115 (section 3). They hold up the
+   next native build, and each now conflicts with main or with the others.
+4. **The Apple developer account** (section 4). It unblocks Sign in with Apple, iPhone pushes, iPhone device and
+   store builds, Apple Health and the App Store subscription products.
+5. **Play Console products and the service account for RevenueCat** (section 4). They unblock test purchases of
+   4Core Plus (#118).
+6. **Approve, change or drop the six big design proposals** (section 6). Onboarding (#121) first: it is every
+   member’s first two minutes. All are behind flags that are off, so none of them blocks a merge of anything else.
+7. **Privacy and under-18 decisions** (section 8), then **the solicitor’s pack** (section 9).
+8. Everything else (sections 5, 7 and 10) can wait for a quiet hour.
+
+## 1. Create the Supabase test project
 
 Cloud simulators (EAS Simulator) can’t reach the local Docker stack, and nobody may sign in to live Supabase from one.
 Until this project exists, cloud-simulator checks use sample data only: preview screens in development builds, with no
@@ -48,156 +83,468 @@ What I set up once it exists, all from scripts that refuse to run unless `SUPABA
 
 After that, only `bun run db:push` and `bun run functions:deploy` from main touch live, and the tests never do.
 
-## The AI coach’s own OpenAI key
+## 2. Back end and site PRs to merge, in this order
 
-The coach, Describe a meal or workout and meal photos now read `OPENAI_COACH_API_KEY`, not the moderation key
-(`OPENAI_API_KEY`). Until it is set, the coach answers “The coach can’t answer right now” and the use is given back.
+Each has passed code review and UX review and has green CI. The lead may not merge them because they touch
+`supabase/` or `apps/site`. Merge in this order; after the last one, from an up-to-date main:
 
-1. platform.openai.com > API keys > Create a key in the same project, named `4core-coach`, with a monthly budget limit.
-2. Supabase > Edge Functions > Secrets > Add `OPENAI_COACH_API_KEY`. Never in chat or git.
-3. Check: `bun run test:functions` passes “coach: its own OPENAI_COACH_API_KEY is set”.
+```bash
+bun run db:push
+```
 
-## Install the Android preview build (21 December 2026)
+```bash
+bun run functions:deploy
+```
 
-**[Download the APK](https://expo.dev/artifacts/eas/YLurJBNTvfSaH1VgjgAPEekgcENm4p9uRezMRd0EUNg.apk)**, link valid until
-about 4 January 2027 ([build page](https://expo.dev/accounts/fourcore-nutrition/projects/fourcore/builds/aacb65c3-c7e9-4c07-a9d7-dc420cf7b878)).
-Built from main at 1c46b60: the 4Core Fuel card and waitlist, Free for everyone, spoken splits and the Badges list
-(#79), on top of everything in the 19 December build. Preview channel. Open the link on the phone, allow installs from
-the browser, and install over the old preview build.
+That deploy also puts live the Strava fix for the coach that is already on main (#90, #93): Strava workouts are kept
+from the coach and OpenAI in the code, and the `coach` function bundles that code, so it only holds once deployed.
 
-To check:
-- Spoken splits: start a run, lock the screen, and walk or run past 1 km (or 1 mile in miles). The switch is on the
-  run's start screen and in Profile > Appearance.
-- The Fuel card: at the bottom of the Fuel tab, on an 18+ account. Join, then leave.
+### #102 Database enforces date of birth and under-18 body rules (first: it closes a live hole)
 
-## EAS builds (branch `eas-setup`)
+**#102 Database enforces date of birth and under-18 body rules** ([PR](https://github.com/yusuf4core/core-drive-pal/pull/102), **head now `6f0cf7b`: main merged in again 22 Dec 17:24 UTC to clear a conflict in `keyboard.tsx`, mergeable and CI green. The merge adds no hand-written code: I checked that the pushed tree equals git’s own automatic merge in every file but `keyboard.tsx`, and that file is identical to main’s (both sides had made the same change). Builder’s runs on the merge: 4,166 tests, typecheck clean, rls 574/574 across 85 tables, onboarding 6/6, social-sign-in 12/12, delete-account 6/6, all on the local stack. Its first migration shares a version number with Plus’s (#118); Plus is the one being renumbered, so nothing changes here.** Earlier: head `f839916`, updated with main and confirmed again 22 Dec 08:43 UTC; first ready at `8a99ee9`, 07:26 UTC).
+Fixes the date-of-birth hole (section 8): a member could change their own date of birth through the API and so leave the
+under-18 rules, and a 16 or 17 year old could save body fat, waist or a weight-loss target directly. Two additive
+migrations (`20270106093000_date_of_birth_lock.sql`, `20270106094000_youth_body_profile.sql`): the date of birth
+cannot be changed once set (the server refuses), and the under-18 body rules are enforced on the profile as well
+as on measurements. In the app, a refused target shows a box with the `EATING_HELP` lines instead of a false
+“check your connection” toast, is read out once, scrolls into view, and its help links are 44 pt.
+- **Reviews:** code review PASS on the local stack at `e220ba4` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/102#issuecomment-7934883185):
+  rls 574/574, and 564/574 on main’s schema with the 10 failures being this PR’s new cases; functions 86/86, squad
+  130/130, onboarding 6/6, social-sign-in 12/12, delete-account 6/6, game-sync 15/15, fuel 14/14); code confirmation
+  2 PASS at `8a99ee9` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/102#issuecomment-7935497473), 3794 tests, the migrations unchanged since `e220ba4`);
+  UX confirmation 2 PASS at `8a99ee9` on the simulator ([comment](https://github.com/yusuf4core/core-drive-pal/pull/102#issuecomment-7941056763)). CI green.
+- **Updated with main (head `f839916`, 22 Dec 08:34 UTC):** when #108 merged, two of this PR’s tests failed against
+  main. A builder merged main in (no conflict) and, in one commit, made the two errors follow #108’s one rule for
+  member-facing errors (`DateOfBirthLockedError`, `YouthTargetError`), removed `own-words.ts` (nothing else used
+  it) and put the photo upload errors through the same rule. The two migrations and `rls.ts` are byte for byte as
+  reviewed. Builder’s runs: unit 4053; local stack rls 574/574, onboarding 6/6, social-sign-in 12/12, fuel 14/14.
+  **Code confirmation of the update: PASS** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/102#issuecomment-7943814159):
+  4053 tests, both typechecks, 14 of 15 mutations caught; a plain row level security refusal is not mistaken for
+  the lock; no raw database text shows; the hints are fixed strings set only by the triggers) and **words and UX
+  confirmation: PASS** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/102#issuecomment-7943713958):
+  copy 369, hard-coded-text 3, typographic-quotes 528). CI green. A trial merge with main as it is now (#105 in)
+  is clean.
+- **After merging, from an up-to-date main:** `bun run db:push`, then `bun run test:rls`. No function deploy.
+  Press “Update branch” first (it is behind main).
+- **Not seen:** a refused save itself on screen (nobody pressed Save on your account; the box was shown through the
+  sheet’s own check); VoiceOver and TalkBack (judged from code). Screenshots: `docs/screenshots/dob-lock-review/`
+  and `docs/screenshots/dob-lock-review2/`.
+- **Should fix later, not blocking:** at the largest text size on the SE, scrolling to the end pushes the bold
+  refusal line off the top (scroll to the box’s top instead); an RLS case that the newest weigh-in beats
+  `profiles.weight_kg`; move the announcement to `useAnnounce` now #99 is merged; `DateOfBirthLockedError` should
+  now extends `MemberError` (done in the update); “Couldn’t save. Check your connection and try again.” on the
+  target sheet blames the network for any other failure; `profile.ts:116` still throws a plain “Not signed in.”.
+- **Decisions it leaves with you (1h):** a 17 year old can still set `kcal_adjust` to -1500 two ways, and a member
+  can rewrite or delete a consent row; neither is fixed here. Support needs a rule before correcting a date of birth.
 
-1. Done 15 December: the EAS project is `@fourcore-nutrition/fourcore` (owner and project ID in `app.config.ts`), and
-   `apps/mobile/eas.json` has three profiles:
-   - `development`: development client, iOS simulator, Android APK
-   - `preview`: internal, Android APK
-   - `production`: store builds, build numbers kept by EAS
-   `expo-dev-client` is added, which development builds need. The Android keystore was generated and is kept by EAS.
+### #106 Small back end fixes
 
-2. Done 15 December: `EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY` is on EAS for development, preview and production
-   (sensitive).
+**#106 Small back end fixes** ([PR](https://github.com/yusuf4core/core-drive-pal/pull/106), head `0b88e43`, 22 Dec 07:42 UTC). Up to date with main, CI green.
+Four small things. (1) 17 exercises had muscle weights in core but in no migration, so the database had none for
+them: one additive migration (`20270109090000_home_and_minutes_exercise_muscles.sql`, 55 rows; a second run adds
+nothing and no existing row changes). (2) In the `squad` function a Strava workout is now refused before its text
+reaches the word filter or OpenAI. (3) The team’s child-safety alert email must say which check found the item, so
+its wording is true in each case. (4) A test of the whole message the coach sends to OpenAI.
+- **Reviews:** code review PASS at `0121638` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/106#issuecomment-7940965825):
+  the reviewer compared the migration with core by its own script; unit 3802, workouts 34/34, rls 555/555,
+  game-sync 15/15, squad 132/132, functions 89/89); code confirmation PASS at `a99f653`
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/106#issuecomment-7941534192): unit 3933, squad 135/135,
+  functions 89/89; shown in a run that eight Strava posts made no calls to OpenAI and a normal post made three);
+  words review PASS, then confirmation 2 PASS at `0b88e43`
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/106#issuecomment-7941671596)).
+  **The code reviewer did not re-run at `0b88e43`:** since `a99f653` the diff is one alert sentence in
+  `squad.json` and two test files, no function logic (I checked the diff; CI is green there, 3933 tests).
+- **After merging, from an up-to-date main:** `bun run db:push`, then `bun run functions:deploy`.
+- **Your decision, stated in the PR (“For Yusuf”):** on main a Strava post’s caption went through the word filter
+  and OpenAI before the Strava refusal, so the team was emailed for a held eating topic, a self-harm flag or a
+  suspected child safety flag. With this PR nothing about a Strava post leaves the function or is kept; the member
+  still sees the help line from the local word filter; all three team alerts stop on that path. The app hides
+  Share for Strava workouts, so only an old or modified app reaches it. The alternative (check the member’s own
+  caption and photos as for any other post, never a workout field, and keep the alerts) is described in the PR.
+- **For you and legal:** `CLAUDE.md` says suspected child abuse material is “never sent to OpenAI”. Every urgent
+  alert today comes from OpenAI’s own check, so the text had been sent there for that check. The alert email now
+  says so (“It was sent only to that service, for the check.”); the `CLAUDE.md` sentence is left for you.
+- **Not seen:** no screen changes. The alert email was read as text, not received in an inbox.
+- **Follow-ups, not in this PR:** gaps in the shared word filter’s help lines (listed in the PR).
 
-3. Done (checked 18 December): the app’s public settings are on EAS for development, preview and production, and each
-   matches `apps/mobile/.env`: `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (publishable, never
-   the secret key), `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`,
-   `EXPO_PUBLIC_SPOTIFY_CLIENT_ID`, `EXPO_PUBLIC_META_APP_ID` and `EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY`.
+### #107 Weekly recap and Wrapped pushes (before #123)
 
-## Push notifications (branch `claude/push-notifications`)
+**#107 Weekly recap and Wrapped pushes (G1b)** ([PR](https://github.com/yusuf4core/core-drive-pal/pull/107), head `d24eada`, 22 Dec 07:42 UTC). Up to date with main, CI green.
+**Merge order (added 22 Dec 18:24 UTC): merge and push this before #123 (coach pushes).** #123 adds `coach` to the push queue’s
+kind check; this PR’s older migration rebuilds that check without it. Pushed after #123, either this migration fails or
+coach pushes stop. A one-word change here (add `coach` to the list) removes the trap; it is queued, and will need a
+fresh review stamp.
+A new switch “Weekly recap and Wrapped” in Notifications, off by default. When on: a push on Monday for last week
+and on the 1st for last month, from 09:00 UK, the next day as a catch-up, only for a member with something in the
+period that is not from Strava. Fixed words, no figures (“Your weekly recap is ready” / “See how last week went.”,
+“Your Wrapped is ready” / “See how last month went.”). Quiet hours, the cap of 10 a day and the switch are checked
+when sending. One additive migration (`20270110090000_recap_pushes.sql`: a `recaps` column, a new queue kind, a
+unique index, an hourly job), no new table.
+- **Safe in either order:** the app sends the new column only once the account’s row has shown it, so every other
+  switch and quiet hours save on a server without the migration, and the new row stays hidden until then.
+- **Reviews:** code review PASS at `6c6a7c2` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/107#issuecomment-7941176800):
+  core and the database agree on 17,890 date cases; a member cannot run the job or queue a row); code confirmation
+  PASS at `d24eada` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/107#issuecomment-7941668418): unit 3933,
+  rls 555/555, push 55/55 with the migration and 29/29 on main’s schema, game-sync 15/15, squad 130/130, functions
+  116/116; SQL mutations 17 of 17); UX review PASS, then confirmation PASS at `d24eada`
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/107#issuecomment-7941497254)). Screenshots:
+  `docs/screenshots/recap-pushes-review/`.
+- **After merging, from an up-to-date main:** `bun run db:push` and `bun run functions:deploy` together, then
+  `bun run db:types`, then the live checks in the PR. The hourly job needs nothing more.
+- **Six decisions, in the PR:** one switch for both, off by default; Monday for everyone, Sunday-start members
+  included; 09:00 UK; a neutral permission line for switches that are not about friends (done, easy to reverse);
+  under 18s get it once they turn it on (it is not social, messaging or an offer); the row is hidden on a server
+  without the migration.
+- **Not seen:** a push arriving on a phone (the sender was tested against a fake Expo); the row with the column
+  present (the simulator’s server does not have it; nothing was switched on the account).
+- **Follow-ups, not blocking:** a test for a corrupt stored column list; a docs line that a new switch column must
+  be added to `NEWER_NOTIFICATION_COLUMNS`.
 
-Built and live on the back end: the migration is applied, `push-send` is deployed and pg_cron calls it every minute
-(the shared secret is in Vault and the function’s secrets, set by `bun run push:cron`). Nothing reaches a phone until:
+### #123 Coach pushes: morning plan, workout reminders and streak at risk (after #107)
 
-1. **Android: Firebase.** Checked 18 December: there is no Firebase project on your Google account, and no FCM V1 key
-   on EAS (expo.dev > 4Core > Credentials > Android > `com.fourcorenutrition.app` > Service credentials is empty).
-   1. https://console.firebase.google.com > **Create a project**. Pick the Google Cloud project you already use for
-      Google sign-in (so it is one project), name it 4Core. Google Analytics: off.
-   2. In it, **Add app** > Android. Package name `com.fourcorenutrition.app`. Register, then **Download
-      google-services.json**. This file is not a secret (it names the project), but keep it out of git.
-   3. On expo.dev > Environment variables > **Add variables**: name `GOOGLE_SERVICES_JSON`, type **File**, upload
-      that file, environments preview and production (and development). `app.config.ts` reads it; without it Android
-      builds work but get no pushes.
-   4. Firebase > Project settings > **Service accounts** > **Generate new private key**. This one is a secret: don’t
-      email or commit it.
-   5. expo.dev > 4Core > Credentials > Android > `com.fourcorenutrition.app` > **FCM V1 service account key** > **Add
-      a service account key** > upload that JSON. (Or `bunx eas-cli credentials -p android` > production > Google
-      Service Account > Manage your FCM V1 key.) Then delete the file from your computer.
-   6. A new Android build (native config changed): `bunx eas-cli build --platform android --profile preview`.
-2. **iOS: the APNs key**, once the Apple developer account is approved: `bunx eas-cli credentials -p ios` > Push
-   Notifications: Manage your Apple Push Notifications Key > let EAS make one (it signs in to Apple; only you can).
-3. **Optional:** if you turn on “Enhanced security for push notifications” in expo.dev > Project settings >
-   Notifications, also put the Expo access token in Supabase secrets as `EXPO_ACCESS_TOKEN`. Off now, and nothing
-   needs it.
+**Now (23 Dec 10:37 UTC):** head `b1a3d4b`. Since the reviewed head `704deac` the only change is one commit that deletes a stray lock file at the repo root; CI is green. Its migration is dated after #107’s, so merge #107 first.
 
-## Crash reports and usage analytics (merged in #72)
+**#123 Coach pushes: morning plan, workout reminders and streak at risk (touches `supabase/`: yours to merge;
+merge #107 first)** (23 Dec 10:09 UTC, reviewed head `704deac`; **head now `b1a3d4b`**, one commit that only deletes a stray root `deno.lock`, checked
+by the lead; up to date with main `af8fa7c`, behind only by #132, no conflict). [PR](https://github.com/yusuf4core/core-drive-pal/pull/123).
+- **One-line reason:** the coach knows what today’s session is and when the streak is about to lapse, but says
+  nothing unless the member opens the app.
+- **What it adds:** three switches in Profile > Notifications, all **off by default**. Morning plan (08:00 to
+  11:00 in the member’s own time zone, on a plan day, naming the session Today shows). Workout reminder (at the
+  member’s usual time, from onboarding or a picked hour 07:00 to 21:00; never on a rest day, after the session
+  is done, or during a live workout). Streak at risk (19:00 to 21:30, streak of 2 or more, today not yet
+  kept: “Log a meal, a snack or a workout to keep your N-day streak.”, opening + Log). At most 2 coach pushes a
+  day, one per part of the day; quiet hours, blocks, the daily cap of 10 and the switch are all checked again
+  when sending. Under 18s get the same opt-in; no push gives a length over 60 minutes or mentions food
+  amounts, weight, calories or body. Permission is asked only when a switch is turned on, after the primer.
+- **Reviews at `704deac`:** code re-review PASS
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/123#issuecomment-7986880184)) and UX confirmation
+  PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/123#issuecomment-7985884727), from code).
+  CI green. Three review rounds closed: a streak push for a streak that had already ended, a push naming a
+  different session from Today’s, repeated sessions counted twice.
+- **Test results (builder’s runs on the local stack, 23 Dec 08:3x UTC; the reviewer could not get the stack
+  to repeat them):** root tests 4,563; coach-push 42/42 (a 6,404-case rule grid, core and SQL agree);
+  a 6,000-case schedule grid, SQL against `weekSchedule`, 0 differences; functions 128/128 (secret checks
+  skipped); push 25; rls 555/555; game-sync 15/15; `tsc` and `deno check` clean.
+- **Back end:** one additive migration, `20270114090000_coach_pushes.sql` (a `game_state.synced_at` column
+  written only by `apply_game_sync`, the coach switches, a new queue kind, `private.coach_week_session`, a
+  pg_cron job), and a change to the `push-send` function. Existing members start with no
+  recorded sync, so nobody gets a streak push until their next real sync.
+- **Merge order:** #107 (recap pushes, item 6) first, then this: neither needs a change. If this lands first,
+  #107 must add `'coach'` to its kind list and take a migration version after `20270114090000`. The two also
+  touch the same import block in `apps/mobile/src/lib/push.ts` (keep all three lines).
+- **After merging, from an up-to-date main:** `bun run db:push`, then `bun run functions:deploy`, then
+  `bun run db:types`. No `push:cron` step: the schedule is in the migration. The migration must be live before
+  a build or update ships this app code.
+- **Decisions for you (in the PR):** the streak words and where the tap goes (+ Log, not Fuel, so it never
+  lands on calorie figures); whether the reminder comes at the session time (built) or 30 minutes before (the
+  UX reviewer’s suggestion); a first-use hint, which the UX reviewer recommends as a one-time Getting started
+  item on Today (“Want a nudge on training days? Turn on workout reminders.”; not built: it changes Today);
+  the other notification switches stay on silently when the phone’s permission is off (small follow-up).
+- **Not seen on screen at this head:** the new settings rows in light, dark and at the largest text, a push on
+  a lock screen, a real tap, a 16 year old. No first-time-member test has been run with these switches on:
+  owed before launch.
 
-Both are built and off until their keys are set. The app runs normally without them.
+### #95 Public share links (flag off in the app and on the server)
 
-1. **Sentry.** Done 18 December: organisation `4core-nutrition-ltd` (EU data region), project `fourcore-app`
-   (React Native). On EAS, preview and production, plain text: `EXPO_PUBLIC_SENTRY_DSN`, `SENTRY_ORG`
-   (`4core-nutrition-ltd`) and `SENTRY_PROJECT` (`fourcore-app`). **Left for you: the auth token**, so EAS builds
-   upload source maps (until then builds succeed and crash reports have unreadable stacks):
-   1. In Sentry, open https://4core-nutrition-ltd.sentry.io/settings/account/api/auth-tokens/ (avatar > User Settings >
-      Personal Tokens) and choose **Create New Token**. Name it `eas-source-maps` and tick only: Project **Read**
-      (`project:read`), Release **Admin** (`project:releases`) and Organization **Read** (`org:read`). Create.
-      (An organisation token, https://4core-nutrition-ltd.sentry.io/settings/auth-tokens/, also works: its scopes are
-      fixed for CI and source maps.)
-   2. Copy the token once, from that page.
-   3. On expo.dev: https://expo.dev/accounts/fourcore-nutrition/projects/fourcore/environment-variables >
-      **Add variables**. Name `SENTRY_AUTH_TOKEN`, paste the value, visibility **Secret**, environments **preview** and
-      **production**. Save. Never `EXPO_PUBLIC_`.
-   Check: in a development build, Profile > Developer > Test crash, then the error appears in Sentry.
+**#95 Public share links** ([PR](https://github.com/yusuf4core/core-drive-pal/pull/95), head `02568bd` (**23 Dec 05:29 UTC: now head `4b56be3`, main `af8fa7c` merged in to clear a conflict in `_layout.tsx` (main’s `dev/history` route and this PR’s `dev/shared-links` on the same line; both kept); the lead checked the merge commit against git’s own merge: only the one conflicted file differs, and both sides’ lines are kept. CI green, mergeable. 4,627 tests, `tsc` clean. No reviewer re-stamp of the merge; the `rls`, `functions` and `share-links` suites were not re-run at this head (the local stack was in use). Migrations untouched, no version clash.**), updated with main and confirmed again 22 Dec 08:48 UTC; first ready at `8fafb50`, 03:11 UTC). Both third
+reviews passed at this commit; CI green (tests and the Cloudflare Pages build). It touches `supabase/` and
+`apps/site`, so it is yours to merge.
+- **Updated with main (head `02568bd`):** #108 and #105 are merged in (two true merges, no force). The one
+  conflict, in `packages/api/src/moderation.ts`, keeps both sides; the share-link calls and the admin’s takedown
+  toast follow #108’s one rule for errors; the hint under Share link is shorter (“Makes a public page anyone with
+  the link can see.”). `supabase/` and `apps/site` are byte for byte as at `8fafb50`. Builder’s runs at this head:
+  unit 4224; site 77; local stack share-links 66/66, rls 585/585, functions 86/86, squad 132/132, delete-account
+  6/6. **Code confirmation of the update: PASS** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/95#issuecomment-7944000927):
+  4224 tests, both typechecks, site tests and build; both merges redone by the reviewer with identical trees; no
+  database or network text can reach a member; 9 of 13 mutations caught) and **words and UX confirmation: PASS**
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/95#issuecomment-7943784132): 916 copy tests). CI
+  green, merges cleanly. **Small follow-ups, not blocking:** no unit test covers how `moderate()` routes a
+  takedown (four mutations survive; the code is right); some unreachable error branches to tidy; making a link
+  says “Check your connection” for any failure.
+- **What it is:** a member of 18 or over can turn a workout or league card into a link at
+  `app.4corefuel.com/s/<id>`; anyone can open the page. **Everything is off** until you set the
+  `PUBLIC_SHARE_LINKS` secret and the app flag: merging changes nothing members see and needs no new build.
+- **Safe to apply:** three additive migrations that touch no existing data. With the switch unset no link can be
+  made and every page says “This link isn’t working” (the reviewer ran the server with it off).
+- **Tests, local stack, at `8fafb50`:** share-links 66/66, rls 585/585, functions 86/86, squad 130/130,
+  delete-account 6/6; 3868 unit tests; site 77; 20 of 22 mutations caught.
+- **Attacked and held:** no route on any link picture; first names filtered for swearing, hidden characters and
+  HTML; no markup injection; pictures private and gone at once after a delete, takedown or account deletion (the
+  site caches pages and pictures for 60 seconds; link-preview services keep their own copies); only four allowed
+  stats, never Strava, streaks, calories or steps; under 18s and Strava sessions refused; the rate limit cannot be
+  raced; native fingerprint unchanged.
+- **After merging, in order:** (1) merge #102 first if you can (its migrations sort earlier; `bun run db:push`
+  applies every unapplied file in order either way); (2) `bun run db:push`; (3) `bun run functions:deploy` (adds
+  `share-page`); (4) `bun run db:types` and commit; (5) `bun run test:rls`, `test:functions`, `test:squad`;
+  (6) set the Cloudflare Pages variables in the PR description and redeploy; check any `/s/<id>` says “This link
+  isn’t working”.
+- **Before switching it on (not before merging):** a first name that is a web address, phone number or email
+  still shows on the public page (a small follow-up once this is on main); a member who closes the share sheet
+  gets no sign that a public link now exists (suggested toast: “Link made. Find it in Shared links.”); the Shared
+  links empty state reads awkwardly; `OPENAI_API_KEY` must be set (pictures are checked by it); the privacy notice
+  and legal review; your five decisions in Waiting for Yusuf 1e (hash-matching before public pictures, the friend
+  invite on the page, link lifetime, the report route, telling a member when their page is taken down).
+- **Not seen:** the app screens were not seen on the simulator in round 3 (read in code; earlier rounds’
+  screenshots show “Copy link”, now “Share link”); no real card drawing was seen on the built page (a test
+  picture was used). A simulator pass of Shared links is queued; look at one real GPS card’s link page yourself
+  before the flag goes on. Page screenshots are on the PR’s branch.
 
-2. **PostHog: done.** EU cloud. The empty “Default project” (ID 406874) is renamed “4Core app”, and its public
-   project token is on EAS as `EXPO_PUBLIC_POSTHOG_KEY`, plain text, preview and production. Nothing is sent until an
-   adult member turns on Privacy and safety > Usage analytics; under 18s never send and don’t see the switch.
+### Public share links: five decisions before the feature is switched on
 
-3. **A new native build** for both (`@sentry/react-native` is a native module; PostHog needs the new JavaScript only,
-   but ships with it).
+**Public share links (#95): five decisions before the feature is switched on.** It is the first feature that
+makes uploaded pictures public, so it is being built behind a flag that is off in the app and on the server.
+1. **Child abuse image hash-matching.** The `CLAUDE.md` TODO says to revisit IWF or PhotoDNA “before public
+posts”. This is that moment: the risk assessment’s premise (photos go only to friends and groups) no longer
+holds. The pictures are rendered on the phone, so a modified client could upload any picture as a “card”;
+what stops it is adults only, OpenAI moderation, the rate limit, deletion and an admin takedown.
+2. **A report route for public pages** (a link to the site’s contact address is being added as a minimum).
+3. **Public route maps.** Even trimmed by 200 m at each end, a map of an adult’s regular run would be public.
+Left out for now.
+4. **The friend code on the public page** (Join leads to a friend request to the sharer, which they must accept).
+5. **Link lifetime.** Links never expire, and link-preview caches keep the picture after a delete. An expiry
+or a cap, and a line in the privacy notice.
 
-4. **Development builds started 15 December** (both read the development environment):
-   - Android: https://expo.dev/accounts/fourcore-nutrition/projects/fourcore/builds/7e8dd70a-23e9-4e2d-87ea-9c2f2176c2f9
-   - iOS simulator: https://expo.dev/accounts/fourcore-nutrition/projects/fourcore/builds/a14d1d83-5ef5-4883-8c5e-88f93296546e
-   When they finish, install them (`bunx eas-cli build:run -p ios --latest` puts the simulator build on a simulator;
-   the Android page has a QR code for a phone) and start Metro with `bunx expo start --dev-client`. They include
-   the native modules listed under “A new native build” below, and react-native-keyboard-controller (#55).
+### #109 Route suggestions from open map data
 
-5. **iOS device and store builds** need the Apple developer account. Once it is approved, `eas build -p ios` asks for
-   the Apple sign-in to make the certificates (only you can do that), and the development profile can get a device
-   variant.
+**#109 Route suggestions from open map data (G5)** ([PR](https://github.com/yusuf4core/core-drive-pal/pull/109), head `04f8ea1`, 22 Dec 12:43 UTC). Up to date with main `099f93a`, CI green.
+On the run start screen, behind `FEATURES.routeSuggestions` (**off**): “Suggest a route” opens a sheet, the member
+picks a distance and sees up to three loops on the map, and follows one or not. The chosen route is one row on the
+start screen and a folded guide on the live run screen that opens to a small map with their dot. No turn-by-turn,
+no spoken directions, no safety claims, nothing shared, nothing saved. The rules are in core
+(`packages/core/src/route-suggest.ts`): loops built from OpenStreetMap ways through an Overpass server, never on
+motorways, busy roads without a pavement or private ways, and nothing rather than a bad route. A new `routes` edge
+function fetches the map, and one additive migration (`20270112090000_route_uses.sql`) adds a use counter
+(`route_uses`, who and when only, deleted hourly for earlier days, RLS, exported and deleted with the account).
+- **Privacy:** the start is rounded to a 500 m square before it leaves the phone and again on the server; the map
+  provider is only ever asked about a 2 km tile, sees our server and no member; no start, route or place is stored
+  or logged. No new permission prompt.
+- **Limits:** 3 a minute and 20 a day per member; a map box that failed is not asked for again for 10 minutes.
+- **Reviews:** code review, then confirmations, the last **PASS at `04f8ea1`**
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/109#issuecomment-7951084810): unit 4252, both
+  typechecks, `deno check`, 18 mutations this round; the back end is byte for byte as at `7a64e68`, where the local
+  stack ran functions 139/139, after rls 564/564 and delete-account 6/6 at `82fa68b`). UX review took three rounds
+  (figures shrinking, the chosen line too faint in light, then too faint on dark park tiles and once drawn stale),
+  the last **PASS at `04f8ea1`** on the simulator, look-only
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/109#issuecomment-7951221015): 11 route switches all
+  drawn right; chosen line 6.6:1 against its casing in dark, 10.3:1 in light). Screenshots:
+  `docs/screenshots/route-suggest-confirm2/` (this round), `route-suggest-confirm/` and `route-suggest-review/`.
+- **After merging, from an up-to-date main:** `bun run db:push`, then `bun run functions:deploy`, then
+  `bun run db:types`. The function answers “not available” until `OVERPASS_URL` is set as a function secret, and
+  the app shows nothing until the switch is turned on, so merging changes nothing a member sees.
+- **Decisions for you before the switch goes on:**
+  1. **The map provider.** `OVERPASS_URL` must point at an Overpass server. The public ones have usage policies
+     that do not suit an app’s members; a paid or self-hosted one is the safe choice. All members share our
+     server’s address there. I have not chosen, set or signed up to anything.
+  2. The limits (3 a minute, 20 a day) and the 2 km tile.
+  3. Whether under 18s see an extra line such as “Tell someone where you’re going” (not built; no safety claims
+     are made to anyone).
+  4. **The map blinks on each choice** (about 80 ms blank, tiles back within 200 ms): the map is redrawn per
+     chosen route, because redrawing only the lines left a stale line on Apple Maps. Ship as it is and look on a
+     real phone, or ask for a cross-fade first.
+- **Not seen by anyone:** the real flow with the switch on (start screen, Follow, a live run with the guide giving
+  way), Android, VoiceOver, a real phone outdoors. Check on an iPhone and on Android before the switch goes on:
+  quick route switching, memory after about 20 switches, the dark map outdoors.
+- **Follow-ups, not blocking:** the held row’s spoken label is joined in code rather than one sentence in the
+  language file; two small gaps in the `routeMapLines` tests; a half-hidden route row does not scroll into view
+  when chosen; badge numbers stay one size.
 
-## Plan engine (merged in #35, follow-up branch `plan-engine-fixes`)
+### #100 Privacy, terms, account deletion and help pages (the site)
 
-1. Done: `20261225090000_plan_engine.sql` applied, game-sync deployed, test:functions and test:rls passed.
+**#100 Privacy, terms, account deletion and help pages** ([PR](https://github.com/yusuf4core/core-drive-pal/pull/100), head `a92a487`, 22 Dec 03:19 UTC).
+Both reviews passed at this commit after three rounds each. It changes only `apps/site`, so it is yours to merge,
+**after a lawyer has read it**: the pages now say what the code on main does, which is not the same as being
+legally sufficient.
+- **What it is:** the four pages on app.4corefuel.com rewritten from the code. Across the reviews about 60
+  statements were checked against main one by one; in the last round all 12 changed statements were true, none
+  partly true or false. Tests now hold the pages to the code (the AI consent lines, the child-safety rule, what
+  the coach is sent, what Google Health reads, the contents list).
+- **Tests at `a92a487`:** site 61, repo 3795, 7 pages built; the built app-link files (`apple-app-site-association`,
+  `assetlinks.json`, `_redirects`, `_headers`) are byte-identical to main’s.
+- **Seen in the browser:** every table stacks on a phone; nothing scrolls sideways from 320 to 390 wide at 100%% and
+  200%% text, or at 1280; light and dark. Screenshots are on the PR’s branch (`docs/screenshots/site-legal/`).
+- **After merging:** nothing to run; Cloudflare Pages builds the site from main.
+- **Only you can confirm, and the pages state them:** the 90-day retention, EU regions and IP settings in Sentry
+  and PostHog; Supabase backups gone within 7 days; OpenAI’s agreement, no training and 30-day retention; that
+  the three moderation secrets are set on the live project; that the deployed functions match main and the #97
+  consent wording has gone out over the air.
+- **Where the pages had to admit something, the code could change instead** (each a back end PR for you; Waiting
+  for Yusuf 1g): kept safety records have no time limit and can still name a deleted member; a chat with a
+  friend is deleted for the friend too; Export my data leaves out what others started; step totals travel in
+  1v1 push text; Strava and Google access is not revoked on deletion.
+- **For the lawyer:** the 27 items in the PR description, among them “Nothing is sold in the app” beside the
+  refund line, members of 16 and 17 accepting the terms, and the terms saying nothing about the AI coach.
+- **Not checked:** VoiceOver on a real iPhone reading a stacked table.
 
-2. Done: `20261226090000_advanced_mode_setting.sql` is applied (checked 15 December: in the migration history and
-   `settings.advanced_mode` exists).
+## 3. Phone and simulator checks on native PRs
 
-3. Done 15 December: game-sync redeployed with the Lose fat rule (a logged extra session adds half its energy).
-   test:game-sync 15/15, test:functions 30/30, test:rls 477/477.
+### #84 Health Connect (waiting for your phone test)
 
-4. **A new native build** for the launch splash (Part 0: the splash is the background alone, `splash-blank.png`).
-   `app.config.ts` changed, so the store app only shows it after the next EAS build.
+The lead does not touch #84. Checked on 23 December at your request, by reading the code at head `da9864c`:
 
-5. **Screenshots of the Sport and Marathon members’ weeks in the app.** I would have to type their passwords into a
-   build that talks to the live Supabase project, which I don’t do. Their saved weeks are in
-   `docs/screenshots/plan-engine/members-weeks.md` (read from the database). To see them in the app: sign in on the
-   simulator with the details in `apps/mobile/.env.sim-user`. Delete the test members after with
-   `bun run test:sim-user -- --delete`.
+- **The Strava fix is in.** A Health Connect record written by Strava (data origin `com.strava`) is saved as Strava
+  data with an id that starts `hc:`. So it earns no XP, is never shown to others and never goes to the coach or
+  OpenAI, as every Strava workout. Strava’s other records (sleep, resting heart rate, HRV, weight, body fat) are left
+  out, and the day’s steps leave Strava’s out.
+- **One copy is kept.** If the Strava connection already brought the run in, Health Connect’s copy is skipped; if the
+  connection’s copy arrives second it replaces Health Connect’s.
+- **Tests:** core `health-connect.test.mjs` (“what Strava wrote is Strava data”, “one copy is kept”) and the back end
+  suite `packages/api/tests/health-connect.ts` (“it earns no XP”, “kept once, the connection’s”). CI is green.
+- **It now conflicts with main** in `apps/mobile/src/data/connections.ts` and `packages/core/src/coach.ts`, so main
+  has to be merged into it before it can merge. Say if you want a builder to do that; nobody will otherwise.
+- Play Console also asks for a Health Connect declaration before release (App content > Health apps).
 
-## Health imports (branch `health-imports`)
+### #113 Home-screen widgets
 
-1. Done 15 December: `GOOGLE_HEALTH_CLIENT_SECRET` is set in Supabase and Google Health no longer shows “Coming
-   soon” (test:functions now checks it). The steps are kept below for a new secret.
+**Now (23 Dec 10:37 UTC):** no longer blocked on builds. #86, #113 and #115 were built together on 23 December as the simulator test batch (one development build per platform), and the session that owns them is looking at the widgets and the Live Activity on cloud simulators, light and dark, with sample data. A real phone is still the only place a widget sits on a real home screen. #113 conflicts with main.
 
-   **Google Health secret (Supabase).** Google no longer shows an existing secret, so you need the one you saved when
-   you made the “4Core Web (Supabase)” client, or a new one:
-   - Google Cloud console, project 4Core App (signed in as yusuf@4corenutrition.com) > Google Auth Platform > Clients >
-     4Core Web (Supabase). Only if you don’t have the secret: click **Add secret**, copy it. Leave the old secret
-     enabled: Google sign-in still uses it.
-   - Supabase dashboard > Project Settings > Edge Functions > Secrets > Add: name `GOOGLE_HEALTH_CLIENT_SECRET`,
-     value the secret. Google Health shows “Coming soon” until this is set.
-   - Optional: `GOOGLE_HEALTH_CAP` (default 90 members; `none` removes it). `GOOGLE_HEALTH_ENABLED=0` switches it off.
+**#113 home-screen widgets need a look on a phone (22 Dec 17:13 UTC).** Four review rounds have been decided by
+estimated text widths within a few dp, and nobody has seen a widget drawn. The newest head `df24f30` sizes the
+Android 4 x 2 columns by their own names, which should end the guessing, but only a phone can say. No Android
+build can start until 1 January (reported), and the only simulator with a widget build is the one on your
+screen. Either look at it there (iPhone small and medium; what to check is in the last UX comment on the PR), or
+say if you want a build bought sooner. I will not start one.
 
-2. **Google Health test users.** The consent screen is in Testing, so only listed accounts can connect (and their
+### #86 Rest timer and runs outside the app
+
+**Now (23 Dec 10:37 UTC):** in the simulator test batch build with #113 and #115; being checked on cloud simulators by its own session. It conflicts with main.
+
+**#86 Rest timer and runs outside the app** (22 Dec 13:50 UTC;
+[PR](https://github.com/yusuf4core/core-drive-pal/pull/86), head `b19d6e7`, CI green, no conflicts). A native
+module, `app.config.ts`, `package.json` and the lockfile: yours to merge. Built by the Maestro, timers and
+widgets session.
+- **What a member gets.** The rest countdown and a GPS session show outside the app: on iPhone as a Live Activity
+  (Lock Screen and Dynamic Island), on Android as a notification. A run in progress is paused and kept on
+  sign-out and comes back for the same member; a different member on the same phone never sees it.
+- **Reviews at `b19d6e7`: code PASS**
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/86#issuecomment-7953131049)): 4196 tests, typechecks
+  clean, the sign-out fault closed on every path traced. **UX PASS from the code and words, not seen on a device**
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/86#issuecomment-7953359817)): widths are worked out
+  from font metrics, not measured.
+- **Nobody has seen it on a phone, and the Android code has not been compiled at this head.** The Live Activity
+  needs an iPhone build (the Apple account); the Android build that exists is at `500f24a`, before the last fixes
+  (builds table), and no new build can start until 1 January. **Before a store release, on a real phone, light and
+  dark, default and largest text:** Dynamic Island compact (rest from 10:00, rest over, a run under 10 km, over
+  10 km, over 100 km), minimal (with a timer or music running too) and expanded; the Lock Screen banner, also
+  paused for more than 3 minutes and after a force-quit; VoiceOver on both; sign out mid-rest and mid-run, then
+  sign in again; the Android rest and run notifications (collapsed, expanded, lock screen, gone at the end),
+  TalkBack, and a different member signing in after a sign-out mid-run.
+- **Known, not blocking, sent to its session:** after 3 minutes of any pause the Lock Screen says “Open 4Core to
+  carry on”, which is wrong for auto-pause; the rest countdown at “10:00” fits its 48 pt by half a point; “100.00
+  km” may clip in the compact island; an older rounding fault shows a pace of 7:59.6 as “7:00”; the app-side
+  wiring of the sign-out fix has little test cover.
+- **After merging:** a new build (native). No migration, no function deploy.
+- **Your decision:** merge now and test on the next build, or hold it until you have tried it on a phone. I would
+  hold the store release on the phone check either way.
+
+### #115 Music: Android media controls for any app (was held)
+
+**Now (23 Dec 10:37 UTC):** it is in the simulator test batch’s Android development build, which was still building when this was written. If that build finishes, its Kotlin has compiled for the first time; the progress log says which.
+
+**HELD, not ready (22 Dec 13:33 UTC): both Android builds of this PR failed, so its Kotlin has never been compiled.
+Leave it until a build passes. Everything below is as it stood when both reviews passed.**
+Cause (13:35 UTC): the build was started with another branch’s packages installed, so EAS stopped on a runtime
+version mismatch before compiling. Not the code (builds table has the detail).
+**#115 Android media controls for any music app; Spotify sign-in removed**
+([PR](https://github.com/yusuf4core/core-drive-pal/pull/115), head `d08530f`, CI green, 3 commits behind main:
+press “Update branch”; no conflicts). **Big design change (a feature removed) with a native module and
+`apps/site`: yours to merge.** Built by the Maestro, timers and widgets session at your request to it.
+- **What changes for a member.** iPhone: nothing in 4Core controls playback any more; OPEN SPOTIFY and GET
+  SPOTIFY FREE stay (Apple Music waits on its flag). On main the Spotify controls worked only for up to 25
+  allowlisted testers with Premium, so no public member loses anything. Android: play, pause, skip and what is
+  playing for five audio apps, free accounts included, after the member turns on Android’s notification access
+  for 4Core. A primer comes first: “Next, Android asks you to allow notification access for 4Core, and warns
+  that it could read notifications. 4Core only reads what is playing in your music app. Turn it on, then come
+  back.”
+- **Reviews at `d08530f`: code PASS** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/115#issuecomment-7952431863)):
+  4124 unit tests on the branch, 4148 on a trial merge with main, typechecks clean, site build and its 44 tests
+  pass, 13 of 13 mutations caught. No Spotify client ID, sign-in, tokens, scopes or Web API calls remain and a
+  test holds that. The listener service is empty: 4Core reads only the chosen app’s media session, never
+  notification text; nothing is stored but the artwork picture in the app’s cache; nothing is logged or sent
+  anywhere. **UX PASS** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/115#issuecomment-7952419168)),
+  from code, words and site pages. I spot-checked the branch myself: no site page mentions Spotify, and the
+  primer, button and “still off” lines read as the reviewers say.
+- **Nobody has seen it run.** No Android device or emulator here, and the Kotlin is only compiled by the EAS
+  build. **There is no build to check yet: both failed in “Configure expo-updates” (builds table).** Once one passes, check: Settings opens at 4Core’s own access
+  screen; Android’s warning beside our primer; coming back with access on and with it off; the “Restricted
+  setting” steps for an APK installed from a file (in `WAITING_FOR_YUSUF.md` on the PR); controls, artwork and
+  long titles in Spotify free and YouTube Music; turning access off, then the card offering Control again;
+  TalkBack, the largest font, the run screen’s bar.
+- **After merging:** the site pages go live by themselves (Cloudflare Pages). The app change needs a new build
+  (a native module), no migration, no function deploy. The Play listing’s data safety and the notification
+  access declaration need updating before a store release: `docs/store-submission.md` 3.7.
+- **Should-fix, sent to its session, none blocking** (a further commit would need both confirmations again):
+  the privacy page says “nothing stored” though artwork is cached on the phone, and uses “media session”; the
+  Play declaration should list album, artwork and which controls; one toast still says “Connect” where the
+  button says “Control”; turning access off is only findable in the phone’s settings; Train settings on iPhone
+  shows a line about Android; artwork files are not cleared on sign-out or account deletion; one unused string.
+- **Your decisions:** merge as it is or after the should-fix round; whether the artwork cache should be cleared
+  on sign-out (I would: it is small and it is the member’s listening).
+
+### #85 Maestro flows on EAS Workflows
+
+**Now (23 Dec 10:37 UTC):** it conflicts with main.
+
+**#85 Maestro flows on EAS Workflows.** Code review and UX review both passed, CI green. Held
+because merging starts spending EAS builds and the test job needs a paid plan. Details and the four fixes to make
+first are in the Review log at the bottom.
+
+## 4. Accounts and consoles only you can open
+
+### The Apple developer account (in review)
+
+Built and waiting behind flags for it:
+
+- **Sign in with Apple** (#116, section 5): the flag `appleSignIn` and `APPLE_SIGN_IN=1`.
+- **iPhone pushes: the APNs key.** Once the account is approved: `bunx eas-cli credentials -p ios` > Push
+  Notifications: Manage your Apple Push Notifications Key > let EAS make one (it signs in to Apple; only you can).
+- **iPhone device and store builds.** Once it is approved, `eas build -p ios` asks for the Apple sign-in to make the
+  certificates (only you can do that), and the development profile can get a device variant. Simulator builds
+  already work without it.
+- **Apple Health.** When it is built, restore the Apple Health wording in Nutrition, Privacy and safety and the steps
+  challenge (they say Google Health and Health Connect until then). Listed under TODO in `CLAUDE.md`.
+- **App Store subscription products** for 4Core Plus: see the next entry.
+
+### 4Core Plus: Play Console, RevenueCat and App Store Connect
+
+**4Core Plus: what only you can do (22 Dec 13:12 UTC).** Exact click-by-click steps will be in
+`WAITING_FOR_YUSUF.md` on the Plus PR; this is the list.
+- **Play Console:** one subscription with product ID `plus`, two base plans: `monthly` (auto-renewing, 1 month,
+  £4.99) and `annual` (auto-renewing, 1 year, £37.99). Activate both. No offer or trial.
+- **Play service account for RevenueCat:** make it in Google Cloud, grant it in Play Console, and upload the JSON
+  in RevenueCat > Apps > “4Core Nutrition Ltd (Play Store)” > Service account credentials. Then connect Google
+  developer notifications on the same page. (A credentials file: never mine to handle.)
+- **App Store Connect, once the Apple account exists:** subscription group “4Core Plus” with `plus_monthly`
+  (1 month, £4.99) and `plus_annual` (1 year, £37.99); an in-app purchase key; then in RevenueCat add the App
+  Store app (bundle `com.fourcorenutrition.app`) with that key, add the two products, attach them to
+  `4core_plus` and to the two packages in `default`, and give me the iOS public SDK key.
+- **RevenueCat webhook, after the Plus PR is merged and its function deployed from main:** Integrations >
+  Webhooks, the function’s URL, an authorisation value you choose, and the same value as the function secret
+  `REVENUECAT_WEBHOOK_AUTH` in Supabase. If the function needs it: put the RevenueCat secret key in Supabase as
+  `REVENUECAT_SECRET_KEY`.
+- **Your call:** the entitlement stays `4core_plus` (yours) unless you want `plus`; a free trial (none built);
+  RevenueCat’s paywall builder (not used; the app draws its own paywall in the 4Core design); the Test Store SDK
+  key for development builds (I did not read it; say if I may, it is the key shown on the Apps page).
+
+### Google Health
+
+**Google Health test users.** The consent screen is in Testing, so only listed accounts can connect (and their
    access lasts 7 days at a time). Google Auth Platform > Audience > Test users > Add users: each tester’s Google
    email. Their Google account must also be set up in the Google Health app, or 4Core shows “Set up Google Health first”.
 
-3. **Google Health verification (before more than 100 members).** The three Google Health scopes are restricted, so
+**Google Health verification (before more than 100 members).** The three Google Health scopes are restricted, so
    going to Production needs Google’s verification and a security assessment. Google Auth Platform > Verification
    centre. Until then the cap of 90 keeps us inside the 100-user limit.
 
-4. **Strava: connect your own account in the simulator to finish the end-to-end test.** Done so far: the app and
+### Strava
+
+**Strava: connect your own account in the simulator to finish the end-to-end test.** Done so far: the app and
    secrets are set, the webhook is subscribed (`bun run strava:webhook`, subscription 397930), and the official
    Connect with Strava button and Powered by Strava logo are in (screenshots in `docs/screenshots/strava/`). Only you
    can do the rest: the athlete limit is 1 and it needs your Strava sign-in. On the Mac:
    1. From `apps/mobile`, start Metro: `bunx expo start --dev-client`. If the development build isn’t on the
       simulator yet: `LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 bunx expo run:ios`.
-   2. In the simulator (the iPhone 17 is already signed in to your 4Core account), go to Profile > Connected apps
+   2. In the simulator (use a simulator signed in to your 4Core account), go to Profile > Connected apps
       and tap **Connect with Strava**.
    3. Strava’s page opens in the browser (the simulator has no Strava app). Sign in, tick “View data about your
       private activities”, then tap Authorize. You come back to Connected apps, which shows “Connected”, and your
@@ -211,51 +558,7 @@ Both are built and off until their keys are set. The app runs normally without t
    Then apply for a higher athlete limit from https://www.strava.com/settings/api with the screenshots in
    `docs/screenshots/strava/`.
 
-5. **Health Connect on Android.** Needs a native package and an Android build. EAS can now make the build (no Java
-   or Android SDK needed on the Mac). Steps: `cd apps/mobile && bunx expo install react-native-health-connect expo-health-connect`, add the
-   plugin to `app.config.ts`, plug the reader into `src/lib/health-connect.ts` (`setHealthConnectReader`), set
-   `FEATURES.healthConnect` to true, then an EAS Android build. Google Play also asks for a Health Connect declaration
-   (Play Console > App content > Health apps) before release.
-
-## From earlier
-
-6. **Google sign-in on the simulator.** Google’s sign-in page is open in the simulator: sign in with a test-user
-    Google account. Then I check onboarding, an existing account, and run the linking test.
-
-7. Done 15 December: **EAS env var for Maps.** `EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY` is on EAS for all three
-    environments (see EAS builds above).
-
-## Settings screen (branch `settings-screen`)
-
-1. Done 13 December: migration `20261227090000_settings_screen.sql` applied, `squad`, `bug-report` and
-   `export-data` deployed. test:rls 477/477 and test:functions 29/29 passed.
-
-2. Done 13 December: migration `20261228090000_who_can_find_me.sql` applied (test:rls 477/477) and `game-sync`
-   redeployed (test:functions 29/29, test:game-sync 15/15).
-
-3. Done 13 December: `support@4corenutrition.com` is the real support address. Done 15 December: the support@ and
-   privacy@ inboxes are set up.
-   `SUPPORT_EMAIL`, `SUPPORT_FROM` and `RESEND_API_KEY` are set.
-
-4. Done 13 December: the help page has Yusuf’s text, with menu paths and facts matched to the app.
-
-5. **A new native build.** `expo-sensors` (shake to report), `react-native-view-shot` (the shake report attaches the
-   screen) and `expo-store-review` (Rate 4Core) are new native modules, and the photo library permission is gone
-   from Info.plist. Until the next EAS build, shaking does nothing and Rate 4Core opens the App Store page.
-
-6. Done 15 December: **Week starts on** Sunday runs the Train week, plan days and weekly totals Sunday to Saturday.
-   Sessions stay on their weekdays. Leagues still close on Monday.
-
-7. **4Core Plus.** Subscription shows a placeholder and Restore purchases (Apple requires it). It does the work once
-   RevenueCat is added (`apps/mobile/src/lib/purchases.ts`).
-
-8. **After Apple approval.** Restore the Apple Health wording in Nutrition, Privacy and safety and the steps
-   challenge (they say Google Health and Health Connect until Apple Health is built). Listed under TODO in CLAUDE.md.
-
-9. Done: `20261229090000_analytics_consent.sql` is applied (checked 15 December: in the migration history and
-   `analytics` is in `consent_kind`). PostHog can be added, started only from `src/lib/analytics.ts`.
-
-## Spotify Business resubmission (branch `claude/spotify-business-resubmission-34647c`)
+### Spotify Business resubmission
 
 1. **Tick the same two scopes on the Spotify application:** `user-read-playback-state` and
    `user-modify-playback-state`. Nothing else. Redirect URI `fourcore://spotify-callback`, iOS bundle ID and Android
@@ -267,3 +570,650 @@ Both are built and off until their keys are set. The app runs normally without t
    flag to true. Until then the card offers only the member’s own music. When it goes on, add the playlists back to the
    privacy page (`apps/site/pages/privacy.html`): the Music row in the table, and “start a 4Core playlist” in the Spotify
    section.
+
+### PostHog project settings
+
+**PostHog was sending device details with every event** (model, OS, locale, time zone, screen size), though
+the rule is names only. #97 strips them in the app. **Only you can do the rest, in PostHog’s project settings:**
+turn on “Discard client IP data”, confirm GeoIP enrichment is off, and turn off autocapture, replay, heatmaps
+and surveys at project level as a backstop.
+
+### Expo push security (optional)
+
+**Optional:** if you turn on “Enhanced security for push notifications” in expo.dev > Project settings >
+   Notifications, also put the Expo access token in Supabase secrets as `EXPO_ACCESS_TOKEN`. Off now, and nothing
+   needs it.
+
+## 5. Sign-in and 4Core Plus PRs (yours by rule)
+
+### #116 Sign in with Apple behind its flag; Google sign-in ready for Android; every auth email code only
+
+**#116 Sign in with Apple behind its flag; Google sign-in ready for Android; every auth email code only (sign-in: yours to merge)** ([PR](https://github.com/yusuf4core/core-drive-pal/pull/116), head `dd66533`, ready 22 Dec 18:29 UTC). CI green, up to date with main, 37 files.
+- **What it is:** Sign in with Apple built fully and switched off (`FEATURES.appleSignIn` false, `APPLE_SIGN_IN` unset, no Android button without `EXPO_PUBLIC_APPLE_SERVICES_ID`). iPhone uses the native sheet; Android uses Apple’s own page, which posts to a new `apple-return` function and comes back to the app. Deleting an account revokes Apple’s token. Google on Android needed only set-up and two error paths. All six auth emails become code only, with nothing to click. Changing email now asks for the second code before it says “Email changed” (a fault that was on main).
+- **Why it waits for you:** it is sign-in, and it touches `supabase/` (`functions/apple-return` new and public, `functions/delete-account`, `config.jsonc`, local ports). No migration. Nothing in `apps/site`, `app.config.ts`, `package.json` or `bun.lock`. With the flag off the Expo fingerprint equals main’s on both platforms (the reviewer re-ran it), so no new build is needed for what ships now.
+- **Reviews at `dd66533`:** code confirmation 3 PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/116#issuecomment-7962726051)); UX confirmation 2 PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/116#issuecomment-7961826963)).
+- **Tests the code reviewer ran:** 4,244 pass, 0 fail; typecheck clean in mobile and api; `deno check` clean on both functions; on the local stack social-sign-in 36 pass and 1 skip (needs a real Google token), functions 88/88, delete-account 6/6, rls 555/555; 12 of 12 mutations caught. Email change run for real on the local stack with Secure email change on and off: a wrong code, the other inbox’s code, an old code after a resend and a first change’s code after a second are all refused.
+- **Not tested, and cannot be until the Apple account exists:** a real Apple sheet and token, Apple’s real post to `apple-return` and the trip back on Android, a real revoke, same-email linking with Apple, Hide My Email delivery. Also not tested: an expired email-change code, VoiceOver live, any Android phone (no device here), and a novice-tester pass (nothing new is visible with the flag off; Google on Android needs your phone).
+- **Your decisions:** (1) Secure email change in Supabase on or off (on is recommended; the app works either way). (2) How Android comes back from Apple: the app’s own link as built, a verified https link (safer, touches `apps/site`, not built), or iPhone only. (3) When to switch Apple on. (4) The email-change email shows the current address to the new inbox, so a mistyped new address shows a stranger the member’s email (the old email did too): keep or drop it.
+- **After merging, from an up-to-date main:** `bun run functions:deploy`, then `bun run auth:config` (owner step B1) and check one email change. The full steps are in `WAITING_FOR_YUSUF.md` on the branch, section “Sign in with Apple and Google on Android”: A (Google on Android now: an Android OAuth client for the EAS keystore SHA-1, publish the consent screen, check on a phone), B (code-only emails), C (Apple, once the account is approved). No secret is entered by me anywhere.
+- **Small things left, not blocking:** two wording should-fixes on the email-change steps and one slip in owner step C9 (in the UX comment); a missing space at `settings/account.tsx:24`; a percent-encoded form of the return link is not caught (it carries none of the member’s tokens).
+- **Screenshots:** the sign-in buttons and round 1’s deletion alerts are in `docs/screenshots/sign-in-116/` here (light, dark, largest text, the Android button). This round’s are kept outside git, because they were taken on the simulator that is signed in to your own account: a temporary folder on the Mac (ask the lead for them) (`r2-…` are this round: the deletion alerts, the email-change steps, light and dark). That folder can be cleared by a restart. To see the screens yourself in a development build: `fourcore://dev/sign-in-buttons` (`?flow=web` for Android, `?show=confirm`, `cancelled`, `apple-failed`, `other-apple-id`) and `fourcore://dev/email-change?step=new-code` or `old-code`.
+- **Android preview build:** one from round 1 only, which does not include the later rounds: https://expo.dev/accounts/fourcore-nutrition/projects/fourcore/builds/11b8cde8-242c-4080-a0d9-b776c53d164d. No further builds until the free Android allowance renews on 1 January; nothing is published as an update.
+
+### Google sign-in on the simulator (from earlier)
+
+Google’s sign-in page can be opened in the simulator: sign in with a test-user Google account. Then the lead’s agents check onboarding, an existing account, and run the linking test.
+
+### #118 4Core Plus, stage 1: entitlement, paywall and the coach’s 40-a-day limit
+
+**Now (23 Dec 10:37 UTC):** it conflicts with main, so main has to be merged in before it can merge. The Subscription row in Profile shows a placeholder and Restore purchases until it lands.
+
+**#118 4Core Plus, stage 1: entitlement, paywall and the coach’s 40-a-day limit (monetisation and a BIG design change: yours to merge)** ([PR](https://github.com/yusuf4core/core-drive-pal/pull/118), head `7e1b541` (**23 Dec 05:29 UTC: now head `a4eba72`, main `af8fa7c` merged in to clear a conflict in `_layout.tsx` (main’s `dev/history` and this PR’s `dev/plus` on the same line; both kept); the lead checked the merge commit against git’s own merge: only the one conflicted file differs, and both sides’ lines are kept. CI green, mergeable. 4,639 tests, `tsc` clean; the flag-off tests in `purchases-gate.test.ts` still pass. No reviewer re-stamp of the merge; the `rls`, `functions` and `delete-account` suites were not re-run at this head. Migrations untouched, no version clash.**), ready 22 Dec 23:12 UTC). CI green, up to date with main, 106 files. **Never merged by me.**
+- **What it is:** everything behind `FEATURES.plus`, off. The paywall (monthly £4.99, yearly £37.99, nothing pre-selected, the button names the amount, the key information before the button), Plus in Profile > Subscription (free, subscribed, ending, ended, billing problem, bought on the other store, under 18), the `revenuecat` webhook that keeps `plus_entitlements`, and the coach’s limit of 40 AI uses a day for Plus (free stays at 10; the coach never mentions Plus). Under 18s get no paywall, price, offer or Plus word, on the phone and on the server. With the flag off a member sees what they see on main.
+- **Why it waits for you:** it is money and a new set of screens, and it touches `supabase/` (two migrations `20270113090000_plus.sql` and `20270113091000_plus_records.sql`, the new `revenuecat` function, `coach`, the export’s table list), `app.config.ts`, `apps/mobile/package.json` and `bun.lock` (the RevenueCat SDK, new native code). **Merging changes the runtime version with the flag on or off** (the reviewer’s figures: main `5c5cf83…`, this PR `72d95204…`), so a new store build is needed before any over-the-air update from main reaches phones.
+- **Reviews at `7e1b541`:** code confirmation PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-7971017527)); UX confirmation PASS for the screens with the flag off ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-7971315543)); novice test PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-7971030198), with the full word-for-word list of what every Plus screen says, 33 items, for you and the solicitor). The first novice run was CHANGES NEEDED on the wording of the promises ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-7970292535)); that round fixed it.
+- **Tests the code reviewer ran:** at `7e1b541`: 4,301 pass, 0 fail; typecheck clean in mobile and api; 28 of 36 mutations caught (the 8 survivors are untested app wiring). At `8e7fc04`, on the local stack (the server side has not changed since): rls 589/589, functions 118/118, delete-account 6/6, and 26 attack cases against the webhook and the AI limit, all held.
+- **A guard that keeps the flag off:** `PLUS_PROMISES` in core lists seven things the paywall promises that do not exist yet (the renewal reminder emails, the price-change notice, the 4Core Plus terms, the purchase confirmation, cooling-off and end-of-contract emails, the How to cancel page). A test fails if `FEATURES.plus` is true while any is unbacked. The same list is the checklist “Before Plus is switched on” in `WAITING_FOR_YUSUF.md` on the branch.
+- **Before merging:** #102 must merge first (the server’s under-18 rules for Plus rely on the date of birth being locked, which #102 does). The data export’s table count will conflict with #109, whichever merges second; the branch’s `WAITING_FOR_YUSUF.md` says how to resolve it.
+- **After merging, from an up-to-date main:** `bun run db:push`, `bun run functions:deploy`, `bun run db:types`. Then the owner steps in `WAITING_FOR_YUSUF.md` on the branch, section “4Core Plus”: A (Play Console: subscription `plus`, base plans `monthly` £4.99 and `annual` £37.99, no offers), B (Play to RevenueCat), C (App Store Connect, once the Apple account exists), E (the webhook: `REVENUECAT_WEBHOOK_AUTH`; E4, optional, the RevenueCat secret key in Supabase; E6, `REVENUECAT_SANDBOX=allow` only while testing, unset at launch), F (a test purchase on Android), G (the UK subscription rules to the solicitor: `docs/legal-review.md`). I have entered no secret and created no store product.
+- **Your decisions:** (1) approve the paywall and Subscription screens, or not. (2) Build the four emails next on this branch (recommended, so Plus can launch whichever way the solicitor answers “is 4Core the trader?”). (3) Small design calls left open on purpose: a “Not now” button under the paywall’s links; pre-picking the plan when the store offers only one; “Longer trends” against “Longer history views” (later stages; a first-timer could not tell them apart); the name “look pack”; the allergy wording in meal ideas (for the solicitor); merging “renews automatically until you cancel” with “You pay when you subscribe… until you cancel”.
+- **To do before the flag goes on (not blocking while it is off; I will put them in the next Plus stage):** a member who never had Plus could be told “Your Plus ended on” today’s date (two server paths write an inactive row with no product and no period end: the ended date must be empty for such a row); nothing ties a new promise line in the words to `PLUS_PROMISES`; the other-store renewing line has no price (the store does not give one); at the largest text size the done screen’s summary sits tight to Close; the largest-text screenshot is from before the last round.
+- **Not tested, and cannot be yet:** a real or test purchase (your Play products do not exist), the real webhook from RevenueCat, restore on a second phone, any Android phone (no device here), iPhone purchases (no Apple account), VoiceOver live on the paywall (the simulator reads it as one element; judged from the code).
+- **Screenshots:** every state, light and dark, in `docs/screenshots/plus/` on the branch (preview routes with made-up data: `fourcore://dev/plus?view=paywall`, `chosen`, `everything`, `year-only`, `done`, `free`, `subscribed`, `ending`, `ended`, `billing`, `other-store`, `other-store-ending`, `youth`). In a development build you can open the same routes yourself.
+- **Android preview build:** none. No builds until the free Android allowance renews on 1 January; nothing is published as an update.
+
+### What free members see in history views (your decision for 4Core Plus)
+
+**What free members see in history views (your decision for 4Core Plus; no PR, 22 Dec 13:08 UTC).** Full text and
+the table of all 27 views: `docs/history-views-proposal.md` (read-only survey of main `7cf6a97`).
+- **Recommended rule:** “Everything you log stays yours, with every entry, record, photo and export free, and
+  Plus adds 90-day and 1-year trends to Metrics, exercise progress and Fuel, where free shows the last 30 days.”
+  Records (workouts, runs, personal bests, benchmarks, photos, badges, export, Squad) have no date limit for
+  anyone. Trend charts are 30 days free; Plus adds 90 days and 1 year. The body metrics chart keeps its 1 year
+  for everyone (it is the only place a past body reading can be seen). **A free member loses nothing they see
+  today**, which is your 30 days applied to charts only.
+- **Other options:** (a) strict 30 days everywhere: breaks “Free for everyone” and puts a member’s own old
+  entries behind Plus, not recommended; (b) 30 days on every chart, the body chart too: needs a free list of
+  readings first, and is only painless if decided before launch; (c) nothing existing changes and only new
+  long-range views are Plus: free members then get no new exercise or Fuel charts at all.
+- **How locked ranges show (big design change, comes with the Plus PR’s screenshots):** 90 days and 1 year carry
+  a small lock in the chart’s range picker, adults only; a tap opens the paywall. No banner, no blurred chart,
+  nothing on Today, in the coach, while logging or in a session. Under 18s see one range and no lock.
+- **Three things found on the way, each yours to decide:**
+  1. **The workout list stops at the last 200** (not a date limit). Someone training 5 times a week cannot reach
+     workouts older than about 9 months in the app. Paging it, free, should come before a paywall says records
+     are unlimited. Planned as a small item unless you say otherwise.
+  2. **The proposal’s “exercise charts are free today” describes the retired web demo.** They are not in the
+     native app (the maths is in core, unused). Under the recommended rule they are new: 30 days free, longer
+     on Plus.
+  3. **Under 18s see an estimated 1RM** on the library exercise screen and the muscle detail, in kg, at every
+     age. The rules say no max lifts under 18. True on main before today; a fix is planned as a small change
+     (hide it under 18) unless you want it kept.
+- **Until you answer, M3 (history, metrics, insights) is built to the recommended rule**, on the Plus branch,
+  unmerged, with the window as one number in core so another choice is one line.
+
+## 6. Big design proposals to approve, change or drop
+
+Each is built on a branch behind a flag that is off, with light and dark screenshots in the PR. None is merged.
+
+### #121 Onboarding in plain words (do this one first)
+
+**Now (23 Dec 10:37 UTC):** it conflicts with main in `BestLiftsForm.tsx` (after #132 merged); a builder brings it up to date once #133 is in.
+
+**#121 Onboarding in plain words (proposal, BIG: changes to onboarding; yours to approve)** (23 Dec 05:06 UTC, reviewed
+head `f308ada`, which has main `8b20263` merged in; behind main by #124 and #130, no conflicts expected).
+[PR](https://github.com/yusuf4core/core-drive-pal/pull/121).
+- **One-line reason:** a first-timer can answer every onboarding question without knowing a gym word, and the
+  same answers still build the same plan.
+- **What it changes:** the words on every question screen; the birthday box reads the date back in words
+  ("21 November") before Continue; the split question is not asked (it never changed a plan); members who are new
+  or skipped experience get a plain "How much to lift" screen with Skip at the top; under 18s are asked for a set
+  of 6 to 10 reps, never a heaviest lift; an injuries "Yes" with nothing picked says it can be told later on Today;
+  nothing shows as picked for day-to-day activity until the member picks.
+- **Same answers, same plan:** 45,360 answer sets against main give 0 plan differences and 0 target differences
+  (kcal, macros, water, 4 Core targets), re-run by the code reviewer. 6,173 typed body values through the units
+  switch lose nothing valid. 78,120 typed dates agree with main's 16+ gate.
+- **Reviews, all at `f308ada`:** code confirmation PASS
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/121#issuecomment-7980151996): 4,540 tests, `tsc`
+  clean, 10 of 10 mutations on the birthday code caught). UX confirmation PASS
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/121#issuecomment-7980203952): iPhone SE preview).
+  The full reviews were at `fa57207` (code
+  [comment](https://github.com/yusuf4core/core-drive-pal/pull/121#issuecomment-7979172861), UX
+  [comment](https://github.com/yusuf4core/core-drive-pal/pull/121#issuecomment-7979288520)); the
+  first-time-member test PASS was at `cdcf37a`
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/121#issuecomment-7978451503)). CI passed.
+- **Screenshots:** `docs/screenshots/onboarding-plain-words/` on the branch (34 files, light and dark). Preview in
+  a development build: `fourcore://dev/onboarding?step=birthday`, `experience`, `body` or `lifts`, with `&age=16`
+  or `&experience=skipped`.
+- **Your decisions (14, numbered in the PR body, each with the reviewers' recommendation).** The ones that change
+  what members get: 2 (an untouched cardio screen builds a running plan at "Up to 10 km a week", as main does);
+  4 (remove the body type question for everyone, not only 16 and 17); 6 (skip the lifts screen for "New to it");
+  7 ("These are never behind a paywall." kept as on main; "always free" is a promise only you can make);
+  12 (Lose fat is fifth of six goal cards: move it second for adults?); 13 (an untouched activity answer still
+  builds as on main, which raises calories for a desk worker who skims: lower the default or make it required?);
+  14 (should under 18s be asked for best lifts at all?). 11: check the birthday box once on a TestFlight build.
+- **The birthday box, which is the 16+ gate (three rounds after `fa57207`, all reviewed):** this PR replaces
+  main's three boxes with one box that adds the slashes and reads the date back in words. Fast keys could
+  land on a different valid date; that is fixed by a rule in core (a key on the box as shown is read first; old
+  text is held for half a second only). Checked by the code reviewer: slow typing identical for 1,040,309 edit
+  sequences; every date from 1910 to 2026 typed key by key identical; the 16+ gate identical to main for 78,120
+  dates; no date reaches Continue without being shown and read back. What is left: on a phone slow enough that a
+  redraw takes over half a second, or with edits under half a second apart, a wrong date or an ignored key can
+  show, always visibly and read back before Continue. The reviewer does not recommend going back to three
+  boxes. **Your call if you would rather keep main's three boxes** (decision 15, added by the lead).
+- **Also in those rounds:** the development preview saves nothing (its units switches change only the preview);
+  under the activity chips “Not sure? Leave it, and we’ll use “On my feet a lot”.”; above the under-18 best
+  lifts “At your age we ask for a set of 6 to 10 reps, not your heaviest lift.”
+- **Not seen on screen:** VoiceOver, Reduce Motion, Android, the real onboarding flow at this head (the
+  first-time-member run was at `cdcf37a`), paste into the birthday box, a Delete and a digit within one redraw
+  (the tool cannot send them together), the under-18 reps error.
+- **Faults on main it turned up (not from this PR; in the follow-ups list):** best lifts take 1 rep for under 18s
+  in Getting started and Progress; "Hard session" on a 16-year-old's first session; under 18s can answer the body
+  response question in Profile > Nutrition; plan answers lists Lose fat to under 18s (label only); a walker gets
+  "Easy cardio"; a 16-year-old who picked Run got five strength days and no run; "0 of 2 done this week" on a
+  3-day plan (Follow-ups 6 is looking at the last one and the label).
+- **Before merging:** it is behind main (`af8fa7c`): update the branch; no conflicts are expected.
+
+### #119 Today as the coach’s daily brief
+
+**#119 Today as the coach’s daily brief (proposal, BIG design change: a new layout for Today)** ([PR](https://github.com/yusuf4core/core-drive-pal/pull/119), head `bdd5cfd`, ready 22 Dec 17:30 UTC). **Yours to decide; never merged by me.**
+- **Reason, in one line:** Today should be where the member sees what their coach wants from them today, tying Train and Fuel together, and a first-time member should not have to read four rings to know what to do next.
+- **What changes on Today compared with main** (all behind `FEATURES.todayBrief`, which is off):
+  - Today opens with “From your coach: Here’s your day”: up to three things to do, each with one button. The session (Start, or Resume, with the week so far); food (calories left, the next meal, protein, Log, and “Same lunch as yesterday”); water (progress and a one-tap Add a glass).
+  - A rest day, a finished session or a plan that starts tomorrow shows what comes next, with no button.
+  - At most one coach’s tip (last night’s sleep) and an “Ask your coach” row.
+  - **The 4 Cores move below the brief** as “the score of today’s plan”, with a one-time note saying what fills each Core. On a small phone they are no longer the first thing you see.
+  - **The Next up card is removed;** the brief carries what it showed.
+  - On day one the water prompt lives only in the brief. New states: first day, plan done, plan starting soon, no targets, and a failed load with Try again.
+  - Getting started, the check-in, body and Metrics stay below, as now.
+- **Reviews:** code confirmation PASS at `bdd5cfd` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/119#issuecomment-7960693855)): 4,214 tests, 38 of 38 mutations caught, Fuel’s figures unchanged against main in 91,440 cases. UX confirmation PASS at `bdd5cfd` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/119#issuecomment-7960829700)): all 10 views seen in the simulator through the preview route, light and dark, kJ, default and largest text. CI green. No back end, native config or package change.
+- **Not seen by anyone:** live taps on a real member’s day (the reviewers used the preview route only), a real offline load, right to left on screen, VoiceOver read aloud, and the under-18 over-long session (code and tests only). **A first-time-member pass with the flag on is still to run** (the simulator for made-up members is in use); I will add its result here.
+- **One thing changes with the flag off** (the code reviewer judges it safe): Getting started’s “Log your first glass” now goes as soon as a glass is logged anywhere, where main leaves it showing for up to a minute. Phone cache only; XP and the first-day streak are still given once by the server.
+- **Known and not blocking, to fix before it is switched on:** if food or water fails to load while the profile is cached, the brief shows “2,400 calories for today” from an empty log, and the failed state shows the 4 Cores at 0/4; “Same lunch as yesterday” wraps under the button on the smallest iPhone and does not say that it logs the meal; “Starter.” reads like a stray word (shared with main); a double full stop in the VoiceOver row labels; two plan sessions on one day would show no Start.
+- **Your decisions** (five open questions are in the PR body): whether the brief goes first and the 4 Cores second; whether Next up goes; the day-one water prompt; when food counts as done; what a rest day offers.
+- **Screenshots** (made-up member): `docs/screenshots/today-brief/` here has `before-light.png`, `before-dark.png`, `rest-light.png`, `rest-dark.png`, `allDone-light.png`, `allDone-dark.png`, `new-light.png`, `new-dark.png` and, for comparison, `flag-off-main-today-top-light.png` (Today as it is on main). All 36 are on the PR branch in the same folder. The reviewer’s own are in `docs/screenshots/today-brief-review/`.
+- **To try it:** a development build, then `fourcore://dev/today-brief?view=before` (views: new, before, inProgress, trained, rest, allDone, noPlan, startsSoon, noTargets, failed; `&energy=kj`). **To switch it on:** set `FEATURES.todayBrief` to true after merging; it ships as an update, no new build.
+
+### #125 Fuel: see and correct a past day
+
+**#125 Fuel: see and correct a past day (proposal, BIG: a new layout on Fuel; flag `fuelPastDay` off; yours to
+approve)** (first ready 23 Dec 01:10 UTC at `aad607b`; **head now `f65e513`, 23 Dec 08:36 UTC**, after a polish round from
+the first-time-member test and a merge with main after #124; up to date with main).
+[PR](https://github.com/yusuf4core/core-drive-pal/pull/125).
+- **At `f65e513` (main merged in after #124’s Undo on food and water):** code re-stamp PASS
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7985571508): 4,610 tests, flag off
+  equals main over 200,000 inputs, the midnight Undo case run for every day of 2024 to 2027) and UX re-stamp
+  PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7985438607), from code: no
+  simulator was free). CI green, mergeable. A food log to yesterday now offers Undo, checked again on the tap.
+  One line of main’s `undo-logs.test.ts` changed so the water Undo may carry the closed-day check.
+  **Decision 13 (new):** + Log opened from yesterday keeps main’s “Keep your streak” line under “Adding to
+  today” (built); the UX reviewer recommends hiding the streak line while “Adding to today” shows, so the top of
+  the sheet carries one message. **Also for you, not new here:** an Undo after game-sync has run keeps that
+  day’s award while anything is left on the day (as main’s Undo and a swipe delete already do). Five call
+  sites are right by reading but not pinned by a test (a follow-up). Not seen on screen at this head; the
+  back end suites were not re-run (nothing under supabase/ or `packages/api/src` changed).
+- **One-line reason:** a member who forgot to log last night's dinner has no way to add it, so their day and their
+  coach's view of it stay wrong.
+- **What it is, with the flag on:** a day selector at the top of Fuel in place of the date line. Yesterday can be
+  added to, changed and removed from (food and water); days up to 30 back can be looked at but not changed. A
+  tinted line says which day is showing, with Back to today. + Log always logs to today, with a one-tap "Add food
+  to yesterday instead" when opened from yesterday. After midnight a write to a day that has just closed is
+  refused kindly, naming the days by date. Fuel returns to today after 15 minutes away. With the flag off, Fuel is
+  exactly main (a test compares it with main's Fuel byte for byte).
+- **Reviews at `aad607b`:** code confirmation PASS
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7974452344): 4,280 tests) and UX
+  re-stamp PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7974453565); the
+  full on-screen UX pass, light, dark and largest text, is
+  [here](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7973707614)). CI green, mergeable.
+  JavaScript only: nothing under supabase/, apps/site or native config, no scoring change.
+- **Novice test: PASS at `aad607b`** (23 Dec 01:47 UTC,
+  [comment](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7975442675)), flag turned on locally,
+  made-up member. All nine tasks done with no help.
+- **Polish round for its small stumbles, head `9061d66`** (23 Dec 03:35 UTC): items added to yesterday after the day ended
+  show no time and sort last; the sheets say "Adding to today" and the toast says "Logged to today's Snacks" when
+  + Log is opened from yesterday; "Add food to yesterday instead" opens on the first empty main meal; "Removed
+  from yesterday" toasts; a second tap on the Fuel tab returns to today. Code re-stamp PASS at `29625f8`
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7977858584): 4,294 tests, 24 of 28
+  mutations; the two commits after it change only five screenshots and one test file, checked by me, and close
+  the four surviving mutations). UX re-stamp PASS at `9061d66`
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7978068894)). CI green, mergeable.
+  **One change is outside the flag:** the app now reads each food row's saved time; the code reviewer proved it
+  is one unused optional field on main and reaches no scoring, export, Squad or coach.
+- **Not seen on screen at `9061d66`:** the second tap on the Fuel tab (it may not register on every phone; if not,
+  it does nothing and breaks nothing), the real toasts, VoiceOver. Three small non-blocking fixes are held until
+  you decide (chip scrolled into view at the largest text; Fuel tab tap goes to the top first; the meal hint only
+  when the sheet picked the meal).
+- **Two more decisions, now 12 in all:** 11, whether older days say why they cannot be changed (the reviewers
+  suggest "Older days are kept as they were, so challenge scores stay fair."); 12, when the first-use tip shows
+  (per phone on the second day of use, as built, or per account when there is food on yesterday).
+- **Screenshots:** `docs/screenshots/fuel-past-day/` on the branch, light and dark, in a table in the PR.
+  Preview in a development build: `fourcore://dev/fuel-past-day?view=today`, `yesterday`, `empty`, `older`,
+  `olderEmpty`, `sheetFood`, `sheetPlusLog`, `failed`, `loading` or `midnight`.
+- **Ten decisions for you** (numbered in the PR): the day selector; past-day mode and its look; the two tags on
+  log sheets; + Log logging to today (option A, built); the return to today after 15 minutes; the first-use tip;
+  how far back (30 days, change yesterday only); the midnight handling; **yesterday's day-capped awards: a member
+  can still close yesterday's Cores and earn that day's awards during today, where on main that XP is lost at
+  midnight (still one cap per day)**; and the collapsed bar, which still says only "Fuel" on a past day (naming the
+  day needs a small `Screen.tsx` change, best landed before the flag goes on for members).
+- **Known limits:** a write queued offline for yesterday and sent after it closes is not refused by the server
+  (that needs a back end rule, not built); before the flag goes on, a render test of the loading, failed and ready
+  states is worth adding.
+- **Merge order:** #124 is merged and already merged in here. #133 (Follow-ups 7, small, in review) conflicts
+  with it in `log/confirm.tsx`, `log/food.tsx` and `log/copy.tsx`; if #133 lands first, this branch also needs the
+  `FUEL_ON_MAIN` hash in its flag test updated, #133’s toast padding and spoken water labels carried into the
+  flag-on Fuel screen, and a rule for #133’s “Your streak starts today.” toast on a log to yesterday.
+
+### #127 Cardio intervals timer and zones
+
+**Now (23 Dec 10:37 UTC):** head `2ba1b21` after a polish round. The first-time-member re-test passed at `11c05ab` (7 taps from Today to a saved session, never lost). The code re-stamp of the polish round is running and the UX re-stamp follows; wait for both before approving. The away line and the voice need a real phone.
+
+**#127 Cardio intervals timer and zones (proposal, BIG: a new screen; flag `cardioIntervals` off; yours to
+approve)** (23 Dec 03:13 UTC, reviewed head `bfcb511`, up to date with main after #117).
+[PR](https://github.com/yusuf4core/core-drive-pal/pull/127).
+- **One-line reason:** intervals are already in members' plans and in + Log's cardio entry, but the app has no way
+  to run them; this gives the coach a simple go, rest, repeat timer a first-timer can start in two taps.
+- **What it is, with the flag on:** an "Intervals timer" tile on + Log and "Start intervals" on a planned session
+  made of rounds (for a GPS intervals run, Record run stays first with "Use the intervals timer" under it). Setup
+  is three rows with minus and plus (Go hard for, Then rest for, Rounds) and the total time above Start. Running
+  shows the round, "Go" or "Rest" as a word in its colour, the time left in a hexagon ring, what comes next, and
+  Pause, Skip and Finish early. Each switch gives a haptic and one VoiceOver line. Finish shows the rounds done and
+  opens Log a session, filled in. Where a session has heart rate, a zones card shows time in each zone in plain
+  words. Under 18s are held to 60 minutes in all, with no maximum-effort wording. With the flag off the app is
+  exactly main (a test checks every way in).
+- **Reviews at `bfcb511`:** code confirmation PASS
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/127#issuecomment-7975557523): 4,258 tests, 20 of
+  21 mutations caught) and UX re-stamp PASS
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/127#issuecomment-7975528379); the full on-screen
+  pass, light, dark and largest text, is
+  [here](https://github.com/yusuf4core/core-drive-pal/pull/127#issuecomment-7975236296)). Two fix rounds. CI
+  green, mergeable. JavaScript only: nothing under supabase/, apps/site or native config, no scoring change.
+- **Novice test:** queued (flag turned on locally, a made-up member, the real timer from start to logged
+  session). The reviews so far saw only the preview screens. This entry will be updated with the result.
+- **Screenshots:** `docs/screenshots/intervals/` on the branch, light and dark plus largest text, in a table in
+  the PR. Preview in a development build: `fourcore://dev/intervals?view=setup`, `plan`, `work`, `rest`, `paused`,
+  `last`, `finished`, `zones`, `nozones` or `youth`.
+- **Eight decisions for you** (numbered in the PR): the new screen and its two ways in; which comes first on a GPS
+  intervals run; **the voice (as built it needs both spoken splits and Sounds on, so it is silent by default; the
+  UX reviewer recommends it follow spoken splits alone, so the timer talks by default)**; the words "Go" and
+  "Rest"; whether the timer should also run the warm-up; zones on a past workout; a setting for maximum heart
+  rate (zones use 220 less age today); and saving a running session on the phone so it survives the app being
+  closed.
+- **Also yours to decide:** adults have no total cap (about 890 minutes can be set by hand); **a locked phone gets
+  no buzz, voice or VoiceOver line until the screen is back on** (fixing it needs a local notification or a native
+  timer, so a build; the first-use hint says to keep the screen on); intervals log as "Something else" at Hard,
+  titled "Intervals"; under 18s are limited on the total but not on the hard part itself; Android's back button
+  leaves the timer with no prompt, as the plain session timer does today.
+- **Not tested on a device:** haptic feel, spoken cues and a real VoiceOver pass (the simulator has none).
+- **Merge order:** small side-by-side conflicts with #125 in `log/index.tsx`, `features.ts`, `i18n.ts` and
+  `language-files.ts` (keep both). #124 merges cleanly with it.
+
+### #128 Notifications inbox, and the level in the header
+
+**Now (23 Dec 10:37 UTC):** head `6d1c17d`. Code and UX re-stamps both passed there (the bell bug from the first-time-member test is fixed; the squad back end suite ran 143 of 143 on the local stack). A short first-time-member re-test and a first look on cloud simulators are still to come.
+
+**#128 Notifications inbox, and the level in the header (two proposals, BIG: a new screen and a change to Today's
+header; flags `notificationsInbox` and `headerLevel` both off; yours to approve)** (23 Dec 03:39 UTC, reviewed head
+`4de04ce`, up to date with main after #117). [PR](https://github.com/yusuf4core/core-drive-pal/pull/128).
+- **One-line reason:** a member can see what 4Core sent them after the push has gone, from a bell on Today.
+- **What it is, with `notificationsInbox` on:** a bell at the end of Today's header, beside the streak, with a dot
+  when something is new. It opens a list of the last 7 days: friend requests, messages (one row per chat with a
+  count, never the text), group news, challenges, league results and notes from 4Core. A tap goes where the push
+  would have gone. Blocked members' rows never show. Under 18s who have not turned on social pushes, and anyone
+  with Squad off, see league results and notes only, and the hint says so. **With `headerLevel` on:** "Level 7" in
+  words in the header. With both off the header is main's line for line (a test pins it).
+- **Reviews:** code re-stamp PASS at `4de04ce`
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7978141843): 4,265 tests; all 40
+  earlier mutations and 9 of 10 new ones caught; 200,000-payload fuzz clean). UX re-stamp PASS at `0ac3f1a`
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7978028284); the on-screen pass,
+  light, dark and largest text, is
+  [here](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7977716734)); the one commit since
+  changes a core rule and its tests only. Four rounds. CI green, mergeable. JavaScript only: nothing under
+  supabase/, apps/site or native config, no scoring change.
+- **Not yet run:** a first-time-member test with both flags on and real rows (queued), and the inbox checks in
+  the `squad` back end suite on the local stack (the same agent runs them first). The reviews saw preview
+  screens with made-up rows only: no real push, no dot clearing, no VoiceOver. This entry will be updated.
+- **Screenshots:** `docs/screenshots/inbox/` on the branch, light, dark and largest text, in a table in the PR.
+  Preview in a development build: `fourcore://dev/inbox?view=...` (the views are listed in the PR).
+- **Your decisions:** (1) the inbox at all: the UX reviewer recommends shipping it, described honestly as Squad
+  and league news, since in practice it is a second Squad activity list; and the bell at the end as built, or at
+  the start beside the coach. (2) The level in the header: **both reviewers recommend leaving it off** and keeping
+  the level on Profile; if it ships, hide it at the largest text sizes (with both on, level 120 beside a 4-digit
+  streak folds the end of the header, avatar included, into "•••" on the smallest phone). (3) Bell on Today only,
+  7 days, rows counted as sent, test pushes never shown: as built.
+- **Merge order:** if #123 (the coach's pushes) lands first, the inbox must use its `queuedPushText` or the
+  coach's pushes will not show, and the hint and empty-state sentences should then mention the coach. A second
+  language needs its own plural rule on the phone first (a core test enforces it).
+
+### #131 Diet setting
+
+**#131 Diet setting (proposal, BIG: a new screen and a new row in Nutrition settings; yours to approve)** (23 Dec 05:15 UTC,
+reviewed head `7f28f07`; behind main by #124 and #130, no conflicts expected; flag `dietSetting` is **off**, so
+members see exactly what main shows). [PR](https://github.com/yusuf4core/core-drive-pal/pull/131).
+- **One-line reason:** meal ideas already follow a diet, but no screen lets a member set one, so every member
+  gets meat and fish ideas today.
+- **What it adds, behind the flag:** a Diet screen (Omnivore, Pescatarian, Vegetarian, Vegan, Halal; “Not set”
+  until chosen) opened from Nutrition settings; a quiet line at the end of the Ideas list in Log food (“These ideas
+  include meat and fish. Set your diet”) that opens the same picker as a sheet. A tap moves the mark at once; a
+  failed save puts “Not saved. Check your connection and try again.” on the tapped row and the mark goes back.
+  Outside the flag: one optional `error` line on the base list row, used only here (rows without it draw as before).
+- **It changes no targets, no plan and no scoring.** The diet is not sent to the AI coach. No health claims;
+  halal and vegetarian lists carry a “check the label” line. Wording for the solicitor is in `docs/legal-review.md`.
+- **Reviews, all at `7f28f07`:** code confirmation PASS
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/131#issuecomment-7980412910): 4,499 tests, `tsc`
+  clean from a clean checkout, flag off equals main over 672 meal-idea cases and 36 show-or-hide cases). UX
+  confirmation PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/131#issuecomment-7980421441):
+  iPhone SE preview at the largest text size, light and dark; danger text contrast 6.4:1 light, 6.7:1 dark). The
+  full reviews were at `3e572b5` (two rounds of fixes since). CI passed.
+- **Screenshots:** `docs/screenshots/diet-setting/` on the branch (13 files, light and dark). Preview in a
+  development build: `fourcore://dev/diet` (saves nothing).
+- **Your decisions (7, in the PR body), with the UX reviewer’s final recommendation:**
+  1. Turn the flag on: **yes**.
+  2. Members who never chose see “Not set” (built) or “Omnivore”: **keep “Not set”**.
+  3. A way back to “Not set” once chosen: **not needed** (Omnivore gives the same ideas).
+  4. **Halal and strict vegetarian ideas.** As built, a halal member sees the same 18 ideas as a pescatarian,
+     and our data has no ingredients to check shop-made dishes. **Recommended: option b**, leave the Pret bowl,
+     Pret egg pot, Pret porridge and Huel out of halal and vegetarian ideas, and the cottage cheese out of
+     halal ideas (13 halal, 12 vegetarian). Option c is plants and plain fish only (12). Not built: your call.
+  5. The way in: **the Log food line, as built**; no onboarding question. A Getting started item is optional.
+  6. Send the diet to the AI coach: **yes, in a separate PR**, named in the AI consent list, food questions only.
+  7. Rename Omnivore to **“Everything”** (“Meat, fish, eggs, dairy and plants”) on this screen only.
+- **Also in the PR, as a written proposal only (nothing built):** allergies, keyed on the UK’s 14 regulated
+  allergens, with a new table and a consent step. Most foods would have no allergen information, so it needs
+  your view and the solicitor’s before any build.
+- **For you to know:** if a member leaves the picker mid-save and taps again from the other way in, the older
+  save can win; the screen then shows what the account holds, honestly. Two test gaps (not defects) are listed
+  for a later small round.
+- **Not seen on screen:** the real Log food, Nutrition settings and sheet with the flag on (they save to a real
+  account, so only the preview was opened), Android, VoiceOver running (labels judged from code). **Still owed:**
+  a first-time-member test with the flag on.
+
+### Three big changes the first-time-member run points to
+
+**Now (23 Dec 10:37 UTC):** the onboarding one is built as #121 above. The goal row on Train and the beginner’s first week are not built; say if you want them.
+
+**Three big changes the novice run points to (22 Dec 13:13 UTC).** By your rule each is built as a proposal
+on a branch, with light and dark screenshots on your Ready list, unmerged. Order: onboarding first (once the
+sign-in builder is out of the same files), then the goal row (after Ease-of-use fixes 1), then the beginner’s
+first week. Tell me if you want one dropped or done differently.
+- **Changing the goal.** A beginner looked in Train > “Edit or switch plan” and it is not there: it is Profile >
+  Training > Plan answers, where “Rebuild my plan” sits two screens below the goal, so leaving early looks like
+  it saved. Proposal: a Goal row on Train’s plan card and the rebuild button pinned. (Train’s layout: big.)
+- **Onboarding words and questions.** “Choose your split”, “Upper / lower”, “Hybrid”, “running finishers”,
+  “small surplus”, “deficit”, “conditioning”, “a meet”, “kcal”, “readiness check”, “cans” with no product
+  named; “Know your best lifts?” lists hack squat and Romanian deadlift after the member chose “New to it”;
+  “How often do you train?” has no “I don’t train yet”; picking Walk still asks “How much do you run now?”
+  and will not continue without an answer; two steps hold 3 and 4 questions. Proposal: plain words, the
+  question matched to the activity, a beginner answer, and the lifts question skipped for beginners.
+  (Onboarding: big by your rule. **My recommendation: do this one first; it is every member’s first two
+  minutes.**)
+- **A beginner’s first workout.** “New to it” got a “Hard session” of 10 exercises and 15 sets that opens with
+  a machine hack squat, with no line on how to do each exercise. Proposal: a shorter first week for beginners
+  and one plain line per exercise. (Changes the plans members get: yours to decide.)
+
+## 7. Small PRs that are yours
+
+### #122 Squad is left scrolled after typing on another screen
+
+**#122 Squad is left scrolled after typing on another screen (a fix in the shared keyboard code; changes how the keyboard behaves on the sign-in screens, so yours to merge after a look on your phone)** ([PR](https://github.com/yusuf4core/core-drive-pal/pull/122), head `fab8c62`, ready 22 Dec 23:55 UTC). CI green, up to date with main, 9 files: `apps/mobile/src/ui/Screen.tsx`, `ui/keyboard.tsx`, one test, `packages/core/src/display.ts` and its test, four screenshots. Nothing under `supabase/`, `apps/site`, native config, `package.json` or `bun.lock`; no new build needed. **23 Dec 05:29 UTC: now head `a20d824`, main `af8fa7c` merged in to clear a conflict in one test file (`display.test.mjs`: both sides’ imports and tests kept); the lead checked the merge commit against git’s own merge: only the one conflicted file differs, and both sides’ lines are kept. CI green, mergeable. 4,498 tests, `tsc` clean. No reviewer re-stamp of the merge.**
+- **What it is:** on main, typing in a field on another screen (Add friends, Profile > Password, a chat, the coach, Fuel search, Quick add) and closing it with the keyboard up leaves Squad scrolled with its large title collapsed. The fix: a screen’s keyboard scroll is on only while that screen is in front, and the screen makes room for the keyboard by layout. No layout, copy or motion changes: a small design change.
+- **Why it waits for you:** the shared `Screen` is also under Sign in, Forgot password, Confirm email, Reset password, the onboarding username, Settings > Email and Password, and Edit profile, and real keyboard timing can only be judged on a phone. I treat anything that changes the sign-in screens as yours.
+- **Reviews at `fab8c62`:** code review PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/122#issuecomment-7962845512): 4,160 tests, 8 of 9 mutations caught, with an 11-item phone checklist for you); UX review PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/122#issuecomment-7972490888), on the simulator with made-up members, light and dark, against main).
+- **What the UX reviewer saw:** Squad stays at rest after each of the six cases above. Forgot password, Reset password, Settings > Email and Settings > Password behave as on main; Edit profile settles exactly at rest (main ended about 3 pt off). Number pads keep their floating key; chats, the coach, the onboarding birthday step, Reduce Motion and an external keyboard are fine. **One difference from main:** on Sign in the password field is lifted about 32 pt less (about 84 pt above the keyboard, with Sign in 16 pt above, against 116 pt and 47 pt on main). Field and button stay clear at default and largest text. Look at this one on your phone.
+- **Not checked:** Confirm email and the onboarding username (the local mail catcher never received the sign-up email), onboarding height and weight, a Squad post or comment box (no posts in the test feed), VoiceOver focus order (the simulator showed only the dev overlay), any real phone, Android. The UX reviewer ran one of its skills (emil-apple-design) and judged the rest unnecessary for a change with no layout, copy or motion.
+- **Code should-fixes, not blocking:** there are now two keyboard behaviours in the code (screens and sheets), and `KEYBOARD_SPACER = 1` copies a value from inside the keyboard library, which a library update could change.
+- **Already there on main, found in passing (for a later small PR):** Quick add’s Next key closes the keyboard instead of moving to the next field; in Edit profile, Save sits under the keyboard while Bio is focused; at the largest text size the welcome screen cuts off its Language line.
+- **Screenshots:** `docs/screenshots/squad-scroll-122/` here (Squad after Add friends on main and on the branch; Sign in with the password field focused on main and on the branch), and four on the branch under `docs/screenshots/squad-scroll-keyboard/`. Made-up members only.
+- **Android preview build:** none (no builds until the allowance renews on 1 January). In a development build you can check out the branch and run Metro to try it on your phone.
+
+### #126 Undo for a workout logged from + Log
+
+**#126 Undo for a workout logged from + Log (small on screen, but it deletes a real session with one tap: yours
+to decide)** (23 Dec 05:21 UTC, reviewed head `df9fe4b`, up to date with main `af8fa7c`, mergeable).
+[PR](https://github.com/yusuf4core/core-drive-pal/pull/126).
+- **One-line reason:** a member who logs a session by mistake from + Log (Log activity, Log a session, Describe a
+  workout) has to find it in Train to remove it; the toast now offers Undo for 8 seconds, as food does on main
+  since #124.
+- **What it does:** the toast (“Walk logged”, “Easy run 5 km logged”) has Undo. Undo removes the workout at once
+  from Today, Train and History (the History count drops with the row and the member keeps their place), reads
+  out “Walk removed” for VoiceOver and TalkBack, and if it fails says “Couldn’t undo. Your workout is still
+  logged.” No flag: it is live once merged.
+- **Brought up to date after #124, #120 and #130 (one commit, `df9fe4b`):** one `offersUndo` rule in core now
+  covers food, water and a workout; Undo is offered only for a workout from the three + Log sheets that nothing
+  else points at (never one finished in the logger, a GPS session, an import, a shared one, one trained
+  together or one with feedback).
+- **Reviews at `df9fe4b`:** code re-stamp PASS
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/126#issuecomment-7980582280): 4,523 tests, `tsc`
+  clean, both merges are clean merges of main, food and water get main’s answer over 5,000 inputs, log then
+  Undo restores the cache exactly over 3,000 cases) and UX re-stamp PASS
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/126#issuecomment-7980497904), from the code). The
+  on-screen review was at `c09dd9a` with a made-up member
+  ([here](https://github.com/yusuf4core/core-drive-pal/pull/126#issuecomment-7977797504)). CI green. JavaScript
+  only: nothing under supabase/, apps/site or native config, no scoring change, game rows still written only
+  by game-sync.
+- **Your decisions:** keep one-tap Undo (the UX reviewer’s recommendation), add a confirm step, or not offer it
+  (**a stray tap within 8 seconds deletes a real session, with its times and notes**); badges and streak
+  milestones already earned stay after Undo (true on main today when food is removed); a celebration queued by
+  the log may still show after Undo.
+- **Known and not fixed (both reviewers: not blockers):** if Undo is tapped before the log has finished saving,
+  the workout goes, can show again for a moment (usually 1 to 2 seconds; until the phone is back online if the
+  connection drops in between), then goes for good. A member may think Undo failed; fixing it means changing
+  #120’s read of recent workouts, so it is a follow-up. A food Undo that fails is still silent on main, and
+  water has its own words: both should take the workout’s pattern, after #125 (which rewrites those lines).
+- **Not done:** no first-time-member test of this PR on its own (the #124 test covered the food Undo beside it);
+  the `workouts`, `game-sync` and `rls` back end suites were not re-run on the local stack (it was in use); not
+  seen on screen at this head: the toast, the read-out, the failed-Undo message, History after Undo and the
+  flicker. Three test gaps for a later small round (the code is right; the tests do not pin waiting for a page
+  on its way, or the Today and Train removal).
+
+### #134 Number pad: the floating key no longer covers the button under it
+
+Split out of Follow-ups 7 because it changes the shared keyboard code, so it is yours to merge after a look on your
+phone. Code review passed at `3303395`. The on-screen UX review did not: the fix does not reach Quick add (“Add to
+Breakfast” is still covered and taps go to the key) or the onboarding birthday step. A builder has one round on its
+branch now. Not ready yet; this entry is updated when both reviews pass.
+
+## 8. Decisions: privacy and the under-18 rules
+
+### A member can change their own date of birth (fixed by #102; decisions left)
+
+**A member can change their own date of birth (under-18 rules).** Found by the #95 code review on the local
+stack (22 Dec 02:26 UTC), true on main and live: a signed-in member can update their own date of birth through the API, and
+every server-side age rule then uses the new age. The reviewer did it as a 17 year old and was allowed an 18+
+action. The app has no screen for this, so it needs someone calling the API directly, but it gets past the
+under-18 rules for body metrics, the coach, pushes, the Fuel card and Squad. The fix is #102 (a
+database trigger: once set, only support can change it) with an audit of other columns a rule trusts. It touches
+`supabase/`, so it waits for you in section 2: **merge it, then `bun run db:push` from an up-to-date main.**
+Yours to decide: how a genuine correction is made (default built: by support).
+**More from the builder’s audit (22 Dec 02:33 UTC), also true on main:** (i) an under 18 can set a weight target on their
+profile through the API (`CLAUDE.md` says a database trigger refuses it; none exists for those columns; the coach
+drops it for under 18s); (ii) an under 18 can write body fat on their profile directly (only the measurements
+table guards it); (iii) any member can set their calorie adjustment directly, up to 1,500 kcal either way,
+skipping the 150 kcal a week limit and its record (core still applies the safe floor, and no deficit under 18);
+(iv) a member can rewrite or delete their own consent records. The app’s screens do none of these; each needs
+someone calling the API directly. (i) and (ii) are being added to #102, (iii) if it is small. **(iv) is yours to
+decide:** whether consent records become add-only, with a withdrawal as a new record.
+**Confirmed by the code reviewer of #102 (22 Dec 02:53 UTC), on the local stack:** a 17 year old set the calorie adjustment to
+-1,500 directly, and reached it again with five backdated rows of -300 (each row is capped at 300, one a day). Harm
+is low: core ignores a deficit under 18 and never goes below the safe floor. A member also rewrote their own
+consent row, backdated it, then deleted it. Neither is fixed in #102; each is a small back end PR if you say yes.
+**Also yours (22 Dec 02:54 UTC), from the UX reviewer of #102:** the fix sends a wrong date of birth to support. Support needs a
+rule for what it asks before correcting one, above all a change that turns an under 18 into an adult, or emailing
+support becomes the way round the lock. A process decision, not code.
+
+### A 1v1 refusal reveals that a friend is under 18
+
+**A 1v1 refusal reveals that a friend is under 18** (found by the #108 builder, 22 Dec 07:26 UTC; true on main).
+`start_one_on_one` (`supabase/migrations/20261231091500_one_on_ones.sql:116,119`) words two refusals by age, so an
+adult who challenges a 16 or 17 year old reads a message that says so. #108 makes the app show the adult wording
+for both. The age-specific words still leave the database until a migration changes the function: a small new
+migration, yours to approve; I can have it built and reviewed as its own PR for you to merge.
+
+### The coach consent screen does not list body measurements
+
+**Now (23 Dec 10:37 UTC):** #97 is merged, so the screen wording is fixed. The choice between (a), (b) and (c) is still yours.
+
+**The coach consent screen does not list body measurements** (found by the #88 review). On food questions
+the coach sends OpenAI weight, the weight trend, body fat, muscle, waist, a target weight and the weekly
+check-in. The consent screen and the privacy page list only food, water, sleep, workouts, the plan, targets,
+goal and age group. #97 fixes the screen wording (in review). **Your call, with legal:** should members who
+already agreed see the updated list? (a) do nothing, (b) a one-time notice, (c) ask them to agree again. (b)
+or (c) needs a migration for a consent version, a rule in core and routing through the consent screen; (c)
+pauses AI for them until they agree. The privacy page needs the same line (L2, `apps/site`).
+Also for legal: a member who agreed at 16 or 17 saw the shorter under-18 list; when they turn 18 the coach
+starts sending weight and body figures and they never see the adult list.
+
+### The notification prompt at the first rest timer
+
+**The notification prompt at the first rest timer.** `CLAUDE.md` says permission is asked only when a member
+turns a notification on or accepts a friend request. The app also asks the first time a rest timer starts. Keep
+the prompt (and correct the rule), or remove it?
+
+## 9. For the solicitor
+
+### Coach: three points for legal
+
+**Coach, for legal (found in the #97 review; all were true before tonight).** (a) A message that got the crisis
+or eating-help reply is still sent to OpenAI later, as part of the recent chat sent with the next questions.
+(b) The consent screen says the coach never sends your name, contact details, friends or groups: that is not
+true of what a member types themselves. (c) The edge function has no test that stops someone adding member data
+to the model message directly; a small back end PR can add one.
+
+### Moderation and what the privacy pages say
+
+**Moderation, for you and legal (found by the #100 code review, 22 Dec 02:14 UTC; all true on main before tonight).**
+(a) `CLAUDE.md` and the privacy page say suspected child abuse material is never sent to OpenAI. For words that is
+not so: the word filter has no child-risk check, so OpenAI’s moderation result is the only thing that finds it,
+and the words have already gone there. What is true: once the words with a post fail any check, its photos are
+never sent; a photo OpenAI flags this way is never kept, and the team gets an email. (b) When OpenAI cannot be
+reached, words go live on the word filter alone. A code comment says they are checked again later; no code does
+that. (c) First names are not checked at all, usernames only against the block list, and the exercise text on
+the Train together strip is not checked. (d) The pages say friends see your bio; nothing on main lets another
+member read it. None of this is changed by any PR tonight. The #100 pages will be corrected to say what the code
+does. **Yours to decide:** whether (b) should hold a post until it can be checked instead of letting it through
+(a small back end PR, which would wait for your merge), and whether (a) needs the `CLAUDE.md` line corrected.
+Full detail: [#100 comment](https://github.com/yusuf4core/core-drive-pal/pull/100#issuecomment-7934045686).
+**More from the second #100 code review (22 Dec 02:46 UTC), all true on main:** (e) a direct chat and all its messages,
+the friend’s own included, are deleted when either person deletes their account; (f) 1v1 halfway and result
+pushes carry both scores, and in a steps 1v1 those are both members’ step totals, sent through Expo and FCM;
+(g) nothing deletes what is kept after an account is deleted (reports, held photo copies), so a stated limit such
+as “up to 1 year” is done by no code; (h) Export my data leaves out friend requests received, 1v1s where the
+member was challenged, group invites received, held items and reports about the member; (i) the account ID goes
+to Resend in bug and deletion emails and stays in function logs; (j) the team’s child-safety alert email says the
+item “was not sent to any other service”, but OpenAI made the finding (`_shared/alerts.ts:36`); (k) the username
+word list is enforced only in the app; (l) moderation depends on three secrets being set on the live project.
+**More from the #100 confirmation (22 Dec 03:06 UTC), true on main:** (m) a report kept after an account is deleted still holds
+the reported member’s first name and username, and kept reports and held items keep the member’s words, so “no
+longer linked to your account” does not mean nobody is named; (n) Export my data includes reports the member made
+but leaves out friendships that someone else started, even accepted ones.
+(o) Strava and Google access is not revoked when an account is deleted (the saved tokens go with the account,
+but the member’s grant stays on at Strava and Google until they remove it there). A small back end PR if you say yes.
+**Only you can confirm (nothing in the code shows it):** the 90-day retention, EU region and IP-discard settings
+in Sentry and PostHog; Supabase’s 7-day backup window; OpenAI’s data processing agreement, no-training setting
+and 30-day retention; that `OPENAI_API_KEY` is set on the live project (without it photos pass unchecked) and
+that `RESEND_API_KEY` and `MODERATION_ALERT_EMAIL` are (without them a team alert is only a mark in the queue);
+that the deployed `coach`, `squad`, `export-data`, `delete-account` and `push-send` functions match main; and
+that the #97 consent wording has gone out over the air. The site pages state the first three as facts.
+The pages will say what the code does. **Yours to decide:** whether (e), (f), (g) and (h) should change in the
+code before launch; each would be a back end PR that waits for your merge.
+[Second review](https://github.com/yusuf4core/core-drive-pal/pull/100#issuecomment-7934771002).
+
+### 4Core Plus and the 2027 subscription rules
+
+**4Core Plus and the 2027 subscription rules: three calls (22 Dec 13:40 UTC).** Draft for the solicitor:
+`docs/uk-subscription-rules-draft.md` (not legal advice; an agent’s research from public sources).
+- **Send it to the solicitor before Plus goes on sale.** Question 1 decides the most work: on each store, is 4Core
+  the seller in law? Apple’s UK terms say Apple acts as the app maker’s agent; Google’s say the purchase is a
+  contract with Google. So 4Core may be the seller on iPhone and not on Android.
+- **Emails from 4Core (my recommendation: build them, as the next Plus stage on the same branch).** If 4Core is the
+  seller it must email: the full terms after purchase; a reminder about every 6 months on monthly and two before
+  each yearly renewal; a separate notice on the day a yearly plan renews, saying there are 14 days to cancel; and a
+  confirmation within 24 hours of cancelling. They would be sent from the RevenueCat webhook through the email
+  sender the app already uses. I will start this stage after stage 1’s reviews unless you say not to.
+- **A “How to cancel 4Core Plus” page on app.4corefuel.com** when Plus is switched on (a site change, yours to
+  merge), and a re-check of Google’s Subscriptions policy, which changes on 27 January 2027.
+- Not confirmed by anyone here: whether Apple’s and Google’s own emails already meet the new rules; whether Plus
+  counts as digital content only (the coach may make it a service too); what the rules say for 16 and 17 year
+  olds (Plus is hidden from them, which avoids the question).
+
+## 10. Other decisions
+
+### Cloud simulators: where signed-in checks run until the test project exists
+
+Your instruction of 23 December: cloud simulators for novice-tester and ux-reviewer, iOS and Android, light and dark,
+with test data only and no sign-in against live Supabase. The lead’s reading, for you to correct: until the test
+project exists (section 1), a cloud run covers onboarding up to the account screen and the sample-data previews, and
+the signed-in walk-throughs (typing, saving, a made-up member) stay on the local novice simulator against the local
+stack, because nothing on a cloud simulator can have an account before then.
+
+### EAS build usage
+
+December to 23 Dec: 29 builds (24 Android preview, 2 Android development, 3 iOS simulator). The Android preview count
+looks high: 8 were started on 22 December within 40 minutes, one per commit, before your rule of one build per
+platform per merged batch. The count is kept in the progress log from `eas build:list`. Nothing for you to do unless
+the bill surprises you.
+
+### Release checklist: one warning from the crash-report package
+
+**Release checklist: one warning from a package, three ways to deal with it** (found by the checklist run,
+22 Dec 09:03 UTC; #112 has the record). On the first bundle after a clean start, Metro prints 15 `WARN` lines: the crash
+reporting package (`@sentry/react-native` 8.28.1) asks expo-router for a file that expo-router 58 no longer has.
+The call is inside a try/catch, so the app runs as normal. **Corrected 22 Dec 09:07 UTC by the code review of #112:
+what is lost is very likely the navigation breadcrumbs on crash reports** (the trail of screens before a crash,
+which `monitoring.ts` keeps on purpose), not a screen name as I first wrote: the package’s expo-router part gives
+up when it cannot find that file, so the part that records “Navigation to X” is never set up. This is read from
+the code, not confirmed on a device build with a crash-report key. It is not new (every Metro log kept this week
+has it), but the checklist says any `WARN` fails. Your choice, none made: (1) upgrade the package: Expo pins it
+to ~8.28.1 for SDK 58, so that means waiting for Expo or going past its pin on purpose, and it has native code,
+so it needs a new build (`package.json` and `bun.lock`, your merge); (2) map that one path to an empty module in
+`apps/mobile/metro.config.js` with a comment, which hides the warning but leaves the breadcrumbs lost; (3) name
+it in the checklist as an allowed third-party warning for now, which also leaves them lost; (4) register the
+package’s navigation tracking by hand with expo-router’s navigation ref, which should bring the breadcrumbs back
+(not tried; app code only, so a builder can do it and I can merge it after review if you want it). Everything else
+in that section passed: no banner, no error screen, no `ERROR` line, no require cycle at run time. The run was
+look-only on the signed-in account, so most screens showed their empty states; the “On a phone” section still
+needs you and a real iPhone.
+
+### Apple Watch (#87)
+
+**Apple Watch (#87):** the scoping document recommends not building it before launch, and first checking on a
+real watch whether #86’s Live Activity already shows in the Smart Stack (watchOS 11 and later), which may be
+enough for the first months. Seven decisions are at the end of `docs/apple-watch-scope.md`: when to build, whether
+the Smart Stack is enough, whether a standalone watch app is in scope, whether the watch can start a workout,
+whether 4Core writes strength workouts to Apple Health, where heart rate is kept, and whether to buy a test watch.
+
+### Exercise images (#65, #74): three answers
+
+**Now (23 Dec 10:37 UTC):** this was written on 21 December. The session that owns #65 and #74 has been working with you since (it built an Android preview of #74 for your phone on 23 December), so some of this may be answered already. Meshy credits spent by the lead: 0.
+
+**Exercise images: three answers needed.** The Meshy session finished its pass at 22:19 UTC on 21 Dec and sent
+`coach-review-dec21.zip`: **62 done, 10 coach to check, 2 blocked** (barbell row and overhead press, a fourth
+attempt each still fails: the specs ask for two things the body cannot do at once, so each has a rule query for
+the coach), 4 not for launch plus the towel door row. Both branches are pushed (PR 65 `256ff06`, PR 74 `43a420e`).
+It is now waiting on you in its own window, so this run has put no second writer in its worktree. It needs:
+1. Its question: make the gym fix now (a pulldown on the one-day full-body plan) on PR 74?
+2. The plan gaps (`PLAN_GAPS.md`): 17 of 24 plan groups have one. Bodyweight has no vertical or horizontal pull,
+dumbbells no vertical pull. Add band rows and pulldowns (to be drawn), or accept floor back work and no
+vertical pull? Under your rule PR 74 does not merge while a gap remains. PR 74 also conflicts with main.
+3. Meshy credits: none spent (balance still 935). Equipment and base meshes have not been redrawn with Meshy.
+A UX review of the stills on the exercise screen is running now and will list which equipment looks crude, as
+the priority list for that spend. Once you have answered that session (or closed it), the animation-lead takes
+the list, redraws, re-runs every check and independent review, and rebuilds the zip. Say if you would rather it
+started in that worktree straight away.
+
+### Saved weeks of the Sport and Marathon test members (optional, from the plan engine work)
+
+Their saved weeks are in `docs/screenshots/plan-engine/members-weeks.md` (read from the database). To see them in
+the app, sign in on a simulator with the details in `apps/mobile/.env.sim-user`, then delete the test members with
+`bun run test:sim-user -- --delete`. Agents never type those passwords into a build that talks to live Supabase.
+
+## For your information
+
+### The iPhone SE simulator is signed in to your own account
+
+The lead’s agents only look at it: sample-data preview routes, no typing, no saving, no settings. Anything that needs
+a member is done on a second simulator (“4Core Novice”) with made-up members on the local stack. What happened on
+your account on 22 December before that rule (screens looked at, three workouts started and discarded, unsaved GPS
+runs, one “Allow Once” on a location prompt) is recorded in the progress log under “Notes at the top”. One thing
+since: a development preview put a made-up Metrics day into that simulator’s saved cache on 23 December. It is display
+only, nothing was saved to the account, and it lapses within a day. The two previews that can do this are now on a
+never-open list, and a guard test for every preview is merged (#135).
