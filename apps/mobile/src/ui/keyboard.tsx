@@ -5,9 +5,9 @@
 // - Tapping outside a field, or dragging the form down, puts the keyboard away.
 // - Return moves to the next field and the last one submits (`useFieldChain`). Number pads have no Return key, so
 //   screens with them add `NumberPadToolbar`: previous, next and Done above the keyboard (before iOS 26, which adds one).
-import { useRef, type ComponentRef, type ReactNode } from "react";
+import { useRef, type ComponentRef, type ReactNode, type Ref } from "react";
 import { Platform, useWindowDimensions, type TextInput, type TextInputProps } from "react-native";
-import { KeyboardAwareScrollView, KeyboardToolbar, useKeyboardState, type KeyboardAwareScrollViewProps } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView, KeyboardToolbar, useKeyboardState, type KeyboardAwareScrollViewProps, type KeyboardAwareScrollViewRef } from "react-native-keyboard-controller";
 import { palette, space } from "./tokens";
 
 type Input = ComponentRef<typeof TextInput>;
@@ -21,10 +21,13 @@ export { KeyboardProvider, KeyboardStickyView, KeyboardAvoidingView } from "reac
  */
 export const KEYBOARD_GAP = space.xxl + 52 + space.xxl;
 
-/** The scroll view for any screen with fields. A drop-in for ScrollView. */
-export function KeyboardScroll({ children, ...props }: KeyboardAwareScrollViewProps & { children?: ReactNode }) {
+/** What a ref on KeyboardScroll holds: the scroll view (scrollTo and the rest). */
+export type KeyboardScrollRef = KeyboardAwareScrollViewRef;
+
+/** The scroll view for any screen with fields. A drop-in for ScrollView, ref included (scrollTo). */
+export function KeyboardScroll({ children, ref, ...props }: KeyboardAwareScrollViewProps & { children?: ReactNode; ref?: Ref<KeyboardAwareScrollViewRef> }) {
   return (
-    <KeyboardAwareScrollView bottomOffset={KEYBOARD_GAP} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...props}>
+    <KeyboardAwareScrollView ref={ref} bottomOffset={KEYBOARD_GAP} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...props}>
       {children}
     </KeyboardAwareScrollView>
   );

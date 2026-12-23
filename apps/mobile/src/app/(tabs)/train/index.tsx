@@ -11,7 +11,7 @@ import type { Split } from "@4core/core/training-plan";
 import { exerciseById } from "@4core/core/exercises";
 import { isOwnDay } from "@4core/core/own-sessions";
 import { router } from "expo-router";
-import { Activity, BookOpen, Check, Dumbbell, Flag, Footprints, History as HistoryIcon, LayoutTemplate, Play, Timer, Trophy, Users } from "lucide-react-native";
+import { Activity, BookOpen, Check, Dumbbell, Flag, Footprints, LayoutTemplate, Play, Timer, Trophy, Users } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { EMPTY_DAY, FREE_PROGRAMME } from "@4core/core/workout-templates";
 import { useBeginWorkout } from "@/components/train/useBeginWorkout";
@@ -20,18 +20,27 @@ import { useGoalPlan } from "@/data/goal-plan";
 import { useMyTogether, useTogetherLabels } from "@/data/together";
 import { trainedWithLabel } from "@4core/core/together";
 import { useTemplates } from "@/data/library";
-import { useMemo, useState } from "react";
-import { Pressable, useWindowDimensions, View } from "react-native";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { FlatList, Pressable, RefreshControl, useWindowDimensions, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { logButtonContentPadding } from "@4core/core/display";
+import { useLogButtonRoom } from "@/ui/log-button-room";
+import { canLoadMoreHistory, HISTORY_FIRST_PAGE, historyFirstRead, historyFooter, nearEndAsk, singleFlight, type HistoryFooter } from "@4core/core/history-pages";
+import { onlineManager } from "@tanstack/react-query";
+import { HistoryCouldNotLoad, HistoryNoWorkouts, HistoryStatusRow } from "@/components/train/HistoryStates";
+import { linkRowsStack, linkRowTextWidth } from "@/lib/label-rows";
+import { useBoldText } from "@/ui/system-settings";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { useActivePlan, useWeekWorkouts } from "@/data/queries";
-import { useWorkoutHistory } from "@/data/train";
+import { useRefreshHistory, useTrimHistoryOnLeave, useWorkoutHistoryList } from "@/data/train";
 import { useLive } from "@/lib/live-workout";
 import { Button, Card, ChevronRight, Chip, EmptyState, immersive, radius, Screen, SegmentedControl, space, Text, useColours, useScheme, useToast } from "@/ui";
-import { useWeekSetting } from "@/lib/prefs";
+import { useUnits, useWeekSetting } from "@/lib/prefs";
 import { weekdayName } from "@4core/core/i18n";
 import { PlanChangeCard } from "@/components/today/BodyCards";
 
 type Segment = "plan" | "history";
+type HistoryRowData = ReturnType<typeof historyRows>[number];
 
 export default function TrainScreen() {
   const c = useColours();
@@ -41,14 +50,18 @@ export default function TrainScreen() {
   const plan = useActivePlan();
   const week = useWeekWorkouts();
   const weekSetting = useWeekSetting();
-  const history = useWorkoutHistory();
+  const history = useWorkoutHistoryList();
+  const refreshHistory = useRefreshHistory();
   const live = useLive();
+  const { width: windowWidth, fontScale } = useWindowDimensions();
+  const bold = useBoldText();
 
   const programme = plan.data?.programme ?? null;
   const startedAt = plan.data?.plan.created_at ?? null;
   const thisWeek = useMemo(() => (programme ? trainWeek(programme, week.data ?? [], new Date(), startedAt, weekSetting) : null), [programme, week.data, startedAt, weekSetting]);
   const next = programme ? nextUpSession(programme, week.data ?? [], new Date(), startedAt, weekSetting) : null;
-  const rows = useMemo(() => historyRows(history.data ?? []), [history.data]);
+  const weightUnit = useUnits().weight;
+  const rows = useMemo(() => historyRows(history.data?.workouts ?? [], new Date(), weightUnit), [history.data, weightUnit]);
   const trainedWith = useTogetherLabels(segment === "history" ? rows.map((r) => r.id) : []).data;
   const weekNo = plan.data ? planWeek(plan.data.plan.created_at) : 1;
   const custom = plan.data?.plan.source !== undefined && plan.data.plan.source !== "generated";
@@ -63,18 +76,65 @@ export default function TrainScreen() {
 
   const refresh = async () => {
     setRefreshing(true);
-    const results = await Promise.allSettled([plan.refetch(), week.refetch(), history.refetch()]);
+    // History reads its first page again and drops the rest, never every loaded page one after another.
+    const results = await Promise.allSettled([plan.refetch(), week.refetch(), refreshHistory()]);
     setRefreshing(false);
-    if (results.some((r) => r.status === "rejected" || ("isError" in r.value && r.value.isError))) toast(t("errors:tabs.train.couldNotRefreshCheckYour"), "error");
+    if (results.some((r) => r.status === "rejected" || (r.value !== undefined && "isError" in r.value && r.value.isError))) toast(t("errors:tabs.train.couldNotRefreshCheckYour"), "error");
   };
+
+  // The Workouts card's rows. Where any label and its detail do not fit side by side (the iPhone SE at the default
+  // size), every detail goes under its label, so a label never breaks inside a word (linkRowsStack).
+  const links: { icon: ReactNode; label: string; detail?: string | undefined; onPress: () => void }[] = [
+    { icon: <Play size={16} color={c.accentText} />, label: t("screens:tabs.train.startAnEmptyWorkout"), onPress: () => begin(EMPTY_DAY, FREE_PROGRAMME) },
+    { icon: <Users size={16} color={c.accentText} />, label: t("screens:tabs.train.trainTogether2"), detail: t("screens:tabs.train.withUpTo7Friends"), onPress: () => router.push("/together") },
+    { icon: <Timer size={16} color={c.accentText} />, label: t("screens:tabs.train.logActivity"), detail: t("screens:tabs.train.swimPadelYogaAndMore"), onPress: () => router.push("/log/activity") },
+    { icon: <LayoutTemplate size={16} color={c.accentText} />, label: t("screens:tabs.train.templates"), detail: templates.data?.length ? t("screens:tabs.train.saved", { data: templates.data.length }) : undefined, onPress: () => router.push("/templates") },
+    { icon: <BookOpen size={16} color={c.accentText} />, label: t("screens:tabs.train.exerciseLibrary"), onPress: () => router.push("/library") },
+    { icon: <Activity size={16} color={c.accentText} />, label: t("screens:tabs.train.progress"), detail: t("screens:tabs.train.muscleMapAndPhotos"), onPress: () => router.push("/progress") },
+  ];
+  const stackLinks = linkRowsStack(links.map((l) => ({ label: l.label, value: l.detail ?? null })), linkRowTextWidth(windowWidth), fontScale, bold);
 
   const openDay = (item: WeekItem) => {
     if (item.workoutId) router.push({ pathname: "/workout/[id]", params: { id: item.workoutId } });
     else router.push({ pathname: "/session/[dayId]", params: { dayId: item.day.id } });
   };
 
-  return (
-    <Screen nativeHeader logButton refreshing={refreshing} onRefresh={refresh}>
+  // History reads every workout: the most recent 200 first, then 50 at a time as the member scrolls near the end
+  // (nearEndAsk in core: one stop near the end reads one page). One page at a time, and after a failed page only on
+  // Try again.
+  const canLoadMore = canLoadMoreHistory({ open: segment === "history", hasNextPage: history.hasNextPage, isFetching: history.isFetching, isFetchNextPageError: history.isFetchNextPageError });
+  const view = useRef({ offsetY: 0, viewHeight: 0 });
+  const askedAt = useRef<number | null>(null);
+  const look = (contentHeight: number, cause: "scroll" | "content") => {
+    const r = nearEndAsk(askedAt.current, { ...view.current, contentHeight }, cause);
+    // Not now (a page on its way, or the end reached): ask again at the next look.
+    if (r.ask && !canLoadMore) return;
+    askedAt.current = r.askedAt;
+    if (r.ask) void history.fetchNextPage();
+  };
+  const { bottom: room } = useLogButtonRoom();
+  const tabInsets = useSafeAreaInsets();
+  const listed = segment === "history" ? rows : [];
+  // Before History has any rows (historyFirstRead in core): a quiet loading row, the server's "No workouts yet", or the
+  // app's usual first-load failure with Try again. Try again reads the most recent 200 again, as pull to refresh does,
+  // which fills the list; never the list's own pages. One read at a time (singleFlight), so two taps in the same frame
+  // never cancel each other and flash the error. Offline, the failure stays until the connection is back.
+  const online = useSyncExternalStore(onlineManager.subscribe.bind(onlineManager), () => onlineManager.isOnline());
+  const [retrying, setRetrying] = useState(false);
+  const retryFirst = useMemo(
+    () =>
+      singleFlight(async () => {
+        setRetrying(true);
+        await refreshHistory().catch(() => undefined);
+        setRetrying(false);
+      }),
+    [refreshHistory],
+  );
+  const firstRead = historyFirstRead({ count: rows.length, known: history.data?.known ?? false, isFetching: history.isFetching || retrying, isError: history.isError, isPaused: history.isPaused || !online });
+  const firstLoading = segment === "history" && firstRead === "loading";
+
+  const header = (
+    <View style={{ gap: space.lg }}>
       <SegmentedControl options={[{ value: "plan", label: t("screens:tabs.train.plan") }, { value: "history", label: t("screens:tabs.train.history") }]} value={segment} onChange={setSegment} />
 
       {segment === "plan" ? (
@@ -157,45 +217,98 @@ export default function TrainScreen() {
 
             <Card style={{ gap: space.xs, padding: space.lg }}>
               <Text variant="heading" style={{ paddingHorizontal: space.xs, paddingBottom: space.xs }}>{t("screens:tabs.train.workouts")}</Text>
-              <LinkRow icon={<Play size={16} color={c.accentText} />} label={t("screens:tabs.train.startAnEmptyWorkout")} onPress={() => begin(EMPTY_DAY, FREE_PROGRAMME)} />
-              <LinkRow icon={<Users size={16} color={c.accentText} />} label={t("screens:tabs.train.trainTogether2")} detail={t("screens:tabs.train.withUpTo7Friends")} onPress={() => router.push("/together")} />
-              <LinkRow icon={<Timer size={16} color={c.accentText} />} label={t("screens:tabs.train.logActivity")} detail={t("screens:tabs.train.swimPadelYogaAndMore")} onPress={() => router.push("/log/activity")} />
-              <LinkRow icon={<LayoutTemplate size={16} color={c.accentText} />} label={t("screens:tabs.train.templates")} detail={templates.data?.length ? t("screens:tabs.train.saved", { data: templates.data.length }) : undefined} onPress={() => router.push("/templates")} />
-              <LinkRow icon={<BookOpen size={16} color={c.accentText} />} label={t("screens:tabs.train.exerciseLibrary")} onPress={() => router.push("/library")} />
-              <LinkRow icon={<Activity size={16} color={c.accentText} />} label={t("screens:tabs.train.progress")} detail={t("screens:tabs.train.muscleMapAndPhotos")} onPress={() => router.push("/progress")} />
+              {links.map((l) => (
+                <LinkRow key={l.label} icon={l.icon} label={l.label} detail={l.detail} stack={stackLinks} onPress={l.onPress} />
+              ))}
             </Card>
           </>
         )
-      ) : rows.length === 0 && !history.isPending ? (
-        <EmptyState icon={<HistoryIcon size={40} color={c.accentText} />} title={t("screens:tabs.train.noWorkoutsYet")} body={t("screens:tabs.train.finishYourFirstSessionAnd")} action={{ label: t("screens:tabs.train.viewPlan"), onPress: () => setSegment("plan") }} />
+      ) : firstRead === "empty" ? (
+        <HistoryNoWorkouts onViewPlan={() => setSegment("plan")} />
+      ) : firstRead === "error" ? (
+        <HistoryCouldNotLoad onRetry={() => void retryFirst()} />
       ) : (
-        <>
-          <SectionLabel right={<Text variant="caption" tone="muted">{t("screens:tabs.train.workoutCount", { count: rows.length })}</Text>}>{t("screens:tabs.train.pastWorkouts")}</SectionLabel>
-          {rows.map((r) => (
-            <Card key={r.id} onPress={() => router.push({ pathname: "/workout/[id]", params: { id: r.id } })} accessibilityLabel={`${r.title}, ${r.detail}${r.volume ? `, ${r.volume}` : ""}${r.prs ? `, ${r.prs}` : ""}`} style={{ padding: space.lg, gap: space.xs }}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
-                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                  <Text variant="subheading">{r.title}</Text>
-                  <Text variant="caption" tone="muted">{r.detail}</Text>
-                  {trainedWith?.get(r.id) ? <Text variant="caption" tone="accent">{trainedWithLabel(trainedWith.get(r.id)!.names, trainedWith.get(r.id)!.others)}</Text> : null}
-                </View>
-                <View style={{ alignItems: "flex-end", gap: 2 }}>
-                  {r.volume ? <Text variant="data">{r.volume}</Text> : null}
-                  {r.prs ? (
-                    <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-                      <Trophy size={14} color={c.accentText} />
-                      <Text variant="caption" tone="accent">{r.prs}</Text>
-                    </View>
-                  ) : null}
-                </View>
-                <ChevronRight size={18} color={c.textMuted} />
-              </View>
-            </Card>
-          ))}
-        </>
+        <SectionLabel right={history.data?.known || rows.length ? <Text variant="caption" tone="muted">{t("screens:tabs.train.workoutCount", { count: history.data?.total ?? rows.length })}</Text> : undefined}>{t("screens:tabs.train.pastWorkouts")}</SectionLabel>
       )}
+    </View>
+  );
+
+  return (
+    // The whole tab is one list, so History can read a page at a time as the member scrolls. It looks and scrolls as
+    // Screen's own scroll view does: the same padding, gaps, large title, pull to refresh and room under the + button.
+    <Screen nativeHeader logButton scroll={false} contentStyle={{ paddingHorizontal: 0, paddingBottom: 0, gap: 0 }}>
+      <FlatList
+        data={listed}
+        keyExtractor={(r) => r.id}
+        renderItem={({ item: r }) => <HistoryRow row={r} trainedWith={trainedWith?.get(r.id)} />}
+        ItemSeparatorComponent={Gap}
+        ListHeaderComponent={header}
+        ListHeaderComponentStyle={listed.length ? { marginBottom: space.lg } : undefined}
+        ListFooterComponent={
+          listed.length ? (
+            <HistoryEnd
+              key="older"
+              state={historyFooter({ hasNextPage: history.hasNextPage, isFetchingNextPage: history.isFetchingNextPage, isFetchNextPageError: history.isFetchNextPageError, count: rows.length, known: history.data?.known ?? false, isFetching: history.isFetching })}
+              onRetry={() => (history.isFetching ? undefined : void history.fetchNextPage())}
+            />
+          ) : firstLoading ? (
+            <HistoryStatusRow key="first" first state="loading" onRetry={() => undefined} />
+          ) : undefined
+        }
+        ListFooterComponentStyle={listed.length || firstLoading ? { marginTop: space.lg } : undefined}
+        contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: logButtonContentPadding(room, tabInsets.bottom, space.xxl) }}
+        contentInsetAdjustmentBehavior="automatic"
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={c.accentText} />}
+        // The first 200 rows are all drawn from the start, as before paging, so VoiceOver reaches each one.
+        initialNumToRender={HISTORY_FIRST_PAGE}
+        scrollEventThrottle={100}
+        onLayout={(e) => {
+          view.current = { ...view.current, viewHeight: e.nativeEvent.layout.height };
+        }}
+        onScroll={({ nativeEvent: e }) => {
+          view.current = { offsetY: e.contentOffset.y, viewHeight: e.layoutMeasurement.height };
+          look(e.contentSize.height, "scroll");
+        }}
+        onContentSizeChange={(_w, h) => look(h, "content")}
+      />
     </Screen>
   );
+}
+
+const Gap = () => <View style={{ height: space.lg }} />;
+
+/** One past workout in the History list. */
+function HistoryRow({ row: r, trainedWith }: { row: HistoryRowData; trainedWith: { names: string[]; others: number } | undefined }) {
+  const c = useColours();
+  return (
+    <Card onPress={() => router.push({ pathname: "/workout/[id]", params: { id: r.id } })} accessibilityLabel={`${r.title}, ${r.detail}${r.volume ? `, ${r.volume}` : ""}${r.prs ? `, ${r.prs}` : ""}`} style={{ padding: space.lg, gap: space.xs }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <Text variant="subheading">{r.title}</Text>
+          <Text variant="caption" tone="muted">{r.detail}</Text>
+          {trainedWith ? <Text variant="caption" tone="accent">{trainedWithLabel(trainedWith.names, trainedWith.others)}</Text> : null}
+        </View>
+        <View style={{ alignItems: "flex-end", gap: 2 }}>
+          {r.volume ? <Text variant="data">{r.volume}</Text> : null}
+          {r.prs ? (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+              <Trophy size={14} color={c.accentText} />
+              <Text variant="caption" tone="accent">{r.prs}</Text>
+            </View>
+          ) : null}
+        </View>
+        <ChevronRight size={18} color={c.textMuted} />
+      </View>
+    </Card>
+  );
+}
+
+/** The row under the History list (HistoryStatusRow). Leaving the list drops the older pages again. */
+function HistoryEnd({ state, onRetry }: { state: HistoryFooter; onRetry: () => void }) {
+  useTrimHistoryOnLeave();
+  return <HistoryStatusRow state={state} onRetry={onRetry} />;
 }
 
 /** Today's session: a dark hero like the web app's, or the rest day card. */
@@ -290,7 +403,7 @@ function WeekRow({ item, onPress }: { item: WeekItem; onPress: () => void }) {
   );
 }
 
-function LinkRow({ icon, label, detail, onPress }: { icon: ReactNode; label: string; detail?: string | undefined; onPress: () => void }) {
+function LinkRow({ icon, label, detail, stack, onPress }: { icon: ReactNode; label: string; detail?: string | undefined; stack: boolean; onPress: () => void }) {
   const c = useColours();
   return (
     <Pressable
@@ -300,8 +413,17 @@ function LinkRow({ icon, label, detail, onPress }: { icon: ReactNode; label: str
       style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface2, opacity: pressed ? 0.75 : 1 })}
     >
       {icon}
-      <Text variant="bodyStrong" style={{ flex: 1 }}>{label}</Text>
-      {detail ? <Text variant="caption" tone="muted">{detail}</Text> : null}
+      {stack ? (
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <Text variant="bodyStrong">{label}</Text>
+          {detail ? <Text variant="caption" tone="muted">{detail}</Text> : null}
+        </View>
+      ) : (
+        <>
+          <Text variant="bodyStrong" style={{ flex: 1 }}>{label}</Text>
+          {detail ? <Text variant="caption" tone="muted">{detail}</Text> : null}
+        </>
+      )}
       <ChevronRight size={18} color={c.textMuted} />
     </Pressable>
   );

@@ -26,6 +26,7 @@ import {
 import { localDateKey } from "@4core/core/data";
 import type { FoodItem } from "@4core/core/foods";
 import { liveCores, previousDay, type LiveCores } from "@4core/core/fuel";
+import { offersUndo } from "@4core/core/keep-streak";
 import { ageOn, userProfileFromRow } from "@4core/core/game-replay";
 import type { LogEntry, SavedMeal } from "@4core/core/log";
 import { isTrainingDay } from "@4core/core/next-up";
@@ -38,6 +39,7 @@ import { useCallback } from "react";
 import { settingsKey, useSettings } from "./settings";
 import { useAuth } from "@/lib/auth";
 import { haptic } from "@/lib/haptics";
+import { useFormat } from "@/lib/units";
 import { db } from "@/lib/supabase";
 import { useToast } from "@/ui";
 import { queryKeys, useActivePlan, useDailyProgress, useProfile, useWeekWorkouts } from "./queries";
@@ -160,6 +162,9 @@ type WaterVars = { uid: string; row: WaterRow };
 type MealVars = { uid: string; meal: SavedMeal };
 type SleepVars = { uid: string; day: string; minutes: number; quality: number | null };
 
+/** Food adds and removes run in order, so an Undo straight after a log never lands before the log it removes. */
+const FOOD_SCOPE = { id: "food-log" };
+
 const K = {
   addFood: ["fuel", "add-food"],
   updateFood: ["fuel", "update-food"],
@@ -214,6 +219,7 @@ export function registerFuelMutations(client: QueryClient) {
   const settle = (uid: string) => void afterWrite(client, uid);
 
   client.setMutationDefaults(K.addFood, {
+    scope: FOOD_SCOPE,
     mutationFn: async ({ entries, ownFoods }: AddFoodVars) => {
       for (const own of ownFoods ?? []) await saveFood(db, own.food, { id: own.id });
       return addFoodLogs(db, entries);
@@ -233,6 +239,7 @@ export function registerFuelMutations(client: QueryClient) {
     onSettled: (_d, _e, { uid }: EntryVars) => settle(uid),
   });
   client.setMutationDefaults(K.deleteFood, {
+    scope: FOOD_SCOPE,
     mutationFn: ({ entry }: EntryVars) => deleteFoodLog(db, entry.id),
     onMutate: async ({ uid, entry }: EntryVars) => {
       await client.cancelQueries({ queryKey: fuelKeys.food(uid) });
@@ -289,6 +296,7 @@ export function registerFuelMutations(client: QueryClient) {
 export function useFuelActions() {
   const uid = useUid() ?? "-";
   const toast = useToast();
+  const fmt = useFormat();
   const queryClient = useQueryClient();
   const addFood = useMutation<LogEntry[], Error, AddFoodVars>({ mutationKey: K.addFood });
   const updateFood = useMutation<LogEntry, Error, EntryVars>({ mutationKey: K.updateFood });
@@ -301,11 +309,19 @@ export function useFuelActions() {
   const failed = useCallback((what: string) => ({ onError: () => toast(t("errors:data.fuel.couldNotTryAgain", { what }), "error") }), [toast]);
 
   return {
-    logFood: (entries: LogEntry[], ownFoods: OwnFood[] = []) => {
+    /**
+     * With `logged`, says it in a toast with Undo, which removes exactly these entries through deleteFoodLog (game-sync
+     * runs again). A food saved as the member's own on the way stays in their foods: it is not a log.
+     */
+    logFood: (entries: LogEntry[], ownFoods: OwnFood[] = [], logged?: string) => {
       crumbSave(t("screens:data.fuel.foodX", { entries: entries.length }));
       addFood.mutate({ uid, entries, ownFoods }, failed(t("screens:data.fuel.saveThat")));
       if (entries.length > 0) void track("log_food");
       haptic.success();
+      // Shown as the log sheets close, so Undo gets the longer window. No haptic on Undo, as for water.
+      if (logged && entries.length > 0 && offersUndo({ kind: "food" })) {
+        toast(logged, "default", { afterSheet: true, action: { label: t("screens:data.fuel.undo"), onPress: () => { for (const entry of entries) deleteFood.mutate({ uid, entry }, failed(t("screens:data.fuel.undoThat"))); } } });
+      } else if (logged) toast(logged);
     },
     updateFood: (entry: LogEntry) => {
       crumbSave(t("screens:data.fuel.foodEdit"));
@@ -324,12 +340,12 @@ export function useFuelActions() {
       addWaterM.mutate({ uid, row }, failed(t("screens:data.fuel.addWater")));
       void track("log_water");
       haptic.tap();
-      toast(t("screens:data.fuel.addedMlWater", { amount_ml: row.amount_ml }), "default", { action: { label: t("screens:data.fuel.undo"), onPress: () => deleteWaterM.mutate({ uid, row }, failed(t("screens:data.fuel.undoThat"))) } });
+      toast(t("screens:data.fuel.addedWater", { amount: fmt.water(row.amount_ml) }), "default", { action: { label: t("screens:data.fuel.undo"), onPress: () => deleteWaterM.mutate({ uid, row }, failed(t("screens:data.fuel.undoThat"))) } });
     },
     removeWater: (row: WaterRow) => {
       deleteWaterM.mutate({ uid, row }, failed(t("screens:data.fuel.removeThat")));
       haptic.warning();
-      toast(t("screens:data.fuel.removedMlWater", { amount_ml: row.amount_ml }), "default", { action: { label: t("screens:data.fuel.undo"), onPress: () => addWaterM.mutate({ uid, row }, failed(t("screens:data.fuel.restoreThat"))) } });
+      toast(t("screens:data.fuel.removedWater", { amount: fmt.water(row.amount_ml) }), "default", { action: { label: t("screens:data.fuel.undo"), onPress: () => addWaterM.mutate({ uid, row }, failed(t("screens:data.fuel.restoreThat"))) } });
     },
     /** Saves a food as the member's own (such as a manual entry for an unknown barcode) and returns its FoodItem. */
     saveOwnFood: (food: FoodItem & { basedOn?: string }): FoodItem => {
