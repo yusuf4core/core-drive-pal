@@ -20,8 +20,13 @@ type Show = (message: string, tone?: Tone, options?: Options) => void;
 
 const ToastContext = createContext<Show>(() => {});
 
-// On iOS the toast lives in its own window above everything, so it shows over form sheets (+ Log, water) too.
-const Overlay = Platform.OS === "ios" ? FullWindowOverlay : ({ children }: { children: ReactNode }) => <>{children}</>;
+// On iOS the toast lives in its own window above everything, so it shows over form sheets (+ Log, water) too. That
+// window is always there, so it must not be modal for VoiceOver (react-native-screens makes it modal by default):
+// a modal window hides every screen beneath it, and VoiceOver would find nothing but the app itself.
+const Overlay =
+  Platform.OS === "ios"
+    ? ({ children }: { children: ReactNode }) => <FullWindowOverlay unstable_accessibilityContainerViewIsModal={false}>{children}</FullWindowOverlay>
+    : ({ children }: { children: ReactNode }) => <>{children}</>;
 
 /**
  * A short message above the tab bar, or above the keyboard while it is open. With an action (such as Undo) it stays
