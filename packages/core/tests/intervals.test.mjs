@@ -489,6 +489,10 @@ describe("small fixes from the novice test", () => {
     expect(t("intervals:entry.gpsChoiceRun")).toMatch(/^Record run /);
     expect(t("intervals:settings.spokenSplitsHint")).toContain("says Go and Rest");
     expect(t("intervals:settings.spokenSplitsHint")).not.toMatch(/switch/);
+    // The voice needs both switches (intervalVoiceOn), so each switch's hint names the other one.
+    expect(intervalVoiceOn({ spokenSplits: false, sounds: true }) || intervalVoiceOn({ spokenSplits: true, sounds: false })).toBe(false);
+    for (const key of ["spokenSplitsHint", "spokenSplitsHintMiles"]) expect(t(`intervals:settings.${key}`)).toContain("when Celebration sounds is on too");
+    expect(t("intervals:settings.celebrationSoundsHint")).toBe("For levels, streaks, badges and promotions. With Spoken splits on, also Go and Rest in the intervals timer.");
     expect(t("intervals:setup.youthCap").match(/under.18/gi)).toHaveLength(2);
     expect(t("intervals:setup.youthCap")).toBe("Under 18s: up to 60 minutes in all, as in every under-18 plan.");
   });

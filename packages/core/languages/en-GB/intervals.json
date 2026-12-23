@@ -145,7 +145,7 @@
   "settings": {
     "spokenSplitsHint": "Says your time every kilometre on runs, walks and rides. Also says Go and Rest in the intervals timer, when Celebration sounds is on too.",
     "spokenSplitsHintMiles": "Says your time every mile on runs, walks and rides. Also says Go and Rest in the intervals timer, when Celebration sounds is on too.",
-    "celebrationSoundsHint": "For levels, streaks, badges and promotions, and Go and Rest in the intervals timer"
+    "celebrationSoundsHint": "For levels, streaks, badges and promotions. With Spoken splits on, also Go and Rest in the intervals timer."
   },
   "preview": {
     "inert": "Preview: made-up numbers. Buttons here do nothing."
