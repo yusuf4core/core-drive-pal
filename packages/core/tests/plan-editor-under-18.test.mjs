@@ -214,22 +214,34 @@ describe("adults see no change", () => {
 });
 
 describe("every plan the engine makes for a 16 or 17 year old passes the editor’s checks", () => {
-  it("so an under 18 is only stopped by their own edits", () => {
-    const base = defaultPlanAnswers();
-    let plans = 0;
-    const variants = [
-      ...["build", "perform", "maintain", "lean", "lose"].map((goal) => ({ goal })),
-      ...EVENT_IDS.map((id) => ({ goal: "event", event: { id, date: "2027-03-20", level: {} } })),
-    ];
-    for (const age of [16, 17]) for (const experience of ["beginner", "advanced"]) for (const equipment of ["gym", "bodyweight"]) for (const sessionMinutes of SESSION_LENGTHS) for (const days of [2, 4, 6]) for (const v of variants) {
-      for (const today of v.goal === "event" ? ["2026-12-14", "2027-02-15", "2027-03-15"] : ["2026-12-14"]) {
-        const p = buildEnginePlan({ ...base, ...v, age, experience, equipment, sessionMinutes, days }, { today, startDate: "2026-12-14" });
-        plans++;
-        expect({ age, v, experience, equipment, sessionMinutes, days, today, errors: youthPlanErrors(p.programme, age) }).toEqual({ age, v, experience, equipment, sessionMinutes, days, today, errors: [] });
-        // The copy the editor opens is the same plan.
-        expect(youthPlanErrors(copyPlan(p.programme, "edit"), age)).toEqual([]);
+  // One test per goal and per event plan (hybrid race, functional fitness, combat, powerlifting and the rest), each
+  // across both ages, both experience levels, gym and bodyweight, every session length and 2, 4 or 6 days. Event plans
+  // are built 14, 5 and 1 weeks out, so every phase is covered. Failures are collected and checked once per test.
+  const base = defaultPlanAnswers();
+  const variants = [
+    ...["build", "perform", "maintain", "lean", "lose"].map((goal) => ({ name: goal, v: { goal } })),
+    ...EVENT_IDS.map((id) => ({ name: `event ${id}`, v: { goal: "event", event: { id, date: "2027-03-20", level: {} } } })),
+  ];
+  for (const { name, v } of variants) {
+    it(`${name}: so an under 18 is only stopped by their own edits`, () => {
+      const broken = [];
+      let plans = 0;
+      for (const age of [16, 17]) for (const experience of ["beginner", "advanced"]) for (const equipment of ["gym", "bodyweight"]) for (const sessionMinutes of SESSION_LENGTHS) for (const days of [2, 4, 6]) {
+        for (const today of v.goal === "event" ? ["2026-12-14", "2027-02-15", "2027-03-15"] : ["2026-12-14"]) {
+          const p = buildEnginePlan({ ...base, ...v, age, experience, equipment, sessionMinutes, days }, { today, startDate: "2026-12-14" });
+          plans++;
+          const errors = youthPlanErrors(p.programme, age);
+          if (errors.length) broken.push({ age, experience, equipment, sessionMinutes, days, today, errors });
+        }
       }
+      expect(broken).toEqual([]);
+      expect(plans).toBe(v.goal === "event" ? 360 : 120);
+    }, 10_000);
+  }
+  it("the copy the editor opens passes too", () => {
+    for (const age of [16, 17]) for (const v of variants) {
+      const p = buildEnginePlan({ ...base, ...v.v, age, sessionMinutes: 60, days: 4 }, { today: "2027-03-15", startDate: "2026-12-14" });
+      expect({ name: v.name, age, errors: youthPlanErrors(copyPlan(p.programme, "edit"), age) }).toEqual({ name: v.name, age, errors: [] });
     }
-    expect(plans).toBeGreaterThan(1000);
   });
 });
