@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 10:59 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 11:00 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,19 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 11:00 UTC: cloud simulators work on both platforms; the recipe is in the briefs.** The first run (#128’s inbox
+  preview at `6d1c17d`, [comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7989936458))
+  opened every `fourcore://dev/inbox` view with no account on a cloud iPhone 17e and a cloud Android phone, light and
+  dark, largest text. No sign-in, no typing, no local simulator, no live back end. Both sessions stopped; about 9
+  and 8.5 minutes. The recipe is `.claude/agents/cloud-simulator-recipe.md`, and the shared brief lists what it
+  corrects (the Android remote tell is `/home/expo/`; no SE in the cloud; relaunch before judging a header).
+  - **Found on #128, Android only:** medium: at the largest font scale the bell squeezes Today’s title to a
+    fragment, more so with the level on (the fix is a cap on the Android header title size in `TabStack`, which
+    changes main too: a follow-up of its own; `headerLevel` stays off). Low: the date line under Today’s header is
+    cut off on Android (`marginTop: -space.sm`; main’s Today probably does it too). Low: the dot sits a little high
+    and row lines are loose at the largest scale. Nit: Android dates read “Tue, 12 Jan”, iPhone “Tue 12 Jan”.
+  - **Note:** another session’s cloud sessions ran at the same time; the tool allows it. The lock is only among the
+    lead’s agents.
 - **23 Dec 10:59 UTC: the new preview guard (#135) bites on merge with main; six PRs sent back.**
   - **#133:** on-screen UX confirmation PASS at `a06bb4e`
     ([comment](https://github.com/yusuf4core/core-drive-pal/pull/133#issuecomment-7989810833)); both stamps now pass
@@ -2500,7 +2513,8 @@ the session that owns a native PR, starts a build. Agents never do.
 
 | When (UTC) | Platform | Name | Minutes | For |
 |---|---|---|---|---|
-| 23 Dec 10:29, running | iPhone, then Android | “PR 128 inbox preview check” | to come | First cloud run: proves the recipe, and looks at #128’s inbox preview on both platforms, light and dark, no sign-in |
+| 23 Dec 10:29 | iPhone (iPhone 17e, iOS 27.0) | “PR 128 inbox preview check” | about 9 (12.5 from creation) | First cloud run: proved the recipe; #128’s inbox preview, light and dark, largest text, no sign-in |
+| 23 Dec, after it | Android (Medium Phone, Android 15) | “PR 128 inbox preview check” | about 8.5 (10 from creation) | The same views on Android |
 
 ## Android preview builds for testing
 

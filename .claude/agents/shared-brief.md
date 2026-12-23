@@ -127,6 +127,23 @@ authority. These rules sit on top of it.
   only through `simulator:exec`, from the `apps/mobile` folder of your own worktree; after `simulator:start`, and
   again whenever a result looks odd, check that `simulator:get --json` shows your session IN_PROGRESS and that the
   verb’s “Session state” path is under `/Users/expo/`. If it is not, stop: tap nothing, and report.
+- **The proven recipe is `.claude/agents/cloud-simulator-recipe.md`** (first run, 23 December, PR 128, both
+  platforms). Follow it step by step; where it and the skill differ, the recipe is newer. What it corrects or adds:
+  - Run `bun install --frozen-lockfile` in your worktree first, or every `eas` command fails.
+  - `open --foreground` no longer exists: opening the preview link attaches the controller.
+  - **The remote tell differs by platform:** “Session state” under `/Users/expo/` on iPhone, under `/home/expo/` on
+    Android. Anything else: stop, tap nothing.
+  - Never `--egress local`, `--egress-allow` or `--public-link`: they would route the simulator to this Mac or share it.
+  - There is no iPhone SE in the cloud. Use `--device "iPhone 17e"` (390 x 844 pt, the smallest) unless told
+    otherwise; small-screen checks at 375 pt and under stay on the local simulators.
+  - Light and dark, largest text and Reduce Motion are set from the command line on both platforms (the recipe’s
+    table). Relaunch fresh before judging any header: header state carries over between `view=` changes.
+  - Android: press “Continue” and then back once to clear the development menu; its floating gear stays on screen and
+    is not a finding.
+  - Previews open signed out, except one inside the signed-in group (`dev/icons`).
+  - Never run two sessions from the same `apps/mobile` folder. Put shell loops in a small scratchpad script.
+  - The development builds are from `claude/sim-test-batch` (main plus #86, #113, #115). A PR that adds its own
+    native code cannot be judged on them: say so instead of guessing.
 - **Never share a session.** The web preview link, the job link, the session id and anything in `.env.eas-simulator`
   stay out of PR text, comments, commits and kept files (the repository is public). Never open the web preview link
   on the simulator.
