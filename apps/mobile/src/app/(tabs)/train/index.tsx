@@ -31,6 +31,7 @@ import { HistoryCouldNotLoad, HistoryNoWorkouts, HistoryStatusRow } from "@/comp
 import { linkRowsStack, linkRowTextWidth } from "@/lib/label-rows";
 import { useBoldText } from "@/ui/system-settings";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
+import { CollectionStrip } from "@/components/collections/CollectionStrip";
 import { useActivePlan, useWeekWorkouts } from "@/data/queries";
 import { useRefreshHistory, useTrimHistoryOnLeave, useWorkoutHistoryList } from "@/data/train";
 import { useLive } from "@/lib/live-workout";
@@ -233,6 +234,7 @@ export default function TrainScreen() {
                 <LinkRow key={l.label} icon={l.icon} label={l.label} detail={l.detail} stack={stackLinks} onPress={l.onPress} />
               ))}
             </Card>
+            <CollectionStrip area="train" />
           </>
         )
       ) : firstRead === "empty" ? (

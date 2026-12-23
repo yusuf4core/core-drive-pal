@@ -81,6 +81,7 @@ export const NAMESPACES = [
   "metrics",
   "export",
   "recap",
+  "collections",
 ] as const;
 export type Namespace = (typeof NAMESPACES)[number];
 

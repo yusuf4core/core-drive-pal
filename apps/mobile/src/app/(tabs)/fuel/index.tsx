@@ -12,6 +12,7 @@ import { useMemo, useState } from "react";
 import { ActionSheetIOS, Alert, Platform, Pressable, useWindowDimensions, View } from "react-native";
 import { FoodRow } from "@/components/fuel/FoodRow";
 import { FuelCard } from "@/components/fuel/FuelCard";
+import { CollectionStrip } from "@/components/collections/CollectionStrip";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { Bar, CalorieRing, EnergyOverNote, MacroBar, macroFigure } from "@/components/fuel/Visuals";
 import { MealHeader, useLabelRows } from "@/components/LabelRows";
@@ -170,6 +171,8 @@ export default function FuelScreen() {
           </Card>
         );
       })}
+
+      <CollectionStrip area="fuel" />
 
       <Card style={{ gap: space.md }}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md }}>

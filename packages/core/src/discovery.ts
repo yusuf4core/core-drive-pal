@@ -9,7 +9,7 @@ export function collectionExercises(id: string): Exercise[] {
  return EXERCISES.filter(ex => id==="no-equipment" ? ex.equipment==="bodyweight" && ex.type!=="cardio" : id==="20min" ? ex.equipment==="bodyweight" && ex.difficulty==="beginner" && ex.type==="strength" : id==="glutes" ? ex.primaryMuscles.includes("glutes") : id==="dumbbells" ? ex.equipment==="dumbbell" : id==="recovery" ? ex.type==="mobility" : false);
 }
 export function collectionFoods(id: string) {
- return UK_FOODS.filter(food => { const n=nutrientsForItem(food,"serving",1),name=food.name.toLowerCase(),veg=!/chicken|beef|turkey|pork|bacon|ham\b|salmon|tuna|cod|prawn|fish|sausage|gelatin|gelatine/.test(name);return id==="protein" ? n.protein>=15 && n.kcal<=400 && !/chicken|beef|steak|mince|salmon fillet/i.test(name) : id==="before" ? n.carbs>=20&&n.fat<15 : id==="after" ? n.protein>=20 : id==="under400" ? n.kcal>0&&n.kcal<400 : id==="vegetarian" ? veg : id==="halal" ? veg||/salmon|tuna|cod|fish/.test(name) : false; });
+ return UK_FOODS.filter(food => { const n=nutrientsForItem(food,"serving",1),name=food.name.toLowerCase(),veg=!/chicken|beef|steak|mince|duck|lamb|turkey|pork|bacon|ham\b|salmon|tuna|cod|prawn|fish|sausage|gelatin|gelatine/.test(name);return id==="protein" ? n.protein>=15 && n.kcal<=400 && !/chicken|beef|steak|mince|salmon fillet/i.test(name) : id==="before" ? n.carbs>=20&&n.fat<15 : id==="after" ? n.protein>=20 : id==="under400" ? n.kcal>0&&n.kcal<400 : id==="vegetarian" ? veg : id==="halal" ? veg||/salmon|tuna|cod|fish/.test(name) : false; });
 }
 export function discoveryProgramme(id: string): Programme | null {
  const key=id.replace("discovery-","");const collection=EXERCISE_COLLECTIONS.find(c=>c.id===key);if(!collection)return null;

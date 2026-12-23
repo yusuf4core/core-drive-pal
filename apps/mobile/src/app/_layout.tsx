@@ -267,6 +267,7 @@ function RootStack() {
           <Stack.Screen name="library/[id]" options={pushed(c, "Exercises")} />
           <Stack.Screen name="library/new" options={sheet(c, [1])} />
           <Stack.Screen name="library/pick" options={sheet(c, [1])} />
+          <Stack.Screen name="collections/[id]" options={{ ...pushed(c), headerBackButtonDisplayMode: "minimal" }} />
           <Stack.Screen name="templates/index" options={pushed(c)} />
           <Stack.Screen name="templates/[id]" options={pushed(c, "Templates")} />
           <Stack.Screen name="templates/save" options={sheet(c, [0.5, 1])} />
@@ -322,6 +323,7 @@ function RootStack() {
         {__DEV__ && <Stack.Screen name="dev/together" />}
         {__DEV__ && <Stack.Screen name="dev/body" />}
         {__DEV__ && <Stack.Screen name="dev/history" />}
+        {__DEV__ && <Stack.Screen name="dev/collections" />}
         {__DEV__ && <Stack.Screen name="dev/metrics" />}
         {__DEV__ && <Stack.Screen name="dev/recap" />}
         {__DEV__ && <Stack.Screen name="dev/wrapped" />}

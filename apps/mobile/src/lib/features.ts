@@ -11,4 +11,7 @@ export const FEATURES = {
   /** The 4Core playlist list (Show list on the music card). On once every playlist has a real Spotify and Apple Music link
    * in `packages/core/src/music-playlists.ts`, so nobody can open a placeholder. */
   musicPlaylists: false,
+  /** Collections in Fuel and Train (“Ideas from your coach”): a strip on each tab and a screen per collection. A big
+   * design change, off until the owner approves it. Preview: fourcore://dev/collections. */
+  collections: false,
 } as const;
