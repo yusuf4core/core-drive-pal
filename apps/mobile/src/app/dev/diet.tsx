@@ -34,6 +34,7 @@ function Preview() {
       throw new Error("preview");
     }
     setSaved(diet);
+    return diet;
   };
   const ideas = mealIdeas(null, effectiveDiet(saved));
 

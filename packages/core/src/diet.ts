@@ -70,11 +70,22 @@ export function dietIdeasLink(raw: string | null | undefined): { text: string; a
   return d ? { text: t("diet:ideasLink.forDiet", { diet: dietLabel(d) }), action: t("diet:ideasLink.change") } : { text: t("diet:ideasLink.notSet"), action: t("diet:ideasLink.set") };
 }
 
+/**
+ * A failed save, on the row that was tapped: the line in place of the row's detail, and what VoiceOver reads for the
+ * row (its own name first). The whole sentence is announced once per failure (`announce`).
+ */
+export function dietNotSaved(diet: DietType): { line: string; label: string; announce: string } {
+  return { line: t("diet:notSaved"), label: t("diet:notSavedLabel", { diet: dietLabel(diet) }), announce: t("diet:couldNotSave") };
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // The picker's saves. One save at a time: a tap while one is on its way waits as `queued`, and only the newest waiting
 // tap is sent next. So the server takes the taps in order, answers come back in order, and the result that counts is
-// the latest tap's. A failure falls back to `confirmed`, the last value the server said it holds, and shows the error
-// only if no newer tap is waiting to be sent.
+// the latest tap's. A failure falls back to `confirmed`, the last value the server said it holds, and marks the row
+// that failed (`failedDiet`) only if no newer tap is waiting to be sent. The mark clears on the next tap or when a
+// later save succeeds. A success carries what the server holds after the save (read back, not assumed), so a save
+// from a picker that has gone, landing later, cannot leave this one showing something the server does not hold.
+// (The request number guards answers to old requests; with one save at a time it cannot happen today.)
 
 export type DietSaveState = {
   /** The last value the server confirmed (null: never chosen). */
@@ -87,21 +98,23 @@ export type DietSaveState = {
   queued: DietType | null;
   /** Counts each request sent, so an answer is matched to its request. */
   sent: number;
-  /** Counts failures shown to the member: the error line shows while above 0, and each one is said once. */
+  /** Counts failures shown to the member, so each one is said once. */
   failures: number;
-  error: boolean;
+  /** The row whose save failed, shown on that row, or null. */
+  failedDiet: DietType | null;
 };
 
 export type DietSaveEvent =
   | { type: "tap"; diet: DietType }
-  | { type: "saved"; request: number; diet: DietType }
+  /** A save succeeded. `diet` is what the account holds afterwards, as read back. */
+  | { type: "saved"; request: number; diet: string | null | undefined }
   | { type: "failed"; request: number }
   /** The account's value from a fresh load. Taken only while nothing is being saved. */
   | { type: "loaded"; diet: string | null | undefined };
 
 export function dietSaveStart(raw: string | null | undefined): DietSaveState {
   const d = savedDiet(raw);
-  return { confirmed: d, shown: d, inFlight: null, queued: null, sent: 0, failures: 0, error: false };
+  return { confirmed: d, shown: d, inFlight: null, queued: null, sent: 0, failures: 0, failedDiet: null };
 }
 
 /** Starts the next save if one is waiting and differs from what the server holds. */
@@ -114,27 +127,34 @@ function sendNext(s: DietSaveState): DietSaveState {
 export function dietSaveStep(s: DietSaveState, e: DietSaveEvent): DietSaveState {
   switch (e.type) {
     case "tap": {
-      if (e.diet === s.shown) return s;
-      const tapped = { ...s, shown: e.diet, error: false };
+      // A tap on the marked row sends nothing; it only clears a failure mark, as any tap does.
+      if (e.diet === s.shown) return s.failedDiet === null ? s : { ...s, failedDiet: null };
+      const tapped = { ...s, shown: e.diet, failedDiet: null };
       if (s.inFlight !== null) return { ...tapped, queued: e.diet === s.inFlight ? null : e.diet };
       if (e.diet === s.confirmed) return tapped;
       return { ...tapped, inFlight: e.diet, sent: s.sent + 1 };
     }
     case "saved": {
       if (s.inFlight === null || e.request !== s.sent) return s;
-      return sendNext({ ...s, confirmed: e.diet, inFlight: null });
+      const held = savedDiet(e.diet);
+      const after = sendNext({ ...s, confirmed: held, inFlight: null, failedDiet: null });
+      // Nothing newer to send: the list shows what the server holds, even if another save got there after this one.
+      return after.inFlight === null ? { ...after, shown: held } : after;
     }
     case "failed": {
       if (s.inFlight === null || e.request !== s.sent) return s;
       const after = { ...s, inFlight: null };
       // A newer tap is waiting: it is the one that counts, so send it and say nothing about this one.
       if (after.queued !== null && after.queued !== after.confirmed) return sendNext(after);
-      return { ...after, queued: null, shown: after.confirmed, error: after.queued === null, failures: after.queued === null ? s.failures + 1 : s.failures };
+      // The member already tapped back to what the server holds: nothing they asked for failed.
+      if (after.queued !== null) return { ...after, queued: null, shown: after.confirmed };
+      return { ...after, shown: after.confirmed, failedDiet: s.inFlight, failures: s.failures + 1 };
     }
     case "loaded": {
       if (s.inFlight !== null || s.queued !== null) return s;
       const d = savedDiet(e.diet);
-      return d === s.confirmed ? s : { ...s, confirmed: d, shown: d };
+      // If the account turns out to hold the value whose save seemed to fail, it was saved after all.
+      return d === s.confirmed ? s : { ...s, confirmed: d, shown: d, failedDiet: s.failedDiet === d ? null : s.failedDiet };
     }
   }
 }

@@ -10,6 +10,8 @@ const SRC = resolve(import.meta.dir, "../src");
 const CORE = resolve(import.meta.dir, "../../../packages/core/src");
 /** The only files the preview reaches that import the Supabase client or auth: a new one fails until it is checked. */
 const BACK_END_BRIDGES = ["lib/prefs.ts"];
+/** What lib/prefs.ts exports that only reads the phone's preferences. */
+const PREFS_READERS = ["currentPrefs", "currentWeekSetting", "phoneRegion", "usePrefs", "usePrefsReady", "useUnits", "useWeekSetting"];
 const read = (path: string) => readFileSync(resolve(SRC, path), "utf8");
 
 // ------------------------------------------------------------------------------------------------- import closure
@@ -85,6 +87,16 @@ describe("Diet setting, flag off", () => {
   });
 });
 
+describe("the account's picker", () => {
+  test("reads the account back after each save, never writes a save's reply into the cache", () => {
+    // A save from a picker the member has left can land after a newer one; the screen shows what the account holds.
+    const src = read("app/settings/diet.tsx");
+    const save = src.slice(src.indexOf("export function AccountDietPicker"));
+    expect(save).not.toContain("setQueryData");
+    expect(save).toContain("await client.invalidateQueries({ queryKey: key });");
+  });
+});
+
 describe("Diet preview saves nothing", () => {
   test("is development only and registered behind __DEV__", () => {
     expect(read("app/dev/diet.tsx")).toContain('if (!__DEV__) return <Redirect href="/" />;');
@@ -112,6 +124,41 @@ describe("Diet preview saves nothing", () => {
     const importers = (target: RegExp) =>
       [...short.files].filter((f) => !f.startsWith("unresolved:") && !f.endsWith(".json") && [...readFileSync(f, "utf8").matchAll(IMPORT)].some((m) => target.test((m[1] ?? m[2] ?? m[3])!))).map((f) => f.slice(SRC.length + 1)).sort();
     expect(importers(/(^@\/|\.\/|\.\.\/)(lib\/)?(supabase|auth)$/)).toEqual(BACK_END_BRIDGES);
+  });
+
+  test("no file it reaches, other than lib/prefs.ts itself, can get at a preferences writer", () => {
+    // lib/prefs.ts writes the phone's preferences (setPrefs) and PrefsSync sends them to the account. Every file the
+    // preview reaches may take only the readers from it, by name, in a plain import: no helper calling setPrefs, no
+    // re-export under another name, no namespace or dynamic import.
+    const PREFS = resolve(SRC, "lib/prefs.ts");
+    const STATEMENT = /(?:^|[\s;])(import|export)\s+(?:type\s+)?([^;"']*?)\s+from\s+["']([^"']+)["']/g;
+    const bad: string[] = [];
+    const readers: string[] = [];
+    for (const f of files) {
+      if (f === PREFS || f.startsWith("unresolved:") || f.endsWith(".json")) continue;
+      const src = readFileSync(f, "utf8");
+      const name = f.slice(SRC.length + 1);
+      if (/\bsetPrefs\b|\bPrefsSync\b/.test(src)) bad.push(`${name}: names a writer`);
+      const toPrefs = (spec: string) => { const r = resolveImport(spec, f); return "file" in r && r.file === PREFS; };
+      const refs = [...src.matchAll(IMPORT)].filter((m) => toPrefs((m[1] ?? m[2] ?? m[3])!)).length;
+      const named = [...src.matchAll(STATEMENT)].filter((m) => toPrefs(m[3]!));
+      if (named.length !== refs) bad.push(`${name}: reaches prefs other than by a named import`);
+      if (refs > 0) readers.push(name);
+      for (const m of named) {
+        const clause = m[2]!.trim();
+        if (m[1] === "export" || !/^\{[^}]*\}$/.test(clause)) { bad.push(`${name}: ${m[1]} ${clause}`); continue; }
+        for (const part of clause.slice(1, -1).split(",").map((p) => p.trim().replace(/^type\s+/, "")).filter(Boolean)) {
+          const imported = part.split(/\s+as\s+/)[0]!;
+          if (!PREFS_READERS.includes(imported)) bad.push(`${name}: ${imported}`);
+        }
+      }
+    }
+    expect(bad).toEqual([]);
+    // Not a check of nothing: haptics and the theme are among the files that read them.
+    expect(readers).toEqual(expect.arrayContaining(["lib/haptics.ts", "ui/theme.ts"]));
+    // The readers really are lib/prefs.ts's readers: a new export there must be sorted into readers or writers.
+    const exported = [...readFileSync(PREFS, "utf8").matchAll(/^export (?:const|function|type) (\w+)/gm)].map((m) => m[1]!).sort();
+    expect(exported).toEqual([...PREFS_READERS, "PrefsSync", "setPrefs"].sort());
   });
 
   test("the only storage it reaches is the phone's own settings, and the preview never calls a writer", () => {

@@ -8,6 +8,8 @@
   "notListed": "Not listed? Pick the closest. This doesn’t cover allergies, so always check the label.",
   "noIdeas": "No meal ideas for your diet yet. Search for any food above.",
   "couldNotSave": "Couldn’t save your diet. Check your connection and try again.",
+  "notSaved": "Not saved. Check your connection and try again.",
+  "notSavedLabel": "{{diet}}, not saved. Check your connection and try again.",
   "back": "Back",
   "choices": {
     "omnivore": "Meat, fish and everything else",
@@ -19,7 +21,7 @@
   "ideasLink": {
     "forDiet": "Ideas for your diet: {{diet}}.",
     "change": "Change",
-    "notSet": "Ideas for any diet.",
+    "notSet": "These ideas include meat and fish.",
     "set": "Set your diet"
   },
   "preview": {

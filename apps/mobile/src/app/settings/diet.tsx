@@ -30,9 +30,17 @@ function DietSettings() {
 export function AccountDietPicker() {
   const client = useQueryClient();
   const { data: profile } = useProfile();
+  // Saves, then reads the account back rather than writing this reply into the cache: a save from a picker that has
+  // gone (the member left mid-save and came back) may land after this one, and the screen must show what the account
+  // holds. If the read-back fails, the save itself still succeeded, so its own reply is what the account holds.
   const save = async (diet: DietType) => {
     if (!profile) throw new Error("no profile");
-    client.setQueryData(queryKeys.profile(profile.id), await updateProfile(db, { diet }));
+    const key = queryKeys.profile(profile.id);
+    const row = await updateProfile(db, { diet });
+    const asked = Date.now();
+    await client.invalidateQueries({ queryKey: key });
+    const state = client.getQueryState<typeof row>(key);
+    return state?.data && state.dataUpdatedAt >= asked ? state.data.diet : row.diet;
   };
   return profile ? <DietPicker value={profile.diet} response={profile.body_response} onSave={save} /> : null;
 }

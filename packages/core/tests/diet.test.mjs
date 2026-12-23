@@ -3,7 +3,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import {
-  DIET_IDS, dietChoices, dietFooter, dietIdeasHint, dietIdeasLink, dietNotListedLine, dietRowValue, dietSaveStart, dietSaveStep,
+  DIET_IDS, dietChoices, dietFooter, dietIdeasHint, dietIdeasLink, dietNotListedLine, dietNotSaved, dietRowValue, dietSaveStart, dietSaveStep,
   effectiveDiet, mealIdeasShown, savedDiet,
 } from "../src/diet.ts";
 import { computeTargets, DIETS, JAKE_PROFILE } from "../src/goals.ts";
@@ -128,7 +128,8 @@ describe("the reason, and members who see no ideas yet", () => {
 
   test("the line under the ideas in Log food names the diet, or invites a first choice", () => {
     expect(dietIdeasLink("vegan")).toEqual({ text: "Ideas for your diet: Vegan.", action: "Change" });
-    expect(dietIdeasLink(null)).toEqual({ text: "Ideas for any diet.", action: "Set your diet" });
+    // With no diet set the ideas include meat and fish, so the line says so.
+    expect(dietIdeasLink(null)).toEqual({ text: "These ideas include meat and fish.", action: "Set your diet" });
   });
 });
 
@@ -142,7 +143,8 @@ describe("the picker's saves", () => {
    */
   function explore(start, taps) {
     let endings = 0;
-    const walk = (s, server, left, request, lastSentFailed) => {
+    // `last` is the last thing that happened: a tap, a success or a failure, and the row it was for.
+    const walk = (s, server, left, request, last, shownFailures) => {
       // A request was just started: note which value it carries.
       const sending = s.inFlight !== null && (request === null || request.id !== s.sent) ? { id: s.sent, diet: s.inFlight } : request;
       const options = [];
@@ -153,19 +155,29 @@ describe("the picker's saves", () => {
         expect(s.queued).toBeNull();
         expect(s.confirmed).toBe(server);
         expect(s.shown).toBe(server);
-        const last = taps[taps.length - 1];
-        if (s.error) expect(lastSentFailed).toBe(true);
-        // The latest tap counts: with no error showing, the screen and the server hold it.
-        else expect(s.shown).toBe(last);
+        // Each failure shown is said once.
+        expect(s.failures).toBe(shownFailures);
+        if (s.failedDiet !== null) {
+          // A row is marked only if the last thing that happened was that row's save failing.
+          expect(last).toEqual({ kind: "fail", diet: s.failedDiet });
+          expect(s.failedDiet).toBe(taps[taps.length - 1]);
+          expect(s.failedDiet).not.toBe(s.shown);
+        } else {
+          // The latest tap counts: with no failure marked, the screen and the server hold it.
+          expect(s.shown).toBe(taps[taps.length - 1]);
+        }
         return;
       }
       for (const o of options) {
-        if (o === "tap") walk(dietSaveStep(s, { type: "tap", diet: left[0] }), server, left.slice(1), sending, lastSentFailed);
-        if (o === "ok") walk(dietSaveStep(s, { type: "saved", request: sending.id, diet: sending.diet }), sending.diet, left, null, false);
-        if (o === "fail") walk(dietSaveStep(s, { type: "failed", request: sending.id }), server, left, null, true);
+        if (o === "tap") walk(dietSaveStep(s, { type: "tap", diet: left[0] }), server, left.slice(1), sending, { kind: "tap", diet: left[0] }, shownFailures);
+        if (o === "ok") walk(dietSaveStep(s, { type: "saved", request: sending.id, diet: sending.diet }), sending.diet, left, null, { kind: "ok", diet: sending.diet }, shownFailures);
+        if (o === "fail") {
+          const next = dietSaveStep(s, { type: "failed", request: sending.id });
+          walk(next, server, left, null, { kind: "fail", diet: sending.diet }, shownFailures + (next.failedDiet !== null ? 1 : 0));
+        }
       }
     };
-    walk(dietSaveStart(start), start, taps, null, false);
+    walk(dietSaveStart(start), start, taps, null, null, 0);
     return endings;
   }
 
@@ -189,27 +201,67 @@ describe("the picker's saves", () => {
     s = dietSaveStep(s, { type: "tap", diet: "halal" }); // waits
     expect(s).toMatchObject({ shown: "halal", inFlight: "vegan", queued: "halal", sent: 1 });
     s = dietSaveStep(s, { type: "failed", request: 1 }); // vegan failed: halal is sent, no error
-    expect(s).toMatchObject({ shown: "halal", inFlight: "halal", queued: null, sent: 2, error: false, failures: 0 });
+    expect(s).toMatchObject({ shown: "halal", inFlight: "halal", queued: null, sent: 2, failedDiet: null, failures: 0 });
     s = dietSaveStep(s, { type: "saved", request: 2, diet: "halal" });
-    expect(s).toMatchObject({ confirmed: "halal", shown: "halal", inFlight: null, error: false });
+    expect(s).toMatchObject({ confirmed: "halal", shown: "halal", inFlight: null, failedDiet: null });
   });
 
-  test("a failure with nothing newer puts back what the server holds, and counts once", () => {
+  test("a failure with nothing newer puts back what the server holds, marks that row, and counts once", () => {
     let s = dietSaveStart("vegan");
     s = dietSaveStep(s, { type: "tap", diet: "halal" });
     s = dietSaveStep(s, { type: "failed", request: 1 });
-    expect(s).toMatchObject({ confirmed: "vegan", shown: "vegan", error: true, failures: 1 });
+    expect(s).toMatchObject({ confirmed: "vegan", shown: "vegan", failedDiet: "halal", failures: 1 });
     // An answer to an old request, or a repeat, changes nothing.
     expect(dietSaveStep(s, { type: "failed", request: 1 })).toBe(s);
     expect(dietSaveStep(s, { type: "saved", request: 1, diet: "halal" })).toBe(s);
-    // The next tap clears the error.
-    expect(dietSaveStep(s, { type: "tap", diet: "omnivore" }).error).toBe(false);
+    // The next tap, on any row, clears the mark.
+    expect(dietSaveStep(s, { type: "tap", diet: "omnivore" }).failedDiet).toBeNull();
+    expect(dietSaveStep(s, { type: "tap", diet: "halal" }).failedDiet).toBeNull();
+    // A later save succeeding clears it too.
+    const again = dietSaveStep(dietSaveStep(s, { type: "tap", diet: "omnivore" }), { type: "saved", request: 2, diet: "omnivore" });
+    expect(again).toMatchObject({ confirmed: "omnivore", shown: "omnivore", failedDiet: null, failures: 1 });
+  });
+
+  test("no failure shows after the member taps back to the saved value", () => {
+    let s = dietSaveStart("vegan");
+    s = dietSaveStep(s, { type: "tap", diet: "halal" }); // on its way
+    s = dietSaveStep(s, { type: "tap", diet: "vegan" }); // back to what the server holds
+    s = dietSaveStep(s, { type: "failed", request: 1 });
+    expect(s).toMatchObject({ confirmed: "vegan", shown: "vegan", inFlight: null, queued: null, failedDiet: null, failures: 0 });
+  });
+
+  test("a success shows what the server holds afterwards, so a later reply from a picker that has gone cannot leave it wrong", () => {
+    // The member left while save A (halal) was on its way, came back and tapped vegan. A landed after it: the account
+    // now holds halal, and the read-back says so.
+    let s = dietSaveStart(null);
+    s = dietSaveStep(s, { type: "tap", diet: "vegan" });
+    s = dietSaveStep(s, { type: "saved", request: 1, diet: "halal" });
+    expect(s).toMatchObject({ confirmed: "halal", shown: "halal", inFlight: null, failedDiet: null });
+    // With a newer tap waiting, that tap is still sent, and the list keeps showing it.
+    let q = dietSaveStep(dietSaveStep(dietSaveStart(null), { type: "tap", diet: "vegan" }), { type: "tap", diet: "omnivore" });
+    q = dietSaveStep(q, { type: "saved", request: 1, diet: "halal" });
+    expect(q).toMatchObject({ confirmed: "halal", shown: "omnivore", inFlight: "omnivore", sent: 2 });
+  });
+
+  test("a load showing the account holds the value that seemed to fail clears the mark", () => {
+    let s = dietSaveStep(dietSaveStep(dietSaveStart("vegan"), { type: "tap", diet: "halal" }), { type: "failed", request: 1 });
+    expect(s.failedDiet).toBe("halal");
+    s = dietSaveStep(s, { type: "loaded", diet: "halal" });
+    expect(s).toMatchObject({ confirmed: "halal", shown: "halal", failedDiet: null });
   });
 
   test("a tap on the marked choice does nothing; choosing Omnivore from Not set does save", () => {
     const s = dietSaveStart("vegan");
     expect(dietSaveStep(s, { type: "tap", diet: "vegan" })).toBe(s);
     expect(dietSaveStep(dietSaveStart(null), { type: "tap", diet: "omnivore" })).toMatchObject({ inFlight: "omnivore", sent: 1 });
+  });
+
+  test("a failed save is said on the row that was tapped, with the row's own name first", () => {
+    expect(dietNotSaved("vegan")).toEqual({
+      line: "Not saved. Check your connection and try again.",
+      label: "Vegan, not saved. Check your connection and try again.",
+      announce: "Couldn’t save your diet. Check your connection and try again.",
+    });
   });
 
   test("a fresh load from the account is taken only while nothing is being saved", () => {
