@@ -110,7 +110,6 @@ function WaterSheetFor({ day }: { day: string }) {
           return <Chip key={v} label={fmt.water(amount)} accessibilityLabel={fmt.waterSpoken(amount)} onPress={() => add(amount)} />;
         })}
       </View>
-      <Text variant="caption" tone="muted" accessibilityLabel={tx("screens:log.water.each4coreCanAddsOf", { liquid: fmt.waterSpoken(330) })}>{tx("screens:log.water.each4coreCanAddsOf", { liquid: fmt.liquid(330) })}</Text>
     </SheetScreen>
   );
 }

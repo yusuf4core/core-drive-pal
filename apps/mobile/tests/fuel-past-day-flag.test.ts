@@ -294,7 +294,9 @@ describe("Fuel with the day selector flag on", () => {
     expect(past).toContain("${waterSheetLine(day, localDateKey(), fmt.waterSpoken(target), canMl > 0 ? fmt.waterSpoken(canMl) : undefined)}");
     expect(past).toContain("{waterSheetLine(day, localDateKey(), fmt.liquidTotal(target), canMl > 0 ? fmt.liquid(canMl) : undefined)}");
     expect(past).not.toMatch(/screens:log\.water\.ofTarget/);
-    expect(past).toContain('tx("screens:log.water.each4coreCanAddsOf", { liquid: fmt.liquid(330) })');
+    // No “Each 4Core can adds” line here: it made the sheet tall enough to push the day tag under the title (a known limit).
+    expect(past).not.toContain("each4coreCanAddsOf");
+    expect(today).toContain('tx("screens:log.water.each4coreCanAddsOf", { liquid: fmt.liquid(330) })');
     // Today's sheet keeps main's words for the text and the label.
     expect(today.match(/screens:log\.water\.ofTargetCans/g)?.length).toBe(2);
     expect(today.match(/screens:log\.water\.ofTarget"/g)?.length).toBe(2);
