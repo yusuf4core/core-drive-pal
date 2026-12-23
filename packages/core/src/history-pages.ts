@@ -147,6 +147,14 @@ export function historyKnown(pages: readonly HistoryPageLike[] | undefined): boo
 }
 
 /**
+ * Whether History says “No workouts yet”: only once the server has said so. Never while a read is still on its way, and
+ * never because a read failed, so a member with workouts is never told they have none.
+ */
+export function showNoWorkouts(s: { count: number; known: boolean }): boolean {
+  return s.count === 0 && s.known;
+}
+
+/**
  * Whether the list may ask for the next page now: open, with more to read, and no page already on its way. After a
  * failed page it waits for Try again, so scrolling never retries on its own.
  */

@@ -25,7 +25,7 @@ import { ActivityIndicator, FlatList, Pressable, RefreshControl, useWindowDimens
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { logButtonContentPadding } from "@4core/core/display";
 import { useLogButtonRoom } from "@/ui/log-button-room";
-import { canLoadMoreHistory, HISTORY_FIRST_PAGE, historyFooter, nearEndAsk, type HistoryFooter } from "@4core/core/history-pages";
+import { canLoadMoreHistory, HISTORY_FIRST_PAGE, historyFooter, nearEndAsk, showNoWorkouts, type HistoryFooter } from "@4core/core/history-pages";
 import { useReduceMotion } from "@/lib/motion";
 import { SpokenCue, type Cue } from "@/ui/spoken-cue";
 import { linkRowsStack, linkRowTextWidth } from "@/lib/label-rows";
@@ -205,10 +205,10 @@ export default function TrainScreen() {
             </Card>
           </>
         )
-      ) : rows.length === 0 && !history.isPending ? (
+      ) : showNoWorkouts({ count: rows.length, known: history.data?.known ?? false }) ? (
         <EmptyState icon={<HistoryIcon size={40} color={c.accentText} />} title={t("screens:tabs.train.noWorkoutsYet")} body={t("screens:tabs.train.finishYourFirstSessionAnd")} action={{ label: t("screens:tabs.train.viewPlan"), onPress: () => setSegment("plan") }} />
       ) : (
-        <SectionLabel right={<Text variant="caption" tone="muted">{t("screens:tabs.train.workoutCount", { count: history.data?.total ?? rows.length })}</Text>}>{t("screens:tabs.train.pastWorkouts")}</SectionLabel>
+        <SectionLabel right={history.data?.known || rows.length ? <Text variant="caption" tone="muted">{t("screens:tabs.train.workoutCount", { count: history.data?.total ?? rows.length })}</Text> : undefined}>{t("screens:tabs.train.pastWorkouts")}</SectionLabel>
       )}
     </View>
   );

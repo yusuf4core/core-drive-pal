@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { historyQueryKey, isHistoryQueryKey, canLoadMoreHistory, firstPageOnly, HISTORY_FIRST_PAGE, HISTORY_PAGE, historyFooter, historyKnown, historyPageSize, historyTotal, loadedWorkouts, mergeFreshIntoPages, nearEndAsk, nearListEnd, compareWorkouts, savedWithFirstPageOnly, upsertIntoPages, withUnsaved } from "../src/history-pages.ts";
+import { historyQueryKey, isHistoryQueryKey, canLoadMoreHistory, firstPageOnly, HISTORY_FIRST_PAGE, HISTORY_PAGE, historyFooter, historyKnown, historyPageSize, historyTotal, loadedWorkouts, mergeFreshIntoPages, nearEndAsk, nearListEnd, compareWorkouts, savedWithFirstPageOnly, showNoWorkouts, upsertIntoPages, withUnsaved } from "../src/history-pages.ts";
 
 const w = (id, date = "2026-12-01") => ({ id, date, week: 1, programmeId: "p", dayId: "d", title: "Upper", durationMin: 40, volumeKg: 0, prs: [], exercises: [] });
 const ids = (list) => list.map((x) => x.id);
@@ -214,5 +214,12 @@ describe("history pages", () => {
     expect(nearEndAsk(11_000, { offsetY: 11_100, viewHeight: 800, contentHeight: 11_900 }, "content").ask).toBe(true);
     // Scrolling on near the new end asks again.
     expect(nearEndAsk(11_000, { ...m, offsetY: 14_000, contentHeight: 16_000 }, "scroll").ask).toBe(true);
+  });
+
+  test("“No workouts yet” only once the server has said there are none", () => {
+    expect(showNoWorkouts({ count: 0, known: true })).toBe(true);
+    // Still loading, or a read failed: nothing is known, so nothing is claimed.
+    expect(showNoWorkouts({ count: 0, known: false })).toBe(false);
+    expect(showNoWorkouts({ count: 3, known: true })).toBe(false);
   });
 });

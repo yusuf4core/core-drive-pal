@@ -73,7 +73,9 @@ export function withTimeLimit<T>(read: Promise<T>, ms: number = OLDER_READ_LIMIT
 export function historyListOptions<C>(uid: string | null, read: (after: C | null) => Promise<HistoryPage<C>>, limitMs: number = OLDER_READ_LIMIT_MS) {
   return {
     queryKey: historyQueryKey(uid ?? "-"),
-    queryFn: ({ pageParam }: { pageParam: C | null }) => withTimeLimit(read(pageParam), limitMs),
+    // Older pages only. The first page is the read of 200 that Recent makes too, which may be slow on a slow
+    // connection: it is never cut short, so the list never gives up before it has anything to show.
+    queryFn: ({ pageParam }: { pageParam: C | null }) => (pageParam === null ? read(null) : withTimeLimit(read(pageParam), limitMs)),
     ...olderReadRetry,
     initialPageParam: null as C | null,
     getNextPageParam: (last: HistoryPage<C>) => last.next ?? undefined,
