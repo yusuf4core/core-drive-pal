@@ -9,7 +9,7 @@ import { useWindowDimensions, View } from "react-native";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
 import { leagueScene } from "@/components/share/scene";
 import { ShareCardView } from "@/components/share/ShareCardView";
-import { useCardExport } from "@/components/share/useCardExport";
+import { useLinkCardExport } from "@/components/share/useShareLink";
 import { useProfile } from "@/data/queries";
 import { useLastLeague } from "@/data/squad";
 import { EmptyState, radius, SegmentedControl, space, useColours, useScheme } from "@/ui";
@@ -26,7 +26,7 @@ export default function ShareLeague() {
   const result = freshResult(last.data, Date.now());
   const words = result ? leagueShare(result, { firstName: profile?.first_name, age: ageOn(profile?.date_of_birth, Date.now()) }) : null;
   const linkable = offersPublicLink({ age: ageOn(profile?.date_of_birth, Date.now()), kind: "league", card: "league" });
-  const { buttons, picture } = useCardExport(
+  const { buttons, picture } = useLinkCardExport(
     words && {
       id: `league-${words.tier}-${style}`,
       sceneAt: (at) => leagueScene(words, { style, size: at }),

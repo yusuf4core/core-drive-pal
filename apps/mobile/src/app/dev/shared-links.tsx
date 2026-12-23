@@ -1,6 +1,6 @@
 // Development only: public share links with sample data, to check light, dark and the largest text size without an
 // account. Open fourcore://dev/shared-links (the Shared links list), ?view=empty (no links yet) or ?view=row (the
-// share row with Share link, on a league card). Nothing here is saved; Share link on the row would make a real link.
+// share row with Share link, on a league card). Nothing here is saved or shared: every button only shows a toast.
 import type { SharedLink } from "@4core/api";
 import type { LeagueShare, ShareSize, ShareStyle } from "@4core/core/share-cards";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
@@ -10,7 +10,7 @@ import { SheetScreen } from "@/components/fuel/SheetScreen";
 import { leagueScene } from "@/components/share/scene";
 import { ShareCardView } from "@/components/share/ShareCardView";
 import { SharedLinksList } from "@/components/share/SharedLinksList";
-import { useCardExport } from "@/components/share/useCardExport";
+import { ShareButtons, ShareLinkRow } from "@/components/share/ShareButtons";
 import { t } from "@/lib/i18n";
 import { ChevronLeft, Header, IconButton, radius, Screen, space, Text, useColours, useScheme, useToast } from "@/ui";
 
@@ -50,20 +50,18 @@ function ListPreview({ empty }: { empty: boolean }) {
 
 function RowPreview() {
   const c = useColours();
+  const toast = useToast();
   const window = useWindowDimensions();
   const scheme = useScheme();
   const size: ShareSize = "story";
   const style: ShareStyle = scheme === "light" ? "light" : "dark";
   const words = SAMPLE[0]!.league;
-  const { buttons, picture } = useCardExport({
-    id: `preview-league-${style}`,
-    sceneAt: (at) => leagueScene(words, { style, size: at }),
-    size,
-    style,
-    fileName: "preview",
-    body: "male",
-    link: { kind: "league", card: "league", workoutId: null, title: words.title, stats: [] },
-  });
+  // The real sheet's buttons (useLinkCardExport) drawn from made-up state: a tap says which button, nothing more.
+  const buttons = (
+    <ShareButtons instagram={false} preparing={false} disabled={false} onInstagram={() => toast(t("screens:share.useCardExport.instagramStories"))} onSave={() => toast(t("screens:share.useCardExport.saveImage"))} onShare={() => toast(t("screens:share.useCardExport.share"))}>
+      <ShareLinkRow making={false} disabled={false} onPress={() => toast(t("links:row.shareLink"))} />
+    </ShareButtons>
+  );
   const height = Math.min(window.height * 0.45, (window.width - space.xl * 4) * (1920 / 1080));
   const width = height * (1080 / 1920);
   return (
@@ -71,7 +69,6 @@ function RowPreview() {
       <View style={{ alignSelf: "center", width, height, borderRadius: radius.inner, overflow: "hidden", borderWidth: 1, borderColor: c.border }}>
         <ShareCardView scene={leagueScene(words, { style, size })} width={width} body="male" name="preview-row" />
       </View>
-      {picture}
     </SheetScreen>
   );
 }

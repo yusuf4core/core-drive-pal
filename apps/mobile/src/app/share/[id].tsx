@@ -15,7 +15,7 @@ import { Linking, Pressable, ScrollView, useWindowDimensions, View } from "react
 import { SheetScreen } from "@/components/fuel/SheetScreen";
 import { ShareCardView } from "@/components/share/ShareCardView";
 import { shareScene } from "@/components/share/scene";
-import { useCardExport } from "@/components/share/useCardExport";
+import { useLinkCardExport } from "@/components/share/useShareLink";
 import { localDateKey } from "@4core/core/data";
 import { useTodayCores } from "@/data/fuel";
 import { useBodyMap, usePhotos, usePhotoSources } from "@/data/progress";
@@ -88,7 +88,7 @@ export default function ShareScreen() {
   const age = ageOn(profile.data?.date_of_birth, Date.now());
   // A public link only for the cards that may have one, 18+ and never Strava (offersPublicLink in core).
   const linkable = workout !== null && cards !== null && offersPublicLink({ age, kind: "workout", card: current, source: workout.cardio?.source ?? null });
-  const { buttons, picture } = useCardExport(
+  const { buttons, picture } = useLinkCardExport(
     cards && {
       id: `${current}-${style}-${photo ?? ""}`,
       sceneAt: (at) => shareScene(current, cards, { style, size: at, picked: stats, hasPhoto: photo !== null }),
