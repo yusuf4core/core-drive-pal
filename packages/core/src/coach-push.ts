@@ -125,7 +125,7 @@ export type CoachFacts = {
   time: string;
   /** Whether the member has an active plan. With none, there is no plan to tell them about. */
   hasPlan: boolean;
-  /** Today's planned session, if the plan has one today and the week's sessions are not all done. */
+  /** Today's session, exactly as Today and Train show it (coach-session.ts coachTodaySession), or null. */
   session: { dayId: string; minutes: number } | null;
   /** A workout finished today. */
   sessionDone: boolean;
@@ -136,9 +136,11 @@ export type CoachFacts = {
   securedOn: string | null;
   freezes: number;
   /**
-   * The member's local date when game-sync last wrote their game row (game_state.updated_at). A sync settles every day
-   * before it, using up a freeze for a missed day or ending the streak, so a streak of 2 or more after a sync today is
-   * still going whatever the freezes left.
+   * The member's local date when game-sync last ran for them (game_state.synced_at, which only game-sync writes: never
+   * updated_at, which any update of the row moves, such as the Monday league move). A sync settles every day before
+   * it, using up a freeze for a missed day or ending the streak, so a streak of 2 or more after a sync today is still
+   * going whatever the freezes left. Null when no sync has been recorded (none since synced_at was added): the streak
+   * is not trusted, so no streak push until the next sync.
    */
   syncedOn: string | null;
   /** Coach pushes already queued today, with the local time each was queued. */
@@ -161,10 +163,10 @@ function sessionMinutes(f: Pick<CoachFacts, "minor" | "session">): { minutes?: n
 /**
  * Whether the streak is at risk today: still going (kept yesterday, freezes left to cover the days between, or a
  * game-sync today that has already settled them) and not yet kept today (or on a later day, as a member just back
- * from a journey may have).
+ * from a journey may have). Never with no sync recorded.
  */
 export function streakAtRisk(f: Pick<CoachFacts, "securedOn" | "freezes" | "date" | "syncedOn">): boolean {
-  if (!f.securedOn) return false;
+  if (!f.securedOn || !f.syncedOn) return false;
   const gap = daysBetween(f.securedOn, f.date);
   if (gap < 1) return false;
   return gap <= 1 + Math.max(0, f.freezes) || f.syncedOn === f.date;

@@ -29,7 +29,8 @@ const facts = (over = {}) => ({
   streakDays: 6,
   securedOn: "2027-01-11",
   freezes: 0,
-  syncedOn: null,
+  // game-sync last ran yesterday, when the streak was kept.
+  syncedOn: "2027-01-11",
   queued: [],
   ...over,
 });
@@ -138,8 +139,8 @@ describe("streak at risk", () => {
     expect(evening({ securedOn: "2027-01-10" })).toBeNull();
     // A freeze still covers yesterday: the streak is going, and today keeps it.
     expect(evening({ securedOn: "2027-01-10", freezes: 1 })?.type).toBe("streak");
-    expect(streakAtRisk({ securedOn: "2027-01-11", freezes: 0, date: "2027-01-12" })).toBe(true);
-    expect(streakAtRisk({ securedOn: null, freezes: 3, date: "2027-01-12" })).toBe(false);
+    expect(streakAtRisk({ securedOn: "2027-01-11", freezes: 0, date: "2027-01-12", syncedOn: "2027-01-11" })).toBe(true);
+    expect(streakAtRisk({ securedOn: null, freezes: 3, date: "2027-01-12", syncedOn: "2027-01-11" })).toBe(false);
     // Kept on a later day than this one (just back from a journey): nothing at risk.
     expect(evening({ securedOn: "2027-01-13" })).toBeNull();
   });
@@ -322,6 +323,19 @@ describe("freezes, the cap and the active hours", () => {
     expect(evening({ streakDays: 1, securedOn: "2027-01-10", syncedOn: "2027-01-12" })).toBeNull();
     expect(evening({ securedOn: "2027-01-12", syncedOn: "2027-01-12" })).toBeNull();
     expect(streakAtRisk({ securedOn: "2027-01-05", freezes: 0, date: "2027-01-12", syncedOn: "2027-01-12" })).toBe(true);
+  });
+
+  it("a streak that has already ended stays ended, whatever else wrote the game row", () => {
+    // A 6-day streak last kept 5 days ago, when game-sync last ran. The Monday league move updates the row today, but
+    // it is not a sync, so syncedOn stays 5 days ago: no push.
+    expect(evening({ streakDays: 6, securedOn: "2027-01-07", freezes: 0, syncedOn: "2027-01-07" })).toBeNull();
+    expect(streakAtRisk({ securedOn: "2027-01-07", freezes: 0, date: "2027-01-12", syncedOn: "2027-01-07" })).toBe(false);
+  });
+
+  it("no streak push with no sync recorded (a row from before synced_at), until the next sync", () => {
+    expect(evening({ syncedOn: null })).toBeNull();
+    expect(streakAtRisk({ securedOn: "2027-01-11", freezes: 2, date: "2027-01-12", syncedOn: null })).toBe(false);
+    expect(evening({ syncedOn: "2027-01-11" })?.type).toBe("streak");
   });
 
   it("2 a day holds on its own, with each part of the day free", () => {
