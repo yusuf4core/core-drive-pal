@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 17:12 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 17:14 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,23 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 17:14 UTC: #142 UX re-stamp PASS at `a21b23b` on screen; code and UX both pass there. Next for #142: bring it up to date once #143 lands, then its first-time-member test.**
+  - [Comment](https://github.com/yusuf4core/core-drive-pal/pull/142#issuecomment-8001708381): the real editor,
+    flag on for the run, a made-up adult and 16 year old on the coach’s real plan. All nine earlier findings
+    closed: the two guide marks show whatever the bar’s length, bars past the guide read as past it, nothing
+    invites adding sets, marks well above 3:1 in light and dark; sessions named by day (a unique title
+    follows in brackets); a repeated warning once, no duplicate-key warning; bars under the warnings;
+    scroll to the copy; one sheet height; the 16 year old sees counts only (“These are counts, not
+    targets.”); the first-use hint seen once from a fresh state. Flag off: as main apart from a repeated
+    warning showing once.
+  - New, not blocking: the sheet says the day twice (“Monday / Replaces Monday’s session”); the marks shift
+    left on every bar as the scale grows after copies; if the profile never loads, Copy stays disabled
+    with no reason; “Full body and Full body…” is main’s warning wording.
+  - Not seen: VoiceOver in the editor, Reduce Motion on, Increase Contrast, Android; the profile-loading
+    state (too fast to catch; read in code).
+  - Left: made-up members deleted, stack stopped, simulator shut down in light at default text size, both
+    locks released; on the simulator only the hint’s storage key was removed and is “seen” again.
+  - Running: #143 UX re-stamp, #140 fix round 3, the exercise-page builder.
 - **23 Dec 17:12 UTC: #143 code re-stamp PASS at `e57e4ea`; the UX re-stamp is queued for the simulator; the lead merges if it passes.**
   - [Comment](https://github.com/yusuf4core/core-drive-pal/pull/143#issuecomment-8001642858): both blocking
     findings closed (slowest test 0.86 s on CI; the event plans tested for 16 and 17, and raising volume
@@ -3243,7 +3260,7 @@ they stood are in this branch’s history at commit `25eb23f`.
 | M0 RevenueCat set-up | the lead, in Chrome; done 22 Dec 13:10 UTC | RevenueCat | **Done as far as it goes without Yusuf.** In the existing project “4Core Nutrition Ltd” (made by Yusuf today, with entitlement `4core_plus`, offering `default`, packages `$rc_monthly` and `$rc_annual`, Test Store products `monthly` and `yearly`). **Made by the lead:** the Play Store app (`com.fourcorenutrition.app`); products `plus:monthly` (“4Core Plus monthly”) and `plus:annual` (“4Core Plus annual”); both attached to `4core_plus`; both set as the Play product of their package in `default`. **Tried and not made:** an App Store app (refused without the in-app purchase key) and a `plus` entitlement (refused: the display name “4Core Plus” exists, so the existing `4core_plus` is used). **Read:** the Android public SDK key only (sent to the Plus builder for app config). **Not opened:** the API keys page, Project settings, billing. **Not made:** a RevenueCat paywall (the app draws its own, your call), a webhook, anything in Play Console or App Store Connect. Store status of the two products shows “Could not check” until the Play products and the service account file exist. |
 | A1 Exercise images | animation-lead held; UX review of the stills done | #65, #74 | **UX review of the stills on the exercise screen: changes needed** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/74#issuecomment-7929148405)). Of 62 bundled exercises: 29 good, 23 acceptable for launch, 10 not good enough. Redraw priority list below. The Meshy session is still waiting on Yusuf (Waiting for Yusuf, 1a), so nothing has been redrawn. |
 | X11a Collections in Fuel and Train (proposal, BIG, flag off) | builder | [#140](https://github.com/yusuf4core/core-drive-pal/pull/140) `claude/collections` | **23 Dec 16:58 UTC: first-time-member test PROBLEMS at `9c9244b` (a stretch’s page explains nothing: main’s; the Train strip is hard to find: the owner’s); fix round 3 (small items) running.** **23 Dec 16:23 UTC: code re-stamp PASS and UX re-stamp PASS at `9c9244b`; first-time-member test running; then the owner list.** **23 Dec 15:57 UTC: fix round 2 in; head `9c9244b` (up to date with main); code and UX re-stamps running.** **23 Dec 13:14 UTC: UX review CHANGES NEEDED at `24453d8` (three blocking: a bench in Home dumbbells, Legs and glutes is a gym session, supplements shown to under 18s); fix round 2 running.** **Code confirmation PASS at `24453d8`.** **23 Dec 12:23 UTC: PR open at `a032dbe`, CI green; code review running; screenshots, UX review and first-time-member test to come.** New screens, so the owner’s. No back end, site or native change. |
-| X11b Plan editor extras (proposal, BIG, flag off) | builder | [#142](https://github.com/yusuf4core/core-drive-pal/pull/142) `claude/plan-editor-extras` | **23 Dec 15:42 UTC: PR open at `903e92f`, CI green; code and UX reviews running.** **23 Dec 13:13 UTC: started.** Duplicate a session, sets-a-week bars, supersets only with no schema change; sharing is a design note. |
+| X11b Plan editor extras (proposal, BIG, flag off) | builder | [#142](https://github.com/yusuf4core/core-drive-pal/pull/142) `claude/plan-editor-extras` | **23 Dec 17:14 UTC: code re-stamp PASS and UX re-stamp PASS at `a21b23b`; to be brought up to date after #143 lands, then the first-time-member test.** **23 Dec 15:42 UTC: PR open at `903e92f`, CI green; code and UX reviews running.** **23 Dec 13:13 UTC: started.** Duplicate a session, sets-a-week bars, supersets only with no schema change; sharing is a design note. |
 | Plan editor keeps the under-18 rules (small, on main) | builder | [#143](https://github.com/yusuf4core/core-drive-pal/pull/143) `claude/under-18-plan-editor` | **23 Dec 17:07 UTC: fix round 1 at `e57e4ea`, CI green; code and UX re-stamps running; the lead merges if both pass.** **23 Dec 16:15 UTC: PR open at `5cdd06f`; code and UX reviews running.** **23 Dec 15:42 UTC: started.** The editor ignores age today; the fix applies the limits core already has. |
 | Exercise page explains stretches; no 1RM line with no load (small, on main) | builder | `claude/exercise-page-plain` (no PR yet) | **23 Dec 16:58 UTC: started.** Found by the #140 first-time-member test. |
 
