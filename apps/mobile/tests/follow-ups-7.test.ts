@@ -50,6 +50,13 @@ describe("Follow-ups 7 wiring", () => {
     expect(src("ui/Toast.tsx")).toContain("spokenVolumes(message)");
   });
 
+  test("the fuel-text preview is development only and reads or writes no data", () => {
+    const preview = src("app/dev/fuel-text.tsx");
+    expect(preview).toContain('if (!__DEV__) return <Redirect href="/" />;');
+    for (const from of [...preview.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]!)) expect(from).not.toMatch(/^@tanstack\/|^@4core\/api|^@\/data\/|^@\/lib\/(supabase|query|auth|prefs|storage)|async-storage|secure-store/);
+    for (const word of ["setQueryData", "useQueryClient", "AsyncStorage", "mutate("]) expect(preview).not.toContain(word);
+  });
+
   test("10. the water sheet's Add is off while its field shows an error", () => {
     const water = src("app/log/water.tsx");
     expect(water).toContain("waterAddDisabled({ typed: text, ml, unit: fmt.units.liquid, tried })");
