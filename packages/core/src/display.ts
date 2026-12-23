@@ -112,12 +112,47 @@ export const NUMBER_PAD_TYPES: readonly string[] = ["number-pad", "decimal-pad",
 export const FLOATING_RETURN_ROOM = 64;
 
 /**
- * Clear space between a focused field and the keyboard. `base` is the room for the button after a field; a number
- * pad whose Return key floats above the keyboard (`floatingReturn`, iOS 26 on) needs that key's height more, or the
- * key covers the button and takes its taps.
+ * Whether a keyboard of this type shows the floating Return key (`floatingReturn`: iOS 26 on). The key is there only
+ * when the field asks for one (`returnKeyType`, as Next or Done): `null` is a field known to have none (the sign-up code
+ * boxes), left out is a field not known, which counts as having one.
  */
-export function keyboardGap(base: number, keyboardType: string | null | undefined, floatingReturn: boolean): number {
-  return floatingReturn && NUMBER_PAD_TYPES.includes(keyboardType ?? "") ? base + FLOATING_RETURN_ROOM : base;
+export function hasFloatingReturn(keyboardType: string | null | undefined, floatingReturn: boolean, returnKeyType?: string | null): boolean {
+  return floatingReturn && returnKeyType !== null && NUMBER_PAD_TYPES.includes(keyboardType ?? "");
+}
+
+/** What a keyboard scroll view keeps clear: `gap` under the focused field, `extra` scroll room past the keyboard. */
+export type KeyboardRoom = { gap: number; extra: number };
+
+/**
+ * The room a keyboard scroll view keeps while a field is focused.
+ *
+ * Normally `base`: clear space under the field for the button that usually follows it.
+ *
+ * The floating Return key of a number pad (iOS 26 on) sits in a band just above the keyboard and takes every tap in
+ * that band, across the full width. So while it is up, the end of the form (`toFormEnd`, from the field's bottom to the
+ * bottom of the form's last item, its button) is kept `FLOATING_RETURN_ROOM` above the keyboard: the gap under the
+ * field grows by that distance, and the scroll view gets that much more room so the form can scroll that far. A field
+ * high on the screen is lifted with its button; one already low enough does not move.
+ *
+ * The field itself always stays in view: the gap is never more than `maxGap` (the space between the top of the visible
+ * area and the keyboard, less the field). Where the end of the form cannot be cleared within that (a long form, such as
+ * the workout logger), only the button straight after the field is kept clear (`base` and the key's room). Unknown
+ * distances do the same.
+ */
+export function keyboardRoom(o: { base: number; keyboardType: string | null | undefined; floatingReturn: boolean; returnKeyType?: string | null; toFormEnd?: number | null; maxGap?: number | null }): KeyboardRoom {
+  const { base } = o;
+  if (!hasFloatingReturn(o.keyboardType, o.floatingReturn, o.returnKeyType)) return { gap: base, extra: 0 };
+  const extra = FLOATING_RETURN_ROOM;
+  const fallback = o.maxGap == null ? base + extra : Math.max(base, Math.min(base + extra, o.maxGap));
+  if (o.toFormEnd == null || !Number.isFinite(o.toFormEnd)) return { gap: fallback, extra };
+  const want = Math.max(base, Math.ceil(Math.max(0, o.toFormEnd)) + extra);
+  if (o.maxGap != null && want > o.maxGap) return { gap: fallback, extra };
+  return { gap: want, extra };
+}
+
+/** The most the gap under a field can be with the field still fully below the top of the visible area. */
+export function keyboardMaxGap(o: { windowHeight: number; keyboardHeight: number; fieldHeight: number; visibleTop: number }): number {
+  return Math.floor(o.windowHeight - o.keyboardHeight - o.fieldHeight - o.visibleTop);
 }
 
 /** A font one step heavier, for the phone's Bold Text setting. Families not listed are left as they are. */
