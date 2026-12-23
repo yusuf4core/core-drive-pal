@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 15:42 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 15:47 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,22 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 15:47 UTC: #142 code review CHANGES NEEDED at `903e92f` (one blocking, small); the fix round waits for the UX review so both go in one round.**
+  - [Comment](https://github.com/yusuf4core/core-drive-pal/pull/142#issuecomment-7998877323). Blocking: the
+    sets-a-week bars miss exercises a saved plan holds under an old id (`setsAWeek` does not map ids through
+    `canonicalExerciseId` as Advanced mode’s count does: 3 sets of `cable-lat-pulldown` show Back 0).
+  - Not blocking: the guide range can differ from “Why this plan” (the band saved with the plan is not
+    read); one flag-test gap and one core test that does not test what its name says; a refused copy marks
+    the draft as changed; adults briefly see the under-18 line while the profile loads; the bar shows
+    “1.5” while VoiceOver says “about 2 sets”; one stale screenshot; three slips in the superset write-up.
+  - Holds: flag off is main’s (13 of 14 deliberate breaks caught), the copy rules, the maths (9 of 10
+    breaks caught), purity, words, the preview, scope. 4,793 tests, typecheck clean. Unknown age read as
+    under 18 is right and matches `body-metrics.isYouth` and the plan engine.
+  - **A separate question it raises, for the owner’s list:** the coach reads an unknown age (age 0) as an
+    adult (`coach.ts` `isYouth`, also `train.ts`). Stricter would be safer; it changes what the coach edge
+    function does, so it is not mine to change.
+  - Not checked by it: the real editor with the flag on, a device, a signed-in save, VoiceOver, Android.
+  - Running: #140 fix round 2, #142 UX review, the under-18 plan editor builder.
 - **23 Dec 15:42 UTC: X11b is PR #142 at `903e92f` (CI green, CLEAN); code and UX reviews started. A small under-18 fix for main’s plan editor started.**
   - [#142](https://github.com/yusuf4core/core-drive-pal/pull/142) “Plan editor extras: duplicate a session,
     sets-a-week bars (proposal, BIG, flag off)”, behind `FEATURES.planEditorExtras`. Built: Copy to another
