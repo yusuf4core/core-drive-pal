@@ -1,7 +1,7 @@
 // The Train tab, as pure rules: this week's sessions, the plan's reasoning and the workout history.
 import { t, locale, translatedLabels, weekdayName } from "./i18n.ts";
 import { weekSchedule, type ScheduledSession, type ScheduleStatus } from "./week-schedule.ts";
-import { isCardioDay } from "./cardio-entry.ts";
+import { cardioActivityName, isCardioDay } from "./cardio-entry.ts";
 import { isOwnDay } from "./own-sessions.ts";
 import { MONDAY_WEEK, weekPosition, type WeekSetting } from "./week-start.ts";
 import { dayLabelToWeekday, weekdayNumber, type Programme, type ProgrammeDay, type WorkoutEntry } from "./programmes.ts";
@@ -54,7 +54,11 @@ export function trainWeek(prog: Pick<Programme, "id" | "days">, workouts: Array<
 /** One line under a session in the week: "8 exercises · 58 min", or "Outdoor · 35 min" for cardio. */
 export function weekItemDetail(day: ProgrammeDay): string {
   if (isOwnDay(day)) return t("train:train.yourSessionMin", { estMinutes: day.estMinutes });
-  if (isCardioDay(day)) return t("train:train.outdoorMin", { estMinutes: day.estMinutes });
+  // A planned cardio session names what it is ("Brisk walk · 40 min"), as the plan already knows.
+  if (isCardioDay(day)) {
+    const activity = cardioActivityName(day);
+    return activity ? t("train:train.activityMin", { activity, estMinutes: day.estMinutes }) : t("train:train.outdoorMin", { estMinutes: day.estMinutes });
+  }
   const n = day.exercises.length;
   return [n ? t("train:train.exercise", { count: n }) : null, day.estMinutes > 0 ? t("train:train.min", { estMinutes: day.estMinutes }) : null].filter(Boolean).join(" · ");
 }

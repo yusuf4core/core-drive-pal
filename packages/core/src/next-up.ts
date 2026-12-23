@@ -2,7 +2,7 @@
 // Same order as getWeekSchedule: today if not done, then the next undone day this week, then a missed day.
 // A session counts as done when a workout for that day was logged this week (Monday to Sunday, or Sunday to Saturday).
 import { t } from "./i18n.ts";
-import { isCardioDay } from "./cardio-entry.ts";
+import { cardioActivityBesideTitle, isCardioDay } from "./cardio-entry.ts";
 import { exerciseById } from "./exercises.ts";
 import { dayLabelToWeekday, weekdayNumber, type Programme, type ProgrammeDay, type WorkoutEntry } from "./programmes.ts";
 import { cardioPlanForDay } from "./tracking.ts";
@@ -131,10 +131,18 @@ function titleWithout(title: string, { distance, time }: { distance: boolean; ti
 export function sessionSummary(day: ProgrammeDay): SessionSummary {
   if (isCardioDay(day)) {
     // Event plans set the work in their exercises, so the minutes are what there is to say.
-    if (day.exercises.some((e) => exerciseById(e.id)?.event)) return { kind: "cardio", title: day.title, detail: day.estMinutes > 0 ? t("plan:nextUp.aboutMin", { estMinutes: day.estMinutes }) : "" };
+    if (day.exercises.some((e) => exerciseById(e.id)?.event)) {
+      // The plan's own cardio ("Brisk walk") is named before its minutes, unless the title already says it.
+      const named = cardioActivityBesideTitle(day);
+      const detail = day.estMinutes > 0 ? (named ? t("plan:nextUp.activityAboutMinOnly", { activity: named, estMinutes: day.estMinutes }) : t("plan:nextUp.aboutMin", { estMinutes: day.estMinutes })) : named;
+      return { kind: "cardio", title: day.title, detail };
+    }
     const km = cardioPlanForDay(day).targetDistanceKm;
     const distance = t("plan:nextUp.km", { value: Number.isInteger(km) ? km : km.toFixed(1) });
     const title = titleWithout(day.title, { distance: true, time: day.estMinutes > 0 });
+    // The activity comes first, unless the title already says it ("Easy run").
+    const activity = cardioActivityBesideTitle({ exercises: day.exercises, title });
+    if (activity) return { kind: "cardio", title, detail: day.estMinutes > 0 ? t("plan:nextUp.activityAboutMin", { activity, distance, estMinutes: day.estMinutes }) : t("plan:nextUp.activityKm", { activity, distance }) };
     return { kind: "cardio", title, detail: day.estMinutes > 0 ? t("plan:nextUp.aboutMin2", { distance, estMinutes: day.estMinutes }) : distance };
   }
   const n = day.exercises.length;

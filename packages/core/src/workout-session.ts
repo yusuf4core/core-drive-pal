@@ -679,8 +679,16 @@ export function endRestCountdown(w: LiveWorkout): LiveWorkout {
   return w.rest ? { ...w, rest: null } : w;
 }
 
+/**
+ * Whole seconds left, never more than the rest's length. The screen's clock ticks once a second, so the `now` it
+ * passes can be up to a second older than the tick that started the rest: without the cap a 150 s rest showed 2:31.
+ * The end time itself (and the alert scheduled for it) is unchanged.
+ */
 export function restRemainingSec(w: Pick<LiveWorkout, "rest">, now: number): number {
-  return w.rest ? Math.max(0, Math.ceil((w.rest.endsAt - now) / 1000)) : 0;
+  if (!w.rest) return 0;
+  const left = Math.max(0, Math.ceil((w.rest.endsAt - now) / 1000));
+  // A rest saved on the phone by an older build may have no length: it keeps the plain count.
+  return Number.isFinite(w.rest.totalSec) && w.rest.totalSec > 0 ? Math.min(w.rest.totalSec, left) : left;
 }
 
 /** Seconds since the last tick, for the rest clock once the countdown is over. */
