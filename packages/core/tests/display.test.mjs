@@ -1,5 +1,5 @@
 import { describe, expect, it, test } from "bun:test";
-import { DEFAULT_LOG_BUTTON_SIDE, LOG_BUTTON, LOG_BUTTON_SIDE_LABEL, LOG_BUTTON_SIDES, logButtonClearance, logButtonContentPadding, logButtonListBottom, logButtonSide, LOG_BUTTON_LIFT, ACCESSIBILITY_TEXT_SCALE, tileColumns, stackBesideFigure, MINIMAL_BACK_FROM, minimalBackButton, logButtonRowInset, toastDuration, BOLDER_FONT, fitSheetDetents, stackLabelRows, LIST_END_GAP } from "../src/display.ts";
+import { DEFAULT_LOG_BUTTON_SIDE, LOG_BUTTON, LOG_BUTTON_SIDE_LABEL, LOG_BUTTON_SIDES, logButtonClearance, logButtonContentPadding, logButtonListBottom, logButtonSide, LOG_BUTTON_LIFT, ACCESSIBILITY_TEXT_SCALE, tileColumns, stackBesideFigure, MINIMAL_BACK_FROM, minimalBackButton, logButtonRowInset, toastDuration, TOAST_AFTER_SHEET_MS, TOAST_TAP_SHIELD_MS, BOLDER_FONT, fitSheetDetents, stackLabelRows, LIST_END_GAP } from "../src/display.ts";
 
 describe("log button side", () => {
   it("defaults to the right", () => {
@@ -103,6 +103,15 @@ describe("toastDuration", () => {
     expect(toastDuration({ action: false, screenReader: true })).toBe(8000);
     expect(toastDuration({ action: false, screenReader: true, requested: 12000 })).toBe(12000);
     expect(toastDuration({ action: true, screenReader: true })).toBeNull();
+  });
+  it("gives an action shown as a sheet closes 8 seconds, and changes nothing else", () => {
+    expect(toastDuration({ action: true, screenReader: false, afterSheet: true })).toBe(8000);
+    expect(toastDuration({ action: true, screenReader: false, afterSheet: true, requested: 3000 })).toBe(8000);
+    expect(toastDuration({ action: false, screenReader: false, afterSheet: true })).toBe(3000);
+    expect(toastDuration({ action: true, screenReader: true, afterSheet: true })).toBeNull();
+    expect(toastDuration({ action: true, screenReader: false, afterSheet: false })).toBe(5000);
+    expect(TOAST_AFTER_SHEET_MS).toBe(8000);
+    expect(TOAST_TAP_SHIELD_MS).toBeGreaterThanOrEqual(300);
   });
 });
 

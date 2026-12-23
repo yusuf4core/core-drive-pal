@@ -155,6 +155,59 @@ export function showNoWorkouts(s: { count: number; known: boolean }): boolean {
 }
 
 /**
+ * What History shows before it has any rows, and once it has them:
+ * - "list": at least one workout to show (saved on the phone or read), whatever any read since has done. A failed
+ *   refresh over saved rows keeps the rows; the row under the list and pull to refresh say what failed.
+ * - "empty": the server said there are none (“No workouts yet”). Only then.
+ * - "loading": the first read is on its way, or about to start.
+ * - "error": the first read failed, or the phone is offline (`isPaused`), and nothing is saved: a message and Try
+ *   again. Offline wins over a read on its way: Try again while offline keeps the message, not “Loading”, until the
+ *   connection is back and the read can run.
+ * Never “No workouts yet” or a count of 0 unless the server said so.
+ * A first read that has been loading for HISTORY_FIRST_READ_WAIT_MS (`waitedTooLong`) is an error too, so a read that
+ * never finishes ends in Try again, not a spinner with no way out.
+ */
+export type HistoryFirstRead = "list" | "empty" | "loading" | "error";
+
+/** How long History's first read may load before it says it could not load, with Try again. */
+export const HISTORY_FIRST_READ_WAIT_MS = 15_000;
+
+export function historyFirstRead(s: { count: number; known: boolean; isFetching: boolean; isError: boolean; isPaused?: boolean; waitedTooLong?: boolean }): HistoryFirstRead {
+  if (s.count > 0) return "list";
+  if (showNoWorkouts(s)) return "empty";
+  if (s.isPaused) return "error";
+  if (s.waitedTooLong) return "error";
+  if (s.isFetching) return "loading";
+  if (s.isError) return "error";
+  return "loading";
+}
+
+/**
+ * Why the first read shows could-not-load: "slow" when it is only the wait running out (the read may still be on its
+ * way, so “Check your connection.” might be untrue), "offline" when the phone is offline or the read failed.
+ */
+export function historyFirstReadError(s: { isError: boolean; isPaused?: boolean; waitedTooLong?: boolean }): "slow" | "offline" {
+  if (s.isPaused || s.isError) return "offline";
+  return s.waitedTooLong ? "slow" : "offline";
+}
+
+/**
+ * One run at a time: while `run`’s promise is on its way, calling again returns that same promise and starts nothing.
+ * For Try again, so two taps in the same frame make one read, never two where the second cancels the first.
+ */
+export function singleFlight<T>(run: () => Promise<T>): () => Promise<T> {
+  let current: Promise<T> | null = null;
+  return () => {
+    if (current) return current;
+    const p = run().finally(() => {
+      if (current === p) current = null;
+    });
+    current = p;
+    return p;
+  };
+}
+
+/**
  * Whether the list may ask for the next page now: open, with more to read, and no page already on its way. After a
  * failed page it waits for Try again, so scrolling never retries on its own.
  */

@@ -11,6 +11,7 @@ import { Pressable, View } from "react-native";
 import { DraftEditor } from "@/components/fuel/DraftEditor";
 import { MealChips } from "@/components/fuel/MealChips";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
+import { useFoodLoggedToast } from "@/components/fuel/useKeepStreakLine";
 import { useFuelActions } from "@/data/fuel";
 import { usePendingLog } from "@/lib/log-draft";
 import { useFormat } from "@/lib/units";
@@ -26,6 +27,7 @@ export default function ConfirmScreen() {
   const toast = useToast();
   const pending = usePendingLog();
   const actions = useFuelActions();
+  const loggedToast = useFoodLoggedToast();
   const [drafts, setDrafts] = useState<FoodDraft[]>(pending?.drafts ?? []);
   const [included, setIncluded] = useState<Set<string>>(new Set(pending?.drafts.map((d) => d.key)));
   const [open, setOpen] = useState<string | null>(pending?.drafts.length === 1 ? (pending.drafts[0]?.key ?? null) : null);
@@ -62,8 +64,7 @@ export default function ConfirmScreen() {
         }
         return draftToEntry(draft, { id: randomUUID(), date: pending.date, time, meal });
       });
-      actions.logFood(entries, ownFoods);
-      toast(t("screens:log.confirm.loggedTo", { count: entries.length, label }));
+      actions.logFood(entries, ownFoods, loggedToast({ names: entries.map((e) => e.name), kinds: entries.map((e) => e.kind), label, loggedOn: pending.date, ids: entries.map((e) => e.id) }));
     }
     router.dismissAll();
   };

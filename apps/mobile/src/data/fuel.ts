@@ -26,6 +26,7 @@ import {
 import { localDateKey } from "@4core/core/data";
 import type { FoodItem } from "@4core/core/foods";
 import { liveCores, previousDay, type LiveCores } from "@4core/core/fuel";
+import { offersUndo } from "@4core/core/keep-streak";
 import { ageOn, userProfileFromRow } from "@4core/core/game-replay";
 import type { LogEntry, SavedMeal } from "@4core/core/log";
 import { isTrainingDay } from "@4core/core/next-up";
@@ -43,7 +44,8 @@ import { db } from "@/lib/supabase";
 import { useToast } from "@/ui";
 import { queryKeys, useActivePlan, useDailyProgress, useProfile, useWeekWorkouts } from "./queries";
 import { crumbSave } from "@/lib/breadcrumbs";
-import { currentWeekSetting } from "@/lib/prefs";
+import { currentPrefs, currentWeekSetting, useUnits } from "@/lib/prefs";
+import type { LiquidUnit } from "@4core/core/units";
 import { track } from "@/lib/analytics";
 
 /** Recents and copy menus look back this far. */
@@ -111,6 +113,8 @@ type CoreSources = {
   daily: Tables<"daily_progress"> | null | undefined;
   watchReadiness: number | null | undefined;
   burnBack: boolean | undefined;
+  /** The member's water unit, from usePrefs while rendering, so a change in Units redraws the Hydration line. */
+  liquidUnit: LiquidUnit;
 };
 
 function coresFrom(s: CoreSources, day: string): LiveCores | null {
@@ -133,6 +137,8 @@ function coresFrom(s: CoreSources, day: string): LiveCores | null {
     addImported: s.burnBack === true,
     importedKcal: dayImportedKcal((s.workouts ?? []).filter((w) => w.date === day)),
     activityKcal: dayActivityKcal((s.workouts ?? []).filter((w) => w.date === day), s.profile.goal),
+    // The Hydration line in the member's water unit, as every other water amount (water-units.ts in core).
+    liquidUnit: s.liquidUnit,
   });
 }
 
@@ -148,7 +154,8 @@ export function useTodayCores() {
   const daily = useDailyProgress(day);
   const watch = useWatchReadiness(day);
   const settings = useSettings();
-  const cores = coresFrom({ profile: profile.data, food: food.data, water: water.data, plan: plan.data, workouts: workouts.data, sleep: sleep.data, daily: daily.data, watchReadiness: watch.data, burnBack: settings.data?.burn_back }, day);
+  const liquidUnit = useUnits().liquid;
+  const cores = coresFrom({ profile: profile.data, food: food.data, water: water.data, plan: plan.data, workouts: workouts.data, sleep: sleep.data, daily: daily.data, watchReadiness: watch.data, burnBack: settings.data?.burn_back, liquidUnit }, day);
   const refetch = () => Promise.allSettled([profile.refetch(), food.refetch(), water.refetch(), plan.refetch(), workouts.refetch(), sleep.refetch(), daily.refetch(), watch.refetch()]);
   return { cores, loading: profile.isPending || food.isPending || water.isPending, refetch };
 }
@@ -160,6 +167,9 @@ type EntryVars = { uid: string; entry: LogEntry };
 type WaterVars = { uid: string; row: WaterRow };
 type MealVars = { uid: string; meal: SavedMeal };
 type SleepVars = { uid: string; day: string; minutes: number; quality: number | null };
+
+/** Food adds and removes run in order, so an Undo straight after a log never lands before the log it removes. */
+const FOOD_SCOPE = { id: "food-log" };
 
 const K = {
   addFood: ["fuel", "add-food"],
@@ -195,6 +205,7 @@ export async function refreshTodayProgress(client: QueryClient, uid: string) {
       daily: client.getQueryData(queryKeys.dailyProgress(uid, day)),
       watchReadiness: client.getQueryData(fuelKeys.watchReadiness(uid, day)),
       burnBack: client.getQueryData<{ burn_back?: boolean }>(settingsKey(uid))?.burn_back,
+      liquidUnit: currentPrefs().units.liquid,
     },
     day,
   );
@@ -215,6 +226,7 @@ export function registerFuelMutations(client: QueryClient) {
   const settle = (uid: string) => void afterWrite(client, uid);
 
   client.setMutationDefaults(K.addFood, {
+    scope: FOOD_SCOPE,
     mutationFn: async ({ entries, ownFoods }: AddFoodVars) => {
       for (const own of ownFoods ?? []) await saveFood(db, own.food, { id: own.id });
       return addFoodLogs(db, entries);
@@ -234,6 +246,7 @@ export function registerFuelMutations(client: QueryClient) {
     onSettled: (_d, _e, { uid }: EntryVars) => settle(uid),
   });
   client.setMutationDefaults(K.deleteFood, {
+    scope: FOOD_SCOPE,
     mutationFn: ({ entry }: EntryVars) => deleteFoodLog(db, entry.id),
     onMutate: async ({ uid, entry }: EntryVars) => {
       await client.cancelQueries({ queryKey: fuelKeys.food(uid) });
@@ -303,11 +316,19 @@ export function useFuelActions() {
   const failed = useCallback((what: string) => ({ onError: () => toast(t("errors:data.fuel.couldNotTryAgain", { what }), "error") }), [toast]);
 
   return {
-    logFood: (entries: LogEntry[], ownFoods: OwnFood[] = []) => {
+    /**
+     * With `logged`, says it in a toast with Undo, which removes exactly these entries through deleteFoodLog (game-sync
+     * runs again). A food saved as the member's own on the way stays in their foods: it is not a log.
+     */
+    logFood: (entries: LogEntry[], ownFoods: OwnFood[] = [], logged?: string) => {
       crumbSave(t("screens:data.fuel.foodX", { entries: entries.length }));
       addFood.mutate({ uid, entries, ownFoods }, failed(t("screens:data.fuel.saveThat")));
       if (entries.length > 0) void track("log_food");
       haptic.success();
+      // Shown as the log sheets close, so Undo gets the longer window. No haptic on Undo, as for water.
+      if (logged && entries.length > 0 && offersUndo({ kind: "food" })) {
+        toast(logged, "default", { afterSheet: true, action: { label: t("screens:data.fuel.undo"), onPress: () => { for (const entry of entries) deleteFood.mutate({ uid, entry }, failed(t("screens:data.fuel.undoThat"))); } } });
+      } else if (logged) toast(logged);
     },
     updateFood: (entry: LogEntry) => {
       crumbSave(t("screens:data.fuel.foodEdit"));
