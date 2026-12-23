@@ -160,10 +160,11 @@ export function historyRows(workouts: WorkoutEntry[], now = new Date(), unit: We
 }
 
 /**
- * The sets a past workout counts, the same in History and on the workout's own page: done working sets, without
- * warm-ups and without blocks of minutes (a walk, a class, a club run is time, not sets). Shown only, never scored.
+ * The sets a workout counts, the same in History, on the workout's own page and in the logger's header while it is
+ * under way: done working sets, without warm-ups and without blocks of minutes (a walk, a class, a club run is time,
+ * not sets). Shown only, never scored.
  */
-export function countedSets(w: Pick<WorkoutEntry, "exercises">): number {
+export function countedSets(w: { exercises: ReadonlyArray<{ exerciseId: string; sets: ReadonlyArray<{ done?: boolean; setType?: string }> }> }): number {
   return w.exercises
     .filter((e) => !isMinutesCardio(e.exerciseId))
     .reduce((sum, e) => sum + e.sets.filter((s) => s.done && s.setType !== "warmup").length, 0);

@@ -5,6 +5,7 @@
 // Pure: apps/mobile/src/app/logger/index.tsx renders them.
 import { t } from "./i18n.ts";
 import { REST_STEP_SEC, type LiveExercise } from "./workout-session.ts";
+import { isMinutesCardio } from "./cardio-entry.ts";
 
 /** The working-set number of the set at `index` (warm-ups are not counted), or null for a warm-up. */
 export function workingSetNumber(e: Pick<LiveExercise, "sets">, index: number): number | null {
@@ -19,20 +20,34 @@ const say = (key: string, slots: { n?: number; exercise: string }) => {
   return exercise ? t(`screens:logger.setRow.${key}`, { ...slots, exercise }) : t(`screens:logger.setRow.${key}Bare`, slots);
 };
 
+type RowExercise = Pick<LiveExercise, "sets" | "name"> & { exerciseId?: string };
+
+// A block of minutes (a walk, a ride) is never a set: one block is named by its exercise, several are rounds. The same
+// rule as the heading over it (liveSetHeading in cardio-entry.ts).
+const blockKey = (e: RowExercise, set: string, block: string, round: string) => {
+  if (!e.exerciseId || !isMinutesCardio(e.exerciseId)) return set;
+  return e.sets.filter((x) => x.setType !== "warmup").length > 1 ? round : block;
+};
+
 /** “Complete set 2, Barbell bench press”, or once it is ticked “Set 2 done, Barbell bench press” (read as checked). */
-export function tickLabel(e: Pick<LiveExercise, "sets" | "name">, index: number, done: boolean): string {
+export function tickLabel(e: RowExercise, index: number, done: boolean): string {
   const n = workingSetNumber(e, index);
   const exercise = e.name ?? "";
   if (n === null) return say(done ? "warmUpDone" : "completeWarmUp", { exercise });
-  return say(done ? "setDone" : "completeSet", { n, exercise });
+  return say(done ? blockKey(e, "setDone", "blockDone", "roundDone") : blockKey(e, "completeSet", "completeBlock", "completeRound"), { n, exercise });
 }
 
-/** “Start set 2, Barbell bench press”. */
-export function startLabel(e: Pick<LiveExercise, "sets" | "name">, index: number): string {
+/** “Start set 2, Barbell bench press”; for a block of minutes “Start Brisk walk” or “Start round 2, Brisk walk”. */
+export function startLabel(e: RowExercise, index: number): string {
   const n = workingSetNumber(e, index);
   const exercise = e.name ?? "";
   if (n === null) return say("startWarmUp", { exercise });
-  return say("startSet", { n, exercise });
+  return say(blockKey(e, "startSet", "startBlock", "startRound"), { n, exercise });
+}
+
+/** The big start button under the set being logged: “Start set”, or “Start” for a block of minutes. */
+export function startButtonLabel(exerciseId: string): string {
+  return isMinutesCardio(exerciseId) ? t("screens:logger.index.startTimer") : t("screens:logger.index.startSet");
 }
 
 /**

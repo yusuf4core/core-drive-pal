@@ -1737,7 +1737,19 @@
       "completeWarmUpBare": "Complete the warm-up set",
       "warmUpDoneBare": "Warm-up set done",
       "startSetBare": "Start set {{n}}",
-      "startWarmUpBare": "Start the warm-up set"
+      "startWarmUpBare": "Start the warm-up set",
+      "startBlock": "Start {{exercise}}",
+      "startBlockBare": "Start",
+      "completeBlock": "Complete {{exercise}}",
+      "completeBlockBare": "Complete",
+      "blockDone": "{{exercise}} done",
+      "blockDoneBare": "Done",
+      "startRound": "Start round {{n}}, {{exercise}}",
+      "startRoundBare": "Start round {{n}}",
+      "completeRound": "Complete round {{n}}, {{exercise}}",
+      "completeRoundBare": "Complete round {{n}}",
+      "roundDone": "Round {{n}} done, {{exercise}}",
+      "roundDoneBare": "Round {{n}} done"
     },
     "add": {
       "addExercise": "Add exercise",
@@ -1806,6 +1818,7 @@
       "setTime": "Set time, {{clock}}",
       "done": "Done",
       "startSet": "Start set",
+      "startTimer": "Start",
       "completeSetWithoutTiming": "Complete set without timing",
       "notPickedYet": "{{label}}, not picked yet",
       "set2": "Set {{label}}",

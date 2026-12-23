@@ -11,6 +11,7 @@ import { FIRST_GLASS_ML, firstGlassToast, gettingStarted, sessionLengthLabel } f
 import { savedEngineAnswers, defaultOnboardingAnswers } from "../src/onboarding-flow.ts";
 import { replayGame } from "../src/game-replay.ts";
 import { JAKE_PROFILE } from "../src/goals.ts";
+import { startButtonLabel, startLabel, tickLabel } from "../src/set-row-labels.ts";
 
 describe("the how-to page over a workout has a way out", () => {
   it("closes only when opened from the logger", () => {
@@ -155,5 +156,33 @@ describe("Getting started’s first glass says what game-sync does", () => {
     const water = g.items.find((i) => i.id === "water");
     expect(water?.value).toBe("+10 XP when you reach today’s target");
     expect(`${water?.value} ${firstGlassToast("250 ml")}`).not.toMatch(/streak/i);
+  });
+});
+
+describe("a block of minutes is never a set on its buttons either", () => {
+  const walk = (n) => ({ exerciseId: "walk-minutes", name: "Brisk walk", sets: Array.from({ length: n }, () => ({ setType: "working" })) });
+  const bench = { exerciseId: "bench-press", name: "Barbell bench press", sets: [{ setType: "warmup" }, { setType: "working" }, { setType: "working" }] };
+  it("names one block by its exercise and several as rounds", () => {
+    expect(startButtonLabel("walk-minutes")).toBe("Start");
+    expect(startLabel(walk(1), 0)).toBe("Start Brisk walk");
+    expect(tickLabel(walk(1), 0, false)).toBe("Complete Brisk walk");
+    expect(tickLabel(walk(1), 0, true)).toBe("Brisk walk done");
+    expect(startLabel(walk(2), 1)).toBe("Start round 2, Brisk walk");
+    expect(tickLabel(walk(2), 1, true)).toBe("Round 2 done, Brisk walk");
+    for (const s of [startLabel(walk(1), 0), tickLabel(walk(2), 0, false), startButtonLabel("walk-minutes")]) expect(s).not.toMatch(/\bset\b/i);
+  });
+  it("counts a workout under way as History will: the walk block is not a set", () => {
+    const live = { exercises: [
+      { exerciseId: "walk-minutes", sets: [{ done: true, setType: "working" }] },
+      { exerciseId: "bench-press", sets: [{ done: true, setType: "warmup" }, { done: true, setType: "working" }, { done: false, setType: "working" }] },
+    ] };
+    expect(countedSets(live)).toBe(1);
+  });
+  it("leaves strength exactly as it was", () => {
+    expect(startButtonLabel("bench-press")).toBe("Start set");
+    expect(startLabel(bench, 0)).toBe("Start the warm-up set, Barbell bench press");
+    expect(startLabel(bench, 2)).toBe("Start set 2, Barbell bench press");
+    expect(tickLabel(bench, 1, true)).toBe("Set 1 done, Barbell bench press");
+    expect(startLabel({ name: "Barbell bench press", sets: bench.sets }, 1)).toBe("Start set 1, Barbell bench press");
   });
 });

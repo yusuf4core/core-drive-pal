@@ -43,7 +43,8 @@ import { liveExerciseMenu, PAGE_FROM_LOGGER } from "@4core/core/exercise-library
 import { liveSetHeading, liveSetName, upNextLine, upNextSpoken } from "@4core/core/cardio-entry";
 import { focusAfterCue, keepPending, restClockLabel, restCue, restDurationWords, restSnapshot, scheduleCue, settleCue, type PendingCue, type RestCue, type RestSnapshot } from "@4core/core/rest-announcements";
 import { finishAnywayTitle, performanceLine, workingSetsDone, workoutCredit } from "@4core/core/workout-credit";
-import { restChips, startLabel, tickLabel, tickPress } from "@4core/core/set-row-labels";
+import { restChips, startButtonLabel, startLabel, tickLabel, tickPress } from "@4core/core/set-row-labels";
+import { countedSets } from "@4core/core/train";
 import { LoggerTogether } from "@/components/together/TogetherStrip";
 import { useFormat } from "@/lib/units";
 import { useKeepAwake } from "expo-keep-awake";
@@ -123,6 +124,8 @@ function Logger({ w }: { w: LiveWorkout }) {
   const finish = useFinishWorkout();
   const discard = useDiscardWorkout();
   const done = doneSets(w);
+  // What the header shows: the same count as History and the workout's page (a block of minutes is not a set).
+  const shown = countedSets(w);
   const left = setsLeft(w);
   // Open from the start for anyone who has picked a music app: it is only a slim bar until tapped.
   const { active: musicApp } = useMusic();
@@ -133,7 +136,7 @@ function Logger({ w }: { w: LiveWorkout }) {
   // For the training-together strip: the last weight lifted on the exercise in focus (shown only if the member says so).
   const fmt = useFormat();
   const lastWeight = [...(focused(w).exercise?.sets ?? [])].reverse().find((s) => s.done && s.weightKg > 0)?.weightKg ?? null;
-  const clock = tx("screens:logger.index.set", { count: done, clock: formatClock(elapsedSec(w, now)) });
+  const clock = tx("screens:logger.index.set", { count: shown, clock: formatClock(elapsedSec(w, now)) });
   // The rest bar grows with the text size, so the list leaves room for its real height.
   const [restHeight, setRestHeight] = useState(0);
 
@@ -175,7 +178,7 @@ function Logger({ w }: { w: LiveWorkout }) {
     );
 
   const time = (
-    <Text variant="data" numberOfLines={1} adjustsFontSizeToFit style={{ color: DARK.muted, fontSize: 14 }} accessibilityRole="timer" accessibilityLabel={tx("screens:logger.index.elapsed", { clock: restDurationWords(elapsedSec(w, now)), setsDone: formatSetsDone(done) })}>
+    <Text variant="data" numberOfLines={1} adjustsFontSizeToFit style={{ color: DARK.muted, fontSize: 14 }} accessibilityRole="timer" accessibilityLabel={tx("screens:logger.index.elapsed", { clock: restDurationWords(elapsedSec(w, now)), setsDone: formatSetsDone(shown) })}>
       {clock}
     </Text>
   );
@@ -299,9 +302,11 @@ function ExerciseHeader({ w, e }: { w: LiveWorkout; e: LiveExercise }) {
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space.sm }}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text variant="heading">{exerciseTitle(e.exerciseId, e.name, e.targetReps)}</Text>
-          <Text variant="caption" tone="muted">
-            {liveExerciseLine(e, view)}
-          </Text>
+          {liveExerciseLine(e, view) ? (
+            <Text variant="caption" tone="muted">
+              {liveExerciseLine(e, view)}
+            </Text>
+          ) : null}
         </View>
         <IconButton icon={<MoreHorizontal size={20} color={c.text} />} label={tx("screens:logger.index.optionsFor", { name: e.name })} size={36} onPress={() => exerciseOptions(w, e)} />
       </View>
@@ -417,7 +422,7 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
       ) : (
         <View style={{ flexDirection: "row", gap: space.md }}>
           <View style={{ flex: 1 }}>
-            <Button label={tx("screens:logger.index.startSet")} icon={<Play size={18} color={c.onAccent} />} onPress={() => { haptic.tap(); apply((x) => startSet(x, s.id, Date.now())); }} />
+            <Button label={startButtonLabel(e.exerciseId)} icon={<Play size={18} color={c.onAccent} />} onPress={() => { haptic.tap(); apply((x) => startSet(x, s.id, Date.now())); }} />
           </View>
           <Pressable
             onPress={() => tick(w, s.id)}
