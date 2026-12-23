@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 13:14 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 15:22 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,16 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 15:22 UTC: RESUMED after the usage limit (about two hours lost). Hourly check done; both builders restarted.**
+  - Hourly check: the exercise-images session is idle (last active 10:49 UTC), no render process, its
+    worktree clean at the 22 Dec 23:19 UTC commit. Animation agent still not started, for the reason in the
+    12:22 UTC check (that session handed its next step to the owner). No new PR; main is `6e3171d`; no
+    lock folders. Meshy credits used by the lead: 0. Builds this month: 29, none started.
+  - Restarted: #140 fix round 2 (its builder, head still `24453d8`) and X11b plan editor extras (its
+    builder, no branch pushed yet). They take turns on the simulator through the locks.
+  - Asked the #123 UX review agent what its refused second report held; its PASS at `704deac` is on the PR.
+  - The owner list is behind on #140 only (it says the UX review is running). It gets updated once the fix
+    round and its re-stamps are in, with the three decisions from the review, in one docs PR.
 - **23 Dec 13:14 UTC: STOPPED at the usage limit. Both builders stopped by the lead minutes after they started; resume from here.**
   - **#140 fix round 2: not done.** Its builder was stopped while still reading; nothing pushed (head still
     `24453d8`). On resume: send the same round again (the items are in the bullet below; the UX review is
