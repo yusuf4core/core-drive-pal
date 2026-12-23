@@ -24,7 +24,7 @@ Still worth a check if you did not get to it on the 21 December build: spoken sp
 pass 1 km; the switch is on the run’s start screen and in Profile > Appearance) and the 4Core Fuel card (bottom of
 the Fuel tab on an 18+ account: join, then leave).
 
-## Where every waiting PR of this session stands (23 Dec 13:06 UTC)
+## Where every waiting PR of this session stands (23 Dec 17:35 UTC)
 
 On 23 December main gained a guard test for development previews (#135) and Follow-ups 7 (#133). Eight waiting PRs
 failed that guard or conflicted, and were brought up to date without changing what a member sees. Each change was
@@ -44,7 +44,9 @@ Two of those looks found something, and both are fixed.
 | #127 Cardio intervals timer | `cf195e4` | On-screen look fine ([comment](https://github.com/yusuf4core/core-drive-pal/pull/127#issuecomment-7991650085)) | Nothing |
 | #128 Notifications inbox | `c332bd5` | Code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7992983429)); UX PASS on screen ([comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7993615767)) | Nothing. See its entry: three fix rounds since the first-time-member re-test |
 | #134 Number pad key | `2261a6f` | Code PASS at `6904dd1`, UX PASS at `8013dad`; `2261a6f` is a clean merge of main on top | Your look on a phone |
-| #140 Collections (new) | `24453d8` | Code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-7993488503)) | UX review on the simulator (queued), then the first-time-member test |
+| #140 Collections | `9c9244b` reviewed; a third fix round is being pushed on top | Code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-7999305641)) and UX PASS on screen ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-8000071134)) at `9c9244b`; first-time-member test: PROBLEMS at `9c9244b` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-8001156853)) | Fix round 3 (small items from that test), then both checks again. Three decisions of yours in its entry in section 6 |
+| #142 Plan editor extras (new) | `a21b23b` | Code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/142#issuecomment-8000772841)) and UX PASS on screen ([comment](https://github.com/yusuf4core/core-drive-pal/pull/142#issuecomment-8001708381)) | It changes the same screen as #143, which merged after those checks, so it now conflicts with main. A join round is running; both checks again after it, then the first-time-member test |
+| #144 Exercise page (new, small) | `f0f16dd` | CI green. Code review and UX review started 17:30 UTC | Nothing of yours unless a review turns something up: the lead may merge it if both pass. Nobody has seen it on screen yet; the UX reviewer is the first |
 
 - **What the code checks were:** each reviewer read the change, ran the full tests and the typecheck, and confirmed
   the real screens draw the same. None of the up-to-date rounds touched `supabase/`, `apps/site` or native config,
@@ -57,6 +59,8 @@ Two of those looks found something, and both are fixed.
   passed the preview guard, and CI runs the full tests when you press Update branch.
 - **Not this session’s:** #86, #113 and #115 conflict with main in this file; the session that owns them brings
   them up to date. Their owner steps are in their entries in section 3.
+
+- **Merged on 23 December by the lead (small, both reviews passed, no back end, site, native or sign-in file):** #143 “Plan editor keeps the under-18 rules” (`4ae597d`). Before it, the plan editor let a 16 or 17 year old save a session over 60 minutes, sets under 3 reps or an effort above 8 out of 10; the plans the coach builds already kept those limits. Now the editor checks them and says which session and why. What adults may notice: when Save is blocked for any reason, the screen scrolls to the card that says why. Code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/143#issuecomment-8001642858)) and UX PASS on screen ([comment](https://github.com/yusuf4core/core-drive-pal/pull/143#issuecomment-8002041670)) at `e57e4ea`. The review also listed where the under-18 training rules disagree with each other: see section 8.
 
 Further down, where an entry quotes an older head, its **Now** line gives the current one.
 
@@ -995,6 +999,7 @@ the table of all 27 views: `docs/history-views-proposal.md` (read-only survey of
 ## 6. Big design proposals to approve, change or drop
 
 Each is built on a branch behind a flag that is off, with light and dark screenshots in the PR. None is merged.
+Newest: #140 Collections and #142 Plan editor extras, both lower down in this section.
 
 ### #121 Onboarding in plain words (do this one first)
 
@@ -1281,9 +1286,35 @@ members see exactly what main shows). [PR](https://github.com/yusuf4core/core-dr
 
 ### #140 Collections in Fuel and Train (new, 23 December)
 
-**Now (23 Dec 13:06 UTC):** [PR](https://github.com/yusuf4core/core-drive-pal/pull/140), head `24453d8`, CI green, 4,810 tests.
-Code confirmation PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-7993488503)). The UX review on the simulator, signed in as made-up
-members, is queued; the first-time-member test follows it. Wait for both before deciding.
+**Now (23 Dec 17:35 UTC):** [PR](https://github.com/yusuf4core/core-drive-pal/pull/140). Reviewed head `9c9244b`: code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-7999305641)), UX PASS on screen
+in the real app as an adult and a 16 year old ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-8000071134)), first-time-member test PROBLEMS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-8001156853)).
+A third fix round for the small items from that test is being pushed; both checks run again after it. **Do not decide yet
+on the screens; the three decisions below can be made now.**
+
+- **What the UX review found, now fixed** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-7993904007)): the “Home dumbbells” session needed a bench; “Legs and
+  glutes” was a gym session with no warning; a 16 year old was shown whey protein and protein bars as the coach’s idea.
+  All three are fixed, and the UX reviewer saw the fixes in the real app.
+- **What the first-time member could do:** log a food before training, log a protein snack, start a home dumbbells
+  workout and start a no-equipment stretch session, each in 4 taps (plus scrolling to find the strip).
+- **Where they failed:** finding out what an unknown move is. The page for a stretch gave the same general text for
+  every stretch. That page is main’s, not this PR’s, so it is fixed separately as #144 ([PR](https://github.com/yusuf4core/core-drive-pal/pull/144), small).
+- **Your decision 1, where the strips live (big: the layout of Train and Fuel).** On Train the strip is the last thing
+  on the screen, under the whole Workouts list; on Fuel it is under Daily targets and all four meal cards, about two
+  scrolls down. The first-time member said nobody would find Train’s strip without being told. The UX reviewer’s
+  suggestion: put the strip, or one card of it, under today’s card on Train. Not built; say where you want it.
+- **Your decision 2, one coach or a separate tool.** The UX reviewer felt it read as part of the coach. The
+  first-time member did not: Today never points to the ideas, and the strip does not change with what was logged or
+  with today’s plan. If you approve Collections, a line on Today (“Not sure what to eat before training?”) is the
+  natural link; it belongs with the Today proposal (#119) and is not built.
+- **Your decision 3, supplements and another brand’s drink.** (a) Under 18s now see no whey protein or protein bars
+  in any list. That is the cautious default the lead chose; the rule is yours to keep or change. (b) “Before training”
+  lists Lucozade Sport, another brand’s sports drink, on the same tab as the 4Core Fuel card, and a 16 year old sees
+  it too. Keep, or leave branded sports drinks out of the coach’s lists?
+- **Not seen by anyone yet:** VoiceOver, Reduce Motion on the hint, the largest text size in the first-time-member
+  run, a training day (every run was on a rest day), Android.
+
+**Earlier (23 Dec 13:06 UTC):** head `24453d8`, CI green, 4,810 tests. Code confirmation PASS
+([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-7993488503)).
 
 - **What it is (BIG: a new screen and a new strip on Fuel and Train; flag `collections` off; yours to approve):**
   a first-time member who does not know what to eat or which moves to do gets a few small, named lists from the
@@ -1300,8 +1331,35 @@ members, is queued; the first-time-member test follows it. Wait for both before 
 - **Not blocking, held for the next round:** a test for the under-18 block inside the ready session; five moves the
   no-kit rule would miss (hanging knee raise, hanging straight-leg raise, ab wheel rollout, sliding leg curl,
   weighted push-up; none is in today’s lists).
-- **Not checked yet:** any screen signed in (the builder used the sample-data preview only). Nothing under
-  `supabase/`, `apps/site` or native config. Screenshots: `docs/screenshots/collections/` on the branch (14).
+- Nothing under `supabase/`, `apps/site` or native config. Screenshots: `docs/screenshots/collections/` on the
+  branch.
+
+### #142 Plan editor extras: copy a session to another day, and sets a week (new, 23 December)
+
+**Now (23 Dec 17:35 UTC):** [PR](https://github.com/yusuf4core/core-drive-pal/pull/142), reviewed head `a21b23b`: code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/142#issuecomment-8000772841)) and UX PASS on screen in
+the real plan editor, as an adult and a 16 year old, light, dark and largest text ([comment](https://github.com/yusuf4core/core-drive-pal/pull/142#issuecomment-8001708381)). Since then #143 merged
+and changes the same screen, so this PR conflicts with main. A join round is running; both checks run again after it,
+then the first-time-member test. **Wait for those before deciding.**
+
+- **What it is (BIG: a new card and a new sheet inside the plan editor; flag `planEditorExtras` off; yours to
+  approve):** under each session, “Copy to another day” opens the other six days; a copy onto a day that has a
+  session asks first. Under the sessions, a “Sets a week” card shows one bar per muscle group and changes as the
+  member edits. Adults see the coach’s guide as two quiet marks (“A guide, not a rule.”). Under 18s, and anyone
+  whose age is not known, see counts only: no marks, no target, “These are counts, not targets.”
+- **Rules:** a copy keeps every editor limit (one session a day, seven at most). Counting is the same as Advanced
+  mode. No XP, level, badge or league change. With the flag off the editor is main’s, with one difference the
+  reviewers accepted: a warning sentence that would repeat shows once.
+- **What the reviews found, now fixed:** the bars missed exercises saved under an old id; on a real coach plan the
+  guide could not be seen; three sessions all called “Full body” made the copy sheet unreadable (days are now named:
+  “Copy Saturday’s session”).
+- **Not built, and why:** supersets (two exercises back to back) need a new column on `plan_exercises` and new
+  versions of the two database functions that rebuild a week, so they are a back end change for you to approve
+  first; the exact steps are in the PR description. Sharing a plan with a friend or group is only a design note in
+  the PR: it raises under-18 and privacy questions that need your answer before any build.
+- **Not blocking, held:** if the profile never loads (offline), Copy stays disabled with no reason shown; the sheet
+  names the day twice (“Monday / Replaces Monday’s session”). Both are in the join round.
+- Nothing under `supabase/`, `apps/site` or native config. Screenshots: `docs/screenshots/plan-editor-extras/` on
+  the branch (11).
 
 ### Three big changes the first-time-member run points to
 
@@ -1450,6 +1508,47 @@ starts sending weight and body figures and they never see the adult list.
 turns a notification on or accepts a friend request. The app also asks the first time a rest timer starts. Keep
 the prompt (and correct the rule), or remove it?
 
+### The under-18 training rules do not agree with each other (found 23 Dec)
+
+Listed by the code reviewer of #143 ([comment](https://github.com/yusuf4core/core-drive-pal/pull/143#issuecomment-8000140058), “Item 5”), true on main. #143 made the plan editor keep
+the three limits the coach’s own plans already keep (60 minutes, 3 reps or more, effort 8 out of 10 at most). The
+rest is one decision of yours: **what the under-18 training rules are, in one place.** Nothing below is changed.
+
+- **Lowest reps.** The Best lifts form refuses a lift under 6 reps for an under 18, and the coach will not set reps
+  under 6. The plans the engine builds for under 18s include 3-rep sets (broad jump; bench press, back squat and
+  deadlift in the powerlifting meet plan) and 5-rep sets (kettlebell swing, jump squat, pull-up and rows in the
+  combat, functional fitness and boxing camp plans). The logger has no rep limit by age. #143 used 3 in the editor,
+  the strictest number that never refuses a plan the coach itself built. A floor of 6 everywhere would mean
+  changing those plans first.
+- **Sets a week.** `YOUTH_MAX_SETS` is 12, but it is only the top of a target band, never a cap. Plans built for
+  under 18s reach about 20 weighted sets for a muscle (the builder’s figure), and up to 24 for abs in functional
+  fitness.
+- **No advanced exercises.** The engine keeps advanced exercises out of what it adds for under 18s, but the
+  powerlifting meet plan includes conventional deadlift (advanced), and the editor’s exercise picker and the coach’s
+  swaps allow any exercise.
+- **60 minutes.** Enforced, but measured four ways (the engine, event plans, the coach and now the editor). Event
+  plans reach exactly 60 by the editor’s measure.
+- **Unknown age.** Most rules treat an unknown age as under 18. The coach’s plan-change rule treats it as an adult.
+  It matters only when the age is missing or the profile has not loaded. A small fix; say if you want it now.
+- **Nothing on the server.** The database functions that save a plan do not check any of these limits; only the
+  app does. A member calling the API directly could save any plan. Fixing it is a migration, yours to approve.
+- **The workout template editor** (a separate screen from the plan editor) has no under-18 limits.
+
+**My recommendation:** decide the numbers (reps floor, a real sets cap or none, advanced exercises yes or no), then
+one PR puts them in one file in core and makes the engine, the editors and the coach read it, and one migration
+makes the server refuse the rest.
+
+### The finish screen offers “Post to Squad” to under 18s whose Squad is off (found 23 Dec)
+
+Seen by the first-time member as a 16 year old ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-8001156853)), then read in main’s code by a builder and
+checked by the lead. The button on the workout finish screen, the run finish screen and a past workout always
+shows; none of them reads the Squad setting. For an under 18 Squad and posting start off. Tapping the button opens
+“Squad is off” with “Turn on Squad”, then “Posting is off” with “Turn on posting”: two taps from finishing a workout
+to both being on, with no wording for under 18s. Nothing is posted until then (the builder reports the server
+refuses a post while either is off; not re-run by the lead). The same two switches are in Profile > Privacy and
+safety, so this is not a way round a lock; it is the app nudging a 16 year old towards social. **Your decision:** hide the button for under 18s while Squad or
+posting is off (my recommendation; a small PR, not built yet), or leave it.
+
 ## 9. For the solicitor
 
 ### Coach: three points for legal
@@ -1589,6 +1688,22 @@ the app, sign in on a simulator with the details in `apps/mobile/.env.sim-user`,
 `bun run test:sim-user -- --delete`. Agents never type those passwords into a build that talks to live Supabase.
 
 ## For your information
+
+### Seen on main on 23 December, nothing built (say if you want any)
+
+- **Exercise safety notes are never shown.** Some exercises have a short safety note in the language files (for
+  example the table row’s “Only under a heavy, sturdy table that can’t tip or slide.”). No screen reads it. Found
+  by the #144 builder; the lead checked the code. Showing it on the exercise page is a small change and is next in
+  line after #144.
+- **153 of 215 exercises still show general how-to text** (39 bodyweight, band or holds, 16 cardio, 98 loaded),
+  the builder’s count. #144 writes the 10 stretch and mobility ones and labels the rest as general.
+- **Today shows nothing about a workout in progress**; only Train’s top card does.
+- **After a workout, “Back to Today” needs two taps** when a badge appears in between.
+- **The plan editor’s time estimate ignores cardio minutes** (a 50-minute run shows as about 10), for adults.
+- **The plan list said “5 days a week” for a 4-day plan** after an adult saved an edited plan (seen once by a
+  reviewer; not looked into).
+- **Jargon a beginner meets:** “RIR” and “reps in reserve” in the plan editor; exercise names with RDL, DB,
+  thoracic; “Whey Protein Isolate” in the food list.
 
 ### A first tap is sometimes lost just after a screen closes (probably on main, found 23 Dec)
 
