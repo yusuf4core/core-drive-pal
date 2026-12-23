@@ -11,7 +11,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useEffect } from "react";
 import { bodyKeys } from "@/data/body";
-import { trainKeys } from "@/data/train";
+import { historyCacheOf, trainKeys } from "@/data/train";
 import { queryKeys, useProfile } from "@/data/queries";
 import { useAuth } from "@/lib/auth";
 import { Screen } from "@/ui";
@@ -64,7 +64,9 @@ export default function BodyPreview() {
       ...(youth ? { date_of_birth: `${new Date().getFullYear() - 16}-03-01`, target_weight_kg: null, target_date: null } : { target_weight_kg: 78, target_date: previousDay(today, -16 * 7) }),
     });
     if (params.view === "session") {
-      client.setQueryData(trainKeys.history(uid), workouts(today));
+      const seeded = historyCacheOf(workouts(today));
+      client.setQueryData(trainKeys.recent(uid), seeded.recent);
+      client.setQueryData(trainKeys.history(uid), seeded.list);
       client.setQueryData(trainKeys.feedback(uid), []);
     }
     router.replace(PATHS[params.view ?? "body"]);

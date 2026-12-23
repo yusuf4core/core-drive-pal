@@ -4,13 +4,16 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import { NoProfileError, writeRetryDelay } from "@4core/api";
 import { QueryClient } from "@tanstack/react-query";
+import { isHistoryQueryKey, savedWithFirstPageOnly } from "@4core/core/history-pages";
 
 export const DAY = 24 * 60 * 60 * 1000;
+/** How long a read stays fresh before a focus, reconnect or new screen reads it again. */
+export const STALE_TIME = 60_000;
 
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 60_000,
+      staleTime: STALE_TIME,
       // Keep data long enough to be worth persisting, so Today opens with last known numbers.
       gcTime: DAY,
       // A missing profile is an answer, not a blip: the layout sends the account to finish onboarding at once.
@@ -21,7 +24,13 @@ export const queryClient = new QueryClient({
   },
 });
 
-export const persister = createAsyncStoragePersister({ storage: AsyncStorage, key: "fourcore-query-cache" });
+// The saved copy keeps only the first page of workout history (the most recent 200), so it never grows as the member
+// scrolls Train > History.
+export const persister = createAsyncStoragePersister({
+  storage: AsyncStorage,
+  key: "fourcore-query-cache",
+  serialize: (client) => JSON.stringify({ ...client, clientState: { ...client.clientState, queries: savedWithFirstPageOnly(client.clientState.queries, isHistoryQueryKey) } }),
+});
 
 /** Called on sign-out so the next member never sees the last one's data. */
 export async function clearQueryCache() {

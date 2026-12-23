@@ -143,7 +143,7 @@ export function usePlanChangeSuggestion() {
       }
       await answerPlanChange(db, "fewer-days", checkInWeek(today), decision, suggestion.reason);
     },
-    onSuccess: () => uid ? Promise.all([bodyKeys.checkIns(uid), queryKeys.activePlan(uid), queryKeys.profile(uid), trainKeys.history(uid)].map((queryKey) => client.invalidateQueries({ queryKey }))) : undefined,
+    onSuccess: () => uid ? Promise.all([bodyKeys.checkIns(uid), queryKeys.activePlan(uid), queryKeys.profile(uid), trainKeys.recent(uid)].map((queryKey) => client.invalidateQueries({ queryKey }))) : undefined,
   });
   return { suggestion, answer: (d: "applied" | "kept") => mutation.mutateAsync(d), answering: mutation.isPending };
 }

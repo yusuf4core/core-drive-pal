@@ -26,6 +26,7 @@ import {
 import { localDateKey } from "@4core/core/data";
 import type { FoodItem } from "@4core/core/foods";
 import { liveCores, previousDay, type LiveCores } from "@4core/core/fuel";
+import { offersUndo } from "@4core/core/keep-streak";
 import { ageOn, userProfileFromRow } from "@4core/core/game-replay";
 import type { LogEntry, SavedMeal } from "@4core/core/log";
 import { isTrainingDay } from "@4core/core/next-up";
@@ -161,6 +162,9 @@ type WaterVars = { uid: string; row: WaterRow };
 type MealVars = { uid: string; meal: SavedMeal };
 type SleepVars = { uid: string; day: string; minutes: number; quality: number | null };
 
+/** Food adds and removes run in order, so an Undo straight after a log never lands before the log it removes. */
+const FOOD_SCOPE = { id: "food-log" };
+
 const K = {
   addFood: ["fuel", "add-food"],
   updateFood: ["fuel", "update-food"],
@@ -215,6 +219,7 @@ export function registerFuelMutations(client: QueryClient) {
   const settle = (uid: string) => void afterWrite(client, uid);
 
   client.setMutationDefaults(K.addFood, {
+    scope: FOOD_SCOPE,
     mutationFn: async ({ entries, ownFoods }: AddFoodVars) => {
       for (const own of ownFoods ?? []) await saveFood(db, own.food, { id: own.id });
       return addFoodLogs(db, entries);
@@ -234,6 +239,7 @@ export function registerFuelMutations(client: QueryClient) {
     onSettled: (_d, _e, { uid }: EntryVars) => settle(uid),
   });
   client.setMutationDefaults(K.deleteFood, {
+    scope: FOOD_SCOPE,
     mutationFn: ({ entry }: EntryVars) => deleteFoodLog(db, entry.id),
     onMutate: async ({ uid, entry }: EntryVars) => {
       await client.cancelQueries({ queryKey: fuelKeys.food(uid) });
@@ -303,11 +309,19 @@ export function useFuelActions() {
   const failed = useCallback((what: string) => ({ onError: () => toast(t("errors:data.fuel.couldNotTryAgain", { what }), "error") }), [toast]);
 
   return {
-    logFood: (entries: LogEntry[], ownFoods: OwnFood[] = []) => {
+    /**
+     * With `logged`, says it in a toast with Undo, which removes exactly these entries through deleteFoodLog (game-sync
+     * runs again). A food saved as the member's own on the way stays in their foods: it is not a log.
+     */
+    logFood: (entries: LogEntry[], ownFoods: OwnFood[] = [], logged?: string) => {
       crumbSave(t("screens:data.fuel.foodX", { entries: entries.length }));
       addFood.mutate({ uid, entries, ownFoods }, failed(t("screens:data.fuel.saveThat")));
       if (entries.length > 0) void track("log_food");
       haptic.success();
+      // Shown as the log sheets close, so Undo gets the longer window. No haptic on Undo, as for water.
+      if (logged && entries.length > 0 && offersUndo({ kind: "food" })) {
+        toast(logged, "default", { afterSheet: true, action: { label: t("screens:data.fuel.undo"), onPress: () => { for (const entry of entries) deleteFood.mutate({ uid, entry }, failed(t("screens:data.fuel.undoThat"))); } } });
+      } else if (logged) toast(logged);
     },
     updateFood: (entry: LogEntry) => {
       crumbSave(t("screens:data.fuel.foodEdit"));

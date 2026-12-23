@@ -9,7 +9,8 @@ import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { PoweredByStrava } from "@/components/strava/StravaBrand";
-import { useWorkoutHistory } from "@/data/train";
+import { WorkoutLookup } from "@/components/train/WorkoutLookup";
+import { useHistoryWorkout } from "@/data/train";
 import { ZonesCard } from "@/components/intervals/ZonesCard";
 import { FEATURES } from "@/lib/features";
 import { zoneRows } from "@4core/core/intervals";
@@ -26,14 +27,14 @@ export default function WorkoutScreen() {
   const c = useColours();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const history = useWorkoutHistory();
-  const w = history.data?.find((x) => x.id === id) ?? null;
+  const history = useHistoryWorkout(id);
+  const w = history.data?.workouts.find((x) => x.id === id) ?? null;
 
   if (!w) {
     return (
       <View style={{ flex: 1, backgroundColor: c.bg, padding: space.lg, justifyContent: "center" }}>
         <Stack.Screen options={{ title: t("screens:workout.id.workout") }} />
-        {history.isPending ? null : <EmptyState title={t("screens:workout.id.workoutNotFound")} body={t("screens:workout.id.pullToRefreshOnTrain")} />}
+        <WorkoutLookup state={history.state === "shown" ? "not-found" : history.state} onRetry={history.retry} />
       </View>
     );
   }
