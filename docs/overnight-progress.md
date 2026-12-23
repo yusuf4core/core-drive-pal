@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 16:23 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 16:25 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,29 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 16:25 UTC: #143 code review CHANGES NEEDED at `5cdd06f` (two blocking, both about one test); added to the builder’s fix.**
+  - [Comment](https://github.com/yusuf4core/core-drive-pal/pull/143#issuecomment-8000140058). Blocking: (1) CI
+    is red because the engine-plans test passes 5 s on GitHub (confirmed a timeout, not a wrong result);
+    (2) that test leaves out the event plans (hybrid race, functional fitness, boxing fight camp), which
+    members can open in the editor. The reviewer built them all and they pass, with no margin: the longest
+    session is exactly 60 minutes by the editor’s estimate.
+  - Holds: the rules are right; the engine is unchanged (90,450 plans hashed the same with and without
+    the PR); adults unchanged; no under 18 locked out (57,330 engine plans and 1,800 from the old
+    generator pass); 3 reps is the strictest single floor that never refuses an engine plan; core tests
+    caught 14 of 14 breaks. 4,767 tests locally.
+  - Not blocking, in the round: Save waits for the profile when the age is unknown (only possible after a
+    failed profile read at launch); app-side tests that match more than source text (6 of 10 wiring breaks
+    caught). Left: a half-point effort reading oddly.
+  - **The under-18 rules on main today, from the reviewer’s table (for the owner’s list, one decision):**
+    the 6-rep floor applies only to the Best lifts form and to the coach changing reps; the engine plans
+    3-rep and 5-rep sets for under 18s (broad jump, kettlebell swing, pull-ups, the meet plan’s lifts) and
+    they log them freely; `YOUTH_MAX_SETS` 12 is only the top of a target band, never a cap (plans reach
+    about 20 sets a muscle, 24 for abs); “no advanced exercises” is skipped by the meet plan (conventional
+    deadlift), by the editor’s exercise picker and by coach swaps; four different 60-minute measures exist
+    (engine, event plans, coach, editor); the coach reads an unknown age as an adult.
+  - #142 and #143 meet in `plan/edit.tsx` (three hunks, each kept on both sides). After #143 lands, #142’s
+    copy should use #143’s under-18 checks so a long run session cannot be copied and then refused at Save.
+  - Running: #143 fix round, #143 UX review, #140 first-time-member test, #142 fix round 1.
 - **23 Dec 16:23 UTC: #140 UX re-stamp PASS at `9c9244b` on screen; code and UX both pass there; first-time-member test started.**
   - [Comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-8000071134): the real app on
     the novice simulator and local stack, flag on for the run only, one made-up member as an adult then as
