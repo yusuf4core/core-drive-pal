@@ -353,6 +353,17 @@ export function mealHint(day: string, today: string): string | null {
 }
 
 /**
+ * The line under the water sheet's total: “of 2.5 L today” on today, as on main, and on an earlier day the same with
+ * no “today” (the total is that day's). `cans`, when 4Core cans count towards it. The amounts come formatted, written
+ * or spoken, so the same rule serves the text and the screen reader's label.
+ */
+export function waterSheetLine(day: string, today: string, target: string, cans?: string): string {
+  const past = daysBefore(day, today) > 0;
+  if (cans) return past ? t("fuelPastDay:water.ofTargetCans", { target, liquid: cans }) : t("screens:log.water.ofTargetCans", { target, liquid: cans });
+  return past ? t("fuelPastDay:water.ofTarget", { target }) : t("screens:log.water.ofTarget", { target });
+}
+
+/**
  * Where the toast after logging says the food went (the `label` slot of the sheet's own “… logged to {{label}}”):
  * “today’s Snacks” after + Log opened while Fuel showed an earlier day (the food went to today, and Fuel is still on
  * the other day), else the meal's own label, as on main.

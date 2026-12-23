@@ -31,6 +31,7 @@ import {
   loggedToLabel,
   afterLog,
   mealHint,
+  waterSheetLine,
   removedFrom,
   stampAddedLater,
   tabTapToToday,
@@ -45,6 +46,7 @@ import {
 import { foodLoggedToast } from "../src/food-toast.ts";
 import { ageOn, replayGame } from "../src/game-replay.ts";
 import { copyMenu, liveCores, previousDay } from "../src/fuel.ts";
+import { formatWater, spokenWater } from "../src/water-units.ts";
 import { FRESH_PROFILE } from "../src/goals.ts";
 import { t } from "../src/i18n.ts";
 import en from "../languages/en-GB/fuelPastDay.json" with { type: "json" };
@@ -573,5 +575,36 @@ describe("copying a meal to yesterday", () => {
 
   it("says “only this meal” when yesterday's own meal is the only one", () => {
     expect(copyMenu([meal("2026-12-21", "lunch")], TODAY, "lunch", 14, "2026-12-21")).toEqual({ meals: [], empty: "only-this-meal" });
+  });
+});
+
+describe("the water sheet's line on an earlier day", () => {
+  const days = ["2026-12-21", "2026-12-15"];
+  const ways = [
+    (ml) => formatWater(ml, "ml"),
+    (ml) => formatWater(ml, "fl-oz"),
+    (ml) => spokenWater(ml, "ml"),
+    (ml) => spokenWater(ml, "fl-oz"),
+  ];
+
+  it("never says “today” about another day, with or without cans, in ml and fl oz, written or spoken", () => {
+    for (const day of days) {
+      for (const say of ways) {
+        for (const cans of [undefined, say(330)]) {
+          const line = waterSheetLine(day, TODAY, say(2500), cans);
+          expect(line.toLowerCase()).not.toContain("today");
+          expect(line).toContain(say(2500));
+          if (cans) expect(line).toContain(cans);
+        }
+      }
+    }
+    expect(waterSheetLine("2026-12-21", TODAY, "2.5 L")).toBe("of 2.5 L");
+    expect(waterSheetLine("2026-12-21", TODAY, "117 fl oz", "11 fl oz")).toBe("of 117 fl oz, including 11 fl oz from 4Core cans");
+  });
+
+  it("is main's own words on today", () => {
+    expect(waterSheetLine(TODAY, TODAY, "2.5 L")).toBe(t("screens:log.water.ofTarget", { target: "2.5 L" }));
+    expect(waterSheetLine(TODAY, TODAY, "2.5 L", "330 ml")).toBe(t("screens:log.water.ofTargetCans", { target: "2.5 L", liquid: "330 ml" }));
+    expect(waterSheetLine(TODAY, TODAY, "2.5 L")).toBe("of 2.5 L today");
   });
 });

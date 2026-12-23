@@ -286,6 +286,21 @@ describe("Fuel with the day selector flag on", () => {
     expect(read("src/app/log/water.tsx").split("waterAmountError(ml, fmt.units.liquid)").length - 1).toBe(2);
   });
 
+  test("the past-day water sheet never says “today”, and today's sheet is main's", () => {
+    const water = read("src/app/log/water.tsx");
+    const today = water.slice(water.indexOf("function TodayWaterSheet"), water.indexOf("function WaterSheetFor"));
+    const past = water.slice(water.indexOf("function WaterSheetFor"));
+    // Text and spoken label both through waterSheetLine (core, tested there in ml and fl oz), never today's keys.
+    expect(past).toContain("${waterSheetLine(day, localDateKey(), fmt.waterSpoken(target), canMl > 0 ? fmt.waterSpoken(canMl) : undefined)}");
+    expect(past).toContain("{waterSheetLine(day, localDateKey(), fmt.liquidTotal(target), canMl > 0 ? fmt.liquid(canMl) : undefined)}");
+    expect(past).not.toMatch(/screens:log\.water\.ofTarget/);
+    expect(past).toContain('tx("screens:log.water.each4coreCanAddsOf", { liquid: fmt.liquid(330) })');
+    // Today's sheet keeps main's words for the text and the label.
+    expect(today.match(/screens:log\.water\.ofTargetCans/g)?.length).toBe(2);
+    expect(today.match(/screens:log\.water\.ofTarget"/g)?.length).toBe(2);
+    expect(today).not.toContain("waterSheetLine");
+  });
+
   test("each sheet writes to its own day, and + Log always to today", () => {
     // The search and saved-meal sheets hand the confirm sheet the day the sheet is for (useLogDay: today with the flag off).
     const food = read("src/app/log/food.tsx");

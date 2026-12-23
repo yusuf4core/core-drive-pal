@@ -63,6 +63,10 @@
     "todayMeal": "today’s {{label}}"
   },
   "mealHint": "Not the right meal? Pick another above.",
+  "water": {
+    "ofTarget": "of {{target}}",
+    "ofTargetCans": "of {{target}}, including {{liquid}} from 4Core cans"
+  },
   "removed": {
     "yesterday": "Removed from yesterday",
     "other": "Removed from {{day}}",

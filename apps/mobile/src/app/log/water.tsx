@@ -4,6 +4,7 @@ import { liquidToMl } from "@4core/core/units";
 import { useFormat } from "@/lib/units";
 import { localDateKey } from "@4core/core/data";
 import { waterAddDisabled, waterAmountError } from "@4core/core/fuel";
+import { waterSheetLine } from "@4core/core/fuel-past-day";
 import { spokenVolumes, spokenWaterUnit } from "@4core/core/water-units";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -97,9 +98,10 @@ function WaterSheetFor({ day }: { day: string }) {
   return (
     <SheetScreen numberPad title={tx("screens:log.water.waterLog")} footer={<Button label={addLabel} accessibilityLabel={spokenVolumes(addLabel)} onPress={() => add(Math.round(ml))} disabled={addOff} />}>
       <LogDayTag day={day} today={localDateKey()} />
-      <View accessible accessibilityLabel={`${fmt.waterTotalOfSpoken(total, target)}, ${canMl > 0 ? tx("screens:log.water.ofTargetCans", { target: fmt.waterSpoken(target), liquid: fmt.waterSpoken(canMl) }) : tx("screens:log.water.ofTarget", { target: fmt.waterSpoken(target) })}`}>
+      {/* The total is that day's, so the line under it, written and spoken, never says “today” (waterSheetLine in core). */}
+      <View accessible accessibilityLabel={`${fmt.waterTotalOfSpoken(total, target)}, ${waterSheetLine(day, localDateKey(), fmt.waterSpoken(target), canMl > 0 ? fmt.waterSpoken(canMl) : undefined)}`}>
         <Text variant="display">{fmt.waterTotalOf(total, target)}</Text>
-        <Text tone="muted">{canMl > 0 ? tx("screens:log.water.ofTargetCans", { target: fmt.liquidTotal(target), liquid: fmt.liquid(canMl) }) : tx("screens:log.water.ofTarget", { target: fmt.liquidTotal(target) })}</Text>
+        <Text tone="muted">{waterSheetLine(day, localDateKey(), fmt.liquidTotal(target), canMl > 0 ? fmt.liquid(canMl) : undefined)}</Text>
       </View>
       <TextField label={(oz ? tx("screens:log.water.customAmountFlOz") : tx("screens:log.water.customAmountMl"))} accessibilityLabel={tx("screens:log.water.customAmountSpoken", { unit: spokenWaterUnit(fmt.units.liquid) })} value={text} onChangeText={(t) => setText(t.replace(/\D/g, ""))} keyboardType="number-pad" placeholder={oz ? "24" : "750"} autoFocus error={tried ? error : null} attempt={tried} returnKeyType="done" onSubmitEditing={() => add(Math.round(ml))} />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
@@ -108,6 +110,7 @@ function WaterSheetFor({ day }: { day: string }) {
           return <Chip key={v} label={fmt.water(amount)} accessibilityLabel={fmt.waterSpoken(amount)} onPress={() => add(amount)} />;
         })}
       </View>
+      <Text variant="caption" tone="muted" accessibilityLabel={tx("screens:log.water.each4coreCanAddsOf", { liquid: fmt.waterSpoken(330) })}>{tx("screens:log.water.each4coreCanAddsOf", { liquid: fmt.liquid(330) })}</Text>
     </SheetScreen>
   );
 }
