@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 12:06 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 12:11 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,24 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 12:11 UTC: #128 UX re-stamp CHANGES NEEDED at `bf108ab` (the league row fix fails on the device); #116 look fine.**
+  - **#128** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7992016133)): with
+    flags on, only the first Squad row of a launch lands on its section; every later one lands on Friends,
+    because `dismissTo` settles on the Squad route that still holds the first row’s `segment`. The builder’s
+    tests and the code re-stamp (PASS at `bf108ab`) did not catch it: they checked the request queue, not the
+    route’s old parameter. **Back with the builder:** fix, a test that models the stale parameter, and proof on
+    the simulator this time. The accepted friend row reads right (“You’re now friends with Sam.”).
+  - **The lost first tap is main’s, not this PR’s:** a tap made while a screen above the tabs is still closing
+    is dropped, with or without the inbox (Today straight after a Squad row 3 of 3 lost; after a 1 second pause 0
+    of 3; Profile, Back, then a tab, no inbox, 2 of 2 lost). The no-inbox cases ran on this branch’s build, not
+    a main checkout. **Follow-up for main:** find why the native tabs drop a tap during a dismiss.
+  - **#116 on-screen look: fine at `303ca3f`**
+    ([comment](https://github.com/yusuf4core/core-drive-pal/pull/116#issuecomment-7992016677)), Apple flag off:
+    the account step dims Google and email until the first box is ticked, Sign in shows Google and no Apple, the
+    buttons preview is clean in light, dark and the largest text. No Google or Apple sign-in was tapped. Not
+    seen: a live VoiceOver read, Apple’s native button.
+  - Lesson for briefs: a navigation fix is proven on the screen by its builder before the re-stamps, not from
+    tests of its parts.
 - **23 Dec 12:06 UTC: #125 code re-stamp PASS at `1e848aa`.**
   - [Comment](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7991903391): the merge of main
     is git’s own; the only hand change is one commit (5 code and test files, 24 screenshots); 8 mutations of the
