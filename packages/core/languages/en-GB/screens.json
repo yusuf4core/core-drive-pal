@@ -287,8 +287,6 @@
       "postingIsOff": "Posting is off",
       "ifYouTurnItOn": "If you turn it on, friends can see the workouts you post and comment on them. You choose which ones.",
       "turnOnPosting": "Turn on posting",
-      "workoutNotFound": "Workout not found",
-      "pullToRefreshOnTrain": "Pull to refresh on Train and try again.",
       "alreadyPosted": "Already posted",
       "youVePostedThisWorkout": "You’ve posted this workout.",
       "seeThePost": "See the post",
@@ -1535,8 +1533,8 @@
     },
     "confirm": {
       "saved": "Saved",
-      "loggedTo_one": "Logged to {{label}}",
-      "loggedTo_other": "Logged {{count}} items to {{label}}",
+      "loggedTo_one": "{{name}} logged to {{label}}",
+      "loggedTo_other": "{{count}} items logged to {{label}}",
       "editFood": "Edit food",
       "addTo": "Add to {{label}}",
       "ofItems": "{{chosen}} of {{drafts}} items · {{energy}}",
@@ -1568,7 +1566,7 @@
       "noMatchesTryABroader": "No matches. Try a broader term or use Quick add.",
       "openFoodFactsDidNot": "Open Food Facts did not answer. Showing our foods.",
       "gramsProtein": "{{name}}, {{portion}}, {{energy}}, {{protein}} grams protein",
-      "loggedTo": "Logged to {{label}}",
+      "loggedTo": "{{name}} logged to {{label}}",
       "energy": "Energy ({{energyUnit}})",
       "proteinG": "Protein (g)",
       "optional": "Optional",
@@ -2600,8 +2598,6 @@
   "workout": {
     "id": {
       "workout": "Workout",
-      "workoutNotFound": "Workout not found",
-      "pullToRefreshOnTrain": "Pull to refresh on Train and try again.",
       "finishedForYouAfter30": "Finished for you after 30 minutes idle",
       "from": "From {{source}}",
       "duration": "Duration",
