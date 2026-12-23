@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 15:59 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 16:06 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,28 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 16:06 UTC: #142 UX review CHANGES NEEDED at `903e92f`, seen in the real editor; fix round 1 started with both reviews in it.**
+  - [Comment](https://github.com/yusuf4core/core-drive-pal/pull/142#issuecomment-7999508164): the real plan
+    editor with the flag on for the run, on the local stack, a made-up adult and a made-up 16 year old,
+    light, dark and largest text; all 11 skills loaded. Blocking: (1) on a real plan the guide is 8 to 10
+    sets and the bar is drawn over it, so the shading shows only behind short bars and reads as “fill the
+    gap”, and nothing shows a muscle past the guide; (2) every session of a coach plan is called “Full
+    body”, so the sheet says “Replace Full body on Monday? Full body comes off Monday”; (3) copying onto
+    two days in a row shows the same warning twice and React logs a duplicate key (main’s editor keys
+    warnings by their text).
+  - The sample-data preview hid 1 and 2 (a 12 to 24 guide, distinct session names). The round is to be
+    proven in the real editor, and the preview’s plan made to look like a coach plan.
+  - In the round: both reviews’ blocking items; the guide read from where “Why this plan” reads it; a
+    refused copy not marking the draft changed; one `isYouth`; the bar’s number and VoiceOver agreeing;
+    the weak tests; a theme token for a hard-coded size; scroll to the copied session; screenshots retaken
+    from the real editor. Not in it: “RIR” (main’s). The builder is told the under-18 fix is changing the
+    same screen on main, and to keep its `edit.tsx` edits small.
+  - Flag off: the editor matched main (seen). Not seen: VoiceOver, Reduce Motion, the under-18 copy limit,
+    Android.
+  - The reviewer left: the simulator shut down, light, default text size (the made-up 16 year old still
+    signed in on it; that account lived only on the local stack), Metro stopped, the stack stopped, both
+    locks removed.
+  - Running: #142 fix round 1, #140 UX re-stamp, the under-18 plan editor builder (all want the simulator).
 - **23 Dec 15:59 UTC: #140 code re-stamp PASS at `9c9244b`; the UX re-stamp is queued for the simulator.**
   - [Comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-7999305641): 4,824 tests,
     typecheck clean, 31 of 34 deliberate breaks caught (the 9 new flag gates all caught). The kit rule read
