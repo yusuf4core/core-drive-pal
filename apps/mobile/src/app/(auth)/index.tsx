@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Alert, BackHandler } from "react-native";
 import type { Frame } from "@/components/onboarding/parts";
 import { BirthdayStep, BodyStep, CardioStep, CheckEmailStep, EventStep, ExperienceStep, FinishProfileStep, GoalStep, LiftsStep, PlanStep, SaveStep, TrainingStep, UnderAgeStep, WelcomeStep } from "@/components/onboarding/steps";
+import { useAppUnits } from "@/components/onboarding/app-units";
 import { useAuth } from "@/lib/auth";
 import { authMessage } from "@/lib/auth-errors";
 import { useOnboarding } from "@/lib/onboarding";
@@ -23,6 +24,7 @@ const LAST_QUESTION = ONBOARDING_STEPS.indexOf("body");
 
 export default function OnboardingScreen() {
   const { answers: a, update, accountEmail, setAccountEmail } = useOnboarding();
+  const appUnits = useAppUnits();
   const [birthdayError, setBirthdayError] = useState("");
   const [eventError, setEventError] = useState("");
   const [bodyErrors, setBodyErrors] = useState<Partial<Record<"sex" | "heightCm" | "weightKg", string>>>({});
@@ -179,6 +181,7 @@ export default function OnboardingScreen() {
       return (
         <BodyStep
           frame={frame}
+          units={appUnits}
           a={a}
           update={(changes) => {
             setBodyErrors({});

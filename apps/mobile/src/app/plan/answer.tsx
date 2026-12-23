@@ -9,6 +9,7 @@ import { useState } from "react";
 import { ActivityIndicator, Alert, View } from "react-native";
 import type { Frame } from "@/components/onboarding/parts";
 import { BodyStep, CardioStep, EventStep, ExperienceStep, GoalStep, TrainingStep } from "@/components/onboarding/steps";
+import { useAppUnits } from "@/components/onboarding/app-units";
 import { useAnswerSkipped } from "@/data/getting-started";
 import { useAuth } from "@/lib/auth";
 import { haptic } from "@/lib/haptics";
@@ -29,6 +30,7 @@ const FIELDS: Record<AnswerStep, Array<keyof OnboardingAnswers>> = {
 
 export default function AnswerScreen() {
   const c = useColours();
+  const appUnits = useAppUnits();
   const toast = useToast();
   const uid = useAuth().session?.user.id ?? "-";
   const param = useLocalSearchParams<{ step?: string }>().step;
@@ -111,6 +113,7 @@ export default function AnswerScreen() {
       return (
         <BodyStep
           frame={frame}
+          units={appUnits}
           a={a}
           update={(changes) => {
             // Any edit (a unit switch included) clears the red lines, as onboarding does.

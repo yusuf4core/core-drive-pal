@@ -7,7 +7,7 @@
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { canContinue, checkBodyStats, defaultOnboardingAnswers, type OnboardingAnswers } from "@4core/core/onboarding-flow";
-import { BirthdayStep, BodyStep, ExperienceStep, LiftsStep, type LocalUnits } from "@/components/onboarding/steps";
+import { BirthdayStep, BodyStep, ExperienceStep, LiftsStep, type LocalUnits } from "@/components/onboarding/question-steps";
 import type { Frame } from "@/components/onboarding/parts";
 
 type Errors = Partial<Record<"sex" | "heightCm" | "weightKg", string>>;
@@ -65,7 +65,7 @@ function Preview({ params }: { params: Params }) {
           errors={errors}
           attempt={attempt}
           canGo={canGo}
-          localUnits={{ value: units, set: (change) => setUnits((u) => ({ ...u, ...change })) }}
+          units={{ value: units, set: (change) => setUnits((u) => ({ ...u, ...change })) }}
           onNext={(typedIn) => {
             setAttempt((n) => n + 1);
             const verdict = checkBodyStats(a, typedIn);

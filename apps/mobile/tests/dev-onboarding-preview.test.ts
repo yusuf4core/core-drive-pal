@@ -7,7 +7,8 @@ import { join } from "node:path";
 const root = join(import.meta.dir, "..");
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 const preview = read("src/app/dev/onboarding.tsx");
-const steps = read("src/components/onboarding/steps.tsx");
+const steps = read("src/components/onboarding/question-steps.tsx");
+const appUnits = read("src/components/onboarding/app-units.ts");
 const parts = read("src/components/onboarding/parts.tsx");
 const liftsForm = read("src/components/progress/BestLiftsForm.tsx");
 
@@ -20,27 +21,29 @@ describe("the onboarding preview writes nothing", () => {
     for (const w of WRITERS) expect(code(preview)).not.toMatch(w);
   });
 
-  test("the steps it shows import nothing that saves, but the app’s Units setting", () => {
-    for (const source of [steps, parts, liftsForm]) {
-      for (const w of [/@4core\/api/, /supabase/i, /AsyncStorage/, /SecureStore/, /useOnboarding/, /@\/lib\/onboarding/, /@\/data\//, /useMutation/]) {
-        expect(code(source)).not.toMatch(w);
-      }
+  test("the steps it shows import nothing that saves, not even the Units setting", () => {
+    for (const source of [steps, parts]) {
+      for (const w of WRITERS) expect(code(source)).not.toMatch(w);
     }
-    // The best lifts form only reads the units.
-    expect(code(liftsForm)).not.toMatch(/setPrefs/);
+    // The best lifts form only reads the units (useUnits).
+    for (const w of WRITERS.filter((w) => w.source !== "@\\/lib\\/prefs")) expect(code(liftsForm)).not.toMatch(w);
+    // The preview draws them from their own file, never from steps.tsx (which also holds the account steps).
+    expect(code(preview)).toMatch(/from "@\/components\/onboarding\/question-steps"/);
+    expect(code(preview)).not.toMatch(/onboarding\/steps"/);
   });
 
-  test("the only setting the steps write is the units, and not when the preview passes its own", () => {
-    const calls = code(steps).match(/setPrefs\(/g) ?? [];
-    expect(calls.length).toBe(1);
-    expect(code(steps)).toMatch(/localUnits \? localUnits\.set\(change\) : setPrefs\(\{ units: change \}\)/);
+  test("the units switches write only through the units they are given", () => {
+    expect(code(steps)).toMatch(/const saveUnits = \(change: [^)]*\) => unitsControl\.set\(change\);/);
     // Both switches go through it.
     expect(code(steps)).toMatch(/saveUnits\(\{ height \}\)/);
     expect(code(steps)).toMatch(/saveUnits\(\{ weight \}\)/);
+    // Onboarding and Plan answers give the app's own units, the one place they are written.
+    expect((code(appUnits).match(/setPrefs\(/g) ?? []).length).toBe(1);
+    expect(code(appUnits)).toMatch(/setPrefs\(\{ units: change \}\)/);
   });
 
   test("the preview gives About you its own units", () => {
-    expect(code(preview)).toMatch(/<BodyStep[\s\S]*localUnits=\{\{ value: units, set: /);
+    expect(code(preview)).toMatch(/<BodyStep[\s\S]*units=\{\{ value: units, set: /);
   });
 
   test("the preview works out ages from today, not a fixed year", () => {
