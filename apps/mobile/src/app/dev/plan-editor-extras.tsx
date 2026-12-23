@@ -1,13 +1,14 @@
 // Development only: the plan editor extras (FEATURES.planEditorExtras) with made-up plans, to check light, dark and
-// the largest text size with no sign-in. Open fourcore://dev/plan-editor-extras?view=adult (an adult's plan with the
-// coach's guide on the bars), youth (a 15 year old's: counts only, and a session over 60 minutes that cannot be
-// copied), copying (the day picker open), replace (copying onto a day that has a session asks first) or empty (a plan
-// with nothing to count yet). Everything here changes this screen's own state only: no account, no cache, no phone
-// storage, and it saves nothing.
+// the largest text size with no sign-in. The plans are what the coach builds for a beginner (Build muscle, 3 days,
+// gym): every session is called “Full body” and the guide is 8 to 10 sets. Open
+// fourcore://dev/plan-editor-extras?view=adult (an adult's plan with the guide marked on the bars), youth (a 16 year
+// old's: counts only, and a session made longer than 60 minutes that cannot be copied), copying (the day picker
+// open), replace (copying onto a day that has a session asks first) or empty (a plan with nothing to count yet).
+// Everything here changes this screen's own state only: no account, no cache, no phone storage, and it saves nothing.
 import { t } from "@/lib/i18n";
-import { exerciseById } from "@4core/core/exercises";
-import { addPlanExercise, blankPlan, exerciseTargetText, updatePlanExercise } from "@4core/core/plan-editor";
-import { copyBlock, copyDay, copyTargets, setsAWeek, weekdayOfDay, type CopyTarget } from "@4core/core/plan-editor-extras";
+import { blankPlan, exerciseTargetText, updatePlanExercise } from "@4core/core/plan-editor";
+import { copyBlock, copyDay, copyTargets, sessionName, setsAWeek, weekdayOfDay, type CopyTarget } from "@4core/core/plan-editor-extras";
+import { buildEnginePlan, defaultPlanAnswers, strengthBand } from "@4core/core/plan-engine";
 import { weekdayName } from "@4core/core/i18n";
 import type { Programme } from "@4core/core/programmes";
 import { estimateSessionMinutes } from "@4core/core/training-plan";
@@ -22,24 +23,15 @@ import { Card, ChevronLeft, Header, IconButton, Screen, space, Text, useColours 
 type PreviewView = "adult" | "youth" | "copying" | "replace" | "empty";
 const VIEWS: readonly PreviewView[] = ["adult", "youth", "copying", "replace", "empty"];
 
+/** The coach's plan for a made-up beginner of this age, built by the real plan engine for a fixed week. */
 function samplePlan(kind: "adult" | "youth" | "empty"): Programme {
-  let p = blankPlan(`preview-${kind}`, t("planExtras:preview.planName"));
-  if (kind === "empty") return p;
-  const add = (day: number, ids: string[]) => {
-    for (const id of ids) {
-      const ex = exerciseById(id);
-      if (ex) p = addPlanExercise(p, p.days[day]!.id, ex);
-    }
-  };
-  if (kind === "adult") {
-    add(0, ["bench-press", "barbell-row", "seated-db-press", "lat-pulldown", "db-bicep-curl", "cable-tricep-pushdown"]);
-    add(1, ["back-squat", "rdl", "leg-extension", "leg-curl", "calf-raise", "cable-crunch"]);
-    return p;
+  if (kind === "empty") return blankPlan("preview-empty");
+  let p = buildEnginePlan({ ...defaultPlanAnswers(), age: kind === "youth" ? 16 : 30 }, { today: "2026-12-21" }).programme;
+  if (kind === "youth") {
+    // Wednesday made long, so a 16 year old cannot copy it.
+    const wed = p.days[1]!;
+    for (let i = 0; i < wed.exercises.length; i++) p = updatePlanExercise(p, wed.id, i, { sets: 4, restSec: 150 });
   }
-  add(0, ["goblet-squat", "push-up", "single-arm-db-row", "glute-bridge", "dead-bug"]);
-  add(1, ["db-bench-press", "lat-pulldown", "reverse-lunge", "db-rdl", "lateral-raise", "hammer-curl", "cable-tricep-pushdown", "calf-raise"]);
-  // Wednesday runs long, so a 15 year old cannot copy it.
-  for (let i = 0; i < p.days[1]!.exercises.length; i++) p = updatePlanExercise(p, p.days[1]!.id, i, { sets: 4, restSec: 120 });
   return p;
 }
 
@@ -47,12 +39,12 @@ export default function PlanEditorExtrasPreview() {
   const c = useColours();
   const params = useLocalSearchParams<{ view?: string }>();
   const view: PreviewView = VIEWS.find((v) => v === params.view) ?? "adult";
-  const age = view === "youth" ? 15 : 30;
+  const age = view === "youth" ? 16 : 30;
   const [plan, setPlan] = useState<Programme>(() => samplePlan(view === "youth" ? "youth" : view === "empty" ? "empty" : "adult"));
   const [copying, setCopying] = useState<string | null>(view === "copying" || view === "replace" ? plan.days[0]!.id : null);
   const [confirming, setConfirming] = useState<CopyTarget | null>(() => (view === "replace" ? (copyTargets(plan, plan.days[0]!.id).find((d) => d.replaces) ?? null) : null));
   const [hint, setHint] = useState(true);
-  const bars = useMemo(() => setsAWeek(plan, age), [plan, age]);
+  const bars = useMemo(() => setsAWeek(plan, age, { band: strengthBand("build", "beginner", age) }), [plan, age]);
   const source = plan.days.find((d) => d.id === copying) ?? null;
   const close = () => {
     setCopying(null);
@@ -86,14 +78,14 @@ export default function PlanEditorExtrasPreview() {
                 <IconButton icon={<Plus size={18} color={c.text} />} label={t("planExtras:preview.moreSets", { name: e.name })} onPress={() => setPlan((p) => updatePlanExercise(p, day.id, i, { sets: e.sets + 1 }))} />
               </View>
             ))}
-            {day.exercises.length ? <CopyDayButtonView title={day.title} blocked={copyBlock(plan, day.id, age)} onPress={() => setCopying(day.id)} /> : null}
+            {day.exercises.length ? <CopyDayButtonView session={sessionName(plan, day.id)} blocked={copyBlock(plan, day.id, age)} onPress={() => setCopying(day.id)} /> : null}
           </Card>
         ))}
         <SetsAWeekView data={bars} />
       </View>
       <CopyDaySheetView
         visible={source !== null}
-        title={source?.title ?? ""}
+        session={source ? sessionName(plan, source.id) : ""}
         targets={source ? copyTargets(plan, source.id) : []}
         confirming={confirming}
         onPick={(d) => (d.replaces ? setConfirming(d) : place(d))}

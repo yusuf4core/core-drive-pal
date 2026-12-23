@@ -10,7 +10,7 @@ import { Alert, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { ExerciseList } from "@/components/train/PlanEditing";
-import { CopyDay, PlanExtrasHint, PlanSetsBars } from "@/components/train/PlanEditorExtras";
+import { CopyDay, PlanExtrasHint, PlanSetsBars, planExtrasScrollRef } from "@/components/train/PlanEditorExtras";
 import { useSaveCustomPlan } from "@/data/library";
 import { useActivePlan } from "@/data/queries";
 import { useWeekSetting } from "@/lib/prefs";
@@ -35,7 +35,7 @@ export default function PlanEditorScreen() {
   }, []);
 
   const prog = draft?.kind === "plan" ? draft.programme : null;
-  const warnings = useMemo(() => (prog ? planWarnings(prog) : []), [prog]);
+  const warnings = useMemo(() => (prog ? [...new Set(planWarnings(prog))] : []), [prog]);
   const errors = useMemo(() => (prog ? planErrors(prog) : []), [prog]);
 
   if (!prog) {
@@ -86,7 +86,7 @@ export default function PlanEditorScreen() {
           unstable_headerRightItems: () => [{ type: "button", label: tx("screens:plan.edit.save"), variant: "prominent", tintColor: c.accent, disabled: save.isPending, onPress: submit }],
         }}
       />
-      <KeyboardScroll scrollEnabled={scroll} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.huge + insets.bottom }}>
+      <KeyboardScroll ref={planExtrasScrollRef()} scrollEnabled={scroll} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.huge + insets.bottom }}>
         <PlanExtrasHint />
         <TextField label={tx("screens:plan.edit.planName")} value={prog.name} onChangeText={(name) => updateDraft((p) => ({ ...p, name: name.slice(0, 60) }))} maxLength={60} />
 
@@ -103,8 +103,6 @@ export default function PlanEditorScreen() {
 
         {prog.days.length < 7 ? <Button label={tx("screens:plan.edit.addASession")} variant="secondary" icon={<Plus size={18} color={c.text} />} onPress={() => updateDraft((p) => addDay(p, 1))} /> : null}
 
-        <PlanSetsBars programme={prog} />
-
         {warnings.length ? (
           <Card style={{ gap: space.sm }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
@@ -115,6 +113,8 @@ export default function PlanEditorScreen() {
             <Text variant="caption" tone="muted">{tx("screens:plan.edit.adviceOnlyYouCanSave")}</Text>
           </Card>
         ) : null}
+
+        <PlanSetsBars programme={prog} />
 
         <Button label={tx("screens:plan.edit.savePlan")} loading={save.isPending} onPress={submit} />
         <Text variant="caption" tone="muted" align="center">{tx("screens:plan.edit.savingMakesItYourActive")}</Text>

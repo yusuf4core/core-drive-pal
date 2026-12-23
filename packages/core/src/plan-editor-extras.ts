@@ -1,22 +1,34 @@
 // Plan editor extras (behind FEATURES.planEditorExtras in the app): copy a session onto another day, and the live
 // sets-a-week count for each muscle while a plan is edited. Built on plan-editor.ts, whose rules all still hold.
 // Pure.
-import { t, weekdayName } from "./i18n.ts";
+import { formatNumber, t, weekdayName } from "./i18n.ts";
 import type { Programme, ProgrammeDay } from "./programmes.ts";
+import { isYouth } from "./body-metrics.ts";
+import { canonicalExerciseId } from "./exercises.ts";
 import { YOUTH_MAX_MINUTES } from "./plan-engine.ts";
 import { WEEKDAY_SHORT } from "./plan-editor.ts";
-import { MUSCLE_LABEL, planReasoning } from "./train.ts";
+import { MUSCLE_LABEL, planReasoning, type PlanDetails } from "./train.ts";
 import { estimateSessionMinutes, PLAN_MUSCLES, PRIMARY_GROUPS, weightedSets, type PlanMuscle } from "./training-plan.ts";
-import { weeklySetsText } from "./advanced-training.ts";
 
 /** Weekday 1 (Monday) to 7 (Sunday) of a session, from its day label. */
 export const weekdayOfDay = (day: Pick<ProgrammeDay, "dayLabel">): number => Math.max(1, WEEKDAY_SHORT.indexOf(day.dayLabel as (typeof WEEKDAY_SHORT)[number]) + 1);
 
+// The under-18 rules are body-metrics' isYouth: an age we do not know (0, null) counts as under 18, so a limit is
+// never lifted by a profile that has not loaded. The screen shows no reason until the age is known.
+
 /**
- * Whether the under-18 rules apply. An age we do not know yet counts as under 18 here, so a limit is never lifted
- * by a profile that has not loaded.
+ * How the copy screens name a session: by its day ("Monday’s session"), since coach plans call every session
+ * “Full body”. Its title follows only when no other session has it ("Monday’s session (Push)").
  */
-export const youthRules = (age: number | null | undefined): boolean => !(typeof age === "number" && age >= 18);
+export function sessionName(p: Pick<Programme, "days">, dayId: string): string {
+  const day = p.days.find((d) => d.id === dayId);
+  if (!day) return "";
+  const name = weekdayName(weekdayOfDay(day));
+  const title = day.title.trim();
+  const same = (d: ProgrammeDay) => d.title.trim().toLocaleLowerCase() === title.toLocaleLowerCase();
+  const adds = title !== "" && title.toLocaleLowerCase() !== name.toLocaleLowerCase() && !p.days.some((d) => d.id !== day.id && same(d));
+  return adds ? t("planExtras:copy.sessionNamed", { day: name, title }) : t("planExtras:copy.session", { day: name });
+}
 
 // ---------------------------------------------------------------- Copy a session to another day
 
@@ -24,8 +36,8 @@ export type CopyTarget = {
   weekday: number;
   /** "Thursday". */
   name: string;
-  /** The session already on that day, which the copy would replace. Null for a rest day. */
-  replaces: { id: string; title: string } | null;
+  /** The session already on that day, which the copy would replace, and its name (sessionName). Null for a rest day. */
+  replaces: { id: string; title: string; name: string } | null;
 };
 
 /** Why a session cannot be copied, or null when it can. */
@@ -33,7 +45,7 @@ export function copyBlock(p: Programme, dayId: string, age: number | null | unde
   const day = p.days.find((d) => d.id === dayId);
   if (!day) return t("planExtras:copy.gone");
   if (day.exercises.length === 0) return t("planExtras:copy.empty");
-  if (youthRules(age) && estimateSessionMinutes(day.exercises) > YOUTH_MAX_MINUTES) return t("planExtras:copy.youthLong", { max: YOUTH_MAX_MINUTES });
+  if (isYouth(age ?? 0) && estimateSessionMinutes(day.exercises) > YOUTH_MAX_MINUTES) return t("planExtras:copy.youthLong", { max: YOUTH_MAX_MINUTES, session: sessionName(p, dayId) });
   return null;
 }
 
@@ -46,7 +58,7 @@ export function copyTargets(p: Programme, dayId: string, order: readonly number[
     .filter((wd) => Number.isInteger(wd) && wd >= 1 && wd <= 7 && wd !== from)
     .map((weekday) => {
       const there = p.days.find((d) => weekdayOfDay(d) === weekday);
-      return { weekday, name: weekdayName(weekday), replaces: there ? { id: there.id, title: there.title } : null };
+      return { weekday, name: weekdayName(weekday), replaces: there ? { id: there.id, title: there.title, name: sessionName(p, there.id) } : null };
     });
 }
 
@@ -74,14 +86,21 @@ export function copyDay(p: Programme, dayId: string, weekday: number, age: numbe
 
 // ---------------------------------------------------------------- Sets a week
 
+/** How far past the top of the guide (or the biggest bar) the scale runs, so no bar ever looks full or finished. */
+export const SCALE_ROOM = 1.25;
+/** The scale for counts only (under 18, or no guide): fixed, so the biggest muscle never fills its bar. */
+export const COUNTS_SCALE = 20;
+
 export type SetsRow = {
   muscle: PlanMuscle;
   label: string;
   /** Weekly sets, to the nearest half: 1 for the muscle an exercise mainly works, half for each muscle that helps. */
   sets: number;
-  /** Whether the coach's guide range is drawn on this bar: adults only, and only the bigger muscle groups. */
+  /** The number on screen: "1.5". The spoken line says the same number. */
+  shown: string;
+  /** Whether the coach's guide is marked on this bar: adults only, and only the bigger muscle groups. */
   guided: boolean;
-  /** What a screen reader says: "Chest, 12 sets a week". */
+  /** What a screen reader says: "Chest, 1.5 sets a week". */
   spoken: string;
 };
 
@@ -89,28 +108,35 @@ export type SetsAWeek = {
   rows: SetsRow[];
   /** The coach's guide for the bigger muscle groups, adults only. Null under 18 or when the age is not known. */
   guide: [number, number] | null;
-  /** The largest number a bar is drawn against. */
+  /** The number a full bar stands for. Always past the top of the guide and past the biggest bar. */
   scale: number;
   /** Sets in the whole plan that count for a muscle. Zero means there is nothing to count yet. */
   total: number;
 };
 
+/** Where the guide comes from: the same two things "Why this plan" reads (engineSetsBand, then the saved plan's band). */
+export type GuideSource = { band?: [number, number] | null; details?: PlanDetails | null };
+
 /**
- * Sets a week for each muscle group as the plan now stands, counted the way the plan engine counts them (weightedSets:
- * 1 for the main muscle, 0.5 for each helper, conditioning and carries 0). Every group is listed in the same order, so
- * bars never jump while editing. Under 18 there is no guide: counts only.
+ * Sets a week for each muscle group as the plan now stands, counted the way Advanced mode counts them
+ * (weeklySetsByMuscle: ids through canonicalExerciseId, then weightedSets: 1 for the main muscle, 0.5 for each helper,
+ * conditioning and carries 0). Every group is listed in the same order, so bars never jump while editing. The guide is
+ * planReasoning's targetBand, read exactly as "Why this plan" reads it. Under 18 there is no guide: counts only.
  */
-export function setsAWeek(p: Pick<Programme, "days" | "name" | "daysPerWeek" | "deloadEvery" | "summary">, age: number | null | undefined, band?: [number, number] | null): SetsAWeek {
-  const totals = weightedSets(p.days.flatMap((d) => d.exercises.map((e) => ({ id: e.id, sets: e.sets }))));
-  const guide = youthRules(age) ? null : planReasoning(p, { age: age as number, band: band ?? null }).targetBand;
+export function setsAWeek(p: Pick<Programme, "days" | "name" | "daysPerWeek" | "deloadEvery" | "summary">, age: number | null | undefined, from: GuideSource = {}): SetsAWeek {
+  const totals = weightedSets(p.days.flatMap((d) => d.exercises.map((e) => ({ id: canonicalExerciseId(e.id, e.name), sets: e.sets }))));
+  const guide = isYouth(age ?? 0) ? null : planReasoning(p, { age: age as number, details: from.details ?? null, band: from.band ?? null }).targetBand;
   const rows = PLAN_MUSCLES.map((muscle): SetsRow => {
     const sets = Math.round(totals[muscle] * 2) / 2;
     const label = MUSCLE_LABEL[muscle];
+    const shown = formatNumber(sets, { maximumFractionDigits: 1 });
     const guided = guide !== null && PRIMARY_GROUPS.includes(muscle);
-    const spoken = guided ? t("planExtras:bars.spokenGuide", { label, sets: weeklySetsText(sets), low: guide[0], high: guide[1] }) : t("planExtras:bars.spoken", { label, sets: weeklySetsText(sets) });
-    return { muscle, label, sets, guided, spoken };
+    const words = { label, count: sets, sets: shown };
+    const spoken = guided ? t("planExtras:bars.spokenGuide", { ...words, low: guide[0], high: guide[1] }) : t("planExtras:bars.spoken", words);
+    return { muscle, label, sets, shown, guided, spoken };
   });
   const total = rows.reduce((n, r) => n + r.sets, 0);
-  const scale = Math.max(guide ? guide[1] : 0, ...rows.map((r) => r.sets), 1);
+  const top = Math.max(0, ...rows.map((r) => r.sets));
+  const scale = Math.max(guide ? Math.ceil(guide[1] * SCALE_ROOM) : COUNTS_SCALE, Math.ceil(top * SCALE_ROOM));
   return { rows, guide, scale, total };
 }

@@ -4,8 +4,8 @@ import { t } from "@/lib/i18n";
 // them to the editor behind FEATURES.planEditorExtras; the preview at fourcore://dev/plan-editor-extras draws them
 // with made-up plans.
 import type { CopyTarget, SetsAWeek } from "@4core/core/plan-editor-extras";
-import { formatNumber } from "@4core/core/i18n";
 import { CopyPlus } from "lucide-react-native";
+import { useEffect, useState } from "react";
 import { ScrollView, useWindowDimensions, View } from "react-native";
 import { useReduceMotion } from "@/lib/motion";
 import { Button, Card, duration, EASE_OUT_CSS, ListGroup, ListRow, radius, Sheet, space, Text, useColours } from "@/ui";
@@ -24,14 +24,21 @@ export function ExtrasHintView({ onDismiss }: { onDismiss: () => void }) {
   );
 }
 
-const fmt = (n: number) => formatNumber(n, { maximumFractionDigits: 1 });
+/** The track's height, and how far the guide's marks stand out above and below it, so they show whatever the fill. */
+const TRACK = 8;
+const MARK_OUT = 4;
 
-/** Sets a week for each muscle group, live as the plan changes. Under 18 it shows counts only. */
+/**
+ * Sets a week for each muscle group, live as the plan changes. Adults' bigger muscles carry two quiet marks for the
+ * coach's guide, drawn over the bar and standing out past it, so the guide shows however long the bar is; the scale
+ * runs past the guide's top, so a bar beyond it is plainly beyond it. Under 18 it shows counts only.
+ */
 export function SetsAWeekView({ data }: { data: SetsAWeek }) {
   const c = useColours();
   const still = useReduceMotion();
   const stacked = useWindowDimensions().fontScale >= 1.35;
   const { guide, scale } = data;
+  const at = (n: number) => `${Math.min(100, (n / scale) * 100)}%` as const;
   return (
     <Card style={{ gap: space.md, padding: space.lg }}>
       <View style={{ gap: space.xs }}>
@@ -47,29 +54,35 @@ export function SetsAWeekView({ data }: { data: SetsAWeek }) {
         <View style={{ gap: space.sm }}>
           {data.rows.map((r) => {
             const label = <Text variant="caption" numberOfLines={stacked ? undefined : 1} style={stacked ? { flex: 1 } : { width: 92 }} importantForAccessibility="no">{r.label}</Text>;
-            const count = <Text variant="data" importantForAccessibility="no" style={{ minWidth: 44, fontSize: 14, textAlign: "right" }}>{fmt(r.sets)}</Text>;
+            const count = <Text variant="data" importantForAccessibility="no" style={{ minWidth: 44, textAlign: "right" }}>{r.shown}</Text>;
             const bar = (
-              <View importantForAccessibility="no-hide-descendants" style={{ flex: stacked ? undefined : 1, height: 10, borderRadius: radius.pill, backgroundColor: c.track, overflow: "hidden" }}>
-                {r.guided && guide ? (
-                  <View style={{ position: "absolute", top: 0, bottom: 0, start: `${(guide[0] / scale) * 100}%`, width: `${((guide[1] - guide[0]) / scale) * 100}%`, backgroundColor: c.accentSoft, borderStartWidth: 1, borderEndWidth: 1, borderColor: c.borderStrong }} />
-                ) : null}
-                {/* The fill is out of flow with no children, so its width can change with no layout cost. */}
-                <Animated.View
-                  style={{
-                    position: "absolute",
-                    top: 0,
-                    bottom: 0,
-                    start: 0,
-                    width: `${Math.min(100, (r.sets / scale) * 100)}%`,
-                    borderRadius: radius.pill,
-                    backgroundColor: c.accentMark,
-                    ...(still ? null : { transitionProperty: "width", transitionDuration: duration.small, transitionTimingFunction: EASE_OUT_CSS }),
-                  }}
-                />
+              <View importantForAccessibility="no-hide-descendants" style={{ flex: stacked ? undefined : 1, height: TRACK + MARK_OUT * 2, justifyContent: "center" }}>
+                <View style={{ height: TRACK, borderRadius: radius.pill, backgroundColor: c.track, overflow: "hidden" }}>
+                  {/* The fill is out of flow with no children, so its width can change with no layout cost. */}
+                  <Animated.View
+                    style={{
+                      position: "absolute",
+                      top: 0,
+                      bottom: 0,
+                      start: 0,
+                      width: at(r.sets),
+                      borderRadius: radius.pill,
+                      backgroundColor: c.accentMark,
+                      ...(still ? null : { transitionProperty: "width", transitionDuration: duration.small, transitionTimingFunction: EASE_OUT_CSS }),
+                    }}
+                  />
+                </View>
+                {/* The guide: a mark at each end, in the muted text colour (3:1 and more on the card in light and dark),
+                    edged in the card colour so it stays apart from the fill it crosses. */}
+                {r.guided && guide
+                  ? guide.map((n, i) => (
+                      <View key={i} style={{ position: "absolute", top: 0, bottom: 0, start: at(n), width: 4, marginStart: -2, borderRadius: 2, backgroundColor: c.textMuted, borderWidth: 1, borderColor: c.surface }} />
+                    ))
+                  : null}
               </View>
             );
-            // One element per bar for VoiceOver: “Chest, 12 sets a week”, never a picture. At large text the name and
-            // count sit above a full-width bar, so no name is cut short and every bar is the same length.
+            // One element per bar for VoiceOver: “Chest, 1.5 sets a week”, the number on screen, never a picture. At
+            // large text the name and count sit above a full-width bar, so no name is cut short.
             return stacked ? (
               <View key={r.muscle} accessible accessibilityRole="text" accessibilityLabel={r.spoken} style={{ gap: space.xs }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
@@ -89,25 +102,28 @@ export function SetsAWeekView({ data }: { data: SetsAWeek }) {
         </View>
       )}
       {data.total === 0 ? null : (
-      <View style={{ gap: space.xs }}>
-        {guide ? <Text variant="caption" tone="muted">{t("planExtras:bars.guide", { low: guide[0], high: guide[1] })}</Text> : <Text variant="caption" tone="muted">{t("planExtras:bars.countsOnly")}</Text>}
-        <Text variant="caption" tone="muted">{t("planExtras:bars.half")}</Text>
-      </View>
+        <View style={{ gap: space.xs }}>
+          {guide ? <Text variant="caption" tone="muted">{t("planExtras:bars.guide", { low: guide[0], high: guide[1] })}</Text> : <Text variant="caption" tone="muted">{t("planExtras:bars.countsOnly")}</Text>}
+          <Text variant="caption" tone="muted">{t("planExtras:bars.half")}</Text>
+        </View>
       )}
     </Card>
   );
 }
 
-/** The button under a session. When it cannot be copied, the reason shows instead of a dead button. */
-export function CopyDayButtonView({ title, blocked, onPress }: { title: string; blocked: string | null; onPress: () => void }) {
+/**
+ * The button under a session. When it cannot be copied, the reason shows instead of a dead button. While the
+ * member's age is still loading it waits, with no reason, so an adult never sees the under-18 line.
+ */
+export function CopyDayButtonView({ session, blocked, waiting = false, onPress }: { session: string; blocked: string | null; waiting?: boolean; onPress: () => void }) {
   const c = useColours();
   return (
     <View style={{ gap: space.xs }}>
       <Button
         label={t("planExtras:copy.button")}
-        accessibilityLabel={t("planExtras:copy.buttonLabel", { title })}
+        accessibilityLabel={t("planExtras:copy.buttonLabel", { session })}
         variant="ghost"
-        disabled={blocked !== null}
+        disabled={waiting || blocked !== null}
         icon={<CopyPlus size={18} color={c.text} />}
         onPress={onPress}
       />
@@ -118,11 +134,13 @@ export function CopyDayButtonView({ title, blocked, onPress }: { title: string; 
 
 /**
  * Pick the day a session is copied to. A day that has a session says which one the copy would replace, and asks
- * before it does (in the sheet, so no alert has to wait for the sheet to close).
+ * before it does (in the sheet, so no alert has to wait for the sheet to close). Sessions are named by their day
+ * (sessionName), as coach plans call every session “Full body”. The sheet keeps the height of its taller view, so it
+ * does not jump between the day list and the question.
  */
-export function CopyDaySheetView({ visible, title, targets, confirming, onPick, onConfirm, onBack, onClose }: {
+export function CopyDaySheetView({ visible, session, targets, confirming, onPick, onConfirm, onBack, onClose }: {
   visible: boolean;
-  title: string;
+  session: string;
   targets: CopyTarget[];
   confirming: CopyTarget | null;
   onPick: (t: CopyTarget) => void;
@@ -130,30 +148,37 @@ export function CopyDaySheetView({ visible, title, targets, confirming, onPick, 
   onBack: () => void;
   onClose: () => void;
 }) {
-  if (confirming?.replaces) {
-    const vars = { title: confirming.replaces.title || t("screens:plan.edit.removeFallback"), day: confirming.name };
-    return (
-      <Sheet visible={visible} onClose={onClose} title={t("planExtras:copy.confirmTitle", vars)}>
-        <Text>{t("planExtras:copy.confirmBody", vars)}</Text>
-        <View style={{ gap: space.sm }}>
-          <Button label={t("planExtras:copy.replace")} variant="danger" onPress={() => onConfirm(confirming)} />
-          <Button label={t("planExtras:copy.keep", { title: vars.title })} variant="secondary" onPress={onBack} />
-        </View>
-      </Sheet>
-    );
-  }
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    if (!visible) setHeight(0);
+  }, [visible]);
+  const asking = confirming?.replaces ? confirming : null;
   return (
-    <Sheet visible={visible} onClose={onClose} title={t("planExtras:copy.title", { title })}>
-      <Text tone="muted">{t("planExtras:copy.body")}</Text>
-      {/* Six days at the largest text are taller than the sheet: the list scrolls, Close stays in view. No field here. */}
-      <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ flexGrow: 0 }}>
-        <ListGroup>
-          {targets.map((d) => (
-            <ListRow key={d.weekday} label={d.name} detail={d.replaces ? t("planExtras:copy.replaces", { title: d.replaces.title }) : t("planExtras:copy.restDay")} onPress={() => onPick(d)} />
-          ))}
-        </ListGroup>
-      </ScrollView>
-      <Button label={t("planExtras:copy.close")} variant="secondary" onPress={onClose} />
+    <Sheet visible={visible} onClose={onClose} title={asking?.replaces ? t("planExtras:copy.confirmTitle", { session: asking.replaces.name }) : t("planExtras:copy.title", { session })}>
+      <View onLayout={(e) => { const h = e.nativeEvent.layout.height; setHeight((was) => (h > was ? h : was)); }} style={{ minHeight: height, flexShrink: 1, gap: space.lg, justifyContent: "space-between" }}>
+        {asking ? (
+          <>
+            <Text>{t("planExtras:copy.confirmBody", { day: asking.name })}</Text>
+            <View style={{ gap: space.sm }}>
+              <Button label={t("planExtras:copy.replace")} variant="danger" onPress={() => onConfirm(asking)} />
+              <Button label={t("planExtras:copy.keep", { day: asking.name })} variant="secondary" onPress={onBack} />
+            </View>
+          </>
+        ) : (
+          <>
+            <Text tone="muted">{t("planExtras:copy.body")}</Text>
+            {/* Six days at the largest text are taller than the sheet: the list scrolls, Close stays in view. No field here. */}
+            <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ flexGrow: 0 }}>
+              <ListGroup>
+                {targets.map((d) => (
+                  <ListRow key={d.weekday} label={d.name} detail={d.replaces ? t("planExtras:copy.replaces", { session: d.replaces.name }) : t("planExtras:copy.restDay")} onPress={() => onPick(d)} />
+                ))}
+              </ListGroup>
+            </ScrollView>
+            <Button label={t("planExtras:copy.close")} variant="secondary" onPress={onClose} />
+          </>
+        )}
+      </View>
     </Sheet>
   );
 }

@@ -5,23 +5,32 @@ import { t } from "@/lib/i18n";
 // the member saves the plan, the way every other edit is.
 import { ageOn } from "@4core/core/game-replay";
 import { engineSetsBand } from "@4core/core/onboarding-flow";
-import { copyBlock, copyDay, copyTargets, setsAWeek, type CopyTarget } from "@4core/core/plan-editor-extras";
+import { copyBlock, copyDay, copyTargets, sessionName, setsAWeek, type CopyResult, type CopyTarget } from "@4core/core/plan-editor-extras";
 import type { Programme, ProgrammeDay } from "@4core/core/programmes";
+import type { PlanDetails } from "@4core/core/train";
 import { weekdaysInOrder } from "@4core/core/week-start";
-import { useMemo, useState } from "react";
+import { createRef, useEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from "react";
+import { useWindowDimensions, View } from "react-native";
 import { useActivePlan, useProfile } from "@/data/queries";
 import { FEATURES } from "@/lib/features";
 import { haptic } from "@/lib/haptics";
-import { updateDraft } from "@/lib/plan-draft";
+import { useReduceMotion } from "@/lib/motion";
+import { getDraft, updateDraft } from "@/lib/plan-draft";
 import { dismissPlanExtrasHint, usePlanExtrasHint } from "@/lib/plan-extras-hint";
 import { useWeekSetting } from "@/lib/prefs";
-import { useToast } from "@/ui";
+import { useToast, type KeyboardScrollRef } from "@/ui";
 import { CopyDayButtonView, CopyDaySheetView, ExtrasHintView, SetsAWeekView } from "./PlanEditorExtrasViews";
 
-/** The member's age, or 0 while it is not known (the rules then treat them as under 18). */
-function useAge(): number {
+/** The member's age once the profile has loaded, else null. An unknown birthday is 0 (the rules then treat them as under 18). */
+function useAge(): number | null {
   const profile = useProfile();
-  return ageOn(profile.data?.date_of_birth, Date.now());
+  return profile.data === undefined ? null : ageOn(profile.data?.date_of_birth, Date.now());
+}
+
+const editorScroll = createRef<KeyboardScrollRef>();
+/** The editor's scroll view, so a copy can be scrolled into view. Undefined with the flag off: no ref, as on main. */
+export function planExtrasScrollRef(): RefObject<KeyboardScrollRef | null> | undefined {
+  return FEATURES.planEditorExtras ? editorScroll : undefined;
 }
 
 export function PlanExtrasHint() {
@@ -42,9 +51,12 @@ export function PlanSetsBars({ programme }: { programme: Programme }) {
 function Bars({ programme }: { programme: Programme }) {
   const age = useAge();
   const active = useActivePlan();
-  const band = engineSetsBand(active.data?.plan.preferences ?? null, age);
-  const data = useMemo(() => setsAWeek(programme, age, band), [programme, age, band?.[0], band?.[1]]);
-  return <SetsAWeekView data={data} />;
+  // The guide as "Why this plan" reads it (why-plan.tsx): the setup answers' band, then the band saved with the plan.
+  const band = age === null ? null : engineSetsBand(active.data?.plan.preferences ?? null, age);
+  const details = (active.data?.plan.details ?? null) as PlanDetails | null;
+  const data = useMemo(() => (age === null ? null : setsAWeek(programme, age, { band, details })), [programme, age, band?.[0], band?.[1], details]);
+  // Nothing until the age is known, so an adult never sees the counts-only card turn into the guide.
+  return data ? <SetsAWeekView data={data} /> : null;
 }
 
 export function CopyDay({ programme, day }: { programme: Programme; day: ProgrammeDay }) {
@@ -52,30 +64,55 @@ export function CopyDay({ programme, day }: { programme: Programme; day: Program
   return <Copy programme={programme} day={day} />;
 }
 
+/**
+ * Copies a session on the draft as it is now, so nothing changed since the sheet opened is lost. A copy that is
+ * refused leaves the draft alone, not even marked as changed.
+ */
+export function placeCopy(dayId: string, weekday: number, age: number): CopyResult | null {
+  const draft = getDraft();
+  if (!draft) return null;
+  const r = copyDay(draft.programme, dayId, weekday, age);
+  if (r.ok) updateDraft(() => r.programme);
+  return r;
+}
+
+// The session a copy just made: its card scrolls into view when it first draws.
+let justCopied: string | null = null;
+
 function Copy({ programme, day }: { programme: Programme; day: ProgrammeDay }) {
   const age = useAge();
   const toast = useToast();
+  const still = useReduceMotion();
+  const { height } = useWindowDimensions();
   const { weekStart } = useWeekSetting();
+  const anchor = useRef<ComponentRef<typeof View>>(null);
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState<CopyTarget | null>(null);
-  const blocked = copyBlock(programme, day.id, age);
+  // Until the age is known the copy waits, with no reason shown: an adult never sees the under-18 line.
+  const blocked = age === null ? null : copyBlock(programme, day.id, age);
+  const session = sessionName(programme, day.id);
   const targets = useMemo(() => copyTargets(programme, day.id, weekdaysInOrder(weekStart)), [programme, day.id, weekStart]);
 
+  useEffect(() => {
+    if (justCopied !== day.id) return;
+    justCopied = null;
+    const scroll = editorScroll.current;
+    const content = scroll?.getInnerViewRef?.();
+    if (!scroll || !content) return;
+    // The new card's last row (this button) comes up to two thirds of the screen, with the session above it.
+    requestAnimationFrame(() => anchor.current?.measureLayout(content, (_x, y, _w, h) => scroll.scrollTo({ y: Math.max(0, y + h - height * 0.66), animated: !still })));
+  }, [day.id]);
+
   const place = (target: CopyTarget) => {
-    // Worked out on the draft as it is now, so nothing changed since the sheet opened is lost.
-    let result: ReturnType<typeof copyDay> | null = null;
-    updateDraft((p) => {
-      const r = copyDay(p, day.id, target.weekday, age);
-      result = r;
-      return r.ok ? r.programme : p;
-    });
-    const r = result as ReturnType<typeof copyDay> | null;
+    if (age === null) return;
+    const r = placeCopy(day.id, target.weekday, age);
     if (!r) return;
     if (!r.ok) {
       haptic.warning();
       toast(r.reason, "error");
       return;
     }
+    justCopied = r.copyId;
     haptic.success();
     dismissPlanExtrasHint();
     toast(t("planExtras:copy.done", { day: target.name }));
@@ -98,9 +135,9 @@ function Copy({ programme, day }: { programme: Programme; day: ProgrammeDay }) {
   // An empty session has nothing to copy: no button until it has an exercise (Add exercise sits just above).
   if (day.exercises.length === 0) return null;
   return (
-    <>
-      <CopyDayButtonView title={day.title} blocked={blocked} onPress={() => setOpen(true)} />
-      <CopyDaySheetView visible={open} title={day.title} targets={targets} confirming={confirming} onPick={pick} onConfirm={confirm} onBack={() => setConfirming(null)} onClose={close} />
-    </>
+    <View ref={anchor} collapsable={false}>
+      <CopyDayButtonView session={session} blocked={blocked} waiting={age === null} onPress={() => setOpen(true)} />
+      <CopyDaySheetView visible={open} session={session} targets={targets} confirming={confirming} onPick={pick} onConfirm={confirm} onBack={() => setConfirming(null)} onClose={close} />
+    </View>
   );
 }

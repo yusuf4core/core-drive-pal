@@ -16,17 +16,36 @@ const read = (name: string) => () => {
 };
 const nothing = () => null;
 
+// The real hint store, imported before anything stands in for it, with the phone's storage watched: importing it
+// (which the editor does, with the flag off) must not read the phone.
+const storage: string[] = [];
+mock.module("@react-native-async-storage/async-storage", () => ({
+  default: { getItem: async () => (storage.push("getItem"), null), setItem: async () => (storage.push("setItem"), undefined) },
+}));
+const realHint = await import("../src/lib/plan-extras-hint");
+
 mock.module("@/lib/features", () => ({ FEATURES: flags }));
 mock.module("@/data/queries", () => ({ useProfile: read("profile"), useActivePlan: read("plan") }));
 mock.module("@/lib/prefs", () => ({ useWeekSetting: () => (reads.push("week"), { weekStart: "monday", weekStartSince: null }) }));
 mock.module("@/lib/plan-extras-hint", () => ({ usePlanExtrasHint: () => (reads.push("hint"), true), dismissPlanExtrasHint: nothing }));
-mock.module("@/lib/plan-draft", () => ({ updateDraft: () => reads.push("draft") }));
+const draftNow: { current: { kind: "plan"; programme: ReturnType<typeof blankPlan>; dirty: boolean } | null } = { current: null };
+const updates: string[] = [];
+mock.module("@/lib/plan-draft", () => ({
+  getDraft: () => draftNow.current,
+  updateDraft: (change: (p: ReturnType<typeof blankPlan>) => ReturnType<typeof blankPlan>) => {
+    reads.push("draft");
+    updates.push("update");
+    if (draftNow.current) draftNow.current = { ...draftNow.current, programme: change(draftNow.current.programme), dirty: true };
+  },
+}));
+mock.module("@/lib/motion", () => ({ useReduceMotion: () => (reads.push("motion"), false) }));
+mock.module("react-native", () => ({ View: "View", useWindowDimensions: () => (reads.push("window"), { height: 800, width: 400, fontScale: 1 }) }));
 mock.module("@/lib/haptics", () => ({ haptic: { success: nothing, warning: nothing } }));
 mock.module("@/ui", () => ({ useToast: () => nothing }));
 mock.module("./PlanEditorExtrasViews", () => ({ CopyDayButtonView: nothing, CopyDaySheetView: nothing, ExtrasHintView: nothing, SetsAWeekView: nothing }));
 mock.module("@/components/train/PlanEditorExtrasViews", () => ({ CopyDayButtonView: nothing, CopyDaySheetView: nothing, ExtrasHintView: nothing, SetsAWeekView: nothing }));
 
-const { CopyDay, PlanExtrasHint, PlanSetsBars } = await import("../src/components/train/PlanEditorExtras");
+const { CopyDay, PlanExtrasHint, PlanSetsBars, placeCopy, planExtrasScrollRef } = await import("../src/components/train/PlanEditorExtras");
 const plan = blankPlan("p");
 const day = plan.days[0]!;
 
@@ -41,7 +60,13 @@ describe("with the flag off, the plan editor is main's", () => {
     expect(PlanExtrasHint()).toBe(null);
     expect(PlanSetsBars({ programme: plan })).toBe(null);
     expect(CopyDay({ programme: plan, day })).toBe(null);
+    expect(planExtrasScrollRef()).toBe(undefined);
     expect(reads).toEqual([]);
+  });
+
+  test("the hint store does not read the phone when it is imported, only when the hint is used", () => {
+    expect(typeof realHint.usePlanExtrasHint).toBe("function");
+    expect(storage).toEqual([]);
   });
 
   test("with the flag on, each draws (so the test above tests something)", () => {
@@ -49,13 +74,51 @@ describe("with the flag off, the plan editor is main's", () => {
     expect(PlanExtrasHint()).not.toBe(null);
     expect(PlanSetsBars({ programme: plan })).not.toBe(null);
     expect(CopyDay({ programme: plan, day })).not.toBe(null);
+    expect(planExtrasScrollRef()).toBeDefined();
     flags.planEditorExtras = false;
   });
 });
 
+describe("a copy changes the draft only when it is made", () => {
+  test("a refused copy leaves the draft as it was, not marked as changed", () => {
+    const p = blankPlan("d");
+    draftNow.current = { kind: "plan", programme: p, dirty: false };
+    updates.length = 0;
+    // Monday onto Monday, and an empty session: both refused.
+    expect(placeCopy(p.days[0]!.id, 1, 30)?.ok).toBe(false);
+    expect(updates).toEqual([]);
+    expect(draftNow.current.dirty).toBe(false);
+    expect(draftNow.current.programme).toBe(p);
+  });
+
+  test("a copy that is made goes on the draft once", async () => {
+    const { addPlanExercise } = await import("@4core/core/plan-editor");
+    const { exerciseById } = await import("@4core/core/exercises");
+    const p = addPlanExercise(blankPlan("d"), "d-d1", exerciseById("bench-press")!);
+    draftNow.current = { kind: "plan", programme: p, dirty: false };
+    updates.length = 0;
+    const r = placeCopy("d-d1", 2, 30);
+    expect(r?.ok).toBe(true);
+    expect(updates).toEqual(["update"]);
+    expect(draftNow.current.programme.days.length).toBe(4);
+    draftNow.current = null;
+    expect(placeCopy("d-d1", 2, 30)).toBe(null);
+  });
+});
+
+test("the editor's warnings are main's, each sentence once and so keyed safely", () => {
+  const editor = src("app/plan/edit.tsx");
+  // The one change to the warnings: a sentence repeated (a session copied onto two days in a row) shows once.
+  expect(editor).toContain("const warnings = useMemo(() => (prog ? [...new Set(planWarnings(prog))] : []), [prog]);");
+  expect(editor).toContain("{warnings.map((w) => <Text key={w}>{w}</Text>)}");
+  expect([...new Set(["a", "b", "a", "c", "b"])]).toEqual(["a", "b", "c"]);
+});
+
 test("the editor reaches the extras only through the flagged pieces, once each", () => {
   const editor = src("app/plan/edit.tsx");
-  expect(editor).toContain('import { CopyDay, PlanExtrasHint, PlanSetsBars } from "@/components/train/PlanEditorExtras";');
+  expect(editor).toContain('import { CopyDay, PlanExtrasHint, PlanSetsBars, planExtrasScrollRef } from "@/components/train/PlanEditorExtras";');
+  expect(editor.match(/planExtrasScrollRef\(\)/g)?.length).toBe(1);
+  expect(editor).toContain("<KeyboardScroll ref={planExtrasScrollRef()} scrollEnabled={scroll}");
   expect(editor.match(/<PlanExtrasHint \/>/g)?.length).toBe(1);
   expect(editor.match(/<PlanSetsBars /g)?.length).toBe(1);
   expect(editor.match(/<CopyDay /g)?.length).toBe(1);

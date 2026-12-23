@@ -1,6 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import { copyBlock, copyDay, copyTargets, setsAWeek, weekdayOfDay, youthRules } from "../src/plan-editor-extras.ts";
-import { addPlanExercise, blankPlan, finalisePlan, planErrors, setDayWeekday, updatePlanExercise } from "../src/plan-editor.ts";
+import { COUNTS_SCALE, copyBlock, copyDay, copyTargets, sessionName, setsAWeek, weekdayOfDay } from "../src/plan-editor-extras.ts";
+import { addPlanExercise, blankPlan, finalisePlan, planErrors, planWarnings, removeDay, renameDay, setDayWeekday, updatePlanExercise } from "../src/plan-editor.ts";
+import { buildEnginePlan, defaultPlanAnswers, strengthBand } from "../src/plan-engine.ts";
+import { planReasoning } from "../src/train.ts";
 import { exerciseById } from "../src/exercises.ts";
 import { estimateSessionMinutes, weightedSets } from "../src/training-plan.ts";
 import { weeklySetsByMuscle } from "../src/advanced-training.ts";
@@ -31,15 +33,35 @@ function longPlan() {
   return p;
 }
 
-describe("youth rules", () => {
-  it("apply under 18 and when the age is not known", () => {
-    expect(youthRules(15)).toBe(true);
-    expect(youthRules(17)).toBe(true);
-    expect(youthRules(0)).toBe(true);
-    expect(youthRules(null)).toBe(true);
-    expect(youthRules(undefined)).toBe(true);
-    expect(youthRules(18)).toBe(false);
-    expect(youthRules(40)).toBe(false);
+/** A coach-built plan, as a beginner gets it: three sessions, every one called “Full body”, guide 8 to 10. */
+function coachPlan(age = 30) {
+  return buildEnginePlan({ ...defaultPlanAnswers(), age }, { today: "2026-12-21" }).programme;
+}
+
+describe("naming a session", () => {
+  it("names it by its day when sessions share a name, as coach plans do", () => {
+    const p = coachPlan();
+    expect(new Set(p.days.map((d) => d.title)).size).toBe(1);
+    expect(sessionName(p, p.days[0].id)).toBe("Monday’s session");
+    const targets = copyTargets(p, p.days[0].id);
+    expect(targets.find((t) => t.weekday === 3).replaces.name).toBe("Wednesday’s session");
+  });
+
+  it("adds the title only when it tells sessions apart", () => {
+    let p = plan();
+    expect(sessionName(p, p.days[0].id)).toBe(`Monday’s session (${p.days[0].title})`);
+    p = renameDay(p, p.days[1].id, p.days[0].title);
+    expect(sessionName(p, p.days[0].id)).toBe("Monday’s session");
+    p = renameDay(p, p.days[2].id, " ");
+    expect(sessionName(p, p.days[2].id)).toBe("Friday’s session");
+    p = renameDay(p, p.days[2].id, "Friday");
+    expect(sessionName(p, p.days[2].id)).toBe("Friday’s session");
+    expect(sessionName(p, "gone")).toBe("");
+  });
+
+  it("the under-18 reason names the session by its day", () => {
+    const p = longPlan();
+    expect(copyBlock(p, p.days[0].id, 16)).toBe(`Under 18, sessions stop at 60 minutes. Make Monday’s session (${p.days[0].title}) shorter before you copy it.`);
   });
 });
 
@@ -49,7 +71,7 @@ describe("copy a session to another day", () => {
     const mon = p.days[0];
     const targets = copyTargets(p, mon.id, [7, 1, 2, 3, 4, 5, 6]);
     expect(targets.map((t) => t.weekday)).toEqual([7, 2, 3, 4, 5, 6]);
-    expect(targets.find((t) => t.weekday === 3).replaces).toEqual({ id: p.days[1].id, title: p.days[1].title });
+    expect(targets.find((t) => t.weekday === 3).replaces).toEqual({ id: p.days[1].id, title: p.days[1].title, name: `Wednesday’s session (${p.days[1].title})` });
     expect(targets.find((t) => t.weekday === 4).replaces).toBe(null);
     expect(targets[0].name).toBe("Sunday");
     expect(copyTargets(p, "missing")).toEqual([]);
@@ -104,6 +126,15 @@ describe("copy a session to another day", () => {
     const ids = r2.programme.days.map((d) => d.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(r2.programme.days.length).toBe(5);
+    // Remove the first session: three are left (-d2, -d3, -d4), so the next free number by count is 4, which is taken.
+    let q = plan();
+    q = copyDay(q, q.days[0].id, 2, 30).programme;
+    expect(q.days.map((d) => d.id).sort()).toEqual(["p1-d1", "p1-d2", "p1-d3", "p1-d4"]);
+    q = removeDay(q, "p1-d1");
+    const r3 = copyDay(q, "p1-d2", 4, 30);
+    expect(r3.copyId).not.toBe("p1-d4");
+    const after = r3.programme.days.map((d) => d.id);
+    expect(new Set(after).size).toBe(after.length);
   });
 
   it("can fill all seven days and no more", () => {
@@ -140,6 +171,16 @@ describe("copy a session to another day", () => {
     expect(copyDay(p, mon.id, 2, 18).ok).toBe(true);
     // A short session copies at any age.
     expect(copyDay(plan(), plan().days[0].id, 2, 16).ok).toBe(true);
+  });
+
+  it("copied onto two days in a row, the editor's back-to-back sentence comes more than once (it shows each once)", () => {
+    const p = coachPlan();
+    const wed = p.days[1];
+    let q = copyDay(p, wed.id, 4, 30).programme;
+    q = copyDay(q, wed.id, 5, 30).programme;
+    const w = planWarnings(q);
+    expect(w.length).toBe(3);
+    expect(new Set(w).size).toBe(1);
   });
 
   it("saves the way the editor saves: finalisePlan works the copy's time and load out", () => {
@@ -180,14 +221,60 @@ describe("sets a week", () => {
     expect(setsAWeek(copied, 30).rows.find((r) => r.muscle === "chest").sets).toBe(before * 2);
   });
 
+  it("counts an old, merged exercise id the way Advanced mode does", () => {
+    let p = blankPlan("old");
+    const day = p.days[0];
+    p = { ...p, days: p.days.map((d) => (d.id === day.id ? { ...d, exercises: [{ ...ex("lat-pulldown"), id: "cable-lat-pulldown", name: "Cable lat pulldown", sets: 3 }] } : d)) };
+    const s = setsAWeek(p, 30);
+    expect(s.rows.find((r) => r.muscle === "back").sets).toBe(3);
+    expect(s.rows.find((r) => r.muscle === "biceps").sets).toBe(1.5);
+    expect(s.total).toBeGreaterThan(0);
+    for (const w of weeklySetsByMuscle(p)) expect(s.rows.find((r) => r.muscle === w.muscle).sets).toBe(w.sets);
+  });
+
   it("adults see the coach's guide on the bigger groups only; the plan's own band wins", () => {
     const s = setsAWeek(plan(), 30);
     expect(s.guide).toEqual([12, 24]);
     expect(s.rows.filter((r) => r.guided).map((r) => r.muscle)).toEqual(["chest", "back", "shoulders", "quads", "hamstrings", "glutes"]);
-    expect(s.scale).toBeGreaterThanOrEqual(24);
-    expect(setsAWeek(plan(), 30, [10, 20]).guide).toEqual([10, 20]);
+    expect(setsAWeek(plan(), 30, { band: [10, 20] }).guide).toEqual([10, 20]);
     expect(s.rows.find((r) => r.muscle === "chest").spoken).toBe("Chest, 3 sets a week. Guide 12 to 24.");
     expect(s.rows.find((r) => r.muscle === "biceps").spoken).not.toContain("Guide");
+  });
+
+  it("reads the guide exactly as “Why this plan” does, the band saved with the plan included", () => {
+    const p = coachPlan();
+    const saved = { targetBand: [8, 10] };
+    // Nothing from the setup answers: the saved band.
+    expect(setsAWeek(p, 30, { band: null, details: saved }).guide).toEqual([8, 10]);
+    // The setup answers' band comes first, as in why-plan.tsx.
+    expect(setsAWeek(p, 30, { band: [10, 14], details: saved }).guide).toEqual([10, 14]);
+    for (const from of [{}, { band: null, details: saved }, { band: [10, 14], details: saved }, { band: strengthBand("build", "beginner", 30), details: null }]) {
+      expect(setsAWeek(p, 30, from).guide).toEqual(planReasoning(p, { age: 30, details: from.details ?? null, band: from.band ?? null }).targetBand);
+    }
+  });
+
+  it("the scale always runs past the top of the guide and past the biggest bar", () => {
+    const p = coachPlan();
+    const s = setsAWeek(p, 30, { band: [8, 10] });
+    expect(s.scale).toBeGreaterThan(10);
+    expect(s.rows.every((r) => r.sets < s.scale)).toBe(true);
+    // Copied onto two more days: well past the guide, still short of a full bar.
+    let more = copyDay(p, p.days[0].id, 2, 30).programme;
+    more = copyDay(more, p.days[0].id, 4, 30).programme;
+    const m = setsAWeek(more, 30, { band: [8, 10] });
+    expect(Math.max(...m.rows.map((r) => r.sets))).toBeGreaterThan(10);
+    expect(m.rows.every((r) => r.sets < m.scale)).toBe(true);
+  });
+
+  it("counts only: a fixed scale, so the biggest muscle never fills its bar", () => {
+    const p = coachPlan(16);
+    const s = setsAWeek(p, 16);
+    expect(s.scale).toBe(COUNTS_SCALE);
+    expect(s.rows.every((r) => r.sets < s.scale)).toBe(true);
+    let big = p;
+    for (let i = 0; i < 4; i++) big = updatePlanExercise(big, big.days[0].id, 0, { sets: 10 });
+    const b = setsAWeek(big, 16);
+    expect(b.rows.every((r) => r.sets < b.scale)).toBe(true);
   });
 
   it("under 18 or with no age: counts only, no guide, no target anywhere", () => {
@@ -199,10 +286,19 @@ describe("sets a week", () => {
     }
   });
 
-  it("reads as words for a screen reader", () => {
-    const rows = setsAWeek(plan(), 16).rows;
-    expect(rows.find((r) => r.muscle === "chest").spoken).toBe("Chest, 3 sets a week");
+  it("reads as words for a screen reader, with the number on screen", () => {
+    let p = plan();
+    p = updatePlanExercise(p, p.days[0].id, 0, { sets: 1 });
+    const rows = setsAWeek(p, 16).rows;
+    expect(rows.find((r) => r.muscle === "chest").spoken).toBe("Chest, 1 set a week");
     expect(rows.find((r) => r.muscle === "calves").spoken).toBe("Calves, 0 sets a week");
+    const shoulders = rows.find((r) => r.muscle === "shoulders");
+    expect(shoulders.shown).toBe("0.5");
+    expect(shoulders.spoken).toBe("Shoulders, 0.5 sets a week");
+    const triceps = setsAWeek(plan(), 30).rows.find((r) => r.muscle === "triceps");
+    expect(triceps.shown).toBe("1.5");
+    expect(triceps.spoken).toBe("Triceps, 1.5 sets a week");
+    for (const r of setsAWeek(coachPlan(), 30, { band: [8, 10] }).rows) expect(r.spoken).toContain(` ${r.shown} set`);
   });
 
   it("an empty plan has nothing to count", () => {
