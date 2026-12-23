@@ -143,10 +143,23 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ["@sentry/react-native", { ...(sentryUpload ? { organization: sentryOrg, project: sentryProject } : {}), disableAutoUpload: !sentryUpload }],
     // Plays the celebration sound. It never records.
     ["expo-audio", { microphonePermission: "4Core uses the microphone when you tap Speak, so you can talk to your coach or say what you ate.", recordAudioAndroid: false, enableBackgroundPlayback: false, enableBackgroundRecording: false }],
-    // Live Activities on iPhone: the rest timer and runs in progress, on the lock screen and in the Dynamic Island
-    // (src/widgets, lib/outside-app.ts). Android shows an ongoing notification instead (modules/session-notification).
-    // The App Group is the one the widget extension shares with the app; device builds need it on the App ID.
-    ["expo-widgets", { bundleIdentifier: "com.fourcorenutrition.app.widgets", groupIdentifier: "group.com.fourcorenutrition.app", frequentUpdates: true }],
+    // Home-screen widgets, and the Live Activities for rest and runs (src/widgets, lib/outside-app.ts; Android shows an
+    // ongoing notification instead, modules/session-notification). Home-screen widgets: today's 4 Cores and the streak, nothing else (src/widgets/TodayCores.tsx, lib/home-widget.ts).
+    // iPhone small and medium, through the App Group, which device builds need on the App ID. Android has no widget
+    // sizes, so it gets two: 4 x 2 and 2 x 2 (TodayCoresAndroid.tsx).
+    [
+      "expo-widgets",
+      {
+        bundleIdentifier: "com.fourcorenutrition.app.widgets",
+        groupIdentifier: "group.com.fourcorenutrition.app",
+        frequentUpdates: true,
+        enableAndroid: true,
+        widgets: [
+          { name: "TodayCores", displayName: "4 Cores", description: "Today’s 4 Cores and your streak.", ios: { supportedFamilies: ["systemSmall", "systemMedium"] }, android: { targetCellWidth: 4, targetCellHeight: 2, minWidth: 250, minHeight: 110, resizeMode: "none" } },
+          { name: "TodayCoresSmall", displayName: "4 Cores", description: "Today’s 4 Cores and your streak.", ios: null, android: { targetCellWidth: 2, targetCellHeight: 2, minWidth: 110, minHeight: 110, resizeMode: "none" } },
+        ],
+      },
+    ],
     [
       "expo-splash-screen",
       {

@@ -18,6 +18,8 @@ import { Celebrations } from "@/components/celebrate/Celebrations";
 import { PlayFair } from "@/components/PlayFair";
 import { GoalPlanSync } from "@/components/train/GoalPlanSync";
 import { LiveWorkoutSync } from "@/components/LiveWorkoutSync";
+import { HomeWidgetSync } from "@/components/HomeWidgetSync";
+import { clearHomeWidget } from "@/lib/home-widget";
 // Also defines the background location task, which must exist before the OS delivers any fix.
 import { GpsSessionSync } from "@/components/GpsSessionSync";
 import { PhotoReminderSync } from "@/components/PhotoReminderSync";
@@ -87,6 +89,10 @@ function RootStack() {
   const onboarding = useOnboarding();
   const segments = useSegments();
   const signedIn = session !== null;
+  // The home-screen widget keeps nothing from an account once it is signed out.
+  useEffect(() => {
+    if (!loading && !signedIn) clearHomeWidget();
+  }, [loading, signedIn]);
   // A Google or Apple account with no profile yet (new from Sign in, or the app closed part way) stays signed in and
   // finishes it in onboarding: the "profile" step. Onboarding deletes it for an under 16 or if they stop.
   const noProfile = signedIn && profile.error instanceof NoProfileError;
@@ -331,6 +337,7 @@ function RootStack() {
         <Stack.Screen name="post/[id]" />
       </Stack>
       {step === "home" && uid ? <LiveWorkoutSync uid={uid} /> : null}
+      {step === "home" && uid ? <HomeWidgetSync /> : null}
       {step === "home" && uid ? <GoalPlanSync /> : null}
       {step === "home" && uid ? <GpsSessionSync uid={uid} /> : null}
       {step === "home" && uid ? <TimeZoneSync uid={uid} /> : null}

@@ -33,6 +33,14 @@ To check:
    App Group `group.com.fourcorenutrition.app` must be on the App ID and the widget extension
    `com.fourcorenutrition.app.widgets`. `eas build -p ios` offers to set both up when it signs in to Apple.
 
+## Home-screen widgets (branch `claude/home-widgets`)
+
+1. **Android: check on your phone** with the preview build linked in the pull request. Touch and hold the home screen,
+   Widgets, 4Core: there is a 4 x 2 and a 2 x 2. Both show today's 4 Cores and the streak, follow light and dark, and
+   open Today when tapped. Log a glass of water: Hydration moves.
+2. **iPhone, once the Apple account is approved**: a device build needs the App Group `group.com.fourcorenutrition.app`
+   on the App ID and the widget extension `com.fourcorenutrition.app.widgets` (the Live Activities in #86 use the same extension once merged).
+
 ## A separate Supabase test project (before the friends beta)
 
 The live test suites (`test:rls`, `test:functions`, `test:push`, `test:squad` and the rest) make and delete their own
