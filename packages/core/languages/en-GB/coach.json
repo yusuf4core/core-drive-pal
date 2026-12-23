@@ -145,7 +145,7 @@
     "check": "Check portions and save",
     "nothingMatched": "Nothing matched. Try other words, or search.",
     "saveWorkout": "Save workout",
-    "workoutSaved": "Workout saved",
+    "workoutSaved": "Workout logged",
     "setsReps": "{{sets}} × {{reps}} at {{weight}}",
     "setsRepsBodyweight": "{{sets}} × {{reps}}",
     "minutes_one": "{{count}} minute",

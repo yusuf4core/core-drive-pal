@@ -8,6 +8,7 @@ import { DESCRIBE_MAX, usesLeftText } from "@4core/core/coach";
 import { localDateKey } from "@4core/core/data";
 import { draftNutrients, portionLabel, slotForHour } from "@4core/core/fuel";
 import type { MealType } from "@4core/core/log";
+import type { WorkoutEntry } from "@4core/core/programmes";
 import { planWeek } from "@4core/core/train";
 import type { DescribedWorkout } from "@4core/api";
 import { memberMessage } from "@4core/api";
@@ -23,6 +24,7 @@ import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
 import { useDescribe, usePhotoLog } from "@/data/coach";
 import { useActivePlan, useProfile } from "@/data/queries";
 import { useTrainActions } from "@/data/train";
+import { useLoggedWorkoutToast } from "@/data/undo-workout";
 import { trackPrompt } from "@/lib/analytics";
 import { haptic } from "@/lib/haptics";
 import { t } from "@/lib/i18n";
@@ -201,7 +203,7 @@ function FoodResults({ title, subtitle, items, meal, source, onAgain }: { title:
 function WorkoutResults({ title, subtitle, items, note, onAgain }: { title: string; subtitle: string; items: WorkoutItem[]; note: string | null; onAgain: () => void }) {
   const c = useColours();
   const fmt = useFormat();
-  const toast = useToast();
+  const logged = useLoggedWorkoutToast();
   const plan = useActivePlan();
   const profile = useProfile();
   const { finish } = useTrainActions();
@@ -214,15 +216,21 @@ function WorkoutResults({ title, subtitle, items, note, onAgain }: { title: stri
     const date = localDateKey();
     const week = plan.data ? planWeek(plan.data.plan.created_at) : 1;
     const strength = describedStrengthEntry(matched as never, { id: randomUUID(), date, now, week });
-    if (strength) finish(strength, { planId: null, planSessionId: null });
+    const saved: WorkoutEntry[] = [];
+    if (strength) {
+      finish(strength, { planId: null, planSessionId: null });
+      saved.push(strength);
+    }
     const weightKg = profile.data?.weight_kg ? Number(profile.data.weight_kg) : null;
     const sex = profile.data?.sex === "female" ? "female" : "male";
     for (const a of matched) {
       if (a.kind !== "activity" || !a.activity) continue;
-      finish(activityEntry({ id: randomUUID(), activityId: a.activity.id, minutes: a.minutes, effort: a.effort, distanceKm: a.distanceKm, kcal: activityKcal(a.activity.id, a.effort, a.minutes, weightKg, sex), date, now, programme: null, day: null, targetShare: null, week }), { planId: null, planSessionId: null });
+      const entry = activityEntry({ id: randomUUID(), activityId: a.activity.id, minutes: a.minutes, effort: a.effort, distanceKm: a.distanceKm, kcal: activityKcal(a.activity.id, a.effort, a.minutes, weightKg, sex), date, now, programme: null, day: null, targetShare: null, week });
+      finish(entry, { planId: null, planSessionId: null });
+      saved.push(entry);
     }
     haptic.success();
-    toast(t("coach:describe.workoutSaved"));
+    logged(t("coach:describe.workoutSaved"), saved);
     router.dismissAll();
   };
 

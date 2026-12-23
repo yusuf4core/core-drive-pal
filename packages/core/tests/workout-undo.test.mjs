@@ -1,0 +1,82 @@
+import { describe, expect, test } from "vitest";
+import { JAKE_PROFILE } from "../src/goals.ts";
+import { replayGame } from "../src/game-replay.ts";
+import { offersWorkoutUndo, withoutWorkout } from "../src/workout-undo.ts";
+
+const LONDON = [{ from: 0, zone: "Europe/London" }];
+const at = (date, time) => Date.parse(`${date}T${time}:00Z`);
+const base = { profile: JAKE_PROFILE, age: 32, foods: [], water: [], zones: LONDON };
+const walk = (id, date) => ({ id, date, prs: 0, volumeKg: 0, recordedAt: at(date, "18:00") });
+
+describe("which workouts offer Undo", () => {
+  test("only one nothing else points at", () => {
+    const plain = { feedback: false, shared: false, imported: false, together: false };
+    expect(offersWorkoutUndo(plain)).toBe(true);
+    for (const k of ["feedback", "shared", "imported", "together"]) expect(offersWorkoutUndo({ ...plain, [k]: true })).toBe(false);
+  });
+});
+
+describe("an undone workout leaves every cached list at once", () => {
+  const a = { id: "a" };
+  const b = { id: "b" };
+  test("a plain list", () => {
+    expect(withoutWorkout([a, b], "a")).toEqual([b]);
+    const list = [a, b];
+    expect(withoutWorkout(list, "c")).toBe(list);
+  });
+  test("{ workouts } and pages of it (Train history in pages)", () => {
+    expect(withoutWorkout({ workouts: [a, b], total: 2 }, "b")).toEqual({ workouts: [a], total: 2 });
+    const paged = { pages: [{ workouts: [a] }, { workouts: [b] }], pageParams: [null, "x"] };
+    expect(withoutWorkout(paged, "b")).toEqual({ pages: [{ workouts: [a] }, { workouts: [] }], pageParams: [null, "x"] });
+    expect(withoutWorkout(paged, "z")).toBe(paged);
+  });
+  test("anything else is left alone", () => {
+    expect(withoutWorkout(undefined, "a")).toBeUndefined();
+    expect(withoutWorkout(null, "a")).toBeNull();
+    const other = { xp: 5 };
+    expect(withoutWorkout(other, "a")).toBe(other);
+  });
+});
+
+describe("what game-sync does when a logged workout is undone (replayGame)", () => {
+  const DAY = "2026-12-22";
+  const now = at(DAY, "18:01");
+
+  test("a first walk, logged then undone: its XP, the day it kept and its league points go; the first-workout badge stays", () => {
+    const logged = replayGame({ ...base, workouts: [walk("w", DAY)], nowMs: now });
+    expect(logged.xp).toBeGreaterThan(0);
+    expect(logged.streakDays).toBe(1);
+    expect(logged.weeklyXp).toBe(logged.xp);
+    expect(logged.badges).toContain("strength-first");
+    // game-sync passes the saved events and badges back in, as it does after any delete.
+    const undone = replayGame({ ...base, workouts: [], nowMs: now, settled: logged.ledger, heldBadges: logged.badges, heldLevel: logged.level });
+    expect(undone.xp).toBe(0);
+    expect(undone.weeklyXp).toBe(0);
+    expect(undone.streakDays).toBe(0);
+    expect(undone.streakLastSecuredOn).toBeNull();
+    expect(undone.ledger).toEqual([]);
+    expect(undone.badges).toContain("strength-first");
+    // The day no longer counts a workout, for challenges and 1v1s worked out from it.
+    expect(logged.days[DAY].workouts).toBe(1);
+    expect(undone.days[DAY]?.workouts ?? 0).toBe(0);
+  });
+
+  test("a day already kept by food stays kept when a workout on it is undone", () => {
+    const foods = [{ id: "f", date: DAY, meal: "lunch", kind: "food", protein: 30, qty: 1, recordedAt: at(DAY, "12:00") }];
+    const logged = replayGame({ ...base, foods, workouts: [walk("w", DAY)], nowMs: now });
+    const undone = replayGame({ ...base, foods, workouts: [], nowMs: now, settled: logged.ledger, heldBadges: logged.badges, heldLevel: logged.level });
+    expect(undone.streakDays).toBe(1);
+    expect(undone.ledger.some((e) => e.type === "workout_finished")).toBe(false);
+    expect(undone.xp).toBeLessThan(logged.xp);
+  });
+
+  test("ten log-then-undo rounds earn nothing", () => {
+    let snap = replayGame({ ...base, workouts: [], nowMs: now });
+    for (let i = 0; i < 10; i += 1) {
+      const logged = replayGame({ ...base, workouts: [walk(`w${i}`, DAY)], nowMs: now, settled: snap.ledger, heldBadges: snap.badges, heldLevel: snap.level });
+      snap = replayGame({ ...base, workouts: [], nowMs: now, settled: logged.ledger, heldBadges: logged.badges, heldLevel: logged.level });
+    }
+    expect(snap.xp).toBe(0);
+    expect(snap.badges).toEqual(["strength-first"]);
+  });
+});

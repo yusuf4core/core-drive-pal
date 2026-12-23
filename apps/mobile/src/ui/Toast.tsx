@@ -1,5 +1,5 @@
 import { t } from "@/lib/i18n";
-import { logButtonClearance, toastDuration, type LogButtonSide } from "@4core/core/display";
+import { logButtonClearance, TOAST_TAP_SHIELD_MS, toastDuration, type LogButtonSide } from "@4core/core/display";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { AccessibilityInfo, Keyboard, Platform, Pressable, View } from "react-native";
 import { FullWindowOverlay } from "react-native-screens";
@@ -12,7 +12,8 @@ import { radius, space } from "./tokens";
 
 type Tone = "default" | "error";
 type Action = { label: string; onPress: () => void };
-type Options = { action?: Action; durationMs?: number };
+/** afterSheet: shown as a sheet closes, so an action gets longer (toastDuration in core). */
+type Options = { action?: Action; durationMs?: number; afterSheet?: boolean };
 type ToastState = { id: number; message: string; tone: Tone; action?: Action } | null;
 type Show = (message: string, tone?: Tone, options?: Options) => void;
 
@@ -25,6 +26,8 @@ const Overlay = Platform.OS === "ios" ? FullWindowOverlay : ({ children }: { chi
  * A short message above the tab bar, or above the keyboard while it is open. With an action (such as Undo) it stays
  * for 5 seconds; with VoiceOver on it is read out, and one with an action stays until it is used, dismissed with the
  * escape gesture or replaced (toastDuration in core). Pass the + Log button's side so toasts keep clear of it.
+ * A tap on the toast never reaches what is behind it, and for a moment after it goes (its fade, a late reach for
+ * Undo) taps where it was are held too.
  */
 export function ToastProvider({ children, logButtonSide = "right" }: { children: ReactNode; logButtonSide?: LogButtonSide }) {
   const c = useColours();
@@ -42,6 +45,21 @@ export function ToastProvider({ children, logButtonSide = "right" }: { children:
     };
   }, []);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Where the toast was drawn, and a short hold on taps there once it goes.
+  const frame = useRef<{ x: number; width: number; height: number } | null>(null);
+  const [shield, setShield] = useState<{ x: number; width: number; height: number } | null>(null);
+  const shieldTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hide = useCallback(() => {
+    setToast(null);
+    if (!frame.current) return;
+    setShield(frame.current);
+    if (shieldTimer.current) clearTimeout(shieldTimer.current);
+    shieldTimer.current = setTimeout(() => setShield(null), TOAST_TAP_SHIELD_MS);
+  }, []);
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+    if (shieldTimer.current) clearTimeout(shieldTimer.current);
+  }, []);
   const reader = useScreenReader();
   const readerRef = useRef(reader);
   readerRef.current = reader;
@@ -49,22 +67,22 @@ export function ToastProvider({ children, logButtonSide = "right" }: { children:
   const show = useCallback<Show>((message, tone = "default", options = {}) => {
     if (timer.current) clearTimeout(timer.current);
     setToast({ id: Date.now(), message, tone, ...(options.action ? { action: options.action } : {}) });
-    const ms = toastDuration({ action: !!options.action, screenReader: readerRef.current, ...(options.durationMs ? { requested: options.durationMs } : {}) });
-    timer.current = ms === null ? null : setTimeout(() => setToast(null), ms);
+    const ms = toastDuration({ action: !!options.action, screenReader: readerRef.current, afterSheet: options.afterSheet === true, ...(options.durationMs ? { requested: options.durationMs } : {}) });
+    timer.current = ms === null ? null : setTimeout(hide, ms);
     // iOS does not read a live region out, so say it. Android's live region on the toast does.
     if (Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(options.action ? t("screens:ui.toast.isAvailable", { message, label: options.action.label }) : message);
-  }, []);
+  }, [hide]);
 
   const dismiss = () => {
     if (timer.current) clearTimeout(timer.current);
-    setToast(null);
+    hide();
   };
 
   const act = () => {
     if (!toast?.action) return;
     if (timer.current) clearTimeout(timer.current);
     toast.action.onPress();
-    setToast(null);
+    hide();
   };
 
   return (
@@ -80,6 +98,9 @@ export function ToastProvider({ children, logButtonSide = "right" }: { children:
               accessibilityLiveRegion="polite"
               accessibilityRole="alert"
               onAccessibilityEscape={dismiss}
+              // A tap on the message is the toast's own: it never falls through to the screen behind.
+              onStartShouldSetResponder={() => true}
+              onLayout={(e) => { const { x, width, height } = e.nativeEvent.layout; frame.current = { x, width, height }; }}
               style={{ flexDirection: "row", alignItems: "center", gap: space.lg, backgroundColor: toast.tone === "error" ? c.danger : c.text, borderRadius: radius.pill, paddingStart: space.xl, paddingEnd: toast.action ? space.sm : space.xl, paddingVertical: toast.action ? space.xs : space.md, maxWidth: "100%" }}
             >
               <Text variant="label" style={{ color: c.bg, flexShrink: 1 }}>{toast.message}</Text>
@@ -89,6 +110,14 @@ export function ToastProvider({ children, logButtonSide = "right" }: { children:
                 </Pressable>
               ) : null}
             </Animated.View>
+          ) : null}
+          {!toast && shield ? (
+            <View
+              accessible={false}
+              importantForAccessibility="no-hide-descendants"
+              onStartShouldSetResponder={() => true}
+              style={{ position: "absolute", bottom: 0, left: shield.x, width: shield.width, height: shield.height }}
+            />
           ) : null}
         </View>
       </Overlay>
