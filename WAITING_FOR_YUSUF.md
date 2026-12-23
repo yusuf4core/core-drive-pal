@@ -24,7 +24,7 @@ Still worth a check if you did not get to it on the 21 December build: spoken sp
 pass 1 km; the switch is on the run’s start screen and in Profile > Appearance) and the 4Core Fuel card (bottom of
 the Fuel tab on an 18+ account: join, then leave).
 
-## Where every waiting PR of this session stands (23 Dec 17:45 UTC)
+## Where every waiting PR of this session stands (23 Dec 17:38 UTC)
 
 On 23 December main gained a guard test for development previews (#135) and Follow-ups 7 (#133). Eight waiting PRs
 failed that guard or conflicted, and were brought up to date without changing what a member sees. Each change was
@@ -1286,7 +1286,7 @@ members see exactly what main shows). [PR](https://github.com/yusuf4core/core-dr
 
 ### #140 Collections in Fuel and Train (new, 23 December)
 
-**Now (23 Dec 17:45 UTC):** [PR](https://github.com/yusuf4core/core-drive-pal/pull/140), head `092f423`: fix round 3 for the small items from the first-time-member test
+**Now (23 Dec 17:38 UTC):** [PR](https://github.com/yusuf4core/core-drive-pal/pull/140), head `092f423`: fix round 3 for the small items from the first-time-member test
 ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-8002267795)), then a clean merge of main. Code PASS at `092f423` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-8002410942)). The UX check on
 screen at that head was still running when this was written; its verdict will be the newest comment on the PR.
 Before round 3, at `9c9244b`: code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-7999305641)), UX PASS on screen in the real app as an adult and a
@@ -1342,7 +1342,7 @@ still stands).
 
 ### #142 Plan editor extras: copy a session to another day, and sets a week (new, 23 December)
 
-**Now (23 Dec 17:45 UTC):** [PR](https://github.com/yusuf4core/core-drive-pal/pull/142), reviewed head `a21b23b`: code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/142#issuecomment-8000772841)) and UX PASS on screen in
+**Now (23 Dec 17:38 UTC):** [PR](https://github.com/yusuf4core/core-drive-pal/pull/142), reviewed head `a21b23b`: code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/142#issuecomment-8000772841)) and UX PASS on screen in
 the real plan editor, as an adult and a 16 year old, light, dark and largest text ([comment](https://github.com/yusuf4core/core-drive-pal/pull/142#issuecomment-8001708381)). Since then #143 merged
 and changes the same screen, so this PR conflicts with main until its builder joins the two (asked for at 17:30
 UTC; a newer head than `a21b23b` means that is done). Both checks run again after it, then the first-time-member
