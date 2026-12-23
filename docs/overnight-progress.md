@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 11:35 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 12:00 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,29 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 12:00 UTC: batch of on-screen looks done: five fine, #125 has one wrong line; two small rounds started.**
+  - **#125: problem at `be35fdb`** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7991130116)): with the flag on, the past-day water
+    sheet says “of 3.45 L today” while adding to yesterday (text and spoken label). Everything else looked right
+    (water under 1 L, ml and fl oz, swipe on yesterday only, the midnight preview, the sheet previews). The
+    reviewer retook the owner screenshots (on the iPhone 17 simulator; the originals were iPhone SE). **Sent to its
+    builder:** the copy fix with a test, and the retaken screenshots. Code and UX re-stamps follow.
+  - **#109: fine at `16690f8`** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/109#issuecomment-7991268973)): loops and badges draw on the map inside
+    the new wrapper, and the guide shows on a live run. Follow-ups: a grey lozenge clipped at the top of the
+    live-guide map; unchosen loops faint in light. Not seen: City Run (it ran on a made-up park route), SE sizes.
+  - **#121: fine at `8f7b88b`** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/121#issuecomment-7991380012)): “2.95 L a day” reads well, light and
+    dark. The PR’s beginner reveal screenshot has out-of-date words around a still-true figure. **Sent to its
+    builder:** replace it with the reviewer’s shots (no source change). Once, a Continue tap with the number pad
+    up did nothing on the birthday step (worth a try on a device; #134 touches that key).
+  - **#122: fine at `5ab5c27`** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/122#issuecomment-7991609036)): Squad stays put after typing on a sheet
+    and on a pushed screen; Today and Profile end in the same place; Fuel’s last card ends above the toast; Sign
+    in is fine. Follow-ups: Save on Edit profile half under the keyboard’s suggestion bar; Today comes back about
+    50 pt off its end; Fuel jumps to the top after a pushed screen (main does the same).
+  - **#127: fine at `cf195e4`** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/127#issuecomment-7991650085)): the Celebration sounds and Spoken splits
+    hints show in full, light at default size and dark at the largest. Every check now holds: the owner’s.
+  - **#119: fine at `d412cb2`** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/119#issuecomment-7991678992)): the first-day brief with + Log on the
+    left is clean. Follow-up: the floating + covers the start of the “Your 4 Cores” title until scrolled.
+  - The reviewer cleaned up (members deleted, stack stopped, locks removed, simulator shut down). The #128 UX
+    re-stamp (then the #116 look) and the Collections builder are next on the simulator.
 - **23 Dec 11:35 UTC: #139 (owner list update, docs only) MERGED by the lead (`7daf390`).**
   - Docs confirmation PASS at `88bd1fb`
     ([comment](https://github.com/yusuf4core/core-drive-pal/pull/139#issuecomment-7990979535)); CI green, CLEAN,
