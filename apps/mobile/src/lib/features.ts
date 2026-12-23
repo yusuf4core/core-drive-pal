@@ -11,4 +11,7 @@ export const FEATURES = {
   /** The 4Core playlist list (Show list on the music card). On once every playlist has a real Spotify and Apple Music link
    * in `packages/core/src/music-playlists.ts`, so nobody can open a placeholder. */
   musicPlaylists: false,
+  /** The intervals timer (go hard, rest, repeat) from + Log and planned intervals sessions, and heart rate zones on a
+   * finished session. A proposal for the owner: off until approved. Off, the app is exactly as without it. */
+  cardioIntervals: false,
 } as const;

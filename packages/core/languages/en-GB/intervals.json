@@ -1,0 +1,114 @@
+{
+  "length": {
+    "min": "{{min}} min",
+    "sec": "{{sec}} sec",
+    "minSec": "{{min}} min {{sec}} sec"
+  },
+  "phase": {
+    "work": "Go",
+    "rest": "Rest",
+    "done": "Done"
+  },
+  "phaseLine": {
+    "work": "Go hard. Breathing fast, hard to talk.",
+    "rest": "Ease right off and get your breath back.",
+    "done": "Every round is done."
+  },
+  "next": {
+    "rest": "Next: rest {{length}}",
+    "work": "Next: round {{round}}, go {{length}}",
+    "finish": "Next: finish"
+  },
+  "round": {
+    "nOfN": "Round {{round}} of {{rounds}}",
+    "last": "Last round"
+  },
+  "cue": {
+    "work": "Go. Round {{round}} of {{rounds}}. {{length}}.",
+    "lastRound": "Last round. Go. {{length}}.",
+    "rest": "Rest. {{length}}.",
+    "done_one": "All done. {{count}} round.",
+    "done_other": "All done. {{count}} rounds."
+  },
+  "setup": {
+    "title": "Intervals",
+    "intro": "Go hard for a short time, rest, then do it again.",
+    "fromPlan": "From your plan: {{title}}",
+    "hintTitle": "New to intervals?",
+    "hintBody": "Each round is a hard part, then a rest. The timer tells you when to switch, so you can keep your eyes off the screen.",
+    "hintDismiss": "Got it",
+    "work": "Go hard for",
+    "workHint": "The hard part of each round",
+    "rest": "Then rest for",
+    "restHint": "Walk or go slow",
+    "rounds": "Rounds",
+    "roundsHint": "One hard part and one rest",
+    "roundsValue_one": "{{count}} round",
+    "roundsValue_other": "{{count}} rounds",
+    "less": "{{part}}: less",
+    "more": "{{part}}: more",
+    "total_one": "About {{count}} minute in all.",
+    "total_other": "About {{count}} minutes in all.",
+    "youthCap": "Up to 60 minutes in all, as in your plan.",
+    "start": "Start"
+  },
+  "run": {
+    "leftInPart": "{{phase}}. {{left}} left. {{round}}.",
+    "paused": "Paused",
+    "pause": "Pause",
+    "resume": "Resume",
+    "skip": "Skip this part",
+    "skipHint": "Moves straight on to what comes next.",
+    "finishEarly": "Finish early",
+    "finishTitle": "Finish now?",
+    "finishBody_one": "You’ve done {{count}} round. You can save what you did.",
+    "finishBody_other": "You’ve done {{count}} rounds. You can save what you did.",
+    "keepGoing": "Keep going",
+    "finish": "Finish"
+  },
+  "finish": {
+    "title": "Session done",
+    "heading_one": "{{count}} round done",
+    "heading_other": "{{count}} rounds done",
+    "body": "Save it and it counts for your week, like any session.",
+    "rounds": "Rounds",
+    "roundsValue": "{{done}} of {{rounds}}",
+    "work": "Hard work",
+    "total": "Total time",
+    "save": "Save to my week",
+    "close": "Close without saving",
+    "closeTitle": "Close without saving?",
+    "closeBody": "This session won’t count for your week.",
+    "closeKeep": "Keep it",
+    "closeConfirm": "Close"
+  },
+  "zones": {
+    "title": "Heart rate zones",
+    "intro": "Time in each zone, from your watch. Zones are worked out from your age.",
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "rowLabel_one": "Zone {{zone}}, {{name}}: {{count}} minute. {{line}}",
+    "rowLabel_other": "Zone {{zone}}, {{name}}: {{count}} minutes. {{line}}",
+    "zone": "Zone {{zone}} · {{name}}",
+    "name": {
+      "1": "Very easy",
+      "2": "Easy",
+      "3": "Steady",
+      "4": "Hard",
+      "5": "Very hard"
+    },
+    "line": {
+      "1": "Gentle, like a relaxed walk.",
+      "2": "Comfortable. You could chat the whole way.",
+      "3": "Breathing harder. A few words at a time.",
+      "4": "Breathing fast. Hard to talk.",
+      "5": "Breathing very hard. A word or two at most."
+    }
+  },
+  "entry": {
+    "logTile": "Intervals timer",
+    "logTileDetail": "Go hard, rest, repeat",
+    "startPlanned": "Start intervals",
+    "usePlanned": "Use the intervals timer"
+  }
+}

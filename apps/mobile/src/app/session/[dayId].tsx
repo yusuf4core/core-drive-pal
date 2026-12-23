@@ -1,6 +1,7 @@
 import { t as tx } from "@/lib/i18n";
 import { e1rmLine, e1rmTrend, failureGuidance, isDeloadWeek, pct1rmFor, weeklySetsByMuscle, weeklySetsText } from "@4core/core/advanced-training";
 import { isCardioDay } from "@4core/core/cardio-entry";
+import { intervalsForDay } from "@4core/core/intervals";
 import { localDateKey } from "@4core/core/data";
 import { gpsKindForDay } from "@4core/core/gps-run";
 import { sessionTypeFor } from "@4core/core/music";
@@ -22,6 +23,7 @@ import { usePrefill, useStartWorkout } from "@/data/train";
 import { haptic } from "@/lib/haptics";
 import { useTrainingView } from "@/lib/advanced-mode";
 import { useLive } from "@/lib/live-workout";
+import { FEATURES } from "@/lib/features";
 import { useWeekSetting, useUnits } from "@/lib/prefs";
 import { formatWeight } from "@4core/core/units";
 import { Button, Card, EmptyState, radius, space, Text, useColours } from "@/ui";
@@ -81,6 +83,9 @@ export default function SessionScreen() {
   const gps = gpsKindForDay(day);
   const doneId = plan ? (weekSchedule(plan.programme, week.data ?? [], new Date(), plan.plan.created_at, weekSetting).find((i) => i.day.id === day.id)?.workoutId ?? null) : null;
   const resuming = live?.dayId === day.id;
+  // The intervals timer, for a planned session of rounds (FEATURES.cardioIntervals, off: exactly as before).
+  const intervals = FEATURES.cardioIntervals && cardio && !isOwnDay(day) && intervalsForDay(day) !== null;
+  const openIntervals = () => router.push({ pathname: "/intervals", params: { dayId: day.id } });
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       {/* A cardio day has no logger yet, so its music button is here. */}
@@ -158,12 +163,17 @@ export default function SessionScreen() {
           {cardio && gps && !doneId ? (
             <View style={{ gap: space.sm }}>
               <Button label={gps === "ride" ? tx("screens:session.dayId.recordRide") : gps === "walk" ? tx("screens:session.dayId.recordWalk") : tx("screens:session.dayId.recordRun")} icon={<Play size={18} color={c.onAccent} />} onPress={() => router.push({ pathname: "/run", params: { dayId: day.id, kind: gps } })} />
+              {intervals ? <Button label={tx("intervals:entry.usePlanned")} variant="secondary" onPress={openIntervals} /> : null}
               <Button label={tx("screens:session.dayId.logItInstead")} variant="ghost" onPress={() => router.push({ pathname: "/log/session", params: { dayId: day.id } })} />
             </View>
           ) : cardio && !doneId && !isOwnDay(day) ? (
             // No GPS for this one (a row, a swim, mobility): a timer counts it, then it is logged.
             <View style={{ gap: space.sm }}>
-              <Button label={tx("screens:session.dayId.startTimer")} icon={<Play size={18} color={c.onAccent} />} onPress={() => router.push({ pathname: "/timer/[dayId]", params: { dayId: day.id } })} />
+              {intervals ? (
+                <Button label={tx("intervals:entry.startPlanned")} icon={<Play size={18} color={c.onAccent} />} onPress={openIntervals} />
+              ) : (
+                <Button label={tx("screens:session.dayId.startTimer")} icon={<Play size={18} color={c.onAccent} />} onPress={() => router.push({ pathname: "/timer/[dayId]", params: { dayId: day.id } })} />
+              )}
               <Button label={tx("screens:session.dayId.logItInstead")} variant="ghost" onPress={() => router.push({ pathname: "/log/session", params: { dayId: day.id } })} />
             </View>
           ) : cardio ? <Button label={doneId ? tx("screens:session.dayId.viewSession") : tx("screens:session.dayId.logSession")} onPress={() => (doneId ? router.push({ pathname: "/workout/[id]", params: { id: doneId } }) : router.push({ pathname: "/log/session", params: { dayId: day.id } }))} /> : <Button label={resuming ? tx("screens:session.dayId.resumeWorkout") : tx("screens:session.dayId.startWorkout")} icon={<Play size={18} color={c.onAccent} />} onPress={begin} disabled={!detail} />}

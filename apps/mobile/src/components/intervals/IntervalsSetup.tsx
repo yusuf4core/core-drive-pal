@@ -1,0 +1,74 @@
+// The intervals timer before it starts: how long to go hard, how long to rest, how many rounds. Filled in from the
+// plan, or the quick defaults, so Start is the only tap a beginner needs. Rules and limits are core (intervals.ts).
+import { t } from "@/lib/i18n";
+import { canNudgeUp, nudgeSetup, partLength, setupLine, type IntervalSetup } from "@4core/core/intervals";
+import { Minus, Play, Plus } from "lucide-react-native";
+import { ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { haptic } from "@/lib/haptics";
+import { Button, Card, IconButton, space, Text, useColours } from "@/ui";
+
+type Part = "work" | "rest" | "rounds";
+
+export function IntervalsSetup({ setup, age, planTitle, hint, onHintSeen, onChange, onStart }: {
+  setup: IntervalSetup;
+  age: number;
+  /** The planned session's title, when it came from the plan. */
+  planTitle: string | null;
+  hint: boolean;
+  onHintSeen: () => void;
+  onChange: (next: IntervalSetup) => void;
+  onStart: () => void;
+}) {
+  const c = useColours();
+  const insets = useSafeAreaInsets();
+  const nudge = (part: Part, direction: 1 | -1) => {
+    const next = nudgeSetup(setup, part, direction, age);
+    if (JSON.stringify(next) === JSON.stringify(setup)) return;
+    haptic.selection();
+    onChange(next);
+  };
+  const rows: Array<{ part: Part; label: string; detail: string; value: string; downOk: boolean }> = [
+    { part: "work", label: t("intervals:setup.work"), detail: t("intervals:setup.workHint"), value: partLength(setup.workSec), downOk: nudgeSetup(setup, "work", -1, age).workSec < setup.workSec },
+    { part: "rest", label: t("intervals:setup.rest"), detail: t("intervals:setup.restHint"), value: partLength(setup.restSec), downOk: setup.restSec > 0 },
+    { part: "rounds", label: t("intervals:setup.rounds"), detail: t("intervals:setup.roundsHint"), value: t("intervals:setup.roundsValue", { count: setup.rounds }), downOk: setup.rounds > 1 },
+  ];
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg }}>
+        <Text tone="muted">{planTitle ? t("intervals:setup.fromPlan", { title: planTitle }) : t("intervals:setup.intro")}</Text>
+        {hint ? (
+          <Card style={{ gap: space.sm, backgroundColor: c.accentSoft }}>
+            <Text variant="subheading">{t("intervals:setup.hintTitle")}</Text>
+            <Text>{t("intervals:setup.hintBody")}</Text>
+            <Button label={t("intervals:setup.hintDismiss")} variant="ghost" onPress={onHintSeen} style={{ alignSelf: "flex-start" }} />
+          </Card>
+        ) : null}
+        <View style={{ gap: space.md }}>
+          {rows.map((r) => (
+            <Card key={r.part} style={{ gap: space.sm }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: space.md, flexWrap: "wrap" }}>
+                <View style={{ flex: 1, minWidth: 140, gap: space.xxs }}>
+                  <Text variant="subheading">{r.label}</Text>
+                  <Text variant="caption" tone="muted">{r.detail}</Text>
+                </View>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+                  <IconButton icon={<Minus size={20} color={c.text} />} label={t("intervals:setup.less", { part: r.label })} disabled={!r.downOk} onPress={() => nudge(r.part, -1)} />
+                  <Text variant="data" align="center" accessibilityLiveRegion="polite" style={{ minWidth: 96, fontSize: 18 }}>{r.value}</Text>
+                  <IconButton icon={<Plus size={20} color={c.text} />} label={t("intervals:setup.more", { part: r.label })} disabled={!canNudgeUp(setup, r.part, age)} onPress={() => nudge(r.part, 1)} />
+                </View>
+              </View>
+            </Card>
+          ))}
+        </View>
+        <View style={{ gap: space.xs }}>
+          <Text variant="bodyStrong">{setupLine(setup)}</Text>
+          {age < 18 ? <Text variant="caption" tone="muted">{t("intervals:setup.youthCap")}</Text> : null}
+        </View>
+      </ScrollView>
+      <View style={{ paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: Math.max(insets.bottom, space.lg), borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.bg }}>
+        <Button label={t("intervals:setup.start")} icon={<Play size={18} color={c.onAccent} />} onPress={onStart} />
+      </View>
+    </View>
+  );
+}

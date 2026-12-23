@@ -4,7 +4,7 @@ import { localDateKey } from "@4core/core/data";
 import { draftFromEntry, draftFromFood, draftsFromEntries, logSheetSearch, logSheetStart, slotForHour, yesterdaySlots, type LogResult } from "@4core/core/fuel";
 import { fmtInt } from "@4core/core/simple";
 import { router, type Href } from "expo-router";
-import { BedDouble, Camera, Copy, Droplet, Dumbbell, Footprints, MessageSquareText, PenLine, ScanBarcode, Scale, Search, Sparkles, Timer, Utensils } from "lucide-react-native";
+import { BedDouble, Camera, Copy, Droplet, Dumbbell, Footprints, MessageSquareText, PenLine, Repeat, ScanBarcode, Scale, Search, Sparkles, Timer, Utensils } from "lucide-react-native";
 import { useMemo, useState, type ReactNode } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
@@ -118,6 +118,7 @@ export default function LogSheet() {
             <Tile icon={<Utensils size={22} color={c.accentText} />} title={t("screens:log.index.searchFood")} detail={t("screens:log.index.ukFoodsAndBarcodes")} onPress={() => go({ pathname: "/log/food", params: { meal } })} />
             <Tile icon={<Dumbbell size={22} color={c.core.performance} />} title={t("screens:log.index.startWorkout")} detail={t("screens:log.index.todaySSession")} onPress={() => { router.dismissAll(); router.navigate("/train"); }} />
             <Tile icon={<Footprints size={22} color={c.core.performance} />} title={t("screens:log.index.recordARun")} detail={t("screens:log.index.runWalkOrRideWith")} onPress={() => { router.dismissAll(); router.push("/run"); }} />
+            {FEATURES.cardioIntervals ? <Tile icon={<Repeat size={22} color={c.core.performance} />} title={t("intervals:entry.logTile")} detail={t("intervals:entry.logTileDetail")} onPress={() => { router.dismissAll(); router.push("/intervals"); }} /> : null}
             <Tile icon={<Timer size={22} color={c.core.performance} />} title={t("screens:log.index.logActivity")} detail={t("screens:log.index.swimPadelYogaAndMore")} onPress={() => go("/log/activity")} />
             <Tile icon={<BedDouble size={22} color={c.core.recovery} />} title={t("screens:log.index.logSleep")} detail={t("screens:log.index.lastNight")} onPress={() => go("/log/sleep")} />
             <Tile icon={<Scale size={22} color={c.core.energy} />} title={t("screens:log.index.logWeight")} detail={t("screens:log.index.onlyYouSeeIt")} onPress={() => go("/log/weight")} />

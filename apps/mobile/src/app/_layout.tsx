@@ -250,6 +250,8 @@ function RootStack() {
           {/* Train: the session and past workouts push with a native header; the logger covers the tabs. */}
           <Stack.Screen name="session/[dayId]" options={pushed(c)} />
           <Stack.Screen name="timer/[dayId]" options={{ ...pushed(c), gestureEnabled: false }} />
+          {/* The intervals timer (FEATURES.cardioIntervals): the route redirects home while the flag is off. */}
+          <Stack.Screen name="intervals/index" options={pushed(c, "Back")} />
           <Stack.Screen name="workout/[id]" options={pushed(c)} />
           <Stack.Screen name="why-plan" options={sheet(c, [0.75, 1])} />
           <Stack.Screen name="logger/index" options={{ presentation: "fullScreenModal", gestureEnabled: false, statusBarStyle: "light" }} />
@@ -321,6 +323,7 @@ function RootStack() {
         {__DEV__ && <Stack.Screen name="dev/together" />}
         {__DEV__ && <Stack.Screen name="dev/body" />}
         {__DEV__ && <Stack.Screen name="dev/metrics" />}
+        {__DEV__ && <Stack.Screen name="dev/intervals" />}
         {__DEV__ && <Stack.Screen name="dev/recap" />}
         {__DEV__ && <Stack.Screen name="dev/wrapped" />}
         {__DEV__ && <Stack.Screen name="dev/language" />}

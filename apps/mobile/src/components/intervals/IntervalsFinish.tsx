@@ -1,0 +1,46 @@
+// The intervals timer once it is done or finished early: rounds done, hard work and total time, heart rate zones when
+// there are any, and Save, which goes through Log a session exactly as the plain session timer does (so XP, streaks
+// and the plan's day count it the same way).
+import { t } from "@/lib/i18n";
+import { formatClock } from "@4core/core/workout-session";
+import type { IntervalSummary, ZoneRow } from "@4core/core/intervals";
+import { ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ZonesCard } from "@/components/intervals/ZonesCard";
+import { Button, radius, space, Text, useColours } from "@/ui";
+import { spokenDuration } from "@4core/core/run-cues";
+
+export function IntervalsFinish({ summary, zones, onSave, onClose }: { summary: IntervalSummary; zones: ZoneRow[] | null; onSave: () => void; onClose: () => void }) {
+  const c = useColours();
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg }}>
+        <View style={{ gap: space.xs }}>
+          <Text variant="title">{t("intervals:finish.heading", { count: summary.roundsDone })}</Text>
+          <Text tone="muted">{t("intervals:finish.body")}</Text>
+        </View>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.md }}>
+          <Stat label={t("intervals:finish.rounds")} value={t("intervals:finish.roundsValue", { done: summary.roundsDone, rounds: summary.rounds })} />
+          <Stat label={t("intervals:finish.work")} value={formatClock(summary.workSec)} spoken={spokenDuration(summary.workSec)} />
+          <Stat label={t("intervals:finish.total")} value={formatClock(summary.totalSec)} spoken={spokenDuration(summary.totalSec)} />
+        </View>
+        {zones ? <ZonesCard rows={zones} /> : null}
+      </ScrollView>
+      <View style={{ paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: Math.max(insets.bottom, space.lg), gap: space.sm, borderTopWidth: 1, borderTopColor: c.border }}>
+        <Button label={t("intervals:finish.save")} onPress={onSave} />
+        <Button label={t("intervals:finish.close")} variant="ghost" onPress={onClose} />
+      </View>
+    </View>
+  );
+}
+
+function Stat({ label, value, spoken }: { label: string; value: string; spoken?: string }) {
+  const c = useColours();
+  return (
+    <View accessible accessibilityLabel={`${label}: ${spoken ?? value}`} style={{ flexGrow: 1, flexBasis: "40%", backgroundColor: c.surface, borderRadius: radius.inner, padding: space.md, gap: space.xxs }}>
+      <Text variant="caption" tone="muted">{label}</Text>
+      <Text variant="title">{value}</Text>
+    </View>
+  );
+}
