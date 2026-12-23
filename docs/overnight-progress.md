@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 11:11 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 11:13 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,24 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 11:13 UTC: #138 merged (the list update); #121 re-stamped; #116, #118 and #122 sent to builders.**
+  - **#138 MERGED by the lead at 11:12 UTC (merge `d6ab6a5`):** docs confirmation PASS at `0faca66`
+    ([comment](https://github.com/yusuf4core/core-drive-pal/pull/138#issuecomment-7990327472)), CI green, one file.
+    The owner’s list on main now holds the exact owner steps of #116, #118, #86, #113 and #115, the note on PRs being
+    brought up to date, and the build page link at the top. Nits left for the next docs PR: “Two things changed” (more
+    did), two Now-line times.
+  - **#121 code re-stamp PASS at `8f7b88b`**
+    ([comment](https://github.com/yusuf4core/core-drive-pal/pull/121#issuecomment-7990351953)): `BestLiftsForm.tsx`
+    is main’s byte for byte; moved steps identical; the guard caught 10 of 10; 4,864 tests. The reveal’s water figure
+    now follows main: targets ending in 50 ml show two decimals (2,750 ml reads “2.75 L”, was “2.8 L”). The light
+    beginner reveal screenshot shows “2.4 L a day”, true only if that member’s target was 2,400 ml: add a line to the
+    owner’s list, or retake one shot when the simulator is free. Nit for main after merge: the guard’s free-forever
+    entry names `steps.tsx:540`, which becomes `:358`.
+  - **Now with builders:** #125 (conflicts and guard), #116 and #118 (take main’s list file whole; guard), #122 (a
+    new builder: `Screen.tsx` conflict and `useIsFocused` under the guard). Still running: the on-screen UX
+    re-review of #134 with the #127 re-stamp.
+  - **To batch on the novice simulator when it is free:** #109’s map look with the flag on; #128’s short
+    first-time-member re-test with both flags on; optionally #121’s reveal shot and #119’s `&side=left`.
 - **23 Dec 11:11 UTC: #95 and #109 re-stamped; #121 up to date; #138 docs review CHANGES NEEDED, fixed.**
   - **#95 code re-stamp PASS at `6f172b7`**
     ([comment](https://github.com/yusuf4core/core-drive-pal/pull/95#issuecomment-7990180042)): screens without a link
