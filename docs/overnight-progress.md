@@ -3,32 +3,46 @@
 Kept by the lead planner (Fable 5.2). Updated after every step. If a session stops, the next one resumes from here:
 read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 
-## Morning summary, 23 December 2026 (written 23 Dec 03:14 UTC)
+## Morning summary, 23 December 2026 (written 23 Dec 08:13 UTC)
 
-Short version. The full log, newest last in each block, is under “Latest summary” below.
+Short version. The full log, newest first in each block, is under “Latest summary” below.
 
-- **Merged by me since yesterday morning (12: #129, tests only, at 04:09 UTC; #120 Follow-ups 5 at 04:13 UTC, which fixes the Train > History crash; #124 small gaps at 05:01 UTC; and #130 Follow-ups 6 at 05:05 UTC; main is now `af8fa7c`):** #104, #108 and #110 (accessibility), #105, #111 and #114 (follow-ups),
-  #112 (release checklist run) and **#117 Ease-of-use fixes 1** (23 Dec 00:57 UTC, main is `eb03e04`, its Test run
-  passed). Each had CI green and a code and UX pass at the merged commit; none touches `supabase/`, the site, native
-  config or sign-in. Nothing was deployed or published.
-- **New on your Ready list since yesterday morning:** #109 route suggestions (item 7), the free history-view
-  proposal for Plus (8), #86 timers outside the app (10), **#119 Today as the coach’s brief** (11), **#116 sign-in**
-  (12), **#118 4Core Plus stage 1** (13), #122 the Squad scroll fix (14), **#125 Fuel past day** (15) and **#127
-  intervals timer** (16). The proposals are behind flags that are off. #115 (item 9) is held: its Android code has
-  never been compiled, and the free build allowance is used up until 1 January.
-- **In review now (updated 05:15 UTC):** **#131 diet setting is on your Ready list (item 20, at `7f28f07`, flag off)**;
-  #121 onboarding in plain words is item 19 (at `f308ada`); #126 Undo for a workout (item 17) passed its code and UX re-stamps at
-  `df9fe4b`, up to date with main; #123 the coach’s pushes (back end, yours) is in its code
-  re-review and UX confirmation at `395106b`; first-time-member tests of #127 (running) and #128 (next). #127 now
-  conflicts with main after the two merges: its builder brings it up to date once the test reports.
-- **Slow point:** one simulator and one local stack serve every on-screen review, and five agents are queued for
-  them. Two usage-limit pauses overnight (the second 01:56 to 03:10 UTC) stopped every agent; all were resumed.
-- **Held:** the animation-lead (the Meshy session is still waiting for your answer; Meshy credits used by me: 0),
-  the next stage of 4Core Plus (waits for your go-ahead on #118), and no EAS build or update was started.
+- **Merged by me since yesterday morning (12; main is `af8fa7c`, its Test run passed):** #104, #108 and #110
+  (accessibility), #105, #111 and #114 (follow-ups), #112 (release checklist run), #117 (ease-of-use fixes 1), #129
+  (tests only), #120 (Follow-ups 5, which fixes the Train > History crash), #124 (small gaps: streak line on + Log,
+  Undo on food and water) and #130 (Follow-ups 6). Each had CI green and a code and UX pass at the merged commit;
+  none touches `supabase/`, the site, native config or sign-in. Nothing was deployed or published.
+- **Waiting for you, on the Ready list (20 items; each has a summary, reviews and screenshots there):**
+  - Back end, site or native, so yours to merge: #85 Maestro, #95 public share links, #100 site legal pages, #102
+    date of birth and under-18 rules in the database, #106 small back end fixes, #107 recap pushes, #109 route
+    suggestions, #86 timers outside the app.
+  - Sign-in and money: #116 sign-in with Apple and Google, #118 4Core Plus stage 1, and the free history-view
+    proposal for Plus (item 8).
+  - Big design changes, flags off: #119 Today as the coach’s brief, #121 onboarding in plain words, #125 Fuel past
+    day, #127 intervals timer, #128 notifications inbox, **#131 diet setting (new, item 20)**.
+  - Small, but your call: #122 Squad scroll fix (shared keyboard code), **#126 Undo for a workout (one tap deletes a
+    real session)**. #115 (item 9) is held: its Android code has never been compiled.
+- **Not ready yet, in work now:** #123 the coach’s pushes (code re-review found a streak push for an ended streak
+  and a different session from Today’s; fix round running); #127 (first-time-member test came back CHANGES NEEDED;
+  fix round at `7cc4a9a`, finishing); #128 (first-time-member test running); #132 under-18 rule fixes and #133
+  Follow-ups 7 (small, in code and UX review; I merge them only if both pass); **#134 number-pad keyboard fix
+  (new, yours after a look on a phone; in review)**. #125 conflicts with main since #124 and is next to be brought
+  up to date.
+- **One thing you should know:** #132’s first development preview put made-up lifts and plan answers into the
+  app’s saved cache on the iPhone SE simulator, which is signed in to your account. Nothing was saved to the
+  account. It was removed, the preview was rebuilt so it cannot touch real data, and I counted from outside the
+  app: 0 left. The rule is now in the brief every agent reads.
+- **Blocked:** Sign in with Apple, Apple Health and iOS store builds wait on the Apple developer account; Android
+  preview builds wait for the free allowance on 1 January (no EAS build or update was started); Play test
+  purchases wait for your Play products; the next 4Core Plus stage waits for your go-ahead on #118.
+- **Meshy credits used by me: 0** (935 left, stop at 850 used). The animation-lead is held: your Meshy session was
+  waiting for your answer, was active again at 07:47 UTC today and then stopped with an error, so I have left it.
+- **Slow point:** one simulator and one local stack serve every on-screen check. Three usage-limit pauses so far
+  (the third 05:58 to 08:10 UTC) stopped every agent; all seven were resumed at 08:13 UTC.
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 05:54 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 08:13 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -206,6 +220,14 @@ Short version. The full log, newest last in each block, is under “Latest summa
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 08:13 UTC: resumed after the third usage-limit pause (05:58 to 08:10 UTC).** Every agent had been cut
+  off; all seven were sent on from where they stopped: the #128 first-time-member test (still holding the novice
+  simulator and local stack, its Metro and the stack still up), the #127 builder (had pushed `7cc4a9a`, CI passed,
+  no longer in conflict; holding the SE for screenshots), the #123 fix round, the code reviews of #132 and of #133
+  with #134, and the UX reviews of the same. The #123 UX confirmation at `395106b` is not resumed: it waits for
+  the fix round’s new head. Main is still `af8fa7c`. Hourly check: no new PR without reviews; the Meshy session
+  was active at 07:47 UTC and then stopped with an error (yours, left alone; no render running), so the
+  animation-lead stays held. The morning summary at the top was rewritten.
 - **23 Dec 05:54 UTC: USAGE LIMIT REACHED; the lead stops here. Resume from this entry.** State at the stop:
   - **Your simulator is clean again.** #132’s preview was rebuilt at `1a99971` (made-up values in its own state, no
     query client, nothing saved; a test walks its imports). The two made-up entries were removed from the saved
