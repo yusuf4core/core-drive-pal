@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 12:28 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 12:31 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,12 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 12:31 UTC: #125 at `11e6940` (the can line off the past-day sheet again); UX re-stamp queued for the simulator.**
+  - Builder’s [comment](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7992635877). The lead
+    read `1e848aa..11e6940`: two files, one line deleted in `WaterSheetFor` (the line the code re-stamp at
+    `1e848aa` had seen added) and the flag test now pinning its absence. 4,884 tests, CI green. **No code
+    reviewer has looked at `11e6940`**; the code re-stamp at `1e848aa` covers everything but that one deletion.
+  - UX: one on-screen look that “Adding to yesterday” shows in full on opening, and a clean screenshot pair.
 - **23 Dec 12:28 UTC: #125 UX confirmation CHANGES NEEDED at `1e848aa` (layout, from the added can line); a one-step round sent.**
   - [Comment](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7992549116). The words pass on
     screen, in ml and fl oz, light and dark (“of 3.45 L, including 330 ml from 4Core cans”), written and spoken;
