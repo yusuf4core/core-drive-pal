@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 12:24 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 12:27 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,17 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 12:27 UTC: #128 code re-stamp CHANGES NEEDED at `4c3cea9` (a flags-off regression on push taps); round 5 with the builder.**
+  - [Comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7992517308). The inbox fix
+    itself is confirmed (the new test fails on `bf108ab`’s code; 9 of 9 mutants caught). **Blocking:** with both
+    flags off, a push tap can land on the wrong Squad section where main is right (friend request push, Feed by
+    hand, a message push, another friend request push: main Friends, this PR Feed), because the new rule ignores
+    a `segment` it has seen before and main’s push taps still use `segment`. Not checked on a device.
+  - **Sent to the builder as round 5, with the rule stated:** with both flags off the app is main’s (the new
+    store and rule only with the flag on, or proven equivalent, with a test that replays sequences against
+    main’s logic); with the flag on, push taps use the same request path as inbox rows.
+  - `lib/auth.tsx` is one import and one guarded line; nothing else in sign-in or sign-out changed (reviewer).
+  - The UX re-stamp at `4c3cea9` is called off; the reviewer left the simulator queue and waits for the new head.
 - **23 Dec 12:24 UTC: #128 round 4 at `4c3cea9`, seen working on the simulator by its builder; both re-stamps started.**
   - Builder’s [comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7992421328): a core
     rule `squadSectionStep` (the latest tap or inbox row wins; the route’s `segment` counts only when it brings a
