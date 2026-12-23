@@ -37,10 +37,23 @@ describe("an undone workout leaves every cached list at once", () => {
     expect(withoutWorkout(list, "c")).toBe(list);
   });
   test("{ workouts } and pages of it (Train history in pages)", () => {
-    expect(withoutWorkout({ workouts: [a, b], total: 2 }, "b")).toEqual({ workouts: [a], total: 2 });
+    expect(withoutWorkout({ workouts: [a, b] }, "b")).toEqual({ workouts: [a] });
     const paged = { pages: [{ workouts: [a] }, { workouts: [b] }], pageParams: [null, "x"] };
     expect(withoutWorkout(paged, "b")).toEqual({ pages: [{ workouts: [a] }, { workouts: [] }], pageParams: [null, "x"] });
     expect(withoutWorkout(paged, "z")).toBe(paged);
+  });
+  test("the server's count goes down with it, once, as the finish put it up (#120's History pages)", () => {
+    // The most recent workouts (Recent) and the History list's pages: the count is on the first page only.
+    expect(withoutWorkout({ workouts: [a, b], next: null, total: 2 }, "b")).toEqual({ workouts: [a], next: null, total: 1 });
+    const paged = { pages: [{ workouts: [a], next: "x", total: 2 }, { workouts: [b], next: null, total: null }], pageParams: [null, "x"] };
+    expect(withoutWorkout(paged, "a").pages.map((p) => p.total)).toEqual([1, null]);
+    expect(withoutWorkout(paged, "b").pages.map((p) => p.total)).toEqual([1, null]);
+    expect(withoutWorkout(paged, "b").pages[1].workouts).toEqual([]);
+    // Not known stays not known, never below 0, and nothing changes for a workout that is not there.
+    expect(withoutWorkout({ workouts: [a], total: null }, "a")).toEqual({ workouts: [], total: null });
+    expect(withoutWorkout({ workouts: [a], total: 0 }, "a")).toEqual({ workouts: [], total: 0 });
+    const known = { workouts: [a], total: 1 };
+    expect(withoutWorkout(known, "z")).toBe(known);
   });
   test("anything else is left alone", () => {
     expect(withoutWorkout(undefined, "a")).toBeUndefined();

@@ -16,15 +16,15 @@ describe("workout Undo", () => {
     expect(src("lib/query.tsx")).toMatch(/registerUndoWorkoutMutations\(queryClient\)/);
   });
 
-  test("leaves Today, Train and Train history at once, before the delete lands", () => {
-    expect(undo).toMatch(/for \(const queryKey of \[\[uid, "workouts"\], \[uid, "train"\]\]\)/);
-    expect(undo).toMatch(/client\.setQueryData\(key, \(old: unknown\) => withoutWorkout\(old, id\)\)/);
-    // Train history lives under [uid, "train", ...].
-    expect(src("data/train.ts")).toMatch(/history: \(uid: string\) => \[uid, "train", "history"\]/);
+  test("leaves Today, Train and Train history at once, and refreshes them as the finish does (tests/undo-workout-cache.test.ts)", () => {
+    expect(undo).toMatch(/onMutate: \(\{ uid, id \}: RemoveVars\) => removeFromWorkoutCaches\(client, uid, id\),/);
+    expect(undo).toMatch(/refreshAfterRemove\(client, uid\), client\.invalidateQueries\(\{ queryKey: queryKeys\.gameState\(uid\) \}\)/);
+    // The paged History list is never invalidated by Undo: each read of the most recent workouts freshens it.
+    expect(undo).not.toMatch(/\[uid, "train"\]/);
   });
 
   test("offered only when the rule allows, with the longer window and no haptic", () => {
-    expect(undo).toMatch(/!offersWorkoutUndo\(log\)/);
+    expect(undo).toMatch(/!offersUndo\(\{ kind: "workout", \.\.\.log \}\)/);
     expect(undo).toMatch(/afterSheet: true,/);
     expect(undo).not.toMatch(/haptic\.|lib\/haptics/);
   });

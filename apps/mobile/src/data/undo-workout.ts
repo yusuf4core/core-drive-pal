@@ -1,15 +1,17 @@
 // Undo for a workout logged from + Log (Log activity, Log a session, Describe a workout): removes exactly that workout
 // through deleteWorkout in packages/api, which runs game-sync again. It shares the workout queue with the finish, so
-// an Undo made at once, or offline, never lands before the save it removes. Which workouts may offer Undo is
-// offersWorkoutUndo in core (workout-undo.ts).
+// an Undo made at once, or offline, never lands before the save it removes. Which logs offer Undo is offersUndo in
+// core (keep-streak.ts, with food and water), which asks offersWorkoutUndo (workout-undo.ts) for a workout.
 import { t } from "@/lib/i18n";
 import { deleteWorkout } from "@4core/api";
 import type { WorkoutEntry } from "@4core/core/programmes";
-import { offersWorkoutUndo, withoutWorkout, workoutUndoLines, type LoggedWorkout } from "@4core/core/workout-undo";
+import { offersUndo } from "@4core/core/keep-streak";
+import { workoutUndoLines, type LoggedWorkout } from "@4core/core/workout-undo";
 import { useMutation, type QueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { AccessibilityInfo } from "react-native";
 import { useAuth } from "@/lib/auth";
+import { refreshAfterRemove, removeFromWorkoutCaches } from "@/lib/undo-workout-cache";
 import { db } from "@/lib/supabase";
 import { useToast } from "@/ui";
 import { refreshTodayProgress } from "./fuel";
@@ -34,30 +36,21 @@ export function registerUndoWorkoutMutations(client: QueryClient) {
   client.setMutationDefaults(REMOVE, {
     scope: WORKOUT_SCOPE,
     mutationFn: ({ id }: RemoveVars) => deleteWorkout(db, id),
-    onMutate: async ({ uid, id }: RemoveVars) => {
-      // Today, Train and its history stop counting it straight away, offline too.
-      for (const queryKey of [[uid, "workouts"], [uid, "train"]]) {
-        await client.cancelQueries({ queryKey });
-        for (const [key] of client.getQueriesData({ queryKey })) client.setQueryData(key, (old: unknown) => withoutWorkout(old, id));
-      }
-    },
+    // Today, Train, the most recent workouts and Train > History stop counting it straight away, offline too.
+    onMutate: ({ uid, id }: RemoveVars) => removeFromWorkoutCaches(client, uid, id),
     // In the defaults, not the call, so it runs after the sheet has gone. The workout is back on the next read.
     onError: (_e, { failed }: RemoveVars) => {
       if (failed) reportFailure?.(failed);
     },
     onSettled: (_d, _e, { uid }: RemoveVars) => {
-      void Promise.allSettled([
-        client.invalidateQueries({ queryKey: [uid, "workouts"] }),
-        client.invalidateQueries({ queryKey: [uid, "train"] }),
-        client.invalidateQueries({ queryKey: queryKeys.gameState(uid) }),
-      ]).then(() => refreshTodayProgress(client, uid));
+      void Promise.allSettled([refreshAfterRemove(client, uid), client.invalidateQueries({ queryKey: queryKeys.gameState(uid) })]).then(() => refreshTodayProgress(client, uid));
     },
     retry: 3,
   });
 }
 
 /**
- * Says a workout was logged, with Undo when offersWorkoutUndo allows it. Call it after the finish has been queued, as
+ * Says a workout was logged, with Undo when offersUndo allows it. Call it after the finish has been queued, as
  * the sheet closes: the toast stays 8 seconds, and with VoiceOver on until it is used or dismissed (Toast in @/ui).
  * No haptic on Undo, as for food and water. Once tapped, the removal is read out (VoiceOver, TalkBack): the workout
  * leaves Today and Train at once, so nothing new is shown.
@@ -69,7 +62,7 @@ export function useLoggedWorkoutToast() {
   reportFailure = (message) => toast(message, "error");
   return useCallback(
     (message: string, entries: WorkoutEntry[], log: LoggedWorkout = PLAIN) => {
-      if (!entries.length || !offersWorkoutUndo(log)) return toast(message);
+      if (!entries.length || !offersUndo({ kind: "workout", ...log })) return toast(message);
       toast(message, "default", {
         afterSheet: true,
         action: {

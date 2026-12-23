@@ -29,23 +29,38 @@ type WithId = { id: string };
 
 /**
  * A cached workout list without one workout, whatever its shape: a plain list, `{ workouts }`, or pages of either
- * (an infinite query). Anything else is returned as it is. Used so an undone workout leaves Train history at once,
- * not when the delete reaches the server.
+ * (an infinite query). Anything else is returned as it is. Used so an undone workout leaves Today, Train and Train
+ * history at once, not when the delete reaches the server.
+ *
+ * The server's count (`total`, on Train history's first page) goes down by one with it, as the finish put it up by
+ * one (upsertIntoPages in history-pages.ts). So History never says one more workout than it shows, and the next read
+ * of the most recent workouts finds the count it expects and keeps the pages the member has scrolled through.
  */
 export function withoutWorkout<T>(data: T, id: string): T {
   if (Array.isArray(data)) return (data.some((w) => isWithId(w) && w.id === id) ? data.filter((w) => !(isWithId(w) && w.id === id)) : data) as T;
   if (data && typeof data === "object") {
     const o = data as Record<string, unknown>;
     if (Array.isArray(o["pages"])) {
-      const pages = o["pages"].map((p) => withoutWorkout(p, id));
-      return (pages.some((p, i) => p !== (o["pages"] as unknown[])[i]) ? { ...o, pages } : data) as T;
+      const old = o["pages"] as unknown[];
+      const pages = old.map((p) => withoutWorkout(p, id));
+      if (pages.every((p, i) => p === old[i])) return data;
+      // The first page holds the count. A workout on a later page (whose count is null) brings it down too.
+      const first = old[0] as Record<string, unknown> | undefined;
+      if (pages[0] === first && first && typeof first === "object" && "total" in first) pages[0] = { ...first, total: countDown(first["total"]) };
+      return { ...o, pages } as T;
     }
     if (Array.isArray(o["workouts"])) {
       const workouts = withoutWorkout(o["workouts"], id);
-      return (workouts !== o["workouts"] ? { ...o, workouts } : data) as T;
+      if (workouts === o["workouts"]) return data;
+      return { ...o, workouts, ...("total" in o ? { total: countDown(o["total"]) } : {}) } as T;
     }
   }
   return data;
+}
+
+/** A count one lower, never below 0. Anything but a number (null: not known) is left as it is. */
+function countDown(total: unknown): unknown {
+  return typeof total === "number" ? Math.max(0, total - 1) : total;
 }
 
 function isWithId(x: unknown): x is WithId {
