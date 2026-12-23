@@ -1062,6 +1062,7 @@
       "reps": "Reps",
       "reps2": "{{label}}, reps",
       "n1To10": "1 to 10",
+      "repsRange": "{{min}} to {{max}}",
       "aRoughGuideNotA": "{{line}} A rough guide, not a test.",
       "weightInPounds": "{{label}}, weight in pounds",
       "weightInKilograms": "{{label}}, weight in kilograms"
