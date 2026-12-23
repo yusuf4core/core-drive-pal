@@ -122,7 +122,7 @@ const pluralRules = new Map<string, Intl.PluralRules>();
 
 /**
  * Plural rules for where Intl.PluralRules is missing (Hermes, on the phone), by the locale's language. Only English so
- * far: a language with other plural forms needs its rule here before it is added (tests/i18n.test.mjs checks every
+ * far: a language with other plural forms needs its rule here before it is added (tests/inbox.test.mjs checks every
  * language in LANGUAGES has one).
  */
 export const FALLBACK_PLURAL_RULES: Readonly<Record<string, (count: number) => string>> = {

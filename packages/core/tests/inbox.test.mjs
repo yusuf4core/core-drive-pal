@@ -279,6 +279,17 @@ describe("inbox: never a sentence with a hole in it", () => {
     expect(wordsHaveHole({ title: "Sam", body: "1v1, workouts finished, 7 days. Accept within 48 hours." })).toBe(false);
   });
 
+  it("a real name with dots, colons, spaces or braces never hides a row: holes are looked for with stand-in names", () => {
+    const odd = ["run.club", "the a.m. crew", "gym:legs", "o.k", "to .", " Lead", "Trail ", "Mr: X", "{{x}}"];
+    for (const name of odd) {
+      const c = ctx({ names: new Map([["p", name]]), groups: new Map([["g", name]]) });
+      for (const [kind, payload] of [["friend_request", { from: "p" }], ["message", { from: "p", chat: "c1" }], ["group_joined", { from: "p", group: "g" }], ["group_invite", { from: "p", group: "g" }], ["group_leader", { group: "g" }]]) {
+        const words = inboxWords({ id: "x", kind, payload, createdAt: ago(1), sentAt: null }, c);
+        expect({ name, kind, words }).toEqual({ name, kind, words: pushText(kind, payload, { from: name, group: payload.group ? name.trim() : null }, "en-GB") });
+      }
+    }
+  });
+
   it("an unknown kind's saved words with a hole are hidden too", () => {
     expect(inboxRows([item("coach", { title: "Hi {{name}}", body: "Your plan is ready." })], ctx())).toEqual([]);
   });

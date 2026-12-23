@@ -110,14 +110,21 @@ export function inboxWords(item: InboxItem, ctx: Pick<InboxContext, "lang" | "na
   const groupName = group ? ctx.groups.get(group)?.trim() || null : null;
   const noGroup = GROUP_KINDS[item.kind];
   // A group they left, declined or could not look up: the same news without the group's name.
-  const words = noGroup && !groupName
-    ? {
-        title: translate(ctx.lang, `inbox:noGroup.${noGroup}.title`),
-        body: translate(ctx.lang, `inbox:noGroup.${noGroup}.body`, { name: name ?? translate(ctx.lang, "common:people.aFriend") }),
-      }
-    : pushText(item.kind as PushKind, item.payload, { from: name, group: groupName }, ctx.lang);
-  return wordsHaveHole(words) ? null : words;
+  const build = (from: string | null, group: string | null) =>
+    noGroup && !group
+      ? {
+          title: translate(ctx.lang, `inbox:noGroup.${noGroup}.title`),
+          body: translate(ctx.lang, `inbox:noGroup.${noGroup}.body`, { name: from ?? translate(ctx.lang, "common:people.aFriend") }),
+        }
+      : pushText(item.kind as PushKind, item.payload, { from, group }, ctx.lang);
+  // Holes are looked for in the words made with stand-in names, so a name such as “run.club” or “gym:legs” never hides
+  // a row; the row shows the words made with the real names.
+  if (wordsHaveHole(build(name === null ? null : STAND_IN.name, groupName === null ? null : STAND_IN.group))) return null;
+  return build(name, groupName);
 }
+
+/** Plain stand-in names for the hole check: whole words with no punctuation. */
+const STAND_IN = { name: "Sam", group: "Runners" } as const;
 
 /** Paths an unknown kind may never open: a member, a post or a chat could be someone the reader has since blocked. */
 const PERSONAL = /^\/squad\/(member|post|chat)\//;

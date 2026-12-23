@@ -4,7 +4,6 @@
     "social": "Messages, friend requests, challenges, group news, league results and notes from 4Core show here.",
     "quiet": "League results and notes from 4Core show here."
   },
-  "hint": "Reminders from this phone don’t show here.",
   "sections": {
     "today": "Today",
     "earlier": "Earlier"

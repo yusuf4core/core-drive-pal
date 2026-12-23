@@ -73,6 +73,13 @@ describe("notifications inbox and header level flags", () => {
     expect(header).toContain("<Text variant=\"label\" maxFontSizeMultiplier={1.2} numberOfLines={1}>{shown.text}</Text>");
   });
 
+  test("an age not known yet counts as under 18, and the bell's dot waits for the inbox and the profile", () => {
+    const data = read("data/inbox.ts");
+    expect(data).toContain('const minor = !profile || profile.age_band === "16-17";');
+    expect(data).toContain("pending: query.isPending || !profile,");
+    expect(data).toContain("return !pending && seenAt !== undefined && inboxHasNew(rows, seenAt);");
+  });
+
   test("off: the inbox screen is not registered and redirects to Today", () => {
     expect(read("app/_layout.tsx")).toContain('{FEATURES.notificationsInbox && <Stack.Screen name="inbox/index"');
     expect(read("app/inbox/index.tsx")).toContain('if (!FEATURES.notificationsInbox) return <Redirect href="/" />;');

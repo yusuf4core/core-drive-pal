@@ -1,5 +1,5 @@
 // The inbox as drawn: Today and Earlier, each row a message from the app (the push's own words, with when it came small
-// and quiet beside the title), a dot on what is new since the last look, then a link to the notification settings.
+// and quiet beside the title, or under it at large text), a dot on what is new since the last look, then a link to the notification settings.
 // Loading, failed and empty have their own states. Drawn from given rows, so the development preview shows made-up
 // ones. Rules: packages/core/src/inbox.ts.
 import { INBOX_DAYS, inboxRowLabel, inboxSections, inboxWhen, newRowIds, type InboxRow } from "@4core/core/inbox";
@@ -29,7 +29,10 @@ const TITLE_LINE = 22;
 /** One message from the app: the title with its time, small and quiet, then the body. No chevron, no value column. */
 function MessageRow({ row, isNew, when, onPress }: { row: InboxRow; isNew: boolean; when: string; onPress: () => void }) {
   const c = useColours();
-  const scale = Math.min(useWindowDimensions().fontScale, 2);
+  const { fontScale } = useWindowDimensions();
+  const scale = Math.min(fontScale, 2);
+  // At large text the time goes on its own line under the title, at the start, as ListRow does with its value.
+  const stacked = fontScale >= 1.35;
   return (
     <Pressable
       onPress={onPress}
@@ -41,10 +44,17 @@ function MessageRow({ row, isNew, when, onPress }: { row: InboxRow; isNew: boole
     >
       <View style={{ width: DOT, height: DOT, marginTop: (TITLE_LINE * scale - DOT) / 2, borderRadius: radius.pill, backgroundColor: isNew ? c.accentMark : "transparent" }} />
       <View style={{ flex: 1, minWidth: 0, gap: space.xxs }}>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: space.sm }}>
-          <Text variant="bodyStrong" style={{ flexShrink: 1 }}>{row.title}</Text>
-          <Text variant="caption" tone="muted" style={{ marginStart: "auto" }}>{when}</Text>
-        </View>
+        {stacked ? (
+          <>
+            <Text variant="bodyStrong">{row.title}</Text>
+            <Text variant="caption" tone="muted">{when}</Text>
+          </>
+        ) : (
+          <View style={{ flexDirection: "row", alignItems: "baseline", columnGap: space.sm }}>
+            <Text variant="bodyStrong" style={{ flexShrink: 1 }}>{row.title}</Text>
+            <Text variant="caption" tone="muted" style={{ marginStart: "auto" }}>{when}</Text>
+          </View>
+        )}
         <Text>{row.body}</Text>
       </View>
     </Pressable>
@@ -82,7 +92,7 @@ export function InboxList({ state, rows, seenBefore, now, timeZone, onOpen, onSe
 
   return (
     <>
-      {seenBefore === null ? <Text tone="muted" style={{ paddingHorizontal: space.xs }}>{`${t(`inbox:reach.${reach}`)} ${t("inbox:hint")}`}</Text> : null}
+      {seenBefore === null ? <Text tone="muted" style={{ paddingHorizontal: space.xs }}>{t(`inbox:reach.${reach}`)}</Text> : null}
       {sections.map((section) => (
         <ListGroup key={section.key} title={t(`inbox:sections.${section.key}`)}>
           {section.rows.map((row) => {
