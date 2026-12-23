@@ -43,7 +43,7 @@
     "exerciseSpoken": "{{name}}, {{works}}",
     "exerciseHint": "Opens how to do it",
     "sessionTitle": "A ready session",
-    "session": "{{moves}} · about {{minutes}} min",
+    "session": "About {{minutes}} min · {{moves}}",
     "sessionLive": "In progress · {{moves}}",
     "sessionSpoken": "A ready session, about {{minutes}} minutes: {{moves}}",
     "sessionSpokenLive": "A ready session, in progress: {{moves}}",

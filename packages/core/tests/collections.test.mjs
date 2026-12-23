@@ -264,7 +264,7 @@ describe("the ready session on the session screen", () => {
       const page = collectionPage(d.id, adult);
       // The row lists exactly the moves the session screen starts, in order.
       const names = readySession(page.session.dayId, on).day.exercises.map((e) => e.name);
-      expect(page.session.detail).toBe(`${names.join(", ")} · about ${page.session.minutes} min`);
+      expect(page.session.detail).toBe(`About ${page.session.minutes} min · ${names.join(", ")}`);
     }
   });
 
@@ -379,7 +379,7 @@ describe("fix round 2: the lists keep the card's promise", () => {
     const idle = collectionPage("home-dumbbells", adult).session;
     expect(idle.live).toBe(false);
     expect(idle.detail).toContain("Goblet squat");
-    expect(idle.detail).toContain("about 25 min");
+    expect(idle.detail.startsWith("About 25 min · ")).toBe(true);
     const live = collectionPage("home-dumbbells", { ...adult, liveDayId: idle.dayId }).session;
     expect(live.live).toBe(true);
     expect(live.detail.startsWith("In progress · ")).toBe(true);
