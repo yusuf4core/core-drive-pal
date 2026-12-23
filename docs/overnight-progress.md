@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 11:34 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 11:35 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,13 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 11:35 UTC: #139 (owner list update, docs only) MERGED by the lead (`7daf390`).**
+  - Docs confirmation PASS at `88bd1fb`
+    ([comment](https://github.com/yusuf4core/core-drive-pal/pull/139#issuecomment-7990979535)); CI green, CLEAN,
+    one file (`WAITING_FOR_YUSUF.md`), merged with the head pinned. Main is now `7daf390`.
+  - **Stale in the list already (next pass):** #128’s code re-stamp passed at `bf108ab` (the list says both
+    re-stamps are running).
+  - Docs-only merges to the list so far: #137, #138, #139.
 - **23 Dec 11:34 UTC: #128 code re-stamp PASS at `bf108ab`; #109 and #134 took one more clean merge of main; #139 fixed.**
   - **#128 code re-stamp PASS at `bf108ab`**
     ([comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7990958147)): the only hand-made
