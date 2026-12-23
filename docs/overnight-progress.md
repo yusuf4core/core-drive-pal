@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 12:45 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 12:57 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,15 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 12:57 UTC: #140 Collections fix round at `24453d8` with 14 screenshots; code confirmation and UX review started.**
+  - Builder: flag off now closes the session link too (`readySession` takes the flag); a `needsKit` rule drops
+    moves that need equipment from the no-kit lists; Vegetarian taken out and listed for the owner (needs a diet
+    field on foods); snacks capped at 250 kcal with no meals or meal drinks; the under-18 60-minute cap inside
+    `readySession`; Resume opens the logger; the flag test now renders the strip and screen. 4,810 tests, CI
+    green. Screens were checked through the preview only, not signed in; five of the suggested UI skills were
+    not loaded by the builder (the UX review uses the full set).
+  - UX review: a fresh reviewer, signed in as made-up members on the novice simulator and local stack, queued
+    behind the #128 UX re-stamp. The first-time-member test follows the reviews.
 - **23 Dec 12:45 UTC: #125 at `3892148` (two screenshots added; reviews at `11e6940` stand): the owner’s to decide again.**
   - The lead checked `11e6940..3892148`: two image files under `docs/screenshots/fuel-past-day/` only. CI green.
   - For the next list pass: #125 head and stamps; #121 `0d694f6`; #128 `c332bd5` (code PASS, UX on screen
