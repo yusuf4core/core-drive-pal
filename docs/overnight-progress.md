@@ -220,6 +220,13 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 12:43 UTC: #125 UX re-stamp PASS at `11e6940`; the owner’s again once a screenshot pair is added.**
+  - [Comment](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7992999329): on opening, with no
+    drag, “Adding to yesterday” shows in full in light and dark, ml and fl oz, and at the largest text; the line
+    reads “of 3.45 L, including 330 ml from 4Core cans”, no “today”. At the largest text Add starts behind the
+    keyboard and one scroll reaches it.
+  - Stamps: code re-stamp PASS at `1e848aa` plus the lead’s read of the one-line deletion to `11e6940`; UX PASS
+    at `11e6940`. The builder adds the reviewer’s pair of the fixed sheet (images only).
 - **23 Dec 12:43 UTC: #128 code re-stamp PASS at `c332bd5`.**
   - [Comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7992983429): with both flags
     off the app is main’s for every way into Squad (the hook calls no hook and returns null; the push line returns
