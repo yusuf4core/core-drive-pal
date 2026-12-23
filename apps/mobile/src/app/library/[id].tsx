@@ -1,6 +1,6 @@
 import { t } from "@/lib/i18n";
 import { EQUIPMENT_TYPES, exerciseById, MOVEMENT_PATTERNS } from "@4core/core/exercises";
-import { exerciseStats, howTo, lastDoneText, musclesWorked, showsOneRepMax } from "@4core/core/exercise-library";
+import { exerciseStats, historyLines, howTo, lastDoneText, musclesWorked } from "@4core/core/exercise-library";
 import { localDateKey } from "@4core/core/data";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useMemo } from "react";
@@ -70,13 +70,13 @@ export default function ExerciseScreen() {
         <SectionLabel>{t("screens:library.id.yourHistory")}</SectionLabel>
         {stats ? (
           <>
-            <Stat label={t("screens:library.id.bestSet")} value={stats.bestSet} />
+            <Stat label={historyLines(ex, age).best} value={stats.bestSet} />
             {stats.est1RM ? <Stat label={t("screens:library.id.estimated1rm")} value={fmt.weight(stats.est1RM, 0)} /> : null}
             <Stat label={t("screens:library.id.sessions")} value={String(stats.sessions)} />
             <Text variant="caption" tone="muted">{lastDoneText(stats.lastDone, localDateKey())}</Text>
           </>
         ) : (
-          <Text tone="muted">{(showsOneRepMax(age) ? t("screens:library.id.notDoneYetYourBest") : t("screens:library.id.notDoneYetYourBestSet"))}</Text>
+          <Text tone="muted">{historyLines(ex, age).empty}</Text>
         )}
       </Card>
 
