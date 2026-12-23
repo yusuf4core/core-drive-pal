@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 10:26 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 10:28 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,19 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 10:28 UTC hourly check, and a usage-limit error.**
+  - **At about 10:26 UTC four of my agents were stopped by a “weekly limit” error** on Opus 5.5 (#133 code
+    confirmation, #135 builder, #127 polish builder, #134 builder). A one-word test a minute later was accepted, so
+    all four were told to carry on from where they stopped. Nothing had been pushed by any of them. The #134 builder
+    still held the novice simulator and local stack locks with its Metro running; it keeps them and cleans up itself.
+    **If it happens again and the test fails, subagent work stops until the limit resets (the error said 28 December,
+    22:00 UK time); the lead does not build or review in their place.**
+  - **Meshy session:** it says its local Android set-up is stopped, it started one Android preview build for the owner
+    (PR #74) and plans one short cloud iPhone session for the stills. It is still at work on #65 and #74, so the
+    animation-lead stays held. Meshy credits used by the lead: 0.
+  - **New PRs with no reviews:** none (#136 was docs only, opened and merged by the “Three PRs” session).
+  - **New work item:** none started. Six agents of mine are running, and the next step is the first cloud simulator
+    run once the two development builds finish.
 - **23 Dec 10:26 UTC: the owner’s new instruction (cloud simulators) and five reports taken in.**
   - **The instruction (23 Dec, about 10:17 UTC):** Expo is on Starter; test on EAS cloud simulators, iOS and Android,
     light and dark, with the expo:eas-simulator skill; test data only and no sign-in against live Supabase until the
@@ -3264,7 +3277,13 @@ the session that owns a native PR, starts a build. Agents never do.
 - **Flag for the owner: the Android preview count looks high.** 8 were started on 22 December between 12:40 and
   13:21 UTC (two failed), one per commit, by other sessions. From now on a preview build should wait for a merged
   batch too.
-- **Started by the lead: 0.**
+- **Who started what, as each session reports it (23 December):**
+  - The lead: 0.
+  - The “Three PRs” session (#85, #86, #113, #115): 9 Android preview builds of its PRs earlier, on the free plan,
+    and today the two development builds below.
+  - The Meshy session (#65, #74): 1 Android preview build today, which it says the owner asked for; no iOS build.
+  - The rest of December’s Android preview builds are older ones for the owner’s phone tests (see “Android preview
+    builds for testing”).
 - **In progress now, all started by other sessions on 23 December:**
   - iOS development (simulator) `2e71cfe2`, 10:20 UTC, and Android development `0a5461bd`, 10:21 UTC: the simulator
     test batch, `claude/sim-test-batch` at `2a12751` (main `b447321` + #86 + #113 + #115). **These are this batch’s
