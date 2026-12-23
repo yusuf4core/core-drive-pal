@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 16:58 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 17:07 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,23 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 17:07 UTC: #143 fix round 1 complete at `e57e4ea` (CI green, CLEAN, 4,810 tests); code and UX re-stamps started.**
+  - One [comment](https://github.com/yusuf4core/core-drive-pal/pull/143#issuecomment-8000332097) answers both
+    reviews. The UX items, each seen by the builder on the simulator with a made-up adult and 16 year old:
+    a blocked Save scrolls to “Before you save” and tells screen readers (everyone, adults included: the
+    one change adults may notice); an under 18’s over-limit plan opens with the card showing; the time
+    reads “about 64 min, over 60”; a stepper at the floor says “3 reps or more at your age.” or “At least
+    2 reps in reserve at your age.” Adults keep main’s caption and limits. 12 of 12 deliberate breaks caught.
+  - Not seen: VoiceOver itself (the focus move is covered by a wiring test); the “One moment, try again.”
+    path for an unknown age (tests only).
+  - I checked: 7 code files, none restricted; no local paths or emails in the PR text.
+  - The UX re-stamp goes to the reviewer who did #140 (the first #143 reviewer is on #142’s re-stamp); it
+    reads the first review first. If both re-stamps pass at the head with CI green, the lead merges #143.
+  - Seen by the builder, not looked into: “5 days a week” on the plan list for a 4-day plan; the
+    development build’s tools button blocks taps on steppers near the bottom right (development only).
+  - Its locks: 16:56 to 17:03 UTC, everything put back.
+  - Running: #143 code re-stamp, #143 UX re-stamp, #142 UX re-stamp, #140 fix round 3, the exercise-page
+    builder.
 - **23 Dec 16:58 UTC: #140 first-time-member test: PROBLEMS at `9c9244b`. Fix round 3 started (small items); a small fix for main’s exercise page started.**
   - [Comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-8001156853): a made-up
     beginner then a 16 year old, the real app on the local stack, flag on for the run. Tasks 1 to 4 done in
@@ -3212,7 +3229,7 @@ they stood are in this branch’s history at commit `25eb23f`.
 | A1 Exercise images | animation-lead held; UX review of the stills done | #65, #74 | **UX review of the stills on the exercise screen: changes needed** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/74#issuecomment-7929148405)). Of 62 bundled exercises: 29 good, 23 acceptable for launch, 10 not good enough. Redraw priority list below. The Meshy session is still waiting on Yusuf (Waiting for Yusuf, 1a), so nothing has been redrawn. |
 | X11a Collections in Fuel and Train (proposal, BIG, flag off) | builder | [#140](https://github.com/yusuf4core/core-drive-pal/pull/140) `claude/collections` | **23 Dec 16:58 UTC: first-time-member test PROBLEMS at `9c9244b` (a stretch’s page explains nothing: main’s; the Train strip is hard to find: the owner’s); fix round 3 (small items) running.** **23 Dec 16:23 UTC: code re-stamp PASS and UX re-stamp PASS at `9c9244b`; first-time-member test running; then the owner list.** **23 Dec 15:57 UTC: fix round 2 in; head `9c9244b` (up to date with main); code and UX re-stamps running.** **23 Dec 13:14 UTC: UX review CHANGES NEEDED at `24453d8` (three blocking: a bench in Home dumbbells, Legs and glutes is a gym session, supplements shown to under 18s); fix round 2 running.** **Code confirmation PASS at `24453d8`.** **23 Dec 12:23 UTC: PR open at `a032dbe`, CI green; code review running; screenshots, UX review and first-time-member test to come.** New screens, so the owner’s. No back end, site or native change. |
 | X11b Plan editor extras (proposal, BIG, flag off) | builder | [#142](https://github.com/yusuf4core/core-drive-pal/pull/142) `claude/plan-editor-extras` | **23 Dec 15:42 UTC: PR open at `903e92f`, CI green; code and UX reviews running.** **23 Dec 13:13 UTC: started.** Duplicate a session, sets-a-week bars, supersets only with no schema change; sharing is a design note. |
-| Plan editor keeps the under-18 rules (small, on main) | builder | [#143](https://github.com/yusuf4core/core-drive-pal/pull/143) `claude/under-18-plan-editor` | **23 Dec 16:15 UTC: PR open at `5cdd06f`; code and UX reviews running.** **23 Dec 15:42 UTC: started.** The editor ignores age today; the fix applies the limits core already has. |
+| Plan editor keeps the under-18 rules (small, on main) | builder | [#143](https://github.com/yusuf4core/core-drive-pal/pull/143) `claude/under-18-plan-editor` | **23 Dec 17:07 UTC: fix round 1 at `e57e4ea`, CI green; code and UX re-stamps running; the lead merges if both pass.** **23 Dec 16:15 UTC: PR open at `5cdd06f`; code and UX reviews running.** **23 Dec 15:42 UTC: started.** The editor ignores age today; the fix applies the limits core already has. |
 | Exercise page explains stretches; no 1RM line with no load (small, on main) | builder | `claude/exercise-page-plain` (no PR yet) | **23 Dec 16:58 UTC: started.** Found by the #140 first-time-member test. |
 
 Next when a lane frees (22 Dec 08:44 UTC): the last two accessibility fix PRs (4: A-033, A-009, A-035; 5: the stricter
