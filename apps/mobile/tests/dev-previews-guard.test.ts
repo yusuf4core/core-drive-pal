@@ -245,8 +245,15 @@ describe("every development preview draws made-up state only", () => {
 
   test("on the real tree, a router.push in a clean preview is caught", () => {
     const file = `${DEV}/history.tsx`;
-    const read: Reader = (p) => (p === file ? disk(p)!.replace('import { Redirect, useLocalSearchParams } from "expo-router";', 'import { Redirect, router, useLocalSearchParams } from "expo-router";\nexport const go = () => router.push("/log");') : disk(p));
-    expect(read(file)).toContain("router.push");
+    // Whatever the preview's own imports are (it may already import router for a Back button): router is imported if
+    // it is not yet, and a router.push is added at the end.
+    const mutant = (source: string) => {
+      const imported = /import\s*\{[^}]*\brouter\b[^}]*\}\s*from\s*["']expo-router["']/.test(source);
+      return `${imported ? "" : 'import { router } from "expo-router";\n'}${source}\nexport const go = () => router.push("/log");\n`;
+    };
+    const read: Reader = (p) => (p === file ? mutant(disk(p)!) : disk(p));
+    expect(read(file)).toContain('router.push("/log")');
+    expect(checkPreview(disk, file).problems).toEqual([]);
     expect(checkPreview(read, file).problems).toEqual(["app/dev/history.tsx: router (navigation)"]);
   });
 });

@@ -1,7 +1,6 @@
 // The member's units as small formatters for screens. Values are always stored in metric.
-import { t } from "@/lib/i18n";
-import { formatLitres } from "@4core/core/cores";
-import { energyLabel, formatEnergy, formatLiquid, formatWaterAmount, formatWeight, mlToFlOz } from "@4core/core/units";
+import { energyLabel, formatEnergy, formatWeight } from "@4core/core/units";
+import { formatWater, formatWaterProgress, shownWaterTotal, spokenWater, spokenWaterProgress } from "@4core/core/water-units";
 import { useMemo } from "react";
 import { usePrefs } from "./prefs";
 
@@ -17,12 +16,26 @@ export function useFormat() {
       /** "450 kcal" or "1,883 kJ". */
       energy: (kcal: number) => formatEnergy(kcal, u.energy),
       energyUnit: energyLabel(u.energy),
-      /** "500 ml", "2.5 L" or "17 fl oz". */
-      liquid: (ml: number) => formatLiquid(ml, u.liquid),
-      /** One logged amount of water (a glass chip, a toast): "1000 ml" or "34 fl oz". */
-      water: (ml: number) => formatWaterAmount(ml, u.liquid),
-      /** Day totals and targets: "2.5 L" or "85 fl oz". */
-      liquidTotal: (ml: number) => (u.liquid === "fl-oz" ? t("screens:lib.units.flOz", { mlToFlOz: Math.round(mlToFlOz(ml)) }) : `${formatLitres(ml)} L`),
+      // Water, one rule everywhere (water-units.ts in core): "250 ml", "1.25 L", "3 L" or "8 fl oz".
+      /** Any amount of water or drink: a button, a can, a glass, a toast. */
+      liquid: (ml: number) => formatWater(ml, u.liquid),
+      /** One logged amount of water (a glass chip, a toast). The same rule as `liquid`. */
+      water: (ml: number) => formatWater(ml, u.liquid),
+      /** Day totals and targets. The same rule as `liquid`, so a total and the glass in it agree. */
+      liquidTotal: (ml: number) => formatWater(ml, u.liquid),
+      /**
+       * A day's total shown beside its target: under the target it never reads as the target's own figure
+       * (shownWaterTotal in core), so the total and "of 3 L" agree with the Hydration line and the spoken label.
+       */
+      waterTotalOf: (totalMl: number, targetMl: number) => formatWater(shownWaterTotal(totalMl, targetMl, u.liquid), u.liquid),
+      /** The same, for screen readers. */
+      waterTotalOfSpoken: (totalMl: number, targetMl: number) => spokenWater(shownWaterTotal(totalMl, targetMl, u.liquid), u.liquid),
+      /** "250 ml of 3 L". */
+      waterOf: (totalMl: number, targetMl: number) => formatWaterProgress(totalMl, targetMl, u.liquid),
+      /** For screen readers: "250 millilitres", "8 fluid ounces". */
+      waterSpoken: (ml: number) => spokenWater(ml, u.liquid),
+      /** For screen readers: "250 millilitres of 3 litres". */
+      waterOfSpoken: (totalMl: number, targetMl: number) => spokenWaterProgress(totalMl, targetMl, u.liquid),
       weight: (kg: number, dp = 1) => formatWeight(kg, u.weight, dp),
     }),
     [u, hidden],
