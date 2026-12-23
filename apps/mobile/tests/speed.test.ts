@@ -46,7 +46,7 @@ describe("+ Log speed paths", () => {
   test("the confirm sheet saves with its pinned footer button, then closes every sheet", () => {
     expect(confirm).toMatch(/footer=\{<Button label=\{editing \? t\("screens:log\.confirm\.saveChanges"\) : .*onPress=\{save\}/);
     // The log says where it went, in a toast with Undo (data/fuel.ts).
-    expect(confirm).toMatch(/actions\.logFood\(entries, ownFoods, t\("screens:log\.confirm\.loggedTo"/);
+    expect(confirm).toMatch(/actions\.logFood\(entries, ownFoods, loggedToast\(/);
     expect(confirm).toMatch(/router\.dismissAll\(\);/);
   });
 });

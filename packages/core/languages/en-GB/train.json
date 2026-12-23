@@ -159,8 +159,8 @@
     "underMinutesCountsAsPart": "Under {{FULL_ACTIVITY_MINUTES}} minutes counts as part of a session.",
     "anExtraSessionItCounts": "An extra session. It counts towards your week.",
     "itCountsTowardsYourTraining": "It counts towards your training.",
-    "metAtKgYourSavedWeight": "{{met}} MET at {{kg}} kg, your saved weight.",
-    "metAtKgATypicalWeight": "{{met}} MET at {{kg}} kg, a typical weight until you save yours.",
+    "basisYourSavedWeight": "the activity, how hard it was and your saved weight of {{weight}}.",
+    "basisATypicalWeight": "the activity, how hard it was and a typical weight of {{weight}} until you save yours.",
     "names": {
       "swim": "Swim",
       "cycle": "Cycle",
@@ -232,6 +232,7 @@
     "loadingFirst": "Loading your workouts",
     "couldNotLoadFirst": "Couldn’t load your workouts",
     "checkConnection": "Check your connection.",
+    "takingLonger": "This is taking longer than usual. Try again in a moment.",
     "end": "That’s all your workouts.",
     "couldNotLoad": "Couldn’t load older workouts. Check your connection.",
     "tryAgain": "Try again"
@@ -275,6 +276,14 @@
     "bestSetVolume": "Best set volume",
     "totalVolume": "Total volume",
     "reps": "Reps"
+  },
+  "under18": {
+    "youthRepsNote": "At your age we ask for a set of {{min}} to {{max}} reps, not your heaviest lift.",
+    "enterRepsFromTo": "Enter {{min}} to {{max}} reps.",
+    "yourLevelComesFromSets": "Your level comes from your best sets of up to {{max}} reps.",
+    "aMuscleSLevelIs": "A muscle’s level is your best set for it in the last {{days}} days, for your size, sex and age.",
+    "rebuildUsesSetsAbove": "Your new plan uses only the sets above.",
+    "previewNothingSaved": "Preview only. Nothing is saved."
   },
   "liftEstimates": {
     "frontSquat": "front squat",
