@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 16:41 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 16:45 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,20 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 16:45 UTC: #142 code re-stamp PASS at `a21b23b`; its UX re-stamp is queued for the simulator.**
+  - [Comment](https://github.com/yusuf4core/core-drive-pal/pull/142#issuecomment-8000772841): all nine earlier
+    findings closed; the new scale, the contrast test (a real 3:1 check against the theme in light, dark
+    and Increase Contrast), day names and the scroll are sound. Flag off is main’s: the scroll ref is
+    undefined, the moved bars draw nothing, and the only change everyone sees is a repeated warning shown
+    once. 17 of 17 deliberate breaks to the gating caught. 4,809 tests, typecheck clean.
+  - Not blocking, held: the state while the age loads is untested (three breaks unnoticed); if the profile
+    read fails the copy buttons stay disabled with no reason; a main warning names sessions by title
+    (“Full body and Full body train the same muscles”), a small follow-up for everyone.
+  - **After #143 lands, #142 must** (one round, then re-stamps): resolve four hunks in `plan/edit.tsx` by
+    keeping both sides, move the warnings dedupe onto #143’s warnings (or into core), update its flag
+    test (it asserts main’s exact warnings line), use #143’s `sessionTooLong` for the copy rule so a copy
+    and Save always agree, and take the age from `checks.ageKnown`.
+  - Running: #142 UX re-stamp, #143 UX items, #140 first-time-member test.
 - **23 Dec 16:41 UTC: #142 fix round 1 in at `a21b23b` (CI green, CLEAN, flag off); code and UX re-stamps started. #143’s code items are in at `34f2f4c` (CI green); its UX items are being done.**
   - #142 ([comment](https://github.com/yusuf4core/core-drive-pal/pull/142#issuecomment-8000622279)), 4,809
     tests: the bars count through `canonicalExerciseId`; the guide is read as “Why this plan” reads it and
