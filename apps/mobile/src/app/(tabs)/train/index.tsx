@@ -11,7 +11,7 @@ import type { Split } from "@4core/core/training-plan";
 import { exerciseById } from "@4core/core/exercises";
 import { isOwnDay } from "@4core/core/own-sessions";
 import { router } from "expo-router";
-import { Activity, BookOpen, Check, Dumbbell, Flag, Footprints, History as HistoryIcon, LayoutTemplate, Play, Timer, Trophy, Users } from "lucide-react-native";
+import { Activity, BookOpen, Check, Dumbbell, Flag, Footprints, LayoutTemplate, Play, Timer, Trophy, Users } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { EMPTY_DAY, FREE_PROGRAMME } from "@4core/core/workout-templates";
 import { useBeginWorkout } from "@/components/train/useBeginWorkout";
@@ -20,14 +20,14 @@ import { useGoalPlan } from "@/data/goal-plan";
 import { useMyTogether, useTogetherLabels } from "@/data/together";
 import { trainedWithLabel } from "@4core/core/together";
 import { useTemplates } from "@/data/library";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, useWindowDimensions, View } from "react-native";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { FlatList, Pressable, RefreshControl, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { logButtonContentPadding } from "@4core/core/display";
 import { useLogButtonRoom } from "@/ui/log-button-room";
-import { canLoadMoreHistory, HISTORY_FIRST_PAGE, historyFooter, nearEndAsk, showNoWorkouts, type HistoryFooter } from "@4core/core/history-pages";
-import { useReduceMotion } from "@/lib/motion";
-import { SpokenCue, type Cue } from "@/ui/spoken-cue";
+import { canLoadMoreHistory, HISTORY_FIRST_PAGE, historyFirstRead, historyFooter, nearEndAsk, singleFlight, type HistoryFooter } from "@4core/core/history-pages";
+import { onlineManager } from "@tanstack/react-query";
+import { HistoryCouldNotLoad, HistoryNoWorkouts, HistoryStatusRow } from "@/components/train/HistoryStates";
 import { linkRowsStack, linkRowTextWidth } from "@/lib/label-rows";
 import { useBoldText } from "@/ui/system-settings";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
@@ -35,7 +35,7 @@ import { useActivePlan, useWeekWorkouts } from "@/data/queries";
 import { useRefreshHistory, useTrimHistoryOnLeave, useWorkoutHistoryList } from "@/data/train";
 import { useLive } from "@/lib/live-workout";
 import { Button, Card, ChevronRight, Chip, EmptyState, immersive, radius, Screen, SegmentedControl, space, Text, useColours, useScheme, useToast } from "@/ui";
-import { useWeekSetting } from "@/lib/prefs";
+import { useUnits, useWeekSetting } from "@/lib/prefs";
 import { weekdayName } from "@4core/core/i18n";
 import { PlanChangeCard } from "@/components/today/BodyCards";
 
@@ -60,7 +60,8 @@ export default function TrainScreen() {
   const startedAt = plan.data?.plan.created_at ?? null;
   const thisWeek = useMemo(() => (programme ? trainWeek(programme, week.data ?? [], new Date(), startedAt, weekSetting) : null), [programme, week.data, startedAt, weekSetting]);
   const next = programme ? nextUpSession(programme, week.data ?? [], new Date(), startedAt, weekSetting) : null;
-  const rows = useMemo(() => historyRows(history.data?.workouts ?? []), [history.data]);
+  const weightUnit = useUnits().weight;
+  const rows = useMemo(() => historyRows(history.data?.workouts ?? [], new Date(), weightUnit), [history.data, weightUnit]);
   const trainedWith = useTogetherLabels(segment === "history" ? rows.map((r) => r.id) : []).data;
   const weekNo = plan.data ? planWeek(plan.data.plan.created_at) : 1;
   const custom = plan.data?.plan.source !== undefined && plan.data.plan.source !== "generated";
@@ -114,6 +115,23 @@ export default function TrainScreen() {
   const { bottom: room } = useLogButtonRoom();
   const tabInsets = useSafeAreaInsets();
   const listed = segment === "history" ? rows : [];
+  // Before History has any rows (historyFirstRead in core): a quiet loading row, the server's "No workouts yet", or the
+  // app's usual first-load failure with Try again. Try again reads the most recent 200 again, as pull to refresh does,
+  // which fills the list; never the list's own pages. One read at a time (singleFlight), so two taps in the same frame
+  // never cancel each other and flash the error. Offline, the failure stays until the connection is back.
+  const online = useSyncExternalStore(onlineManager.subscribe.bind(onlineManager), () => onlineManager.isOnline());
+  const [retrying, setRetrying] = useState(false);
+  const retryFirst = useMemo(
+    () =>
+      singleFlight(async () => {
+        setRetrying(true);
+        await refreshHistory().catch(() => undefined);
+        setRetrying(false);
+      }),
+    [refreshHistory],
+  );
+  const firstRead = historyFirstRead({ count: rows.length, known: history.data?.known ?? false, isFetching: history.isFetching || retrying, isError: history.isError, isPaused: history.isPaused || !online });
+  const firstLoading = segment === "history" && firstRead === "loading";
 
   const header = (
     <View style={{ gap: space.lg }}>
@@ -205,8 +223,10 @@ export default function TrainScreen() {
             </Card>
           </>
         )
-      ) : showNoWorkouts({ count: rows.length, known: history.data?.known ?? false }) ? (
-        <EmptyState icon={<HistoryIcon size={40} color={c.accentText} />} title={t("screens:tabs.train.noWorkoutsYet")} body={t("screens:tabs.train.finishYourFirstSessionAnd")} action={{ label: t("screens:tabs.train.viewPlan"), onPress: () => setSegment("plan") }} />
+      ) : firstRead === "empty" ? (
+        <HistoryNoWorkouts onViewPlan={() => setSegment("plan")} />
+      ) : firstRead === "error" ? (
+        <HistoryCouldNotLoad onRetry={() => void retryFirst()} />
       ) : (
         <SectionLabel right={history.data?.known || rows.length ? <Text variant="caption" tone="muted">{t("screens:tabs.train.workoutCount", { count: history.data?.total ?? rows.length })}</Text> : undefined}>{t("screens:tabs.train.pastWorkouts")}</SectionLabel>
       )}
@@ -227,12 +247,15 @@ export default function TrainScreen() {
         ListFooterComponent={
           listed.length ? (
             <HistoryEnd
+              key="older"
               state={historyFooter({ hasNextPage: history.hasNextPage, isFetchingNextPage: history.isFetchingNextPage, isFetchNextPageError: history.isFetchNextPageError, count: rows.length, known: history.data?.known ?? false, isFetching: history.isFetching })}
               onRetry={() => (history.isFetching ? undefined : void history.fetchNextPage())}
             />
+          ) : firstLoading ? (
+            <HistoryStatusRow key="first" first state="loading" onRetry={() => undefined} />
           ) : undefined
         }
-        ListFooterComponentStyle={listed.length ? { marginTop: space.lg } : undefined}
+        ListFooterComponentStyle={listed.length || firstLoading ? { marginTop: space.lg } : undefined}
         contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: logButtonContentPadding(room, tabInsets.bottom, space.xxl) }}
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
@@ -282,41 +305,10 @@ function HistoryRow({ row: r, trainedWith }: { row: HistoryRowData; trainedWith:
   );
 }
 
-/**
- * The quiet row under the History list: loading older workouts, a retry if a page failed, or the end once the first
- * workout ever logged is in. Said to VoiceOver as it changes. Leaving the list drops the older pages again.
- */
+/** The row under the History list (HistoryStatusRow). Leaving the list drops the older pages again. */
 function HistoryEnd({ state, onRetry }: { state: HistoryFooter; onRetry: () => void }) {
-  const c = useColours();
-  const still = useReduceMotion();
   useTrimHistoryOnLeave();
-  const words = state === "loading" ? t("train:historyList.loading") : state === "error" ? t("train:historyList.couldNotLoad") : state === "end" ? t("train:historyList.end") : null;
-  // Spoken only when it changes while the list is open, so landing on a short list does not announce its end.
-  const [cue, setCue] = useState<Cue | null>(null);
-  const last = useRef(state);
-  useEffect(() => {
-    if (state !== last.current && words) setCue((prev) => ({ text: words, id: (prev?.id ?? 0) + 1 }));
-    last.current = state;
-  }, [state, words]);
-  return (
-    <View style={{ minHeight: 44, alignItems: "center", justifyContent: "center", gap: space.sm, paddingVertical: space.sm }}>
-      <SpokenCue cue={cue} />
-      {state === "loading" ? (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }} accessible accessibilityLabel={words ?? undefined}>
-          {/* The spinner turns; with Reduce Motion the words alone say it is loading. */}
-          {still ? null : <ActivityIndicator color={c.textMuted} />}
-          <Text variant="caption" tone="muted">{words}</Text>
-        </View>
-      ) : state === "error" ? (
-        <>
-          <Text variant="caption" tone="muted" align="center">{words}</Text>
-          <Button label={t("train:historyList.tryAgain")} variant="secondary" onPress={onRetry} />
-        </>
-      ) : state === "end" ? (
-        <Text variant="caption" tone="muted" align="center">{words}</Text>
-      ) : null}
-    </View>
-  );
+  return <HistoryStatusRow state={state} onRetry={onRetry} />;
 }
 
 /** Today's session: a dark hero like the web app's, or the rest day card. */

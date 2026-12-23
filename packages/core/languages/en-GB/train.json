@@ -206,7 +206,6 @@
     "under182To3": "Under 18: 2 to 3 reps left in reserve, supervised technique, no max-out records, and 60 minutes at most.",
     "researchGuidesThePlanIt": "Research guides the plan. It does not guarantee an individual result. Guidance, not medical advice.",
     "min2": "{{durationMin}} min",
-    "kg": "{{volumeKg}} kg",
     "n1Pr": "1 PR",
     "prs": "{{prs}} PRs",
     "set_one": "{{count}} set",
@@ -230,6 +229,9 @@
   },
   "historyList": {
     "loading": "Loading older workouts",
+    "loadingFirst": "Loading your workouts",
+    "couldNotLoadFirst": "Couldn’t load your workouts",
+    "checkConnection": "Check your connection.",
     "end": "That’s all your workouts.",
     "couldNotLoad": "Couldn’t load older workouts. Check your connection.",
     "tryAgain": "Try again"
