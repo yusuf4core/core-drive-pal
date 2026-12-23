@@ -9,6 +9,40 @@ import { FEATURES } from "../src/lib/features";
 
 const src = (path: string) => readFileSync(join(import.meta.dir, "..", path), "utf8");
 
+// The two checks the code review beat, as pure functions over a file's text, so the mutants below can prove them.
+const TIMER_IMPORT = 'import { todaysIntervalsDay } from "@4core/core/intervals";';
+const TIMER_DAY = "  const timerDay = FEATURES.cardioIntervals && programme ? todaysIntervalsDay(programme, week.data ?? [], new Date(), plan.data?.plan.created_at ?? null, weekSetting) : null;";
+const count = (text: string, word: string) => text.split(word).length - 1;
+
+/** + Log: the import, the flagged timerDay line and one flagged tile with nothing in its else branch. */
+export function logIndexProblems(log: string): string[] {
+  const problems: string[] = [];
+  const code = log.split("\n").filter((l) => !l.trim().startsWith("//"));
+  const lines = code.filter((l) => /\/intervals\b|intervals:|timerDay|todaysIntervalsDay|Repeat\b.*size/.test(l));
+  if (lines.length !== 3) problems.push(`expected 3 intervals lines, found ${lines.length}`);
+  if (lines[0] !== TIMER_IMPORT) problems.push("the import line changed");
+  if (lines[1] !== TIMER_DAY) problems.push("the timerDay line changed");
+  const tile = lines[2] ?? "";
+  if (!/^\s*\{FEATURES\.cardioIntervals \? <Tile [^\n]*\/> : null\}$/.test(tile)) problems.push("the tile is not flagged with null when off");
+  if (count(tile, "<Tile") !== 1) problems.push("more than one tile on the flagged line");
+  if (count(tile, " ? ") !== 2) problems.push("the tile line has another branch"); // the flag, and timerDay's words
+  if (count(log, "todaysIntervalsDay") !== 2) problems.push("todaysIntervalsDay used outside the flagged line");
+  if (count(log, "timerDay") !== 3) problems.push("timerDay used outside the tile");
+  if (count(log, '"/intervals"') !== 1) problems.push("/intervals opened from more than the tile");
+  return problems;
+}
+
+/** A past workout: zones worked out only with the flag on, and drawn only from that. */
+export function workoutProblems(workout: string): string[] {
+  const problems: string[] = [];
+  if (!workout.includes("\n  const zones = FEATURES.cardioIntervals ? zoneRows(w.cardio) : null;\n")) problems.push("the zones line changed");
+  if (count(workout, "zoneRows(") !== 1) problems.push("zoneRows used outside the flagged line");
+  if (count(workout, "<ZonesCard") !== 1 || !workout.includes("{zones ? <ZonesCard rows={zones} /> : null}")) problems.push("the zones card is not drawn only from zones");
+  if (count(workout, "ZonesCard") !== 3) problems.push("ZonesCard used outside its import (name and path) and its one line");
+  if (count(workout, "zones") !== 4) problems.push("zones used elsewhere"); // the comment's word, the const, the test and the rows
+  return problems;
+}
+
 describe("intervals timer flag", () => {
   test("is off", () => {
     expect(FEATURES.cardioIntervals).toBe(false);
@@ -20,13 +54,24 @@ describe("intervals timer flag", () => {
   });
 
   test("+ Log shows the tile only with the flag on", () => {
+    // The core import, today's planned intervals (computed only with the flag on), and one tile, null when off.
+    expect(logIndexProblems(src("src/app/log/index.tsx"))).toEqual([]);
+  });
+
+  test("+ Log's check catches the ways the review got past it", () => {
     const log = src("src/app/log/index.tsx");
-    const lines = log.split("\n").filter((l) => (l.includes("/intervals") || l.includes("intervals:") || l.includes("timerDay")) && !l.trim().startsWith("//"));
-    // The core import, today's planned intervals (computed only with the flag on), and the tile.
-    expect(lines).toHaveLength(3);
-    expect(lines[0]).toBe('import { todaysIntervalsDay } from "@4core/core/intervals";');
-    expect(lines[1]).toBe("  const timerDay = FEATURES.cardioIntervals && programme ? todaysIntervalsDay(programme, week.data ?? [], new Date(), plan.data?.plan.created_at ?? null, weekSetting) : null;");
-    expect(lines[2]).toMatch(/^\s*\{FEATURES\.cardioIntervals \? <Tile .* : null\}$/);
+    const tile = log.split("\n").find((l) => l.includes('t("intervals:entry.logTile")'))!;
+    const mutants: Array<[string, string]> = [
+      ["an unflagged use of todaysIntervalsDay", log.replace(TIMER_DAY, `${TIMER_DAY}\n  const sneaky = programme ? todaysIntervalsDay(programme, [], new Date(), null) : null;`)],
+      ["a second tile in the else branch", log.replace(tile, tile.replace(/ : null\}$/, ' : true ? <Tile icon={null} title="x" detail="y" onPress={() => router.push("/intervals")} /> : null}'))],
+      ["a second unflagged tile line", log.replace(tile, `${tile}\n            <Tile icon={null} title="x" detail="y" onPress={() => router.push("/intervals")} />`)],
+      ["timerDay without the flag", log.replace(TIMER_DAY, TIMER_DAY.replace("FEATURES.cardioIntervals && ", ""))],
+      ["the flag widened", log.replace(tile, tile.replace("{FEATURES.cardioIntervals ? ", "{FEATURES.cardioIntervals || true ? "))],
+    ];
+    for (const [name, mutant] of mutants) {
+      expect(mutant).not.toBe(log);
+      expect(`${name}: ${logIndexProblems(mutant).length > 0}`).toBe(`${name}: true`);
+    }
   });
 
   test("Settings words change only with the flag on", () => {
@@ -48,7 +93,7 @@ describe("intervals timer flag", () => {
     expect(session).toMatch(/\{intervals \? \(\n\s*<Button label=\{tx\("intervals:entry\.startPlanned"\)\}[^\n]*\n\s*\) : \(\n\s*<Button label=\{tx\("screens:session\.dayId\.startTimer"\)\}/);
     // The GPS block's extra button, whole, with nothing in its place when off.
     expect(session).toContain('{intervals ? <Button label={tx("intervals:entry.usePlanned")} variant="secondary" onPress={openIntervals} /> : null}');
-    expect(session).toContain('{intervals ? <Text variant="caption" tone="muted">{tx("intervals:entry.gpsChoice")}</Text> : null}');
+    expect(session).toContain('{intervals ? <Text variant="caption" tone="muted">{tx(gps === "ride" ? "intervals:entry.gpsChoiceRide" : gps === "walk" ? "intervals:entry.gpsChoiceWalk" : "intervals:entry.gpsChoiceRun")}</Text> : null}');
     expect(session.split("\n").filter((l) => l.includes("intervals:")).every((l) => /\{?intervals \? |<Button label=\{tx\("intervals:entry\.startPlanned"\)\}/.test(l))).toBe(true);
   });
 
@@ -107,9 +152,22 @@ describe("intervals timer flag", () => {
   });
 
   test("a past workout shows zones only with the flag on", () => {
+    expect(workoutProblems(src("src/app/workout/[id].tsx"))).toEqual([]);
+  });
+
+  test("the past workout's check catches the ways the review got past it", () => {
     const workout = src("src/app/workout/[id].tsx");
-    expect(workout).toContain("const zones = FEATURES.cardioIntervals ? zoneRows(w.cardio) : null;");
-    expect(workout.split("\n").filter((l) => l.includes("<ZonesCard")).every((l) => l.includes("{zones ?"))).toBe(true);
+    const card = "{zones ? <ZonesCard rows={zones} /> : null}";
+    const mutants: Array<[string, string]> = [
+      ["zones worked out again when off", workout.replace(card, "{zones ?? zoneRows(w.cardio) ? <ZonesCard rows={zones ?? zoneRows(w.cardio) ?? []} /> : null}")],
+      ["a second card", workout.replace(card, `${card}\n        <ZonesCard rows={zoneRows(w.cardio) ?? []} />`)],
+      ["the flag dropped", workout.replace("FEATURES.cardioIntervals ? zoneRows(w.cardio) : null", "zoneRows(w.cardio)")],
+      ["drawn from something else", workout.replace(card, "{zones ? <ZonesCard rows={zones} /> : <ZonesCard rows={[]} />}")],
+    ];
+    for (const [name, mutant] of mutants) {
+      expect(mutant).not.toBe(workout);
+      expect(`${name}: ${workoutProblems(mutant).length > 0}`).toBe(`${name}: true`);
+    }
   });
 
   test("nothing else in the app opens it", () => {

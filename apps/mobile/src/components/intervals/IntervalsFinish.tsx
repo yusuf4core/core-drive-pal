@@ -10,8 +10,10 @@ import { ZonesCard } from "@/components/intervals/ZonesCard";
 import { Button, radius, space, Text, useColours } from "@/ui";
 import { spokenDuration } from "@4core/core/run-cues";
 
-export function IntervalsFinish({ summary, zones, zonesFromAge = false, logsAs = null, onSave, onClose }: {
+export function IntervalsFinish({ summary, zones, zonesFromAge = false, planTitle = null, logsAs = null, onSave, onClose }: {
   summary: IntervalSummary;
+  /** The planned session it counts for, when there is one: the body says so. */
+  planTitle?: string | null;
   /** The line when the minutes saved will be more than the timer counted (the shortest session logged). */
   logsAs?: string | null;
   zones: ZoneRow[] | null;
@@ -27,7 +29,7 @@ export function IntervalsFinish({ summary, zones, zonesFromAge = false, logsAs =
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg }}>
         <View style={{ gap: space.xs }}>
           <Text variant="title">{t("intervals:finish.heading", { count: summary.roundsDone })}</Text>
-          <Text tone="muted">{t("intervals:finish.body")}</Text>
+          <Text tone="muted">{planTitle ? t("intervals:finish.bodyPlan", { title: planTitle }) : t("intervals:finish.body")}</Text>
         </View>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.md }}>
           {/* The heading already says the rounds: the tile shows only when some were not done. */}

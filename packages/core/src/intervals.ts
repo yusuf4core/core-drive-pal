@@ -378,9 +378,13 @@ export function partsPassed(before: IntervalMoment | null, after: IntervalMoment
   return before ? Math.max(0, partIndex(after) - partIndex(before)) : 0;
 }
 
-/** The line after coming back to more than one switch missed. Null for 0 or 1 (the change itself says that one). */
-export function awayLine(passed: number): string | null {
-  return passed >= 2 ? t("intervals:run.away", { count: passed }) : null;
+/**
+ * The line after coming back to more than one switch missed: where the timer is now. Null for 0 or 1 (the change
+ * itself says that one), and once the session is done (the finish screen says that).
+ */
+export function awayLine(passed: number, now: IntervalMoment): string | null {
+  if (passed < 2 || now.phase === "done") return null;
+  return now.lastRound && now.rounds > 1 ? t("intervals:run.awayLast") : t("intervals:run.away", { round: now.round });
 }
 
 /** “About 12 minutes in all.” for the setup. */

@@ -93,7 +93,7 @@ function IntervalsFlow() {
     const passed = partsPassed(last.current, moment);
     last.current = moment;
     if (!said) return;
-    setNotice(awayLine(passed));
+    setNotice(awayLine(passed, moment));
     if (said.kind === "done") haptic.success();
     else haptic.change();
     setCue({ text: said.text, id: Date.now() });
@@ -178,7 +178,7 @@ function IntervalsFlow() {
       <Stack.Screen options={{ title: summary ? t("intervals:finish.title") : (day?.title ?? t("intervals:setup.title")), headerBackVisible: !going, gestureEnabled: !going }} />
       {summary ? (
         // Zones need a live heart rate, which no watch gives yet: null, so nothing is drawn.
-        <IntervalsFinish summary={summary} zones={null} logsAs={logged?.raised ? t("intervals:finish.logsAs", { minutes: logged.minutes }) : null} onSave={save} onClose={close} />
+        <IntervalsFinish summary={summary} zones={null} planTitle={day?.title ?? null} logsAs={logged?.raised ? t("intervals:finish.logsAs", { minutes: logged.minutes }) : null} onSave={save} onClose={close} />
       ) : run && moment ? (
         <IntervalsLive moment={moment} paused={paused} cue={cue} notice={notice} onPause={togglePause} onSkip={skip} onFinish={finishEarly} />
       ) : left !== null ? (

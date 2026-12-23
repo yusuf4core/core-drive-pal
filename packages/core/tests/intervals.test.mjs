@@ -429,9 +429,13 @@ describe("small fixes from the novice test", () => {
     expect(partsPassed(intervalAt(S, sec(10)), intervalAt(S, sec(61)))).toBe(1);
     expect(partsPassed(intervalAt(S, sec(10)), intervalAt(S, sec(200)))).toBe(4);
     expect(partsPassed(intervalAt(S, sec(10)), intervalAt(S, sec(9999)))).toBe(15);
-    expect(awayLine(1)).toBeNull();
-    expect(awayLine(0)).toBeNull();
-    expect(awayLine(4)).toBe("While you were away, 4 parts went by.");
+    // Where the timer is now, in the screen's own words: a round, never a count of “parts”.
+    expect(awayLine(1, intervalAt(S, sec(61)))).toBeNull();
+    expect(awayLine(0, intervalAt(S, sec(10)))).toBeNull();
+    expect(awayLine(4, intervalAt(S, sec(200)))).toBe("While you were away, the timer moved on to round 3.");
+    expect(awayLine(13, intervalAt(S, sec(7 * 90 + 5)))).toBe("While you were away, the timer moved on to the last round.");
+    // Done while away: the finish screen says it, so no line.
+    expect(awayLine(15, intervalAt(S, sec(9999)))).toBeNull();
   });
   it("remembers the last setup, and nothing that is not one", () => {
     expect(readSavedSetup(JSON.stringify({ workSec: 20, restSec: 40, rounds: 6 }))).toEqual({ workSec: 20, restSec: 40, rounds: 6 });
@@ -441,8 +445,24 @@ describe("small fixes from the novice test", () => {
     const saved = readSavedSetup({ workSec: 240, restSec: 120, rounds: 30 });
     expect(intervalsTotalSec(clampSetup(saved, 16))).toBeLessThanOrEqual(3600);
   });
+  it("uses the reviewers' plain words in one voice", () => {
+    expect(t("intervals:finish.total")).toBe("Active time");
+    expect(t("intervals:finish.totalNote")).toBe("Pauses not counted.");
+    // “we log” on the finish screen and the sheet alike.
+    expect(t("intervals:finish.logsAs", { minutes: 5 })).toBe("Logs as 5 min, the shortest session we log.");
+    expect(t("intervals:log.raised", { timed: 1, minutes: 5 })).toContain("The shortest session we log is 5 min");
+    expect(t("intervals:finish.bodyPlan", { title: "Intervals" })).toBe("Next, check the details and log it. It counts as today’s Intervals in your plan.");
+    // Each GPS day's line names its own button; the setting says what is spoken, not “switch”.
+    expect(t("intervals:entry.gpsChoiceRide")).toMatch(/^Record ride /);
+    expect(t("intervals:entry.gpsChoiceWalk")).toMatch(/^Record walk /);
+    expect(t("intervals:entry.gpsChoiceRun")).toMatch(/^Record run /);
+    expect(t("intervals:settings.spokenSplitsHint")).toContain("says Go and Rest");
+    expect(t("intervals:settings.spokenSplitsHint")).not.toMatch(/switch/);
+    expect(t("intervals:setup.youthCap").match(/under.18/gi)).toHaveLength(2);
+    expect(t("intervals:setup.youthCap")).toBe("Under 18s: up to 60 minutes in all, as in every under-18 plan.");
+  });
   it("keeps the words plain and never maximum-effort", () => {
-    for (const key of ["next.work", "next.soon", "setup.youthCap", "setup.planTime", "ready.title", "ready.first", "ready.cue", "run.away_other", "finish.totalNote", "finish.logsAs", "log.raised", "log.logged", "entry.logTileToday", "entry.gpsChoice", "settings.spokenSplitsHint"]) {
+    for (const key of ["next.work", "next.soon", "setup.youthCap", "setup.planTime", "ready.title", "ready.first", "ready.cue", "run.away", "run.awayLast", "finish.total", "finish.totalNote", "finish.logsAs", "finish.bodyPlan", "log.raised", "log.logged", "entry.logTileToday", "entry.gpsChoiceRun", "entry.gpsChoiceRide", "entry.gpsChoiceWalk", "settings.spokenSplitsHint", "settings.spokenSplitsHintMiles"]) {
       const text = t(`intervals:${key}`, { round: 2, length: "1 min", part: "Rest", seconds: 3, plan: 29, rounds: 13, count: 2, minutes: 5, timed: 1, title: "Intervals" });
       expect(text).not.toMatch(/\ball[ -]out\b|\bmax(imum)?\b|—|intervals:/i);
     }

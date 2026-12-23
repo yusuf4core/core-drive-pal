@@ -54,7 +54,7 @@
     "more": "{{part}}: more",
     "total_one": "About {{count}} minute in all.",
     "total_other": "About {{count}} minutes in all.",
-    "youthCap": "Under 18s: up to 60 minutes in all, as in every plan for under 18s.",
+    "youthCap": "Under 18s: up to 60 minutes in all, as in every under-18 plan.",
     "start": "Start",
     "logTitle": "Intervals",
     "roundsDown_one": "Down to {{count}} round, to stay within 60 minutes.",
@@ -73,8 +73,8 @@
     "finishBody_other": "You’ve done {{count}} rounds. You can save what you did.",
     "keepGoing": "Keep going",
     "finish": "Finish",
-    "away_one": "While you were away, {{count}} part went by.",
-    "away_other": "While you were away, {{count}} parts went by."
+    "away": "While you were away, the timer moved on to round {{round}}.",
+    "awayLast": "While you were away, the timer moved on to the last round."
   },
   "finish": {
     "title": "Session done",
@@ -84,15 +84,16 @@
     "rounds": "Rounds",
     "roundsValue": "{{done}} of {{rounds}}",
     "work": "Hard work",
-    "total": "Time going",
+    "total": "Active time",
     "save": "Log this session",
     "close": "Close without logging",
     "closeTitle": "Close without logging?",
     "closeBody": "This session won’t count for your week.",
     "closeKeep": "Keep it",
     "closeConfirm": "Close",
-    "totalNote": "Time going leaves out pauses.",
-    "logsAs": "Logs as {{minutes}} min, the shortest session 4Core logs."
+    "totalNote": "Pauses not counted.",
+    "logsAs": "Logs as {{minutes}} min, the shortest session we log.",
+    "bodyPlan": "Next, check the details and log it. It counts as today’s {{title}} in your plan."
   },
   "zones": {
     "title": "Heart rate zones",
@@ -124,7 +125,9 @@
     "startPlanned": "Start intervals",
     "usePlanned": "Use the intervals timer",
     "logTileToday": "For today’s {{title}}",
-    "gpsChoice": "Record run tracks your route. The intervals timer tells you when to go hard and when to rest."
+    "gpsChoiceRun": "Record run tracks your route. The intervals timer tells you when to go hard and when to rest.",
+    "gpsChoiceRide": "Record ride tracks your route. The intervals timer tells you when to go hard and when to rest.",
+    "gpsChoiceWalk": "Record walk tracks your route. The intervals timer tells you when to go hard and when to rest."
   },
   "ready": {
     "title": "Get ready",
@@ -137,8 +140,8 @@
     "logged": "{{title}} logged: {{minutes}} min"
   },
   "settings": {
-    "spokenSplitsHint": "Says your time every kilometre on runs, walks and rides. With Celebration sounds on, it also calls each switch in the intervals timer.",
-    "spokenSplitsHintMiles": "Says your time every mile on runs, walks and rides. With Celebration sounds on, it also calls each switch in the intervals timer."
+    "spokenSplitsHint": "Says your time every kilometre on runs, walks and rides. With Celebration sounds on, it also says Go and Rest in the intervals timer.",
+    "spokenSplitsHintMiles": "Says your time every mile on runs, walks and rides. With Celebration sounds on, it also says Go and Rest in the intervals timer."
   },
   "preview": {
     "inert": "Preview: made-up numbers. Buttons here do nothing."
