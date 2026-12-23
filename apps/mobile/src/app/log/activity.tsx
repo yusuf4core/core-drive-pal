@@ -17,17 +17,16 @@ import { Pressable, View } from "react-native";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
 import { useActivePlan, useProfile, useWeekWorkouts } from "@/data/queries";
 import { useTrainActions } from "@/data/train";
-import { useLoggedWorkoutToast } from "@/data/undo-workout";
 import { haptic } from "@/lib/haptics";
 import { useFormat } from "@/lib/units";
-import { Button, ChevronRight, Chip, ErrorText, firstError, IconButton, space, Text, TextField, useColours } from "@/ui";
+import { Button, ChevronRight, Chip, ErrorText, firstError, IconButton, space, Text, TextField, useColours, useToast } from "@/ui";
 import { useWeekSetting } from "@/lib/prefs";
 import { track } from "@/lib/analytics";
 
 export default function LogActivitySheet() {
   const fmt = useFormat();
   const c = useColours();
-  const logged = useLoggedWorkoutToast();
+  const toast = useToast();
   const plan = useActivePlan();
   const week = useWeekWorkouts();
   const weekSetting = useWeekSetting();
@@ -91,7 +90,7 @@ export default function LogActivitySheet() {
     finish(entry, { planId: match.day && programme ? (plan.data?.plan.id ?? null) : null, planSessionId: null });
     void track("cardio_finished");
     haptic.success();
-    logged(tx("screens:log.activity.logged", { label: act.label }), [entry]);
+    toast(tx("screens:log.activity.logged", { label: act.label }));
     router.back();
   };
 

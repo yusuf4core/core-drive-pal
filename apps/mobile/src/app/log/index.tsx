@@ -52,7 +52,9 @@ export default function LogSheet() {
   };
 
   return (
-    <SheetScreen title={t("screens:log.index.log")} subtitle={useKeepStreakLine() ?? undefined}>
+    <SheetScreen title={t("screens:log.index.log")}>
+      {/* In the scrolling content, not the fixed header, so at the largest text sizes it never pushes the tiles away. */}
+      <StreakLine />
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 48, borderRadius: radius.inner, backgroundColor: c.surface2, paddingHorizontal: space.md }}>
         <Search size={18} color={c.textMuted} />
         <TextInput
@@ -150,6 +152,12 @@ export default function LogSheet() {
       )}
     </SheetScreen>
   );
+}
+
+/** What keeps today's streak, until it is kept (keepStreakLine in core). */
+function StreakLine() {
+  const line = useKeepStreakLine();
+  return line ? <Text variant="caption" tone="muted">{line}</Text> : null;
 }
 
 function Pill({ label, onPress, primary = false, onSheet = false, testID, accessibilityLabel }: { label: string; onPress: () => void; primary?: boolean; onSheet?: boolean; testID?: string; accessibilityLabel?: string }) {

@@ -6,7 +6,6 @@ import { useEffect } from "react";
 import { AppState, Platform } from "react-native";
 import { registerFuelMutations } from "@/data/fuel";
 import { registerTrainMutations } from "@/data/train";
-import { registerUndoWorkoutMutations } from "@/data/undo-workout";
 import { watchWorkoutWrites } from "@/lib/breadcrumbs";
 import { getRunFinished, updateRunFinished } from "@/lib/gps-recorder";
 import { getFinished, updateFinished } from "@/lib/live-workout";
@@ -15,7 +14,6 @@ import { DAY, persister, queryClient } from "./query-client";
 export { clearQueryCache, queryClient } from "./query-client";
 
 registerFuelMutations(queryClient);
-registerUndoWorkoutMutations(queryClient);
 // When a finish lands, the summary on screen learns the XP it earned.
 registerTrainMutations(queryClient, (id, xpEarned) => {
   if (getFinished()?.entry.id === id) updateFinished((f) => ({ ...f, xpEarned }));

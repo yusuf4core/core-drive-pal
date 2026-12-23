@@ -10,9 +10,8 @@ import { View } from "react-native";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
 import { useActivePlan, useWeekWorkouts } from "@/data/queries";
 import { useTrainActions } from "@/data/train";
-import { useLoggedWorkoutToast } from "@/data/undo-workout";
 import { haptic } from "@/lib/haptics";
-import { Button, Chip, IconButton, space, Text, TextField, useColours } from "@/ui";
+import { Button, Chip, IconButton, space, Text, TextField, useColours, useToast } from "@/ui";
 import { useWeekSetting } from "@/lib/prefs";
 
 const WITH_DISTANCE = new Set<string>(["run", "ride", "swim"]);
@@ -20,7 +19,7 @@ const WITH_DISTANCE = new Set<string>(["run", "ride", "swim"]);
 /** Logs a session done away from the logger: a class, a club run, or a planned run. It counts like any workout. */
 export default function LogSessionSheet() {
   const c = useColours();
-  const logged = useLoggedWorkoutToast();
+  const toast = useToast();
   // From the session timer, the minutes it counted.
   const { dayId, minutes: timed } = useLocalSearchParams<{ dayId?: string; minutes?: string }>();
   const plan = useActivePlan();
@@ -64,7 +63,7 @@ export default function LogSessionSheet() {
     });
     finish(entry, { planId: programme ? (plan.data?.plan.id ?? null) : null, planSessionId: null });
     haptic.success();
-    logged(tx("screens:log.session.logged", { title: entry.title }), [entry]);
+    toast(tx("screens:log.session.logged", { title: entry.title }));
     router.back();
   };
 

@@ -62,7 +62,7 @@ export default function ConfirmScreen() {
         }
         return draftToEntry(draft, { id: randomUUID(), date: pending.date, time, meal });
       });
-      actions.logFood(entries, ownFoods, t("screens:log.confirm.loggedTo", { count: entries.length, label }));
+      actions.logFood(entries, ownFoods, t("screens:log.confirm.loggedTo", { count: entries.length, name: entries[0]?.name ?? "", label }));
     }
     router.dismissAll();
   };

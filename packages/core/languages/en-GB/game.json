@@ -226,8 +226,8 @@
     }
   },
   "keepStreak": {
-    "keep_one": "Keep your {{count}}-day streak: log a meal, hit your water target or finish a workout today.",
-    "keep_other": "Keep your {{count}}-day streak: log a meal, hit your water target or finish a workout today.",
-    "start": "Start a streak today: log a meal, hit your water target or finish a workout."
+    "keep_one": "Log any food, reach your water target or finish a workout today to keep your {{count}}-day streak.",
+    "keep_other": "Log any food, reach your water target or finish a workout today to keep your {{count}}-day streak.",
+    "start": "Start a streak: log any food, reach your water target or finish a workout today."
   }
 }

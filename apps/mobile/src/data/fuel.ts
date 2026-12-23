@@ -316,8 +316,9 @@ export function useFuelActions() {
       addFood.mutate({ uid, entries, ownFoods }, failed(t("screens:data.fuel.saveThat")));
       if (entries.length > 0) void track("log_food");
       haptic.success();
+      // Shown as the log sheets close, so Undo gets the longer window. No haptic on Undo, as for water.
       if (logged && entries.length > 0 && offersUndo({ kind: "food" })) {
-        toast(logged, "default", { action: { label: t("screens:data.fuel.undo"), onPress: () => { for (const entry of entries) deleteFood.mutate({ uid, entry }, failed(t("screens:data.fuel.undoThat"))); haptic.warning(); } } });
+        toast(logged, "default", { afterSheet: true, action: { label: t("screens:data.fuel.undo"), onPress: () => { for (const entry of entries) deleteFood.mutate({ uid, entry }, failed(t("screens:data.fuel.undoThat"))); } } });
       } else if (logged) toast(logged);
     },
     updateFood: (entry: LogEntry) => {

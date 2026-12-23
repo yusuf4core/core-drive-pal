@@ -1,20 +1,24 @@
 // The “Keep your streak” line on + Log, and which logs offer Undo. Pure.
 //
-// What keeps a day is game-replay's rule (secure in replayGame): any food log except a 4Core can, reaching the water
-// target (cans' fluid counts), or a finished workout (a quick activity or an own session is saved as one). The line
-// names exactly those, and goes once today is kept.
+// What keeps a day is game-replay's rule (secure in replayGame): logging any food except a 4Core can, reaching the
+// water target with water logged that day, or a finished workout (a quick activity or an own session is saved as one).
+// The line names exactly those, and goes once the streak's day is kept.
+import { effectiveStreakDate } from "./game.ts";
 import { t } from "./i18n.ts";
 
 /** The ways a day is kept, in the order the line names them. A test holds them to game-replay. */
 export const KEEPS_A_DAY = ["food", "water-target", "workout"] as const;
 
 /**
- * The line under + Log's title while today is not yet kept, or null once it is (or before the game state has loaded,
- * so it never flashes up and away). `today` is the streak's day (effectiveStreakDate: until 3am it is still yesterday).
+ * The line on + Log while the streak's day is not yet kept, or null once it is (or before the game state has loaded,
+ * so it never flashes up and away). The streak's day is effectiveStreakDate: until 3am it is still yesterday. A log
+ * made after midnight is dated today, so once yesterday is kept a second log moves `securedOn` to today, a day past
+ * the streak's day: kept on or after the streak's day means there is nothing to ask for.
  */
-export function keepStreakLine(input: { streakDays: number | null | undefined; securedOn: string | null | undefined; today: string; loaded: boolean }): string | null {
+export function keepStreakLine(input: { streakDays: number | null | undefined; securedOn: string | null | undefined; nowMs: number; timeZone?: string | undefined; loaded: boolean }): string | null {
   if (!input.loaded) return null;
-  if (input.securedOn === input.today) return null;
+  const today = effectiveStreakDate(input.nowMs, 0, input.timeZone);
+  if (input.securedOn && input.securedOn >= today) return null;
   const days = Math.max(0, Math.floor(input.streakDays ?? 0));
   return days > 0 ? t("game:keepStreak.keep", { count: days }) : t("game:keepStreak.start");
 }
@@ -23,8 +27,8 @@ export function keepStreakLine(input: { streakDays: number | null | undefined; s
 export type JustLogged =
   | { kind: "food" }
   | { kind: "water" }
-  /** A quick activity, an own session or a described workout, saved as a finished workout. */
-  | { kind: "workout"; feedback: boolean; shared: boolean; imported: boolean; together: boolean }
+  /** A finished workout. Removing one is the owner's decision, so no workout offers Undo here. */
+  | { kind: "workout" }
   /** A weigh-in or body reading: removing it leaves the profile's weight as it was set, so it is not a clean undo. */
   | { kind: "body" }
   /** Sleep replaces the night's row: there is nothing to remove that would put the old one back. */
@@ -33,17 +37,8 @@ export type JustLogged =
 
 /**
  * Whether a log just made offers Undo: only when removing it through its delete path puts everything back as it was
- * (game-sync replays without it). Never for a workout with feedback, one shared, imported or trained together, a
- * post, a body reading or sleep.
+ * (game-sync replays without it). Food and water only.
  */
 export function offersUndo(log: JustLogged): boolean {
-  switch (log.kind) {
-    case "food":
-    case "water":
-      return true;
-    case "workout":
-      return !log.feedback && !log.shared && !log.imported && !log.together;
-    default:
-      return false;
-  }
+  return log.kind === "food" || log.kind === "water";
 }
