@@ -299,7 +299,9 @@
     "barbellRow": "barbell row",
     "pendlayRow": "Pendlay row",
     "estimatedFromYour": "Estimated from your {{from}}",
-    "firstTimePickAWeight": "First time? Pick a weight you could lift about {{firstTimeReps}} times."
+    "firstTimePickAWeight": "First time? Pick a weight you could lift about {{firstTimeReps}} times.",
+    "firstTimeCarryTime": "First time? Pick a weight you can carry for the full time.",
+    "firstTimeCarryDistance": "First time? Pick a weight you can carry for the full distance."
   },
   "sessionFeedback": {
     "tryAfterRepeatedDiscomfortStop": "Try {{name}} after repeated discomfort. Stop if it hurts.",
@@ -353,6 +355,8 @@
     "minRest": "{{value}} min rest",
     "sRest": "{{sec}} s rest",
     "chooseAWeightYouCould": "Choose a weight you could lift about {{times}} times, then tick the set.",
+    "chooseACarryWeightTime": "Choose a weight you can carry for the full time, then tick the set.",
+    "chooseACarryWeightDistance": "Choose a weight you can carry for the full distance, then tick the set.",
     "reps": "{{best}} reps",
     "n1SetDone_one": "1 set done",
     "n1SetDone_other": "{{count}} sets done",

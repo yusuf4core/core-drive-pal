@@ -1474,7 +1474,8 @@
         "assisted": "Assisted",
         "bodyweight": "Bodyweight",
         "time": "Time",
-        "cardio": "Cardio"
+        "cardio": "Cardio",
+        "weightAndTime": "Weight and time"
       }
     },
     "index": {
@@ -2091,7 +2092,8 @@
       "aboutMinExerciseSets_other": "About {{estMinutes}} min · {{count}} exercises · {{totalSets}} sets · {{loadLabel}}",
       "aboutOf1rmAbout": "About {{pct}}% of 1RM: about {{part1}}",
       "aboutOf1rmNone": "About {{pct}}% of 1RM",
-      "setN": "Set {{n}}"
+      "setN": "Set {{n}}",
+      "opensHowToDoIt": "Opens how to do it."
     }
   },
   "settings": {
