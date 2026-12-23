@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 17:14 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 17:22 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,16 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 17:22 UTC: hourly check. The exercise-page fix is PR #144 (its builder has not handed back yet); #140 has a new head `4b9cfa2` (round 3, not handed back yet).**
+  - Exercise-images session: idle (last active 10:49 UTC), no render process, worktree unchanged. Animation
+    agent still held, as at 12:22 UTC. No new PR from another session. Main `6e3171d`. Meshy credits used
+    by the lead: 0. Builds this month: 29, none started.
+  - New PR, mine: [#144](https://github.com/yusuf4core/core-drive-pal/pull/144) “Exercise page: stretches get
+    their own how-to; no 1RM line where there is no load (small)” at `3c68d13`, CI green. Its reviews
+    start when its builder hands back (it is waiting for the simulator for its on-screen proof).
+  - The simulator and stack locks are held by the #143 UX re-stamp since 17:13 UTC.
+  - Lanes: none free. Running: #143 UX re-stamp, #140 fix round 3, the #144 builder. Waiting: #142’s
+    join with #143 (after #143 lands), the owner list update.
 - **23 Dec 17:14 UTC: #142 UX re-stamp PASS at `a21b23b` on screen; code and UX both pass there. Next for #142: bring it up to date once #143 lands, then its first-time-member test.**
   - [Comment](https://github.com/yusuf4core/core-drive-pal/pull/142#issuecomment-8001708381): the real editor,
     flag on for the run, a made-up adult and 16 year old on the coach’s real plan. All nine earlier findings
@@ -3262,7 +3272,7 @@ they stood are in this branch’s history at commit `25eb23f`.
 | X11a Collections in Fuel and Train (proposal, BIG, flag off) | builder | [#140](https://github.com/yusuf4core/core-drive-pal/pull/140) `claude/collections` | **23 Dec 16:58 UTC: first-time-member test PROBLEMS at `9c9244b` (a stretch’s page explains nothing: main’s; the Train strip is hard to find: the owner’s); fix round 3 (small items) running.** **23 Dec 16:23 UTC: code re-stamp PASS and UX re-stamp PASS at `9c9244b`; first-time-member test running; then the owner list.** **23 Dec 15:57 UTC: fix round 2 in; head `9c9244b` (up to date with main); code and UX re-stamps running.** **23 Dec 13:14 UTC: UX review CHANGES NEEDED at `24453d8` (three blocking: a bench in Home dumbbells, Legs and glutes is a gym session, supplements shown to under 18s); fix round 2 running.** **Code confirmation PASS at `24453d8`.** **23 Dec 12:23 UTC: PR open at `a032dbe`, CI green; code review running; screenshots, UX review and first-time-member test to come.** New screens, so the owner’s. No back end, site or native change. |
 | X11b Plan editor extras (proposal, BIG, flag off) | builder | [#142](https://github.com/yusuf4core/core-drive-pal/pull/142) `claude/plan-editor-extras` | **23 Dec 17:14 UTC: code re-stamp PASS and UX re-stamp PASS at `a21b23b`; to be brought up to date after #143 lands, then the first-time-member test.** **23 Dec 15:42 UTC: PR open at `903e92f`, CI green; code and UX reviews running.** **23 Dec 13:13 UTC: started.** Duplicate a session, sets-a-week bars, supersets only with no schema change; sharing is a design note. |
 | Plan editor keeps the under-18 rules (small, on main) | builder | [#143](https://github.com/yusuf4core/core-drive-pal/pull/143) `claude/under-18-plan-editor` | **23 Dec 17:07 UTC: fix round 1 at `e57e4ea`, CI green; code and UX re-stamps running; the lead merges if both pass.** **23 Dec 16:15 UTC: PR open at `5cdd06f`; code and UX reviews running.** **23 Dec 15:42 UTC: started.** The editor ignores age today; the fix applies the limits core already has. |
-| Exercise page explains stretches; no 1RM line with no load (small, on main) | builder | `claude/exercise-page-plain` (no PR yet) | **23 Dec 16:58 UTC: started.** Found by the #140 first-time-member test. |
+| Exercise page explains stretches; no 1RM line with no load (small, on main) | builder | [#144](https://github.com/yusuf4core/core-drive-pal/pull/144) `claude/exercise-page-plain` | **23 Dec 17:22 UTC: PR open at `3c68d13`, CI green; builder not handed back yet.** **23 Dec 16:58 UTC: started.** Found by the #140 first-time-member test. |
 
 Next when a lane frees (22 Dec 08:44 UTC): the last two accessibility fix PRs (4: A-033, A-009, A-035; 5: the stricter
 hard-coded text test) wait for #95 to merge, because #95 owns the files they change. **Back end lanes are held**
