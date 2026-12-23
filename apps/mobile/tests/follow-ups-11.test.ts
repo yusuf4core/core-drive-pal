@@ -1,0 +1,43 @@
+// Follow-ups 11 wiring: the rules are in core (packages/core/tests/follow-ups-11.test.mjs); these pin that the screens
+// use them.
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const SRC = join(import.meta.dir, "../src");
+const read = (p: string) => readFileSync(join(SRC, p), "utf8");
+
+describe("follow-ups 11", () => {
+  test("How to do it from the logger opens with a Close control, read aloud", () => {
+    expect(read("app/logger/index.tsx")).toContain('params: { id: pick.pageId, from: PAGE_FROM_LOGGER }');
+    const page = read("app/library/[id].tsx");
+    expect(page).toContain("exercisePageCloses(from) ? { headerRight: () => <IconButton");
+    expect(page).toContain('label={t("screens:library.id.closeBackToWorkout")}');
+    expect(page).toContain("onPress={() => router.back()}");
+    // Both of the page's titles carry it, found or not.
+    expect(page.match(/\.\.\.close \}/g)?.length).toBe(2);
+  });
+
+  test("the live logger words blocks of minutes through core", () => {
+    const src = read("app/logger/index.tsx");
+    expect(src).toContain("{liveExerciseLine(e, view)}");
+    expect(src).toContain("liveSetHeading(e.exerciseId, s.setType,");
+    expect(src).toContain("set: liveSetName(e.exerciseId, s.setType,");
+    expect(src).toContain("upNextLine(e.exerciseId, e.sets.length,");
+    expect(src).toContain("accessibilityLabel={upNextSpoken(e.exerciseId, e.name, d, e.sets.length,");
+    expect(src).not.toContain('tx("screens:logger.index.setOf"');
+    expect(src).not.toContain('tx("screens:logger.index.setsTarget"');
+  });
+
+  test("a past workout counts its sets as History does", () => {
+    const src = read("app/workout/[id].tsx");
+    expect(src).toContain("const sets = countedSets(w);");
+  });
+
+  test("the first glass says only what game-sync gives", () => {
+    const card = read("components/today/GettingStartedCard.tsx");
+    expect(card).toContain("toast(firstGlassToast(fmt.water(FIRST_GLASS_ML)));");
+    expect(card).not.toContain("n10XpYourStreakStarts");
+    expect(read("data/getting-started.ts")).toContain("addWater(db, localDateKey(), FIRST_GLASS_ML)");
+  });
+});

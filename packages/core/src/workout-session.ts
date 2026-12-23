@@ -15,6 +15,7 @@ import { canRecordLiftPr } from "./exercise-progress.ts";
 import { est1RM, type ExerciseTemplate, type LoggedExercise, type LoggedSet, type Programme, type ProgrammeDay, type WorkoutEntry } from "./programmes.ts";
 import { estimateFromRelated, firstTimeReps, firstTimeText } from "./lift-estimates.ts";
 import { historyKind, isCarried } from "./exercise-library.ts";
+import { isMinutesCardio } from "./cardio-entry.ts";
 import { feedbackAdjustment, type SessionFeedback } from "./session-feedback.ts";
 import { missedStreak, muscleMapTrim, REDUCE_AFTER_MISSES, REDUCE_SHARE, type Lighter } from "./adaptive-training.ts";
 import { estimateSessionMinutes, doubleProgression, exerciseTier } from "./training-plan.ts";
@@ -253,12 +254,25 @@ export function targetHintSpoken(t: Target, view: TrainingView = "plain"): strin
 }
 
 /** The hint for an exercise in a workout under way. Its sets hold the plan's RPE, so a swap keeps the target. */
-export function liveTargetHint(e: Pick<LiveExercise, "exerciseId" | "name" | "targetRir" | "sets">, view: TrainingView = "plain"): string | null {
+export function liveTargetHint(e: Pick<LiveExercise, "exerciseId" | "name" | "targetRir" | "sets"> & Partial<Pick<LiveExercise, "slotIndex">>, view: TrainingView = "plain"): string | null {
+  // A walk or ride added during the workout has no plan behind it, so no effort word ("Hard" was only a default).
+  if (e.slotIndex === undefined && isMinutesCardio(e.exerciseId)) return null;
   return targetHint({ id: e.exerciseId, name: e.name, targetRpe: liveRpe(e) }, view);
 }
 
 function liveRpe(e: Pick<LiveExercise, "targetRir" | "sets">): number {
   return e.targetRir !== null ? 10 - e.targetRir : (e.sets.find((s) => s.setType !== "warmup")?.rpe ?? 8);
+}
+
+/**
+ * The line under an exercise in a workout under way: "6-10 reps · Stop with 2 reps left · 150 s rest". A single block
+ * of minutes with no rest after it says nothing about rest (it would only say "No rest").
+ */
+export function liveExerciseLine(e: Pick<LiveExercise, "exerciseId" | "name" | "targetReps" | "targetRir" | "sets" | "restSec"> & Partial<Pick<LiveExercise, "slotIndex">>, view: TrainingView = "plain"): string {
+  const titled = exerciseTitle(e.exerciseId, e.name, e.targetReps) !== e.name;
+  const working = e.sets.filter((s) => s.setType !== "warmup").length;
+  const rest = isMinutesCardio(e.exerciseId) && e.restSec <= 0 && working <= 1 ? null : restText(e.restSec);
+  return [titled ? null : targetText(e.targetReps, e.exerciseId, e.name), liveTargetHint(e, view), rest].filter(Boolean).join(" · ");
 }
 
 /** An exercise with its amount beside it: "Run · 800 m", "Ski erg · 1,000 m". Lifts are just their name. */
@@ -805,9 +819,13 @@ export function removeExercise(w: LiveWorkout, key: string): LiveWorkout {
 
 const ADDED_AMOUNT: Record<SetUnit, string> = { metres: "200", minutes: "20", rounds: "5", calories: "15" };
 
-/** Adds an exercise from the library at the end: 3 sets, prefilled from history. */
+/**
+ * Adds an exercise from the library at the end: 3 sets, prefilled from history. A walk, ride or swim in minutes is
+ * one block with no rest after it (another block is Add set away).
+ */
 export function addExercise(w: LiveWorkout, exercise: Exercise, ctx: PrefillContext): LiveWorkout {
-  const template: ExerciseTemplate = { id: exercise.id, name: exercise.name, sets: 3, reps: exercise.unit ? ADDED_AMOUNT[exercise.unit] : exercise.trackingType === "time" ? "30" : "8-12", targetRpe: 8, restSec: defaultRestSec(exercise, ctx.defaults), isLower: exercise.isLower, alternatives: [] };
+  const block = isMinutesCardio(exercise.id);
+  const template: ExerciseTemplate = { id: exercise.id, name: exercise.name, sets: block ? 1 : 3, reps: exercise.unit ? ADDED_AMOUNT[exercise.unit] : exercise.trackingType === "time" ? "30" : "8-12", targetRpe: 8, restSec: block ? 0 : defaultRestSec(exercise, ctx.defaults), isLower: exercise.isLower, alternatives: [] };
   const made = exerciseFrom(w.seq, template, { ...ctx, feedback: [] });
   return { ...w, exercises: [...w.exercises, made.exercise], seq: made.seq, focus: { exIdx: w.exercises.length, setIdx: 0 } };
 }

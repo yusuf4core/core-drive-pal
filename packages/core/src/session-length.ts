@@ -7,10 +7,14 @@ import type { ProgrammeDay } from "./programmes.ts";
 /** How far under the chosen length sessions must average before the plan says so. */
 export const SHORT_BY_MINUTES = 10;
 
-/** Average planned minutes of a week's sessions, to the nearest 5. Null with none. */
+/**
+ * Average planned minutes of a week's sessions, to the nearest minute. Null with none. One rule for every place that
+ * says how long the plan's sessions are (Train's plan card, Getting started, Plan answers), so they agree with each
+ * other and with the minutes on each session ("43 min", never "about 45" beside it).
+ */
 export function averageSessionMinutes(days: readonly Pick<ProgrammeDay, "estMinutes">[]): number | null {
   const m = days.map((d) => d.estMinutes).filter((n) => n > 0);
-  return m.length ? Math.round(m.reduce((a, b) => a + b, 0) / m.length / 5) * 5 : null;
+  return m.length ? Math.round(m.reduce((a, b) => a + b, 0) / m.length) : null;
 }
 
 /**

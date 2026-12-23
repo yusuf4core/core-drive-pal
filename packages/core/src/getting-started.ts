@@ -41,13 +41,14 @@ export function dismissItems(state: GettingStartedState, ids: readonly GettingSt
 }
 
 /**
- * What the plan's sessions really take, with the most they may take: “About 45 min (up to 60)”. When they fill the
- * length, just “About 60 min”. With no strength sessions to go by, “Up to 60 min”.
+ * What the plan's sessions really take, with the most they may take: “About 43 min (up to 60)”, the same figure as the
+ * plan (averageSessionMinutes). When they fill the length, just “About 60 min”. With no strength sessions to go by,
+ * “Up to 60 min”.
  */
 export function sessionLengthLabel(plannedMinutes: number | null, capMinutes: number): string {
   if (!plannedMinutes || plannedMinutes <= 0) return t("common:gettingStarted.upToMin", { capMinutes });
-  const about = Math.round(plannedMinutes / 5) * 5;
-  return about >= capMinutes - 5 ? t("common:gettingStarted.aboutMin", { capMinutes }) : t("common:gettingStarted.aboutMinUpTo", { about, capMinutes });
+  const about = Math.round(plannedMinutes);
+  return about >= capMinutes ? t("common:gettingStarted.aboutMin", { capMinutes }) : t("common:gettingStarted.aboutMinUpTo", { about, capMinutes });
 }
 
 const SKIPPED: Record<SkippableStep, { label: string; value: string }> = {
@@ -58,6 +59,18 @@ const SKIPPED: Record<SkippableStep, { label: string; value: string }> = {
   body: { get label() { return t("common:gettingStarted.aboutYou"); }, get value() { return t("common:gettingStarted.setsYourEnergyProteinAnd"); } },
   lifts: { get label() { return t("common:gettingStarted.bestLifts"); }, get value() { return t("common:gettingStarted.workingItOutFromYour"); } },
 };
+
+/** The first glass the card logs. */
+export const FIRST_GLASS_ML = 250;
+
+/**
+ * What the first glass earns, as game-sync scores it: a glass alone is not today’s water target, so it starts no streak
+ * and earns no XP. The +10 XP and the streak day come when the day’s water reaches the target (or with any food or
+ * workout logged), so the card and its toast promise only that. `amount` is the glass, written in the member’s unit.
+ */
+export function firstGlassToast(amount: string): string {
+  return t("screens:today.gettingStartedCard.glassLoggedReachTarget", { amount });
+}
 
 /**
  * The card's items. `answers` are the engine answers kept with the plan: a plan made before Skip existed has no
@@ -77,7 +90,7 @@ export function gettingStarted(input: {
   const off = (id: GettingStartedId) => input.state.dismissed.includes(id);
   const cap = effectiveSessionMinutes({ goal: a.goal ?? null, sessionMinutes: a.sessionMinutes ?? 60, sessionMinutesChosen: a.sessionMinutesChosen ?? true }, input.age);
   const items: GettingStartedItem[] = [
-    { id: "water", label: t("common:gettingStarted.logYourFirstGlassOf"), value: t("common:gettingStarted.n10XpAndYourFirst"), plan: false, done: input.waterLogged, dismissed: off("water") },
+    { id: "water", label: t("common:gettingStarted.logYourFirstGlassOf"), value: t("common:gettingStarted.xpWhenYouReachTodaysTarget"), plan: false, done: input.waterLogged, dismissed: off("water") },
   ];
   if (input.hasUsername === false) items.push({ id: "username", label: t("common:gettingStarted.pickAUsername"), value: t("common:gettingStarted.friendsFindYouByIt"), plan: false, done: false, dismissed: off("username") });
   for (const step of ["goal", "training", "experience", "cardio", "body", "lifts"] as const) {

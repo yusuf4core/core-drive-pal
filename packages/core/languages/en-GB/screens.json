@@ -1308,7 +1308,7 @@
   },
   "today": {
     "gettingStartedCard": {
-      "n10XpYourStreakStarts": "+10 XP. Your streak starts today.",
+      "glassLoggedReachTarget": "{{amount}} logged. Reach today’s target for +10 XP.",
       "gettingStarted": "Getting started",
       "closeGettingStarted": "Close Getting started",
       "finishSettingUpWhenYou": "Finish setting up when you like. Each plan answer rebuilds your plan.",
@@ -1440,6 +1440,7 @@
     "id": {
       "exercise": "Exercise",
       "exerciseNotFound": "Exercise not found",
+      "closeBackToWorkout": "Close, back to your workout",
       "itMayHaveBeenDeleted": "It may have been deleted.",
       "back": "Back",
       "weightAndReps": "Weight and reps",
@@ -1796,6 +1797,7 @@
       "removeSet": "Remove set",
       "warmUpSet": "Warm-up set",
       "setOf": "Set {{setLabel}} of {{working}}",
+      "roundOf": "Round {{n}} of {{working}}",
       "pick": "Pick",
       "load": "Load",
       "eachSide": "Each side: {{plates}} {{unit}}",
@@ -1845,6 +1847,10 @@
       "byIncrease": "Increase {{label}} by {{step}}",
       "setsTarget_one": "{{count}} set · {{target}}",
       "setsTarget_other": "{{count}} sets · {{target}}",
+      "roundsTarget_one": "{{target}}",
+      "roundsTarget_other": "{{count}} rounds · {{target}}",
+      "roundsDoneOpensIt_one": "{{name}}, {{target}}. Opens it",
+      "roundsDoneOpensIt_other": "{{name}}, {{d}} of {{count}} rounds done. Opens it",
       "setRestTime": "{{clock}} set · {{rest}} rest",
       "setClock": "{{clock}} set",
       "syncing": "Syncing",
