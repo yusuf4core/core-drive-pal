@@ -95,6 +95,8 @@ function Copy({ programme, day }: { programme: Programme; day: ProgrammeDay }) {
     place(target);
   };
 
+  // An empty session has nothing to copy: no button until it has an exercise (Add exercise sits just above).
+  if (day.exercises.length === 0) return null;
   return (
     <>
       <CopyDayButtonView title={day.title} blocked={blocked} onPress={() => setOpen(true)} />

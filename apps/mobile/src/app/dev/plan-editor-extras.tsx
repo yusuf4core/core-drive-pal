@@ -86,7 +86,7 @@ export default function PlanEditorExtrasPreview() {
                 <IconButton icon={<Plus size={18} color={c.text} />} label={t("planExtras:preview.moreSets", { name: e.name })} onPress={() => setPlan((p) => updatePlanExercise(p, day.id, i, { sets: e.sets + 1 }))} />
               </View>
             ))}
-            <CopyDayButtonView title={day.title} blocked={copyBlock(plan, day.id, age)} onPress={() => setCopying(day.id)} />
+            {day.exercises.length ? <CopyDayButtonView title={day.title} blocked={copyBlock(plan, day.id, age)} onPress={() => setCopying(day.id)} /> : null}
           </Card>
         ))}
         <SetsAWeekView data={bars} />

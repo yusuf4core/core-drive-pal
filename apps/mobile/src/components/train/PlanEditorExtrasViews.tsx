@@ -6,7 +6,7 @@ import { t } from "@/lib/i18n";
 import type { CopyTarget, SetsAWeek } from "@4core/core/plan-editor-extras";
 import { formatNumber } from "@4core/core/i18n";
 import { CopyPlus } from "lucide-react-native";
-import { View } from "react-native";
+import { ScrollView, useWindowDimensions, View } from "react-native";
 import { useReduceMotion } from "@/lib/motion";
 import { Button, Card, duration, EASE_OUT_CSS, ListGroup, ListRow, radius, Sheet, space, Text, useColours } from "@/ui";
 import Animated from "react-native-reanimated";
@@ -14,10 +14,12 @@ import Animated from "react-native-reanimated";
 /** One line the first time: what is new in the editor. */
 export function ExtrasHintView({ onDismiss }: { onDismiss: () => void }) {
   const c = useColours();
+  // At large text the button goes under the line, so the line keeps the width to read.
+  const stacked = useWindowDimensions().fontScale >= 1.35;
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, paddingStart: space.lg, borderRadius: radius.inner, backgroundColor: c.accentSoft }}>
-      <Text style={{ flex: 1 }}>{t("planExtras:hint.text")}</Text>
-      <Button label={t("planExtras:hint.gotIt")} variant="ghost" onPress={onDismiss} />
+    <View style={{ flexDirection: stacked ? "column" : "row", alignItems: stacked ? "stretch" : "center", gap: stacked ? space.xs : space.md, padding: space.md, paddingStart: space.lg, borderRadius: radius.inner, backgroundColor: c.accentSoft }}>
+      <Text style={stacked ? undefined : { flex: 1 }}>{t("planExtras:hint.text")}</Text>
+      <Button label={t("planExtras:hint.gotIt")} variant="ghost" onPress={onDismiss} style={stacked ? { alignSelf: "flex-start" } : undefined} />
     </View>
   );
 }
@@ -28,6 +30,7 @@ const fmt = (n: number) => formatNumber(n, { maximumFractionDigits: 1 });
 export function SetsAWeekView({ data }: { data: SetsAWeek }) {
   const c = useColours();
   const still = useReduceMotion();
+  const stacked = useWindowDimensions().fontScale >= 1.35;
   const { guide, scale } = data;
   return (
     <Card style={{ gap: space.md, padding: space.lg }}>
@@ -42,11 +45,11 @@ export function SetsAWeekView({ data }: { data: SetsAWeek }) {
         </View>
       ) : (
         <View style={{ gap: space.sm }}>
-          {data.rows.map((r) => (
-            // One element per bar for VoiceOver: “Chest, 12 sets a week”, never a picture.
-            <View key={r.muscle} accessible accessibilityRole="text" accessibilityLabel={r.spoken} style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
-              <Text variant="caption" numberOfLines={1} style={{ width: 92 }} importantForAccessibility="no">{r.label}</Text>
-              <View importantForAccessibility="no-hide-descendants" style={{ flex: 1, height: 10, borderRadius: radius.pill, backgroundColor: c.track, overflow: "hidden" }}>
+          {data.rows.map((r) => {
+            const label = <Text variant="caption" numberOfLines={stacked ? undefined : 1} style={stacked ? { flex: 1 } : { width: 92 }} importantForAccessibility="no">{r.label}</Text>;
+            const count = <Text variant="data" importantForAccessibility="no" style={{ minWidth: 44, fontSize: 14, textAlign: "right" }}>{fmt(r.sets)}</Text>;
+            const bar = (
+              <View importantForAccessibility="no-hide-descendants" style={{ flex: stacked ? undefined : 1, height: 10, borderRadius: radius.pill, backgroundColor: c.track, overflow: "hidden" }}>
                 {r.guided && guide ? (
                   <View style={{ position: "absolute", top: 0, bottom: 0, start: `${(guide[0] / scale) * 100}%`, width: `${((guide[1] - guide[0]) / scale) * 100}%`, backgroundColor: c.accentSoft, borderStartWidth: 1, borderEndWidth: 1, borderColor: c.borderStrong }} />
                 ) : null}
@@ -64,15 +67,33 @@ export function SetsAWeekView({ data }: { data: SetsAWeek }) {
                   }}
                 />
               </View>
-              <Text variant="data" importantForAccessibility="no" style={{ minWidth: 36, fontSize: 14, textAlign: "right" }}>{fmt(r.sets)}</Text>
-            </View>
-          ))}
+            );
+            // One element per bar for VoiceOver: “Chest, 12 sets a week”, never a picture. At large text the name and
+            // count sit above a full-width bar, so no name is cut short and every bar is the same length.
+            return stacked ? (
+              <View key={r.muscle} accessible accessibilityRole="text" accessibilityLabel={r.spoken} style={{ gap: space.xs }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+                  {label}
+                  {count}
+                </View>
+                {bar}
+              </View>
+            ) : (
+              <View key={r.muscle} accessible accessibilityRole="text" accessibilityLabel={r.spoken} style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+                {label}
+                {bar}
+                {count}
+              </View>
+            );
+          })}
         </View>
       )}
+      {data.total === 0 ? null : (
       <View style={{ gap: space.xs }}>
         {guide ? <Text variant="caption" tone="muted">{t("planExtras:bars.guide", { low: guide[0], high: guide[1] })}</Text> : <Text variant="caption" tone="muted">{t("planExtras:bars.countsOnly")}</Text>}
         <Text variant="caption" tone="muted">{t("planExtras:bars.half")}</Text>
       </View>
+      )}
     </Card>
   );
 }
@@ -124,11 +145,14 @@ export function CopyDaySheetView({ visible, title, targets, confirming, onPick, 
   return (
     <Sheet visible={visible} onClose={onClose} title={t("planExtras:copy.title", { title })}>
       <Text tone="muted">{t("planExtras:copy.body")}</Text>
-      <ListGroup>
-        {targets.map((d) => (
-          <ListRow key={d.weekday} label={d.name} detail={d.replaces ? t("planExtras:copy.replaces", { title: d.replaces.title }) : t("planExtras:copy.restDay")} onPress={() => onPick(d)} />
-        ))}
-      </ListGroup>
+      {/* Six days at the largest text are taller than the sheet: the list scrolls, Close stays in view. No field here. */}
+      <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ flexGrow: 0 }}>
+        <ListGroup>
+          {targets.map((d) => (
+            <ListRow key={d.weekday} label={d.name} detail={d.replaces ? t("planExtras:copy.replaces", { title: d.replaces.title }) : t("planExtras:copy.restDay")} onPress={() => onPick(d)} />
+          ))}
+        </ListGroup>
+      </ScrollView>
       <Button label={t("planExtras:copy.close")} variant="secondary" onPress={onClose} />
     </Sheet>
   );
