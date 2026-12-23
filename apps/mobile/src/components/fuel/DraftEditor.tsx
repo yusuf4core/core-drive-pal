@@ -3,7 +3,8 @@ import { spaceUnits } from "@4core/core/portion";
 import { draftErrors, draftFoodChanged, draftNutrients, draftTotal, foodSourceLabel, setAmount, setMacro, setName, setUnit, unitsFor, type FoodDraft, type MacroKey } from "@4core/core/fuel";
 import type { PortionUnit } from "@4core/core/log";
 import { useState } from "react";
-import { TextInput, View } from "react-native";
+import { TextInput, useWindowDimensions, View } from "react-native";
+import { macroBoxColumns } from "@4core/core/display";
 import { haptic } from "@/lib/haptics";
 import { Chip, fonts, radius, SegmentedControl, space, Text, TextField, useColours } from "@/ui";
 
@@ -24,6 +25,10 @@ export function DraftEditor({ draft, onChange }: { draft: FoodDraft; onChange: (
   const totals = draftNutrients(draft);
   const source = foodSourceLabel(draft.foodId, draft.kind);
   const total = draftTotal(draft);
+  // Four boxes to a row, then two, then one as the text grows, so every number shows whole.
+  const { fontScale } = useWindowDimensions();
+  const columns = macroBoxColumns(fontScale);
+  const rows = Array.from({ length: Math.ceil(MACROS.length / columns) }, (_, i) => MACROS.slice(i * columns, i * columns + columns));
   return (
     <View style={{ gap: space.lg }}>
       <View style={{ gap: space.xs }}>
@@ -51,11 +56,15 @@ export function DraftEditor({ draft, onChange }: { draft: FoodDraft; onChange: (
 
       <View style={{ gap: space.sm }}>
         <Text variant="label">{tx("screens:fuel.draftEditor.caloriesAndMacros")}</Text>
-        <View style={{ flexDirection: "row", gap: space.sm, backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.md }}>
-          {MACROS.map((m) => (
-            <View key={m.key} style={{ flex: 1, minWidth: 0, alignItems: "center", gap: space.xs }}>
-              <Text variant="caption" tone="muted" numberOfLines={1} adjustsFontSizeToFit>{m.label}</Text>
-              <NumberInput label={m.unit ? tx("screens:fuel.draftEditor.inGrams", { label: m.label }) : m.label} value={totals[m.key]} onCommit={(n) => onChange(setMacro(draft, m.key, n))} suffix={m.unit} />
+        <View style={{ gap: space.md, backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.md }}>
+          {rows.map((row) => (
+            <View key={row.map((m) => m.key).join("-")} style={{ flexDirection: "row", gap: space.sm }}>
+              {row.map((m) => (
+                <View key={m.key} style={{ flex: 1, minWidth: 0, alignItems: "center", gap: space.xs }}>
+                  <Text variant="caption" tone="muted" numberOfLines={1} adjustsFontSizeToFit>{m.label}</Text>
+                  <NumberInput label={m.unit ? tx("screens:fuel.draftEditor.inGrams", { label: m.label }) : m.label} value={totals[m.key]} onCommit={(n) => onChange(setMacro(draft, m.key, n))} suffix={m.unit} />
+                </View>
+              ))}
             </View>
           ))}
         </View>

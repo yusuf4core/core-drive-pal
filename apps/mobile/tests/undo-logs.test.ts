@@ -19,8 +19,8 @@ describe("Undo after a log", () => {
     const logFood = action("logFood");
     expect(logFood).toMatch(/offersUndo\(\{ kind: "food" \}\)/);
     expect(logFood).toMatch(/for \(const entry of entries\) deleteFood\.mutate\(\{ uid, entry \}/);
-    expect(src("app/log/confirm.tsx")).toMatch(/actions\.logFood\(entries, ownFoods, t\("screens:log\.confirm\.loggedTo", \{ count: entries\.length, name: /);
-    expect(src("app/log/food.tsx")).toMatch(/actions\.logFood\(\[entry\], \[\], tx\("screens:log\.food\.loggedTo", \{ name: entry\.name, label \}\)\)/);
+    expect(src("app/log/confirm.tsx")).toMatch(/actions\.logFood\(entries, ownFoods, loggedToast\(\{ names: entries\.map\(\(e\) => e\.name\), kinds: entries\.map\(\(e\) => e\.kind\), label, /);
+    expect(src("app/log/food.tsx")).toMatch(/actions\.logFood\(\[entry\], \[\], loggedToast\(\{ names: \[entry\.name\], kinds: \[entry\.kind\], label, loggedOn: entry\.date, ids: \[entry\.id\] \}\)\)/);
   });
 
   test("Undo shown as the sheet closes gets the longer window", () => {

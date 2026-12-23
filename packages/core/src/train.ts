@@ -5,7 +5,7 @@ import { isCardioDay } from "./cardio-entry.ts";
 import { isOwnDay } from "./own-sessions.ts";
 import { MONDAY_WEEK, weekPosition, type WeekSetting } from "./week-start.ts";
 import { dayLabelToWeekday, weekdayNumber, type Programme, type ProgrammeDay, type WorkoutEntry } from "./programmes.ts";
-import type { EquipmentType } from "./exercises.ts";
+import { exerciseById, type EquipmentType } from "./exercises.ts";
 import { formatTonnage, type WeightUnit } from "./units.ts";
 import { averageSessionMinutes, sessionLengthNote } from "./session-length.ts";
 import { PLAN_EVIDENCE, PLAN_MUSCLES, SPLITS, weightedSets, type PlanMuscle, type Split } from "./training-plan.ts";
@@ -155,8 +155,14 @@ export function historyRows(workouts: WorkoutEntry[], now = new Date(), unit: We
     }));
 }
 
+/**
+ * "12 sets", or nothing. A session logged in minutes (a class, a club run, an activity from Log activity) is saved as
+ * one set of minutes: it has no sets to count, so it never reads "1 set".
+ */
 function setsCountText(w: WorkoutEntry): string | null {
-  const n = w.exercises.reduce((sum, e) => sum + e.sets.filter((s) => s.done && s.setType !== "warmup").length, 0);
+  const n = w.exercises
+    .filter((e) => exerciseById(e.exerciseId)?.unit !== "minutes")
+    .reduce((sum, e) => sum + e.sets.filter((s) => s.done && s.setType !== "warmup").length, 0);
   return n > 0 ? t("train:train.set", { count: n }) : null;
 }
 

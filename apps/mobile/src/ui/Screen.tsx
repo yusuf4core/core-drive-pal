@@ -1,8 +1,8 @@
-import { keyboardSpacerPadding, LOG_BUTTON, logButtonContentPadding } from "@4core/core/display";
+import { keyboardSpacerPadding, LOG_BUTTON, logButtonContentPadding, toastClearPadding } from "@4core/core/display";
 import { useIsFocused } from "expo-router";
 import type { ReactNode } from "react";
 import { RefreshControl, View, type ViewStyle } from "react-native";
-import { SafeAreaView, useSafeAreaInsets, type Edge } from "react-native-safe-area-context";
+import { initialWindowMetrics, SafeAreaView, useSafeAreaInsets, type Edge } from "react-native-safe-area-context";
 import { KeyboardScroll, SCREEN_KEYBOARD_MODE } from "./keyboard";
 import { useLogButtonRoom } from "./log-button-room";
 import { useColours } from "./theme";
@@ -25,9 +25,14 @@ type Props = {
    * the system fades it. Clear space after the last item lets it scroll up past the button.
    */
   logButton?: boolean;
+  /**
+   * The list ends in a button that shows a toast (Fuel's 4Core Fuel card): more space after it, so at the end of the
+   * list the button sits above the toast, not under it (toastClearPadding in core). With `logButton` and `scroll`.
+   */
+  clearToast?: boolean;
 };
 
-export function Screen({ children, header, scroll = true, refreshing = false, onRefresh, edges = ["top", "left", "right"], contentStyle, nativeHeader = false, logButton = false }: Props) {
+export function Screen({ children, header, scroll = true, refreshing = false, onRefresh, edges = ["top", "left", "right"], contentStyle, nativeHeader = false, logButton = false, clearToast = false }: Props) {
   const c = useColours();
   // Only the screen in front follows the keyboard: every keyboard scroll view hears every keyboard, including one on
   // a sheet or a screen pushed over this one.
@@ -35,7 +40,9 @@ export function Screen({ children, header, scroll = true, refreshing = false, on
   const { bottom: room } = useLogButtonRoom();
   // Inside a tab, the safe area counts the tab bar, and the scroll view insets its content by that much already.
   const tabInsets = useSafeAreaInsets();
-  const bottom = logButton ? (scroll ? logButtonContentPadding(room, tabInsets.bottom, space.xxl) : room) : LOG_BUTTON.height + space.huge + space.xxxl;
+  const listBottom = logButton ? (scroll ? logButtonContentPadding(room, tabInsets.bottom, space.xxl) : room) : LOG_BUTTON.height + space.huge + space.xxxl;
+  // The toast measures from the screen's own safe area, which a tab's insets do not show.
+  const bottom = clearToast && logButton && scroll ? toastClearPadding(listBottom, initialWindowMetrics?.insets.bottom ?? 0, tabInsets.bottom) : listBottom;
   // Cards run the full width at every text size, as the tab bar does. The + button floats over the list, and the
   // space after the last item lets any row scroll up clear of it.
   const padding: ViewStyle = { paddingHorizontal: space.lg, paddingBottom: bottom, gap: space.lg };
