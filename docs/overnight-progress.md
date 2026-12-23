@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 13:07 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 13:11 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,18 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 13:11 UTC: #141 (owner list update, docs only) MERGED by the lead (`6e3171d`); main is `6e3171d`.**
+  - Docs review CHANGES NEEDED at `4f70177`
+    ([comment](https://github.com/yusuf4core/core-drive-pal/pull/141#issuecomment-7993780741)): five wording
+    faults, all mine (a count of proposals, a count of moves, a count of old screenshots, the lost tap stated
+    more surely than seen, and two observations on #121 that are in no PR comment). Fixed at `94c3421`; docs
+    confirmation PASS there
+    ([comment](https://github.com/yusuf4core/core-drive-pal/pull/141#issuecomment-7993817375)).
+  - Merge checks: open, base main, CI `test` passed at `94c3421`, CLEAN, one file (`WAITING_FOR_YUSUF.md`).
+  - Changed by this that I did not create: main (the merge) and the owner list on it.
+  - A late notice for the #123 UX review agent arrived; its result was already in: UX confirmation PASS at
+    `704deac`. Nothing new.
+  - Still running: the #140 UX review on the simulator.
 - **23 Dec 13:07 UTC: owner list update opened as #141 (docs only); its docs review is running.**
   - [#141](https://github.com/yusuf4core/core-drive-pal/pull/141) at `4f70177`: one table of where every waiting PR
     of this session stands (head, checks at that head, anything left); the on-screen looks recorded; #125 and
