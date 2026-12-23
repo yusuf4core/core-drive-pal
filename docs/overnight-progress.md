@@ -248,9 +248,10 @@ Short version. The full log, newest first in each block, is under “Latest summ
     `fourcore://dev/metrics` was opened on the iPhone SE within about the last day, by one of this run’s agents or
     another session (I have not traced which). Nothing was saved to your account by it. Until the real Metrics
     screen next loads from the server, that simulator may show made-up steps, heart figures and connected apps. I
-    have not removed it: it lapses when the saved cache is a day old or the screen refetches. **I have not
-    traced whether anything shown from it could be written back** (the 4 Cores and game-sync replay the
-    database’s rows, not the phone’s cache, so I do not expect so).
+    have not removed it: it lapses when the saved cache is a day old or the screen refetches. **Traced on main:**
+    that cache entry is read only by the Metrics screens and the Metrics row on Today (`useMetrics` in
+    `data/metrics.ts`), which only draw it; nothing writes from it, it is keyed to one day, and it is treated as
+    out of date after 5 minutes, so the next load online replaces it with the real figures.
   - **Done about it:** the shared brief now tells every agent never to open `dev/body` or `dev/metrics` on the SE
     and to tap nothing on `dev/one-on-one`, `dev/recap` and `dev/wrapped` (lead commit `eeb8018`). **Follow-up:**
     rebuild the body and metrics previews so they cannot touch the real cache (small changes to shipped screens,
