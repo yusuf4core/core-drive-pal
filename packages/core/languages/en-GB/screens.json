@@ -2723,6 +2723,7 @@
     },
     "profileRow": "Body metrics",
     "profileRowDetail": "Weight, body fat, muscle and waist",
+    "profileRowDetailWeightAndMuscle": "Weight and muscle",
     "settingsRow": "Body metrics",
     "settingsRowDetail": "Readings, trends and a target",
     "cm": "{{value}} cm",

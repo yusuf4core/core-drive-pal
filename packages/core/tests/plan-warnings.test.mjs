@@ -150,6 +150,30 @@ describe("neighbouring days", () => {
     expect(shown(p, opened)).toEqual(["Monday and Tuesday both train your legs and glutes. Leave a day between them if you can."]);
   });
 
+  it("neighbouring core or calf days give no line", () => {
+    const core = ["cable-crunch", "bicycle-crunch", "russian-twist", "pallof-press"];
+    const calves = ["calf-raise", "seated-calf-raise"];
+    for (const ids of [core, calves]) {
+      const opened = plan([["Mon", ids], ["Wed", ids], ["Fri", UPPER]]);
+      const p = setDayWeekday(opened, "d1", 2);
+      expect(neighbours(planWarnings(p))).toEqual([]);
+      expect(shown(p, opened)).toEqual([]);
+    }
+  });
+
+  it("three muscles are joined by the list words: commas, then “and”", () => {
+    const opened = plan([["Mon", UPPER], ["Wed", UPPER], ["Sat", LEGS_A]]);
+    const p = setDayWeekday(opened, "d1", 2);
+    expect(shown(p, opened)).toEqual(["Monday and Tuesday both train your chest, back and shoulders. Leave a day between them if you can."]);
+  });
+
+  it("every muscle is named, never “and 2 more”", () => {
+    const all = ["back-squat", "hip-thrust", "bench-press", "barbell-row", "ohp", "bb-bicep-curl"];
+    const opened = plan([["Mon", all], ["Wed", all], ["Sat", UPPER]]);
+    const p = setDayWeekday(opened, "d1", 2);
+    expect(shown(p, opened)).toEqual(["Monday and Tuesday both train your legs, glutes, chest, back, shoulders and arms. Leave a day between them if you can."]);
+  });
+
   it("names only the muscle the member’s change added", () => {
     const opened = plan([["Mon", ["back-squat", "bench-press"]], ["Tue", ["leg-press"]], ["Thu", UPPER]]);
     expect(neighbours(planWarnings(opened))).toEqual(["Monday and Tuesday both train your legs and glutes. Leave a day between them if you can."]);
