@@ -47,6 +47,7 @@ import { LoggerTogether } from "@/components/together/TogetherStrip";
 import { useFormat } from "@/lib/units";
 import { useKeepAwake } from "expo-keep-awake";
 import { sessionTypeForWorkout } from "@4core/core/music";
+import { EMPTY_DAY_ID } from "@4core/core/workout-templates";
 import { MusicButton, MusicPanel } from "@/components/music/MusicPlayer";
 import { useMusic } from "@/lib/music";
 import { router, Stack } from "expo-router";
@@ -239,8 +240,14 @@ function FocusView({ w, now, onFinish }: { w: LiveWorkout; now: number; onFinish
   if (!ex) {
     return (
       <Card style={{ alignItems: "center", gap: space.sm }}>
-        <Text variant="heading">{tx("screens:logger.index.noExercisesLeftInThis")}</Text>
-        <Text tone="muted">{tx("screens:logger.index.addOneOrFinishThe")}</Text>
+        {w.dayId === EMPTY_DAY_ID ? (
+          <Text variant="heading">{tx("screens:logger.index.noExercisesYet")}</Text>
+        ) : (
+          <>
+            <Text variant="heading">{tx("screens:logger.index.noExercisesLeftInThis")}</Text>
+            <Text tone="muted">{tx("screens:logger.index.addOneOrFinishThe")}</Text>
+          </>
+        )}
       </Card>
     );
   }

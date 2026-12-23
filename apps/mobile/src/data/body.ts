@@ -131,7 +131,9 @@ export function usePlanChangeSuggestion() {
   const today = localDateKey();
   const dismissed = (checkIns.data ?? []).filter((c: CheckInAnswer) => c.kind === "fewer-days").map((c) => c.weekOf);
   const days = plan.data?.programme.daysPerWeek ?? 0;
-  const suggestion = plan.data && history.data && checkIns.data ? bigChange({ today, planDays: days, history: history.data, dismissed }) : null;
+  // Only weeks on this plan count, so a new member is never told they missed weeks before they joined.
+  const since = plan.data?.plan.created_at ? localDateKey(new Date(plan.data.plan.created_at)) : null;
+  const suggestion = plan.data && history.data && checkIns.data ? bigChange({ today, planDays: days, history: history.data, since, dismissed }) : null;
   const mutation = useMutation({
     mutationFn: async (decision: "applied" | "kept") => {
       if (!suggestion) return;

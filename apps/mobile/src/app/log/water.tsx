@@ -24,7 +24,7 @@ export default function WaterSheet() {
   const oz = fmt.units.liquid === "fl-oz";
   // Typed in fl oz when the member uses them: the log is always ml.
   const ml = oz ? liquidToMl(Number(text), "fl-oz") : Number(text);
-  const error = waterAmountError(ml);
+  const error = waterAmountError(ml, fmt.units.liquid);
   const canMl = canFluidMl((food.data ?? []).filter((e) => e.date === localDateKey()));
   const total = (water.data ?? []).reduce((n, w) => n + w.amount_ml, 0) + canMl;
   const add = (amount: number) => {
