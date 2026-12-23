@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 12:05 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 12:06 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,12 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 12:06 UTC: #125 code re-stamp PASS at `1e848aa`.**
+  - [Comment](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7991903391): the merge of main
+    is git’s own; the only hand change is one commit (5 code and test files, 24 screenshots); 8 mutations of the
+    fix each failed a test; 4,884 tests; today’s sheet is main’s; the can line is the same key as today’s. No
+    screenshot shows the fixed sheet itself, so its words rest on tests until the UX look (queued for the
+    simulator) sees it.
 - **23 Dec 12:05 UTC: #125 fix round at `1e848aa`; code re-stamp and UX confirmation started.**
   - Builder’s [comment](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7991845958): main
     `7daf390` merged in; a core rule `waterSheetLine` picks the line under the water total (today: main’s own
