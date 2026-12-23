@@ -16,6 +16,7 @@ import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import { MealChips } from "@/components/fuel/MealChips";
 import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
+import { useFoodLoggedToast } from "@/components/fuel/useKeepStreakLine";
 import { useFoodLog, useFuelActions, useSavedFoods, useSavedMeals } from "@/data/fuel";
 import { useProfile } from "@/data/queries";
 import { openConfirm } from "@/lib/log-draft";
@@ -163,6 +164,7 @@ function FoodHit({ hit, onPress }: { hit: Hit; onPress: () => void }) {
 
 function QuickAddTab({ meal }: { meal: MealType }) {
   const actions = useFuelActions();
+  const loggedToast = useFoodLoggedToast();
   const [form, setForm] = useState({ name: "", kcal: "", protein: "", carbs: "", fat: "" });
   // The submit count: 0 until the first try, then raised on each, so the same error is said again.
   const [tried, setTried] = useState(0);
@@ -179,7 +181,7 @@ function QuickAddTab({ meal }: { meal: MealType }) {
     const draft = quickAddDraft(inKcal);
     if (!draft) return;
     const entry = draftToEntry(draft, { id: randomUUID(), date: localDateKey(), time: clockTime(new Date()), meal });
-    actions.logFood([entry], [], tx("screens:log.food.loggedTo", { name: entry.name, label }));
+    actions.logFood([entry], [], loggedToast({ names: [entry.name], kinds: [entry.kind], label, loggedOn: entry.date }));
     router.dismissAll();
   };
   const numeric = { keyboardType: "decimal-pad" as const, returnKeyType: "next" as const };

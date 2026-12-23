@@ -44,7 +44,7 @@ import { db } from "@/lib/supabase";
 import { useToast } from "@/ui";
 import { queryKeys, useActivePlan, useDailyProgress, useProfile, useWeekWorkouts } from "./queries";
 import { crumbSave } from "@/lib/breadcrumbs";
-import { currentWeekSetting } from "@/lib/prefs";
+import { currentPrefs, currentWeekSetting } from "@/lib/prefs";
 import { track } from "@/lib/analytics";
 
 /** Recents and copy menus look back this far. */
@@ -134,6 +134,8 @@ function coresFrom(s: CoreSources, day: string): LiveCores | null {
     addImported: s.burnBack === true,
     importedKcal: dayImportedKcal((s.workouts ?? []).filter((w) => w.date === day)),
     activityKcal: dayActivityKcal((s.workouts ?? []).filter((w) => w.date === day), s.profile.goal),
+    // The Hydration line in the member's water unit, as every other water amount (water-units.ts in core).
+    liquidUnit: currentPrefs().units.liquid,
   });
 }
 

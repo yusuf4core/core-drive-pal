@@ -24,7 +24,8 @@ export default function CopySheet() {
   return (
     <SheetScreen title={t("screens:log.copy.copyTo", { label })} subtitle={t("screens:log.copy.pickAnyMealFromThe")}>
       <SegmentedControl role="choice" options={SLOTS.map((s) => ({ value: s.id, label: s.label }))} value={slot} onChange={setSlot} />
-      {meals.length === 0 ? <Text tone="muted">{t("screens:log.copy.nothingLoggedInTheLast")}</Text> : null}
+      {/* Today's meals count (pastMeals in core), and nothing is said while the log is still loading. */}
+      {meals.length === 0 && !food.isPending ? <Text tone="muted">{t("screens:log.copy.nothingLoggedInTheLast")}</Text> : null}
       {meals.map((m) => (
         <Pressable
           key={`${m.date}-${m.slot}`}

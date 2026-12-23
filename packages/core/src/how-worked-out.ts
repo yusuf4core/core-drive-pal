@@ -2,7 +2,9 @@
 // from the rule itself, so a sheet can never say something the app does not do. tests/how-worked-out.test.mjs checks
 // the claims that are words rather than numbers.
 import { t as tx } from "./i18n.ts";
-import { CAN_FLUID_ML, ENERGY_FILLS, formatLitres, RECOVERY_READY, SLEEP_GOAL_HOURS } from "./cores.ts";
+import { CAN_FLUID_ML, ENERGY_FILLS, RECOVERY_READY, SLEEP_GOAL_HOURS } from "./cores.ts";
+import type { LiquidUnit } from "./units.ts";
+import { formatWater } from "./water-units.ts";
 import { READINESS_PER_QUALITY, READINESS_UNRATED } from "./fuel.ts";
 import { FREEZE_EVERY_DAYS, LEAGUE_PROMOTED, LEAGUE_RELEGATED, LEAGUE_TIERS, LEVEL_TITLES, levelFromXp, MAX_FREEZES, xpForLevel } from "./game.ts";
 import type { DailyTargets, Sex } from "./goals.ts";
@@ -34,6 +36,8 @@ export type HowMember = {
   targets?: DailyTargets | null | undefined;
   xp?: number | undefined;
   strength?: { sex: Sex; age: number; bodyweightKg: number } | null | undefined;
+  /** The member's Units setting for water (water-units.ts). */
+  liquidUnit?: LiquidUnit | undefined;
 };
 
 const pct = (share: number) => (share === 0.5 ? "half" : `${Math.round(share * 100)}%`);
@@ -76,7 +80,7 @@ export function howWorkedOut(topic: HowTopic, me: HowMember = {}): HowSheet {
     case "hydration":
       return sheet({
         lines: [tx("train:howWorkedOut.theWaterYouLogPlus"), tx("train:howWorkedOut.itClosesWhenYouReach2")],
-        tables: [{ rows: [...(t ? [[tx("train:howWorkedOut.yourTargetToday"), `${formatLitres(t.waterMl)} L`]] : []), [tx("train:howWorkedOut.each4coreCan"), tx("train:howWorkedOut.ml", { CAN_FLUID_ML })]] }],
+        tables: [{ rows: [...(t ? [[tx("train:howWorkedOut.yourTargetToday"), formatWater(t.waterMl, me.liquidUnit)]] : []), [tx("train:howWorkedOut.each4coreCan"), formatWater(CAN_FLUID_ML, me.liquidUnit)]] }],
         notes: [tx("train:howWorkedOut.yourTargetComesFromYour")],
       });
 

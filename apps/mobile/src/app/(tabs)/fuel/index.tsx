@@ -95,7 +95,7 @@ export default function FuelScreen() {
   };
 
   return (
-    <Screen nativeHeader logButton refreshing={refreshing} onRefresh={refresh}>
+    <Screen nativeHeader logButton clearToast refreshing={refreshing} onRefresh={refresh}>
       <Text variant="label" tone="muted" style={{ marginTop: -space.sm }}>
         {longDate()}{profile.data?.goal ? ` · ${goalLabel(profile.data.goal as GoalType)}` : ""}
       </Text>
@@ -179,15 +179,15 @@ export default function FuelScreen() {
           </View>
           <Text variant="label" tone="accent">{t("screens:tabs.fuel.ofTarget", { waterPct: Math.floor(waterPct) })}</Text>
         </View>
-        <Text variant="title">{fmt.liquidTotal(hydrationTotal)} <Text variant="caption" tone="muted">/ {fmt.liquidTotal(targets?.waterMl ?? 0)}</Text></Text>
+        <Text variant="title" accessibilityLabel={fmt.waterOfSpoken(hydrationTotal, targets?.waterMl ?? 0)}>{fmt.liquidTotal(hydrationTotal)} <Text variant="caption" tone="muted">/ {fmt.liquidTotal(targets?.waterMl ?? 0)}</Text></Text>
         {waterReason ? <Text variant="caption" tone="muted">{waterReason}</Text> : null}
         <Bar pct={waterPct} colour={c.core.hydration} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-          <WaterButton label={t("screens:tabs.fuel.addAmount", { amount: fmt.liquid(250) })} a11y={t("screens:tabs.fuel.addWater", { label: fmt.liquid(250) })} onPress={() => actions.addWater(250)} />
-          <WaterButton label={t("screens:tabs.fuel.addAmount", { amount: fmt.liquid(500) })} a11y={t("screens:tabs.fuel.addWater", { label: fmt.liquid(500) })} onPress={() => actions.addWater(500)} />
+          <WaterButton label={t("screens:tabs.fuel.addAmount", { amount: fmt.liquid(250) })} a11y={t("screens:tabs.fuel.addWater", { label: fmt.waterSpoken(250) })} onPress={() => actions.addWater(250)} />
+          <WaterButton label={t("screens:tabs.fuel.addAmount", { amount: fmt.liquid(500) })} a11y={t("screens:tabs.fuel.addWater", { label: fmt.waterSpoken(500) })} onPress={() => actions.addWater(500)} />
           <WaterButton label={t("screens:tabs.fuel.custom")} a11y={t("screens:tabs.fuel.customWaterAmount")} onPress={() => router.push("/log/water")} />
         </View>
-        {canMl > 0 ? <Text variant="caption" tone="muted">{t("screens:tabs.fuel.includesFrom4coreCans", { amount: fmt.water(canMl) })}</Text> : null}
+        {canMl > 0 ? <Text variant="caption" tone="muted" accessibilityLabel={t("screens:tabs.fuel.includesFrom4coreCans", { amount: fmt.waterSpoken(canMl) })}>{t("screens:tabs.fuel.includesFrom4coreCans", { amount: fmt.water(canMl) })}</Text> : null}
         {drinks.length ? (
           <View style={{ gap: space.sm }}>
             <SectionLabel right={<Text variant="caption" tone={caffeine >= 300 ? "danger" : "muted"}>{t("screens:tabs.fuel.n400MgCaffeine", { caffeine: fmtInt(caffeine) })}</Text>}>{t("screens:tabs.fuel.drinks")}</SectionLabel>
@@ -206,7 +206,7 @@ export default function FuelScreen() {
             <Text variant="caption" tone="muted">{t("screens:tabs.fuel.tapAGlassToRemove")}</Text>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
               {(water.data ?? []).map((w) => (
-                <Chip key={w.id} label={t("screens:tabs.fuel.glass", { amount: fmt.water(w.amount_ml), time: new Date(w.logged_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) })} accessibilityHint={t("screens:tabs.fuel.removesThisGlass")} onPress={() => actions.removeWater(w)} />
+                <Chip key={w.id} label={t("screens:tabs.fuel.glass", { amount: fmt.water(w.amount_ml), time: new Date(w.logged_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) })} accessibilityLabel={t("screens:tabs.fuel.glass", { amount: fmt.waterSpoken(w.amount_ml), time: new Date(w.logged_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) })} accessibilityHint={t("screens:tabs.fuel.removesThisGlass")} onPress={() => actions.removeWater(w)} />
               ))}
             </View>
           </View>

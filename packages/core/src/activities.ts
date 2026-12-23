@@ -103,9 +103,12 @@ export function activityBasis(activityId: string, effort: ActivityEffort, weight
   return { met: act.met[effort], code: act.codes[effort], kg: saved ? weightKg! : DEFAULT_KG[sex], savedWeight: saved };
 }
 
-/** "5.8 MET at 80 kg, your saved weight." */
+/**
+ * What the estimate is from, in plain words: "the activity, how hard it was and your saved weight of 80 kg." The MET
+ * figure is ours, a term a member does not need, so it is never shown (activityBasis still carries it).
+ */
 export function activityBasisLine(b: { met: number; kg: number; savedWeight: boolean }): string {
-  return (b.savedWeight ? t("train:activities.metAtKgYourSavedWeight", { met: b.met, kg: Math.round(b.kg) }) : t("train:activities.metAtKgATypicalWeight", { met: b.met, kg: Math.round(b.kg) }));
+  return b.savedWeight ? t("train:activities.basisYourSavedWeight", { kg: Math.round(b.kg) }) : t("train:activities.basisATypicalWeight", { kg: Math.round(b.kg) });
 }
 
 /** Net energy of an activity, `(MET - 1) x kg x hours`, rounded to 5 kcal. */

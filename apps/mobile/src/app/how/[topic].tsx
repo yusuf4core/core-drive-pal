@@ -8,6 +8,7 @@ import { Linking, Pressable, useWindowDimensions, View } from "react-native";
 import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
 import { useTodayCores } from "@/data/fuel";
 import { useGameState, useProfile } from "@/data/queries";
+import { useUnits } from "@/lib/prefs";
 import { radius, space, Text, useColours } from "@/ui";
 
 export default function HowSheetScreen() {
@@ -16,12 +17,14 @@ export default function HowSheetScreen() {
   const topic = (HOW_TOPICS as readonly string[]).includes(raw ?? "") ? (raw as HowTopic) : "xp";
   const today = useTodayCores();
   const game = useGameState();
+  const units = useUnits();
   const p = useProfile().data;
   const bodyweightKg = Number(p?.weight_kg ?? 0);
   const sheet = howWorkedOut(topic, {
     targets: today.cores?.targets,
     xp: game.data?.xp,
     strength: p && bodyweightKg > 0 ? { sex: p.sex === "female" ? "female" : "male", age: ageOn(p.date_of_birth, Date.now()), bodyweightKg } : null,
+    liquidUnit: units.liquid,
   });
 
   return (

@@ -109,12 +109,12 @@ export default function LogSheet() {
               <Droplet size={22} color={c.core.hydration} />
               <View style={{ flex: 1 }}>
                 <Text variant="bodyStrong">{t("screens:log.index.addWater")}</Text>
-                <Text variant="caption" tone="muted">{cores ? t("screens:log.index.ofToday", { total: fmt.liquidTotal(waterMl), target: fmt.liquidTotal(cores.targets.waterMl) }) : t("screens:log.index.today", { total: fmt.liquidTotal(waterMl) })}</Text>
+                <Text variant="caption" tone="muted" accessibilityLabel={cores ? t("screens:log.index.ofToday", { total: fmt.waterSpoken(waterMl), target: fmt.waterSpoken(cores.targets.waterMl) }) : t("screens:log.index.today", { total: fmt.waterSpoken(waterMl) })}>{cores ? t("screens:log.index.ofToday", { total: fmt.liquidTotal(waterMl), target: fmt.liquidTotal(cores.targets.waterMl) }) : t("screens:log.index.today", { total: fmt.liquidTotal(waterMl) })}</Text>
               </View>
             </View>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-              <Pill label={t("screens:log.index.addAmount", { amount: fmt.liquid(250) })} primary testID="water-250" onPress={() => actions.addWater(250)} />
-              <Pill label={t("screens:log.index.addAmount", { amount: fmt.liquid(500) })} testID="water-500" onPress={() => actions.addWater(500)} />
+              <Pill label={t("screens:log.index.addAmount", { amount: fmt.liquid(250) })} accessibilityLabel={t("screens:log.index.addAmount", { amount: fmt.waterSpoken(250) })} primary testID="water-250" onPress={() => actions.addWater(250)} />
+              <Pill label={t("screens:log.index.addAmount", { amount: fmt.liquid(500) })} accessibilityLabel={t("screens:log.index.addAmount", { amount: fmt.waterSpoken(500) })} testID="water-500" onPress={() => actions.addWater(500)} />
               <Pill label={t("screens:log.index.custom")} testID="water-custom" onPress={() => go("/log/water")} />
             </View>
           </View>

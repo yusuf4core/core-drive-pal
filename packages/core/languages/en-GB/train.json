@@ -159,8 +159,8 @@
     "underMinutesCountsAsPart": "Under {{FULL_ACTIVITY_MINUTES}} minutes counts as part of a session.",
     "anExtraSessionItCounts": "An extra session. It counts towards your week.",
     "itCountsTowardsYourTraining": "It counts towards your training.",
-    "metAtKgYourSavedWeight": "{{met}} MET at {{kg}} kg, your saved weight.",
-    "metAtKgATypicalWeight": "{{met}} MET at {{kg}} kg, a typical weight until you save yours.",
+    "basisYourSavedWeight": "the activity, how hard it was and your saved weight of {{kg}} kg.",
+    "basisATypicalWeight": "the activity, how hard it was and a typical weight of {{kg}} kg until you save yours.",
     "names": {
       "swim": "Swim",
       "cycle": "Cycle",
