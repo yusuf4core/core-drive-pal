@@ -40,9 +40,12 @@ function rulesFor({ join, n, age, planDays, history, feedback = [], recovery = [
   };
 }
 
+const TUESDAY = "2026-12-22";
+
+/** Monday and Sunday joiners on every day; a Tuesday joiner on days 20 and 21, a day either side of 3 whole weeks. */
 const each = (fn) => {
-  for (const [label, join] of [["Monday", MONDAY], ["Sunday", SUNDAY]]) {
-    for (const age of AGES) for (const n of DAYS) fn({ label, join, age, n });
+  for (const [label, join, days] of [["Monday", MONDAY, DAYS], ["Sunday", SUNDAY, DAYS], ["Tuesday", TUESDAY, [20, 21]]]) {
+    for (const age of AGES) for (const n of days) fn({ label, join, age, n });
   }
 };
 
@@ -84,10 +87,16 @@ describe("fewer days is suggested only after 3 full weeks on the plan", () => {
       const history = loggedOn(join, n, [0, 7, 14, 21]).map((d) => workout(d));
       const c = rulesFor({ join, n, age, planDays: 3, history }).bigChange;
       // Weeks run Monday to Sunday. Only a Monday joiner on day 21 has had 3 whole weeks on the plan; a Sunday joiner
-      // on day 21 has had 2 and a day.
+      // on day 21 has had 2 and a day, and a Tuesday joiner 2 weeks and a short first week.
       if (label === "Monday" && n === 21) expect(c).toMatchObject({ kind: "fewer-days", from: 3, to: 2 });
       else expect(c).toBeNull();
     });
+  });
+
+  test("a Tuesday joiner is judged once 3 whole weeks from the next Monday are done", () => {
+    const history = loggedOn(TUESDAY, 27, [0, 7, 14, 21]).map((d) => workout(d));
+    expect(bigChange({ today: plus(TUESDAY, 26), planDays: 3, history, since: TUESDAY })).toBeNull();
+    expect(bigChange({ today: plus(TUESDAY, 27), planDays: 3, history, since: TUESDAY })).toMatchObject({ kind: "fewer-days", to: 2 });
   });
 
   test("workouts brought in from before the plan never count, at any age or day", () => {
@@ -136,7 +145,11 @@ describe("loads only move on sessions that were logged", () => {
       // A first session that missed the bottom of the range: held once, never cut, until a second miss.
       const history = n === 0 ? [] : [workout(join, 3, 6, 20)];
       const r = rulesFor({ join, n, age, planDays: 3, history });
+      // One miss logged: counted as one, which holds the weight and never cuts it.
+      expect(r.missed).toBe(n === 0 ? 0 : 1);
       expect(r.missed).toBeLessThan(REDUCE_AFTER_MISSES);
+      // A 3-set first session is nowhere near a busy muscle, even the day after, inside the 2 days looked at.
+      expect(r.trim).toBeNull();
       if (n === 0) expect(r.lighter).toBeNull();
       else if (n < 10) {
         expect(r.lighter).toBeNull();
@@ -149,8 +162,44 @@ describe("loads only move on sessions that were logged", () => {
   });
 });
 
+describe("the muscle map trim needs a lot of sets in the 2 days before today", () => {
+  each(({ label, join, age, n }) => {
+    test(`joined on a ${label}, age ${age}, day ${n}`, () => {
+      // A long first session on day 0: 12 sets for the chest.
+      const history = [workout(join, 12)];
+      const r = rulesFor({ join, n, age, planDays: 3, history });
+      // Today’s own sets never count, and after 2 days they drop out. Only day 1 trims, and says why.
+      if (n === 1) {
+        expect(r.trim).toMatchObject({ sets: 2, reason: expect.any(String) });
+        expect(r.prefill.sets).toHaveLength(2);
+      } else {
+        expect(r.trim).toBeNull();
+        expect(r.prefill.sets).toHaveLength(3);
+      }
+    });
+  });
+});
+
+describe("low Recovery on day 0 with nothing logged", () => {
+  for (const [label, join] of [["Monday", MONDAY], ["Sunday", SUNDAY]]) {
+    for (const age of AGES) {
+      test(`joined on a ${label}, age ${age}`, () => {
+        // A short night’s sleep logged on day 0 gives a low Recovery reading today: the rule may say so, but with no
+        // weights logged there is nothing to take down, and the first session reads as a first session.
+        const r = rulesFor({ join, n: 0, age, planDays: 3, history: [], recovery: [{ date: join, pct: 25 }] });
+        expect(r.lighter).toMatchObject({ kind: "today", reason: "Lighter today because your Recovery is low." });
+        expect(r.prefill.pickWeight).toBe(true);
+        expect(r.prefill.sets.every((s) => s.weightKg === 0)).toBe(true);
+        expect(r.prefill.suggestion).toMatch(/^First time\?/);
+        expect(r.bigChange).toBeNull();
+        expect(r.trim).toBeNull();
+      });
+    }
+  }
+});
+
 describe("the weekly nutrition check-in needs 2 whole weeks of logs", () => {
-  // Food logged every day from joining, and weighed every Monday and Thursday-ish (every 3 days).
+  // Food logged every day from joining, and weighed every 3 days from joining.
   each(({ label, join, age, n }) => {
     test(`joined on a ${label}, age ${age}, day ${n}`, () => {
       const all = Array.from({ length: n + 1 }, (_, d) => d);
