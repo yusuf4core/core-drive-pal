@@ -168,7 +168,7 @@ export function howWorkedOut(topic: HowTopic, me: HowMember = {}): HowSheet {
     case "muscles": {
       const s = me.strength;
       // Under 18: no bodyweight multiples and no one-rep max (under-18-rules.ts).
-      const forAge = muscleSheetForAge(me.age ?? s?.age ?? null);
+      const forAge = muscleSheetForAge(me.age ?? s?.age ?? null, STRENGTH_WINDOW_DAYS);
       const rows = s && forAge.strengthTable ? STANDARD_LIFTS.flatMap((lift) => {
         const th = standardFor(lift, s.sex, s.age, s.bodyweightKg);
         const est = isEstimatedLift(lift) ? " *" : "";
@@ -177,7 +177,7 @@ export function howWorkedOut(topic: HowTopic, me: HowMember = {}): HowSheet {
       const names = VOLUME_REGIONS.map((r) => REGION_LABELS[r]);
       return sheet({
         lines: [
-          tx("train:howWorkedOut.aMuscleSLevelIs", { STRENGTH_WINDOW_DAYS }),
+          forAge.firstLine,
           tx("train:howWorkedOut.itCanGoUpOr"),
           tx("train:howWorkedOut.itStartsAfterWeeksOf", { value: MIN_TRAINING_DAYS / 7 }),
         ],
@@ -198,7 +198,8 @@ export function howWorkedOut(topic: HowTopic, me: HowMember = {}): HowSheet {
           forAge.bestNote,
           tx("train:howWorkedOut.theLevelsAreOurOwn"),
         ],
-        sources: STANDARD_SOURCES.map((x) => ({ label: x.used, text: x.cite, url: x.url })),
+        // Under 18 the first two (competition lifts, bodyweight) are behind the table they are not shown.
+        sources: STANDARD_SOURCES.filter((_x, i) => forAge.strengthTable || i >= 2).map((x) => ({ label: x.used, text: x.cite, url: x.url })),
       });
     }
 

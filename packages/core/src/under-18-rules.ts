@@ -29,28 +29,34 @@ export function bestLiftsYouthNote(age: number | null): string | null {
 }
 
 type Checked = ReturnType<typeof knownLiftsFromForm>;
+/** What the form shows: weight mistakes under the weight box, reps mistakes under the reps box. */
+export type CheckedForAge = Checked & { repsErrors: Checked["errors"] };
 
 /**
  * Turns the form into lifts to save, as knownLiftsFromForm does. Under 18, a set under 6 reps is refused, and any
- * reps mistake says “Enter 6 to 10 reps.” A weight mistake is said first, as it is from 18.
+ * reps mistake says “Enter 6 to 10 reps.” in `repsErrors`, so it shows under the reps box. A weight mistake is said
+ * first, in `errors`, as it is from 18. From 18 `errors` is exactly knownLiftsFromForm’s and `repsErrors` is empty.
  */
-export function checkBestLiftsForAge(form: KnownLiftForm, age: number | null): Checked {
+export function checkBestLiftsForAge(form: KnownLiftForm, age: number | null): CheckedForAge {
   const checked = knownLiftsFromForm(form);
   const min = bestLiftMinRepsForAge(age);
-  if (min === 1) return checked;
+  if (min === 1) return { ...checked, repsErrors: {} };
   const repsError = t("train:muscleMap.enter1ToReps", { MAX_REPS_FOR_1RM });
   const youthError = t("train:under18.enterRepsFromTo", { min, max: MAX_REPS_FOR_1RM });
   const errors: Checked["errors"] = {};
+  const repsErrors: Checked["errors"] = {};
   for (const lift of ONBOARDING_LIFTS) {
     const e = checked.errors[lift];
-    if (e !== undefined) errors[lift] = e === repsError ? youthError : e;
+    if (e === undefined) continue;
+    if (e === repsError) repsErrors[lift] = youthError;
+    else errors[lift] = e;
   }
   const lifts = checked.lifts.filter((l) => {
     if (l.reps >= min) return true;
-    errors[l.lift] = youthError;
+    repsErrors[l.lift] = youthError;
     return false;
   });
-  return { lifts, errors };
+  return { lifts, errors, repsErrors };
 }
 
 /**
@@ -71,16 +77,31 @@ export function bestLiftsFormForAge(form: KnownLiftForm, age: number | null): Kn
   return out;
 }
 
+/**
+ * The lifts saved with fewer than 6 reps that open empty for an under 18 (bestLiftsFormForAge). Fine-tune says that
+ * a rebuild uses only the sets on screen when there are any. None from 18.
+ */
+export function bestLiftsHeld(form: KnownLiftForm, age: number | null): Array<keyof KnownLiftForm> {
+  const min = bestLiftMinRepsForAge(age);
+  if (min === 1) return [];
+  return (Object.entries(form) as Array<[keyof KnownLiftForm, KnownLiftForm[keyof KnownLiftForm]]>).filter(([, row]) => {
+    if (!row) return false;
+    const reps = Number(row.reps.trim());
+    return row.reps.trim() !== "" && Number.isInteger(reps) && reps < min;
+  }).map(([lift]) => lift);
+}
+
 // ---------------------------------------------------------------- The muscles sheet (How this is worked out)
 
 /**
- * What the muscles sheet says about where a best comes from. From 18 (and while the age is not known): the strength
- * table in times bodyweight and the estimated one-rep max line, as before. Under 18: no table of bodyweight
- * multiples and no one-rep max, as on the muscle screen.
+ * What the muscles sheet says about where a level comes from. From 18 (and while the age is not known): the strength
+ * table in times bodyweight, the estimated one-rep max line and every source, as before. Under 18: no table of
+ * bodyweight multiples, no one-rep max, a first line about sets, and not the two studies behind the table (competition
+ * lifts and bodyweight), as on the muscle screen.
  */
-export function muscleSheetForAge(age: number | null): { strengthTable: boolean; bestNote: string } {
-  if (age === null || showsOneRepMax(age)) return { strengthTable: true, bestNote: t("train:howWorkedOut.yourBestIsAnEstimated", { MAX_REPS_FOR_1RM }) };
-  return { strengthTable: false, bestNote: t("train:under18.yourLevelComesFromSets", { max: MAX_REPS_FOR_1RM }) };
+export function muscleSheetForAge(age: number | null, windowDays: number): { strengthTable: boolean; firstLine: string; bestNote: string } {
+  if (age === null || showsOneRepMax(age)) return { strengthTable: true, firstLine: t("train:howWorkedOut.aMuscleSLevelIs", { STRENGTH_WINDOW_DAYS: windowDays }), bestNote: t("train:howWorkedOut.yourBestIsAnEstimated", { MAX_REPS_FOR_1RM }) };
+  return { strengthTable: false, firstLine: t("train:under18.aMuscleSLevelIs", { days: windowDays }), bestNote: t("train:under18.yourLevelComesFromSets", { max: MAX_REPS_FOR_1RM }) };
 }
 
 // ---------------------------------------------------------------- Plan answers (Train settings)

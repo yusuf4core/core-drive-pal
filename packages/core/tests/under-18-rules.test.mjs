@@ -5,7 +5,7 @@ import { knownLiftsFromForm, LIFT_SWAPS, ONBOARDING_LIFTS } from "../src/muscle-
 import { buildOnboardingResult, defaultOnboardingAnswers, GOAL_OPTIONS } from "../src/onboarding-flow.ts";
 import { STANDARD_LIFTS, standardFor } from "../src/strength-standards.ts";
 import {
-  bestLiftMinRepsForAge, bestLiftsFormForAge, bestLiftsYouthNote, checkBestLiftsForAge, muscleSheetForAge, planAnswerGoalOffered, planAnswerGoalOptions,
+  bestLiftMinRepsForAge, bestLiftsFormForAge, bestLiftsHeld, bestLiftsYouthNote, checkBestLiftsForAge, muscleSheetForAge, planAnswerGoalOffered, planAnswerGoalOptions,
   planAnswerGoalShown, YOUTH_SET_MIN_REPS,
 } from "../src/under-18-rules.ts";
 
@@ -31,6 +31,12 @@ function randomForm(r) {
   }
   return form;
 }
+const ALL_SOURCES = [
+  "https://doi.org/10.1016/j.jsams.2024.07.005",
+  "https://doi.org/10.2165/00007256-200232100-00002",
+  "https://doi.org/10.1007/s40279-023-01962-6",
+  "https://doi.org/10.1136/bjsports-2013-092952",
+];
 const ADULT_AGES = [18, 19, 21, 25, 30, 40, 55, 70, 90, 110];
 
 describe("under 18s and best lifts", () => {
@@ -54,11 +60,13 @@ describe("under 18s and best lifts", () => {
   it("refuses 1 to 5 reps at 16 and 17 with the range said, and takes 6 to 10", () => {
     for (const age of [16, 17]) {
       for (let reps = 0; reps <= 12; reps++) {
-        const { lifts, errors } = checkBestLiftsForAge({ squat: { weight: "60", reps: String(reps) } }, age);
+        const { lifts, errors, repsErrors } = checkBestLiftsForAge({ squat: { weight: "60", reps: String(reps) } }, age);
         const ok = reps >= 6 && reps <= 10;
         expect(lifts.length).toBe(ok ? 1 : 0);
-        if (!ok) expect(errors.squat).toBe("Enter 6 to 10 reps.");
-        else expect(errors.squat).toBeUndefined();
+        // A reps mistake goes under the reps box, never the weight box.
+        expect(errors.squat).toBeUndefined();
+        if (!ok) expect(repsErrors.squat).toBe("Enter 6 to 10 reps.");
+        else expect(repsErrors.squat).toBeUndefined();
       }
     }
     // At 18 a single is a best, as before.
@@ -66,9 +74,9 @@ describe("under 18s and best lifts", () => {
   });
 
   it("says a weight mistake first, as from 18, and keeps the other rows", () => {
-    const { lifts, errors } = checkBestLiftsForAge({ squat: { weight: "", reps: "1" }, bench: { weight: "50", reps: "8" }, deadlift: { weight: "90", reps: "3" } }, 16);
-    expect(errors.squat).toBe("Enter a weight in kg.");
-    expect(errors.deadlift).toBe("Enter 6 to 10 reps.");
+    const { lifts, errors, repsErrors } = checkBestLiftsForAge({ squat: { weight: "", reps: "1" }, bench: { weight: "50", reps: "8" }, deadlift: { weight: "90", reps: "3" } }, 16);
+    expect(errors).toEqual({ squat: "Enter a weight in kg." });
+    expect(repsErrors).toEqual({ deadlift: "Enter 6 to 10 reps." });
     expect(lifts).toEqual([{ lift: "bench", weightKg: 50, reps: 8 }]);
   });
 
@@ -84,7 +92,7 @@ describe("under 18s and best lifts", () => {
       expect([eve, day]).toEqual([17, 18]);
       expect(bestLiftMinRepsForAge(eve)).toBe(6);
       expect(bestLiftMinRepsForAge(day)).toBe(1);
-      expect(checkBestLiftsForAge({ bench: { weight: "70", reps: "1" } }, eve).errors.bench).toBe("Enter 6 to 10 reps.");
+      expect(checkBestLiftsForAge({ bench: { weight: "70", reps: "1" } }, eve).repsErrors.bench).toBe("Enter 6 to 10 reps.");
       expect(checkBestLiftsForAge({ bench: { weight: "70", reps: "1" } }, day).lifts).toHaveLength(1);
       // 16th birthday: 15 and 16 are both under 18.
       expect(bestLiftMinRepsForAge(ageOn("2010-06-15", Date.UTC(2026, 5, 14, 23, 30)))).toBe(6);
@@ -101,9 +109,27 @@ describe("under 18s and best lifts", () => {
     expect(shown).toEqual({ squat: { weight: "", reps: "" }, bench: { weight: "60", reps: "8" }, deadlift: { weight: "", reps: "", exerciseId: "trap-bar-deadlift" } });
     expect(saved).toEqual(copy);
     // An empty row is not saved, so the saved best stays where it is.
-    expect(checkBestLiftsForAge(shown, 16)).toEqual({ lifts: [{ lift: "bench", weightKg: 60, reps: 8 }], errors: {} });
+    expect(checkBestLiftsForAge(shown, 16)).toEqual({ lifts: [{ lift: "bench", weightKg: 60, reps: 8 }], errors: {}, repsErrors: {} });
     expect(bestLiftsFormForAge(saved, 17)).toEqual(shown);
     expect(bestLiftsFormForAge(saved, 18)).toBe(saved);
+  });
+
+  it("names the saved bests that open empty, so fine-tune can say a rebuild leaves them out", () => {
+    const saved = { squat: { weight: "120", reps: "1" }, bench: { weight: "60", reps: "8" }, deadlift: { weight: "140", reps: "5" }, row: { weight: "", reps: "" } };
+    expect(bestLiftsHeld(saved, 16)).toEqual(["squat", "deadlift"]);
+    expect(bestLiftsHeld(saved, 17)).toEqual(["squat", "deadlift"]);
+    expect(bestLiftsHeld(saved, 18)).toEqual([]);
+    expect(bestLiftsHeld(saved, null)).toEqual([]);
+    expect(bestLiftsHeld({ bench: { weight: "60", reps: "8" } }, 16)).toEqual([]);
+    // Exactly the rows bestLiftsFormForAge empties.
+    const r = rng(7);
+    for (let i = 0; i < 2000; i++) {
+      const form = randomForm(r);
+      const age = pick(r, [16, 17]);
+      const shown = bestLiftsFormForAge(form, age);
+      const emptied = Object.keys(form).filter((k) => form[k].reps !== shown[k].reps || form[k].weight !== shown[k].weight);
+      expect(bestLiftsHeld(form, age).sort()).toEqual(emptied.sort());
+    }
   });
 });
 
@@ -113,7 +139,8 @@ describe("from 18, exactly as before (generated inputs)", () => {
     for (let i = 0; i < 3000; i++) {
       const form = randomForm(r);
       const age = pick(r, [...ADULT_AGES, null]);
-      expect(checkBestLiftsForAge(form, age)).toEqual(knownLiftsFromForm(form));
+      // Every mistake under the weight box, as on main, and none under the reps box.
+      expect(checkBestLiftsForAge(form, age)).toEqual({ ...knownLiftsFromForm(form), repsErrors: {} });
       expect(bestLiftsFormForAge(form, age)).toEqual(form);
     }
   });
@@ -126,7 +153,14 @@ describe("from 18, exactly as before (generated inputs)", () => {
       const adult = knownLiftsFromForm(form);
       const youth = checkBestLiftsForAge(form, age);
       expect(youth.lifts).toEqual(adult.lifts.filter((l) => l.reps >= 6));
-      for (const lift of ONBOARDING_LIFTS) expect(Boolean(youth.errors[lift])).toBe(Boolean(adult.errors[lift]) || adult.lifts.some((l) => l.lift === lift && l.reps < 6));
+      const repsMistake = "Enter 1 to 10 reps.";
+      for (const lift of ONBOARDING_LIFTS) {
+        expect(Boolean(youth.errors[lift] || youth.repsErrors[lift])).toBe(Boolean(adult.errors[lift]) || adult.lifts.some((l) => l.lift === lift && l.reps < 6));
+        // Weight mistakes are main's, under the weight box; reps mistakes only under the reps box.
+        expect(youth.errors[lift]).toBe(adult.errors[lift] === repsMistake ? undefined : adult.errors[lift]);
+        if (youth.repsErrors[lift]) expect(youth.repsErrors[lift]).toBe("Enter 6 to 10 reps.");
+        expect(Boolean(youth.errors[lift] && youth.repsErrors[lift])).toBe(false);
+      }
       for (const l of checkBestLiftsForAge(bestLiftsFormForAge(form, age), age).lifts) expect(l.reps).toBeGreaterThanOrEqual(6);
     }
   });
@@ -148,6 +182,8 @@ describe("from 18, exactly as before (generated inputs)", () => {
       const withAge = pick(r, [true, false]);
       const s = howWorkedOut("muscles", { strength: { sex, age, bodyweightKg }, ...(withAge ? { age } : {}) });
       expect(s.notes).toContain("Your best is an estimated one-rep max, from sets of 10 reps or fewer.");
+      expect(s.lines[0]).toBe("A muscle’s level is your best lift for it in the last 90 days, next to your bodyweight, set against your sex and age.");
+      expect(s.sources.map((x) => x.url)).toEqual(ALL_SOURCES);
       const rows = STANDARD_LIFTS.flatMap((lift) => (standardFor(lift, sex, age, bodyweightKg) ? [lift] : []));
       expect(s.tables[0].rows).toHaveLength(rows.length);
     }
@@ -173,8 +209,21 @@ describe("under 18s never see a one-rep max on the muscles sheet", () => {
         ]);
       }
     }
-    expect(muscleSheetForAge(18).strengthTable).toBe(true);
-    expect(muscleSheetForAge(17).strengthTable).toBe(false);
+    expect(muscleSheetForAge(18, 90).strengthTable).toBe(true);
+    expect(muscleSheetForAge(17, 90).strengthTable).toBe(false);
+  });
+
+  it("says what an under 18 is shown, and leaves out the studies behind the table they do not see", () => {
+    for (const age of [16, 17]) {
+      for (const me of [{ strength: { sex: "female", age, bodyweightKg: 55 } }, { age }]) {
+        const s = howWorkedOut("muscles", me);
+        expect(s.lines[0]).toBe("A muscle’s level is your best set for it in the last 90 days, for your size, sex and age.");
+        expect(s.lines.join(" ")).not.toMatch(/bodyweight|best lift/i);
+        // Age and under-18 studies stay; competition lifts and bodyweight go.
+        expect(s.sources.map((x) => x.url)).toEqual(ALL_SOURCES.slice(2));
+        expect(s.sources.map((x) => x.label).join(" ")).not.toMatch(/squat|bodyweight/i);
+      }
+    }
   });
 });
 

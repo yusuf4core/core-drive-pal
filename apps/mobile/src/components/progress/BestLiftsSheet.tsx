@@ -4,7 +4,7 @@
 // set of 6 to 10 reps, never their heaviest lift (under-18-rules in core).
 import { t } from "@/lib/i18n";
 import type { KnownLift, KnownLiftForm } from "@4core/core/muscle-map";
-import { bestLiftsFormForAge, bestLiftsYouthNote, checkBestLiftsForAge } from "@4core/core/under-18-rules";
+import { bestLiftMinRepsForAge, bestLiftsFormForAge, bestLiftsYouthNote, checkBestLiftsForAge } from "@4core/core/under-18-rules";
 import { useState } from "react";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
 import { BestLiftsForm } from "@/components/progress/BestLiftsForm";
@@ -25,13 +25,15 @@ type Props = {
 export function BestLiftsSheet({ known, age, bodyweightKg, saving, onSave }: Props) {
   const [form, setForm] = useState<KnownLiftForm | null>(null);
   const [errors, setErrors] = useState<Checked["errors"]>({});
+  const [repsErrors, setRepsErrors] = useState<Checked["repsErrors"]>({});
   const value: KnownLiftForm = form ?? bestLiftsFormForAge(Object.fromEntries(known.map((k) => [k.lift, { weight: String(k.weightKg), reps: String(k.reps), ...(k.exerciseId ? { exerciseId: k.exerciseId } : {}) }])), age);
   const youthNote = bestLiftsYouthNote(age);
 
   const submit = () => {
     const checked = checkBestLiftsForAge(value, age);
     setErrors(checked.errors);
-    if (Object.keys(checked.errors).length) return;
+    setRepsErrors(checked.repsErrors);
+    if (Object.keys(checked.errors).length || Object.keys(checked.repsErrors).length) return;
     onSave(checked.lifts);
   };
 
@@ -39,7 +41,7 @@ export function BestLiftsSheet({ known, age, bodyweightKg, saving, onSave }: Pro
     <SheetScreen numberPad title={t("screens:progress.bestLifts.knowYourBestLifts")} subtitle={t("screens:progress.bestLifts.aRecentBestWithinThe")} footer={<Button label={t("screens:progress.bestLifts.save")} onPress={submit} loading={saving} />}>
       <Text tone="muted">{t("screens:progress.bestLifts.theseFillYourMapNow")}</Text>
       {youthNote ? <Text tone="muted">{youthNote}</Text> : null}
-      <BestLiftsForm value={value} onChange={(next) => { setErrors({}); setForm(next); }} errors={errors} bodyweightKg={bodyweightKg} />
+      <BestLiftsForm value={value} onChange={(next) => { setErrors({}); setRepsErrors({}); setForm(next); }} errors={errors} repsErrors={repsErrors} minReps={bestLiftMinRepsForAge(age)} bodyweightKg={bodyweightKg} />
     </SheetScreen>
   );
 }
