@@ -248,7 +248,8 @@ function RootStack() {
           <Stack.Screen name="targets" options={sheet(c, [0.6, 1])} />
           <Stack.Screen name="streak" options={sheet(c, [0.6, 1])} />
           {/* Train: the session and past workouts push with a native header; the logger covers the tabs. */}
-          <Stack.Screen name="session/[dayId]" options={pushed(c)} />
+          {/* Opened from Train, Today and + Log, so the back button shows no title rather than the wrong one. */}
+          <Stack.Screen name="session/[dayId]" options={{ ...pushed(c), headerBackTitle: undefined, headerBackButtonDisplayMode: "minimal" }} />
           <Stack.Screen name="timer/[dayId]" options={{ ...pushed(c), gestureEnabled: false }} />
           {/* The intervals timer (FEATURES.cardioIntervals): the route redirects home while the flag is off. */}
           <Stack.Screen name="intervals/index" options={pushed(c, "Back")} />

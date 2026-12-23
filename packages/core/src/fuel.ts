@@ -8,6 +8,7 @@ import { profileDayTargets } from "./plan-nutrition.ts";
 import { UK_FOODS, emptyNutrients, nutrientsForItem, scaleNutrients, sumNutrients, type FoodItem, type Nutrients } from "./foods.ts";
 import type { LogEntry, LogSource, MealType, PortionUnit, SavedMeal, SavedMealItem } from "./log.ts";
 import { fmtPortion, massUnitOf, parseServingLabel, servingsCount, servingsText, spaceUnits } from "./portion.ts";
+import { mlToFlOz, type LiquidUnit } from "./units.ts";
 
 // ---------------------------------------------------------------- Slots and days
 
@@ -481,8 +482,18 @@ export function quickAddDraft(input: QuickAddInput): FoodDraft | null {
 
 export const WATER_QUICK_ML = [250, 500] as const;
 
-export function waterAmountError(ml: number): string | null {
-  return Number.isFinite(ml) && ml >= 50 && ml <= 2000 ? null : tx("fuel:fuel.enter50To2000Ml");
+export const WATER_MIN_ML = 50;
+export const WATER_MAX_ML = 2000;
+
+/** The whole fluid ounces a member can type: every one of them, once in ml, is inside 50 to 2000 ml. */
+export function waterFlOzRange(): { min: number; max: number } {
+  return { min: Math.ceil(mlToFlOz(WATER_MIN_ML)), max: Math.floor(mlToFlOz(WATER_MAX_ML)) };
+}
+
+/** Checks the amount in ml, and says the limits in the unit the member types in. */
+export function waterAmountError(ml: number, unit: LiquidUnit = "ml"): string | null {
+  if (Number.isFinite(ml) && ml >= WATER_MIN_ML && ml <= WATER_MAX_ML) return null;
+  return unit === "fl-oz" ? tx("fuel:fuel.enterFlOzRange", waterFlOzRange()) : tx("fuel:fuel.enter50To2000Ml");
 }
 
 // ---------------------------------------------------------------- Barcodes
@@ -559,7 +570,17 @@ export type LiveCores = {
   eaten: { kcal: number; protein: number };
   /** One line per core on where it stands, such as “1,530 of 3,390 kcal”. */
   details: Record<CoreId, string>;
+  /** The part of today’s water target added for training, in ml: 0 on a rest day. See waterTargetLine. */
+  waterTrainingMl: number;
 };
+
+/**
+ * Why today’s water target is what it is, when it differs from the rest-day base: the part added for training.
+ * `amount` is that part already formatted in the member’s units. Null on a rest day.
+ */
+export function waterTargetLine(waterTrainingMl: number, amount: string): string | null {
+  return waterTrainingMl > 0 ? tx("fuel:fuel.waterForTraining", { amount }) : null;
+}
 
 /**
  * The day's 4 Cores worked out from what was logged, so Today moves the moment food or water is added.
@@ -568,6 +589,7 @@ export type LiveCores = {
  */
 export function liveCores(input: LiveCoresInput): LiveCores {
   const base = profileDayTargets(input.profile, input.age, input.trainingDay);
+  const restWaterMl = input.trainingDay ? profileDayTargets(input.profile, input.age, false).waterMl : base.waterMl;
   // Session calories put on the day go to carbs, the fuel for training. Protein and fat stay as set.
   const extra = importedKcalAdded({ enabled: input.addImported === true, age: input.age, importedKcal: input.importedKcal ?? 0 }) + Math.max(0, Math.round(input.activityKcal ?? 0));
   const targets = extra ? { ...base, kcal: base.kcal + extra, carbs: base.carbs + Math.round(extra / 4) } : base;
@@ -606,5 +628,6 @@ export function liveCores(input: LiveCoresInput): LiveCores {
       hydration: detail("hydration"),
       recovery: input.sleep ? detail("recovery") : tx("fuel:fuel.logLastNightSSleep"),
     },
+    waterTrainingMl: Math.max(0, targets.waterMl - restWaterMl),
   };
 }
