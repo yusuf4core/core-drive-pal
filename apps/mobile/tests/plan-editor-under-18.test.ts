@@ -2,36 +2,56 @@ import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-// The plan editor screen passes the member's age to every under-18 rule in packages/core/src/plan-editor.ts, and the
-// template editor, which is not a plan, keeps the steppers' limits from before. The rules are tested in core
-// (plan-editor-under-18.test.mjs), including that nothing changes from 18.
+// The plan editor screen gets everything that depends on the member's age from one pure call, editorChecks(prog, age)
+// in packages/core/src/plan-editor.ts, and Save from saveCheck. Their behaviour is tested in core
+// (plan-editor-under-18.test.mjs), including that nothing changes from 18. editorChecks takes the age with no default,
+// so dropping it fails the typecheck. These tests pin that the screen uses those results and nothing else: no age of its
+// own, no stepper bound of its own and no save that skips saveCheck. The template editor, which is not a plan, keeps the
+// steppers' limits from before.
 const src = (p: string) => readFileSync(join(import.meta.dir, "..", "src", p), "utf8");
+const edit = src("app/plan/edit.tsx");
+const editing = src("components/train/PlanEditing.tsx");
 
 describe("plan editor under-18 wiring", () => {
-  const edit = src("app/plan/edit.tsx");
-
-  it("reads the age from the profile, null while it loads", () => {
+  it("reads the age from the profile, null until it is read", () => {
     expect(edit).toContain("const age = profile.data ? ageOn(profile.data.date_of_birth, Date.now()) : null;");
   });
 
-  it("checks the plan with the age, so a blocked save says why in Before you save", () => {
-    expect(edit).toContain("planErrors(prog, age)");
-    expect(edit).toContain("planWarnings(prog, age)");
-    expect(edit).not.toMatch(/planErrors\(prog\)|planWarnings\(prog\)/);
+  it("works out every age-dependent result once, from the profile's age", () => {
+    expect(edit.match(/editorChecks\(/g)).toHaveLength(1);
+    expect(edit).toContain("editorChecks(prog, age)");
+    expect(edit).toContain("const errors = checks?.errors ?? [];");
+    expect(edit).toContain("const warnings = checks?.warnings ?? [];");
+    // No rule called on the side, where an age could be left out.
+    expect(edit).not.toMatch(/\b(planErrors|planWarnings|sessionMinutes|sessionTooLong|exerciseLimits|estimateSessionMinutes)\(/);
   });
 
-  it("shows each session's time with the age, red while it is over the limit", () => {
-    expect(edit).toContain("sessionMinutes(day, age)");
-    expect(edit).toContain('tone={sessionTooLong(day, age) ? "danger" : "muted"}');
-    expect(edit).not.toContain("estimateSessionMinutes(");
+  it("gives each session card the same checks, for its time, its colour and its steppers", () => {
+    expect(edit).toContain("<DayCard key={day.id} day={day} checks={checks} ");
+    expect(edit).not.toMatch(/<DayCard[^>]*\bage=/);
+    expect(edit).toContain("const time = checks.session(day);");
+    expect(edit).toContain('tone={time.tooLong ? "danger" : "muted"}');
+    expect(edit).toContain("estimateSessionMinutes: time.minutes }");
+    expect(edit).toContain("limitsFor={checks.limits}");
   });
 
-  it("gives the steppers the under-18 limits", () => {
-    expect(edit).toContain("limitsFor={(e) => exerciseLimits(e, age)}");
-    const editing = src("components/train/PlanEditing.tsx");
+  it("saves only when saveCheck says so: a reason to fix stops it, and an unknown age waits for the profile", () => {
+    const submit = edit.slice(edit.indexOf("const submit = () => {"), edit.indexOf("const cancel = () => {"));
+    expect(submit).toContain("const next = saveCheck(checks);");
+    expect(submit).toContain('if (next === "fix") return haptic.warning();');
+    expect(submit).toMatch(/if \(next === "wait"\) \{\s*void profile\.refetch\(\);\s*return toast\(tx\("plan:planEditor\.oneMomentTryAgain"\)\);\s*\}/);
+    // The save call comes after both checks.
+    expect(submit.indexOf("save.mutate(")).toBeGreaterThan(submit.indexOf('if (next === "wait")'));
+    expect(submit).not.toMatch(/errors\.length/);
+  });
+
+  it("sets every stepper's bounds from stepperBounds, with no number of its own", () => {
     expect(editing).toContain("limits={limitsFor?.(e) ?? LIMITS}");
-    // Every stepper reads the row's limits, none the fixed ones.
-    expect(editing).not.toMatch(/min=\{LIMITS\.|max=\{LIMITS\./);
+    expect(editing).toContain("const b = stepperBounds(e, limits);");
+    const row = editing.slice(editing.indexOf("function ExerciseRow("), editing.indexOf("export function MiniStepper("));
+    const steppers = row.match(/<MiniStepper [\s\S]*?\/>/g) ?? [];
+    expect(steppers).toHaveLength(5);
+    for (const s of steppers) expect(s).toMatch(/min=\{b\.(sets|reps|restSec|rir)\[0\]\} max=\{b\.\1\[1\]\}/);
   });
 
   it("leaves the template editor on the limits from before", () => {

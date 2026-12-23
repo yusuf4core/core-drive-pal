@@ -57,6 +57,46 @@ export function exerciseLimits(e: Pick<ExerciseTemplate, "id" | "name">, age: nu
   return { ...LIMITS, reps: [YOUTH_MIN_PLAN_REPS, LIMITS.reps[1]], rir: [rirFor(YOUTH_MAX_RPE) ?? LIMITS.rir[0], LIMITS.rir[1]] };
 }
 
+export type StepperBounds = { sets: readonly [number, number]; reps: readonly [number, number]; restSec: readonly [number, number]; rir: readonly [number, number] };
+
+/** The lowest and highest value of each of an exercise row’s steppers. Distances (metres) run 1 to 10,000 at any age. */
+export function stepperBounds(e: Pick<ExerciseTemplate, "id">, limits: ExerciseLimits): StepperBounds {
+  const metres = exerciseById(e.id)?.unit === "metres";
+  return { sets: limits.sets, reps: metres ? [1, 10000] : limits.reps, restSec: limits.restSec, rir: limits.rir };
+}
+
+/**
+ * Everything the plan editor shows that depends on the age, worked out once: the errors that block Save, the advice,
+ * each session’s time (and whether it is over the under-18 limit) and each exercise’s stepper limits. `age` is null
+ * until the profile has been read: the editor then shows what it did before, and Save waits (saveCheck).
+ */
+export type EditorChecks = {
+  ageKnown: boolean;
+  errors: string[];
+  warnings: string[];
+  session: (day: Pick<ProgrammeDay, "title" | "exercises">) => { minutes: number; tooLong: boolean };
+  limits: (e: Pick<ExerciseTemplate, "id" | "name">) => ExerciseLimits;
+};
+
+export function editorChecks(p: Programme, age: number | null): EditorChecks {
+  return {
+    ageKnown: age !== null,
+    errors: planErrors(p, age),
+    warnings: planWarnings(p, age),
+    session: (day) => ({ minutes: sessionMinutes(day, age), tooLong: sessionTooLong(day, age) }),
+    limits: (e) => exerciseLimits(e, age),
+  };
+}
+
+/**
+ * What Save does: `fix` while anything blocks it (the reasons show in Before you save), `wait` while the age is not yet
+ * known, so an under 18 never saves a plan the limits were not checked on, and otherwise `save`.
+ */
+export function saveCheck(c: Pick<EditorChecks, "ageKnown" | "errors">): "fix" | "wait" | "save" {
+  if (c.errors.length) return "fix";
+  return c.ageKnown ? "save" : "wait";
+}
+
 /** “Back squat, Bench press and 2 more”: up to three names, then how many more. */
 function nameList(names: readonly string[]): string {
   const shown = names.slice(0, 3);
@@ -78,7 +118,8 @@ export function youthPlanErrors(p: Programme, age: number | null = null): string
     if (sessionTooLong(d, age)) errors.push(t("plan:planEditor.youthSessionLong", { day, min: sessionMinutes(d, age), max: YOUTH_MAX_MINUTES }));
     const lifts = d.exercises.filter((e) => countsReps(e.id, e.name));
     const fewReps = lifts.filter((e) => repRange(e.reps)[0] < YOUTH_MIN_PLAN_REPS).map((e) => e.name);
-    const tooHard = lifts.filter((e) => e.targetRpe > YOUTH_MAX_RPE).map((e) => e.name);
+    // Judged by the reps in reserve the stepper shows, so a half point (RPE 8.5, shown as 2) is not called too hard.
+    const tooHard = lifts.filter((e) => { const rir = rirFor(e.targetRpe); return rir === null ? e.targetRpe > YOUTH_MAX_RPE : rir < (rirFor(YOUTH_MAX_RPE) ?? 0); }).map((e) => e.name);
     if (fewReps.length) errors.push(t("plan:planEditor.youthFewReps", { day, names: nameList(fewReps), min: YOUTH_MIN_PLAN_REPS }));
     if (tooHard.length) errors.push(t("plan:planEditor.youthTooHard", { day, names: nameList(tooHard), rir: rirFor(YOUTH_MAX_RPE) }));
   }

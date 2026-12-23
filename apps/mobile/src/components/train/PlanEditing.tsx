@@ -3,7 +3,7 @@ import { UNIT_LABELS, unitStep } from "@4core/core/tracking";
 // Pieces shared by the plan editor and the template editor: a session's exercises, reordered by dragging the handle,
 // each opening to steppers for sets, rep range, rest and RIR. The rules live in packages/core/src/plan-editor.ts.
 import { exerciseById } from "@4core/core/exercises";
-import { exerciseTargetText, LIMITS, type ExerciseLimits, type ExercisePatch } from "@4core/core/plan-editor";
+import { exerciseTargetText, LIMITS, stepperBounds, type ExerciseLimits, type ExercisePatch } from "@4core/core/plan-editor";
 import type { ExerciseTemplate } from "@4core/core/programmes";
 import { repRange, rirFor, TARGET_EFFORTS, targetEffortOf } from "@4core/core/workout-session";
 import { GripVertical, Minus, Plus, Trash2 } from "lucide-react-native";
@@ -127,11 +127,9 @@ function ExerciseRow({ e, limits, index, count, open, onToggle, dragging, dropHe
   const rir = rirFor(e.targetRpe) ?? 2;
   const effort = targetEffortOf(e);
   const unit = exerciseById(e.id)?.unit;
-  const metres = unit === "metres";
   const amount = unit ? UNIT_LABELS[unit] : t("train:workoutSession.inputs.reps");
   const repStep = unit ? unitStep(unit) : 1;
-  const repMax = metres ? 10000 : limits.reps[1];
-  const repMin = metres ? 1 : limits.reps[0];
+  const b = stepperBounds(e, limits);
   const actions = [
     ...(index > 0 ? [{ name: "moveUp", label: t("screens:train.planEditing.moveUp") }] : []),
     ...(index < count - 1 ? [{ name: "moveDown", label: t("screens:train.planEditing.moveDown") }] : []),
@@ -179,12 +177,12 @@ function ExerciseRow({ e, limits, index, count, open, onToggle, dragging, dropHe
       </View>
       {open ? (
         <View style={{ paddingHorizontal: space.md, paddingBottom: space.md, gap: space.sm }}>
-          <MiniStepper label={t("screens:train.planEditing.sets")} value={e.sets} step={1} min={limits.sets[0]} max={limits.sets[1]} onChange={(v) => onPatch({ sets: v })} />
-          <MiniStepper label={t("screens:train.planEditing.from", { amount })} value={lo} step={repStep} min={repMin} max={repMax} onChange={(v) => onPatch({ repsLow: v })} />
-          <MiniStepper label={t("screens:train.planEditing.to", { amount })} value={hi} step={repStep} min={repMin} max={repMax} onChange={(v) => onPatch({ repsHigh: v })} />
-          <MiniStepper label={t("screens:train.planEditing.rest")} value={e.restSec} step={15} min={limits.restSec[0]} max={limits.restSec[1]} unit="s" onChange={(v) => onPatch({ restSec: v })} />
+          <MiniStepper label={t("screens:train.planEditing.sets")} value={e.sets} step={1} min={b.sets[0]} max={b.sets[1]} onChange={(v) => onPatch({ sets: v })} />
+          <MiniStepper label={t("screens:train.planEditing.from", { amount })} value={lo} step={repStep} min={b.reps[0]} max={b.reps[1]} onChange={(v) => onPatch({ repsLow: v })} />
+          <MiniStepper label={t("screens:train.planEditing.to", { amount })} value={hi} step={repStep} min={b.reps[0]} max={b.reps[1]} onChange={(v) => onPatch({ repsHigh: v })} />
+          <MiniStepper label={t("screens:train.planEditing.rest")} value={e.restSec} step={15} min={b.restSec[0]} max={b.restSec[1]} unit="s" onChange={(v) => onPatch({ restSec: v })} />
           {effort === null ? (
-            <MiniStepper label={t("screens:train.planEditing.repsInReserve")} value={rir} step={1} min={limits.rir[0]} max={limits.rir[1]} onChange={(v) => onPatch({ rir: v })} />
+            <MiniStepper label={t("screens:train.planEditing.repsInReserve")} value={rir} step={1} min={b.rir[0]} max={b.rir[1]} onChange={(v) => onPatch({ rir: v })} />
           ) : (
             <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.sm }} accessibilityRole="radiogroup" accessibilityLabel={t("screens:train.planEditing.effort")}>
               <Text>{t("screens:train.planEditing.effort")}</Text>

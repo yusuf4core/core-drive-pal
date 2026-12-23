@@ -1,8 +1,11 @@
 import { describe, expect, it } from "bun:test";
-import { exerciseById } from "../src/exercises.ts";
-import { buildEnginePlan, defaultPlanAnswers, EVENT_IDS, SESSION_LENGTHS, YOUTH_MAX_MINUTES, YOUTH_MAX_RPE, YOUTH_MIN_PLAN_REPS } from "../src/plan-engine.ts";
+import { exerciseById, EXERCISES } from "../src/exercises.ts";
+import { t } from "../src/i18n.ts";
+import { addDays, layOutWeeks } from "../src/goal-phases.ts";
+import { daysRange, defaultKit, EVENT_GOALS, goalWeek } from "../src/goal-plans.ts";
+import { buildEnginePlan, defaultPlanAnswers, EVENT_IDS, INJURIES, SESSION_LENGTHS, YOUTH_MAX_MINUTES, YOUTH_MAX_RPE, YOUTH_MIN_PLAN_REPS } from "../src/plan-engine.ts";
 import {
-  addPlanExercise, blankPlan, copyPlan, exerciseLimits, LIMITS, planErrors, planWarnings, removePlanExercise, sessionMinutes, sessionTooLong, updatePlanExercise,
+  addPlanExercise, blankPlan, copyPlan, editorChecks, exerciseLimits, saveCheck, stepperBounds, LIMITS, planErrors, planWarnings, removePlanExercise, sessionMinutes, sessionTooLong, updatePlanExercise,
   youthPlan, youthPlanErrors,
 } from "../src/plan-editor.ts";
 import { estimateSessionMinutes } from "../src/training-plan.ts";
@@ -114,6 +117,17 @@ describe("under 18: no heavy singles or doubles, no sets to failure", () => {
     expect(planErrors(updatePlanExercise(p, mon, 1, { rir: 2 }), 16)).toEqual([]);
   });
 
+  it("judges a half-point effort by the reps in reserve the stepper shows", () => {
+    const p = shortPlan();
+    const withRpe = (rpe) => ({ ...p, days: p.days.map((d, i) => (i === 0 ? { ...d, exercises: d.exercises.map((e, j) => (j === 1 ? { ...e, targetRpe: rpe } : e)) } : d)) });
+    // RPE 8.5 shows as 2 in reserve, so it is not called too hard. 8.6 shows as 1, and is.
+    expect(youthPlanErrors(withRpe(8.5), 16)).toEqual([]);
+    expect(youthPlanErrors(withRpe(8.6), 16)).toEqual(["Monday: at your age, leave at least 2 reps in reserve on Barbell bench press."]);
+    // An effort past the scale is still too hard; one below it is not.
+    expect(youthPlanErrors(withRpe(11), 16)).toHaveLength(1);
+    expect(youthPlanErrors(withRpe(0), 16)).toEqual([]);
+  });
+
   it("says one line a session for each rule, naming up to three exercises", () => {
     let p = longPlan();
     const mon = p.days[0].id;
@@ -166,6 +180,59 @@ describe("unknown age", () => {
     expect(youthPlan(Number.NaN)).toBe(true);
     expect(planErrors(p, 0)).toHaveLength(1);
     expect([15, 16, 17, 17.9, 18, 18.1].map(youthPlan)).toEqual([true, true, true, true, false, false]);
+  });
+});
+
+describe("what the editor screen gets from the age (editorChecks, saveCheck, stepperBounds)", () => {
+  const over = () => updatePlanExercise(longPlan(), longPlan().days[0].id, 1, { rir: 0, repsLow: 1, repsHigh: 2 });
+
+  it("under 18: Save shows the reasons, the time is red and the steppers stop at the limits", () => {
+    const p = over();
+    const c = editorChecks(p, 16);
+    expect(c.ageKnown).toBe(true);
+    expect(c.errors).toEqual(planErrors(p, 16));
+    expect(c.errors.length).toBeGreaterThan(0);
+    expect(c.warnings).toEqual(planWarnings(p, 16));
+    expect(c.session(p.days[0])).toEqual({ minutes: sessionMinutes(p.days[0], 16), tooLong: true });
+    expect(c.limits(p.days[0].exercises[0])).toEqual(exerciseLimits(p.days[0].exercises[0], 16));
+    expect(c.limits(p.days[0].exercises[0]).rir[0]).toBe(2);
+    expect(saveCheck(c)).toBe("fix");
+    expect(saveCheck(editorChecks(shortPlan(), 17))).toBe("save");
+  });
+
+  it("from 18: exactly what the editor did before, and the same plan saves", () => {
+    const p = over();
+    for (const age of ADULT_AGES) {
+      const c = editorChecks(p, age);
+      expect(c.errors).toEqual(planErrors(p));
+      expect(c.warnings).toEqual(planWarnings(p));
+      expect(c.session(p.days[0])).toEqual({ minutes: estimateSessionMinutes(p.days[0].exercises), tooLong: false });
+      expect(c.limits(p.days[0].exercises[0])).toBe(LIMITS);
+      expect(saveCheck(c)).toBe("save");
+    }
+  });
+
+  it("while the age is unknown, shows what it did before but Save waits for the profile", () => {
+    const p = over();
+    const c = editorChecks(p, null);
+    expect(c.ageKnown).toBe(false);
+    expect(c.errors).toEqual(planErrors(p));
+    expect(c.session(p.days[0]).tooLong).toBe(false);
+    expect(saveCheck(c)).toBe("wait");
+    expect(saveCheck(editorChecks(shortPlan(), null))).toBe("wait");
+    // Errors any member must fix still come first.
+    expect(saveCheck(editorChecks({ ...shortPlan(), name: " " }, null))).toBe("fix");
+    // The words for it.
+    expect(t("plan:planEditor.oneMomentTryAgain")).toBe("One moment, try again.");
+  });
+
+  it("gives each stepper the rowâ€™s limits; distances keep 1 to 10,000 at any age", () => {
+    const lift = ex("back-squat");
+    expect(stepperBounds(lift, exerciseLimits(lift, 16))).toEqual({ sets: [1, 10], reps: [3, 50], restSec: [0, 600], rir: [2, 5] });
+    expect(stepperBounds(lift, exerciseLimits(lift, 30))).toEqual({ sets: [1, 10], reps: [1, 50], restSec: [0, 600], rir: [0, 5] });
+    const metres = EXERCISES.find((x) => x.unit === "metres");
+    expect(metres).toBeDefined();
+    expect(stepperBounds(metres, exerciseLimits(metres, 16)).reps).toEqual([1, 10000]);
   });
 });
 
@@ -238,6 +305,55 @@ describe("every plan the engine makes for a 16 or 17 year old passes the editorâ
       expect(plans).toBe(v.goal === "event" ? 360 : 120);
     }, 10_000);
   }
+  // Event plans from goal-plans.ts (hybrid race, functional fitness, boxing fight camp) open in the editor too. A week's
+  // sessions depend on its phase, its step in the phase (every length and count stops growing by step 2), a light
+  // week, the weeks missed just before it and its volume, and the week number only through the benchmarks (every 4
+  // weeks). So the weeks tested are every distinct mix of those, taken from real 24-week plans laid out with no weeks
+  // missed and with 1 or 2 weeks missed in each phase. Minutes are 60: from 45 every under-18 cap is 60 minutes, the
+  // longest a session can be, and shorter caps only make sessions shorter. Kit is the default for each equipment.
+  const goalWeeks = (() => {
+    const start = "2027-01-04";
+    const event = addDays(start, 23 * 7 + 5);
+    const misses = [[], [3], [3, 4], [12], [12, 13], [18], [18, 19], [23]];
+    const seen = new Map();
+    for (const missed of misses) {
+      const past = missed.length ? Array.from({ length: Math.max(...missed) }, (_, i) => ({ planned: 4, done: missed.includes(i + 1) ? 0 : 4 })) : [];
+      for (const w of layOutWeeks(start, event, past)) {
+        const key = `${w.phase}:${Math.min(2, w.step)}:${w.light}:${w.missedBefore}:${w.volume}:${w.week % 4}`;
+        if (!seen.has(key)) seen.set(key, w);
+      }
+    }
+    return { start, event, weeks: [...seen.values()] };
+  })();
+  for (const goal of EVENT_GOALS) for (const age of [16, 17]) {
+    it(`${goal} event plan, age ${age}: every phase and missed-week state passes`, () => {
+      const broken = [];
+      let weeks = 0;
+      for (const experience of ["beginner", "intermediate", "advanced"]) for (const equipment of ["gym", "dumbbells", "bodyweight"]) for (const injuries of [[], ...INJURIES.map((i) => [i])]) {
+        for (const ownDays of goal === "boxing-camp" ? [[], [2, 4]] : [[]]) {
+          const [lo, hi] = daysRange(goal, ownDays.length);
+          for (let days = lo; days <= hi; days++) {
+            const c = { goal, eventDate: goalWeeks.event, startDate: goalWeeks.start, days, kit: defaultKit(goal, equipment), ownDays, preferences: { experience, equipment, minutes: 60, injuries }, age };
+            for (const w of goalWeeks.weeks) {
+              weeks++;
+              const errors = youthPlanErrors(goalWeek(c, w), age);
+              if (errors.length) broken.push({ experience, equipment, injuries, ownDays, days, week: w, errors });
+            }
+          }
+        }
+      }
+      expect(broken).toEqual([]);
+      expect(weeks).toBeGreaterThan(1000);
+    }, 10_000);
+  }
+  it("the event weeks tested reach every phase, a light week and 1 and 2 missed weeks", () => {
+    const ws = goalWeeks.weeks;
+    for (const phase of ["base", "build", "peak", "taper"]) expect(ws.some((w) => w.phase === phase)).toBe(true);
+    expect(ws.some((w) => w.light)).toBe(true);
+    expect(ws.some((w) => w.missedBefore === 1)).toBe(true);
+    expect(ws.some((w) => w.missedBefore === 2)).toBe(true);
+    expect(ws.some((w) => w.step >= 2 && w.phase === "build")).toBe(true);
+  });
   it("the copy the editor opens passes too", () => {
     for (const age of [16, 17]) for (const v of variants) {
       const p = buildEnginePlan({ ...base, ...v.v, age, sessionMinutes: 60, days: 4 }, { today: "2027-03-15", startDate: "2026-12-14" });
