@@ -486,4 +486,17 @@ describe("the guard itself", () => {
     test(`catches ${name}`, () => {
       expect(checkPreview(reader, ENTRY).problems.length).toBeGreaterThan(0);
     });
+
+  // findNodeHandle is allowed because it only reads a view's tag (the keyboard code compares it with the focused field).
+  // The allowance is that one name: the react-native names that open, share or write stay refused beside it.
+  test("allows findNodeHandle from react-native, the way ui/keyboard.tsx uses it", () => {
+    const reader = first(CARD, 'import { findNodeHandle, TextInput } from "react-native";\nexport const same = (a: unknown, tag: number) => findNodeHandle(a as never) === tag && TextInput.State.currentlyFocusedInput() !== null;');
+    expect(checkPreview(reader, ENTRY).problems).toEqual([]);
+  });
+  for (const name of ["Share", "Linking", "NativeModules", "Alert", "Vibration", "Settings", "DevSettings", "BackHandler", "PermissionsAndroid", "TurboModuleRegistry"])
+    test(`still refuses react-native ${name} imported next to findNodeHandle`, () => {
+      const reader = first(CARD, `import { findNodeHandle, ${name} } from "react-native";\nexport const both = [findNodeHandle, ${name}];`);
+      expect(checkPreview(reader, ENTRY).problems).toContainEqual(expect.stringContaining(`react-native ${name} (not a drawing part)`));
+      expect(checkPreview(reader, ENTRY).problems).not.toContainEqual(expect.stringContaining("react-native findNodeHandle"));
+    });
 });

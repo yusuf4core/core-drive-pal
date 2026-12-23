@@ -71,6 +71,15 @@ describe("a number pad's floating Return key never covers the button at the end 
     expect(keyboardRoom({ base: BASE, keyboardType: "number-pad", floatingReturn: true, toFormEnd: 0, maxGap: 500 }).gap).toBe(BASE);
     expect(keyboardRoom({ base: BASE, keyboardType: "number-pad", floatingReturn: true, toFormEnd: -20, maxGap: 500 }).gap).toBe(BASE);
   });
+
+  // Known limit, pinned as it is today: when even the usual gap does not fit (maxGap below base, only on a 667 pt
+  // screen with a keyboard of 380 pt or more), the gap stays the usual one but the extra room is still given, so a
+  // short form can scroll the field a little past the top. A change here is a change of behaviour, made on purpose.
+  test("known limit: with the most gap below the usual one, the gap stays the usual one and the extra room is still given", () => {
+    expect(keyboardRoom({ base: BASE, keyboardType: "number-pad", floatingReturn: true, toFormEnd: 200, maxGap: 80 })).toEqual({ gap: BASE, extra: FLOATING_RETURN_ROOM });
+    expect(keyboardRoom({ base: BASE, keyboardType: "number-pad", floatingReturn: true, maxGap: 80 })).toEqual({ gap: BASE, extra: FLOATING_RETURN_ROOM });
+    expect(keyboardRoom({ base: BASE, keyboardType: "number-pad", floatingReturn: true, toFormEnd: 0, maxGap: -40 })).toEqual({ gap: BASE, extra: FLOATING_RETURN_ROOM });
+  });
 });
 
 describe("only number pads where the key floats", () => {

@@ -55,4 +55,40 @@ describe("number pad floating key", () => {
   test("a field focused as a sheet opens is placed again once the keyboard is up, only while the key floats", () => {
     expect(hook).toContain("if (up.current) scroll.current?.assureFocusedInputVisible();");
   });
+
+  test("the room is measured only for the field the keyboard came up for", () => {
+    expect(hook).toContain("if (!field || !view || !content || !end || findNodeHandle(field as never) !== e.target) {");
+  });
+
+  test("on unmount every listener is removed and the waiting frame cancelled", () => {
+    const cleanup = hook.slice(hook.indexOf("return () => {"), hook.indexOf("}, [scroll, formEnd]);"));
+    for (const line of ["cancelAnimationFrame(frame);", "show.remove();", "shown.remove();", "hide.remove();", "measureFor.current = () => {};"]) expect(cleanup).toContain(line);
+    expect(hook.match(/KeyboardEvents\.addListener\(/g)?.length).toBe(3);
+  });
+
+  test("the top of the visible area stays clear of the native header's bar", () => {
+    expect(src).toContain("const HEADER_BAR = 52;");
+    expect(hook).toContain("const visibleTop = Math.max(top, st + HEADER_BAR) + space.md;");
+    expect(hook).toContain("keyboardMaxGap({ windowHeight: h, keyboardHeight: e.height, fieldHeight, visibleTop })");
+  });
+
+  describe("the marker cancels the gap between rows the content puts before it", () => {
+    // contentGap run as written, with StyleSheet.flatten merging style arrays as React Native does.
+    const start = src.indexOf("function contentGap(");
+    const body = src.slice(src.indexOf("{\n", start) + 2, src.indexOf("\n}\n", start));
+    const flatten = (style: unknown): Record<string, unknown> | undefined => (Array.isArray(style) ? Object.assign({}, ...style.map(flatten)) : (style as Record<string, unknown> | undefined) ?? undefined);
+    const contentGap = new Function("StyleSheet", "style", body).bind(null, { flatten }) as (style: unknown) => number;
+
+    test("rowGap first, then gap", () => {
+      expect(contentGap({ rowGap: 12, gap: 8 })).toBe(12);
+      expect(contentGap({ gap: 8 })).toBe(8);
+      expect(contentGap([{ gap: 8 }, { rowGap: 20 }])).toBe(20);
+    });
+
+    test("no gap, a column gap only, or a gap that is not a number gives none", () => {
+      expect(contentGap(undefined)).toBe(0);
+      expect(contentGap({ columnGap: 16 })).toBe(0);
+      expect(contentGap({ gap: "10%" })).toBe(0);
+    });
+  });
 });
