@@ -111,6 +111,7 @@ export function BirthdayStep({ frame, a, update, error, attempt, onNext, canGo }
   const field = useFieldChain(1, () => canGo && onNext(), "next");
   const problem = dobProblem(a.dob);
   const readBack = dobReadBack(a.dob);
+  const hint = continueHint("birthday", a);
   // When the box keeps different digits from those typed (the digits after a middle edit dropped, or a key refused),
   // the cursor goes to the end, so the next key types on from there. It is let go as soon as the member moves it.
   // Typing at the end is left alone, so fast typing never meets a cursor being set.
@@ -122,12 +123,12 @@ export function BirthdayStep({ frame, a, update, error, attempt, onNext, canGo }
     setCursor(changed ? { start: shown.length, end: shown.length } : undefined);
     // Only when digits were dropped by an edit in the middle (dobDropped, never for a 0 added to a one-digit day or
     // month): VoiceOver says what the box still needs. iOS ignores the hint's live region; Android reads it there.
-    const hint = dobDropped(next, typed) && Platform.OS === "ios" ? continueHint("birthday", { ...a, dob: next }) : null;
-    if (hint) AccessibilityInfo.announceForAccessibility(hint);
+    const spoken = dobDropped(next, typed) && Platform.OS === "ios" ? continueHint("birthday", { ...a, dob: next }) : null;
+    if (spoken) AccessibilityInfo.announceForAccessibility(spoken);
     update((cur) => ({ dob: typeDob(cur.dob, typed) }));
   };
   return (
-    <StepFrame {...frame} numberPad footer={<ContinueFooter onPress={onNext} disabled={!canGo} hint={problem ? null : continueHint("birthday", a)} />}>
+    <StepFrame {...frame} numberPad footer={<ContinueFooter onPress={onNext} disabled={!canGo} hint={null} />}>
       <>
         <View style={{ gap: 6 }}>
           <Title>{tx("screens:onboarding.steps.whenSYourBirthday")}</Title>
@@ -151,8 +152,10 @@ export function BirthdayStep({ frame, a, update, error, attempt, onNext, canGo }
             error={problem ?? !!error}
           />
           {problem ? <FieldError>{problem}</FieldError> : null}
-          {/* The date in words (“2 November 1990”), so 21 for 2 then 1, or 03 for 04, is seen before Continue. */}
+          {/* The date in words (“2 November 1990”), so 21 for 2 then 1, or 03 for 04, is seen before Continue. Then what
+              is still missing. Both sit under the box, not by Continue, which the number pad covers on small phones. */}
           {readBack ? <Text variant="bodyStrong" accessibilityLiveRegion="polite">{readBack}</Text> : null}
+          {!problem && hint ? <Text variant="caption" tone="muted" accessibilityLiveRegion="polite">{hint}</Text> : null}
         </View>
         {error ? <ErrorStrip attempt={attempt}>{error}</ErrorStrip> : null}
         {/* While a date mistake shows, the note makes way for it, so Continue does not move down under the number

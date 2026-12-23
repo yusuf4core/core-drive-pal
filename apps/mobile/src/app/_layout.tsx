@@ -325,6 +325,7 @@ function RootStack() {
         {__DEV__ && <Stack.Screen name="dev/recap" />}
         {__DEV__ && <Stack.Screen name="dev/wrapped" />}
         {__DEV__ && <Stack.Screen name="dev/language" />}
+        {__DEV__ && <Stack.Screen name="dev/onboarding" />}
         <Stack.Screen name="invite/[code]" />
         <Stack.Screen name="group/[code]" />
         <Stack.Screen name="post/[id]" />
