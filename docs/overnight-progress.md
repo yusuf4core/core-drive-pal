@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 11:05 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 11:07 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,9 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 11:07 UTC: the Android preview build finished (11:06 UTC, 34 minutes).** The direct APK link and the other
+  session’s results for #86, #113 and #115 are added to #138 (head `b70c899`); the docs reviewer was told the head
+  moved. Links under “Android preview builds for testing”.
 - **23 Dec 11:05 UTC: the other session’s cloud checks of #86, #113 and #115 (as it reports them; not checked by the
   lead).** Both batch builds are finished and stay the batch’s builds (iOS `2e71cfe2`, Android `0a5461bd`; no
   rebuild planned; build count for the batch: 2). iPhone: widgets small and medium, and the rest and run Live
@@ -2553,6 +2556,12 @@ the session that owns a native PR, starts a build. Agents never do.
 | 23 Dec, after it | Android (Medium Phone, Android 15) | “PR 128 inbox preview check” | about 8.5 (10 from creation) | The same views on Android |
 
 ## Android preview builds for testing
+
+**The newest, from main, for the owner (23 December):** Android preview `7b36c843`, started by the lead at 10:32 UTC
+from main `93d37a8` at the owner’s request, **finished 11:06 UTC**.
+[APK](https://expo.dev/artifacts/eas/Dalu_kLYJbr0DY3lJ-KmbuE_5UKZxOxZoE2PMa0DT-Y.apk) ·
+[build page](https://expo.dev/accounts/fourcore-nutrition/projects/fourcore/builds/7b36c843-3b73-4384-af92-bbb120eb5031).
+It does not have #133 (merged 11:00 UTC; JavaScript only). The link goes to the top of the owner’s list with #138.
 
 Started by the Maestro, timers and widgets session on 22 December (it reported the links; I have not opened or
 checked them, and whether each build finished is on its page). None of these PRs is merged, and each has review
