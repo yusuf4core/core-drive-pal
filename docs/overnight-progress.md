@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 12:57 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 12:59 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,15 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 12:59 UTC: #140 Collections code confirmation PASS at `24453d8`.**
+  - [Comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-7993488503): flag off is main’s
+    again (the session link, the collection route, a leftover hint and a workout started with the flag on were
+    all tried); the no-kit lists hold; Vegetarian is gone from rules, words, tests and preview; 4,810 tests; 16 of
+    17 new mutants caught.
+  - **Held for the round after the UX review (not blocking):** the under-18 block inside `readySession` has no
+    test (no current collection has a blocked frame); the kit rule misses hanging raises, ab wheel rollout,
+    sliding leg curl and weighted push-up (none in today’s lists); one test compares a value with itself.
+  - UX review on the simulator is queued; the first-time-member test follows it.
 - **23 Dec 12:57 UTC: #140 Collections fix round at `24453d8` with 14 screenshots; code confirmation and UX review started.**
   - Builder: flag off now closes the session link too (`readySession` takes the flag); a `needsKit` rule drops
     moves that need equipment from the no-kit lists; Vegetarian taken out and listed for the owner (needs a diet
