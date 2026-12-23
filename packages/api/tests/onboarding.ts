@@ -4,7 +4,9 @@
 // Usage: bun packages/api/tests/onboarding.ts
 // Env: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY.
 import { createClient } from "@supabase/supabase-js";
-import { defaultOnboardingAnswers } from "@4core/core/onboarding-flow";
+import { buildOnboardingResult, defaultOnboardingAnswers } from "@4core/core/onboarding-flow";
+import { ageOn } from "@4core/core/game-replay";
+import { goalsForAge } from "@4core/core/plan-engine";
 import { createFourCoreClient, currentPlanAnswers, getActivePlan, rebuildPlanWithAnswers, saveOnboarding } from "../src/index";
 import { TEST_DATA } from "@4core/core/moderation";
 
@@ -69,12 +71,21 @@ try {
 
   // Plan answers: a new goal reaches the profile (Fuel’s label and targets) and the plan. Lose fat lifts like More
   // energy, so its plan row says maintain: the profile must still say lose.
-  for (const goal of ["maintain", "lose", "build"] as const) {
-    const outcome = await rebuildPlanWithAnswers(db, { goal }, { today, localDay: localDay(today) });
-    const { data: after } = await admin.from("profiles").select("goal").eq("id", userId).single();
-    const plan = await getActivePlan(db);
-    const shown = await currentPlanAnswers(db);
-    check(`goal changed to ${goal}: profile, plan and answers agree`, outcome.kind === "saved" && after?.goal === goal && plan?.plan.id === outcome.plan.plan.id && shown?.goal === goal, { profile: after?.goal, plan: plan?.plan.name, answers: shown?.goal });
+  // Every goal the member can pick, at 24 and at 16: the profile gets what sign-up would have saved for that goal.
+  const event = { id: "marathon" as const, date: { d: "18", m: "04", y: String(today.getFullYear() + 1) }, level: {} };
+  for (const dob of ["2001-04-20", `${today.getFullYear() - 16}-01-15`]) {
+    await admin.from("profiles").update({ date_of_birth: dob }).eq("id", userId);
+    const [y, m, d] = dob.split("-") as [string, string, string];
+    const age = ageOn(dob, today.getTime());
+    for (const goal of goalsForAge(age)) {
+      const change = { goal, ...(goal === "event" ? { event } : {}) };
+      const atSignUp = buildOnboardingResult({ ...answers, ...change, dob: { d, m, y } }, today)?.goal;
+      const outcome = await rebuildPlanWithAnswers(db, change, { today, localDay: localDay(today) });
+      const { data: after } = await admin.from("profiles").select("goal").eq("id", userId).single();
+      const plan = await getActivePlan(db);
+      const shown = await currentPlanAnswers(db);
+      check(`age ${age}, goal changed to ${goal}: profile saved as at sign-up (${atSignUp})`, outcome.kind === "saved" && atSignUp !== undefined && after?.goal === atSignUp && plan?.plan.id === outcome.plan.plan.id && shown?.goal === goal, { profile: after?.goal, plan: plan?.plan.name, answers: shown?.goal });
+    }
   }
 } catch (error) {
   check("run", false, error instanceof Error ? error.message : error);
