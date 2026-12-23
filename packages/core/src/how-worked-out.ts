@@ -8,12 +8,13 @@ import { formatWater } from "./water-units.ts";
 import { READINESS_PER_QUALITY, READINESS_UNRATED } from "./fuel.ts";
 import { FREEZE_EVERY_DAYS, LEAGUE_PROMOTED, LEAGUE_RELEGATED, LEAGUE_TIERS, LEVEL_TITLES, levelFromXp, MAX_FREEZES, xpForLevel } from "./game.ts";
 import type { DailyTargets, Sex } from "./goals.ts";
-import { formatRatio, MAX_REPS_FOR_1RM, MIN_TRAINING_DAYS, STRENGTH_WINDOW_DAYS, VOLUME_REGIONS, VOLUME_STEPS } from "./muscle-map.ts";
+import { formatRatio, MIN_TRAINING_DAYS, STRENGTH_WINDOW_DAYS, VOLUME_REGIONS, VOLUME_STEPS } from "./muscle-map.ts";
 import { REGION_LABELS, SECONDARY_WEIGHT } from "./muscle-regions.ts";
 import { currentScoring } from "./scoring.ts";
 import { fmtInt } from "./simple.ts";
 import { isEstimatedLift, LEVEL_LABELS, LIFT_LABELS, STANDARD_LIFTS, STANDARD_SOURCES, standardFor, STRENGTH_LEVELS } from "./strength-standards.ts";
 import { CLOSE_SHARE } from "./workout-credit.ts";
+import { muscleSheetForAge } from "./under-18-rules.ts";
 
 export const HOW_TOPICS = ["energy", "performance", "hydration", "recovery", "xp", "streak", "leagues", "muscles", "week"] as const;
 export type HowTopic = (typeof HOW_TOPICS)[number];
@@ -38,6 +39,8 @@ export type HowMember = {
   strength?: { sex: Sex; age: number; bodyweightKg: number } | null | undefined;
   /** The member's Units setting for water (water-units.ts). */
   liquidUnit?: LiquidUnit | undefined;
+  /** The member’s age, for the under-18 words (muscleSheetForAge). Unknown keeps the words from 18. */
+  age?: number | null | undefined;
 };
 
 const pct = (share: number) => (share === 0.5 ? "half" : `${Math.round(share * 100)}%`);
@@ -168,7 +171,9 @@ export function howWorkedOut(topic: HowTopic, me: HowMember = {}): HowSheet {
 
     case "muscles": {
       const s = me.strength;
-      const rows = s ? STANDARD_LIFTS.flatMap((lift) => {
+      // Under 18: no bodyweight multiples and no one-rep max (under-18-rules.ts).
+      const forAge = muscleSheetForAge(me.age ?? s?.age ?? null, STRENGTH_WINDOW_DAYS);
+      const rows = s && forAge.strengthTable ? STANDARD_LIFTS.flatMap((lift) => {
         const th = standardFor(lift, s.sex, s.age, s.bodyweightKg);
         const est = isEstimatedLift(lift) ? " *" : "";
         return th ? [[`${LIFT_LABELS[lift]}${est}`, ...[th.intermediate, th.advanced, th.elite].map((r) => `${formatRatio(r)}x`)]] : [];
@@ -176,7 +181,7 @@ export function howWorkedOut(topic: HowTopic, me: HowMember = {}): HowSheet {
       const names = VOLUME_REGIONS.map((r) => REGION_LABELS[r]);
       return sheet({
         lines: [
-          tx("train:howWorkedOut.aMuscleSLevelIs", { STRENGTH_WINDOW_DAYS }),
+          forAge.firstLine,
           tx("train:howWorkedOut.itCanGoUpOr"),
           tx("train:howWorkedOut.itStartsAfterWeeksOf", { value: MIN_TRAINING_DAYS / 7 }),
         ],
@@ -194,10 +199,11 @@ export function howWorkedOut(topic: HowTopic, me: HowMember = {}): HowSheet {
         ],
         notes: [
           ...(rows.length ? [tx("train:howWorkedOut.ourOwnEstimateNoLarge")] : []),
-          tx("train:howWorkedOut.yourBestIsAnEstimated", { MAX_REPS_FOR_1RM }),
+          forAge.bestNote,
           tx("train:howWorkedOut.theLevelsAreOurOwn"),
         ],
-        sources: STANDARD_SOURCES.map((x) => ({ label: x.used, text: x.cite, url: x.url })),
+        // Under 18 the first two (competition lifts, bodyweight) are behind the table they are not shown.
+        sources: STANDARD_SOURCES.filter((_x, i) => forAge.strengthTable || i >= 2).map((x) => ({ label: x.used, text: x.cite, url: x.url })),
       });
     }
 
