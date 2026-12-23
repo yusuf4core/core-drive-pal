@@ -106,6 +106,20 @@ export const TOAST_AFTER_SHEET_MS = 8000;
  */
 export const TOAST_TAP_SHIELD_MS = 600;
 
+/** Keyboards that are number pads: from iOS 26 their Return key floats above the keyboard, not on it. */
+export const NUMBER_PAD_TYPES: readonly string[] = ["number-pad", "decimal-pad", "numeric", "phone-pad"];
+/** The floating Return key's height and the space around it, above the keyboard's top edge. */
+export const FLOATING_RETURN_ROOM = 64;
+
+/**
+ * Clear space between a focused field and the keyboard. `base` is the room for the button after a field; a number
+ * pad whose Return key floats above the keyboard (`floatingReturn`, iOS 26 on) needs that key's height more, or the
+ * key covers the button and takes its taps.
+ */
+export function keyboardGap(base: number, keyboardType: string | null | undefined, floatingReturn: boolean): number {
+  return floatingReturn && NUMBER_PAD_TYPES.includes(keyboardType ?? "") ? base + FLOATING_RETURN_ROOM : base;
+}
+
 /** A font one step heavier, for the phone's Bold Text setting. Families not listed are left as they are. */
 export const BOLDER_FONT: Readonly<Record<string, string>> = {
   Geist_400Regular: "Geist_600SemiBold",
@@ -140,20 +154,4 @@ export function fitSheetDetents(content: number, max: number): number[] {
 export function stackLabelRows(rows: ReadonlyArray<{ label: number; value: number }>, width: number, gap: number): boolean {
   if (width <= 0) return false;
   return rows.some((r) => r.value > 0 && r.label + gap + r.value > width);
-}
-
-// ---------------------------------------------------------------- Keyboard
-
-/** Keyboards that are number pads: from iOS 26 their Return key floats above the keyboard, not on it. */
-export const NUMBER_PAD_TYPES: readonly string[] = ["number-pad", "decimal-pad", "numeric", "phone-pad"];
-/** The floating Return key's height and the space around it, above the keyboard's top edge. */
-export const FLOATING_RETURN_ROOM = 64;
-
-/**
- * Clear space between a focused field and the keyboard. `base` is the room for the button after a field; a number
- * pad whose Return key floats above the keyboard (`floatingReturn`, iOS 26 on) needs that key's height more, or the
- * key covers the button and takes its taps.
- */
-export function keyboardGap(base: number, keyboardType: string | null | undefined, floatingReturn: boolean): number {
-  return floatingReturn && NUMBER_PAD_TYPES.includes(keyboardType ?? "") ? base + FLOATING_RETURN_ROOM : base;
 }
