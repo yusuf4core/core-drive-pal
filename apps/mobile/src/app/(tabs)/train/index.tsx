@@ -20,13 +20,19 @@ import { useGoalPlan } from "@/data/goal-plan";
 import { useMyTogether, useTogetherLabels } from "@/data/together";
 import { trainedWithLabel } from "@4core/core/together";
 import { useTemplates } from "@/data/library";
-import { useMemo, useState } from "react";
-import { Pressable, useWindowDimensions, View } from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, useWindowDimensions, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { logButtonContentPadding } from "@4core/core/display";
+import { useLogButtonRoom } from "@/ui/log-button-room";
+import { canLoadMoreHistory, HISTORY_FIRST_PAGE, historyFooter, nearEndAsk, showNoWorkouts, type HistoryFooter } from "@4core/core/history-pages";
+import { useReduceMotion } from "@/lib/motion";
+import { SpokenCue, type Cue } from "@/ui/spoken-cue";
 import { linkRowsStack, linkRowTextWidth } from "@/lib/label-rows";
 import { useBoldText } from "@/ui/system-settings";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { useActivePlan, useWeekWorkouts } from "@/data/queries";
-import { useWorkoutHistory } from "@/data/train";
+import { useRefreshHistory, useTrimHistoryOnLeave, useWorkoutHistoryList } from "@/data/train";
 import { useLive } from "@/lib/live-workout";
 import { Button, Card, ChevronRight, Chip, EmptyState, immersive, radius, Screen, SegmentedControl, space, Text, useColours, useScheme, useToast } from "@/ui";
 import { useWeekSetting } from "@/lib/prefs";
@@ -34,6 +40,7 @@ import { weekdayName } from "@4core/core/i18n";
 import { PlanChangeCard } from "@/components/today/BodyCards";
 
 type Segment = "plan" | "history";
+type HistoryRowData = ReturnType<typeof historyRows>[number];
 
 export default function TrainScreen() {
   const c = useColours();
@@ -43,7 +50,8 @@ export default function TrainScreen() {
   const plan = useActivePlan();
   const week = useWeekWorkouts();
   const weekSetting = useWeekSetting();
-  const history = useWorkoutHistory();
+  const history = useWorkoutHistoryList();
+  const refreshHistory = useRefreshHistory();
   const live = useLive();
   const { width: windowWidth, fontScale } = useWindowDimensions();
   const bold = useBoldText();
@@ -52,7 +60,7 @@ export default function TrainScreen() {
   const startedAt = plan.data?.plan.created_at ?? null;
   const thisWeek = useMemo(() => (programme ? trainWeek(programme, week.data ?? [], new Date(), startedAt, weekSetting) : null), [programme, week.data, startedAt, weekSetting]);
   const next = programme ? nextUpSession(programme, week.data ?? [], new Date(), startedAt, weekSetting) : null;
-  const rows = useMemo(() => historyRows(history.data ?? []), [history.data]);
+  const rows = useMemo(() => historyRows(history.data?.workouts ?? []), [history.data]);
   const trainedWith = useTogetherLabels(segment === "history" ? rows.map((r) => r.id) : []).data;
   const weekNo = plan.data ? planWeek(plan.data.plan.created_at) : 1;
   const custom = plan.data?.plan.source !== undefined && plan.data.plan.source !== "generated";
@@ -67,9 +75,10 @@ export default function TrainScreen() {
 
   const refresh = async () => {
     setRefreshing(true);
-    const results = await Promise.allSettled([plan.refetch(), week.refetch(), history.refetch()]);
+    // History reads its first page again and drops the rest, never every loaded page one after another.
+    const results = await Promise.allSettled([plan.refetch(), week.refetch(), refreshHistory()]);
     setRefreshing(false);
-    if (results.some((r) => r.status === "rejected" || ("isError" in r.value && r.value.isError))) toast(t("errors:tabs.train.couldNotRefreshCheckYour"), "error");
+    if (results.some((r) => r.status === "rejected" || (r.value !== undefined && "isError" in r.value && r.value.isError))) toast(t("errors:tabs.train.couldNotRefreshCheckYour"), "error");
   };
 
   // The Workouts card's rows. Where any label and its detail do not fit side by side (the iPhone SE at the default
@@ -89,8 +98,25 @@ export default function TrainScreen() {
     else router.push({ pathname: "/session/[dayId]", params: { dayId: item.day.id } });
   };
 
-  return (
-    <Screen nativeHeader logButton refreshing={refreshing} onRefresh={refresh}>
+  // History reads every workout: the most recent 200 first, then 50 at a time as the member scrolls near the end
+  // (nearEndAsk in core: one stop near the end reads one page). One page at a time, and after a failed page only on
+  // Try again.
+  const canLoadMore = canLoadMoreHistory({ open: segment === "history", hasNextPage: history.hasNextPage, isFetching: history.isFetching, isFetchNextPageError: history.isFetchNextPageError });
+  const view = useRef({ offsetY: 0, viewHeight: 0 });
+  const askedAt = useRef<number | null>(null);
+  const look = (contentHeight: number, cause: "scroll" | "content") => {
+    const r = nearEndAsk(askedAt.current, { ...view.current, contentHeight }, cause);
+    // Not now (a page on its way, or the end reached): ask again at the next look.
+    if (r.ask && !canLoadMore) return;
+    askedAt.current = r.askedAt;
+    if (r.ask) void history.fetchNextPage();
+  };
+  const { bottom: room } = useLogButtonRoom();
+  const tabInsets = useSafeAreaInsets();
+  const listed = segment === "history" ? rows : [];
+
+  const header = (
+    <View style={{ gap: space.lg }}>
       <SegmentedControl options={[{ value: "plan", label: t("screens:tabs.train.plan") }, { value: "history", label: t("screens:tabs.train.history") }]} value={segment} onChange={setSegment} />
 
       {segment === "plan" ? (
@@ -179,35 +205,117 @@ export default function TrainScreen() {
             </Card>
           </>
         )
-      ) : rows.length === 0 && !history.isPending ? (
+      ) : showNoWorkouts({ count: rows.length, known: history.data?.known ?? false }) ? (
         <EmptyState icon={<HistoryIcon size={40} color={c.accentText} />} title={t("screens:tabs.train.noWorkoutsYet")} body={t("screens:tabs.train.finishYourFirstSessionAnd")} action={{ label: t("screens:tabs.train.viewPlan"), onPress: () => setSegment("plan") }} />
       ) : (
-        <>
-          <SectionLabel right={<Text variant="caption" tone="muted">{t("screens:tabs.train.workoutCount", { count: rows.length })}</Text>}>{t("screens:tabs.train.pastWorkouts")}</SectionLabel>
-          {rows.map((r) => (
-            <Card key={r.id} onPress={() => router.push({ pathname: "/workout/[id]", params: { id: r.id } })} accessibilityLabel={`${r.title}, ${r.detail}${r.volume ? `, ${r.volume}` : ""}${r.prs ? `, ${r.prs}` : ""}`} style={{ padding: space.lg, gap: space.xs }}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
-                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                  <Text variant="subheading">{r.title}</Text>
-                  <Text variant="caption" tone="muted">{r.detail}</Text>
-                  {trainedWith?.get(r.id) ? <Text variant="caption" tone="accent">{trainedWithLabel(trainedWith.get(r.id)!.names, trainedWith.get(r.id)!.others)}</Text> : null}
-                </View>
-                <View style={{ alignItems: "flex-end", gap: 2 }}>
-                  {r.volume ? <Text variant="data">{r.volume}</Text> : null}
-                  {r.prs ? (
-                    <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-                      <Trophy size={14} color={c.accentText} />
-                      <Text variant="caption" tone="accent">{r.prs}</Text>
-                    </View>
-                  ) : null}
-                </View>
-                <ChevronRight size={18} color={c.textMuted} />
-              </View>
-            </Card>
-          ))}
-        </>
+        <SectionLabel right={history.data?.known || rows.length ? <Text variant="caption" tone="muted">{t("screens:tabs.train.workoutCount", { count: history.data?.total ?? rows.length })}</Text> : undefined}>{t("screens:tabs.train.pastWorkouts")}</SectionLabel>
       )}
+    </View>
+  );
+
+  return (
+    // The whole tab is one list, so History can read a page at a time as the member scrolls. It looks and scrolls as
+    // Screen's own scroll view does: the same padding, gaps, large title, pull to refresh and room under the + button.
+    <Screen nativeHeader logButton scroll={false} contentStyle={{ paddingHorizontal: 0, paddingBottom: 0, gap: 0 }}>
+      <FlatList
+        data={listed}
+        keyExtractor={(r) => r.id}
+        renderItem={({ item: r }) => <HistoryRow row={r} trainedWith={trainedWith?.get(r.id)} />}
+        ItemSeparatorComponent={Gap}
+        ListHeaderComponent={header}
+        ListHeaderComponentStyle={listed.length ? { marginBottom: space.lg } : undefined}
+        ListFooterComponent={
+          listed.length ? (
+            <HistoryEnd
+              state={historyFooter({ hasNextPage: history.hasNextPage, isFetchingNextPage: history.isFetchingNextPage, isFetchNextPageError: history.isFetchNextPageError, count: rows.length, known: history.data?.known ?? false, isFetching: history.isFetching })}
+              onRetry={() => (history.isFetching ? undefined : void history.fetchNextPage())}
+            />
+          ) : undefined
+        }
+        ListFooterComponentStyle={listed.length ? { marginTop: space.lg } : undefined}
+        contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: logButtonContentPadding(room, tabInsets.bottom, space.xxl) }}
+        contentInsetAdjustmentBehavior="automatic"
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={c.accentText} />}
+        // The first 200 rows are all drawn from the start, as before paging, so VoiceOver reaches each one.
+        initialNumToRender={HISTORY_FIRST_PAGE}
+        scrollEventThrottle={100}
+        onLayout={(e) => {
+          view.current = { ...view.current, viewHeight: e.nativeEvent.layout.height };
+        }}
+        onScroll={({ nativeEvent: e }) => {
+          view.current = { offsetY: e.contentOffset.y, viewHeight: e.layoutMeasurement.height };
+          look(e.contentSize.height, "scroll");
+        }}
+        onContentSizeChange={(_w, h) => look(h, "content")}
+      />
     </Screen>
+  );
+}
+
+const Gap = () => <View style={{ height: space.lg }} />;
+
+/** One past workout in the History list. */
+function HistoryRow({ row: r, trainedWith }: { row: HistoryRowData; trainedWith: { names: string[]; others: number } | undefined }) {
+  const c = useColours();
+  return (
+    <Card onPress={() => router.push({ pathname: "/workout/[id]", params: { id: r.id } })} accessibilityLabel={`${r.title}, ${r.detail}${r.volume ? `, ${r.volume}` : ""}${r.prs ? `, ${r.prs}` : ""}`} style={{ padding: space.lg, gap: space.xs }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <Text variant="subheading">{r.title}</Text>
+          <Text variant="caption" tone="muted">{r.detail}</Text>
+          {trainedWith ? <Text variant="caption" tone="accent">{trainedWithLabel(trainedWith.names, trainedWith.others)}</Text> : null}
+        </View>
+        <View style={{ alignItems: "flex-end", gap: 2 }}>
+          {r.volume ? <Text variant="data">{r.volume}</Text> : null}
+          {r.prs ? (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+              <Trophy size={14} color={c.accentText} />
+              <Text variant="caption" tone="accent">{r.prs}</Text>
+            </View>
+          ) : null}
+        </View>
+        <ChevronRight size={18} color={c.textMuted} />
+      </View>
+    </Card>
+  );
+}
+
+/**
+ * The quiet row under the History list: loading older workouts, a retry if a page failed, or the end once the first
+ * workout ever logged is in. Said to VoiceOver as it changes. Leaving the list drops the older pages again.
+ */
+function HistoryEnd({ state, onRetry }: { state: HistoryFooter; onRetry: () => void }) {
+  const c = useColours();
+  const still = useReduceMotion();
+  useTrimHistoryOnLeave();
+  const words = state === "loading" ? t("train:historyList.loading") : state === "error" ? t("train:historyList.couldNotLoad") : state === "end" ? t("train:historyList.end") : null;
+  // Spoken only when it changes while the list is open, so landing on a short list does not announce its end.
+  const [cue, setCue] = useState<Cue | null>(null);
+  const last = useRef(state);
+  useEffect(() => {
+    if (state !== last.current && words) setCue((prev) => ({ text: words, id: (prev?.id ?? 0) + 1 }));
+    last.current = state;
+  }, [state, words]);
+  return (
+    <View style={{ minHeight: 44, alignItems: "center", justifyContent: "center", gap: space.sm, paddingVertical: space.sm }}>
+      <SpokenCue cue={cue} />
+      {state === "loading" ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }} accessible accessibilityLabel={words ?? undefined}>
+          {/* The spinner turns; with Reduce Motion the words alone say it is loading. */}
+          {still ? null : <ActivityIndicator color={c.textMuted} />}
+          <Text variant="caption" tone="muted">{words}</Text>
+        </View>
+      ) : state === "error" ? (
+        <>
+          <Text variant="caption" tone="muted" align="center">{words}</Text>
+          <Button label={t("train:historyList.tryAgain")} variant="secondary" onPress={onRetry} />
+        </>
+      ) : state === "end" ? (
+        <Text variant="caption" tone="muted" align="center">{words}</Text>
+      ) : null}
+    </View>
   );
 }
 
