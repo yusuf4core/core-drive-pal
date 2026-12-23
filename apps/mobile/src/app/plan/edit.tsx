@@ -1,22 +1,24 @@
 import { t as tx } from "@/lib/i18n";
-import { addDay, movePlanExercise, planErrors, planWarnings, removeDay, removePlanExercise, renameDay, setDayWeekday, updatePlanExercise, WEEKDAY_SHORT } from "@4core/core/plan-editor";
-import type { Programme, ProgrammeDay } from "@4core/core/programmes";
+import { addDay, editorChecks, movePlanExercise, reasonsShown, removeDay, removePlanExercise, renameDay, saveCheck, setDayWeekday, updatePlanExercise, WEEKDAY_SHORT, type EditorChecks } from "@4core/core/plan-editor";
+import { ageOn } from "@4core/core/game-replay";
+import type { ProgrammeDay } from "@4core/core/programmes";
 import { weekdaysInOrder } from "@4core/core/week-start";
-import { estimateSessionMinutes } from "@4core/core/training-plan";
 import { router, Stack } from "expo-router";
 import { AlertTriangle, Plus, Trash2 } from "lucide-react-native";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { Alert, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { ExerciseList } from "@/components/train/PlanEditing";
-import { CopyDay, PlanExtrasHint, PlanSetsBars, planExtrasScrollRef } from "@/components/train/PlanEditorExtras";
+import { CopyDay, PlanExtrasHint, PlanSetsBars, type PlanExtrasEditor } from "@/components/train/PlanEditorExtras";
 import { useSaveCustomPlan } from "@/data/library";
-import { useActivePlan } from "@/data/queries";
+import { useActivePlan, useProfile } from "@/data/queries";
 import { useWeekSetting } from "@/lib/prefs";
+import { useReduceMotion } from "@/lib/motion";
 import { haptic } from "@/lib/haptics";
 import { draftToken, endDraft, updateDraft, useDraft } from "@/lib/plan-draft";
-import { Button, Card, Chip, EmptyState, space, Text, TextField, useColours, useToast, KeyboardScroll } from "@/ui";
+import { Button, Card, Chip, EmptyState, space, Text, TextField, useColours, useToast, KeyboardScroll, type KeyboardScrollRef } from "@/ui";
+import { useAnnounce } from "@/ui/announce";
 import { weekdayName } from "@4core/core/i18n";
 
 /** Build or edit your own plan: sessions on weekdays, exercises with sets, rep range, rest and RIR. */
@@ -26,19 +28,32 @@ export default function PlanEditorScreen() {
   const toast = useToast();
   const draft = useDraft();
   const active = useActivePlan();
+  const profile = useProfile();
   const save = useSaveCustomPlan();
   const [scroll, setScroll] = useState(true);
   const [tried, setTried] = useState(false);
+  // Each stopped Save: the reasons come into view and a screen reader is taken to them (said once per Save, not on
+  // every edit after it).
+  const [stopped, setStopped] = useState<{ words: string; n: number } | null>(null);
+  const scrollRef = useRef<KeyboardScrollRef>(null);
+  const reasonsRef = useRef<ComponentRef<typeof View> | null>(null);
+  const reduceMotion = useReduceMotion();
   useEffect(() => {
     const own = draftToken();
     return () => endDraft(own);
   }, []);
 
   const prog = draft?.kind === "plan" ? draft.programme : null;
-  const warnings = useMemo(() => (prog ? [...new Set(planWarnings(prog))] : []), [prog]);
-  const errors = useMemo(() => (prog ? planErrors(prog) : []), [prog]);
+  // The under-18 limits (plan-editor.ts). Null until the profile is read: the editor shows what it did before, and
+  // Save waits for the profile (saveCheck), so an under 18 never saves a plan the limits were not checked on.
+  const age = profile.data ? ageOn(profile.data.date_of_birth, Date.now()) : null;
+  const checks = useMemo(() => (prog ? editorChecks(prog, age) : null), [prog, age]);
+  const errors = checks?.errors ?? [];
+  const warnings = checks?.warnings ?? [];
+  const showReasons = checks ? reasonsShown(checks, tried) : false;
+  const { region: spoken } = useAnnounce(stopped?.words, { attempt: stopped?.n, field: reasonsRef });
 
-  if (!prog) {
+  if (!prog || !checks) {
     return (
       <View style={{ flex: 1, backgroundColor: c.bg, justifyContent: "center" }}>
         <Stack.Screen options={{ title: tx("screens:plan.edit.plan") }} />
@@ -49,7 +64,16 @@ export default function PlanEditorScreen() {
 
   const submit = () => {
     setTried(true);
-    if (errors.length) return haptic.warning();
+    const next = saveCheck(checks);
+    if (next === "fix") {
+      setStopped((last) => ({ words: [tx("screens:plan.edit.beforeYouSave"), ...checks.errors].join(" "), n: (last?.n ?? 0) + 1 }));
+      scrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion });
+      return haptic.warning();
+    }
+    if (next === "wait") {
+      void profile.refetch();
+      return toast(tx("plan:planEditor.oneMomentTryAgain"));
+    }
     save.mutate(
       { programme: prog, preferences: active.data?.plan.preferences ?? null },
       {
@@ -86,19 +110,21 @@ export default function PlanEditorScreen() {
           unstable_headerRightItems: () => [{ type: "button", label: tx("screens:plan.edit.save"), variant: "prominent", tintColor: c.accent, disabled: save.isPending, onPress: submit }],
         }}
       />
-      <KeyboardScroll ref={planExtrasScrollRef()} scrollEnabled={scroll} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.huge + insets.bottom }}>
+      <KeyboardScroll ref={scrollRef} scrollEnabled={scroll} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.huge + insets.bottom }}>
         <PlanExtrasHint />
         <TextField label={tx("screens:plan.edit.planName")} value={prog.name} onChangeText={(name) => updateDraft((p) => ({ ...p, name: name.slice(0, 60) }))} maxLength={60} />
 
-        {tried && errors.length ? (
-          <Card style={{ gap: space.xs, backgroundColor: c.dangerBg }}>
-            <Text variant="bodyStrong" tone="danger">{tx("screens:plan.edit.beforeYouSave")}</Text>
-            {errors.map((e) => <Text key={e} tone="danger">{e}</Text>)}
-          </Card>
+        {showReasons ? (
+          <View ref={reasonsRef} accessible>
+            <Card style={{ gap: space.xs, backgroundColor: c.dangerBg }}>
+              <Text variant="bodyStrong" tone="danger">{tx("screens:plan.edit.beforeYouSave")}</Text>
+              {errors.map((e) => <Text key={e} tone="danger">{e}</Text>)}
+            </Card>
+          </View>
         ) : null}
 
         {prog.days.map((day) => (
-          <DayCard key={day.id} day={day} programme={prog} onDragging={(d) => setScroll(!d)} canRemove={prog.days.length > 1} />
+          <DayCard key={day.id} day={day} checks={checks} extras={{ programme: prog, age, scroll: scrollRef }} onDragging={(d) => setScroll(!d)} canRemove={prog.days.length > 1} />
         ))}
 
         {prog.days.length < 7 ? <Button label={tx("screens:plan.edit.addASession")} variant="secondary" icon={<Plus size={18} color={c.text} />} onPress={() => updateDraft((p) => addDay(p, 1))} /> : null}
@@ -114,19 +140,20 @@ export default function PlanEditorScreen() {
           </Card>
         ) : null}
 
-        <PlanSetsBars programme={prog} />
+        <PlanSetsBars programme={prog} age={age} />
 
         <Button label={tx("screens:plan.edit.savePlan")} loading={save.isPending} onPress={submit} />
         <Text variant="caption" tone="muted" align="center">{tx("screens:plan.edit.savingMakesItYourActive")}</Text>
       </KeyboardScroll>
+      {spoken}
     </View>
   );
 }
 
-function DayCard({ day, programme, onDragging, canRemove }: { day: ProgrammeDay; programme: Programme; onDragging: (d: boolean) => void; canRemove: boolean }) {
+function DayCard({ day, checks, extras, onDragging, canRemove }: { day: ProgrammeDay; checks: EditorChecks; extras: PlanExtrasEditor; onDragging: (d: boolean) => void; canRemove: boolean }) {
   const c = useColours();
   const { weekStart } = useWeekSetting();
-  const sets = day.exercises.reduce((n, e) => n + e.sets, 0);
+  const time = checks.session(day);
   const remove = () =>
     Alert.alert(tx("screens:plan.edit.remove", { value: day.title || tx("screens:plan.edit.removeFallback") }), tx("screens:plan.edit.itsExercisesGoWithIt"), [
       { text: tx("screens:plan.edit.cancel"), style: "cancel" },
@@ -153,16 +180,18 @@ function DayCard({ day, programme, onDragging, canRemove }: { day: ProgrammeDay;
           })}
         </View>
       </View>
-      <SectionLabel right={<Text variant="caption" tone="muted">{day.exercises.length ? tx("screens:plan.edit.setAboutMin", { count: sets, estimateSessionMinutes: estimateSessionMinutes(day.exercises) }) : ""}</Text>}>{tx("screens:plan.edit.exercises")}</SectionLabel>
+      {/* Under 18, the time turns red while the session is over 60 minutes; the reason is in Before you save. */}
+      <SectionLabel right={<Text variant="caption" tone={time.tooLong ? "danger" : "muted"}>{day.exercises.length ? time.caption : ""}</Text>}>{tx("screens:plan.edit.exercises")}</SectionLabel>
       <ExerciseList
         exercises={day.exercises}
         onDragging={onDragging}
+        limitsFor={checks.limits}
         onMove={(from, to) => updateDraft((p) => movePlanExercise(p, day.id, from, to))}
         onPatch={(i, patch) => updateDraft((p) => updatePlanExercise(p, day.id, i, patch))}
         onRemove={(i) => updateDraft((p) => removePlanExercise(p, day.id, i))}
       />
       <Button label={tx("screens:plan.edit.addExercise")} variant="secondary" icon={<Plus size={18} color={c.text} />} onPress={() => router.push({ pathname: "/library/pick", params: { dayId: day.id } })} />
-      <CopyDay programme={programme} day={day} />
+      <CopyDay editor={extras} day={day} />
     </Card>
   );
 }

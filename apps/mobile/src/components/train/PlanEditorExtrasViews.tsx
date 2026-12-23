@@ -112,10 +112,10 @@ export function SetsAWeekView({ data }: { data: SetsAWeek }) {
 }
 
 /**
- * The button under a session. When it cannot be copied, the reason shows instead of a dead button. While the
- * member's age is still loading it waits, with no reason, so an adult never sees the under-18 line.
+ * The button under a session. When it cannot be copied, the reason shows under it, so it is never a dead button.
+ * While the member's age is still loading the reason is a one-line wait (copyBlock).
  */
-export function CopyDayButtonView({ session, blocked, waiting = false, onPress }: { session: string; blocked: string | null; waiting?: boolean; onPress: () => void }) {
+export function CopyDayButtonView({ session, blocked, onPress }: { session: string; blocked: string | null; onPress: () => void }) {
   const c = useColours();
   return (
     <View style={{ gap: space.xs }}>
@@ -123,7 +123,7 @@ export function CopyDayButtonView({ session, blocked, waiting = false, onPress }
         label={t("planExtras:copy.button")}
         accessibilityLabel={t("planExtras:copy.buttonLabel", { session })}
         variant="ghost"
-        disabled={waiting || blocked !== null}
+        disabled={blocked !== null}
         icon={<CopyPlus size={18} color={c.text} />}
         onPress={onPress}
       />

@@ -45,9 +45,10 @@ mock.module("@/ui", () => ({ useToast: () => nothing }));
 mock.module("./PlanEditorExtrasViews", () => ({ CopyDayButtonView: nothing, CopyDaySheetView: nothing, ExtrasHintView: nothing, SetsAWeekView: nothing }));
 mock.module("@/components/train/PlanEditorExtrasViews", () => ({ CopyDayButtonView: nothing, CopyDaySheetView: nothing, ExtrasHintView: nothing, SetsAWeekView: nothing }));
 
-const { CopyDay, PlanExtrasHint, PlanSetsBars, placeCopy, planExtrasScrollRef } = await import("../src/components/train/PlanEditorExtras");
+const { CopyDay, PlanExtrasHint, PlanSetsBars, placeCopy } = await import("../src/components/train/PlanEditorExtras");
 const plan = blankPlan("p");
 const day = plan.days[0]!;
+const editor = { programme: plan, age: null, scroll: { current: null } };
 
 describe("with the flag off, the plan editor is main's", () => {
   test("FEATURES.planEditorExtras is off in the app", () => {
@@ -58,9 +59,8 @@ describe("with the flag off, the plan editor is main's", () => {
     flags.planEditorExtras = false;
     reads.length = 0;
     expect(PlanExtrasHint()).toBe(null);
-    expect(PlanSetsBars({ programme: plan })).toBe(null);
-    expect(CopyDay({ programme: plan, day })).toBe(null);
-    expect(planExtrasScrollRef()).toBe(undefined);
+    expect(PlanSetsBars({ programme: plan, age: null })).toBe(null);
+    expect(CopyDay({ editor, day })).toBe(null);
     expect(reads).toEqual([]);
   });
 
@@ -72,9 +72,8 @@ describe("with the flag off, the plan editor is main's", () => {
   test("with the flag on, each draws (so the test above tests something)", () => {
     flags.planEditorExtras = true;
     expect(PlanExtrasHint()).not.toBe(null);
-    expect(PlanSetsBars({ programme: plan })).not.toBe(null);
-    expect(CopyDay({ programme: plan, day })).not.toBe(null);
-    expect(planExtrasScrollRef()).toBeDefined();
+    expect(PlanSetsBars({ programme: plan, age: null })).not.toBe(null);
+    expect(CopyDay({ editor, day })).not.toBe(null);
     flags.planEditorExtras = false;
   });
 });
@@ -106,24 +105,29 @@ describe("a copy changes the draft only when it is made", () => {
   });
 });
 
-test("the editor's warnings are main's, each sentence once and so keyed safely", () => {
+test("the editor's warnings line is main's (after #143); the checks give each sentence once, so keys are safe", () => {
   const editor = src("app/plan/edit.tsx");
-  // The one change to the warnings: a sentence repeated (a session copied onto two days in a row) shows once.
-  expect(editor).toContain("const warnings = useMemo(() => (prog ? [...new Set(planWarnings(prog))] : []), [prog]);");
+  expect(editor).toContain("const warnings = checks?.warnings ?? [];");
   expect(editor).toContain("{warnings.map((w) => <Text key={w}>{w}</Text>)}");
-  expect([...new Set(["a", "b", "a", "c", "b"])]).toEqual(["a", "b", "c"]);
+  // The once-only rule is in core (editorChecks), tested in packages/core/tests/plan-editor-extras.test.mjs.
+  expect(readFileSync(join(SRC, "..", "..", "..", "packages", "core", "src", "plan-editor.ts"), "utf8")).toContain("warnings: [...new Set(planWarnings(p, age))],");
 });
 
-test("the editor reaches the extras only through the flagged pieces, once each", () => {
+test("the editor reaches the extras only through the flagged pieces, once each, with its own age and scroll view", () => {
   const editor = src("app/plan/edit.tsx");
-  expect(editor).toContain('import { CopyDay, PlanExtrasHint, PlanSetsBars, planExtrasScrollRef } from "@/components/train/PlanEditorExtras";');
-  expect(editor.match(/planExtrasScrollRef\(\)/g)?.length).toBe(1);
-  expect(editor).toContain("<KeyboardScroll ref={planExtrasScrollRef()} scrollEnabled={scroll}");
+  expect(editor).toContain('import { CopyDay, PlanExtrasHint, PlanSetsBars, type PlanExtrasEditor } from "@/components/train/PlanEditorExtras";');
+  // main's scroll ref, unchanged; the extras are handed it and the age the under-18 checks use, not a second read.
+  expect(editor).toContain("<KeyboardScroll ref={scrollRef} scrollEnabled={scroll}");
+  expect(editor).toContain("const age = profile.data ? ageOn(profile.data.date_of_birth, Date.now()) : null;");
+  expect(editor).toContain("extras={{ programme: prog, age, scroll: scrollRef }}");
+  expect(editor).toContain("<PlanSetsBars programme={prog} age={age} />");
+  expect(editor).toContain("<CopyDay editor={extras} day={day} />");
   expect(editor.match(/<PlanExtrasHint \/>/g)?.length).toBe(1);
   expect(editor.match(/<PlanSetsBars /g)?.length).toBe(1);
   expect(editor.match(/<CopyDay /g)?.length).toBe(1);
   expect(editor).not.toContain("PlanEditorExtrasViews");
   expect(editor).not.toContain("plan-editor-extras");
+  expect(src("components/train/PlanEditorExtras.tsx")).not.toContain("useProfile");
 });
 
 test("no member-facing screen or link reaches the extras another way", () => {

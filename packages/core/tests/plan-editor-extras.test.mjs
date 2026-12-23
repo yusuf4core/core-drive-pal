@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { COUNTS_SCALE, copyBlock, copyDay, copyTargets, sessionName, setsAWeek, weekdayOfDay } from "../src/plan-editor-extras.ts";
-import { addPlanExercise, blankPlan, finalisePlan, planErrors, planWarnings, removeDay, renameDay, setDayWeekday, updatePlanExercise } from "../src/plan-editor.ts";
+import { addPlanExercise, blankPlan, editorChecks, finalisePlan, planErrors, planWarnings, removeDay, renameDay, setDayWeekday, updatePlanExercise } from "../src/plan-editor.ts";
 import { buildEnginePlan, defaultPlanAnswers, strengthBand } from "../src/plan-engine.ts";
 import { planReasoning } from "../src/train.ts";
 import { exerciseById } from "../src/exercises.ts";
@@ -159,11 +159,11 @@ describe("copy a session to another day", () => {
     expect(copyDay(p, "gone", 2, 30).ok).toBe(false);
   });
 
-  it("under 18 (or age not known), a session over 60 minutes is not copied; an adult's is", () => {
+  it("under 18, a session over 60 minutes is not copied; an adult's is", () => {
     const p = longPlan();
     const mon = p.days[0];
     expect(estimateSessionMinutes(mon.exercises)).toBeGreaterThan(60);
-    for (const age of [16, 17, 0, null]) {
+    for (const age of [16, 17, 0]) {
       const r = copyDay(p, mon.id, 2, age);
       expect(r.ok).toBe(false);
       expect(r.reason).toContain("60 minutes");
@@ -171,6 +171,63 @@ describe("copy a session to another day", () => {
     expect(copyDay(p, mon.id, 2, 18).ok).toBe(true);
     // A short session copies at any age.
     expect(copyDay(plan(), plan().days[0].id, 2, 16).ok).toBe(true);
+  });
+
+  it("a copy never makes a plan Save stops: same checks as Save, for an adult and a 16 year old", () => {
+    // Plans that Save lets through at each age: every copy that is allowed still saves.
+    for (const age of [30, 16]) {
+      for (const p of [plan(), coachPlan(age), ...(age >= 18 ? [longPlan()] : [])]) {
+        const q = finalisePlan(p.days.some((d) => !d.exercises.length) ? removeDay(p, p.days.find((d) => !d.exercises.length).id) : p);
+        expect(planErrors(q, age)).toEqual([]);
+        for (const d of q.days) {
+          for (let wd = 1; wd <= 7; wd++) {
+            const r = copyDay(q, d.id, wd, age);
+            if (r.ok) expect(planErrors(r.programme, age)).toEqual([]);
+            else expect(["Pick a different day."]).toContain(r.reason);
+          }
+        }
+      }
+    }
+  });
+
+  it("under 18, counts timed cardio as Save does: a short estimate with an 80-minute run is not copied", () => {
+    let p = removeDay(plan(), plan().days[2].id);
+    const wed = p.days[1].id;
+    p = addPlanExercise(p, wed, ex("run-minutes"));
+    p = updatePlanExercise(p, wed, p.days[1].exercises.length - 1, { sets: 2, repsLow: 40, repsHigh: 40 });
+    expect(estimateSessionMinutes(p.days[1].exercises)).toBeLessThan(60);
+    expect(planErrors(p, 16).length).toBe(1);
+    const r = copyDay(p, wed, 4, 16);
+    expect(r).toEqual({ ok: false, reason: `Under 18, sessions stop at 60 minutes. Make Wednesday’s session (${p.days[1].title}) shorter before you copy it.` });
+    // From 18 the run is fine, and the copy saves.
+    const adult = copyDay(p, wed, 4, 30);
+    expect(adult.ok).toBe(true);
+    expect(planErrors(adult.programme, 30)).toEqual([]);
+  });
+
+  it("under 18, a session with too few reps or too hard is not copied, with Save's own reason", () => {
+    let p = removeDay(plan(), plan().days[2].id);
+    const mon = p.days[0].id;
+    p = updatePlanExercise(p, mon, 0, { repsLow: 1, repsHigh: 2 });
+    const saveSays = planErrors(p, 16);
+    expect(saveSays.length).toBe(1);
+    expect(copyDay(p, mon, 2, 16)).toEqual({ ok: false, reason: saveSays[0] });
+    expect(copyBlock(p, mon, 16)).toBe(saveSays[0]);
+    expect(copyDay(p, mon, 2, 30).ok).toBe(true);
+    const hard = updatePlanExercise(removeDay(plan(), plan().days[2].id), mon, 1, { rir: 0 });
+    expect(planErrors(hard, 16).length).toBe(1);
+    expect(copyBlock(hard, mon, 16)).toBe(planErrors(hard, 16)[0]);
+    expect(copyBlock(hard, mon, 30)).toBe(null);
+  });
+
+  it("while the age is not known, the under-18 limits hold, with a line that says it is waiting", () => {
+    const long = longPlan();
+    expect(copyBlock(long, long.days[0].id, null)).toBe("One moment, checking the limits for your age.");
+    expect(copyDay(long, long.days[0].id, 2, null)).toEqual({ ok: false, reason: "One moment, checking the limits for your age." });
+    expect(copyDay(long, long.days[0].id, 2, undefined).ok).toBe(false);
+    // A session within every limit copies before the age is read.
+    expect(copyBlock(plan(), plan().days[0].id, null)).toBe(null);
+    expect(copyDay(plan(), plan().days[0].id, 2, null).ok).toBe(true);
   });
 
   it("copied onto two days in a row, the editor's back-to-back sentence comes more than once (it shows each once)", () => {
@@ -181,6 +238,11 @@ describe("copy a session to another day", () => {
     const w = planWarnings(q);
     expect(w.length).toBe(3);
     expect(new Set(w).size).toBe(1);
+    // The editor shows what editorChecks gives: each sentence once, in the order planWarnings says them, at any age.
+    for (const age of [30, 16, null]) expect(editorChecks(q, age).warnings).toEqual([...new Set(planWarnings(q, age))]);
+    expect(editorChecks(q, 30).warnings).toEqual([w[0]]);
+    // A plan with no repeat is unchanged.
+    expect(editorChecks(p, 30).warnings).toEqual(planWarnings(p, 30));
   });
 
   it("saves the way the editor saves: finalisePlan works the copy's time and load out", () => {

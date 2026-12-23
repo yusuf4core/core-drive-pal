@@ -6,15 +6,16 @@ import type { Programme, ProgrammeDay } from "./programmes.ts";
 import { isYouth } from "./body-metrics.ts";
 import { canonicalExerciseId } from "./exercises.ts";
 import { YOUTH_MAX_MINUTES } from "./plan-engine.ts";
-import { WEEKDAY_SHORT } from "./plan-editor.ts";
+import { editorChecks, sessionTooLong, WEEKDAY_SHORT } from "./plan-editor.ts";
 import { MUSCLE_LABEL, planReasoning, type PlanDetails } from "./train.ts";
-import { estimateSessionMinutes, PLAN_MUSCLES, PRIMARY_GROUPS, weightedSets, type PlanMuscle } from "./training-plan.ts";
+import { PLAN_MUSCLES, PRIMARY_GROUPS, weightedSets, type PlanMuscle } from "./training-plan.ts";
 
 /** Weekday 1 (Monday) to 7 (Sunday) of a session, from its day label. */
 export const weekdayOfDay = (day: Pick<ProgrammeDay, "dayLabel">): number => Math.max(1, WEEKDAY_SHORT.indexOf(day.dayLabel as (typeof WEEKDAY_SHORT)[number]) + 1);
 
-// The under-18 rules are body-metrics' isYouth: an age we do not know (0, null) counts as under 18, so a limit is
-// never lifted by a profile that has not loaded. The screen shows no reason until the age is known.
+// The under-18 rules are the editor's own (editorChecks in plan-editor.ts), so a copy never makes a session Save then
+// stops. An age we do not know (0, or null while the profile loads) counts as under 18 here, so a limit is never
+// lifted by a profile that has not loaded.
 
 /**
  * How the copy screens name a session: by its day ("Monday’s session"), since coach plans call every session
@@ -40,13 +41,21 @@ export type CopyTarget = {
   replaces: { id: string; title: string; name: string } | null;
 };
 
-/** Why a session cannot be copied, or null when it can. */
+/**
+ * Why a session cannot be copied, or null when it can. A copy is the same session on another day, so it is refused
+ * exactly when the session itself breaks a limit Save checks (editorChecks): under 18, its time (timed cardio
+ * counted) and then its reps and effort. While the age is null those limits apply, with a line saying it is waiting.
+ */
 export function copyBlock(p: Programme, dayId: string, age: number | null | undefined): string | null {
   const day = p.days.find((d) => d.id === dayId);
   if (!day) return t("planExtras:copy.gone");
   if (day.exercises.length === 0) return t("planExtras:copy.empty");
-  if (isYouth(age ?? 0) && estimateSessionMinutes(day.exercises) > YOUTH_MAX_MINUTES) return t("planExtras:copy.youthLong", { max: YOUTH_MAX_MINUTES, session: sessionName(p, dayId) });
-  return null;
+  const cautious = age ?? 0;
+  const youth = editorChecks({ ...p, days: [day] }, cautious).youthErrors;
+  if (!youth.length) return null;
+  if (age === null || age === undefined) return t("planExtras:copy.waitAge");
+  if (sessionTooLong(day, cautious)) return t("planExtras:copy.youthLong", { max: YOUTH_MAX_MINUTES, session: sessionName(p, dayId) });
+  return youth[0]!;
 }
 
 /** The days a session can be copied to: every other weekday, in the order given (the member's week). */
@@ -67,7 +76,7 @@ export type CopyResult = { ok: true; programme: Programme; copyId: string; repla
 /**
  * Copies a session onto another weekday: the same exercises, sets, reps, rest and effort, under a new id. A session
  * already on that day is replaced (the screen asks first). Every limit of the editor still holds: one session a day,
- * seven at most, and under 18 never a session over 60 minutes.
+ * seven at most, and under 18 never a session Save would stop (copyBlock).
  */
 export function copyDay(p: Programme, dayId: string, weekday: number, age: number | null | undefined): CopyResult {
   const block = copyBlock(p, dayId, age);

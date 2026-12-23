@@ -11,7 +11,7 @@
     "title": "Copy {{session}}",
     "body": "Same exercises and sets on another day. Pick one.",
     "restDay": "Rest day",
-    "replaces": "Replaces {{session}}",
+    "replaces": "Replaces the session on this day",
     "confirmTitle": "Replace {{session}}?",
     "confirmBody": "The copy goes on {{day}} in its place. Nothing is kept until you save the plan.",
     "replace": "Replace it",
@@ -20,6 +20,7 @@
     "close": "Close",
     "gone": "This session is no longer in the plan.",
     "empty": "Add an exercise first, then you can copy it.",
+    "waitAge": "One moment, checking the limits for your age.",
     "youthLong": "Under 18, sessions stop at {{max}} minutes. Make {{session}} shorter before you copy it.",
     "noDay": "Pick a day of the week.",
     "sameDay": "Pick a different day."
