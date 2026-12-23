@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 11:20 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 23 Dec 11:26 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,31 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **23 Dec 11:26 UTC: hourly check; #116, #122 and #128 passed; batch of on-screen looks and X11a started.**
+  - **Hourly check (11:22 UTC):** no new PR without reviews (25 open, the same as an hour ago; #113’s new commit
+    `997bd5a` is the other session’s). The Meshy session is not idle: it is waiting for the owner’s answer on #74,
+    with no render process running. Animation-lead stays held; Meshy credits used by the lead: 0.
+  - **#116 (sign-in): code re-stamp PASS at `303ca3f`**
+    ([comment](https://github.com/yusuf4core/core-drive-pal/pull/116#issuecomment-7990647713)): 4,845 tests, the
+    sign-in buttons on the real screens are unchanged, no auth path changed, the three pinned `free-forever` lines
+    are honest. Still the owner’s (sign-in). Follow-up: move `FreeForeverList` into its own file so the guard’s
+    `free-forever` exception can be deleted. Some iPhone preview screenshots now show the pill where they showed
+    Apple’s native button (still true of a real build with Apple on).
+  - **#122: code confirmation PASS at `5ab5c27`**
+    ([comment](https://github.com/yusuf4core/core-drive-pal/pull/122#issuecomment-7990641641)): 4,765 tests, the
+    `useIsFocused` allowance is one name and pinned by 27 tests. It conflicts with #134 in `keyboard.tsx` and the
+    guard test, whichever lands second; both orders were tried and give 4,801 passing.
+  - **#128: first-time-member re-test PASS at `6d1c17d`** with both flags on
+    ([comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7990679532)). The bell bug is
+    fixed. Small findings sent to its builder as one fix round: a league row opened Squad > Friends once another
+    Squad row had been opened; a lost first tap on Today after a row switched to Squad; an accepted friend request
+    still reading like a request. Code and UX re-stamps follow that round.
+  - **Every PR of mine is now up to date with main’s guard** (#95, #109, #119, #121, #125, #118, #116, #122 re-stamped).
+  - **Batch of on-screen looks started** (one ux-reviewer, the novice simulator and the local stack): #125 with
+    its screenshots retaken, #109 (map), #121 (reveal water figure), #122, #127 (Celebration sounds row), #119.
+  - **X11a Collections in Fuel and Train started** (builder, branch `claude/collections`, flag off, BIG: the
+    owner’s). Back end lanes stay held (X9), as before.
+  - Nothing merged, deployed or built this hour. Build count unchanged (29 in December).
 - **23 Dec 11:20 UTC: #118 re-stamped; #116 up to date, re-stamp running.**
   - **#118 code re-stamp PASS at `ab516c6`**
     ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-7990543335)): the list file is
@@ -2622,6 +2647,7 @@ they stood are in this branch’s history at commit `25eb23f`.
 | M3a What free members see in history views (proposal) | read-only agent, done 22 Dec 13:08 UTC | no PR; `docs/history-views-proposal.md` | **Done: Ready for Yusuf, item 8.** 27 views listed. Only the body metrics chart shows more than 30 days today (up to a year). Three findings beyond the tier question are in item 8. |
 | M0 RevenueCat set-up | the lead, in Chrome; done 22 Dec 13:10 UTC | RevenueCat | **Done as far as it goes without Yusuf.** In the existing project “4Core Nutrition Ltd” (made by Yusuf today, with entitlement `4core_plus`, offering `default`, packages `$rc_monthly` and `$rc_annual`, Test Store products `monthly` and `yearly`). **Made by the lead:** the Play Store app (`com.fourcorenutrition.app`); products `plus:monthly` (“4Core Plus monthly”) and `plus:annual` (“4Core Plus annual”); both attached to `4core_plus`; both set as the Play product of their package in `default`. **Tried and not made:** an App Store app (refused without the in-app purchase key) and a `plus` entitlement (refused: the display name “4Core Plus” exists, so the existing `4core_plus` is used). **Read:** the Android public SDK key only (sent to the Plus builder for app config). **Not opened:** the API keys page, Project settings, billing. **Not made:** a RevenueCat paywall (the app draws its own, your call), a webhook, anything in Play Console or App Store Connect. Store status of the two products shows “Could not check” until the Play products and the service account file exist. |
 | A1 Exercise images | animation-lead held; UX review of the stills done | #65, #74 | **UX review of the stills on the exercise screen: changes needed** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/74#issuecomment-7929148405)). Of 62 bundled exercises: 29 good, 23 acceptable for launch, 10 not good enough. Redraw priority list below. The Meshy session is still waiting on Yusuf (Waiting for Yusuf, 1a), so nothing has been redrawn. |
+| X11a Collections in Fuel and Train (proposal, BIG, flag off) | builder | `claude/collections` | **23 Dec 11:26 UTC: started.** New screens, so the owner’s. No back end, site or native change. |
 
 Next when a lane frees (22 Dec 08:44 UTC): the last two accessibility fix PRs (4: A-033, A-009, A-035; 5: the stricter
 hard-coded text test) wait for #95 to merge, because #95 owns the files they change. **Back end lanes are held**
