@@ -140,7 +140,7 @@ describe("Fuel with the day selector flag on", () => {
   test("an older day is never editable: rows, glasses and water buttons follow dayView", () => {
     const layout = read("src/components/fuel/FuelDayLayout.tsx");
     expect(layout).toContain("const editable = view.editable;");
-    expect(layout).toContain("{editable ? <FoodRow entry={e} onEdit={() => on.edit(e)} onDelete={() => on.remove(e)} noTime={addedLater(day, e.addedAt)} /> : <ReadOnly");
+    expect(layout).toContain("{editable ? <FoodRow entry={e} onEdit={() => on.edit(e)} onDelete={() => on.remove(e)} noTime={entryLater(e)} /> : <ReadOnly");
     expect(layout).toContain("return editable ? (");
     expect(layout).toMatch(/\{editable \? \(\s*<View style=\{\{ flexDirection: "row", flexWrap: "wrap", gap: space\.sm \}\}>\s*<WaterButton/);
     expect(layout).toContain("{view.editTargets ? (");
@@ -217,10 +217,12 @@ describe("Fuel with the day selector flag on", () => {
 
   test("something added after its day ended shows no time and comes last", () => {
     const layout = read("src/components/fuel/FuelDayLayout.tsx");
-    expect(layout).toContain("{laterLast(s.entries, day, entryAdded).map((e) => (");
-    expect(layout).toContain("{laterLast(water, day, glassAdded).map((w) => {");
-    expect(layout).toContain("const label = addedLater(day, w.logged_at) ? fmt.water(w.amount_ml) :");
-    expect(layout.split("noTime={addedLater(day, e.addedAt)}").length - 1).toBe(4);
+    expect(layout).toContain("{laterLast(s.entries, entryLater).map((e) => (");
+    expect(layout).toContain("{laterLast(water, glassLater).map((w) => {");
+    expect(layout).toContain("const label = glassLater(w) ? fmt.water(w.amount_ml) :");
+    expect(layout.split("noTime={entryLater(e)}").length - 1).toBe(4);
+    // A row put back by Undo keeps its time: the rule also reads the entry's own time.
+    expect(layout).toContain("const entryLater = (e: LogEntry) => addedLater(day, e.addedAt, e.time);");
   });
 
   test("Add food to yesterday instead starts on the meal most likely forgotten", () => {

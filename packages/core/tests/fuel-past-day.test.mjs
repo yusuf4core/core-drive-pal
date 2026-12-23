@@ -450,8 +450,18 @@ describe("something added after its day ended", () => {
       { id: "dinner", at: "2026-12-21T19:30:00" },
       { id: "later still", at: "2026-12-22T08:00:00" },
     ];
-    expect(laterLast(rows, "2026-12-21", (r) => r.at).map((r) => r.id)).toEqual(["breakfast", "dinner", "late", "later still"]);
-    expect(laterLast(rows.slice(1, 3), "2026-12-21", (r) => r.at)).toEqual(rows.slice(1, 3));
+    const later = (r) => addedLater("2026-12-21", r.at);
+    expect(laterLast(rows, later).map((r) => r.id)).toEqual(["breakfast", "dinner", "late", "later still"]);
+    expect(laterLast(rows.slice(1, 3), later).map((r) => r.id)).toEqual(["breakfast", "dinner"]);
+  });
+
+  it("knows a forgotten item by its time matching its save, so a row put back by Undo keeps its time", () => {
+    // Typed at 01:30 the next morning: its time is the moment it was saved.
+    expect(addedLater("2026-12-21", "2026-12-22T01:31:00", "01:30")).toBe(true);
+    expect(addedLater("2026-12-21", "2026-12-22T00:01:00", "00:00")).toBe(true);
+    // Eaten at 19:30, removed and put back with Undo at 09:00 the next day: saved again, but its time is its own.
+    expect(addedLater("2026-12-21", "2026-12-22T09:00:00", "19:30")).toBe(false);
+    expect(addedLater("2026-12-21", "2026-12-21T19:30:00", "19:30")).toBe(false);
   });
 
   it("is marked on the phone only for an earlier day, and only once", () => {

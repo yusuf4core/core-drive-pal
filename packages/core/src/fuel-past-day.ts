@@ -302,18 +302,28 @@ export function recentCovers(day: string, today: string, recent: { days: number;
  * Whether something on `day` was added after that day had ended: a forgotten dinner added the next morning. Its clock
  * time is when it was typed, not when it was had, so Fuel shows it with no time. `addedAt` is when it was saved (the
  * food row's created_at, a glass's logged_at), read on this phone's calendar; nothing saved is changed.
+ * `time`: a food entry's own clock time (HH:MM). A forgotten item's time is the moment it was typed, so it matches
+ * when it was saved; a row put back by Undo keeps its old time but is saved again later, so it keeps showing its time.
  */
-export function addedLater(day: string, addedAt: string | undefined): boolean {
+export function addedLater(day: string, addedAt: string | undefined, time?: string): boolean {
   if (!addedAt) return false;
   const at = new Date(addedAt);
   if (Number.isNaN(at.getTime())) return false;
-  return localDateKey(at) > day;
+  if (localDateKey(at) <= day) return false;
+  if (time === undefined) return true;
+  const [h = NaN, m = NaN] = time.split(":").map(Number);
+  const gap = Math.abs(h * 60 + m - (at.getHours() * 60 + at.getMinutes()));
+  return Math.min(gap, 1440 - gap) <= LATER_SAME_MINUTES;
 }
 
+/** How far apart, in minutes, a food entry's time and its save may be and still be the moment it was typed. */
+const LATER_SAME_MINUTES = 5;
+
 /** A meal's entries, or a day's glasses, in the order Fuel shows them: as they were, with anything added later last. */
-export function laterLast<T>(items: T[], day: string, addedAt: (item: T) => string | undefined): T[] {
-  const later = items.filter((i) => addedLater(day, addedAt(i)));
-  return later.length ? [...items.filter((i) => !later.includes(i)), ...later] : items;
+export function laterLast<T>(items: T[], later: (item: T) => boolean): T[] {
+  const late = items.filter(later);
+  if (!late.length) return items;
+  return [...items.filter((i) => !late.includes(i)), ...late];
 }
 
 /**
