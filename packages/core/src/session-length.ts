@@ -8,11 +8,19 @@ import type { ProgrammeDay } from "./programmes.ts";
 export const SHORT_BY_MINUTES = 10;
 
 /**
- * Average planned minutes of a week's sessions, to the nearest minute. Null with none. One rule for every place that
- * says how long the plan's sessions are (Train's plan card, Getting started, Plan answers), so they agree with each
- * other and with the minutes on each session ("43 min", never "about 45" beside it).
+ * Average planned minutes of a week's sessions, to the nearest 5. Null with none. The onboarding plan's length note
+ * (sessionLengthNote) reads this figure, so it stays as it is: onboarding is left to the owner.
  */
 export function averageSessionMinutes(days: readonly Pick<ProgrammeDay, "estMinutes">[]): number | null {
+  const m = days.map((d) => d.estMinutes).filter((n) => n > 0);
+  return m.length ? Math.round(m.reduce((a, b) => a + b, 0) / m.length / 5) * 5 : null;
+}
+
+/**
+ * The same average to the nearest minute, as the onboarding plan's “about 43 min each” works it out. Train's plan card,
+ * Getting started and Plan answers use it, so they agree with the plan and with the minutes on each session.
+ */
+export function sessionMinutesExact(days: readonly Pick<ProgrammeDay, "estMinutes">[]): number | null {
   const m = days.map((d) => d.estMinutes).filter((n) => n > 0);
   return m.length ? Math.round(m.reduce((a, b) => a + b, 0) / m.length) : null;
 }
@@ -33,5 +41,5 @@ export function sessionLengthNote(days: readonly ProgrammeDay[], chosenMinutes: 
 
 /** The average strength session a week's plan holds, for “About 45 min (up to 60)”. Runs and rides are left out. */
 export function plannedStrengthMinutes(days: readonly ProgrammeDay[]): number | null {
-  return averageSessionMinutes(days.filter((d) => !isCardioDay(d)));
+  return sessionMinutesExact(days.filter((d) => !isCardioDay(d)));
 }

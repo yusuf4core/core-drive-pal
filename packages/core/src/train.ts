@@ -7,7 +7,7 @@ import { MONDAY_WEEK, weekPosition, type WeekSetting } from "./week-start.ts";
 import { dayLabelToWeekday, weekdayNumber, type Programme, type ProgrammeDay, type WorkoutEntry } from "./programmes.ts";
 import type { EquipmentType } from "./exercises.ts";
 import { formatTonnage, type WeightUnit } from "./units.ts";
-import { averageSessionMinutes, sessionLengthNote } from "./session-length.ts";
+import { sessionLengthNote, sessionMinutesExact } from "./session-length.ts";
 import { PLAN_EVIDENCE, PLAN_MUSCLES, SPLITS, weightedSets, type PlanMuscle, type Split } from "./training-plan.ts";
 
 function localKey(d: Date): string {
@@ -94,7 +94,7 @@ export function planReasoning(plan: Pick<Programme, "name" | "daysPerWeek" | "de
   const strength = plan.days.filter((d) => !isCardioDay(d));
   const computed = weightedSets(strength.flatMap((d) => d.exercises.map((e) => ({ id: e.id, sets: e.sets }))));
   const sets = { ...computed, ...(opts.details?.muscleSets ?? {}) };
-  const avgMinutes = averageSessionMinutes(strength);
+  const avgMinutes = sessionMinutesExact(strength);
   const chosen = opts.chosenMinutes ? (opts.age > 0 && opts.age < 18 ? Math.min(60, opts.chosenMinutes) : opts.chosenMinutes) : null;
   const band = opts.band ?? opts.details?.targetBand ?? [opts.age < 18 ? 10 : 12, 24];
   const deload = plan.deloadEvery > 0 ? t("train:train.everyWeekIsADeload", { ordinal: ordinal(plan.deloadEvery) }) : null;
@@ -160,8 +160,7 @@ export function historyRows(workouts: WorkoutEntry[], now = new Date(), unit: We
 }
 
 /**
- * The sets a workout counts, the same in History, on the workout's own page and in the logger's header while it is
- * under way: done working sets, without warm-ups and without blocks of minutes (a walk, a class, a club run is time,
+ * The sets a past workout counts, the same in History and on the workout's own page: done working sets, without warm-ups and without blocks of minutes (a walk, a class, a club run is time,
  * not sets). Shown only, never scored.
  */
 export function countedSets(w: { exercises: ReadonlyArray<{ exerciseId: string; sets: ReadonlyArray<{ done?: boolean; setType?: string }> }> }): number {

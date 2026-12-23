@@ -5,8 +5,8 @@ import { nextUpSession, nextUpWhenLabel } from "@4core/core/next-up";
 import { dayLabelToWeekday } from "@4core/core/programmes";
 import { spokenDuration } from "@4core/core/run-cues";
 import { loadLabel } from "@4core/core/simple";
-import { countedSets, historyRows, planReasoning, planWeek, trainWeek, weekItemDetail, type WeekItem } from "@4core/core/train";
-import { formatSetsDone, targetText } from "@4core/core/workout-session";
+import { historyRows, planReasoning, planWeek, trainWeek, weekItemDetail, type WeekItem } from "@4core/core/train";
+import { formatSetsDone, liveSetsDone, targetText } from "@4core/core/workout-session";
 import type { Split } from "@4core/core/training-plan";
 import { exerciseById } from "@4core/core/exercises";
 import { isOwnDay } from "@4core/core/own-sessions";
@@ -159,7 +159,7 @@ export default function TrainScreen() {
               <Card onPress={() => router.push("/logger")} accessibilityLabel={t("screens:tabs.train.workoutInProgressResume", { title: live.title })} style={{ backgroundColor: immersive.bg }}>
                 <Text variant="label" style={{ color: immersive.label }}>{t("screens:tabs.train.workoutInProgress")}</Text>
                 <Text variant="title" style={{ color: immersive.text }}>{live.title}</Text>
-                <Text variant="caption" style={{ color: immersive.dim }}>{t("screens:tabs.train.everySetIsSaved", { setsDone: formatSetsDone(countedSets(live)) })}</Text>
+                <Text variant="caption" style={{ color: immersive.dim }}>{t("screens:tabs.train.everySetIsSaved", { setsDone: formatSetsDone(liveSetsDone(live)) })}</Text>
                 <Button label={t("screens:tabs.train.resumeWorkout")} onPress={() => router.push("/logger")} />
               </Card>
             ) : next ? (

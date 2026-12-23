@@ -1,12 +1,14 @@
 // Follow-ups 11: a way out of the how-to page over a workout, blocks of minutes in the live logger, one set count for
 // a past workout, one figure for the plan's session length, and Getting started's water line as game-sync scores it.
 import { describe, expect, it } from "bun:test";
+import { createHash } from "node:crypto";
 import { EXERCISES, exerciseById } from "../src/exercises.ts";
 import { exercisePageCloses, PAGE_FROM_LOGGER } from "../src/exercise-library.ts";
 import { isMinutesCardio, liveSetHeading, liveSetName, upNextLine, upNextSpoken } from "../src/cardio-entry.ts";
-import { addExercise, defaultRestSec, exerciseTitle, liveExerciseLine, liveTargetHint, restText, startWorkout, targetHint, targetText } from "../src/workout-session.ts";
+import { addExercise, defaultRestSec, doneSets, exerciseTitle, liveExerciseLine, liveSetsDone, liveTargetHint, restText, startWorkout, targetHint, targetText } from "../src/workout-session.ts";
 import { countedSets, historyRows, planReasoning } from "../src/train.ts";
-import { averageSessionMinutes, plannedStrengthMinutes } from "../src/session-length.ts";
+import { averageSessionMinutes, plannedStrengthMinutes, sessionMinutesExact } from "../src/session-length.ts";
+import { buildEnginePlan, defaultPlanAnswers } from "../src/plan-engine.ts";
 import { FIRST_GLASS_ML, firstGlassToast, gettingStarted, sessionLengthLabel } from "../src/getting-started.ts";
 import { savedEngineAnswers, defaultOnboardingAnswers } from "../src/onboarding-flow.ts";
 import { replayGame } from "../src/game-replay.ts";
@@ -87,6 +89,21 @@ describe("a block of minutes in the live logger is never a set", () => {
     }
     expect(liveExerciseLine(start().exercises[0])).toBe(mainLine(start().exercises[0]));
   });
+
+  it("drops “No rest” only under a single block of minutes with no rest", () => {
+    const walk = added("walk-minutes");
+    expect(liveExerciseLine(walk)).not.toContain("No rest");
+    // Rest the member set is still said, and so is “No rest” once there are rounds to rest between.
+    expect(liveExerciseLine({ ...walk, restSec: 60 })).toBe("1 min rest");
+    const rounds = { ...walk, sets: [walk.sets[0], { ...walk.sets[0] }] };
+    expect(liveExerciseLine(rounds)).toBe("No rest");
+    // A warm-up block does not make it rounds.
+    expect(liveExerciseLine({ ...walk, sets: [{ ...walk.sets[0], setType: "warmup" }, walk.sets[0]] })).not.toContain("No rest");
+    // A lift with no rest still says so, as on main.
+    const bench = { ...added("bench-press"), restSec: 0 };
+    expect(liveExerciseLine(bench)).toBe(mainLine(bench));
+    expect(liveExerciseLine(bench)).toContain("No rest");
+  });
 });
 
 const set = (done, setType = "working") => ({ weightKg: 20, reps: 6, rpe: 8, done, setType });
@@ -120,11 +137,31 @@ const strengthDay = (estMinutes) => ({ id: `d${estMinutes}`, dayLabel: "Sat", ti
 const walkDay = { id: "dw", dayLabel: "Wed", title: "Easy cardio", estMinutes: 40, load: "low", exercises: [walkSlot] };
 
 describe("one figure for how long the plan’s sessions are", () => {
-  it("is the plan’s own minutes, to the minute", () => {
-    expect(averageSessionMinutes([strengthDay(43)])).toBe(43);
+  it("is the plan’s own minutes, to the minute, outside onboarding", () => {
+    expect(sessionMinutesExact([strengthDay(43)])).toBe(43);
     expect(plannedStrengthMinutes([walkDay, strengthDay(43)])).toBe(43);
-    expect(averageSessionMinutes([strengthDay(43), strengthDay(46)])).toBe(45);
+    expect(sessionMinutesExact([strengthDay(43), strengthDay(46)])).toBe(45);
+    // The onboarding note keeps main's figure, to the nearest 5.
+    expect(averageSessionMinutes([strengthDay(43)])).toBe(45);
+    expect(averageSessionMinutes([strengthDay(42)])).toBe(40);
   });
+
+  it("leaves the onboarding plan’s length note exactly as on main, across the engine’s plans", () => {
+    // Every goal, level, days, length, kit and an adult and a 16 year old: 2,700 plans. The hash is main’s output at
+    // 1dcbc6d; the lines below are a sample of it, word for word.
+    const lines = [];
+    for (const goal of ["build", "lean", "perform", "maintain", "lose"]) for (const experience of ["beginner", "intermediate", "advanced"]) for (const days of [1, 2, 3, 4, 5, 6]) for (const sessionMinutes of [30, 45, 60, 75, 90]) for (const equipment of ["gym", "dumbbells", "bodyweight"]) for (const age of [16, 30]) {
+      const p = buildEnginePlan({ ...defaultPlanAnswers(), goal, experience, days, sessionMinutes, equipment, age, sessionMinutesChosen: true }, { today: "2026-12-14" });
+      lines.push(`${goal}|${experience}|${days}|${sessionMinutes}|${equipment}|${age}|${p.lengthNote ?? ""}`);
+    }
+    const why = "That is enough for the sets each muscle needs this week. More would add tiredness, not growth.";
+    expect(lines).toContain(`build|beginner|1|75|gym|30|Your plan needs about 65 min a session, not the 75 you chose. ${why}`);
+    expect(lines).toContain(`build|beginner|6|75|bodyweight|30|Your plan needs about 20 min a session, not the 75 you chose. ${why}`);
+    expect(lines).toContain(`build|advanced|3|60|bodyweight|16|Your plan needs about 45 min a session, not the 60 you chose. ${why}`);
+    expect(lines).toContain(`lean|beginner|3|90|gym|16|Your plan needs about 40 min a session, not the 60 you chose. ${why}`);
+    expect(lines.filter((l) => !l.endsWith("|")).length).toBe(1171);
+    expect(createHash("sha256").update(lines.join("\n")).digest("hex")).toBe("d00cc7c1978bb6d2fb46f1c7b3931b87dd4b732a701d788d3014b16784e1052c");
+  }, 60_000);
 
   it("shows the same figure on Getting started as on Train’s plan card", () => {
     const days = [walkDay, strengthDay(43)];
@@ -150,12 +187,17 @@ describe("Getting started’s first glass says what game-sync does", () => {
     expect(meal.streakDays).toBe(1);
   });
 
-  it("promises only the target’s +10 XP, never a streak", () => {
-    expect(firstGlassToast("250 ml")).toBe("250 ml logged. Reach today’s target for +10 XP.");
-    const g = gettingStarted({ answers: savedEngineAnswers({ ...defaultOnboardingAnswers(), skipped: [] }), age: 33, plannedMinutes: 43, waterLogged: false, state: { dismissed: [], usernameLater: false } });
-    const water = g.items.find((i) => i.id === "water");
-    expect(water?.value).toBe("+10 XP when you reach today’s target");
-    expect(`${water?.value} ${firstGlassToast("250 ml")}`).not.toMatch(/streak/i);
+  it("names no XP figure and promises no streak, on the card or in the toast", () => {
+    expect(firstGlassToast("250 ml")).toBe("250 ml logged.");
+    expect(firstGlassToast("8.5 fl oz")).toBe("8.5 fl oz logged.");
+    for (const age of [16, 33]) {
+      const g = gettingStarted({ answers: savedEngineAnswers({ ...defaultOnboardingAnswers(), skipped: [] }), age, plannedMinutes: 43, waterLogged: false, state: { dismissed: [], usernameLater: false } });
+      const water = g.items.find((i) => i.id === "water");
+      expect(water?.value).toBe("Counts towards today’s Hydration");
+      for (const line of [water?.value, firstGlassToast("250 ml")]) {
+        expect(line).not.toMatch(/\d+\s*XP|\bXP\b|streak/i);
+      }
+    }
   });
 });
 
@@ -171,12 +213,20 @@ describe("a block of minutes is never a set on its buttons either", () => {
     expect(tickLabel(walk(2), 1, true)).toBe("Round 2 done, Brisk walk");
     for (const s of [startLabel(walk(1), 0), tickLabel(walk(2), 0, false), startButtonLabel("walk-minutes")]) expect(s).not.toMatch(/\bset\b/i);
   });
-  it("counts a workout under way as History will: the walk block is not a set", () => {
-    const live = { exercises: [
-      { exerciseId: "walk-minutes", sets: [{ done: true, setType: "working" }] },
-      { exerciseId: "bench-press", sets: [{ done: true, setType: "warmup" }, { done: true, setType: "working" }, { done: false, setType: "working" }] },
-    ] };
-    expect(countedSets(live)).toBe(1);
+  it("counts a workout under way as main did, less blocks of minutes", () => {
+    // Strength only: a warm-up and a working set read “2 sets”, exactly as on main.
+    const strength = { exercises: [{ exerciseId: "bench-press", sets: [{ done: true, setType: "warmup" }, { done: true, setType: "working" }, { done: false, setType: "working" }] }] };
+    expect(liveSetsDone(strength)).toBe(2);
+    expect(liveSetsDone(strength)).toBe(doneSets(strength));
+    // Bench press and a walk: the walk is not a set.
+    const live = { exercises: [{ exerciseId: "walk-minutes", sets: [{ done: true, setType: "working" }] }, ...strength.exercises] };
+    expect(liveSetsDone(live)).toBe(2);
+    expect(doneSets(live)).toBe(3);
+    // Every non-minutes exercise counts as main did.
+    for (const ex of EXERCISES.filter((e) => !isMinutesCardio(e.id))) {
+      const w = { exercises: [{ exerciseId: ex.id, sets: [{ done: true, setType: "warmup" }, { done: true, setType: "working" }] }] };
+      expect(liveSetsDone(w)).toBe(doneSets(w));
+    }
   });
   it("leaves strength exactly as it was", () => {
     expect(startButtonLabel("bench-press")).toBe("Start set");

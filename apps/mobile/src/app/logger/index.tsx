@@ -7,6 +7,7 @@ import {
   addWarmupSet,
   adjustRest,
   doneSets,
+  liveSetsDone,
   elapsedSec,
   exerciseTitle,
   focusExercise,
@@ -44,7 +45,6 @@ import { liveSetHeading, liveSetName, upNextLine, upNextSpoken } from "@4core/co
 import { focusAfterCue, keepPending, restClockLabel, restCue, restDurationWords, restSnapshot, scheduleCue, settleCue, type PendingCue, type RestCue, type RestSnapshot } from "@4core/core/rest-announcements";
 import { finishAnywayTitle, performanceLine, workingSetsDone, workoutCredit } from "@4core/core/workout-credit";
 import { restChips, startButtonLabel, startLabel, tickLabel, tickPress } from "@4core/core/set-row-labels";
-import { countedSets } from "@4core/core/train";
 import { LoggerTogether } from "@/components/together/TogetherStrip";
 import { useFormat } from "@/lib/units";
 import { useKeepAwake } from "expo-keep-awake";
@@ -124,8 +124,8 @@ function Logger({ w }: { w: LiveWorkout }) {
   const finish = useFinishWorkout();
   const discard = useDiscardWorkout();
   const done = doneSets(w);
-  // What the header shows: the same count as History and the workout's page (a block of minutes is not a set).
-  const shown = countedSets(w);
+  // What the header shows: doneSets as before, warm-ups included, less any block of minutes (time, not a set).
+  const shown = liveSetsDone(w);
   const left = setsLeft(w);
   // Open from the start for anyone who has picked a music app: it is only a slim bar until tapped.
   const { active: musicApp } = useMusic();

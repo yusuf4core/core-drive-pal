@@ -890,6 +890,14 @@ export function doneSets(w: LiveWorkout): number {
   return w.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0);
 }
 
+/**
+ * The set count a workout under way shows (the logger's header, Train's “Workout in progress”): doneSets, warm-ups
+ * included as before, leaving out only blocks of minutes, which are time, not sets. Strength-only reads as it did.
+ */
+export function liveSetsDone(w: { exercises: ReadonlyArray<{ exerciseId: string; sets: ReadonlyArray<{ done?: boolean }> }> }): number {
+  return w.exercises.filter((e) => !isMinutesCardio(e.exerciseId)).reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0);
+}
+
 /** Working sets not yet done: what "19 sets left" counts. */
 export function setsLeft(w: LiveWorkout): number {
   return w.exercises.reduce((n, e) => n + e.sets.filter((s) => !s.done && s.setType !== "warmup").length, 0);

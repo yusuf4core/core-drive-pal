@@ -7,8 +7,8 @@ const day = (estMinutes, id = "bench-press") => ({ id: "d", dayLabel: "Mon", tit
 
 describe("session length", () => {
   it("says when sessions come out well under the chosen length, and why", () => {
-    expect(averageSessionMinutes([day(47), day(40), day(39), day(40)])).toBe(42);
-    expect(sessionLengthNote([day(47), day(40), day(39), day(40)], 60)).toBe("Your plan needs about 42 min a session, not the 60 you chose. That is enough for the sets each muscle needs this week. More would add tiredness, not growth.");
+    expect(averageSessionMinutes([day(47), day(40), day(39), day(40)])).toBe(40);
+    expect(sessionLengthNote([day(47), day(40), day(39), day(40)], 60)).toBe("Your plan needs about 40 min a session, not the 60 you chose. That is enough for the sets each muscle needs this week. More would add tiredness, not growth.");
     expect(sessionLengthNote([day(30)], 60, true)).toMatch(/lighter week/);
   });
   it("says nothing near the chosen length, with no choice, or for runs", () => {

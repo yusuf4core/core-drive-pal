@@ -1308,7 +1308,7 @@
   },
   "today": {
     "gettingStartedCard": {
-      "glassLoggedReachTarget": "{{amount}} logged. Reach today’s target for +10 XP.",
+      "glassLogged": "{{amount}} logged.",
       "gettingStarted": "Getting started",
       "closeGettingStarted": "Close Getting started",
       "finishSettingUpWhenYou": "Finish setting up when you like. Each plan answer rebuilds your plan.",

@@ -64,12 +64,12 @@ const SKIPPED: Record<SkippableStep, { label: string; value: string }> = {
 export const FIRST_GLASS_ML = 250;
 
 /**
- * What the first glass earns, as game-sync scores it: a glass alone is not today’s water target, so it starts no streak
- * and earns no XP. The +10 XP and the streak day come when the day’s water reaches the target (or with any food or
- * workout logged), so the card and its toast promise only that. `amount` is the glass, written in the member’s unit.
+ * The toast for the first glass: only what happened. A glass alone is not today’s water target, so game-sync gives it
+ * no streak day and no XP, and what reaching the target earns varies (the daily XP cap can lower it). So the card and
+ * its toast name no XP figure and promise no streak. `amount` is the glass, written in the member’s unit.
  */
 export function firstGlassToast(amount: string): string {
-  return t("screens:today.gettingStartedCard.glassLoggedReachTarget", { amount });
+  return t("screens:today.gettingStartedCard.glassLogged", { amount });
 }
 
 /**
@@ -90,7 +90,7 @@ export function gettingStarted(input: {
   const off = (id: GettingStartedId) => input.state.dismissed.includes(id);
   const cap = effectiveSessionMinutes({ goal: a.goal ?? null, sessionMinutes: a.sessionMinutes ?? 60, sessionMinutesChosen: a.sessionMinutesChosen ?? true }, input.age);
   const items: GettingStartedItem[] = [
-    { id: "water", label: t("common:gettingStarted.logYourFirstGlassOf"), value: t("common:gettingStarted.xpWhenYouReachTodaysTarget"), plan: false, done: input.waterLogged, dismissed: off("water") },
+    { id: "water", label: t("common:gettingStarted.logYourFirstGlassOf"), value: t("common:gettingStarted.countsTowardsTodaysHydration"), plan: false, done: input.waterLogged, dismissed: off("water") },
   ];
   if (input.hasUsername === false) items.push({ id: "username", label: t("common:gettingStarted.pickAUsername"), value: t("common:gettingStarted.friendsFindYouByIt"), plan: false, done: false, dismissed: off("username") });
   for (const step of ["goal", "training", "experience", "cardio", "body", "lifts"] as const) {

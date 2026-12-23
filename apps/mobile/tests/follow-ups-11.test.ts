@@ -34,6 +34,15 @@ describe("follow-ups 11", () => {
     expect(src).toContain("const sets = countedSets(w);");
   });
 
+  test("a workout under way counts as main did, less blocks of minutes", () => {
+    const logger = read("app/logger/index.tsx");
+    expect(logger).toContain("const shown = liveSetsDone(w);");
+    expect(logger).not.toContain("countedSets");
+    const train = read("app/(tabs)/train/index.tsx");
+    expect(train).toContain("formatSetsDone(liveSetsDone(live))");
+    expect(train).not.toContain("countedSets");
+  });
+
   test("the first glass says only what game-sync gives", () => {
     const card = read("components/today/GettingStartedCard.tsx");
     expect(card).toContain("toast(firstGlassToast(fmt.water(FIRST_GLASS_ML)));");
