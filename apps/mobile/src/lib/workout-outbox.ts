@@ -129,6 +129,11 @@ export function workoutOutbox<V extends FinishVars>(store: KeyValueStore, key: s
     isHeld: (id: string) => list.some((h) => h.id === id),
     /** This member's held workouts, as the phone has them. */
     entries: (uid: string | null) => list.filter((h) => h.uid === uid).map((h) => h.vars.entry),
+    /** The same, once the saved list has been read: for a read that may land before it, at launch. */
+    async entriesOnceRead(uid: string | null): Promise<WorkoutEntry[]> {
+      await load();
+      return list.filter((h) => h.uid === uid).map((h) => h.vars.entry);
+    },
     /**
      * Queues the signed-in member's held finishes again, oldest first, each through the finish's own defaults and queue.
      * Another member's stay on the phone untouched (never queued, so nothing is written under their name), until they

@@ -134,6 +134,16 @@ export function toResend<V>(list: readonly Held<V>[], uid: string, onItsWay: (id
 }
 
 /**
+ * The dates a read of workouts covers, from its key ([member, "workouts", from, to], as Today's week reads are keyed):
+ * a held workout is laid only into reads whose own dates contain it. Undefined when the key names no dates.
+ */
+export function workoutsReadRange(key: readonly unknown[]): { from: string; to: string } | undefined {
+  const [, kind, from, to] = key;
+  const day = /^\d{4}-\d{2}-\d{2}$/;
+  return kind === "workouts" && typeof from === "string" && typeof to === "string" && day.test(from) && day.test(to) ? { from, to } : undefined;
+}
+
+/**
  * A fresh read of finished workouts with the phone's held finishes put in: a held copy replaces the server's (the
  * server may still have the workout open, or closed at an earlier set), and one the server does not list yet is
  * added when its day is in the read's range. Held workouts go first, newest first, as a finish on the phone puts them.

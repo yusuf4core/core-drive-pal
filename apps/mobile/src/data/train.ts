@@ -62,12 +62,8 @@ export function useWorkoutHistory() {
 }
 
 /** This member's finished workouts held on the phone until the server confirms them: laid into each read of History. */
-const heldFor = (uid: string | null) => async () => {
-  if (!uid) return [];
-  // Read from the phone at launch: a read that lands first waits for it, so it is never missed.
-  await heldWorkouts.load();
-  return heldWorkouts.entries(uid);
-};
+// Read from the phone at launch: a read that lands first waits for it, so it is never missed.
+const heldFor = (uid: string | null) => async () => (uid ? heldWorkouts.entriesOnceRead(uid) : []);
 
 /** A finish still on its way, or held on the phone until the server confirms it: History keeps the phone's copy. */
 function notOnServerYet(client: QueryClient) {

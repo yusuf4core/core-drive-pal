@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { MemberError, OfflineError } from "../src/member-error.ts";
-import { afterFailure, HeldForAnotherMember, holdIn, isRefusal, isRefusalCode, RefusedTry, sendFor, SessionUnreadable, LONGEST_WAIT_MS, REFUSED_TRIES, releaseFrom, retryWorkoutWrite, toResend, withHeld, workoutRetryWait } from "../src/workout-outbox.ts";
+import { afterFailure, HeldForAnotherMember, holdIn, isRefusal, isRefusalCode, RefusedTry, sendFor, workoutsReadRange, SessionUnreadable, LONGEST_WAIT_MS, REFUSED_TRIES, releaseFrom, retryWorkoutWrite, toResend, withHeld, workoutRetryWait } from "../src/workout-outbox.ts";
 
 const w = (id, date = "2026-12-24", title = id) => ({ id, date, week: 1, programmeId: "p", dayId: "d", title, durationMin: 40, volumeKg: 0, prs: [], exercises: [] });
 const held = (id, uid = "me", heldAt = 1) => ({ uid, id, heldAt, vars: { uid, entry: w(id) } });
@@ -76,6 +76,17 @@ describe("workout writes: when to try again", () => {
       const e = new MemberError("That didn’t work. Try again in a moment.", code);
       expect([0, 1, 2, 3, 50].map((n) => afterFailure(n, e))).toEqual(["retry", "retry", "retry", "retry", "retry"]);
     }
+  });
+
+  test("a read's dates come from its key; a held workout from an earlier week stays out of this week", () => {
+    expect(workoutsReadRange(["casey", "workouts", "2026-12-21", "2026-12-27"])).toEqual({ from: "2026-12-21", to: "2026-12-27" });
+    expect(workoutsReadRange(["casey", "train", "history", "recent"])).toBeUndefined();
+    expect(workoutsReadRange(["casey", "workouts"])).toBeUndefined();
+    const range = workoutsReadRange(["casey", "workouts", "2026-12-21", "2026-12-27"]);
+    const thisWeek = [w("mon", "2026-12-21")];
+    expect(withHeld(thisWeek, [w("sun", "2026-12-20")], range).map((x) => x.id)).toEqual(["mon"]);
+    expect(withHeld(thisWeek, [w("thu", "2026-12-24")], range).map((x) => x.id)).toEqual(["thu", "mon"]);
+    expect(withHeld(withHeld(thisWeek, [w("thu", "2026-12-24")], range), [w("thu", "2026-12-24")], range).map((x) => x.id)).toEqual(["thu", "mon"]);
   });
 
   test("a counted refusal goes by its own count, never by the waits before it", () => {

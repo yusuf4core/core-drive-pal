@@ -9,6 +9,7 @@
 import type { MutationKey, QueryClient } from "@tanstack/react-query";
 import { historyQueryKey, mergeFreshIntoPages, upsertIntoPages, withHeldInPage, withUnsaved } from "@4core/core/history-pages";
 import type { WorkoutEntry } from "@4core/core/programmes";
+import { withHeld, workoutsReadRange } from "@4core/core/workout-outbox";
 
 export type HistoryPage<C> = { workouts: WorkoutEntry[]; next: C | null; total: number | null };
 type ListData<C> = { pages: HistoryPage<C>[]; pageParams: (C | null)[] };
@@ -43,7 +44,9 @@ export async function showFinishedInCache(client: QueryClient, uid: string, entr
   const loaded = (key: readonly unknown[]) => client.getQueryData(key) !== undefined;
   const weeks = client.getQueriesData<WorkoutEntry[]>({ queryKey: [uid, "workouts"] }).filter(([, data]) => data !== undefined).map(([key]) => key);
   await Promise.all([...weeks, ...[recentHistoryKey(uid)].filter(loaded)].map((key) => client.cancelQueries({ queryKey: key, exact: true })));
-  for (const key of weeks) client.setQueryData<WorkoutEntry[]>(key, (old) => (old ? upsert(old, entry) : old));
+  // Only into a week whose own dates contain the workout (withHeld with the read's range): a workout from last week,
+  // still held, never counts in this week.
+  for (const key of weeks) client.setQueryData<WorkoutEntry[]>(key, (old) => (old ? withHeld(old, [entry], workoutsReadRange(key)) : old));
   client.setQueryData<HistoryPage<unknown>>(recentHistoryKey(uid), (old) =>
     old ? { ...old, workouts: upsert(old.workouts, entry), total: old.total === null ? null : old.total + (old.workouts.some((w) => w.id === entry.id) ? 0 : 1) } : old,
   );

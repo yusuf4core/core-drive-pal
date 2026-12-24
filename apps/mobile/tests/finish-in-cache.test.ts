@@ -143,7 +143,41 @@ describe("a read that never had the waiting workout", () => {
     const train = readFileSync(join(import.meta.dir, "..", "src/data/train.ts"), "utf8");
     expect(train).toContain("recentHistoryOptions(client, uid, readPage, notOnServerYet(client), heldFor(uid))");
     expect(train).toContain("historyListOptions(uid, readPage, undefined, heldFor(uid))");
-    expect(train).toContain("return heldWorkouts.entries(uid);");
+    expect(train).toContain("const heldFor = (uid: string | null) => async () => (uid ? heldWorkouts.entriesOnceRead(uid) : []);");
+  });
+
+  test("a read that lands before the held list has been read from the phone still gets the held workout", async () => {
+    // The phone has a held finish saved from the last run; this launch has not read it yet.
+    const saved = store();
+    await saved.setItem("fourcore-workout-outbox", JSON.stringify([{ uid: UID, id: "thu", heldAt: 1, vars: { uid: UID, entry: thu } }]));
+    const outbox = workoutOutbox<{ uid: string; entry: WorkoutEntry }>(saved);
+    expect(outbox.entries(UID)).toEqual([]);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const page = await client.fetchQuery(recentHistoryOptions<null>(client, UID, async () => serverList([w("tue")]), outbox.isHeld, () => outbox.entriesOnceRead(UID)));
+    expect(ids(page.workouts)).toEqual(["thu", "tue"]);
+    client.clear();
+  });
+
+  test("a held workout counts only in the week whose dates contain it", async () => {
+    const client = new QueryClient();
+    const lastWeek = [UID, "workouts", "2026-12-14", "2026-12-20"];
+    client.setQueryData<WorkoutEntry[]>(WEEK, [w("mon")]);
+    client.setQueryData<WorkoutEntry[]>(lastWeek, [{ ...w("sat"), date: "2026-12-19" } as WorkoutEntry]);
+    const lastSunday = { ...w("sun"), date: "2026-12-20" } as WorkoutEntry;
+    await showFinishedInCache(client, UID, lastSunday);
+    await showFinishedInCache(client, UID, thu);
+    await showFinishedInCache(client, UID, thu);
+    expect(ids(client.getQueryData<WorkoutEntry[]>(WEEK))).toEqual(["thu", "mon"]);
+    expect(ids(client.getQueryData<WorkoutEntry[]>(lastWeek))).toEqual(["sun", "sat"]);
+    // And after a restore, offline: the same rule.
+    const outbox = workoutOutbox<{ uid: string; entry: WorkoutEntry }>(store());
+    await outbox.hold({ uid: UID, entry: lastSunday });
+    const restored = new QueryClient();
+    restored.setQueryData<WorkoutEntry[]>(WEEK, [w("mon")]);
+    await outbox.showHeld(restored, async () => ({ uid: UID }));
+    expect(ids(restored.getQueryData<WorkoutEntry[]>(WEEK))).toEqual(["mon"]);
+    client.clear();
+    restored.clear();
   });
 });
 

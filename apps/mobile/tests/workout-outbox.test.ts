@@ -665,6 +665,9 @@ describe("wiring", () => {
   test("the summaries say Not saved when the database refused the workout", () => {
     for (const [file, ns] of [["src/app/logger/index.tsx", "logger"], ["src/app/run/index.tsx", "run"]]) {
       const screen = read(file);
+      // Every tile's value on one line that shrinks to fit: no tile changes height between “Saving…” and “+60 XP”.
+      expect(screen).toContain('<Text variant="title" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: accent ? DARK.accent : DARK.text }}>{value}</Text>');
+      expect(screen).not.toContain('<Text variant="title" style={{ color: accent ? DARK.accent : DARK.text }}>{value}</Text>');
       expect(screen).toContain("const saveState = finishSaveState(f);");
       expect(screen).toContain("const line = performanceLine(credit, saveState);");
       expect(screen).toContain(`saveState === "notSaved" ? tx("screens:${ns}.index.notSaved") : saveState === "saving" ? tx("screens:${ns}.index.saving") : xp === null ? tx("screens:${ns}.index.syncing")`);
@@ -686,6 +689,6 @@ describe("wiring", () => {
       // Kept for a workout already saved whose XP game-sync has not given yet.
       expect(screens[ns].index.syncing).toBe("Syncing");
     }
-    expect(errors.member.workoutNotSaved).toBe("“{{title}}” couldn’t be saved, so it isn’t in your history. Everything else you logged is safe. To add it, log it again with + Log.");
+    expect(errors.member.workoutNotSaved).toBe("“{{title}}” couldn’t be saved, so it isn’t in your history. Everything else you logged is safe. To add it, log it again.");
   });
 });

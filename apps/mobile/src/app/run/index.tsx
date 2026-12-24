@@ -412,7 +412,8 @@ function Summary({ f }: { f: RunFinished }) {
   const stat = (label: string, value: string, accent = false) => (
     <View style={{ flexGrow: 1, flexBasis: "40%", backgroundColor: DARK.surface, borderRadius: radius.inner, padding: space.md, gap: 2 }}>
       <Text variant="caption" style={{ color: DARK.muted }}>{label}</Text>
-      <Text variant="title" style={{ color: accent ? DARK.accent : DARK.text }}>{value}</Text>
+      {/* One line that shrinks to fit, so a tile keeps its height as “Saving…” becomes “+60 XP”, at every text size. */}
+      <Text variant="title" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: accent ? DARK.accent : DARK.text }}>{value}</Text>
     </View>
   );
   return (
