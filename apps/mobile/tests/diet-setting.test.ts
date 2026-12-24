@@ -55,6 +55,20 @@ function closure(entries: string[], stopAt: string[] = []): { files: Set<string>
   return { files, packages };
 }
 
+const IDEAS_LINE = "  const ideas = useMemo(() => (response && mealIdeasShown(response) && profile ? mealIdeas(response, userProfileFromRow(profile).diet) : null), [response, profile]);";
+const EMPTY_LINE = '{ideas.empty ? <Text tone="muted">{ideas.empty}</Text> : null}';
+
+/** Log food: ideas only where core's mealIdeasShown says so, and the no-ideas line only behind its own guard. */
+export function logFoodIdeasProblems(food: string): string[] {
+  const problems: string[] = [];
+  const lines = food.split("\n");
+  if (lines.filter((l) => l.includes("const ideas =")).length !== 1 || !lines.includes(IDEAS_LINE)) problems.push("ideas line");
+  if (food.split(EMPTY_LINE).length - 1 !== 1) problems.push("no-ideas guard");
+  // ideas.empty appears only inside that one guarded line (twice: the test and the text).
+  if (food.split("ideas.empty").length - 1 !== 2) problems.push("ideas.empty elsewhere");
+  return problems;
+}
+
 describe("Diet setting, flag off", () => {
   test("the flag is off", () => {
     expect(FEATURES.dietSetting).toBe(false);
@@ -71,6 +85,25 @@ describe("Diet setting, flag off", () => {
     // The import, the comment-free JSX use, and nothing else.
     expect(src.match(/<DietIdeasLink /g)).toHaveLength(1);
     expect(src).toContain('{FEATURES.dietSetting ? <DietIdeasLink diet={profile?.diet} onPress={() => router.push("/log/diet")} /> : null}');
+  });
+
+  test("Log food's ideas are for the same members as on main, and the no-ideas line shows only when nothing fits", async () => {
+    const src = read("app/log/food.tsx");
+    expect(logFoodIdeasProblems(src)).toEqual([]);
+    // The rule itself, run from core: “Not sure” and no answer see no ideas, as main's `response !== "not-sure"`.
+    const { mealIdeasShown } = await import("@4core/core/diet");
+    expect([mealIdeasShown("not-sure"), mealIdeasShown(null), mealIdeasShown(undefined), mealIdeasShown("hard-gain"), mealIdeasShown("easy-gain")]).toEqual([false, false, false, true, true]);
+    // Each check fails under the change it is there to catch.
+    const mutants: Array<[name: string, text: string]> = [
+      ["ideas for everyone (M14)", src.replace("response && mealIdeasShown(response) && profile", "response && true && profile")],
+      ["ideas without the rule", src.replace("response && mealIdeasShown(response) && profile", "response && profile")],
+      ["no-ideas line unguarded (M21)", src.replace('{ideas.empty ? <Text tone="muted">{ideas.empty}</Text> : null}', '<Text tone="muted">{ideas.empty}</Text>')],
+      ["no-ideas line twice", src.replace('{ideas.empty ? <Text tone="muted">{ideas.empty}</Text> : null}', '{ideas.empty ? <Text tone="muted">{ideas.empty}</Text> : null}\n          <Text>{ideas.empty}</Text>')],
+    ];
+    for (const [name, mutant] of mutants) {
+      expect(mutant).not.toBe(src);
+      expect(`${name}: ${logFoodIdeasProblems(mutant).length > 0}`).toBe(`${name}: true`);
+    }
   });
 
   test("both Diet routes go away before anything else while the flag is off", () => {
