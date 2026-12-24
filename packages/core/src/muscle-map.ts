@@ -536,11 +536,9 @@ export function swapEstimateLine(lift: StandardLift, exerciseId: string | null |
  * Turns the form into lifts to save. Empty rows are skipped. Reps run from 1 to 10, weights up to 500 kg; a row
  * with only one of the two filled, or out of range, comes back as an error for that lift.
  */
-/** `minReps` is the fewest reps a best may be typed with: 1, or 6 for under 18s in onboarding (bestLiftMinReps). */
-export function knownLiftsFromForm(form: KnownLiftForm, opts: { minReps?: number } = {}): { lifts: Array<{ lift: StandardLift; weightKg: number; reps: number; exerciseId?: string }>; errors: Partial<Record<StandardLift, string>> } {
+export function knownLiftsFromForm(form: KnownLiftForm): { lifts: Array<{ lift: StandardLift; weightKg: number; reps: number; exerciseId?: string }>; errors: Partial<Record<StandardLift, string>> } {
   const lifts: Array<{ lift: StandardLift; weightKg: number; reps: number; exerciseId?: string }> = [];
   const errors: Partial<Record<StandardLift, string>> = {};
-  const minReps = Math.max(1, Math.min(MAX_REPS_FOR_1RM, opts.minReps ?? 1));
   for (const lift of ONBOARDING_LIFTS) {
     const row = form[lift];
     const w = row?.weight.trim() ?? "";
@@ -553,7 +551,7 @@ export function knownLiftsFromForm(form: KnownLiftForm, opts: { minReps?: number
     const zeroOk = (lift === "pull-up" && !swap) || swap?.exerciseId === "assisted-pullup";
     const minWeight = zeroOk ? 0 : 1;
     if (!w || !Number.isFinite(weightKg) || weightKg < minWeight || weightKg > 500) errors[lift] = lift === "pull-up" && !swap ? tx("train:muscleMap.enterTheAddedWeightOr") : tx("train:muscleMap.enterAWeightInKg");
-    else if (!r || !Number.isInteger(reps) || reps < minReps || reps > MAX_REPS_FOR_1RM) errors[lift] = minReps === 1 ? tx("train:muscleMap.enter1ToReps", { MAX_REPS_FOR_1RM }) : tx("train:muscleMap.enterRepsFromTo", { min: minReps, max: MAX_REPS_FOR_1RM });
+    else if (!r || !Number.isInteger(reps) || reps < 1 || reps > MAX_REPS_FOR_1RM) errors[lift] = tx("train:muscleMap.enter1ToReps", { MAX_REPS_FOR_1RM });
     else lifts.push({ lift, weightKg: Math.round(weightKg * 4) / 4, reps, ...(swap ? { exerciseId: swap.exerciseId } : {}) });
   }
   return { lifts, errors };

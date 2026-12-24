@@ -1054,16 +1054,6 @@ export function liftsFormShown(a: Pick<OnboardingAnswers, "experience" | "goal" 
 }
 
 /**
- * The fewest reps a best lift may be typed with: 1 from 18, and 6 under 18, so a 16 or 17 year old never enters a
- * one-rep or near-max lift (the same floor the coach keeps for their plan changes).
- */
-export const YOUTH_BEST_LIFT_MIN_REPS = 6;
-export function bestLiftMinReps(dob: Dob, today: Date = new Date()): number {
-  const b = checkBirthday(dob, today);
-  return b.ok && b.age >= 18 ? 1 : YOUTH_BEST_LIFT_MIN_REPS;
-}
-
-/**
  * Height and weight when the member switches units on About you. A value that is wrong in the units it was typed in
  * (5 ft 13 in, 400 kg) is cleared rather than converted, so a typo never turns into a real-looking height or weight
  * in the other units. A value that was right is kept, and shows converted.

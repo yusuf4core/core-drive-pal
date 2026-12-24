@@ -1,11 +1,11 @@
 // The polish round after the first-time-member test: injuries need a body part after Yes, a skipped experience gets
-// the plain lifts screen, under 18s type a best of 6 reps or more, a unit switch never turns a typo into a real-looking
-// value, the birthday says when a day needs its 0 and reads the date back in words, and VoiceOver speaks only on a drop.
+// the plain lifts screen, a unit switch never turns a typo into a real-looking value, the birthday says when a day
+// needs its 0 and reads the date back in words, and VoiceOver speaks only on a drop. Under 18s give a set of 6 to 10
+// reps for best lifts through under-18-rules.ts, tested in under-18-rules.test.mjs.
 // The birthday rules (what is a date, the 16+ gate) are unchanged: every way of typing a date still gives that date.
 import { describe, expect, it } from "bun:test";
 import {
   activityNote,
-  bestLiftMinReps,
   bodyStatsOnUnitsChange,
   canContinue as canContinueCore,
   checkBirthday,
@@ -27,9 +27,7 @@ import {
   stepQuestions,
   typeDob,
   UNPICKED_ACTIVITY,
-  YOUTH_BEST_LIFT_MIN_REPS,
 } from "../src/onboarding-flow.ts";
-import { knownLiftsFromForm } from "../src/muscle-map.ts";
 import { ftInToCm } from "../src/units.ts";
 
 // The plain path (FEATURES.onboardingPlainWords on): main's own path is in onboarding-flow.test.mjs.
@@ -69,30 +67,6 @@ describe("a skipped experience gets the plain lifts screen", () => {
   });
   it("keeps the form for anyone who already typed a best", () => {
     expect(stepQuestions("lifts", answers({ experience: null, bestLifts: { squat: { weight: "60", reps: "5" } } }))).toEqual(["bestLifts"]);
-  });
-});
-
-describe("under 18s type a best of 6 reps or more", () => {
-  it("is 1 from 18 and 6 at 16 and 17, and 6 until the birthday is a date", () => {
-    expect(bestLiftMinReps(adult, today)).toBe(1);
-    expect(bestLiftMinReps(sixteen, today)).toBe(YOUTH_BEST_LIFT_MIN_REPS);
-    expect(bestLiftMinReps(seventeen, today)).toBe(6);
-    expect(bestLiftMinReps(EMPTY, today)).toBe(6);
-    // The day of the 18th birthday.
-    expect(bestLiftMinReps({ d: "09", m: "12", y: "2008" }, today)).toBe(1);
-    expect(bestLiftMinReps({ d: "10", m: "12", y: "2008" }, today)).toBe(6);
-  });
-  it("refuses 1 to 5 reps with the range said, and takes 6 to 10", () => {
-    for (let reps = 1; reps <= 12; reps++) {
-      const { lifts, errors } = knownLiftsFromForm({ squat: { weight: "60", reps: String(reps) } }, { minReps: 6 });
-      const ok = reps >= 6 && reps <= 10;
-      expect(lifts.length).toBe(ok ? 1 : 0);
-      if (!ok) expect(errors.squat).toBe("Enter 6 to 10 reps.");
-    }
-  });
-  it("leaves everyone else as it was: 1 to 10", () => {
-    expect(knownLiftsFromForm({ squat: { weight: "60", reps: "1" } }).lifts.length).toBe(1);
-    expect(knownLiftsFromForm({ squat: { weight: "60", reps: "11" } }).errors.squat).toBe("Enter 1 to 10 reps.");
   });
 });
 
