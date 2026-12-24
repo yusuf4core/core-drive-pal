@@ -4,8 +4,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import { NoProfileError, writeRetryDelay } from "@4core/api";
 import { QueryClient } from "@tanstack/react-query";
-import { isHistoryQueryKey, savedWithFirstPageOnly } from "@4core/core/history-pages";
 import { heldWorkouts } from "./held-workouts";
+import { serializeSavedCache } from "./offline-reads";
 
 export const DAY = 24 * 60 * 60 * 1000;
 /** How long a read stays fresh before a focus, reconnect or new screen reads it again. */
@@ -25,13 +25,15 @@ export const queryClient = new QueryClient({
   },
 });
 
-// The saved copy keeps only the first page of workout history (the most recent 200), so it never grows as the member
-// scrolls Train > History.
+// The saved copy keeps only the first page of workout history (the most recent 200), and a read whose refresh failed
+// (no signal) as its last answer (offline-reads.ts).
 export const persister = createAsyncStoragePersister({
   storage: AsyncStorage,
   key: "fourcore-query-cache",
-  serialize: (client) => JSON.stringify({ ...client, clientState: { ...client.clientState, queries: savedWithFirstPageOnly(client.clientState.queries, isHistoryQueryKey) } }),
+  serialize: serializeSavedCache,
 });
+
+export { dehydrateOptions } from "./offline-reads";
 
 /**
  * Called on sign-out so the next member never sees the last one's data. Writes waiting on the phone go with it: the

@@ -17,6 +17,7 @@ import {
   stepShown,
   answersFromProfile,
   nextSignedInStep,
+  signedInLookupFailed,
   canContinue,
   onboardingPlanPreferences,
   questionNumber,
@@ -219,6 +220,17 @@ describe("resuming after sign-in", () => {
   it("a skipped username no longer stops sign-in", () => {
     expect(nextSignedInStep({ ...steps, hasUsername: false, usernameLater: true })).toBe("home");
     expect(nextSignedInStep({ ...steps, hasUsername: false, usernameLater: true, pendingInvite: true })).toBe("join");
+  });
+  it("a failed refresh with the last answer kept never covers the app", () => {
+    const ok = { failed: false, kept: true };
+    // Offline, or the server out of reach, after the profile and plan loaded once: the app stays as it was.
+    expect(signedInLookupFailed([{ failed: true, kept: true }, { failed: true, kept: true }])).toBe(false);
+    expect(signedInLookupFailed([{ failed: true, kept: true }, ok])).toBe(false);
+    // Nothing loaded yet, or no plan kept to go on: the error screen with Try again.
+    expect(signedInLookupFailed([{ failed: true, kept: false }, ok])).toBe(true);
+    expect(signedInLookupFailed([ok, { failed: true, kept: false }])).toBe(true);
+    expect(signedInLookupFailed([ok, ok])).toBe(false);
+    expect(signedInLookupFailed([])).toBe(false);
   });
   const profile = { date_of_birth: "2000-03-14", goal: "build", experience: "intermediate", equipment: "gym", training_days: 3, sex: "male", activity: null, height_cm: 182, weight_kg: null };
   it("rebuilds answers from a saved profile", () => {

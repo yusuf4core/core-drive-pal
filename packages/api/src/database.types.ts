@@ -2601,6 +2601,28 @@ export type Database = {
         }
         Relationships: []
       }
+      route_uses: {
+        Row: {
+          created_at: string
+          id: string
+          used_on: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          used_on: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          used_on?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       saved_foods: {
         Row: {
           barcode: string | null
@@ -2891,7 +2913,7 @@ export type Database = {
           moderation: string
           picture_removed_at: string | null
           ref: string
-          stats: Json
+          stats: NonNullable<Json>
           title: string
           user_id: string
           width: number
@@ -2910,7 +2932,7 @@ export type Database = {
           moderation?: string
           picture_removed_at?: string | null
           ref?: string
-          stats?: Json
+          stats?: NonNullable<Json>
           title?: string
           user_id: string
           width: number
@@ -2928,7 +2950,7 @@ export type Database = {
           moderation?: string
           picture_removed_at?: string | null
           ref?: string
-          stats?: Json
+          stats?: NonNullable<Json>
           title?: string
           user_id?: string
           width?: number
@@ -3652,6 +3674,10 @@ export type Database = {
         }
         Returns: Json
       }
+      claim_route_use: {
+        Args: { p_cap: number; p_per_minute: number; p_user: string }
+        Returns: Json
+      }
       claim_share_link: {
         Args: {
           p_live_max: number
@@ -3902,6 +3928,7 @@ export type Database = {
       }
       nudge: { Args: { target: string }; Returns: boolean }
       open_direct_chat: { Args: { friend: string }; Returns: string }
+      prune_route_uses: { Args: Record<PropertyKey, never>; Returns: number }
       public_share_link: {
         Args: { link_id: string }
         Returns: {

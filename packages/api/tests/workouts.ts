@@ -5,6 +5,7 @@
 //
 // Usage: bun packages/api/tests/workouts.ts
 // Env: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY.
+import "../scripts/not-live";
 import { createClient } from "@supabase/supabase-js";
 import type { WorkoutEntry } from "@4core/core/programmes";
 import type { CardioSummary } from "@4core/core/tracking";

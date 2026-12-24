@@ -15,6 +15,8 @@ import { GettingStartedCard } from "@/components/today/GettingStartedCard";
 import { GreetingTitle } from "@/components/today/GreetingTitle";
 import { BodyCard, CheckInCard } from "@/components/today/BodyCards";
 import { MetricsRow } from "@/components/today/MetricsRow";
+import { TodayBriefScreen } from "@/components/today/TodayBriefScreen";
+import { FEATURES } from "@/lib/features";
 import { useGettingStarted } from "@/data/getting-started";
 import { usePlayFairOnToday } from "@/data/play-fair";
 import { useWeekSetting } from "@/lib/prefs";
@@ -26,6 +28,11 @@ function todayLabel(now = new Date()) {
 }
 
 export default function TodayScreen() {
+  // The coach's daily brief is a proposal behind a flag. Off: Today below, as it was.
+  return FEATURES.todayBrief ? <TodayBriefScreen /> : <ClassicTodayScreen />;
+}
+
+function ClassicTodayScreen() {
   const profile = useProfile();
   // Worked out from today's logs, so the Cores move the moment food, water or sleep is logged.
   const today = useTodayCores();
