@@ -128,7 +128,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 22:15 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 22:43 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -306,6 +306,25 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 22:43 UTC: THE SECOND ANDROID BUILD OF #205 FINISHED (`d53ff23c`, 22:42 UTC): the batch's Kotlin compiles. The iPhone check passed. An Android check on a cloud emulator is running. #200 passed its code confirmation; its on-screen confirmation is running. The Strava follow-up is on its third review.**
+  - **#205 iPhone check PASS** at `ffa0a6e` (comment 8048283983), cloud iPhone 17, light and dark, test member on the test project, about 24 cloud minutes (today about 236).
+    - Seen: clean start with the purchases package on version 11; "Rest over" exactly once in the background and never in front; Finish and sign-out clear the alert and the Live Activity; widget adds, updates and follows dark; `fourcore://run` twice gives one screen; Notifications reads "Off on this phone" before the ask and "6 on" after.
+    - Not seen: the compact Dynamic Island (never in a screenshot), the new-day widget (rule read in core), Reduce Motion, large text.
+    - Not from this batch, for the owner's list or a follow-up: Profile shows "Subscription, 4Core Plus" and a "Coming soon" screen with Restore purchases while the flag is off (on main before #118; owner's call whether that should hide); a member on pounds sees "Volume 10,830 lb" next to "You lifted 4,913 kg" on the workout summary, and "121.25" in the weight field where the rows say "121.3 lb" (follow-up round); on iPhone the last "Rest over" stays in Notification Centre while the next rest runs (low).
+    - Handling note: the tester typed a test member's password into the email field once (refused; test project only). One test workout may still show as in progress on that test member.
+  - **#205 Android**: the check now running is the first time this batch's Kotlin has run anywhere. A novice run on Android follows if it passes. Then #205 waits for the owner (native config).
+  - **#200 round 8** pushed at `49e1adf` (comment 8048276779). The builder watched the scrolling work on the local simulator before pushing: the refused reason on an older coach card shows whole on the first tap; the coach opens at the end; the editor's top card keeps its place and height; an added benchmark comes in at one go.
+    - Code confirmation PASS (comment 8048414796): no must-fix; grid at 16 and 17 on three seeds, 0 sessions made longer and over 60; adult fixture differs on 1,067 of 48,284 lines, all benchmark adds (a step label, or losing an advice line); root 7,915 (also randomised), mobile 3,305, typechecks clean, CI green.
+    - Two nits left: a promise split across a line break leaves a fragment; a twelve-minute benchmark at one go is told to make it shorter when only taking something out works.
+    - Builder's slip, reported by the builder: a first functions run went to the stale local servers and got 110/119; the rerun against its own server was 263/263.
+    - On-screen confirmation running. On PASS it is ready for the owner (it touches the coach function; only `coach` deploys).
+  - **Strava follow-up** third fix round pushed at `cfca1c6` (no PR, nothing deployed); third review running.
+    - Every refresh is marked on the token row before it is sent; a refusal counts towards removal only when it answers the first send of a token we know we saved; any other refusal sends the member to reconnect and removes nothing.
+    - In three cases a genuine revoke can no longer be told from a lost token, so the checks never remove that data (it stays until the member reconnects, disconnects or deletes their account). The description says so.
+    - The migration on this branch was edited in place (never on main, never applied anywhere hosted): two new columns on `health_tokens`, a trigger, and a one-off mark of existing Strava tokens.
+    - Builder: local functions 424/424, rls 653/653 across 92 tables, delete-account 6/6, root 7,843, mobile 3,289.
+  - **Hourly check 22:22 UTC**: Meshy session idle since 13:16 UTC, no render process, animation-lead held; no PR without reviews; no free lane.
+  - **Unchanged**: main `6b42269`, CI green. Live runs functions from `fa770c6`; deploys held. #206 waits for the owner's answer. Builds this December 34. Meshy 0, no EAS update.
 - **24 Dec 22:15 UTC: SECOND ANDROID BUILD STARTED for #205 (`d53ff23c`, from `b062d76`; count now 34, one more than planned). The Gradle fix is reviewed. The Strava follow-up needs a third fix round.**
   - **Android build fix** (`b062d76`, comment 8047824358): the rest timer module compiles against the prebuilt `expo-notifications` artifact when it is not a Gradle project, with the version read from the installed package; `compileOnly`, so the app has the class once.
     - Checked by the builder: the only notifications symbol our Kotlin uses is in the published artifact; no other build file we own has the mistake; manifests merge cleanly in a scratch prebuild. New test `apps/mobile/tests/native-gradle-deps.test.ts`.
