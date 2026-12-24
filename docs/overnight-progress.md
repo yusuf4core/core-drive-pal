@@ -3,46 +3,62 @@
 Kept by the lead planner (Fable 5.2). Updated after every step. If a session stops, the next one resumes from here:
 read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 
-## Morning summary, 23 December 2026 (written 23 Dec 08:13 UTC)
+## Morning summary, 24 December 2026 (written 24 Dec 07:18 UTC)
 
-Short version. The full log, newest first in each block, is under “Latest summary” below.
+Short version. The full log, newest first, is under “Latest summary” below. The one list of everything that needs
+the owner is `WAITING_FOR_YUSUF.md` on main (current to 06:50 UTC on 24 December).
 
-- **Merged by me since yesterday morning (13; main is `b447321`):** #104, #108 and #110
-  (accessibility), #105, #111 and #114 (follow-ups), #112 (release checklist run), #117 (ease-of-use fixes 1), #129
-  (tests only), #120 (Follow-ups 5, which fixes the Train > History crash), #124 (small gaps: streak line on + Log,
-  Undo on food and water), #130 (Follow-ups 6) and #132 (under-18 rule fixes, 23 Dec 08:41 UTC). Each had CI green and a code and UX pass at the merged commit;
-  none touches `supabase/`, the site, native config or sign-in. Nothing was deployed or published.
-- **Waiting for you, on the Ready list (21 items; each has a summary, reviews and screenshots there):**
-  - Back end, site or native, so yours to merge: #85 Maestro, #95 public share links, #100 site legal pages, #102
-    date of birth and under-18 rules in the database, #106 small back end fixes, #107 recap pushes, #109 route
-    suggestions, #86 timers outside the app, **#123 the coach’s pushes (new, item 21; after #107)**.
-  - Sign-in and money: #116 sign-in with Apple and Google, #118 4Core Plus stage 1, and the free history-view
-    proposal for Plus (item 8).
-  - Big design changes, flags off: #119 Today as the coach’s brief, #121 onboarding in plain words, #125 Fuel past
-    day, #127 intervals timer, #128 notifications inbox, **#131 diet setting (new, item 20)**.
-  - Small, but your call: #122 Squad scroll fix (shared keyboard code), **#126 Undo for a workout (one tap deletes a
-    real session)**. #115 (item 9) is held: its Android code has never been compiled.
-- **Not ready yet, in work now (as of 23 Dec 08:42 UTC):** #127 intervals timer (round
-  2 at `11c05ab`, UX passed, code re-stamp running, then a short first-time-member re-test); #128 notifications
-  inbox (fix round running after its first-time-member test); #133 Follow-ups 7 (small; second fix round to come:
-  the streak-start toast can show twice; I merge it only if both reviews pass); **#134 number-pad keyboard fix
-  (yours after a look on a phone; code passed, on-screen UX review running)**; one shared guard test for every
-  development preview (builder started). #125 is up to date and fully re-reviewed at `f65e513` (item 15).
-- **One thing you should know:** #132’s first development preview put made-up lifts and plan answers into the
-  app’s saved cache on the iPhone SE simulator, which is signed in to your account. Nothing was saved to the
-  account. It was removed, the preview was rebuilt so it cannot touch real data, and I counted from outside the
-  app: 0 left. The rule is now in the brief every agent reads.
-- **Blocked:** Sign in with Apple, Apple Health and iOS store builds wait on the Apple developer account; Android
-  preview builds wait for the free allowance on 1 January (no EAS build or update was started); Play test
-  purchases wait for your Play products; the next 4Core Plus stage waits for your go-ahead on #118.
-- **Meshy credits used by me: 0** (935 left, stop at 850 used). The animation-lead is held: your Meshy session is
-  in use for something else (at 10:16 UTC it was installing Android build tools ahead of a build), so I have left it.
-- **Slow point:** one simulator and one local stack serve every on-screen check. Three usage-limit pauses so far
-  (the third 05:58 to 08:10 UTC) stopped every agent; all seven were resumed at 08:13 UTC.
-- **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
-  under-18 rules need #102, and #123 needs #107 merged first).
+- **Merged by me since yesterday morning’s summary (32; main is `882f14e`):**
+  - 18 app and test PRs: #135 (one guard test for every development preview), #133 (Follow-ups 7), #143 and #148
+    (plan editor), #144 and #147 (exercise page), #149 (a malformed link never throws), #151, #152, #153, #156, #165
+    and #168 (Follow-ups 8 to 13), #155, #160 and #163 (screen reader and accessibility), #157 (a goal change shows
+    on Fuel) and #166 (tests only). Each had CI green and a code verdict and a UX verdict at the merged commit; none
+    touches `supabase/`, the site, native config, sign-in, onboarding or a scoring rule.
+  - 14 docs-only PRs: the owner’s list updates (#136 to #139, #141, #145, #150, #154, #159, #162, #164, #167, #170)
+    and the record of a second release checklist run (#169).
+  - Nothing was deployed, no EAS update was published, and no build was started overnight.
+- **What members would notice from the night’s merges:** a failed water or food save takes back what it showed and
+  says so (#168); a walk or other block of minutes in a workout is never called a set (#165); a badge no longer
+  lands over the finish screen, it waits for Today, Train or Profile (#165: say if you want it back); screen reader
+  fixes across chips, rows, sheets and the calorie ring (#160, #163).
+- **Waiting for you (all in `WAITING_FOR_YUSUF.md`, in the order that unblocks most):**
+  - First: create the Supabase test project (section 1), so signed-in checks can run on the cloud simulators.
+  - Back end and site, yours to merge, in order: #102, #106, #107, #123, #95, #109, #100.
+  - Phone or simulator checks on native PRs: #84 (your phone test), #113, #86, #115, #85.
+  - Sign-in and 4Core Plus: #116, #118, and what free members see in history views.
+  - Big design proposals, flags off: #121, #119, #125, #127, #128, #131, #140, #142.
+  - Small, but yours: #122, #126, #134 (the number pad key; its fault was met again on main last night), #161
+    (component tests: adds two development packages).
+  - Under-18 decisions with a PR ready: #146 and #158.
+  - Each of #161, #158, #146, #142 and #140 was merged locally with main at `177e20c` and its tests pass, so Update
+    branch is safe on those five (comment 8023953624 on #168). The others have not been re-tested since 23 December.
+- **In work now (as of 07:18 UTC):**
+  - [#171](https://github.com/yusuf4core/core-drive-pal/pull/171) Follow-ups 14 (small): on-screen UX review passed, one code fix made, re-stamp running. I merge
+    it only if both pass at the head.
+  - [#172](https://github.com/yusuf4core/core-drive-pal/pull/172) “No connection keeps the app”: **yours to merge, my decision, with a recommendation to merge
+    once both reviews pass.** See the next point.
+- **One thing you should know:** on main, when the phone reports a connection but cannot reach the server (weak gym
+  signal, captive Wi-Fi), the whole app is covered by “Something went wrong” about a minute or two later, the
+  member’s place is lost, and reopening the app shows the cover again. A reviewer met it by chance, a builder
+  reproduced it at 104 seconds and found the cause (a failed background refresh was treated as fatal although the
+  earlier data was still there), and #172 fixes it in about 95 lines. Its code review passed. It waits for you
+  because it changes what a member whose session the server has refused may see for a short time, which is close
+  enough to sign-in to be yours. Airplane mode probably never showed the fault. Not checked: Android, a real phone.
+- **Blocked:** Sign in with Apple, Apple Health, iOS store builds and iOS push wait on the Apple developer account;
+  signed-in checks on cloud simulators wait for the Supabase test project; Play test purchases wait for your Play
+  products; the next 4Core Plus stages (M2 to M5) wait for your go-ahead on #118; back end lanes are held because
+  nothing may deploy from a branch.
+- **Meshy credits used by me: 0** (935 left, stop at 850 used). The animation-lead is still held: the Meshy session
+  handed its next step to you, and it has been idle since 10:49 UTC on 23 December with no render running.
+- **EAS builds this month: 29.** None started since the Android preview build of 23 December (its link is at the
+  top of `WAITING_FOR_YUSUF.md`).
+- **Slow points:** one simulator and one local stack serve every on-screen check, so on-screen reviews queue. Two
+  usage-limit pauses overnight (until about 01:20 UTC, and 05:10 to 06:20 UTC) stopped every agent; all were resumed
+  with their work intact.
+- **Most useful from you:** the Supabase test project; then #102 and #107; a look at #134 on your phone; and #172
+  once its reviews are in.
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 07:16 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 07:18 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +236,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 07:18 UTC: morning summary written** (above). Since the last bullet: #171's fix round is pushed, head `421a9b0` (builder comment 8024711668; CI green; 5,150 root and 2,182 mobile tests by its count): writes queued by the previous build get that build's rule again when replayed, with replay tests; digits of any script count as a figure for the progress role. With the code reviewer for a re-stamp and the UX reviewer for a confirmation by reading. #172 is with the code reviewer (confirmation at `c74eb99`, and the refused-session answer) and the on-screen UX reviewer. Builds 29, Meshy 0.
 - **24 Dec 07:16 UTC: #171 has “UX review: PASS at e1d3ff0”** (comment 8024604014), on screen as an adult and a 16 year old: the one failed-water line in all three places, “20 min” kept together, single spaces on the finish screen and Subscription, History's “Warm-up, Set 1”, the ring and bars in the accessibility tree, a failed edit then a failed remove leaving the entry as it was. Not reached: the muscle page's sets-a-week line (needs two weeks of training; tests only), an Undo that fails, VoiceOver, Android. Its code fix round is still with the builder. Found outside it, for a later batch: in Profile > Nutrition two sentences run together with no space (“…a day.Sessions from Strava…”); Subscription's line can break inside “App Store”, as on main.
   - **#172's small round is pushed, head `c74eb99`** (builder comment 8024619401; CI green; 5,136 root and 2,177 mobile tests by its count): a profile the server says is gone is never kept on the phone; the wiring moved into one module with behaviour tests on a real query client; the reviewer's uncaught breaks now fail a test. **Not built: keeping a refused session exactly as main.** The read's error is the same for a refused session and an unreachable server (the api's `currentUserId` throws one plain error for both), so telling them apart needs a change in `packages/api` on the sign-in path. The builder reads the auth library as signing a refused member out by itself on main and on this PR alike; the code reviewer read main differently. The code reviewer is settling that with the confirmation at `c74eb99`.
   - **The lead's decision: #172 waits for the owner whatever the answer**, with a recommendation to merge once both reviews pass. It changes what a member whose session the server has refused may see, and that is close enough to sign-in to be the owner's by the rule. Nothing ships from main without the owner anyway, so waiting costs little. Builds 29, Meshy 0.
@@ -3844,7 +3861,7 @@ they stood are in this branch’s history at commit `25eb23f`.
 | P2 Component tests (for the owner: adds dev packages) | builder | [#161](https://github.com/yusuf4core/core-drive-pal/pull/161) `claude/component-tests` | **Ready for the owner** at `112166e`: joined with main after #166, code confirmation PASS, CI green (24 Dec 04:10 UTC). |
 | L4 Release checklist run, second run (docs only) | builder | [#169](https://github.com/yusuf4core/core-drive-pal/pull/169) `claude/release-checklist-run-2026-12-24` | MERGED `7a2331a` (24 Dec 06:30 UTC) |
 | Follow-ups 13 (small, on main) | builder | [#168](https://github.com/yusuf4core/core-drive-pal/pull/168) `claude/follow-ups-13` | MERGED `177e20c` (24 Dec 06:37 UTC) |
-| Follow-ups 14 (small, on main) | builder | [#171](https://github.com/yusuf4core/core-drive-pal/pull/171) | UX PASS at `e1d3ff0`; code review CHANGES NEEDED: fix round running (24 Dec 07:16 UTC) |
+| Follow-ups 14 (small, on main) | builder | [#171](https://github.com/yusuf4core/core-drive-pal/pull/171) | Fix round at `421a9b0`: code re-stamp and UX confirmation running (24 Dec 07:18 UTC) |
 | Offline: a signed-in member keeps the app (investigate, small fix only) | builder | [#172](https://github.com/yusuf4core/core-drive-pal/pull/172) | For the owner. Head `c74eb99`: code confirmation and on-screen UX review running (24 Dec 07:16 UTC) |
 | Test gaps 1 (tests only, on main) | builder | [#166](https://github.com/yusuf4core/core-drive-pal/pull/166) `claude/test-gaps-1` | **MERGED** `476dcd4` (24 Dec 04:00 UTC). |
 | Follow-ups 12 (small, on main) | builder | [#165](https://github.com/yusuf4core/core-drive-pal/pull/165) `claude/follow-ups-12` | **MERGED** `0aeeeb2` (24 Dec 04:13 UTC). |
