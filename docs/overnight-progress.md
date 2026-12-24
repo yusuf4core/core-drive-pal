@@ -126,7 +126,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 17:01 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 17:22 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -304,6 +304,41 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 17:22 UTC: #116 (sign-in, Apple off) and #203 (crash-report privacy fix) are merged; a back end deploy is under way; #118 passes everything and waits behind the native batch.**
+  - **#116 merged at 17:04 UTC (main `8fa992b`)**, Apple off, as the owner ordered. Update-branch tree was git’s own merge,
+    CI green, main’s tree equals the tested head.
+  - **#203 merged at 17:17 UTC (main `fa770c6`).** Code confirmation PASS at `51346c2` (8040373399; root 7,032, mobile
+    2,972). Brought up to date with main, its new route-name test failed, as designed: #116 had added `/auth/apple`,
+    `/dev/email-change` and `/dev/sign-in-buttons`. **The lead added the four names to `ROUTE_SEGMENTS` itself** (`34161ce`,
+    the list only, no separate review: the failing test prescribes the change and both crash-report test files pass).
+  - **Deploy batch (ops agent, on Opus 5.5 because 5.6 is not available here):** from main `fa770c6`, the test project
+    first (functions deployed there, every hosted suite), then live only if all are green: `db:push` (nothing expected)
+    and `functions:deploy` (`apple-return` new, `delete-account` changed, the rest words only). No suite runs on live.
+    Result to follow.
+  - **#118 (4Core Plus), head `5fc4092`: code PASS (8040677951; root 7,418, mobile 3,145) and copy PASS (8040599893).**
+    Flag off. Migrations renamed `20270115090000_plus.sql` and `20270115091000_plus_records.sql` (the owner’s list still
+    names the old files: fix at the next update). It adds a native package, so it merges AFTER #198, whose two
+    simulator builds were made without it. For the owner: the public privacy page still says “up to 10 AI uses a day”;
+    the copy reviewer recommends “The coach, describing a meal or workout, and meal photos share one daily limit. The
+    app shows how many you have left.”, true with Plus on or off.
+  - **#198 (native batch) on cloud simulators, against the test project with test members:**
+    - iPhone (8040427787), about 38 cloud minutes: CHANGES NEEDED, small. Widgets, rest and run Live Activities,
+      sign-out mid-rest and the Spotify removal all seen working, light and dark. Must-fix: one Privacy and safety line
+      names Health Connect on iPhone; the PR needs its design-change label.
+    - Android (8040435764), about 31 cloud minutes: CHANGES NEEDED, one must-fix: switching dark and light leaves the
+      widgets in the old colours and redraws every ring three-quarters full until the next log.
+    - **Cloud simulator minutes today: about 69.** Not checkable on simulators, for the owner’s phone: a truly locked
+      screen, the minimal island, a widget over midnight, the Android music first-use path.
+    - A fresh builder is doing one round: both sets of fixes, the privacy page’s “taps”, the join with main.
+      **JavaScript and text only: nothing native may change, or the two builds are void.** Anything needing native code
+      is reported, not built. Then a code confirmation, a re-check of the must-fixes on the simulators and the novice run.
+  - **Under 18s:** review of both PRs CHANGES NEEDED. #193 (8039470952): the cap is right; main’s new onboarding
+    snapshot test must be rewritten (four answer sets change, all aged 16 or 17). #200 (8040340298): distance and
+    calorie exercises counted as about two minutes, so a 16-year-old could save a 10,000 m run as 45 minutes (main has
+    the same hole); days edited on main lose their warm-up in the count. The builder is on both; #193 merges first.
+  - **Hourly check at 17:22 UTC:** the Meshy session has been idle since 13:16 UTC with no render process; its next
+    step is with the owner, so the animation-lead stays held. No PR without reviews. No lane free.
+  - EAS builds this month: 31. Meshy 0 used. No EAS update.
 - **24 Dec 17:01 UTC: the owner’s list (#202) and the flags guard (#201) are merged; #116 passes and is merging; #118 passes code review; the crash-report fix is in confirmation.**
   - **#202 merged at 16:57 UTC (main `07d9d94`).** `WAITING_FOR_YUSUF.md` and `docs/review/DESIGN_PROPOSALS.md` are current to
     about 16:50 UTC. Docs review: CHANGES NEEDED (8039804180), fixed by a second writer (`41368d1`), re-review asked for
