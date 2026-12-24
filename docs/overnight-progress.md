@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 03:48 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 03:51 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,33 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 03:51 UTC: #165 “UX review: CHANGES NEEDED at 5e130b4” (8019608640): copy only; fix round with its builder. Saves did work on the local stack in this run.**
+  - **Blocking, copy only, all three also on main:** a minutes block is still called a set in List view (“+ Add
+    set”, spoken “Add a set to Brisk walk”), in the walk's options menu (“Add set”, “Add warm-up set”) and in a
+    walk-only workout's heading (“Every set is done”). The reviewer says it is not a bigger design change and
+    everything else could merge as is.
+  - **Passed on screen** (adult on the Starter plan and a 16 year old; light, and the largest text in light and
+    dark): the tick, clock and caption of a minutes block; Sets 1 on the finish screen, History and the workout
+    page; “Time” and “Set 1” whole at the largest text; a walk-only header with time only; no badge over the
+    finish screen, and the “First session” badge about 1 to 1.5 s after Back to Today, not lost; a plain toast gone
+    on the next screen, an Undo toast kept through a tab switch (about 8 s), #160's copy over a sheet still in the
+    tree; no Google Health or Apple Health named on the iPhone Metrics row and empty screen; the goal toast true
+    for an adult (2,450 to 2,710 kcal) and a 16 year old (Lose fat not offered); the rest timer starts at 02:30.
+  - **Not blocking, from the same review:** error toasts go on a screen change after 1 s like plain ones (the lead
+    put this into the fix round: error toasts should stay); the Metrics empty screen's only button on an iPhone
+    is “Connected apps”, which is all “Coming soon”; “Resting 00:00” on the next lift after a walk (as on main);
+    the finish screen says “1 of 15” for lifts only but drops “of 15” once a walk is added; the celebration's
+    Continue sits where Back to Today was, so a fast double tap could dismiss it. Not seen: the rest alert text,
+    Reduce Motion on screen (read in code), VoiceOver, the 16 year old's logger, Android.
+  - **Fix round sent** (builder of #165): the three set words, error toasts stay for their full time, tests for the
+    two breaks the code review found uncaught, one comment moved. Code confirmation and a UX re-stamp follow.
+  - **Set-up finding, worth keeping:** in this run game-sync DID run on the local stack (a badge arrived; water
+    was added) through the stack's own edge runtime, which `local:start` starts. After switching a worktree's
+    branch with the stack running it failed with “Module not found” for the language files until that runtime's
+    container was restarted (or `local:start` run again). So the leftover process from the other session blocks
+    serving a branch's own functions (`functions:local-stack`), not every save: the owner-list entry says more
+    than that and needs correcting in the next update, once a second run confirms it. Also seen outside the PR,
+    unconfirmed: Quick add's “Add to Snacks” did not take taps while the number pad was up.
 - **24 Dec 03:48 UTC: #165 code PASS; #166 UX PASS by reading and code CHANGES NEEDED. A test on main leaks: #140 and #142 would go red on Update branch.**
   - **Found by the #166 code review (8019550375), and not caused by #166:** on main, #163's
     `apps/mobile/tests/roles-platform.test.ts` replaces `react-native` for the whole test run with a module holding
@@ -3660,7 +3687,7 @@ they stood are in this branch’s history at commit `25eb23f`.
 | Accessibility follow-ups 1 (small, on main) | builder | [#160](https://github.com/yusuf4core/core-drive-pal/pull/160) `claude/accessibility-follow-ups-1` | **MERGED** `76f9461` (24 Dec 02:00 UTC). |
 | P2 Component tests (for the owner: adds dev packages) | builder | [#161](https://github.com/yusuf4core/core-drive-pal/pull/161) `claude/component-tests` | **Ready for the owner** at `c569c96`: code confirmation PASS after the fix round, CI green (24 Dec 03:34 UTC). |
 | Test gaps 1 (tests only, on main) | builder | [#166](https://github.com/yusuf4core/core-drive-pal/pull/166) `claude/test-gaps-1` | UX PASS by reading; code CHANGES NEEDED at `d9f0fa7`. Fix round, which now also stops `roles-platform.test.ts` leaking into other test files on main (24 Dec 03:48 UTC). |
-| Follow-ups 12 (small, on main) | builder | [#165](https://github.com/yusuf4core/core-drive-pal/pull/165) `claude/follow-ups-12` | Code PASS at `5e130b4`. On-screen UX review running (24 Dec 03:48 UTC). |
+| Follow-ups 12 (small, on main) | builder | [#165](https://github.com/yusuf4core/core-drive-pal/pull/165) `claude/follow-ups-12` | Code PASS, UX CHANGES NEEDED (copy only) at `5e130b4`. Fix round with its builder (24 Dec 03:51 UTC). |
 | Accessibility follow-ups 2 (small, on main) | builder | [#163](https://github.com/yusuf4core/core-drive-pal/pull/163) `claude/accessibility-follow-ups-2` | **MERGED** `1463c36` (24 Dec 03:17 UTC). |
 
 Next when a lane frees (22 Dec 08:44 UTC): the last two accessibility fix PRs (4: A-033, A-009, A-035; 5: the stricter
