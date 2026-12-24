@@ -35,16 +35,15 @@ export type TakeBackContext = { overlap?: number[]; rows?: Record<string, RowCha
  * still runs can name it. Kept in the write's context too, which is saved with it, for after a restart.
  */
 const stamps = new WeakMap<object, number>();
-// The last stamp given, per query client: the app has one a run, so a new one is a restart.
-const lastStamps = new WeakMap<QueryClient, number>();
 function stampFor(client: QueryClient, vars: unknown): number {
   const key = vars as object;
   const had = stamps.get(key);
   if (had !== undefined) return had;
-  // Later than every write still held, restored ones included, even if the clock went back across a restart.
+  // Later than every write still held, restored ones included, even if the clock went back across a restart. Stamps
+  // only order writes still held, and each of those is in the cache (its own stamp given before any later write
+  // starts), so no other record of the last stamp is needed.
   const seen = client.getMutationCache().findAll({ mutationKey: ["fuel"] }).filter((m) => m.state.variables !== vars).map(stampOf);
-  const stamp = nextStamp(lastStamps.get(client) ?? 0, Date.now(), seen);
-  lastStamps.set(client, stamp);
+  const stamp = nextStamp(0, Date.now(), seen);
   stamps.set(key, stamp);
   return stamp;
 }

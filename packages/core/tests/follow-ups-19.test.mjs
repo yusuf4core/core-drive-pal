@@ -1,7 +1,7 @@
 // Follow-ups 19: one rule for “did this pull to refresh fail?”, the spinner’s time limit, and stamps after a restart.
 import { describe, expect, it } from "bun:test";
 import { nextStamp } from "../src/optimistic.ts";
-import { REFRESH_WAIT_MS, refreshFailed, refreshSaysAtLimit, refreshSaysLate } from "../src/pull-refresh.ts";
+import { REFRESH_WAIT_MS, refreshFailed } from "../src/pull-refresh.ts";
 
 const ok = (value) => ({ status: "fulfilled", value });
 const threw = () => ({ status: "rejected", reason: new Error("offline") });
@@ -35,17 +35,7 @@ describe("the spinner’s time limit", () => {
     expect(REFRESH_WAIT_MS).toBe(10_000);
   });
 
-  it("at the limit, the message shows only if a read has failed and is trying again", () => {
-    expect(refreshSaysAtLimit(true)).toBe(true);
-    expect(refreshSaysAtLimit(false)).toBe(false);
-  });
-
-  it("after the limit, a failure is said once, and a success says nothing", () => {
-    expect(refreshSaysLate(false, true)).toBe(true);
-    expect(refreshSaysLate(true, true)).toBe(false);
-    expect(refreshSaysLate(false, false)).toBe(false);
-    expect(refreshSaysLate(true, false)).toBe(false);
-  });
+  // When the message shows (at the limit, after it, once only) is refreshStep since Follow-ups 20: follow-ups-20.test.mjs.
 });
 
 describe("a write’s stamp after a restart", () => {

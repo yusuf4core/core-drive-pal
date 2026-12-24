@@ -20,15 +20,36 @@ export function refreshFailed(results: ReadonlyArray<PromiseSettledResult<unknow
   });
 }
 
-/**
- * At the time limit the spinner ends. The message shows then only if a read has already failed and is trying again:
- * a read that is only slow may still come back, and the message would be wrong.
- */
-export function refreshSaysAtLimit(retrying: boolean): boolean {
-  return retrying;
-}
+/** What is known about one pull to refresh at a moment: as it starts, at the time limit, or when its reads end. */
+export type RefreshFacts = {
+  /** Every read the screen started has ended. */
+  settled: boolean;
+  /** They have ended and one failed (refreshFailed). */
+  failed: boolean;
+  /** A read has failed and is trying again. */
+  retrying: boolean;
+  /** The phone knows it is offline and the reads wait for a connection: nothing is being tried. */
+  paused: boolean;
+  /** REFRESH_WAIT_MS has passed since the pull. */
+  limitPassed: boolean;
+  /** The message has been said for this pull. */
+  said: boolean;
+};
 
-/** When the reads end after the limit: the message shows if they failed and it was not said at the limit. Once only. */
-export function refreshSaysLate(saidAtLimit: boolean, failed: boolean): boolean {
-  return failed && !saidAtLimit;
+/** What to do: whether the spinner turns, and whether to say “Could not refresh. Check your connection.” now. */
+export type RefreshStep = { spinner: boolean; say: boolean };
+
+/**
+ * The one rule for a pull to refresh. The spinner turns until the reads end, the limit passes, or the reads are
+ * waiting for a connection the phone knows it does not have. The message is said once at most:
+ * - when the reads end, if one failed;
+ * - at once, if the reads are waiting for a connection (nothing is being tried, so waiting would only delay it);
+ * - at the limit, if a read has already failed and is trying again. A read that is only slow may still come back, so
+ *   then the spinner ends with no message, and a failure after the limit is said when the reads end.
+ */
+export function refreshStep(f: RefreshFacts): RefreshStep {
+  if (f.settled) return { spinner: false, say: f.failed && !f.said };
+  if (f.paused) return { spinner: false, say: !f.said };
+  if (f.limitPassed) return { spinner: false, say: f.retrying && !f.said };
+  return { spinner: true, say: false };
 }

@@ -3,11 +3,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
 import { useToastAfterWait } from "@/ui";
-import { readsRetrying, runPullRefresh } from "./pull-refresh-run";
+import { readsPaused, readsRetrying, runPullRefresh } from "./pull-refresh-run";
 
 /**
  * The spinner and the handler for a screen's pull to refresh. `reads` starts the screen's reads again; `message` is
- * said once, on this screen only, if the refresh fails.
+ * said once, on this screen only, if the refresh fails or the phone is offline.
  */
 export function usePullRefresh(reads: () => ReadonlyArray<Promise<unknown>>, message: () => string): { refreshing: boolean; refresh: () => Promise<void> } {
   const client = useQueryClient();
@@ -21,6 +21,7 @@ export function usePullRefresh(reads: () => ReadonlyArray<Promise<unknown>>, mes
     await runPullRefresh({
       reads: () => latest.current.reads(),
       retrying: () => readsRetrying(client),
+      paused: () => readsPaused(client),
       spinner: setRefreshing,
       tell: () => say(latest.current.message(), "error"),
     });
