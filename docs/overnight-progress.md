@@ -126,7 +126,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 16:23 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 16:36 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -304,6 +304,29 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 16:36 UTC: #116 joined with main and with its reviewer; the native batch’s code fixes confirmed; both builds done; the owner’s list is up as #202.**
+  - **#116 (sign-in, Apple off):** joined with main `5cd14ec` at head `7cd02b0` (merge `f067635`, fix `7cd02b0`). The
+    builder’s results: root 7,079, mobile 3,004, both typechecks clean; local stack rls 613/613, functions 216/216,
+    onboarding 17, delete-account 6/6, social-sign-in 36 pass and 1 skip. No migration. To deploy after the merge:
+    `apple-return` (new, public, answers nothing useful until Apple’s secrets exist) and `delete-account`. A fresh
+    code reviewer is confirming the join. `bun run auth:config` has not been run and will not be without the owner.
+  - **Local port clash caught before it merged:** #116 gives `apple-return` local port 54411, which #118 uses for
+    `revenuecat`. The #118 builder moves `revenuecat` to 54412. Local serving only.
+  - **#198 (native batch), code:** the fixes for #84 are confirmed PASS at `60ab6d2` (comment 8039523944; root 6,612,
+    mobile 2,802). The Strava disconnect now deletes in batches of 100 and removes data before tokens. One follow-up
+    from that review, for a small PR after #198 merges: when Strava tells us a member deauthorised and our delete
+    fails, nothing retries it, the connection reads “needs reconnect” and the app offers only Connect.
+  - **#198, on screen:** both builds finished (Android at 16:29 UTC). The iPhone and Android UX checks are running on
+    EAS cloud simulators against the test project, with test members only. Cloud minutes to be recorded when they end.
+  - **#198 now conflicts with main** in `lib/auth.tsx`, and will with #116 in `settings/account.tsx`: one more join,
+    JavaScript only, after #116 and the crash-report fix are in. Nothing native may change or the builds are void.
+  - **Owner’s list:** PR #202 (`WAITING_FOR_YUSUF.md` and `docs/review/DESIGN_PROPOSALS.md` only), with a fresh
+    reviewer. It carries the retraction of the step-heading fault and of #196, and the change of merge order.
+  - **#201 (flags guard):** one test file that pins every flag and its value, CI green. Review to come with the
+    crash-report fix.
+  - **Hourly check at 16:25 UTC:** the Meshy session is idle with its next step handed to the owner, so the
+    animation-lead stays held; no new PRs but my agents’ own; no lane free.
+  - EAS builds this month: 31. Meshy 0 used. No EAS update. Nothing deployed since the go-live at `1762845`.
 - **24 Dec 16:23 UTC: ALL EIGHT BIG PROPOSALS ARE ON MAIN, EVERY FLAG OFF.** #199 (the batch of #128, #131, #140, #142)
   merged at 16:19 UTC, main `5cd14ec`; the four PRs show as merged. Batch code confirmation: PASS at `125752c` (PR
   comment 8039213486: each of the four merges is git's own outside the conflicted files; 14 of 14 gate mutations
