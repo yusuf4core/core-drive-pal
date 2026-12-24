@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { JAKE_PROFILE } from "../src/goals.ts";
 import { replayGame } from "../src/game-replay.ts";
-import { forgetUndone, offersWorkoutUndo, undoIn, undoneDeleted, undoneKept, undoneToSend, UNDONE_EXPIRES_MS, UNDONE_KEPT_MS, withoutWorkout, workoutUndoLines } from "../src/workout-undo.ts";
+import { forgetUndone, offersWorkoutUndo, undoIn, undoneDeleted, undoneKept, undoneSynced, undoneSyncOwed, undoneToSend, UNDONE_EXPIRES_MS, UNDONE_KEPT_MS, withoutWorkout, workoutUndoLines } from "../src/workout-undo.ts";
 import { t } from "../src/i18n.ts";
 
 describe("what Undo says", () => {
@@ -113,12 +113,12 @@ describe("an undone workout is remembered on the phone", () => {
     const once = undoIn([], u("a", "me", 1));
     expect(undoIn(once, u("a", "me", 5))).toEqual([u("a", "me", 1)]);
     const deleted = undoneDeleted(once, "a", 9);
-    expect(undoIn(deleted, u("a", "me", 10))).toEqual([{ ...u("a", "me", 1), deletedAt: 9 }]);
+    expect(undoIn(deleted, u("a", "me", 10))).toEqual([{ ...u("a", "me", 1), deletedAt: 9, syncOwed: true }]);
   });
 
-  test("a confirmed delete is kept past the saved cache's day, then let go", () => {
-    const list = undoneDeleted([u("a"), u("b")], "a", 1000);
-    expect(list).toEqual([{ ...u("a"), deletedAt: 1000 }, u("b")]);
+  test("a confirmed delete, once synced, is kept past the saved cache's day, then let go", () => {
+    const list = undoneSynced(undoneDeleted([u("a"), u("b")], "a", 1000), "me", 1000);
+    expect(list).toEqual([{ ...u("a"), deletedAt: 1000, syncOwed: false }, u("b")]);
     // Confirmed only once: a second answer does not move the time on.
     expect(undoneDeleted(list, "a", 5000)[0].deletedAt).toBe(1000);
     expect(UNDONE_KEPT_MS).toBeGreaterThan(24 * 60 * 60 * 1000);
@@ -149,5 +149,51 @@ describe("an undone workout is remembered on the phone", () => {
     expect(undoneToSend(list, "me", (id) => id === "going").map((x) => x.id)).toEqual(["early", "late"]);
     expect(undoneToSend(list, "them", () => false).map((x) => x.id)).toEqual(["theirs"]);
     expect(undoneToSend(list, "nobody", () => false)).toEqual([]);
+  });
+});
+
+describe("game-sync owed after an undone workout's delete", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const u = (id, uid = "me", at = 0) => ({ uid, id, at });
+
+  test("a landed delete owes a game-sync for its member, until one that started after it succeeds", () => {
+    const landed = undoneDeleted([u("a"), u("b", "them")], "a", 100);
+    expect(landed[0]).toEqual({ ...u("a"), deletedAt: 100, syncOwed: true });
+    expect(undoneSyncOwed(landed, "me")).toBe(true);
+    expect(undoneSyncOwed(landed, "them")).toBe(false);
+    // A game-sync that started before the delete landed may have missed it.
+    expect(undoneSyncOwed(undoneSynced(landed, "me", 99), "me")).toBe(true);
+    // Another member's game-sync covers nothing of this member's.
+    expect(undoneSyncOwed(undoneSynced(landed, "them", 200), "me")).toBe(true);
+    const synced = undoneSynced(landed, "me", 100);
+    expect(undoneSyncOwed(synced, "me")).toBe(false);
+    expect(synced[0]).toEqual({ ...u("a"), deletedAt: 100, syncOwed: false });
+  });
+
+  test("one game-sync covers every delete of the member's that had landed, not one that lands later", () => {
+    let list = undoneDeleted(undoneDeleted([u("a"), u("b")], "a", 10), "b", 30);
+    list = undoneSynced(list, "me", 20);
+    expect(list.map((x) => x.syncOwed)).toEqual([false, true]);
+  });
+
+  test("a delete not yet landed owes nothing yet", () => {
+    expect(undoneSyncOwed([u("a")], "me")).toBe(false);
+  });
+
+  test("a record that still owes a game-sync is kept past its 2 days, up to 30 days from the Undo", () => {
+    const owed = undoneDeleted([u("a", "me", 0)], "a", DAY);
+    expect(undoneKept(owed, DAY + UNDONE_KEPT_MS + 1)).toEqual(owed);
+    expect(undoneKept(owed, UNDONE_EXPIRES_MS - 1)).toEqual(owed);
+    expect(undoneKept(owed, UNDONE_EXPIRES_MS)).toEqual([]);
+    // Once synced it goes 2 days after the delete landed, as before.
+    const synced = undoneSynced(owed, "me", DAY);
+    expect(undoneKept(synced, DAY + UNDONE_KEPT_MS - 1)).toEqual(synced);
+    expect(undoneKept(synced, DAY + UNDONE_KEPT_MS)).toEqual([]);
+  });
+
+  test("a delete landing late still keeps its 2 days past the 30, owed or not", () => {
+    const late = undoneDeleted([u("a", "me", 0)], "a", UNDONE_EXPIRES_MS - 10);
+    expect(undoneKept(late, UNDONE_EXPIRES_MS + 1)).toEqual(late);
+    expect(undoneKept(late, UNDONE_EXPIRES_MS - 10 + UNDONE_KEPT_MS)).toEqual([]);
   });
 });

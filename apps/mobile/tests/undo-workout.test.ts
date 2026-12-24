@@ -20,7 +20,11 @@ describe("workout Undo", () => {
     expect(write).toMatch(/retry: workoutWriteRetry\.retry,/);
     expect(src("lib/query.tsx")).toMatch(/registerUndoWorkoutMutations\(queryClient\)/);
     // Sent again from the phone's undone list wherever held finishes are (tests/undo-workout-queue.test.ts).
-    expect(src("lib/query.tsx")).toMatch(/await heldWorkouts\.resend\(queryClient, FINISH_KEY, signedIn\);\n\s+await heldWorkouts\.resendUndone\(queryClient, REMOVE_KEY, signedIn\);/);
+    expect(src("lib/query.tsx")).toMatch(/await heldWorkouts\.resend\(queryClient, FINISH_KEY, signedIn\);\n\s+await heldWorkouts\.resendUndone\(queryClient, REMOVE_KEY, signedIn\);\n\s+await heldWorkouts\.resyncOwed\(signedIn, resyncUndone\);/);
+    // The owed game-sync after a landed delete is the app's own, with the delete's own pieces.
+    expect(src("lib/query.tsx")).toMatch(/const resyncUndone = resyncAfterUndo\(queryClient\);/);
+    expect(undo).toMatch(/return undoGameSync\(undoWorkoutDeps\(client\)\);/);
+    expect(undo).toMatch(/client\.setMutationDefaults\(REMOVE, undoWorkoutDefaults\(undoWorkoutDeps\(client\)\)\);/);
   });
 
   test("leaves Today, Train and Train history at once, and refreshes them as the finish does (tests/undo-workout-cache.test.ts)", () => {

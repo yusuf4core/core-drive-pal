@@ -12,9 +12,9 @@ import { useMutation, type QueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { AccessibilityInfo } from "react-native";
 import { useAuth } from "@/lib/auth";
-import { heldWorkouts } from "@/lib/held-workouts";
+import { heldWorkouts, type HeldFinish } from "@/lib/held-workouts";
 import { refreshAfterRemove, removeFromWorkoutCaches } from "@/lib/undo-workout-cache";
-import { REMOVE_KEY, undoWorkoutDefaults, type RemoveVars } from "@/lib/undo-workout-write";
+import { REMOVE_KEY, undoGameSync, undoWorkoutDefaults, type RemoveVars, type UndoWorkoutDeps } from "@/lib/undo-workout-write";
 import { db } from "@/lib/supabase";
 import { useToast } from "@/ui";
 import { refreshTodayProgress } from "./fuel";
@@ -36,20 +36,26 @@ const PLAIN: LoggedWorkout = { feedback: false, shared: false, imported: false, 
  * again from the phone's undone list on launch, on coming back to the app and on reconnect (lib/query.tsx).
  */
 export function registerUndoWorkoutMutations(client: QueryClient) {
-  client.setMutationDefaults(
-    REMOVE,
-    undoWorkoutDefaults({
-      outbox: heldWorkouts,
-      signedIn,
-      // game-sync apart from the queued write, as the finish does, so a failing one never holds later workout writes.
-      remove: (id) => deleteWorkout(db, id, { sync: false }),
-      sync: () => syncGame(db),
-      hide: (uid, id) => removeFromWorkoutCaches(client, uid, id),
-      refresh: (uid) => Promise.allSettled([refreshAfterRemove(client, uid), client.invalidateQueries({ queryKey: queryKeys.gameState(uid) })]).then(() => refreshTodayProgress(client, uid)),
-      // In the defaults, not the call, so it runs after the sheet has gone. The workout is back on the next read.
-      onRefused: (words) => reportFailure?.(words),
-    }),
-  );
+  client.setMutationDefaults(REMOVE, undoWorkoutDefaults(undoWorkoutDeps(client)));
+}
+
+/** game-sync still owed after an undone workout's delete landed: run on launch, return to the app and reconnect. */
+export function resyncAfterUndo(client: QueryClient) {
+  return undoGameSync(undoWorkoutDeps(client));
+}
+
+function undoWorkoutDeps(client: QueryClient): UndoWorkoutDeps<HeldFinish> {
+  return {
+    outbox: heldWorkouts,
+    signedIn,
+    // game-sync apart from the queued write, as the finish does, so a failing one never holds later workout writes.
+    remove: (id) => deleteWorkout(db, id, { sync: false }),
+    sync: () => syncGame(db),
+    hide: (uid, id) => removeFromWorkoutCaches(client, uid, id),
+    refresh: (uid) => Promise.allSettled([refreshAfterRemove(client, uid), client.invalidateQueries({ queryKey: queryKeys.gameState(uid) })]).then(() => refreshTodayProgress(client, uid)),
+    // In the defaults, not the call, so it runs after the sheet has gone. The workout is back on the next read.
+    onRefused: (words) => reportFailure?.(words),
+  };
 }
 
 /**

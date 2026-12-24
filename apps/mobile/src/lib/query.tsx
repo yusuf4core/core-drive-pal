@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import { Alert, AppState, Platform } from "react-native";
 import { registerFuelMutations } from "@/data/fuel";
 import { FINISH_KEY, registerTrainMutations, signedIn } from "@/data/train";
-import { registerUndoWorkoutMutations } from "@/data/undo-workout";
+import { registerUndoWorkoutMutations, resyncAfterUndo } from "@/data/undo-workout";
 import { heldWorkouts } from "@/lib/held-workouts";
 import { REMOVE_KEY } from "@/lib/undo-workout-write";
 import { t } from "@/lib/i18n";
@@ -37,11 +37,14 @@ registerTrainMutations(
 /**
  * Queues again the finished workouts the server has not confirmed, for the member signed in. Another member's stay on
  * the phone untouched. While the session cannot be read, it reads again on the growing wait first. Then the same for
- * the deletes of workouts the member undid, so an undone workout never comes back.
+ * the deletes of workouts the member undid, so an undone workout never comes back, and any game-sync still owed after
+ * one landed, so the game rows never keep counting it.
  */
+const resyncUndone = resyncAfterUndo(queryClient);
 async function resendHeldWorkouts() {
   await heldWorkouts.resend(queryClient, FINISH_KEY, signedIn);
   await heldWorkouts.resendUndone(queryClient, REMOVE_KEY, signedIn);
+  await heldWorkouts.resyncOwed(signedIn, resyncUndone);
 }
 // At launch, straight away: live saves are queued only after this (afterFirstResend), so a workout restored on the
 // phone never closes a held one on the server first.

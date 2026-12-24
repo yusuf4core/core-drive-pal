@@ -14,7 +14,7 @@ export const REMOVE_KEY = ["train", "remove-logged"] as const;
 /** `failed` is the words for a refused Undo, made when it was tapped, so a write replayed after a restart has them. */
 export type RemoveVars = { uid: string; id: string; failed?: string };
 
-type Deps<V extends { uid: string; entry: WorkoutEntry }> = {
+export type UndoWorkoutDeps<V extends { uid: string; entry: WorkoutEntry }> = {
   outbox: WorkoutOutbox<V>;
   signedIn: () => Promise<SignedInNow>;
   /**
@@ -35,7 +35,29 @@ type Deps<V extends { uid: string; entry: WorkoutEntry }> = {
   retryDelay?: (failures: number) => number;
 };
 
-export function undoWorkoutDefaults<V extends { uid: string; entry: WorkoutEntry }>({ outbox, signedIn, remove, sync, hide, refresh, onRefused, retryDelay = workoutRetryWait }: Deps<V>): MutationOptions<void, Error, RemoveVars> {
+/**
+ * game-sync for a member after an undone workout's delete has landed, outside the workout queue, only for that member
+ * (forItsMember). Once it succeeds, every delete of theirs that had landed when it started owes none (undoneSynced in
+ * core); if it fails, or the app is killed first, the record still owes one and it runs again on launch, on coming back
+ * to the app and on reconnect (resyncOwed), so the game rows never keep counting a deleted workout. Says nothing. The
+ * reads are taken again either way.
+ */
+export function undoGameSync<V extends { uid: string; entry: WorkoutEntry }>({ outbox, signedIn, sync, refresh }: Pick<UndoWorkoutDeps<V>, "outbox" | "signedIn" | "sync" | "refresh">) {
+  const forMember = forItsMember(signedIn, async (_vars: { uid: string }) => sync());
+  return async (uid: string): Promise<void> => {
+    const startedAt = Date.now();
+    try {
+      await forMember({ uid });
+      await outbox.undoneSynced(uid, startedAt);
+    } catch {
+      // Still owed: run again on the next launch, return to the app or reconnect.
+    }
+    await refresh(uid).catch(() => undefined);
+  };
+}
+
+export function undoWorkoutDefaults<V extends { uid: string; entry: WorkoutEntry }>({ outbox, signedIn, remove, sync, hide, refresh, onRefused, retryDelay = workoutRetryWait }: UndoWorkoutDeps<V>): MutationOptions<void, Error, RemoveVars> {
+  const gameSync = undoGameSync({ outbox, signedIn, sync, refresh });
   return {
     // The same queue as the workout writes in data/train.ts, so it never lands before the finish it removes.
     scope: { id: "workout" },
@@ -47,14 +69,10 @@ export function undoWorkoutDefaults<V extends { uid: string; entry: WorkoutEntry
       await hide(uid, id);
       await remembered;
     },
-    // Landed: game-sync then runs outside the queue, so later workout writes never wait for it. If it fails, the
-    // game rows catch up at the next game-sync (any later finish, food or water write replays the whole log), and
-    // the reads are taken again here either way.
+    // Landed: game-sync is owed (undoneDeleted marks it) and runs outside the queue, so later workout writes never
+    // wait for it. If it fails it runs again (undoGameSync), and the reads are taken again either way.
     onSuccess: (_d, { uid, id }: RemoveVars) => {
-      void outbox.undoneDeleted(id);
-      void sync()
-        .catch(() => null)
-        .then(() => refresh(uid));
+      void outbox.undoneDeleted(id).then(() => gameSync(uid));
     },
     // Only a refusal for good is said (and the workout comes back on the next read). Held for another member: kept,
     // and sent when its own member is signed in again.

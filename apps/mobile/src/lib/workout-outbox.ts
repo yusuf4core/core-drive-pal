@@ -9,7 +9,7 @@
 import type { MutationKey, QueryClient } from "@tanstack/react-query";
 import { afterFailure, HeldForAnotherMember, holdIn, isRefusal, REFUSED_TRIES, RefusedTry, releaseFrom, retryWorkoutWrite, sendFor, SessionUnreadable, toResend, workoutRetryWait, type Held, type SignedInNow } from "@4core/core/workout-outbox";
 import type { WorkoutEntry } from "@4core/core/programmes";
-import { forgetUndone, undoIn, undoneDeleted, undoneKept, undoneToSend, type Undone } from "@4core/core/workout-undo";
+import { forgetUndone, undoIn, undoneDeleted, undoneKept, undoneSynced, undoneSyncOwed, undoneToSend, type Undone } from "@4core/core/workout-undo";
 import { finishOnItsWay, showFinishedInCache } from "./history-refresh";
 
 export type KeyValueStore = { getItem(key: string): Promise<string | null>; setItem(key: string, value: string): Promise<void>; removeItem(key: string): Promise<void> };
@@ -137,6 +137,8 @@ export function workoutOutbox<V extends FinishVars>(store: KeyValueStore, key: s
   const firstResent = new Promise<void>((done) => (firstResend = done));
   // One read of who is signed in at a time, shared by every resend that asks while it waits.
   let reading: Promise<string | null> | null = null;
+  // The game-sync owed after an undone workout's delete, while one runs (resyncOwed): one at a time.
+  let resyncing: Promise<void> | null = null;
   const memberWhenReadable = (who: () => Promise<SignedInNow>, sleep: (ms: number) => Promise<void>) =>
     (reading ??= (async () => {
       for (let tries = 0; ; tries += 1) {
@@ -310,6 +312,25 @@ export function workoutOutbox<V extends FinishVars>(store: KeyValueStore, key: s
       const due = undoneToSend(undone.get(), uid, deleteOnItsWay(client, mutationKey));
       for (const u of due) void client.getMutationCache().build(client, { mutationKey }).execute({ uid: u.uid, id: u.id }).catch(() => undefined);
       return due.length;
+    },
+    /** A game-sync for this member, started at `startedAt`, succeeded: deletes that had landed by then owe none. */
+    undoneSynced: (uid: string, startedAt: number) => undone.update((l) => undoneKept(undoneSynced(l, uid, startedAt), Date.now())),
+    /**
+     * Runs `run` (game-sync for the member, lib/undo-workout-write.ts) when the member signed in still owes one after an
+     * undone workout's delete landed: on launch, on coming back to the app and on reconnect, until one succeeds. Never
+     * in the workout queue and never a delete again; one at a time. Like resend: only for the member signed in, and
+     * while who is signed in cannot be read, it reads again on the growing wait first.
+     */
+    async resyncOwed(who: () => Promise<SignedInNow>, run: (uid: string) => Promise<unknown>, sleep: (ms: number) => Promise<void> = wait): Promise<boolean> {
+      const uid = await memberWhenReadable(who, sleep);
+      await undone.load();
+      if (!uid || resyncing || !undoneSyncOwed(undone.get(), uid)) return false;
+      resyncing = run(uid)
+        .then(() => undefined, () => undefined)
+        .finally(() => {
+          resyncing = null;
+        });
+      return true;
     },
   };
 }

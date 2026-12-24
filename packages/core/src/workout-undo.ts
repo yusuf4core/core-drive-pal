@@ -72,10 +72,13 @@ function isWithId(x: unknown): x is WithId {
  * - its finish is never sent again, and one still queued or restored with the saved cache does nothing;
  * - its delete is sent until the server has it, for its own member only, and sent again on launch, on coming back to
  *   the app and on reconnect, even when the app was killed before the delete was saved with the cache.
+ * `syncOwed`: the delete has landed but no game-sync for the member has run since, so the server's game rows (XP,
+ *   streak, cores, league points) may still count the workout. game-sync is run again for it (launch, reconnect,
+ *   coming back to the app) until one succeeds, outside the workout queue.
  * `deletedAt`: when the server confirmed the delete. The record is then kept for UNDONE_KEPT_MS, longer than the
  * saved cache's one day, so a finish restored with an older saved cache still finds it and does nothing.
  */
-export type Undone = { uid: string; id: string; at: number; deletedAt?: number };
+export type Undone = { uid: string; id: string; at: number; deletedAt?: number; syncOwed?: boolean };
 
 /** How long an undone workout is remembered once its delete has landed. */
 export const UNDONE_KEPT_MS = 2 * 24 * 60 * 60 * 1000;
@@ -92,9 +95,22 @@ export function undoIn(list: readonly Undone[], item: Undone): Undone[] {
   return list.some((u) => u.id === item.id) ? [...list] : [...list, item];
 }
 
-/** The server has the delete. */
+/** The server has the delete: game-sync is owed for it until one runs for the member. */
 export function undoneDeleted(list: readonly Undone[], id: string, now: number): Undone[] {
-  return list.map((u) => (u.id === id && u.deletedAt === undefined ? { ...u, deletedAt: now } : u));
+  return list.map((u) => (u.id === id && u.deletedAt === undefined ? { ...u, deletedAt: now, syncOwed: true } : u));
+}
+
+/**
+ * A game-sync for this member, started at `startedAt`, has succeeded. game-sync replays the whole log, so it covers
+ * every delete of theirs that had landed when it started; one that landed later still owes its own.
+ */
+export function undoneSynced(list: readonly Undone[], uid: string, startedAt: number): Undone[] {
+  return list.map((u) => (u.uid === uid && u.syncOwed && u.deletedAt !== undefined && u.deletedAt <= startedAt ? { ...u, syncOwed: false } : u));
+}
+
+/** Whether this member still owes a game-sync for a delete that has landed. */
+export function undoneSyncOwed(list: readonly Undone[], uid: string): boolean {
+  return list.some((u) => u.uid === uid && u.syncOwed === true && u.deletedAt !== undefined);
 }
 
 /** The database refused the delete for good: the workout stays, so it is no longer undone. */
@@ -102,9 +118,16 @@ export function forgetUndone(list: readonly Undone[], id: string): Undone[] {
   return list.filter((u) => u.id !== id);
 }
 
-/** Records still needed: a delete not yet confirmed for UNDONE_EXPIRES_MS from the Undo, a confirmed one for UNDONE_KEPT_MS. */
+/**
+ * Records still needed: a delete not yet confirmed, or a game-sync still owed, for UNDONE_EXPIRES_MS from the Undo; a
+ * confirmed delete for UNDONE_KEPT_MS from when it landed.
+ */
 export function undoneKept(list: readonly Undone[], now: number): Undone[] {
-  return list.filter((u) => (u.deletedAt === undefined ? now - u.at < UNDONE_EXPIRES_MS : now - u.deletedAt < UNDONE_KEPT_MS));
+  return list.filter((u) => {
+    const withinLimit = now - u.at < UNDONE_EXPIRES_MS;
+    if (u.deletedAt === undefined) return withinLimit;
+    return now - u.deletedAt < UNDONE_KEPT_MS || (u.syncOwed === true && withinLimit);
+  });
 }
 
 /** The deletes to send again for this member, oldest first, leaving out confirmed ones and any already on its way. */
