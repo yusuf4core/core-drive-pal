@@ -220,6 +220,13 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 04:14 UTC: Follow-ups 13 started (branch `claude/follow-ups-13`, the builder of #165).** Small, on main, no
+  onboarding file: a failed water save takes back the count it showed (sheet, Today, Fuel, Getting started), with
+  the same path checked for food and quick add; no “Resting 00:00” on the lift after a walk; a walk's heading true
+  for two or more rounds, and whether “No rest” shows under a block of minutes; the finish screen's Sets tile
+  consistent about “of 15” (wording only); “Start one” to 44 pt without taking the card's taps; and two gaps in
+  main's Pressable guard from #166's re-stamp (tests only). Left for the owner: the celebration's Continue
+  position, the Metrics empty screen's button on an iPhone, the Rest alerts sheet timing, Done saving the stepper.
 - **24 Dec 04:14 UTC: #165 Follow-ups 12 merged (main `0aeeeb2`, 04:13 UTC).**
   - “UX re-stamp: PASS at 74622cb” (8020125905), on screen as an adult and a 16 year old: “+ Add another” under a
     walk (spoken “Add another Brisk walk”; a tap adds “Round 2: 20 min”; one line at the largest text, light and
@@ -3741,6 +3748,7 @@ they stood are in this branch’s history at commit `25eb23f`.
 | Screens read as their parts for VoiceOver (small, on main) | builder | [#155](https://github.com/yusuf4core/core-drive-pal/pull/155) `claude/accessibility-tree` | MERGED 23 Dec 23:55 UTC (`7bfbc8a`). |
 | Accessibility follow-ups 1 (small, on main) | builder | [#160](https://github.com/yusuf4core/core-drive-pal/pull/160) `claude/accessibility-follow-ups-1` | **MERGED** `76f9461` (24 Dec 02:00 UTC). |
 | P2 Component tests (for the owner: adds dev packages) | builder | [#161](https://github.com/yusuf4core/core-drive-pal/pull/161) `claude/component-tests` | **Ready for the owner** at `112166e`: joined with main after #166, code confirmation PASS, CI green (24 Dec 04:10 UTC). |
+| Follow-ups 13 (small, on main) | builder | `claude/follow-ups-13` | Started 24 Dec 04:14 UTC. |
 | Test gaps 1 (tests only, on main) | builder | [#166](https://github.com/yusuf4core/core-drive-pal/pull/166) `claude/test-gaps-1` | **MERGED** `476dcd4` (24 Dec 04:00 UTC). |
 | Follow-ups 12 (small, on main) | builder | [#165](https://github.com/yusuf4core/core-drive-pal/pull/165) `claude/follow-ups-12` | **MERGED** `0aeeeb2` (24 Dec 04:13 UTC). |
 | Accessibility follow-ups 2 (small, on main) | builder | [#163](https://github.com/yusuf4core/core-drive-pal/pull/163) `claude/accessibility-follow-ups-2` | **MERGED** `1463c36` (24 Dec 03:17 UTC). |
