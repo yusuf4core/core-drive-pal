@@ -88,6 +88,16 @@ export function projectNameProblem(name: string | undefined): string | null {
 }
 
 /**
+ * Why a step that changes the test project's database (bootstrap, match-grants) must not run, or null when it may: the
+ * Management API must name the project 4core-test just before the write, and it must not be the live project.
+ */
+export function writeStepProblem(projectName: string | undefined, ref: string | undefined, live: Record<string, string>): string | null {
+  if (!ref) return "No project ref. Refusing.";
+  if (ref === liveRefOf(live)) return "That is the live project. Nothing is ever written to live from here. Refusing.";
+  return projectNameProblem(projectName);
+}
+
+/**
  * The environment a test project child process runs with: the shell's, minus every name in the live .env and every
  * name that could point at the live project, plus the test project's settings.
  */
