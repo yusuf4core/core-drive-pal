@@ -259,12 +259,6 @@ export function registerFuelMutations(client: QueryClient) {
   client.setMutationDefaults(K.addWater, {
     mutationFn: ({ row }: WaterVars) => addWater(db, row.logged_on, row.amount_ml, { id: row.id }),
     ...shown.addWater,
-    onMutate: async (vars: WaterVars) => {
-      const ctx = await shown.addWater.onMutate(vars);
-      // Getting started's first glass goes at once, so it cannot be tapped for a second glass while this one saves.
-      client.setQueryData<{ waterLogged: boolean }>(["getting-started", vars.uid], (old) => (old ? { ...old, waterLogged: true } : old));
-      return ctx;
-    },
     onSettled: (_d, _e, { uid }: WaterVars) => settle(uid),
   });
   client.setMutationDefaults(K.deleteWater, {
@@ -347,6 +341,9 @@ export function useFuelActions() {
       crumbSave("water");
       const now = new Date().toISOString();
       const row: WaterRow = { id: randomUUID(), user_id: uid, logged_on: localDateKey(), logged_at: now, amount_ml: Math.round(ml), created_at: now, updated_at: now };
+      // Getting started's first glass goes at once, so it cannot be tapped for a second glass while this one saves.
+      // A failed save is put right by the refetch after it (afterWrite).
+      queryClient.setQueryData<{ waterLogged: boolean }>(["getting-started", uid], (old) => (old ? { ...old, waterLogged: true } : old));
       saveOrSay(addWaterM.mutateAsync, { uid, row }, () => toast(waterNotAdded(), "error"));
       void track("log_water");
       haptic.tap();
