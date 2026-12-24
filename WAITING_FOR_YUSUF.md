@@ -38,7 +38,10 @@ Each flag and what it still needs before it goes on: section 6 and
    production builds and off in development builds (the lead read only the names of the settings in each Expo
    environment, not their values). So reports sent from any preview build before the fix may hold tapped text and
    request addresses.
-   - **What to do:** Sentry > the 4Core project > Issues > select all > Delete.
+   - **What to do:** in Sentry, open the 4Core project’s Issues list. Clear the search box and set the time range to
+     the longest offered, so every issue shows, resolved ones too. Tick the box that selects every issue, then use the
+     option that selects all issues matching the search, not only this page. Choose Delete (it may sit under a “…”
+     menu). If Delete is not offered, or you are unsure, stop and tell the lead.
    - **The lead recommends deleting.** It cannot be undone, and it loses nothing the team needs: no crash is being
      investigated.
    - If you delete: those reports are gone at once. If you leave them: they stay until Sentry’s own time limit ends
