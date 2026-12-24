@@ -37,6 +37,7 @@ export const HOSTED_SUITES: Record<string, string> = {
   "social-sign-in": "packages/api/tests/social-sign-in.ts",
   "delete-account": "packages/api/tests/delete-account.ts",
   push: "packages/api/tests/push-send.ts",
+  "coach-push": "packages/api/tests/coach-push.ts",
   "sim-user": "packages/api/scripts/sim-user.ts",
   "sim-engine": "packages/api/scripts/sim-engine-members.ts",
 };
