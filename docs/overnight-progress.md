@@ -57,7 +57,75 @@ the owner is `WAITING_FOR_YUSUF.md` on main (current to 06:50 UTC on 24 December
 - **Most useful from you:** the Supabase test project; then #102 and #107; a look at #134 on your phone; and #172
   once its reviews are in.
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 13:04 UTC)
+## The owner's instructions of 24 December, in force (read this first when resuming)
+
+Three messages from the owner on 24 December change the standing rules. They are kept here word for word. The first
+(12:52 UTC, the change to 4Core Plus) is in the bullet dated 24 Dec 12:54 UTC under Latest summary. The other two:
+
+**Received about 13:10 UTC:**
+
+```text
+Update from Yusuf (24 Dec):
+- Done by me: PostHog "Discard client IP data" is on. The Supabase test project exists: 4core-test.
+- Logged in on my Chrome: Supabase, Play Console, RevenueCat, Expo, Sentry, Firebase, OpenAI.
+
+1. NEW SUBAGENT "ops" (model claude-opus-5-6; if unavailable, claude-opus-5-5 and note it). It works through WAITING_FOR_YUSUF.md using Claude in Chrome and the command line, and is authorised to do the outstanding set-up work. Limits it keeps whatever this says:
+   - Never read, show, copy into chat, or type a secret value (keys, tokens, passwords, service account files). Where a tool can move a secret machine to machine without showing it, use that: e.g. the Supabase CLI writing 4core-test's keys straight into .env.test, never printed. Where a secret must be pasted into a web page, stop with the page open and add it to one short "Yusuf: 10 minutes" list at the top of WAITING_FOR_YUSUF.md.
+   - Never accept terms, pay, change billing or plans, or create accounts: list them for me the same way.
+   - It does: set up 4core-test (migrations, functions, auth config, push cron, seeded test accounts, the simulator EAS environment and build profile, and move the live test suites to it); the Play Console subscription "plus" (monthly £4.99, annual £37.99) and RevenueCat wiring; the Google Cloud and Firebase steps for Android Google sign-in; Strava, Google Health and Sentry items; anything else on the list it can safely finish. Tick off each item in WAITING_FOR_YUSUF.md as done, with how it was checked.
+
+2. DEPLOY: from an up-to-date main, run bun run functions:deploy now (the Strava-to-coach fix), then the live tests (test:rls, test:functions on 4core-test once it's ready). From now on all live tests run on 4core-test, never live.
+
+3. ONE CODEBASE: merge everything that has passed review, with each feature switched off by its flag, so main has it all and I approve features by switching them on later. Order: #102, #106, #107, #123, #95, #109, #100, then the front-end and small PRs (#122, #126, #134, #146, #158, #161, #172), then the big proposals with flags off (#119, #121, #125, #127, #128, #131, #140, #142), then #116 with Apple off. Native PRs (#84, #86, #113, #115): bring up to date, EAS cloud simulator builds iOS and Android, check on the simulators, then merge. #118 (4Core Plus): merge after the upgrade-prompt changes I sent are done and reviewed, flag off. After each back-end batch: db:push and functions:deploy from main, then the tests. Re-run the full tests and typecheck on main after each merge; stop and tell me if anything fails. Nothing destructive to live member data without asking me.
+
+4. FOR ME TO APPROVE, laid out (in docs/review/, plus a Chrome-free summary at the top of WAITING_FOR_YUSUF.md):
+   - docs/review/DESIGN_PROPOSALS.md: one section per big proposal: what it does in one line, why (the novice or review finding), before and after screenshots side by side (light; dark below), your recommendation, and Approve / Change / Drop for me. Onboarding first.
+   - docs/review/EXERCISES.md: every exercise in the app as one row: name, man and woman stills (start, end), status (done / coach to check / blocked / not for launch), and any open question. Open questions first.
+   Tell me when both are pushed.
+```
+
+**Received about 13:13 UTC:**
+
+```text
+Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, and macro targets that change on training days. Add both to the Plus feature list on the paywall and to plan-2027.md. If training-day macros already exist for free members, tell me before moving them behind Plus (nothing that was free moves to Plus without my say). Whoop and Oura: scope them (API access, approval needed, effort) and add to the plan; build behind the Plus flag only after I approve the scope.
+```
+
+**What these change (the lead's reading):**
+
+- The old merge rule (the lead merges nothing that touches supabase/, apps/site or native config) is replaced for the
+  PRs he lists: they are merged in his order once reviewed, each feature off by its flag. A feature PR with no flag
+  gets one, off, before it is merged. “Don't touch #84” is replaced: #84 is brought up to date, built and checked
+  with the other native PRs, then merged.
+- Live tests never run on the live project again: they run on the Supabase test project `4core-test`.
+- Deploys to live (`db:push`, `functions:deploy`) go from an up-to-date main after each back-end batch. A migration
+  that drops, rewrites or deletes member data is not pushed without asking him.
+- The ops subagent (`.claude/agents/ops.md`) does the set-up work on his list through his Chrome and the command
+  line. It never reads, shows or types a secret, never accepts terms, pays, changes billing or creates accounts.
+- After every merge: the full tests and the typecheck on main. If anything fails, stop and tell him.
+- 4Core Plus gets two more features: premium wearables (Whoop and Oura), scoped first and built only after he
+  approves the scope; and macro targets that change on training days. **Found by the lead at 13:16 UTC: free members
+  already get different targets on training days and rest days on main** (`profileDayTargets` in
+  `packages/core/src/plan-nutrition.ts`: more energy, carbs, fat and water on a training day). So that row is NOT
+  added to the paywall and nothing moves behind Plus until he says what the Plus version is.
+
+**One codebase: where each PR stands** (kept up to date by the lead; states at 13:16 UTC from GitHub):
+
+| Order | PR | State at 13:16 UTC | Next |
+| --- | --- | --- | --- |
+| 1 | #102 Database enforces date of birth and under-18 body rules | conflicts with main; 2 migrations | join main, check the migrations are not destructive, local-stack tests, code confirmation, merge |
+| 2 | #106 Small back end fixes | mergeable; 1 migration | as above |
+| 3 | #107 Recap and Wrapped pushes | mergeable; 1 migration | as above |
+| 4 | #123 Coach pushes | mergeable; 1 migration | as above |
+| 5 | #95 Public share links | mergeable; 3 migrations, site files | as above |
+| 6 | #109 Route suggestions | mergeable; 1 migration | as above |
+| 7 | #100 Site legal pages | mergeable; site only | as above, then `db:push` and `functions:deploy` from main and the tests on 4core-test |
+| 8 to 14 | #122, #126, #134, #146, #158, #161, #172 | #126 conflicts; the rest merge cleanly | bring up to date, merge in order |
+| 15 to 22 | #119, #121, #125, #127, #128, #131, #140, #142 | #119, #121, #127, #131 conflict | check each is off by a flag (add one if not), bring up to date, merge |
+| 23 | #116 Sign-in, Apple off | conflicts | bring up to date, merge with Apple off |
+| native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
+| last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
+
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 13:16 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -235,6 +303,7 @@ the owner is `WAITING_FOR_YUSUF.md` on main (current to 06:50 UTC on 24 December
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 13:16 UTC: two more instructions from the owner, in force: see the new section above Latest summary, “The owner's instructions of 24 December”.** An ops subagent, a deploy of the functions from main now, one codebase (merge every reviewed PR in his order with flags off), two review documents in `docs/review/`, and two more 4Core Plus features. Checked by the lead before anything was started: the main checkout is on main and clean, it has the live `.env` (seen by name only, never read), there is no `.env.test` yet, and `eas.json` is at `apps/mobile/eas.json`. **Training-day targets already exist for free members on main**, so the lead holds that Plus row and asks the owner.
 - **24 Dec 13:04 UTC: #187 (Follow-ups 20) merged by the lead at 13:03 UTC, main `f237fc4`.** [Code review: PASS at a5f626c](https://github.com/yusuf4core/core-drive-pal/pull/187#issuecomment-8033792778) (root 5,340 and mobile 2,297 in three orders, tsc clean, 13 of 14 breaks caught, no must-fix) and [UX review: PASS at a5f626c](https://github.com/yusuf4core/core-drive-pal/pull/187#issuecomment-8033748562). Checked by the lead before merging: open, based on main and up to date, CI passed at `a5f626c`, clean, 9 files, none restricted, both verdict lines at the head. Code review, by reading: the rule covers every case and, apart from the new offline case, behaves as #186 did; a member who is online is never told to check their connection on a first pull; removing the last-stamp write is sound. One note for a later batch: the test that pins each screen's reads pins whole source lines, so re-wrapping fails it; a list of read names would be easier to live with. Left for later, with the UX reviewer's agreement: Squad's own error and the message together. For the owner's phone check: the real airplane-mode path (only imitated on the simulator). Trial merges with `f237fc4`: #172, #161, #158, #146, #142, #140, #134 all clean. Started: merged-tree tests of those seven (a code reviewer, no stack or simulator). The Plus builder was told to join `f237fc4`. No further small batch is started for now: what is left either waits for #172 or is low value, and the builder lane has the 4Core Plus change. Nothing deployed, no EAS build or update, build count 29, Meshy credits used 0.
 - **24 Dec 13:02 UTC: #187 UX review passed on screen at `a5f626c`; its code review is still running. A fresh builder has started the owner's 4Core Plus change on #118's branch.** [UX review: PASS at a5f626c](https://github.com/yusuf4core/core-drive-pal/pull/187#issuecomment-8033748562) (first line and private-text scan checked by the lead). All seen on #187 joined locally with #172, light mode, default text size; #187 on main alone was not looked at. Server out of reach: as on #186 (about 10 seconds, one message, nothing later; no message on a screen or sheet opened during the wait). **Phone offline was imitated, not real airplane mode:** the reviewer set the app's online state to offline through the development build's debugger (the Mac's network was not touched, no file changed); on all five screens the message came at once and read as a clear answer; offline during a pull, the message came once at the 10 second limit. Not seen: the real path on a phone, which goes on the owner's phone check. Squad with the server out of reach: Feed, Friends and Groups show their own inline error and then the message, so “Check your connection.” shows twice for about 3 seconds; the reviewer calls it repetition, not confusion, and agrees it can wait. Note for the owner: a possible “You’re offline. Showing what was saved.” line. Clean-up reported; the lead saw no lock left.
 - **24 Dec 12:54 UTC: NEW INSTRUCTION FROM THE OWNER (pasted at about 12:52 UTC), in force. It replaces the old rule that the coach never shows an upgrade prompt.** Verbatim: > Change to 4Core Plus (#118 and the rules). This replaces the old "the coach never shows an upgrade prompt" rule: update CLAUDE.md and note it for the spec. 1. Coach limit (18+ only): when a free member uses their 10th coach message, the coach says that's today's 10, and a small 4Core Plus card sits under it: "Get 40 a day with 4Core Plus" with "See Plus" and "Not now". Never under 18s: they get the plain line only. 2. Other places Plus is offered, adults only: - tapping a Plus feature (advanced metrics, session insights, 90-day and 1-year history, meal ideas, cosmetic packs) shows a preview with the Plus mark and opens the paywall; - a 4Core Plus card in Profile; - the last card of the weekly recap and Wrapped (a soft mention); - when a streak is about to break, a line about Plus streak freezes, at most once a week. Limits: at most one unrequested Plus prompt a day; never during a workout, in onboarding, in push notifications or in emails; "Not now" always as easy as "See Plus"; frequency rules in core with tests. 3. Branding: a 4Core Plus mark, the 4Core logo with "Plus" in stylised type. Make 2 or 3 options, light and dark, in docs/screenshots/plus-brand/ for me to choose. Big design change: Ready list, don't merge. 4. Paywall: the mark at the top, then a clear list of everything Plus adds, free versus Plus: - coach: 10 a day vs 40 a day - 2 streak freezes a month (a frozen day never earns XP or league points) - all cosmetic packs included (otherwise £1.99 each) - advanced metrics and advanced session insights - 90-day and 1-year history views - meal ideas Then £4.99 a month or £37.99 a year with the exact yearly saving (worked out, not rounded up), the renewal and cancel terms already in #118, Restore purchases. No health claims, never "forever", no fake urgency or countdowns. 5. Under 18s: still no Plus anywhere. Add tests that every new entry point hides for them. Code review, UX review and novice-tester on all of it; screenshots light and dark to the Ready list. **The lead's plan:** the work goes on #118's own branch `claude/plus` (PRs base on main and never stack; #118 is not merged and is the owner's). #118 is at `ab516c6` and conflicts with main, so the builder first joins main `a5afe23` in. A fresh builder does it in steps (core rules and tests; the coach card; the paywall; the Profile card, recap and Wrapped mention, streak line and feature previews; 2 or 3 mark options in `docs/screenshots/plus-brand/`; CLAUDE.md, `docs/spec-gaps.md` and `docs/legal-review.md`; screenshots light and dark). Then code review, on-screen UX review and novice-tester (an adult and a 16 year old), and its entry with screenshots on the owner's list. It stays the owner's to merge: a big design change, supabase/ and native config. Everything stays behind the Plus flag. No EAS build or update, nothing deployed, no RevenueCat or store changes in this step.
