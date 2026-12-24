@@ -91,7 +91,7 @@ export default function ProfileSettingsScreen() {
     }
   };
 
-  const usernameHint = check.state === "checking" ? "Checking." : check.state === "available" ? "Available." : tx("screens:settings.profile.lettersNumbersAndUnderscores3");
+  const usernameHint = check.state === "checking" ? tx("screens:squadCoachAccess.checking") : check.state === "available" ? tx("screens:squadCoachAccess.available") : tx("screens:settings.profile.lettersNumbersAndUnderscores3");
   const usernameError = check.state === "unavailable" ? check.reason : check.state === "failed" ? tx("screens:settings.profile.couldNotCheckThatTry") : null;
 
   // First name, then username. Return on the username closes the keyboard; the bio takes new lines.

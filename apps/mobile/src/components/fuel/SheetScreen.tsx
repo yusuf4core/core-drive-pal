@@ -2,11 +2,11 @@ import { t } from "@/lib/i18n";
 import { fitSheetDetents } from "@4core/core/display";
 import { router, useNavigation } from "expo-router";
 import { X } from "lucide-react-native";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode, type RefObject } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { onNearEnd } from "@/lib/paging";
-import { IconButton, KeyboardScroll, NumberPadToolbar, space, Text, useColours, useFooterInForm } from "@/ui";
+import { IconButton, KeyboardScroll, NumberPadToolbar, space, Text, useColours, useFooterInForm, type KeyboardScrollRef } from "@/ui";
 
 type Props = {
   title: string;
@@ -20,6 +20,8 @@ type Props = {
   fit?: boolean;
   /** Fields with a number pad, which has no Return key: previous, next and Done above it. */
   numberPad?: boolean;
+  /** The scrolling content, for a sheet that must bring something into view (a refusal that appears after Save). */
+  scrollRef?: RefObject<KeyboardScrollRef | null>;
 };
 
 /**
@@ -57,7 +59,7 @@ function useFitSheet(on: boolean, bottomInset: number) {
  * While the keyboard is up, and at accessibility text sizes, the footer joins the end of the content, so it never sits
  * over a field or takes the sheet from it.
  */
-export function SheetScreen({ title, subtitle, children, footer, scroll = true, onScrollNearEnd, fit = false, numberPad = false }: Props) {
+export function SheetScreen({ title, subtitle, children, footer, scroll = true, onScrollNearEnd, fit = false, numberPad = false, scrollRef }: Props) {
   const c = useColours();
   const insets = useSafeAreaInsets();
   const inline = useFooterInForm();
@@ -77,7 +79,7 @@ export function SheetScreen({ title, subtitle, children, footer, scroll = true, 
         // react-native-screens stretches a form sheet's scroll view over the whole sheet when it finds one in
         // its own layout path, which covers the title row. Inside its own view it keeps the space flex gives it.
         <View collapsable={false} style={{ flex: 1 }}>
-          <KeyboardScroll contentContainerStyle={body} style={{ flex: 1 }} onScroll={onScrollNearEnd ? onNearEnd(onScrollNearEnd) : undefined} scrollEventThrottle={onScrollNearEnd ? 200 : undefined} onContentSizeChange={fit ? (_w, h) => measure.content(h) : undefined}>
+          <KeyboardScroll ref={scrollRef} contentContainerStyle={body} style={{ flex: 1 }} onScroll={onScrollNearEnd ? onNearEnd(onScrollNearEnd) : undefined} scrollEventThrottle={onScrollNearEnd ? 200 : undefined} onContentSizeChange={fit ? (_w, h) => measure.content(h) : undefined}>
             {children}
             {footer && inline ? <View style={{ paddingTop: space.md, gap: space.sm }}>{footer}</View> : null}
           </KeyboardScroll>
@@ -95,10 +97,10 @@ export function SheetScreen({ title, subtitle, children, footer, scroll = true, 
  * A small heading inside a sheet or card. Sentence case, as written: capitals read as shouting and are harder to
  * read at large text sizes. Marked as a heading, so VoiceOver can jump between sections.
  */
-export function SectionLabel({ children, right }: { children: string; right?: ReactNode }) {
+export function SectionLabel({ children, right, spoken }: { children: string; right?: ReactNode; /** The heading's spoken name, where the words alone repeat (one a card). */ spoken?: string }) {
   return (
     <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: space.md, rowGap: space.xs }}>
-      <Text variant="section" tone="muted" accessibilityRole="header">{children}</Text>
+      <Text variant="section" tone="muted" accessibilityRole="header" accessibilityLabel={spoken}>{children}</Text>
       {right ? <View style={{ flexShrink: 1 }}>{right}</View> : null}
     </View>
   );

@@ -2,12 +2,12 @@
 // send time. Turning one on is the moment to ask the phone for permission (askForPush, after a one-line primer).
 // Under 18s see social and messaging switches off until they turn one on themselves, and never see news and offers.
 import { t as tx } from "@/lib/i18n";
-import { NOTIFICATION_TYPES, type NotificationType } from "@4core/core/preferences";
+import { accountHasSwitch, NOTIFICATION_TYPES, type NotificationType } from "@4core/core/preferences";
 import { chooseSwitch, switchOn } from "@4core/core/push";
 import { router } from "expo-router";
 import { useProfile } from "@/data/queries";
 import { haptic } from "@/lib/haptics";
-import { setPrefs, usePrefs } from "@/lib/prefs";
+import { setPrefs, useAccountColumns, usePrefs } from "@/lib/prefs";
 import { askForPush } from "@/lib/push";
 import { ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours } from "@/ui";
 import { pickFrom } from "./training";
@@ -29,9 +29,11 @@ export default function NotificationsScreen() {
   };
   const toggle = (type: NotificationType, on: boolean) => {
     set(chooseSwitch(n, type, on, minor));
-    if (on) void askForPush();
+    if (on) void askForPush("settings", type);
   };
-  const types = NOTIFICATION_TYPES.filter((type) => !(minor && type.id === "newsOffers"));
+  // A newer switch shows once the account has its column, so the row never claims to be saved where it cannot be.
+  const columns = useAccountColumns();
+  const types = NOTIFICATION_TYPES.filter((type) => !(minor && type.id === "newsOffers") && accountHasSwitch(type.id, columns));
   return (
     <Screen header={<Header title={tx("screens:settings.notifications.notifications")} left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label={tx("screens:settings.notifications.back")} onPress={() => router.back()} />} />}>
       <ListGroup title={tx("screens:settings.notifications.sendMe")}>

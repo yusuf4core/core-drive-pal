@@ -2,7 +2,7 @@
 import { t, useLanguage } from "@/lib/i18n";
 import { LanguageSync } from "@/lib/language";
 import { parseFriendCode } from "@4core/core/squad";
-import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, useSegments } from "expo-router";
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, usePathname, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { type ReactNode, useEffect, useRef } from "react";
@@ -37,7 +37,7 @@ import { ReducedMotionConfig, ReduceMotion } from "react-native-reanimated";
 import { OnboardingProvider, useOnboarding } from "@/lib/onboarding";
 import { QueryProvider } from "@/lib/query";
 import { useSaveOnboarding } from "@/lib/use-save-onboarding";
-import { space, Text, ToastProvider, useAppFonts, useColours, useScheme, type Colours } from "@/ui";
+import { space, Text, ToastInSheet, ToastProvider, useAppFonts, useColours, useScheme, type Colours } from "@/ui";
 import { crumb, crumbRoute } from "@/lib/breadcrumbs";
 import { takePendingLink, usePendingLink } from "@/lib/pending-link";
 import { usePush } from "@/lib/push";
@@ -73,6 +73,9 @@ function sheet(c: Colours, detents: number[]) {
 function pushed(c: Colours, back = "Train") {
   return { headerShown: true, headerBackTitle: back, headerTintColor: c.text, headerStyle: { backgroundColor: c.bg }, headerTitleStyle: { color: c.text, fontFamily: "Saira_600SemiBold" }, headerShadowVisible: false };
 }
+
+// Presentations that cover the app: iOS reads only what is inside them.
+const PRESENTED = new Set(["modal", "fullScreenModal", "formSheet", "pageSheet", "transparentModal", "containedModal", "containedTransparentModal"]);
 
 // Screens that finish their own work and then hand back to the layout.
 const PASS_THROUGH = new Set(["auth", "invite", "group"]);
@@ -195,7 +198,16 @@ function RootStack() {
 
   return (
     <>
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, statusBarStyle: scheme === "dark" ? "light" : "dark" }}>
+      <Stack
+        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, statusBarStyle: scheme === "dark" ? "light" : "dark" }}
+        // A sheet or modal hides the toast from VoiceOver, so it holds its own copy (ToastInSheet).
+        screenLayout={({ children, options }) => (
+          <>
+            {children}
+            {options.presentation && PRESENTED.has(options.presentation) ? <ToastInSheet /> : null}
+          </>
+        )}
+      >
         <Stack.Protected guard={!signedIn || step === "profile"}>
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
@@ -353,7 +365,8 @@ export { RouteErrorBoundary as ErrorBoundary } from "@/components/ErrorScreen";
 /** Toasts sit clear of the + Log button, on whichever side it is. */
 function SideAwareToasts({ children }: { children: ReactNode }) {
   const { logButtonSide } = useDisplay();
-  return <ToastProvider logButtonSide={logButtonSide}>{children}</ToastProvider>;
+  const route = usePathname();
+  return <ToastProvider logButtonSide={logButtonSide} route={route}>{children}</ToastProvider>;
 }
 
 /** Native headers take their light or dark glass from this theme, not from the phone, so it follows the phone here. */

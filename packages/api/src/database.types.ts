@@ -1721,6 +1721,7 @@ export type Database = {
           quiet_hours_enabled: boolean
           quiet_hours_end: string
           quiet_hours_start: string
+          recaps: boolean
           rewards: boolean
           session_reminders: boolean
           social: boolean
@@ -1754,6 +1755,7 @@ export type Database = {
           quiet_hours_enabled?: boolean
           quiet_hours_end?: string
           quiet_hours_start?: string
+          recaps?: boolean
           rewards?: boolean
           session_reminders?: boolean
           social?: boolean
@@ -1786,6 +1788,7 @@ export type Database = {
           quiet_hours_enabled?: boolean
           quiet_hours_end?: string
           quiet_hours_start?: string
+          recaps?: boolean
           rewards?: boolean
           session_reminders?: boolean
           social?: boolean
@@ -3867,6 +3870,15 @@ export type Database = {
         Args: { give?: boolean; message: string; reaction: string }
         Returns: undefined
       }
+      recap_push_plan: {
+        Args: { at: string; units?: Json }
+        Returns: {
+          from_day: string
+          period: string
+          to_day: string
+          type: string
+        }[]
+      }
       register_device: {
         Args: {
           device_platform: Database["public"]["Enums"]["device_platform"]
@@ -3887,6 +3899,7 @@ export type Database = {
       run_coach_pushes: { Args: { at?: string }; Returns: number }
       run_league_week: { Args: Record<PropertyKey, never>; Returns: number }
       run_one_on_ones: { Args: Record<PropertyKey, never>; Returns: number }
+      run_recap_pushes: { Args: { at?: string }; Returns: number }
       search_members: {
         Args: { term: string }
         Returns: {

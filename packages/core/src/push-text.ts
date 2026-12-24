@@ -6,7 +6,7 @@ import { translate, translatorFor, type LanguageCode } from "./i18n.ts";
 import { pushText as oneOnOnePushText, type OneOnOnePush, type OneOnOneMetric, type OneOnOneOutcome } from "./one-on-one.ts";
 
 export type PushKind =
-  | "friend_request" | "friend_accepted" | "nudge" | "comment" | "league_result" | "group_invite" | "group_joined" | "group_leader" | "message" | "challenge" | "warning" | "offer" | "test";
+  | "friend_request" | "friend_accepted" | "nudge" | "comment" | "league_result" | "group_invite" | "group_joined" | "group_leader" | "message" | "challenge" | "warning" | "offer" | "test" | "recap";
 
 /** What the sender looked up for the payload's ids. */
 export type PushNames = { from?: string | null; group?: string | null };
@@ -40,6 +40,8 @@ export function pushText(kind: PushKind, payload: Record<string, unknown>, names
     return both(`leagueResult.${outcome}`, { tier, count: Number(payload["rank"]) || 0 });
   }
   if (kind === "message" && payload["kind"] === "photo") return both("messagePhoto");
+  // Recap and Wrapped (recap-push.ts): fixed words, never a figure, a name or anything from the period itself.
+  if (kind === "recap") return both(payload["type"] === "month" ? "recapMonth" : "recapWeek");
   const key = kind.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
   return both(key);
 }

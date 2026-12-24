@@ -11,6 +11,7 @@ export * from "./IconButton";
 export * from "./Chip";
 export * from "./ListGroup";
 export * from "./Sheet";
+export * from "./roles";
 export * from "./SegmentedControl";
 export * from "./Toast";
 export * from "./EmptyState";
