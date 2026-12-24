@@ -6,6 +6,8 @@ import { clearQueryCache } from "./query-client";
 import { db } from "./supabase";
 import { crumb } from "@/lib/breadcrumbs";
 import { clearExportFiles } from "@/lib/export-files";
+import { secureStorage } from "@/lib/secure-storage";
+import { forgetOldSpotify } from "@/lib/signed-out-steps";
 
 type AuthState = {
   session: Session | null;
@@ -62,6 +64,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         clearExportFiles(true);
         // Nor the cover picture of what was playing (music controls on Android).
         MediaControls?.clearArtwork();
+        // Nor a Spotify sign-in an older build kept.
+        void forgetOldSpotify((key) => secureStorage.removeItem(key));
       }
       // Before the hold: a Google or Apple sign-in in progress holds the event, and must still show its own sessions.
       if (event === "SIGNED_OUT") void leaveSessionsOnSignOut();

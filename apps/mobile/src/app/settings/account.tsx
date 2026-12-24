@@ -11,6 +11,8 @@ import { deleteLocalPhotos } from "@/data/progress";
 import { useAuth } from "@/lib/auth";
 import { shareExport } from "@/lib/export-data";
 import { clearExportFiles } from "@/lib/export-files";
+import { secureStorage } from "@/lib/secure-storage";
+import { forgetOldSpotify } from "@/lib/signed-out-steps";
 import { haptic } from "@/lib/haptics";
 import { heldWorkouts } from "@/lib/held-workouts";
 import { appleAvailable, googleAvailable } from "@/lib/social-sign-in";
@@ -88,6 +90,8 @@ export default function AccountScreen() {
       await clearThisPhone();
       // The account is gone, so a run in progress goes with it.
       await discardSessionsOnSignOut();
+      // And a Spotify sign-in an older build kept on this phone.
+      await forgetOldSpotify((key) => secureStorage.removeItem(key));
       haptic.success();
       // The account is gone on the server; this clears the session and cached data on this phone.
       await db.auth.signOut({ scope: "local" });
