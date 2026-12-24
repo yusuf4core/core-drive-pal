@@ -9,7 +9,7 @@ import type { PushKind } from "./push-text.ts";
 /** What the database queues (notification_queue.kind). The words for each are in push-text.ts. */
 export const QUEUE_KINDS: readonly PushKind[] = [
   "friend_request", "friend_accepted", "nudge", "comment", "league_result", "group_invite", "group_joined", "group_leader",
-  "message", "challenge", "warning", "offer", "test",
+  "message", "challenge", "warning", "offer", "test", "recap",
 ];
 export type QueueKind = PushKind;
 
@@ -54,6 +54,8 @@ export function pushSwitch(item: Pick<QueueItem, "kind">): NotificationType | nu
       return "leagueResults";
     case "offer":
       return "newsOffers";
+    case "recap":
+      return "recaps";
     case "warning":
     case "test":
       return null;
@@ -225,6 +227,8 @@ export function pushLink(item: Pick<QueueItem, "kind" | "payload">): string {
       return "/squad?segment=groups";
     case "warning":
       return "/squad";
+    case "recap":
+      return p["type"] === "month" ? "/wrapped" : "/recap";
     case "offer":
     case "test":
       return "/";
@@ -235,6 +239,7 @@ export function pushLink(item: Pick<QueueItem, "kind" | "payload">): string {
 const PUSH_PATHS = [
   /^\/$/, /^\/squad(\?segment=(feed|league|friends|groups))?$/, /^\/squad\/chats$/, /^\/squad\/chat\/[\w-]+$/, /^\/squad\/member\/[\w-]+$/,
   /^\/squad\/post\/[\w-]+$/, /^\/squad\/group\/[\w-]+$/, /^\/together(\?session=[\w-]+)?$/, /^\/together\/join\?(code=[A-Z0-9]+)?(&?session=[\w-]+)?$/,
+  /^\/recap$/, /^\/wrapped$/,
 ];
 export const isPushPath = (path: unknown): path is string => typeof path === "string" && PUSH_PATHS.some((r) => r.test(path));
 
@@ -246,6 +251,18 @@ export function expoErrorAction(error: string | undefined): "remove-device" | "r
   if (error === "DeviceNotRegistered") return "remove-device";
   if (error === "MessageRateExceeded" || error === "TooManyRequests" || error === undefined) return "retry";
   return "give-up";
+}
+
+/** Why the phone is being asked for permission: friends (a request or Squad), or a switch on the Notifications screen. */
+export type PushAskReason = "friends" | "settings";
+
+/**
+ * The primer's line before the phone asks. The friends line only where it is true: from Squad, or a switch about
+ * other people. Any other switch (reminders, water, streak, recaps) gets the neutral line.
+ */
+export function primerKey(reason: PushAskReason, type?: NotificationType): "notifications:primer.body" | "notifications:primer.bodySettings" {
+  if (reason === "friends") return "notifications:primer.body";
+  return type && SOCIAL_TYPES.includes(type) ? "notifications:primer.body" : "notifications:primer.bodySettings";
 }
 
 /**

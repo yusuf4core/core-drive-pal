@@ -15,6 +15,7 @@ import { getPlusAccess } from "../src/plus";
 import { savePlan } from "../src/plans";
 import { functionsFetch, functionsLocal } from "./local-functions";
 import { pushSendChecks } from "./push-send";
+import { recapPushChecks } from "./recap-push";
 
 const url = process.env["SUPABASE_URL"]!;
 const publishable = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
@@ -151,6 +152,8 @@ async function main() {
 
   // push-send: the sender against a fake Expo on this machine, with its own members (push-send.ts).
   await pushSendChecks(url, publishable, admin, check);
+  // Recap and Wrapped pushes: the hourly job, then the sender (recap-push.ts).
+  await recapPushChecks(url, publishable, admin, check);
 }
 
 type Member = Awaited<ReturnType<typeof user>>;
