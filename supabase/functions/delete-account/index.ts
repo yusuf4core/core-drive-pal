@@ -8,7 +8,7 @@
 import { DELETE_ATTEMPTS, deleteRetryDelayMs, deletionAlertText, deletionCaller, deletionIncompleteMessage, type DeletionStep } from "../../../packages/core/src/account.ts";
 import { isTestData } from "../../../packages/core/src/moderation.ts";
 import { alertTeam } from "../_shared/alerts.ts";
-import { adminClient, corsHeaders, json, SERVER_ONLY_USER_TABLES, USER_BUCKETS, USER_TABLES } from "../_shared/http.ts";
+import { adminClient, corsHeaders, json, SERVER_ONLY_USER_TABLES, SHARE_CARD_BUCKET, USER_BUCKETS, USER_TABLES } from "../_shared/http.ts";
 import { t, speaks } from "../_shared/i18n.ts";
 
 type Admin = ReturnType<typeof adminClient>;
@@ -60,6 +60,19 @@ async function deleteFiles(admin: Admin, userId: string): Promise<number> {
       deleted += files.length;
       if (files.length < 1000) break;
     }
+  }
+  // Public share card pictures are named by link, not member: found through the member's links (deleted ones too).
+  for (;;) {
+    const { data: links, error } = await admin.from("share_links").select("id, image_path").eq("user_id", userId).limit(1000);
+    if (error) throw new Error(`listing share links: ${error.message}`);
+    if (!links.length) break;
+    const { error: removeError } = await admin.storage.from(SHARE_CARD_BUCKET).remove(links.map((l) => l.image_path as string));
+    if (removeError) throw new Error(`removing share cards: ${removeError.message}`);
+    // The rows would go with the auth user. Deleting them now moves on to the next page, and a retry starts after it.
+    const { error: rowError } = await admin.from("share_links").delete().in("id", links.map((l) => l.id as string));
+    if (rowError) throw new Error(`deleting share links: ${rowError.message}`);
+    deleted += links.length;
+    if (links.length < 1000) break;
   }
   return deleted;
 }

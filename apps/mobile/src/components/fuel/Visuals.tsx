@@ -1,5 +1,6 @@
 import { t } from "@/lib/i18n";
 import { energyOverNote, energyParts } from "@4core/core/cores";
+import { saysHowFar } from "@4core/core/progress-role";
 import { fmtInt } from "@4core/core/simple";
 import type { ReactNode } from "react";
 import { View } from "react-native";
@@ -100,11 +101,14 @@ export function MacroBar({
   stacked?: boolean;
 }) {
   const hidden = useFormat().hidden;
+  const spoken = hidden ? t("screens:fuel.visuals.ofYourTarget", { label, value: Math.round(target > 0 ? (value / target) * 100 : 0) }) : t("screens:fuel.visuals.ofGrams", { label, value: Math.round(value), target });
   return (
     <View
       style={{ gap: space.sm }}
       accessible
-      accessibilityLabel={hidden ? t("screens:fuel.visuals.ofYourTarget", { label, value: Math.round(target > 0 ? (value / target) * 100 : 0) }) : t("screens:fuel.visuals.ofGrams", { label, value: Math.round(value), target })}
+      // Progress, as the rings, when the label says how far (saysHowFar in core). No value is added (iOS would read it again).
+      accessibilityRole={saysHowFar(spoken) ? "progressbar" : undefined}
+      accessibilityLabel={spoken}
     >
       <LabelRowLine stacked={stacked}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>

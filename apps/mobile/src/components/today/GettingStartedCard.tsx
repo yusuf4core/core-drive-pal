@@ -3,12 +3,14 @@
 // the rest. Dismissed items are kept on the account. The rules are packages/core (getting-started.ts); the drawing is
 // GettingStartedList.tsx.
 import { t } from "@/lib/i18n";
-import type { GettingStartedItem } from "@4core/core/getting-started";
+import { FIRST_GLASS_ML, firstGlassToast, type GettingStartedItem } from "@4core/core/getting-started";
+import { useFormat } from "@/lib/units";
 import { router } from "expo-router";
 import { useState } from "react";
 import { GettingStartedList } from "@/components/today/GettingStartedList";
 import { logButtonClearance } from "@/components/today/TodayBriefView";
 import { useDismissGettingStarted, useLogFirstWater, type GettingStartedView } from "@/data/getting-started";
+import { waterNotAdded } from "@/data/fuel";
 import { useDisplay } from "@/lib/display";
 import { haptic } from "@/lib/haptics";
 import { space, useToast } from "@/ui";
@@ -27,6 +29,7 @@ export function GettingStartedCard({ view, clearLogButton = false }: { view: Non
   const toast = useToast();
   const dismiss = useDismissGettingStarted();
   const logWater = useLogFirstWater();
+  const fmt = useFormat();
   const [busy, setBusy] = useState(false);
   const hide = (ids: GettingStartedItem["id"][]) => void dismiss(ids).catch(() => toast(t("errors:today.gettingStartedCard.couldNotSaveThatCheck"), "error"));
 
@@ -35,9 +38,9 @@ export function GettingStartedCard({ view, clearLogButton = false }: { view: Non
     try {
       await logWater();
       haptic.success();
-      toast(t("screens:today.gettingStartedCard.n10XpYourStreakStarts"));
+      toast(firstGlassToast(fmt.water(FIRST_GLASS_ML)));
     } catch {
-      toast(t("errors:today.gettingStartedCard.couldNotLogThatCheck"), "error");
+      toast(waterNotAdded(), "error");
     } finally {
       setBusy(false);
     }

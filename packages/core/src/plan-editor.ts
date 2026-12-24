@@ -2,11 +2,13 @@
 // with checks that block a broken plan and warnings, never blocks, for one that looks unbalanced. The training engine
 // still suggests weights and progression for every exercise (workout-session.ts prefillSets). Pure.
 import { t, weekdayName } from "./i18n.ts";
-import { exerciseById, type Exercise } from "./exercises.ts";
+import { isYouth } from "./body-metrics.ts";
+import { exerciseById, type Exercise, type MuscleZone } from "./exercises.ts";
+import { plannedCardioTarget } from "./gps-run.ts";
+import { YOUTH_MAX_MINUTES, YOUTH_MAX_RPE, YOUTH_MIN_PLAN_REPS } from "./plan-engine.ts";
 import type { ExerciseTemplate, Programme, ProgrammeDay } from "./programmes.ts";
 import { estimateSessionMinutes } from "./training-plan.ts";
-import { repRange, targetEffortOf, targetRirOf, targetText } from "./workout-session.ts";
-import { sessionFocus } from "./week-schedule.ts";
+import { countsReps, repRange, rirFor, targetEffortOf, targetRirOf, targetText } from "./workout-session.ts";
 
 export const WEEKDAY_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 export const MAX_PLAN_EXERCISES = 12;
@@ -14,6 +16,156 @@ export const LIMITS = { sets: [1, 10], reps: [1, 50], restSec: [0, 600], rir: [0
 
 const clamp = (n: number, [lo, hi]: readonly [number, number]) => Math.min(hi, Math.max(lo, Math.round(n)));
 const weekdayOf = (day: Pick<ProgrammeDay, "dayLabel">) => Math.max(1, WEEKDAY_SHORT.indexOf(day.dayLabel as (typeof WEEKDAY_SHORT)[number]) + 1);
+
+// ---------------------------------------------------------------- Under 18
+// The editor keeps the limits the plan engine gives an under 18 (plan-engine.ts): sessions within YOUTH_MAX_MINUTES,
+// lifting sets at YOUTH_MIN_PLAN_REPS reps or more and no harder than YOUTH_MAX_RPE. Every plan the engine makes for a
+// 16 or 17 year old passes these checks (plan-editor-under-18.test.mjs), so only a hand edit can break them.
+// `age` is from the member’s birthday (ageOn), as under-18-rules.ts takes it: null while the profile is still loading,
+// which keeps the editor as it was, and an unreadable age (0 with no birthday, NaN) counts as under 18, as isYouth in
+// body-metrics.ts fails safe.
+
+/** Whether the under-18 limits apply: any age but 18 and over, once the age is read. */
+export const youthPlan = (age: number | null | undefined): boolean => age !== null && age !== undefined && isYouth(age);
+
+/**
+ * How long a session takes, for the editor’s caption and the 60-minute check: the editor’s estimate, and for an under
+ * 18 the minutes its timed cardio asks for too, whichever is longer, so a long run cannot hide in a short estimate.
+ * From 18 (and while the age is null) exactly the estimate shown before.
+ */
+export function sessionMinutes(day: Pick<ProgrammeDay, "title" | "exercises">, age: number | null = null): number {
+  const est = estimateSessionMinutes(day.exercises);
+  if (!youthPlan(age)) return est;
+  return Math.max(est, plannedCardioTarget({ ...day, estMinutes: 0 }).minutes ?? 0);
+}
+
+/** Whether a session is over the under-18 time limit. Always false from 18. */
+export function sessionTooLong(day: Pick<ProgrammeDay, "title" | "exercises">, age: number | null = null): boolean {
+  return youthPlan(age) && sessionMinutes(day, age) > YOUTH_MAX_MINUTES;
+}
+
+export type ExerciseLimits = { sets: readonly [number, number]; reps: readonly [number, number]; restSec: readonly [number, number]; rir: readonly [number, number] };
+
+/**
+ * The steppers’ limits for one exercise. From 18 (and while the age is null) exactly LIMITS. Under 18, a lifting set (one counted
+ * in reps) goes no lower than YOUTH_MIN_PLAN_REPS reps and keeps at least the reps in reserve YOUTH_MAX_RPE leaves.
+ * A value already past a limit stays as saved: the stepper only moves it back towards the limit.
+ */
+export function exerciseLimits(e: Pick<ExerciseTemplate, "id" | "name">, age: number | null = null): ExerciseLimits {
+  if (!youthPlan(age) || !countsReps(e.id, e.name)) return LIMITS;
+  return { ...LIMITS, reps: [YOUTH_MIN_PLAN_REPS, LIMITS.reps[1]], rir: [rirFor(YOUTH_MAX_RPE) ?? LIMITS.rir[0], LIMITS.rir[1]] };
+}
+
+export type StepperBounds = { sets: readonly [number, number]; reps: readonly [number, number]; restSec: readonly [number, number]; rir: readonly [number, number] };
+
+/** The lowest and highest value of each of an exercise row’s steppers. Distances (metres) run 1 to 10,000 at any age. */
+export function stepperBounds(e: Pick<ExerciseTemplate, "id">, limits: ExerciseLimits): StepperBounds {
+  const metres = exerciseById(e.id)?.unit === "metres";
+  return { sets: limits.sets, reps: metres ? [1, 10000] : limits.reps, restSec: limits.restSec, rir: limits.rir };
+}
+
+/**
+ * A stepper’s line when it is held at an under-18 floor, so it does not just go dead: the reps From stepper at
+ * YOUTH_MIN_PLAN_REPS and the reps in reserve stepper at 2. Null at any other value, from 18, and for distances.
+ */
+export function stepperNote(kind: "reps" | "rir", value: number, bounds: Pick<StepperBounds, "reps" | "rir">): string | null {
+  const floor = bounds[kind][0];
+  if (floor <= LIMITS[kind][0] || value > floor) return null;
+  return kind === "reps" ? t("plan:planEditor.youthRepsNote", { min: floor }) : t("plan:planEditor.youthRirNote", { rir: floor });
+}
+
+type SessionLine = { minutes: number; tooLong: boolean; caption: string };
+
+/** A session’s “N sets · about M min”, which says “over 60” in words under 18 while it is too long, not in red alone. */
+function sessionLine(day: Pick<ProgrammeDay, "title" | "exercises">, age: number | null): SessionLine {
+  const count = day.exercises.reduce((n, e) => n + e.sets, 0);
+  const minutes = sessionMinutes(day, age);
+  const tooLong = sessionTooLong(day, age);
+  const caption = tooLong
+    ? t("plan:planEditor.setsAboutMinOver", { count, min: minutes, max: YOUTH_MAX_MINUTES })
+    : t("screens:plan.edit.setAboutMin", { count, estimateSessionMinutes: minutes });
+  return { minutes, tooLong, caption };
+}
+
+/**
+ * Everything the plan editor shows that depends on the age, worked out once: the errors that block Save, the advice,
+ * each session’s time line (and whether it is over the under-18 limit) and each exercise’s stepper limits. `age` is
+ * null until the profile has been read: the editor then shows what it did before, and Save waits (saveCheck).
+ */
+export type EditorChecks = {
+  ageKnown: boolean;
+  errors: string[];
+  /** The under-18 ones among them. */
+  youthErrors: string[];
+  warnings: string[];
+  session: (day: Pick<ProgrammeDay, "title" | "exercises">) => SessionLine;
+  limits: (e: Pick<ExerciseTemplate, "id" | "name">) => ExerciseLimits;
+};
+
+/**
+ * `opened` is the plan as the editor opened it: Worth a look then shows only what the member’s changes caused. It has
+ * no default, so a caller says what it compares with; null shows every warning, as before.
+ */
+export function editorChecks(p: Programme, age: number | null, opened: Programme | null): EditorChecks {
+  return {
+    ageKnown: age !== null,
+    errors: planErrors(p, age),
+    youthErrors: youthPlanErrors(p, age),
+    warnings: planWarnings(p, age, opened ?? null),
+    session: (day) => sessionLine(day, age),
+    limits: (e) => exerciseLimits(e, age),
+  };
+}
+
+/**
+ * Whether “Before you save” shows: after a Save that was stopped, as before, and under 18 also whenever the plan breaks
+ * an under-18 limit, so a plan saved over a limit says why as soon as it opens. From 18 only after Save, as before.
+ */
+export function reasonsShown(c: Pick<EditorChecks, "errors" | "youthErrors">, tried: boolean): boolean {
+  return c.errors.length > 0 && (tried || c.youthErrors.length > 0);
+}
+
+/**
+ * What Save does: `fix` while anything blocks it (the reasons show in Before you save), `wait` while the age is not yet
+ * known, so an under 18 never saves a plan the limits were not checked on, and otherwise `save`.
+ */
+export function saveCheck(c: Pick<EditorChecks, "ageKnown" | "errors">): "fix" | "wait" | "save" {
+  if (c.errors.length) return "fix";
+  return c.ageKnown ? "save" : "wait";
+}
+
+/** “Legs, glutes and chest”: every name, joined by the translated list words. */
+function allNames(names: readonly string[]): string {
+  return names.length > 1 ? t("plan:planEditor.namesAnd", { names: names.slice(0, -1).join(", "), last: names.at(-1) }) : (names[0] ?? "");
+}
+
+/** “Back squat, Bench press and 2 more”: up to three names, then how many more. */
+function nameList(names: readonly string[]): string {
+  const more = names.length - 3;
+  if (more > 0) return t("plan:planEditor.namesAndMore", { names: names.slice(0, 3).join(", "), more });
+  return allNames(names);
+}
+
+/**
+ * The under-18 problems in a plan: at most three lines a session (its time, then reps, then effort), each naming the
+ * session and the exercises to change, so a plan with many to fix reads as a short list. None from 18 or while the
+ * age is null.
+ */
+export function youthPlanErrors(p: Programme, age: number | null = null): string[] {
+  if (!youthPlan(age)) return [];
+  const errors: string[] = [];
+  for (const d of p.days) {
+    const day = weekdayName(weekdayOf(d));
+    if (sessionTooLong(d, age)) errors.push(t("plan:planEditor.youthSessionLong", { day, min: sessionMinutes(d, age), max: YOUTH_MAX_MINUTES }));
+    const lifts = d.exercises.filter((e) => countsReps(e.id, e.name));
+    const fewReps = lifts.filter((e) => repRange(e.reps)[0] < YOUTH_MIN_PLAN_REPS).map((e) => e.name);
+    // Judged by the reps in reserve the stepper shows, so a half point (RPE 8.5, shown as 2) is not called too hard.
+    const tooHard = lifts.filter((e) => { const rir = rirFor(e.targetRpe); return rir === null ? e.targetRpe > YOUTH_MAX_RPE : rir < (rirFor(YOUTH_MAX_RPE) ?? 0); }).map((e) => e.name);
+    if (fewReps.length) errors.push(t("plan:planEditor.youthFewReps", { day, names: nameList(fewReps), min: YOUTH_MIN_PLAN_REPS }));
+    if (tooHard.length) errors.push(t("plan:planEditor.youthTooHard", { day, names: nameList(tooHard), rir: rirFor(YOUTH_MAX_RPE) }));
+  }
+  return errors;
+}
 
 /** RIR to the plan's target RPE: 2 in reserve is RPE 8. */
 export function rpeFromRir(rir: number): number {
@@ -135,48 +287,111 @@ export function finalisePlan(p: Programme): Programme {
   return { ...p, name: p.name.trim() || t("plan:planEditor.myPlan"), days, daysPerWeek: days.length };
 }
 
-/** Problems that stop a plan saving. */
-export function planErrors(p: Programme): string[] {
+/** Problems that stop a plan saving. Under 18 also the under-18 limits (youthPlanErrors). */
+export function planErrors(p: Programme, age: number | null = null): string[] {
   const errors: string[] = [];
   if (!p.name.trim()) errors.push(t("plan:planEditor.giveThePlanAName"));
   if (p.days.length === 0) errors.push(t("plan:planEditor.addAtLeastOneSession"));
   for (const d of p.days) if (d.exercises.length === 0) errors.push(t("plan:planEditor.addAnExerciseToS", { value: weekdayName(weekdayOf(d)) }));
   const labels = p.days.map((d) => d.dayLabel);
   if (new Set(labels).size !== labels.length) errors.push(t("plan:planEditor.twoSessionsAreOnThe"));
-  return errors;
+  return [...errors, ...youthPlanErrors(p, age)];
 }
 
-/** Signs a plan may be unbalanced. Shown as advice; saving is never blocked. */
-export function planWarnings(p: Programme): string[] {
-  const warnings: string[] = [];
+// ---------------------------------------------------------------- Worth a look
+// Advice, never a block. The editor shows only what the member’s own changes caused: a warning shows when it is true
+// of the plan as edited and was not true of the plan as it opened. So a plan the coach made, or one of the member’s
+// own, opens with none, and a plan built from empty (nothing to compare with) shows every one. Warnings are compared
+// by what they are about (their kind, days and muscle), never by their words, so renaming a session or a change of
+// wording never makes an old one look new; moving a pair onto other days does.
+
+/** The muscles a neighbouring-days warning names, in everyday words. Core, calves and forearms are left out. */
+const MUSCLE_GROUP: Partial<Record<MuscleZone, MuscleWord>> = {
+  quads: "legs", hamstrings: "legs", glutes: "glutes", chest: "chest", upper_back: "back", lats: "back", lower_back: "back",
+  front_delts: "shoulders", side_delts: "shoulders", rear_delts: "shoulders", biceps: "arms", triceps: "arms",
+};
+type MuscleWord = "legs" | "glutes" | "chest" | "back" | "shoulders" | "arms";
+const MUSCLE_WORDS: readonly MuscleWord[] = ["legs", "glutes", "chest", "back", "shoulders", "arms"];
+const MUSCLE_TEXT: Record<MuscleWord, () => string> = {
+  legs: () => t("plan:planEditor.muscleLegs"), glutes: () => t("plan:planEditor.muscleGlutes"), chest: () => t("plan:planEditor.muscleChest"),
+  back: () => t("plan:planEditor.muscleBack"), shoulders: () => t("plan:planEditor.muscleShoulders"), arms: () => t("plan:planEditor.muscleArms"),
+};
+/** Sets on one muscle, in one session, that count as training it: a member’s one added lift is 3. */
+export const NEIGHBOUR_MIN_SETS = 3;
+
+/** Sets each main muscle gets from lifts in a session: lifts counted in reps, not conditioning, carries or timed work. */
+function liftSetsByMuscle(day: Pick<ProgrammeDay, "exercises">): Map<MuscleZone, number> {
+  const sets = new Map<MuscleZone, number>();
+  for (const e of day.exercises) {
+    const ex = exerciseById(e.id);
+    if (!ex || ex.type !== "strength" || ex.event || !countsReps(e.id, e.name)) continue;
+    for (const z of ex.primaryMuscles) if (MUSCLE_GROUP[z]) sets.set(z, (sets.get(z) ?? 0) + e.sets);
+  }
+  return sets;
+}
+
+/** One thing worth a look, with the key it is compared by. A neighbours one carries one key per muscle word. */
+type Finding = { keys: string[]; text: (keys: Set<string>) => string };
+
+function findings(p: Programme, age: number | null): Finding[] {
+  const out: Finding[] = [];
+  const plain = (key: string, text: string) => out.push({ keys: [key], text: () => text });
   const all = p.days.flatMap((d) => d.exercises.map((e) => ({ e, ex: exerciseById(e.id) })));
-  if (!all.length) return warnings;
+  if (!all.length) return out;
   const setsFor = (test: (ex: Exercise) => boolean) => all.reduce((n, { e, ex }) => n + (ex && test(ex) ? e.sets : 0), 0);
   const push = setsFor((ex) => ex.movementPattern === "push");
   const pull = setsFor((ex) => ex.movementPattern === "pull");
   const legs = setsFor((ex) => ex.movementPattern === "squat" || ex.movementPattern === "hinge" || ex.movementPattern === "lunge");
   const hinge = setsFor((ex) => ex.movementPattern === "hinge" || ex.primaryMuscles.includes("hamstrings"));
-  if (pull === 0 && push > 0) warnings.push(t("plan:planEditor.noPullingWorkAddA"));
-  if (push === 0 && pull > 0) warnings.push(t("plan:planEditor.noPushingWorkAddA"));
-  if (push > 0 && pull > 0 && push > pull * 2) warnings.push(t("plan:planEditor.muchMorePushingThanPulling"));
-  if (pull > 0 && push > 0 && pull > push * 2) warnings.push(t("plan:planEditor.muchMorePullingThanPushing"));
-  if (legs === 0) warnings.push(t("plan:planEditor.noLegWorkAddA"));
-  else if (hinge === 0) warnings.push(t("plan:planEditor.nothingForYourHamstringsAdd"));
-  const ordered = [...p.days].sort((a, b) => weekdayOf(a) - weekdayOf(b));
-  for (let i = 1; i < ordered.length; i++) {
-    const a = ordered[i - 1]!;
-    const b = ordered[i]!;
-    const fa = sessionFocus(a);
-    const fb = sessionFocus(b);
-    if (weekdayOf(b) - weekdayOf(a) === 1 && fa === fb && fa !== "cardio" && a.exercises.length && b.exercises.length) {
-      warnings.push(t("plan:planEditor.andTrainTheSameMuscles", { title: a.title, title2: b.title }));
-    }
-  }
+  if (pull === 0 && push > 0) plain("no-pull", t("plan:planEditor.noPullingWorkAddA"));
+  if (push === 0 && pull > 0) plain("no-push", t("plan:planEditor.noPushingWorkAddA"));
+  if (push > 0 && pull > 0 && push > pull * 2) plain("more-push", t("plan:planEditor.muchMorePushingThanPulling"));
+  if (pull > 0 && push > 0 && pull > push * 2) plain("more-pull", t("plan:planEditor.muchMorePullingThanPushing"));
+  if (legs === 0) plain("no-legs", t("plan:planEditor.noLegWorkAddA"));
+  else if (hinge === 0) plain("no-hamstrings", t("plan:planEditor.nothingForYourHamstringsAdd"));
+  // Neighbouring days: the same main muscle gets NEIGHBOUR_MIN_SETS or more sets from lifts on both. Sunday and the
+  // next Monday are neighbours too, whichever day the member’s week starts on.
+  const byDay = new Map<number, Map<MuscleZone, number>>();
   for (const d of p.days) {
-    const min = estimateSessionMinutes(d.exercises);
-    if (min > 90) warnings.push(t("plan:planEditor.runsAboutMinMostSessions", { title: d.title, min }));
+    const sets = liftSetsByMuscle(d);
+    const had = byDay.get(weekdayOf(d));
+    if (had) for (const [z, n] of sets) had.set(z, (had.get(z) ?? 0) + n);
+    else byDay.set(weekdayOf(d), sets);
   }
-  return warnings;
+  for (let day = 1; day <= 7; day++) {
+    const day2 = day === 7 ? 1 : day + 1;
+    const a = byDay.get(day);
+    const b = byDay.get(day2);
+    if (!a || !b || day === day2) continue;
+    const words = MUSCLE_WORDS.filter((w) => [...a].some(([z, n]) => MUSCLE_GROUP[z] === w && n >= NEIGHBOUR_MIN_SETS && (b.get(z) ?? 0) >= NEIGHBOUR_MIN_SETS));
+    if (!words.length) continue;
+    const key = (w: MuscleWord) => `neighbours:${day}:${day2}:${w}`;
+    // Every muscle is named (six at most), never “and 2 more”.
+    out.push({
+      keys: words.map(key),
+      text: (shown) => t("plan:planEditor.bothTrainYour", { day: weekdayName(day), day2: weekdayName(day2), muscles: allNames(words.filter((w) => shown.has(key(w))).map((w) => MUSCLE_TEXT[w]())) }),
+    });
+  }
+  // Under 18 a long session is an error (youthPlanErrors), so the 90-minute advice is left out for them.
+  for (const d of youthPlan(age) ? [] : p.days) {
+    const min = estimateSessionMinutes(d.exercises);
+    if (min > 90) plain(`long:${weekdayOf(d)}`, t("plan:planEditor.runsAboutMinMostSessions", { title: d.title, min }));
+  }
+  return out;
+}
+
+/**
+ * What “Worth a look” shows, each once. With `opened` (the plan as the editor opened it), only what is true now and
+ * was not true then; with null, everything, as for a plan built from empty.
+ */
+export function planWarnings(p: Programme, age: number | null = null, opened: Programme | null = null): string[] {
+  const before = new Set(opened ? findings(opened, age).flatMap((f) => f.keys) : []);
+  const shown: string[] = [];
+  for (const f of findings(p, age)) {
+    const fresh = new Set(f.keys.filter((k) => !before.has(k)));
+    if (fresh.size) shown.push(f.text(fresh));
+  }
+  return [...new Set(shown)];
 }
 
 /** "3 sets · 8-12 reps · 90 s rest · 2 RIR". The editor sets RIR itself, so it always shows it. */
