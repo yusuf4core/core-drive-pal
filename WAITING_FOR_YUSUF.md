@@ -33,8 +33,8 @@ Things only you can do or decide that the agents stopped at today. Each is one s
 8. **Play Console needs a Google Payments merchant account** before any subscription can be made. Monetise with
    Play > Subscriptions shows only “You need to set up a Google Payments merchant account to access this page”.
    Start from that page’s own set-up link. It means terms and business and bank details: yours. After it, ops
-   makes `plus` with the two base plans, as you authorised on 24 December (section 4 still gives that step to
-   you; read it as ops’s). The app is still a draft with no release on any track; whether Play also wants a first bundle before
+   makes `plus` with the two base plans, as you authorised on 24 December (section 4’s step A still reads as
+   yours; read its steps 1 to 5 as ops’s). The app is still a draft with no release on any track; whether Play also wants a first bundle before
    products can be made could not be seen, because the page stays closed until the merchant account exists.
 9. **Google sign-in: the consent screen cannot simply be published**, as section 4 assumed. Google Cloud > Google
    Auth Platform > Branding has no home page, privacy or terms link and no authorised domain (the pages exist once
@@ -134,9 +134,7 @@ The last sentence of each of the rows for #134, #140, #142, #146, #158 and #161 
   Update branch; each new head is exactly git’s own merge of the reviewed head and main (the lead compared the
   trees), and CI passed on each.
 - **Out of date on GitHub (written 23 December):** most of these were behind main only by updates to this file.
-  **Now (24 December):** #102, #106, #107, #123 and #95 are merged. After those merges #100, #109, #126, #116 and
-  every big proposal conflict with main (the proposals in the flags file and the language list); each is joined
-  with main by a builder before it merges, as the table at the top says.
+  **Now (24 December, 14:20 UTC):** #102, #106, #107, #123 and #95 are merged. After those merges #109, #126, #116 and every big proposal but #121 conflict with main (the proposals in the flags file and the language list); #100 and #121 have already been joined with main. Each is joined by a builder before it merges, as the table at the top says.
 - **Not this session’s:** #86, #113 and #115 conflict with main in this file; the session that owns them brings
   them up to date. Their owner steps are in their entries in section 3.
 
