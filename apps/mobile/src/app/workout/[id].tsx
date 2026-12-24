@@ -11,7 +11,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { PoweredByStrava } from "@/components/strava/StravaBrand";
 import { WorkoutLookup } from "@/components/train/WorkoutLookup";
+import { useOffersPostToSquad } from "@/data/squad";
 import { useHistoryWorkout } from "@/data/train";
+import { ZonesCard } from "@/components/intervals/ZonesCard";
+import { FEATURES } from "@/lib/features";
+import { zoneRows } from "@4core/core/intervals";
 import { useUnits } from "@/lib/prefs";
 import { formatTonnage } from "@4core/core/units";
 import { Button, Card, EmptyState, radius, space, Text, useColours } from "@/ui";
@@ -26,6 +30,7 @@ export default function WorkoutScreen() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const history = useHistoryWorkout(id);
+  const offersPost = useOffersPostToSquad();
   const w = history.data?.workouts.find((x) => x.id === id) ?? null;
 
   if (!w) {
@@ -45,6 +50,8 @@ export default function WorkoutScreen() {
   const imported = source !== null && isImported(source);
   // Strava's terms: its activities are shown only to the member. No cards, no Squad.
   const shareable = sharedWithOthers(source);
+  // Heart rate zones, where the session has them (FEATURES.cardioIntervals). This screen is the member's own history.
+  const zones = FEATURES.cardioIntervals ? zoneRows(w.cardio) : null;
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
@@ -60,6 +67,8 @@ export default function WorkoutScreen() {
           {w.volumeKg > 0 ? <Stat label={t("screens:workout.id.volume")} value={formatTonnage(w.volumeKg, unit)} /> : null}
           {timing ? <Stat label={t("screens:workout.id.restTaken")} value={formatClock(timing.restSec)} /> : null}
         </View>
+
+        {zones ? <ZonesCard rows={zones} /> : null}
 
         {w.prs.length > 0 ? (
           <Card style={{ backgroundColor: c.accentSoft, gap: space.xs }}>
@@ -97,7 +106,7 @@ export default function WorkoutScreen() {
             <SectionLabel>{t("screens:workout.id.share")}</SectionLabel>
             {w.volumeKg > 0 || w.cardio ? <Text tone="muted">{describeComparison(w).text}</Text> : null}
             <Button label={t("screens:workout.id.shareWorkout")} variant="secondary" icon={<Share2 size={18} color={c.text} />} onPress={share} />
-            <Button label={t("screens:workout.id.postToSquad")} variant="secondary" icon={<Users size={18} color={c.text} />} onPress={() => router.push({ pathname: "/squad/new-post", params: { workoutId: w.id } })} />
+            {offersPost ? <Button label={t("screens:workout.id.postToSquad")} variant="secondary" icon={<Users size={18} color={c.text} />} onPress={() => router.push({ pathname: "/squad/new-post", params: { workoutId: w.id } })} /> : null}
           </>
         ) : (
           <Text variant="caption" tone="muted">{t("screens:workout.id.activitiesFromStravaArePrivate")}</Text>

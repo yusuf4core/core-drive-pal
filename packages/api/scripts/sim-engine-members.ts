@@ -1,6 +1,9 @@
 // Three throwaway members for simulator screenshots of the plan engine: Build muscle, Get fitter for sport and a
-// marathon, each saved through saveOnboarding exactly as the app does. Marked sim_user, so
-// `bun run test:sim-user -- --delete` removes them. Sign-in details go to apps/mobile/.env.sim-user (git-ignored).
+// marathon, each saved through saveOnboarding exactly as the app does. On the test project only:
+//
+//   bun run test:sim-engine             makes them; sign-in details go to apps/mobile/.env.sim-user-test (git-ignored)
+//   bun run test:sim-user -- --delete   removes them, with every other member marked sim_user on the test project
+import "./not-live";
 import { createClient } from "@supabase/supabase-js";
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -31,5 +34,7 @@ for (const m of members) {
   lines.push(`SIM_${m.name.toUpperCase()}_EMAIL=${email}`, `SIM_${m.name.toUpperCase()}_PASSWORD=${password}`);
   console.log(`Made ${m.name} (${data.user.id.slice(0, 8)})`);
 }
-writeFileSync(resolve(import.meta.dir, "../../../apps/mobile/.env.sim-user"), `${lines.join("\n")}\n`, { mode: 0o600 });
-console.log("Sign-in details are in apps/mobile/.env.sim-user");
+// The test project runner sets SIM_USER_FILE, so these never replace sign-in details made for another back end.
+const file = process.env["SIM_USER_FILE"] ?? "apps/mobile/.env.sim-user";
+writeFileSync(resolve(import.meta.dir, "../../..", file), `${lines.join("\n")}\n`, { mode: 0o600 });
+console.log(`Sign-in details are in ${file}`);

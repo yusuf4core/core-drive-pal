@@ -5,7 +5,7 @@ import { useState, type ReactNode } from "react";
 import { Pressable, TextInput, View, type TextInputProps } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
-import { palette, checkboxRole, ChevronLeft, ErrorText, radioRole, fixed, fonts, KeyboardScroll, NumberPadToolbar, radius, space, Text, useAnnounce, useColours, useFooterInForm, useKeyboardOpen } from "@/ui";
+import { Button, palette, checkboxRole, ChevronLeft, ErrorText, radioRole, fixed, fonts, KeyboardScroll, NumberPadToolbar, radius, space, Text, useAnnounce, useColours, useFooterInForm, useKeyboardOpen } from "@/ui";
 
 /** Display heading: Saira bold, as the web h1. */
 export function Title({ children }: { children: ReactNode }) {
@@ -107,6 +107,24 @@ export function ProgressBar({ value, total, label }: { value: number; total: num
   );
 }
 
+/**
+ * Continue, with one line under it saying what is still missing (continueHint in core) while it cannot be used, so a
+ * grey button never stands there without a reason.
+ */
+/** `hint` says why a disabled Continue waits; `note` is for one that can be used but has something left (continueNote). */
+export function ContinueFooter({ onPress, disabled, hint, note = null }: { onPress: () => void; disabled: boolean; hint: string | null; note?: string | null }) {
+  const line = disabled ? hint : note;
+  return (
+    <>
+      <Button label={t("screens:onboarding.steps.continue")} onPress={onPress} disabled={disabled} />
+      {/* The line keeps its space when empty, so Continue does not jump (and lose a tap) as the hint goes. */}
+      <Text variant="caption" tone="muted" align="center" accessibilityLiveRegion="polite" accessibilityElementsHidden={!line} importantForAccessibility={line ? "auto" : "no-hide-descendants"}>
+        {line || " "}
+      </Text>
+    </>
+  );
+}
+
 /** A text button for secondary actions: "I already have an account", "Change". */
 export function LinkButton({ label, onPress }: { label: string; onPress: () => void }) {
   return (
@@ -155,7 +173,8 @@ export function PillRow({ label, value, selected, onPress }: { label: string; va
 }
 
 /** Round number buttons in a row, as the web training days picker. */
-export function NumberPills({ options, value, onChange, label }: { options: number[]; value: number; onChange: (n: number) => void; label: string }) {
+/** `value` null: none chosen (“I don’t train yet” is). */
+export function NumberPills({ options, value, onChange, label }: { options: number[]; value: number | null; onChange: (n: number) => void; label: string }) {
   const c = useColours();
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: "row", gap: space.sm }}>

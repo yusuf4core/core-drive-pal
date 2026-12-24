@@ -1,0 +1,76 @@
+{
+  "today": "Today",
+  "yesterday": "Yesterday",
+  "spoken": {
+    "today": "Today, {{date}}",
+    "yesterday": "Yesterday, {{date}}",
+    "other": "{{date}}",
+    "withLine": "{{day}}. {{line}}"
+  },
+  "selector": {
+    "label": "Day shown",
+    "previous": "Previous day",
+    "next": "Next day",
+    "backToToday": "Back to today"
+  },
+  "line": {
+    "edit": "Add, change or remove anything you had on this day.",
+    "view": "This day is to look back on. You can change today and yesterday."
+  },
+  "hint": {
+    "text": "Forgot something yesterday? Use the arrows to go back a day.",
+    "dismiss": "Hide this tip"
+  },
+  "meals": {
+    "yesterday": "Yesterday’s meals",
+    "other": "Meals on {{day}}"
+  },
+  "empty": {
+    "edit": "Nothing logged on this day. Add what you had.",
+    "view": "Nothing logged on this day."
+  },
+  "loadFailed": {
+    "title": "This day did not load",
+    "body": "Check your connection.",
+    "retry": "Try again"
+  },
+  "targetsNote": "These targets use your profile and plan as they are today.",
+  "copyFromDayBefore": "Copy from the day before",
+  "nothingTheDayBefore": "Nothing logged for {{label}} the day before.",
+  "logTo": {
+    "yesterday": "Adding to yesterday",
+    "other": "Adding to {{day}}",
+    "changeYesterday": "Changing yesterday",
+    "changeOther": "Changing {{day}}",
+    "today": "Adding to today"
+  },
+  "plusLog": {
+    "today": "Adding to today",
+    "yesterdayInstead": "Add food to yesterday instead"
+  },
+  "closed": {
+    "title": "It’s past midnight",
+    "offer": "{{day}} can’t be changed now. Add this to {{to}} instead?",
+    "line": "{{day}} can’t be changed now. Nothing was changed.",
+    "move": "Add to {{to}}",
+    "notNow": "Not now",
+    "ok": "OK"
+  },
+  "preview": {
+    "nothingSaved": "Preview: nothing saved"
+  },
+  "logged": {
+    "todayMeal": "today’s {{label}}"
+  },
+  "mealHint": "Not the right meal? Pick another above.",
+  "water": {
+    "ofTarget": "of {{target}}",
+    "ofTargetCans": "of {{target}}, including {{liquid}} from 4Core cans"
+  },
+  "removed": {
+    "yesterday": "Removed from yesterday",
+    "other": "Removed from {{day}}",
+    "waterYesterday": "Removed {{amount}} water from yesterday",
+    "waterOther": "Removed {{amount}} water from {{day}}"
+  }
+}

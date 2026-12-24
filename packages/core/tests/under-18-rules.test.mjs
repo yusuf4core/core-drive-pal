@@ -6,7 +6,7 @@ import { buildOnboardingResult, defaultOnboardingAnswers, GOAL_OPTIONS } from ".
 import { STANDARD_LIFTS, standardFor } from "../src/strength-standards.ts";
 import {
   bestLiftMinRepsForAge, bestLiftsFormForAge, bestLiftsHeld, bestLiftsYouthNote, checkBestLiftsForAge, muscleSheetForAge, planAnswerGoalOffered, planAnswerGoalOptions,
-  planAnswerGoalShown, YOUTH_SET_MIN_REPS,
+  onboardingLiftsAge, planAnswerGoalShown, YOUTH_SET_MIN_REPS,
 } from "../src/under-18-rules.ts";
 
 // A small seeded generator, so the comparisons over generated inputs are the same on every run.
@@ -38,6 +38,33 @@ const ALL_SOURCES = [
   "https://doi.org/10.1136/bjsports-2013-092952",
 ];
 const ADULT_AGES = [18, 19, 21, 25, 30, 40, 55, 70, 90, 110];
+
+describe("onboarding’s best lifts step follows the same rule", () => {
+  const today = new Date(2026, 11, 23);
+  const dob = (y, m = "06", d = "15") => ({ dob: { d, m, y } });
+  it("reads the age from the birthday already given", () => {
+    expect(onboardingLiftsAge(dob("2010"), today)).toBe(16);
+    expect(onboardingLiftsAge(dob("2009"), today)).toBe(17);
+    expect(onboardingLiftsAge(dob("2008", "12", "23"), today)).toBe(18);
+    expect(onboardingLiftsAge(dob("1996"), today)).toBe(30);
+    // No birthday that checks out: null, which keeps the rule from 18 (onboarding cannot reach this step without one).
+    expect(onboardingLiftsAge(dob(""), today)).toBeNull();
+  });
+  it("a 16 or 17 year old cannot give a 1-rep best in onboarding; an adult still can", () => {
+    const single = { squat: { weight: "100", reps: "1" } };
+    for (const y of ["2010", "2009"]) {
+      const age = onboardingLiftsAge(dob(y), today);
+      expect(bestLiftMinRepsForAge(age)).toBe(6);
+      expect(checkBestLiftsForAge(single, age)).toEqual({ lifts: [], errors: {}, repsErrors: { squat: "Enter 6 to 10 reps." } });
+      expect(checkBestLiftsForAge({ squat: { weight: "60", reps: "8" } }, age).lifts).toEqual([{ lift: "squat", weightKg: 60, reps: 8 }]);
+      expect(bestLiftsYouthNote(age)).toBe("At your age we ask for a set of 6 to 10 reps, not your heaviest lift.");
+    }
+    const adult = onboardingLiftsAge(dob("2008", "12", "23"), today);
+    expect(bestLiftMinRepsForAge(adult)).toBe(1);
+    expect(checkBestLiftsForAge(single, adult)).toEqual({ ...knownLiftsFromForm(single), repsErrors: {} });
+    expect(bestLiftsYouthNote(adult)).toBeNull();
+  });
+});
 
 describe("under 18s and best lifts", () => {
   it("asks 1 rep from 18 and 6 reps at 16 and 17", () => {

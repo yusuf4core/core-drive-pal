@@ -82,6 +82,14 @@ export const NAMESPACES = [
   "metrics",
   "export",
   "recap",
+  "routes",
+  "todayBrief",
+  "fuelPastDay",
+  "intervals",
+  "inbox",
+  "diet",
+  "collections",
+  "planExtras",
 ] as const;
 export type Namespace = (typeof NAMESPACES)[number];
 
@@ -119,8 +127,22 @@ export function resolveLanguage(saved: string | null | undefined, phone: readonl
 // Looking text up.
 
 const pluralRules = new Map<string, Intl.PluralRules>();
-function pluralForm(lang: string, count: number): string {
+
+/**
+ * Plural rules for where Intl.PluralRules is missing (Hermes, on the phone), by the locale's language. Only English so
+ * far: a language with other plural forms needs its rule here before it is added (tests/inbox.test.mjs checks every
+ * language in LANGUAGES has one).
+ */
+export const FALLBACK_PLURAL_RULES: Readonly<Record<string, (count: number) => string>> = {
+  en: (count) => (Math.abs(count) === 1 ? "one" : "other"),
+};
+
+/** The plural form for a count, from Intl.PluralRules, or FALLBACK_PLURAL_RULES where there is none. */
+export function pluralForm(lang: string, count: number): string {
   const locale = languageInfo(lang).locale;
+  if (typeof Intl === "undefined" || typeof Intl.PluralRules !== "function") {
+    return (FALLBACK_PLURAL_RULES[locale.split("-")[0]!] ?? FALLBACK_PLURAL_RULES["en"]!)(count);
+  }
   let rules = pluralRules.get(locale);
   if (!rules) {
     rules = new Intl.PluralRules(locale);

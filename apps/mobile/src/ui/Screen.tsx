@@ -1,8 +1,9 @@
-import { LOG_BUTTON, logButtonContentPadding, toastClearPadding } from "@4core/core/display";
+import { keyboardSpacerPadding, LOG_BUTTON, logButtonContentPadding, toastClearPadding } from "@4core/core/display";
+import { useIsFocused } from "expo-router";
 import type { ReactNode } from "react";
 import { RefreshControl, View, type ViewStyle } from "react-native";
 import { initialWindowMetrics, SafeAreaView, useSafeAreaInsets, type Edge } from "react-native-safe-area-context";
-import { KeyboardScroll } from "./keyboard";
+import { KeyboardScroll, SCREEN_KEYBOARD_MODE } from "./keyboard";
 import { useLogButtonRoom } from "./log-button-room";
 import { useColours } from "./theme";
 import { space } from "./tokens";
@@ -33,6 +34,9 @@ type Props = {
 
 export function Screen({ children, header, scroll = true, refreshing = false, onRefresh, edges = ["top", "left", "right"], contentStyle, nativeHeader = false, logButton = false, clearToast = false }: Props) {
   const c = useColours();
+  // Only the screen in front follows the keyboard: every keyboard scroll view hears every keyboard, including one on
+  // a sheet or a screen pushed over this one.
+  const focused = useIsFocused();
   const { bottom: room } = useLogButtonRoom();
   // Inside a tab, the safe area counts the tab bar, and the scroll view insets its content by that much already.
   const tabInsets = useSafeAreaInsets();
@@ -42,13 +46,17 @@ export function Screen({ children, header, scroll = true, refreshing = false, on
   // Cards run the full width at every text size, as the tab bar does. The + button floats over the list, and the
   // space after the last item lets any row scroll up clear of it.
   const padding: ViewStyle = { paddingHorizontal: space.lg, paddingBottom: bottom, gap: space.lg };
+  // The keyboard spacer follows the last child while in front: the list still ends in the same place.
+  const scrollPadding: ViewStyle = { ...padding, paddingBottom: keyboardSpacerPadding(bottom, space.lg, focused) };
   return (
     <SafeAreaView edges={nativeHeader ? ["left", "right"] : edges} style={{ flex: 1, backgroundColor: c.bg }}>
       {header}
       {scroll ? (
         // Keyboard aware: a focused field always sits clear above the keyboard, and a tap outside it closes it.
         <KeyboardScroll
-          contentContainerStyle={[padding, contentStyle]}
+          enabled={focused}
+          mode={SCREEN_KEYBOARD_MODE}
+          contentContainerStyle={[scrollPadding, contentStyle]}
           contentInsetAdjustmentBehavior="automatic"
           refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={c.accentText} /> : undefined}
         >

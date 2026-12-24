@@ -1,0 +1,170 @@
+{
+  "build/cycle": {
+    "count": 29,
+    "hash": "6172e41a6768328c"
+  },
+  "build/mixed": {
+    "count": 29,
+    "hash": "c7430f3504c3d4f2"
+  },
+  "build/row": {
+    "count": 26,
+    "hash": "a06723d4e7fdcc30"
+  },
+  "build/run": {
+    "count": 29,
+    "hash": "2bb8916af22b9101"
+  },
+  "build/swim": {
+    "count": 28,
+    "hash": "3b6d39d2ff523e32"
+  },
+  "build/walk": {
+    "count": 28,
+    "hash": "f0ef6184e8a79158"
+  },
+  "event/cycle": {
+    "count": 29,
+    "hash": "a150d9865f1e4f90"
+  },
+  "event/mixed": {
+    "count": 26,
+    "hash": "ba9f69052d4e3cdd"
+  },
+  "event/row": {
+    "count": 28,
+    "hash": "a52c87f0d0110dfc"
+  },
+  "event/run": {
+    "count": 29,
+    "hash": "3ddc050f684fab15"
+  },
+  "event/swim": {
+    "count": 27,
+    "hash": "d92ace401fdad7fa"
+  },
+  "event/walk": {
+    "count": 30,
+    "hash": "e75369f1f3f87543"
+  },
+  "lean/cycle": {
+    "count": 26,
+    "hash": "d1596ae186eff91"
+  },
+  "lean/mixed": {
+    "count": 28,
+    "hash": "ba10e9340c5677fb"
+  },
+  "lean/row": {
+    "count": 28,
+    "hash": "2b5da9a2abadc724"
+  },
+  "lean/run": {
+    "count": 27,
+    "hash": "b35fd5c5e09cfa9a"
+  },
+  "lean/swim": {
+    "count": 27,
+    "hash": "3b8dc7d54bc34db5"
+  },
+  "lean/walk": {
+    "count": 27,
+    "hash": "d46f30a4cd440267"
+  },
+  "lose/cycle": {
+    "count": 29,
+    "hash": "7346ec1d5604fffc"
+  },
+  "lose/mixed": {
+    "count": 26,
+    "hash": "37d04954f7e4d5c"
+  },
+  "lose/row": {
+    "count": 27,
+    "hash": "d1e7a0dbd5dd9280"
+  },
+  "lose/run": {
+    "count": 26,
+    "hash": "ac509d7af7018b14"
+  },
+  "lose/swim": {
+    "count": 26,
+    "hash": "2254e218b523cba4"
+  },
+  "lose/walk": {
+    "count": 28,
+    "hash": "b59ea877ae791657"
+  },
+  "maintain/cycle": {
+    "count": 27,
+    "hash": "39e1d80fc032e5a5"
+  },
+  "maintain/mixed": {
+    "count": 24,
+    "hash": "10cccd87bc59af4a"
+  },
+  "maintain/row": {
+    "count": 25,
+    "hash": "588fd011326f79e5"
+  },
+  "maintain/run": {
+    "count": 29,
+    "hash": "156b2b5be00c53a7"
+  },
+  "maintain/swim": {
+    "count": 26,
+    "hash": "c3b7feff039f5f67"
+  },
+  "maintain/walk": {
+    "count": 27,
+    "hash": "e8fbd8cbf79ea0e3"
+  },
+  "perform/cycle": {
+    "count": 29,
+    "hash": "8a0f3666479f9ad2"
+  },
+  "perform/mixed": {
+    "count": 29,
+    "hash": "e421314edec9a0a2"
+  },
+  "perform/row": {
+    "count": 25,
+    "hash": "4b68de649028abf2"
+  },
+  "perform/run": {
+    "count": 29,
+    "hash": "5a2b41ac5686f50c"
+  },
+  "perform/swim": {
+    "count": 26,
+    "hash": "e17747c1fd45f3f2"
+  },
+  "perform/walk": {
+    "count": 29,
+    "hash": "cda60451286a2ee0"
+  },
+  "skipped/cycle": {
+    "count": 41,
+    "hash": "1459ce8260a00078"
+  },
+  "skipped/mixed": {
+    "count": 48,
+    "hash": "8e92cf0e20eb4565"
+  },
+  "skipped/row": {
+    "count": 51,
+    "hash": "49c887529c536331"
+  },
+  "skipped/run": {
+    "count": 41,
+    "hash": "ad1f1b6fde097345"
+  },
+  "skipped/swim": {
+    "count": 50,
+    "hash": "6f7cda61b0d186ad"
+  },
+  "skipped/walk": {
+    "count": 41,
+    "hash": "62f912b6ae4b7b9b"
+  }
+}

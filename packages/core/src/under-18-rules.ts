@@ -2,12 +2,11 @@
 // Under 18s get no max lifts: Best lifts (Progress, and Getting started on Today) asks them for a set of 6 to 10 reps,
 // never their heaviest lift, and a one-rep max is never shown to them. Lose fat is not offered to them in Plan answers.
 // From 18 every function here gives exactly what the screens gave before (under-18-rules.test.mjs compares).
-// Onboarding asks the same in its own words (bestLiftMinReps in onboarding-flow.ts, PR “Onboarding in plain words”):
-// these give the same answers and the same words for the same input.
+// Onboarding’s best lifts step uses these same functions, with the age from the birthday (onboardingLiftsAge).
 import { t } from "./i18n.ts";
 import { showsOneRepMax } from "./exercise-library.ts";
 import { knownLiftsFromForm, ONBOARDING_LIFTS, type KnownLiftForm } from "./muscle-map.ts";
-import { GOAL_OPTIONS } from "./onboarding-flow.ts";
+import { checkBirthday, GOAL_OPTIONS, type OnboardingAnswers } from "./onboarding-flow.ts";
 import { goalsForAge, type EngineGoal } from "./plan-engine.ts";
 import { MAX_REPS_FOR_1RM } from "./programmes.ts";
 
@@ -89,6 +88,16 @@ export function bestLiftsHeld(form: KnownLiftForm, age: number | null): Array<ke
     const reps = Number(row.reps.trim());
     return row.reps.trim() !== "" && Number.isInteger(reps) && reps < min;
   }).map(([lift]) => lift);
+}
+
+/**
+ * Onboarding’s best lifts step: the same rule as Progress and Fine-tune, at the age from the birthday already given
+ * (the first question, and it cannot be skipped). An under 18 gives a set of 6 to 10 reps; from 18, 1 to 10, as before.
+ * While the birthday does not check out the age is null, which keeps the rule from 18.
+ */
+export function onboardingLiftsAge(a: Pick<OnboardingAnswers, "dob">, today: Date = new Date()): number | null {
+  const b = checkBirthday(a.dob, today);
+  return b.ok ? b.age : null;
 }
 
 // ---------------------------------------------------------------- The muscles sheet (How this is worked out)

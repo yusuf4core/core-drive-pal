@@ -62,6 +62,7 @@ export function rowToFoodLog(row: Tables<"food_logs">): LogEntry {
     unit: row.unit as LogEntry["unit"] & string,
     ...(row.amount !== null ? { amount: Number(row.amount) } : {}),
     ...(row.serving_grams !== null ? { servingGrams: Number(row.serving_grams) } : {}),
+    ...(row.created_at ? { addedAt: row.created_at } : {}),
   };
 }
 

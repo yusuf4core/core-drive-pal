@@ -5,8 +5,10 @@ import { fmtInt } from "@4core/core/simple";
 import { useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
+import { LogDayTag } from "@/components/fuel/DaySelector";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
 import { useFoodLog } from "@/data/fuel";
+import { useLogDay } from "@/lib/fuel-day";
 import { openConfirm } from "@/lib/log-draft";
 import { useFormat } from "@/lib/units";
 import { ChevronRight, radius, SegmentedControl, space, Text, useColours } from "@/ui";
@@ -19,17 +21,21 @@ export default function CopySheet() {
   const [slot, setSlot] = useState<Slot>(params.slot ?? "breakfast");
   const food = useFoodLog();
   const today = localDateKey();
-  const { meals, empty } = useMemo(() => copyMenu(food.data ?? [], today, slot), [food.data, today, slot]);
+  // The day it copies to: today, or yesterday when opened from Fuel on yesterday (FEATURES.fuelPastDay).
+  const day = useLogDay();
+  // That day's meal in this slot is left out (copyMenu in core): today's, as on main, or yesterday's.
+  const { meals, empty } = useMemo(() => copyMenu(food.data ?? [], today, slot, 14, day), [food.data, today, slot, day]);
   const label = SLOTS.find((s) => s.id === slot)?.label ?? "";
   return (
     <SheetScreen title={t("screens:log.copy.copyTo", { label })} subtitle={t("screens:log.copy.pickAnyMealFromThe")}>
+      <LogDayTag day={day} today={today} />
       <SegmentedControl role="choice" options={SLOTS.map((s) => ({ value: s.id, label: s.label }))} value={slot} onChange={setSlot} />
-      {/* Today's meals count, but not today's meal in this slot (copyMenu in core). Nothing is said while loading. */}
+      {/* Today's meals count, but not the meal it copies into (copyMenu in core). Nothing is said while loading. */}
       {empty && !food.isPending ? <Text tone="muted">{empty === "only-this-meal" ? t("screens:log.copy.onlyThisMeal") : t("screens:log.copy.nothingLoggedInTheLast")}</Text> : null}
       {meals.map((m) => (
         <Pressable
           key={`${m.date}-${m.slot}`}
-          onPress={() => openConfirm({ drafts: draftsFromEntries(m.entries, "copy"), meal: slot, date: today })}
+          onPress={() => openConfirm({ drafts: draftsFromEntries(m.entries, "copy"), meal: slot, date: day })}
           accessibilityRole="button"
           accessibilityLabel={`${dayLabel(m.date, today)} ${m.label}: ${m.entries.map((e) => e.name).join(", ")}. ${fmt.energy(m.kcal)}`}
           style={({ pressed }) => [{ minHeight: 64, flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}

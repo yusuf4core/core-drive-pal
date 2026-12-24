@@ -1,0 +1,75 @@
+{
+  "strip": {
+    "title": "Ideas from your coach",
+    "spoken": "{{title}}. {{detail}}"
+  },
+  "list": {
+    "highProteinSnacks": {
+      "title": "High-protein snacks",
+      "detail": "Snacks with 15 g of protein or more",
+      "detailHidden": "Snacks with plenty of protein"
+    },
+    "beforeTraining": {
+      "title": "Before training",
+      "detail": "Foods with plenty of carbs to train on"
+    },
+    "afterTraining": {
+      "title": "After training",
+      "detail": "Meals with protein and carbs"
+    },
+    "noEquipment": {
+      "title": "No equipment",
+      "detail": "Moves that use only your body"
+    },
+    "homeDumbbells": {
+      "title": "Home dumbbells",
+      "detail": "A pair of dumbbells and a little space"
+    },
+    "legsAndGlutes": {
+      "title": "Legs and glutes",
+      "detail": "Hips and legs, at home with dumbbells"
+    },
+    "stretchAndMove": {
+      "title": "Stretch and move",
+      "detail": "Gentle moves for a rest day"
+    }
+  },
+  "item": {
+    "food": "{{serving}} · {{energy}} · {{protein}} g protein",
+    "foodCarbs": "{{serving}} · {{energy}} · {{carbs}} g carbs",
+    "foodBoth": "{{serving}} · {{energy}} · {{protein}} g protein · {{carbs}} g carbs",
+    "foodSpoken": "{{name}}, {{serving}}, {{energy}}, {{protein}} grams of protein",
+    "foodSpokenCarbs": "{{name}}, {{serving}}, {{energy}}, {{carbs}} grams of carbs",
+    "foodSpokenBoth": "{{name}}, {{serving}}, {{energy}}, {{protein}} grams of protein, {{carbs}} grams of carbs",
+    "foodSpokenHidden": "{{name}}, {{serving}}",
+    "foodHint": "Opens it to log. Nothing is added until you save.",
+    "exerciseSpoken": "{{name}}, {{works}}",
+    "exerciseHint": "Opens how to do it",
+    "sessionTitle": "A ready session",
+    "session": "About {{minutes}} min · {{moves}}",
+    "sessionLive": "In progress · {{moves}}",
+    "sessionSpoken": "A ready session, about {{minutes}} minutes: {{moves}}",
+    "sessionSpokenLive": "A ready session, in progress: {{moves}}",
+    "sessionHint": "Opens the session. It starts only when you tap Start.",
+    "sessionOpen": "See the session",
+    "resumeSession": "Resume session",
+    "startSession": "Start session"
+  },
+  "hint": {
+    "body": "Tap anything to see it. Nothing is logged or started until you say so.",
+    "dismiss": "Got it"
+  },
+  "screen": {
+    "sessionSection": "Try it as a session",
+    "foodsSection": "Foods",
+    "movesSection": "Moves",
+    "foodSource": "Figures are per serving, from our food list."
+  },
+  "empty": {
+    "title": "Nothing here right now",
+    "fuelBody": "None of our foods fit this list for you yet. You can still search every food.",
+    "fuelAction": "Search foods",
+    "trainBody": "None of our moves fit this list for you yet. The exercise library has every move.",
+    "trainAction": "Open the exercise library"
+  }
+}
