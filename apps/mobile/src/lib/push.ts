@@ -16,6 +16,7 @@ import { trackPrompt } from "./analytics";
 import { crumb } from "./breadcrumbs";
 import { t } from "./i18n";
 import { pushTokenGate } from "./push-token-gate";
+import { openSquadPush } from "./squad-section";
 import { appVersion } from "./support";
 import { db } from "./supabase";
 
@@ -171,7 +172,7 @@ function tapped(response: Notifications.NotificationResponse | null) {
 }
 
 /** Opens a train together push: the session if it is still on, else the Train together screen with a note. */
-async function openTogether(path: string): Promise<void> {
+export async function openTogether(path: string): Promise<void> {
   const query = new URLSearchParams(path.split("?")[1] ?? "");
   const session = query.get("session");
   const open = session ? await togetherSessionOpen(db, session).catch(() => true) : true;
@@ -218,6 +219,8 @@ export function usePush(signedIn: boolean, onTabs: boolean): void {
       router.push(path as never);
       return;
     }
+    // A Squad section asked for directly, only behind its flag (lib/squad-section.ts). With the flag off it does nothing.
+    if (openSquadPush(path)) return;
     const [pathname, query] = path.split("?");
     const params = Object.fromEntries(new URLSearchParams(query ?? ""));
     if (pathname === "/" || pathname === "/squad") {

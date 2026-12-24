@@ -108,3 +108,26 @@ lines in `docs/store-listing.md` for the App Store and Google Play listings (the
   nutrition and health claims rules.
 - [ ] Under 18s (16 and 17): AI is available with the youth limits (no cutting or fat loss advice, no max lifts,
   sessions within 60 minutes). Confirm this fits the Children’s code.
+
+## Diet and allergies (X10, December 2026)
+
+Stage 1 (a Diet setting in Nutrition settings, behind a flag that is off) is built. Stage 2 (allergies) is only a
+proposal. Wording is in `packages/core/languages/en-GB/diet.json`.
+
+- [ ] Diet: the five choices (omnivore, pescatarian, vegetarian, vegan, halal) change only which meal ideas Log food
+  shows. Halal reads “Ideas leave out meat, as we can’t check how it was prepared”. Confirm that a diet such as
+  vegetarian, vegan or halal is not, on its own, a special category of data (it can reveal religious belief), or say
+  what consent or notice it needs. Nothing about the diet is sent to the AI coach or shown to other members.
+- [ ] Allergies (proposed): a list of foods a member reacts to is health data (UK GDPR Article 9). Confirm the basis
+  (explicit consent, as for the AI coach) and the consent wording: “Your allergies are health data. We use them only
+  to leave foods out of meal ideas. You can remove them at any time.”
+- [ ] The “check the label” line on every food view while allergies are set: “We can’t promise a food is free from
+  anything. Always check the label.” Confirm it is enough, and where it must appear (meal ideas, search results, the
+  food’s own page, scans).
+- [ ] Foods with no allergen information (most of the database today, and many Open Food Facts items): confirm that
+  showing them with “No allergen information. Check the label.” rather than hiding them is acceptable, and that we
+  must never say a food “contains no” allergen.
+- [ ] Under 18s (16 and 17): may they record allergies with the same consent, and does the Children’s code ask for
+  more (a parent, a shorter retention)?
+- [ ] Should the AI coach ever be told the diet or allergies? Proposed: the diet only after a new consent line, the
+  allergies never.

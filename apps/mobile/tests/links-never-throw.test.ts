@@ -18,7 +18,7 @@ function files(dir: string): string[] {
 
 describe("links never throw", () => {
   test("a malformed link on a cold start is left to the router", () => {
-    for (const path of ["fourcore://group/%E0%A4%A", "fourcore://invite/%E0%A4%A", "/group/%E0%A4%A", "https://app.4corefuel.com/invite/%E0%A4%A", "/group/%", "/invite/%zz"]) {
+    for (const path of ["fourcore://group/%E0%A4%A", "fourcore://invite/%E0%A4%A", "/group/%E0%A4%A", "https://app.4corefuel.com/invite/%E0%A4%A", "/group/%", "/invite/%zz", "fourcore://collections/%E0%A4%A", "https://app.4corefuel.com/collections/%E0%A4%A", "/collections/%E0%A4%A"]) {
       expect(redirectSystemPath({ path, initial: true })).toBe(path);
       expect(redirectSystemPath({ path, initial: false })).toBe(path);
       expect(takePendingLink()).toBeNull();

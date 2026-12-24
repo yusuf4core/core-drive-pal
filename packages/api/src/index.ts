@@ -33,4 +33,5 @@ export * from "./metrics";
 export * from "./coach";
 export * from "./share-links";
 export * from "./recap";
+export * from "./inbox";
 export * from "./routes";

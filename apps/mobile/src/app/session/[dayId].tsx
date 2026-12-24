@@ -3,6 +3,7 @@ import { exercisePageFor, showsOneRepMax } from "@4core/core/exercise-library";
 import { e1rmLine, e1rmTrend, failureGuidance, isDeloadWeek, pct1rmFor, weeklySetsByMuscle, weeklySetsText } from "@4core/core/advanced-training";
 import { isCardioDay } from "@4core/core/cardio-entry";
 import { intervalsForDay, plannedRoundsLine } from "@4core/core/intervals";
+import { readySession } from "@4core/core/collections";
 import { localDateKey } from "@4core/core/data";
 import { gpsKindForDay } from "@4core/core/gps-run";
 import { sessionTypeFor } from "@4core/core/music";
@@ -23,6 +24,7 @@ import { MusicButton, MusicPanel } from "@/components/music/MusicPlayer";
 import { useAge } from "@/data/body";
 import { useWeekWorkouts } from "@/data/queries";
 import { usePrefill, useStartWorkout } from "@/data/train";
+import { useBeginWorkout } from "@/components/train/useBeginWorkout";
 import { haptic } from "@/lib/haptics";
 import { useTrainingView } from "@/lib/advanced-mode";
 import { useLive } from "@/lib/live-workout";
@@ -42,23 +44,29 @@ export default function SessionScreen() {
   const live = useLive();
   const [music, setMusic] = useState(false);
   const start = useStartWorkout();
-  const day = plan?.programme.days.find((d) => d.id === dayId) ?? null;
+  // A collection's ready session: not in the plan, so it starts as a free workout. Nothing with the flag off, so a
+  // link to one shows “Session not found”, as before collections.
+  const age = useAge();
+  const quick = useMemo(() => readySession(dayId, { enabled: FEATURES.collections, age }), [dayId, age]);
+  const beginFree = useBeginWorkout();
+  const day = quick?.day ?? plan?.programme.days.find((d) => d.id === dayId) ?? null;
   const detail = useMemo(() => (day && ready ? sessionDetail(day, ctx) : null), [day, ready, ctx]);
   const week = useWeekWorkouts();
   const weekSetting = useWeekSetting();
   const view = useTrainingView();
   const advanced = view === "advanced";
   const today = localDateKey();
-  const muscles = useMemo(() => (advanced && plan ? weeklySetsByMuscle(plan.programme).slice(0, 6) : []), [advanced, plan]);
+  const muscles = useMemo(() => (advanced && plan && !quick ? weeklySetsByMuscle(plan.programme).slice(0, 6) : []), [advanced, plan, quick]);
   // "Today", or the day it is planned for this week, after any move forward.
   const scheduled = useMemo(() => {
-    if (!plan || !day) return null;
+    if (!plan || !day || quick) return null;
     return weekSchedule(plan.programme, week.data ?? [], new Date(), plan.plan.created_at, weekSetting).find((i) => i.day.id === day.id) ?? null;
-  }, [plan, day, week.data]);
-  const when = scheduled ? sessionDayText(scheduled) : null;
+  }, [plan, day, week.data, quick]);
+  const when = quick ? tx("collections:item.sessionTitle") : scheduled ? sessionDayText(scheduled) : null;
   const isToday = scheduled?.status === "today";
 
   const begin = () => {
+    if (quick) return live?.dayId === quick.day.id ? router.push("/logger") : beginFree(quick.day, quick.programmeId);
     if (!day || !plan) return;
     if (live) {
       if (live.dayId === day.id) return router.push("/logger");
@@ -82,9 +90,10 @@ export default function SessionScreen() {
     );
   }
 
-  const cardio = isCardioDay(day);
+  // A ready session is logged set by set, timed moves included.
+  const cardio = !quick && isCardioDay(day);
   const gps = gpsKindForDay(day);
-  const doneId = plan ? (weekSchedule(plan.programme, week.data ?? [], new Date(), plan.plan.created_at, weekSetting).find((i) => i.day.id === day.id)?.workoutId ?? null) : null;
+  const doneId = plan && !quick ? (weekSchedule(plan.programme, week.data ?? [], new Date(), plan.plan.created_at, weekSetting).find((i) => i.day.id === day.id)?.workoutId ?? null) : null;
   const resuming = live?.dayId === day.id;
   // The intervals timer, for a planned session of rounds (FEATURES.cardioIntervals, off: exactly as before).
   const intervals = FEATURES.cardioIntervals && cardio && !isOwnDay(day) && intervalsForDay(day) !== null;
@@ -103,7 +112,7 @@ export default function SessionScreen() {
           </Text>
         </View>
 
-        {plan && isDeloadWeek(plan.programme) ? (
+        {plan && !quick && isDeloadWeek(plan.programme) ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
             <Text variant="bodyStrong" style={{ flex: 1 }}>{advanced ? tx("screens:session.dayId.deloadWeekAbout30Fewer") : tx("screens:session.dayId.lighterWeekFewerSetsSame")}</Text>
             {advanced ? <TermInfo term="deload" /> : null}
@@ -194,7 +203,7 @@ export default function SessionScreen() {
               )}
               <Button label={tx("screens:session.dayId.logItInstead")} variant="ghost" onPress={() => router.push({ pathname: "/log/session", params: { dayId: day.id } })} />
             </View>
-          ) : cardio ? <Button label={doneId ? tx("screens:session.dayId.viewSession") : tx("screens:session.dayId.logSession")} onPress={() => (doneId ? router.push({ pathname: "/workout/[id]", params: { id: doneId } }) : router.push({ pathname: "/log/session", params: { dayId: day.id } }))} /> : <Button label={resuming ? tx("screens:session.dayId.resumeWorkout") : tx("screens:session.dayId.startWorkout")} icon={<Play size={18} color={c.onAccent} />} onPress={begin} disabled={!detail} />}
+          ) : cardio ? <Button label={doneId ? tx("screens:session.dayId.viewSession") : tx("screens:session.dayId.logSession")} onPress={() => (doneId ? router.push({ pathname: "/workout/[id]", params: { id: doneId } }) : router.push({ pathname: "/log/session", params: { dayId: day.id } }))} /> : <Button label={resuming ? (quick?.stretch ? tx("collections:item.resumeSession") : tx("screens:session.dayId.resumeWorkout")) : quick?.stretch ? tx("collections:item.startSession") : tx("screens:session.dayId.startWorkout")} icon={<Play size={18} color={c.onAccent} />} onPress={begin} disabled={!detail} />}
         </View>
     </View>
   );
