@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 01:27 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 01:38 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,31 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 01:38 UTC: owner list merged (#159), #160 open, #157 code confirmed, #156 back for one fix.**
+  - **#159 merged by me → `3d8f896`** (owner list, docs only). Checks: OPEN, base main, one file, CI SUCCESS, CLEAN,
+    “Docs confirmation: PASS at 1e06555” (8016257660) after a first CHANGES NEEDED with eight points (8016207776), all
+    fixed. One nit left for the next update: “21 tests that fail for each break” should say each break fails 1 or 2
+    of the 21.
+  - **#157:** “Code review: PASS at 5600cb9” (8016031099; agrees it is not a scoring rule change; noted CI did not
+    guard the fixed line). I asked for that test: `b9a6c7f` adds `packages/api/tests/rebuild-goal.test.ts` (21 tests),
+    “Code confirmation: PASS at b9a6c7f” (8016281481). Main moved, so I pressed Update branch: `b9a6c7f` → `5af37ec`,
+    tree equals git's own merge (checked). Code confirmation at `5af37ec` asked for; the UX reviewer holds the
+    simulator and stack (since 01:32 UTC) and stamps `5af37ec`.
+  - **#158:** “Code review: PASS at c0ad441” (8016062827). One question for the owner (now on the list): should an
+    unknown age count as under 18 for the best-lifts reps rule. UX review queued for the simulator. Waits for the owner.
+  - **#156:** “Code re-stamp: CHANGES NEEDED at 67dc067” (8016277277): the three earlier points are closed, but the
+    exact-minutes line and the rounded note under it now disagree on Why this plan and Train's plan card (1,587 of
+    9,600 plans). Fix round 2 with the builder (prefer: the in-app note built from the same exact figure; onboarding
+    stays main's), plus a merge of main. UX reviewer told to stamp the newest head.
+  - **#160 “Accessibility follow-ups 1 (small)”** opened by its builder at `9fc0bcc` (4,959 root and 2,100 mobile
+    tests): Undo reachable by VoiceOver over a sheet (a hidden copy in every presented screen, no native change), shared
+    roles in `ui/roles.ts`, week rows, “1 item”, Edit daily targets as a button, and its own pass (fields read once,
+    finish screen stats, headings). + Log still reads after the tab bar (needs a native change; left). The builder
+    released both locks and put the simulator and stack back. I pressed Update branch: `9fc0bcc` → `62b53b7`, tree
+    checked. Code review started; UX review goes to the #157 UX reviewer while it holds the simulator. It changes
+    `components/onboarding/parts.tsx` (roles only, by the builder's account): both reviewers are asked to confirm
+    onboarding looks and behaves exactly as on main, or that part comes out.
+  - Things changed that I did not create: merged #159 into main; Update branch on #157 and #160.
 - **24 Dec 01:27 UTC: resumed after the usage limit reset (01:20 UTC).** Nothing was lost: no agent had half-pushed
   work, and both locks were still held by the Accessibility follow-ups 1 builder with its Metro and the local stack
   running, so they were left with it, not cleared.
@@ -3368,11 +3393,11 @@ they stood are in this branch’s history at commit `25eb23f`.
 | Follow-ups 8 (small, on main) | builder | [#151](https://github.com/yusuf4core/core-drive-pal/pull/151) `claude/follow-ups-8` | MERGED by the lead 23 Dec 21:26 UTC (`a978630`). |
 | Follow-ups 9 (small, on main) | builder | [#152](https://github.com/yusuf4core/core-drive-pal/pull/152) `claude/follow-ups-9` | MERGED by the lead 23 Dec 22:17 UTC (`624d924`). |
 | Follow-ups 10 (small, on main) | builder | [#153](https://github.com/yusuf4core/core-drive-pal/pull/153) `claude/follow-ups-10` | MERGED 23 Dec 23:10 UTC (`1dcbc6d`). |
-| Follow-ups 11 (small, on main) | builder | [#156](https://github.com/yusuf4core/core-drive-pal/pull/156) `claude/follow-ups-11` | Fix round handed back at `67dc067` (24 Dec 01:23 UTC) after the code review's three points. Code re-stamp and on-screen UX review queued. |
-| Changing the goal shows on Fuel (small, on main) | builder | [#157](https://github.com/yusuf4core/core-drive-pal/pull/157) `claude/goal-change-shows` | Open at `5600cb9`. Code and UX reviews resumed 24 Dec 01:27 UTC after the limit. |
-| Onboarding best lifts: no 1-rep best for under 18s (for the owner) | builder | [#158](https://github.com/yusuf4core/core-drive-pal/pull/158) `claude/onboarding-best-lifts-u18` | Open at `c0ad441`. Code and UX reviews resumed 24 Dec 01:27 UTC after the limit; waits for the owner. |
+| Follow-ups 11 (small, on main) | builder | [#156](https://github.com/yusuf4core/core-drive-pal/pull/156) `claude/follow-ups-11` | Code re-stamp CHANGES NEEDED at `67dc067` (24 Dec 01:36 UTC): two minutes figures shown together disagree. Fix round 2 with the builder; UX review queued. |
+| Changing the goal shows on Fuel (small, on main) | builder | [#157](https://github.com/yusuf4core/core-drive-pal/pull/157) `claude/goal-change-shows` | Head `5af37ec` (Update branch on `b9a6c7f`). Code PASS at `5600cb9`, confirmed at `b9a6c7f`; confirmation at `5af37ec` asked for; UX review on the simulator since 01:32 UTC. |
+| Onboarding best lifts: no 1-rep best for under 18s (for the owner) | builder | [#158](https://github.com/yusuf4core/core-drive-pal/pull/158) `claude/onboarding-best-lifts-u18` | Code PASS at `c0ad441`. UX review queued for the simulator; waits for the owner. |
 | Screens read as their parts for VoiceOver (small, on main) | builder | [#155](https://github.com/yusuf4core/core-drive-pal/pull/155) `claude/accessibility-tree` | MERGED 23 Dec 23:55 UTC (`7bfbc8a`). |
-| Accessibility follow-ups 1 (small, on main) | builder | `claude/accessibility-follow-ups-1` | Started 23 Dec 23:55 UTC; cut off by the limit holding both locks, resumed 24 Dec 01:27 UTC: Undo over a sheet, control roles, small label faults, then a pass through the tree. |
+| Accessibility follow-ups 1 (small, on main) | builder | [#160](https://github.com/yusuf4core/core-drive-pal/pull/160) `claude/accessibility-follow-ups-1` | Open at `62b53b7` (24 Dec 01:38 UTC). Code review started; UX review queued behind #157's. |
 | P2 Component tests (for the owner: adds dev packages) | builder | `claude/component-tests` | Started 24 Dec 01:27 UTC: rendering tests for the base components in `src/ui` under `bun test`; no simulator. |
 
 Next when a lane frees (22 Dec 08:44 UTC): the last two accessibility fix PRs (4: A-033, A-009, A-035; 5: the stricter
