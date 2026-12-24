@@ -1,7 +1,7 @@
 // Fuel's take-backs on a real query client, with the app's own onMutate and onError (src/data/fuel-optimistic.ts) and
 // saves that fail when the test says. The keys and the food scope are the ones registerFuelMutations uses
 // (follow-ups-13.test.ts checks that). The rule for two writes on one row is alreadyTakenBack in core.
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import { MutationObserver, QueryClient, dehydrate, hydrate, onlineManager } from "@tanstack/react-query";
 import { fuelKeys, fuelTakeBacks } from "../src/data/fuel-optimistic";
 
@@ -138,16 +138,73 @@ describe("a write and its Undo both failing", () => {
     expect(after.water()).toEqual(["w1"]);
     expect(after.foods().map((f) => f.id).sort()).toEqual(["f1", "f2"]);
   });
+
+  test("this build's own writes, in one millisecond, replayed after a restart: the saved stamps still tell them apart", async () => {
+    // The clock frozen: both writes start in the same millisecond, so only the stamps they saved name and order them.
+    setSystemTime(new Date("2026-12-24T12:00:00Z"));
+    try {
+      onlineManager.setOnline(false);
+      const before = setUp();
+      before.client.setQueryData(fuelKeys.water(UID, DAY), [glass("w1"), glass("w2")]);
+      await before.run("deleteWater", { uid: UID, row: glass("w2") });
+      await before.run("addWater", { uid: UID, row: glass("w2") });
+      const saved = JSON.parse(JSON.stringify(dehydrate(before.client))) as { mutations: { state: { submittedAt: number; context: { stamp: number } } }[] };
+      const [remove, undo] = saved.mutations;
+      expect(remove!.state.submittedAt).toBe(undo!.state.submittedAt);
+      expect(undo!.state.context.stamp).toBeGreaterThan(remove!.state.context.stamp);
+
+      const after = setUp();
+      hydrate(after.client, saved);
+      onlineManager.setOnline(true);
+      void after.client.resumePausedMutations();
+      // The Undo fails first, then the remove: the server still has the glass.
+      await after.answer(1, false);
+      expect(after.water()).toEqual(["w1"]); // the remove is still saving
+      await after.answer(0, false);
+      expect(after.water().sort()).toEqual(["w1", "w2"]);
+    } finally {
+      setSystemTime();
+    }
+  });
+
+  test("the clock gone back across a restart: a new write is still stamped after the restored ones", async () => {
+    setSystemTime(new Date("2026-12-24T12:05:00Z"));
+    try {
+      onlineManager.setOnline(false);
+      const before = setUp();
+      before.client.setQueryData(fuelKeys.water(UID, DAY), [glass("w1")]);
+      await before.run("addWater", { uid: UID, row: glass("w2") });
+      const saved = JSON.parse(JSON.stringify(dehydrate(before.client)));
+      const restored = (saved.mutations[0].state.context as { stamp: number }).stamp;
+
+      // The phone’s clock is now five minutes earlier.
+      setSystemTime(new Date("2026-12-24T12:00:00Z"));
+      const after = setUp();
+      hydrate(after.client, saved);
+      await after.run("deleteWater", { uid: UID, row: glass("w2") });
+      const writes = after.client.getMutationCache().findAll({ mutationKey: ["fuel"] });
+      const fresh = (writes.at(-1)!.state.context as { stamp: number }).stamp;
+      expect(fresh).toBeGreaterThan(restored);
+    } finally {
+      setSystemTime();
+      onlineManager.setOnline(true);
+    }
+  });
 });
 
 // Writes queued offline by an earlier build can replay on this one after an update. Their saved context is the shape
 // that build kept, so the same writes are queued here and their context turned into it before the replay.
 describe("writes queued by an earlier build, replayed on this one with every save failing", () => {
-  type Saved = { mutations: { mutationKey?: readonly string[]; state: { context?: Record<string, unknown> } }[] };
-  /** #168 (177e20c) kept `{ overlap }`, and an edit also its row as it was in `before`. 5691b5f kept only `before`. */
+  type Saved = { mutations: { mutationKey?: readonly string[]; state: { context?: Record<string, unknown>; submittedAt: number } }[] };
+  /**
+   * #168 (177e20c) kept `{ overlap }`, and an edit also its row as it was in `before`. 5691b5f kept only `before`. Those
+   * builds named writes by their start time, with no stamp. Each write here starts at its stamp, so the start times
+   * are apart, as they were for the writes those builds queued (two in one millisecond were beyond them).
+   */
   const asBuild = (saved: Saved, build: "168" | "5691b5f") => {
     for (const m of saved.mutations) {
-      const ctx = m.state.context as { overlap?: number[]; rows?: Record<string, { before: unknown }>; before?: unknown } | undefined;
+      const ctx = m.state.context as { overlap?: number[]; rows?: Record<string, { before: unknown }>; before?: unknown; stamp?: number } | undefined;
+      if (ctx?.stamp !== undefined) m.state.submittedAt = ctx.stamp;
       if (!ctx?.rows) continue;
       const edit = m.mutationKey?.[1] === "update-food";
       const before = edit ? Object.values(ctx.rows)[0]?.before : undefined;
@@ -366,4 +423,76 @@ describe("every save failing, in every order: what the server has", () => {
       expect(runs).toBeGreaterThan(kind === "food" ? 100 : 40);
     }, 60_000);
   }
+
+  // Every write in the same millisecond (the clock frozen): each still has its own stamp, in order (nextStamp in core).
+  for (const [kind, ops, most] of [["food", ["add", "remove", "edit"], 3], ["water", ["add", "remove"], 4]] as const) {
+    test(`${kind}, the clock frozen so every write shares one millisecond: every run still ends as the server has it`, async () => {
+      setSystemTime(new Date("2026-12-24T12:00:00Z"));
+      try {
+        const wrong: string[] = [];
+        for (const start of [{ shown: true, kcal: 300 }, { shown: false, kcal: 300 }]) {
+          for (const seq of sequences(start, [...ops], most)) {
+            for (const order of orders(seq.length)) {
+              const end = await play(kind, start, seq, order);
+              if (end === false) continue;
+              if (end.shown !== start.shown || (end.shown && end.kcal !== start.kcal)) wrong.push(`${start.shown ? "shown" : "not shown"}: ${seq.join(", ")} answered ${order.join(", ")}`);
+            }
+          }
+        }
+        expect(wrong).toEqual([]);
+      } finally {
+        setSystemTime();
+      }
+    }, 60_000);
+  }
+});
+
+describe("two writes in the same millisecond", () => {
+  test("remove water, Undo, the Undo failing first, the clock frozen: the glass stays", async () => {
+    setSystemTime(new Date("2026-12-24T12:00:00Z"));
+    try {
+      const s = setUp();
+      s.client.setQueryData(fuelKeys.water(UID, DAY), [glass("w1"), glass("w2")]);
+      await s.run("deleteWater", { uid: UID, row: glass("w2") });
+      await s.run("addWater", { uid: UID, row: glass("w2") });
+      const writes = s.client.getMutationCache().findAll({ mutationKey: ["fuel"] });
+      // Both started in the same millisecond, yet each has its own stamp, the later one after.
+      expect(writes[0]!.state.submittedAt).toBe(writes[1]!.state.submittedAt);
+      const stamps = writes.map((m) => (m.state.context as { stamp: number }).stamp);
+      expect(stamps[1]!).toBeGreaterThan(stamps[0]!);
+      await s.answer(1, false);
+      expect(s.water()).toEqual(["w1"]); // the remove is still saving
+      await s.answer(0, false);
+      expect(s.water().sort()).toEqual(["w1", "w2"]);
+    } finally {
+      setSystemTime();
+    }
+  });
+
+  // Follow-ups 20: the stamp is worked out from the writes in the cache alone (no separate last stamp is kept).
+  test("four writes in one millisecond are stamped in order, also after a finished one has left the cache", async () => {
+    setSystemTime(new Date("2026-12-24T12:00:00Z"));
+    try {
+      const s = setUp();
+      s.client.setQueryData(fuelKeys.water(UID, DAY), [glass("w1")]);
+      const stampsNow = () => s.client.getMutationCache().findAll({ mutationKey: ["fuel"] }).map((m) => (m.state.context as { stamp: number }).stamp);
+      await s.run("addWater", { uid: UID, row: glass("w2") });
+      await s.run("addWater", { uid: UID, row: glass("w3") });
+      await s.run("deleteWater", { uid: UID, row: glass("w2") });
+      const three = stampsNow();
+      expect(three[1]!).toBeGreaterThan(three[0]!);
+      expect(three[2]!).toBeGreaterThan(three[1]!);
+      // The first saves and leaves the cache; the next write is still after the two held.
+      await s.answer(0, true);
+      const first = s.client.getMutationCache().findAll({ mutationKey: ["fuel"] })[0]!;
+      s.client.getMutationCache().remove(first);
+      await s.run("addWater", { uid: UID, row: glass("w4") });
+      const after = stampsNow();
+      expect(after).toHaveLength(3);
+      expect(after[2]!).toBeGreaterThan(after[1]!);
+      expect(after[1]!).toBeGreaterThan(after[0]!);
+    } finally {
+      setSystemTime();
+    }
+  });
 });

@@ -29,6 +29,8 @@ export function ListGroup({ title, children }: { title?: string; children: React
 type RowProps = {
   label: string;
   detail?: string;
+  /** The detail at full length, for a detail whose last line matters (a status under a description). */
+  detailWhole?: boolean;
   value?: string;
   icon?: ReactNode;
   onPress?: () => void;
@@ -45,7 +47,7 @@ type RowProps = {
   disabled?: boolean;
 };
 
-export function ListRow({ label, detail, value, icon, onPress: press, destructive = false, selected, toggle, accessibilityLabel, accessibilityHint, disabled = false }: RowProps) {
+export function ListRow({ label, detail, detailWhole = false, value, icon, onPress: press, destructive = false, selected, toggle, accessibilityLabel, accessibilityHint, disabled = false }: RowProps) {
   const choice = selected !== undefined;
   const c = useColours();
   // At large text the value goes under the label, so neither is cut short.
@@ -75,7 +77,7 @@ export function ListRow({ label, detail, value, icon, onPress: press, destructiv
       {icon}
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text variant="bodyStrong" tone={destructive ? "danger" : "default"} numberOfLines={stacked ? undefined : 2}>{label}</Text>
-        {detail ? <Text variant="caption" tone="muted" numberOfLines={stacked ? undefined : 2}>{detail}</Text> : null}
+        {detail ? <Text variant="caption" tone="muted" numberOfLines={stacked || detailWhole ? undefined : 2}>{detail}</Text> : null}
         {value && stacked ? <Text variant="body" tone="muted">{value}</Text> : null}
       </View>
       {/* Long languages: the label and value wrap to two lines rather than cutting each other short. */}

@@ -61,6 +61,12 @@ export type ShareStat = { id: ShareStatId; label: string; value: string };
 /** How many stats fit over a photo or on a sticker. */
 export const MAX_PICKED_STATS = 4;
 
+/**
+ * The stats the Summary card draws: the first four, leaving out personal bests (their own box) and the streak (its own
+ * card). The card and a public link's page both use this, so the page shows only what the card shows.
+ */
+export const summaryStats = <S extends { id: ShareStatId }>(stats: readonly S[]): S[] => stats.filter((s) => s.id !== "prs" && s.id !== "streak").slice(0, 4);
+
 export type ShareExercise = { name: string; sets: string; best: string };
 
 export type ShareCards = {

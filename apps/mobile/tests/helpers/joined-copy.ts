@@ -129,6 +129,95 @@ export function sentencesRunTogether(srcDir: string): Join[] {
       const next = m[2] ? textsOf(m[2]) : [m[3]!];
       check(m.index!, first, next);
     }
+
+    // Through a variable (const or let, as first set): const intro = t("a"); then `${intro}${t("b")}`, intro + outro, [intro, outro].join("").
+    const vars = new Map<string, string[]>();
+    for (const m of src.matchAll(/\b(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*(tx?\(\s*"[a-z0-9-]+:[^"]+"[^()\n]*(?:\([^()\n]*\)[^()\n]*)*\))\s*;/gi)) {
+      const texts = textsOf(m[2]!);
+      if (texts.length) vars.set(m[1]!, texts);
+    }
+    /** What a piece of code says: its keys' English, a variable holding a key, or a string literal. */
+    const said = (code: string): string[] => {
+      const own = code.trim();
+      const literal = /^"([^"]*)"$/.exec(own) ?? /^'([^']*)'$/.exec(own);
+      if (literal) return [literal[1]!];
+      if (vars.has(own)) return vars.get(own)!;
+      return textsOf(own);
+    };
+    if (vars.size) {
+      for (const m of src.matchAll(/`([^`]*)`/g)) {
+        const parts = templateParts(m[1]!);
+        for (let i = 0; i + 1 < parts.length; i++) {
+          const a = parts[i]!;
+          const b = parts[i + 1]!;
+          if (!(a.code && vars.has(a.text.trim())) && !(b.code && vars.has(b.text.trim()))) continue;
+          check(m.index!, a.code ? said(a.text) : [a.text], b.code ? said(b.text) : [b.text]);
+        }
+      }
+      for (const m of src.matchAll(/\b([A-Za-z_$][\w$]*)\s*\+\s*(tx?\(\s*"[a-z0-9-]+:[^"]+"|[A-Za-z_$][\w$]*|"[^"]*")/g)) {
+        if (vars.has(m[1]!)) check(m.index!, vars.get(m[1]!)!, said(m[2]!));
+      }
+    }
+
+    // 5. An array of pieces joined with nothing: [t("a"), t("b")].join("").
+    for (const m of src.matchAll(/\]\.join\(\s*(?:""|''|``)\s*\)/g)) {
+      const open = openBracketOf(src, m.index!);
+      if (open < 0) continue;
+      const items = topLevel(src.slice(open + 1, m.index!), ",");
+      for (let i = 0; i + 1 < items.length; i++) check(open, said(items[i]!), said(items[i + 1]!));
+    }
+
+    // 6. concat: t("a").concat(t("b")), or "text".concat(t("a"), t("b")).
+    for (const m of src.matchAll(/(\btx?\(\s*"[a-z0-9-]+:[^"]+"[^()]*(?:\([^()]*\)[^()]*)*\)|"[^"]*"|[A-Za-z_$][\w$]*)\.concat\(/gi)) {
+      const start = m.index! + m[0].length - 1;
+      const close = closeParenOf(src, start);
+      if (close < 0) continue;
+      const pieces = [m[1]!, ...topLevel(src.slice(start + 1, close), ",")];
+      for (let i = 0; i + 1 < pieces.length; i++) check(m.index!, said(pieces[i]!), said(pieces[i + 1]!));
+    }
   }
+  return out;
+}
+
+/** From a "]" at `end`, back to its "[". */
+function openBracketOf(src: string, end: number): number {
+  let depth = 0;
+  for (let i = end; i >= 0; i--) {
+    if (src[i] === "]") depth++;
+    else if (src[i] === "[" && --depth === 0) return i;
+  }
+  return -1;
+}
+
+/** From a "(" at `start`, on to its ")". */
+function closeParenOf(src: string, start: number): number {
+  let depth = 0;
+  for (let i = start; i < src.length; i++) {
+    if (src[i] === "(") depth++;
+    else if (src[i] === ")" && --depth === 0) return i;
+  }
+  return -1;
+}
+
+/** Splits code at `sep` where it is not inside brackets, braces, parentheses or a string. */
+function topLevel(code: string, sep: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let quote: string | null = null;
+  let piece = "";
+  for (const ch of code) {
+    if (quote) {
+      if (ch === quote) quote = null;
+    } else if (ch === '"' || ch === "'" || ch === "`") quote = ch;
+    else if ("([{".includes(ch)) depth++;
+    else if (")]}".includes(ch)) depth--;
+    else if (ch === sep && depth === 0) {
+      out.push(piece);
+      piece = "";
+      continue;
+    }
+    piece += ch;
+  }
+  if (piece.trim()) out.push(piece);
   return out;
 }

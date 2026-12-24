@@ -301,6 +301,7 @@ function RootStack() {
           <Stack.Screen name="settings/body" />
           <Stack.Screen name="settings/squad" />
           <Stack.Screen name="settings/privacy" />
+          <Stack.Screen name="settings/shared-links" />
           <Stack.Screen name="settings/account" />
           <Stack.Screen name="settings/email" />
           <Stack.Screen name="settings/password" />
@@ -336,6 +337,7 @@ function RootStack() {
         {__DEV__ && <Stack.Screen name="dev/play-fair" />}
         {__DEV__ && <Stack.Screen name="dev/together" />}
         {__DEV__ && <Stack.Screen name="dev/body" />}
+        {__DEV__ && <Stack.Screen name="dev/shared-links" />}
         {__DEV__ && <Stack.Screen name="dev/history" />}
         {__DEV__ && <Stack.Screen name="dev/metrics" />}
         {__DEV__ && <Stack.Screen name="dev/recap" />}

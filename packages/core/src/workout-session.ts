@@ -151,7 +151,11 @@ export function targetText(reps: string, exerciseId: string, name: string): stri
     if (/^\d+$/.test(bare)) return unitAmount(Number(bare), meta.unit);
     return /\p{L}$/u.test(bare) ? bare : `${bare} ${word}`;
   }
-  return `${reps} ${showsRepsInput(meta?.trackingType ?? "strength") ? (reps === "1" ? "rep" : "reps") : "sec"}`;
+  const own = reps.trim();
+  // An amount the plan wrote with its unit (“30 min”, “45 sec”, “4 x 3 min”) or as a clock (“1:30”) is said as written.
+  if (/\p{L}$/u.test(own) || /^\d+:\d{2}$/.test(own)) return own;
+  if (!showsRepsInput(meta?.trackingType ?? "strength")) return tx("train:workoutSession.sec", { reps: own });
+  return tx(own === "1" ? "train:workoutSession.targetRep" : "train:workoutSession.targetReps", { reps: own });
 }
 
 /** How much one step of the weight buttons adds: 2.5 kg, or 5 kg on heavy lower-body barbell work. */
