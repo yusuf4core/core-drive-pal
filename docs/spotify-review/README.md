@@ -52,8 +52,10 @@ Checked against developer.spotify.com/documentation/design.
 
 ## Privacy
 
-`apps/site/pages/privacy.html#spotify` (app.4corefuel.com/privacy#spotify): playback state only, never
-stored, never used for recommendations or marketing, disconnect any time.
+The privacy policy's Spotify section (`privacy#spotify`) said: playback state only, never stored, never used for
+recommendations or marketing, disconnect any time. It was removed with the Spotify sign-in and controls. The policy now
+has a Music controls section (`privacy#music`) for Android's media controls, which is a different thing: a
+resubmission would need a Spotify section written again.
 
 ## Demo
 
