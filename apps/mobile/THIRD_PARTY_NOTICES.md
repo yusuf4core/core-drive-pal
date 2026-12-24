@@ -36,3 +36,14 @@ SOFTWARE.
 The Spotify, Apple Music, Audible and YouTube Music marks in the music player (`src/components/music/AppIcon.tsx`).
 https://github.com/simple-icons/simple-icons. Licence: CC0 1.0. The marks are trademarks of their owners, shown only
 to name each app.
+
+## OpenStreetMap data
+
+Suggested routes (behind `FEATURES.routeSuggestions`) are built from OpenStreetMap map data, fetched by the `routes`
+edge function. The test extract `packages/core/tests/fixtures/osm-hyde-park.json` (a small area of Hyde Park, London,
+fetched once on 2026-12-22) is the same data. Licence: Open Database License (ODbL) 1.0,
+https://www.openstreetmap.org/copyright. The app shows “© OpenStreetMap contributors” wherever a suggestion is shown.
+
+```text
+© OpenStreetMap contributors. Data available under the Open Database License (ODbL) 1.0.
+```

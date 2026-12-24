@@ -2,7 +2,7 @@ import { t as tx } from "@/lib/i18n";
 import { averagePace, currentPace, distanceUnitFor, formatGpsDistance, formatGpsPace, GPS_KINDS, GPS_STATUS_TEXT, gpsKind, gpsMusicSession, movingSec, paceUnit, runStats, runSummaryTitle, splitRows, type GpsKind, type GpsRun } from "@4core/core/gps-run";
 import { sessionTypeFor } from "@4core/core/music";
 import { cuesForKind } from "@4core/core/run-cues";
-import { runFigureSizes, runFiguresRoom, runGiveWay, runNotesHeight, runStatusLine, RUN_FIXED, RUN_START, RUN_NOTE, RUN_PANEL_GAP, spokenRunDistance, spokenRunPace, spokenRunTime, type RunGiveWay } from "@4core/core/run-figures";
+import { runFigureSizes, runFiguresRoom, runNotesHeight, runStatusLine, RUN_FIXED, RUN_START, RUN_NOTE, RUN_PANEL_GAP, spokenRunDistance, spokenRunPace, spokenRunTime, type RunGiveWay } from "@4core/core/run-figures";
 import { formatDuration } from "@4core/core/tracking";
 import { entryCredit, finishSaveState, performanceLine } from "@4core/core/workout-credit";
 import { randomUUID } from "expo-crypto";
@@ -16,6 +16,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PerformanceRing, useCountUp, useSummaryPlays } from "@/components/celebrate/FinishMoments";
 import { MusicButton, MusicPanel } from "@/components/music/MusicPlayer";
 import { RouteMap } from "@/components/run/RouteMap";
+import { RouteGuide, SuggestRouteEntry, type GuideShape } from "@/components/routes/SuggestRoute";
+import { runGiveWayWithGuide } from "@4core/core/run-figures";
 import { useActivePlan, useProfile } from "@/data/queries";
 import { useFinishRun } from "@/data/run";
 import { useAuth } from "@/lib/auth";
@@ -162,6 +164,7 @@ function Start() {
             </Pressable>
           ))}
         </View>
+        <SuggestRouteEntry kind={kind} />
         <View style={{ flex: 1 }} />
         <View style={{ backgroundColor: DARK.surface, borderRadius: radius.card, padding: space.lg, gap: space.sm }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
@@ -242,10 +245,13 @@ function Live({ run, onLeave }: { run: GpsRun; onLeave: () => void }) {
   const [area, setArea] = useState<number | null>(null);
   const [strip, setStrip] = useState(0);
   // The music panel as last laid out, its height when it was last full, and what has given way so the figures fit
-  // (runGiveWay in core).
+  // (runGiveWay in core, with the route guide: runGiveWayWithGuide).
   const [panel, setPanel] = useState<{ full: boolean; height: number } | null>(null);
   const [fullHeight, setFullHeight] = useState<number | null>(null);
-  const [giveWay, setGiveWay] = useState<RunGiveWay>({ barHeld: false, notesHidden: false });
+  const [giveWay, setGiveWay] = useState<RunGiveWay & { guideHeld: boolean }>({ barHeld: false, notesHidden: false, guideHeld: false });
+  // The route guide as laid out, and its height when it was last open (route suggestions: it gives way first).
+  const [guide, setGuide] = useState<GuideShape | null>(null);
+  const [guideOpenHeight, setGuideOpenHeight] = useState<number | null>(null);
   const now = useNow();
   const finishRun = useFinishRun();
   const plan = useActivePlan();
@@ -308,9 +314,13 @@ function Live({ run, onLeave }: { run: GpsRun; onLeave: () => void }) {
     if (panel?.full) setFullHeight(panel.height);
   }, [panel]);
   useEffect(() => {
+    if (guide?.open) setGuideOpenHeight(guide.height);
+  }, [guide]);
+  useEffect(() => {
     if (!settled) return;
-    setGiveWay((state) => runGiveWay({ budget: room, fontScale, state, notesReserve, panel: panelNow }));
-  }, [settled, room, fontScale, notesReserve, panelNow?.full, panelNow?.height, panelNow?.fullHeight]); // eslint-disable-line react-hooks/exhaustive-deps
+    const guideNow = guide ? { ...guide, openHeight: guide.open ? guide.height : guideOpenHeight } : null;
+    setGiveWay((state) => runGiveWayWithGuide({ budget: room, fontScale, state, notesReserve, panel: panelNow, guideHeld: state.guideHeld, guide: guideNow }));
+  }, [settled, room, fontScale, notesReserve, panelNow?.full, panelNow?.height, panelNow?.fullHeight, guide?.wanted, guide?.open, guide?.height, guideOpenHeight]); // eslint-disable-line react-hooks/exhaustive-deps
   // Read when focused, in words (“Time: 12 minutes 34 seconds”). A timer, never a live region: it changes every second.
   const big = (value: string, label: string, size: number, spoken: string, timer: boolean) => (
     <View style={{ alignItems: "center" }} accessible accessibilityRole={timer ? "timer" : "text"} accessibilityLabel={spoken}>
@@ -344,6 +354,7 @@ function Live({ run, onLeave }: { run: GpsRun; onLeave: () => void }) {
         ) : null}
         <View onLayout={(e) => setStrip(e.nativeEvent.layout.height)} style={{ marginBottom: strip > 0 ? RUN_PANEL_GAP : 0 }}>
           <TogetherStrip onDark workoutId={run.id} line={{ elapsedSec: sec, distanceM: run.distanceM }} />
+          <RouteGuide held={giveWay.guideHeld} onShape={setGuide} />
         </View>
 
         <View style={{ flex: 1, minHeight: 0, overflow: "hidden", justifyContent: "center", gap: sizes.gap }}>
