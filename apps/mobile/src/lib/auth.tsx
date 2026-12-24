@@ -1,5 +1,6 @@
 import type { Session } from "@supabase/supabase-js";
 import { discardSessionsOnSignOut, leaveSessionsOnSignOut, showSessionsOnSignIn } from "@/lib/session-sign-out";
+import { MediaControls } from "../../modules/media-controls";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { clearQueryCache } from "./query-client";
 import { db } from "./supabase";
@@ -57,7 +58,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data } = db.auth.onAuthStateChange((event, session) => {
       crumb("auth", { event, signedIn: session !== null, held: holds > 0 });
       // Every sign-out, account deletion's included: no export file (health data) stays on the phone after it.
-      if (event === "SIGNED_OUT") clearExportFiles(true);
+      if (event === "SIGNED_OUT") {
+        clearExportFiles(true);
+        // Nor the cover picture of what was playing (music controls on Android).
+        MediaControls?.clearArtwork();
+      }
       // Before the hold: a Google or Apple sign-in in progress holds the event, and must still show its own sessions.
       if (event === "SIGNED_OUT") void leaveSessionsOnSignOut();
       else if (session) showSessionsOnSignIn();

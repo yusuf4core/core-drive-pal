@@ -157,7 +157,7 @@ describe("legal pages", () => {
 
   test("the privacy anchors the docs link to exist, and On this page lists every section by its heading", () => {
     const html = read("privacy.html");
-    for (const id of ["ai", "spotify", "others", "moderation", "notifications", "location", "rights", "under-18"]) expect(html).toContain(`id="${id}"`);
+    for (const id of ["ai", "music", "others", "moderation", "notifications", "location", "rights", "under-18"]) expect(html).toContain(`id="${id}"`);
     const sections = [...html.matchAll(/<h2 id="([^"]+)">([^<]+)<\/h2>/g)].filter((m) => m[1] !== "contents").map((m) => `<li><a href="#${m[1]}">${m[2]}</a></li>`);
     const nav = html.slice(html.indexOf("<nav"), html.indexOf("</nav>"));
     expect(sections.length).toBeGreaterThan(10);
