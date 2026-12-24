@@ -180,6 +180,31 @@ export function stillTried(tried: boolean, c: Pick<EditorChecks, "errors">): boo
 }
 
 /**
+ * What “Before you save” turns into once everything a stopped Save listed is fixed, so the form below it does not jump
+ * up under the member’s finger: “Ready to save”, in the same place, until the next Save. `stopped` is the checks as
+ * they were when Save was stopped: the line says every session now fits within 60 min when only session lengths
+ * stopped it, otherwise that everything listed is fixed.
+ */
+export type ReadyLine = { title: string; body: string };
+
+export function readyToSave(stopped: Pick<EditorChecks, "errors"> & Partial<Pick<EditorChecks, "youthTimeErrors">>): ReadyLine {
+  const time = new Set(stopped.youthTimeErrors ?? []);
+  const onlyTime = stopped.errors.length > 0 && stopped.errors.every((e) => time.has(e));
+  return {
+    title: t("plan:planEditor.readyToSave"),
+    body: onlyTime ? t("plan:planEditor.readyFits", { max: YOUTH_MAX_MINUTES }) : t("plan:planEditor.readyFixed"),
+  };
+}
+
+/**
+ * Whether “Ready to save” shows: after a stopped Save was fixed (`ready` is the line kept from then), while nothing
+ * stops Save and Before you save is not showing. A new problem made later takes it away (it would no longer be true).
+ */
+export function readyShown(ready: ReadyLine | null, c: Pick<EditorChecks, "errors">, reasons: boolean): boolean {
+  return ready !== null && !reasons && c.errors.length === 0;
+}
+
+/**
  * What Save does: `fix` while anything blocks it (the reasons show in Before you save), `wait` while the age is not yet
  * known, so an under 18 never saves a plan the limits were not checked on, and otherwise `save`.
  */
@@ -236,7 +261,9 @@ function youthTimeError(d: TimedDay, opened: Programme | null): string | null {
   if (block.kind === "untimed") return t("plan:planEditor.youthUntimed", { day, names: nameList(block.names), count: block.names.length });
   if (!block.changed.length) return t("plan:planEditor.youthSessionLong", { day, min: block.minutes, max: YOUTH_MAX_MINUTES });
   const already = !fresh && before !== null && sessionTotalMinutes(before, before) > YOUTH_MAX_MINUTES;
-  return t(already ? "plan:planEditor.youthSessionAlreadyLong" : "plan:planEditor.youthSessionLonger", { day, min: block.minutes, max: YOUTH_MAX_MINUTES, names: nameList(block.changed), count: block.changed.length });
+  // Only exercises added in this edit: make them shorter, not “undo your change” (UX re-check, round 7).
+  const key = already ? "plan:planEditor.youthSessionAlreadyLong" : block.addedOnly ? "plan:planEditor.youthSessionAdded" : "plan:planEditor.youthSessionLonger";
+  return t(key, { day, min: block.minutes, max: YOUTH_MAX_MINUTES, names: nameList(block.changed), count: block.changed.length });
 }
 
 /** RIR to the plan's target RPE: 2 in reserve is RPE 8. */

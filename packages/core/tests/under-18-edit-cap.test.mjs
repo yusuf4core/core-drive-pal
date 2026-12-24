@@ -8,7 +8,7 @@ import { coachContextLines } from "../src/coach-prompt.ts";
 import { EXERCISES, exerciseById } from "../src/exercises.ts";
 import { goalPlanId, goalPlanState, KIT } from "../src/goal-plans.ts";
 import { buildEnginePlan, defaultPlanAnswers, EVENT_IDS, RUNNING_LEVELS, YOUTH_MAX_MINUTES } from "../src/plan-engine.ts";
-import { addDay, addPlanExercise, copyPlan, defaultTemplate, editorChecks, finalisePlan, newDayId, patchTemplate, planErrors, reasonsShown, removeDay, removePlanExercise, sessionMinutes, stillTried, updatePlanExercise } from "../src/plan-editor.ts";
+import { addDay, addPlanExercise, copyPlan, defaultTemplate, editorChecks, finalisePlan, newDayId, patchTemplate, planErrors, readyShown, readyToSave, reasonsShown, removeDay, removePlanExercise, sessionMinutes, stillTried, updatePlanExercise } from "../src/plan-editor.ts";
 import { copyDay } from "../src/plan-editor-extras.ts";
 import { targetText } from "../src/workout-session.ts";
 import { itemMinutes, readRound, roundUnit, sessionTotalMinutes, timedItemMinutes, warmUpMinutes, youthSessionBlock, YOUTH_SESSION_MINUTES } from "../src/session-minutes.ts";
@@ -459,7 +459,7 @@ describe("distance and calorie work counts its minutes, never as a lifting set",
     expect(minutes).toBeGreaterThanOrEqual(atLeast(d.estMinutes, d.exercises, p.days[0].exercises));
     expect(minutes).toBeGreaterThan(run.sets * 58);
     expect(editorChecks(p, 16, opened).session(p.days[0]).tooLong).toBe(true);
-    expect(planErrors(p, 16, opened)).toEqual([`Monday’s session would take about ${minutes} min. At your age, sessions stay within 60 min. Undo your change to ${run.name}, or take something out.`]);
+    expect(planErrors(p, 16, opened)).toEqual([`Monday’s session would take about ${minutes} min. At your age, sessions stay within 60 min. Make ${run.name} shorter, or take something out.`]);
     // An adult may save it, and the session screen then shows those minutes.
     expect(planErrors(p, 30, opened)).toEqual([]);
     expect(finalisePlan(p, opened).days.find((x) => x.id === d.id).estMinutes).toBe(sessionMinutes(p.days[0], opened));
@@ -758,8 +758,8 @@ describe("one warm-up rule for every session (review 3, must-fixes 2 and 3)", ()
     // Two lifts take it past 60 either way, and Save stops, naming them.
     const two = ["goblet-squat", "rdl"];
     expect(minutesOf(add(prog, two), prog)).toBeGreaterThan(60);
-    expect(planErrors(add(old, two), 16, old)).toEqual([expect.stringContaining("Undo your changes to Goblet squat and Romanian deadlift, or take something out.")]);
-    expect(planErrors(add(prog, two), 16, prog)).toEqual([expect.stringContaining("Undo your changes to Goblet squat and Romanian deadlift, or take something out.")]);
+    expect(planErrors(add(old, two), 16, old)).toEqual([expect.stringContaining("Make Goblet squat and Romanian deadlift shorter, or take something out.")]);
+    expect(planErrors(add(prog, two), 16, prog)).toEqual([expect.stringContaining("Make Goblet squat and Romanian deadlift shorter, or take something out.")]);
   });
 
   it("cutting the rounds keeps the session’s warm-up, so a lift added after cannot slip under", () => {
@@ -998,9 +998,9 @@ describe("a session already over 60 (review 4, UX)", () => {
 describe("when every suggested change is dropped, the coach does not promise one (review 4, UX)", () => {
   const prog = prog1([tpl("back-squat", 4, "8-10", 120), tpl("run-minutes", 1, "40 min")], 58);
   const more = { kind: "sets", dayId: "d", index: 0, from: "back-squat", sets: 8, why: "x" };
-  it("under 18, too long: the Apply sentence goes, and a plain line says why", () => {
+  it("under 18, too long: the announcement and the Apply sentence go (review 7), and a plain line says why", () => {
     expect(usablePlanChanges(prog, [more], 16)).toEqual([]);
-    expect(replyWithNoChanges("Here is one change to try. Nothing changes until you tap Apply.", prog, [more], 0, 16)).toBe("Here is one change to try.\n\nI couldn’t suggest a change that keeps your sessions within 60 min, so there’s nothing to apply.");
+    expect(replyWithNoChanges("Here is one change to try. Nothing changes until you tap Apply.", prog, [more], 0, 16)).toBe("I couldn’t suggest a change that keeps your sessions within 60 min, so there’s nothing to apply.");
     expect(replyWithNoChanges("Nothing changes until you tap Apply.", prog, [more], 0, 16)).toBe("I couldn’t suggest a change that keeps your sessions within 60 min, so there’s nothing to apply.");
   });
   it("otherwise a general line; nothing when a change is shown or none was suggested", () => {
@@ -1016,5 +1016,51 @@ describe("one 60-minute limit (review 4)", () => {
     expect(YOUTH_MAX_MINUTES).toBe(YOUTH_SESSION_MINUTES);
     expect(YOUTH_SESSION_MAX_MIN).toBe(YOUTH_SESSION_MINUTES);
     expect(YOUTH_SESSION_MINUTES).toBe(60);
+  });
+});
+
+describe("the reason names what to do: make an added exercise shorter, undo a change (UX re-check, round 7)", () => {
+  // 30 minutes of lifting and a 20-minute run: 50, saved at 50.
+  const opened = prog1([tpl("back-squat", 4, "8-10", 120), tpl("run-minutes", 1, "20 min")], 50);
+  const day = () => opened.days[0];
+  const START_LINE = "Monday’s session would take about";
+  it("only an exercise added: “Make Rowing machine shorter”, one or several", () => {
+    const one = addPlanExercise(opened, "d", exerciseById("row-minutes"));
+    expect(youthSessionBlock(one.days[0], day())).toMatchObject({ kind: "long", addedOnly: true });
+    const [line] = planErrors(one, 16, opened);
+    expect(line).toStartWith(START_LINE);
+    expect(line).toEndWith(`Make ${exerciseById("row-minutes").name} shorter, or take something out.`);
+    const two = addPlanExercise(one, "d", exerciseById("bike-minutes") ?? exerciseById("ride-minutes"));
+    expect(planErrors(two, 16, opened)[0]).toMatch(/Make .+ and .+ shorter, or take something out\.$/);
+  });
+  it("an exercise that was there, changed: “Undo your change to …”", () => {
+    const more = updatePlanExercise(opened, "d", 1, { repsLow: 60, repsHigh: 60 });
+    expect(youthSessionBlock(more.days[0], day())).toMatchObject({ kind: "long", addedOnly: false });
+    expect(planErrors(more, 16, opened)[0]).toEndWith("Undo your change to run-minutes, or take something out.");
+  });
+  it("an added exercise and a changed one together: “Undo your changes to …”, as before", () => {
+    const both = updatePlanExercise(addPlanExercise(opened, "d", exerciseById("row-minutes")), "d", 1, { repsLow: 40, repsHigh: 40 });
+    expect(youthSessionBlock(both.days[0], day())).toMatchObject({ kind: "long", addedOnly: false });
+    expect(planErrors(both, 16, opened)[0]).toContain("Undo your changes to");
+  });
+  it("Before you save turns into “Ready to save” once it is fixed, in its place, until the next Save", () => {
+    const one = addPlanExercise(opened, "d", exerciseById("row-minutes"));
+    const stoppedChecks = editorChecks(one, 16, opened);
+    const line = readyToSave(stoppedChecks);
+    expect(line).toEqual({ title: "Ready to save", body: "Every session now fits within 60 min." });
+    // While Save is still stopped it is the reasons; once fixed, the ready line; a new problem later takes it away.
+    expect(readyShown(line, stoppedChecks, reasonsShown(stoppedChecks, true))).toBe(false);
+    const fixed = editorChecks(removePlanExercise(one, "d", 2), 16, opened);
+    expect(fixed.errors).toEqual([]);
+    expect(readyShown(line, fixed, reasonsShown(fixed, false))).toBe(true);
+    expect(readyShown(null, fixed, false)).toBe(false);
+    expect(readyShown(line, stoppedChecks, false)).toBe(false);
+    // Stopped for something other than session length: a general line.
+    expect(readyToSave({ errors: ["Monday has no exercises."], youthTimeErrors: [] }).body).toBe("Everything listed is fixed.");
+    expect(readyToSave({ errors: [line.body, "x"], youthTimeErrors: [line.body] }).body).toBe("Everything listed is fixed.");
+  });
+  it("a second of an exercise already there is added, and counts as added", () => {
+    const again = addPlanExercise(opened, "d", exerciseById("run-minutes"));
+    expect(youthSessionBlock(again.days[0], day())).toMatchObject({ kind: "long", addedOnly: true });
   });
 });

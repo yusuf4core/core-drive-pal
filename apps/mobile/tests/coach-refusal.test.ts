@@ -21,19 +21,24 @@ describe("a refused coach change", () => {
   });
 
   test("on Android the card's line is a polite live region, and only that line", () => {
-    expect(changes).toContain('<Text variant="caption" tone="danger" accessibilityLiveRegion="polite" onLayout={() => { if (!revealNext.current) return; revealNext.current = false; onRefused(); }}>{refused[i]}</Text>');
+    expect(changes).toContain('<Text key={refused[i]} variant="caption" tone="danger" accessibilityLiveRegion="polite" onLayout={onLaidOut}>{refused[i]}</Text>');
     expect(changes.match(/accessibilityLiveRegion=/g)?.length).toBe(1);
   });
 
-  test("is brought into view above the message bar, without animation under Reduce Motion (UX re-check)", () => {
+  test("is brought into view above the message bar by the one scroll decision, without animation under Reduce Motion (review 7)", () => {
     const all = squash(screen);
-    // A new line once it is laid out; a line already there at once.
-    expect(changes).toContain("if (refused[i] === result.reason) onRefused(); else revealNext.current = true;");
-    expect(all).toContain("renderItem={({ item }) => <Bubble row={item} onRefused={() => reveal(item.key)} />}");
-    const reveal = all.slice(all.indexOf("const reveal = (key: string) => {"), all.indexOf("const reveal = (key: string) => {") + 400);
-    expect(reveal).toContain("if (index === rows.length - 1) list.current?.scrollToEnd({ animated: !reduceMotion });");
-    expect(reveal).toContain("else list.current?.scrollToIndex({ index, viewPosition: 1, animated: !reduceMotion });");
+    // The same line at once; a new or different one (keyed by its words, so laid out afresh) once it is laid out.
+    expect(changes).toContain("onRefused(refused[i] === result.reason);");
+    expect(all).toContain("renderItem={({ item }) => <Bubble row={item} onRefused={(now) => reveal(item.key, now)} onLaidOut={scrollNow} />}");
+    // Every scroll goes through chatScroller: the content growing, a card or a reason laid out, a refusal.
+    expect(all).toContain("onContentSizeChange={scrollNow}");
+    expect(all).toContain('<View style={{ width: "88%", gap: space.sm }} onLayout={onLaidOut}>');
+    expect(all).toContain("scroller.seen(chatSignature(rows));");
+    expect(all.match(/scrollToEnd\(/g)?.length).toBe(2);
+    expect(all.match(/scrollToIndex\(/g)?.length).toBe(1);
+    for (const call of all.match(/scrollTo(?:End|Index)\(\{[^}]*\}\)/g) ?? []) expect(call).toContain("animated: !reduceMotion");
     expect(all).toContain("onScrollToIndexFailed={() => list.current?.scrollToEnd({ animated: !reduceMotion })}");
+    expect(all).not.toContain("animated: true");
   });
 
   test("is cleared when the plan or the suggestions change, and after a change is applied", () => {

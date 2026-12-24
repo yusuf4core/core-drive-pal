@@ -229,7 +229,7 @@ describe("the review’s three cases, at 16", () => {
     // Three five-minute efforts and their rests: 50 + 15 + 3 (it was counted 58, as 45 calories).
     expect(sessionMinutes(now, opened)).toBe(68);
     expect(editorChecks(p, 16, opened).session(now).tooLong).toBe(true);
-    expect(planErrors(p, 16, opened)).toEqual([`${weekdayName(DAYS.indexOf(long.dayLabel) + 1)}’s session would take about 68 min. At your age, sessions stay within 60 min. Undo your change to ${bike.name}, or take something out.`]);
+    expect(planErrors(p, 16, opened)).toEqual([`${weekdayName(DAYS.indexOf(long.dayLabel) + 1)}’s session would take about 68 min. At your age, sessions stay within 60 min. Make ${bike.name} shorter, or take something out.`]);
     // Copying it is stopped too, and an adult may save it.
     const free = [1, 2, 3, 4, 5, 6, 7].find((w) => !p.days.some((d) => DAYS.indexOf(d.dayLabel) + 1 === w));
     expect(copyDay(p, long.id, free, 16, opened).ok).toBe(false);

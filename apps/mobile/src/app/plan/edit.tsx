@@ -1,10 +1,10 @@
 import { t as tx } from "@/lib/i18n";
-import { addDay, editorChecks, movePlanExercise, reasonsShown, removeDay, removePlanExercise, renameDay, saveCheck, setDayWeekday, stillTried, updatePlanExercise, WEEKDAY_SHORT, type EditorChecks } from "@4core/core/plan-editor";
+import { addDay, editorChecks, movePlanExercise, readyShown, readyToSave, reasonsShown, removeDay, removePlanExercise, renameDay, saveCheck, setDayWeekday, stillTried, updatePlanExercise, WEEKDAY_SHORT, type EditorChecks, type ReadyLine } from "@4core/core/plan-editor";
 import { ageOn } from "@4core/core/game-replay";
 import type { ProgrammeDay } from "@4core/core/programmes";
 import { weekdaysInOrder } from "@4core/core/week-start";
 import { router, Stack } from "expo-router";
-import { AlertTriangle, Plus, Trash2 } from "lucide-react-native";
+import { AlertTriangle, Check, Plus, Trash2 } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { Alert, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -32,11 +32,18 @@ export default function PlanEditorScreen() {
   const save = useSaveCustomPlan();
   const [scroll, setScroll] = useState(true);
   const [tried, setTried] = useState(false);
+  // Once a stopped Save is fixed, Before you save turns into “Ready to save” in the same place until the next Save, so
+  // the form below does not jump up under the member’s finger (readyToSave).
+  const [ready, setReady] = useState<ReadyLine | null>(null);
   // Each stopped Save: the reasons come into view and a screen reader is taken to them (said once per Save, not on
   // every edit after it).
   const [stopped, setStopped] = useState<{ words: string; n: number } | null>(null);
   const scrollRef = useRef<KeyboardScrollRef>(null);
   const reasonsRef = useRef<ComponentRef<typeof View> | null>(null);
+  // Set by a stopped Save while Before you save is not yet on screen: the scroll to it waits until it is laid out, so
+  // keeping the rows in view steady (maintainVisibleContentPosition) cannot cut the scroll short as the card mounts.
+  const scrollWhenShown = useRef(false);
+  const toReasons = () => scrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion });
   const reduceMotion = useReduceMotion();
   useEffect(() => {
     const own = draftToken();
@@ -53,6 +60,7 @@ export default function PlanEditorScreen() {
   const errors = checks?.errors ?? [];
   const warnings = checks?.warnings ?? [];
   const showReasons = checks ? reasonsShown(checks, tried) : false;
+  const showReady = checks ? readyShown(ready, checks, showReasons) : false;
   // Before you save stays from the first stopped Save until nothing stops Save, then waits for the next Save: a time
   // line made later while editing shows by its session, never by bringing the card back at the top (stillTried).
   useEffect(() => {
@@ -73,10 +81,13 @@ export default function PlanEditorScreen() {
     setTried(true);
     const next = saveCheck(checks);
     if (next === "fix") {
+      setReady(readyToSave(checks));
       setStopped((last) => ({ words: [tx("screens:plan.edit.beforeYouSave"), ...checks.errors].join(" "), n: (last?.n ?? 0) + 1 }));
-      scrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion });
+      if (showReasons) toReasons();
+      else scrollWhenShown.current = true;
       return haptic.warning();
     }
+    setReady(null);
     if (next === "wait") {
       void profile.refetch();
       return toast(tx("plan:planEditor.oneMomentTryAgain"));
@@ -124,10 +135,20 @@ export default function PlanEditorScreen() {
         <TextField label={tx("screens:plan.edit.planName")} value={prog.name} onChangeText={(name) => updateDraft((p) => ({ ...p, name: name.slice(0, 60) }))} maxLength={60} />
 
         {showReasons ? (
-          <View ref={reasonsRef} accessible>
+          <View ref={reasonsRef} accessible onLayout={() => { if (!scrollWhenShown.current) return; scrollWhenShown.current = false; toReasons(); }}>
             <Card style={{ gap: space.xs, backgroundColor: c.dangerBg }}>
               <Text variant="bodyStrong" tone="danger">{tx("screens:plan.edit.beforeYouSave")}</Text>
               {errors.map((e) => <Text key={e} tone="danger">{e}</Text>)}
+            </Card>
+          </View>
+        ) : showReady && ready ? (
+          <View accessible accessibilityLiveRegion="polite">
+            <Card style={{ gap: space.xs }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+                <Check size={18} color={c.accentText} />
+                <Text variant="bodyStrong">{ready.title}</Text>
+              </View>
+              <Text tone="muted">{ready.body}</Text>
             </Card>
           </View>
         ) : null}

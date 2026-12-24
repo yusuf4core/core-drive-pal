@@ -24,6 +24,7 @@ import { useSaveCustomPlan } from "@/data/library";
 import { useActivePlan, useProfile } from "@/data/queries";
 import { choose } from "@/lib/choose";
 import { haptic } from "@/lib/haptics";
+import { chatScroller, chatSignature } from "@/lib/chat-scroll";
 import { useReduceMotion } from "@/lib/motion";
 import { t } from "@/lib/i18n";
 import { useDictation } from "@/lib/speech";
@@ -55,13 +56,20 @@ export default function CoachScreen() {
   const list = useRef<FlatList<Row>>(null);
   const rows = rowsOf(messages.data ?? [], coach.live);
   const reduceMotion = useReduceMotion();
-  // A refused change's reason is brought fully into view above the message bar: the newest suggestion is usually the
-  // last thing in the chat, where the new line would land out of sight. Without animation under Reduce Motion.
-  const reveal = (key: string) => {
-    const index = rows.findIndex((r) => r.key === key);
-    if (index < 0) return;
-    if (index === rows.length - 1) list.current?.scrollToEnd({ animated: !reduceMotion });
-    else list.current?.scrollToIndex({ index, viewPosition: 1, animated: !reduceMotion });
+  // One place decides where the chat scrolls (chatScroller), so two scrolls never fight: the chat follows its newest
+  // content to the end, a new change card included once it is laid out; a refused change's reason is brought fully into
+  // view above the message bar, and the end does not pull it away until new content arrives. Without animation under
+  // Reduce Motion.
+  const scroller = useRef(chatScroller()).current;
+  scroller.seen(chatSignature(rows));
+  const scrollNow = () => {
+    const target = scroller.next(rows.map((r) => r.key));
+    if (target?.kind === "end") list.current?.scrollToEnd({ animated: !reduceMotion });
+    else if (target?.kind === "index") list.current?.scrollToIndex({ index: target.index, viewPosition: 1, animated: !reduceMotion });
+  };
+  const reveal = (key: string, now: boolean) => {
+    scroller.reveal(key);
+    if (now) scrollNow();
   };
   const capped = coach.problem?.code === "cap" || (status.data ? status.data.left === 0 : false);
   const resetsAt = coach.problem?.resetsAt ?? status.data?.resetsAt ?? null;
@@ -114,9 +122,9 @@ export default function CoachScreen() {
         keyExtractor={(r) => r.key}
         keyboardDismissMode="interactive"
         keyboardShouldPersistTaps="handled"
-        onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}
+        onContentSizeChange={scrollNow}
         contentContainerStyle={{ padding: space.lg, gap: space.md, flexGrow: 1 }}
-        renderItem={({ item }) => <Bubble row={item} onRefused={() => reveal(item.key)} />}
+        renderItem={({ item }) => <Bubble row={item} onRefused={(now) => reveal(item.key, now)} onLaidOut={scrollNow} />}
         onScrollToIndexFailed={() => list.current?.scrollToEnd({ animated: !reduceMotion })}
         // At the limit, the coach's line and the Plus card are the conversation's last items: they scroll with it.
         ListFooterComponent={capped && resetsAt ? <CapNote resetsAt={resetsAt} cap={status.data?.cap} offer={plus.show ? <CoachPlusCard onNotNow={plus.notNow} /> : null} /> : undefined}
@@ -145,7 +153,7 @@ function Starters({ onPick, disabled }: { onPick: (q: string) => void; disabled:
   );
 }
 
-function Bubble({ row, onRefused }: { row: Row; onRefused: () => void }) {
+function Bubble({ row, onRefused, onLaidOut }: { row: Row; onRefused: (now: boolean) => void; onLaidOut: () => void }) {
   const c = useColours();
   const mine = row.role === "member";
   return (
@@ -158,7 +166,7 @@ function Bubble({ row, onRefused }: { row: Row; onRefused: () => void }) {
         {row.body ? <Text style={{ color: mine ? c.onAccent : c.text }}>{row.body}</Text> : <ActivityIndicator color={c.accentText} accessibilityLabel={t("coach:screen.thinking")} />}
       </View>
       {row.support ? <Help kind={row.support} /> : null}
-      {row.changes.length && !row.writing ? <PlanChanges row={row} onRefused={onRefused} /> : null}
+      {row.changes.length && !row.writing ? <PlanChanges row={row} onRefused={onRefused} onLaidOut={onLaidOut} /> : null}
     </View>
   );
 }
@@ -180,7 +188,7 @@ function Help({ kind }: { kind: SupportKind }) {
   );
 }
 
-function PlanChanges({ row, onRefused }: { row: Row; onRefused: () => void }) {
+function PlanChanges({ row, onRefused, onLaidOut }: { row: Row; onRefused: (now: boolean) => void; onLaidOut: () => void }) {
   const c = useColours();
   const toast = useToast();
   const plan = useActivePlan();
@@ -191,8 +199,6 @@ function PlanChanges({ row, onRefused }: { row: Row; onRefused: () => void }) {
   // Why a change could not be made, shown on its own card (a toast would cover the card and its button). Cleared when
   // the plan or the suggestions change: another change applied may let it through now, so Apply is tried afresh.
   const [refused, setRefused] = useState<Record<number, string>>({});
-  // Set on a refusal: once its line is laid out, the screen scrolls it into view (reveal).
-  const revealNext = useRef(false);
   const prog = plan.data?.programme ?? null;
   useEffect(() => setRefused({}), [prog, row.changes]);
   const name = (id: string) => exerciseById(id)?.name ?? id;
@@ -209,9 +215,9 @@ function PlanChanges({ row, onRefused }: { row: Row; onRefused: () => void }) {
       // Told as the toast it replaces was: read out on iOS, and a polite live region on the card's line on Android
       // (announceForAccessibility is deprecated there from Android 16), so neither platform hears it twice.
       if (Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(result.reason);
-      // A line already there is not laid out again, so it is brought into view now; a new one once it is laid out.
-      if (refused[i] === result.reason) onRefused();
-      else revealNext.current = true;
+      // The same line again is not laid out again, so it is brought into view now; a new or different one (keyed by its
+      // words, so it is laid out afresh even at the same height) once it is laid out.
+      onRefused(refused[i] === result.reason);
       return setRefused((r) => ({ ...r, [i]: result.reason }));
     }
     save.mutate({ programme: result.programme, opened: prog, preferences: plan.data.plan.preferences ?? null }, {
@@ -228,7 +234,7 @@ function PlanChanges({ row, onRefused }: { row: Row; onRefused: () => void }) {
   };
 
   return (
-    <View style={{ width: "88%", gap: space.sm }}>
+    <View style={{ width: "88%", gap: space.sm }} onLayout={onLaidOut}>
       <Text variant="section" tone="muted" accessibilityRole="header">{t("coach:screen.planTitles", { count: row.changes.length })}</Text>
       {row.changes.map((change, i) => {
         const done = applied.includes(i);
@@ -237,7 +243,7 @@ function PlanChanges({ row, onRefused }: { row: Row; onRefused: () => void }) {
             <Text variant="bodyStrong">{planChangeTitle(prog, change, name, dayName)}</Text>
             <Text variant="caption" tone="muted">{t("coach:plan.why", { why: change.why })}</Text>
             {done ? <Text variant="label" style={{ color: c.accentText }}>{t("coach:plan.applied")}</Text> : <Button label={t("coach:plan.apply")} variant="secondary" loading={save.isPending} onPress={() => apply(change, i)} />}
-            {!done && refused[i] ? <Text variant="caption" tone="danger" accessibilityLiveRegion="polite" onLayout={() => { if (!revealNext.current) return; revealNext.current = false; onRefused(); }}>{refused[i]}</Text> : null}
+            {!done && refused[i] ? <Text key={refused[i]} variant="caption" tone="danger" accessibilityLiveRegion="polite" onLayout={onLaidOut}>{refused[i]}</Text> : null}
           </View>
         );
       })}

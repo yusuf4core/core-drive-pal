@@ -334,7 +334,9 @@ export const YOUTH_SESSION_MINUTES = 60;
 /**
  * Why an under 18 may not keep a change to a session, or null when they may.
  * - `long`: the session would run over 60 minutes, and longer than it was. `minutes` is its length; `changed` the
- *   items added or changed since it was saved (by name), to say what to undo, and empty for a new session.
+ *   items added or changed since it was saved (by name), to say what to undo, and empty for a new session;
+ *   `addedOnly` when every one of them was added in this edit (no exercise of that kind was there before), so the
+ *   words say to make it shorter, not to undo a change.
  * - `untimed`: the session would get longer, and it holds an item whose amount cannot be read (`names`), so it cannot
  *   be shown to stay within 60. The app never writes such an amount: only one stored some other way.
  *
@@ -345,7 +347,7 @@ export const YOUTH_SESSION_MINUTES = 60;
  * `before` is the session as saved, as for sessionTotalMinutes. A new session (`fresh`: a copy, counted from the
  * session it copies) or one with no `before` counts as longer than nothing.
  */
-export type YouthBlock = { kind: "long"; minutes: number; changed: string[] } | { kind: "untimed"; names: string[] };
+export type YouthBlock = { kind: "long"; minutes: number; changed: string[]; addedOnly: boolean } | { kind: "untimed"; names: string[] };
 
 export function youthSessionBlock(day: Day, before: Day | null | undefined, fresh = false): YouthBlock | null {
   const was = fresh ? null : before;
@@ -358,11 +360,14 @@ export function youthSessionBlock(day: Day, before: Day | null | undefined, fres
   if (minutes <= YOUTH_SESSION_MINUTES) return null;
   // What was added or changed: each item with no unchanged match in the session as it was.
   const left = [...(was?.exercises ?? [])];
-  const changed: string[] = [];
+  const unmatched: ExerciseTemplate[] = [];
   for (const e of was ? day.exercises : []) {
     const i = left.findIndex((b) => sameItem(b, e));
     if (i >= 0) left.splice(i, 1);
-    else changed.push(e.name);
+    else unmatched.push(e);
   }
-  return { kind: "long", minutes, changed: [...new Set(changed)] };
+  // Added: no exercise of its kind was left unmatched in the session as it was (an edited one would be).
+  const addedOnly = unmatched.length > 0 && unmatched.every((e) => !left.some((b) => b.id === e.id));
+  const changed = unmatched.map((e) => e.name);
+  return { kind: "long", minutes, changed: [...new Set(changed)], addedOnly };
 }

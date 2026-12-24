@@ -56,11 +56,27 @@ describe("plan editor under-18 wiring", () => {
 
   it("a stopped Save brings the reasons into view and takes a screen reader to them", () => {
     const submit = edit.slice(edit.indexOf("const submit = () => {"), edit.indexOf("const cancel = () => {"));
-    expect(submit).toMatch(/if \(next === "fix"\) \{\s*setStopped\([\s\S]*?\);\s*scrollRef\.current\?\.scrollTo\(\{ y: 0, animated: !reduceMotion \}\);\s*return haptic\.warning\(\);\s*\}/);
+    expect(submit).toMatch(/if \(next === "fix"\) \{\s*setReady\(readyToSave\(checks\)\);\s*setStopped\([\s\S]*?\);\s*if \(showReasons\) toReasons\(\);\s*else scrollWhenShown\.current = true;\s*return haptic\.warning\(\);\s*\}/);
+    // The scroll to the card waits until a newly shown card is laid out (review 7), without animation under Reduce Motion.
+    expect(edit).toContain("const toReasons = () => scrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion });");
+    expect(edit).toContain("<View ref={reasonsRef} accessible onLayout={() => { if (!scrollWhenShown.current) return; scrollWhenShown.current = false; toReasons(); }}>");
     expect(edit).toContain("<KeyboardScroll ref={scrollRef} ");
     expect(edit).toContain("useAnnounce(stopped?.words, { attempt: stopped?.n, field: reasonsRef })");
-    expect(edit).toContain("<View ref={reasonsRef} accessible>");
+    expect(edit).toContain("<View ref={reasonsRef} accessible onLayout=");
     expect(edit).toContain("{spoken}");
+  });
+
+  it("once fixed, Before you save turns into Ready to save in its place, a polite live region, until the next Save (UX re-check, round 7)", () => {
+    expect(edit).toContain("const showReady = checks ? readyShown(ready, checks, showReasons) : false;");
+    expect(edit).toContain(") : showReady && ready ? (");
+    expect(edit).toContain('<View accessible accessibilityLiveRegion="polite">');
+    // Kept from the stopped Save, dropped by the next one.
+    const submit = edit.slice(edit.indexOf("const submit = () => {"), edit.indexOf("const cancel = () => {"));
+    expect(submit.indexOf("setReady(null);")).toBeGreaterThan(submit.indexOf("return haptic.warning();"));
+    expect(submit.indexOf("setReady(null);")).toBeLessThan(submit.indexOf("save.mutate("));
+    // No new motion: it simply takes the card's place.
+    const ready = edit.slice(edit.indexOf(") : showReady && ready ? ("), edit.indexOf("{prog.days.map("));
+    expect(ready).not.toMatch(/Animated|withTiming|LayoutAnimation/);
   });
 
   it("shows the reasons when reasonsShown says so: on open under 18 with a limit broken, else after Save", () => {
