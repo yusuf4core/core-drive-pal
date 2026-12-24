@@ -22,6 +22,13 @@ describe("TextField", () => {
     expect(ui.getByText("We send your code here")).toBeOnTheScreen();
   });
 
+  test("the visible label is hidden from screen readers, so a swipe hears the name once, on the field", async () => {
+    const ui = await render(<TextField label="Email" value="" />);
+    expect(ui.queryByText("Email")).toBeNull();
+    expect(ui.getByText("Email", { includeHiddenElements: true })).not.toBeVisible();
+    expect(ui.getAllByLabelText("Email")).toHaveLength(1);
+  });
+
   test("typing reaches onChangeText", async () => {
     const typed: string[] = [];
     const ui = await render(<TextField label="Name" value="" onChangeText={(text) => typed.push(text)} />);

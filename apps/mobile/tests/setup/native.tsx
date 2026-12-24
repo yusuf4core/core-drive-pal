@@ -11,11 +11,15 @@
 // - react-native-reanimated: Animated.View is a plain View, shared values hold their value, and the layout animation
 //   builders say what they are ({ kind: "FadeIn", duration: 180 }), so a test can see which motion was chosen.
 // - react-native-safe-area-context, react-native-keyboard-controller and react-native-svg: plain Views.
-// - expo-font: fonts are loaded at once, and a font file is its path.
+// - react-native-screens: FullWindowOverlay draws its children in place.
+// - expo-font: fonts are loaded at once, and a font file is its path. expo-haptics: each haptic is recorded.
 // - @/lib/prefs: the member's settings, in memory, starting from the app's own defaults (packages/core/preferences).
 //
 // Nothing here is used by the app. A stand-in is only built when a test imports its module, so tests that read source
 // files are unchanged. Add a stand-in here, never in a test file, and only for a module a component really imports.
+// Bun applies a mock.module to the whole run, so one in a test file would replace these for every file after it, and
+// tests would pass or fail by file order (tests/setup-guard.test.ts fails on one). Switch the platform with
+// setPlatform below instead.
 // How to write a component test: apps/mobile/tests/README.md.
 import { afterEach, beforeEach, expect, mock } from "bun:test";
 import { resolve } from "node:path";
@@ -53,6 +57,8 @@ export const native: NativeState = { ...initial };
 export const announcements: string[] = [];
 /** Elements the app moved screen reader focus to (sendAccessibilityEvent "focus"), in order. */
 export const focusMoves: unknown[] = [];
+/** Haptics the app played (expo-haptics), in order: "selection", "impact:light", "notification:success". */
+export const haptics: string[] = [];
 
 type A11yEvent = "reduceMotionChanged" | "boldTextChanged" | "darkerSystemColorsChanged" | "highTextContrastChanged" | "screenReaderChanged";
 const a11yListeners = new Map<A11yEvent, Set<(value: boolean) => void>>();
@@ -102,6 +108,7 @@ function reset(): void {
   Object.assign(native, initial);
   announcements.length = 0;
   focusMoves.length = 0;
+  haptics.length = 0;
   prefs = defaultPrefs("GB");
   // Hooks that keep their own copy of a setting (lib/motion.ts, ui/system-settings.ts) hear it go back too.
   emit("reduceMotionChanged", false);
@@ -266,6 +273,8 @@ const reactNative = {
   useColorScheme: () => native.scheme,
   useWindowDimensions: window,
   processColor: (c: unknown) => c,
+  // No keyboard opens in a test.
+  Keyboard: { addListener: () => ({ remove: () => undefined }), dismiss: () => undefined },
 };
 
 mock.module("react-native", () => ({ ...reactNative, default: reactNative }));
@@ -352,6 +361,7 @@ const reanimated = {
   FadeOut: builder("FadeOut"),
   FadeInDown: builder("FadeInDown"),
   FadeOutUp: builder("FadeOutUp"),
+  FadeOutDown: builder("FadeOutDown"),
   LinearTransition: builder("LinearTransition"),
   LayoutAnimationConfig: ({ children }: { children: ReactNode }) => children,
   Easing: {
@@ -394,6 +404,20 @@ Bun.plugin({
     build.onLoad({ filter: /\.(ttf|otf)$/ }, ({ path }) => ({ exports: { default: path }, loader: "object" }));
   },
 });
+// The toast's own window above everything on iOS: here its children are drawn in place.
+mock.module("react-native-screens", () => ({
+  FullWindowOverlay: ({ children }: { children: ReactNode }) => children,
+}));
+
+// Haptics: recorded, so a test can check one is played (src/lib/haptics.ts).
+mock.module("expo-haptics", () => ({
+  selectionAsync: () => (haptics.push("selection"), Promise.resolve()),
+  impactAsync: (style: string) => (haptics.push(`impact:${style}`), Promise.resolve()),
+  notificationAsync: (type: string) => (haptics.push(`notification:${type}`), Promise.resolve()),
+  ImpactFeedbackStyle: { Light: "light", Medium: "medium", Heavy: "heavy", Soft: "soft", Rigid: "rigid" },
+  NotificationFeedbackType: { Success: "success", Warning: "warning", Error: "error" },
+}));
+
 mock.module("expo-font", () => ({
   useFonts: () => [true, null],
   loadAsync: () => Promise.resolve(),

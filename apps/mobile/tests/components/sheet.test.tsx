@@ -63,13 +63,14 @@ describe("Sheet", () => {
     expect(style.borderTopRightRadius).toBeUndefined();
   });
 
-  // Found, not fixed: the sheet's panel is accessibilityViewIsModal, which hides its siblings from VoiceOver, and the
-  // backdrop's Close button is one of them. Nothing in the sheet handles VoiceOver's escape gesture either
-  // (onAccessibilityEscape), so a VoiceOver user can close it only from a control inside it. Read from the code, not yet
-  // checked on a phone (the accessibility follow-ups branch is working on sheets).
-  test("documents today's behaviour: the backdrop's Close is hidden from screen readers while the sheet is open", async () => {
-    const ui = await render(sheet(true));
+  // The panel is modal for VoiceOver, which hides the backdrop's Close button, so the panel takes the escape gesture.
+  test("VoiceOver: the backdrop's Close is hidden, and the escape gesture on the panel closes it, once", async () => {
+    let closed = 0;
+    const ui = await render(sheet(true, () => closed++));
     expect(ui.queryByRole("button", { name: close() })).toBeNull();
     expect(ui.getByRole("button", { name: close(), includeHiddenElements: true })).not.toBeVisible();
+    const panel = ui.getByRole("header", { name: "Add water" }).parent!;
+    await fireEvent(panel, "accessibilityEscape");
+    expect(closed).toBe(1);
   });
 });

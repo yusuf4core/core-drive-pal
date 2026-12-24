@@ -1,12 +1,11 @@
-// ListGroup, ListRow and ListItem, rendered. Choice rows (selected) are left to the accessibility follow-ups branch,
-// which is changing their role: only what that work cannot change is checked for them here (a press, the label).
-// How these tests run: tests/README.md.
+// ListGroup, ListRow and ListItem, rendered, with choice rows on iOS and Android (ui/roles.ts). How these tests run:
+// tests/README.md.
 import { describe, expect, test } from "bun:test";
 import { fireEvent, render } from "@testing-library/react-native/pure";
 import { Text } from "react-native";
 import { ListGroup, ListRow } from "../../src/ui/ListGroup";
 import { ListItem } from "../../src/ui/ListItem";
-import { native, setReduceMotion } from "../setup/native";
+import { native, setPlatform, setReduceMotion } from "../setup/native";
 
 function counter() {
   const fn = () => void fn.calls++;
@@ -83,20 +82,47 @@ describe("ListRow", () => {
     expect(changes).toEqual([]);
   });
 
-  test("a choice row calls onPress once (its role is the accessibility follow-ups branch's)", async () => {
-    const onPress = counter();
-    const ui = await render(<ListRow label="Kilograms" selected={false} onPress={onPress} />);
-    await fireEvent.press(ui.getByLabelText("Kilograms"));
-    expect(onPress.calls).toBe(1);
+  describe("a choice row (ui/roles.ts)", () => {
+    test("iOS: a button that says it is selected, and a press calls onPress once", async () => {
+      const onPress = counter();
+      const ui = await render(<ListRow label="Kilograms" selected onPress={onPress} />);
+      const row = ui.getByRole("button", { name: "Kilograms" });
+      expect(row).toBeSelected();
+      await fireEvent.press(row);
+      expect(onPress.calls).toBe(1);
+      await ui.rerender(<ListRow label="Kilograms" selected={false} onPress={onPress} />);
+      expect(ui.getByRole("button", { name: "Kilograms" })).not.toBeSelected();
+    });
+
+    test("Android: a radio button that says it is checked", async () => {
+      setPlatform("android");
+      const ui = await render(<ListRow label="Kilograms" selected onPress={() => undefined} />);
+      expect(ui.getByRole("radio", { name: "Kilograms" })).toBeChecked();
+      await ui.rerender(<ListRow label="Kilograms" selected={false} onPress={() => undefined} />);
+      expect(ui.getByRole("radio", { name: "Kilograms" })).not.toBeChecked();
+    });
+
+    test("a choice that is turned off is dimmed and a press does nothing", async () => {
+      const onPress = counter();
+      const ui = await render(<ListRow label="Kilograms" selected={false} disabled onPress={onPress} />);
+      const row = ui.getByRole("button", { name: "Kilograms" });
+      expect(row).toBeDisabled();
+      await fireEvent.press(row);
+      expect(onPress.calls).toBe(0);
+    });
   });
 
-  // Found, not fixed: a row that only shows a value (no onPress, not disabled) is read as text, but Pressable adds
-  // disabled: true to its state because the row passes disabled={!onPress}, so VoiceOver says “dimmed” after it.
-  test("documents today's behaviour: a read-only row is read as text, and also as dimmed", async () => {
+  test("a row that only shows a value is plain text, not dimmed", async () => {
     const ui = await render(<ListRow label="Version" value="1.0.0" />);
     const row = ui.getByLabelText("Version, 1.0.0");
     expect(row.props.accessibilityRole).toBe("text");
-    expect(row).toBeDisabled();
+    expect(row).not.toBeDisabled();
+    expect(ui.queryByRole("button")).toBeNull();
+  });
+
+  test("a row turned off is still dimmed, even with nothing to press", async () => {
+    const ui = await render(<ListRow label="Version" value="1.0.0" disabled />);
+    expect(ui.getByLabelText("Version, 1.0.0")).toBeDisabled();
   });
 
   test("at large text sizes the label and value wrap rather than being cut short", async () => {

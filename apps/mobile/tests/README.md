@@ -23,8 +23,14 @@ To write one:
 - Press with `fireEvent.press` (instant; it respects a disabled Pressable). `userEvent.press` works too but waits
   130 ms each time.
 - Set the phone from `../setup/native`: `setReduceMotion`, `setBoldText`, `setPlatform`, `setTestPrefs`, and
-  `native.rtl` or `native.fontScale` before rendering. `announcements` and `focusMoves` hold what VoiceOver was told
-  to say and where focus was sent. Everything goes back to a light, English, left-to-right iPhone before each test.
+  `native.rtl` or `native.fontScale` before rendering. `announcements`, `focusMoves` and `haptics` hold what
+  VoiceOver was told to say, where focus was sent and which haptics played. Everything goes back to a light, English,
+  left-to-right iPhone before each test.
+- Never call `mock.module` in a test file. Bun applies it to the whole run, so it replaces these stand-ins for every
+  file that runs after it and results depend on file order (`setup-guard.test.ts` fails on one). For iOS and Android,
+  use `setPlatform`. `bun test --randomize` shuffles the order to check.
+- A container that is not one element on a phone (a tab bar, a radio group) is not found by a role query: find it by
+  its props (`ui.container.queryAll((n) => n.props.accessibilityRole === "tabbar")`).
 - Words that come from the language files: look them up with `t()` from `../../src/lib/i18n`, so the test follows
   the copy.
 - A component that needs a native module with no stand-in fails with an import error: add the smallest stand-in to

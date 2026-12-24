@@ -61,13 +61,16 @@ describe("Chip", () => {
     expect(ui.getByRole("button", { name: "Lunch" })).toHaveProp("hitSlop", { top: 6, bottom: 6 });
   });
 
-  // Found, not fixed: a chip that only shows something (no onPress) is read as text, but Pressable adds
-  // disabled: true to its state because it passes disabled={!onPress}, so VoiceOver says “dimmed” after it.
-  test("documents today's behaviour: a display-only chip is read as text, and also as dimmed", async () => {
+  // A chip that only shows something is plain text: never “dimmed”, and still says whether it is chosen.
+  test("a display-only chip is plain text, not dimmed, and keeps its selected state", async () => {
     const ui = await render(<Chip label="Vegan" />);
     // The chip itself, not the text inside it (the chip reads as one element on a phone).
     const chip = ui.getByText("Vegan").parent!;
     expect(chip.props.accessibilityRole).toBe("text");
-    expect(chip).toBeDisabled();
+    expect(chip).not.toBeDisabled();
+    expect(chip).not.toBeSelected();
+    expect(ui.queryByRole("button")).toBeNull();
+    await ui.rerender(<Chip label="Vegan" selected />);
+    expect(ui.getByText("Vegan").parent!).toBeSelected();
   });
 });
