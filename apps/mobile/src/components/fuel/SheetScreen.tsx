@@ -77,8 +77,9 @@ export function SheetScreen({ title, subtitle, children, footer, scroll = true, 
       </View>
       {scroll ? (
         // react-native-screens stretches a form sheet's scroll view over the whole sheet when it finds one in
-        // its own layout path, which covers the title row. Inside its own view it keeps the space flex gives it.
-        <View collapsable={false} style={{ flex: 1 }}>
+        // its own layout path, which covers the title row. Inside its own view it keeps the space flex gives it, and
+        // the view clips it there, so a form lifted for the keyboard never draws over the title row.
+        <View collapsable={false} style={{ flex: 1, overflow: "hidden" }}>
           <KeyboardScroll ref={scrollRef} contentContainerStyle={body} style={{ flex: 1 }} onScroll={onScrollNearEnd ? onNearEnd(onScrollNearEnd) : undefined} scrollEventThrottle={onScrollNearEnd ? 200 : undefined} onContentSizeChange={fit ? (_w, h) => measure.content(h) : undefined}>
             {children}
             {footer && inline ? <View style={{ paddingTop: space.md, gap: space.sm }}>{footer}</View> : null}

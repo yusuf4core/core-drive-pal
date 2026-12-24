@@ -48,20 +48,27 @@ export function Screen({ children, header, scroll = true, refreshing = false, on
   const padding: ViewStyle = { paddingHorizontal: space.lg, paddingBottom: bottom, gap: space.lg };
   // The keyboard spacer follows the last child while in front: the list still ends in the same place.
   const scrollPadding: ViewStyle = { ...padding, paddingBottom: keyboardSpacerPadding(bottom, space.lg, focused) };
+  const list = scroll ? (
+    // Keyboard aware: a focused field always sits clear above the keyboard, and a tap outside it closes it.
+    <KeyboardScroll
+      enabled={focused}
+      mode={SCREEN_KEYBOARD_MODE}
+      contentContainerStyle={[scrollPadding, contentStyle]}
+      contentInsetAdjustmentBehavior="automatic"
+      refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={c.accentText} /> : undefined}
+    >
+      {children}
+    </KeyboardScroll>
+  ) : null;
   return (
     <SafeAreaView edges={nativeHeader ? ["left", "right"] : edges} style={{ flex: 1, backgroundColor: c.bg }}>
       {header}
-      {scroll ? (
-        // Keyboard aware: a focused field always sits clear above the keyboard, and a tap outside it closes it.
-        <KeyboardScroll
-          enabled={focused}
-          mode={SCREEN_KEYBOARD_MODE}
-          contentContainerStyle={[scrollPadding, contentStyle]}
-          contentInsetAdjustmentBehavior="automatic"
-          refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={c.accentText} /> : undefined}
-        >
-          {children}
-        </KeyboardScroll>
+      {list && header ? (
+        // Under a header row of its own, the list is clipped to its own area, so a form lifted for the keyboard never
+        // draws over that row. A native header is left out: there the list runs under the glass bar on purpose.
+        <View collapsable={false} style={{ flex: 1, overflow: "hidden" }}>{list}</View>
+      ) : list ? (
+        list
       ) : (
         <View style={[{ flex: 1 }, padding, contentStyle]}>{children}</View>
       )}

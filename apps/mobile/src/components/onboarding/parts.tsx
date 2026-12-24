@@ -59,7 +59,9 @@ export function StepFrame({ progress, onBack, onSkip, top, children, footer, num
             {top}
           </View>
         </View>
-        <View style={{ flex: 1 }}>
+        {/* Clips the scrolling form to its own area: lifted for the keyboard at the largest text sizes, it otherwise
+            drew over the header row above (progress, Back). Its own view, never flattened into the frame. */}
+        <View collapsable={false} style={{ flex: 1, overflow: "hidden" }}>
           <KeyboardScroll
             contentContainerStyle={{ flexGrow: 1, paddingBottom: inline ? 0 : footerHeight + space.xl }}
             scrollIndicatorInsets={{ bottom: inline ? 0 : footerHeight }}
