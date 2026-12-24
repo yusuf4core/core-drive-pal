@@ -49,8 +49,9 @@ the owner is `WAITING_FOR_YUSUF.md` on main (current to 06:50 UTC on 24 December
   nothing may deploy from a branch.
 - **Meshy credits used by me: 0** (935 left, stop at 850 used). The animation-lead is still held: the Meshy session
   handed its next step to you, and it has been idle since 10:49 UTC on 23 December with no render running.
-- **EAS builds this month: 33.** Two started on 24 December at 21:50 UTC for the second native batch (#205, at
-  `ffa0a6e`): one development build per platform. Before them, two on 24 December at 16:05 UTC for the native
+- **EAS builds this month: 34.** Three on 24 December for the second native batch (#205): one per platform at 21:50 UTC
+  from `ffa0a6e` (iPhone finished; Android failed at Gradle configuration), and a second Android build at 22:15 UTC from
+  `b062d76` with the fix. The extra build is flagged for the owner. Before them, two on 24 December at 16:05 UTC for the native
   batch (#198). Before them, the last was the Android preview build of
   23 December (its link is at the top of `WAITING_FOR_YUSUF.md`).
 - **Slow points:** one simulator and one local stack serve every on-screen check, so on-screen reviews queue. Two
@@ -127,7 +128,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 22:06 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 22:15 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -305,6 +306,19 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 22:15 UTC: SECOND ANDROID BUILD STARTED for #205 (`d53ff23c`, from `b062d76`; count now 34, one more than planned). The Gradle fix is reviewed. The Strava follow-up needs a third fix round.**
+  - **Android build fix** (`b062d76`, comment 8047824358): the rest timer module compiles against the prebuilt `expo-notifications` artifact when it is not a Gradle project, with the version read from the installed package; `compileOnly`, so the app has the class once.
+    - Checked by the builder: the only notifications symbol our Kotlin uses is in the published artifact; no other build file we own has the mistake; manifests merge cleanly in a scratch prebuild. New test `apps/mobile/tests/native-gradle-deps.test.ts`.
+    - Review PASS (comment 8047894121): the Groovy is valid and the same pattern another package in this app already uses; the repository is visible to our module; release builds keep the method. Root 7,840, mobile 3,342, typechecks clean, CI green.
+    - Estimates for this build: about 90 to 95% through Gradle configuration, about 80 to 85% through the Kotlin compile (the Kotlin in the two new modules has never compiled anywhere).
+  - **Strava follow-up at `a077893`**: re-review CHANGES NEEDED (review file in the scratchpad; no PR, nothing deployed). Third fix round running.
+    - Both earlier must-fixes and all seven should-fixes hold, in code and in races on the local stack (eight events at once, a reconnect between the two refusals, an event during the sweep, the brake under concurrency).
+    - New must-fix: a refresh token we lose ourselves (Strava's answer never reaches us, our save fails, or the function stops before the save) makes every later refresh look like a revoke, so a forged event plus one sweep would remove a healthy member's history. Reproduced on the local stack.
+    - Fix being built: record that a refresh is in flight before it is sent; while that mark is set, a refusal never counts towards removal and the member is asked to reconnect.
+    - Also: the sweep takes already-refused connections first (a flood could delay genuine removals by days); forged activity events get a cap; seven untrue or overstated description claims corrected.
+    - Reviewer: local functions 412/412, rls 651/651 across 92 tables, delete-account 6/6, root 7,827, mobile 3,289.
+  - **Running**: #205 iPhone check on a cloud simulator (capped at 40 minutes); #200 round 8 (builder checks its own scrolling on the local simulator).
+  - **Unchanged**: main `6b42269`, CI green. Live runs functions from `fa770c6`; deploys held. #206 waits for the owner's answer. Meshy 0, no EAS update.
 - **24 Dec 22:06 UTC: THE ANDROID BUILD OF #205 FAILED (Gradle could not find `expo-notifications` as a project); the iPhone build finished. A fix is under way; the next Android build will be number 34. #200 passed its code review but its on-screen look found one must-fix; round 8 is running.**
   - **Android build `3331103d`**: failed after 2 minutes at Gradle configuration, before any Kotlin compiled.
     - Cause: our rest timer module's build file asks for `project(':expo-notifications')`. In Expo SDK 58 that package is not a Gradle project: it ships a prebuilt artifact, and Expo's linking adds it by Maven coordinates. No review could catch it, because nothing on this Mac can run Gradle for Android (no Android SDK).
