@@ -70,7 +70,7 @@ import { haptic } from "@/lib/haptics";
 import { currentPrefs, usePrefs, useUnits } from "@/lib/prefs";
 import { formatTonnage, platesPerSide, weightToKg, weightValue } from "@4core/core/units";
 import { clearFinished, updateFinished, updateLive, useLiveState, type Finished } from "@/lib/live-workout";
-import { Button, Card, checkboxRole, fixed, TAB_LIST_ROLE, tabRole, IconButton, immersive, ListItem, ListItems, touch, radius, space, useColours, Text, KeyboardScroll, NumberPadToolbar, useFieldChain, type Chained } from "@/ui";
+import { Button, Card, checkboxRole, fixed, tabListRole, tabRole, IconButton, immersive, ListItem, ListItems, touch, radius, space, useColours, Text, KeyboardScroll, NumberPadToolbar, useFieldChain, type Chained } from "@/ui";
 
 const DARK = { bg: immersive.bg, surface: immersive.surface, text: immersive.text, muted: immersive.muted, accent: immersive.accent };
 
@@ -206,7 +206,7 @@ function Logger({ w }: { w: LiveWorkout }) {
 
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.md }}>
         {/* A tab row, read as “tab, 1 of 2” (ui/roles.ts). The same layout: it takes the room the two tabs took. */}
-        <View accessibilityRole={TAB_LIST_ROLE} style={{ flex: 1, minWidth: 0, flexDirection: "row", gap: space.sm }}>
+        <View accessibilityRole={tabListRole()} style={{ flex: 1, minWidth: 0, flexDirection: "row", gap: space.sm }}>
         {(["focus", "list"] as const).map((v) => (
           <Pressable
             key={v}
@@ -587,7 +587,7 @@ function RestBar({ w, now, onHeight }: { w: LiveWorkout; now: number; onHeight: 
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, flexWrap: "wrap" }}>
         <View style={{ flex: 1, minWidth: 90 }}>
-          <Text variant="caption" style={{ color: DARK.muted }}>{tx("screens:logger.index.rest2")}</Text>
+          <Text variant="caption" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ color: DARK.muted }}>{tx("screens:logger.index.rest2")}</Text>
           <Text variant="title" style={{ color: DARK.text, fontVariant: ["tabular-nums"] }} accessibilityRole="timer" accessibilityLabel={restClockLabel(left)}>{formatClock(left)}</Text>
         </View>
         {restChips().map((r) => chip(r.label, r.spoken, () => apply((x) => adjustRest(x, r.deltaSec, Date.now()))))}
@@ -711,7 +711,7 @@ function FinishSummary({ f }: { f: Finished }) {
         <View style={{ backgroundColor: immersive.accentGround, borderRadius: radius.card, padding: space.lg, gap: space.xs }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
             <Trophy size={18} color={immersive.accentSoft} />
-            <Text variant="label" style={{ color: immersive.accentSoft }}>{tx("screens:logger.index.newPersonalBest")}</Text>
+            <Text variant="label" accessibilityRole="header" style={{ color: immersive.accentSoft }}>{tx("screens:logger.index.newPersonalBest")}</Text>
           </View>
           {summary.prs.map((p) => <Text key={p} variant="bodyStrong" style={{ color: DARK.text }}>{p}</Text>)}
         </View>

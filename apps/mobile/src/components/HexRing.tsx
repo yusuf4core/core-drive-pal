@@ -153,6 +153,8 @@ export function HexRing({
   return (
     <View
       accessible={!!label}
+      // A ring is progress. The label already says how far, so no value is added (iOS would read it again).
+      accessibilityRole={label ? "progressbar" : undefined}
       accessibilityLabel={label}
       style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}
     >

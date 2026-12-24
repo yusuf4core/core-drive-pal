@@ -156,14 +156,15 @@ export function ToastProvider({ children, logButtonSide = "right", route }: { ch
   );
 }
 
+/** Handles a VoiceOver double tap by doing nothing, so it is not passed on as a touch (see ToastInSheet). */
+const IGNORE_ACTIVATION = () => {};
+
 /**
  * iOS hides everything outside a presented sheet or modal from VoiceOver, and the toast's view sits outside it. So
  * while one is up, the sheet holds a copy of the toast for VoiceOver only: its words and its action, where the toast
  * is drawn. It draws nothing and takes no touches, so a sighted member sees and taps the toast itself. The root stack
  * adds it to every screen it presents (screenLayout in app/_layout.tsx).
  */
-const IGNORE_ACTIVATION = () => {};
-
 export function ToastInSheet() {
   const { toast, act, dismiss } = useContext(ShownContext);
   const insets = useSafeAreaInsets();
