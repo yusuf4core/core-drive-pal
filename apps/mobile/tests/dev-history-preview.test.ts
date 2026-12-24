@@ -26,9 +26,14 @@ describe("the History preview leaves nothing behind", () => {
     expect(read("src/app/_layout.tsx")).toContain('{__DEV__ && <Stack.Screen name="dev/history" />}');
   });
 
-  test("Train opens on Plan, with no link that switches it", () => {
+  test("Train opens on Plan, and no link switches it to History", () => {
     const train = read("src/app/(tabs)/train/index.tsx");
-    expect(train).not.toContain("useLocalSearchParams");
     expect(train).toContain('useState<Segment>("plan")');
+    // The one link it reads (+ Log > Start workout, Follow-ups 18) can only bring the Plan side back.
+    expect(train.match(/useLocalSearchParams/g)).toHaveLength(2);
+    expect(train).toContain('const { show } = useLocalSearchParams<{ show?: string }>();');
+    expect(train).toContain('takePlanAsk(show, { showPlan: () => setSegment("plan"), clear: () => router.setParams({ show: undefined }) });');
+    expect(read("src/lib/train-ask.ts")).toContain('if (show !== "plan") return false;');
+    expect(train).not.toMatch(/show === "history"|setSegment\(show/);
   });
 });

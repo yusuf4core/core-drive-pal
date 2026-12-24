@@ -4,13 +4,13 @@
 // never lands before the sets it follows.
 import { t } from "@/lib/i18n";
 import { discardLiveWorkout, finishWorkout, getWorkoutXp, getWorkout, goalConfigOf, listSessionFeedback, listWorkoutHistoryPage, saveLiveWorkout, saveSessionFeedback, syncGame, type GameSyncResult, type HistoryCursor, type SavedPlan, type WorkoutHistoryPage } from "@4core/api";
-import { firstPageOnly, historyKnown, historyPageSize, historyQueryKey, historyTotal, loadedWorkouts, upsertIntoPages } from "@4core/core/history-pages";
-import { finishOnItsWay, historyListOptions, olderReadRetry, pickHistoryWorkout, recentHistoryKey, recentHistoryOptions, withTimeLimit, workoutLookupState } from "@/lib/history-refresh";
+import { firstPageOnly, historyKnown, historyPageSize, historyQueryKey, historyTotal, loadedWorkouts } from "@4core/core/history-pages";
+import { finishOnItsWay, historyListOptions, olderReadRetry, pickHistoryWorkout, recentHistoryKey, recentHistoryOptions, showFinishedInCache, withTimeLimit, workoutLookupState } from "@/lib/history-refresh";
 import { localDateKey } from "@4core/core/data";
 import { ageOn } from "@4core/core/game-replay";
 import { goalPlanState } from "@4core/core/goal-plans";
 import type { ProgrammeDay, WorkoutEntry } from "@4core/core/programmes";
-import type { SessionFeedback, SessionFeeling } from "@4core/core/session-feedback";
+import { feedbackWithAnswer, type SessionFeedback, type SessionFeeling } from "@4core/core/session-feedback";
 import { equipmentForPreference, planWeek } from "@4core/core/train";
 import { doneSets, finishLiveWorkout, liveEntry, startWorkout, type PrefillContext } from "@4core/core/workout-session";
 import { templateFromLive } from "@4core/core/workout-templates";
@@ -20,6 +20,9 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useAuth } from "@/lib/auth";
 import { crumbSave } from "@/lib/breadcrumbs";
 import { liveSaves } from "@/lib/live-saves";
+import { heldWorkouts } from "@/lib/held-workouts";
+import type { SignedInNow } from "@4core/core/workout-outbox";
+import { confirmedFinish, forItsMember, onFinishFailed, workoutWriteRetry } from "@/lib/workout-outbox";
 import { beginLive, endLive, getLive } from "@/lib/live-workout";
 import { cancelRestEnd, restActivity } from "@/lib/rest-timer";
 import { db } from "@/lib/supabase";
@@ -54,7 +57,18 @@ const selectLoaded = (d: HistoryCache) => ({ workouts: loadedWorkouts(d.pages), 
  */
 export function useWorkoutHistory() {
   const client = useQueryClient();
-  return useQuery({ ...recentHistoryOptions(client, useUid(), readPage, finishOnItsWay(client, K.finish)), select: selectRecent });
+  const uid = useUid();
+  return useQuery({ ...recentHistoryOptions(client, uid, readPage, notOnServerYet(client), heldFor(uid)), select: selectRecent });
+}
+
+/** This member's finished workouts held on the phone until the server confirms them: laid into each read of History. */
+// Read from the phone at launch: a read that lands first waits for it, so it is never missed.
+const heldFor = (uid: string | null) => async () => (uid ? heldWorkouts.entriesOnceRead(uid) : []);
+
+/** A finish still on its way, or held on the phone until the server confirms it: History keeps the phone's copy. */
+function notOnServerYet(client: QueryClient) {
+  const onItsWay = finishOnItsWay(client, K.finish);
+  return (id: string) => onItsWay(id) || heldWorkouts.isHeld(id);
 }
 
 /**
@@ -64,7 +78,8 @@ export function useWorkoutHistory() {
  */
 export function useWorkoutHistoryList() {
   useWorkoutHistory();
-  return useInfiniteQuery({ ...historyListOptions(useUid(), readPage), select: selectLoaded });
+  const uid = useUid();
+  return useInfiniteQuery({ ...historyListOptions(uid, readPage, undefined, heldFor(uid)), select: selectLoaded });
 }
 
 /**
@@ -181,39 +196,58 @@ const K = {
 /** One queue for a workout's writes, so they replay in the order they were made. */
 const WORKOUT_SCOPE = { id: "workout" };
 
-const upsertWorkout = (list: WorkoutEntry[] | undefined, entry: WorkoutEntry) => [entry, ...(list ?? []).filter((w) => w.id !== entry.id)];
+/** The finish's key, for sending held finishes again (lib/held-workouts.ts). */
+export const FINISH_KEY = K.finish;
+
+/**
+ * Who is signed in on the phone (rules in core sendFor). auth-js answers an expired token whose refresh failed with no
+ * session and an error: that is "unreadable", and the write keeps trying. No session and no error: nobody.
+ */
+export const signedIn = async (): Promise<SignedInNow> => {
+  const { data, error } = await db.auth.getSession();
+  return error ? "unreadable" : { uid: data.session?.user.id ?? null };
+};
+
 
 /** Registers the Train writes by key, before the saved cache is restored, so queued writes know how to run. */
-export function registerTrainMutations(client: QueryClient, onFinished?: (id: string, xpEarned: number) => void) {
+export function registerTrainMutations(client: QueryClient, onFinished?: (id: string, xpEarned: number | null) => void, onNotSaved?: (entry: WorkoutEntry) => void) {
   client.setMutationDefaults(K.live, {
     scope: WORKOUT_SCOPE,
     mutationFn: liveSaves.coalesce(
-      ({ entry, planId, planSessionId }: LiveVars) => saveLiveWorkout(db, entry, { planId, planSessionId }),
+      forItsMember(signedIn, ({ entry, planId, planSessionId }: LiveVars) => saveLiveWorkout(db, entry, { planId, planSessionId })),
       ({ entry }) => entry,
     ),
-    retry: 3,
+    // Every workout write is tried until the server answers (rules in core workout-outbox.ts), so the queue keeps its
+    // order: a later workout's live save, which closes any other open workout, never runs before an earlier finish.
+    ...workoutWriteRetry,
   });
   client.setMutationDefaults(K.finish, {
     scope: WORKOUT_SCOPE,
-    mutationFn: async ({ entry, planId, planSessionId }: LiveVars) => {
-      const saved = await finishWorkout(db, entry, { planId, planSessionId, sync: false });
-      // game-sync on its own, so the summary can show the XP it gave.
-      const sync = await syncGame(db).catch(() => null);
-      // Read from the workout's own XP, not a change in the total: a recalculation can lower the total.
-      const xp = sync ? await getWorkoutXp(db, entry.id).catch(() => null) : null;
-      return { saved, sync, xp };
-    },
+    // The workout is held on the phone (lib/held-workouts.ts) until finishWorkout returns, and sent again on launch,
+    // on coming back to the app and on reconnect. finishWorkout replaces the sets, so a second send changes nothing.
+    mutationFn: forItsMember(
+      signedIn,
+      confirmedFinish(
+        heldWorkouts,
+        ({ entry, planId, planSessionId }: LiveVars) => finishWorkout(db, entry, { planId, planSessionId, sync: false }),
+        async (saved, { entry }: LiveVars) => {
+          // game-sync on its own, so the summary can show the XP it gave.
+          const sync = await syncGame(db).catch(() => null);
+          // Read from the workout's own XP, not a change in the total: a recalculation can lower the total.
+          const xp = sync ? await getWorkoutXp(db, entry.id).catch(() => null) : null;
+          return { saved, sync, xp };
+        },
+      ),
+    ),
     onMutate: async ({ uid, entry }: LiveVars) => {
-      // Today and Train count the workout straight away, offline too.
-      await client.cancelQueries({ queryKey: [uid, "workouts"] });
-      for (const [key] of client.getQueriesData<WorkoutEntry[]>({ queryKey: [uid, "workouts"] })) client.setQueryData<WorkoutEntry[]>(key, (old) => upsertWorkout(old, entry));
-      await client.cancelQueries({ queryKey: trainKeys.recent(uid), exact: true });
-      client.setQueryData<WorkoutHistoryPage>(trainKeys.recent(uid), (old) => (old ? { ...old, workouts: upsertWorkout(old.workouts, entry), total: old.total === null ? null : old.total + (old.workouts.some((w) => w.id === entry.id) ? 0 : 1) } : { workouts: [entry], next: null, total: null }));
-      client.setQueryData<HistoryCache>(trainKeys.history(uid), (old) => ({ pages: upsertIntoPages(old?.pages, entry), pageParams: old?.pageParams ?? [null] }));
+      // Today and Train count the workout straight away, offline too, in the reads already loaded: a read not loaded
+      // yet is never made from this one workout (lib/history-refresh.ts).
+      await showFinishedInCache(client, uid, entry);
     },
     onSuccess: (result: { sync: GameSyncResult | null; xp: number | null }, { uid, entry }: LiveVars) => {
       if (result.sync) client.setQueryData(queryKeys.gameState(uid), result.sync.gameState);
-      if (result.xp !== null) onFinished?.(entry.id, result.xp);
+      // The server has the workout: the summary says so, with its XP when game-sync gave it.
+      onFinished?.(entry.id, result.xp);
     },
     onSettled: (_d, _e, { uid }: LiveVars) => {
       void Promise.allSettled([
@@ -222,18 +256,23 @@ export function registerTrainMutations(client: QueryClient, onFinished?: (id: st
         client.invalidateQueries({ queryKey: queryKeys.gameState(uid) }),
       ]).then(() => refreshTodayProgress(client, uid));
     },
-    retry: 3,
+    // Refused by the database: let go, and the member is told. Held for another member: kept for them.
+    onError: onFinishFailed(heldWorkouts, (entry) => onNotSaved?.(entry)),
+    ...workoutWriteRetry,
   });
   client.setMutationDefaults(K.discard, {
     scope: WORKOUT_SCOPE,
-    mutationFn: ({ id }: DiscardVars) => discardLiveWorkout(db, id),
+    mutationFn: forItsMember(signedIn, ({ id }: DiscardVars) => discardLiveWorkout(db, id)),
+    ...workoutWriteRetry,
   });
   client.setMutationDefaults(K.feedback, {
     // After the finish, so the workout it points at is on the server.
     scope: WORKOUT_SCOPE,
-    mutationFn: ({ feedback }: FeedbackVars) => saveSessionFeedback(db, { workoutId: feedback.workoutId, dayId: feedback.dayId, date: feedback.date, feeling: feedback.feeling }),
+    mutationFn: forItsMember(signedIn, ({ feedback }: FeedbackVars) => saveSessionFeedback(db, { workoutId: feedback.workoutId, dayId: feedback.dayId, date: feedback.date, feeling: feedback.feeling })),
+    ...workoutWriteRetry,
+    // Only into a read that has loaded (feedbackWithAnswer in core): one never loaded stays so, and fetches the whole list.
     onMutate: async ({ uid, feedback }: FeedbackVars) => {
-      client.setQueryData<SessionFeedback[]>(trainKeys.feedback(uid), (old) => [...(old ?? []).filter((f) => f.workoutId !== feedback.workoutId), feedback]);
+      client.setQueryData<SessionFeedback[]>(trainKeys.feedback(uid), (old) => feedbackWithAnswer(old, feedback));
     },
     onSettled: (_d, _e, { uid }: FeedbackVars) => void client.invalidateQueries({ queryKey: trainKeys.feedback(uid) }),
   });
@@ -249,14 +288,25 @@ export function useTrainActions() {
   const { mutate: discard } = useMutation<void, Error, DiscardVars>({ mutationKey: K.discard });
   const { mutate: feedback } = useMutation<unknown, Error, FeedbackVars>({ mutationKey: K.feedback });
 
-  const saveLive = useCallback((entry: WorkoutEntry, links: Links) => live({ uid, entry, seq: liveSaves.stamp(entry.id), ...links }), [live, uid]);
+  // A live save closes any other open workout on the server, so it is queued only once the launch resend has queued
+  // every held finish ahead of it (lib/workout-outbox.ts). Stamped now, so the order of saves is kept.
+  const saveLive = useCallback(
+    (entry: WorkoutEntry, links: Links) => {
+      const vars = { uid, entry, seq: liveSaves.stamp(entry.id), ...links };
+      void heldWorkouts.afterFirstResend(() => live(vars));
+    },
+    [live, uid],
+  );
   return {
     saveLive,
     finish: (entry: WorkoutEntry, links: Links) => {
       crumbSave(t("screens:data.train.workoutX", { exercises: entry.exercises.length }));
       // The finish writes the whole workout too, so any live save still queued for it is skipped.
       liveSaves.stamp(entry.id);
-      finish({ uid, entry, ...links });
+      const vars = { uid, entry, ...links };
+      // Held on the phone first, so a finish the server never confirms is sent again, even after a restart.
+      void heldWorkouts.hold(vars);
+      finish(vars);
     },
     discard: (id: string) => {
       liveSaves.stamp(id);

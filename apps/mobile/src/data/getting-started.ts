@@ -3,7 +3,7 @@
 import { addWater, answerSkippedStep, dismissGettingStarted, fineTunePlan, getGettingStarted, putOffUsername, type RegenerateOutcome } from "@4core/api";
 import { localDateKey } from "@4core/core/data";
 import { ageOn } from "@4core/core/game-replay";
-import { gettingStarted, type GettingStarted, type GettingStartedId } from "@4core/core/getting-started";
+import { FIRST_GLASS_ML, gettingStarted, type GettingStarted, type GettingStartedId } from "@4core/core/getting-started";
 import { readEngineSetup, type OnboardingAnswers, type SavedEngineAnswers, type SkippableStep } from "@4core/core/onboarding-flow";
 import { plannedStrengthMinutes } from "@4core/core/session-length";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -91,7 +91,7 @@ export function useLogFirstWater() {
   const client = useQueryClient();
   const uid = useAuth().session?.user.id ?? "-";
   return async () => {
-    await addWater(db, localDateKey(), 250);
+    await addWater(db, localDateKey(), FIRST_GLASS_ML);
     client.setQueryData(key(uid), (old: Saved | undefined) => (old ? { ...old, waterLogged: true } : old));
     void client.invalidateQueries();
   };

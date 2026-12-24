@@ -343,9 +343,17 @@
     "read": "Read",
     "sent": "Sent",
     "previewMine": "You: {{words}}",
-    "previewFrom": "{{firstName}}: {{words}}"
+    "previewFrom": "{{firstName}}: {{words}}",
+    "chatRow": "{{title}} {{preview}}",
+    "chatRowMuted": "{{title}} {{preview}} Muted.",
+    "chatRowUnread_one": "{{title}} {{preview}} {{count}} unread.",
+    "chatRowUnread_other": "{{title}} {{preview}} {{count}} unread.",
+    "chatRowUnreadMuted_one": "{{title}} {{preview}} {{count}} unread. Muted.",
+    "chatRowUnreadMuted_other": "{{title}} {{preview}} {{count}} unread. Muted."
   },
   "moderation": {
+    "alertMinorsModerationService": "A {{what}} was held because the moderation service (OpenAI) flagged it as possibly involving sexual content and a child. It was not shown to anyone. It was sent only to that service, for the check.",
+    "alertMinorsUnknown": "A {{what}} was held because it may involve sexual content and a child. It was not shown to anyone.",
     "youReNotOnYour": "You’re not on your own",
     "ifThingsFeelHardRight": "If things feel hard right now, talking can help. These are free, day or night.",
     "samaritans": "Samaritans",

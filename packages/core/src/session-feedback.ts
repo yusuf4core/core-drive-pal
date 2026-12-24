@@ -35,3 +35,10 @@ export function recommendationDay(startedDate: string, answered: number[], now =
 export function makeSessionFeedback(workout: WorkoutEntry, feeling: SessionFeeling, painExerciseId?: string): SessionFeedback {
   return { id: `feedback-${workout.id}`, workoutId: workout.id, dayId: workout.dayId, date: workout.date, feeling, ...(painExerciseId ? { painExerciseId } : {}) };
 }
+/**
+ * The feedback read with a new answer shown at once: it replaces any earlier answer for the same workout. A read that
+ * never loaded stays unloaded (undefined), so it still fetches the member's whole list rather than showing just this one.
+ */
+export function feedbackWithAnswer(list: ReadonlyArray<SessionFeedback> | undefined, answer: SessionFeedback): SessionFeedback[] | undefined {
+  return list ? [...list.filter((f) => f.workoutId !== answer.workoutId), answer] : undefined;
+}
