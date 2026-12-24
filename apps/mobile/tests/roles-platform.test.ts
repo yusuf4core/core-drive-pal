@@ -1,10 +1,18 @@
 // The shared roles (src/ui/roles.ts) on both platforms. roles.ts reads the platform each time it is called, so one
 // stand-in for React Native's Platform can be switched between iOS and Android here.
-import { describe, expect, mock, test } from "bun:test";
+// The real roles.ts is run with the stand-in handed to it, not through mock.module: that replaced react-native for the
+// whole test run, so other files that import it broke or passed by luck of the order. (When #161's preload with
+// setPlatform is on main, its version of this file should win.)
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 
 const platform = { OS: "ios" };
-mock.module("react-native", () => ({ Platform: platform }));
-const { checkboxRole, radioRole, tabListRole, tabRole } = await import("../src/ui/roles");
+const IMPORT = /^import \{ Platform[^}]*\} from "react-native";$/m;
+const source = readFileSync(resolve(import.meta.dir, "../src/ui/roles.ts"), "utf8");
+if (!IMPORT.test(source)) throw new Error("roles.ts no longer imports Platform from react-native as this test expects.");
+const js = new Bun.Transpiler({ loader: "ts" }).transformSync(source.replace(IMPORT, "const { Platform } = __reactNative;")).replace(/^export /gm, "");
+const { checkboxRole, radioRole, tabListRole, tabRole } = new Function("__reactNative", `${js}\nreturn { checkboxRole, radioRole, tabListRole, tabRole };`)({ Platform: platform }) as typeof import("../src/ui/roles");
 
 describe("iOS: the roles VoiceOver knows", () => {
   test("a tick is a toggle, a choice a selected button, a tab row a tab bar and a tab a selected button", () => {
