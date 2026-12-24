@@ -140,6 +140,93 @@ describe("a write and its Undo both failing", () => {
   });
 });
 
+// Writes queued offline by an earlier build can replay on this one after an update. Their saved context is the shape
+// that build kept, so the same writes are queued here and their context turned into it before the replay.
+describe("writes queued by an earlier build, replayed on this one with every save failing", () => {
+  type Saved = { mutations: { mutationKey?: readonly string[]; state: { context?: Record<string, unknown> } }[] };
+  /** #168 (177e20c) kept `{ overlap }`, and an edit also its row as it was in `before`. 5691b5f kept only `before`. */
+  const asBuild = (saved: Saved, build: "168" | "5691b5f") => {
+    for (const m of saved.mutations) {
+      const ctx = m.state.context as { overlap?: number[]; rows?: Record<string, { before: unknown }>; before?: unknown } | undefined;
+      if (!ctx?.rows) continue;
+      const edit = m.mutationKey?.[1] === "update-food";
+      const before = edit ? Object.values(ctx.rows)[0]?.before : undefined;
+      m.state.context = build === "168" ? { overlap: ctx.overlap, ...(edit ? { before } : {}) } : edit ? { before } : undefined;
+    }
+    return saved;
+  };
+  async function replay(build: "168" | "5691b5f", queue: (s: ReturnType<typeof setUp>) => Promise<void>, start: (s: ReturnType<typeof setUp>) => void) {
+    onlineManager.setOnline(false);
+    const before = setUp();
+    start(before);
+    await queue(before);
+    expect(before.calls).toHaveLength(0);
+    const saved = asBuild(JSON.parse(JSON.stringify(dehydrate(before.client))), build);
+    expect(saved.mutations.every((m) => !(m.state.context as { rows?: unknown } | undefined)?.rows)).toBe(true);
+    const after = setUp();
+    hydrate(after.client, saved);
+    // The lists come back as saved, with the queued writes already shown on them, as the app restores its cache.
+    onlineManager.setOnline(true);
+    void after.client.resumePausedMutations();
+    for (let n = 0; n < saved.mutations.length; n++) await after.answer(n, false);
+    return after;
+  }
+
+  test("#168's shape: add a glass, Undo, both fail: no glass, as that build gave", async () => {
+    const s = await replay(
+      "168",
+      async (b) => {
+        await b.run("addWater", { uid: UID, row: glass("w2") });
+        await b.run("deleteWater", { uid: UID, row: glass("w2") });
+      },
+      (b) => b.client.setQueryData(fuelKeys.water(UID, DAY), [glass("w1")]),
+    );
+    expect(s.water()).toEqual(["w1"]);
+  });
+
+  test("#168's shape: remove food, Undo, both fail: the entry stays, as that build gave", async () => {
+    const s = await replay(
+      "168",
+      async (b) => {
+        await b.run("deleteFood", { uid: UID, entry: food("f2", 300) });
+        await b.run("addFood", { uid: UID, entries: [food("f2", 300)] });
+      },
+      (b) => b.client.setQueryData(fuelKeys.food(UID), [food("f1", 100), food("f2", 300)]),
+    );
+    expect(s.foods().map((f) => `${f.id}:${f.kcal}`).sort()).toEqual(["f1:100", "f2:300"]);
+  });
+
+  test("#168's shape: edit 300 to 450, then remove, both fail: never the unsaved 450", async () => {
+    const s = await replay(
+      "168",
+      async (b) => {
+        await b.run("updateFood", { uid: UID, entry: food("f2", 450) });
+        await b.run("deleteFood", { uid: UID, entry: food("f2", 450) });
+      },
+      (b) => b.client.setQueryData(fuelKeys.food(UID), [food("f1", 100), food("f2", 300)]),
+    );
+    // That build's own answer for its own writes: the entry hidden (one of the six cases this PR fixes for new
+    // writes). Never the edit the server did not save; the next refetch shows the entry.
+    expect(s.foods().map((f) => `${f.id}:${f.kcal}`).sort()).toEqual(["f1:100"]);
+  });
+
+  test("5691b5f's shape (no overlap): each write takes back its own change, as that build did", async () => {
+    const s = await replay(
+      "5691b5f",
+      async (b) => {
+        await b.run("updateFood", { uid: UID, entry: food("f2", 450) });
+        await b.run("addWater", { uid: UID, row: glass("w2") });
+      },
+      (b) => {
+        b.client.setQueryData(fuelKeys.food(UID), [food("f1", 100), food("f2", 300)]);
+        b.client.setQueryData(fuelKeys.water(UID, DAY), [glass("w1")]);
+      },
+    );
+    expect(s.foods().map((f) => `${f.id}:${f.kcal}`).sort()).toEqual(["f1:100", "f2:300"]);
+    expect(s.water()).toEqual(["w1"]);
+  });
+});
+
 describe("one failed write on its own", () => {
   test("a failed edit puts the old value back", async () => {
     const s = setUp();
@@ -261,7 +348,7 @@ describe("every save failing, in every order: what the server has", () => {
     return f2 ? { shown: true, kcal: (kind === "food" ? f2.kcal : f2.amount_ml)! } : { shown: false, kcal: start.kcal };
   }
 
-  for (const [kind, ops, most] of [["food", ["add", "remove", "edit"], 3], ["water", ["add", "remove"], 4]] as const) {
+  for (const [kind, ops, most] of [["food", ["add", "remove", "edit"], 4], ["water", ["add", "remove"], 4]] as const) {
     test(`${kind}: every run of up to ${most} writes on one row ends as the server has it`, async () => {
       let runs = 0;
       const wrong: string[] = [];
@@ -276,7 +363,7 @@ describe("every save failing, in every order: what the server has", () => {
         }
       }
       expect(wrong).toEqual([]);
-      expect(runs).toBeGreaterThan(kind === "food" ? 20 : 40);
+      expect(runs).toBeGreaterThan(kind === "food" ? 100 : 40);
     }, 60_000);
   }
 });

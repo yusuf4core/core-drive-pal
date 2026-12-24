@@ -3,7 +3,7 @@
 import { describe, expect, it } from "bun:test";
 import { RESOURCES } from "../src/language-files.ts";
 import { t } from "../src/i18n.ts";
-import { putRow, rowAfterFailure } from "../src/optimistic.ts";
+import { alreadyTakenBack, putRow, rowAfterFailure, takeBack } from "../src/optimistic.ts";
 import { keepNumberWithUnit, liveExerciseTitle, addSet, startWorkout } from "../src/workout-session.ts";
 import { loggedSetLabel, pastSetLabels } from "../src/cardio-entry.ts";
 import { saysHowFar } from "../src/progress-role.ts";
@@ -167,5 +167,42 @@ describe("a run of writes on one row, every save failing", () => {
     expect(putRow(list, "a", { id: "a", v: 2 })).toEqual([{ id: "a", v: 2 }, { id: "b", v: 1 }]);
     expect(putRow(list, "c", { id: "c", v: 1 })).toEqual([...list, { id: "c", v: 1 }]);
     expect(putRow(undefined, "c", null)).toEqual([]);
+  });
+});
+
+describe("a ring's figure in any script", () => {
+  // formatNumber writes figures in the language's own digits, so a label in Arabic or Hindi digits still says how far.
+  it("counts digits of every script as a figure, not only 0 to 9", () => {
+    const arabic = (1200).toLocaleString("ar-EG");
+    const devanagari = (40).toLocaleString("hi-IN-u-nu-deva");
+    expect(/[0-9]/.test(arabic)).toBe(false);
+    expect(/[0-9]/.test(devanagari)).toBe(false);
+    expect(saysHowFar(`${arabic} kcal`)).toBe(true);
+    expect(saysHowFar(`${devanagari}%`)).toBe(true);
+    // Words in those scripts are not figures.
+    expect(saysHowFar("السعرات")).toBe(false);
+    expect(saysHowFar("कैलोरी")).toBe(false);
+  });
+});
+
+// Writes queued by the previous build (#168) carry `overlap` and no rows. Replayed on this build, they keep its rule.
+describe("the previous build's rule, for the writes it queued", () => {
+  const add = (at, status = "pending") => ({ at, rowIds: ["g"], status });
+  const row = (id) => ({ id });
+
+  it("write fails first, then its Undo: the Undo leaves the row alone", () => {
+    expect([...alreadyTakenBack([add(1, "error"), add(2)], [1], ["g"])]).toEqual(["g"]);
+  });
+
+  it("an earlier write still saving, one that failed before this one started, or another row's: nothing left alone", () => {
+    expect(alreadyTakenBack([add(1), add(2)], [1], ["g"]).size).toBe(0);
+    expect(alreadyTakenBack([add(1, "error"), add(2)], [], ["g"]).size).toBe(0);
+    expect([...alreadyTakenBack([{ at: 1, rowIds: ["g", "h"], status: "error" }], [1], ["g", "k"])]).toEqual(["g"]);
+  });
+
+  it("rows to leave alone are left as they are, the others taken back", () => {
+    const leave = new Set(["b"]);
+    expect(takeBack([row("a"), row("b"), row("c")], { added: [row("b"), row("c")] }, leave)).toEqual([row("a"), row("b")]);
+    expect(takeBack([row("a")], { removed: [row("b"), row("c")] }, leave)).toEqual([row("a"), row("c")]);
   });
 });

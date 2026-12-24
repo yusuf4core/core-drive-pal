@@ -15,14 +15,20 @@ export type OptimisticChange<T extends { id: string }> = {
 
 /**
  * The list with one failed write taken back on its own: its added rows out, its removed rows back, its replaced rows
- * restored. Used for a write that kept no rows (queued by an older build); the others go through `rowAfterFailure`.
+ * restored. Rows in `leave` are left as they are (`alreadyTakenBack`). Used only for a write queued by an older build,
+ * which kept no rows; the others go through `rowAfterFailure`.
  */
-export function takeBack<T extends { id: string }>(list: ReadonlyArray<T> | undefined, change: OptimisticChange<T>): T[] {
-  const addedIds = new Set((change.added ?? []).map((r) => r.id));
-  const before = new Map((change.replaced ?? []).map((r) => [r.id, r] as const));
+export function takeBack<T extends { id: string }>(
+  list: ReadonlyArray<T> | undefined,
+  change: OptimisticChange<T>,
+  leave: ReadonlySet<string> = new Set(),
+): T[] {
+  const keep = (r: T) => !leave.has(r.id);
+  const addedIds = new Set((change.added ?? []).filter(keep).map((r) => r.id));
+  const before = new Map((change.replaced ?? []).filter(keep).map((r) => [r.id, r] as const));
   const out = (list ?? []).filter((r) => !addedIds.has(r.id)).map((r) => before.get(r.id) ?? r);
   const present = new Set(out.map((r) => r.id));
-  for (const r of change.removed ?? []) if (!present.has(r.id)) { out.push(r); present.add(r.id); }
+  for (const r of (change.removed ?? []).filter(keep)) if (!present.has(r.id)) { out.push(r); present.add(r.id); }
   return out;
 }
 
@@ -47,6 +53,26 @@ export type RowWrite = {
 export function savingBefore(earlier: ReadonlyArray<RowWrite>, rowIds: ReadonlyArray<string>): number[] {
   const mine = new Set(rowIds);
   return earlier.filter((w) => w.status === "pending" && w.rowIds.some((id) => mine.has(id))).map((w) => w.at);
+}
+
+/**
+ * The previous build's rule (PR 168), kept for the writes it queued, which carry `overlap` but no rows and may replay on
+ * this build: when a write fails, its rows that an earlier write, still saving when this one started, has since failed
+ * on. That write's take-back already showed them as the server has them, so they are left alone.
+ */
+export function alreadyTakenBack(
+  writes: ReadonlyArray<RowWrite>,
+  overlap: ReadonlyArray<number>,
+  rowIds: ReadonlyArray<string>,
+): Set<string> {
+  const mine = new Set(rowIds);
+  const when = new Set(overlap);
+  const out = new Set<string>();
+  for (const w of writes) {
+    if (w.status !== "error" || !when.has(w.at)) continue;
+    for (const id of w.rowIds) if (mine.has(id)) out.add(id);
+  }
+  return out;
 }
 
 // Leaving a row alone was not enough once an edit was in the run (Follow-ups 14): an edit's take-back puts back the

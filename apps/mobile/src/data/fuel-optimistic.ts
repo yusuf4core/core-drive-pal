@@ -3,7 +3,7 @@
 // run these on a real query client. The rule for writes on one row failing is rowAfterFailure in core.
 import type { Tables } from "@4core/api";
 import type { LogEntry } from "@4core/core/log";
-import { putRow, rowAfterFailure, savingBefore, takeBack, type OptimisticChange, type RowStep, type RowWrite } from "@4core/core/optimistic";
+import { alreadyTakenBack, putRow, rowAfterFailure, savingBefore, takeBack, type OptimisticChange, type RowStep, type RowWrite } from "@4core/core/optimistic";
 import type { QueryClient } from "@tanstack/react-query";
 
 type WaterRow = Tables<"water_logs">;
@@ -61,12 +61,17 @@ function rowsAround<T extends { id: string }>(list: T[] | undefined, after: Reco
 
 /**
  * On failure: the list with each of this write's rows as the run of writes on it leaves it (rowAfterFailure in core).
- * A write queued by an older build kept no rows, so it takes back only its own change, as those builds did.
+ * A write queued by an older build and replayed on this one kept no rows, so it is taken back by the rule that build
+ * had: with `overlap` (PR 168), leaving the rows an earlier overlapping write failed on (alreadyTakenBack in core); with
+ * neither, its own change only.
  */
 function afterFailure<T extends { id: string }>(client: QueryClient, list: T[] | undefined, vars: unknown, ctx: TakeBackContext | undefined, own: OptimisticChange<T>): T[] {
   const all = client.getMutationCache().findAll({ mutationKey: ["fuel"] });
   const self = all.find((m) => m.state.variables === vars);
-  if (!ctx?.rows || !self) return takeBack(list, own);
+  if (!ctx?.rows || !self) {
+    const leave = ctx?.overlap ? alreadyTakenBack(writesAround(client, vars).writes, ctx.overlap, rowIdsOf(vars)) : undefined;
+    return takeBack(list, own, leave);
+  }
   let out = list ?? [];
   for (const id of rowIdsOf(vars)) {
     const steps: RowStep<T>[] = [];
