@@ -3,6 +3,7 @@
 // Usage: bun packages/api/tests/functions.ts
 // FUNCTIONS=local tests this branch's functions served on this machine (bun run functions:local) instead.
 import { createClient } from "@supabase/supabase-js";
+import { coachPushChecks } from "./coach-push";
 import { TEST_DATA } from "@4core/core/moderation";
 import { promisePlayFair } from "../src/play-fair";
 import { PROGRAMMES } from "@4core/core/programmes";
@@ -82,7 +83,7 @@ async function main() {
 
   const exp = await a.client.functions.invoke("export-data", { body: {} });
   const tables = exp.data?.tables ?? {};
-  check("export-data: returns every table", Object.keys(tables).length === 68, Object.keys(tables).length); // 52, health_connections and daily_health (#32), bug_reports, one_on_ones and one_on_one_scores, the 3 together tables, ai_uses and coach_messages, fuel_waitlist, body_measurements and plan_checkins, plus_entitlements, plus_purchase_records and plus_events
+  check("export-data: returns every table", Object.keys(tables).length === 70, Object.keys(tables).length); // 52, health_connections and daily_health (#32), bug_reports, one_on_ones and one_on_one_scores, the 3 together tables, ai_uses and coach_messages, fuel_waitlist, body_measurements, plan_checkins, share_links and share_link_attempts, plus_entitlements, plus_purchase_records and plus_events
   check("export-data: includes the Plus row", tables.plus_entitlements?.length === 1 && tables.plus_entitlements[0]?.product === "plus:annual", tables.plus_entitlements);
   check("export-data: includes progress photos, both kinds", tables.progress_photos?.length === 2 && tables.progress_photos.some((p: { local_only: boolean }) => p.local_only));
   check("export-data: includes A's rows", tables.food_logs?.length === 1 && tables.workouts?.length === 1 && tables.workout_sets?.length === 1 && tables.profiles?.[0]?.id === a.id);
@@ -148,6 +149,8 @@ async function main() {
   if (!functionsLocal) check("connections: Google Health is available (GOOGLE_HEALTH_CLIENT_SECRET set)", google?.available === true, google ?? conn.error?.message);
 
   await coachChecks();
+  // Coach pushes: the database's rule against core, then (on this machine only) the job and the sender (coach-push.ts).
+  await coachPushChecks(url, publishable, admin, check);
   await revenueCatChecks();
 
   // push-send: the sender against a fake Expo on this machine, with its own members (push-send.ts).

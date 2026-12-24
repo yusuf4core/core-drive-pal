@@ -5,13 +5,15 @@
 // Pure: no React, no browser APIs. Imports use explicit .ts paths so Deno can bundle it.
 import { inQuietHours, type NotificationPrefs, type NotificationType } from "./preferences.ts";
 import type { PushKind } from "./push-text.ts";
+import { COACH_PUSH_MAX_AGE_HOURS, coachPushLink, coachPushSwitch, type CoachSwitches } from "./coach-push.ts";
 
 /** What the database queues (notification_queue.kind). The words for each are in push-text.ts. */
 export const QUEUE_KINDS: readonly PushKind[] = [
   "friend_request", "friend_accepted", "nudge", "comment", "league_result", "group_invite", "group_joined", "group_leader",
   "message", "challenge", "warning", "offer", "test", "recap",
 ];
-export type QueueKind = PushKind;
+/** The queue's kinds: those with words in pushText, and coach pushes (coach-push.ts), whose words are coachPushText. */
+export type QueueKind = PushKind | "coach";
 
 export type QueueItem = {
   id: string;
@@ -36,6 +38,8 @@ export const SOCIAL_TYPES: readonly NotificationType[] = ["squadMessages", "like
 
 /** The switch a push depends on, or null when nothing can turn it off (a note from the moderators, a test push). */
 export function pushSwitch(item: Pick<QueueItem, "kind">): NotificationType | null {
+  // Coach pushes have their own switches, off until turned on (coach-push.ts): decidePush checks them.
+  if (item.kind === "coach") return null;
   switch (item.kind) {
     case "message":
     case "nudge":
@@ -69,6 +73,7 @@ const ALWAYS: readonly QueueKind[] = ["warning", "test"];
 export function pushMaxAgeHours(item: Pick<QueueItem, "kind" | "payload">): number {
   const type = item.payload["type"];
   if (type === "together_invite" || type === "together_joined") return 2;
+  if (item.kind === "coach") return COACH_PUSH_MAX_AGE_HOURS;
   switch (item.kind) {
     case "message":
     case "nudge":
@@ -97,6 +102,8 @@ export type PushRecipient = {
   blocked: ReadonlySet<string>;
   /** Whether they have a phone to send to. */
   hasDevice: boolean;
+  /** Their coach push switches (notification_settings coach_*). Missing: all off. */
+  coach?: CoachSwitches;
 };
 
 export type DropReason = "no-device" | "switched-off" | "under-18" | "blocked" | "stale" | "daily-cap";
@@ -150,6 +157,11 @@ export const pushFrom = (item: Pick<QueueItem, "payload">): string | null => (ty
  */
 export function decidePush(item: QueueItem, to: PushRecipient, now: Date): PushDecision {
   if (!to.hasDevice) return { action: "drop", reason: "no-device" };
+  // A coach push needs its own switch on now, even if it was on when queued. Under 18s get them on the same opt-in.
+  if (item.kind === "coach") {
+    const coach = coachPushSwitch(item.payload);
+    if (!coach || !to.coach?.[coach]) return { action: "drop", reason: "switched-off" };
+  }
   const type = pushSwitch(item);
   if (type) {
     if (to.minor && (type === "newsOffers" || (SOCIAL_TYPES.includes(type) && !to.prefs.socialChosen))) return { action: "drop", reason: "under-18" };
@@ -205,6 +217,7 @@ export function pushLink(item: Pick<QueueItem, "kind" | "payload">): string {
     return `/together/join?${[code ? `code=${code}` : null, session ? `session=${session}` : null].filter(Boolean).join("&")}`;
   }
   if (type === "together_joined") return id("session") ? `/together?session=${id("session")}` : "/together";
+  if (item.kind === "coach") return coachPushLink(p);
   switch (item.kind) {
     case "message":
       return id("chat") ? `/squad/chat/${id("chat")}` : "/squad/chats";
@@ -237,7 +250,7 @@ export function pushLink(item: Pick<QueueItem, "kind" | "payload">): string {
 
 /** Paths a push may open. The app checks a tapped push against these before going anywhere. */
 const PUSH_PATHS = [
-  /^\/$/, /^\/squad(\?segment=(feed|league|friends|groups))?$/, /^\/squad\/chats$/, /^\/squad\/chat\/[\w-]+$/, /^\/squad\/member\/[\w-]+$/,
+  /^\/$/, /^\/session\/[\w-]{1,80}$/, /^\/log$/, /^\/squad(\?segment=(feed|league|friends|groups))?$/, /^\/squad\/chats$/, /^\/squad\/chat\/[\w-]+$/, /^\/squad\/member\/[\w-]+$/,
   /^\/squad\/post\/[\w-]+$/, /^\/squad\/group\/[\w-]+$/, /^\/together(\?session=[\w-]+)?$/, /^\/together\/join\?(code=[A-Z0-9]+)?(&?session=[\w-]+)?$/,
   /^\/recap$/, /^\/wrapped$/,
 ];

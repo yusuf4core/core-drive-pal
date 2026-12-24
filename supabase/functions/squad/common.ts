@@ -98,7 +98,7 @@ export async function refuseWords(admin: Admin, me: { id: string }, checked: Ext
 
 
 /** Someone may need help: they see where to find it, and the team is told. */
-export async function raiseSupport(admin: Admin, kind: "post" | "comment" | "message", id: string, userId: string, content: Record<string, string>, support: SupportKind) {
+export async function raiseSupport(admin: Admin, kind: "post" | "comment" | "message" | "share_link", id: string, userId: string, content: Record<string, string>, support: SupportKind) {
   const note = support === "eating" ? "Raised automatically: may be struggling with eating" : "Raised automatically: may hurt themself";
   const { error } = await admin.from("reports").insert({ kind, subject_id: id, reported_id: userId, reason: "self-harm", note, content });
   if (error) console.error("Could not raise a support report", error.message);

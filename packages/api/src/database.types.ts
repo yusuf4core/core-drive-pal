@@ -988,6 +988,7 @@ export type Database = {
           milestone_days: number
           streak_days: number
           streak_last_secured_on: string | null
+          synced_at: string | null
           updated_at: string
           user_id: string
           week_key: string | null
@@ -1007,6 +1008,7 @@ export type Database = {
           milestone_days?: number
           streak_days?: number
           streak_last_secured_on?: string | null
+          synced_at?: string | null
           updated_at?: string
           user_id: string
           week_key?: string | null
@@ -1025,6 +1027,7 @@ export type Database = {
           milestone_days?: number
           streak_days?: number
           streak_last_secured_on?: string | null
+          synced_at?: string | null
           updated_at?: string
           user_id?: string
           week_key?: string | null
@@ -1701,6 +1704,11 @@ export type Database = {
         Row: {
           challenges: boolean
           coach: boolean
+          coach_digest: boolean
+          coach_paused_until: string | null
+          coach_session: boolean
+          coach_session_time: string | null
+          coach_streak: boolean
           created_at: string
           friend_requests: boolean
           fuel: boolean
@@ -1730,6 +1738,11 @@ export type Database = {
         Insert: {
           challenges?: boolean
           coach?: boolean
+          coach_digest?: boolean
+          coach_paused_until?: string | null
+          coach_session?: boolean
+          coach_session_time?: string | null
+          coach_streak?: boolean
           created_at?: string
           friend_requests?: boolean
           fuel?: boolean
@@ -1758,6 +1771,11 @@ export type Database = {
         Update: {
           challenges?: boolean
           coach?: boolean
+          coach_digest?: boolean
+          coach_paused_until?: string | null
+          coach_session?: boolean
+          coach_session_time?: string | null
+          coach_streak?: boolean
           created_at?: string
           friend_requests?: boolean
           fuel?: boolean
@@ -2946,6 +2964,94 @@ export type Database = {
         }
         Relationships: []
       }
+      share_link_attempts: {
+        Row: {
+          created_at: string
+          id: string
+          settled_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          settled_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          settled_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      share_links: {
+        Row: {
+          card: string
+          created_at: string
+          deleted_at: string | null
+          first_name: string | null
+          height: number
+          id: string
+          image_path: string
+          kind: string
+          moderation: string
+          picture_removed_at: string | null
+          ref: string
+          stats: Json
+          title: string
+          user_id: string
+          width: number
+          workout_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          card: string
+          created_at?: string
+          deleted_at?: string | null
+          first_name?: string | null
+          height: number
+          id: string
+          image_path: string
+          kind: string
+          moderation?: string
+          picture_removed_at?: string | null
+          ref?: string
+          stats?: Json
+          title?: string
+          user_id: string
+          width: number
+          workout_id?: string | null
+        }
+        Update: {
+          card?: string
+          created_at?: string
+          deleted_at?: string | null
+          first_name?: string | null
+          height?: number
+          id?: string
+          image_path?: string
+          kind?: string
+          moderation?: string
+          picture_removed_at?: string | null
+          ref?: string
+          stats?: Json
+          title?: string
+          user_id?: string
+          width?: number
+          workout_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "share_links_workout_id_fkey"
+            columns: ["workout_id"]
+            isOneToOne: false
+            referencedRelation: "workouts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sleep_logs: {
         Row: {
           bedtime: string | null
@@ -3576,6 +3682,7 @@ export type Database = {
           milestone_days: number
           streak_days: number
           streak_last_secured_on: string | null
+          synced_at: string | null
           updated_at: string
           user_id: string
           week_key: string | null
@@ -3674,6 +3781,30 @@ export type Database = {
           p_kind: string
           p_per_minute: number
           p_user: string
+        }
+        Returns: Json
+      }
+      claim_share_link: {
+        Args: {
+          p_live_max: number
+          p_per_day: number
+          p_per_minute: number
+          p_user: string
+        }
+        Returns: Json
+      }
+      coach_push_facts: { Args: { at: string; member: string }; Returns: Json }
+      coach_push_plan: { Args: { facts: Json }; Returns: Json }
+      coach_week_session: {
+        Args: {
+          at: string
+          custom_cardio: string[]
+          days: Json
+          programme: string
+          time_zone: string
+          week_start: string
+          week_start_since: string
+          workouts: Json
         }
         Returns: Json
       }
@@ -3903,6 +4034,21 @@ export type Database = {
       }
       nudge: { Args: { target: string }; Returns: boolean }
       open_direct_chat: { Args: { friend: string }; Returns: string }
+      public_share_link: {
+        Args: { link_id: string }
+        Returns: {
+          card: string
+          created_at: string
+          first_name: string
+          friend_code: string
+          height: number
+          image_path: string
+          kind: string
+          stats: Json
+          title: string
+          width: number
+        }[]
+      }
       push_apply: { Args: { decisions: Json }; Returns: number }
       push_lease: {
         Args: { n: number; test_rows?: boolean }
@@ -3994,6 +4140,7 @@ export type Database = {
         Args: { details?: string; subject: string; what: string; why: string }
         Returns: undefined
       }
+      run_coach_pushes: { Args: { at?: string }; Returns: number }
       run_league_week: { Args: Record<PropertyKey, never>; Returns: number }
       run_one_on_ones: { Args: Record<PropertyKey, never>; Returns: number }
       run_recap_pushes: { Args: { at?: string }; Returns: number }

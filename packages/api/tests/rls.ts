@@ -86,7 +86,16 @@ const ownedTables: Array<{ table: string; make?: (u: Ids) => Record<string, unkn
   { table: "coach_messages", make: (u) => ({ user_id: u.user, role: "coach", body: "RLS test reply", plan_changes: [] }) },
   // The Fuel waitlist: join and leave, adults only. Checked further below.
   { table: "fuel_waitlist", make: (u) => ({ user_id: u.user }) },
+  // Public share links: made and deleted by the squad function only; the public reads through public_share_link.
+  { table: "share_links", make: (u) => { const id = linkId(); return { id, user_id: u.user, kind: "league", card: "league", title: "Gold league", image_path: `${id}.jpg`, width: 1080, height: 1920 }; } },
+  { table: "share_link_attempts", make: (u) => ({ user_id: u.user }) },
 ];
+
+/** A share link id: 22 letters and digits. */
+function linkId(): string {
+  const abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+  return Array.from(crypto.getRandomValues(new Uint8Array(22)), (b) => abc[b % 62]).join("");
+}
 
 const catalogue = { badge: "", league: "", extraBadge: "", third: "" };
 const results: Array<{ table: string; check: string; pass: boolean; detail?: string }> = [];
@@ -715,18 +724,18 @@ async function squad(a: Member, b: Member, c: Member, rowsB: Record<string, Row>
   record("plus_entitlements", "a newer event wins", (await applyEvent(false, at(t0 + 60_000))).data === "applied" && (await admin.from("plus_entitlements").select("active").eq("user_id", c.id).single()).data?.active === false);
   record("plus_entitlements", "an unknown member is reported, nothing written", (await applyEvent(true, at(t0), crypto.randomUUID())).data === "unknown");
 
-  // Plus records (for a dispute): what each member was shown when they tapped Subscribe, and the store events applied.
+  // Plus records (for a dispute): what each member was plusShown when they tapped Subscribe, and the store events applied.
   // A member writes their own purchase record only through record_plus_purchase, which takes them from the session.
   // Nobody can write one for someone else, change one, or delete their own. The events are the webhook's alone.
-  const shown = { p_copy_version: "test", p_product: "plus:annual", p_price_shown: "£37.99", p_price: 37.99, p_currency: "GBP", p_store: "play_store" };
-  const ownRecord = await a.client.rpc("record_plus_purchase", shown);
-  record("plus_purchase_records", "a member records what they were shown", !ownRecord.error && typeof ownRecord.data === "string", ownRecord.error?.message);
+  const plusShown = { p_copy_version: "test", p_product: "plus:annual", p_price_shown: "£37.99", p_price: 37.99, p_currency: "GBP", p_store: "play_store" };
+  const ownRecord = await a.client.rpc("record_plus_purchase", plusShown);
+  record("plus_purchase_records", "a member records what they were plusShown", !ownRecord.error && typeof ownRecord.data === "string", ownRecord.error?.message);
   const readOwn = await a.client.from("plus_purchase_records").select("id, user_id, price_shown");
   record("plus_purchase_records", "reads own records, and only those", !readOwn.error && (readOwn.data ?? []).length === 1 && readOwn.data![0]!.user_id === a.id, readOwn.error?.message ?? JSON.stringify(readOwn.data));
   const readTheirs = await b.client.from("plus_purchase_records").select("id").eq("user_id", a.id);
   record("plus_purchase_records", "cannot read A's", !readTheirs.error && (readTheirs.data ?? []).length === 0, readTheirs.error?.message);
-  const forged = await b.client.from("plus_purchase_records").insert({ user_id: a.id, copy_version: "x", product: "plus:annual", price_shown: "£0", store: "play_store" }).select("id");
-  record("plus_purchase_records", "cannot write a record for someone else", forged.error !== null, forged.error ? forged.error.code : "inserted");
+  const plusForged = await b.client.from("plus_purchase_records").insert({ user_id: a.id, copy_version: "x", product: "plus:annual", price_shown: "£0", store: "play_store" }).select("id");
+  record("plus_purchase_records", "cannot write a record for someone else", plusForged.error !== null, plusForged.error ? plusForged.error.code : "inserted");
   const direct = await a.client.from("plus_purchase_records").insert({ user_id: a.id, copy_version: "x", product: "plus:annual", price_shown: "£0", store: "play_store" }).select("id");
   record("plus_purchase_records", "cannot write their own except through the function", direct.error !== null, direct.error ? direct.error.code : "inserted");
   const changed = await a.client.from("plus_purchase_records").update({ price_shown: "£0" }).eq("user_id", a.id).select("id");
@@ -735,9 +744,9 @@ async function squad(a: Member, b: Member, c: Member, rowsB: Record<string, Row>
   const removed = await a.client.from("plus_purchase_records").delete().eq("user_id", a.id).select("id");
   const afterRemove = (await admin.from("plus_purchase_records").select("id").eq("user_id", a.id)).data ?? [];
   record("plus_purchase_records", "cannot delete their own", (removed.error !== null || (removed.data ?? []).length === 0) && afterRemove.length === 1, removed.error?.message);
-  const youngRecord = await young.client.rpc("record_plus_purchase", shown);
+  const youngRecord = await young.client.rpc("record_plus_purchase", plusShown);
   record("plus_purchase_records", "an under 18 cannot record a purchase (never offered)", youngRecord.error !== null, youngRecord.error ? youngRecord.error.code : "recorded");
-  const badProduct = await a.client.rpc("record_plus_purchase", { ...shown, p_product: "free_stuff" });
+  const badProduct = await a.client.rpc("record_plus_purchase", { ...plusShown, p_product: "free_stuff" });
   record("plus_purchase_records", "only a Plus product", badProduct.error !== null, badProduct.error ? badProduct.error.code : "recorded");
 
   const event = { event_id: "rls-test-event", type: "INITIAL_PURCHASE", product: "plus:monthly", store: "play_store", price: 4.99, currency: "GBP", event_at: new Date().toISOString() };
@@ -747,7 +756,7 @@ async function squad(a: Member, b: Member, c: Member, rowsB: Record<string, Row>
   record("plus_events", "reads own events, and only those", !ownEvents.error && (ownEvents.data ?? []).length === 1 && ownEvents.data![0]!.user_id === a.id, ownEvents.error?.message);
   const theirEvents = await b.client.from("plus_events").select("event_id").eq("user_id", a.id);
   record("plus_events", "cannot read A's", !theirEvents.error && (theirEvents.data ?? []).length === 0, theirEvents.error?.message);
-  const fakeEvent = await b.client.from("plus_events").insert({ ...event, event_id: "forged", user_id: b.id }).select("event_id");
+  const fakeEvent = await b.client.from("plus_events").insert({ ...event, event_id: "plusForged", user_id: b.id }).select("event_id");
   record("plus_events", "a member cannot add an event", fakeEvent.error !== null, fakeEvent.error ? fakeEvent.error.code : "inserted");
   const editEvent = await a.client.from("plus_events").update({ price: 0 }).eq("user_id", a.id).select("event_id");
   record("plus_events", "a member cannot change an event", editEvent.error !== null || (editEvent.data ?? []).length === 0, editEvent.error?.message);
@@ -767,6 +776,57 @@ async function squad(a: Member, b: Member, c: Member, rowsB: Record<string, Row>
   record("profiles", "the profile keeps the latest body fat", Number(fat?.body_fat_pct) === 20, JSON.stringify(fat));
   const empty = await a.client.from("body_measurements").insert({ user_id: a.id, measured_on: "2026-01-01" }).select("id");
   record("body_measurements", "a reading needs at least one value", empty.error !== null, empty.error?.code);
+  // Public share links: a member reads their own, but cannot make, change or delete one by hand (only the squad
+  // function, after its checks). Only the share-page function (service role) reads a live link through
+  // public_share_link, and nothing of a deleted one. The pictures are private: only the owner may read their own.
+  const link = (await admin.from("share_links").select("id").eq("user_id", a.id).single()).data as Row;
+  const forged = linkId();
+  const ownLink = await a.client.from("share_links").insert({ id: forged, user_id: a.id, kind: "league", card: "league", image_path: `${forged}.jpg`, width: 1080, height: 1920 }).select("id");
+  record("share_links", "a member cannot make a link by hand", ownLink.error?.code === "42501", ownLink.error ? ownLink.error.code : "inserted");
+  const retitled = await a.client.from("share_links").update({ title: "Changed", deleted_at: null }).eq("id", link.id).select("id");
+  record("share_links", "a member cannot change a link by hand", retitled.error !== null || (retitled.data ?? []).length === 0, retitled.error?.message);
+  const anon = createClient(url, publishable, { auth: { persistSession: false, autoRefreshToken: false } });
+  const anonTable = await anon.from("share_links").select("id").eq("id", link.id);
+  record("share_links", "the public cannot read the table", anonTable.error !== null || (anonTable.data ?? []).length === 0, anonTable.error?.message);
+  const anonRead = await anon.rpc("public_share_link", { link_id: link.id });
+  record("share_links", "the public cannot call public_share_link itself (only share-page)", anonRead.error !== null || (anonRead.data ?? []).length === 0, anonRead.error?.code ?? JSON.stringify(anonRead.data));
+  const memberRead = await b.client.rpc("public_share_link", { link_id: link.id });
+  record("share_links", "nor can a signed-in member", memberRead.error !== null || (memberRead.data ?? []).length === 0, memberRead.error?.code ?? JSON.stringify(memberRead.data));
+  const anonPicture = await anon.storage.from("share-cards").download(`${link.id}.jpg`);
+  record("share_links", "the public cannot read a picture from storage", anonPicture.error !== null, anonPicture.error?.message ?? "read");
+  const otherPicture = await b.client.storage.from("share-cards").createSignedUrl(`${link.id}.jpg`, 60);
+  record("share_links", "another member cannot sign a link to someone's picture", otherPicture.error !== null || !otherPicture.data?.signedUrl, otherPicture.error?.message ?? "signed");
+  const listed = await a.client.storage.from("share-cards").list("");
+  record("share_links", "nobody can list the bucket's other pictures", (listed.data ?? []).every((f) => f.name === `${link.id}.jpg`), JSON.stringify(listed.data?.map((f) => f.name)));
+  const publicRead = await admin.rpc("public_share_link", { link_id: link.id });
+  const shown = (publicRead.data ?? [])[0] as Record<string, unknown> | undefined;
+  record("share_links", "share-page reads a live link, its public fields only", !publicRead.error && shown?.["title"] === "Gold league" && !("user_id" in (shown ?? {})) && !("id" in (shown ?? {})), publicRead.error?.message ?? JSON.stringify(shown));
+  record("share_links", "the public link carries the friend code for Join 4Core", typeof shown?.["friend_code"] === "string", JSON.stringify(shown));
+  await admin.from("settings").update({ findable: false }).eq("user_id", a.id);
+  const unfindable = ((await admin.rpc("public_share_link", { link_id: link.id })).data ?? [])[0] as Record<string, unknown> | undefined;
+  record("share_links", "no friend code once they cannot be found", unfindable !== undefined && unfindable["friend_code"] === null, JSON.stringify(unfindable));
+  await admin.from("settings").update({ findable: true }).eq("user_id", a.id);
+  // A suspended member's links show nothing while the pause lasts.
+  await admin.from("squad_suspensions").upsert({ user_id: a.id, until: new Date(Date.now() + 3_600_000).toISOString(), reason: "Test" });
+  const paused = await admin.rpc("public_share_link", { link_id: link.id });
+  record("share_links", "a suspended member's link shows nothing", !paused.error && (paused.data ?? []).length === 0, paused.error?.message ?? JSON.stringify(paused.data));
+  await admin.from("squad_suspensions").delete().eq("user_id", a.id);
+  const back = await admin.rpc("public_share_link", { link_id: link.id });
+  record("share_links", "it shows again once the pause ends", (back.data ?? []).length === 1, back.error?.message);
+  // Attempts are counted by claim_share_link only: a member cannot add or clear their own, and cannot call it.
+  const ownTry = await a.client.from("share_link_attempts").insert({ user_id: a.id }).select("id");
+  record("share_link_attempts", "a member cannot add an attempt", ownTry.error !== null, ownTry.error?.message ?? "insert allowed");
+  const clearTries = await a.client.from("share_link_attempts").delete().eq("user_id", a.id).select("id");
+  const triesLeft = await admin.from("share_link_attempts").select("id").eq("user_id", a.id);
+  record("share_link_attempts", "a member cannot clear their attempts", (clearTries.error !== null || (clearTries.data ?? []).length === 0) && (triesLeft.data ?? []).length === 1, clearTries.error?.message);
+  const claimed = await a.client.rpc("claim_share_link", { p_user: a.id, p_per_minute: 99, p_per_day: 99, p_live_max: 999 });
+  record("share_link_attempts", "a member cannot claim an attempt directly", claimed.error !== null, claimed.error?.code ?? "claimed");
+  await admin.from("share_links").update({ deleted_at: new Date().toISOString() }).eq("id", link.id);
+  const gone = await admin.rpc("public_share_link", { link_id: link.id });
+  record("share_links", "a deleted link shows nothing", !gone.error && (gone.data ?? []).length === 0, gone.error?.message);
+  const unknown = await admin.rpc("public_share_link", { link_id: "%" });
+  record("share_links", "a pattern is not a link", !unknown.error && (unknown.data ?? []).length === 0, unknown.error?.message);
+
   const notMonday = await a.client.from("plan_checkins").insert({ user_id: a.id, kind: "fewer-days", week_of: today === monday ? new Date(Date.now() + 86_400_000).toISOString().slice(0, 10) : today, decision: "kept", reason: "Test" }).select("id");
   record("plan_checkins", "a check-in is for a Monday-based week", notMonday.error !== null, notMonday.error?.code);
 }
