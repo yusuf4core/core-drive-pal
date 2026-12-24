@@ -33,18 +33,18 @@ export type CrashBreadcrumb = {
  */
 export const ROUTE_SEGMENTS: ReadonlySet<string> = new Set([
   "_layout", "_sitemap", "+native-intent", "+not-found", "index",
-  "about", "account", "activity", "add", "answer", "appearance", "apps", "badges", "benchmarks", "best-lifts", "body",
-  "challenge", "chat", "chats", "coach", "collections", "compare", "confirm", "confirm-email", "connected", "consent",
-  "copy", "core", "describe", "dev", "diet", "edit", "email", "event", "export", "fine-tune", "food",
-  "forgot-password", "free-forever", "fuel", "fuel-card", "fuel-past-day", "fuel-past-day-sheet", "fuel-text",
-  "greeting", "group", "help", "history", "how", "icons", "import", "inbox", "indoor", "intervals", "invite", "join",
-  "language", "league", "library", "licences", "list", "log", "logger", "member", "metrics", "moderation", "muscle",
-  "music", "new", "new-post", "notifications", "nutrition", "onboarding", "one-on-one", "password", "photos", "pick",
-  "plan", "plan-answers", "plan-editor-extras", "play-fair", "post", "privacy", "profile", "progress", "recap",
-  "report", "reset-password", "route-suggest", "run", "save", "save-meal", "scan", "session", "settings", "share",
-  "shared-links", "sign-in", "sleep", "squad", "streak", "subscription", "summary", "swap", "target", "targets",
-  "templates", "timer", "today-brief", "together", "train", "training", "under-18", "units", "username", "water",
-  "weight", "whats-new", "why-plan", "workout", "wrapped",
+  "about", "account", "activity", "add", "answer", "appearance", "apple", "apps", "auth", "badges", "benchmarks",
+  "best-lifts", "body", "challenge", "chat", "chats", "coach", "collections", "compare", "confirm", "confirm-email",
+  "connected", "consent", "copy", "core", "describe", "dev", "diet", "edit", "email", "email-change", "event", "export",
+  "fine-tune", "food", "forgot-password", "free-forever", "fuel", "fuel-card", "fuel-past-day", "fuel-past-day-sheet",
+  "fuel-text", "greeting", "group", "help", "history", "how", "icons", "import", "inbox", "indoor", "intervals",
+  "invite", "join", "language", "league", "library", "licences", "list", "log", "logger", "member", "metrics",
+  "moderation", "muscle", "music", "new", "new-post", "notifications", "nutrition", "onboarding", "one-on-one",
+  "password", "photos", "pick", "plan", "plan-answers", "plan-editor-extras", "play-fair", "post", "privacy", "profile",
+  "progress", "recap", "report", "reset-password", "route-suggest", "run", "save", "save-meal", "scan", "session",
+  "settings", "share", "shared-links", "sign-in", "sign-in-buttons", "sleep", "squad", "streak", "subscription",
+  "summary", "swap", "target", "targets", "templates", "timer", "today-brief", "together", "train", "training",
+  "under-18", "units", "username", "water", "weight", "whats-new", "why-plan", "workout", "wrapped",
 ]);
 
 /** A route segment that is a template: "[id]", "[...rest]", a group "(tabs)", or a static name on the list. */
