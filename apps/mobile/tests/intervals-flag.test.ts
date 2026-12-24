@@ -129,7 +129,7 @@ describe("intervals timer flag", () => {
     const { readdirSync, statSync } = require("node:fs") as typeof import("node:fs");
     const walk = (dir: string): string[] => readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? walk(join(dir, n)) : [join(dir, n)]));
     const root = join(import.meta.dir, "..", "src");
-    const senders = walk(root).filter((f) => /\.tsx?$/.test(f)).filter((f) => /pathname: "\/log\/session", params: \{[^\n]*\b(kind|effort|title):/.test(readFileSync(f, "utf8"))).map((f) => f.slice(root.length + 1));
+    const senders = walk(root).filter((f) => /\.tsx?$/.test(f)).filter((f) => /pathname: "\/log\/session", params: (\{[^\n]*\b(kind|effort|title):|intervalsLogParams\()/.test(readFileSync(f, "utf8"))).map((f) => f.slice(root.length + 1));
     expect(senders).toEqual(["app/intervals/index.tsx"]);
     // With the flag off the route's kind, effort and title are not read at all: the sheet is exactly main.
     expect(sheet).toContain("\n  const prefill = sessionPrefill(FEATURES.cardioIntervals ? { kind: askedKind, effort: askedEffort, title: askedTitle, from: askedFrom } : {});\n");
@@ -144,7 +144,7 @@ describe("intervals timer flag", () => {
     expect(sheet).toContain("{timedAs?.raised && minutes === timedAs.minutes ? <Text");
     expect(sheet.split("\n").filter((l) => l.includes("intervals:")).every((l) => l.includes("if (prefill.fromIntervals) ") || l.includes("timedAs?.raised &&"))).toBe(true);
     // The timer sends a title key, never words.
-    expect(src("src/app/intervals/index.tsx")).toContain('{ kind: "other", title: "intervals" }');
+    expect(src("src/app/intervals/index.tsx")).toContain("params: intervalsLogParams(");
   });
 
   test("the running screen keeps its session rules", () => {
@@ -153,7 +153,8 @@ describe("intervals timer flag", () => {
     expect(screen).toContain("\n  const setup = started ?? clampSetup(edited ?? (day && intervalsForDay(day)) ?? lastSetup ?? INTERVAL_DEFAULTS, age);\n");
     // However it was opened, today's open intervals day is the day it logs for (todaysIntervalsDay, tested in core).
     expect(screen).toContain("\n  const day = planned ?? today;\n");
-    expect(screen).toContain("{ ...(day ? { dayId: day.id } : { kind: \"other\", title: \"intervals\" }), effort: \"hard\", minutes: String(summary.minutes), from: \"intervals\" }");
+    // A planned day starts at the plan's effort, none at Hard (intervalsLogParams, tested in core).
+    expect(screen).toContain('router.replace({ pathname: "/log/session", params: intervalsLogParams(day ? day.id : null, summary.minutes) });');
     expect(screen).toMatch(/const start = \(\) => \{[^}]*\n    setStarted\(setup\);\n/);
     // Finish early pauses at the tap (askToFinish, tested in core), Keep going resumes, Finish ends at the tap.
     expect(screen).toContain("const question = askToFinish(run, asked);\n    setRun(question.run);");

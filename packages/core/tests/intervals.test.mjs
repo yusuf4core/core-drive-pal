@@ -4,10 +4,10 @@ import {
   isRunDone, liveFields, maxHeartRate, maxRounds, nextLine, nudgeSeconds, nudgeSetup, observeIntervals, partLength, pauseIntervals, pausedLine, phaseLine,
   phaseWord, positionMs, resumeIntervals, roundLine, runningMs, setupLine, skipPart, startIntervals, targetZones, timeInZones, zoneFor, zoneRows,
   REST_LIMITS, WORK_LIMITS, READY_SEC, awayLine, countdownLeft, firstPartLine, partsPassed, planTimeLine, readSavedSetup, roundsDropLine, todaysIntervalsDay,
-  finishBody, isTodaysPlanDay, plannedRoundsLine,
+  finishBody, isTodaysPlanDay, plannedRoundsLine, intervalsLogParams,
 } from "../src/intervals.ts";
 import { quickCardioPlan, cardioEntryId } from "../src/cardio-entry.ts";
-import { EFFORTS, OWN_KINDS, OWN_MINUTES, matchOwnSession, ownSessionEntry, sessionPrefill, timedSessionMinutes } from "../src/own-sessions.ts";
+import { EFFORTS, OWN_KINDS, OWN_MINUTES, matchOwnSession, ownSessionEntry, plannedEffort, sessionPrefill, timedSessionMinutes } from "../src/own-sessions.ts";
 import { weekSchedule } from "../src/week-schedule.ts";
 import { replayGame, replayInputFromRows } from "../src/game-replay.ts";
 import { t } from "../src/i18n.ts";
@@ -502,6 +502,53 @@ describe("small fixes from the novice test", () => {
       expect(text).not.toMatch(/\ball[ -]out\b|\bmax(imum)?\b|—|intervals:/i);
     }
   });
+});
+
+describe("the effort Log a session starts at, from the timer", () => {
+  // As log/session.tsx works it out: the effort the route asked for (sessionPrefill), else the planned day's own.
+  const sheetEffort = (params, day) => sessionPrefill(params).effort ?? plannedEffort(day);
+
+  it("with no planned day, “Something else” titled Intervals, at Hard", () => {
+    const params = intervalsLogParams(null, 24);
+    expect(params).toEqual({ kind: "other", title: "intervals", effort: "hard", minutes: "24", from: "intervals" });
+    expect(sheetEffort(params, null)).toBe("hard");
+    expect(sessionPrefill(params)).toMatchObject({ kind: "other", title: t("intervals:setup.logTitle"), fromIntervals: true });
+  });
+
+  it("with a planned day, that day at the plan's own effort, so a Steady day is never logged as Hard", () => {
+    const efforts = new Map();
+    const check = (d) => {
+      if (!intervalsForDay(d)) return;
+      const params = intervalsLogParams(d.id, 24);
+      expect(params).toEqual({ dayId: d.id, minutes: "24", from: "intervals" });
+      const effort = sheetEffort(params, d);
+      expect(effort).toBe(plannedEffort(d));
+      efforts.set(effort, (efforts.get(effort) ?? 0) + 1);
+    };
+    // Every intervals day the plan engine (goals and events) and the event plans build, as in the test above.
+    const opts = { today: "2026-12-14", startDate: "2026-12-07" };
+    for (const goal of ["build", "perform", "maintain", "lean", "lose"])
+      for (const cardio of CARDIO_CHOICES)
+        for (const days of [2, 3, 4, 5, 6])
+          for (const experience of ["beginner", "intermediate", "advanced"])
+            for (const d of buildEnginePlan({ ...defaultPlanAnswers(), goal, cardio, days, age: 30, experience }, opts).programme.days) check(d);
+    for (const id of EVENT_IDS)
+      for (const days of [2, 3, 4, 5, 6])
+        for (const today of ["2026-12-14", "2027-01-25", "2027-03-01", "2027-03-29", "2027-04-12"])
+          for (const cardio of ["run", "row"])
+            for (const d of buildEnginePlan({ ...defaultPlanAnswers(), goal: "event", event: { id, date: "2027-04-17", level: {} }, cardio, days, age: 30, experience: "intermediate" }, { today, startDate: "2026-12-14" }).programme.days) check(d);
+    const week = (over) => ({ week: 1, monday: "2026-12-14", phase: "build", step: 0, light: false, missedBefore: 0, volume: 1, missed: false, ...over });
+    for (const goal of EVENT_GOALS)
+      for (const days of [2, 3, 4, 5, 6])
+        for (const phase of ["base", "build", "peak", "taper"])
+          for (const n of [1, 3, 6]) {
+            const c = cleanConfig({ goal, eventDate: "2027-04-17", startDate: "2026-12-14", days, kit: defaultKit(goal, "gym"), ownDays: [], preferences: { experience: "intermediate", equipment: "gym", minutes: 60, injuries: [] }, age: 30 });
+            for (const d of goalWeek(c, week({ phase, week: n, step: n - 1 })).days) check(d);
+          }
+    // Plans write intervals days at Steady as well as Hard: each starts at its own.
+    expect(efforts.get("steady")).toBeGreaterThan(0);
+    expect(efforts.get("hard")).toBeGreaterThan(0);
+  }, 30_000);
 });
 
 describe("cues", () => {

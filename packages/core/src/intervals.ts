@@ -119,6 +119,17 @@ export function todaysIntervalsDay(
 }
 
 /**
+ * What the timer hands to Log a session when it finishes (route parameters, read there by sessionPrefill in
+ * own-sessions.ts). With a planned day, that day and no effort: the sheet then starts at the plan's own effort
+ * (plannedEffort), so a session planned Steady is never logged as Hard by default. With none, “Something else” titled
+ * Intervals (a title key, never words), starting at Hard.
+ */
+export function intervalsLogParams(dayId: string | null, minutes: number): Record<string, string> {
+  const what: Record<string, string> = dayId ? { dayId } : { kind: "other", title: "intervals", effort: "hard" };
+  return { ...what, minutes: String(minutes), from: "intervals" };
+}
+
+/**
  * Whether a planned day is today's: the schedule (weekSchedule, as Today and Train read it) puts it on today and it is
  * not done yet. Friday's session opened early on Wednesday is not, and neither is one already done.
  */

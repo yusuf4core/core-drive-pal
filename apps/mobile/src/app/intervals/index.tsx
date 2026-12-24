@@ -7,8 +7,7 @@ import { t } from "@/lib/i18n";
 import {
   askToFinish, awayLine, clampSetup, countdownLeft, firstPartLine, INTERVAL_DEFAULTS, keepGoing, intervalAt, intervalCue, intervalsForDay, intervalsSummary, intervalVoiceOn, isTodaysPlanDay,
   isRunDone, observeIntervals, partsPassed, pauseIntervals, planTimeLine, positionMs, READY_SEC, resumeIntervals, skipPart, startIntervals, todaysIntervalsDay,
-  type IntervalMoment, type IntervalRun, type IntervalSetup,
-} from "@4core/core/intervals";
+  type IntervalMoment, type IntervalRun, type IntervalSetup, intervalsLogParams } from "@4core/core/intervals";
 import { timedSessionMinutes } from "@4core/core/own-sessions";
 import { Redirect, router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -164,9 +163,9 @@ function IntervalsFlow() {
   const save = () => {
     if (!summary) return;
     // The same hand-over as the session timer: Log a session, with the minutes counted. With a planned day (opened from
-    // it, or today's open intervals) it is that day; with none, “Something else” titled Intervals (sessionPrefill in
-    // core). It starts at Hard. The XP is the same as for any session of those minutes.
-    router.replace({ pathname: "/log/session", params: { ...(day ? { dayId: day.id } : { kind: "other", title: "intervals" }), effort: "hard", minutes: String(summary.minutes), from: "intervals" } });
+    // it, or today's open intervals) it is that day, at the plan's own effort; with none, “Something else” titled
+    // Intervals, at Hard (intervalsLogParams in core). The XP is the same as for any session of those minutes.
+    router.replace({ pathname: "/log/session", params: intervalsLogParams(day ? day.id : null, summary.minutes) });
   };
   const close = () =>
     Alert.alert(t("intervals:finish.closeTitle"), t("intervals:finish.closeBody"), [
