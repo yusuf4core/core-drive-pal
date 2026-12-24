@@ -6,9 +6,17 @@ keeps a list of its own; it points here. Entries below keep the date they were w
 the latest. Things already done have been taken out (the coach’s OpenAI key, Firebase and the FCM key, the Sentry
 token, the EAS project and its settings, the applied migrations).
 
-## Yusuf: 10 minutes (15:20 UTC, 24 December)
+## Yusuf: 10 minutes (16:30 UTC, 24 December)
 
 Things only you can do or decide that the agents stopped at today. Each is one step.
+
+**New since 15:20 UTC: items 18 to 23.** Do 18 and 19 first: #198 merges as soon as its checks pass.
+
+**How to approve a design proposal now.** All eight big proposals are on main, each behind its own flag, and every
+flag is off, so nothing a member sees has changed. To approve one, say “switch on” and the flag’s name (for example “switch
+on todayBrief”), or change the flag in `apps/mobile/src/lib/features.ts`. It then ships as an update, preview first.
+Each flag and what it still needs before it goes on: section 6 and
+[DESIGN_PROPOSALS.md](https://github.com/yusuf4core/core-drive-pal/blob/main/docs/review/DESIGN_PROPOSALS.md).
 
 1. **4core-test is in Ireland (eu-west-1), not London.** Keep it, or make it again in London (supabase.com > New
    project, name `4core-test`, region London) and say so: ops sets a new one up in minutes.
@@ -23,6 +31,9 @@ Things only you can do or decide that the agents stopped at today. Each is one s
    are supported on Production and Enterprise plans.” Either upgrade the Expo plan (billing, yours), or say yes to
    putting the test project’s URL and publishable key in `eas.json` for a `simulator` profile. Neither value is a
    secret (both are inside every build), but the repository is public, so it is your call.
+   **Now:** today’s simulator builds are development builds, which load the app’s JavaScript from the lead’s Mac.
+   That is being pointed at the test project, with the seeded test members, and is being tried now on the iPhone
+   cloud simulator. If it works, this item matters only for standalone test builds.
 5. **#100, the legal pages, one line to check.** #100 merged at 14:33 UTC and the pages are public; no “hold”
    came. The privacy page says crash reports and usage analytics are kept “90 days,
    under our settings with Sentry and PostHog”. Ops saw in Sentry that the time comes from the plan, not a
@@ -57,18 +68,71 @@ Things only you can do or decide that the agents stopped at today. Each is one s
 14. **Under 18s and long events.** A 16 or 17 year old can pick a marathon, an ultra, a 70.3 or full triathlon, a
     long sportive or a full-day trek, but no session of theirs is over 60 minutes (a long run of about 10 to 12 km).
     Say whether to offer these events under 18 at all, and if so what the plan should tell them. (From the code
-    review of #193; nothing changed.)
+    review of #193; nothing changed.) **Now:** on main, with the levels onboarding asks, some under-18 plans hold
+    sessions of up to 90 minutes (open-water swim and triathlon swims).
+    [#193](https://github.com/yusuf4core/core-drive-pal/pull/193) fixes it (code PASS at its first head,
+    [comment](https://github.com/yusuf4core/core-drive-pal/pull/193#issuecomment-8037238134); its widened tests are
+    with a reviewer). [#200](https://github.com/yusuf4core/core-drive-pal/pull/200) closes a second gap: the plan
+    editor and the coach’s Apply could take a shared lifting and cardio day past 60 minutes by raising a lift. Both
+    are in review. #200 changes the coach function, so it needs a deploy after it merges.
 15. **The “Send me offers and news” tick at sign-up.** It shows for 16 and 17 year olds, unticked. The app does
     this on purpose, though the push rule says under 18s never get offers. Keep it or hide it for under 18s?
     (Seen on main during #121’s check; nothing changed.)
 16. **#126, Undo a workout: how long an undone workout is remembered.** Undone records stay on the phone through
     sign-out for up to 30 days and are cleared when the account is deleted. A member who signs out with a delete
     not yet sent, and comes back after more than 30 days, keeps that workout on the server. Say if 30 days is right.
+    (#126 merged at 15:28 UTC, main `6a247b6`; the question stands.)
 17. **#118, 4Core Plus.** Answer the decisions on [#118](https://github.com/yusuf4core/core-drive-pal/pull/118)
     (six new ones under “Owner decisions”, and the mark: A, B or C). The first UX review recommends A; the marks
     are in [DESIGN_PROPOSALS.md](https://github.com/yusuf4core/core-drive-pal/blob/main/docs/review/DESIGN_PROPOSALS.md).
+    **Now:** all three reviews pass (code
+    [comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-8038725076), UX
+    [comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-8038136948), first-time member
+    [comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-8039238312)). Four small fixes and the
+    join with main are under way. It merges last, flag off, then needs the back end deploy. For your look at the
+    paywall, from the first-time-member run: it is long and repeats the prices; Subscribe sits two scrolls below the
+    plan choice; Profile has two ways into Plus, one above the other (the card and the Subscription row); it lists
+    features that are not built yet (the flag stays off until they are); some feature names read as jargon (“Style
+    packs”, “Advanced metrics and session insights”, “Whoop and Oura”).
+18. **Crash reports can carry what a member tapped: a privacy fault on main.** Found on 24 December by a reviewer
+    reading the crash-report package’s source, not from a captured report
+    ([comment](https://github.com/yusuf4core/core-drive-pal/pull/198#issuecomment-8039262066)). Crash reports keep
+    “touch” records, and the package names each tap after the tapped element’s label or text. So if a member taps a
+    food row or the music bar and the app later crashes, that food name, or the track and artist, can go to Sentry
+    with the report. A fix is being built as its own pull request. Two things only you can do: (a) say whether crash
+    reports are on in any build given to anyone: expo.dev > the project > Environment variables, is
+    `EXPO_PUBLIC_SENTRY_DSN` set for preview or production? (b) If yes, consider deleting the events already in the
+    Sentry project (sentry.io > the project > Settings), since they may hold tapped labels.
+19. **#198, the native batch: say “hold #198” to stop it.** It joins #84 (Health Connect), #86 (rest timer and runs
+    outside the app), #113 (home-screen widgets) and #115 (music controls), so the build that is checked is the build
+    that lands. It merges when its checks pass, as you ordered on 24 December. Know before it does: (a) the moment
+    it merges it changes four public pages: privacy, delete-account, a help answer about music, and the Connected
+    apps paragraph of the terms (the Spotify Premium sentence goes); the three legal pages are re-dated 24 December
+    2026. Every changed sentence is quoted
+    ([comment](https://github.com/yusuf4core/core-drive-pal/pull/198#issuecomment-8039118695)). (b) The rest timer on
+    the lock screen, the widgets and the media controls have no flag: they arrive switched on. Health Connect
+    arrives switched off (`healthConnect`). (c) Even with Health Connect off, every Android build from then on
+    declares ten health read permissions (no write), and the lowest Android version rises from 7.0 to 8.0, so
+    Android 7 phones stop getting the app. Where it stands: section 3.
+20. **#197, celebrations after an Undo: choose a, b or c.** To stop a level-up celebration showing for a log the
+    member then undoes, #197 makes every celebration after a food, water or + Log workout log wait until the Undo
+    toast has gone: up to 8 seconds, and up to 10 minutes with VoiceOver on unless the toast is dismissed. Its code
+    review asked for changes ([comment](https://github.com/yusuf4core/core-drive-pal/pull/197#issuecomment-8039178100))
+    and it is parked, not merged. (a) Celebrations wait for the toast, as built. (b) Celebrations stay immediate, and
+    only a celebration still waiting when Undo is tapped is dropped. The lead recommends (b): the moment of reward
+    stays, and a celebration seen before an undo does no harm. (c) Leave it as main is. Say “#197: a”, “b” or “c”.
+21. **Share links on the test project: yes or no.** May ops switch on the public share links setting on 4core-test
+    only, so the hosted share-links suite can run there? It stays off on the live project. Today that suite is
+    proven only on the local stack. The lead recommends yes. Say “yes, share links on 4core-test” or “no”.
+22. **Play Console, before the next Android upload after #198: the Health apps declaration.** Play Console > App
+    content > Health apps. The words to paste, a reason for each of the ten read permissions and the data safety
+    lines, are in section 3, “Health Connect: Play Console Health apps declaration”.
+23. **After #198 merges: Spotify.** Remove `EXPO_PUBLIC_SPOTIFY_CLIENT_ID` from the EAS environment variables
+    (expo.dev > the project > Environment variables: preview and production; it is also in development), and delete
+    the app on developer.spotify.com. Then tell the lead: the one sentence on the privacy page about older test
+    builds that could connect a Spotify account can then go. Section 3, “Music controls”, has the steps.
 
-## Your instructions of 24 December: where each stands (15:20 UTC)
+## Your instructions of 24 December: where each stands (16:30 UTC)
 
 Your three messages of 24 December are recorded word for word in the lead’s log. They change who merges: the lead
 now merges every reviewed PR in your order, each feature switched off by its flag, so where an entry below still
@@ -78,19 +142,19 @@ its heading, and is rewritten as things land.
 | Your instruction | Where it stands |
 |---|---|
 | **Ops agent** | Two ran today, both on Opus 5.5 (the agent file names 5.6, as you asked; this session’s agent tool offers no 5.6), under your limits word for word (`.claude/agents/ops.md` on the lead’s branch). The first set up 4core-test from the command line (next row). The second went through Play Console, RevenueCat, Google Cloud and Sentry in Chrome in a tab of its own, and in that pass changed one thing only (the Sentry row). What it found that needs you is items 8 to 12 above. In a second pass it made the one thing it could finish: the Google client `4Core Android EAS` for the keystore EAS signs preview builds with (step A1 in section 4), read back on its page; nothing else in Google Cloud was touched. RevenueCat matches section 4 (the Play app, `plus:monthly`, `plus:annual`, the entitlement and the `default` offering). |
-| **Deploy / go live** | **The back-end batch is live.** Nine migrations applied and eleven functions deployed from main `1762845`, 14:53 to 14:54 UTC, by the lead (earlier, at 13:33 UTC, the nine functions then on main were deployed from `f237fc4`). **Checked before, on 4core-test** (ops brought it to `1762845`: 71 migrations, 11 functions; ops’s figures): rls 613/613 (88 tables), functions 145 of 149, game-sync 15/15, onboarding 17, fuel 14, workouts 42, squad 137, push 28, delete-account 6/6, social-sign-in 12 (the Google linking check skipped: no Google token). The 4 functions checks that fail only report a missing secret: three need the keys in item 3 above (moderation and the coach key), and the fourth is Google Health’s, which section 1 leaves unset on purpose. Two suites cannot prove their feature on a hosted project: coach-push ran 2 checks (the database agrees with core over 6,404 members and moments and 6,000 plans), but its queueing checks run only on a back end on this machine; share-links made 0 of 2, because the links switch is off on 4core-test and the suite expects it on (it was proven on the local stack in #95). **Live, by the lead:** a dry run listed exactly the nine files (#102 two, #95 three, #106, #107, #109 and #123 one each); the lead read all nine and none drops, deletes or rewrites member data when applied. **Checked after, by the lead:** every function answers (401 from nine unsigned calls, 405 from share-page, whose switch is off, and 200 from username-check, which is public by design); live and 4core-test agree exactly: 71 migrations, 2,082 privileges, 96 default privileges. Public share links and route suggestions stay off (function settings unset, app flags off). The regenerated types are #194, merged at 15:09 UTC. |
+| **Deploy / go live** | **The back-end batch is live.** Nine migrations applied and eleven functions deployed from main `1762845`, 14:53 to 14:54 UTC, by the lead (earlier, at 13:33 UTC, the nine functions then on main were deployed from `f237fc4`). **Checked before, on 4core-test** (ops brought it to `1762845`: 71 migrations, 11 functions; ops’s figures): rls 613/613 (88 tables), functions 145 of 149, game-sync 15/15, onboarding 17, fuel 14, workouts 42, squad 137, push 28, delete-account 6/6, social-sign-in 12 (the Google linking check skipped: no Google token). The 4 functions checks that fail only report a missing secret: three need the keys in item 3 above (moderation and the coach key), and the fourth is Google Health’s, which section 1 leaves unset on purpose. Two suites cannot prove their feature on a hosted project: coach-push ran 2 checks (the database agrees with core over 6,404 members and moments and 6,000 plans), but its queueing checks run only on a back end on this machine; share-links made 0 of 2, because the links switch is off on 4core-test and the suite expects it on (it was proven on the local stack in #95). **Live, by the lead:** a dry run listed exactly the nine files (#102 two, #95 three, #106, #107, #109 and #123 one each); the lead read all nine and none drops, deletes or rewrites member data when applied. **Checked after, by the lead:** every function answers (401 from nine unsigned calls, 405 from share-page, whose switch is off, and 200 from username-check, which is public by design); live and 4core-test agree exactly: 71 migrations, 2,082 privileges, 96 default privileges. Public share links and route suggestions stay off (function settings unset, app flags off). The regenerated types are #194, merged at 15:09 UTC. **Now (16:30 UTC): nothing has been deployed since the go-live at 14:53 UTC (main `1762845`), and nothing merged since then changes `supabase/`.** After #116 and #118 merge there is one back end deploy from main, as you ordered: the suites on the test project first, then live. #198 changes one shared function file (#84’s health import), so if it merges first, its functions go in that deploy too. #200 changes the coach function and needs a deploy after it merges. |
 | **4core-test** | **Working, by ops’s account, apart from what is yours above.** `.env.test` was written machine to machine and checked by hash. The privileges were the fault (the project was made with Supabase’s newer defaults, so tables made by migrations had no grants): ops gave the test project the same grants and default privileges as live and proved it by comparing the two at the same 62 migrations (1,975 privileges each, 96 default privileges each); live was only read. Then it brought 4core-test to main `641f9e3` (66 migrations, 9 functions), seeded made-up members, and ran the suites there. **These are ops’s own figures** ([its comment](https://github.com/yusuf4core/core-drive-pal/pull/188#issuecomment-8035062199)), not checked by anyone else: rls 574/574, functions 92 of 96, game-sync 15/15, onboarding 17, fuel 14, workouts 42, squad 137/137, push 28, delete-account 6/6. The 4 functions checks that fail only report a missing secret: three need the keys in item 3, and the fourth is Google Health’s, which section 1 leaves unset on purpose, so that one stays. Not run: `test:social-sign-in`. (These figures are at `641f9e3`; the later run before the go-live is in the row above.) [#188](https://github.com/yusuf4core/core-drive-pal/pull/188) holds the runner and the guard that makes every hosted suite refuse the live project. **Its code review asked for changes** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/188#issuecomment-8035375570)): the grants command would strip access from tables that exist only on the test project, and the guard let a run through when the live settings file could not be found. Ops fixed both and the five smaller points ([comment](https://github.com/yusuf4core/core-drive-pal/pull/188#issuecomment-8035700433), head `67fa34a`), and the reviewer confirmed it at 14:16 UTC ([comment](https://github.com/yusuf4core/core-drive-pal/pull/188#issuecomment-8035836304)). **Now: #188 merged at 14:36 UTC (main `1762845`)**, after a code confirmation of its join; every hosted suite now goes through its guarded runner. Ops says today’s two runs of the grants command stripped nothing, because both projects were at the same 62 migrations when it ran; the reviewer found the code supports that, and could not check the runs themselves. |
 | **One codebase, back end batch** (#102, #106, #107, #123, #95, #109, #100) | **All seven merged, and all live (the row above).** Times and main heads from GitHub: #102 13:35 UTC (`889a5c9`), #106 13:37 (`9e3a8d1`), #107 13:39 (`641f9e3`), #123 13:56 (`6f98c1f`), #95 14:13 (`5655756`), #109 14:31 (`264491a`), #100 14:33 (`5ca1788`). #188, the guarded runner for hosted tests, merged at 14:36 (`1762845`), and the live deploy was made from that main. Before each of #109 and #100 merged, a code reviewer confirmed its join with main ([#109](https://github.com/yusuf4core/core-drive-pal/pull/109#issuecomment-8036134360), [#100](https://github.com/yusuf4core/core-drive-pal/pull/100#issuecomment-8036031941)). **The rest of this cell was written at 14:20 UTC and is kept as the record.** Five merged: #102 (13:35 UTC), #106 (13:37), #107 (13:39), #123 (13:56) and #95 (14:13, main `5655756`). The joins of #102, #123 and #95 with main were made by a builder and checked against git’s own merge by the lead; #102’s and #95’s were also confirmed by a code reviewer ([#102](https://github.com/yusuf4core/core-drive-pal/pull/102#issuecomment-8034549328); [#95](https://github.com/yusuf4core/core-drive-pal/pull/95#issuecomment-8035606085), at `88484c1`). In #95 two waiting words lost their “…” because a rule on main forbids it. After the confirmation came only GitHub’s merge of main and one commit that swapped sample names in two test files for made-up ones (`19d8452`, which the lead read and CI passed); on the local stack rls 604/604, squad 137/137, share links 66, functions 161/161. Public share links stay off, in the app and on the server. All nine of the batch’s migrations were read for any effect on existing member data: nine additive, none changes or removes a member’s row, and every new push switch is off for every existing member ([comment](https://github.com/yusuf4core/core-drive-pal/pull/102#issuecomment-8034610118)). **#109 is being joined with main. #100 conflicted with main in the site’s build file (after #95) and has been joined** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/100#issuecomment-8035935452); #95 had moved the page layout to a file of its own, so the join carries #100’s layout changes across, one hand-written line among them); a code reviewer is confirming it. Then each merges. After each merge, main’s tree is checked to be exactly the tree CI passed on, and main’s own CI must be green before the next. **Nothing from the batch is live yet:** `db:push`, then `functions:deploy`, once, after the last merge, with the suites on 4core-test first. |
 | **#100, the legal pages** | **Published.** Merged at 14:33 UTC (main `5ca1788`); no “hold” came. The privacy, terms, delete-account and help pages are on app.4corefuel.com. A code reviewer confirmed the join first: the pages built at the joined head are byte-identical to the reviewed ones and the legal text is unchanged ([comment](https://github.com/yusuf4core/core-drive-pal/pull/100#issuecomment-8036031941)). One line is still yours to check: item 5 above. |
-| **Small PRs** (#122, #126, #134, #146, #158, #161, #172) | **Six merged after the go-live:** #122 14:55 UTC (main `a528c85`), #146 14:59 (`70d9137`), #158 15:01 (`b0f94e5`), #161 15:04 (`fcaa82b`), #172 15:07 (`239f470`), and #134 15:19 (`fa28a3a`, below). Each of the first five was brought up to main through GitHub and checked to equal git’s own merge, with CI green (the lead’s check). **#194, the regenerated database types**, passed its code review at `48fc751` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/194#issuecomment-8037039310); one column’s type now matches what the generator writes, and nothing in the app reads it) and merged at 15:09 (`ffdb300`). **#134 (number pad key)** conflicted with main after #122. A builder joined main in at `2aa7046` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/134#issuecomment-8037097312)), and the lead compared it with git’s own merge. The on-screen look at the keyboard came back fine at `2aa7046` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/134#issuecomment-8037318242)). After GitHub’s Update branch (`b798cfd`) it merged at 15:19 UTC (main `fa28a3a`). **#126 (Undo a workout)** merges last of the small PRs, out of your listed order: its builder found a real fault where Undo meets main’s held workouts (Undo with the server out of reach, then the app closed: the undone workout could come back silently on the next launch). The lead ruled it a fault. The fix took two review rounds. Code confirmation passed at `8a5f74d` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/126#issuecomment-8037070339)) with one should-fix: if the game-sync after an Undo failed, the undone workout’s XP could count in that week’s league. The builder fixed it at `7b7ee3f` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/126#issuecomment-8037332209)), and the code reviewer passed it at 15:13 UTC ([comment](https://github.com/yusuf4core/core-drive-pal/pull/126#issuecomment-8037463274)): the window is closed if the member opens the app before Monday; it stays open, for one undone workout’s XP at most, only if a game-sync fails just after the delete and the app is not opened again before the week closes. Closing that last case needs a server change, which the reviewer suggests you decide on for later. A UX reviewer is checking an Undo made with no connection on the simulator. Your question on it is item 16 above. |
-| **Big proposals, flags off** (#119, #121, #125, #127, #128, #131, #140, #142) | **Each of the eight has had a code review and an on-screen look with its flag off, though not all at today’s heads and not all passed:** #140’s first-time-member re-check asked for two fixes (its row below), and #119 and #121 have been joined with main since their checks. What GitHub shows: #125 code PASS at `1e848aa` and UX at `11e6940`, head `3892148`; #127 code PASS at `2ba1b21` and UX at `cf195e4`, its head; #128, #131 and #142 code and UX PASS at their heads; #140 code and UX confirmations of its join at `8754edf`, its head, and the re-check above. #121’s flag-off checks: the code review passed ([comment](https://github.com/yusuf4core/core-drive-pal/pull/121#issuecomment-8035752431): core identical to main over 20,000 answer sets with the flag off), and the on-screen check passed at `c165a1e` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/121#issuecomment-8037020216)): an adult, a 16 year old, skipping everything, an event goal and one bad entry per box, light and dark, each on main and on the PR; 44 screenshot pairs pixel-identical, and the plan numbers equal on every path. Not covered there: a race time, Android, the account step, the flag on. #121 did not merge: at `07924b2`, a merge of the latest main, its CI failed on its own pin test, because #158 changed main’s onboarding steps file (the under-18 best lifts rule). By the lead’s account a builder is re-pinning the test and carrying that rule into the flag-on path; its checks then run again before it merges. #119 has been joined with main ([comment](https://github.com/yusuf4core/core-drive-pal/pull/119#issuecomment-8037324515), head `c625064`). Each join gets a code reviewer’s confirmation before it merges, covering every commit since its last code pass. The rest follow one at a time (#125, #127, #128, #131, #140, #142), because each conflicts with the one before it in the same three files (the flags, the languages set-up and the language file list). None touches `supabase/`, `apps/site` or native config. |
-| **#116, #84, #86, #113, #115, #118** | After the proposals, as you ordered. **Native PRs (#84, #86, #113, #115):** a builder is joining each with main and making one build branch with all four, for one simulator build per platform. Simulator builds still cannot point at 4core-test until you answer item 4 above, so the cloud simulator checks will be signed out, with test data only. **#118 (4Core Plus):** the builder’s answers to both reviews are on the PR, fixed at `29f14d1`, head now `c018729` with main merged in ([code](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-8037283995), [UX](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-8037284524)). The builder’s runs at `c018729`: root 6,158 tests, mobile 2,524, both with no failure; on the local stack rls 647/647 (91 tables), functions 246/246, delete-account 6/6. **The code confirmation at 15:14 UTC asked for changes again** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-8037495881)): with the fix for loading and offline, a free adult is never offered Plus at all (invisible while the flag is off), plus three smaller points. So: another fix round, then both reviewers, then a first-time-member test as an adult and as a 16 year old, then it merges switched off. Your decisions on it are item 17 above. #116 merges with Apple off. |
+| **Small PRs** (#122, #126, #134, #146, #158, #161, #172) | **Six merged after the go-live:** #122 14:55 UTC (main `a528c85`), #146 14:59 (`70d9137`), #158 15:01 (`b0f94e5`), #161 15:04 (`fcaa82b`), #172 15:07 (`239f470`), and #134 15:19 (`fa28a3a`, below). Each of the first five was brought up to main through GitHub and checked to equal git’s own merge, with CI green (the lead’s check). **#194, the regenerated database types**, passed its code review at `48fc751` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/194#issuecomment-8037039310); one column’s type now matches what the generator writes, and nothing in the app reads it) and merged at 15:09 (`ffdb300`). **#134 (number pad key)** conflicted with main after #122. A builder joined main in at `2aa7046` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/134#issuecomment-8037097312)), and the lead compared it with git’s own merge. The on-screen look at the keyboard came back fine at `2aa7046` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/134#issuecomment-8037318242)). After GitHub’s Update branch (`b798cfd`) it merged at 15:19 UTC (main `fa28a3a`). **#126 (Undo a workout)** merges last of the small PRs, out of your listed order: its builder found a real fault where Undo meets main’s held workouts (Undo with the server out of reach, then the app closed: the undone workout could come back silently on the next launch). The lead ruled it a fault. The fix took two review rounds. Code confirmation passed at `8a5f74d` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/126#issuecomment-8037070339)) with one should-fix: if the game-sync after an Undo failed, the undone workout’s XP could count in that week’s league. The builder fixed it at `7b7ee3f` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/126#issuecomment-8037332209)), and the code reviewer passed it at 15:13 UTC ([comment](https://github.com/yusuf4core/core-drive-pal/pull/126#issuecomment-8037463274)): the window is closed if the member opens the app before Monday; it stays open, for one undone workout’s XP at most, only if a game-sync fails just after the delete and the app is not opened again before the week closes. Closing that last case needs a server change, which the reviewer suggests you decide on for later. A UX reviewer is checking an Undo made with no connection on the simulator. Your question on it is item 16 above. **Now: #126 merged at 15:28 UTC (main `6a247b6`), so all seven are merged.** Its follow-ups are [#197](https://github.com/yusuf4core/core-drive-pal/pull/197), parked for your choice (item 20 at the top). |
+| **Big proposals, flags off** (#119, #121, #125, #127, #128, #131, #140, #142) | **Done: all eight are on main, each behind its own flag, every flag off, so nothing a member sees has changed.** Times and main heads from GitHub: #119 15:23 UTC (`1b83763`), #125 15:42 (`3476623`), #121 15:49 (`cd9f5f5`), #127 16:02 (`82e7d66`), and #128, #131, #140 and #142 together as [#199](https://github.com/yusuf4core/core-drive-pal/pull/199) at 16:19 (`5cd14ec`). The list at 15:20 UTC said #119 would merge after #121: that was wrong, #119 merged first. For each merge, by the lead’s account: its join with main was confirmed by a code reviewer who had not written it, its CI was green, main’s own CI was green, and main’s tree equalled the tested head. The flags: `todayBrief`, `fuelPastDay`, `onboardingPlainWords`, `cardioIntervals`, `notificationsInbox` and `headerLevel`, `dietSetting`, `collections`, `planEditorExtras`. Approving one now means switching its flag on (the top of this file); what each still needs first is in section 6. |
+| **#116, #84, #86, #113, #115, #118** | **#116 (sign-in, Apple off):** being joined with main and tested on the local stack. **Native PRs:** combined as [#198](https://github.com/yusuf4core/core-drive-pal/pull/198), so the build that is checked is the build that lands. Reviews of each part are done and fixes are under way. One simulator build per platform was made from it (EAS builds this month: 31). The iPhone on-screen check is running on an EAS cloud simulator against the test project; Android follows. It merges when the checks and confirmations pass, as you ordered; what to know first, and how to stop it, is item 19 at the top. **#118 (4Core Plus):** all three reviews pass (code [comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-8038725076), UX [comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-8038136948), first-time member [comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-8039238312)); four small fixes and the join with main are under way; it merges last, flag off. **After #116 and #118 merge:** one back end deploy from main, the test project’s suites first, then live. |
 | **4Core Plus change** (your message of 12:52 UTC) | **Built** on #118’s branch (`c2c123c`, CI green): the coach limit card for adults, the five places Plus is offered with the once-a-day and once-a-week rules in core with tests, three Plus marks to choose from (A, B, C, light and dark, in `docs/screenshots/plus-brand/` on the branch and in [DESIGN_PROPOSALS.md](https://github.com/yusuf4core/core-drive-pal/blob/main/docs/review/DESIGN_PROPOSALS.md)), the free-against-Plus paywall list with “Save £21.89 a year”, and tests that every entry point hides for under 18s. **The on-screen UX review asked for changes** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-8035471266)): at the largest text size the paywall’s two columns do not stack and the coach card crowds out the conversation; the recap mention is not yet soft; some names are mixed. It found “Not now” as easy as “See Plus”, no urgency, and nothing for under 18s, and recommends mark A. **Now:** the code review also asked for changes ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-8035980872)); the builder’s fixes for both reviews are in (the row for #118 below). The builder’s seven decisions for you are listed in the #118 section of DESIGN_PROPOSALS.md; the newer ones are item 17 above. |
 | **Two more Plus features** | See “Whoop and Oura” and “Training-day macros” in section 5: one needs your choice, the other your answer. |
 | **`docs/review/EXERCISES.md`** | **On main:** [EXERCISES.md](https://github.com/yusuf4core/core-drive-pal/blob/main/docs/review/EXERCISES.md) (#190, after a docs review). 215 exercises: none can be called done (no qualified coach has confirmed any form), 72 for a coach to check, 138 blocked (137 with no stills yet), 5 not for launch; the 52 rows with an open question come first. |
 | **`docs/review/DESIGN_PROPOSALS.md`** | **On main:** [DESIGN_PROPOSALS.md](https://github.com/yusuf4core/core-drive-pal/blob/main/docs/review/DESIGN_PROPOSALS.md) (#191, after a docs review). Onboarding first; before and after pictures, light then dark; a recommendation marked as the lead’s where the list had none; Approve / Change / Drop for you on each. |
 | **Sentry items** | **One setting changed for you:** “Prevent Storing of IP Addresses” is now on for the organisation (read back after a reload: on, and enforced on the app’s project). It applies to new events only. It was off at both levels, and #100’s privacy page does not list an IP address among what Sentry receives, so the page needed it on. The region is EU. Retention is in item 5 above. |
-| **Found on the way** | **An under-18 rule break on main, worse than first written.** First report: a 16 or 17 year old on a 5k, 10k or marathon plan running 40 km a week or more got one combined run-and-strength session of 64 minutes (the last paragraph of [this review](https://github.com/yusuf4core/core-drive-pal/pull/121#issuecomment-8035752431)). The fix is [#193](https://github.com/yusuf4core/core-drive-pal/pull/193), and its code review passed at `80155f4` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/193#issuecomment-8037238134)). In the reviewer’s grid of 96,900 under-18 plans (372,819 sessions), **main had 5,309 sessions over 60 minutes, up to 104** (the swim day of a 70.3 or full triathlon plan); with the fix, none. Adults’ 251,400 plans are identical. On shortened days the energy target falls with the session (at most 390 kcal), never below a rest day. The PR’s tests leave the event level empty, so the worst cases are untested: a builder is extending them, and a UX look at a 16 year old’s Train week is queued. Plans already saved: unedited ones are replaced by the weekly refresh; edited ones keep the long session until rebuilt (a question for you with the PR). **A second gap on main, found by the same review:** on a day with both lifting and cardio, neither the plan editor nor coach Apply adds the two parts together, and coach Apply reads a “45 min” run as about 2 minutes. A 16 year old’s 60-minute session went to about 72 minutes through coach Apply on all 280 days tried, while the editor showed 59. A builder is fixing it as a new PR; the coach function bundles that code, so the fix may need a function deploy. Your question about long events is item 14 above. |
+| **Found on the way** | **An under-18 rule break on main, worse than first written.** First report: a 16 or 17 year old on a 5k, 10k or marathon plan running 40 km a week or more got one combined run-and-strength session of 64 minutes (the last paragraph of [this review](https://github.com/yusuf4core/core-drive-pal/pull/121#issuecomment-8035752431)). The fix is [#193](https://github.com/yusuf4core/core-drive-pal/pull/193), and its code review passed at `80155f4` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/193#issuecomment-8037238134)). In the reviewer’s grid of 96,900 under-18 plans (372,819 sessions), **main had 5,309 sessions over 60 minutes, up to 104** (the swim day of a 70.3 or full triathlon plan); with the fix, none. Adults’ 251,400 plans are identical. On shortened days the energy target falls with the session (at most 390 kcal), never below a rest day. The PR’s tests leave the event level empty, so the worst cases are untested: a builder is extending them, and a UX look at a 16 year old’s Train week is queued. Plans already saved: unedited ones are replaced by the weekly refresh; edited ones keep the long session until rebuilt (a question for you with the PR). **A second gap on main, found by the same review:** on a day with both lifting and cardio, neither the plan editor nor coach Apply adds the two parts together, and coach Apply reads a “45 min” run as about 2 minutes. A 16 year old’s 60-minute session went to about 72 minutes through coach Apply on all 280 days tried, while the editor showed 59. A builder is fixing it as a new PR; the coach function bundles that code, so the fix may need a function deploy. Your question about long events is item 14 above. **Now (16:30 UTC):** #193’s widened tests are with a reviewer, and the second gap is [#200](https://github.com/yusuf4core/core-drive-pal/pull/200), in review (item 14 at the top). **New:** a privacy fault in crash reports on main (item 18 at the top). A reviewer’s full test run once had 2 failures in the site’s share-page test, which passes alone, on a rerun and in main’s CI; a builder is finding the cause. Main had no test that pins the feature flags; one is being added ([#201](https://github.com/yusuf4core/core-drive-pal/pull/201)). Findings on main’s screens from #118’s first-time-member run are under “For your information” at the end. |
 
 ## Newest Android preview build (23 December 2026)
 
@@ -110,32 +174,27 @@ Still worth a check if you did not get to it on the 21 December build: spoken sp
 pass 1 km; the switch is on the run’s start screen and in Profile > Appearance) and the 4Core Fuel card (bottom of
 the Fuel tab on an 18+ account: join, then leave).
 
-## Where every waiting PR of this session stands (24 Dec 15:20 UTC)
+## Where every waiting PR of this session stands (24 Dec 16:30 UTC)
 
 On 23 December main gained a guard test for development previews (#135) and Follow-ups 7 (#133). Eight waiting PRs
 failed that guard or conflicted, and were brought up to date without changing what a member sees. Each change was
 then checked by a code reviewer, and the ones that needed it were looked at on the simulator with made-up members.
 Two of those looks found something, and both are fixed.
 
-The rows for #118, #119, #121, #126 and #193 were written at 15:20 UTC on 24 December. The rows of the PRs
-that merged on 24 December are gone: #95 (14:13 UTC), #109 (14:31), #122 (14:55), #146 (14:59), #158 (15:01),
-#161 (15:04), #172 (15:07) and #134 (15:19). The last sentence of each of the rows for #140 and #142 was written at 13:30 UTC on
-24 December; the rest of the row for #140 at 03:22 UTC and of #142 at 02:31 UTC on 24 December; the others have
-not changed since 17:38 UTC on 23 December.
+The rows for #116, #118, #193, #197, #198, #200 and #201 were written at 16:30 UTC on 24 December. The rows of the
+PRs that merged on 24 December are gone: #95 (14:13 UTC), #109 (14:31), #122 (14:55), #146 (14:59), #158 (15:01),
+#161 (15:04), #172 (15:07), #134 (15:19), #119 (15:23), #126 (15:28), #125 (15:42), #121 (15:49), #127 (16:02), and
+#128, #131, #140 and #142 as #199 (16:19).
 
 | PR | Head now | Checks at or since the up-to-date round | Anything left |
 | --- | --- | --- | --- |
-| #116 Sign-in | `303ca3f` | Code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/116#issuecomment-7990647713)); on-screen look fine, Apple flag off ([comment](https://github.com/yusuf4core/core-drive-pal/pull/116#issuecomment-7992016677)) | Nothing |
-| #118 4Core Plus | `c018729` (fixes at `29f14d1`, then main merged in and screenshots retaken) | Code PASS at `ab516c6` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-7990543335)) is the last pass; at `c2c123c` the UX review ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-8035471266)) and the code review ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-8035980872)) both asked for changes. The builder’s answers to both are on the PR ([code](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-8037283995), [UX](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-8037284524)); code confirmation at `c018729`: CHANGES NEEDED ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-8037495881); a free adult is never offered Plus); CI green | **Do not merge yet.** Another fix round, then both reviewers, then a first-time-member test, then it merges switched off. Your decisions: item 17 at the top |
-| #119 Today as the coach’s daily brief | `c625064` (main joined in on 24 December, `todayBrief` still off) | Code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/119#issuecomment-7990187055)); on-screen look fine ([comment](https://github.com/yusuf4core/core-drive-pal/pull/119#issuecomment-7991678992)), both at `d412cb2`. The join is described on the PR ([comment](https://github.com/yusuf4core/core-drive-pal/pull/119#issuecomment-8037324515)); CI green | With a code reviewer for the join, by the lead’s account. It merges after #121, flag off |
-| #121 Onboarding in plain words | `07924b2` (a merge of the latest main on top of `c165a1e`) | Code PASS at `8f7b88b` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/121#issuecomment-7990351953)); on-screen look fine at `8f7b88b` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/121#issuecomment-7991380012)); the flag’s code review PASS at `8a13a9a` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/121#issuecomment-8035752431)); the on-screen check that off looks like main PASS at `c165a1e` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/121#issuecomment-8037020216)) | Not merged: CI failed at `07924b2` after #158 changed main’s onboarding steps; being re-pinned (the table at the top) |
-| #125 Fuel: a past day | `3892148` | Code PASS at `1e848aa` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7991903391)); UX PASS on screen at `11e6940` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7992999329)) | Nothing. See its entry: one wrong line was found and fixed |
-| #126 Undo a workout | `7b7ee3f` | Code confirmation PASS at `8a5f74d` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/126#issuecomment-8037070339)) after a round of changes at `5037eda`; the builder’s answer at `7b7ee3f` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/126#issuecomment-8037332209)) and code confirmation PASS there ([comment](https://github.com/yusuf4core/core-drive-pal/pull/126#issuecomment-8037463274)); CI green | A UX reviewer is checking an Undo made with no connection. Merges last of the small PRs. Your question: item 16 at the top |
-| #127 Cardio intervals timer | `cf195e4` | On-screen look fine ([comment](https://github.com/yusuf4core/core-drive-pal/pull/127#issuecomment-7991650085)) | Nothing |
-| #128 Notifications inbox | `c332bd5` | Code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7992983429)); UX PASS on screen ([comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7993615767)) | Nothing. See its entry: three fix rounds since the first-time-member re-test |
-| #140 Collections | `8754edf` (main joined in on 24 December; the last fix round, round 5, was `8afe1c7`) | At `8afe1c7`: code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-8009131307)), UX PASS by reading the round ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-8009181603)) after UX PASS on screen at `ee54349` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-8008286259)), and the first-time-member re-check CHANGES NEEDED ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-8009855217)). At `8754edf`, for the join only: code confirmation PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-8017992397)) and UX confirmation PASS on screen ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-8018800379)). CI green | The re-check says the PR should fix two things before it ships. The lead has not started another round, which is the lead’s call against the tester’s verdict: one of the two is on main’s screens and the other is wording that is yours (its entry in section 6, with three decisions of yours). Say if you want a round first. The join with main is finished ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-8017729378)): it conflicted in one file, the exercise page, which #156 also changed. It is behind main by merges made since; merged locally with main at `f237fc4` (which has #175, #176, #178, #180, #184, #186 and #187) by a code reviewer, its mobile tests pass in the default order and two random orders, its root tests pass and it type-checks ([comment](https://github.com/yusuf4core/core-drive-pal/pull/187#issuecomment-8034181443); nothing was pushed), so Update branch is safe |
-| #142 Plan editor extras | `ee94ba6` | Code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/142#issuecomment-8011645023)), UX PASS on screen ([comment](https://github.com/yusuf4core/core-drive-pal/pull/142#issuecomment-8012793517)) and the first-time-member re-check PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/142#issuecomment-8017142034)), all at `ee94ba6`; CI green | **Ready for you:** approve, change or drop. Two decisions of yours in its entry in section 6. It is behind main only by other merges; merged locally with main at `f237fc4` (which has #175, #176, #178, #180, #184, #186 and #187) by a code reviewer, its mobile tests pass in the default order and two random orders, its root tests pass and it type-checks ([comment](https://github.com/yusuf4core/core-drive-pal/pull/187#issuecomment-8034181443); nothing was pushed), so Update branch is safe |
-| #193 Under 18, no session over 60 minutes (new, 24 December) | `80155f4` | Code PASS at `80155f4` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/193#issuecomment-8037238134)); CI green | Its tests are being extended to the event levels the review found untested; a UX look at a 16 year old’s Train week is queued. See “Found on the way” in the table at the top |
+| #116 Sign-in | `303ca3f` | Code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/116#issuecomment-7990647713)); on-screen look fine, Apple flag off ([comment](https://github.com/yusuf4core/core-drive-pal/pull/116#issuecomment-7992016677)) | Being joined with main and tested on the local stack; it merges with Apple off |
+| #118 4Core Plus | `f1fdbf0` | Code PASS at `f1fdbf0` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-8038725076)); UX confirmation PASS at `24a17c9` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-8038136948)); first-time-member test PASS at `24a17c9` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-8039238312)) | Four small fixes and the join with main are under way; it merges last, flag off, then the back end deploy. Your decisions: item 17 at the top |
+| #193 Under 18, no session over 60 minutes (new, 24 December) | `3e2fd35` (tests widened to every event with every level answer) | Code PASS at `80155f4`, its first head ([comment](https://github.com/yusuf4core/core-drive-pal/pull/193#issuecomment-8037238134)) | The widened tests are with a reviewer. See item 14 at the top |
+| #197 Undo follow-ups (new, 24 December) | `45d8d4f` | Code review CHANGES NEEDED ([comment](https://github.com/yusuf4core/core-drive-pal/pull/197#issuecomment-8039178100)) | Parked, not merged, until you choose: item 20 at the top |
+| #198 Native batch: #84, #86, #113, #115 (new, 24 December) | `9c4ea9a` | Reviews of each part done; the code review of the music part asked for changes ([comment](https://github.com/yusuf4core/core-drive-pal/pull/198#issuecomment-8039262066)); fixes under way. One simulator build per platform; the iPhone on-screen check is running on an EAS cloud simulator against the test project, Android follows | Merges when the checks and confirmations pass. Say “hold #198” to stop it: item 19 at the top and section 3 |
+| #200 Under 18: the editor and coach Apply count lifting and timed work together (new, 24 December) | `55c4fd1` | In review | Changes the coach function, so a deploy after it merges. See item 14 at the top |
+| #201 Pin every feature flag and its value (new, 24 December) | `b65a274` | In review | One test file; nothing a member sees |
 
 - **What the code checks were:** each reviewer read the change, ran the full tests and the typecheck, and confirmed
   the real screens draw the same. None of the up-to-date rounds touched `supabase/`, `apps/site` or native config,
@@ -146,8 +205,9 @@ not changed since 17:38 UTC on 23 December.
 - **Out of date on GitHub (written 23 December):** most of these were behind main only by updates to this file.
   **Now (24 December, 14:20 UTC):** #102, #106, #107, #123 and #95 are merged. After those merges #109, #126, #116 and every big proposal but #121 conflict with main (the proposals in the flags file and the language list); #100 and #121 have already been joined with main. Each is joined by a builder before it merges, as the table at the top says.
   **Now (24 December, 15:20 UTC):** the whole back-end batch, #188, #122, #146, #158, #161, #172, #194 and #134 are merged; #126 and #119 have been joined with main since; the native PRs are being joined (the table at the top).
-- **Not this session’s:** #86, #113 and #115 conflict with main in this file; the session that owns them brings
-  them up to date. Their owner steps are in their entries in section 3.
+  **Now (24 December, 16:30 UTC):** #119, #126, #125, #121, #127 and #199 (with #128, #131, #140 and #142) are merged too; the four native PRs are combined as #198.
+- **Not this session’s (written 23 December; now overtaken):** #86, #113 and #115 conflicted with main in this file. **Now:** all four native PRs are combined as #198, and
+  the owner steps for them are in section 3.
 
 - **Also merged on 23 December by the lead, under the same rule:** #144 “Exercise page: stretches get their own how-to; no 1RM line where there is no load” (`5068b23`). What members notice: the 10 stretch and mobility exercises now say how to do them; exercises with no how-to of their own are labelled as general guidance; a stretch or a timed hold no longer shows an estimated 1RM line. Code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/144#issuecomment-8002728419)) and UX PASS on screen at default and largest text ([comment](https://github.com/yusuf4core/core-drive-pal/pull/144#issuecomment-8003600959)) at `6186937`.
 - **Also merged on 23 December by the lead, under the same rule:** #147 “Exercise page shows the safety note” (`94d993f`). The 12 exercises that have a safety note now show it on the exercise page, first under “How to do it” and headed “Before you start” (for example the table row’s “Only under a heavy, sturdy table that can’t tip or slide.”). Code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/147#issuecomment-8004395960)) and UX PASS on screen ([comment](https://github.com/yusuf4core/core-drive-pal/pull/147#issuecomment-8008008822)) at `36bd0d4`. Main had moved, so the lead pressed Update branch, and both reviewers confirmed the new head `1f98d1c` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/147#issuecomment-8008078790), [comment](https://github.com/yusuf4core/core-drive-pal/pull/147#issuecomment-8008039555); the UX one by reading the change, not on screen). Not seen: VoiceOver audio, a small phone, Android. Left for a follow-up: the glute bridge’s note is a technique cue, not a safety step, and the session preview and the workout logger still show no note.
@@ -191,15 +251,16 @@ Further down, where an entry quotes an older head, its **Now** line gives the cu
 3. **Done.** The back end and site PRs are merged, and the batch went live at 14:53 to 14:54 UTC on 24 December:
    nine migrations and eleven functions from main `1762845`, after the suites on 4core-test. #102, which closes the
    date-of-birth hole in the database, is live. The table at the top has what was checked before and after.
-4. **Phone test #84 (Health Connect)** and look at the native PRs #86, #113 and #115 (section 3). They hold up the
-   next native build, and each now conflicts with main or with the others.
+4. **The native batch, #198** (section 3). It combines #84, #86, #113 and #115 and merges when its checks pass;
+   items 19, 22 and 23 at the top are yours. **Before that, item 18 (crash reports).**
 5. **The Apple developer account** (section 4). It unblocks Sign in with Apple, iPhone pushes, iPhone device and
    store builds, Apple Health and the App Store subscription products.
 6. **Play Console products and the service account for RevenueCat** (section 4). They unblock test purchases of
    4Core Plus (#118). The products need the merchant account first (“Yusuf: 10 minutes”, item 8); ops then makes
    them.
-7. **Approve, change or drop the eight big design proposals** (section 6). Onboarding (#121) first: it is every
-   member’s first two minutes. All are behind flags that are off, so none of them blocks a merge of anything else.
+7. **The eight big design proposals are on main, flags off** (section 6). Approve one by saying “switch on” and its
+   flag’s name; change or drop it in words. Onboarding (`onboardingPlainWords`) first: it is every member’s first two
+   minutes.
 8. **Privacy and under-18 decisions** (section 8), then **the solicitor’s pack** (section 9).
 9. Everything else (sections 5, 7 and 10) can wait for a quiet hour. (The exception added earlier on 24 December,
    #172, merged at 15:07 UTC.)
@@ -574,9 +635,94 @@ legally sufficient.
   refund line, members of 16 and 17 accepting the terms, and the terms saying nothing about the AI coach.
 - **Not checked:** VoiceOver on a real iPhone reading a stacked table.
 
-## 3. Phone and simulator checks on native PRs
+## 3. The native batch, #198: Health Connect, rest timer, widgets, music controls
 
-### #84 Health Connect (waiting for your phone test)
+**Now (24 Dec 16:30 UTC).** [#198](https://github.com/yusuf4core/core-drive-pal/pull/198) combines #84 (Health
+Connect), #86 (rest timer and runs outside the app), #113 (home-screen widgets) and #115 (music controls), so the
+build that is checked is the build that lands. When it merges, the four PRs show as merged.
+
+- **Where it stands.** Reviews of each part are done, and fixes are under way (the code review of the music part
+  asked for changes: [comment](https://github.com/yusuf4core/core-drive-pal/pull/198#issuecomment-8039262066)). One
+  simulator build per platform was made from it (EAS builds this month: 31). The iPhone on-screen check is running on
+  an EAS cloud simulator against the test project; Android follows. It merges when the checks and confirmations pass,
+  as you ordered on 24 December. **Say “hold #198” to stop it.**
+- **Four public pages change the moment it merges.** Privacy: the Music row, the Services paragraph, a Music controls
+  section in place of the Spotify section, the Security sentence about Spotify tokens, and one sentence about older
+  test builds that could connect a Spotify account. Delete-account: the Connected apps row. Help: the answer about
+  music. Terms: the Connected apps paragraph (the Spotify Premium sentence goes). The three legal pages are re-dated
+  24 December 2026. Every changed sentence is quoted, page by page, in
+  [this comment](https://github.com/yusuf4core/core-drive-pal/pull/198#issuecomment-8039118695).
+- **On, with no flag:** the rest timer on the lock screen, the home-screen widgets and the media controls. **Off:**
+  Health Connect (`healthConnect`).
+- **Every Android build from then on, even with Health Connect off:** ten health READ permissions are declared (no
+  write), and the lowest Android version rises from 7.0 to 8.0, so Android 7 phones stop getting the app.
+- **After it merges:** a new build (native code); it cannot ship as an update. It also changes one shared function
+  file (#84’s health import), so its functions go out in the next back end deploy from main.
+
+### Health Connect: Play Console Health apps declaration (before the next Android upload after #198)
+
+1. **Health Connect: Play Console Health apps declaration.** The code is built (#84, now in #198). Before
+   any release with it, in Play Console > App content > Health apps (and the Health Connect permissions declaration):
+   - Say 4Core is a fitness and wellness app that reads, never writes, Health Connect data.
+   - Link the privacy policy, https://app.4corefuel.com/privacy, once it describes Health Connect (docs/legal-review.md).
+   - Paste a reason for each read permission:
+     - `READ_EXERCISE`: To bring in the member’s runs, walks, hikes and rides, so they count towards their training plan and Performance score.
+     - `READ_DISTANCE`: To show the distance of each imported run, walk, hike or ride, and its pace.
+     - `READ_TOTAL_CALORIES_BURNED`: To show the calories burned in each imported workout, alongside the member’s food log.
+     - `READ_HEART_RATE`: To show the average and highest heart rate of each imported workout, so the member can see how hard it was.
+     - `READ_STEPS`: To count the member’s daily steps towards their Performance score.
+     - `READ_SLEEP`: To use how long the member slept for their Recovery score.
+     - `READ_RESTING_HEART_RATE`: To estimate how recovered the member is, compared only with their own usual resting heart rate.
+     - `READ_HEART_RATE_VARIABILITY`: To estimate how recovered the member is, compared only with their own usual HRV.
+     - `READ_WEIGHT`: To bring smart scale weigh-ins into the member’s Body metrics and weekly nutrition check-in.
+     - `READ_BODY_FAT`: To bring smart scale body fat readings into the member’s Body metrics, for adults only, so protein targets can use lean mass. Never read for members under 18.
+   - Data safety form: add health and fitness data (collected, not shared except with OpenAI as a processor when the
+     member uses the AI coach, encrypted in transit, can be deleted).
+   - Google may ask for a short screen recording of the flow: Profile > Connected apps > Health Connect > Continue,
+     Android’s sheet, and the privacy policy link in Health Connect’s settings.
+
+### Music controls (after #198 merges)
+
+1. **Remove `EXPO_PUBLIC_SPOTIFY_CLIENT_ID`** from the EAS environment variables (preview and production) and from your
+   local `apps/mobile/.env` if it is there. The app no longer reads it: Spotify only opens, and on Android it is
+   controlled through its media session like any other app. You can also delete the app on developer.spotify.com.
+   It is also in the development environment: remove it there too. Then tell the lead, and the one sentence about
+   older test builds on the privacy page can go.
+
+2. **Android: check on your phone** with an Android preview build, which the lead will make after the merge and link at the top of this file. Start a workout, open the music
+   card, pick your music app, tap Control: a short message, then Android’s notification access screen with 4Core in
+   it. Allow, come back: play, pause and skip work, and the track shows. Turn access off in Settings: the card offers
+   Control again. On Android 13 and later, an APK installed from a file shows “Restricted setting” instead of the
+   switch: open Settings > Apps > 4Core, tap the three dots, Allow restricted settings, then try again. Apps from the
+   Play Store are not restricted.
+
+3. **Apple Music controls through MusicKit (Apple list).** Waits for the Apple developer account: turn on MusicKit for
+   the App ID `com.fourcorenutrition.app`, then set `FEATURES.appleMusicKit` to true and make an iPhone build. The
+   native side is already in `apps/mobile/modules/apple-music`.
+
+### Rest timer and runs outside the app (check on your phone after #198 merges)
+
+1. **Android: check on your phone** with an Android preview build, which the lead will make after the merge and link at the top of this file. Start a workout, tick a set, lock
+   the phone: the rest countdown and the next set are in the shade and on the lock screen, and go when rest ends. Start a
+   run: one notification with the time counting, distance and pace. Pause, resume, finish: it goes at the end.
+2. **iPhone, once the Apple account is approved**: the Live Activity needs a device build. The
+   App Group `group.com.fourcorenutrition.app` must be on the App ID and the widget extension
+   `com.fourcorenutrition.app.widgets`. `eas build -p ios` offers to set both up when it signs in to Apple.
+
+### Home-screen widgets (check on your phone after #198 merges)
+
+1. **Android: check on your phone** with an Android preview build, which the lead will make after the merge and link at the top of this file. Touch and hold the home screen,
+   Widgets, 4Core: there is a 4 x 2 and a 2 x 2. Both show today’s 4 Cores and the streak, follow light and dark, and
+   open Today when tapped. Log a glass of water: Hydration moves.
+2. **iPhone, once the Apple account is approved**: a device build needs the App Group `group.com.fourcorenutrition.app`
+   on the App ID and the widget extension `com.fourcorenutrition.app.widgets` (the Live Activities in #86 use the same extension once merged).
+
+### Earlier notes on the four parts (22 and 23 December)
+
+Kept for what is still true: the checks on a real phone, the known small faults and the reviews. Where they say a PR
+conflicts, is held or is yours to merge, #198 has overtaken them.
+
+#### #84 Health Connect
 
 The lead does not touch #84. Checked on 23 December at your request, by reading the code at head `da9864c`:
 
@@ -588,22 +734,10 @@ The lead does not touch #84. Checked on 23 December at your request, by reading 
   connection’s copy arrives second it replaces Health Connect’s.
 - **Tests:** core `health-connect.test.mjs` (“what Strava wrote is Strava data”, “one copy is kept”) and the back end
   suite `packages/api/tests/health-connect.ts` (“it earns no XP”, “kept once, the connection’s”). CI is green.
-- **It now conflicts with main** in `apps/mobile/src/data/connections.ts` and `packages/core/src/coach.ts`, so main
-  has to be merged into it before it can merge. Say if you want a builder to do that; nobody will otherwise.
-- Play Console also asks for a Health Connect declaration before release (App content > Health apps).
 
-### #113 Home-screen widgets
+#### #113 Home-screen widgets
 
 **Now (23 Dec 11:07 UTC):** no longer blocked on builds. #86, #113 and #115 were built together on 23 December as the simulator test batch (one development build per platform). The session that owns them reports its cloud simulator look, with sample data and no sign-in: the iPhone widgets (small and medium) are good in light and dark; on Android it found and fixed one real bug (the rings ignored their size; `997bd5a`), and Android widgets do not redraw on a theme switch until their next update (noted on the PR). Not looked at: Android widgets at large text, and tinted or accented iPhone home screens. Screenshots are on the PR. A real phone is still the only place a widget sits on a real home screen. #113 conflicts with main.
-
-**Your steps (moved here from the PR’s branch):**
-
-1. **Android: check on your phone** with the preview build linked in the pull request. Touch and hold the home screen,
-   Widgets, 4Core: there is a 4 x 2 and a 2 x 2. Both show today’s 4 Cores and the streak, follow light and dark, and
-   open Today when tapped. Log a glass of water: Hydration moves.
-2. **iPhone, once the Apple account is approved**: a device build needs the App Group `group.com.fourcorenutrition.app`
-   on the App ID and the widget extension `com.fourcorenutrition.app.widgets` (the Live Activities in #86 use the same
-   extension once merged).
 
 **#113 home-screen widgets need a look on a phone (22 Dec 17:13 UTC).** Four review rounds have been decided by
 estimated text widths within a few dp, and nobody has seen a widget drawn. The newest head `df24f30` sizes the
@@ -611,18 +745,9 @@ Android 4 x 2 columns by their own names, which should end the guessing, but onl
 screen. Either look at it there (iPhone small and medium; what to check is in the last UX comment on the PR), or
 say if you want a build bought sooner. I will not start one.
 
-### #86 Rest timer and runs outside the app
+#### #86 Rest timer and runs outside the app
 
 **Now (23 Dec 11:07 UTC):** in the simulator test batch build with #113 and #115. Its own session reports its cloud simulator look, with sample data: on iPhone the rest and run Live Activities (island, expanded, the lock-screen panel seen through Notification Centre, paused, Rest over) look right in dark, and Paused was also shown in light; the lock-screen panel stays dark in light appearance. On Android the rest, run and paused notifications look right. Pause, resume and stop were not checked inside a real recording. Screenshots are on the PR. Still not seen on a real phone. It conflicts with main.
-
-**Your steps (moved here from the PR’s branch):**
-
-1. **Android: check on your phone** with the preview build linked in the pull request. Start a workout, tick a set, lock
-   the phone: the rest countdown and the next set are in the shade and on the lock screen, and go when rest ends. Start a
-   run: one notification with the time counting, distance and pace. Pause, resume, finish: it goes at the end.
-2. **iPhone, once the Apple account is approved**: the Live Activity needs a device build. The
-   App Group `group.com.fourcorenutrition.app` must be on the App ID and the widget extension
-   `com.fourcorenutrition.app.widgets`. `eas build -p ios` offers to set both up when it signs in to Apple.
 
 **#86 Rest timer and runs outside the app** (22 Dec 13:50 UTC;
 [PR](https://github.com/yusuf4core/core-drive-pal/pull/86), head `b19d6e7`, CI green, no conflicts). A native
@@ -652,26 +777,9 @@ widgets session.
 - **Your decision:** merge now and test on the next build, or hold it until you have tried it on a phone. I would
   hold the store release on the phone check either way.
 
-### #115 Music: Android media controls for any app (was held)
+#### #115 Music: Android media controls for any app
 
 **Now (23 Dec 11:10 UTC):** its head is `9a45608` (the second review’s fixes and a merge of main). It now conflicts with main in this file, and with #86 and #113. As the session that owns it reports: it is in the simulator test batch’s Android development build, which finished on 23 December, so its Kotlin has compiled for the first time; its media controls have still not been checked on a device.
-
-**Your steps (moved here from the PR’s branch; they apply once #115 is merged):**
-
-1. **Remove `EXPO_PUBLIC_SPOTIFY_CLIENT_ID`** from the EAS environment variables (preview and production) and from your
-   local `apps/mobile/.env` if it is there. With #115 the app no longer reads it: Spotify only opens, and on Android it
-   is controlled through its media session like any other app. You can also delete the app on developer.spotify.com.
-   Step 1 of “Spotify Business resubmission” in section 4 (the two scopes) then no longer applies; its playlists step
-   still does.
-2. **Android: check on your phone** with the preview build linked in the pull request. Start a workout, open the music
-   card, pick your music app, tap Control: a short message, then Android’s notification access screen with 4Core in
-   it. Allow, come back: play, pause and skip work, and the track shows. Turn access off in Settings: the card offers
-   Control again. On Android 13 and later, an APK installed from a file shows “Restricted setting” instead of the
-   switch: open Settings > Apps > 4Core, tap the three dots, Allow restricted settings, then try again. Apps from the
-   Play Store are not restricted.
-3. **Apple Music controls through MusicKit.** Waits for the Apple developer account: turn on MusicKit for the App ID
-   `com.fourcorenutrition.app`, then set `FEATURES.appleMusicKit` to true and make an iPhone build. The native side
-   is already in `apps/mobile/modules/apple-music`.
 
 **HELD, not ready (22 Dec 13:33 UTC): both Android builds of this PR failed, so its Kotlin has never been compiled.
 Leave it until a build passes. Everything below is as it stood when both reviews passed.**
@@ -1039,18 +1147,17 @@ Or, with the solicitor, change the paywall’s words to what is true on launch d
    Then apply for a higher athlete limit from https://www.strava.com/settings/api with the screenshots in
    `docs/screenshots/strava/`.
 
-### Spotify Business resubmission
+### 4Core playlists (flag `musicPlaylists`, off)
 
-1. **Tick the same two scopes on the Spotify application:** `user-read-playback-state` and
-   `user-modify-playback-state`. Nothing else. Redirect URI `fourcore://spotify-callback`, iOS bundle ID and Android
-   package `com.fourcorenutrition.app`. Everything for the form is in `docs/spotify-review/README.md`.
-
-2. **Real links for the 4Core playlists.** Every playlist in `packages/core/src/music-playlists.ts` still has a
-   `PLACEHOLDER` link, so the playlist list (Show list on the music card) is off behind `FEATURES.musicPlaylists` in
-   `apps/mobile/src/lib/features.ts`. Make the playlists on Spotify and Apple Music, paste each link in, then set the
-   flag to true. Until then the card offers only the member’s own music. When it goes on, add the playlists back to the
-   privacy page (`apps/site/pages/privacy.html`): the Music row in the table, and “start a 4Core playlist” in the Spotify
-   section.
+**Real links for the 4Core playlists.** Every playlist in `packages/core/src/music-playlists.ts` still has a
+`PLACEHOLDER` link, so the playlist list (Show list on the music card) is off behind `FEATURES.musicPlaylists` in
+`apps/mobile/src/lib/features.ts`. Make the playlists on Spotify and Apple Music, paste each link in, then set the
+flag to true. Until then the card offers only the member’s own music. When it goes on, add the playlists back to the
+privacy page (`apps/site/pages/privacy.html`): the Music row in the table, and “start a 4Core playlist” in the music
+section. **Also before it goes on (24 December):** the privacy page needs a line about saved playlist picks, which are
+kept on the server for each kind of session; nothing is collected while the flag is off
+([comment](https://github.com/yusuf4core/core-drive-pal/pull/198#issuecomment-8039262066)). The Spotify scopes step
+that stood here no longer applies once #198 merges: with it the app has no Spotify sign-in (section 3).
 
 ### PostHog project settings
 
@@ -1068,6 +1175,10 @@ and surveys at project level as a backstop.
 ## 5. Sign-in and 4Core Plus PRs (yours by rule)
 
 ### #116 Sign in with Apple behind its flag; Google sign-in ready for Android; every auth email code only
+
+**Now (24 Dec 16:30 UTC):** being joined with main and tested on the local stack. It merges with Apple off, on your
+order of 24 December. After #116 and #118 merge there is one back end deploy from main: the suites on the test
+project first, then live. Its four decisions below stay yours.
 
 **Now (23 Dec 11:28 UTC):** head `303ca3f`, up to date with main, CI green, 4,845 tests. The code re-stamp passed ([comment](https://github.com/yusuf4core/core-drive-pal/pull/116#issuecomment-7990647713)): the sign-in buttons on the real screens are unchanged, no sign-in path changed, and the Expo fingerprints the reviewer generated match the builder’s on both platforms. The buttons’ drawing moved to its own file so the preview passes main’s guard. Your exact steps are in section 4. The iPhone preview screenshots that showed Apple’s native button are still true of a real build with Apple on; the preview itself now draws a stand-in. The re-stamp says the code shows the real screens unchanged, and that one short on-screen look is still worth it (the onboarding account step, Sign in, and the buttons preview in light, dark and the largest text): done (23 Dec 13:06 UTC), and fine at `303ca3f` with the Apple flag off ([comment](https://github.com/yusuf4core/core-drive-pal/pull/116#issuecomment-7992016677)): the account step dims Google and email until the first box is ticked, Sign in shows Google and no Apple button, and the buttons preview is clean in light, dark and the largest text. No Google or Apple sign-in was tapped. Not seen: a live VoiceOver read, and Apple’s native button (it needs a build with Apple on).
 
@@ -1088,6 +1199,8 @@ and surveys at project level as a backstop.
 Google’s sign-in page can be opened in the simulator: sign in with a test-user Google account. Then the lead’s agents check onboarding, an existing account, and run the linking test.
 
 ### #118 4Core Plus, stage 1: entitlement, paywall and the coach’s 40-a-day limit
+
+**Now (24 Dec 16:30 UTC):** head `f1fdbf0`. All three reviews pass: code ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-8038725076)), UX ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-8038136948)) and the first-time-member test as an adult and a 16 year old ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-8039238312)). Four small fixes and the join with main are under way; it merges last, flag off, then needs the back end deploy. Your decisions and the run’s notes on the paywall: item 17 at the top.
 
 **Now (24 Dec 15:20 UTC):** head `c018729`. Where it stands is in the “#116, #84, #86, #113, #115, #118” row of the table at the top, and its row in the PR table; your decisions are item 17 of “Yusuf: 10 minutes”. On your order of 24 December it merges switched off, after its reviews, so the lines below that say “yours to merge” and “never merged by me” are overtaken.
 
@@ -1170,12 +1283,21 @@ Nothing has been moved, nothing is gated, and the row is **not** on the paywall.
 that the targets are the same for a free adult, a Plus adult and a 16 year old.
 - **Your answer needed:** what should the Plus version add beyond that? Until you say, it stays as it is.
 
-## 6. Big design proposals to approve, change or drop
+## 6. Big design proposals: on main, flags off; switch on, change or drop
 
-Each is built on a branch behind a flag that is off, with light and dark screenshots in the PR. None is merged.
-Newest: #140 Collections and #142 Plan editor extras, both lower down in this section.
+**Now (24 Dec 16:30 UTC): all eight are on main, each behind its own flag, every flag off.** Nothing a member sees
+has changed. To approve one, say “switch on” and the flag’s name (for example “switch on todayBrief”), or change the flag in `apps/mobile/src/lib/features.ts`;
+it then ships as an update, preview first. To change or drop one, say so in words. Each entry below has a **Now**
+line with its flag and what it needs before it goes on; the same is in
+[DESIGN_PROPOSALS.md](https://github.com/yusuf4core/core-drive-pal/blob/main/docs/review/DESIGN_PROPOSALS.md).
+Where an older line in an entry says “not merged”, “yours to merge” or “merges after”, this overtakes it.
+
+Written before the merges: each was built on a branch behind a flag that is off, with light and dark screenshots in
+the PR.
 
 ### #121 Onboarding in plain words (do this one first)
+
+**Now (24 Dec 16:30 UTC): on main since 15:49 UTC (main `cd9f5f5`), flag `onboardingPlainWords` off.** Before it goes on: no open point is recorded beyond your own look and the decisions below.
 
 **Now (24 Dec 15:20 UTC):** it now has a flag, `onboardingPlainWords`, off, and merges with it off once its test is re-pinned to main’s new onboarding steps (its CI failed at `07924b2`), on your order of 24 December (the table at the top has its checks). Merging it changes nothing a member sees. Your approve, change or drop below still decides whether the flag ever goes on.
 
@@ -1237,6 +1359,8 @@ head `f308ada`, which has main `8b20263` merged in; behind main by #124 and #130
 
 ### #119 Today as the coach’s daily brief
 
+**Now (24 Dec 16:30 UTC): on main since 15:23 UTC (main `1b83763`), flag `todayBrief` off.** It merged before #121, not after it as this list said at 15:20 UTC. Before it goes on: no open point is recorded beyond your own look.
+
 **Now (24 Dec 15:20 UTC):** joined with main at `c625064`, `todayBrief` still off; it merges after #121 with the flag off, on your order of 24 December. Your approve, change or drop below still decides whether the flag ever goes on.
 
 **Now (23 Dec 11:28 UTC):** head `d412cb2`, up to date with main, CI green, 4,818 tests. The brief’s drawing was split from its data so its preview passes main’s guard; the code re-stamp passed ([comment](https://github.com/yusuf4core/core-drive-pal/pull/119#issuecomment-7990187055)): Today with the flag off, and the brief with it on, draw as before. The one on-screen look asked for is done (23 Dec 13:06 UTC) and fine ([comment](https://github.com/yusuf4core/core-drive-pal/pull/119#issuecomment-7991678992)): the first-day brief with + Log on the left is clean in light and dark. Follow-up: the floating + covers the start of the “Your 4 Cores” title until scrolled.
@@ -1260,6 +1384,8 @@ head `f308ada`, which has main `8b20263` merged in; behind main by #124 and #130
 - **To try it:** a development build, then `fourcore://dev/today-brief?view=before` (views: new, before, inProgress, trained, rest, allDone, noPlan, startsSoon, noTargets, failed; `&energy=kj`). **To switch it on:** set `FEATURES.todayBrief` to true after merging; it ships as an update, no new build.
 
 ### #125 Fuel: see and correct a past day
+
+**Now (24 Dec 16:30 UTC): on main since 15:42 UTC (main `3476623`), flag `fuelPastDay` off.** Before it goes on: writes to an older day should show at once and be taken back if they fail, and a test for the first glass of water is missing (#125’s review). With `collections` also on, Fuel shows no collections strip (#140 below).
 
 **#125 Fuel: see and correct a past day (proposal, BIG: a new layout on Fuel; flag `fuelPastDay` off; yours to
 approve)** (first ready 23 Dec 01:10 UTC at `aad607b`; **head now `f65e513`, 23 Dec 08:36 UTC**, after a polish round from
@@ -1340,6 +1466,8 @@ the first-time-member test and a merge with main after #124; up to date with mai
 
 ### #127 Cardio intervals timer and zones
 
+**Now (24 Dec 16:30 UTC): on main since 16:02 UTC (main `82e7d66`), flag `cardioIntervals` off.** Before it goes on: no open point is recorded beyond your own look.
+
 **Now (23 Dec 11:03 UTC):** head `2ba1b21` after a polish round. The first-time-member re-test passed at `11c05ab` (7 taps from Today to a saved session, never lost). The code re-stamp passed at `2ba1b21` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/127#issuecomment-7989334163): with the flag off the app is the same as main). **Update (23 Dec 11:28 UTC):** head `cf195e4`. The on-screen UX re-stamp asked for one copy line (the Celebration sounds hint now says it also covers Go and Rest in the timer when Spoken splits is on); with that fixed it passed ([comment](https://github.com/yusuf4core/core-drive-pal/pull/127#issuecomment-7990542061)). What was checked where: the code re-stamp is at `2ba1b21`, and since then the branch has only git’s own merge of main, the one copy line and one test (the lead compared it; no code reviewer has looked at `cf195e4`). The UX confirmation at `cf195e4` was from the code; that row has since been looked at on the simulator (23 Dec 13:06 UTC) and is fine ([comment](https://github.com/yusuf4core/core-drive-pal/pull/127#issuecomment-7991650085)): both hints show in full, light at the default size and dark at the largest. The first-time-member test was at `11c05ab`. It is ready for your decision. The away line and the voice need a real phone.
 
 **#127 Cardio intervals timer and zones (proposal, BIG: a new screen; flag `cardioIntervals` off; yours to
@@ -1384,6 +1512,8 @@ approve)** (23 Dec 03:13 UTC, reviewed head `bfcb511`, up to date with main afte
 
 ### #128 Notifications inbox, and the level in the header
 
+**Now (24 Dec 16:30 UTC): on main since 16:19 UTC, in #199 (main `5cd14ec`), flags `notificationsInbox` and `headerLevel` off.** Before `notificationsInbox` goes on: recap and coach pushes never show in the inbox today ([comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-8038603256)). Decide: give them real rows, or hide them on purpose. `headerLevel`: no open point is recorded beyond your own look.
+
 **Now (23 Dec 13:06 UTC):** head `c332bd5`, CI green, 4,915 tests. Code re-stamp PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7992983429)) and UX re-stamp PASS on screen ([comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7993615767)), both at this head. How it got here: the first-time-member re-test passed at `6d1c17d` with both flags on ([comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7990679532)) and found that a league row opened Squad > Friends once another Squad row had been opened, and that an accepted friend request still read like a request. The first fix failed on the simulator and the second changed Squad with the flags off; the third (this head) holds on both counts. **With both flags off the app is main’s:** the reviewer replayed 12 sequences against main’s logic. With the flags on, every inbox row and push tap lands on its own Squad section (links stood in for push taps), a section picked by hand survives a text size or theme change, an accepted request reads “New friend / You’re now friends with …”, and a second made-up member sees nothing of the first. **Files it touches outside the inbox, so you see them:** `lib/auth.tsx` (one line on sign-out that clears the remembered Squad section), `lib/push.ts` (one line, which does nothing with the flag off, and `openTogether` is now exported) and Squad’s screen (one import and two lines). Known limit, flag on only: a `segment` link that repeats the last one after a hand pick is ignored; only a link typed by hand would show it. Left for later: a declined request still reads like a request; the nudge row opens Today, where the member already is; “XP” is not explained on the level sheet. Not seen: real push taps, a live VoiceOver read, and no first-time-member run at this head. The earlier cloud look ([comment](https://github.com/yusuf4core/core-drive-pal/pull/128#issuecomment-7989936458)) found Android-only things at the largest font (the bell squeezes Today’s title; the fix is a cap on the Android header title size, a follow-up of its own, so the level flag stays off). The lost first tap the tester saw looks like main’s, not this PR’s (it was seen on this branch’s build with no inbox, not on a checkout of main): see “For your information”.
 
 **#128 Notifications inbox, and the level in the header (two proposals, BIG: a new screen and a change to Today's
@@ -1420,6 +1550,8 @@ header; flags `notificationsInbox` and `headerLevel` both off; yours to approve)
   language needs its own plural rule on the phone first (a core test enforces it).
 
 ### #131 Diet setting
+
+**Now (24 Dec 16:30 UTC): on main since 16:19 UTC, in #199 (main `5cd14ec`), flag `dietSetting` off.** Before it goes on: no open point is recorded beyond your own look.
 
 **#131 Diet setting (proposal, BIG: a new screen and a new row in Nutrition settings; yours to approve)** (23 Dec 05:15 UTC,
 reviewed head `7f28f07`; behind main by #124 and #130, no conflicts expected; flag `dietSetting` is **off**, so
@@ -1463,6 +1595,8 @@ members see exactly what main shows). [PR](https://github.com/yusuf4core/core-dr
   a first-time-member test with the flag on.
 
 ### #140 Collections in Fuel and Train (new, 23 December)
+
+**Now (24 Dec 16:30 UTC): on main since 16:19 UTC, in #199 (main `5cd14ec`), flag `collections` off.** Before it goes on: the two first-time-member findings below are still open (no how-to during a session; “Ideas from your coach” is not explained: [comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-8009855217)). And with `fuelPastDay` also on, Fuel shows no collections strip, because the past-day layout has no slot for it ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-8038978961)): whichever of the two is switched on second needs that first.
 
 **Now (24 Dec 03:22 UTC):** head `8754edf`, CI green: main joined in, nothing else. After #156 merged, this PR conflicted with main in one file, the exercise page: #156 gave that page a close button when it is opened from a live workout, and this PR gives it an arrow-only back button when it is opened from a collection. The builder kept both ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-8017729378)) and could not see it on screen ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-8017928516)). The code reviewer confirmed the join ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-8017992397)): with the flag off the page’s header is main’s for every way in. A UX reviewer then saw it on the simulator ([comment](https://github.com/yusuf4core/core-drive-pal/pull/140#issuecomment-8018800379)): flag off, the page from the library and from the session preview is pixel-identical to main, and from a live workout main’s close button returns to the same set; flag on (a local edit, put back), the back arrow from a collection returns to the collection. Not done: opening the collection from the Fuel or Train strip itself (it was opened by its link), and no other collection screen was looked at again. Everything below still stands, the first-time-member verdict and your three decisions included.
 
@@ -1530,6 +1664,8 @@ still stands).
   branch.
 
 ### #142 Plan editor extras: copy a session to another day, and sets a week (new, 23 December)
+
+**Now (24 Dec 16:30 UTC): on main since 16:19 UTC, in #199 (main `5cd14ec`), flag `planEditorExtras` off.** Before it goes on: no open point is recorded beyond your own look and the two decisions below.
 
 **Now (24 Dec 02:31 UTC): ready for you.** The first-time-member re-check passed at `ee94ba6` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/142#issuecomment-8017142034)), so the PR has all three verdicts at that head. What it found: the Copy route says “every week” in the sheet and the toast, and after a copy the screen lands on the new card; a 16 year old was stopped at Save with a clear line when a session went over 60 minutes, and saw counts only. Still open, and the two decisions below: the bars are out of view while sets change, and there is no this-week-only swap. Small and new: the dark copy sheet for Saturday showed no session name; the page jumped once when the 16 year old added a set (the tester could not tell whether that is this PR or main). On main’s editor, not from this PR: moving a session with the Day chips says nothing about “every week”, saving makes the plan “(custom)” and “Why this plan” goes, and a cardio session showed 10 min on Train and 20 min in the editor. Not tried: VoiceOver, larger text, Reduce Motion, Android.
 
@@ -1622,8 +1758,8 @@ Not tried in that run: a coach answer, accepting a friend request, groups, GPS r
 ## 7. Small PRs that are yours
 
 **Now (24 Dec 15:20 UTC):** on your order of 24 December the lead merges these. #122, #161 and #172 below are
-merged (14:55, 15:04 and 15:07 UTC), and so are #146 and #158 from section 8. #134 merged at 15:19 UTC (main `fa28a3a`). #126 is still open; its
-entry has a **Now**. The follow-ups and questions in the merged entries still stand.
+merged (14:55, 15:04 and 15:07 UTC), and so are #146 and #158 from section 8. #134 merged at 15:19 UTC (main `fa28a3a`). **Now (16:30 UTC):**
+#126 merged at 15:28 UTC (main `6a247b6`), so all are merged. The follow-ups and questions in the merged entries still stand.
 
 ### #122 Squad is left scrolled after typing on another screen
 
@@ -1643,6 +1779,9 @@ entry has a **Now**. The follow-ups and questions in the merged entries still st
 - **Android preview build:** none yet (builds are no longer blocked, so say if you want one). In a development build you can check out the branch and run Metro to try it on your phone.
 
 ### #126 Undo for a workout logged from + Log
+
+**Now (24 Dec 16:30 UTC): merged at 15:28 UTC (main `6a247b6`).** The league case and the decisions below stand.
+Its follow-ups are [#197](https://github.com/yusuf4core/core-drive-pal/pull/197), parked for your choice on celebrations (item 20 at the top).
 
 **Now (24 Dec 15:20 UTC): not merged; it merges last of the small PRs, out of your listed order.** Joined with main
 at `dd57335` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/126#issuecomment-8036113478)). Its builder
@@ -1708,10 +1847,11 @@ to decide)** (23 Dec 05:21 UTC, reviewed head `df9fe4b`, up to date with main `a
 git’s own merge (only the conflict markers removed, a blank line, and one test’s closing line). Main’s shared screen
 now makes room for the keyboard by layout and #134 adds room for the floating key; the two were checked together on
 the simulator, signed out ([comment](https://github.com/yusuf4core/core-drive-pal/pull/134#issuecomment-8037318242)):
-the birthday step and About you stay clear of the key, Next moves through the fields, and nothing jumps. Seen there,
-from main and not from #134: at the largest text size, while a form is lifted, the step heading draws over the header
-row (Back still works); a follow-up. Not seen: best lifts, Fuel and the logging sheets (they need an account), a real
-phone, Android.
+the birthday step and About you stay clear of the key, Next moves through the fields, and nothing jumps. Not seen:
+best lifts, Fuel and the logging sheets (they need an account), a real phone, Android. **Correction (24 Dec 16:30
+UTC):** this entry also said that, on main, a step heading draws over the header row at the largest text size. That
+was wrong: a reviewer misread a screenshot, and the fault does not exist. The PR made for it,
+[#196](https://github.com/yusuf4core/core-drive-pal/pull/196), was closed, not merged.
 
 **Now (24 Dec 06:46 UTC): the fault this PR fixes was met again on main.** The UX reviewer of #168 found that Quick add’s “Add to Breakfast” does nothing while the number pad is up, on #168’s branch and on main at `846b227` alike: the floating key overlaps the button ([comment](https://github.com/yusuf4core/core-drive-pal/pull/168#issuecomment-8021298060)). By the lead’s reading that is the case this PR was made for (its screenshots include Quick add); no reviewer has gone back to check this PR against that exact run. Nothing new is being built for it. The PR itself has not changed since the lines below were written.
 
@@ -1979,6 +2119,8 @@ the signed-in walk-throughs (typing, saving, a made-up member) stay on the local
 stack, because nothing on a cloud simulator can have an account before then.
 **Now (24 Dec 15:20 UTC):** the test project exists, but simulator builds still cannot point at it until you
 answer item 4 of “Yusuf: 10 minutes”. Until then cloud simulator checks stay signed out, with test data only.
+**Now (24 Dec 16:30 UTC):** a development build loads its JavaScript from the lead’s Mac, and that is being pointed at
+the test project with the seeded test members; it is being tried now on the iPhone cloud simulator for #198 (item 4).
 
 ### EAS build usage
 
@@ -1986,6 +2128,8 @@ December to 23 Dec: 29 builds (24 Android preview, 2 Android development, 3 iOS 
 looks high: 8 were started on 22 December within 40 minutes, one per commit, before your rule of one build per
 platform per merged batch. The count is kept in the progress log from `eas build:list`. Nothing for you to do unless
 the bill surprises you.
+**Now (24 Dec 16:30 UTC):** 31 builds this month: two on 24 December, one per platform, for #198. No EAS update has
+been published. Meshy: 0 used.
 
 ### Release checklist: one warning from the crash-report package
 
@@ -2166,6 +2310,22 @@ The builder of #175 also noticed, on main and not changed by the PR: the phone k
 **Written 23 Dec 22:26 UTC.** Commits the agents make on this machine use its default git identity: the local user name at the machine’s host name. The repository is public, so that name is public in its history. When the lead counted on 23 December at `9fe897b`, 36 of the last 60 commits on main looked like this (38 of the last 60 at `624d924`, by the docs reviewer’s count). The lead changed no git setting and rewrites no history. **Your decision:** set `user.name` and `user.email` for this repository to what you want shown (GitHub’s no-reply address, for example); that covers commits from then on. Commits already pushed stay as they are: the project’s rule is never to rewrite pushed history.
 
 ## For your information
+
+### Seen on 24 December on screens that are main’s (fixed as small follow-ups unless you say otherwise)
+
+From the first-time-member run of #118 ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-8039238312)), on screens that are
+main’s, not Plus’s:
+
+- A failed coach send clears the question and shows nothing.
+- The onboarding line “Plus a daily readiness check” now reads like a paid extra.
+- The coach’s “?” icon on Today looks like Help.
+- Export sits under Account, not Privacy and safety, where the tester looked first.
+- The birthday fields do not move on by themselves.
+- “Choose your split” and “macros” are jargon.
+- Tapping the active Train tab does not scroll to the top.
+
+The onboarding line and “Choose your split” are on onboarding screens, which are yours: say if you want those two
+left for you.
 
 ### Seen on 23 December on screens that are main’s (say if you want any built)
 
