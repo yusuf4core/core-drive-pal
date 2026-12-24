@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 04:25 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 04:36 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,24 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 04:36 UTC: Follow-ups 13 is [#168](https://github.com/yusuf4core/core-drive-pal/pull/168) at `db17b90` (CI green); one more fix asked for before the reviews.**
+  - Builder's report: 5,087 root and 2,144 mobile tests, default and random order, tsc clean. (1) Failed Fuel saves:
+    the writes in `apps/mobile/src/data/fuel.ts` updated the cache first and had no `onError`; now a failed write
+    takes back exactly its own rows by id (`takeBack` in new `packages/core/src/optimistic.ts`), for add and remove
+    water and add, edit and remove food, quick add included. Seen with the builder's own stack gateway stopped: the
+    sheet back to 0 ml at once with the error, Today and Fuel at 0%, a quick add taken back; after a restart
+    +250 ml saved. (2) No rest clock after a block of minutes with no rest. (3) “Brisk walk · 2 rounds of 20 min”,
+    and no “No rest” line under a block of minutes with no rest. (4) The Sets tile reads “x of y” with or without
+    a walk; the live workout records the planned count at start as a new optional `plannedBlocks` field (the
+    reviewers are to check where that is stored and that no score can move). (5) “Start one”: the slop is 17 up
+    and 9 down, 44 pt between the button above and the card, nothing moved. (6) Main's guard reads `role=`, and
+    flags `aria-disabled` and a `disabled` key in `accessibilityState`.
+  - **Asked for before reviews:** after a failed quick add the deferred “Quick add logged to Breakfast” toast
+    replaced the error toast, so the member is told it was logged when it was not. Fix in the same PR; then level
+    with main `846b227`.
+  - Found, not in this PR: on Quick add, “Add to Breakfast” does nothing while the number pad is up (also seen by
+    the #165 UX reviewer on “Add to Snacks”). The builder is to say whether main does the same.
+  - The release checklist builder is on its static checks (interim notice only).
 - **24 Dec 04:25 UTC: L4 Release checklist run started (branch `claude/release-checklist-run`, the builder of #160 and #163).**
   `docs/RELEASE_CHECKLIST.md` on main `846b227`, every item that needs no store build, EAS, real phone or console:
   the static items, tsc, tests and a Metro bundle for both platforms first (require cycles, bundling warnings), then
@@ -3774,7 +3792,7 @@ they stood are in this branch’s history at commit `25eb23f`.
 | Accessibility follow-ups 1 (small, on main) | builder | [#160](https://github.com/yusuf4core/core-drive-pal/pull/160) `claude/accessibility-follow-ups-1` | **MERGED** `76f9461` (24 Dec 02:00 UTC). |
 | P2 Component tests (for the owner: adds dev packages) | builder | [#161](https://github.com/yusuf4core/core-drive-pal/pull/161) `claude/component-tests` | **Ready for the owner** at `112166e`: joined with main after #166, code confirmation PASS, CI green (24 Dec 04:10 UTC). |
 | L4 Release checklist run (fixes small, on main) | builder | `claude/release-checklist-run` | Started 24 Dec 04:25 UTC. |
-| Follow-ups 13 (small, on main) | builder | `claude/follow-ups-13` | Started 24 Dec 04:14 UTC. |
+| Follow-ups 13 (small, on main) | builder | [#168](https://github.com/yusuf4core/core-drive-pal/pull/168) `claude/follow-ups-13` | Open at `db17b90`; one more fix (the toast after a failed quick add) before reviews (24 Dec 04:36 UTC). |
 | Test gaps 1 (tests only, on main) | builder | [#166](https://github.com/yusuf4core/core-drive-pal/pull/166) `claude/test-gaps-1` | **MERGED** `476dcd4` (24 Dec 04:00 UTC). |
 | Follow-ups 12 (small, on main) | builder | [#165](https://github.com/yusuf4core/core-drive-pal/pull/165) `claude/follow-ups-12` | **MERGED** `0aeeeb2` (24 Dec 04:13 UTC). |
 | Accessibility follow-ups 2 (small, on main) | builder | [#163](https://github.com/yusuf4core/core-drive-pal/pull/163) `claude/accessibility-follow-ups-2` | **MERGED** `1463c36` (24 Dec 03:17 UTC). |
