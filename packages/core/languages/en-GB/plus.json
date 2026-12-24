@@ -58,7 +58,91 @@
     "equivalent": "That’s {{price}} a month.",
     "introMany": "Everything you use now stays free. Plus adds everything listed below.",
     "monthlyMissing": "Monthly isn’t available right now. Try again later.",
-    "annualMissing": "Yearly isn’t available right now. Try again later."
+    "annualMissing": "Yearly isn’t available right now. Try again later.",
+    "savingAmount": "Save {{amount}} a year compared with monthly",
+    "compareTitle": "Free and Plus",
+    "compareFree": "Free",
+    "comparePlus": "Plus"
+  },
+  "compare": {
+    "spoken": "{{title}}. Free: {{free}}. With Plus: {{plus}}.",
+    "coach": {
+      "title": "AI coach",
+      "free": "{{free}} a day",
+      "plus": "{{uses}} a day"
+    },
+    "streakFreezes": {
+      "title": "Streak freezes",
+      "free": "Earned with your streak",
+      "plus": "{{freezes}} more a month",
+      "note": "A frozen day keeps your streak going. It never earns XP or league points."
+    },
+    "cosmetics": {
+      "title": "Style packs",
+      "free": "Bought one at a time",
+      "freePriced": "{{price}} each",
+      "plus": "All included"
+    },
+    "insights": {
+      "title": "Advanced metrics and session insights",
+      "free": "Your everyday numbers",
+      "plus": "Longer trends, and notes after each session"
+    },
+    "history": {
+      "title": "History views",
+      "free": "Everything you log, always kept",
+      "plus": "90-day and 1-year views"
+    },
+    "mealIdeas": {
+      "title": "Meal ideas",
+      "free": "Simple ideas when you log",
+      "plus": "Ideas that fit what’s left of your day"
+    }
+  },
+  "offers": {
+    "seePlus": "See Plus",
+    "notNow": "Not now",
+    "coach": {
+      "line": "Get {{uses}} a day with 4Core Plus"
+    },
+    "story": {
+      "line": "Want a bit more? 4Core Plus adds extras. Everything here stays free."
+    },
+    "streak": {
+      "line": "4Core Plus gives you {{freezes}} streak freezes a month for days like this."
+    },
+    "profile": {
+      "title": "4Core Plus",
+      "line": "More coach messages a day, and extras. Everything you use now stays free."
+    }
+  },
+  "preview": {
+    "partOf": "Part of 4Core Plus",
+    "back": "Back",
+    "advancedMetrics": {
+      "title": "Longer trends",
+      "body": "See your sleep, recovery and activity over 90 days and a year, and compare two periods."
+    },
+    "sessionInsights": {
+      "title": "Session insights",
+      "body": "A few plain notes after each workout or run, worked out from your own logs."
+    },
+    "history90": {
+      "title": "90-day view",
+      "body": "Look back over 90 days in one view. Everything you log is kept, Plus or not."
+    },
+    "history365": {
+      "title": "1-year view",
+      "body": "Look back over a whole year in one view. Everything you log is kept, Plus or not."
+    },
+    "mealIdeas": {
+      "title": "Meal ideas",
+      "body": "Ideas that fit what’s left of your day’s targets and your diet."
+    },
+    "cosmetics": {
+      "title": "Style packs",
+      "body": "Extra colours, app icons and share card styles. Looks only: they change nothing else."
+    }
   },
   "state": {
     "loading": "Getting prices from {{store}}",

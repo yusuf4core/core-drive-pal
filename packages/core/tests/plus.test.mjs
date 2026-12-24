@@ -325,10 +325,10 @@ describe("Plus: prices and the yearly saving", () => {
 
   it("the paywall's words carry a version, bumped whenever they change", () => {
     const file = JSON.parse(readFileSync(new URL("../languages/en-GB/plus.json", import.meta.url), "utf8"));
-    const words = JSON.stringify([file.paywall, file.key, file.state, file.benefits, file.store]);
+    const words = JSON.stringify([file.paywall, file.key, file.state, file.benefits, file.store, file.compare]);
     const fingerprint = createHash("sha256").update(words).digest("hex").slice(0, 12);
     // Change a paywall word? Bump PAYWALL_COPY_VERSION in plus.ts and put the new fingerprint here.
-    expect({ version: PAYWALL_COPY_VERSION, fingerprint }).toEqual({ version: "2026-12-24.1", fingerprint: "d0f461d056d2" });
+    expect({ version: PAYWALL_COPY_VERSION, fingerprint }).toEqual({ version: "2026-12-24.2", fingerprint: "b0f0455545d9" });
   });
 
   it("a failed purchase says nothing was charged, and names the store only when its sheet opened", () => {

@@ -5,8 +5,9 @@
 // - £4.99 a month, £37.99 a year. No trial.
 // - Under 18s are always free: no paywall, no prices, no Plus screens, no products fetched.
 // - Nothing on the Free for everyone list (free-forever.ts) is ever gated.
-// - Plus is offered only from Profile > Subscription and where a Plus feature is tapped. Never in onboarding, the
-//   coach, while logging, in a live workout or GPS session, or training together.
+// - Where and when Plus is offered is plus-offers.ts (the owner's rules of 24 December 2026, which replace “Plus only
+//   from Profile and a tapped feature, never in the coach”): every entry point asks plusOfferDecision there. Never in
+//   onboarding, while logging, in a live workout or GPS session, training together, a push or an email.
 // - The paywall states the price, that it renews until cancelled, and how to cancel. Never “forever”, no health claims,
 //   nothing that pressures.
 //
@@ -111,8 +112,9 @@ const NEVER_ROUTES = new Set(["(auth)", "onboarding", "coach", "together", "run"
 export const plusNeverOn = (segment: string): boolean => NEVER_ROUTES.has(segment) || isLoggingRoute(segment);
 
 /**
- * Whether Plus (its prices, paywall or any mention) may be shown now. Adults only; only from Profile or a tapped
- * Plus feature; never while busy. `available` is false while the feature flag is off.
+ * Stage 1's check, kept for its tests: adults only, from Profile or a tapped Plus feature, never while busy. The app's
+ * entry points now ask plusOfferDecision (plus-offers.ts), which adds the coach limit card, the recap and Wrapped
+ * mention and the streak line under the owner's 24 December 2026 rules. `available` is false while the flag is off.
  */
 export function plusMayBeOffered(x: { available: boolean; age: number; place: PlusPlace; busy: PlusBusy }): boolean {
   if (!x.available) return false;
@@ -420,7 +422,7 @@ export function keyInformationLines(k: NonNullable<ReturnType<typeof keyInformat
  * member was told. Bump it whenever a paywall, key information or plan line changes: plus.test.mjs holds a fingerprint
  * of those words and fails until both are updated together.
  */
-export const PAYWALL_COPY_VERSION = "2026-12-24.1";
+export const PAYWALL_COPY_VERSION = "2026-12-24.2";
 
 // ---------------------------------------------------------------- Profile > Subscription
 
