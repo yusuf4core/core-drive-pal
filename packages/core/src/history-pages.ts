@@ -85,6 +85,16 @@ export function withUnsaved<P extends HistoryPageLike & { next: unknown }>(old: 
 }
 
 /**
+ * A read of the most recent workouts with the member's finished workouts still held on the phone laid in, as withHeld
+ * does for a week: a held copy replaces the server's row by id, and one the server does not list yet goes in its place
+ * by date (only within what this page covers). `held` must be this member's only. Each counts once.
+ */
+export function withHeldInPage<P extends HistoryPageLike & { next: unknown }>(fresh: P, held: readonly WorkoutEntry[]): P {
+  if (!held.length) return fresh;
+  return withUnsaved({ ...fresh, workouts: [...held] }, fresh, () => true);
+}
+
+/**
  * The History list's pages after the most recent workouts were read again.
  * - Not open, or only one page: the fresh read is the list. Its cursor is its own last row.
  * - Open with later pages: the member keeps their place. The fresh read is the first page, and every loaded workout

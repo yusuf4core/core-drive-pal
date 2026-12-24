@@ -7,11 +7,13 @@
 // It is kept apart from the saved query cache, which a day without the app or a new cache version drops. A sign-out
 // clears it, with the saved cache and every write waiting in it (clearQueryCache).
 import type { MutationKey, QueryClient } from "@tanstack/react-query";
-import { afterFailure, HeldForAnotherMember, holdIn, REFUSED_TRIES, releaseFrom, retryWorkoutWrite, sendFor, SessionUnreadable, toResend, workoutRetryWait, type Held, type SignedInNow } from "@4core/core/workout-outbox";
+import { afterFailure, HeldForAnotherMember, holdIn, isRefusal, REFUSED_TRIES, RefusedTry, releaseFrom, retryWorkoutWrite, sendFor, SessionUnreadable, toResend, workoutRetryWait, type Held, type SignedInNow } from "@4core/core/workout-outbox";
 import type { WorkoutEntry } from "@4core/core/programmes";
-import { finishOnItsWay } from "./history-refresh";
+import { finishOnItsWay, showFinishedInCache } from "./history-refresh";
 
-export type KeyValueStore = { getItem(key: string): Promise<string | null>; setItem(key: string, value: string): Promise<void> };
+export type KeyValueStore = { getItem(key: string): Promise<string | null>; setItem(key: string, value: string): Promise<void>; removeItem(key: string): Promise<void> };
+
+const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 type FinishVars = { uid: string; entry: WorkoutEntry };
 
 export const OUTBOX_KEY = "fourcore-workout-outbox";
@@ -29,6 +31,18 @@ export function workoutOutbox<V extends FinishVars>(store: KeyValueStore, key: s
   // The first resend: until it has queued every held finish, no live save is queued (afterFirstResend).
   let firstResend: () => void = () => undefined;
   const firstResent = new Promise<void>((done) => (firstResend = done));
+  // One read of who is signed in at a time, shared by every resend that asks while it waits.
+  let reading: Promise<string | null> | null = null;
+  const memberWhenReadable = (who: () => Promise<SignedInNow>, sleep: (ms: number) => Promise<void>) =>
+    (reading ??= (async () => {
+      for (let tries = 0; ; tries += 1) {
+        const now = await who().catch((): SignedInNow => "unreadable");
+        if (now !== "unreadable") return now.uid;
+        await sleep(workoutRetryWait(tries));
+      }
+    })().finally(() => {
+      reading = null;
+    }));
 
   /** The saved list; null when it cannot be read right now. Unreadable text is kept under its own key first. */
   const readSaved = async (): Promise<Held<V>[] | null> => {
@@ -103,25 +117,34 @@ export function workoutOutbox<V extends FinishVars>(store: KeyValueStore, key: s
     },
     /**
      * Forgets every held workout, on the phone and in storage: at sign-out, with the saved cache and the waiting writes
-     * in it (clearQueryCache). A list still being read is dropped too.
+     * in it (clearQueryCache). A list still being read is dropped too, and so is a copy kept aside as unreadable.
      */
     clear(): Promise<void> {
       list = [];
       cleared += 1;
       loading = Promise.resolve();
       loaded = true;
-      return save();
+      return Promise.all([save(), store.removeItem(`${key}:unreadable`).catch(() => undefined)]).then(() => undefined);
     },
     isHeld: (id: string) => list.some((h) => h.id === id),
     /** This member's held workouts, as the phone has them. */
     entries: (uid: string | null) => list.filter((h) => h.uid === uid).map((h) => h.vars.entry),
+    /** The same, once the saved list has been read: for a read that may land before it, at launch. */
+    async entriesOnceRead(uid: string | null): Promise<WorkoutEntry[]> {
+      await load();
+      return list.filter((h) => h.uid === uid).map((h) => h.vars.entry);
+    },
     /**
-     * Queues held finishes again, oldest first, each through the finish's own defaults and queue. `uid` undefined: every
-     * held finish (each still runs only for its own member). The first call, at launch, also opens afterFirstResend.
+     * Queues the signed-in member's held finishes again, oldest first, each through the finish's own defaults and queue.
+     * Another member's stay on the phone untouched (never queued, so nothing is written under their name), until they
+     * sign in again or a sign-out clears them. While who is signed in cannot be read, it reads again on the growing
+     * wait and queues nothing until it can. The first resend to finish, at launch, also opens afterFirstResend.
      */
-    async resend(client: QueryClient, mutationKey: MutationKey, uid?: string): Promise<number> {
+    async resend(client: QueryClient, mutationKey: MutationKey, who: () => Promise<SignedInNow>, sleep: (ms: number) => Promise<void> = wait): Promise<number> {
+      const uid = await memberWhenReadable(who, sleep);
       try {
         await load();
+        if (!uid) return 0;
         const due = toResend(list, uid, finishOnItsWay(client, mutationKey));
         for (const h of due) void client.getMutationCache().build(client, { mutationKey }).execute(h.vars).catch(() => undefined);
         return due.length;
@@ -130,8 +153,22 @@ export function workoutOutbox<V extends FinishVars>(store: KeyValueStore, key: s
       }
     },
     /**
-     * Runs `queue` once the launch resend has queued every held finish, so a live save (which closes any other open
-     * workout on the server) always queues behind them.
+     * Lays the signed-in member's held workouts into the reads already loaded (showFinishedInCache): after the saved
+     * cache is restored, whose reads may be from before a finish, and stay so while the phone is offline. Oldest first,
+     * so the newest ends on top. Nothing when who is signed in cannot be read, or nobody is.
+     */
+    async showHeld(client: QueryClient, who: () => Promise<SignedInNow>): Promise<number> {
+      const now = await who().catch((): SignedInNow => "unreadable");
+      if (now === "unreadable" || !now.uid) return 0;
+      await load();
+      const mine = [...list].filter((h) => h.uid === now.uid).sort((a, b) => a.heldAt - b.heldAt);
+      for (const h of mine) await showFinishedInCache(client, now.uid, h.vars.entry);
+      return mine.length;
+    },
+    /**
+     * Runs `queue` once the launch resend has queued the member's held finishes, so a live save (which closes any other
+     * open workout on the server) always queues behind them. While the session cannot be read, a live save could not
+     * run anyway (forItsMember), so holding it here costs nothing.
      */
     afterFirstResend: <T>(queue: () => T): Promise<T> => firstResent.then(queue),
   };
@@ -147,14 +184,33 @@ export const workoutWriteRetry = { retry: retryWorkoutWrite, retryDelay: workout
  * nobody: it stops for good (HeldForAnotherMember), never sent or shown for them; a held copy stays held, and a sign-out
  * has already cleared it. Who is signed in cannot be read right now (an expired token whose refresh failed): it keeps
  * its place in the queue and tries again on the growing wait (SessionUnreadable).
+ *
+ * A refusal is checked against the session again, since it may come from the session and not the workout: a token that
+ * expired during the write and could not be refreshed (row level security, 42501) waits; a sign-out during the write
+ * holds, so a signed-out phone is never told about a workout. Otherwise it is counted for this write (RefusedTry), apart
+ * from the waits, so it is always tried REFUSED_TRIES times before the member is told.
  */
 export function forItsMember<V extends { uid: string }, R>(signedIn: () => Promise<SignedInNow>, write: (vars: V) => Promise<R>) {
+  // Refusals so far, per write. Every try of a write gets the same vars.
+  const refusals = new WeakMap<V, number>();
+  const stepNow = async (uid: string) => sendFor(uid, await signedIn().catch((): SignedInNow => "unreadable"));
   return async (vars: V): Promise<R> => {
-    const now = await signedIn().catch((): SignedInNow => "unreadable");
-    const step = sendFor(vars.uid, now);
+    const step = await stepNow(vars.uid);
     if (step === "wait") throw new SessionUnreadable();
     if (step === "hold") throw new HeldForAnotherMember();
-    return write(vars);
+    try {
+      const result = await write(vars);
+      refusals.delete(vars);
+      return result;
+    } catch (e) {
+      if (!isRefusal(e)) throw e;
+      const after = await stepNow(vars.uid);
+      if (after === "wait") throw new SessionUnreadable();
+      if (after === "hold") throw new HeldForAnotherMember();
+      const tries = (refusals.get(vars) ?? 0) + 1;
+      refusals.set(vars, tries);
+      throw new RefusedTry(e, tries);
+    }
   };
 }
 
