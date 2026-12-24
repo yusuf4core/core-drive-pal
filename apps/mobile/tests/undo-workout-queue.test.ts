@@ -85,6 +85,8 @@ function phone(srv: ReturnType<typeof server>, store: KeyValueStore, session: Se
   clients.push(client);
   const outbox = workoutOutbox<Vars>(store);
   const told: string[] = [];
+  // What the celebrations hold (lib/celebrations.ts) is told, in order: "landed run", "synced", "kept run".
+  const cheers: Array<{ what: string; at: number }> = [];
   const who = async (): Promise<SignedInNow> => (session.unreadable ? "unreadable" : { uid: session.uid });
   client.setMutationDefaults(FINISH, {
     scope: SCOPE,
@@ -114,6 +116,11 @@ function phone(srv: ReturnType<typeof server>, store: KeyValueStore, session: Se
     hide: async (uid, id) => void client.setQueryData<WorkoutEntry[]>(weekKey(uid), (old) => old?.filter((w) => w.id !== id)),
     refresh: (uid) => Promise.allSettled([client.invalidateQueries({ queryKey: weekKey(uid) }), client.invalidateQueries({ queryKey: gameKey(uid) })]),
     onRefused: (words) => told.push(words),
+    celebrations: {
+      landed: (_uid, id) => void cheers.push({ what: `landed ${id}`, at: Date.now() }),
+      synced: (_uid, startedAt) => void cheers.push({ what: "synced", at: startedAt }),
+      kept: (_uid, id) => void cheers.push({ what: `kept ${id}`, at: Date.now() }),
+    },
     retryDelay: () => 3,
   };
   client.setMutationDefaults(REMOVE_KEY, undoWorkoutDefaults(deps));
@@ -126,6 +133,7 @@ function phone(srv: ReturnType<typeof server>, store: KeyValueStore, session: Se
     client,
     outbox,
     told,
+    cheers,
     who,
     // As useTrainActions().finish: held first, then queued.
     finish: (v: Vars) => {
@@ -617,6 +625,47 @@ describe("game-sync owed after an undone workout's delete landed", () => {
     expect(savedUndone(store)[0]?.syncOwed).toBe(true);
   });
 
+  test("one at a time: a resend while the owed game-sync is still running starts no second one", async () => {
+    const srv = server();
+    const store = memoryStore();
+    deletedNotSynced(srv, store);
+    srv.syncMs = 80;
+    const p = phone(srv, store, { uid: "casey" });
+    void p.resendAll();
+    await wait(15);
+    expect(srv.calls).toEqual([]);
+    // Launch, then coming back to the app and a reconnect, all while the first game-sync is on its way.
+    await p.resendAll();
+    await p.resendAll();
+    await until(() => savedUndone(store)[0]?.syncOwed === false);
+    await wait(20);
+    expect(syncs(srv)).toEqual(["sync as casey"]);
+  });
+
+  test("a delete that lands while a slow game-sync runs is still owed afterwards: that sync started before it", async () => {
+    const srv = server();
+    const store = memoryStore();
+    const p = phone(srv, store, { uid: "casey" });
+    await p.finish(logged("run"));
+    await p.finish(logged("walk"));
+    // From here, the first game-sync is slow and succeeds; every later one fails.
+    const real = srv.sync;
+    let runs = 0;
+    srv.sync = async (as) => {
+      runs += 1;
+      if (runs > 1) throw new Error("Game sync failed.");
+      await wait(120);
+      return real(as);
+    };
+    await p.undo("run");
+    // The run's game-sync has started and is still running when the walk's delete lands.
+    await until(() => runs === 1);
+    await p.undo("walk");
+    await until(() => !srv.rows.has("walk") && runs === 2);
+    await until(() => savedUndone(store).find((u) => u.id === "run")?.syncOwed === false, 1000);
+    expect(savedUndone(store).find((u) => u.id === "walk")?.syncOwed).toBe(true);
+  });
+
   test("never holds the workout queue: a new workout lands while the owed game-sync is still running", async () => {
     const srv = server();
     const store = memoryStore();
@@ -660,5 +709,62 @@ describe("a refused delete puts the workout back", () => {
     } finally {
       stop();
     }
+  });
+});
+
+describe("celebrations held back for an undone workout (lib/celebrations.ts)", () => {
+  const whats = (p: { cheers: Array<{ what: string }> }) => p.cheers.map((c) => c.what);
+
+  test("let go only by a game-sync that started after the delete landed, once the game is read again", async () => {
+    const srv = server();
+    const p = phone(srv, memoryStore(), { uid: "casey" });
+    await p.finish(logged("run"));
+    srv.syncMs = 30;
+    // The game read taken again, in the same list, so its order against "synced" shows.
+    const stop = p.client.getQueryCache().subscribe((e) => {
+      if (e.type === "updated" && e.action.type === "invalidate" && e.query.queryKey[1] === "game") p.cheers.push({ what: "game read again", at: Date.now() });
+    });
+    p.client.setQueryData(gameKey("casey"), { level: 2 });
+    try {
+      await p.undo("run");
+      await until(() => whats(p).includes("synced"));
+      // The delete's own refresh reads the game first; the one after game-sync comes before "synced".
+      expect([...new Set(whats(p))]).toEqual(["landed run", "game read again", "synced"]);
+      expect(whats(p).lastIndexOf("game read again")).toBeLessThan(whats(p).indexOf("synced"));
+      const reads = whats(p).filter((w) => w === "game read again").length;
+      const landed = p.cheers.find((c) => c.what === "landed run")!;
+      const synced = p.cheers.find((c) => c.what === "synced")!;
+      // The sync that lets it go started once the delete had landed.
+      expect(synced.at).toBeGreaterThanOrEqual(landed.at);
+      expect(reads).toBeGreaterThan(0);
+      expect(srv.gameOf("casey")).toEqual([]);
+    } finally {
+      stop();
+    }
+  });
+
+  test("a game-sync that fails lets nothing go; the next one that succeeds does", async () => {
+    const srv = server();
+    const p = phone(srv, memoryStore(), { uid: "casey" });
+    await p.finish(logged("run"));
+    srv.syncFails = true;
+    await p.undo("run");
+    await until(() => srv.calls.filter((c) => c.startsWith("sync")).length === 2);
+    await wait(20);
+    expect(whats(p)).toEqual(["landed run"]);
+    srv.syncFails = false;
+    await p.resendAll();
+    await until(() => whats(p).includes("synced"));
+    expect(whats(p)).toEqual(["landed run", "synced"]);
+  });
+
+  test("a delete refused for good lets go as kept", async () => {
+    const srv = server();
+    const p = phone(srv, memoryStore(), { uid: "casey" });
+    await p.finish(logged("run"));
+    srv.refuseDelete = true;
+    await p.undo("run");
+    await until(() => whats(p).length > 0);
+    expect(whats(p)).toEqual(["kept run"]);
   });
 });
