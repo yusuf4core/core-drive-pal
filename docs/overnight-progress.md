@@ -126,7 +126,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 19:56 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 20:08 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -304,6 +304,15 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 20:08 UTC: DEPLOY STOPPED BEFORE LIVE. Three Strava deauthorise checks fail on the test project at main `027e390`. Live is unchanged (functions from `fa770c6`, 17:28 UTC). The owner has been told in chat.**
+  - Main's own CI for `027e390` is green. No migration in the batch.
+  - Test project (4core-test) at `027e390`: settings proof OK; database up to date; 12 functions deployed 19:58 UTC. `rls` 613/613 (88 tables); `delete-account` 6/6; `social-sign-in` 14 pass with the same 4 skips; `onboarding` 17; `fuel` 14; `workouts` 42; `squad` 148/148; `game-sync` 15/15; `push` 28.
+  - `functions`: FAIL, 156/163. Four are the accepted secret checks. Three are new, in `packages/api/tests/strava-disconnect.ts`: after Strava's deauthorise webhook for a member with 600 Strava workouts (30 read through Health Connect), 100 workouts are left where 30 are expected, and 31 Strava cardio rows where 30 are expected. The in-app Disconnect path passes.
+  - The code under test changed in the native batch (#198): `deleteSourceData` in the shared health import and the new delete order in `connections` (commits `da9864c`, `60ab6d2`). Not yet known whether it also fails on the local stack.
+  - Nothing was run against live: no `db:push`, no `functions:deploy`, no request. Live never ran this code. The test project now runs the `027e390` functions, so it and live differ until the fix.
+  - A builder is reproducing and fixing it on `claude/strava-deauthorise-leftovers` (local stack only). Live deploys are held until the fix is merged and the test project's suites pass. This also holds the deploy of #193's plan engine change in the functions, and #118's deploy after its merge.
+  - Also running: the #118 join with main, the native fixes for the next build (`claude/native-fixes-batch-2`), the #200 fix round.
+  - No EAS build (count stays 31), no EAS update, Meshy 0 used.
 - **24 Dec 19:56 UTC: THE NATIVE BATCH (#198) IS MERGED (main `027e390`, 19:55 UTC). #84, #86, #113 and #115 show merged with it. Deploy batch and the #118 join are under way.**
   - Passes at the merged code: code confirmation at `43a6c3b` (comment 8044266911; root 7,407, mobile 3,149), Android on-screen re-check at `43a6c3b` (comment 8044559816), UX re-check on both cloud simulators (comment 8042618713). Update-branch tree was git's own merge (`1533697`); checks green; private-text scan clean; main's tree equals the tested head.
   - "Rest over" on Android (builder's comment 8044159690): it is an inexact alarm, so it arrives 1 to 2 minutes late, and the logger used to cancel it before it came. Fixed in JavaScript: never cancelled early, never twice, its own channel. Seen on the emulator: exactly one alert, 70 to 85 seconds late, no error on screen, nothing stray after a rest that ended in the app, an empty shade after Finish, and "Notifications, Off on this phone" after Not now.
