@@ -12,6 +12,7 @@
 import { t } from "./i18n.ts";
 import { spokenDuration } from "./run-cues.ts";
 import { findSet, focused, nextIncompleteFocus, restRemainingSec, type LiveExercise, type LiveWorkout } from "./workout-session.ts";
+import { isMinutesCardio } from "./cardio-entry.ts";
 
 /** The 10 seconds cue is only for rests at least this long: in a short rest it would talk over the start. */
 export const TEN_SECOND_CUE_MIN_REST_SEC = 30;
@@ -20,7 +21,7 @@ export const TEN_SECOND_CUE_AT_SEC = 10;
 export const ADJUST_SETTLE_MS = 700;
 
 /** A set, as it is spoken: its working-set number, or a warm-up. `key` is the exercise’s, to tell a change of exercise. */
-export type SpokenSet = { setId: string; key: string; exercise: string; set: number | "warmup" };
+export type SpokenSet = { setId: string; key: string; exercise: string; set: number | "warmup"; /** A block of minutes: one on its own, or one of several rounds. Never a set. */ block?: "one" | "round" };
 
 export type RestSnapshot = {
   /** The countdown that is running, or null. */
@@ -39,7 +40,9 @@ function spokenSet(e: LiveExercise, index: number): SpokenSet {
   const s = e.sets[index]!;
   const base = { setId: s.id, key: e.key, exercise: e.name };
   if (s.setType === "warmup") return { ...base, set: "warmup" };
-  return { ...base, set: e.sets.slice(0, index + 1).filter((x) => x.setType !== "warmup").length };
+  const set = e.sets.slice(0, index + 1).filter((x) => x.setType !== "warmup").length;
+  if (!isMinutesCardio(e.exerciseId)) return { ...base, set };
+  return { ...base, set, block: e.sets.filter((x) => x.setType !== "warmup").length > 1 ? "round" : "one" };
 }
 
 /**
@@ -83,13 +86,17 @@ function doneLine(done: SpokenSet | null, total: number): string {
   const duration = restDurationWords(total);
   if (done === null) return t("screens:logger.restSpoken.started", { duration });
   if (done.set === "warmup") return t("screens:logger.restSpoken.startedWarmUp", { duration });
+  if (done.block === "one") return t("screens:logger.restSpoken.startedBlock", { exercise: done.exercise, duration });
+  if (done.block === "round") return t("screens:logger.restSpoken.startedRound", { n: done.set, duration });
   return t("screens:logger.restSpoken.startedSet", { n: done.set, duration });
 }
 
 /** The exercise is named only when it changes: most rests are between sets of the same one. */
 function overLine(done: SpokenSet | null, next: SpokenSet | null): string {
-  if (next === null) return t("screens:logger.restSpoken.overAllDone");
+  if (next === null) return done?.block ? t("screens:logger.restSpoken.overAllDoneTime") : t("screens:logger.restSpoken.overAllDone");
   const same = done !== null && done.key === next.key;
+  if (next.block === "one") return t("screens:logger.restSpoken.overNextBlock", { exercise: next.exercise });
+  if (next.block === "round") return same ? t("screens:logger.restSpoken.overNextRoundSame", { n: next.set }) : t("screens:logger.restSpoken.overNextRound", { exercise: next.exercise, n: next.set });
   if (next.set === "warmup") return same ? t("screens:logger.restSpoken.overNextWarmUpSame") : t("screens:logger.restSpoken.overNextWarmUp", { exercise: next.exercise });
   return same ? t("screens:logger.restSpoken.overNextSame", { n: next.set }) : t("screens:logger.restSpoken.overNext", { exercise: next.exercise, n: next.set });
 }
@@ -159,6 +166,15 @@ export function settleCue(pending: PendingCue | null, now: number): CueStep {
 export function focusAfterCue(c: RestCue, opts: { screenReader: boolean; typing: boolean }): string | null {
   if (!opts.screenReader || opts.typing) return null;
   return c.kind === "skipped" || c.kind === "over" ? c.focusSetId : null;
+}
+
+/**
+ * The rest alert’s words, for a phone in a pocket: “Next: Barbell bench press. Tap Start set when you go.” A block of
+ * minutes starts with Start, never Start set.
+ */
+export function restAlertBody(next: { name: string; exerciseId: string } | null): string {
+  if (!next) return t("screens:lib.restTimer.timeForYourNextSet");
+  return isMinutesCardio(next.exerciseId) ? t("screens:lib.restTimer.nextTapStartWhen", { nextUp: next.name }) : t("screens:lib.restTimer.nextTapStartSetWhen", { nextUp: next.name });
 }
 
 /** The rest clock, read when the member moves to it: “Rest, 1 minute 5 seconds left”. */

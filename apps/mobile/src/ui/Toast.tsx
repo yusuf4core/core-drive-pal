@@ -1,5 +1,5 @@
 import { t } from "@/lib/i18n";
-import { logButtonClearance, TOAST_LIFT, TOAST_TAP_SHIELD_MS, toastDuration, toastStacked, type LogButtonSide } from "@4core/core/display";
+import { logButtonClearance, TOAST_LIFT, TOAST_TAP_SHIELD_MS, toastDuration, toastEndsOnRouteChange, toastStacked, type LogButtonSide } from "@4core/core/display";
 import { spokenVolumes } from "@4core/core/water-units";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { AccessibilityInfo, Keyboard, Platform, Pressable, useWindowDimensions, View } from "react-native";
@@ -36,9 +36,10 @@ const Overlay =
  * for 5 seconds; with VoiceOver on it is read out, and one with an action stays until it is used, dismissed with the
  * escape gesture or replaced (toastDuration in core). Pass the + Log button's side so toasts keep clear of it.
  * A tap on the toast never reaches what is behind it, and for a moment after it goes (its fade, a late reach for
- * Undo) taps where it was are held too.
+ * Undo) taps where it was are held too. `route` is the screen on show: a plain message that has been up a while goes
+ * when it changes, so it never sits over the next screen's buttons (toastEndsOnRouteChange in core).
  */
-export function ToastProvider({ children, logButtonSide = "right" }: { children: ReactNode; logButtonSide?: LogButtonSide }) {
+export function ToastProvider({ children, logButtonSide = "right", route }: { children: ReactNode; logButtonSide?: LogButtonSide; route?: string }) {
   const c = useColours();
   const insets = useSafeAreaInsets();
   const clear = logButtonClearance(logButtonSide, space.lg);
@@ -86,6 +87,16 @@ export function ToastProvider({ children, logButtonSide = "right" }: { children:
     const spoken = spokenVolumes(message);
     if (Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(options.action ? t("screens:ui.toast.isAvailable", { message: spoken, label: options.action.label }) : spoken);
   }, [hide]);
+
+  // The member moved to another screen: a plain message about the last one goes (never an error or one with an action), with no tap hold (it is a new screen).
+  const showing = useRef<ToastState>(null);
+  showing.current = toast;
+  useEffect(() => {
+    const now = showing.current;
+    if (!now || !toastEndsOnRouteChange({ action: !!now.action, error: now.tone === "error", shownForMs: Date.now() - now.id })) return;
+    if (timer.current) clearTimeout(timer.current);
+    setToast(null);
+  }, [route]);
 
   const dismiss = () => {
     if (timer.current) clearTimeout(timer.current);

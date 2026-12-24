@@ -2,6 +2,7 @@
 import { t, locale, monthName } from "./i18n.ts";
 import { isYouth } from "./body-metrics.ts";
 import { cuesFor } from "./custom-exercises.ts";
+import { isMinutesCardio } from "./cardio-entry.ts";
 import { canonicalExerciseId, exerciseById, findExerciseByName, MUSCLE_LABELS, type Exercise } from "./exercises.ts";
 import { PRIMARY_WEIGHT, REGION_LABELS } from "./muscle-regions.ts";
 import { est1RM, MAX_REPS_FOR_1RM, type LoggedSet, type WorkoutEntry } from "./programmes.ts";
@@ -165,11 +166,13 @@ export type LiveExerciseAction = "how-to" | "swap" | "add-set" | "add-warm-up" |
  */
 export function liveExerciseMenu(exerciseId: string, name: string, hasNote: boolean): Array<{ action: LiveExerciseAction; label: string; pageId?: string }> {
   const page = exercisePageFor(exerciseId, name);
+  // A block of minutes (a walk) is time, not a set: adding one gives another block, and it has no warm-up.
+  const minutes = isMinutesCardio(exerciseId);
   return [
     ...(page ? [{ action: "how-to" as const, label: t("screens:logger.index.howToDoIt"), pageId: page.id }] : []),
     { action: "swap", label: t("screens:logger.index.swapExercise") },
-    { action: "add-set", label: t("screens:logger.index.addSet") },
-    { action: "add-warm-up", label: t("screens:logger.index.addWarmUpSet") },
+    { action: "add-set", label: minutes ? t("screens:logger.index.addAnother") : t("screens:logger.index.addSet") },
+    ...(minutes ? [] : [{ action: "add-warm-up" as const, label: t("screens:logger.index.addWarmUpSet") }]),
     { action: "note", label: hasNote ? t("screens:logger.index.editNote") : t("screens:logger.index.addNote") },
     { action: "remove", label: t("screens:logger.index.removeExercise") },
   ];

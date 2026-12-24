@@ -50,6 +50,41 @@ export function startButtonLabel(exerciseId: string): string {
   return isMinutesCardio(exerciseId) ? t("screens:logger.index.startTimer") : t("screens:logger.index.startSet");
 }
 
+/** The tick beside Start, read aloud: “Complete set without timing”, or for a block of minutes without the set. */
+export function completeWithoutTimingLabel(exerciseId: string): string {
+  return isMinutesCardio(exerciseId) ? t("screens:logger.index.completeWithoutTiming") : t("screens:logger.index.completeSetWithoutTiming");
+}
+
+/** The running clock over the set being timed, read aloud: “Set time, 15 seconds”, or “Time, 15 seconds”. */
+export function setTimerLabel(exerciseId: string, clock: string): string {
+  return isMinutesCardio(exerciseId) ? t("screens:logger.index.timeClock", { clock }) : t("screens:logger.index.setTime", { clock });
+}
+
+/** The caption under a timed set: “00:15 set · 00:31 rest”; a block of minutes is never a set: “00:15 time · 00:31 rest”. */
+export function setTimeCaption(exerciseId: string, clock: string, rest?: string): string {
+  const block = isMinutesCardio(exerciseId);
+  if (rest !== undefined) return t(block ? "screens:logger.index.blockRestTime" : "screens:logger.index.setRestTime", { clock, rest });
+  return t(block ? "screens:logger.index.blockClock" : "screens:logger.index.setClock", { clock });
+}
+
+/**
+ * The add button under an exercise in List view: “Add set” (“Add a set to Barbell bench press”), and for a block of
+ * minutes, which gives another block, “Add another” (“Add another Brisk walk”).
+ */
+export function addSetButton(exerciseId: string, name: string): { label: string; spoken: string } {
+  return isMinutesCardio(exerciseId)
+    ? { label: t("screens:logger.index.addAnother"), spoken: t("screens:logger.index.addAnotherTo", { name }) }
+    : { label: t("screens:logger.index.addSet"), spoken: t("screens:logger.index.addASetTo", { name }) };
+}
+
+/**
+ * The heading over Finish once everything is ticked: “Every set is done” for lifting only; once a block of minutes is
+ * in the workout (a walk on its own, or lifts and a walk) it would be wrong for the walk, so “All done”.
+ */
+export function allDoneHeading(w: { exercises: ReadonlyArray<{ exerciseId: string }> }): string {
+  return w.exercises.some((e) => isMinutesCardio(e.exerciseId)) ? t("screens:logger.index.allDone") : t("screens:logger.index.everySetIsDone");
+}
+
 /**
  * What a press on the tick does: a set that is not done is completed (the weight check, the haptic and the automatic
  * rest come with it), a done set is unticked.

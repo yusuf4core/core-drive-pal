@@ -890,6 +890,11 @@ export function doneSets(w: LiveWorkout): number {
   return w.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0);
 }
 
+/** Only blocks of minutes (a walk, a ride): the logger header and Train’s card then show no set count, just time. */
+export function isMinutesOnly(w: { exercises: ReadonlyArray<{ exerciseId: string }> }): boolean {
+  return w.exercises.length > 0 && w.exercises.every((e) => isMinutesCardio(e.exerciseId));
+}
+
 /**
  * The set count a workout under way shows (the logger's header, Train's “Workout in progress”): doneSets, warm-ups
  * included as before, leaving out only blocks of minutes, which are time, not sets. Strength-only reads as it did.
