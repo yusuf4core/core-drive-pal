@@ -31,7 +31,8 @@ describe("Health Connect on the phone reads with the member's real age", () => {
 
   test("the permission ask uses it too, and the read passes it on", () => {
     expect(calls("requestHealthConnect").map((a) => a[0])).toEqual(["age.current"]);
-    expect(src).toMatch(/async function importFromHealthConnect\(lastSyncedAt: string \| null, age: number\) \{[\s\S]*?readHealthConnect\(age, /);
+    // It now also says whether anything came in (Promise<boolean>), for the empty state on connecting.
+    expect(src).toMatch(/async function importFromHealthConnect\(lastSyncedAt: string \| null, age: number\): Promise<boolean> \{[\s\S]*?readHealthConnect\(age, /);
   });
 
   test("which is what keeps body fat out for a 16 year old", () => {

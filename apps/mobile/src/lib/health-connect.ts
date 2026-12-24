@@ -3,11 +3,15 @@
 // Connect. Permission is asked only from Connected apps, after the screen that says what is read and why
 // (settings/health-connect.tsx). What is asked for depends on age (healthConnectReads in core): never body fat under 18.
 import { healthConnectBatch, healthConnectReads, healthConnectStepOrigins, type HealthConnectRead, type HealthConnectRecords } from "@4core/core/activity-sources";
+import type { HealthAppPhone } from "@4core/core/health-app-names";
 import { Linking, Platform } from "react-native";
 import type { RecordResult, RecordType } from "react-native-health-connect";
 import { FEATURES } from "./features";
 
 export const healthConnectReady = () => Platform.OS === "android" && FEATURES.healthConnect;
+
+/** This phone, for the lines that name health apps (health-app-names.ts in core): never Health Connect on iPhone or with the flag off. */
+export const healthAppPhone = (): HealthAppPhone => ({ platform: Platform.OS, healthConnect: FEATURES.healthConnect });
 
 /** Health Connect's own app, for phones that need to install or update it (Android 13 and older). */
 const PROVIDER = "com.google.android.apps.healthdata";

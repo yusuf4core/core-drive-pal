@@ -2,6 +2,8 @@ import { t } from "@/lib/i18n";
 import { memberMessage } from "@4core/api";
 import { availableChallenges, CHALLENGE_FRIENDS_MAX, type ChallengeId } from "@4core/core/challenges";
 import { ONE_ON_ONE_ACTIVE_MAX, ONE_ON_ONE_XP, oneOnOneMetricsFor, type OneOnOneMetric } from "@4core/core/one-on-one";
+import { stepsChallengeLine } from "@4core/core/health-app-names";
+import { healthAppPhone } from "@/lib/health-connect";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
@@ -61,7 +63,7 @@ function GroupChallenge({ kind, setKind, groupId }: { kind: Kind; setKind: (k: K
       <ListGroup title={t("screens:squad.challengeNew.challenge")}>
         {availableChallenges(false).map((x) => <ListRow key={x.id} label={x.title} detail={x.how} selected={what === x.id} onPress={() => setWhat(x.id)} />)}
       </ListGroup>
-      <Text variant="caption" tone="muted">{t("screens:squad.challengeNew.n10000StepsADay")}</Text>
+      <Text variant="caption" tone="muted">{stepsChallengeLine(healthAppPhone())}</Text>
       {groups.length ? (
         <ListGroup title={t("screens:squad.challengeNew.withAGroup")}>
           {groups.map((g) => <ListRow key={g.id} label={g.name} detail={t("screens:squad.challengeNew.everyoneInItIsAsked")} selected={!!who && "groupId" in who && who.groupId === g.id} onPress={() => setWho({ groupId: g.id })} />)}

@@ -3,6 +3,8 @@ import { bmi, metricsFor, MUSCLE_NOTE, SCALES_VARY, series, type MetricId } from
 import { formatDate, formatNumber } from "@4core/core/i18n";
 import { formatWeight } from "@4core/core/units";
 import { checkInNotReadyLine } from "@4core/core/nutrition-checkin";
+import { bodyFromAppsLine } from "@4core/core/health-app-names";
+import { healthAppPhone } from "@/lib/health-connect";
 import { router } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
@@ -99,7 +101,7 @@ export default function BodyMetricsScreen() {
         <ListRow label={t("screens:body.showOnToday")} detail={t("screens:body.showOnTodayDetail")} toggle={{ value: prefs.bodyOnToday, onChange: (v) => setPrefs({ bodyOnToday: v }) }} />
         <ListRow label={t("screens:body.showOnProfile")} detail={t("screens:body.showOnProfileDetail")} toggle={{ value: prefs.bodyOnProfile, onChange: (v) => setPrefs({ bodyOnProfile: v }) }} />
       </ListGroup>
-      <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>{t("screens:body.fromApps")}</Text>
+      <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>{bodyFromAppsLine(healthAppPhone())}</Text>
     </Screen>
   );
 }

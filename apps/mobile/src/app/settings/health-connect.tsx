@@ -32,8 +32,16 @@ export default function HealthConnectScreen() {
     setBusy(true);
     try {
       const { result } = await connect("health_connect");
-      toast(result === "ok" ? t("screens:settings.connected.connectedYourRecentActivityIs") : result === "denied" ? t("screens:settings.connected.notConnected4coreNeedsTo") : t("screens:settings.connected.thatDidnTWorkTry"));
-      if (result === "ok") router.back();
+      toast(
+        result === "ok"
+          ? t("screens:settings.connected.connectedYourRecentActivityIs")
+          : result === "empty"
+            ? t("screens:settings.healthConnect.nothingYet")
+            : result === "denied"
+              ? t("screens:settings.connected.notConnected4coreNeedsTo")
+              : t("screens:settings.connected.thatDidnTWorkTry"),
+      );
+      if (result === "ok" || result === "empty") router.back();
     } catch {
       toast(t("screens:settings.connected.thatDidnTWorkTry"));
     } finally {

@@ -3,6 +3,8 @@
 import { t } from "@/lib/i18n";
 import { ACTIVITY_DAY_KCAL_CAP } from "@4core/core/activities";
 import { BURN_BACK_CAP_KCAL, BURN_BACK_MIN_AGE } from "@4core/core/goals";
+import { burnBackLine } from "@4core/core/health-app-names";
+import { healthAppPhone } from "@/lib/health-connect";
 import { ageOn, userProfileFromRow } from "@4core/core/game-replay";
 import { trainingAndRestTargets } from "@4core/core/plan-nutrition";
 import { WATER_EVERY } from "@4core/core/preferences";
@@ -77,7 +79,7 @@ export default function NutritionSettingsScreen() {
       {/* A paragraph of its own, so it never runs on from the one above. */}
       {adult ? (
         <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>
-          {t("screens:settings.nutrition.sessionsFromStravaGoogleHealth", { energy: fmt.energy(BURN_BACK_CAP_KCAL) })}
+          {burnBackLine(healthAppPhone(), fmt.energy(BURN_BACK_CAP_KCAL))}
         </Text>
       ) : null}
 

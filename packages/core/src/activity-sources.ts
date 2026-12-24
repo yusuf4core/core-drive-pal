@@ -511,6 +511,21 @@ export type ImportBatch = {
   readings: Array<{ date: string; weightKg: number | null; bodyFatPct: number | null }>;
 };
 
+/**
+ * Whether a first read brought nothing in: no workout, night, steps, heart reading, weight or body fat. Connected apps
+ * then says so, rather than “Synced just now” over an empty history.
+ */
+export function importBatchEmpty(b: ImportBatch | null): boolean {
+  if (!b) return true;
+  const some = (n: number | null | undefined) => typeof n === "number" && Number.isFinite(n) && n > 0;
+  return (
+    b.activities.length === 0 &&
+    b.nights.length === 0 &&
+    !b.days.some((d) => some(d.steps) || some(d.restingHr) || some(d.hrvMs)) &&
+    !b.readings.some((r) => some(r.weightKg) || some(r.bodyFatPct))
+  );
+}
+
 /** A night needs at least this long asleep: anything shorter is a nap and is left out. */
 export const MIN_NIGHT_MIN = 180;
 
