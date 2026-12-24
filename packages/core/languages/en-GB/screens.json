@@ -704,7 +704,8 @@
     },
     "socialSignIn": {
       "or": "or",
-      "continueWithGoogle": "Continue with Google"
+      "continueWithGoogle": "Continue with Google",
+      "continueWithApple": "Continue with Apple"
     },
     "dateOfBirthField": {
       "day": "Day",
@@ -1026,6 +1027,7 @@
       "n4coreUsesYourTrainingAnd": "4Core uses your training and nutrition logs to calculate daily targets and coaching. Food and body data stay private and are never shared with friends or groups. You can export or delete your data any time in Profile.",
       "finish": "Finish",
       "cancelAndDeleteThisAccount": "Cancel and delete this account",
+      "alreadyHaveAnAccount": "Already have a 4Core account? Cancel, then sign in with your email.",
       "finishYourAccount": "Finish your account",
       "useADifferentEmail": "Use a different email",
       "checkYourEmail": "Check your email",
@@ -2231,7 +2233,21 @@
       "deleteAccount": "Delete account",
       "yourAccountClosesStraightAway": "Your account closes straight away and you’re signed out on every device.",
       "providerEmail": "Email and password",
-      "signOutThenSignInFallback": "this email"
+      "signOutThenSignInFallback": "this email",
+      "hiddenByApple": "Hidden by Apple. Emails still reach you.",
+      "unlinksApple": "Unlinks Apple",
+      "howToLinkApple": "How to link Apple",
+      "appleConfirmsNext": "Next, Apple asks you to confirm. This also stops 4Core using your Apple sign-in.",
+      "deleteWithoutApple": "Delete without Apple?",
+      "appleClosedNothingDeleted": "Apple’s confirmation was closed, so nothing is deleted yet.",
+      "appleDidNotConfirm": "Apple didn’t confirm",
+      "appleFailedNothingDeleted": "Apple couldn’t confirm just now, so nothing is deleted yet.",
+      "differentAppleAccount": "A different Apple Account",
+      "otherAppleIdNothingDeleted": "That isn’t the Apple Account you used for 4Core, so nothing is deleted yet. Try again with that one.",
+      "deleteAnywayIos": "Delete anyway deletes your 4Core account. 4Core may stay listed in your Apple Account until you remove it: in Settings, tap your name, then Sign-In & Security, then Sign in with Apple.",
+      "deleteAnywayAndroid": "Delete anyway deletes your 4Core account. 4Core may stay listed in your Apple Account until you remove it at account.apple.com, under Sign-In and Security.",
+      "deleteAnyway": "Delete anyway",
+      "tryAgainWithApple": "Try again"
     },
     "appearance": {
       "appearance": "Appearance",
@@ -2291,7 +2307,10 @@
       "now": "Now: {{current}}",
       "newEmail": "New email",
       "sendCode": "Send code",
-      "weSendA6Digit": "We send a 6-digit code to the new address. Your email changes once you enter it."
+      "weSendA6Digit": "We send a 6-digit code to the new address, and may send one to your current address too. Your email changes once every code is in.",
+      "codeSentToNew": "Enter the 6-digit code we sent to your new address, {{email}}.",
+      "codeSentToCurrent": "One more code. We sent it to your current address, {{email}}. Enter it to finish changing to {{newEmail}}.",
+      "notChangedYet": "Your email hasn’t changed yet. Tap Resend code to get new codes, then enter both."
     },
     "help": {
       "n4coreHelp": "4Core {{value}} help",

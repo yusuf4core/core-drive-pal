@@ -6,7 +6,8 @@ import type { UserIdentity } from "@supabase/supabase-js";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, Linking } from "react-native";
+import { Alert, Linking, Platform } from "react-native";
+import { appleSubFromIdentities, type AppleRevokeCredential } from "@4core/core/apple-revoke";
 import { deleteLocalPhotos } from "@/data/progress";
 import { useAuth } from "@/lib/auth";
 import { shareExport } from "@/lib/export-data";
@@ -14,13 +15,16 @@ import { clearExportFiles } from "@/lib/export-files";
 import { secureStorage } from "@/lib/secure-storage";
 import { forgetOldSpotify } from "@/lib/signed-out-steps";
 import { haptic } from "@/lib/haptics";
+import { afterAppleForDeletion, deleteAnywayWords, isPrivateRelayEmail, type AppleForDeletionKind } from "@4core/core/social-sign-in";
 import { heldWorkouts } from "@/lib/held-workouts";
-import { appleAvailable, googleAvailable } from "@/lib/social-sign-in";
+import { appleAsksOnDeletion, appleAvailable, appleForDeletion, googleAvailable, signOutOfProviders } from "@/lib/social-sign-in";
 import { clearThisPhone } from "@/lib/push";
 import { db } from "@/lib/supabase";
 import { ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours, useToast } from "@/ui";
 
-const DELETE_URL = "https://app.4corefuel.com/delete-account";
+type DeleteAnywayWhy = Exclude<AppleForDeletionKind, "none" | "ready">;
+
+const DELETE_URL ="https://app.4corefuel.com/delete-account";
 const PROVIDER_LABEL: Record<string, string> = {
   get email() {
     return t("screens:settings.account.providerEmail");
@@ -78,9 +82,41 @@ export default function AccountScreen() {
 
   const remove = async () => {
     setBusy(true);
+    // Sign in with Apple: Apple asks that its token is revoked too, so it is asked for a fresh code first. Deleting
+    // never depends on Apple (afterAppleForDeletion in core): if Apple's sheet or page is closed, Apple fails, or it
+    // answers for another Apple Account, the member can try again or delete anyway. Nothing is asked while Apple is off.
+    const apple = await appleForDeletion(appleSubFromIdentities(linked));
+    if (afterAppleForDeletion(apple.kind) === "offer-delete-anyway") {
+      setBusy(false);
+      return offerDeleteAnyway(apple.kind as DeleteAnywayWhy);
+    }
+    await deleteNow(apple.kind === "ready" ? apple.credential : null);
+  };
+
+  const offerDeleteAnyway = (why: DeleteAnywayWhy) => {
+    haptic.warning();
+    const words = deleteAnywayWords(why, Platform.OS === "ios" ? "ios" : "android");
+    Alert.alert(words.title, words.body, [
+      { text: t("screens:settings.account.tryAgainWithApple"), onPress: () => void remove() },
+      { text: t("screens:settings.account.cancel"), style: "cancel" },
+      {
+        text: t("screens:settings.account.deleteAnyway"),
+        style: "destructive",
+        onPress: () => {
+          setBusy(true);
+          void deleteNow(null);
+        },
+      },
+    ]);
+  };
+
+  /** Deletes the account. `apple` is the fresh Apple code to revoke, or null to delete without Apple. */
+  const deleteNow = async (apple: AppleRevokeCredential | null) => {
     try {
-      await deleteMyAccount(db);
-      // Nothing of theirs stays on this phone: progress photos kept here go too.
+      await deleteMyAccount(db, { apple });
+      // Google's grant to 4Core goes too, and the phone forgets the Google account.
+      await signOutOfProviders({ revoke: true });
+      // Nothing of theirs stays on this phone: progress photos kept here and the Spotify sign-in go too.
       deleteLocalPhotos();
       // And export files: the full-data and spreadsheet exports in the cache.
       clearExportFiles(true);
@@ -106,7 +142,8 @@ export default function AccountScreen() {
     haptic.warning();
     Alert.alert(
       t("screens:settings.account.deleteYourAccount"),
-      t("screens:settings.account.thisDeletesYourWorkoutsFood"),
+      // An Apple account: say before Apple's sheet appears why Apple asks.
+      appleAsksOnDeletion(Boolean(has("apple"))) ? `${t("screens:settings.account.thisDeletesYourWorkoutsFood")}\n\n${t("screens:settings.account.appleConfirmsNext")}` : t("screens:settings.account.thisDeletesYourWorkoutsFood"),
       [
         { text: t("screens:settings.account.exportMyDataFirst"), onPress: () => void exportData() },
         { text: t("screens:settings.account.cancel"), style: "cancel" },
@@ -118,14 +155,14 @@ export default function AccountScreen() {
   return (
     <Screen header={<Header title={t("screens:settings.account.account")} left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label={t("screens:settings.account.back")} onPress={() => router.back()} />} />}>
       <ListGroup>
-        <ListRow label={t("screens:settings.account.email")} value={session?.user.email ?? ""} onPress={() => router.push("/settings/email")} accessibilityHint={t("screens:settings.account.changeYourEmail")} />
+        <ListRow label={t("screens:settings.account.email")} value={session?.user.email ?? ""} detail={isPrivateRelayEmail(session?.user.email) ? t("screens:settings.account.hiddenByApple") : undefined} onPress={() => router.push("/settings/email")} accessibilityHint={t("screens:settings.account.changeYourEmail")} />
         <ListRow label={has("email") ? t("screens:settings.account.changePassword") : t("screens:settings.account.setAPassword")} onPress={() => router.push("/settings/password")} />
       </ListGroup>
 
       <ListGroup title={t("screens:settings.account.signInWith")}>
         <ListRow label={t("screens:settings.account.emailAndPassword")} value={has("email") ? t("screens:settings.account.on") : t("screens:settings.account.off")} />
         {googleAvailable || has("google") ? <ListRow label={t("screens:settings.account.google")} value={has("google") ? t("screens:settings.account.linked") : t("screens:settings.account.notLinked")} onPress={() => provider("google")} accessibilityHint={has("google") ? t("screens:settings.account.unlinksGoogle") : t("screens:settings.account.howToLinkGoogle")} /> : null}
-        {appleAvailable || has("apple") ? <ListRow label={t("screens:settings.account.apple")} value={has("apple") ? t("screens:settings.account.linked") : t("screens:settings.account.notLinked")} onPress={() => provider("apple")} /> : null}
+        {appleAvailable || has("apple") ? <ListRow label={t("screens:settings.account.apple")} value={has("apple") ? t("screens:settings.account.linked") : t("screens:settings.account.notLinked")} onPress={() => provider("apple")} accessibilityHint={has("apple") ? t("screens:settings.account.unlinksApple") : t("screens:settings.account.howToLinkApple")} /> : null}
       </ListGroup>
 
       <ListGroup title={t("screens:settings.account.yourData")}>

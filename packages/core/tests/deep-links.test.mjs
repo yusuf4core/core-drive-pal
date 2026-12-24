@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { deepLinkRoute, isHomeLink, parseDeepLink, postLink, safeDecode } from "../src/deep-links.ts";
+import { COLLECTIONS } from "../src/collections.ts";
+import { COLLECTION_ID_MAX, deepLinkBase, deepLinkRoute, isHomeLink, parseDeepLink, postLink, safeDecode } from "../src/deep-links.ts";
 import { parseGroupCode } from "../src/groups.ts";
 import { parseFriendCode } from "../src/squad.ts";
 
@@ -79,6 +80,9 @@ describe("deep links", () => {
       "/invite/%zz",
       "/post/%",
       "/squad/post/%zz",
+      "fourcore://collections/%E0%A4%A",
+      "https://app.4corefuel.com/collections/%E0%A4%A",
+      "/collections/%E0%A4%A",
       `/group/${"%".repeat(5000)}`,
       `/invite/${"A".repeat(1_000_000)}`,
       `fourcore://${"/".repeat(100_000)}group/ABCD2345`,
@@ -91,7 +95,7 @@ describe("deep links", () => {
       "//group//",
     ];
     for (const raw of bad) expect(() => parseDeepLink(raw)).not.toThrow();
-    for (const raw of bad.slice(0, 14)) expect(parseDeepLink(raw)).toBeNull();
+    for (const raw of bad.slice(0, 17)) expect(parseDeepLink(raw)).toBeNull();
     expect(() => mainParse("fourcore://group/%E0%A4%A")).toThrow(URIError);
     for (const notText of [undefined, null, 42, {}, [], Symbol("x"), () => "/group/ABCD2345", { toString: () => { throw new Error("x"); } }]) {
       expect(parseDeepLink(notText)).toBeNull();
@@ -147,6 +151,58 @@ describe("a link to the app's start", () => {
     for (const raw of ["fourcore:///logger", "fourcore://group/abcd-2345", "/run", "https://example.com/", "spotify://", "", null, undefined, 42, {}]) expect(isHomeLink(raw)).toBe(false);
   });
 });
+
+describe("collection links", () => {
+  test("a collection link is read, and opens over Today so closing it leaves Today", () => {
+    for (const raw of ["fourcore://collections/before-training", "/collections/before-training", "fourcore://collections/Before-Training?x=1"]) {
+      expect(parseDeepLink(raw)).toEqual({ kind: "collection", id: "before-training" });
+    }
+    const link = { kind: "collection", id: "home-dumbbells" };
+    expect(deepLinkRoute(link)).toEqual({ pathname: "/collections/[id]", params: { id: "home-dumbbells" } });
+    expect(deepLinkBase(link)).toBe("/");
+    // The others still open over Squad.
+    expect(deepLinkBase({ kind: "post", id: "x" })).toBe("/squad");
+    expect(deepLinkBase({ kind: "group", code: "ABCD2345" })).toBe("/squad");
+  });
+
+  test("anything else under collections is left to the router", () => {
+    for (const raw of ["fourcore://collections", "/collections/a/b", "/collections/..", "/collections/has space"]) expect(parseDeepLink(raw)).toBe(null);
+  });
+
+  test("a good collection link reads exactly as before the parser stopped throwing", () => {
+    const hosts = ["https://app.4corefuel.com", "HTTPS://APP.4COREFUEL.COM", "fourcore:/", "FOURCORE:/", ""];
+    const paths = [...COLLECTIONS.map((c) => `/collections/${c.id}`), "/collections/Before-Training", "/collections/before%2Dtraining", "/collections/-x", "/collections/a--b", "/collections/a%2Fb"];
+    for (const host of hosts) {
+      for (const path of paths) {
+        for (const tail of ["", "?ref=share", "#top", "/"]) {
+          const raw = `${host}${path}${tail}`;
+          expect(parseDeepLink(raw)).toEqual(beforeParseCollection(raw));
+        }
+      }
+    }
+    for (const c of COLLECTIONS) expect(parseDeepLink(`fourcore://collections/${c.id}`)).toEqual({ kind: "collection", id: c.id });
+  });
+
+  test("a collection id is a short slug: every real one fits, a longer one is not ours", () => {
+    const longest = Math.max(...COLLECTIONS.map((c) => c.id.length));
+    expect(longest).toBeLessThanOrEqual(COLLECTION_ID_MAX);
+    expect(COLLECTION_ID_MAX).toBeLessThanOrEqual(64);
+    const atLimit = "a".repeat(COLLECTION_ID_MAX);
+    expect(parseDeepLink(`/collections/${atLimit}`)).toEqual({ kind: "collection", id: atLimit });
+    expect(parseDeepLink(`/collections/${atLimit}a`)).toBeNull();
+    expect(parseDeepLink(`/collections/${"ab-".repeat(2000)}ab`)).toBeNull();
+    expect(parseDeepLink(`/collections/${"a".repeat(5000)}`)).toBeNull();
+  });
+});
+
+// This branch's collection reading before the parser stopped throwing, kept to prove good links read as they did.
+function beforeParseCollection(raw) {
+  const path = raw.trim().replace(/^https?:\/\/app\.4corefuel\.com/i, "").replace(/^fourcore:\/\//i, "/").replace(/[?#].*$/, "").replace(/\/+/g, "/");
+  const parts = path.split("/").filter(Boolean);
+  if (parts.length !== 2 || parts[0] !== "collections") return null;
+  const slug = decodeURIComponent(parts[1]).toLowerCase();
+  return /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) ? { kind: "collection", id: slug } : null;
+}
 
 // main's parser before this change, kept here to prove that good links read exactly as they did.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

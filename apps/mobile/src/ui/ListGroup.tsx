@@ -45,9 +45,11 @@ type RowProps = {
   accessibilityHint?: string;
   /** Shown but not usable for now (for example while something runs): VoiceOver says “dimmed”. */
   disabled?: boolean;
+  /** Something on this row went wrong (for example its save failed): shown in place of the detail, in the danger tone. */
+  error?: string;
 };
 
-export function ListRow({ label, detail, detailWhole = false, value, icon, onPress: press, destructive = false, selected, toggle, accessibilityLabel, accessibilityHint, disabled = false }: RowProps) {
+export function ListRow({ label, detail, detailWhole = false, value, icon, onPress: press, destructive = false, selected, toggle, accessibilityLabel, accessibilityHint, disabled = false, error }: RowProps) {
   const choice = selected !== undefined;
   const c = useColours();
   // At large text the value goes under the label, so neither is cut short.
@@ -60,7 +62,7 @@ export function ListRow({ label, detail, detailWhole = false, value, icon, onPre
       disabled={disabled}
       accessible
       // The detail often says what a setting means, so it is part of the label: hints come after a pause, or not at all.
-      accessibilityLabel={accessibilityLabel ?? [label, value, detail].filter(Boolean).join(", ")}
+      accessibilityLabel={accessibilityLabel ?? [label, value, error ?? detail].filter(Boolean).join(", ")}
       accessibilityHint={accessibilityHint}
       // A choice is selected or not (ui/roles.ts).
       {...(choice && !toggle ? radioRole(selected === true, { disabled }) : {
@@ -77,7 +79,7 @@ export function ListRow({ label, detail, detailWhole = false, value, icon, onPre
       {icon}
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text variant="bodyStrong" tone={destructive ? "danger" : "default"} numberOfLines={stacked ? undefined : 2}>{label}</Text>
-        {detail ? <Text variant="caption" tone="muted" numberOfLines={stacked || detailWhole ? undefined : 2}>{detail}</Text> : null}
+        {error ? <Text variant="caption" tone="danger">{error}</Text> : detail ? <Text variant="caption" tone="muted" numberOfLines={stacked || detailWhole ? undefined : 2}>{detail}</Text> : null}
         {value && stacked ? <Text variant="body" tone="muted">{value}</Text> : null}
       </View>
       {/* Long languages: the label and value wrap to two lines rather than cutting each other short. */}

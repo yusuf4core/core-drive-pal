@@ -10,6 +10,7 @@ export const ALLOWED_FILES: Record<string, string> = {
   "packages/core/src/music-playlists.ts": "Names of real playlists on Spotify and Apple Music, which stay as their owners named them.",
   "packages/api/src/database.types.ts": "Generated from the database: enum values are codes.",
   "packages/core/src/coach-prompt.ts": "Instructions to the AI model, never shown to members.",
+  "packages/core/src/crash-report.ts": "Breadcrumb lines in crash reports, read by the team in Sentry, never shown to members.",
   "packages/api/src/email-templates.ts": "Font stacks in the email’s CSS. The words are in emails.json.",
   "apps/mobile/src/components/music/AppIcon.tsx": "SVG paths.",
 };

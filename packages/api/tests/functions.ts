@@ -123,6 +123,15 @@ async function main() {
   check("delete-account: finishes a half-done deletion (auth user gone, file left)", finish.data?.deleted === true && finish.data?.filesDeleted === 1 && (cFiles ?? []).length === 0, finish.data ?? finish.error?.message);
   const forged = await createClient(url, publishable, { global: { headers: { Authorization: "Bearer not.a.token" }, fetch: functionsFetch } }).functions.invoke("delete-account", { body: {} });
   check("delete-account: refuses a token Auth does not accept", forged.error !== null && forged.data?.deleted !== true);
+  // A well-formed token naming B, not signed by Auth: the function must take the caller only from Auth's check, never
+  // from the token's own claims. B and B's rows stay.
+  const part = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
+  const forgedB = [part({ alg: "HS256", typ: "JWT" }), part({ sub: b.id, role: "authenticated", aud: "authenticated", iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 3600, app_metadata: { provider: "email" } }), part({ sig: "forged" })].join(".");
+  const forgedForB = await createClient(url, publishable, { global: { headers: { Authorization: `Bearer ${forgedB}` }, fetch: functionsFetch } }).functions.invoke("delete-account", { body: {} });
+  check("delete-account: refuses an unsigned token naming another member", forgedForB.error !== null && forgedForB.data?.deleted !== true, forgedForB.data);
+  const { data: bStill } = await admin.auth.admin.getUserById(b.id);
+  const { count: bRows } = await admin.from("food_logs").select("*", { count: "exact", head: true }).eq("user_id", b.id);
+  check("delete-account: the member it names is untouched", Boolean(bStill.user) && bRows === 1, { exists: Boolean(bStill.user), rows: bRows });
 
   // bug-report: B's own report is sent once (test accounts are logged, not emailed), and nobody else's.
   const report = await b.client.from("bug_reports").insert({ kind: "bug", body: "Functions test report", screen: "/settings/help" }).select("id").single();

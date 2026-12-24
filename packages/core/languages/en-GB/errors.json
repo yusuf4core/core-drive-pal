@@ -45,7 +45,8 @@
     "couldnTSignInWith": "Couldn’t sign in with {{name}}. Try again, or use your email.",
     "couldnTFinishYourAccount": "Couldn’t finish your account. Try again.",
     "yourAccountIsNewToGoogle": "Your Google account is new to 4Core. Answer a few questions to finish.",
-    "yourAccountIsNewToApple": "Your Apple account is new to 4Core. Answer a few questions to finish."
+    "yourAccountIsNewToApple": "Your Apple Account is new to 4Core. Answer a few questions to finish.",
+    "needsPlayServices": "Google sign-in needs Google Play services on this phone. Use your email instead."
   },
   "data": {
     "fuel": {

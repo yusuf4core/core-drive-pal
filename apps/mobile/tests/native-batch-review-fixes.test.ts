@@ -26,7 +26,7 @@ describe("the Android widget after a light or dark switch", () => {
 
 describe("a widget tap while another screen is open", () => {
   it("goes back to the Today tab, closing what is above it, instead of adding a second Today", () => {
-    expect(src("app/+native-intent.tsx")).toContain('if (!initial) return isHomeLink(path) && goHomeFromLink() ? "" : path;');
+    expect(src("app/+native-intent.tsx")).toContain('if (!initial) return isHomeLink(path) && goHomeFromLink() ? null : path;');
     const home = src("lib/home-link.ts");
     expect(home).toContain("if (!router.canDismiss()) return false;");
     expect(home).toContain('router.dismissTo("/");');
@@ -34,7 +34,7 @@ describe("a widget tap while another screen is open", () => {
 
   it("never throws, whatever the router does", () => {
     expect(() => redirectSystemPath({ path: "fourcore:///", initial: false })).not.toThrow();
-    expect(["", "fourcore:///"]).toContain(redirectSystemPath({ path: "fourcore:///", initial: false }));
+    expect([null, "fourcore:///"]).toContain(redirectSystemPath({ path: "fourcore:///", initial: false }));
     expect(redirectSystemPath({ path: "fourcore:///logger", initial: false })).toBe("fourcore:///logger");
   });
 });

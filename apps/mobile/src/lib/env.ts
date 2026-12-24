@@ -17,6 +17,8 @@ export const services = {
   /** Google sign-in: the Web client ID (the ID token's audience on Android) and the iOS client ID. Both public. */
   googleWebClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? "",
   googleIosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? "",
+  /** Sign in with Apple on Android: the Services ID Apple's sign-in page is opened for. Public. iPhone needs none. */
+  appleServicesId: process.env.EXPO_PUBLIC_APPLE_SERVICES_ID ?? "",
   /** Android maps need a Google Maps API key, set at build time (app.config.ts). Without one, routes are drawn as an outline. */
   androidMapsKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY ?? "",
   /** A pretend music player for the simulator: "1" or "no-device" (src/lib/music/fake.ts). Never in a release build. */

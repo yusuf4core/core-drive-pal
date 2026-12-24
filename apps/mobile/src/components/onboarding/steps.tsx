@@ -613,8 +613,8 @@ export function SaveStep({ a, age, update, busy, serverError, onSubmit, onSocial
           <CheckRow label={tx("screens:onboarding.steps.iAgree4coreUsesMy")} checked={a.healthConsent} onChange={(v) => update({ healthConsent: v })} />
           {showMarketingConsent(age) ? <CheckRow label={tx("screens:onboarding.steps.sendMeOffersAndNews")} checked={a.marketingConsent} onChange={(v) => update({ marketingConsent: v })} muted /> : null}
         </View>
-        {/* Google first: it needs no typing. */}
-        <SocialSignIn onPress={onSocial} disabled={disabled} divider="after" />
+        {/* Sign-in buttons before the form: they need no typing. Apple first on iPhone, Google first elsewhere. */}
+        <SocialSignIn onPress={onSocial} disabled={disabled} disabledHint={tx("screens:onboarding.steps.tickTheFirstBoxTo")} divider="after" />
         <View style={{ gap: space.md }}>
           <TextField label={tx("screens:onboarding.steps.firstName")} value={firstName} onChangeText={setFirstName} error={errors.firstName} attempt={attempt} quiet={first !== 0} autoCapitalize="words" autoCorrect={false} autoComplete="given-name" textContentType="givenName" {...field(0)} />
           <TextField label={tx("screens:onboarding.steps.email")} value={email} onChangeText={setEmail} error={errors.email} attempt={attempt} quiet={first !== 1} autoCapitalize="none" autoCorrect={false} autoComplete="email" keyboardType="email-address" textContentType="emailAddress" {...field(1)} />
@@ -653,6 +653,8 @@ export function FinishProfileStep({ a, age, update, busy, serverError, onFinish,
         {disabled ? <Text variant="caption" tone="muted" align="center">{tx("screens:onboarding.steps.tickTheFirstBoxTo")}</Text> : null}
         <LinkButton label={tx("screens:onboarding.steps.privacyAndTerms")} onPress={() => setPrivacyOpen(true)} />
         <LinkButton label={tx("screens:onboarding.steps.cancelAndDeleteThisAccount")} onPress={onCancel} />
+        {/* A Hide My Email address, or a second email, makes a new account: say how to reach the one they have. */}
+        <Text variant="caption" tone="muted" align="center">{tx("screens:onboarding.steps.alreadyHaveAnAccount")}</Text>
       </>
     )}>
       <>

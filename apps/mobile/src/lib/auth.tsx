@@ -9,6 +9,7 @@ import { crumb } from "@/lib/breadcrumbs";
 import { clearExportFiles } from "@/lib/export-files";
 import { secureStorage } from "@/lib/secure-storage";
 import { clearOnSignOut, forgetOldSpotify } from "@/lib/signed-out-steps";
+import { resetSquadSections } from "@/lib/squad-section";
 
 type AuthState = {
   session: Session | null;
@@ -74,6 +75,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           clearDelivered: () => Notifications.dismissAllNotificationsAsync(),
         });
       } else if (session) showSessionsOnSignIn();
+      // And no Squad section asked for by the last member (lib/squad-section.ts).
+      if (event === "SIGNED_OUT") resetSquadSections();
       if (holds > 0) return;
       if (event === "SIGNED_OUT") void clearQueryCache();
       setState((s) => ({
