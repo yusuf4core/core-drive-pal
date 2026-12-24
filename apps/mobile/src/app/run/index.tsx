@@ -4,7 +4,7 @@ import { sessionTypeFor } from "@4core/core/music";
 import { cuesForKind } from "@4core/core/run-cues";
 import { runFigureSizes, runFiguresRoom, runGiveWay, runNotesHeight, runStatusLine, RUN_FIXED, RUN_START, RUN_NOTE, RUN_PANEL_GAP, spokenRunDistance, spokenRunPace, spokenRunTime, type RunGiveWay } from "@4core/core/run-figures";
 import { formatDuration } from "@4core/core/tracking";
-import { entryCredit, performanceLine } from "@4core/core/workout-credit";
+import { entryCredit, finishSaveState, performanceLine } from "@4core/core/workout-credit";
 import { randomUUID } from "expo-crypto";
 import * as Linking from "expo-linking";
 import { router, Stack, useLocalSearchParams } from "expo-router";
@@ -399,7 +399,8 @@ function Summary({ f }: { f: RunFinished }) {
   const unit = units.distance;
   const stats = runStats(cardio, unit);
   const credit = entryCredit(entry);
-  const line = performanceLine(credit);
+  const saveState = finishSaveState(f);
+  const line = performanceLine(credit, saveState);
   const xp = useCountUp(f.xpEarned);
   useSummaryPlays(f.xpEarned !== null);
   const splits = splitRows(cardio);
@@ -411,7 +412,8 @@ function Summary({ f }: { f: RunFinished }) {
   const stat = (label: string, value: string, accent = false) => (
     <View style={{ flexGrow: 1, flexBasis: "40%", backgroundColor: DARK.surface, borderRadius: radius.inner, padding: space.md, gap: 2 }}>
       <Text variant="caption" style={{ color: DARK.muted }}>{label}</Text>
-      <Text variant="title" style={{ color: accent ? DARK.accent : DARK.text }}>{value}</Text>
+      {/* One line that shrinks to fit, so a tile keeps its height as “Saving…” becomes “+60 XP”, at every text size. */}
+      <Text variant="title" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: accent ? DARK.accent : DARK.text }}>{value}</Text>
     </View>
   );
   return (
@@ -430,7 +432,7 @@ function Summary({ f }: { f: RunFinished }) {
         {stat(tx("screens:run.index.time"), formatDuration(cardio.durationSec))}
         {stat(tx("screens:run.index.averagePace"), stats.pace)}
         {f.elevation ? stat(tx("screens:run.index.climb"), tx("screens:run.index.climbValue", { metres: f.elevation.gainM })) : null}
-        {stat(tx("screens:run.index.xpEarned"), f.notSaved ? tx("screens:run.index.notSaved") : xp === null ? tx("screens:run.index.syncing") : tx("screens:run.index.xp", { xp }), true)}
+        {stat(tx("screens:run.index.xpEarned"), saveState === "notSaved" ? tx("screens:run.index.notSaved") : saveState === "saving" ? tx("screens:run.index.saving") : xp === null ? tx("screens:run.index.syncing") : tx("screens:run.index.xp", { xp }), true)}
       </View>
       {entry.prs.length > 0 ? (
         <View style={{ backgroundColor: immersive.accentGround, borderRadius: radius.card, padding: space.lg, gap: space.xs }}>

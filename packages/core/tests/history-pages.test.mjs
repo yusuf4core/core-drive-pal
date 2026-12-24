@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { historyQueryKey, isHistoryQueryKey, canLoadMoreHistory, firstPageOnly, HISTORY_FIRST_PAGE, HISTORY_PAGE, historyFirstRead, historyFooter, historyKnown, singleFlight, historyPageSize, historyTotal, loadedWorkouts, mergeFreshIntoPages, nearEndAsk, nearListEnd, compareWorkouts, savedWithFirstPageOnly, showNoWorkouts, upsertIntoPages, withUnsaved } from "../src/history-pages.ts";
+import { historyQueryKey, isHistoryQueryKey, canLoadMoreHistory, firstPageOnly, HISTORY_FIRST_PAGE, HISTORY_PAGE, historyFirstRead, historyFooter, historyKnown, singleFlight, historyPageSize, historyTotal, loadedWorkouts, mergeFreshIntoPages, nearEndAsk, nearListEnd, compareWorkouts, savedWithFirstPageOnly, showNoWorkouts, upsertIntoPages, withHeldInPage, withUnsaved } from "../src/history-pages.ts";
 
 const w = (id, date = "2026-12-01") => ({ id, date, week: 1, programmeId: "p", dayId: "d", title: "Upper", durationMin: 40, volumeKg: 0, prs: [], exercises: [] });
 const ids = (list) => list.map((x) => x.id);
@@ -298,5 +298,30 @@ describe("history pages", () => {
       expect(historyFirstRead({ count: 200, known: true, isFetching: false, isError: false })).toBe("list");
       expect(historyFirstRead({ count: 200, known: true, isFetching: true, isError: false })).toBe("list");
     });
+  });
+});
+
+describe("held workouts in a read of the most recent", () => {
+  const fresh = () => ({ workouts: [w("tue", "2026-12-22"), w("mon", "2026-12-21")], total: 2, next: null });
+  test("a held workout the server does not list yet goes in by date, counted once", () => {
+    const page = withHeldInPage(fresh(), [w("thu", "2026-12-24")]);
+    expect(ids(page.workouts)).toEqual(["thu", "tue", "mon"]);
+    expect(page.total).toBe(3);
+  });
+  test("once the server lists it, the phone's copy replaces the row: never twice", () => {
+    const listed = { workouts: [w("thu", "2026-12-24"), ...fresh().workouts], total: 3, next: null };
+    const held = { ...w("thu", "2026-12-24"), title: "phone" };
+    const page = withHeldInPage(listed, [held]);
+    expect(ids(page.workouts)).toEqual(["thu", "tue", "mon"]);
+    expect(page.workouts[0].title).toBe("phone");
+    expect(page.total).toBe(3);
+  });
+  test("nothing held: the read as it came", () => {
+    const f = fresh();
+    expect(withHeldInPage(f, [])).toBe(f);
+  });
+  test("a held workout older than a page with more after it waits for its own page", () => {
+    const first = { workouts: [w("tue", "2026-12-22")], total: 5, next: { id: "tue" } };
+    expect(ids(withHeldInPage(first, [w("old", "2026-11-01")]).workouts)).toEqual(["tue"]);
   });
 });
