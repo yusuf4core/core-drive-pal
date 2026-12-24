@@ -1,13 +1,14 @@
 // 4Core Plus on the phone: where the member stands, the store's offer and the sync that logs the store in and out.
 // Everything here does nothing while FEATURES.plus is off. Rules and words: packages/core/src/plus.ts.
 import { getPlusRow } from "@4core/api";
-import type { Answer, StoreReply } from "@4core/core/plus-offers";
+import { plusKnown, type Answer, type StoreReply } from "@4core/core/plus-offers";
 import { isAdultOn, plusEndedOn, plusPeriodOf, plusPrice, type PlusPeriod, type PlusStanding, type Store } from "@4core/core/plus";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useProfile } from "@/data/queries";
 import { useAuth } from "@/lib/auth";
 import { FEATURES } from "@/lib/features";
+import { coachStatusKey, usePlusChange } from "@/lib/plus-change";
 import { plusOffer, purchasesAvailable, startPurchases, stopPurchases, storePlus, thisStore } from "@/lib/purchases";
 import { db } from "@/lib/supabase";
 
@@ -67,26 +68,37 @@ export function usePlusStanding(): { standing: PlusStanding | null; known: PlusA
   const qc = useQueryClient();
   // The store's reply: answered (with Plus or none) or unreachable; nothing yet while it is asked.
   const known: PlusAnswers = { row: row.status, store: store.status, storeReply: store.data ? store.data.reply : null };
+  const coachStatus = coachStatusKey(uid ?? "-");
   const refresh = async () => {
     await Promise.all([qc.invalidateQueries({ queryKey: plusKeys.row(uid ?? "-") }), qc.invalidateQueries({ queryKey: plusKeys.store(uid ?? "-") })]);
+    // After a purchase or restore the coach's daily limit is asked again too (40 with Plus, 10 without).
+    await qc.invalidateQueries({ queryKey: coachStatus });
   };
-  if (!FEATURES.plus || adult === null) return { known, standing: null, refresh };
-  if (!adult) return { known, standing: { kind: "youth" }, refresh };
-  // The store knows renewal and billing; the server row (written by the webhook) covers a purchase on another phone.
-  const s = store.data?.reply === "answered" ? store.data.plus : null;
-  if (s?.active) return { known, standing: { kind: "plus", period: s.period, periodEnd: s.periodEnd, willRenew: s.willRenew, billingIssue: s.billingIssue, store: s.store, price: s.store === thisStore ? priceOf(s.period) : null }, refresh };
-  const r = row.data;
-  if (r?.active && (!r.periodEnd || Date.parse(r.periodEnd) > Date.now())) {
-    const from: Store = r.store === "app_store" ? "app_store" : r.store === "play_store" ? "play" : thisStore;
-    const period = plusPeriodOf(r.product);
-    // Whether it renews comes from the webhook's events (will_renew), so a plan cancelled on the other store says it ends.
-    return { known, standing: { kind: "plus", period, periodEnd: r.periodEnd, willRenew: r.willRenew, billingIssue: false, store: from, price: from === thisStore ? priceOf(period) : null }, refresh };
+  const standing = standingOf();
+  // Plus started or ended on this phone (bought, restored, or expired while the app was open): the coach's limit is
+  // asked again. Only answers both the row and the store gave count (plusKnown in core).
+  usePlusChange(on ? plusKnown({ ...known, kind: standing?.kind ?? null }) : null, () => void qc.invalidateQueries({ queryKey: coachStatus }));
+  return { known, standing, refresh };
+
+  function standingOf(): PlusStanding | null {
+    if (!FEATURES.plus || adult === null) return null;
+    if (!adult) return { kind: "youth" };
+    // The store knows renewal and billing; the server row (written by the webhook) covers a purchase on another phone.
+    const s = store.data?.reply === "answered" ? store.data.plus : null;
+    if (s?.active) return { kind: "plus", period: s.period, periodEnd: s.periodEnd, willRenew: s.willRenew, billingIssue: s.billingIssue, store: s.store, price: s.store === thisStore ? priceOf(s.period) : null };
+    const r = row.data;
+    if (r?.active && (!r.periodEnd || Date.parse(r.periodEnd) > Date.now())) {
+      const from: Store = r.store === "app_store" ? "app_store" : r.store === "play_store" ? "play" : thisStore;
+      const period = plusPeriodOf(r.product);
+      // Whether it renews comes from the webhook's events (will_renew), so a plan cancelled on the other store says it ends.
+      return { kind: "plus", period, periodEnd: r.periodEnd, willRenew: r.willRenew, billingIssue: false, store: from, price: from === thisStore ? priceOf(period) : null };
+    }
+    if (!purchasesAvailable()) return { kind: "unavailable" };
+    // A former member: when it ended comes only from the row (plusEndedOn); without one, plain free.
+    const endedOn = plusEndedOn(r ?? null, Date.now());
+    if (endedOn) return { kind: "ended", endedOn };
+    return { kind: "free" };
   }
-  if (!purchasesAvailable()) return { known, standing: { kind: "unavailable" }, refresh };
-  // A former member: when it ended comes only from the row (plusEndedOn); without one, plain free.
-  const endedOn = plusEndedOn(r ?? null, Date.now());
-  if (endedOn) return { known, standing: { kind: "ended", endedOn }, refresh };
-  return { known, standing: { kind: "free" }, refresh };
 }
 
 /** The store's offer for the paywall (prices in the member's own currency). */
