@@ -40,7 +40,7 @@ describe("no two sentences run together where JSX joins pieces", () => {
 describe("the fastest split", () => {
   test("its gap is the layout's, and it is read as one", () => {
     const src = read("app/run/index.tsx");
-    expect(src).toContain('<View accessible accessibilityLabel={tx("screens:run.index.timeFastest", { time: s.time })} style={{ flexDirection: "row", gap: space.sm }}>');
+    expect(src).toContain('<View accessible accessibilityLabel={tx("screens:run.index.timeFastest", { time: s.time })} style={{ flexDirection: "row", gap: textGap(space.sm, fontScale) }}>');
     expect(src).toContain('{tx("screens:run.index.fastest")}');
   });
 });
