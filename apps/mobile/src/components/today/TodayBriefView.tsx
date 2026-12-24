@@ -6,6 +6,7 @@
 import { t } from "@/lib/i18n";
 import { locale } from "@4core/core/i18n";
 import { DEFAULT_LOG_BUTTON_SIDE, logButtonRowInset, tileColumns, type LogButtonSide } from "@4core/core/display";
+import { spokenLine } from "@4core/core/spoken-text";
 import { CORES_HINT, type BriefAction, type BriefItem, type TodayBrief } from "@4core/core/today-brief";
 import { CalendarDays, MessageCircleQuestionMark } from "lucide-react-native";
 import { createContext, useContext, type ReactNode } from "react";
@@ -112,7 +113,7 @@ export function BriefCard({ brief, onAction, onAskCoach }: { brief: TodayBrief; 
   const primaryIndex = brief.items.findIndex((x) => x.action !== null);
   return (
     <Card style={{ borderRadius: radius.hero, gap: space.lg }}>
-      <View style={{ gap: space.xs }} accessible accessibilityRole="header" accessibilityLabel={`${brief.heading}. ${brief.line}`}>
+      <View style={{ gap: space.xs }} accessible accessibilityRole="header" accessibilityLabel={spokenLine(brief.heading, brief.line)}>
         <Text variant="label" tone="muted">{t("todayBrief:screen.planLabel")}</Text>
         <Text variant="heading">{brief.heading}</Text>
         <Text tone="muted">{brief.line}</Text>
@@ -126,7 +127,7 @@ export function BriefCard({ brief, onAction, onAskCoach }: { brief: TodayBrief; 
       ) : null}
       {brief.suggestion ? (
         <View style={{ backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.lg, gap: space.sm }}>
-          <View accessible accessibilityLabel={`${t("todayBrief:screen.suggestionLabel")}. ${brief.suggestion.text}`}>
+          <View accessible accessibilityLabel={spokenLine(t("todayBrief:screen.suggestionLabel"), brief.suggestion.text)}>
             <Text variant="label" tone="muted">{t("todayBrief:screen.suggestionLabel")}</Text>
             <Text variant="bodyStrong">{brief.suggestion.text}</Text>
           </View>

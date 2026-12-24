@@ -10,7 +10,6 @@ import { nextUpSession } from "@4core/core/next-up";
 import { todayBrief, type BriefAction } from "@4core/core/today-brief";
 import { closesPerformance } from "@4core/core/workout-credit";
 import { router, useIsFocused } from "expo-router";
-import { useState } from "react";
 import { BodyCard, CheckInCard } from "@/components/today/BodyCards";
 import { GettingStartedCard } from "@/components/today/GettingStartedCard";
 import { GreetingTitle } from "@/components/today/GreetingTitle";
@@ -28,8 +27,9 @@ import { useLive } from "@/lib/live-workout";
 import { openConfirm } from "@/lib/log-draft";
 import { useDisplay } from "@/lib/display";
 import { useWeekSetting } from "@/lib/prefs";
+import { usePullRefresh } from "@/lib/pull-refresh";
 import { useFormat } from "@/lib/units";
-import { Screen, useToast, type CoreKey } from "@/ui";
+import { Screen, type CoreKey } from "@/ui";
 
 /** What each brief action does: the same screens Train, Fuel and + Log open. */
 export function useBriefActions() {
@@ -51,8 +51,6 @@ export function useBriefActions() {
 }
 
 export function TodayBriefScreen() {
-  const toast = useToast();
-  const [refreshing, setRefreshing] = useState(false);
   const focused = useIsFocused();
   const day = localDateKey();
   const profile = useProfile();
@@ -111,12 +109,11 @@ export function TodayBriefScreen() {
   const briefHasWater = !!brief?.items.some((i) => i.id === "water");
   const setupView = setup?.show ? (briefHasWater ? { ...setup, items: setup.items.filter((i) => i.id !== "water") } : setup) : null;
 
-  const refresh = async () => {
-    setRefreshing(true);
-    const results = await Promise.allSettled([today.refetch(), game.refetch(), plan.refetch(), workouts.refetch(), profile.refetch(), food.refetch(), water.refetch(), sleep.refetch(), setupState.refetch()]);
-    setRefreshing(false);
-    if (results.some((r) => r.status === "rejected" || ("isError" in r.value && r.value.isError))) toast(t("errors:tabs.today.couldNotRefreshCheckYour"), "error");
-  };
+  // Pull to refresh: the spinner, its time limit and the one message if it fails (lib/pull-refresh.ts), as on Today.
+  const { refreshing, refresh } = usePullRefresh(
+    () => [today.refetch(), game.refetch(), plan.refetch(), workouts.refetch(), profile.refetch(), food.refetch(), water.refetch(), sleep.refetch(), setupState.refetch()],
+    () => t("errors:tabs.today.couldNotRefreshCheckYour"),
+  );
 
   return (
     <Screen nativeHeader logButton refreshing={refreshing} onRefresh={refresh}>
