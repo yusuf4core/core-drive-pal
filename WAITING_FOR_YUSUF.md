@@ -6,7 +6,7 @@ keeps a list of its own; it points here. Entries below keep the date they were w
 the latest. Things already done have been taken out (the coach’s OpenAI key, Firebase and the FCM key, the Sentry
 token, the EAS project and its settings, the applied migrations).
 
-## Yusuf: 10 minutes (13:38 UTC, 24 December)
+## Yusuf: 10 minutes (14:20 UTC, 24 December)
 
 Things only you can do or decide that the agents stopped at today. Each is one step.
 
@@ -24,10 +24,38 @@ Things only you can do or decide that the agents stopped at today. Each is one s
    putting the test project’s URL and publishable key in `eas.json` for a `simulator` profile. Neither value is a
    secret (both are inside every build), but the repository is public, so it is your call.
 5. **#100, the legal pages:** say “hold” if you want a lawyer to read them before they go public (see the table).
+   One line to check either way: the privacy page says crash reports and usage analytics are kept “90 days,
+   under our settings with Sentry and PostHog”. Ops saw in Sentry that the time comes from the plan, not a
+   setting (as it read the page: the Developer plan, with a Business trial until 1 January 2027). PostHog was
+   not opened. Look up what each keeps (sentry.io and PostHog > Settings) and say what the line should read.
 6. **Whoop and Oura:** choose one of the four options (section 5).
 7. **Training-day macros:** say what the Plus version adds (section 5). They are already free.
+8. **Play Console needs a Google Payments merchant account** before any subscription can be made. Monetise with
+   Play > Subscriptions shows only “You need to set up a Google Payments merchant account to access this page”.
+   Start from that page’s own set-up link. It means terms and business and bank details: yours. After it, ops
+   makes `plus` with the two base plans, as you authorised on 24 December (section 4’s step A still reads as
+   yours; read its steps 1 to 5 as ops’s). The app is still a draft with no release on any track; whether Play also wants a first bundle before
+   products can be made could not be seen, because the page stays closed until the merchant account exists.
+9. **Google sign-in: the consent screen cannot simply be published**, as section 4 assumed. Google Cloud > Google
+   Auth Platform > Branding has no home page, privacy or terms link and no authorised domain (the pages exist once
+   #100 is merged). And the restricted Google Health scopes sit on the same consent screen, so publishing it
+   starts Google’s verification of those scopes. Choose: (a) go through verification now, or (b) move Google
+   Health to a Cloud project of its own, so sign-in is published alone. The lead recommends (b): sign-in asks only
+   for name and email, and should not wait on a health-data review. Until it is published, Google sign-in works
+   only for the test users listed on that screen.
+10. **The web client `4Core Web (Supabase)` has two secrets.** Delete the one Supabase does not use (Google Cloud >
+    Clients > `4Core Web (Supabase)`). Only you can tell which: it means comparing secret values (Supabase’s is under Authentication > Sign In /
+    Providers > Google). If unsure, leave both.
+11. **RevenueCat still needs Play’s service account file** (a secret file, so yours to upload; section 4, “4Core
+    Plus”). Until then RevenueCat shows “Could not check” beside the products. The file can go in now; the products only
+    check out once item 8 is done.
+12. **Play licence testers** (Play Console > Settings > Licence testing): add the Google accounts that will make
+    test purchases. Yours, because it names people’s accounts.
+13. **A stray function server on this Mac.** A local function server started by another session on 21 December
+    is still running and holds the local function ports. The builders now work round it with a port offset, so
+    nothing is blocked. Say if it may be stopped; nobody has touched it.
 
-## Your instructions of 24 December: where each stands (13:38 UTC)
+## Your instructions of 24 December: where each stands (14:20 UTC)
 
 Your three messages of 24 December are recorded word for word in the lead’s log. They change who merges: the lead
 now merges every reviewed PR in your order, each feature switched off by its flag, so where an entry below still
@@ -36,18 +64,20 @@ its heading, and is rewritten as things land.
 
 | Your instruction | Where it stands |
 |---|---|
-| **Ops agent** | Started about 13:20 UTC. The agent file names Opus 5.6, as you asked; it runs on Opus 5.5 because this session’s agent tool offers no 5.6. Its limits are in `.claude/agents/ops.md` on the lead’s branch, yours word for word. |
+| **Ops agent** | Two ran today, both on Opus 5.5 (the agent file names 5.6, as you asked; this session’s agent tool offers no 5.6), under your limits word for word (`.claude/agents/ops.md` on the lead’s branch). The first set up 4core-test from the command line (next row). The second went through Play Console, RevenueCat, Google Cloud and Sentry in Chrome in a tab of its own, and in that pass changed one thing only (the Sentry row). What it found that needs you is items 8 to 12 above. In a second pass it made the one thing it could finish: the Google client `4Core Android EAS` for the keystore EAS signs preview builds with (step A1 in section 4), read back on its page; nothing else in Google Cloud was touched. RevenueCat matches section 4 (the Play app, `plus:monthly`, `plus:annual`, the entitlement and the `default` offering). |
 | **Deploy the functions from main now** | **Done at 13:33 UTC from main `f237fc4`.** Ops checked first that no migration was waiting (the script’s dry run said the live database was up to date). The Supabase tool refused a production deploy from an agent without a confirmation flag, and ops stopped there; the lead ran it with the flag, taking your order as the confirmation. All 9 functions deployed; `coach`, `squad` and `game-sync` refuse an unsigned request with 401. No test was run against live. |
-| **4core-test** | Part set up by ops, from the command line only: `.env.test` written machine to machine and checked by hash (no value shared with the live file but the account token); all 62 migrations applied; all 9 functions deployed; push cron connected. **Not working yet:** the project was made with Supabase’s newer default privileges, so tables made by migrations have no grants and the suites fail at once (`test:rls` 0 checks ran; `test:functions` 15 of 34, the rest from the missing grants or missing secrets). [#188](https://github.com/yusuf4core/core-drive-pal/pull/188) is the guard that makes the hosted suites refuse the live project; its description, written first, leaves the grants as a decision. Since then the lead has told ops to fix them as code added to #188 (give the test project the same default privileges as live, proved by comparing the two), then seed made-up members and run every suite. The grants fix is pushed to #188 (`80b07fc`), not yet reviewed; seeding the members and running every suite are the lead’s account and not reported done. Auth config, function secrets, the region and the simulator environment are in “Yusuf: 10 minutes”. |
-| **One codebase, back end batch** (#102, #106, #107, #123, #95, #109, #100) | **#102 merged 13:35 UTC (main `889a5c9`) and #106 merged 13:37 UTC (main `9e3a8d1`).** #102’s join with main was confirmed by a code reviewer ([comment](https://github.com/yusuf4core/core-drive-pal/pull/102#issuecomment-8034549328)), and all nine of the batch’s migrations were read for any effect on existing member data: nine additive, none changes or removes a member’s row, and every new push switch is off for every existing member ([comment](https://github.com/yusuf4core/core-drive-pal/pull/102#issuecomment-8034610118)). #107 is next, then #123, #95, #109, #100. After each merge, main’s tree is checked to be exactly the tree CI passed on, and main’s own CI must be green before the next. Nothing from the batch is live yet: `db:push`, then `functions:deploy`, once, after the last merge. |
+| **4core-test** | **Working, by ops’s account, apart from what is yours above.** `.env.test` was written machine to machine and checked by hash. The privileges were the fault (the project was made with Supabase’s newer defaults, so tables made by migrations had no grants): ops gave the test project the same grants and default privileges as live and proved it by comparing the two at the same 62 migrations (1,975 privileges each, 96 default privileges each); live was only read. Then it brought 4core-test to main `641f9e3` (66 migrations, 9 functions), seeded made-up members, and ran the suites there. **These are ops’s own figures** ([its comment](https://github.com/yusuf4core/core-drive-pal/pull/188#issuecomment-8035062199)), not checked by anyone else: rls 574/574, functions 92 of 96, game-sync 15/15, onboarding 17, fuel 14, workouts 42, squad 137/137, push 28, delete-account 6/6. The 4 functions checks that fail only report a missing secret: three need the keys in item 3, and the fourth is Google Health’s, which section 1 leaves unset on purpose, so that one stays. Not run: `test:social-sign-in`. [#188](https://github.com/yusuf4core/core-drive-pal/pull/188) holds the runner and the guard that makes every hosted suite refuse the live project. **Its code review asked for changes** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/188#issuecomment-8035375570)): the grants command would strip access from tables that exist only on the test project, and the guard let a run through when the live settings file could not be found. Ops fixed both and the five smaller points ([comment](https://github.com/yusuf4core/core-drive-pal/pull/188#issuecomment-8035700433), head `67fa34a`), and the reviewer confirmed it at 14:16 UTC ([comment](https://github.com/yusuf4core/core-drive-pal/pull/188#issuecomment-8035836304)). It then conflicted with main (#95 added a test script) and is being joined again; it is not merged, and until it is, nobody but ops runs a hosted suite. Ops says today’s two runs of the grants command stripped nothing, because both projects were at the same 62 migrations when it ran; the reviewer found the code supports that, and could not check the runs themselves. |
+| **One codebase, back end batch** (#102, #106, #107, #123, #95, #109, #100) | **Five merged: #102 (13:35 UTC), #106 (13:37), #107 (13:39), #123 (13:56) and #95 (14:13, main `5655756`).** The joins of #102, #123 and #95 with main were made by a builder and checked against git’s own merge by the lead; #102’s and #95’s were also confirmed by a code reviewer ([#102](https://github.com/yusuf4core/core-drive-pal/pull/102#issuecomment-8034549328); [#95](https://github.com/yusuf4core/core-drive-pal/pull/95#issuecomment-8035606085), at `88484c1`). In #95 two waiting words lost their “…” because a rule on main forbids it. After the confirmation came only GitHub’s merge of main and one commit that swapped sample names in two test files for made-up ones (`19d8452`, which the lead read and CI passed); on the local stack rls 604/604, squad 137/137, share links 66, functions 161/161. Public share links stay off, in the app and on the server. All nine of the batch’s migrations were read for any effect on existing member data: nine additive, none changes or removes a member’s row, and every new push switch is off for every existing member ([comment](https://github.com/yusuf4core/core-drive-pal/pull/102#issuecomment-8034610118)). **#109 is being joined with main. #100 conflicted with main in the site’s build file (after #95) and has been joined** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/100#issuecomment-8035935452); #95 had moved the page layout to a file of its own, so the join carries #100’s layout changes across, one hand-written line among them); a code reviewer is confirming it. Then each merges. After each merge, main’s tree is checked to be exactly the tree CI passed on, and main’s own CI must be green before the next. **Nothing from the batch is live yet:** `db:push`, then `functions:deploy`, once, after the last merge, with the suites on 4core-test first. |
 | **#100, the legal pages** | Your list had this as “after a lawyer has read it”. Merging publishes the pages on app.4corefuel.com. It is last in the batch and goes in as you ordered unless you say hold. |
 | **Small PRs** (#122, #126, #134, #146, #158, #161, #172) | Six merge cleanly and have their reviews; #126 conflicts with main and needs a join first. They follow the back end batch. |
-| **Big proposals, flags off** (#119, #121, #125, #127, #128, #131, #140, #142) | Seven already have a flag, off. **#121 (onboarding in plain words) had none**: a builder is adding one, so that off leaves onboarding exactly as on main. |
+| **Big proposals, flags off** (#119, #121, #125, #127, #128, #131, #140, #142) | Seven already had a flag, off. **#121 (onboarding in plain words) now has one too**, `onboardingPlainWords`, off ([comment](https://github.com/yusuf4core/core-drive-pal/pull/121#issuecomment-8034784741)): with it off the onboarding screens file is main’s byte for byte and every one of main’s 364 onboarding strings is pinned by a test. The flag’s code review passed ([comment](https://github.com/yusuf4core/core-drive-pal/pull/121#issuecomment-8035752431): core compared with main over 20,000 answer sets, identical with the flag off); the two test gaps it named are closed (`c165a1e`), and an on-screen check that off looks like main is running. They merge after the small PRs. |
 | **#116, #84, #86, #113, #115, #118** | After the proposals, as you ordered: #116 with Apple off; the four native PRs brought up to date, one simulator build per platform, checked, then merged; #118 after the upgrade-prompt change is reviewed, flag off. |
-| **4Core Plus change** (your message of 12:52 UTC) | Being built on #118’s branch. Not reviewed yet. |
+| **4Core Plus change** (your message of 12:52 UTC) | **Built** on #118’s branch (`c2c123c`, CI green): the coach limit card for adults, the five places Plus is offered with the once-a-day and once-a-week rules in core with tests, three Plus marks to choose from (A, B, C, light and dark, in `docs/screenshots/plus-brand/` on the branch and in [DESIGN_PROPOSALS.md](https://github.com/yusuf4core/core-drive-pal/blob/main/docs/review/DESIGN_PROPOSALS.md)), the free-against-Plus paywall list with “Save £21.89 a year”, and tests that every entry point hides for under 18s. **The on-screen UX review asked for changes** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-8035471266)): at the largest text size the paywall’s two columns do not stack and the coach card crowds out the conversation; the recap mention is not yet soft; some names are mixed. It found “Not now” as easy as “See Plus”, no urgency, and nothing for under 18s, and recommends mark A. The code review is still running. Then fixes, a first-time-member test as an adult and as a 16 year old, and it merges switched off. The builder’s seven decisions for you are listed in the #118 section of DESIGN_PROPOSALS.md. |
 | **Two more Plus features** | See “Whoop and Oura” and “Training-day macros” in section 5: one needs your choice, the other your answer. |
-| **`docs/review/EXERCISES.md`** | Written: [#190](https://github.com/yusuf4core/core-drive-pal/pull/190), docs only, in docs review, not merged. 215 exercises: none can be called done (no qualified coach has confirmed any form), 72 for a coach to check, 138 blocked (137 with no stills yet), 5 not for launch; 52 rows carry an open question (the builder’s count, not yet checked by the reviewer). |
-| **`docs/review/DESIGN_PROPOSALS.md`** | Being written. Not pushed yet. |
+| **`docs/review/EXERCISES.md`** | **On main:** [EXERCISES.md](https://github.com/yusuf4core/core-drive-pal/blob/main/docs/review/EXERCISES.md) (#190, after a docs review). 215 exercises: none can be called done (no qualified coach has confirmed any form), 72 for a coach to check, 138 blocked (137 with no stills yet), 5 not for launch; the 52 rows with an open question come first. |
+| **`docs/review/DESIGN_PROPOSALS.md`** | **On main:** [DESIGN_PROPOSALS.md](https://github.com/yusuf4core/core-drive-pal/blob/main/docs/review/DESIGN_PROPOSALS.md) (#191, after a docs review). Onboarding first; before and after pictures, light then dark; a recommendation marked as the lead’s where the list had none; Approve / Change / Drop for you on each. |
+| **Sentry items** | **One setting changed for you:** “Prevent Storing of IP Addresses” is now on for the organisation (read back after a reload: on, and enforced on the app’s project). It applies to new events only. It was off at both levels, and #100’s privacy page does not list an IP address among what Sentry receives, so the page needed it on. The region is EU. Retention is in item 5 above. |
+| **Found on the way** | **An under-18 rule break on main, being fixed:** a 16 or 17 year old on a 5k, 10k or marathon plan who runs 40 km a week or more gets one combined run-and-strength session of 64 minutes, over the 60-minute limit. A code reviewer’s grid run found it (50 of 32,256 answer sets; the last paragraph of [its review](https://github.com/yusuf4core/core-drive-pal/pull/121#issuecomment-8035752431)). A builder is fixing it in core with tests. Plans already saved are not touched by the fix; whether to rebuild them will be put to you with the PR. |
 
 ## Newest Android preview build (23 December 2026)
 
@@ -75,17 +105,16 @@ then checked by a code reviewer, and the ones that needed it were looked at on t
 Two of those looks found something, and both are fixed.
 
 The last sentence of each of the rows for #134, #140, #142, #146, #158 and #161 was written at 13:30 UTC on
-24 December; the row for #118 at 13:38 UTC on 24 December; the row for #172 at 10:03 UTC, its head at 10:29 UTC, its look at 12:03 UTC and its last sentences at 13:30 UTC, on 24 December; the rest of the row for #161 at 04:19 UTC; the rest of the rows for #140 and #158 at 03:22 UTC and of #142 at 02:31 UTC on 24 December, and of #146 at
+24 December; the rows for #109, #118 and #121 at 14:20 UTC on 24 December (#95’s row is gone: it merged at 14:13 UTC); the row for #172 at 10:03 UTC, its head at 10:29 UTC, its look at 12:03 UTC and its last sentences at 13:30 UTC, on 24 December; the rest of the row for #161 at 04:19 UTC; the rest of the rows for #140 and #158 at 03:22 UTC and of #142 at 02:31 UTC on 24 December, and of #146 at
 20:42 UTC on 23 December; the others have not changed since 17:38 UTC on 23 December.
 
 | PR | Head now | Checks at or since the up-to-date round | Anything left |
 | --- | --- | --- | --- |
-| #95 Public share links | `6f172b7` | Code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/95#issuecomment-7990180042)) | Nothing |
-| #109 Route suggestions | `b4a7b7b` | Code PASS at `16690f8` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/109#issuecomment-7990246516)); on-screen look fine at `16690f8` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/109#issuecomment-7991268973)) | Nothing. `b4a7b7b` is a clean merge of main on top |
+| #109 Route suggestions | `b4a7b7b` | Code PASS at `16690f8` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/109#issuecomment-7990246516)); on-screen look fine at `16690f8` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/109#issuecomment-7991268973)) | `b4a7b7b` is a clean merge of an earlier main on top. **Now (24 December): it conflicts with main after #95 and is being joined** (the table at the top) |
 | #116 Sign-in | `303ca3f` | Code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/116#issuecomment-7990647713)); on-screen look fine, Apple flag off ([comment](https://github.com/yusuf4core/core-drive-pal/pull/116#issuecomment-7992016677)) | Nothing |
-| #118 4Core Plus | `ab516c6` was the last reviewed head; **the head is moving** (`a64e3e2` at 13:30 UTC) | Code PASS at `ab516c6` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-7990543335)) | **Being changed, do not merge yet.** Your change to 4Core Plus of 24 December (the coach limit card, where Plus is offered, the Plus mark, the paywall list, the under-18 tests) has been in building on this PR’s own branch since 12:54 UTC on 24 December (the lead’s report). The builder has merged main in and pushed Plus commits on top of `ab516c6`, so nothing after `ab516c6` is reviewed. It will get a code review, an on-screen UX review and a first-time-member test, and its entry and screenshots will be rewritten here when it is ready for you again |
+| #118 4Core Plus | `c2c123c` (your change of 24 December, built) | Code PASS at `ab516c6` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-7990543335)) is the last pass; at `c2c123c` the UX review asked for changes ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-8035471266)) and the code review is running | **Do not merge yet.** Fixes, then a first-time-member test; see the table at the top |
 | #119 Today as the coach’s daily brief | `d412cb2` | Code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/119#issuecomment-7990187055)); on-screen look fine ([comment](https://github.com/yusuf4core/core-drive-pal/pull/119#issuecomment-7991678992)) | Nothing |
-| #121 Onboarding in plain words | `0d694f6` | Code PASS at `8f7b88b` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/121#issuecomment-7990351953)); on-screen look fine at `8f7b88b` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/121#issuecomment-7991380012)) | Nothing. Since `8f7b88b` only screenshots changed (20 retaken or added) |
+| #121 Onboarding in plain words | `c165a1e` (the flag `onboardingPlainWords`, off, added on 24 December at `8a13a9a`; then main joined in and two tests added) | Code PASS at `8f7b88b` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/121#issuecomment-7990351953)); on-screen look fine at `8f7b88b` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/121#issuecomment-7991380012)); the flag’s code review PASS at `8a13a9a` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/121#issuecomment-8035752431)) | The two test gaps are closed (`c165a1e`); an on-screen check that off looks like main is running |
 | #122 Squad left scrolled | `5ab5c27` | Code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/122#issuecomment-7990641641)); on-screen look fine ([comment](https://github.com/yusuf4core/core-drive-pal/pull/122#issuecomment-7991609036)) | Your look on a phone |
 | #125 Fuel: a past day | `3892148` | Code PASS at `1e848aa` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7991903391)); UX PASS on screen at `11e6940` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7992999329)) | Nothing. See its entry: one wrong line was found and fixed |
 | #127 Cardio intervals timer | `cf195e4` | On-screen look fine ([comment](https://github.com/yusuf4core/core-drive-pal/pull/127#issuecomment-7991650085)) | Nothing |
@@ -104,9 +133,8 @@ The last sentence of each of the rows for #134, #140, #142, #146, #158 and #161 
 - **Clean merges with no reviewer:** #109 (`16690f8` to `b4a7b7b`) and #134 (`6904dd1` to `2261a6f`) are GitHub’s
   Update branch; each new head is exactly git’s own merge of the reviewed head and main (the lead compared the
   trees), and CI passed on each.
-- **Out of date on GitHub, harmlessly:** most of these are behind main only by updates to this file. Update branch
-  is safe on them. #100, #102, #106, #107, #123, #126 and #131 were not touched; a trial merge of each with main
-  passed the preview guard, and CI runs the full tests when you press Update branch.
+- **Out of date on GitHub (written 23 December):** most of these were behind main only by updates to this file.
+  **Now (24 December, 14:20 UTC):** #102, #106, #107, #123 and #95 are merged. After those merges #109, #126, #116 and every big proposal but #121 conflict with main (the proposals in the flags file and the language list); #100 and #121 have already been joined with main. Each is joined by a builder before it merges, as the table at the top says.
 - **Not this session’s:** #86, #113 and #115 conflict with main in this file; the session that owns them brings
   them up to date. Their owner steps are in their entries in section 3.
 
@@ -145,8 +173,9 @@ Further down, where an entry quotes an older head, its **Now** line gives the cu
 1. **Done, both.** The functions were deployed from main by the lead at 13:33 UTC on 24 December, on your order,
    so the fix that keeps Strava workouts from the coach and OpenAI (#90, #93) is live. You turned on PostHog’s
    “Discard client IP data” yourself.
-2. **The Supabase test project exists** (you made it). Ops is setting it up; what it needs from you is in “Yusuf:
-   10 minutes” at the top. Until it works, the hosted test suites are not run at all: never against live.
+2. **The Supabase test project is set up** (you made it; ops did the rest). What it still needs from you is in
+   “Yusuf: 10 minutes” at the top. Ops has run the hosted test suites there (the table at the top has its figures
+   and what did not run); nobody else runs one until #188 merges, and none ever runs against live.
 3. **The back end and site PRs are being merged for you in the order given** (section 2 and the table at the top),
    then one `db:push` and one `functions:deploy` from main. #102, which closes the date-of-birth hole in the
    database, is merged but not live until that push.
@@ -155,7 +184,8 @@ Further down, where an entry quotes an older head, its **Now** line gives the cu
 5. **The Apple developer account** (section 4). It unblocks Sign in with Apple, iPhone pushes, iPhone device and
    store builds, Apple Health and the App Store subscription products.
 6. **Play Console products and the service account for RevenueCat** (section 4). They unblock test purchases of
-   4Core Plus (#118).
+   4Core Plus (#118). The products need the merchant account first (“Yusuf: 10 minutes”, item 8); ops then makes
+   them.
 7. **Approve, change or drop the eight big design proposals** (section 6). Onboarding (#121) first: it is every
    member’s first two minutes. All are behind flags that are off, so none of them blocks a merge of anything else.
 8. **Privacy and under-18 decisions** (section 8), then **the solicitor’s pack** (section 9).
@@ -166,7 +196,7 @@ Further down, where an entry quotes an older head, its **Now** line gives the cu
 
 ## 1. Create the Supabase test project
 
-**Now (24 Dec 13:38 UTC): you have made it, and ops is setting it up.** Steps 1 and 2 below are done (step 2 by ops, from the Supabase command line, never shown). Step 3 as written is wrong: Expo’s Starter plan does not have custom environments (see “Yusuf: 10 minutes”). Step 4 is still yours. The project is in Ireland, not London. Where the set-up stands is in the table at the top of this list.
+**Now (24 Dec 14:20 UTC): you have made it, and ops has set it up and run the suites there (the table at the top has its figures and what did not run).** Steps 1 and 2 below are done (step 2 by ops, from the Supabase command line, never shown). Step 3 as written is wrong: Expo’s Starter plan does not have custom environments (see “Yusuf: 10 minutes”). Step 4 is still yours. The project is in Ireland, not London. Where the set-up stands is in the table at the top of this list.
 
 Cloud simulators (EAS Simulator) can’t reach the local Docker stack, and nobody may sign in to live Supabase from one.
 Until this project exists, cloud-simulator checks use sample data only: preview screens in development builds, with no
@@ -506,7 +536,8 @@ legally sufficient.
   200%% text, or at 1280; light and dark. Screenshots are on the PR’s branch (`docs/screenshots/site-legal/`).
 - **After merging:** nothing to run; Cloudflare Pages builds the site from main.
 - **Only you can confirm, and the pages state them:** the 90-day retention, EU regions and IP settings in Sentry
-  and PostHog; Supabase backups gone within 7 days; OpenAI’s agreement, no training and 30-day retention; that
+  and PostHog (24 December: Sentry’s IP setting is now on, and the retention line is item 5 of “Yusuf: 10
+  minutes”; see the Sentry row in the table at the top); Supabase backups gone within 7 days; OpenAI’s agreement, no training and 30-day retention; that
   the three moderation secrets are set on the live project; that the deployed functions match main and the #97
   consent wording has gone out over the air.
 - **Where the pages had to admit something, the code could change instead** (each a back end PR for you; section 9,
@@ -682,12 +713,15 @@ Built and waiting behind flags for it:
 
 ### Sign in with Apple and Google on Android: the exact steps (moved here from #116)
 
-Built and tested as far as possible without the Apple account. Nothing here was entered by an agent: every console,
-secret and setting below is yours. Sign in with Apple stays off until step C8.
+Built and tested as far as possible without the Apple account. Until 24 December nothing here was entered by an
+agent. Step A1 was then done by ops, on your instruction of that day; every other console, secret and setting below
+is yours. Sign in with Apple stays off until step C8.
 
 #### A. Google sign-in on Android (can be done now)
 
-1. **A Google Android client for the EAS keystore.** The `development` and `preview` APKs from EAS are signed with the
+1. **Done on 24 December by ops** (the client `4Core Android EAS` exists, with the EAS keystore’s fingerprint, read
+   back on its page; Google says a new client can take from five minutes to a few hours to work). As written before:
+   **A Google Android client for the EAS keystore.** The `development` and `preview` APKs from EAS are signed with the
    keystore EAS keeps, which is not the debug key or Play's app signing key, so Google sign-in on them fails with
    `DEVELOPER_ERROR` until it has its own client. From `apps/mobile`: `bunx eas-cli credentials -p android` > build
    profile `preview` > Keystore. Copy the **SHA1 Fingerprint** it shows (a fingerprint is public; never download the
@@ -697,7 +731,8 @@ secret and setting below is yours. Sign in with Apple stays off until step C8.
    same key: one client is enough.
 2. Nothing to add to EAS: the app sends the Web client ID (`EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, already on EAS for
    `development`, `preview` and `production`). No `google-services.json` is needed for sign-in.
-3. **Publish the consent screen** out of Testing (Google Auth Platform > **Audience** > **Publish app**) before
+3. **Not as simple as written: see “Yusuf: 10 minutes”, item 9.** As written before:
+   **Publish the consent screen** out of Testing (Google Auth Platform > **Audience** > **Publish app**) before
    anyone outside the test users signs in. The scopes are non-sensitive, so Google does not review it.
 4. **Check on an Android phone** with a preview build (the newest is at the top of this list): a new Google account from the last onboarding step; an
    existing password account with the same email from Sign in (lands in it); a new Google account from Sign in
@@ -795,7 +830,7 @@ real deletion (C11).
 
 **4Core Plus: what only you can do (22 Dec 13:12 UTC).** The short list first; the exact click-by-click steps
 follow it (moved here from the Plus PR on 23 December, so this file is the only place they live).
-- **Play Console:** one subscription with product ID `plus`, two base plans: `monthly` (auto-renewing, 1 month,
+- **Play Console** (24 December: ops makes this once the merchant account exists; “Yusuf: 10 minutes”, item 8)**:** one subscription with product ID `plus`, two base plans: `monthly` (auto-renewing, 1 month,
   £4.99) and `annual` (auto-renewing, 1 year, £37.99). Activate both. No offer or trial.
 - **Play service account for RevenueCat:** make it in Google Cloud, grant it in Play Console, and upload the JSON
   in RevenueCat > Apps > “4Core Nutrition Ltd (Play Store)” > Service account credentials. Then connect Google
