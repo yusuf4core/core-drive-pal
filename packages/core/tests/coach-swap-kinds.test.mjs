@@ -5,6 +5,7 @@ import { describe, expect, it } from "bun:test";
 import { applyPlanChange, swapPrescription } from "../src/coach.ts";
 import { PLAN_TOOL, coachSystemPrompt } from "../src/coach-prompt.ts";
 import { EXERCISES, exerciseById } from "../src/exercises.ts";
+import { BENCHMARKS, benchmarkMinutes, benchmarkPrescription } from "../src/benchmarks.ts";
 import { defaultTemplate } from "../src/plan-editor.ts";
 import { amountKind, sessionTotalMinutes } from "../src/session-minutes.ts";
 
@@ -68,8 +69,19 @@ describe("a coach swap over every pair of unit kinds", () => {
 });
 
 describe("defaultTemplate: a block of minutes or rounds is done once", () => {
-  it("minutes and rounds start at 1 set, everything else at 3", () => {
-    for (const e of library) expect(defaultTemplate(e).sets).toBe(e.unit === "minutes" || e.unit === "rounds" ? 1 : 3);
+  it("minutes, rounds and benchmarks start at 1 set, everything else at 3", () => {
+    for (const e of library) expect(defaultTemplate(e).sets).toBe(e.unit === "minutes" || e.unit === "rounds" || benchmarkMinutes(e.id) !== null ? 1 : 3);
     expect(defaultTemplate(exerciseById("run-minutes"))).toMatchObject({ sets: 1, reps: "30" });
+  });
+  it("a benchmark added in the editor starts as a coach swap gives it: one go at its first score, no rest (round 8)", () => {
+    const from = { ...defaultTemplate(exerciseById("bench-press")), sets: 4, reps: "8-10", restSec: 150 };
+    for (const b of BENCHMARKS) {
+      const added = defaultTemplate(exerciseById(b.id));
+      expect({ sets: added.sets, reps: added.reps, restSec: added.restSec, targetRpe: added.targetRpe }).toEqual(benchmarkPrescription(b.id));
+      expect(swapPrescription(from, exerciseById(b.id))).toEqual(benchmarkPrescription(b.id));
+      expect(added.restSec).toBe(0);
+    }
+    expect(defaultTemplate(exerciseById("bench-bike-5"))).toMatchObject({ sets: 1, reps: "60", restSec: 0 });
+    expect(defaultTemplate(exerciseById("bench-row-10"))).toMatchObject({ sets: 1, reps: "2000", restSec: 0 });
   });
 });

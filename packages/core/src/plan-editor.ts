@@ -3,6 +3,7 @@
 // still suggests weights and progression for every exercise (workout-session.ts prefillSets). Pure.
 import { t, weekdayName } from "./i18n.ts";
 import { isYouth } from "./body-metrics.ts";
+import { benchmarkPrescription } from "./benchmarks.ts";
 import { exerciseById, type Exercise, type MuscleZone } from "./exercises.ts";
 import { YOUTH_MAX_MINUTES, YOUTH_MAX_RPE, YOUTH_MIN_PLAN_REPS } from "./plan-engine.ts";
 import type { ExerciseTemplate, Programme, ProgrammeDay } from "./programmes.ts";
@@ -137,6 +138,8 @@ export type EditorChecks = {
   youthErrors: string[];
   /** The under-18 time lines among them, each also shown by its session (SessionLine `note`). */
   youthTimeErrors: string[];
+  /** Under 18: whether any session counts over 60 min, one saved that way included (it still saves, with its muted note). */
+  youthOver: boolean;
   warnings: string[];
   session: (day: TimedDay) => SessionLine;
   limits: (e: Pick<ExerciseTemplate, "id" | "name">) => ExerciseLimits;
@@ -153,6 +156,7 @@ export function editorChecks(p: Programme, age: number | null, opened: Programme
     errors: planErrors(p, age, opened ?? null),
     youthErrors: youthPlanErrors(p, age, opened ?? null),
     youthTimeErrors: youthPlan(age) ? p.days.map((d) => youthTimeError(d, opened ?? null)).filter((e): e is string => e !== null) : [],
+    youthOver: p.days.some((d) => sessionTooLong(d, age, opened ?? null)),
     warnings: planWarnings(p, age, opened ?? null),
     session: (day) => sessionLine(day, age, opened ?? null),
     limits: (e) => exerciseLimits(e, age),
@@ -172,36 +176,42 @@ export function reasonsShown(c: Pick<EditorChecks, "errors" | "youthErrors"> & P
 
 /**
  * Whether a stopped Save still counts for `reasonsShown`: from the first stopped Save until nothing stops Save, then
- * not until the next Save. So “Before you save” stays steady while the member fixes what it lists, and a new time
- * line made later, while editing, waits by its session for the next Save instead of the card coming back at the top.
+ * not until the next Save. Once Before you save has shown, its place is kept until the next Save (topCard), so a
+ * problem made later comes back there, in the same place and height; until then a time line waits by its session.
  */
 export function stillTried(tried: boolean, c: Pick<EditorChecks, "errors">): boolean {
   return tried && c.errors.length > 0;
 }
 
 /**
- * What “Before you save” turns into once everything a stopped Save listed is fixed, so the form below it does not jump
- * up under the member’s finger: “Ready to save”, in the same place, until the next Save. `stopped` is the checks as
- * they were when Save was stopped: the line says every session now fits within 60 min when only session lengths
- * stopped it, otherwise that everything listed is fixed.
+ * What “Before you save” turns into once everything it listed is fixed: “Ready to save”, in the same place (topCard).
+ * `shown` is the checks as Before you save last listed them, `now` the checks as they are. The line says every
+ * session now fits within 60 min only when session lengths were all it listed and no session counts over 60 now (one
+ * saved long still saves, with its muted note, so it does not fit); otherwise that everything listed is fixed.
  */
 export type ReadyLine = { title: string; body: string };
 
-export function readyToSave(stopped: Pick<EditorChecks, "errors"> & Partial<Pick<EditorChecks, "youthTimeErrors">>): ReadyLine {
-  const time = new Set(stopped.youthTimeErrors ?? []);
-  const onlyTime = stopped.errors.length > 0 && stopped.errors.every((e) => time.has(e));
+export function readyToSave(shown: Pick<EditorChecks, "errors"> & Partial<Pick<EditorChecks, "youthTimeErrors">>, now: Pick<EditorChecks, "youthOver">): ReadyLine {
+  const time = new Set(shown.youthTimeErrors ?? []);
+  const onlyTime = shown.errors.length > 0 && shown.errors.every((e) => time.has(e));
   return {
     title: t("plan:planEditor.readyToSave"),
-    body: onlyTime ? t("plan:planEditor.readyFits", { max: YOUTH_MAX_MINUTES }) : t("plan:planEditor.readyFixed"),
+    body: onlyTime && !now.youthOver ? t("plan:planEditor.readyFits", { max: YOUTH_MAX_MINUTES }) : t("plan:planEditor.readyFixed"),
   };
 }
 
 /**
- * Whether “Ready to save” shows: after a stopped Save was fixed (`ready` is the line kept from then), while nothing
- * stops Save and Before you save is not showing. A new problem made later takes it away (it would no longer be true).
+ * The card at the top of the editor, one place for both lines so nothing under the member’s finger moves when it
+ * changes. `held` is whether Before you save has shown since the last Save: from then until the next Save the place is
+ * kept, showing Before you save while anything stops Save and “Ready to save” when nothing does, and back again if a
+ * problem returns (the screen also keeps its height). Before that, Before you save shows when reasonsShown says so.
  */
-export function readyShown(ready: ReadyLine | null, c: Pick<EditorChecks, "errors">, reasons: boolean): boolean {
-  return ready !== null && !reasons && c.errors.length === 0;
+export type TopCard = "reasons" | "ready" | null;
+
+export function topCard(c: Pick<EditorChecks, "errors" | "youthErrors"> & Partial<Pick<EditorChecks, "youthTimeErrors">>, tried: boolean, held: boolean): TopCard {
+  if (reasonsShown(c, tried)) return "reasons";
+  if (!held) return null;
+  return c.errors.length ? "reasons" : "ready";
 }
 
 /**
@@ -322,9 +332,13 @@ function sortDays(p: Programme): Programme {
 
 /**
  * Sensible starting targets for an exercise added to a plan (and for a coach swap to an exercise measured another
- * way). A block of minutes or of rounds is done once, as the plan engine writes it (1 x 30 min, not 3 x 30 min).
+ * way). A block of minutes or of rounds is done once, as the plan engine writes it (1 x 30 min, not 3 x 30 min). A
+ * benchmark is one go at its first score with no rest (benchmarkPrescription), as a coach swap to one gives it: a
+ * five-minute test done three times is not a benchmark.
  */
 export function defaultTemplate(ex: Exercise): ExerciseTemplate {
+  const bench = benchmarkPrescription(ex.id);
+  if (bench) return { id: ex.id, name: ex.name, ...bench, isLower: ex.isLower, alternatives: [] };
   const timed = ex.trackingType === "time" || ex.trackingType === "loaded-time" || ex.trackingType === "intervals";
   const reps = ex.unit ? { metres: "500", minutes: "30", rounds: "5", calories: "15" }[ex.unit] : timed ? "30-45" : ex.equipment === "barbell" && (ex.movementPattern === "squat" || ex.movementPattern === "hinge") ? "5-8" : ex.equipment === "barbell" ? "6-10" : "8-12";
   const restSec = ex.equipment === "barbell" ? 150 : ex.equipment === "machine" || ex.equipment === "cable" ? 90 : 75;

@@ -115,7 +115,7 @@ function* changesOn(age, opened, r) {
   }
 }
 
-describe("adults: errors, warnings and coach answers are exactly as before (fixture written before the change)", () => {
+describe("adults: errors, warnings and coach answers are as the fixture says (written before round 7; from round 8 a benchmark added in the editor starts at one go)", () => {
   it("over editor chains and coach changes on plans with benchmarks, at 18 and 30", () => {
     const lines = [];
     const tally = { plans: 0, editor: 0, coach: 0, copies: 0 };
@@ -218,14 +218,20 @@ describe("the review’s three cases, at 16", () => {
   const engine = (event, days, runningLevel, sessionMinutes) => buildEnginePlan({ ...defaultPlanAnswers(), age: 16, goal: "event", event: { id: event, date: addDays(START, 7 * 20 + 5), level: {} }, days, runningLevel, sessionMinutes }, { today: START, startDate: START }).programme;
   const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-  it("the editor: the five-minute bike added to a 50-minute Long run is three goes, 68 minutes, and Save stops", () => {
+  it("the editor: the five-minute bike added to a 50-minute Long run is one go (55 min); made three goes it is 68, and Save stops", () => {
     const opened = engine("5k", 2, "10-25", 30);
     const long = opened.days.find((d) => d.title === "Long run");
     expect([long.estMinutes, long.exercises.map((e) => `${e.sets} x ${e.reps}`)]).toEqual([50, ["1 x 50 min"]]);
-    const p = addPlanExercise(opened, long.id, exerciseById("bench-bike-5"));
+    const added = addPlanExercise(opened, long.id, exerciseById("bench-bike-5"));
+    // Added as one go at its first score with no rest, as a coach swap gives it (round 8): the day fits.
+    const one = added.days.find((d) => d.id === long.id);
+    expect([one.exercises[1].sets, one.exercises[1].reps, one.exercises[1].restSec]).toEqual([1, "60", 0]);
+    expect(sessionMinutes(one, opened)).toBe(55);
+    expect(planErrors(added, 16, opened)).toEqual([]);
+    // Three goes with 90 s rest, as Add exercise used to give it.
+    const p = updatePlanExercise(added, long.id, 1, { sets: 3, restSec: 90 });
     const now = p.days.find((d) => d.id === long.id);
     const bike = now.exercises[1];
-    expect([bike.sets, bike.reps, bike.restSec]).toEqual([3, "15", 90]);
     // Three five-minute efforts and their rests: 50 + 15 + 3 (it was counted 58, as 45 calories).
     expect(sessionMinutes(now, opened)).toBe(68);
     expect(editorChecks(p, 16, opened).session(now).tooLong).toBe(true);

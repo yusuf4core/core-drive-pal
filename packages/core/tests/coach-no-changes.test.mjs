@@ -240,6 +240,20 @@ describe("withoutApplyPromise: lists, numbers and brackets (review 7, should-fix
   });
 });
 
+describe("withoutApplyPromise: a promise split over two lines, and long list numbers (code review, round 8)", () => {
+  it("a promise split over two lines goes whole, with no fragment left", () => {
+    expect(adult("Try this.\nNothing changes until you\ntap Apply.")).toBe(`Try this.\n\n${PLAIN}`);
+    expect(adult("Squat lighter today, nothing changes until you\ntap Apply.")).toBe(`Squat lighter today.\n\n${PLAIN}`);
+    expect(adult("Nothing changes until\nyou tap Apply. Rest well.")).toBe(`Rest well.\n\n${PLAIN}`);
+  });
+  it("a list item numbered past 99 goes, marker and all", () => {
+    expect(adult("99. Squat.\n100. Tap Apply.")).toBe(`99. Squat.\n\n${PLAIN}`);
+  });
+  it("lines that only look split stay as they were", () => {
+    for (const r of ["Nothing changes until you\nrest a day.", "Tap\nApply pressure to the cut.", "Line one\nLine two."]) expect(withoutApplyPromise(r)).toBe(r);
+  });
+});
+
 describe("sentencesOf is linear (review 7, should-fix)", () => {
   it("a very long line is cut quickly, every character kept", () => {
     const line = "a. ".repeat(140_000);

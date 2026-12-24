@@ -8,7 +8,7 @@ import { coachContextLines } from "../src/coach-prompt.ts";
 import { EXERCISES, exerciseById } from "../src/exercises.ts";
 import { goalPlanId, goalPlanState, KIT } from "../src/goal-plans.ts";
 import { buildEnginePlan, defaultPlanAnswers, EVENT_IDS, RUNNING_LEVELS, YOUTH_MAX_MINUTES } from "../src/plan-engine.ts";
-import { addDay, addPlanExercise, copyPlan, defaultTemplate, editorChecks, finalisePlan, newDayId, patchTemplate, planErrors, readyShown, readyToSave, reasonsShown, removeDay, removePlanExercise, sessionMinutes, stillTried, updatePlanExercise } from "../src/plan-editor.ts";
+import { addDay, addPlanExercise, copyPlan, defaultTemplate, editorChecks, finalisePlan, newDayId, patchTemplate, planErrors, readyToSave, reasonsShown, removeDay, removePlanExercise, sessionMinutes, stillTried, topCard, updatePlanExercise } from "../src/plan-editor.ts";
 import { copyDay } from "../src/plan-editor-extras.ts";
 import { targetText } from "../src/workout-session.ts";
 import { itemMinutes, readRound, roundUnit, sessionTotalMinutes, timedItemMinutes, warmUpMinutes, youthSessionBlock, YOUTH_SESSION_MINUTES } from "../src/session-minutes.ts";
@@ -1046,18 +1046,50 @@ describe("the reason names what to do: make an added exercise shorter, undo a ch
   it("Before you save turns into “Ready to save” once it is fixed, in its place, until the next Save", () => {
     const one = addPlanExercise(opened, "d", exerciseById("row-minutes"));
     const stoppedChecks = editorChecks(one, 16, opened);
-    const line = readyToSave(stoppedChecks);
-    expect(line).toEqual({ title: "Ready to save", body: "Every session now fits within 60 min." });
-    // While Save is still stopped it is the reasons; once fixed, the ready line; a new problem later takes it away.
-    expect(readyShown(line, stoppedChecks, reasonsShown(stoppedChecks, true))).toBe(false);
     const fixed = editorChecks(removePlanExercise(one, "d", 2), 16, opened);
     expect(fixed.errors).toEqual([]);
-    expect(readyShown(line, fixed, reasonsShown(fixed, false))).toBe(true);
-    expect(readyShown(null, fixed, false)).toBe(false);
-    expect(readyShown(line, stoppedChecks, false)).toBe(false);
+    expect(readyToSave(stoppedChecks, fixed)).toEqual({ title: "Ready to save", body: "Every session now fits within 60 min." });
     // Stopped for something other than session length: a general line.
-    expect(readyToSave({ errors: ["Monday has no exercises."], youthTimeErrors: [] }).body).toBe("Everything listed is fixed.");
-    expect(readyToSave({ errors: [line.body, "x"], youthTimeErrors: [line.body] }).body).toBe("Everything listed is fixed.");
+    expect(readyToSave({ errors: ["Monday has no exercises."], youthTimeErrors: [] }, fixed).body).toBe("Everything listed is fixed.");
+    const fits = "Every session now fits within 60 min.";
+    expect(readyToSave({ errors: [fits, "x"], youthTimeErrors: [fits] }, fixed).body).toBe("Everything listed is fixed.");
+  });
+  it("one place at the top: Before you save, then Ready to save, then Before you save again if a problem returns (round 8)", () => {
+    const one = addPlanExercise(opened, "d", exerciseById("row-minutes"));
+    const stoppedChecks = editorChecks(one, 16, opened);
+    const fixed = editorChecks(removePlanExercise(one, "d", 2), 16, opened);
+    // Before Save: a time line waits by its session, and nothing is at the top.
+    expect(topCard(stoppedChecks, false, false)).toBeNull();
+    // Save stopped: Before you save.
+    expect(topCard(stoppedChecks, true, false)).toBe("reasons");
+    // Fixed (stillTried has let go of tried): Ready to save while the place is held.
+    expect(topCard(fixed, stillTried(true, fixed), true)).toBe("ready");
+    // Too long again while held: Before you save in the same place, not nothing.
+    expect(topCard(stoppedChecks, stillTried(false, stoppedChecks), true)).toBe("reasons");
+    // After the next Save the place is let go: nothing until Save is stopped again.
+    expect(topCard(fixed, false, false)).toBeNull();
+    // On opening under 18 with a limit that is not about time: Before you save, held or not.
+    const low = { ...opened, days: [{ ...opened.days[0], exercises: [{ ...tpl("back-squat", 3, "2", 120), name: exerciseById("back-squat").name }] }] };
+    expect(topCard(editorChecks(low, 16, low), false, false)).toBe("reasons");
+  });
+  it("“Every session now fits” is never said while a session still counts over 60 (code review, round 8)", () => {
+    // Monday was saved at 75 (still saves, with its muted note); Tuesday is made too long, Save stops, then fixed.
+    const long = [tpl("back-squat", 4, "8-10", 120), tpl("bench-press", 4, "8-10", 120), tpl("run-minutes", 1, "40 min")];
+    const plan = { ...prog1(long, 75), days: [prog1(long, 75).days[0], { id: "t", dayLabel: "Tue", title: "Tue", estMinutes: 50, load: "moderate", exercises: [tpl("back-squat", 4, "8-10", 120), tpl("run-minutes", 1, "20 min")] }] };
+    const longer = updatePlanExercise(plan, "t", 1, { repsLow: 40, repsHigh: 40 });
+    const stoppedChecks = editorChecks(longer, 16, plan);
+    expect(stoppedChecks.errors).toEqual(stoppedChecks.youthTimeErrors);
+    expect(stoppedChecks.errors.length).toBe(1);
+    const fixed = editorChecks(plan, 16, plan);
+    expect(fixed.errors).toEqual([]);
+    expect(fixed.youthOver).toBe(true);
+    expect(fixed.session(plan.days[0]).note).toBe("Over 60 min. You can still save, but this session can’t get longer.");
+    expect(readyToSave(stoppedChecks, fixed).body).toBe("Everything listed is fixed.");
+    // With no session over 60 it does fit; and from 18 nothing counts as over.
+    const short = { ...plan, days: [{ ...plan.days[0], estMinutes: 40, exercises: [tpl("back-squat", 3, "8-10", 120)] }, plan.days[1]] };
+    expect(editorChecks(short, 16, short).youthOver).toBe(false);
+    expect(readyToSave(stoppedChecks, editorChecks(short, 16, short)).body).toBe("Every session now fits within 60 min.");
+    expect(editorChecks(plan, 30, plan).youthOver).toBe(false);
   });
   it("a second of an exercise already there is added, and counts as added", () => {
     const again = addPlanExercise(opened, "d", exerciseById("run-minutes"));

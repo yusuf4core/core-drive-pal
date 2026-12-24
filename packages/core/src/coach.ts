@@ -363,10 +363,9 @@ export function applyPlanChange(prog: Programme, change: PlanChange, age: number
  * is always one go at its first score (benchmarkPrescription). The tool description tells the model so (coach-prompt.ts).
  */
 export function swapPrescription(from: ExerciseTemplate, to: Exercise): Pick<ExerciseTemplate, "sets" | "reps" | "restSec" | "targetRpe"> {
-  // A benchmark is one go of its own fixed length (benchmarkPrescription), whatever it replaces.
-  const bench = benchmarkPrescription(to.id);
-  if (bench) return bench;
-  if (amountKind(from.id) === amountKind(to.id)) return { sets: from.sets, reps: from.reps, restSec: from.restSec, targetRpe: from.targetRpe };
+  // A benchmark is one go of its own fixed length (benchmarkPrescription), whatever it replaces: the same start Add
+  // exercise gives it (defaultTemplate).
+  if (benchmarkPrescription(to.id) === null && amountKind(from.id) === amountKind(to.id)) return { sets: from.sets, reps: from.reps, restSec: from.restSec, targetRpe: from.targetRpe };
   const d = defaultTemplate(to);
   return { sets: d.sets, reps: d.reps, restSec: d.restSec, targetRpe: d.targetRpe };
 }
@@ -464,8 +463,33 @@ const sameText = (s: string) => s.trim().replace(/[‘’]/g, "'").replace(/[“
  */
 const ANNOUNCEMENT = /^here(?:['’]s| is| are) (?:a|one|some|a few|two|three) (?:small )?changes? (?:to try|you (?:could|can) try)[.!:]?$/i;
 
-/** A list marker at the start of a line: “- ”, “* ”, “• ”, “1. ” or “2) ”. */
-const LIST_MARKER = /^(\s*(?:[-*•]|\d{1,2}[.)])\s+)/;
+/** A list marker at the start of a line: “- ”, “* ”, “• ”, “1. ”, “2) ” or “100. ”. */
+const LIST_MARKER = /^(\s*(?:[-*•]|\d{1,3}[.)])\s+)/;
+
+/** A sentence as the promise patterns read it: without emphasis marks, or the brackets round all of it. */
+const bareSentence = (s: string) => s.trim().replace(/\s+/g, " ").replace(/^[*_]+|[*_]+$/g, "").replace(/^\((.*)\)$/, "$1").replace(/^\[(.*)\]$/, "$1").replace(/^[*_]+|[*_]+$/g, "");
+
+/**
+ * A promise split over two lines (“Nothing changes until you\ntap Apply.”) put back on one line, so it goes whole and
+ * leaves no fragment. Only where a line does not end a sentence and its last sentence and the next line’s first make a
+ * promise together; every other line is kept as it was.
+ */
+function joinSplitPromises(lines: readonly string[], isPromise: (s: string) => boolean): string[] {
+  const out: string[] = [];
+  for (const line of lines) {
+    const last = out.at(-1);
+    if (last?.trim() && line.trim() && !/[.!?:]["”’)\]*_]*\s*$/.test(last) && !LIST_MARKER.test(line)) {
+      const tail = sentencesOf(last.slice(LIST_MARKER.exec(last)?.[1]?.length ?? 0)).at(-1) ?? "";
+      const head = sentencesOf(line)[0] ?? "";
+      if (isPromise(`${tail.trim()} ${head.trim()}`)) {
+        out[out.length - 1] = `${last.trimEnd()} ${line.trimStart()}`;
+        continue;
+      }
+    }
+    out.push(line);
+  }
+  return out;
+}
 
 /** The reply with only the promise to tap Apply taken out. The reply itself, every word, when there is none. */
 export function withoutApplyPromise(reply: string): string {
@@ -473,13 +497,13 @@ export function withoutApplyPromise(reply: string): string {
   const ours = ownSentences();
   let removed = false;
   const lines: string[] = [];
-  for (const line of reply.split("\n")) {
+  const promise = (bare: string) => sentence.some((p) => p.test(bare)) || ANNOUNCEMENT.test(bare) || ours.has(sameText(bare));
+  for (const line of joinSplitPromises(reply.split("\n"), (s) => promise(bareSentence(s)) || clause.test(s.trim()))) {
     // A list item is read without its marker, and goes whole when all of it is a promise (no bare “2.” is left).
     const marker = LIST_MARKER.exec(line)?.[1] ?? "";
     const kept: string[] = [];
     for (const s of sentencesOf(line.slice(marker.length))) {
-      const bare = s.trim().replace(/\s+/g, " ").replace(/^[*_]+|[*_]+$/g, "").replace(/^\((.*)\)$/, "$1").replace(/^\[(.*)\]$/, "$1").replace(/^[*_]+|[*_]+$/g, "");
-      if (sentence.some((p) => p.test(bare)) || ANNOUNCEMENT.test(bare) || ours.has(sameText(bare))) {
+      if (promise(bareSentence(s))) {
         removed = true;
         continue;
       }
