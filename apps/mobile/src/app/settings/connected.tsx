@@ -3,6 +3,7 @@
 import { t } from "@/lib/i18n";
 import { memberMessage } from "@4core/api";
 import { connectionLine, type Provider } from "@4core/core/activity-sources";
+import { stackLines } from "@4core/core/spoken-text";
 import { router } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Alert, Linking, Platform, View } from "react-native";
@@ -104,8 +105,9 @@ export default function ConnectedAppsScreen() {
                 <ListRow
                   key={a.provider}
                   label={a.name}
-                  detail={`${a.what}\n${line}`}
-                  value={busy === a.provider ? "..." : connected ? t("screens:settings.connected.disconnect") : a.available && !stravaButton ? t("screens:settings.connected.connect") : undefined}
+                  detail={stackLines([a.what, line])}
+                  detailWhole
+                  value={busy === a.provider ? t("screens:settings.connected.busy") : connected ? t("screens:settings.connected.disconnect") : a.available && !stravaButton ? t("screens:settings.connected.connect") : undefined}
                   onPress={busy ? undefined : connected ? () => onDisconnect(a.provider) : a.available && !stravaButton ? () => void onConnect(a.provider) : undefined}
                 />
               );

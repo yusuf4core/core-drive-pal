@@ -115,6 +115,8 @@ export function formatLiquid(ml: number, unit: LiquidUnit): string {
   if (unit === "fl-oz") return t("common:units.flOz", { num: num(mlToFlOz(ml), 0) });
   return ml >= 1000 ? `${num(ml / 1000, 1)} L` : t("common:units.ml", { ml: Math.round(ml) });
 }
+/** One logged amount of water (a glass, a toast): exact ml for ml, as formatLiquid for fl oz. Never litres, so 1000 ml stays "1000 ml". */
+export const formatWaterAmount = (ml: number, unit: LiquidUnit) => (unit === "fl-oz" ? formatLiquid(ml, unit) : t("common:units.ml", { ml: Math.round(ml) }));
 
 // Energy.
 export const kcalToKj = (kcal: number) => kcal * KJ_PER_KCAL;

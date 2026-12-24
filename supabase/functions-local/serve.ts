@@ -5,10 +5,13 @@
 import ports from "./ports.json" with { type: "json" };
 
 const only = Deno.args.length ? Deno.args : Object.keys(ports);
+// FUNCTIONS_PORT_OFFSET moves every port (tests read the same offset in packages/api/tests/local-functions.ts), so two
+// worktrees can serve their own functions at once.
+const offset = Number(Deno.env.get("FUNCTIONS_PORT_OFFSET") ?? 0) || 0;
 const realServe = Deno.serve.bind(Deno);
 for (const name of only) {
-  const port = (ports as Record<string, number>)[name];
-  if (!port) throw new Error(`No port for ${name} in ports.json`);
+  const port = (ports as Record<string, number>)[name]! + offset;
+  if (!(ports as Record<string, number>)[name]) throw new Error(`No port for ${name} in ports.json`);
   // Each function calls Deno.serve(handler) once as it loads: give that call its port.
   Object.defineProperty(Deno, "serve", { configurable: true, writable: true, value: (handler: Deno.ServeHandler) => realServe({ port, hostname: "127.0.0.1", onListen: () => console.log(`${name} on http://127.0.0.1:${port}`) }, handler) });
   await import(`../functions/${name}/index.ts`);

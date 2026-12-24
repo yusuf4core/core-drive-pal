@@ -1,0 +1,12 @@
+# Bun reads the bunfig.toml in the folder it runs from, so this repeats the root's install guard for installs run here
+# (bunx expo install) and adds the component test set-up for `bun test` run here.
+[install]
+saveTextLockfile = true
+# 24h supply-chain guard: skip package versions published less than a day ago.
+minimumReleaseAge = 86400
+# Each entry bypasses the 24h guard for one package. Confirm with the owner before adding any.
+minimumReleaseAgeExcludes = []
+
+[test]
+# Stand-ins for native modules, so components render under bun test (tests/README.md).
+preload = ["./tests/setup/native.tsx"]

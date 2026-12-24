@@ -4,7 +4,7 @@
 // Every check runs in all four modes: light, dark, and each with Increase Contrast laid over it, as useColours does.
 // Translucent colours are blended over the ground they sit on before they are measured.
 import { describe, expect, test } from "bun:test";
-import { fixed, immersive, increasedContrast, palette, tabIconColours, type Colours } from "../src/ui/tokens";
+import { fixed, immersive, increasedContrast, palette, routeLines, tabIconColours, type Colours } from "../src/ui/tokens";
 
 // iOS draws a switch's off track in systemFill, which is not one of our tokens.
 const IOS_SWITCH_OFF = { light: "rgba(120,120,128,0.2)", dark: "rgba(120,120,128,0.36)" } as const;
@@ -148,5 +148,40 @@ describe("accents and marks", () => {
     expect(blend("rgba(0,0,0,0.5)", "#ffffff")).toBe("#808080");
     expect(blend("#5802ae", "#000000")).toBe("#5802ae");
     expect(contrast("#ffffff", "#000000")).toBeCloseTo(21, 5);
+  });
+});
+
+// Suggested routes on Apple Maps (components/routes/LoopsMap). Tile colours measured from simulator screenshots of the
+// route preview over Hyde Park (iPhone SE, December 2026): park, built-up streets and water, in each theme.
+const MAP_TILES = {
+  light: { park: "#b8e095", builtUp: "#f8f6f2", water: "#8ad5f4" },
+  dark: { park: "#005c58", builtUp: "#35475c", water: "#1d3579" },
+} as const;
+
+describe("route lines on the map", () => {
+  for (const scheme of ["light", "dark"] as const) {
+    const lines = routeLines[scheme];
+    test(`${scheme}: the chosen route reads at 3:1 against its halo, which it always has, so on any tile`, () => {
+      expect(contrast(lines.chosen, lines.halo)).toBeGreaterThanOrEqual(3);
+    });
+    test(`${scheme}: the other routes are visible on every measured tile, and quieter than the chosen route`, () => {
+      for (const tile of Object.values(MAP_TILES[scheme])) {
+        const other = contrast(lines.other, tile);
+        expect(other).toBeGreaterThanOrEqual(1.5);
+        expect(other).toBeLessThan(contrast(lines.chosen, lines.halo));
+      }
+    });
+  }
+
+  test("dark: the chosen route alone is under 3:1 on park, which is why it has the black halo", () => {
+    expect(contrast(routeLines.dark.chosen, MAP_TILES.dark.park)).toBeLessThan(3);
+    expect(routeLines.dark.halo).toBe(immersive.bg);
+    expect(contrast(routeLines.dark.chosen, routeLines.dark.halo)).toBeGreaterThanOrEqual(6.5);
+  });
+
+  test("dark: the other routes are no longer as faint as a footpath (2.5:1 or more on every measured tile)", () => {
+    for (const tile of Object.values(MAP_TILES.dark)) expect(contrast(routeLines.dark.other, tile)).toBeGreaterThanOrEqual(2.5);
+    // And the halo keeps them apart from the chosen route where they cross.
+    for (const tile of Object.values(MAP_TILES.dark)) expect(contrast(routeLines.dark.halo, blend(routeLines.dark.other, tile))).toBeGreaterThanOrEqual(3);
   });
 });

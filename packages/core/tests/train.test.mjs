@@ -62,6 +62,17 @@ describe("history", () => {
     expect(rows[2].prs).toBeNull();
     expect(workoutDateLabel("2026-12-01", now)).toBe("Tue 1 Dec");
   });
+
+  it("shows volume in the member's weight unit, as the workout screen does", async () => {
+    const { formatTonnage } = await import("../src/units.ts");
+    const w = { id: "a", date: "2026-12-10", week: 1, programmeId: "p", dayId: "mon", title: "Upper A", durationMin: 52, volumeKg: 8400, prs: [], exercises: [] };
+    expect(historyRows([w], now, "lb")[0].volume).toBe("18,519 lb");
+    expect(historyRows([w], now, "lb")[0].volume).toBe(formatTonnage(8400, "lb"));
+    expect(historyRows([w], now, "kg")[0].volume).toBe("8,400 kg");
+    // No unit given: kilograms, as before.
+    expect(historyRows([w], now)[0].volume).toBe("8,400 kg");
+    expect(historyRows([{ ...w, volumeKg: 0 }], now, "lb")[0].volume).toBeNull();
+  });
 });
 
 describe("plan facts", async () => {

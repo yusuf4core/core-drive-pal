@@ -9,7 +9,8 @@ import { AppIcon } from "@/components/music/AppIcon";
 import { useMusicProblem } from "@/components/music/MusicPlayer";
 import { haptic } from "@/lib/haptics";
 import { capability, chooseApp, hasMediaControls, openApp, useInstalledApps, useMusic } from "@/lib/music";
-import { radius, space, Text, useColours } from "@/ui";
+import { radioRole, radius, space, Text, useColours } from "@/ui";
+import { spokenLine } from "@4core/core/spoken-text";
 
 /** "Audio apps": pick the one to use. Ones 4Core can control connect; the rest open. */
 export default function AudioAppsScreen() {
@@ -40,7 +41,7 @@ export default function AudioAppsScreen() {
           const on = music.active === a.id;
           const line = capabilityLine(a.id, { capability: capability(a.id), installed: here });
           return (
-            <Pressable key={a.id} disabled={!here} onPress={() => void choose(a.id)} accessibilityRole="radio" accessibilityState={{ checked: on, disabled: !here, busy: busy === a.id }} accessibilityLabel={`${a.label}. ${line}`} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.lg, borderRadius: radius.inner, backgroundColor: c.surface2, borderWidth: 1, borderColor: on ? c.accentText : "transparent", opacity: pressed ? 0.75 : 1 })}>
+            <Pressable key={a.id} disabled={!here} onPress={() => void choose(a.id)} {...radioRole(on, { disabled: !here, busy: busy === a.id })} accessibilityLabel={spokenLine(a.label, line)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.lg, borderRadius: radius.inner, backgroundColor: c.surface2, borderWidth: 1, borderColor: on ? c.accentText : "transparent", opacity: pressed ? 0.75 : 1 })}>
               <View style={{ opacity: here ? 1 : 0.4 }}><AppIcon id={a.id} size={32} /></View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text variant="bodyStrong" tone={here ? "default" : "muted"}>{a.label}</Text>

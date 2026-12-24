@@ -17,6 +17,7 @@ import {
   stepShown,
   answersFromProfile,
   nextSignedInStep,
+  signedInLookupFailed,
   canContinue,
   onboardingPlanPreferences,
   questionNumber,
@@ -36,6 +37,42 @@ import { goalsForAge } from "../src/plan-engine.ts";
 
 const today = new Date(2026, 11, 9);
 const answers = (over = {}) => ({ ...defaultOnboardingAnswers(), dob: { d: "14", m: "03", y: "2000" }, goal: "build", experience: "intermediate", equipment: "gym", sex: "male", heightCm: "182", weightKg: "84", ...over });
+
+describe("Lose fat: the profile’s goal is not the plan’s", () => {
+  it("an adult’s Lose fat plan lifts like More energy, but the profile keeps Lose fat", () => {
+    const r = buildOnboardingResult(answers({ goal: "lose" }), today);
+    expect(r.plan.goal).toBe("maintain");
+    expect(r.goal).toBe("lose");
+    expect(r.plan.name).toBe("Lose fat");
+  });
+  // A rebuild now saves `result.goal` on the profile, as sign-up always has; before, it saved `result.plan.goal`.
+  // This table is every goal a member can pick, by age: where the two differ, a rebuild on main saved the wrong goal.
+  const pick = (goal, y) => answers({ goal, dob: { d: "14", m: "03", y }, ...(goal === "event" ? { event: { id: "marathon", date: { d: "18", m: "04", y: "2027" }, level: {} } } : {}) });
+  const table = (age, y) => goalsForAge(age).map((goal) => {
+    const r = buildOnboardingResult(pick(goal, y), today);
+    return [goal, r.goal, r.plan.goal];
+  });
+  it("an adult: every goal is saved at sign-up as by a rebuild, and only Lose fat differed from the plan’s goal", () => {
+    expect(table(26, "2000")).toEqual([
+      ["build", "build", "build"],
+      ["perform", "perform", "perform"],
+      ["maintain", "maintain", "maintain"],
+      ["lean", "lean", "lean"],
+      ["lose", "lose", "maintain"],
+      ["event", "perform", "perform"],
+    ]);
+  });
+  it("an under 18: every goal they can pick is saved as before, the plan’s goal and the profile’s the same", () => {
+    const rows = table(16, "2010");
+    expect(rows.map(([goal]) => goal)).not.toContain("lose");
+    for (const [, profile, plan] of rows) expect(profile).toBe(plan);
+  });
+  it("an under 18 is never given Lose fat, even if it reaches the answers", () => {
+    const r = buildOnboardingResult(answers({ goal: "lose", dob: { d: "14", m: "03", y: "2010" } }), today);
+    expect(r.goal).toBe("maintain");
+    expect(r.plan.name).not.toBe("Lose fat");
+  });
+});
 
 describe("checkBirthday", () => {
   it("accepts 16 and over", () => {
@@ -183,6 +220,17 @@ describe("resuming after sign-in", () => {
   it("a skipped username no longer stops sign-in", () => {
     expect(nextSignedInStep({ ...steps, hasUsername: false, usernameLater: true })).toBe("home");
     expect(nextSignedInStep({ ...steps, hasUsername: false, usernameLater: true, pendingInvite: true })).toBe("join");
+  });
+  it("a failed refresh with the last answer kept never covers the app", () => {
+    const ok = { failed: false, kept: true };
+    // Offline, or the server out of reach, after the profile and plan loaded once: the app stays as it was.
+    expect(signedInLookupFailed([{ failed: true, kept: true }, { failed: true, kept: true }])).toBe(false);
+    expect(signedInLookupFailed([{ failed: true, kept: true }, ok])).toBe(false);
+    // Nothing loaded yet, or no plan kept to go on: the error screen with Try again.
+    expect(signedInLookupFailed([{ failed: true, kept: false }, ok])).toBe(true);
+    expect(signedInLookupFailed([ok, { failed: true, kept: false }])).toBe(true);
+    expect(signedInLookupFailed([ok, ok])).toBe(false);
+    expect(signedInLookupFailed([])).toBe(false);
   });
   const profile = { date_of_birth: "2000-03-14", goal: "build", experience: "intermediate", equipment: "gym", training_days: 3, sex: "male", activity: null, height_cm: 182, weight_kg: null };
   it("rebuilds answers from a saved profile", () => {

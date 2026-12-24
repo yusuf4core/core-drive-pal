@@ -151,7 +151,7 @@ export function PostCard({ post, onOpen, onGone, together = null }: { post: Squa
           <Heart size={20} color={post.liked ? c.accentText : c.text} fill={post.liked ? c.accentText : "transparent"} />
           <Text variant="label" tone={post.liked ? "accent" : "default"}>{post.liked ? t("screens:squad.postCard.liked") : t("screens:squad.postCard.like")}</Text>
         </Pressable>
-        <Pressable onPress={onOpen} disabled={!onOpen} accessibilityRole="button" accessibilityLabel={t("screens:squad.postCard.n1Comment", { count: post.comments })} style={({ pressed }) => ({ minHeight: touch, flexGrow: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm, paddingHorizontal: space.lg, borderRadius: radius.pill, backgroundColor: c.surface2, opacity: pressed ? 0.7 : 1 })}>
+        <Pressable onPress={onOpen} accessibilityRole={onOpen ? "button" : "text"} accessibilityLabel={t("screens:squad.postCard.n1Comment", { count: post.comments })} style={({ pressed }) => ({ minHeight: touch, flexGrow: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm, paddingHorizontal: space.lg, borderRadius: radius.pill, backgroundColor: c.surface2, opacity: pressed && onOpen ? 0.7 : 1 })}>
           <MessageCircle size={20} color={c.text} />
           <Text variant="label">{post.comments ? (t("screens:squad.postCard.n1Comment", { count: post.comments })) : t("screens:squad.postCard.comment")}</Text>
         </Pressable>

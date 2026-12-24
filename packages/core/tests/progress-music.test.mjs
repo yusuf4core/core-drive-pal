@@ -68,6 +68,9 @@ describe("progress photos", () => {
     expect(rows[0]).toEqual({ label: "Bodyweight", before: "84 kg", after: "81.5 kg", change: "−2.5 kg", line: "84 kg to 81.5 kg" });
     expect(rows[1]).toEqual({ label: "Squat, est. 1RM", before: "117 kg", after: "128 kg", change: "+11 kg", line: "117 kg to 128 kg" });
     expect(rows).toHaveLength(2);
+    // Under 18: bodyweight only, never an estimated 1RM.
+    const teen = compareRows(before, after, sets, { sex: "male", age: 16, bodyweightKg: 82 });
+    expect(teen.map((r) => r.label)).toEqual(["Bodyweight"]);
   });
 
   it("says when there is no earlier entry", () => {

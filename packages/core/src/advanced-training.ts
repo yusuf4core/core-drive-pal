@@ -6,9 +6,16 @@ import { MUSCLE_LABEL } from "./train.ts";
 import { PLAN_MUSCLES, weightedSets, type PlanMuscle } from "./training-plan.ts";
 import { DELOAD_SUMMARIES } from "./plan-engine.ts";
 import { est1RM, MAX_REPS_FOR_1RM, type Programme, type WorkoutEntry } from "./programmes.ts";
+import { showsOneRepMax } from "./exercise-library.ts";
 import { countsReps, rirFor } from "./workout-session.ts";
 
 export type TermId = "rir" | "rpe" | "pct1rm" | "e1rm" | "weekly-sets" | "deload" | "failure";
+
+/** The terms Training settings explains. No one-rep max terms under 18: they never see a 1RM figure (showsOneRepMax). */
+export function termsShown(age: number): TermId[] {
+  const all: TermId[] = ["rir", "rpe", "pct1rm", "e1rm", "weekly-sets", "deload", "failure"];
+  return showsOneRepMax(age) ? all : all.filter((id) => id !== "pct1rm" && id !== "e1rm");
+}
 
 /** What each number means, for the (i) beside it. */
 export const ADVANCED_TERMS: Record<TermId, { title: string; body: string }> = {
