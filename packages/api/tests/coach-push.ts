@@ -10,6 +10,7 @@
 //   and links.
 // Run by test:coach-push and test:functions. Every member it makes is its own and deleted at the end. The parts that
 // queue pushes run only against a back end on this machine.
+import "../scripts/not-live";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { TEST_DATA } from "@4core/core/moderation";
 import { coachPushDue, type CoachFacts } from "@4core/core/coach-push";

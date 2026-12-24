@@ -2,6 +2,7 @@
 // push service on this machine. Every row it queues carries local_test, and it drains only those rows (testRows), so
 // nobody else's pushes are touched and the every-minute cron never takes its rows. It then checks the deployed
 // function refuses anyone without the cron's secret. Run by test:functions.
+import "../scripts/not-live";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { TEST_DATA } from "@4core/core/moderation";
 import { drain } from "../../../supabase/functions/push-send/drain";

@@ -7,6 +7,7 @@
 // Deletes the test users (and with them every row) at the end, pass or fail.
 //
 // Usage: bun packages/api/tests/rls.ts
+import "../scripts/not-live";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { TEST_DATA } from "@4core/core/moderation";
 import { socialDefaults } from "@4core/core/squad";
