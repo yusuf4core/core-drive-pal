@@ -128,7 +128,7 @@ export default function LogSheet() {
                     onSheet
                     testID={`copy-yesterday-${s.slot}`}
                     label={`${s.label} · ${fmt.energy(s.kcal)}`}
-                    accessibilityLabel={t("screens:log.index.copyYesterdaySItems", { label: s.label.toLowerCase(), entries: s.entries.length, energy: fmt.energy(s.kcal) })}
+                    accessibilityLabel={t("screens:log.index.copyYesterdaySItems", { label: s.label.toLowerCase(), count: s.entries.length, energy: fmt.energy(s.kcal) })}
                     onPress={() => openConfirm({ drafts: draftsFromEntries(s.entries, "copy"), meal: s.slot, date: today })}
                   />
                 ))}

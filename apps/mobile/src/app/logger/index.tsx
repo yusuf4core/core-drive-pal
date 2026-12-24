@@ -67,7 +67,7 @@ import { haptic } from "@/lib/haptics";
 import { currentPrefs, usePrefs, useUnits } from "@/lib/prefs";
 import { formatTonnage, platesPerSide, weightToKg, weightValue } from "@4core/core/units";
 import { clearFinished, updateFinished, updateLive, useLiveState, type Finished } from "@/lib/live-workout";
-import { Button, Card, fixed, IconButton, immersive, ListItem, ListItems, touch, radius, space, useColours, Text, KeyboardScroll, NumberPadToolbar, useFieldChain, type Chained } from "@/ui";
+import { Button, Card, checkboxRole, fixed, TAB_LIST_ROLE, tabRole, IconButton, immersive, ListItem, ListItems, touch, radius, space, useColours, Text, KeyboardScroll, NumberPadToolbar, useFieldChain, type Chained } from "@/ui";
 
 const DARK = { bg: immersive.bg, surface: immersive.surface, text: immersive.text, muted: immersive.muted, accent: immersive.accent };
 
@@ -198,17 +198,19 @@ function Logger({ w }: { w: LiveWorkout }) {
       </View>
 
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.md }}>
+        {/* A tab row, read as “tab, 1 of 2” (ui/roles.ts). The same layout: it takes the room the two tabs took. */}
+        <View accessibilityRole={TAB_LIST_ROLE} style={{ flex: 1, minWidth: 0, flexDirection: "row", gap: space.sm }}>
         {(["focus", "list"] as const).map((v) => (
           <Pressable
             key={v}
             onPress={() => apply((x) => setView(x, v))}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: w.view === v }}
+            {...tabRole(w.view === v)}
             style={{ flexGrow: 1, flexShrink: 1, minHeight: 44, paddingHorizontal: space.sm, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: w.view === v ? c.text : c.surface2 }}
           >
             <Text variant="label" style={{ color: w.view === v ? c.bg : c.text }}>{v === "focus" ? tx("screens:logger.index.focusView") : tx("screens:logger.index.listView")}</Text>
           </Pressable>
         ))}
+        </View>
         <MusicButton open={music} onPress={() => setMusic(!music)} />
       </View>
       {/* Under the button, so it stays where it was to close it. */}
@@ -523,8 +525,7 @@ function SetRow({ w, e, s, index, now }: { w: LiveWorkout; e: LiveExercise; s: L
       ) : null}
       <Pressable
         onPress={() => (tickPress(s.done) === "complete" ? tick(w, s.id) : apply((x) => tickSet(x, s.id, Date.now())))}
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: s.done }}
+        {...checkboxRole(s.done)}
         accessibilityLabel={tickLabel(e, index, s.done)}
         hitSlop={8}
         style={{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: s.done ? c.accent : "transparent", borderWidth: s.done ? 0 : 2, borderColor: c.borderStrong }}
