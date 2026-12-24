@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 01:38 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 01:50 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,28 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 01:50 UTC: code verdicts in for #156, #157, #160 and #161; all four wait on the simulator or the owner.**
+  - **#157:** “Code confirmation: PASS at 5af37ec” (8016438410). Needs only the on-screen UX verdict (running since
+    01:32 UTC).
+  - **#156:** fix round 2 at `d14ccde` (8016368904; in-app note built from the same to-the-minute figure as the line
+    above it; onboarding still main's; merge of main). “Code re-stamp: PASS at d14ccde” (8016464070): 12,960 plans
+    against main, the two figures agree in all 4,166 that show both, onboarding differs in 0, 232 plans lose the note
+    (7.7 to 9.5 min short, which main rounded to 10), none gains it. Needs the on-screen UX review (queued).
+  - **#160:** “Code review: PASS at 62b53b7” (8016438810; onboarding differs only in role props; 8 of 11 breaks
+    caught; one concern: a VoiceOver double tap on the hidden copy's message might reach the control beneath). I asked
+    for a hardening round: `f40d02d` (8016564963; a no-op activation on the message, tests for the three missed breaks,
+    tighter role guard). “Code confirmation: PASS at f40d02d” (8016597608; the reviewer read React Native 0.88.2's
+    source and agrees). Needs the on-screen UX review (queued behind #157's, same reviewer). Unproven on a phone: for
+    the owner's VoiceOver pass.
+  - **#161 “Component tests for the base components (P2, for the owner)”** opened at `bc9750b`: 71 rendering tests for
+    15 base components under `bun test`, React Native Testing Library 14.1.1 and `test-renderer` 1.3.4 as dev
+    dependencies of `apps/mobile`. “Code review: PASS at bc9750b” (8016641661): native fingerprint unchanged (run at
+    main and at the head), every existing test name and result identical, 43 of 44 breaks caught; the library
+    supports only Jest officially, so Bun is unsupported use; motion timing passes by construction. Waits for the
+    owner (package.json, bun.lock). Found, not fixed: a display-only Chip and a read-only row read as “dimmed”; a Sheet
+    (the onboarding Privacy and terms sheet for one) may not be closable by VoiceOver: phone check.
+  - For the next owner-list update: all of the above; #158's and #142's simulator verdicts when they land; the nit
+    from #159's confirmation.
 - **24 Dec 01:38 UTC: owner list merged (#159), #160 open, #157 code confirmed, #156 back for one fix.**
   - **#159 merged by me → `3d8f896`** (owner list, docs only). Checks: OPEN, base main, one file, CI SUCCESS, CLEAN,
     “Docs confirmation: PASS at 1e06555” (8016257660) after a first CHANGES NEEDED with eight points (8016207776), all
@@ -3393,12 +3415,12 @@ they stood are in this branch’s history at commit `25eb23f`.
 | Follow-ups 8 (small, on main) | builder | [#151](https://github.com/yusuf4core/core-drive-pal/pull/151) `claude/follow-ups-8` | MERGED by the lead 23 Dec 21:26 UTC (`a978630`). |
 | Follow-ups 9 (small, on main) | builder | [#152](https://github.com/yusuf4core/core-drive-pal/pull/152) `claude/follow-ups-9` | MERGED by the lead 23 Dec 22:17 UTC (`624d924`). |
 | Follow-ups 10 (small, on main) | builder | [#153](https://github.com/yusuf4core/core-drive-pal/pull/153) `claude/follow-ups-10` | MERGED 23 Dec 23:10 UTC (`1dcbc6d`). |
-| Follow-ups 11 (small, on main) | builder | [#156](https://github.com/yusuf4core/core-drive-pal/pull/156) `claude/follow-ups-11` | Code re-stamp CHANGES NEEDED at `67dc067` (24 Dec 01:36 UTC): two minutes figures shown together disagree. Fix round 2 with the builder; UX review queued. |
-| Changing the goal shows on Fuel (small, on main) | builder | [#157](https://github.com/yusuf4core/core-drive-pal/pull/157) `claude/goal-change-shows` | Head `5af37ec` (Update branch on `b9a6c7f`). Code PASS at `5600cb9`, confirmed at `b9a6c7f`; confirmation at `5af37ec` asked for; UX review on the simulator since 01:32 UTC. |
+| Follow-ups 11 (small, on main) | builder | [#156](https://github.com/yusuf4core/core-drive-pal/pull/156) `claude/follow-ups-11` | Code re-stamp PASS at `d14ccde` (24 Dec 01:50 UTC) after fix round 2. On-screen UX review queued. |
+| Changing the goal shows on Fuel (small, on main) | builder | [#157](https://github.com/yusuf4core/core-drive-pal/pull/157) `claude/goal-change-shows` | Head `5af37ec`, code confirmed there. UX review on the simulator since 01:32 UTC. |
 | Onboarding best lifts: no 1-rep best for under 18s (for the owner) | builder | [#158](https://github.com/yusuf4core/core-drive-pal/pull/158) `claude/onboarding-best-lifts-u18` | Code PASS at `c0ad441`. UX review queued for the simulator; waits for the owner. |
 | Screens read as their parts for VoiceOver (small, on main) | builder | [#155](https://github.com/yusuf4core/core-drive-pal/pull/155) `claude/accessibility-tree` | MERGED 23 Dec 23:55 UTC (`7bfbc8a`). |
-| Accessibility follow-ups 1 (small, on main) | builder | [#160](https://github.com/yusuf4core/core-drive-pal/pull/160) `claude/accessibility-follow-ups-1` | Open at `62b53b7` (24 Dec 01:38 UTC). Code review started; UX review queued behind #157's. |
-| P2 Component tests (for the owner: adds dev packages) | builder | `claude/component-tests` | Started 24 Dec 01:27 UTC: rendering tests for the base components in `src/ui` under `bun test`; no simulator. |
+| Accessibility follow-ups 1 (small, on main) | builder | [#160](https://github.com/yusuf4core/core-drive-pal/pull/160) `claude/accessibility-follow-ups-1` | Head `f40d02d`, code PASS and confirmed (24 Dec 01:50 UTC). On-screen UX review queued behind #157's. |
+| P2 Component tests (for the owner: adds dev packages) | builder | [#161](https://github.com/yusuf4core/core-drive-pal/pull/161) `claude/component-tests` | Open at `bc9750b`, code PASS (24 Dec 01:50 UTC). Waits for the owner. |
 
 Next when a lane frees (22 Dec 08:44 UTC): the last two accessibility fix PRs (4: A-033, A-009, A-035; 5: the stricter
 hard-coded text test) wait for #95 to merge, because #95 owns the files they change. **Back end lanes are held**
