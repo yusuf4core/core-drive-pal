@@ -12,6 +12,7 @@ export const ALLOWED_FILES: Record<string, string> = {
   "packages/core/src/coach-prompt.ts": "Instructions to the AI model, never shown to members.",
   "packages/api/src/email-templates.ts": "Font stacks in the email’s CSS. The words are in emails.json.",
   "apps/mobile/src/components/music/AppIcon.tsx": "SVG paths.",
+  "apps/mobile/src/components/plus/mark.ts": "The 4Core Plus logo: “Plus” is drawn type in the mark, as the 4 is, never translated. The option notes are for the owner's brand sheet (a development preview), never shown to members.",
 };
 
 /** Text of any file that matches, as the check prints it. */

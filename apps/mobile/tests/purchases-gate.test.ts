@@ -178,8 +178,8 @@ describe("with Plus off, the app is as it was", () => {
   test("the pretend store never writes a purchase record", () => {
     expect(read("src/app/plus.tsx")).toMatch(/if \(!fakeStore\) \{\n\s*const shown/);
   });
-  test("nothing links to the paywall except Subscription with Plus on", () => {
+  test("nothing links to the paywall except Subscription and the gated offers (tests/plus-offers.test.ts)", () => {
     const links = sources.filter((f) => /["'`]\/plus["'`?]/.test(read(f)));
-    expect(links.sort()).toEqual(["src/app/settings/subscription.tsx"]);
+    expect(links.sort()).toEqual(["src/app/settings/subscription.tsx", "src/components/plus/PlusOffers.tsx"]);
   });
 });
