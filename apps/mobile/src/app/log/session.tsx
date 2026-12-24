@@ -1,6 +1,6 @@
 import { t as tx } from "@/lib/i18n";
 import { localDateKey } from "@4core/core/data";
-import { cardioLogExercise, EFFORTS, plannedEffort, isOwnDay, matchOwnSession, matchText, OWN_KINDS, OWN_MINUTES, ownSessionEntry, type Effort, type OwnKind } from "@4core/core/own-sessions";
+import { cardioLogExercise, EFFORTS, plannedEffort, isOwnDay, matchOwnSession, matchText, OWN_KINDS, OWN_MINUTES, ownSessionEntry, sessionPrefill, timedSessionMinutes, type Effort, type OwnKind } from "@4core/core/own-sessions";
 import { planWeek } from "@4core/core/train";
 import { randomUUID } from "expo-crypto";
 import { router, useLocalSearchParams } from "expo-router";
@@ -8,6 +8,7 @@ import { Minus, Plus } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
+import { FEATURES } from "@/lib/features";
 import { useActivePlan, useWeekWorkouts } from "@/data/queries";
 import { useTrainActions } from "@/data/train";
 import { useLoggedWorkoutToast } from "@/data/undo-workout";
@@ -21,18 +22,23 @@ const WITH_DISTANCE = new Set<string>(["run", "ride", "swim"]);
 export default function LogSessionSheet() {
   const c = useColours();
   const logged = useLoggedWorkoutToast();
-  // From the session timer, the minutes it counted.
-  const { dayId, minutes: timed } = useLocalSearchParams<{ dayId?: string; minutes?: string }>();
+  // From the session timer, the minutes it counted. The intervals timer also fills in what it was (sessionPrefill in
+  // core, a title by key only), read only with FEATURES.cardioIntervals on; off, the sheet starts as it always has.
+  const { dayId, minutes: timed, kind: askedKind, effort: askedEffort, title: askedTitle, from: askedFrom } = useLocalSearchParams<{ dayId?: string; minutes?: string; kind?: string; effort?: string; title?: string; from?: string }>();
+  const prefill = sessionPrefill(FEATURES.cardioIntervals ? { kind: askedKind, effort: askedEffort, title: askedTitle, from: askedFrom } : {});
+  // From the intervals timer: the minutes as they will be saved (never under the shortest session), said if raised.
+  const timedAs = prefill.fromIntervals ? timedSessionMinutes(timed) : null;
   const plan = useActivePlan();
   const week = useWeekWorkouts();
   const weekSetting = useWeekSetting();
   const { finish } = useTrainActions();
   const programme = plan.data?.programme ?? null;
   const planned = programme?.days.find((d) => d.id === dayId) ?? null;
-  const [kind, setKind] = useState<OwnKind>(plan.data?.plan.goal_type === "boxing-camp" ? "boxing" : "run");
-  const [minutes, setMinutes] = useState(Number(timed) > 0 ? Math.round(Number(timed)) : (planned?.estMinutes ?? 60));
+  const [kind, setKind] = useState<OwnKind>(prefill.kind ?? (plan.data?.plan.goal_type === "boxing-camp" ? "boxing" : "run"));
+  const [minutes, setMinutes] = useState(timedAs?.minutes ?? (Number(timed) > 0 ? Math.round(Number(timed)) : (planned?.estMinutes ?? 60)));
   // Starts at the plan's effort for a planned session (the plan may load after the sheet opens), Steady otherwise.
-  const [picked, setEffort] = useState<Effort | null>(null);
+  // With intervals on, the timer's effort comes first.
+  const [picked, setEffort] = useState<Effort | null>(prefill.effort);
   const effort: Effort = picked ?? plannedEffort(planned);
   const [km, setKm] = useState("");
   const [yesterday, setYesterday] = useState(false);
@@ -54,7 +60,9 @@ export default function LogSessionSheet() {
     const entry = ownSessionEntry({
       id: randomUUID(),
       exerciseId,
-      title: OWN_KINDS.find((k) => k.id === kind)!.label,
+      title: (kind === prefill.kind ? prefill.title : null) ?? OWN_KINDS.find((k) => k.id === kind)!.label,
+      // The workout page names the exercise as the sheet named the session (“Intervals”), not “Other sport”.
+      exerciseName: planned ? null : kind === prefill.kind ? prefill.title : null,
       minutes,
       effort,
       distanceKm: distance ? Number(km.replace(",", ".")) || null : null,
@@ -66,7 +74,8 @@ export default function LogSessionSheet() {
     });
     finish(entry, { planId: programme ? (plan.data?.plan.id ?? null) : null, planSessionId: null });
     haptic.success();
-    logged(tx("screens:log.session.logged", { title: entry.title }), [entry]);
+    if (prefill.fromIntervals) logged(tx("intervals:log.logged", { title: entry.title, minutes: entry.durationMin }), [entry]);
+    else logged(tx("screens:log.session.logged", { title: entry.title }), [entry]);
     router.back();
   };
 
@@ -85,6 +94,7 @@ export default function LogSessionSheet() {
         <Text variant="display" accessibilityLiveRegion="polite" align="center" style={{ minWidth: 140, flexShrink: 1 }}>{tx("screens:log.session.min", { minutes })}</Text>
         <IconButton icon={<Plus size={22} color={c.text} />} label={tx("screens:log.session.n5MinutesMore")} onPress={() => step(5)} />
       </View>
+      {timedAs?.raised && minutes === timedAs.minutes ? <Text variant="caption" tone="muted" align="center">{tx("intervals:log.raised", { timed: timedAs.timed, minutes: timedAs.minutes })}</Text> : null}
       <View style={{ gap: space.sm }}>
         <Text variant="label">{tx("screens:log.session.howHardWasIt")}</Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>

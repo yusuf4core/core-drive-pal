@@ -41,7 +41,11 @@ describe("Fuel with the day selector flag off", () => {
 
   test("the classic screen is Fuel on main, byte for byte", () => {
     const classic = body(read("src/app/(tabs)/fuel/index.tsx"), "function ClassicFuelScreen() {");
-    expect(createHash("sha256").update(classic).digest("hex")).toBe(FUEL_ON_MAIN);
+    // The collections strip (FEATURES.collections, a separate proposal) draws nothing while its flag is off
+    // (tests/collections-flag.test.ts), so it is taken out before the comparison: exactly one line and the gap after it.
+    const strip = '      <CollectionStrip area="fuel" />\n\n';
+    expect(classic.split(strip).length).toBe(2);
+    expect(createHash("sha256").update(classic.replace(strip, "")).digest("hex")).toBe(FUEL_ON_MAIN);
   });
 
   test("log sheets write to today whatever date they are given", () => {

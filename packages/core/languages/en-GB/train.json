@@ -56,8 +56,11 @@
   },
   "bodyResponse": {
     "iFindItHardTo": "I find it hard to gain weight (often called ectomorph)",
+    "iFindItHardToPlain": "I find it hard to gain weight",
     "somewhereInBetweenMesomorph": "Somewhere in between (mesomorph)",
+    "somewhereInBetweenMesomorphPlain": "Somewhere in between",
     "iGainFatEasilyEndomorph": "I gain fat easily (endomorph)",
+    "iGainFatEasilyEndomorphPlain": "I gain weight easily",
     "notSure": "Not sure",
     "hasHeldSteady": "has held steady",
     "hasGoneUpSlowly": "has gone up slowly",

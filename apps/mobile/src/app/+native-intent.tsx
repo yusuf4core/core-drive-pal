@@ -1,8 +1,9 @@
 // Every link the system hands the app goes through here first. A group, friend invite or post link that opens the
-// app from closed is kept and the app starts as usual: the root layout opens it once the member reaches the tabs.
+// app from closed (and a collection link, with collections on) is kept and the app starts as usual: the root layout opens it once the member reaches the tabs.
 // Opening it straight away raced the launch checks (sign-in, plan, username), which sent it to the wrong screen.
 // While the app is already open, links go to their own routes as before.
 import { parseDeepLink } from "@4core/core/deep-links";
+import { FEATURES } from "@/lib/features";
 import { setPendingLink } from "@/lib/pending-link";
 
 // A link is outside input and the router calls this with no catch, so nothing here may throw: anything that goes
@@ -11,7 +12,8 @@ export function redirectSystemPath({ path, initial }: { path: string; initial: b
   try {
     if (!initial) return path;
     const link = parseDeepLink(path);
-    if (!link) return path;
+    // A collection link is kept only while collections are on; off, it goes to its route as before (which sends it home).
+    if (!link || (link.kind === "collection" && !FEATURES.collections)) return path;
     setPendingLink(link);
     return "/";
   } catch {

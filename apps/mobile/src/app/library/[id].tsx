@@ -11,6 +11,7 @@ import { SafetyNote } from "@/components/train/SafetyNote";
 import { useAge } from "@/data/body";
 import { useCustomExercises, useDeleteCustomExercise } from "@/data/library";
 import { useWorkoutHistory } from "@/data/train";
+import { FEATURES } from "@/lib/features";
 import { useFormat } from "@/lib/units";
 import { Button, Card, EmptyState, IconButton, space, Text, useColours, useToast } from "@/ui";
 import { X } from "lucide-react-native";
@@ -26,6 +27,9 @@ export default function ExerciseScreen() {
   const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
   // Over the workout it is a sheet with no back button: one Close, as the Fuel sheets have.
   const close = exercisePageCloses(from) ? { headerRight: () => <IconButton icon={<X size={20} color={c.text} />} label={t("screens:library.id.closeBackToWorkout")} size={36} onPress={() => router.back()} /> } : {};
+  // Opened from a collection (FEATURES.collections): the back button shows only its arrow, since back goes to the
+  // collection, not to Exercises.
+  const back = FEATURES.collections && from === "collection" ? ({ headerBackButtonDisplayMode: "minimal" } as const) : {};
   const custom = useCustomExercises();
   const history = useWorkoutHistory();
   // Under 18s see no estimated 1RM (exerciseStats leaves it out).
@@ -39,7 +43,7 @@ export default function ExerciseScreen() {
   if (!ex) {
     return (
       <View style={{ flex: 1, backgroundColor: c.bg, justifyContent: "center" }}>
-        <Stack.Screen options={{ title: t("screens:library.id.exercise"), ...close }} />
+        <Stack.Screen options={{ title: t("screens:library.id.exercise"), ...back, ...close }} />
         {custom.isPending ? null : <EmptyState title={t("screens:library.id.exerciseNotFound")} body={t("screens:library.id.itMayHaveBeenDeleted")} action={{ label: t("screens:library.id.back"), onPress: () => router.back() }} />}
       </View>
     );
@@ -67,7 +71,7 @@ export default function ExerciseScreen() {
 
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.xxl + insets.bottom }}>
-      <Stack.Screen options={{ title: ex.name, ...close }} />
+      <Stack.Screen options={{ title: ex.name, ...back, ...close }} />
       <Text variant="caption" tone="muted">{[ex.custom ? t("screens:library.id.yourExercise") : null, label(EQUIPMENT_TYPES, ex.equipment), label(MOVEMENT_PATTERNS, ex.movementPattern), kind].filter(Boolean).join(" · ")}</Text>
 
       <Card style={{ gap: space.sm }}>
