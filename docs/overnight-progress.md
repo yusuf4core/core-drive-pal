@@ -125,7 +125,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 15:28 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 15:52 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -303,6 +303,39 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 15:52 UTC: #125 and #121 merged, flags off: three of the eight big proposals are on main.** #125 (Fuel for a
+  past day, `fuelPastDay` off) merged at 15:42 UTC, main `3476623`, after its join passed a code confirmation (PR comment
+  8038173018; root 6,221 tests, mobile 2,628). #121 (onboarding in plain words, `onboardingPlainWords` off) merged at
+  15:49 UTC, main `cd9f5f5`: its builder re-pinned the test that proves main's own steps are untouched, and ported the
+  under-18 best-lifts rule to the flag-on path; code confirmations PASS at `4e2858e` (8037839781) and at the final head
+  `7349040` (8038408868; root 6,447, mobile 2,716); the flag-off look PASSED earlier (8037020216, 44 pixel-identical
+  pairs). Each merge: update-branch tree equals git's own merge, CI green, main's CI green, private-text scan 0, main's
+  tree equals the tested head.
+  - **#127** (cardio intervals): join PASS at `1894f86` (8038414100; 12 of 12 mutations caught; under 18s cannot build an
+    intervals session over 60 minutes). It conflicts with main again after #125 and #121, so its builder
+    (`a08630de83fd6ea9d`) is re-joining it with two fixes: release the + Log “Adding to today” hold when the intervals tile
+    opens the timer, and the plan's effort wins on a planned day (the timer sends Hard only with no planned day). Then a
+    confirmation by reviewer `a2d61f194c4e31262`, then merge.
+  - **#128** (notifications inbox): joined at `54b7da2`; the join is with reviewer `a67bc026d3279a06e`. It re-joins after
+    #127 merges. To do before its flag goes on: the `recap` and `coach` push kinds do not show in the inbox.
+  - **#131, #140, #142**: builder `a1dccb282a6cbdc23` is joining them; each gets a code confirmation, then merges in order.
+  - **#196 closed, not merged, and a correction.** It set out to fix a step heading drawn over the header on main. That
+    fault does not exist: a reviewer misread a screenshot during the #134 look. What I told the owner about it was wrong;
+    the owner's list gets the retraction in its next update.
+  - **#118 (4Core Plus):** the UX confirmation PASSED at `24a17c9` (8038136948): a free adult on the real path sees the
+    cards, once a day holds, a Plus member, a 16-year-old and flag-off see nothing; contrast about 8.9:1 light and 11:1
+    dark. Still owed: the builder's hand-back at that head, a code confirmation of the fix, and the first-time-member
+    run (`a07973b40a4f356a7`, waiting for the simulator).
+  - **New PR #197** (`claude/undo-workout-follow-ups`, after #126): the level-up celebration that outlives an undone
+    workout, two test gaps, two toast accessibility nits. Needs code and UX review.
+  - **Under 18s:** #193 (planned sessions never over 60 minutes) has a code PASS at `80155f4` (8037238134) and is having
+    its test grids widened to event levels; a second PR (`claude/under-18-edit-cap`) is being built for the plan editor
+    and coach Apply, which can still put lifting and cardio on one day past 60 minutes. The coach function bundles that
+    file, so it will need a deploy from main after the 4core-test suites.
+  - **Not deployed:** main has moved on since the go-live at `1762845`. Nothing merged since then changes `supabase/`.
+    The next deploy runs the 4core-test suites at the main it deploys first.
+  - Hourly check 15:22 UTC: nothing new to start. One render process was running in the Meshy worktree: animation-lead
+    stays held. Meshy 0 used. EAS builds this month: 29, none today. No EAS update.
 - **24 Dec 15:28 UTC: #119 merged with `todayBrief` off (the first big proposal on main); the owner's list update #195 merged (main `0e5fea1`, 15:25 UTC); #126 merged (main `6a247b6`, 15:28). Every small PR on the owner's list is now in.**
   - **#119:** code confirmation of the join PASS at `c625064` (comment 8037658363): the second merge is git's own; the first differs from git's own only in the six conflicted files; `energyLeft` equals main's sum over 8,399,448 cases; nothing of the brief is reachable with the flag off; the first-glass change touches only what the Getting started card shows, never XP (root 6,024, mobile 2,526). Two things a member sees differently with the flag off, both fixes: the first-glass item hides as soon as water is logged anywhere, and comes back at once if the only glass is deleted. Updated to main through GitHub (`0281d81`, git's own merge), CI green, merged. **Gap for the whole campaign: no test reads `FEATURES`, so flipping any flag fails nothing (five of the reviewer's seven mutations got through). One guard test for every flag goes in once the proposals are on main.**
   - **#195, the owner's list:** docs review CHANGES NEEDED at `5beebe2` with exact wording (comment 8037618312); the writer applied all ten points (`5bfee82`); I read the fix commit against the reviewer's wording and merged with a PR note in place of a second round (comment 8037682716; the reviewer's context was nearly full). Already stale in one place: it says #119 merges after #121.
