@@ -1,9 +1,14 @@
 import type { Session } from "@supabase/supabase-js";
+import { discardSessionsOnSignOut, leaveSessionsOnSignOut, showSessionsOnSignIn } from "@/lib/session-sign-out";
+import * as Notifications from "expo-notifications";
+import { MediaControls } from "../../modules/media-controls";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { clearQueryCache } from "./query-client";
 import { db } from "./supabase";
 import { crumb } from "@/lib/breadcrumbs";
 import { clearExportFiles } from "@/lib/export-files";
+import { secureStorage } from "@/lib/secure-storage";
+import { clearOnSignOut, forgetOldSpotify } from "@/lib/signed-out-steps";
 import { resetSquadSections } from "@/lib/squad-section";
 
 type AuthState = {
@@ -43,6 +48,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (data.session) {
         const { error } = await db.auth.getUser();
         if (error && (error.status === 401 || error.status === 403 || /does not exist|not found/i.test(error.message))) {
+          // The account was deleted elsewhere: its run goes too, before the sign-out would keep it.
+          await discardSessionsOnSignOut();
           await db.auth.signOut({ scope: "local" });
           setState((s) => ({ ...s, session: null, loading: false }));
           return;
@@ -55,7 +62,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data } = db.auth.onAuthStateChange((event, session) => {
       crumb("auth", { event, signedIn: session !== null, held: holds > 0 });
       // Every sign-out, account deletion's included: no export file (health data) stays on the phone after it.
-      if (event === "SIGNED_OUT") clearExportFiles(true);
+      // Nor the cover picture of what was playing (music controls on Android), nor a Spotify sign-in an older build kept.
+      // Before the hold: a Google or Apple sign-in in progress holds the event, and must still show its own sessions.
+      // clearOnSignOut runs every step even when one throws, so the cache and the session below are always cleared.
+      if (event === "SIGNED_OUT") {
+        clearOnSignOut({
+          clearExportFiles: () => clearExportFiles(true),
+          clearArtwork: () => MediaControls?.clearArtwork(),
+          leaveSessions: leaveSessionsOnSignOut,
+          forgetOldSpotify: () => forgetOldSpotify((key) => secureStorage.removeItem(key)),
+          // A “Rest over” alert (which names the exercise) or a push already delivered goes from Notification Centre too.
+          clearDelivered: () => Notifications.dismissAllNotificationsAsync(),
+        });
+      } else if (session) showSessionsOnSignIn();
       // And no Squad section asked for by the last member (lib/squad-section.ts).
       if (event === "SIGNED_OUT") resetSquadSections();
       if (holds > 0) return;

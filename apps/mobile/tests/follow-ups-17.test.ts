@@ -56,7 +56,7 @@ describe("one cap for body text", () => {
 describe("waiting words", () => {
   test("no hand-typed dots: a busy row shows the language file’s single ellipsis", () => {
     expect(sources(SRC).filter((f) => /["'`]\.\.\.["'`]/.test(readFileSync(f, "utf8"))).map((f) => relative(SRC, f))).toEqual([]);
-    expect(read("app/settings/connected.tsx").match(/t\("screens:settings\.connected\.busy"\)/g)).toHaveLength(2);
+    expect(read("app/settings/connected.tsx").match(/t\("screens:settings\.connected\.busy"\)/g)).toHaveLength(1); // the app rows; the Spotify row went with #115
   });
 });
 

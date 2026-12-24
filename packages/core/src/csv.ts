@@ -80,11 +80,12 @@ export type ImportNotes = { strava: boolean; googleHealth: boolean; healthConnec
 
 /**
  * Which notes about imports apply to this member, one per app they linked (now or before). A provider never linked
- * has no status or not_linked.
+ * has no status or not_linked. Health Connect is named only on a phone that can connect it (namesHealthConnect in
+ * health-app-names.ts): never on iPhone or with its flag off.
  */
-export function importNotes(apps: ReadonlyArray<{ provider: Provider; status: ConnectionStatus | null }>): ImportNotes {
+export function importNotes(apps: ReadonlyArray<{ provider: Provider; status: ConnectionStatus | null }>, phone: { healthConnect: boolean } = { healthConnect: false }): ImportNotes {
   const linked = (p: Provider) => apps.some((a) => a.provider === p && a.status !== null && a.status !== "not_linked");
-  return { strava: linked("strava"), googleHealth: linked("google_health"), healthConnect: linked("health_connect") };
+  return { strava: linked("strava"), googleHealth: linked("google_health"), healthConnect: phone.healthConnect && linked("health_connect") };
 }
 
 /** The lines for those notes: what is included first, then the Strava one. Only the apps linked are named. */

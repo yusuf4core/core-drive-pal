@@ -3,6 +3,7 @@
 // change is saved to AsyncStorage, so a session survives the app being closed and can be resumed or saved after.
 // The rules for each fix live in packages/core/src/gps-run.ts; this file only holds the state, saves it and lets
 // screens subscribe. Location is collected only between start and finish, as the privacy policy says.
+import { runShowsFor } from "@4core/core/outside-app";
 import { t } from "@/lib/i18n";
 import { cuesToSpeak } from "@4core/core/run-cues";
 import { addFix, pauseRun, recoverRun, resumeRun, startRun, tick, type DistanceUnit, type Fix, type GpsKind, type GpsRun } from "@4core/core/gps-run";
@@ -13,6 +14,7 @@ import * as TaskManager from "expo-task-manager";
 import { useSyncExternalStore } from "react";
 import { crumb } from "./breadcrumbs";
 import { trackPrompt } from "./analytics";
+import { refreshRun, syncRun } from "./outside-app";
 import { runCuesOn, speakRunCues } from "./run-cues";
 
 export const GPS_TASK = "fourcore-gps-session";
@@ -36,9 +38,15 @@ const listeners = new Set<() => void>();
 let savedAt = 0;
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 
+/** Who is signed in: undefined until loadGpsSession or a sign-out says, null when nobody is. */
+let member: string | null | undefined;
+
 function emit(next: State) {
   state = next;
   for (const l of listeners) l();
+  // The session on the lock screen and in the notification shade (lib/outside-app.ts), from the background task too.
+  // Only its owner's: a session another member left on the phone never shows, not even before it is dropped.
+  if (next.ready) syncRun(next.run && runShowsFor(next.uid, member, next.run.status) ? next.run : null);
 }
 
 /** Saves now, or within two seconds when fixes are pouring in. */
@@ -130,6 +138,7 @@ export async function askLocation(): Promise<boolean> {
 
 /** Loads the session for the signed-in member. One left by someone else on this phone is dropped. */
 export async function loadGpsSession(uid: string | null): Promise<void> {
+  member = uid;
   await ensureLoaded();
   if (!uid) return;
   if (state.uid && state.uid !== uid) {
@@ -162,6 +171,7 @@ export async function beginGpsSession(input: { uid: string; id: string; kind: Gp
     persist(true);
     throw e;
   }
+  refreshRun(() => state.run);
   // The first fix straight away, so the clock and the map have somewhere to start.
   void Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High })
     .then((l) => updateRun((r) => addFix(r, toFix(l))))
@@ -179,10 +189,24 @@ export function updateRun(change: (r: GpsRun) => GpsRun, now = false): void {
 
 export const tickRun = () => updateRun((r) => tick(r, Date.now()));
 
+/** Posts the session outside the app again: notifications were just allowed, mid-session. */
+export const repostRun = (): void => refreshRun(() => state.run);
+
 export async function pauseGpsSession(): Promise<void> {
   updateRun((r) => pauseRun(r, Date.now()), true);
   // Paused means no location at all, not just none counted.
   await stopUpdates();
+  refreshRun(() => state.run);
+}
+
+/**
+ * Signed out mid-session: location stops, and the session stays on the phone, paused, for the same member to Resume or
+ * Save when they sign in again (another member's is dropped on load). Nothing shows outside the app meanwhile.
+ */
+export async function parkGpsSession(): Promise<void> {
+  member = null;
+  if (state.run && state.run.status !== "paused") updateRun((r) => pauseRun(r, Date.now()), true);
+  await stopUpdates().catch(() => undefined);
 }
 
 export async function resumeGpsSession(): Promise<void> {
@@ -190,6 +214,7 @@ export async function resumeGpsSession(): Promise<void> {
   emit({ ...state, recovered: false });
   persist(true);
   await startUpdates();
+  refreshRun(() => state.run);
 }
 
 /** Stops recording. With an entry, keeps it for the summary screen; without, the session is thrown away. */
@@ -212,6 +237,8 @@ export function clearRunFinished(): void {
 }
 
 export const getRunFinished = () => state.finished;
+/** The session in progress, or null. */
+export const getGpsRun = () => state.run;
 
 const subscribe = (l: () => void) => {
   listeners.add(l);

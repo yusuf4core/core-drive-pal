@@ -30,7 +30,7 @@ Needs: **You** (account, key, approval, content or decision) or **Build** (build
 | Streaks, freeze, milestones | Built | `streak.tsx`, `game.ts`, `streak-protection.test.mjs` | | |
 | Next up, greeting | Built | `NextUpCard`, `next-up.ts`, `greeting.ts` | | |
 | “How this is worked out” sheets | Built | `how/[topic].tsx`, `how-worked-out.ts` | | |
-| Home-screen widget | Not built | No widget target | Post-launch in the plan | Build |
+| Home-screen widget | Built (branch `claude/home-widgets`) | `home-widget.ts`, `widgets/TodayCores.tsx`, `TodayCoresAndroid.tsx` | Small and medium, light and dark | You: Android check on your phone; iPhone device build waits for the Apple account |
 
 ## Fuel and + Log
 
@@ -57,7 +57,7 @@ Needs: **You** (account, key, approval, content or decision) or **Build** (build
 | Workout logger: set saved on tick, reopen, Start set, auto-finish after 30 min | Built | `logger/index.tsx`, `workout-session.ts` (`AUTO_FINISH_AFTER_MS`), `live-saves.ts`, `test:workouts` | | |
 | Swap, finish summary, “How did that feel?” | Built | `logger/swap.tsx`, `session-feedback.ts` | | |
 | Rest timer in the app, with an alert when it ends | Built | `lib/rest-timer.ts` (local notification) | | |
-| Rest timer on the lock screen (Live Activity) | Not built | No `expo-widgets` or widget extension; only a notification when rest ends | Live Activity and Dynamic Island; Android ongoing notification with countdown | Build, then You: Apple account for a device build |
+| Rest timer on the lock screen (Live Activity) | Built | `src/widgets/RestActivity.tsx` (expo-widgets), Android `modules/session-notification` (countdown and next set), words `outside-app.ts` in core | Simulator only until the Apple account; App Group on the App ID | You: Apple account for a device build |
 | Custom exercises | Built | `library/new.tsx`, `custom-exercises.ts`, migration | | |
 | Templates | Built | `templates/*`, `workout-templates.ts` | | |
 | Exercise library and detail | Built | `library/*`, `exercise-library.ts` | | |
@@ -70,7 +70,7 @@ Needs: **You** (account, key, approval, content or decision) or **Build** (build
 | Manual cardio | Built | `log/activity.tsx`, `cardio-entry.ts` | | |
 | GPS run, walk, ride with background location | Built | `run/index.tsx`, `gps-recorder.ts`, `gps-run.ts` (auto-pause, splits), background modes in `app.config.ts` | Locked-phone 3 km walk on real phones not yet done | You: device test |
 | Audio cues every km | Built (branch) | `run-cues.ts`, `lib/run-cues.ts`, `expo-speech` | Locked-phone test on real phones | You: device test, new build |
-| Live Activity for runs | Not built | | Post-launch in the plan | Build |
+| Live Activity for runs | Built | `src/widgets/RunActivity.tsx`; Android takes over the location notification with time, distance and pace | | Device check |
 | Route suggestions | Not built | | Post-launch | |
 
 ## Health and wearables
@@ -128,9 +128,9 @@ Needs: **You** (account, key, approval, content or decision) or **Build** (build
 | --- | --- | --- | --- | --- |
 | Music card, open your own app | Built | `music/*`, `music.ts` | | |
 | 4Core playlists | Blocked | `FEATURES.musicPlaylists = false`; `PLACEHOLDER` links | Real playlist links | You: make playlists |
-| Spotify controls | Blocked | `lib/music/spotify.ts` (PKCE) | Personal tier: allowlisted testers only | You: Business resubmission |
+| Spotify Web API | Removed | Spotify only grants it from 250k monthly users | OPEN SPOTIFY kept; Android controls it through media sessions | |
 | Apple Music controls | Blocked | `modules/apple-music`, `FEATURES.appleMusicKit = false` | MusicKit on the App ID | You: Apple account |
-| Android controls for any app (media sessions) | Not built | No module | Native module and notification access | Build |
+| Android controls for any app (media sessions) | Built (branch `claude/media-controls`) | `modules/media-controls`, `lib/music/media-session.ts` | After notification access | You: check on your phone |
 
 ## AI coach
 
@@ -190,7 +190,7 @@ Needs: **You** (account, key, approval, content or decision) or **Build** (build
 
 ## What blocks a friends beta
 
-1. **EAS env vars for preview and production** (Supabase URL and publishable key, Google client IDs, Spotify, Meta). A preview build cannot reach the back end without them. You: say go.
+1. **EAS env vars for preview and production** (Supabase URL and publishable key, Google client IDs, Meta). A preview build cannot reach the back end without them. You: say go.
 2. **Apple developer account** for an iPhone build (TestFlight). Android testers can start on a preview APK now.
 3. **Push notifications**: friend requests, chats, 1v1 and train together invites all queue but never arrive. Build.
 4. **Sentry**: no crash reports from testers, and gate 3 is “no crash above 0.5%”. Build, plus a DSN from you.
@@ -221,4 +221,4 @@ Needs: **You** (account, key, approval, content or decision) or **Build** (build
 9. Live Activity for the rest timer, Android ongoing timer notification (2 to 3 days).
 10. Audio cues on runs, badges list in Profile (1 day).
 11. Store paperwork and a legal pass on privacy, terms and help.
-12. After launch: RevenueCat and Stripe (build during beta, switch on around month 3), public share links, Wrapped and weekly recap screens, widgets, contacts, Garmin once approved, Android media controls.
+12. After launch: RevenueCat and Stripe (build during beta, switch on around month 3), public share links, Wrapped and weekly recap screens, contacts, Garmin once approved.

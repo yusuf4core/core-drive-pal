@@ -205,11 +205,11 @@ describe("the live screen settles, and auto-pause never moves anything (sweep)",
 describe("how the slim bar is heard", () => {
   it("is a button only when a tap does something, with a hint saying what", () => {
     expect(musicBarA11y("expand")).toEqual({ role: "button", hint: "Opens the music player" });
-    expect(musicBarA11y("chooseApp")).toEqual({ role: "button", hint: "Opens your audio apps" });
+    expect(musicBarA11y("chooseApp")).toEqual({ role: "button", hint: "Opens the list of music apps" });
     // Held with an app it can control: play and pause stay, the tap does nothing, so it is not announced as a button.
     expect(musicBarA11y("none")).toEqual({ role: "text", hint: undefined });
     expect(musicBarA11y(musicBarTap({ held: true, canControl: true }))).toEqual({ role: "text", hint: undefined });
-    expect(musicBarA11y(musicBarTap({ held: true, canControl: false })).hint).toBe("Opens your audio apps");
+    expect(musicBarA11y(musicBarTap({ held: true, canControl: false })).hint).toBe("Opens the list of music apps");
   });
 });
 

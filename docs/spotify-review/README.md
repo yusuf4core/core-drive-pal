@@ -1,5 +1,9 @@
 # Spotify Business access: resubmission notes
 
+**Retired, December 2026.** Spotify grants Web API access only from 250k monthly users, so the Spotify sign-in and
+controls were removed. These notes are kept for if that changes. Spotify now only opens (OPEN SPOTIFY), and on Android
+it is controlled through its media session like any other app.
+
 What to tell Spotify, and where the evidence is.
 
 ## App details
@@ -48,8 +52,11 @@ Checked against developer.spotify.com/documentation/design.
 
 ## Privacy
 
-`apps/site/pages/privacy.html#spotify` (app.4corefuel.com/privacy#spotify): playback state only, never
-stored, never used for recommendations or marketing, disconnect any time.
+The privacy policy used to have a Spotify section, which said: playback state only, never stored, never used for
+recommendations or marketing, disconnect any time. It was removed with the Spotify sign-in and controls, so its old
+anchor (`#spotify`) no longer exists and nothing should link to it. The policy now has a Music controls section
+(`/privacy#music`) for Android's media controls, which is a different thing, and one sentence on Spotify in older test
+builds (`/privacy#older-builds`). A resubmission would need a Spotify section written again.
 
 ## Demo
 

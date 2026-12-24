@@ -132,10 +132,14 @@
       "streak": "Streak at risk",
       "streakDetail": "In the evening, before your streak ends",
       "inQuiet": "This is inside your quiet hours, so it won’t arrive.",
-      "permissionOff": "Notifications are off for 4Core, so these won’t arrive.",
-      "openSettings": "Open Settings",
-      "turnOn": "Turn on notifications",
       "atMost": "Your coach sends at most 2 a day, never in quiet hours."
     }
+  },
+  "phoneOff": {
+    "turnOn": "Turn on notifications",
+    "openSettings": "Open Settings",
+    "rowValue": "Off on this phone",
+    "detailIos": "Notifications are off for 4Core, so none of these arrive, and you won’t hear when rest is up.",
+    "detailAndroid": "Notifications are off for 4Core, so none of these arrive, and the rest timer and your runs don’t show outside the app."
   }
 }

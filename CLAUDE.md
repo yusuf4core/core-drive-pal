@@ -91,8 +91,11 @@ bunx expo install <package>
 - Push notifications: rules in `packages/core/src/push.ts` (switches, under 18s, blocks, quiet hours, daily cap of 10,
   where a tap goes), words in `push-text.ts`, sending in the `push-send` edge function, which pg_cron runs every minute
   to drain `notification_queue` through Expo (`bun run push:cron` connects it). The phone side is `src/lib/push.ts`:
-  permission is asked only when a member turns a notification on or accepts a friend request, after a one-line
-  primer; the token is saved in `devices` and removed on sign-out. Message and photo pushes name only the sender.
+  permission is asked, after a one-line primer, only when a member turns a notification on, accepts a friend request
+  or taps Turn on notifications in Profile > Notifications, and once per phone, whatever the answer, at the first rest
+  timer or (Android only) the first GPS session (`asksForOutsideAlerts` in core, `src/lib/outside-alerts.ts`). An
+  iPhone run never asks. Allowing it changes no switch, but an adult's switches that are already on then deliver.
+  The token is saved in `devices` and removed on sign-out. Message and photo pushes name only the sender.
   Under 18s get no social or messaging pushes until they turn one on, and never offers. Test: Profile > Developer >
   Send me a test push, or `bun run push:test -- --email <account>`. Android needs `GOOGLE_SERVICES_JSON` and the FCM V1
   key on EAS; iOS needs the APNs key.
@@ -129,11 +132,12 @@ bunx expo install <package>
   (snapshot-tested), and `lib/share-image.ts` saves the SVG at exactly 1080 x 1920 or 1080 x 1350. After changing a
   card on purpose: `bun test tests/share-cards.test.ts -u`. Instagram shows once `EXPO_PUBLIC_META_APP_ID` is set
   and Instagram is on the phone, and always gets the Story size. Never use or store the Meta app secret.
-- Music: each app that can be controlled is a `MusicPlayer` (`src/lib/music/types.ts`). Spotify needs
-  `EXPO_PUBLIC_SPOTIFY_CLIENT_ID`, Apple Music needs `FEATURES.appleMusicKit`. In the simulator, start Metro with
-  `EXPO_PUBLIC_FAKE_MUSIC=1` (or `free`, `no-device`, `not-invited`).
-- Spotify is a Personal tier app until Business access is approved: only testers on its dashboard allowlist connect.
-  Sign-in is PKCE, with no client secret anywhere. `SPOTIFY_SCOPES` is fixed by a test.
+- Music: each app that can be controlled is a `MusicPlayer` (`src/lib/music/types.ts`). On Android, every audio app
+  through its media session (`modules/media-controls`, `src/lib/music/media-session.ts`), once the member gives
+  notification access after a one-line primer; the listener service reads no notifications. Apple Music on iPhone
+  needs `FEATURES.appleMusicKit`. In the simulator, start Metro with `EXPO_PUBLIC_FAKE_MUSIC=1` (or `no-device`).
+- No Spotify Web API (Spotify grants it only from 250k monthly users): no sign-in and no client ID, which a test
+  checks. Spotify keeps OPEN SPOTIFY and GET SPOTIFY FREE, and on Android is controlled like any other app.
 - Squad: rules in `packages/core/src/squad.ts`, `league-week.ts` and `moderation.ts`, calls in `packages/api/src/squad.ts`,
   screens in `src/app/squad` and `src/components/squad`. Posts and comments only go through the `squad` edge function,
   which runs the word filter and strips photo metadata. Food, body and health data never appear in Squad.
@@ -211,10 +215,23 @@ bunx expo install <package>
 - Free for everyone list: `packages/core/src/free-forever.ts`, on the onboarding plan screen and in `docs/store-listing.md`
   (the tests keep them identical). The welcome line stays “Free to use. No card needed.” Never “forever” in
   member-facing copy (the test checks every language file and the listing).
+- Home-screen widget (`packages/core/src/home-widget.ts`, `src/widgets/TodayCores.tsx` for iPhone small and medium,
+  `TodayCoresAndroid.tsx` for Android 4 x 2 and 2 x 2, glue `src/lib/home-widget.ts`, `components/HomeWidgetSync.tsx`):
+  today's 4 Cores and the streak, never weight, body metrics, food or messages. A tap opens Today. Redrawn when the
+  Cores or streak change (so after every log); the iPhone timeline clears the Cores at midnight; sign-out leaves no
+  numbers. Props never hold null (App Group storage cannot keep it).
 - Spoken splits on GPS sessions: words in `packages/core/src/run-cues.ts`, voice and switch in `src/lib/run-cues.ts`
   (expo-speech, a native module), spoken from the background location task. iOS needs the `audio` background mode
   (`app.config.ts`). The switch is on the run screen and in Appearance, kept on the phone, on by default.
 - Badges list: `packages/core/src/badge-list.ts`, screen `src/app/badges.tsx` (Profile > Progress > Badges).
+- Rest timer and GPS sessions outside the app: words in `packages/core/src/outside-app.ts`, glue in `src/lib/outside-app.ts`.
+  iPhone: Live Activities with expo-widgets (`src/widgets/RestActivity.tsx`, `RunActivity.tsx`; `'widget'` functions get
+  everything through props, colours included), lock screen and Dynamic Island. Android: `modules/session-notification`
+  (Kotlin), an ongoing notification whose chronometer counts by itself; a run takes over the location service's
+  notification while recording, and is posted again after every start, pause and resume (`refreshRun`). A run posts at
+  once on pause or resume, otherwise at most every 20 s (`runOutsideChanged`). Both go when the rest or the session
+  ends. On any sign-out (`src/lib/session-sign-out.ts`, from the auth SIGNED_OUT event) nothing shows outside the app,
+  location stops and a run is kept on the phone, paused; deleting the account throws it away. Never weights, routes or food.
 - A class or club run is logged from Log a session (`packages/core/src/own-sessions.ts`) and counts for the plan's day.
 - Body metrics (`packages/core/src/body-metrics.ts`, screens `src/app/body`, preview `fourcore://dev/body?view=body`,
   `today`, `target`, `add` or `train`, `&age=16` for under 18): weight, body fat, skeletal muscle and waist, one
@@ -226,11 +243,18 @@ bunx expo install <package>
   from api). Nothing is ever called ideal. Targets
   below BMI 18.5, 40 kg or faster than 1% a week are refused with the `EATING_HELP` lines. Body fat feeds lean-mass
   targets from scoring version 7.
+- Health Connect (Android, read only): `src/lib/health-connect.ts` reads with `react-native-health-connect` (5.x until the
+  SDK has React Native 0.89), `plugins/with-health-connect.js` does all the native setup (the package's own plugin is left out): the read
+  permissions, the permission delegate, and Health Connect's privacy policy link (`HealthPermissionsRationaleActivity`
+  opens `PRIVACY_URL` on every Android version; `tests/health-connect-config.test.ts`). What is read is `HEALTH_CONNECT_READS` in core, never body fat under 18. Settings >
+  Connected apps > Health Connect says what is read and why before Android's sheet (preview `fourcore://dev/health-connect`,
+  `&age=16`, `&status=needs_install`). A day keeps one reading, best source first (`BODY_SOURCE_RANK`: by hand, Google Health,
+  Health Connect); the same session from two apps is one (`collapseSameSessions`). Test: `bun run local:test -- health-connect`.
 - Weekly check-in (`nutrition-checkin.ts`): weight trend against logged calories, only with 2 weeks of 5 logged days
   and 2 weigh-ins each. At most 150 kcal a week, never below the safe floor. Apply or Keep, saved in `plan_checkins`;
   calories never change on their own. Adaptive training (`adaptive-training.ts`): lighter sessions after hard weeks,
   low recovery or a break, load held or cut after misses, and fewer days only on the member's tap.
-- Our own native code is in `apps/mobile/modules` (Instagram Stories, MusicKit): a change there needs a new build.
+- Our own native code is in `apps/mobile/modules` (Instagram Stories, MusicKit, media controls): a change there needs a new build.
 - Profile (`src/app/profile.tsx`, opened from the profile picture) is also the settings screen: header, Progress, the settings
   groups, Help, Subscription, About and Sign out. There is no separate Settings screen; `/settings` redirects to it.
 - Each tab is its own native stack (`TabStack`) with a large title that collapses into a glass bar.

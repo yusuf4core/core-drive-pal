@@ -12,7 +12,7 @@ import { useCoachPauseWhileRunning } from "@/lib/coach-pause";
  * One found after the app was closed is paused where it stopped, and the member chooses: resume, save or discard.
  */
 export function GpsSessionSync({ uid }: { uid: string }) {
-  const { ready, run, recovered } = useGpsSession();
+  const { ready, run, recovered, uid: owner } = useGpsSession();
   const finishRun = useFinishRun();
   const segments = useSegments();
   const onRunScreen = segments[0] === "run";
@@ -27,7 +27,8 @@ export function GpsSessionSync({ uid }: { uid: string }) {
   }, [uid]);
 
   useEffect(() => {
-    if (!ready || !settled || !run || onRunScreen || asked.current === run.id) return;
+    // Only the member's own: another member's session is dropped by loadGpsSession, and never opened meanwhile.
+    if (!ready || !settled || !run || owner !== uid || onRunScreen || asked.current === run.id) return;
     asked.current = run.id;
     if (!recovered) {
       router.push("/run");
@@ -46,7 +47,7 @@ export function GpsSessionSync({ uid }: { uid: string }) {
       { text: t("screens:components.gpsSessionSync.save"), onPress: () => void finishRun(run).then((r) => (r === "finished" ? router.push("/run") : Alert.alert(t("screens:components.gpsSessionSync.tooShortToSave"), t("screens:components.gpsSessionSync.sessionsUnderAMinuteOr")))) },
       { text: t("screens:components.gpsSessionSync.resume"), style: "cancel", onPress: () => router.push("/run") },
     ]);
-  }, [ready, settled, run, recovered, onRunScreen, finishRun]);
+  }, [ready, settled, run, recovered, owner, uid, onRunScreen, finishRun]);
 
   return null;
 }

@@ -37,7 +37,7 @@ export const ROUTE_SEGMENTS: ReadonlySet<string> = new Set([
   "best-lifts", "body", "challenge", "chat", "chats", "coach", "collections", "compare", "confirm", "confirm-email",
   "connected", "consent", "copy", "core", "describe", "dev", "diet", "edit", "email", "email-change", "event", "export",
   "fine-tune", "food", "forgot-password", "free-forever", "fuel", "fuel-card", "fuel-past-day", "fuel-past-day-sheet",
-  "fuel-text", "greeting", "group", "help", "history", "how", "icons", "import", "inbox", "indoor", "intervals",
+  "fuel-text", "greeting", "group", "health-connect", "help", "history", "how", "icons", "import", "inbox", "indoor", "intervals",
   "invite", "join", "language", "league", "library", "licences", "list", "log", "logger", "member", "metrics",
   "moderation", "muscle", "music", "new", "new-post", "notifications", "nutrition", "onboarding", "one-on-one",
   "password", "photos", "pick", "plan", "plan-answers", "plan-editor-extras", "play-fair", "post", "privacy", "profile",

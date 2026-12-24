@@ -200,7 +200,9 @@ describe("Apple's return link on Android", () => {
     const body = intent.slice(intent.indexOf("export function redirectSystemPath("));
     expect(body).toContain("const apple = routeForAppleReturn(path, initial);");
     expect(body).toContain("if (apple !== undefined) return apple;");
-    expect(body.indexOf("routeForAppleReturn(")).toBeLessThan(body.indexOf("if (!initial) return path;"));
+    // The open-app line also sends the home-screen widget's link back to Today (native batch); Apple still comes first.
+    expect(body.indexOf("if (!initial) return ")).toBeGreaterThan(-1);
+    expect(body.indexOf("routeForAppleReturn(")).toBeLessThan(body.indexOf("if (!initial) return "));
     expect(body.indexOf("routeForAppleReturn(")).toBeLessThan(body.indexOf("parseDeepLink("));
   });
   test("the fallback screen reads nothing from the link and goes straight back", () => {
