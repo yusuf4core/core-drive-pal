@@ -10,7 +10,9 @@ describe("workout Undo", () => {
 
   test("removes the workout through deleteWorkout, as a workout write in the same queue as the finish", () => {
     const write = src("lib/undo-workout-write.ts");
-    expect(undo).toMatch(/remove: \(id\) => deleteWorkout\(db, id\),/);
+    // game-sync is never part of the queued write: a failing one would hold every later workout write.
+    expect(undo).toMatch(/remove: \(id\) => deleteWorkout\(db, id, \{ sync: false \}\),\n\s+sync: \(\) => syncGame\(db\),/);
+    expect(undo).not.toMatch(/deleteWorkout\(db, id\)/);
     expect(undo).toMatch(/outbox: heldWorkouts,\n\s+signedIn,/);
     expect(write).toMatch(/scope: \{ id: "workout" \}/);
     expect(src("data/train.ts")).toMatch(/const WORKOUT_SCOPE = \{ id: "workout" \}/);
@@ -26,6 +28,14 @@ describe("workout Undo", () => {
     expect(undo).toMatch(/refreshAfterRemove\(client, uid\), client\.invalidateQueries\(\{ queryKey: queryKeys\.gameState\(uid\) \}\)/);
     // The paged History list is never invalidated by Undo: each read of the most recent workouts freshens it.
     expect(undo).not.toMatch(/\[uid, "train"\]/);
+  });
+
+  test("the undone list is kept through a sign-out, written down there, and cleared when the account is deleted", () => {
+    expect(src("lib/query-client.ts")).toMatch(/One exception is kept: the list of workouts the member undid/);
+    expect(src("lib/query-client.ts")).toMatch(/heldWorkouts\.clear\(\)/);
+    expect(src("lib/query-client.ts")).not.toMatch(/clearUndone/);
+    const account = src("app/settings/account.tsx");
+    expect(account).toMatch(/await deleteMyAccount\(db\);[\s\S]*await heldWorkouts\.clearUndone\(\);[\s\S]*await db\.auth\.signOut\(\{ scope: "local" \}\);/);
   });
 
   test("offered only when the rule allows, with the longer window and no haptic", () => {

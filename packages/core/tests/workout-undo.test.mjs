@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { JAKE_PROFILE } from "../src/goals.ts";
 import { replayGame } from "../src/game-replay.ts";
-import { forgetUndone, offersWorkoutUndo, undoIn, undoneDeleted, undoneKept, undoneToSend, UNDONE_KEPT_MS, withoutWorkout, workoutUndoLines } from "../src/workout-undo.ts";
+import { forgetUndone, offersWorkoutUndo, undoIn, undoneDeleted, undoneKept, undoneToSend, UNDONE_EXPIRES_MS, UNDONE_KEPT_MS, withoutWorkout, workoutUndoLines } from "../src/workout-undo.ts";
 import { t } from "../src/i18n.ts";
 
 describe("what Undo says", () => {
@@ -124,8 +124,20 @@ describe("an undone workout is remembered on the phone", () => {
     expect(UNDONE_KEPT_MS).toBeGreaterThan(24 * 60 * 60 * 1000);
     expect(undoneKept(list, 1000 + UNDONE_KEPT_MS - 1)).toEqual(list);
     expect(undoneKept(list, 1000 + UNDONE_KEPT_MS)).toEqual([u("b")]);
-    // A delete not yet confirmed is never let go, however old.
-    expect(undoneKept([u("c", "me", 0)], 10 * UNDONE_KEPT_MS)).toEqual([u("c", "me", 0)]);
+  });
+
+  test("a delete not yet confirmed is kept 30 days from the Undo, then let go", () => {
+    expect(UNDONE_EXPIRES_MS).toBe(30 * 24 * 60 * 60 * 1000);
+    const waiting = [u("c", "me", 1000)];
+    expect(undoneKept(waiting, 1000 + UNDONE_EXPIRES_MS - 1)).toEqual(waiting);
+    expect(undoneKept(waiting, 1000 + UNDONE_EXPIRES_MS)).toEqual([]);
+  });
+
+  test("a delete that lands late still keeps its 2 days, even past the 30", () => {
+    const late = undoneDeleted([u("c", "me", 0)], "c", UNDONE_EXPIRES_MS - 10);
+    expect(undoneKept(late, UNDONE_EXPIRES_MS + 1)).toEqual(late);
+    expect(undoneKept(late, UNDONE_EXPIRES_MS - 10 + UNDONE_KEPT_MS - 1)).toEqual(late);
+    expect(undoneKept(late, UNDONE_EXPIRES_MS - 10 + UNDONE_KEPT_MS)).toEqual([]);
   });
 
   test("a refused delete is forgotten: the workout stays", () => {

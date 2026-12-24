@@ -4,7 +4,7 @@
 // workout never comes back (lib/undo-workout-write.ts). Which logs offer Undo is offersUndo in
 // core (keep-streak.ts, with food and water), which asks offersWorkoutUndo (workout-undo.ts) for a workout.
 import { t } from "@/lib/i18n";
-import { deleteWorkout } from "@4core/api";
+import { deleteWorkout, syncGame } from "@4core/api";
 import type { WorkoutEntry } from "@4core/core/programmes";
 import { offersUndo } from "@4core/core/keep-streak";
 import { workoutUndoLines, type LoggedWorkout } from "@4core/core/workout-undo";
@@ -41,7 +41,9 @@ export function registerUndoWorkoutMutations(client: QueryClient) {
     undoWorkoutDefaults({
       outbox: heldWorkouts,
       signedIn,
-      remove: (id) => deleteWorkout(db, id),
+      // game-sync apart from the queued write, as the finish does, so a failing one never holds later workout writes.
+      remove: (id) => deleteWorkout(db, id, { sync: false }),
+      sync: () => syncGame(db),
       hide: (uid, id) => removeFromWorkoutCaches(client, uid, id),
       refresh: (uid) => Promise.allSettled([refreshAfterRemove(client, uid), client.invalidateQueries({ queryKey: queryKeys.gameState(uid) })]).then(() => refreshTodayProgress(client, uid)),
       // In the defaults, not the call, so it runs after the sheet has gone. The workout is back on the next read.

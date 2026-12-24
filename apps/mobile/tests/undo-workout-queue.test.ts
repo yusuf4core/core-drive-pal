@@ -37,9 +37,12 @@ function memoryStore(): KeyValueStore & { data: Map<string, string> } {
   return { data, getItem: async (k) => data.get(k) ?? null, setItem: async (k, v) => void data.set(k, v), removeItem: async (k) => void data.delete(k) };
 }
 
-/** The server: finished workouts with their member, XP from them, and every write as it arrived, with its session. */
+/**
+ * The server: finished workouts with their member, every write as it arrived with its session, and the game rows,
+ * which only game-sync writes (the workouts it counted at its last run, for each member).
+ */
 function server() {
-  const s = { reachable: true, finishMs: 0, refuseDelete: false, rows: new Map<string, { uid: string; entry: WorkoutEntry }>(), calls: [] as string[] };
+  const s = { reachable: true, finishMs: 0, refuseDelete: false, syncFails: false, rows: new Map<string, { uid: string; entry: WorkoutEntry }>(), game: new Map<string, string[]>(), calls: [] as string[] };
   const net = () => {
     if (!s.reachable) throw new TypeError("Network request failed");
   };
@@ -59,7 +62,14 @@ function server() {
       if (s.rows.get(id)?.uid === as) s.rows.delete(id);
     },
     list: (uid: string) => [...s.rows.values()].filter((r) => r.uid === uid).map((r) => r.entry),
-    xp: (uid: string) => [...s.rows.values()].filter((r) => r.uid === uid).length * 10,
+    // game-sync replays the member's whole log, so any later run catches up on one that failed.
+    async sync(as: string | null) {
+      net();
+      s.calls.push(`sync as ${as}`);
+      if (s.syncFails) throw new Error("Game sync failed.");
+      if (as) s.game.set(as, [...s.rows.entries()].filter(([, r]) => r.uid === as).map(([id]) => id).sort());
+    },
+    gameOf: (uid: string) => s.game.get(uid) ?? [],
   });
 }
 
@@ -77,8 +87,20 @@ function phone(srv: ReturnType<typeof server>, store: KeyValueStore, session: Se
   const who = async (): Promise<SignedInNow> => (session.unreadable ? "unreadable" : { uid: session.uid });
   client.setMutationDefaults(FINISH, {
     scope: SCOPE,
-    mutationFn: forItsMember(who, confirmedFinish(outbox, (v: Vars) => srv.finish(v, session.uid), async (saved) => saved)),
+    // As data/train.ts: game-sync once the workout is safe, and a failing one never fails the finish.
+    mutationFn: forItsMember(
+      who,
+      confirmedFinish(
+        outbox,
+        (v: Vars) => srv.finish(v, session.uid),
+        async (saved) => {
+          await srv.sync(session.uid).catch(() => null);
+          return saved;
+        },
+      ),
+    ),
     onError: onFinishFailed(outbox, () => undefined),
+    onSettled: (_d, _e, v: Vars) => void client.invalidateQueries({ queryKey: gameKey(v.uid) }),
     retry: workoutWriteRetry.retry,
     // Long enough that an Undo tapped while the finish waits is queued behind it before its next try.
     retryDelay: 20,
@@ -89,6 +111,7 @@ function phone(srv: ReturnType<typeof server>, store: KeyValueStore, session: Se
       outbox,
       signedIn: who,
       remove: (id) => srv.remove(id, session.uid),
+      sync: () => srv.sync(session.uid),
       hide: async (uid, id) => void client.setQueryData<WorkoutEntry[]>(weekKey(uid), (old) => old?.filter((w) => w.id !== id)),
       refresh: (uid) => Promise.allSettled([client.invalidateQueries({ queryKey: weekKey(uid) }), client.invalidateQueries({ queryKey: gameKey(uid) })]),
       onRefused: (words) => told.push(words),
@@ -150,6 +173,9 @@ async function relaunch(srv: ReturnType<typeof server>, store: KeyValueStore, sa
   await until(() => p.pending() === 0);
   return p;
 }
+
+/** The workout writes the server had, without game-sync. */
+const writes = (srv: ReturnType<typeof server>) => srv.calls.filter((c) => !c.startsWith("sync"));
 
 /** Not on the server, not drawn on the phone, nothing said. */
 async function goneEverywhere(srv: ReturnType<typeof server>, p: ReturnType<typeof phone>) {
@@ -264,7 +290,7 @@ describe("(b) a finish in flight when Undo is tapped", () => {
     await wait(5);
     void p.undo("run");
     await until(() => p.pending() === 0);
-    expect(srv.calls).toEqual(["finish run as casey", "delete run as casey"]);
+    expect(writes(srv)).toEqual(["finish run as casey", "delete run as casey"]);
     expect(srv.rows.has("run")).toBe(false);
     // Remembered after the delete lands, so a finish restored with an older saved cache still does nothing.
     expect(await p.outbox.isUndone("run")).toBe(true);
@@ -310,7 +336,7 @@ describe("(d) Undo in the one workout queue", () => {
     void p.finish(logged("run"));
     void p.undo("run");
     await until(() => p.pending() === 0);
-    expect(srv.calls).toEqual(["delete run as casey"]);
+    expect(writes(srv)).toEqual(["delete run as casey"]);
     await goneEverywhere(srv, p);
   });
 
@@ -326,10 +352,10 @@ describe("(d) Undo in the one workout queue", () => {
     // The finish did nothing on its next try; the delete is still trying, with nothing said.
     expect(p.pending()).toBe(1);
     expect(p.told).toEqual([]);
-    expect(srv.calls).toEqual([]);
+    expect(writes(srv)).toEqual([]);
     srv.reachable = true;
     await until(() => p.pending() === 0);
-    expect(srv.calls).toEqual(["delete run as casey"]);
+    expect(writes(srv)).toEqual(["delete run as casey"]);
     await goneEverywhere(srv, p);
   });
 
@@ -362,26 +388,145 @@ describe("(d) Undo in the one workout queue", () => {
 });
 
 describe("(e) XP, streak and cores follow the delete", () => {
-  test("the game read is read again once the delete has landed, and not before", async () => {
+  test("the game read is read again once the delete has landed and game-sync has run, and not before", async () => {
     const srv = server();
     const p = phone(srv, memoryStore(), { uid: "casey" });
-    const game = new QueryObserver(p.client, { queryKey: gameKey("casey"), queryFn: async () => srv.xp("casey"), staleTime: Infinity });
+    const game = new QueryObserver(p.client, { queryKey: gameKey("casey"), queryFn: async () => srv.gameOf("casey"), staleTime: Infinity });
     const stop = game.subscribe(() => undefined);
     try {
       await p.finish(logged("run"));
-      await p.client.invalidateQueries({ queryKey: gameKey("casey") });
-      expect(game.getCurrentResult().data).toBe(10);
+      await until(() => game.getCurrentResult().data?.join() === "run" && !game.getCurrentResult().isFetching);
       srv.reachable = false;
       void p.undo("run");
       await wait(40);
       // The delete has not landed: game-sync has not run, and the read is as it was.
-      expect(game.getCurrentResult().data).toBe(10);
+      expect(game.getCurrentResult().data).toEqual(["run"]);
       srv.reachable = true;
       await until(() => p.pending() === 0);
-      await until(() => game.getCurrentResult().data === 0 && !game.getCurrentResult().isFetching);
-      expect(srv.calls.at(-1)).toBe("delete run as casey");
+      await until(() => game.getCurrentResult().data?.length === 0 && !game.getCurrentResult().isFetching);
+      expect(srv.calls.slice(-2)).toEqual(["delete run as casey", "sync as casey"]);
     } finally {
       stop();
     }
+  });
+
+  test("game-sync failing after the delete never holds the queue: a later workout reaches the server, and the game rows catch up at the next game-sync", async () => {
+    const srv = server();
+    const p = phone(srv, memoryStore(), { uid: "casey" });
+    const game = new QueryObserver(p.client, { queryKey: gameKey("casey"), queryFn: async () => srv.gameOf("casey"), staleTime: Infinity });
+    const stop = game.subscribe(() => undefined);
+    try {
+      await p.finish(logged("run"));
+      srv.syncFails = true;
+      void p.undo("run");
+      void p.finish(logged("next"));
+      await until(() => p.pending() === 0);
+      // The delete was sent once, the later workout is on the server, and nothing was said.
+      expect(writes(srv)).toEqual(["finish run as casey", "delete run as casey", "finish next as casey"]);
+      expect([...srv.rows.keys()]).toEqual(["next"]);
+      expect(p.told).toEqual([]);
+      // The game rows still count the undone workout: game-sync has not run since.
+      await until(() => !game.getCurrentResult().isFetching);
+      expect(game.getCurrentResult().data).toEqual(["run"]);
+      // The next write's game-sync replays the whole log, and the read follows it.
+      srv.syncFails = false;
+      await p.finish(logged("third"));
+      await until(() => game.getCurrentResult().data?.join() === "next,third" && !game.getCurrentResult().isFetching);
+      expect(writes(srv).filter((c) => c.startsWith("delete"))).toEqual(["delete run as casey"]);
+    } finally {
+      stop();
+    }
+  });
+});
+
+describe("the phone's undone list", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const heldOf = (id: string) => ({ uid: "casey", id, heldAt: 1, vars: logged(id) });
+
+  test("a held copy left behind after its delete landed (its release never saved): let go on the next resend, never sent or drawn", async () => {
+    const srv = server();
+    const store = memoryStore();
+    store.data.set("fourcore-workout-outbox", JSON.stringify([heldOf("run")]));
+    store.data.set("fourcore-workout-outbox:undone", JSON.stringify([{ uid: "casey", id: "run", at: Date.now() - 1000, deletedAt: Date.now() - 500 }]));
+    const p = phone(srv, store, { uid: "casey" });
+    expect(await p.outbox.resend(p.client, FINISH, p.who, fast)).toBe(1);
+    await until(() => p.pending() === 0);
+    expect(JSON.parse(store.data.get("fourcore-workout-outbox") ?? "null")).toEqual([]);
+    // Relaunched: nothing left to send.
+    const again = phone(srv, store, { uid: "casey" });
+    expect(await again.outbox.resend(again.client, FINISH, again.who, fast)).toBe(0);
+    expect(writes(srv)).toEqual([]);
+    await goneEverywhere(srv, again);
+  });
+
+  test("text that is not a list is kept aside, read as nothing undone, and a finish is then sent (never dropped)", async () => {
+    const srv = server();
+    const store = memoryStore();
+    store.data.set("fourcore-workout-outbox:undone", "{not a list");
+    const p = phone(srv, store, { uid: "casey" });
+    await p.finish(logged("run"));
+    expect(srv.rows.has("run")).toBe(true);
+    await p.undo("next");
+    expect(store.data.get("fourcore-workout-outbox:undone:unreadable")).toBe("{not a list");
+    expect(JSON.parse(store.data.get("fourcore-workout-outbox:undone") ?? "[]").map((u: { id: string }) => u.id)).toEqual(["next"]);
+  });
+
+  test("while the phone cannot read the undone list, a held finish waits rather than send a workout that may be undone", async () => {
+    const srv = server();
+    const store = memoryStore();
+    store.data.set("fourcore-workout-outbox", JSON.stringify([heldOf("run")]));
+    store.data.set("fourcore-workout-outbox:undone", JSON.stringify([{ uid: "casey", id: "run", at: Date.now() - 1000 }]));
+    let failing = true;
+    const flaky: KeyValueStore = {
+      getItem: async (k) => {
+        if (failing && k.endsWith(":undone")) throw new Error("storage failed");
+        return store.getItem(k);
+      },
+      setItem: (k, v) => store.setItem(k, v),
+      removeItem: (k) => store.removeItem(k),
+    };
+    const p = phone(srv, flaky, { uid: "casey" });
+    expect(await p.outbox.resend(p.client, FINISH, p.who, fast)).toBe(1);
+    await wait(60);
+    expect(p.pending()).toBe(1);
+    expect(writes(srv)).toEqual([]);
+    failing = false;
+    await until(() => p.pending() === 0);
+    expect(writes(srv)).toEqual([]);
+    expect(p.outbox.isHeld("run")).toBe(false);
+  });
+
+  test("a delete not confirmed in 30 days is let go; one confirmed a day ago is still kept", async () => {
+    const srv = server();
+    const store = memoryStore();
+    const now = Date.now();
+    store.data.set(
+      "fourcore-workout-outbox:undone",
+      JSON.stringify([
+        { uid: "casey", id: "old", at: now - 31 * DAY },
+        { uid: "casey", id: "landed", at: now - 2 * DAY, deletedAt: now - DAY },
+      ]),
+    );
+    const p = phone(srv, store, { uid: "casey" });
+    expect(await p.outbox.resendUndone(p.client, REMOVE_KEY, p.who, fast)).toBe(0);
+    expect(await p.outbox.isUndone("old")).toBe(false);
+    expect(await p.outbox.isUndone("landed")).toBe(true);
+  });
+
+  test("deleting the account on this phone clears the list and its kept-aside copy", async () => {
+    const srv = server();
+    const store = memoryStore();
+    store.data.set("fourcore-workout-outbox:undone:unreadable", "{old");
+    const p = phone(srv, store, { uid: "casey" });
+    await p.finish(logged("run"));
+    srv.reachable = false;
+    void p.undo("run");
+    await until(() => (store.data.get("fourcore-workout-outbox:undone") ?? "").includes("run"));
+    await p.outbox.clearUndone();
+    expect(store.data.get("fourcore-workout-outbox:undone")).toBe("[]");
+    expect(store.data.has("fourcore-workout-outbox:undone:unreadable")).toBe(false);
+    const next = phone(srv, store, { uid: "casey" });
+    srv.reachable = true;
+    expect(await next.outbox.resendUndone(next.client, REMOVE_KEY, next.who, fast)).toBe(0);
   });
 });

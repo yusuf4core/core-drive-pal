@@ -17,11 +17,17 @@ export type RemoveVars = { uid: string; id: string; failed?: string };
 type Deps<V extends { uid: string; entry: WorkoutEntry }> = {
   outbox: WorkoutOutbox<V>;
   signedIn: () => Promise<SignedInNow>;
-  /** Deletes the workout and runs game-sync (deleteWorkout in packages/api). A workout the server never had: nothing. */
+  /**
+   * Deletes the workout, without game-sync (deleteWorkout with sync: false). A workout the server never had: nothing.
+   * game-sync is never part of the queued write: a game-sync that fails would be tried again for ever, in front of
+   * every later workout write.
+   */
   remove: (id: string) => Promise<void>;
+  /** game-sync, once the delete has landed (syncGame in packages/api), as the finish runs it. */
+  sync: () => Promise<unknown>;
   /** Takes it out of the reads on the phone at once (lib/undo-workout-cache.ts). */
   hide: (uid: string, id: string) => Promise<void>;
-  /** Reads the workouts, XP, streak and cores again once the delete has landed or stopped. */
+  /** Reads the workouts, XP, streak and cores again once the delete has landed (after game-sync) or stopped. */
   refresh: (uid: string) => Promise<unknown>;
   /** The database refused the delete for good: the workout stays, and the member is told. */
   onRefused: (words: string) => void;
@@ -29,7 +35,7 @@ type Deps<V extends { uid: string; entry: WorkoutEntry }> = {
   retryDelay?: (failures: number) => number;
 };
 
-export function undoWorkoutDefaults<V extends { uid: string; entry: WorkoutEntry }>({ outbox, signedIn, remove, hide, refresh, onRefused, retryDelay = workoutRetryWait }: Deps<V>): MutationOptions<void, Error, RemoveVars> {
+export function undoWorkoutDefaults<V extends { uid: string; entry: WorkoutEntry }>({ outbox, signedIn, remove, sync, hide, refresh, onRefused, retryDelay = workoutRetryWait }: Deps<V>): MutationOptions<void, Error, RemoveVars> {
   return {
     // The same queue as the workout writes in data/train.ts, so it never lands before the finish it removes.
     scope: { id: "workout" },
@@ -41,15 +47,23 @@ export function undoWorkoutDefaults<V extends { uid: string; entry: WorkoutEntry
       await hide(uid, id);
       await remembered;
     },
-    onSuccess: (_d, { id }: RemoveVars) => void outbox.undoneDeleted(id),
+    // Landed: game-sync then runs outside the queue, so later workout writes never wait for it. If it fails, the
+    // game rows catch up at the next game-sync (any later finish, food or water write replays the whole log), and
+    // the reads are taken again here either way.
+    onSuccess: (_d, { uid, id }: RemoveVars) => {
+      void outbox.undoneDeleted(id);
+      void sync()
+        .catch(() => null)
+        .then(() => refresh(uid));
+    },
     // Only a refusal for good is said (and the workout comes back on the next read). Held for another member: kept,
     // and sent when its own member is signed in again.
-    onError: (error, { id, failed }: RemoveVars) => {
+    onError: (error, { uid, id, failed }: RemoveVars) => {
+      void refresh(uid);
       if (afterFailure(REFUSED_TRIES, error) !== "refused") return;
       void outbox.forgetUndone(id);
       if (failed) onRefused(failed);
     },
-    onSettled: (_d, _e, { uid }: RemoveVars) => void refresh(uid),
     retry: workoutWriteRetry.retry,
     retryDelay,
   };

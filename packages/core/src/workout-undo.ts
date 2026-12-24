@@ -80,6 +80,13 @@ export type Undone = { uid: string; id: string; at: number; deletedAt?: number }
 /** How long an undone workout is remembered once its delete has landed. */
 export const UNDONE_KEPT_MS = 2 * 24 * 60 * 60 * 1000;
 
+/**
+ * How long an undone workout is remembered while its delete has not landed (kept through a sign-out, so the delete is
+ * sent when its member signs in again): 30 days from the Undo, then let go, so nothing stays on the phone for good.
+ * A delete that lands still keeps its UNDONE_KEPT_MS from then, even past this.
+ */
+export const UNDONE_EXPIRES_MS = 30 * 24 * 60 * 60 * 1000;
+
 /** The list with this workout undone. Undone again, it keeps its first record (and any confirmed delete). */
 export function undoIn(list: readonly Undone[], item: Undone): Undone[] {
   return list.some((u) => u.id === item.id) ? [...list] : [...list, item];
@@ -95,9 +102,9 @@ export function forgetUndone(list: readonly Undone[], id: string): Undone[] {
   return list.filter((u) => u.id !== id);
 }
 
-/** Records still needed: every delete not yet confirmed, and confirmed ones for UNDONE_KEPT_MS. */
+/** Records still needed: a delete not yet confirmed for UNDONE_EXPIRES_MS from the Undo, a confirmed one for UNDONE_KEPT_MS. */
 export function undoneKept(list: readonly Undone[], now: number): Undone[] {
-  return list.filter((u) => u.deletedAt === undefined || now - u.deletedAt < UNDONE_KEPT_MS);
+  return list.filter((u) => (u.deletedAt === undefined ? now - u.at < UNDONE_EXPIRES_MS : now - u.deletedAt < UNDONE_KEPT_MS));
 }
 
 /** The deletes to send again for this member, oldest first, leaving out confirmed ones and any already on its way. */
