@@ -1,5 +1,6 @@
-// Undo on food logs, and the Keep your streak line on + Log. The rules are in packages/core/src/keep-streak.ts and
-// display.ts; these check that each path uses them.
+// Undo on food, water and a workout logged from + Log, and the Keep your streak line on + Log. The rules are in
+// packages/core/src/keep-streak.ts (offersUndo), workout-undo.ts and display.ts; these check that each path uses them.
+import { Glob } from "bun";
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -48,9 +49,18 @@ describe("Undo after a log", () => {
     expect(toast).toMatch(/setTimeout\(\(\) => setShield\(null\), TOAST_TAP_SHIELD_MS\)/);
   });
 
-  test("workouts, weigh-ins and body readings offer no Undo here", () => {
-    expect(src("app/log/activity.tsx")).not.toMatch(/undo/i);
-    expect(src("app/log/session.tsx")).not.toMatch(/undo/i);
+  test("a workout logged from + Log offers Undo through the same rule, and only from the three + Log sheets", () => {
+    // Log activity, Log a session and Describe a workout use useLoggedWorkoutToast, which asks offersUndo (as food
+    // does) with the same window and words. tests/undo-workout.test.ts checks the rest of that path.
+    const workoutUndo = src("data/undo-workout.ts");
+    expect(workoutUndo).toMatch(/offersUndo\(\{ kind: "workout", \.\.\.log \}\)/);
+    expect(workoutUndo).toMatch(/afterSheet: true,\n\s+action: \{\n\s+label: t\("screens:data\.fuel\.undo"\)/);
+    // Nothing else uses it: a strength workout finished in the logger and a GPS session never offer Undo.
+    const users = [...new Glob("**/*.tsx").scanSync(join(import.meta.dir, "../src"))].filter((f) => src(f).includes("useLoggedWorkoutToast()")).sort();
+    expect(users).toEqual(["app/log/activity.tsx", "app/log/describe.tsx", "app/log/session.tsx"]);
+  });
+
+  test("weigh-ins and body readings offer no Undo here", () => {
     expect(src("app/log/weight.tsx")).not.toMatch(/undo/i);
     expect(src("app/body/add.tsx")).not.toMatch(/screens:data\.fuel\.undo/);
   });

@@ -357,5 +357,11 @@
     "you": "You",
     "member": "Member",
     "aFriend": "A friend"
+  },
+  "workoutUndo": {
+    "removed_one": "{{name}} removed",
+    "removed_other": "{{count}} workouts removed",
+    "failed_one": "Couldn’t undo. Your workout is still logged.",
+    "failed_other": "Couldn’t undo. Your workouts are still logged."
   }
 }
