@@ -1,4 +1,7 @@
 {
+  "spoken": {
+    "sentence": "{{text}}."
+  },
   "account": {
     "couldNotReach4coreTo": "Could not reach 4Core to delete your account. Check your connection and try again.",
     "yourAccountIsNotFully": "Your account is not fully deleted yet. Try again to finish. We have been told and will finish it if it keeps failing.",
@@ -23,7 +26,20 @@
     "cm": "{{cm}} cm",
     "ftIn": "{{ft}} ft {{in}} in",
     "flOz": "{{num}} fl oz",
-    "ml": "{{ml}} ml"
+    "ml": "{{ml}} ml",
+    "litres": "{{num}} L",
+    "waterOf": "{{total}} of {{target}}",
+    "flOzWord": "fl oz",
+    "mlWord": "ml",
+    "litreWord": "L",
+    "flOzSpokenWord": "fluid ounces",
+    "mlSpokenWord": "millilitres",
+    "flOzSpoken_one": "{{num}} fluid ounce",
+    "flOzSpoken_other": "{{num}} fluid ounces",
+    "mlSpoken_one": "{{num}} millilitre",
+    "mlSpoken_other": "{{num}} millilitres",
+    "litresSpoken_one": "{{num}} litre",
+    "litresSpoken_other": "{{num}} litres"
   },
   "simple": {
     "kj": "{{value}} kJ",
@@ -82,7 +98,7 @@
     "bestLifts": "Best lifts",
     "workingItOutFromYour": "Working it out from your first sessions",
     "logYourFirstGlassOf": "Log your first glass of water",
-    "n10XpAndYourFirst": "+10 XP and your first-day streak",
+    "countsTowardsTodaysHydration": "Counts towards today’s Hydration",
     "pickAUsername": "Pick a username",
     "friendsFindYouByIt": "Friends find you by it",
     "injuriesOrPain": "Injuries or pain",

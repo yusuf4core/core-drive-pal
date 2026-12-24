@@ -5,7 +5,7 @@ import { useState, type ReactNode } from "react";
 import { Pressable, TextInput, View, type TextInputProps } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
-import { palette, ChevronLeft, fixed, fonts, KeyboardScroll, NumberPadToolbar, radius, space, Text, useColours, useFooterInForm, useKeyboardOpen } from "@/ui";
+import { palette, checkboxRole, ChevronLeft, ErrorText, radioRole, fixed, fonts, KeyboardScroll, NumberPadToolbar, radius, space, Text, useAnnounce, useColours, useFooterInForm, useKeyboardOpen } from "@/ui";
 
 /** Display heading: Saira bold, as the web h1. */
 export function Title({ children }: { children: ReactNode }) {
@@ -101,7 +101,7 @@ export function ProgressBar({ value, total, label }: { value: number; total: num
       style={{ flexDirection: "row", gap: 5 }}
     >
       {Array.from({ length: total }, (_, i) => (
-        <View key={i} style={{ flex: 1, height: 3, borderRadius: radius.pill, backgroundColor: i < value ? c.accent : c.borderStrong }} />
+        <View key={i} style={{ flex: 1, height: 3, borderRadius: radius.pill, backgroundColor: i < value ? c.accentMark : c.track }} />
       ))}
     </View>
   );
@@ -122,11 +122,10 @@ export function OptionCard({ label, desc, selected, onPress }: { label: string; 
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole="radio"
-      accessibilityState={{ selected, checked: selected }}
+      {...radioRole(selected)}
       accessibilityLabel={desc ? `${label}. ${desc}` : label}
       style={({ pressed }) => [
-        { padding: 18, borderRadius: radius.card, borderWidth: selected ? 2 : 1, borderColor: selected ? c.accentText : c.border, backgroundColor: selected ? c.accentSoft : c.surface, gap: space.xs },
+        { padding: 18, borderRadius: radius.card, borderWidth: selected ? 2 : 1, borderColor: selected ? c.accentMark : c.border, backgroundColor: selected ? c.accentSoft : c.surface, gap: space.xs },
         pressed && { opacity: 0.85 },
       ]}
     >
@@ -142,11 +141,10 @@ export function PillRow({ label, value, selected, onPress }: { label: string; va
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole="radio"
-      accessibilityState={{ selected, checked: selected }}
+      {...radioRole(selected)}
       accessibilityLabel={value ? `${label}, ${value}` : label}
       style={({ pressed }) => [
-        { minHeight: 52, paddingVertical: 14, paddingHorizontal: space.lg, borderRadius: radius.pill, borderWidth: selected ? 2 : 1, borderColor: selected ? c.accentText : c.border, backgroundColor: selected ? c.accentSoft : c.surface, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
+        { minHeight: 52, paddingVertical: 14, paddingHorizontal: space.lg, borderRadius: radius.pill, borderWidth: selected ? 2 : 1, borderColor: selected ? c.accentMark : c.border, backgroundColor: selected ? c.accentSoft : c.surface, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
         pressed && { opacity: 0.85 },
       ]}
     >
@@ -167,11 +165,10 @@ export function NumberPills({ options, value, onChange, label }: { options: numb
           <Pressable
             key={n}
             onPress={() => onChange(n)}
-            accessibilityRole="radio"
-            accessibilityState={{ selected, checked: selected }}
+            {...radioRole(selected)}
             accessibilityLabel={t("screens:onboarding.parts.days", { n })}
             style={({ pressed }) => [
-              { flex: 1, minHeight: 56, borderRadius: radius.pill, borderWidth: selected ? 2 : 1, borderColor: selected ? c.accent : c.border, backgroundColor: selected ? c.accent : c.surface, alignItems: "center", justifyContent: "center" },
+              { flex: 1, minHeight: 56, borderRadius: radius.pill, borderWidth: selected ? 2 : 1, borderColor: selected ? c.accentMark : c.border, backgroundColor: selected ? c.accent : c.surface, alignItems: "center", justifyContent: "center" },
               pressed && { opacity: 0.85 },
             ]}
           >
@@ -204,8 +201,7 @@ export function CheckRow({ label, checked, onChange, muted = false }: { label: s
   return (
     <Pressable
       onPress={() => onChange(!checked)}
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked }}
+      {...checkboxRole(checked)}
       accessibilityLabel={label}
       style={({ pressed }) => [{ flexDirection: "row", alignItems: "flex-start", gap: space.md, padding: 14, borderRadius: radius.card, backgroundColor: c.surface }, pressed && { opacity: 0.85 }]}
     >
@@ -217,16 +213,20 @@ export function CheckRow({ label, checked, onChange, muted = false }: { label: s
   );
 }
 
-/** A big centred number field, as the web birthday inputs. */
-export function BigField({ label, error, ...props }: TextInputProps & { label: string; error?: boolean }) {
+/**
+ * A big centred number field, as the web birthday inputs. `error` is the words when the field has them (they join
+ * its spoken label, as in TextField), or true when the error is said for the whole row below it.
+ */
+export function BigField({ label, error, ...props }: TextInputProps & { label: string; error?: string | boolean | null }) {
   const c = useColours();
+  const name = props.accessibilityLabel ?? label;
   return (
     <View style={{ flex: 1, gap: 6, minWidth: 0 }}>
       <Text variant="label" tone="muted">{label}</Text>
       <TextInput
         {...props}
-        accessibilityLabel={props.accessibilityLabel ?? label}
-        placeholderTextColor={c.borderStrong}
+        accessibilityLabel={typeof error === "string" && error ? t("screens:ui.access.fieldWithError", { name, error }) : name}
+        placeholderTextColor={c.textMuted}
         maxFontSizeMultiplier={1.5}
         style={{ minHeight: 60, borderRadius: radius.inner, borderWidth: 1, borderColor: error ? c.danger : c.borderStrong, backgroundColor: c.inputBg, color: c.text, fontFamily: fonts.bodySemi, fontSize: 22, textAlign: "center", fontVariant: ["tabular-nums"], paddingHorizontal: space.sm }}
       />
@@ -234,11 +234,18 @@ export function BigField({ label, error, ...props }: TextInputProps & { label: s
   );
 }
 
-/** The red alert strip the web shows under the birthday fields. */
-export function ErrorStrip({ children }: { children: ReactNode }) {
+/** A small red line under a question that has an error, said when it appears and on every Next (`attempt`). */
+export function FieldError({ children, attempt, quiet }: { children: string; attempt?: number; quiet?: boolean }) {
+  return <ErrorText attempt={attempt} quiet={quiet}>{children}</ErrorText>;
+}
+
+/** The red alert strip the web shows under the birthday fields, said when it appears and on every Next. */
+export function ErrorStrip({ children, attempt }: { children: string; attempt?: number }) {
+  const { region } = useAnnounce(children, { attempt });
   return (
-    <View accessibilityRole="alert" style={{ backgroundColor: palette.light.dangerSolid, paddingVertical: 10, paddingHorizontal: 12, borderRadius: radius.inner }}>
+    <View style={{ backgroundColor: palette.light.dangerSolid, paddingVertical: 10, paddingHorizontal: 12, borderRadius: radius.inner }}>
       <Text variant="label" style={{ color: fixed.white }}>{children}</Text>
+      {region}
     </View>
   );
 }

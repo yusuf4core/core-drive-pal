@@ -1,5 +1,5 @@
 import { describe, expect, it, test } from "bun:test";
-import { DEFAULT_LOG_BUTTON_SIDE, LOG_BUTTON, LOG_BUTTON_SIDE_LABEL, LOG_BUTTON_SIDES, logButtonClearance, logButtonContentPadding, logButtonListBottom, logButtonSide, LOG_BUTTON_LIFT, ACCESSIBILITY_TEXT_SCALE, tileColumns, logButtonRowInset, toastDuration, BOLDER_FONT, fitSheetDetents, stackLabelRows, LIST_END_GAP } from "../src/display.ts";
+import { DEFAULT_LOG_BUTTON_SIDE, LOG_BUTTON, LOG_BUTTON_SIDE_LABEL, LOG_BUTTON_SIDES, logButtonClearance, logButtonContentPadding, logButtonListBottom, logButtonSide, LOG_BUTTON_LIFT, ACCESSIBILITY_TEXT_SCALE, tileColumns, stackBesideFigure, MINIMAL_BACK_FROM, minimalBackButton, logButtonRowInset, toastDuration, TOAST_AFTER_SHEET_MS, TOAST_TAP_SHIELD_MS, BOLDER_FONT, fitSheetDetents, stackLabelRows, LIST_END_GAP } from "../src/display.ts";
 
 describe("log button side", () => {
   it("defaults to the right", () => {
@@ -61,6 +61,17 @@ describe("rows the + button must not cover", async () => {
   });
 });
 
+describe("stackBesideFigure", () => {
+  test("words and a figure share a row at everyday sizes", () => {
+    expect(stackBesideFigure(1)).toBe(false);
+    expect(stackBesideFigure(1.3)).toBe(false);
+  });
+  test("the words take the full width from the first accessibility size", () => {
+    expect(stackBesideFigure(ACCESSIBILITY_TEXT_SCALE)).toBe(true);
+    expect(stackBesideFigure(3.1)).toBe(true);
+  });
+});
+
 describe("tileColumns", () => {
   test("two to a row at everyday sizes", () => {
     expect(tileColumns(1)).toBe(2);
@@ -92,6 +103,15 @@ describe("toastDuration", () => {
     expect(toastDuration({ action: false, screenReader: true })).toBe(8000);
     expect(toastDuration({ action: false, screenReader: true, requested: 12000 })).toBe(12000);
     expect(toastDuration({ action: true, screenReader: true })).toBeNull();
+  });
+  it("gives an action shown as a sheet closes 8 seconds, and changes nothing else", () => {
+    expect(toastDuration({ action: true, screenReader: false, afterSheet: true })).toBe(8000);
+    expect(toastDuration({ action: true, screenReader: false, afterSheet: true, requested: 3000 })).toBe(8000);
+    expect(toastDuration({ action: false, screenReader: false, afterSheet: true })).toBe(3000);
+    expect(toastDuration({ action: true, screenReader: true, afterSheet: true })).toBeNull();
+    expect(toastDuration({ action: true, screenReader: false, afterSheet: false })).toBe(5000);
+    expect(TOAST_AFTER_SHEET_MS).toBe(8000);
+    expect(TOAST_TAP_SHIELD_MS).toBeGreaterThanOrEqual(300);
   });
 });
 
@@ -141,5 +161,24 @@ describe("stackLabelRows", () => {
   test("rows with no value, and an unmeasured width, never stack", () => {
     expect(stackLabelRows([{ label: 400, value: 0 }], 300, 8)).toBe(false);
     expect(stackLabelRows([{ label: 400, value: 400 }], 0, 8)).toBe(false);
+  });
+});
+
+describe("minimalBackButton", () => {
+  it("keeps the back title up to xLarge, where it still fits", () => {
+    expect(minimalBackButton(0.82)).toBe(false);
+    expect(minimalBackButton(1)).toBe(false);
+    expect(minimalBackButton(1.118)).toBe(false);
+  });
+
+  it("shows the chevron alone from xxLarge (1.235) and at every larger size, so nothing reads as an ellipsis", () => {
+    expect(minimalBackButton(MINIMAL_BACK_FROM)).toBe(true);
+    expect(minimalBackButton(1.235)).toBe(true);
+    expect(minimalBackButton(1.353)).toBe(true);
+    expect(minimalBackButton(3.571)).toBe(true);
+  });
+
+  it("starts before the accessibility sizes, where the figure beside the coach's line also stacks", () => {
+    expect(MINIMAL_BACK_FROM).toBeLessThan(ACCESSIBILITY_TEXT_SCALE);
   });
 });

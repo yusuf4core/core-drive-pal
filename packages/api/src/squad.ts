@@ -4,8 +4,9 @@ import type { SupportKind } from "@4core/core/moderation";
 import type { LeagueTier } from "@4core/core/game";
 import type { ReportReason } from "@4core/core/moderation";
 import type { PostVisibility, SharedWorkout } from "@4core/core/squad";
-import { currentUserId, unwrap, unwrapMaybe, type Db } from "./client";
+import { currentUserId, MemberError, unwrapMaybe, unwrapRpc, unwrapRpcMaybe, type Db } from "./client";
 import { t } from "@4core/core/i18n";
+import { failedCall, memberErrorFrom } from "@4core/core/member-error";
 
 export type Relation = "self" | "friend" | "incoming" | "outgoing" | "none";
 export type Member = { id: string; firstName: string; username: string | null; avatarPath: string | null; relation: Relation };
@@ -35,34 +36,34 @@ const toMember = (r: MemberRow): Member => ({ id: r.id, firstName: r.first_name,
 
 async function callSquad<T>(db: Db, body: Record<string, unknown>): Promise<T> {
   const { data, error } = await db.functions.invoke<T>("squad", { body });
-  if (error || !data) throw new Error(t("errors:api.tryAgain"));
+  if (error || !data) throw failedCall(error);
   return data;
 }
 
 // ---------------------------------------------------------------- Friends
 
 export async function listSquadPeople(db: Db): Promise<SquadPerson[]> {
-  const rows = unwrap(await db.rpc("squad_people"));
+  const rows = unwrapRpc(await db.rpc("squad_people"));
   return rows.map((r) => ({ ...toMember(r), level: r.level, streak: r.streak, weeklyXp: r.weekly_xp, leagueTier: r.league_tier ?? null, since: at(r.since), nudged: r.nudged, nudgedMeAt: r.nudged_me_at ? at(r.nudged_me_at) : null }));
 }
 
 export async function searchMembers(db: Db, term: string): Promise<Member[]> {
-  return unwrap(await db.rpc("search_members", { term })).map(toMember);
+  return unwrapRpc(await db.rpc("search_members", { term })).map(toMember);
 }
 
 /** The member a friend code belongs to, or null. */
 export async function memberByCode(db: Db, code: string): Promise<Member | null> {
-  const row = unwrap(await db.rpc("member_by_code", { code }))[0];
+  const row = unwrapRpc(await db.rpc("member_by_code", { code }))[0];
   return row ? toMember(row) : null;
 }
 
 /** 'accepted' when they had already asked. */
 export async function sendFriendRequest(db: Db, id: string): Promise<"pending" | "accepted"> {
-  return unwrap(await db.rpc("send_friend_request", { target: id })) as "pending" | "accepted";
+  return unwrapRpc(await db.rpc("send_friend_request", { target: id })) as "pending" | "accepted";
 }
 
 export async function acceptFriendRequest(db: Db, id: string): Promise<boolean> {
-  return unwrap(await db.rpc("accept_friend_request", { requester: id }));
+  return unwrapRpc(await db.rpc("accept_friend_request", { requester: id }));
 }
 
 /** Declines a request, takes back your own, or ends a friendship. */
@@ -73,13 +74,13 @@ export async function removeFriend(db: Db, id: string): Promise<void> {
 
 /** False when they have already had a nudge today. */
 export async function nudgeFriend(db: Db, id: string): Promise<boolean> {
-  return unwrap(await db.rpc("nudge", { target: id }));
+  return unwrapRpc(await db.rpc("nudge", { target: id }));
 }
 
 export async function blockMember(db: Db, id: string): Promise<void> {
   const me = await currentUserId(db);
   const { error } = await db.from("blocks").insert({ user_id: me, blocked_id: id });
-  if (error && error.code !== "23505") throw new Error(error.message);
+  if (error && error.code !== "23505") throw memberErrorFrom(error, "table");
 }
 
 export async function unblockMember(db: Db, id: string): Promise<void> {
@@ -88,18 +89,18 @@ export async function unblockMember(db: Db, id: string): Promise<void> {
 }
 
 export async function listBlocked(db: Db): Promise<Array<{ id: string; firstName: string; username: string | null }>> {
-  return unwrap(await db.rpc("blocked_members")).map((r) => ({ id: r.id, firstName: r.first_name, username: r.username }));
+  return unwrapRpc(await db.rpc("blocked_members")).map((r) => ({ id: r.id, firstName: r.first_name, username: r.username }));
 }
 
 export async function reportItem(db: Db, kind: "member" | "post" | "comment" | "message" | "group", id: string, reason: ReportReason, details = ""): Promise<void> {
-  unwrapMaybe(await db.rpc("report_item", { what: kind, subject: id, why: reason, details }));
+  unwrapRpcMaybe(await db.rpc("report_item", { what: kind, subject: id, why: reason, details }));
 }
 
 // ---------------------------------------------------------------- League
 
 /** This week's league, or null until the member earns XP this week. */
 export async function getMyLeague(db: Db): Promise<MyLeague | null> {
-  const rows = unwrap(await db.rpc("my_league"));
+  const rows = unwrapRpc(await db.rpc("my_league"));
   const first = rows[0];
   if (!first) return null;
   return {
@@ -109,18 +110,18 @@ export async function getMyLeague(db: Db): Promise<MyLeague | null> {
 }
 
 export async function getLastLeague(db: Db): Promise<LastLeague | null> {
-  const row = unwrap(await db.rpc("my_last_league"))[0];
+  const row = unwrapRpc(await db.rpc("my_last_league"))[0];
   return row ? { weekKey: row.week_key, tier: row.tier, rank: row.rank, size: row.size ?? null, outcome: row.outcome } : null;
 }
 
 // ---------------------------------------------------------------- Feed
 
 export async function listFeed(db: Db, opts: { before?: number; limit?: number } = {}): Promise<SquadPost[]> {
-  return toPosts(unwrap(await db.rpc("squad_feed", { ...(opts.before ? { before: new Date(opts.before).toISOString() } : {}), max_posts: opts.limit ?? 20 })));
+  return toPosts(unwrapRpc(await db.rpc("squad_feed", { ...(opts.before ? { before: new Date(opts.before).toISOString() } : {}), max_posts: opts.limit ?? 20 })));
 }
 
 export async function getPost(db: Db, id: string): Promise<SquadPost | null> {
-  return toPosts(unwrap(await db.rpc("squad_feed", { only_post: id, max_posts: 1 })))[0] ?? null;
+  return toPosts(unwrapRpc(await db.rpc("squad_feed", { only_post: id, max_posts: 1 })))[0] ?? null;
 }
 
 type FeedRow = NonNullable<Awaited<ReturnType<typeof feedRows>>["data"]>[number];
@@ -137,7 +138,7 @@ function toPosts(rows: FeedRow[]): SquadPost[] {
 export async function signPaths(db: Db, bucket: "post-photos" | "avatars", paths: string[]): Promise<Record<string, string>> {
   if (!paths.length) return {};
   const { data, error } = await db.storage.from(bucket).createSignedUrls(paths, SIGNED_FOR);
-  if (error) throw new Error(error.message);
+  if (error) throw memberErrorFrom(error, "table");
   return Object.fromEntries(data.flatMap((d) => (d.path && d.signedUrl ? [[d.path, d.signedUrl]] : [])));
 }
 
@@ -145,7 +146,7 @@ export async function signPaths(db: Db, bucket: "post-photos" | "avatars", paths
 export async function uploadPostPhoto(db: Db, id: string, jpeg: ArrayBuffer): Promise<string> {
   const path = `${await currentUserId(db)}/in-${id}.jpg`;
   const { error } = await db.storage.from(POST_PHOTOS).upload(path, jpeg, { contentType: "image/jpeg" });
-  if (error) throw new Error(t("errors:api.photoNotUploadedA"));
+  if (error) throw new MemberError(t("errors:api.photoNotUploadedA"));
   return path;
 }
 
@@ -171,11 +172,11 @@ export async function setLiked(db: Db, postId: string, liked: boolean): Promise<
   const me = await currentUserId(db);
   if (!liked) return void unwrapMaybe(await db.from("post_likes").delete().eq("post_id", postId).eq("user_id", me));
   const { error } = await db.from("post_likes").insert({ post_id: postId });
-  if (error && error.code !== "23505") throw new Error(error.message);
+  if (error && error.code !== "23505") throw memberErrorFrom(error, "table");
 }
 
 export async function listComments(db: Db, postId: string): Promise<SquadComment[]> {
-  return unwrap(await db.rpc("squad_comments", { post: postId })).map((r) => ({ id: r.id, userId: r.user_id, firstName: r.first_name, avatarPath: r.avatar_path, body: r.body, createdAt: at(r.created_at), canDelete: r.can_delete }));
+  return unwrapRpc(await db.rpc("squad_comments", { post: postId })).map((r) => ({ id: r.id, userId: r.user_id, firstName: r.first_name, avatarPath: r.avatar_path, body: r.body, createdAt: at(r.created_at), canDelete: r.can_delete }));
 }
 
 export async function addComment(db: Db, postId: string, body: string): Promise<SquadSaved> {
@@ -189,5 +190,5 @@ export async function deleteComment(db: Db, id: string): Promise<void> {
 /** Hides a post or a comment from your own Squad. */
 export async function hideItem(db: Db, item: { postId: string } | { commentId: string }): Promise<void> {
   const { error } = await db.from("hidden_items").insert("postId" in item ? { post_id: item.postId } : { comment_id: item.commentId });
-  if (error && error.code !== "23505") throw new Error(error.message);
+  if (error && error.code !== "23505") throw memberErrorFrom(error, "table");
 }

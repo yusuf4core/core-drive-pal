@@ -7,6 +7,7 @@ import { rankLeague, tierAfter } from "@4core/core/league-week";
 import { scoringRulesAt } from "@4core/core/scoring";
 import { isTestData, KEEP_FRIENDLY, TEST_DATA } from "@4core/core/moderation";
 import { TOPIC_COPY } from "@4core/core/safety-words";
+import { t as tx } from "@4core/core/i18n";
 import { answerOneOnOne, cancelOneOnOne, finishWorkout, inviteTogether, joinTogether, leaveTogether, importedWorkoutsSince, linkTogetherWorkout, listOneOnOnes, myTogether, postTogetherLabels, sendTogetherLive, shareRest, startOneOnOne, startTogether, togetherLabels, togetherMembers } from "../src/index";
 import { JOIN_REFUSAL_TEXT, sessionKind, trainedWithLabel } from "@4core/core/together";
 import type { CardioSummary } from "@4core/core/tracking";
@@ -182,6 +183,35 @@ type Member = Awaited<ReturnType<typeof user>>;
 /** Squad part 2: the extra text checks, groups, chats and challenges, through packages/api and the squad function. */
 async function partTwo(a: Member, b: Member, postId: string) {
   const heldFor = async (who: string, reason: string) => ((await admin.from("held_items").select("reasons").eq("user_id", who)).data ?? []).some((h) => (h.reasons as string[]).includes(reason));
+
+  // A Strava workout is refused before the moderation service, the queue or a photo check sees anything. Only the
+  // caption is read, by the local word filter, for a help line. Its caption here would be held by the word filter on
+  // any other workout (and only then reach the moderation service), so the Strava answer with no held item and no
+  // report means nothing was kept or sent. The photo uploaded for it is deleted, never checked. (That OpenAI is never
+  // called is pinned in core's squad-function-source.test.mjs: the local stack has no moderation key to observe.)
+  const stravaWorkout = crypto.randomUUID();
+  const finishedAt = new Date(Date.now() - 60_000).toISOString();
+  const imported = await admin.from("workouts").insert({ id: stravaWorkout, user_id: a.id, programme_id: "free", day_id: "import", title: "Tren plug run", performed_on: finishedAt.slice(0, 10),
+    started_at: new Date(Date.now() - 1_860_000).toISOString(), finished_at: finishedAt, duration_min: 30, imported_from: "Strava" });
+  if (imported.error) throw imported.error;
+  const kept = async () => ({
+    held: (await admin.from("held_items").select("id", { count: "exact", head: true }).eq("user_id", a.id)).count ?? 0,
+    reports: (await admin.from("reports").select("id", { count: "exact", head: true }).eq("reported_id", a.id)).count ?? 0,
+  });
+  const before = await kept();
+  const stravaPhoto = await uploadPostPhoto(a.db, crypto.randomUUID(), jpegWithPlace().buffer as ArrayBuffer);
+  const strava = await createPost(a.db, { workoutId: stravaWorkout, title: "Tren plug", caption: "Selling tren e and test cyp, DM for prices", visibility: "friends", photos: [stravaPhoto] });
+  const afterHeld = await kept();
+  check("a Strava workout is refused, its caption never held or sent on", !strava.ok && strava.reason === tx("errors:server.stravaPrivate") && !strava.support && JSON.stringify(afterHeld) === JSON.stringify(before), { strava, before, afterHeld });
+  check("and its photo is deleted unchecked", !((await admin.storage.from("post-photos").list(a.id)).data ?? []).some((f) => f.name.startsWith("in-")));
+  const plain = await createPost(a.db, { workoutId: stravaWorkout, title: "", caption: "Lovely morning ride", visibility: "friends", photos: [] });
+  check("a Strava workout with a plain caption: the same refusal, no help line, nothing kept", !plain.ok && plain.reason === tx("errors:server.stravaPrivate") && !plain.support && JSON.stringify(await kept()) === JSON.stringify(before), plain);
+  const eatingStrava = await createPost(a.db, { workoutId: stravaWorkout, title: "", caption: "Looking for an ana buddy, 500 calories a day max", visibility: "friends", photos: [] });
+  check("a Strava workout with an eating caption: the same refusal with Beat, nothing held or reported", !eatingStrava.ok && eatingStrava.reason === tx("errors:server.stravaPrivate") && eatingStrava.support === "eating" && JSON.stringify(await kept()) === JSON.stringify(before), eatingStrava);
+  const hurtStrava = await createPost(a.db, { workoutId: stravaWorkout, title: "", caption: "I want to die", visibility: "friends", photos: [] });
+  check("a Strava workout with a self-harm caption: the same refusal with Samaritans, nothing held or reported", !hurtStrava.ok && hurtStrava.reason === tx("errors:server.stravaPrivate") && hurtStrava.support === "self-harm" && JSON.stringify(await kept()) === JSON.stringify(before), hurtStrava);
+  await admin.from("workouts").delete().eq("id", stravaWorkout);
+
   const steroids = await addComment(b.db, postId, "Selling tren e and test cyp, DM for prices");
   check("selling steroids is held, with its own words", !steroids.ok && steroids.reason === TOPIC_COPY.drugs && (await heldFor(b.id, "drugs")), steroids);
   const proEd = await addComment(b.db, postId, "Looking for an ana buddy, 500 calories a day max");
@@ -358,11 +388,20 @@ async function oneOnOnes(a: Member, b: Member) {
   const young = await user("Tam", `${new Date().getUTCFullYear() - 17}-01-01`);
   await admin.from("settings").update({ squad_on: false }).eq("user_id", young.id);
   await admin.from("friendships").insert({ requester_id: b.id, addressee_id: young.id, status: "pending" });
+  // The same refusals for an adult friend: what a member reads never says the friend is under 18.
+  const grown = await user("Ivy");
+  await admin.from("settings").update({ squad_on: false }).eq("user_id", grown.id);
+  await admin.from("friendships").insert({ requester_id: b.id, addressee_id: grown.id, status: "pending" });
   const pending = await startOneOnOne(b.db, young.id, "cores");
-  check("1v1: under 18s need Squad on first", !pending.ok && pending.reason === "They need to turn Squad on first.", pending);
+  const grownPending = await startOneOnOne(b.db, grown.id, "cores");
+  check("1v1: under 18s need Squad on first", !pending.ok && pending.reason === "They don’t have Squad on.", pending);
+  check("1v1: Squad off reads the same for an adult and an under 18", !grownPending.ok && !pending.ok && grownPending.reason === pending.reason, [grownPending, pending]);
   await admin.from("settings").update({ squad_on: true }).eq("user_id", young.id);
+  await admin.from("settings").update({ squad_on: true }).eq("user_id", grown.id);
   const asked = await startOneOnOne(b.db, young.id, "cores");
-  check("1v1: under 18s only with friends who have accepted", !asked.ok && asked.reason === "Under 18s can only challenge friends who have accepted.", asked);
+  const grownAsked = await startOneOnOne(b.db, grown.id, "cores");
+  check("1v1: under 18s only with friends who have accepted", !asked.ok && asked.reason === "You can only challenge friends.", asked);
+  check("1v1: not yet friends reads the same for an adult and an under 18", !grownAsked.ok && !asked.ok && grownAsked.reason === asked.reason, [grownAsked, asked]);
   await admin.from("friendships").update({ status: "accepted", accepted_at: new Date().toISOString() }).eq("requester_id", b.id).eq("addressee_id", young.id);
   const youngOne = await startOneOnOne(b.db, young.id, "cores");
   check("1v1: and then they can", youngOne.ok, youngOne);

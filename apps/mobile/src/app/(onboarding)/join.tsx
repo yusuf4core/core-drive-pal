@@ -1,4 +1,5 @@
 import { t } from "@/lib/i18n";
+import { memberMessage } from "@4core/api";
 import { parseFriendCode } from "@4core/core/squad";
 import { View } from "react-native";
 import { InfoNote, LinkButton, StepFrame, Sub, Title } from "@/components/onboarding/parts";
@@ -31,7 +32,7 @@ export default function JoinScreen() {
       toast(status === "accepted" ? t("screens:onboarding.join.youAndAreFriends", { firstName: friend.firstName }) : t("screens:onboarding.join.requestSent"));
       clearInvite();
     } catch (e) {
-      toast(e instanceof Error ? e.message : t("errors:onboarding.join.thatDidnTWorkTry"), "error");
+      toast(memberMessage(e, t("errors:onboarding.join.thatDidnTWorkTry")), "error");
     }
   };
 

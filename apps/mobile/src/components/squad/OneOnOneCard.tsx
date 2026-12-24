@@ -1,9 +1,9 @@
 import { t } from "@/lib/i18n";
 import type { OneOnOne } from "@4core/api";
-import { awardLine, inviteTimeLeft, oneOnOneMetric, oneOnOneStage, oneOnOneTimeLeft, resultTitle, scoreText } from "@4core/core/one-on-one";
+import { awardLine, headToHead, headToHeadLayout, inviteTimeLeft, oneOnOneMetric, oneOnOneStage, oneOnOneTimeLeft, resultTitle, type OneOnOneStage } from "@4core/core/one-on-one";
 import { ukDate } from "@4core/core/time-zones";
 import { router } from "expo-router";
-import { Share2, Swords } from "lucide-react-native";
+import { ArrowUp, Share2, Swords, Trophy } from "lucide-react-native";
 import { useWindowDimensions, View } from "react-native";
 import { useOneOnOneActions } from "@/data/one-on-ones";
 import { usePlayFairFirst } from "@/data/play-fair";
@@ -60,7 +60,7 @@ export function OneOnOneCard({ item: x }: { item: OneOnOne }) {
           <Text variant="caption" tone="muted">{t("screens:squad.oneOnOneCard.n1v1Result", { title: metric.title })}</Text>
           <Text variant="title" accessibilityRole="header">{resultTitle(x.outcome, x.them.firstName)}</Text>
         </View>
-        <HeadToHead item={x} />
+        <HeadToHead item={x} stage={stage} />
         <Text variant="label" tone={x.outcome === "win" ? "accent" : "default"}>{awardLine(x.outcome, x.myScore)}</Text>
         {x.outcome === "loss" ? <Text variant="caption" tone="muted">{t("screens:squad.oneOnOneCard.losingNeverTakesAwayXp")}</Text> : null}
         <Button label={t("screens:squad.oneOnOneCard.share")} variant="secondary" icon={<Share2 size={18} color={c.text} />} onPress={() => router.push({ pathname: "/share/one-on-one", params: { id: x.id } })} />
@@ -78,27 +78,43 @@ export function OneOnOneCard({ item: x }: { item: OneOnOne }) {
           <Text variant="caption" tone="muted">{oneOnOneTimeLeft(stage, x.startsOn, ukDate(now))}</Text>
         </View>
       </View>
-      <HeadToHead item={x} />
+      <HeadToHead item={x} stage={stage} />
       <Text variant="caption" tone="muted">{metric.how}</Text>
     </Card>
   );
 }
 
-/** Both names and both scores, side by side, the one ahead marked. Stacked at accessibility text sizes. */
-function HeadToHead({ item: x }: { item: OneOnOne }) {
+/**
+ * Both names and both scores, side by side. While it runs the leader is marked "Ahead"; once settled the winner is
+ * marked "Won" (`headToHead` in core). Stacked at accessibility text sizes (`headToHeadLayout`).
+ *
+ * The layout follows the text size while the screen is open: every flex value is set in both layouts, so going from
+ * stacked back to side by side leaves no stale basis, and each tile is keyed by the text size, so a score fitted to its
+ * width measures again. Nothing has a fixed height.
+ */
+function HeadToHead({ item: x, stage }: { item: OneOnOne; stage: OneOnOneStage }) {
   const c = useColours();
-  const stacked = useWindowDimensions().fontScale >= 1.6;
+  const { stacked, icon, fit } = headToHeadLayout(useWindowDimensions().fontScale);
+  const shown = headToHead(stage, x.metric, x.myScore, x.theirScore, x.them.firstName);
   const sides = [
-    { key: "me", name: t("screens:squad.oneOnOneCard.you"), path: null as string | null, score: x.myScore, ahead: x.myScore > x.theirScore },
-    { key: "them", name: x.them.firstName, path: x.them.avatarPath, score: x.theirScore, ahead: x.theirScore > x.myScore },
+    { key: "me", name: t("screens:squad.oneOnOneCard.you"), path: null as string | null, score: x.myScore, mark: shown.me },
+    { key: "them", name: x.them.firstName, path: x.them.avatarPath, score: x.theirScore, mark: shown.them },
   ];
   return (
-    <View accessible accessibilityLabel={t("screens:squad.oneOnOneCard.you2", { scoreText: scoreText(x.metric, x.myScore), firstName: x.them.firstName, scoreText2: scoreText(x.metric, x.theirScore) })} style={{ flexDirection: stacked ? "column" : "row", gap: space.sm }}>
+    <View accessible accessibilityLabel={shown.spoken} style={{ flexDirection: stacked ? "column" : "row", gap: space.sm }}>
       {sides.map((s) => (
-        <View key={s.key} style={{ flex: stacked ? undefined : 1, minWidth: 0, backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.md, gap: space.xs, alignItems: "center", borderWidth: 2, borderColor: s.ahead ? c.accent : c.surface2 }}>
+        <View key={`${s.key}-${fit}`} style={{ flexGrow: stacked ? 0 : 1, flexShrink: stacked ? 0 : 1, flexBasis: stacked ? "auto" : 0, minWidth: 0, backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.md, gap: space.xs, alignItems: "center", borderWidth: 2, borderColor: s.mark ? c.accentMark : c.surface2 }}>
           {s.key === "them" ? <Avatar name={s.name} path={s.path} size={32} /> : <MeDot />}
-          <Text variant="label" tone={s.ahead ? "accent" : "muted"} numberOfLines={1}>{s.name}</Text>
+          <Text variant="label" tone={s.mark ? "accent" : "muted"} numberOfLines={1}>{s.name}</Text>
           <Text variant="display" style={{ fontVariant: ["tabular-nums"] }} numberOfLines={1} adjustsFontSizeToFit>{s.score.toLocaleString(locale())}</Text>
+          {/* The mark in words too, not only by the border. Side by side the line is always there (hidden when
+              unmarked), so the card keeps its height when the lead changes; stacked, an unmarked tile has no gap. */}
+          {s.mark || !stacked ? (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 4, opacity: s.mark ? 1 : 0 }}>
+              {s.mark === "won" ? <Trophy size={icon} color={c.accentText} /> : <ArrowUp size={icon} color={c.accentText} />}
+              <Text variant="caption" tone="accent">{shown.caption}</Text>
+            </View>
+          ) : null}
         </View>
       ))}
     </View>
@@ -107,5 +123,6 @@ function HeadToHead({ item: x }: { item: OneOnOne }) {
 
 function MeDot() {
   const c = useColours();
-  return <View style={{ width: 32, height: 32, borderRadius: radius.pill, backgroundColor: c.accent, alignItems: "center", justifyContent: "center" }}><Text variant="label" tone="onAccent">{t("screens:squad.oneOnOneCard.me")}</Text></View>;
+  // At least 32 pt round, and wider or taller if "Me" ever needs it.
+  return <View style={{ minWidth: 32, minHeight: 32, paddingHorizontal: space.xs, borderRadius: radius.pill, backgroundColor: c.accent, alignItems: "center", justifyContent: "center" }}><Text variant="label" tone="onAccent" maxFontSizeMultiplier={1.2}>{t("screens:squad.oneOnOneCard.me")}</Text></View>;
 }

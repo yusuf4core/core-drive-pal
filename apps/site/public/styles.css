@@ -123,3 +123,21 @@ footer a { color: var(--muted); display: inline-block; padding: 0.35rem 0; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 :focus-visible { outline: 3px solid var(--accent-text); outline-offset: 3px; }
 @media (hover: hover) { .button:hover, .store:not(.store-soon):hover { filter: brightness(1.15); } }
+
+/* A public share link (/s/<id>): the card, then its stats, then Join 4Core. */
+.share main { max-width: 34rem; padding-top: 1.5rem; }
+.share .home { margin-bottom: 1.25rem; }
+.share h1 { font-size: clamp(1.75rem, 6vw, 2.4rem); }
+.share-card { margin: 0.5rem 0 1rem; width: 100%; max-width: 22rem; }
+/* Short enough on a phone that Join 4Core is in view without scrolling far. */
+.share-card img { display: block; margin: 0 auto; width: auto; max-width: 100%; height: auto; max-height: 42vh; max-height: 42svh; border-radius: 1.25rem; border: 1px solid var(--border); background: var(--surface); }
+.share .lede { margin-bottom: 0.5rem; }
+.share-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr)); gap: 0.5rem; width: 100%; max-width: 22rem; margin: 0.5rem 0 0; padding: 0; }
+.share-stats div { min-width: 0; padding: 0.5rem 0.5rem; border-radius: 0.9rem; background: var(--surface); border: 1px solid var(--border); }
+.share-stats dt { color: var(--muted); font-size: 0.85rem; }
+.share-stats dd { margin: 0; font-family: var(--display); font-weight: 700; font-size: 1.1rem; line-height: 1.35; overflow-wrap: anywhere; }
+.share-what { margin: 1.25rem 0 0; color: var(--muted); font-size: 0.95rem; }
+.share-report { margin: 1.5rem 0 0; font-size: 0.9rem; color: var(--muted); }
+.share-report a { color: var(--muted); overflow-wrap: anywhere; }
+/* On the near-black page the purple button needs a faint edge to read as a button. */
+@media (prefers-color-scheme: dark) { .button { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); } }

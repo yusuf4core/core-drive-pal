@@ -3,7 +3,7 @@
 // sent through the squad edge function, which checks it first.
 import type { ChatKind, MessageKind, Reaction } from "@4core/core/messages";
 import type { SupportKind } from "@4core/core/moderation";
-import { unwrap, unwrapMaybe, type Db } from "./client";
+import { unwrapRpc, unwrapRpcMaybe, type Db } from "./client";
 import { callSquad, said } from "./squad-call";
 import { t } from "@4core/core/i18n";
 
@@ -20,7 +20,7 @@ export type MessageSent = { ok: true; id: string; createdAt: string; body: strin
 const at = (iso: string) => Date.parse(iso);
 
 export async function listChats(db: Db): Promise<ChatSummary[]> {
-  return unwrap(await db.rpc("my_chats")).map((r) => ({
+  return unwrapRpc(await db.rpc("my_chats")).map((r) => ({
     id: r.id, kind: r.kind as ChatKind, groupId: r.group_id, otherId: r.other_id, title: r.title ?? t("common:people.member"), avatarPath: r.avatar_path, colour: r.colour,
     muted: r.muted, unread: r.unread,
     last: r.last_kind ? { kind: r.last_kind as MessageKind, body: r.last_body ?? "", userId: r.last_user_id, firstName: r.last_first_name ?? t("common:people.member") } : null,
@@ -29,7 +29,7 @@ export async function listChats(db: Db): Promise<ChatSummary[]> {
 }
 
 export async function getChat(db: Db, chatId: string): Promise<ChatInfo | null> {
-  const r = unwrap(await db.rpc("chat_info", { chat: chatId }))[0];
+  const r = unwrapRpc(await db.rpc("chat_info", { chat: chatId }))[0];
   if (!r) return null;
   const members = (r.members as Array<{ id: string; firstName: string | null; avatarPath: string | null; lastReadAt: string | null }>).map((m) => ({
     id: m.id, firstName: m.firstName ?? t("common:people.member"), avatarPath: m.avatarPath, lastReadAt: m.lastReadAt ? at(m.lastReadAt) : null,
@@ -40,7 +40,7 @@ export async function getChat(db: Db, chatId: string): Promise<ChatInfo | null> 
 /** Newest first, a page at a time. */
 export async function getMessages(db: Db, chatId: string, before?: number, max = 40): Promise<ChatMessage[]> {
   const args = { chat: chatId, max_messages: max, ...(before ? { before: new Date(before).toISOString() } : {}) };
-  return unwrap(await db.rpc("chat_messages", args)).map((r) => ({
+  return unwrapRpc(await db.rpc("chat_messages", args)).map((r) => ({
     id: r.id, userId: r.user_id, firstName: r.first_name ?? t("common:people.member"), avatarPath: r.avatar_path, kind: r.kind as MessageKind, body: r.body, at: at(r.created_at),
     reactions: r.reactions as Array<{ userId: string; reaction: Reaction }>,
   }));
@@ -58,20 +58,20 @@ export async function sendMessage(db: Db, chatId: string, body: string, kind: Me
 }
 
 export async function markChatRead(db: Db, chatId: string): Promise<void> {
-  unwrapMaybe(await db.rpc("mark_chat_read", { chat: chatId }));
+  unwrapRpcMaybe(await db.rpc("mark_chat_read", { chat: chatId }));
 }
 
 export async function muteChat(db: Db, chatId: string, mute: boolean): Promise<void> {
-  unwrapMaybe(await db.rpc("mute_chat", { chat: chatId, mute }));
+  unwrapRpcMaybe(await db.rpc("mute_chat", { chat: chatId, mute }));
 }
 
 /** A direct chat is hidden until the next message. A group's chat: this leaves the group. */
 export async function leaveChat(db: Db, chatId: string): Promise<void> {
-  unwrapMaybe(await db.rpc("leave_chat", { chat: chatId }));
+  unwrapRpcMaybe(await db.rpc("leave_chat", { chat: chatId }));
 }
 
 export async function reactToMessage(db: Db, messageId: string, reaction: Reaction, give: boolean): Promise<void> {
-  unwrapMaybe(await db.rpc("react_to_message", { message: messageId, reaction, give }));
+  unwrapRpcMaybe(await db.rpc("react_to_message", { message: messageId, reaction, give }));
 }
 
 /**

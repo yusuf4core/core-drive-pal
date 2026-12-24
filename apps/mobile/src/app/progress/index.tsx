@@ -78,7 +78,8 @@ function MapView({ regions, loading }: { regions: RegionResult[] | null; loading
       <Card style={{ gap: space.md, padding: space.lg }}>
         <SideSwitch side={side} onChange={setSide} />
         <MuscleBody side={side} gender={gender} shades={shades} muted={empty} selected={picked} onPress={setPicked} />
-        <Callout region={picked} colour={pickedRow?.level ? shadesFor[LEVEL_INDEX[pickedRow.level] - 1]! : null} text={pickedRow ? levelName(pickedRow) : ""} />
+        {/* With nothing to show yet, the empty line below says what to do: no “Tap a muscle” hint above it. */}
+        {empty && !picked ? null : <Callout region={picked} colour={pickedRow?.level ? shadesFor[LEVEL_INDEX[pickedRow.level] - 1]! : null} text={pickedRow ? levelName(pickedRow) : ""} />}
         {empty ? (
           <Text tone="muted" align="center">{NOT_ENOUGH_DATA()}</Text>
         ) : (

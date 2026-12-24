@@ -1,6 +1,7 @@
 // Signing in with an ID token from Google or Apple, and making the profile for a new account. No React.
 import type { SocialProvider } from "@4core/core/social-sign-in";
-import { currentUserId, unwrap, unwrapMaybe, type Db } from "./client";
+import { isUnderAgeRefusal, UnderAgeError } from "@4core/core/member-error";
+import { currentUserId, unwrapMaybe, unwrapRpc, type Db } from "./client";
 
 /**
  * Signs in with a provider's ID token. An email that already has a 4Core account signs in to it: Supabase links the
@@ -19,7 +20,12 @@ export async function hasProfile(db: Db): Promise<boolean> {
   return unwrapMaybe(await db.from("profiles").select("id").eq("id", id).maybeSingle()) !== null;
 }
 
-/** Makes the profile and default rows for a new provider account. The database refuses an under-16 date of birth. */
+/**
+ * Makes the profile and default rows for a new provider account. The database refuses an under-16 date of birth: that
+ * throws an UnderAgeError (core member-error.ts), which sign-up checks for by type and answers by removing the account.
+ */
 export async function startProfile(db: Db, p: { dateOfBirth: string; firstName: string; marketingConsent: boolean }): Promise<boolean> {
-  return unwrap(await db.rpc("start_profile", { p_date_of_birth: p.dateOfBirth, p_first_name: p.firstName, p_marketing_consent: p.marketingConsent }));
+  const result = await db.rpc("start_profile", { p_date_of_birth: p.dateOfBirth, p_first_name: p.firstName, p_marketing_consent: p.marketingConsent });
+  if (isUnderAgeRefusal(result.error)) throw new UnderAgeError();
+  return unwrapRpc(result);
 }

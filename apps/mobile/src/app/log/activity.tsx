@@ -19,7 +19,7 @@ import { useActivePlan, useProfile, useWeekWorkouts } from "@/data/queries";
 import { useTrainActions } from "@/data/train";
 import { haptic } from "@/lib/haptics";
 import { useFormat } from "@/lib/units";
-import { Button, ChevronRight, Chip, IconButton, space, Text, TextField, useColours, useToast } from "@/ui";
+import { Button, ChevronRight, Chip, ErrorText, firstError, IconButton, space, Text, TextField, useColours, useToast } from "@/ui";
 import { useWeekSetting } from "@/lib/prefs";
 import { track } from "@/lib/analytics";
 
@@ -41,7 +41,8 @@ export default function LogActivitySheet() {
   const [km, setKm] = useState("");
   const [notes, setNotes] = useState("");
   const [yesterday, setYesterday] = useState(false);
-  const [tried, setTried] = useState(false);
+  // The submit count: 0 until the first try, then raised on each, so the same error is said again.
+  const [tried, setTried] = useState(0);
 
   const act = activityId ? activityById(activityId) : null;
   const list = useMemo(() => searchActivities(query), [query]);
@@ -52,6 +53,8 @@ export default function LogActivitySheet() {
   }, [yesterday]);
   const distanceKm = act?.maxKmh && km.trim() ? Number(km.replace(",", ".")) : null;
   const errors = act ? checkActivity({ activityId: act.id, minutes, distanceKm }) : {};
+  // Distance comes first on screen, then minutes: only the first error is said on Save.
+  const first = firstError([errors.distance, errors.minutes]);
   const match = useMemo(
     () => (act ? matchActivity(programme, week.data ?? [], act.id, minutes, date, plan.data?.plan.created_at, undefined, weekSetting) : null),
     [act, programme, week.data, minutes, date, plan.data, weekSetting],
@@ -67,7 +70,7 @@ export default function LogActivitySheet() {
   };
   const save = () => {
     if (!act || !match) return;
-    setTried(true);
+    setTried((n) => n + 1);
     if (errors.minutes || errors.distance) return;
     const entry = activityEntry({
       id: randomUUID(),
@@ -115,7 +118,7 @@ export default function LogActivitySheet() {
 
   return (
     <SheetScreen numberPad title={act.label} subtitle={tx("screens:log.activity.howLongAndHowHard")} footer={<Button label={tx("screens:log.activity.logActivity")} onPress={save} />}>
-      <Chip label={tx("screens:log.activity.changeActivity")} onPress={() => { haptic.selection(); setActivityId(null); setKm(""); setTried(false); }} />
+      <Chip label={tx("screens:log.activity.changeActivity")} onPress={() => { haptic.selection(); setActivityId(null); setKm(""); setTried(0); }} />
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.xl }}>
         <IconButton icon={<Minus size={22} color={c.text} />} label={tx("screens:log.activity.n5MinutesLess")} onPress={() => step(-5)} />
         <Text variant="display" accessibilityLiveRegion="polite" align="center" style={{ minWidth: 140, flexShrink: 1 }}>{tx("screens:log.activity.min", { minutes })}</Text>
@@ -129,7 +132,7 @@ export default function LogActivitySheet() {
         <Text variant="caption" tone="muted">{ACTIVITY_EFFORTS.find((e) => e.id === effort)!.hint}.</Text>
       </View>
       {act.maxKmh ? (
-        <TextField label={tx("screens:log.activity.distanceInKm")} hint={tx("screens:log.activity.optional")} value={km} onChangeText={(t) => setKm(t.replace(/[^\d.,]/g, ""))} keyboardType="decimal-pad" returnKeyType="done" maxLength={6} error={tried ? errors.distance : undefined} />
+        <TextField label={tx("screens:log.activity.distanceInKm")} hint={tx("screens:log.activity.optional")} value={km} onChangeText={(t) => setKm(t.replace(/[^\d.,]/g, ""))} keyboardType="decimal-pad" returnKeyType="done" maxLength={6} error={tried ? errors.distance : undefined} attempt={tried} quiet={first !== 0} />
       ) : null}
       <TextField label={tx("screens:log.activity.notes")} hint={tx("screens:log.activity.optional")} value={notes} onChangeText={setNotes} maxLength={ACTIVITY_NOTES_MAX} multiline placeholder={tx("screens:log.activity.howItWent")} />
       <View style={{ gap: space.sm }}>
@@ -142,10 +145,10 @@ export default function LogActivitySheet() {
       <View style={{ gap: space.xs }}>
         <Text variant="body">{tx("screens:log.activity.about", { energy: fmt.energy(kcal) })}</Text>
         <Text variant="caption" tone="muted">
-          {match?.day ? tx("screens:log.activity.yourTrainingDayTargetAlready") : tx("screens:log.activity.addedToThatDayS")} {basis ? tx("screens:log.activity.anEstimateFrom", { activityBasisLine: activityBasisLine(basis) }) : ""}
+          {match?.day ? tx("screens:log.activity.yourTrainingDayTargetAlready") : tx("screens:log.activity.addedToThatDayS")} {basis ? tx("screens:log.activity.anEstimateFrom", { activityBasisLine: activityBasisLine(basis, fmt.units.weight) }) : ""}
         </Text>
         {match ? <Text variant="caption" tone="muted">{match.line}</Text> : null}
-        {tried && errors.minutes ? <Text variant="caption" tone="danger">{errors.minutes}</Text> : null}
+        <ErrorText attempt={tried} quiet={first !== 1}>{tried ? errors.minutes : null}</ErrorText>
       </View>
     </SheetScreen>
   );
