@@ -2076,7 +2076,8 @@
       "postToSquad": "Post to Squad",
       "backToToday": "Back to Today",
       "viewTraining": "View Training",
-      "timeFastest": "{{time}}  Fastest",
+      "timeFastest": "{{time}} Fastest",
+      "fastest": "Fastest",
       "miles": "Miles",
       "kilometres": "Kilometres",
       "syncing": "Syncing",
@@ -2168,7 +2169,7 @@
       "signOutThenSignIn": "Sign out, then sign in with {{value}} using {{value2}}. It links to this account.",
       "yourAccountIsDeleted": "Your account is deleted.",
       "deleteYourAccount": "Delete your account?",
-      "thisDeletesYourWorkoutsFood": "This deletes your workouts, food logs, body data, progress photos, posts and plans for good. It can’t be undone.\n\nIt doesn’t cancel a subscription. Cancel that in your App Store or Google Play settings.",
+      "thisDeletesYourWorkoutsFood": "This deletes your workouts, food logs, body data, progress photos, posts and plans for good. It can’t be undone.\n\nIt doesn’t cancel a subscription. Cancel that in your App Store or Google Play settings.",
       "exportMyDataFirst": "Export my data first",
       "delete": "Delete",
       "account": "Account",
@@ -2398,7 +2399,7 @@
       "addTheirCalories": "Add their calories",
       "halfOfAnExtraSession": "Half of an extra session goes on today’s target",
       "sessionsYouLogIn4core": "Sessions you log in 4Core always add their calories when they’re extra to your plan. Half if your goal is Lose fat. Up to {{energy}} a day.",
-      "sessionsFromStravaGoogleHealth": "\n\nSessions from Strava, Google Health or Health Connect add nothing unless you turn this on. Up to {{energy}} a day.",
+      "sessionsFromStravaGoogleHealth": "Sessions from Strava, Google Health or Health Connect add nothing unless you turn this on. Up to {{energy}} a day.",
       "waterReminders": "Water reminders",
       "remindMeToDrink": "Remind me to drink",
       "whenYouReBehindOn": "When you’re behind on water",
@@ -2541,8 +2542,8 @@
       "restorePurchases": "Restore purchases",
       "checksTheStoreForAnything": "Checks the store for anything you’ve bought",
       "manageSubscriptions": "Manage subscriptions",
-      "billedThroughAppStore": "Subscriptions are billed and cancelled through your App Store account.",
-      "billedThroughGooglePlay": "Subscriptions are billed and cancelled through your Google Play account."
+      "billedThroughAppStore": "Subscriptions are billed and cancelled through your App Store account.",
+      "billedThroughGooglePlay": "Subscriptions are billed and cancelled through your Google Play account."
     },
     "units": {
       "weight": "Weight",

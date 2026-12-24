@@ -44,14 +44,11 @@ describe("the live heading keeps a number with its unit", () => {
 });
 
 describe("no two spaces in a row in member copy", () => {
-  // The split time on the run screen pads “Fastest” with two spaces on purpose; nothing else may.
-  const ALLOWED = new Set(["en-GB/screens/run.index.timeFastest"]);
-
   it("no language file string holds two spaces in a row", () => {
     const found = [];
     for (const [lang, files] of Object.entries(RESOURCES)) {
       for (const [ns, tree] of Object.entries(files)) {
-        for (const [key, text] of leaves(tree)) if (/ {2}/.test(text) && !ALLOWED.has(`${lang}/${ns}/${key}`)) found.push(`${lang}/${ns}/${key}`);
+        for (const [key, text] of leaves(tree)) if (/ {2}/.test(text)) found.push(`${lang}/${ns}/${key}`);
       }
     }
     expect(found).toEqual([]);
@@ -71,8 +68,8 @@ describe("no two spaces in a row in member copy", () => {
     expect(built).toEqual([
       "1 warm-up set not counted.",
       "3 warm-up sets not counted.",
-      "Subscriptions are billed and cancelled through your App Store account.",
-      "Subscriptions are billed and cancelled through your Google Play account.",
+      "Subscriptions are billed and cancelled through your App\u00a0Store account.",
+      "Subscriptions are billed and cancelled through your Google\u00a0Play account.",
       "1 set a week on average over the last 4 weeks.",
       "12 sets a week on average over the last 4 weeks.",
       "About 1 set a week on average over the last 4 weeks.",

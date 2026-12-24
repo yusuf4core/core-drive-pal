@@ -3,7 +3,7 @@
 import { describe, expect, it } from "bun:test";
 import { EXERCISES } from "../src/exercises.ts";
 import { exercisePageFor, liveExerciseMenu } from "../src/exercise-library.ts";
-import { cardioActivityBesideTitle, cardioActivityName, isCardioDay, isMinutesCardio, loggedSetLabel } from "../src/cardio-entry.ts";
+import { cardioActivityBesideTitle, cardioActivityName, isCardioDay, isMinutesCardio, loggedSetLabel, pastSetLabels } from "../src/cardio-entry.ts";
 import { sessionSummary } from "../src/next-up.ts";
 import { weekItemDetail } from "../src/train.ts";
 import { EFFORTS, ownSessionEntry, plannedEffort } from "../src/own-sessions.ts";
@@ -106,18 +106,19 @@ describe("a planned cardio session says what it is", () => {
     for (const ex of EXERCISES) expect(isMinutesCardio(ex.id)).toBe(ex.type === "cardio" && ex.trackingType === "cardio" && ex.unit === "minutes");
   });
 
-  it("labels a mixed workout's rows as main did, except the minutes walk", () => {
+  // History labels a workout through pastSetLabels (Follow-ups 14), which numbers working sets from 1 without warm-ups,
+  // as the logger does. With no warm-ups that is main's numbering; only the minutes walk reads differently.
+  it("labels a mixed workout's rows: warm-ups apart, working sets from 1, the minutes walk as Time", () => {
     const workout = [
       { id: "bench-press", sets: ["warmup", "working", "working", "working"] },
       { id: "run-distance", sets: ["working", "working"] },
       { id: "row-calories", sets: ["working"] },
       { id: "walk-minutes", sets: ["working"] },
     ];
-    const rows = (labeller) => workout.map((e) => e.sets.map((s, i) => labeller(e.id, s, i + 1, e.sets.length)));
-    const now = rows((id, s, n, done) => loggedSetLabel(id, s, n, done));
-    const main = rows((_id, s, n) => mainLabel(s, n));
-    expect(now.slice(0, 3)).toEqual(main.slice(0, 3));
-    expect(now).toEqual([["Warm-up", "Set 2", "Set 3", "Set 4"], ["Set 1", "Set 2"], ["Set 1"], ["Time"]]);
+    const now = workout.map((e) => pastSetLabels(e.id, e.sets));
+    const main = workout.map((e) => e.sets.map((s, i) => mainLabel(s, i + 1)));
+    expect(now.slice(1, 3)).toEqual(main.slice(1, 3));
+    expect(now).toEqual([["Warm-up", "Set 1", "Set 2", "Set 3"], ["Set 1", "Set 2"], ["Set 1"], ["Time"]]);
   });
 });
 

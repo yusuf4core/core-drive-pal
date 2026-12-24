@@ -446,7 +446,15 @@ function Summary({ f }: { f: RunFinished }) {
           {splits.map((s) => (
             <View key={s.label} style={{ flexDirection: "row", justifyContent: "space-between" }}>
               <Text style={{ color: DARK.muted }}>{s.label}</Text>
-              <Text variant="bodyStrong" style={{ color: s.fastest ? DARK.accent : DARK.text, fontVariant: ["tabular-nums"] }}>{s.fastest ? tx("screens:run.index.timeFastest", { time: s.time }) : s.time}</Text>
+              {s.fastest ? (
+                // The gap is the layout's, not spaces in the words; read as one: “5:02 Fastest”.
+                <View accessible accessibilityLabel={tx("screens:run.index.timeFastest", { time: s.time })} style={{ flexDirection: "row", gap: space.sm }}>
+                  <Text variant="bodyStrong" style={{ color: DARK.accent, fontVariant: ["tabular-nums"] }}>{s.time}</Text>
+                  <Text variant="bodyStrong" style={{ color: DARK.accent }}>{tx("screens:run.index.fastest")}</Text>
+                </View>
+              ) : (
+                <Text variant="bodyStrong" style={{ color: DARK.text, fontVariant: ["tabular-nums"] }}>{s.time}</Text>
+              )}
             </View>
           ))}
         </View>
