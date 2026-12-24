@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 04:19 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 04:24 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,14 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 04:24 UTC: #167 merged (owner list, main `846b227`, 04:24 UTC). The single list is current to 04:21 UTC.**
+  “Docs review: CHANGES NEEDED at 80cdec3” (8020327301), six points, fixed at `2316f84`: the leftover-process
+  correction cited a comment for something only a hand-back said, and stated the lead's reading of the stack as
+  fact; the unsafe window was 03:17 for #142 but 03:28 for #140; “dismiss it unseen” was stronger than the review;
+  the Follow-ups 13 list missed two items; the root tests ran once, not in three orders; the health-apps item read
+  as contradictory. “Docs confirmation: PASS at 2316f84” (8020352743). Checks: OPEN, base main, one file, CI pass,
+  CLEAN. Merged by the lead. Hourly check at 04:22 UTC: the Meshy session idle, no render process, animation-lead
+  still held; no new PRs from other sessions. Follow-ups 13 is the only work running.
 - **24 Dec 04:19 UTC: the five waiting PRs pass their tests merged with main `0aeeeb2`; the owner-list update is [#167](https://github.com/yusuf4core/core-drive-pal/pull/167).**
   - A code reviewer merged #161 (`112166e`), #140 (`8754edf`), #142 (`ee94ba6`), #146 (`ab40a81`) and #158
     (`2b2ecb3`) locally with main after #165: mobile tests 0 fail in the default order and two random orders, root
