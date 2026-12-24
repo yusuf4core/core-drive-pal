@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 06:53 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 07:00 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,9 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 07:00 UTC: the offline fault is reproduced and has a fix, [#172](https://github.com/yusuf4core/core-drive-pal/pull/172)** “No connection keeps the app” (head `845284e` after Update branch, tree equal to the trial merge; CI green; 8 files, about 95 lines, none restricted). The builder's account, not yet reviewed: on main, with the server out of reach, the first profile or plan refresh after 60 seconds fails; the root layout treated that as fatal although the old data was kept, covered the app with “Something went wrong”, and unmounted the tabs so the router fell back to the onboarding join route under the cover. The saved copy on the phone also dropped any read that had failed once, so relaunching offline showed the cover again. Seen on main at 104 seconds; with the fix, no cover up to 5 minutes, an offline relaunch goes straight in, and a workout ticked offline saved all its sets when the back end returned. A phone in airplane mode probably never showed it (reads pause, they do not fail): the case is a phone that reports a connection but cannot reach the server. Not checked: dark, Android, a real phone.
+  - **Whether the lead may merge it is not decided.** It touches the root layout's gate and what is kept on the phone. It is with a code reviewer (asked first whether anything about sign-in, sign-out or a really signed-out member changes, and what is now saved on the phone) and an on-screen UX reviewer. If the code review finds any change to sign-in behaviour, it waits for the owner.
+  - #171's code review and on-screen UX review are still running. Builds 29, Meshy 0.
 - **24 Dec 06:53 UTC: the owner's list update #170 merged by the lead, main is `882f14e`** (06:52 UTC; one file, CI passed, clean). Its docs review asked for six corrections first (comment 8024023120), confirmed at `43bfd32` (comment 8024043685). `WAITING_FOR_YUSUF.md` on main is current to 06:50 UTC.
   - **Follow-ups 14 is [#171](https://github.com/yusuf4core/core-drive-pal/pull/171)**, all six items built, nothing seen on screen by the builder (5,142 root and 2,178 mobile tests by its count). 23 files, none restricted, no onboarding, scoring, under-18 or `packages/api` file. Update branch after #170: `27c8daf` to `e1d3ff0`, tree equal to the trial merge. With a code reviewer (asked hardest about the take-back rule, which this PR replaces again) and an on-screen UX reviewer at `e1d3ff0`.
   - Found by the builder, not fixed: the run screen's “Fastest” line holds two spaces on purpose as padding; one older test's name describes the old History numbering. The offline look is still running. Builds 29, Meshy 0.
@@ -3836,7 +3839,7 @@ they stood are in this branch’s history at commit `25eb23f`.
 | L4 Release checklist run, second run (docs only) | builder | [#169](https://github.com/yusuf4core/core-drive-pal/pull/169) `claude/release-checklist-run-2026-12-24` | MERGED `7a2331a` (24 Dec 06:30 UTC) |
 | Follow-ups 13 (small, on main) | builder | [#168](https://github.com/yusuf4core/core-drive-pal/pull/168) `claude/follow-ups-13` | MERGED `177e20c` (24 Dec 06:37 UTC) |
 | Follow-ups 14 (small, on main) | builder | [#171](https://github.com/yusuf4core/core-drive-pal/pull/171) | Head `e1d3ff0`: code review and on-screen UX review running (24 Dec 06:53 UTC) |
-| Offline: a signed-in member keeps the app (investigate, small fix only) | builder | branch `claude/offline-keeps-the-app` if built | Investigating (24 Dec 06:39 UTC) |
+| Offline: a signed-in member keeps the app (investigate, small fix only) | builder | [#172](https://github.com/yusuf4core/core-drive-pal/pull/172) | Head `845284e`: code review and on-screen UX review running (24 Dec 07:00 UTC) |
 | Test gaps 1 (tests only, on main) | builder | [#166](https://github.com/yusuf4core/core-drive-pal/pull/166) `claude/test-gaps-1` | **MERGED** `476dcd4` (24 Dec 04:00 UTC). |
 | Follow-ups 12 (small, on main) | builder | [#165](https://github.com/yusuf4core/core-drive-pal/pull/165) `claude/follow-ups-12` | **MERGED** `0aeeeb2` (24 Dec 04:13 UTC). |
 | Accessibility follow-ups 2 (small, on main) | builder | [#163](https://github.com/yusuf4core/core-drive-pal/pull/163) `claude/accessibility-follow-ups-2` | **MERGED** `1463c36` (24 Dec 03:17 UTC). |
