@@ -126,7 +126,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 19:22 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 19:56 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -304,6 +304,21 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 19:56 UTC: THE NATIVE BATCH (#198) IS MERGED (main `027e390`, 19:55 UTC). #84, #86, #113 and #115 show merged with it. Deploy batch and the #118 join are under way.**
+  - Passes at the merged code: code confirmation at `43a6c3b` (comment 8044266911; root 7,407, mobile 3,149), Android on-screen re-check at `43a6c3b` (comment 8044559816), UX re-check on both cloud simulators (comment 8042618713). Update-branch tree was git's own merge (`1533697`); checks green; private-text scan clean; main's tree equals the tested head.
+  - "Rest over" on Android (builder's comment 8044159690): it is an inexact alarm, so it arrives 1 to 2 minutes late, and the logger used to cancel it before it came. Fixed in JavaScript: never cancelled early, never twice, its own channel. Seen on the emulator: exactly one alert, 70 to 85 seconds late, no error on screen, nothing stray after a rest that ended in the app, an empty shade after Finish, and "Notifications, Off on this phone" after Not now.
+  - Public site changes that went live with the merge: the music sections on the privacy page, the help page's music answer, and "Last updated 24 December 2026" on the legal pages.
+  - **Next build batch, native (none of these may reach a store build as they are):**
+    - "Rest over" on time: the app's own module posts it from a short service (`shortService`, up to 3 minutes), with the alarm kept as the backup. No permission screen and no Play declaration. The reviewer advised against exact alarms.
+    - The Android 4 x 2 widget's colours and rings after a light or dark switch with 4Core closed; the widget's weekday label and a midnight refresh; the widget picker preview.
+    - Pause, Resume and Finish on the Android run notification; the "Rest over" icon (a plain hollow circle); the primer dialog's dark theme; Android `io.sentry.breadcrumbs.user-interaction=false`.
+  - Follow-up round, JavaScript (small): a test that pins the three lines of the "Rest over" fix; the rest ask marked as done after a refusal at the friends prompt; the run screen and Train together switches still have the teal thumb.
+  - For the owner's list: allowing at the rest or walk primer lets an adult's social pushes arrive (switches on by default); "Off on this phone" also shows on an iPhone never asked; a warm-up set starts the full 150 s rest (from main, a product decision); Connected apps placement.
+  - Cloud simulator minutes today: about 212 (15 by the builder, 15.5 by the re-check since the last entry). High for one day. The next cloud runs wait for the next build batch.
+  - Deploy batch from main `027e390` (no migration; `connections` and the shared health import changed, and every bundle with core changes): the ops agent runs the test project suites first, then live. Result in the next entry.
+  - #118 (Plus): a builder is joining it with main (flags test, route names, ports, the Notifications row), with the local stack suites; then a short re-stamp and the merge with its flag off.
+  - #200: code review CHANGES NEEDED (comment 8044439776: a new day can reuse a removed day's id; a coach swap keeps an amount that means something else) and UX CHANGES NEEDED (comment 8044285179: a day already over 60 shows red with no reason). One fix round is running for both.
+  - No EAS build (count stays 31), no EAS update, Meshy 0 used.
 - **24 Dec 19:22 UTC: #204 merged (main `db03658`); #200's fixes are pushed and in review; hourly check.**
   - #204 (tests only, the four test gaps from #116's review): code PASS (comment 8043595589), merged 19:14 UTC. Update-branch tree was git's own merge; main's tree equals the tested head. Nothing to deploy.
     - Before the Apple flag goes on: test the `apple-return` handler itself (three reworded ways of taking the redirect from the form still pass the source-text check), and pin that the provider sign-out helper never signs out locally before held workouts are cleared.
