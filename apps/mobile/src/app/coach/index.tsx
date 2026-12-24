@@ -12,7 +12,7 @@ import { ageOn } from "@4core/core/game-replay";
 import { Stack } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { Ellipsis, Mic, Square } from "lucide-react-native";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { AccessibilityInfo, ActivityIndicator, Alert, FlatList, Linking, Platform, Pressable, TextInput, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CapNote } from "@/components/coach/CapNote";
@@ -24,7 +24,7 @@ import { useSaveCustomPlan } from "@/data/library";
 import { useActivePlan, useProfile } from "@/data/queries";
 import { choose } from "@/lib/choose";
 import { haptic } from "@/lib/haptics";
-import { chatScroller, chatSignature } from "@/lib/chat-scroll";
+import { chatScroller, chatSignature, revealOffset } from "@/lib/chat-scroll";
 import { useReduceMotion } from "@/lib/motion";
 import { t } from "@/lib/i18n";
 import { useDictation } from "@/lib/speech";
@@ -59,18 +59,25 @@ export default function CoachScreen() {
   // One place decides where the chat scrolls (chatScroller), so two scrolls never fight: the chat follows its newest
   // content to the end, a new change card included once it is laid out; a refused change's reason is brought fully into
   // view above the message bar, and the end does not pull it away until new content arrives. Without animation under
-  // Reduce Motion.
+  // Reduce Motion. Both scrolls work from the laid-out screen on the next frame (the list's own row heights lag a card
+  // that has just grown): the end is the scroll view's own, and a reason is measured where it is.
   const scroller = useRef(chatScroller()).current;
   scroller.seen(chatSignature(rows));
+  const scrollY = useRef(0);
   const scrollNow = () => {
-    const target = scroller.next(rows.map((r) => r.key));
-    if (target?.kind === "end") list.current?.scrollToEnd({ animated: !reduceMotion });
-    else if (target?.kind === "index") list.current?.scrollToIndex({ index: target.index, viewPosition: 1, animated: !reduceMotion });
+    if (scroller.next() === "end") requestAnimationFrame(() => list.current?.getNativeScrollRef()?.scrollToEnd({ animated: !reduceMotion }));
   };
-  const reveal = (key: string, now: boolean) => {
-    scroller.reveal(key);
-    if (now) scrollNow();
-  };
+  const bringIntoView = (line: Line) =>
+    requestAnimationFrame(() => {
+      const scroll = list.current?.getNativeScrollRef();
+      if (!line || !scroll) return;
+      scroll.measureInWindow((_x, listTop, _w, listHeight) =>
+        line.measureInWindow((_lx, top, _lw, height) => {
+          const y = revealOffset({ listTop, listBottom: listTop + listHeight, top, bottom: top + height, offset: scrollY.current, margin: space.md });
+          if (y !== null) scroll.scrollTo({ y, animated: !reduceMotion });
+        }),
+      );
+    });
   const capped = coach.problem?.code === "cap" || (status.data ? status.data.left === 0 : false);
   const resetsAt = coach.problem?.resetsAt ?? status.data?.resetsAt ?? null;
   // A free adult at the free limit may see one small 4Core Plus card under the coach's line (core decides:
@@ -123,9 +130,10 @@ export default function CoachScreen() {
         keyboardDismissMode="interactive"
         keyboardShouldPersistTaps="handled"
         onContentSizeChange={scrollNow}
+        onScroll={(e) => { scrollY.current = e.nativeEvent.contentOffset.y; }}
+        scrollEventThrottle={16}
         contentContainerStyle={{ padding: space.lg, gap: space.md, flexGrow: 1 }}
-        renderItem={({ item }) => <Bubble row={item} onRefused={(now) => reveal(item.key, now)} onLaidOut={scrollNow} />}
-        onScrollToIndexFailed={() => list.current?.scrollToEnd({ animated: !reduceMotion })}
+        renderItem={({ item }) => <Bubble row={item} onRefused={scroller.reveal} onReason={bringIntoView} onLaidOut={scrollNow} />}
         // At the limit, the coach's line and the Plus card are the conversation's last items: they scroll with it.
         ListFooterComponent={capped && resetsAt ? <CapNote resetsAt={resetsAt} cap={status.data?.cap} offer={plus.show ? <CoachPlusCard onNotNow={plus.notNow} /> : null} /> : undefined}
         ListEmptyComponent={messages.isPending ? <ActivityIndicator color={c.accentText} /> : <Starters onPick={(q) => void coach.ask(q)} disabled={capped || coach.busy} />}
@@ -153,7 +161,10 @@ function Starters({ onPick, disabled }: { onPick: (q: string) => void; disabled:
   );
 }
 
-function Bubble({ row, onRefused, onLaidOut }: { row: Row; onRefused: (now: boolean) => void; onLaidOut: () => void }) {
+type Line = ComponentRef<typeof View> | null;
+type Scrolls = { onRefused: () => void; onReason: (line: Line) => void; onLaidOut: () => void };
+
+function Bubble({ row, onRefused, onReason, onLaidOut }: { row: Row } & Scrolls) {
   const c = useColours();
   const mine = row.role === "member";
   return (
@@ -166,7 +177,7 @@ function Bubble({ row, onRefused, onLaidOut }: { row: Row; onRefused: (now: bool
         {row.body ? <Text style={{ color: mine ? c.onAccent : c.text }}>{row.body}</Text> : <ActivityIndicator color={c.accentText} accessibilityLabel={t("coach:screen.thinking")} />}
       </View>
       {row.support ? <Help kind={row.support} /> : null}
-      {row.changes.length && !row.writing ? <PlanChanges row={row} onRefused={onRefused} onLaidOut={onLaidOut} /> : null}
+      {row.changes.length && !row.writing ? <PlanChanges row={row} onRefused={onRefused} onReason={onReason} onLaidOut={onLaidOut} /> : null}
     </View>
   );
 }
@@ -188,7 +199,7 @@ function Help({ kind }: { kind: SupportKind }) {
   );
 }
 
-function PlanChanges({ row, onRefused, onLaidOut }: { row: Row; onRefused: (now: boolean) => void; onLaidOut: () => void }) {
+function PlanChanges({ row, onRefused, onReason, onLaidOut }: { row: Row } & Scrolls) {
   const c = useColours();
   const toast = useToast();
   const plan = useActivePlan();
@@ -199,6 +210,9 @@ function PlanChanges({ row, onRefused, onLaidOut }: { row: Row; onRefused: (now:
   // Why a change could not be made, shown on its own card (a toast would cover the card and its button). Cleared when
   // the plan or the suggestions change: another change applied may let it through now, so Apply is tried afresh.
   const [refused, setRefused] = useState<Record<number, string>>({});
+  // Each reason's line, and which one a refusal is waiting to show once it is laid out.
+  const lines = useRef<Record<number, Line>>({});
+  const showWhenLaidOut = useRef<number | null>(null);
   const prog = plan.data?.programme ?? null;
   useEffect(() => setRefused({}), [prog, row.changes]);
   const name = (id: string) => exerciseById(id)?.name ?? id;
@@ -215,9 +229,11 @@ function PlanChanges({ row, onRefused, onLaidOut }: { row: Row; onRefused: (now:
       // Told as the toast it replaces was: read out on iOS, and a polite live region on the card's line on Android
       // (announceForAccessibility is deprecated there from Android 16), so neither platform hears it twice.
       if (Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(result.reason);
-      // The same line again is not laid out again, so it is brought into view now; a new or different one (keyed by its
-      // words, so it is laid out afresh even at the same height) once it is laid out.
-      onRefused(refused[i] === result.reason);
+      // The end stops pulling. The same line again is not laid out again, so it is brought into view now; a new or
+      // different one (keyed by its words, so it is laid out afresh even at the same height) once it is laid out.
+      onRefused();
+      if (refused[i] === result.reason) onReason(lines.current[i] ?? null);
+      else showWhenLaidOut.current = i;
       return setRefused((r) => ({ ...r, [i]: result.reason }));
     }
     save.mutate({ programme: result.programme, opened: prog, preferences: plan.data.plan.preferences ?? null }, {
@@ -243,7 +259,11 @@ function PlanChanges({ row, onRefused, onLaidOut }: { row: Row; onRefused: (now:
             <Text variant="bodyStrong">{planChangeTitle(prog, change, name, dayName)}</Text>
             <Text variant="caption" tone="muted">{t("coach:plan.why", { why: change.why })}</Text>
             {done ? <Text variant="label" style={{ color: c.accentText }}>{t("coach:plan.applied")}</Text> : <Button label={t("coach:plan.apply")} variant="secondary" loading={save.isPending} onPress={() => apply(change, i)} />}
-            {!done && refused[i] ? <Text key={refused[i]} variant="caption" tone="danger" accessibilityLiveRegion="polite" onLayout={onLaidOut}>{refused[i]}</Text> : null}
+            {!done && refused[i] ? (
+              <View key={refused[i]} ref={(v) => { lines.current[i] = v; }} onLayout={() => { if (showWhenLaidOut.current !== i) return; showWhenLaidOut.current = null; onReason(lines.current[i] ?? null); }}>
+                <Text variant="caption" tone="danger" accessibilityLiveRegion="polite">{refused[i]}</Text>
+              </View>
+            ) : null}
           </View>
         );
       })}

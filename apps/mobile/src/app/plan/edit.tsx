@@ -1,5 +1,5 @@
 import { t as tx } from "@/lib/i18n";
-import { addDay, editorChecks, movePlanExercise, readyShown, readyToSave, reasonsShown, removeDay, removePlanExercise, renameDay, saveCheck, setDayWeekday, stillTried, updatePlanExercise, WEEKDAY_SHORT, type EditorChecks, type ReadyLine } from "@4core/core/plan-editor";
+import { addDay, editorChecks, movePlanExercise, readyToSave, removeDay, removePlanExercise, renameDay, saveCheck, setDayWeekday, stillTried, topCard, updatePlanExercise, WEEKDAY_SHORT, type EditorChecks } from "@4core/core/plan-editor";
 import { ageOn } from "@4core/core/game-replay";
 import type { ProgrammeDay } from "@4core/core/programmes";
 import { weekdaysInOrder } from "@4core/core/week-start";
@@ -19,6 +19,7 @@ import { haptic } from "@/lib/haptics";
 import { draftToken, endDraft, updateDraft, useDraft } from "@/lib/plan-draft";
 import { Button, Card, Chip, EmptyState, space, Text, TextField, useColours, useToast, KeyboardScroll, type KeyboardScrollRef } from "@/ui";
 import { useAnnounce } from "@/ui/announce";
+import { SpokenCue, type Cue } from "@/ui/spoken-cue";
 import { weekdayName } from "@4core/core/i18n";
 
 /** Build or edit your own plan: sessions on weekdays, exercises with sets, rep range, rest and RIR. */
@@ -32,9 +33,15 @@ export default function PlanEditorScreen() {
   const save = useSaveCustomPlan();
   const [scroll, setScroll] = useState(true);
   const [tried, setTried] = useState(false);
-  // Once a stopped Save is fixed, Before you save turns into “Ready to save” in the same place until the next Save, so
-  // the form below does not jump up under the member’s finger (readyToSave).
-  const [ready, setReady] = useState<ReadyLine | null>(null);
+  // Once Before you save has shown, its place at the top is kept until the next Save (topCard): Before you save while
+  // anything stops Save, “Ready to save” when nothing does, and Before you save again if a problem comes back. `held` is
+  // what it last listed (for the Ready line’s words); `slotMin` the tallest it has been, so it keeps its height too and
+  // nothing under the member’s finger moves when it changes.
+  const [held, setHeld] = useState<Pick<EditorChecks, "errors" | "youthTimeErrors"> | null>(null);
+  const [slotMin, setSlotMin] = useState(0);
+  // Ready to save is said once each time the card turns to it, through SpokenCue: told to VoiceOver on iOS, its live
+  // region on Android. Never both, and not again on every edit while it stays.
+  const [readyCue, setReadyCue] = useState<Cue | null>(null);
   // Each stopped Save: the reasons come into view and a screen reader is taken to them (said once per Save, not on
   // every edit after it).
   const [stopped, setStopped] = useState<{ words: string; n: number } | null>(null);
@@ -59,8 +66,19 @@ export default function PlanEditorScreen() {
   const checks = useMemo(() => (prog ? editorChecks(prog, age, opened) : null), [prog, age, opened]);
   const errors = checks?.errors ?? [];
   const warnings = checks?.warnings ?? [];
-  const showReasons = checks ? reasonsShown(checks, tried) : false;
-  const showReady = checks ? readyShown(ready, checks, showReasons) : false;
+  const card = checks ? topCard(checks, tried, held !== null) : null;
+  const showReasons = card === "reasons";
+  const ready = card === "ready" && held && checks ? readyToSave(held, checks) : null;
+  // What Before you save lists is kept while it shows, so Ready to save knows what was fixed.
+  const listed = checks ? `${checks.errors.join("\n")}|${checks.youthTimeErrors.join("\n")}` : "";
+  useEffect(() => {
+    if (card === "reasons" && checks) setHeld({ errors: checks.errors, youthTimeErrors: checks.youthTimeErrors });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [card, listed]);
+  const readyWords = ready ? `${ready.title}. ${ready.body}` : null;
+  useEffect(() => {
+    if (readyWords) setReadyCue((last) => ({ text: readyWords, id: (last?.id ?? 0) + 1 }));
+  }, [readyWords]);
   // Before you save stays from the first stopped Save until nothing stops Save, then waits for the next Save: a time
   // line made later while editing shows by its session, never by bringing the card back at the top (stillTried).
   useEffect(() => {
@@ -81,17 +99,18 @@ export default function PlanEditorScreen() {
     setTried(true);
     const next = saveCheck(checks);
     if (next === "fix") {
-      setReady(readyToSave(checks));
       setStopped((last) => ({ words: [tx("screens:plan.edit.beforeYouSave"), ...checks.errors].join(" "), n: (last?.n ?? 0) + 1 }));
       if (showReasons) toReasons();
       else scrollWhenShown.current = true;
       return haptic.warning();
     }
-    setReady(null);
     if (next === "wait") {
       void profile.refetch();
       return toast(tx("plan:planEditor.oneMomentTryAgain"));
     }
+    // The place at the top is let go with this Save.
+    setHeld(null);
+    setSlotMin(0);
     save.mutate(
       { programme: prog, opened, preferences: active.data?.plan.preferences ?? null },
       {
@@ -134,22 +153,23 @@ export default function PlanEditorScreen() {
         <PlanExtrasHint />
         <TextField label={tx("screens:plan.edit.planName")} value={prog.name} onChangeText={(name) => updateDraft((p) => ({ ...p, name: name.slice(0, 60) }))} maxLength={60} />
 
-        {showReasons ? (
-          <View ref={reasonsRef} accessible onLayout={() => { if (!scrollWhenShown.current) return; scrollWhenShown.current = false; toReasons(); }}>
-            <Card style={{ gap: space.xs, backgroundColor: c.dangerBg }}>
-              <Text variant="bodyStrong" tone="danger">{tx("screens:plan.edit.beforeYouSave")}</Text>
-              {errors.map((e) => <Text key={e} tone="danger">{e}</Text>)}
-            </Card>
-          </View>
-        ) : showReady && ready ? (
-          <View accessible accessibilityLiveRegion="polite">
-            <Card style={{ gap: space.xs }}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-                <Check size={18} color={c.accentText} />
-                <Text variant="bodyStrong">{ready.title}</Text>
-              </View>
-              <Text tone="muted">{ready.body}</Text>
-            </Card>
+        {card ? (
+          // One place for both lines, at least as tall as it has been since it first showed (topCard).
+          <View ref={reasonsRef} accessible onLayout={(e) => { const h = e.nativeEvent.layout.height; setSlotMin((m) => Math.max(m, h)); if (!scrollWhenShown.current || !showReasons) return; scrollWhenShown.current = false; toReasons(); }}>
+            {showReasons ? (
+              <Card style={{ gap: space.xs, backgroundColor: c.dangerBg, minHeight: slotMin }}>
+                <Text variant="bodyStrong" tone="danger">{tx("screens:plan.edit.beforeYouSave")}</Text>
+                {errors.map((e) => <Text key={e} tone="danger">{e}</Text>)}
+              </Card>
+            ) : ready ? (
+              <Card style={{ gap: space.xs, minHeight: slotMin }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+                  <Check size={18} color={c.accentText} />
+                  <Text variant="bodyStrong">{ready.title}</Text>
+                </View>
+                <Text tone="muted">{ready.body}</Text>
+              </Card>
+            ) : null}
           </View>
         ) : null}
 
@@ -176,6 +196,7 @@ export default function PlanEditorScreen() {
         <Text variant="caption" tone="muted" align="center">{tx("screens:plan.edit.savingMakesItYourActive")}</Text>
       </KeyboardScroll>
       {spoken}
+      <SpokenCue cue={readyCue} />
     </View>
   );
 }

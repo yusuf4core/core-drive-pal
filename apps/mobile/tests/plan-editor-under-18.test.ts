@@ -56,31 +56,42 @@ describe("plan editor under-18 wiring", () => {
 
   it("a stopped Save brings the reasons into view and takes a screen reader to them", () => {
     const submit = edit.slice(edit.indexOf("const submit = () => {"), edit.indexOf("const cancel = () => {"));
-    expect(submit).toMatch(/if \(next === "fix"\) \{\s*setReady\(readyToSave\(checks\)\);\s*setStopped\([\s\S]*?\);\s*if \(showReasons\) toReasons\(\);\s*else scrollWhenShown\.current = true;\s*return haptic\.warning\(\);\s*\}/);
+    expect(submit).toMatch(/if \(next === "fix"\) \{\s*setStopped\([\s\S]*?\);\s*if \(showReasons\) toReasons\(\);\s*else scrollWhenShown\.current = true;\s*return haptic\.warning\(\);\s*\}/);
     // The scroll to the card waits until a newly shown card is laid out (review 7), without animation under Reduce Motion.
     expect(edit).toContain("const toReasons = () => scrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion });");
-    expect(edit).toContain("<View ref={reasonsRef} accessible onLayout={() => { if (!scrollWhenShown.current) return; scrollWhenShown.current = false; toReasons(); }}>");
+    expect(edit).toContain("if (!scrollWhenShown.current || !showReasons) return; scrollWhenShown.current = false; toReasons(); }}>");
     expect(edit).toContain("<KeyboardScroll ref={scrollRef} ");
     expect(edit).toContain("useAnnounce(stopped?.words, { attempt: stopped?.n, field: reasonsRef })");
     expect(edit).toContain("<View ref={reasonsRef} accessible onLayout=");
     expect(edit).toContain("{spoken}");
   });
 
-  it("once fixed, Before you save turns into Ready to save in its place, a polite live region, until the next Save (UX re-check, round 7)", () => {
-    expect(edit).toContain("const showReady = checks ? readyShown(ready, checks, showReasons) : false;");
-    expect(edit).toContain(") : showReady && ready ? (");
-    expect(edit).toContain('<View accessible accessibilityLiveRegion="polite">');
-    // Kept from the stopped Save, dropped by the next one.
+  it("one place at the top: Before you save, Ready to save, Before you save again, same place and height until the next Save (round 8)", () => {
+    expect(edit).toContain("const card = checks ? topCard(checks, tried, held !== null) : null;");
+    expect(edit).toContain("const ready = card === \"ready\" && held && checks ? readyToSave(held, checks) : null;");
+    // Both lines are in one view, which keeps the tallest height it has had (UX: the form moved up 118 pt).
+    expect(edit).toContain("setSlotMin((m) => Math.max(m, h));");
+    expect(edit.match(/minHeight: slotMin/g)?.length).toBe(2);
+    // Let go only by a Save that goes ahead: after both checks, before the save call.
     const submit = edit.slice(edit.indexOf("const submit = () => {"), edit.indexOf("const cancel = () => {"));
-    expect(submit.indexOf("setReady(null);")).toBeGreaterThan(submit.indexOf("return haptic.warning();"));
-    expect(submit.indexOf("setReady(null);")).toBeLessThan(submit.indexOf("save.mutate("));
+    expect(submit.indexOf("setHeld(null);")).toBeGreaterThan(submit.indexOf('if (next === "wait")'));
+    expect(submit.indexOf("setHeld(null);")).toBeLessThan(submit.indexOf("save.mutate("));
+    expect(submit).toContain("setSlotMin(0);");
     // No new motion: it simply takes the card's place.
-    const ready = edit.slice(edit.indexOf(") : showReady && ready ? ("), edit.indexOf("{prog.days.map("));
-    expect(ready).not.toMatch(/Animated|withTiming|LayoutAnimation/);
+    const slot = edit.slice(edit.indexOf("{card ? ("), edit.indexOf("{prog.days.map("));
+    expect(slot).not.toMatch(/Animated|withTiming|LayoutAnimation/);
+  });
+
+  it("Ready to save is said once on both platforms, through SpokenCue, never as a second live region (round 8)", () => {
+    expect(edit).toContain("<SpokenCue cue={readyCue} />");
+    expect(edit).toContain("if (readyWords) setReadyCue((last) => ({ text: readyWords, id: (last?.id ?? 0) + 1 }));");
+    expect(edit).toContain("}, [readyWords]);");
+    const slot = edit.slice(edit.indexOf("{card ? ("), edit.indexOf("{prog.days.map("));
+    expect(slot).not.toContain("accessibilityLiveRegion");
   });
 
   it("shows the reasons when reasonsShown says so: on open under 18 with a limit broken, else after Save", () => {
-    expect(edit).toContain("const showReasons = checks ? reasonsShown(checks, tried) : false;");
+    expect(edit).toContain('const showReasons = card === "reasons";');
     expect(edit).toContain("{showReasons ? (");
     expect(edit).not.toContain("tried && errors.length");
   });
