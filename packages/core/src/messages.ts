@@ -3,6 +3,7 @@
 //
 // Imports use explicit .ts paths so the Deno edge runtime can bundle this file as it is.
 import { t as tx, locale } from "./i18n.ts";
+import { asSentence } from "./spoken-text.ts";
 
 export const MESSAGE_MAX = 500;
 /** Messages a member may send in an hour, across all chats. */
@@ -65,6 +66,14 @@ export function chatPreview(last: { kind: MessageKind; body: string; mine: boole
   const words = last.kind === "text" ? last.body.replace(/\s+/g, " ") : (quickAction(last.kind)?.label ?? last.body);
   if (last.mine) return tx("squad:messages.previewMine", { words });
   return chat === "group" ? tx("squad:messages.previewFrom", { firstName: last.firstName, words }) : words;
+}
+
+/** What a screen reader says for a chat in the list: “Sam. See you at 6. 2 unread. Muted.”, one whole sentence. */
+export function chatRowLabel(row: { title: string; preview: string; unread: number; muted: boolean }): string {
+  // Each piece ends as a sentence once: a preview ending “?” or “!” gets no full stop after it.
+  const slots = { title: asSentence(row.title), preview: asSentence(row.preview), count: row.unread };
+  if (row.unread > 0) return tx(row.muted ? "squad:messages.chatRowUnreadMuted" : "squad:messages.chatRowUnread", slots);
+  return tx(row.muted ? "squad:messages.chatRowMuted" : "squad:messages.chatRow", slots);
 }
 
 /** "14:05" today, "Yesterday", a weekday this week, then "12 Dec". */

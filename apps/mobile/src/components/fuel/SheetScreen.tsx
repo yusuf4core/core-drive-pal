@@ -97,10 +97,10 @@ export function SheetScreen({ title, subtitle, children, footer, scroll = true, 
  * A small heading inside a sheet or card. Sentence case, as written: capitals read as shouting and are harder to
  * read at large text sizes. Marked as a heading, so VoiceOver can jump between sections.
  */
-export function SectionLabel({ children, right }: { children: string; right?: ReactNode }) {
+export function SectionLabel({ children, right, spoken }: { children: string; right?: ReactNode; /** The heading's spoken name, where the words alone repeat (one a card). */ spoken?: string }) {
   return (
     <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: space.md, rowGap: space.xs }}>
-      <Text variant="section" tone="muted" accessibilityRole="header">{children}</Text>
+      <Text variant="section" tone="muted" accessibilityRole="header" accessibilityLabel={spoken}>{children}</Text>
       {right ? <View style={{ flexShrink: 1 }}>{right}</View> : null}
     </View>
   );

@@ -4,6 +4,7 @@ import { MUSCLE_SHADES } from "@4core/core/muscle-colours";
 import { formatRatio, setsText, suggestedExercises, WEEK_STATUS_LABELS, VOLUME_BASIS_NOTE } from "@4core/core/muscle-map";
 import { MUSCLE_REGIONS, REGION_LABELS, type MuscleRegion } from "@4core/core/muscle-regions";
 import { LEVEL_LABELS } from "@4core/core/strength-standards";
+import { showsOneRepMax } from "@4core/core/exercise-library";
 import { router, useLocalSearchParams } from "expo-router";
 import { Pressable, View } from "react-native";
 import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
@@ -13,6 +14,13 @@ import { ChevronRight, radius, space, Text, useColours, useScheme } from "@/ui";
 import { locale } from "@4core/core/i18n";
 
 const shortDate = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(locale(), { day: "numeric", month: "short" });
+
+type Lift = { e1rmKg: number; ratio: number; estimatedFrom?: string | null; typedIn?: boolean; date: string };
+
+function liftLine(l: Lift, maxes: boolean): string {
+  const source = l.estimatedFrom ? t("screens:progress.muscleRegion.estimateFromYour", { estimatedFrom: l.estimatedFrom.toLowerCase() }) : l.typedIn ? t("screens:progress.muscleRegion.addedByYou") : shortDate(l.date);
+  return maxes ? t("screens:progress.muscleRegion.liftLine", { kg: Math.round(l.e1rmKg), ratio: formatRatio(l.ratio), source }) : t("screens:progress.muscleRegion.liftLineNoMax", { source });
+}
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -26,6 +34,8 @@ export default function MuscleDetail() {
   const r = map.regions?.find((x) => x.region === region);
   const week = map.week?.find((x) => x.region === region);
   const suggestions = suggestedExercises(region, map.input?.sets ?? []);
+  // Under 18s get no max lifts: the line says where the level came from, with no 1RM or bodyweight multiple.
+  const maxes = showsOneRepMax(map.input?.age ?? 0);
   const levelText = r?.level ? LEVEL_LABELS[r.level] : r?.status === "needs-lift" ? t("screens:progress.muscleRegion.noLevelYet") : t("screens:progress.muscleRegion.notEnoughDataYet");
 
   return (
@@ -47,7 +57,7 @@ export default function MuscleDetail() {
                 <Text variant="bodyStrong" style={{ flex: 1 }}>{l.label}</Text>
                 <Text tone="accent">{LEVEL_LABELS[l.level]}</Text>
               </View>
-              <Text variant="caption" tone="muted">{t("screens:progress.muscleRegion.liftLine", { kg: Math.round(l.e1rmKg), ratio: formatRatio(l.ratio), source: l.estimatedFrom ? t("screens:progress.muscleRegion.estimateFromYour", { estimatedFrom: l.estimatedFrom.toLowerCase() }) : l.typedIn ? t("screens:progress.muscleRegion.addedByYou") : shortDate(l.date) })}</Text>
+              <Text variant="caption" tone="muted">{liftLine(l, maxes)}</Text>
             </View>
           ))}
         </View>
@@ -56,7 +66,7 @@ export default function MuscleDetail() {
       {r && r.basis === "volume" ? (
         <View style={{ gap: space.sm }}>
           <SectionLabel>{t("screens:progress.muscleRegion.training")}</SectionLabel>
-          <Text>{(Number.isInteger(r.weeklySets) ? t("screens:progress.muscleRegion.setNone", { count: Math.round(r.weeklySets) }) : t("screens:progress.muscleRegion.setAbout", { count: Math.round(r.weeklySets) }))} {" "}{t("screens:progress.muscleRegion.aWeekOnAverageOver")}</Text>
+          <Text>{t(Number.isInteger(r.weeklySets) ? "screens:progress.muscleRegion.setsAWeek" : "screens:progress.muscleRegion.aboutSetsAWeek", { count: Math.round(r.weeklySets) })}</Text>
         </View>
       ) : null}
 

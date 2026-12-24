@@ -88,12 +88,45 @@ export function logButtonContentPadding(listBottom: number, tabSafeBottom: numbe
 /**
  * How long a toast stays, in milliseconds. A plain message stays 3 seconds and one with an action (such as Undo)
  * 5. With VoiceOver or TalkBack on, reading and reaching the action takes longer, so a plain message stays 8 seconds
- * and one with an action stays until it is used, dismissed or replaced (null: no timer).
+ * and one with an action stays until it is used, dismissed or replaced (null: no timer). An action shown as a sheet
+ * closes (Undo after a log) stays 8 seconds: the first second or so goes on the sheet sliding away.
  */
-export function toastDuration(opts: { action: boolean; screenReader: boolean; requested?: number }): number | null {
+export function toastDuration(opts: { action: boolean; screenReader: boolean; requested?: number; afterSheet?: boolean }): number | null {
   if (opts.screenReader) return opts.action ? null : Math.max(opts.requested ?? 0, 8000);
+  if (opts.action && opts.afterSheet) return Math.max(opts.requested ?? 0, TOAST_AFTER_SHEET_MS);
   return opts.requested ?? (opts.action ? 5000 : 3000);
 }
+
+/** How long an action toast shown as a sheet closes stays. */
+export const TOAST_AFTER_SHEET_MS = 8000;
+
+/** A toast shown this long before the screen changes belongs to the screen that was left. */
+export const TOAST_SETTLE_MS = 1000;
+
+/**
+ * Whether a toast goes when the member moves to another screen. A plain message that has been up a while is about
+ * the screen they left, and on the next one it would sit over its buttons, so it goes. One shown on the way there
+ * (“Saved” as a sheet closes) stays, and so does one with an action such as Undo, which stays reachable for its time.
+ * An error (“Could not add water”) stays for its full time too: the member may not have read it before moving on.
+ */
+export function toastEndsOnRouteChange(opts: { action: boolean; error?: boolean; shownForMs: number }): boolean {
+  return !opts.action && !opts.error && opts.shownForMs >= TOAST_SETTLE_MS;
+}
+
+/**
+ * Whether a message that comes after a wait (a pull to refresh that failed) still shows: only on the screen where the
+ * wait began. Once the member has moved on it is about a screen they left, and would land on the next one (over a
+ * sheet’s buttons), so it is dropped. Errors included: this one says nothing the next screen needs.
+ */
+export function toastAfterWaitShows(startedOn: string | undefined, now: string | undefined): boolean {
+  return startedOn === now;
+}
+
+/**
+ * After a toast goes, taps where it was are held this long (its fade, and a late reach for its action), so a tap meant
+ * for Undo never lands on the card behind it.
+ */
+export const TOAST_TAP_SHIELD_MS = 600;
 
 /** A font one step heavier, for the phone's Bold Text setting. Families not listed are left as they are. */
 export const BOLDER_FONT: Readonly<Record<string, string>> = {
@@ -130,3 +163,49 @@ export function stackLabelRows(rows: ReadonlyArray<{ label: number; value: numbe
   if (width <= 0) return false;
   return rows.some((r) => r.value > 0 && r.label + gap + r.value > width);
 }
+
+// ---------------------------------------------------------------- Toasts
+
+/** How far a toast sits above the bottom of the screen's safe area: over the tab bar and clear of + Log. */
+export const TOAST_LIFT = 96;
+/** A one-line toast with Undo: the 44 pt Undo target and the pill's padding above and below it. */
+export const TOAST_HEIGHT = 52;
+/** The most characters of a food's name a “logged” toast shows. A longer name ends in “…”; the rest never shortens. */
+export const TOAST_NAME_MAX = 24;
+
+/**
+ * A food's name as a toast says it: whole up to TOAST_NAME_MAX characters, then cut with “…”, so a long name never
+ * pushes the action words or Undo out of the pill at large text sizes.
+ */
+export function toastName(name: string, max = TOAST_NAME_MAX): string {
+  const chars = [...name.trim()];
+  if (chars.length <= max) return chars.join("");
+  return `${chars.slice(0, Math.max(1, max - 1)).join("").trimEnd()}…`;
+}
+
+/**
+ * Whether a toast's action (Undo) goes under its words rather than beside them: from the accessibility text sizes,
+ * where beside them the words would wrap to a narrow column of many lines.
+ */
+export function toastStacked(fontScale: number): boolean {
+  return fontScale >= ACCESSIBILITY_TEXT_SCALE;
+}
+
+/**
+ * Bottom padding for a tab's list whose last item is a button that shows a toast (Fuel's 4Core Fuel card), so at the
+ * end of the list that button sits above the toast, not under it. `screenSafeBottom` is the screen's own bottom safe
+ * area (where the toast measures from), `tabSafeBottom` the tab's, which counts the tab bar. Never less than `padding`.
+ */
+export function toastClearPadding(padding: number, screenSafeBottom: number, tabSafeBottom: number, gap = 8): number {
+  return Math.max(padding, Math.ceil(screenSafeBottom + TOAST_LIFT + TOAST_HEIGHT + gap - tabSafeBottom));
+}
+
+// ---------------------------------------------------------------- Macro boxes
+
+/** How many macro boxes (calories, protein, carbs, fat) share a row at this text size: 4, then 2, then 1. */
+export function macroBoxColumns(fontScale: number): 1 | 2 | 4 {
+  if (fontScale >= MACRO_ONE_COLUMN_FROM) return 1;
+  return fontScale >= MINIMAL_BACK_FROM ? 2 : 4;
+}
+/** From this text size each macro box takes a row of its own, so a four-figure number always shows whole. */
+export const MACRO_ONE_COLUMN_FROM = 2;

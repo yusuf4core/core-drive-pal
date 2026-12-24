@@ -44,8 +44,8 @@
     "logGoodSleepOn5": "Log good sleep on 5 of the 7 days.",
     "n2PerfectDays": "2 perfect days",
     "closeAll4CoresOn": "Close all 4 Cores on 2 of the 7 days.",
-    "close20Cores": "Close 20 cores",
-    "everyCoreYouCloseCounts": "Every core you close counts, up to 4 a day.",
+    "close20Cores": "Close 20 Cores",
+    "everyCoreYouCloseCounts": "Every Core you close counts, up to 4 a day.",
     "n10000StepsADay": "10,000 steps a day",
     "stepsFromYourHealthApp": "Steps come from your health app.",
     "of": "{{progress}} of {{target}} {{value}}",
@@ -59,7 +59,7 @@
     "thatMessageWasnTSent": "That message wasn’t sent. Keep it friendly.",
     "under18sCanTShare": "Under 18s can’t share phone numbers, emails, handles or links in chat.",
     "nudgeYourSessionIsWaiting": "Nudge: your session is waiting, {{first}}. You in?",
-    "niceWorkClosingACore": "Nice work closing a core. Keep it going.",
+    "niceWorkClosingACore": "Nice work closing a Core. Keep it going.",
     "newPbStrongWork": "New PB. Strong work.",
     "trainTogetherICanMake": "Train together? I can make 18:00 tomorrow.",
     "samTaylor": "Sam Taylor",
@@ -164,7 +164,7 @@
   },
   "oneOnOne": {
     "coresClosed": "Cores closed",
-    "everyCoreYouCloseCounts": "Every core you close counts, up to 4 a day.",
+    "everyCoreYouCloseCounts": "Every Core you close counts, up to 4 a day.",
     "workoutsFinished": "Workouts finished",
     "everyWorkoutYouFinishCounts": "Every workout you finish counts.",
     "perfectDays": "Perfect days",
@@ -343,7 +343,13 @@
     "read": "Read",
     "sent": "Sent",
     "previewMine": "You: {{words}}",
-    "previewFrom": "{{firstName}}: {{words}}"
+    "previewFrom": "{{firstName}}: {{words}}",
+    "chatRow": "{{title}} {{preview}}",
+    "chatRowMuted": "{{title}} {{preview}} Muted.",
+    "chatRowUnread_one": "{{title}} {{preview}} {{count}} unread.",
+    "chatRowUnread_other": "{{title}} {{preview}} {{count}} unread.",
+    "chatRowUnreadMuted_one": "{{title}} {{preview}} {{count}} unread. Muted.",
+    "chatRowUnreadMuted_other": "{{title}} {{preview}} {{count}} unread. Muted."
   },
   "moderation": {
     "youReNotOnYour": "You’re not on your own",

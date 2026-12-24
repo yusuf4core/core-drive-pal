@@ -38,6 +38,19 @@ export function metricsFor(age: number): MetricId[] {
 
 export const metricAllowed = (m: MetricId, age: number) => metricsFor(age).includes(m);
 
+/** The whole-sentence key naming each set of metrics metricsFor can give. */
+const ROW_DETAIL: Record<string, string> = {
+  "weight,bodyFat,muscle,waist": "screens:body.profileRowDetail",
+  "weight,muscle": "screens:body.profileRowDetailWeightAndMuscle",
+};
+
+/** The Body metrics row’s subtitle on Profile: only what this member can log (metricsFor). */
+export function bodyRowDetail(age: number): string {
+  const key = ROW_DETAIL[metricsFor(age).join(",")];
+  if (!key) throw new Error(`No Body metrics subtitle for ${metricsFor(age).join(", ")}`);
+  return t(key);
+}
+
 export type EntryCheck = { ok: true; entry: BodyEntry } | { ok: false; errors: Partial<Record<MetricId, string>> };
 
 /** Checks a reading before it is saved: in range, allowed for the age, and at least one value. Rounded to 0.1. */

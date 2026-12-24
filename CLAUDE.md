@@ -179,6 +179,16 @@ bunx expo install <package>
 - Celebrations: what counts, the order and where they may show are `packages/core/src/celebrations.ts`. `lib/celebrations.ts`
   keeps the queue on the phone and `components/celebrate` shows it, one at a time, never in a live workout. Anything
   animated has a still version for Reduce Motion (`useReduceMotion`). Sound is off until turned on in Display and sound.
+- Celebrations never show on the logger route, its finish screen included (`mayCelebrate`): they wait until the member
+  is back on a tab or Profile.
+- Failed water and food saves take back what they showed: each row goes back to the latest write on it still standing,
+  or to what the server has (`rowAfterFailure`, `packages/core/src/optimistic.ts`; wiring in `data/fuel-optimistic.ts`).
+- Workout saves never give up while the server cannot answer: rules in `packages/core/src/workout-outbox.ts`, the outbox
+  in `src/lib/workout-outbox.ts`, the held list in `src/lib/held-workouts.ts`. A finish is held on the phone until
+  `finishWorkout` returns, and sent again on launch, return to the app and reconnect (only for the member signed in).
+  Meanwhile Today and History count it, and the finish summary says “Saving”. Only `isRefusalCode` refusals are
+  reported (“Not saved”), after 3 refused tries counted apart from the waits. Sign-out clears the held list with the
+  saved cache (`clearQueryCache`).
 - Event plans (Hybrid race, Functional fitness, Boxing fight camp): phases and missed weeks are
   `packages/core/src/goal-phases.ts`, the plans are `goal-plans.ts`. `useGoalPlanSync` rebuilds the week through the
   `apply_goal_week` database function. Generic names only, no technique coaching and no weight-cut advice.

@@ -133,7 +133,9 @@ export function usePlanChangeSuggestion() {
   const today = localDateKey();
   const dismissed = (checkIns.data ?? []).filter((c: CheckInAnswer) => c.kind === "fewer-days").map((c) => c.weekOf);
   const days = plan.data?.programme.daysPerWeek ?? 0;
-  const suggestion = plan.data && history.data && checkIns.data ? bigChange({ today, planDays: days, history: history.data, dismissed }) : null;
+  // Only weeks on this plan count, so a new member is never told they missed weeks before they joined.
+  const since = plan.data?.plan.created_at ? localDateKey(new Date(plan.data.plan.created_at)) : null;
+  const suggestion = plan.data && history.data && checkIns.data ? bigChange({ today, planDays: days, history: history.data, since, dismissed }) : null;
   const mutation = useMutation({
     mutationFn: async (decision: "applied" | "kept") => {
       if (!suggestion) return;
@@ -143,7 +145,7 @@ export function usePlanChangeSuggestion() {
       }
       await answerPlanChange(db, "fewer-days", checkInWeek(today), decision, suggestion.reason);
     },
-    onSuccess: () => uid ? Promise.all([bodyKeys.checkIns(uid), queryKeys.activePlan(uid), queryKeys.profile(uid), trainKeys.history(uid)].map((queryKey) => client.invalidateQueries({ queryKey }))) : undefined,
+    onSuccess: () => uid ? Promise.all([bodyKeys.checkIns(uid), queryKeys.activePlan(uid), queryKeys.profile(uid), trainKeys.recent(uid)].map((queryKey) => client.invalidateQueries({ queryKey }))) : undefined,
   });
   return { suggestion, answer: (d: "applied" | "kept") => mutation.mutateAsync(d), answering: mutation.isPending };
 }

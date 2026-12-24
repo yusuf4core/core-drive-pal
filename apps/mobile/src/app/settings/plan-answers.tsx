@@ -7,9 +7,11 @@ import { effectiveSessionMinutes, EQUIPMENT_OPTIONS, fineTuneSessionLengths, GOA
 import { INJURIES, INJURY_LABELS, type Injury } from "@4core/core/plan-engine";
 import { sessionLengthLabel } from "@4core/core/getting-started";
 import { plannedStrengthMinutes } from "@4core/core/session-length";
+import { planRebuiltToast } from "@4core/core/train";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
+import { PlanAnswerGoals } from "@/components/PlanAnswerGoals";
 import { Alert } from "react-native";
 import { queryKeys, useActivePlan } from "@/data/queries";
 import { libraryKeys } from "@/data/library";
@@ -67,7 +69,7 @@ export default function PlanAnswersScreen() {
       void client.invalidateQueries({ queryKey: ["plan-answers", uid] });
       setEdit({});
       haptic.success();
-      toast(t("screens:settings.planAnswers.yourPlanIsRebuiltFrom"));
+      toast(planRebuiltToast(edit.goal !== undefined && edit.goal !== saved.data?.goal));
     } catch (error) {
       // Not reachable today (no answer here writes a target), but if the database ever refuses an under 18's target,
       // say so in core's words rather than blame the connection.
@@ -82,9 +84,7 @@ export default function PlanAnswersScreen() {
       {saved.isError ? <Text tone="muted">{t("screens:settings.planAnswers.couldNotLoadYourAnswers")}</Text> : null}
       {a ? (
         <>
-          <ListGroup title={t("screens:settings.planAnswers.goal")}>
-            {GOAL_OPTIONS.filter((g) => g.id !== "event").map((g) => <ListRow key={g.id} label={g.label} selected={a.goal === g.id} onPress={() => set({ goal: g.id })} />)}
-          </ListGroup>
+          <PlanAnswerGoals options={GOAL_OPTIONS} goal={a.goal} age={age} onPick={(goal) => set({ goal })} />
           <ListGroup title={t("screens:settings.planAnswers.yourWeek")}>
             <ListRow label={t("screens:settings.planAnswers.daysAWeek")} value={`${a.trainingDays}`} onPress={() => pickFrom(t("screens:settings.planAnswers.daysAWeek"), DAYS, (d) => t("screens:settings.planAnswers.days", { d }), (d) => set({ trainingDays: d }))} />
             <ListRow label={t("screens:settings.planAnswers.sessionLength")} value={sessionLengthLabel(planned, minutes)} onPress={() => pickFrom(t("screens:settings.planAnswers.sessionLength"), lengths, (m) => t("screens:settings.planAnswers.min", { m }), (m) => set({ sessionMinutes: m, sessionMinutesChosen: true }))} />

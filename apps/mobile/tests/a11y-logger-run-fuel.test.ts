@@ -106,7 +106,8 @@ describe("A-022: the set row's Start and tick can be reached on their own", () =
   test("the tick completes a set that is not done and unticks one that is, through tickPress in core", () => {
     const tickEl = elementAt(row, row.indexOf("accessibilityLabel={tickLabel("));
     expect(prop(tickEl, "onPress")).toBe('() => (tickPress(s.done) === "complete" ? tick(w, s.id) : apply((x) => tickSet(x, s.id, Date.now())))');
-    expect(prop(tickEl, "accessibilityState")).toBe("{ checked: s.done }");
+    // Ticked or not, through the shared role (ui/roles.ts).
+    expect(tickEl).toContain("{...checkboxRole(s.done)}");
   });
 
   test("Start starts the set, and does nothing else", () => {

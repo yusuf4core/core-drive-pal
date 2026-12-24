@@ -311,6 +311,8 @@ export type WeekRegion = {
   /** The plan's sets for the whole week, counted the same way. */
   target: number;
   status: WeekStatus;
+  /** Planned in a session that is done this week, but given no sets: the week is not “on track” for it. */
+  skipped: boolean;
 };
 
 /** Monday of the week a date is in. */
@@ -337,8 +339,12 @@ export function weekByRegion(sets: MapSet[], sessions: readonly WeekSession[] | 
     const due = planned.done[r] + planned.missed[r];
     // Sets from other workouts can make up for a missed session.
     const behind = planned.missed[r] > 0 && done[r] + 0.25 < due;
-    const status: WeekStatus = behind ? "behind" : planned.ahead[r] > 0 && planned.done[r] === 0 ? "to-come" : done[r] > 0 ? "trained" : "none";
-    return { region: r, label: REGION_LABELS[r], done: done[r], target: due + planned.ahead[r], status };
+    // Skipped: a done session planned it, but it got less than that session asked of it (capped at one set). So a
+    // session done as planned never skips anything, even a muscle a 1-set exercise works only as a secondary (0.5).
+    // One definition for the map and the line: a skipped muscle is never coloured Trained.
+    const skipped = !behind && planned.done[r] > 0 && done[r] < Math.min(1, planned.done[r]);
+    const status: WeekStatus = behind ? "behind" : skipped ? "none" : planned.ahead[r] > 0 && planned.done[r] === 0 ? "to-come" : done[r] > 0 ? "trained" : "none";
+    return { region: r, label: REGION_LABELS[r], done: done[r], target: due + planned.ahead[r], status, skipped };
   });
 }
 
@@ -364,14 +370,19 @@ const listLabels = (rows: readonly WeekRegion[], n = 3) => {
   return named.length > 1 ? tx("train:muscleMap.and", { named: named.slice(0, -1).join(", "), value: named[named.length - 1] }) : (named[0] ?? "");
 };
 
-/** One line for the This week view: what a missed session left behind, else how many muscles are still to come. */
+/**
+ * One line for the This week view: what a missed session left behind, else what a done session left out, else how
+ * many muscles are still to come. “On track” only when every muscle planned so far has had sets.
+ */
 export function weekSummary(week: readonly WeekRegion[]): string {
   if (!week.some((r) => r.target > 0 || r.done > 0)) return tx("train:muscleMap.noSetsThisWeekYet");
   const behind = week.filter((r) => r.status === "behind").sort((a, b) => b.target - b.done - (a.target - a.done));
   const ahead = week.filter((r) => r.status === "to-come").length;
   const ahead1 = tx("train:muscleMap.muscleStillToCome", { count: ahead });
   if (behind.length) return tx("train:muscleMap.behindAfterAMissedSession", { listLabels: listLabels(behind), value: ahead ? ` ${ahead1}` : "" });
-  if (ahead) return `${week.some((r) => r.status === "trained") ? tx("train:muscleMap.onTrack") : ""}${ahead1}`;
+  const skipped = week.filter((r) => r.skipped);
+  if (skipped.length) return tx("train:muscleMap.plannedNotTrained", { listLabels: listLabels(skipped), value: ahead ? ` ${ahead1}` : "" });
+  if (ahead) return week.some((r) => r.status === "trained") ? tx("train:muscleMap.onTrackStillToCome", { count: ahead }) : ahead1;
   return tx("train:muscleMap.onTrackEveryPlannedMuscle");
 }
 

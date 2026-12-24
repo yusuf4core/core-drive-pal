@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import { cuesFromText, customExerciseFromRow, customExerciseRow, validateCustomExercise } from "../src/custom-exercises.ts";
 import { countedIn, allExercises, canonicalExerciseId, EXERCISES, exerciseById, filterExercises, setCustomExercises } from "../src/exercises.ts";
-import { exerciseStats, howTo, lastDoneText, musclesWorked } from "../src/exercise-library.ts";
+import { exerciseStats, howTo, lastDoneText, musclesWorked, showsOneRepMax } from "../src/exercise-library.ts";
 import {
   addDay, addPlanExercise, blankPlan, copyPlan, exerciseTargetText, finalisePlan, movePlanExercise, planChoices, planErrors, planWarnings,
   removeDay, setDayWeekday, updatePlanExercise,
@@ -69,8 +69,18 @@ describe("exercise library", () => {
   ];
 
   it("shows the best set, estimated 1RM and last done, from working sets only", () => {
-    expect(exerciseStats(bench(), history)).toEqual({ bestSet: "82.5 kg × 8", est1RM: 105, lastDone: "2026-12-08", sessions: 2 });
-    expect(exerciseStats(bench(), [])).toBeNull();
+    expect(exerciseStats(bench(), history, 30)).toEqual({ bestSet: "82.5 kg × 8", est1RM: 105, lastDone: "2026-12-08", sessions: 2 });
+    expect(exerciseStats(bench(), [], 30)).toBeNull();
+    // Under 18s get no max lifts: the best set shows, the estimated 1RM does not. An unknown age counts as under 18.
+    expect(exerciseStats(bench(), history, 16)).toEqual({ bestSet: "82.5 kg × 8", est1RM: null, lastDone: "2026-12-08", sessions: 2 });
+    expect(exerciseStats(bench(), history, 0)?.est1RM).toBeNull();
+    expect(exerciseStats(bench(), history, 18)?.est1RM).toBe(105);
+    expect([showsOneRepMax(17), showsOneRepMax(18), showsOneRepMax(Number.NaN)]).toEqual([false, true, false]);
+  });
+
+  it("never promises an under 18 an estimated 1RM in the words", async () => {
+    const { t } = await import("../src/i18n.ts");
+    expect(t("screens:library.id.notDoneYetYourBestSet")).not.toMatch(/1RM|max/i);
     expect(lastDoneText("2026-12-08", "2026-12-11")).toBe("Last done 8 Dec");
     expect(lastDoneText("2026-12-11", "2026-12-11")).toBe("Last done today");
   });
