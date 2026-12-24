@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 03:29 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 03:34 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,17 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 03:34 UTC: #161 confirmed at `c569c96`: ready for the owner again. Test gaps 1 started.**
+  - **#161:** “Code confirmation: PASS at c569c96” (8019238489), CI green: the two rewritten tests go red when each
+    of #163's fixes is undone; the third failure's cause is real (at `30e0620`, `roles-platform` before `display`
+    fails ErrorText's Android test) and both file orders and 8 random seeds pass now; the guard test matches the
+    text `mock.module(` only, so an alias or `jest.mock(` slips past; 24 of 25 breaks caught in the new render
+    tests; every existing test the same as on main plus 88 new; no source, word or package change since
+    `3d0db23`, lockfile, `package.json` and both `bunfig.toml` identical, fingerprint unchanged. 5,117 root and
+    2,213 mobile tests. Still the owner's (two development packages).
+  - **Test gaps 1** (tests only, branch `claude/test-gaps-1`, the builder of #157 and #158; no simulator needed):
+    the deliberate breaks the code reviewers of #152, #156, #160 and #163 said no test caught. No source change;
+    each new test shown red with the fault put back.
 - **24 Dec 03:29 UTC: #164 merged (owner list, main `cc3b222`, 03:28 UTC). Follow-ups 12 is [#165](https://github.com/yusuf4core/core-drive-pal/pull/165); #161 is green again. Reviews started for both.**
   - **#164:** “Docs confirmation: PASS at 1fb1491” (8019041745). Checks: OPEN, base main, one file, CI pass, CLEAN.
     Merged by the lead. The list is current to 03:25 UTC; not yet on it: #165 exists and #161's fix round.
@@ -3615,7 +3626,8 @@ they stood are in this branch’s history at commit `25eb23f`.
 | Onboarding best lifts: no 1-rep best for under 18s (for the owner) | builder | [#158](https://github.com/yusuf4core/core-drive-pal/pull/158) `claude/onboarding-best-lifts-u18` | **Ready for the owner** at `2b2ecb3`: code PASS and confirmation, UX PASS on screen (24 Dec 02:53 UTC). |
 | Screens read as their parts for VoiceOver (small, on main) | builder | [#155](https://github.com/yusuf4core/core-drive-pal/pull/155) `claude/accessibility-tree` | MERGED 23 Dec 23:55 UTC (`7bfbc8a`). |
 | Accessibility follow-ups 1 (small, on main) | builder | [#160](https://github.com/yusuf4core/core-drive-pal/pull/160) `claude/accessibility-follow-ups-1` | **MERGED** `76f9461` (24 Dec 02:00 UTC). |
-| P2 Component tests (for the owner: adds dev packages) | builder | [#161](https://github.com/yusuf4core/core-drive-pal/pull/161) `claude/component-tests` | Fix round `2cac3dc` green; Update branch → `c569c96`. Code confirmation started (24 Dec 03:29 UTC). For the owner. |
+| P2 Component tests (for the owner: adds dev packages) | builder | [#161](https://github.com/yusuf4core/core-drive-pal/pull/161) `claude/component-tests` | **Ready for the owner** at `c569c96`: code confirmation PASS after the fix round, CI green (24 Dec 03:34 UTC). |
+| Test gaps 1 (tests only, on main) | builder | `claude/test-gaps-1` | Started 24 Dec 03:31 UTC. |
 | Follow-ups 12 (small, on main) | builder | [#165](https://github.com/yusuf4core/core-drive-pal/pull/165) `claude/follow-ups-12` | Open at `5e130b4`, CI pending when written. Code review and on-screen UX review started (24 Dec 03:29 UTC). |
 | Accessibility follow-ups 2 (small, on main) | builder | [#163](https://github.com/yusuf4core/core-drive-pal/pull/163) `claude/accessibility-follow-ups-2` | **MERGED** `1463c36` (24 Dec 03:17 UTC). |
 
