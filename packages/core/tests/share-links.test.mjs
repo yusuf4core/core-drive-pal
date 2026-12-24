@@ -258,7 +258,7 @@ describe("what the app sends", () => {
   });
 
   it("the name is the first name only, and none under 18", () => {
-    expect(shareLinkName("Yusuf Faisal", 30)).toBe("Yusuf");
+    expect(shareLinkName("Yusuf Carter", 30)).toBe("Yusuf");
     expect(shareLinkName("  Sam ", 30)).toBe("Sam");
     expect(shareLinkName("Sam", 17)).toBeNull();
     expect(shareLinkName(null, 30)).toBeNull();
@@ -369,13 +369,13 @@ describe("what the public page may show", () => {
   });
 
   it("only ever the first word of a name", () => {
-    expect(publicShareView({ ...row, first_name: "Yusuf Faisal" })?.name).toBe("Yusuf");
+    expect(publicShareView({ ...row, first_name: "Yusuf Carter" })?.name).toBe("Yusuf");
     expect(publicShareView({ ...row, first_name: null })?.name).toBeNull();
   });
 
   it("nothing else, even if more were sent", () => {
-    const view = publicShareView({ ...row, username: "yusuf", last_name: "Faisal", user_id: WORKOUT, email: "y@example.com", avatar_path: "x.jpg" });
-    expect(JSON.stringify(view)).not.toMatch(/yusuf"|Faisal|example\.com|avatar/);
+    const view = publicShareView({ ...row, username: "yusuf", last_name: "Carter", user_id: WORKOUT, email: "y@example.com", avatar_path: "x.jpg" });
+    expect(JSON.stringify(view)).not.toMatch(/yusuf"|Carter|example\.com|avatar/);
     expect(Object.keys(view ?? {}).sort()).toEqual(["friendCode", "height", "imagePath", "name", "stats", "title", "width"]);
   });
 

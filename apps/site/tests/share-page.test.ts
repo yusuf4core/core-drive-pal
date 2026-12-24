@@ -189,15 +189,15 @@ describe("a live link", () => {
   });
 
   test("never more than the public fields, whatever the back end sends", async () => {
-    const { html } = await page([{ ...row, last_name: "Faisal", username: "yusuf_f", email: "y@example.com", avatar_path: "me.jpg", user_id: "0b7e3a52-8f1e-4d0a-9a51-3c2b1f6e7d10", weight_kg: 80 }]);
-    for (const secret of ["Faisal", "yusuf_f", "example.com", "me.jpg", "0b7e3a52", "80 kg"]) expect(html).not.toContain(secret);
+    const { html } = await page([{ ...row, last_name: "Carter", username: "sam_c", email: "y@example.com", avatar_path: "me.jpg", user_id: "0b7e3a52-8f1e-4d0a-9a51-3c2b1f6e7d10", weight_kg: 80 }]);
+    for (const secret of ["Carter", "sam_c", "example.com", "me.jpg", "0b7e3a52", "80 kg"]) expect(html).not.toContain(secret);
     expect(Object.keys(linkView(row)).sort()).toEqual(["friendCode", "height", "name", "stats", "title", "width"]);
   });
 
   test("a first name only, even if a full name was saved", async () => {
-    const { html } = await page([{ ...row, first_name: "Yusuf Faisal" }]);
+    const { html } = await page([{ ...row, first_name: "Yusuf Carter" }]);
     expect(html).toContain("Train with Yusuf on 4Core");
-    expect(html).not.toContain("Faisal");
+    expect(html).not.toContain("Carter");
   });
 
   test("without a name: Train on 4Core", async () => {
