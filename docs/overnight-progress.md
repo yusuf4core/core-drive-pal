@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 04:43 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 04:44 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,23 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 04:44 UTC: the release checklist run is [#169](https://github.com/yusuf4core/core-drive-pal/pull/169) at `0372345` (docs only, CI green); docs review started.**
+  A second run (the first was #112 on 22 December; the lead's brief wrongly treated L4 as not yet done). Branch
+  `claude/release-checklist-run-2026-12-24`. Result: nothing in our code produced a warning, so no code changes;
+  one file, `docs/release-checklist-runs/2026-12-24.md`. Passing: tests (5,068 root, 2,140 mobile, default and
+  random order), tsc, no run-time require cycle (madge's 1 in the app and 7 in core are each closed by a type-only
+  import; Metro printed none), both platforms bundle, 2 `LogBox.ignoreLogs` entries each with its comment and
+  neither printed, no deprecated React Native imports; on the simulator as a made-up member (cold start, sign-in,
+  Today, + Log water and food saved, Fuel, Train, a live workout to the finish screen, History, Squad, the coach
+  consent sheet, Profile and all 11 settings groups, light and dark): no yellow or red box, no ERROR line, no key,
+  act or deprecation warning. **Failing, from a library, unchanged since 22 December:** 15 WARN lines on the first
+  bundle from `@sentry/react-native` 8.28.1 about expo-router's package.json; the owner's options are in the
+  22 December record (each touches `package.json`, `metro.config.js` or the checklist). For the owner: that choice,
+  and the “On a phone” section (a real iPhone with a password manager, an Android phone with TalkBack).
+  **Seen outside the brief, for the next small batch:** double spaces in three lines of copy (the finish screen's
+  “1 warm-up set  not counted.”, Subscription's “App Store  account.”, a muscle page), each better as one whole
+  sentence in the language file; in History a workout's only working set after a warm-up reads “Set 2” where the
+  logger called it “Set 1”.
 - **24 Dec 04:43 UTC: #168 at `5691b5f` (level with main `846b227`, CI green, CLEAN); code review and on-screen UX review started.**
   The extra fix (8020815610): quick add closes its sheet straight after saving, and the error toast was passed as
   `mutate()`'s own `onError`, which is dropped once the sheet unmounts, so a failed quick add showed no error and
@@ -3801,7 +3818,7 @@ they stood are in this branch’s history at commit `25eb23f`.
 | Screens read as their parts for VoiceOver (small, on main) | builder | [#155](https://github.com/yusuf4core/core-drive-pal/pull/155) `claude/accessibility-tree` | MERGED 23 Dec 23:55 UTC (`7bfbc8a`). |
 | Accessibility follow-ups 1 (small, on main) | builder | [#160](https://github.com/yusuf4core/core-drive-pal/pull/160) `claude/accessibility-follow-ups-1` | **MERGED** `76f9461` (24 Dec 02:00 UTC). |
 | P2 Component tests (for the owner: adds dev packages) | builder | [#161](https://github.com/yusuf4core/core-drive-pal/pull/161) `claude/component-tests` | **Ready for the owner** at `112166e`: joined with main after #166, code confirmation PASS, CI green (24 Dec 04:10 UTC). |
-| L4 Release checklist run (fixes small, on main) | builder | `claude/release-checklist-run` | Started 24 Dec 04:25 UTC. |
+| L4 Release checklist run, second run (docs only) | builder | [#169](https://github.com/yusuf4core/core-drive-pal/pull/169) `claude/release-checklist-run-2026-12-24` | Open at `0372345`, no code change. Docs review started (24 Dec 04:44 UTC). |
 | Follow-ups 13 (small, on main) | builder | [#168](https://github.com/yusuf4core/core-drive-pal/pull/168) `claude/follow-ups-13` | At `5691b5f`, CI green. Code review and on-screen UX review started (24 Dec 04:43 UTC). |
 | Test gaps 1 (tests only, on main) | builder | [#166](https://github.com/yusuf4core/core-drive-pal/pull/166) `claude/test-gaps-1` | **MERGED** `476dcd4` (24 Dec 04:00 UTC). |
 | Follow-ups 12 (small, on main) | builder | [#165](https://github.com/yusuf4core/core-drive-pal/pull/165) `claude/follow-ups-12` | **MERGED** `0aeeeb2` (24 Dec 04:13 UTC). |
