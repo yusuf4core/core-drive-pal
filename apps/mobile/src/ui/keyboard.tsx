@@ -5,9 +5,13 @@
 // - Tapping outside a field, or dragging the form down, puts the keyboard away.
 // - Return moves to the next field and the last one submits (`useFieldChain`). Number pads have no Return key, so
 //   screens with them add `NumberPadToolbar`: previous, next and Done above the keyboard (before iOS 26, which adds one).
-import { useRef, type ComponentRef, type ReactNode, type Ref } from "react";
-import { Platform, useWindowDimensions, type TextInput, type TextInputProps } from "react-native";
-import { KeyboardAwareScrollView, KeyboardToolbar, useKeyboardState, type KeyboardAwareScrollViewProps, type KeyboardAwareScrollViewRef } from "react-native-keyboard-controller";
+// - From iOS 26 that key floats just above the keyboard and takes every tap in its band, so while it is up the end of
+//   the form (its button) is kept clear above it (`useFloatingReturnRoom`, `keyboardRoom` in core).
+import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode, type Ref, type RefObject } from "react";
+import { findNodeHandle, Platform, StyleSheet, TextInput, useWindowDimensions, View, type TextInputProps } from "react-native";
+import { KeyboardAwareScrollView, KeyboardEvents, KeyboardToolbar, useKeyboardState, type KeyboardAwareScrollViewProps, type KeyboardAwareScrollViewRef, type KeyboardEventData } from "react-native-keyboard-controller";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { hasFloatingReturn, keyboardMaxGap, keyboardRoom, type KeyboardRoom } from "@4core/core/display";
 import { palette, space } from "./tokens";
 
 type Input = ComponentRef<typeof TextInput>;
@@ -26,11 +30,131 @@ export type KeyboardScrollRef = KeyboardAwareScrollViewRef;
 
 /** The scroll view for any screen with fields. A drop-in for ScrollView, ref included (scrollTo). */
 export function KeyboardScroll({ children, ref, ...props }: KeyboardAwareScrollViewProps & { children?: ReactNode; ref?: Ref<KeyboardAwareScrollViewRef> }) {
+  const scroll = useRef<KeyboardAwareScrollViewRef | null>(null);
+  const formEnd = useRef<ComponentRef<typeof View> | null>(null);
+  const { room, onFormResize } = useFloatingReturnRoom(scroll, formEnd);
+  const setRef = useCallback((node: KeyboardAwareScrollViewRef | null) => {
+    scroll.current = node;
+    if (typeof ref === "function") ref(node);
+    else if (ref) ref.current = node;
+  }, [ref]);
   return (
-    <KeyboardAwareScrollView ref={ref} bottomOffset={KEYBOARD_GAP} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...props}>
+    <KeyboardAwareScrollView ref={setRef} bottomOffset={room.gap} extraKeyboardSpace={room.extra} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...props}>
       {children}
+      {/* Where the form ends (its last item, usually the button), measured while a floating Return key is up, and again
+          when it moves. Takes no space: it cancels the gap the content puts before it. Only where that key exists (iOS 26 on). */}
+      {numberPadHasReturn ? <View ref={formEnd} collapsable={false} pointerEvents="none" onLayout={onFormResize} style={{ height: 0, marginTop: -contentGap(props.contentContainerStyle) }} /> : null}
     </KeyboardAwareScrollView>
   );
+}
+
+/** The gap a scroll view's content puts between its children (the form-end marker cancels it). */
+function contentGap(style: KeyboardAwareScrollViewProps["contentContainerStyle"]): number {
+  const flat = StyleSheet.flatten(style) ?? {};
+  const gap = flat.rowGap ?? flat.gap;
+  return typeof gap === "number" ? gap : 0;
+}
+
+type Measurable = { measureLayout: (relativeTo: never, onSuccess: (x: number, y: number, width: number, height: number) => void, onFail?: () => void) => void; measureInWindow: (callback: (x: number, y: number, width: number, height: number) => void) => void };
+type ScrollMethods = { getInnerViewRef?: () => unknown; getNativeScrollRef?: () => unknown };
+
+/** Clear of the native header's bar at the top of a screen that scrolls under it. */
+const HEADER_BAR = 52;
+const NO_ROOM = { gap: KEYBOARD_GAP, extra: 0 };
+
+/**
+ * From iOS 26 a number pad's Return key (Next, Done) floats in a band just above the keyboard, over whatever is
+ * there, and takes every tap in that band. While it is up, the end of the form (the button after the fields: Add to
+ * Breakfast, Continue) is kept above it (`keyboardRoom` in core): the gap under the focused field reaches down to the
+ * end of the form, and the scroll view gets the room to scroll that far. Everywhere else (text keyboards, Android,
+ * iOS before 26) the room is `KEYBOARD_GAP`, as it always was.
+ *
+ * Worked out when the keyboard says it is coming (each field focused sends one), from where the field and the end of
+ * the form sit in the content, so the one scroll the keyboard makes carries both. Worked out again when the form
+ * moves while that keyboard is up (a field that appears under the focused one), through `onFormResize`.
+ */
+function useFloatingReturnRoom(scroll: RefObject<KeyboardAwareScrollViewRef | null>, formEnd: RefObject<ComponentRef<typeof View> | null>): { room: KeyboardRoom; onFormResize: () => void } {
+  const [room, setRoom] = useState<KeyboardRoom>(NO_ROOM);
+  const { height: windowHeight } = useWindowDimensions();
+  const { top: safeTop } = useSafeAreaInsets();
+  const sizes = useRef({ windowHeight, safeTop });
+  sizes.current = { windowHeight, safeTop };
+  // The keyboard now up, while it is a number pad with the floating key; null otherwise.
+  const up = useRef<KeyboardEventData | null>(null);
+  const measureFor = useRef<(e: KeyboardEventData) => void>(() => {});
+  useEffect(() => {
+    if (!numberPadHasReturn) return;
+    let frame = 0;
+    const keep = (next: KeyboardRoom) => setRoom((now) => (now.gap === next.gap && now.extra === next.extra ? now : next));
+    measureFor.current = (e) => {
+      cancelAnimationFrame(frame);
+      let tries = 0;
+      const measure = () => {
+        const field = TextInput.State.currentlyFocusedInput() as unknown as Measurable | null;
+        const view = scroll.current as unknown as (ScrollMethods & Measurable) | null;
+        const content = (view?.getInnerViewRef?.() ?? null) as Measurable | null;
+        const end = formEnd.current as unknown as Measurable | null;
+        // A field focused by a tap reaches JavaScript just after the keyboard does: look again next frame. Not found
+        // by then, the room is the usual one, never one left from another field.
+        if (!field || !view || !content || !end || findNodeHandle(field as never) !== e.target) {
+          if (++tries < 10) frame = requestAnimationFrame(measure);
+          else keep(NO_ROOM);
+          return;
+        }
+        const native = (view.getNativeScrollRef?.() ?? view) as Measurable;
+        field.measureLayout(content as never, (_x, fieldY, _w, fieldHeight) => {
+          end.measureLayout(content as never, (_ex, endY) => {
+            native.measureInWindow((_sx, top) => {
+              const { windowHeight: h, safeTop: st } = sizes.current;
+              const visibleTop = Math.max(top, st + HEADER_BAR) + space.md;
+              keep(keyboardRoom({ base: KEYBOARD_GAP, keyboardType: e.type, floatingReturn: true, returnKeyType: returnKeyOf(field), toFormEnd: endY - (fieldY + fieldHeight), maxGap: keyboardMaxGap({ windowHeight: h, keyboardHeight: e.height, fieldHeight, visibleTop }) }));
+            });
+          });
+        }, () => keep(NO_ROOM)); // The field is in another scroll view (a sheet over this screen): nothing here changes.
+      };
+      measure();
+    };
+    const show = KeyboardEvents.addListener("keyboardWillShow", (e) => {
+      up.current = hasFloatingReturn(e.type, true) ? e : null;
+      if (up.current) measureFor.current(e);
+      else {
+        cancelAnimationFrame(frame);
+        keep(NO_ROOM);
+      }
+    });
+    // A field focused as a sheet opens (autoFocus) is placed while the sheet still moves: once the keyboard is up, the
+    // place is checked again with the room worked out. It does nothing where the form already sits right.
+    const shown = KeyboardEvents.addListener("keyboardDidShow", () => {
+      if (up.current) scroll.current?.assureFocusedInputVisible();
+    });
+    // Only forgets the keyboard: the room itself is left as it is, so nothing scrolls as the keyboard goes.
+    const hide = KeyboardEvents.addListener("keyboardWillHide", () => {
+      up.current = null;
+      cancelAnimationFrame(frame);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      show.remove();
+      shown.remove();
+      hide.remove();
+      measureFor.current = () => {};
+    };
+  }, [scroll, formEnd]);
+  const onFormResize = useCallback(() => {
+    if (up.current) measureFor.current(up.current);
+  }, []);
+  return { room, onFormResize };
+}
+
+/**
+ * The Return key the focused field asked for: its name, `null` when it asked for none (no floating key then), or
+ * `undefined` when React Native does not say (then it is taken to have one).
+ */
+function returnKeyOf(field: unknown): string | null | undefined {
+  const props = (field as { __internalInstanceHandle?: { memoizedProps?: Record<string, unknown> } } | null)?.__internalInstanceHandle?.memoizedProps;
+  if (!props) return undefined;
+  const key = props.returnKeyType;
+  return typeof key === "string" ? key : null;
 }
 
 /**
