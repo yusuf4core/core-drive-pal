@@ -204,6 +204,19 @@ describe("history pages", () => {
     expect(ids(withUnsaved({ ...phone, workouts: [at("old", 2)] }, full, () => true).workouts)).toEqual(["d12", "d11"]);
   });
 
+  test("while its finish is on its way, the phone's copy of a workout wins over the server's, then the server's does", () => {
+    // The server closed the workout at its warm-up; the phone finished it with every set.
+    const server = { ...at("d14", 14), title: "Upper B, warm-up only" };
+    const mine = { ...at("d14", 14), title: "Upper B, every set" };
+    const fresh = page([server, ...run(13, 10)], null, 5);
+    const phone = page([mine, ...run(13, 10)], null, 5);
+    const kept = withUnsaved(phone, fresh, (id) => id === "d14");
+    expect(kept.workouts[0].title).toBe("Upper B, every set");
+    expect(ids(kept.workouts)).toEqual(ids(fresh.workouts));
+    expect(kept.total).toBe(5);
+    expect(withUnsaved(phone, fresh, () => false).workouts[0].title).toBe("Upper B, warm-up only");
+  });
+
   test("one stop near the end asks once; the list growing under a still finger asks only with its end on screen", () => {
     const m = { offsetY: 9000, viewHeight: 800, contentHeight: 11_000 };
     const first = nearEndAsk(null, m, "scroll");

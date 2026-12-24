@@ -1,6 +1,8 @@
 import { getActivePlan, getGameState, getProfile, listDailyProgress, listWorkouts } from "@4core/api";
 import { localDateKey } from "@4core/core/data";
 import { weekRange } from "@4core/core/next-up";
+import { withHeld } from "@4core/core/workout-outbox";
+import { heldWorkouts } from "@/lib/held-workouts";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/supabase";
@@ -46,5 +48,6 @@ export function useActivePlan() {
 export function useWeekWorkouts(now = new Date()) {
   const uid = useUserId();
   const { from, to } = weekRange(now, useWeekSetting());
-  return useQuery({ queryKey: queryKeys.workouts(uid ?? "-", from, to), queryFn: () => listWorkouts(db, from, to), enabled: uid !== null });
+  // A finish the server has not confirmed yet counts as the phone has it (rules in core workout-outbox.ts).
+  return useQuery({ queryKey: queryKeys.workouts(uid ?? "-", from, to), queryFn: async () => withHeld(await listWorkouts(db, from, to), heldWorkouts.entries(uid), { from, to }), enabled: uid !== null });
 }
