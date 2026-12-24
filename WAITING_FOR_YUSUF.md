@@ -6,25 +6,47 @@ keeps a list of its own; it points here. Entries below keep the date they were w
 the latest. Things already done have been taken out (the coach’s OpenAI key, Firebase and the FCM key, the Sentry
 token, the EAS project and its settings, the applied migrations).
 
-## Your instructions of 24 December: where each stands (13:30 UTC)
+## Yusuf: 10 minutes (13:38 UTC, 24 December)
+
+Things only you can do or decide that the agents stopped at today. Each is one step.
+
+1. **4core-test is in Ireland (eu-west-1), not London.** Keep it, or make it again in London (supabase.com > New
+   project, name `4core-test`, region London) and say so: ops sets a new one up in minutes.
+2. **Code-only auth emails on 4core-test need its own SMTP** (the free plan refuses template changes without it).
+   Supabase dashboard > 4core-test > Authentication > Emails > SMTP settings: host `smtp.resend.com`, user `resend`,
+   password a sending-only Resend key (resend.com > API Keys). You paste the key; nobody else may.
+3. **Function secrets on 4core-test** (Edge Functions > Secrets), test values only: `OPENAI_API_KEY` and
+   `OPENAI_COACH_API_KEY` (a separate OpenAI key with a low limit), `RESEND_API_KEY` (sending only),
+   `MODERATION_ALERT_EMAIL` (an address of yours, not the team inbox). Until then the suites skip those checks.
+4. **Simulator builds pointed at 4core-test.** Expo refused a custom `simulator` environment: “Custom environments
+   are supported on Production and Enterprise plans.” Either upgrade the Expo plan (billing, yours), or say yes to
+   putting the test project’s URL and publishable key in `eas.json` for a `simulator` profile. Neither value is a
+   secret (both are inside every build), but the repository is public, so it is your call.
+5. **#100, the legal pages:** say “hold” if you want a lawyer to read them before they go public (see the table).
+6. **Whoop and Oura:** choose one of the four options (section 5).
+7. **Training-day macros:** say what the Plus version adds (section 5). They are already free.
+
+## Your instructions of 24 December: where each stands (13:38 UTC)
 
 Your three messages of 24 December are recorded word for word in the lead’s log. They change who merges: the lead
 now merges every reviewed PR in your order, each feature switched off by its flag, so where an entry below still
-says “yours to merge”, read it as “being merged for you, off”. This section is rewritten as things land.
+says “yours to merge”, read it as “being merged for you, off”. This section is the lead’s account at the time in
+its heading, and is rewritten as things land.
 
 | Your instruction | Where it stands |
 |---|---|
-| **Ops agent** | Started about 13:20 UTC. It runs on Opus 5.5: this session’s agent tool offers no 5.6. Its limits are in `.claude/agents/ops.md` on the lead’s branch, yours word for word. |
-| **Deploy the functions from main now** | Ops is doing this first. Not reported done yet. If main has migrations that are not live, it stops and says which before deploying. |
-| **4core-test** | Ops sets it up straight after the deploy: settings written machine to machine, migrations, functions, auth config, push cron, made-up members, a guard so the hosted suites refuse the live project, and the simulator build profile. Then `test:rls` and `test:functions` there. |
-| **One codebase, back end batch** (#102, #106, #107, #123, #95, #109, #100) | #102 conflicted with main in two app files; a builder merged main in (head `ff5edd1`, the two migrations byte for byte as reviewed) and a code reviewer is confirming the join. The other six merge cleanly. A reviewer is also reading all nine migrations for any effect on existing member data before anything is pushed. Then `db:push` and `functions:deploy` from main, and the suites on 4core-test. |
+| **Ops agent** | Started about 13:20 UTC. The agent file names Opus 5.6, as you asked; it runs on Opus 5.5 because this session’s agent tool offers no 5.6. Its limits are in `.claude/agents/ops.md` on the lead’s branch, yours word for word. |
+| **Deploy the functions from main now** | **Done at 13:33 UTC from main `f237fc4`.** Ops checked first that no migration was waiting (the script’s dry run said the live database was up to date). The Supabase tool refused a production deploy from an agent without a confirmation flag, and ops stopped there; the lead ran it with the flag, taking your order as the confirmation. All 9 functions deployed; `coach`, `squad` and `game-sync` refuse an unsigned request with 401. No test was run against live. |
+| **4core-test** | Part set up by ops, from the command line only: `.env.test` written machine to machine and checked by hash (no value shared with the live file but the account token); all 62 migrations applied; all 9 functions deployed; push cron connected. **Not working yet:** the project was made with Supabase’s newer default privileges, so tables made by migrations have no grants and the suites fail at once (`test:rls` 0 checks ran; `test:functions` 15 of 34, the rest from the missing grants or missing secrets). Ops is fixing that as code in [#188](https://github.com/yusuf4core/core-drive-pal/pull/188) (the guard that makes the hosted suites refuse the live project), then seeding made-up members and running every suite. Auth config, function secrets, the region and the simulator environment are in “Yusuf: 10 minutes”. |
+| **One codebase, back end batch** (#102, #106, #107, #123, #95, #109, #100) | **#102 merged 13:35 UTC (main `889a5c9`) and #106 merged 13:37 UTC (main `9e3a8d1`).** #102’s join with main was confirmed by a code reviewer ([comment](https://github.com/yusuf4core/core-drive-pal/pull/102#issuecomment-8034549328)), and all nine of the batch’s migrations were read for any effect on existing member data: nine additive, none changes or removes a member’s row, and every new push switch is off for every existing member ([comment](https://github.com/yusuf4core/core-drive-pal/pull/102#issuecomment-8034610118)). #107 is next, then #123, #95, #109, #100. After each merge, main’s tree is checked to be exactly the tree CI passed on, and main’s own CI must be green before the next. Nothing from the batch is live yet: `db:push`, then `functions:deploy`, once, after the last merge. |
 | **#100, the legal pages** | Your list had this as “after a lawyer has read it”. Merging publishes the pages on app.4corefuel.com. It is last in the batch and goes in as you ordered unless you say hold. |
 | **Small PRs** (#122, #126, #134, #146, #158, #161, #172) | Six merge cleanly and have their reviews; #126 conflicts with main and needs a join first. They follow the back end batch. |
 | **Big proposals, flags off** (#119, #121, #125, #127, #128, #131, #140, #142) | Seven already have a flag, off. **#121 (onboarding in plain words) had none**: a builder is adding one, so that off leaves onboarding exactly as on main. |
 | **#116, #84, #86, #113, #115, #118** | After the proposals, as you ordered: #116 with Apple off; the four native PRs brought up to date, one simulator build per platform, checked, then merged; #118 after the upgrade-prompt change is reviewed, flag off. |
 | **4Core Plus change** (your message of 12:52 UTC) | Being built on #118’s branch. Not reviewed yet. |
 | **Two more Plus features** | See “Whoop and Oura” and “Training-day macros” in section 5: one needs your choice, the other your answer. |
-| **`docs/review/DESIGN_PROPOSALS.md` and `docs/review/EXERCISES.md`** | Both being written, as docs-only PRs. Not pushed yet. |
+| **`docs/review/EXERCISES.md`** | Written: [#190](https://github.com/yusuf4core/core-drive-pal/pull/190), docs only, in docs review, not merged. 215 exercises: none can be called done (no qualified coach has confirmed any form), 72 for a coach to check, 138 blocked (137 with no stills yet), 5 not for launch; 52 rows carry an open question (the builder’s count, not yet checked by the reviewer). |
+| **`docs/review/DESIGN_PROPOSALS.md`** | Being written. Not pushed yet. |
 
 ## Newest Android preview build (23 December 2026)
 
@@ -52,7 +74,7 @@ then checked by a code reviewer, and the ones that needed it were looked at on t
 Two of those looks found something, and both are fixed.
 
 The last sentence of each of the rows for #134, #140, #142, #146, #158 and #161 was written at 13:30 UTC on
-24 December; the row for #118 at 13:30 UTC on 24 December; the row for #172 at 10:03 UTC, its head at 10:29 UTC, its look at 12:03 UTC and its last sentences at 13:30 UTC, on 24 December; the rest of the row for #161 at 04:19 UTC; the rest of the rows for #140 and #158 at 03:22 UTC and of #142 at 02:31 UTC on 24 December, and of #146 at
+24 December; the row for #118 at 13:38 UTC on 24 December; the row for #172 at 10:03 UTC, its head at 10:29 UTC, its look at 12:03 UTC and its last sentences at 13:30 UTC, on 24 December; the rest of the row for #161 at 04:19 UTC; the rest of the rows for #140 and #158 at 03:22 UTC and of #142 at 02:31 UTC on 24 December, and of #146 at
 20:42 UTC on 23 December; the others have not changed since 17:38 UTC on 23 December.
 
 | PR | Head now | Checks at or since the up-to-date round | Anything left |
@@ -60,7 +82,7 @@ The last sentence of each of the rows for #134, #140, #142, #146, #158 and #161 
 | #95 Public share links | `6f172b7` | Code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/95#issuecomment-7990180042)) | Nothing |
 | #109 Route suggestions | `b4a7b7b` | Code PASS at `16690f8` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/109#issuecomment-7990246516)); on-screen look fine at `16690f8` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/109#issuecomment-7991268973)) | Nothing. `b4a7b7b` is a clean merge of main on top |
 | #116 Sign-in | `303ca3f` | Code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/116#issuecomment-7990647713)); on-screen look fine, Apple flag off ([comment](https://github.com/yusuf4core/core-drive-pal/pull/116#issuecomment-7992016677)) | Nothing |
-| #118 4Core Plus | `ab516c6` when this was written; **the head will move** | Code PASS at `ab516c6` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-7990543335)) | **Being changed, do not merge yet.** Your change to 4Core Plus of 24 December (the coach limit card, where Plus is offered, the Plus mark, the paywall list, the under-18 tests) is being built on this PR’s own branch from 13:30 UTC on 24 December (the lead’s report). At `ab516c6` it also conflicts with main, and the builder joins main in first. It will get a code review, an on-screen UX review and a first-time-member test, and its entry and screenshots will be rewritten here when it is ready for you again |
+| #118 4Core Plus | `ab516c6` was the last reviewed head; **the head is moving** (`a64e3e2` at 13:30 UTC) | Code PASS at `ab516c6` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-7990543335)) | **Being changed, do not merge yet.** Your change to 4Core Plus of 24 December (the coach limit card, where Plus is offered, the Plus mark, the paywall list, the under-18 tests) has been in building on this PR’s own branch since 12:54 UTC on 24 December (the lead’s report). The builder has merged main in and pushed Plus commits on top of `ab516c6`, so nothing after `ab516c6` is reviewed. It will get a code review, an on-screen UX review and a first-time-member test, and its entry and screenshots will be rewritten here when it is ready for you again |
 | #119 Today as the coach’s daily brief | `d412cb2` | Code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/119#issuecomment-7990187055)); on-screen look fine ([comment](https://github.com/yusuf4core/core-drive-pal/pull/119#issuecomment-7991678992)) | Nothing |
 | #121 Onboarding in plain words | `0d694f6` | Code PASS at `8f7b88b` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/121#issuecomment-7990351953)); on-screen look fine at `8f7b88b` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/121#issuecomment-7991380012)) | Nothing. Since `8f7b88b` only screenshots changed (20 retaken or added) |
 | #122 Squad left scrolled | `5ab5c27` | Code PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/122#issuecomment-7990641641)); on-screen look fine ([comment](https://github.com/yusuf4core/core-drive-pal/pull/122#issuecomment-7991609036)) | Your look on a phone |
@@ -119,17 +141,14 @@ Further down, where an entry quotes an older head, its **Now** line gives the cu
 
 ## Start here: the order that unblocks most
 
-1. **Two quick ones that stop data going where it should not, today** (5 minutes, no merge needed):
-   - From an up-to-date main, `bun run functions:deploy`. The fix that keeps Strava workouts from the coach and
-     OpenAI (#90, #93) is merged, but the `coach` function only has it once deployed. Skip it if you have deployed
-     since 22 December.
-   - In PostHog’s project settings, turn on “Discard client IP data” (section 4, “PostHog project settings”).
-2. **Create the Supabase test project** (10 minutes, section 1). Until it exists nothing on a cloud simulator can
-   sign in, so every check there is sample data only, and the live test suites still make and delete members in
-   the live database.
-3. **Merge the back end and site PRs in the order given** (section 2), then push the migrations and deploy once
-   from an up-to-date main. #102 closes a hole that is live today (a member can change their own date of birth
-   through the API and get past the under-18 rules). #107 must go before #123.
+1. **Done, both.** The functions were deployed from main by the lead at 13:33 UTC on 24 December, on your order,
+   so the fix that keeps Strava workouts from the coach and OpenAI (#90, #93) is live. You turned on PostHog’s
+   “Discard client IP data” yourself.
+2. **The Supabase test project exists** (you made it). Ops is setting it up; what it needs from you is in “Yusuf:
+   10 minutes” at the top. Until it works, the hosted test suites are not run at all: never against live.
+3. **The back end and site PRs are being merged for you in the order given** (section 2 and the table at the top),
+   then one `db:push` and one `functions:deploy` from main. #102, which closes the date-of-birth hole in the
+   database, is merged but not live until that push.
 4. **Phone test #84 (Health Connect)** and look at the native PRs #86, #113 and #115 (section 3). They hold up the
    next native build, and each now conflicts with main or with the others.
 5. **The Apple developer account** (section 4). It unblocks Sign in with Apple, iPhone pushes, iPhone device and
@@ -145,6 +164,8 @@ Further down, where an entry quotes an older head, its **Now** line gives the cu
    the result, the second on screen with no connection.
 
 ## 1. Create the Supabase test project
+
+**Now (24 Dec 13:38 UTC): you have made it, and ops is setting it up.** Steps 1 and 2 below are done (step 2 by ops, from the Supabase command line, never shown). Step 3 as written is wrong: Expo’s Starter plan does not have custom environments (see “Yusuf: 10 minutes”). Step 4 is still yours. The project is in Ireland, not London. Where the set-up stands is in the table at the top of this list.
 
 Cloud simulators (EAS Simulator) can’t reach the local Docker stack, and nobody may sign in to live Supabase from one.
 Until this project exists, cloud-simulator checks use sample data only: preview screens in development builds, with no
@@ -1061,11 +1082,13 @@ by one agent; nobody has checked it against the live terms a second time, and it
 - **Whoop:** about 8 builder-days. Its terms allow charging for what 4Core does with the data, not for Whoop’s own
   scores, and do not allow a kept database, so the plan keeps a short rolling window only. 10 members can connect
   until Whoop reviews the app.
-- **Oura:** about 6 builder-days after Whoop. **Its API agreement does not allow charging members for anything that
-  uses the Oura API without Oura’s written consent, and does not allow sending Oura data to an AI model.** So Oura
-  cannot sit behind Plus until Oura agrees in writing.
+- **Oura:** about 6 builder-days after Whoop. **Read plainly, its API agreement does not allow charging members for
+  anything related to the Oura API without Oura’s written consent, and lets Oura data reach an AI model only
+  through Oura’s own MCP server, not through the API.** So, on that reading, Oura cannot sit behind Plus until
+  Oura agrees in writing, and its data stays away from the coach.
 - **In every option:** nothing from either reaches the coach, AI logging or other members; a device score never
-  closes a core or earns XP; adults only.
+  closes a core or earns XP. Where an option puts a device in Plus, it is adults only, behind the Plus flag; the
+  document does not yet say what under 18s get where a device is free, so that is part of your choice.
 - **Your steps either way:** the developer accounts, their terms, the client secrets into Supabase, and the
   approval requests are yours. The build agents open no accounts and accept no terms.
 - **Your choice (the document’s four options):** (1) Whoop in Plus now, Oura once Oura consents in writing (the
@@ -1078,7 +1101,7 @@ by one agent; nobody has checked it against the live terms a second time, and it
 **Macro targets that change on training days (your message of 24 December).** You said to tell you before moving
 them behind Plus if free members already have them. **They do.** On main every member gets different targets on a
 training day and a rest day: more energy, carbs, fat and water on a day they train (`profileDayTargets` in
-`packages/core/src/plan-nutrition.ts`; Settings shows both kinds of day as “Training day vs rest day targets”).
+`packages/core/src/plan-nutrition.ts`; Settings > Nutrition shows the two as “Training day” and “Rest day”).
 Nothing has been moved, nothing is gated, and the row is **not** on the paywall. The Plus builder is adding a test
 that the targets are the same for a free adult, a Plus adult and a 16 year old.
 - **Your answer needed:** what should the Plus version add beyond that? Until you say, it stays as it is.
@@ -1951,7 +1974,7 @@ Found while fixing the plan editor’s “Worth a look” card (#148, merged). T
 - **What’s new and “Coming soon” (probably nothing, worth one look).** What’s new lists “Strava, Google Health and Health Connect.” In the second release checklist run, Connected apps showed Google Health and Strava as “Coming soon” ([the record](https://github.com/yusuf4core/core-drive-pal/blob/main/docs/release-checklist-runs/2026-12-24.md)); the record’s builder pointed out the mismatch to the lead in a hand-back, not in any GitHub comment. The docs reviewer checked the code ([comment](https://github.com/yusuf4core/core-drive-pal/pull/169#issuecomment-8023538326)): Connected apps shows “Coming soon” when a provider is unavailable, and on main Google Health and Strava are available only when their server secrets are set. The local back end the run used has neither, so this is likely an artefact of the test set-up and not what members see. What members see depends on the live project’s settings, which nobody has checked, because agents do not sign in against it. **For you:** open Profile > Connected apps on your own build once; if Strava or Google Health says “Coming soon” there, What’s new is ahead of the app and one of the two needs changing.
 - **Seen once on the simulator: with the local back end stopped for about two minutes, the whole app was covered by an error.** One UX reviewer, testing #168 with their own local back end stopped on purpose, saw the root of the app replace every screen with “Something went wrong” and a Try again button after about 1.5 to 2 minutes, and saw the onboarding join screen show briefly while offline ([comment](https://github.com/yusuf4core/core-drive-pal/pull/168#issuecomment-8021298060)). It is one run, on the simulator, with the back end unreachable; nobody has repeated it or tried a phone in airplane mode, which may behave differently. The lead thinks it matters, because a gym with no signal is an everyday case. A builder is now reproducing it and finding the cause. It will fix it only if the fix is a small one to an error state and touches no sign-in or onboarding code; otherwise the cause and a proposed fix come to you here. Nothing is decided or built yet. **Now (24 Dec 07:36 UTC):** reproduced, the cause found and a fix reviewed: it is #172, ready for you in section 7.
 
-**Added 24 Dec 13:30 UTC, three notes for you from the reviews of #186 and #187. Nothing is built for any of them.** (1) On a slow connection the spinner now ends quietly at 10 seconds while the old numbers show for a few seconds more, which may read as done. The reviewer suggests a later “Still updating” line ([comment](https://github.com/yusuf4core/core-drive-pal/pull/186#issuecomment-8033039759)). That is a new element on main screens, so it is yours. (2) When the phone is offline the message is “Could not refresh. Check your connection.”; the reviewer offers “You’re offline. Showing what was saved.” as an option and calls the present words fine ([comment](https://github.com/yusuf4core/core-drive-pal/pull/187#issuecomment-8033748562)). (3) Squad’s own error line and the message together, described under #187 in the merged list ([comment](https://github.com/yusuf4core/core-drive-pal/pull/187#issuecomment-8033748562)). The builder looked at showing only one and left it, because the two do not always say the same thing (the builder’s account, in #187’s description).
+**Added 24 Dec 13:30 UTC, three notes for you from the reviews of #186 and #187. Nothing is built for any of them.** (1) On a slow connection the spinner now ends quietly at 10 seconds while the old numbers show for about 9 seconds more, which may read as done. The reviewer suggests a later “Still updating” line ([comment](https://github.com/yusuf4core/core-drive-pal/pull/186#issuecomment-8033039759)). That is a new element on main screens, so it is yours. (2) When the phone is offline the message is “Could not refresh. Check your connection.”; the reviewer offers “You’re offline. Showing what was saved.” as an option and calls the present words fine ([comment](https://github.com/yusuf4core/core-drive-pal/pull/187#issuecomment-8033748562)). (3) Squad’s own error line and the message together, described under #187 in the merged list ([comment](https://github.com/yusuf4core/core-drive-pal/pull/187#issuecomment-8033748562)). The builder looked at showing only one and left it, because the two do not always say the same thing (the builder’s account, in #187’s description).
 
 **Added 24 Dec 12:03 UTC, for your information: Follow-ups 19 is being built (no PR yet when this was written, the lead’s report). Since merged as #186 at 12:36 UTC on 24 December, with the shorter limit built: see its line in the merged list.** From the look at #172 joined with main ([comment](https://github.com/yusuf4core/core-drive-pal/pull/172#issuecomment-8032188708)): on Fuel a pull to refresh that fails ends with no message. The reviewer read the cause in Fuel’s screen, which treats only one kind of failure as a failure; the lead checked that the same line was on main before #184. With no connection the spinner stays 24 to more than 40 seconds on Train, Today and Fuel. The batch tries a shorter limit on the pull itself, and builds nothing for it if that needs #172’s files. It also adds the two tests the code reviewer found missing ([comment](https://github.com/yusuf4core/core-drive-pal/pull/184#issuecomment-8031697584)). **Two notes for you, nothing built:** after a workout the feedback’s thanks does not say which answer was picked, and the answer cannot be changed ([comment](https://github.com/yusuf4core/core-drive-pal/pull/184#issuecomment-8031544733)); and at the largest text size in dark mode the refresh message wraps to three lines and partly covers “Switch to 3 days” on Train for about 3 seconds ([comment](https://github.com/yusuf4core/core-drive-pal/pull/172#issuecomment-8032188708)).
 

@@ -35,9 +35,9 @@ Pick one option. Each holds the same safety rules (listed after the options).
    like Strava and Google Health, so 4(a)(xiii) does not bite. Plus can still use Oura data for Plus-only 4Core features
    only if Oura agrees; until then, nothing Oura feeds sits behind the paywall.
 3. **Both free, no Plus.** Build both as free connections (about 14 builder-days). Lowest terms risk, but nothing for
-   Plus. Whoop’s data still cannot be stored long or sent to the AI coach without opt-in.
-4. **Neither for now.** Members already get sleep, heart rate and some HRV from Whoop and Oura through Health Connect,
-   once the Health Connect reader is finished (it is a stub today), and through Apple Health later. Keep the paywall row
+   Plus. Whoop’s data still cannot be stored long, and stays away from the AI coach as in every option.
+4. **Neither for now.** Members get sleep, heart rate and some HRV from Whoop and Oura through Health Connect,
+   once the Health Connect reader is finished (its native part is not in the build today), and through Apple Health later. Keep the paywall row
    as “Coming later”.
 
 Rules that hold in every option (the owner is asked to confirm them):
@@ -47,7 +47,8 @@ Rules that hold in every option (the owner is asked to confirm them):
 - It never reaches other members: no leagues, 1v1s, challenges, Squad, share cards or Training together.
 - A device score never closes a core and never earns XP, as the monetisation proposal already says. It shows on the
   Recovery sheet and Metrics, and it can lighten a session in adaptive training.
-- Adults only, behind the Plus flag (under 18s never see Plus).
+- Where a device is a Plus feature, it is adults only and behind the Plus flag (under 18s never see Plus). Where an
+  option makes a device a free connection, the owner also decides whether members of 16 and 17 may connect it.
 - Disconnect, account deletion and a member’s deletion request delete everything from that device within 72 hours,
   and revoke our access at the service.
 - No health claims. Their scores are shown as theirs, named as they name them (“Recovery” for Whoop, “Readiness” for
