@@ -3,6 +3,7 @@
 //
 // Usage: bun packages/api/tests/onboarding.ts
 // Env: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY.
+import "../scripts/not-live";
 import { createClient } from "@supabase/supabase-js";
 import { buildOnboardingResult, defaultOnboardingAnswers } from "@4core/core/onboarding-flow";
 import { ageOn } from "@4core/core/game-replay";

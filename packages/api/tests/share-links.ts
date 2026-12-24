@@ -8,6 +8,7 @@
 // Usage: bun packages/api/tests/share-links.ts (against the local stack: bun run local:test -- share-links, with
 // bun run functions:local-stack running, which turns the PUBLIC_SHARE_LINKS switch on).
 // Env: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY.
+import "../scripts/not-live";
 import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

@@ -346,17 +346,54 @@ Regenerate database types after a schema change:
 bun run db:types
 ```
 
+Deploy the edge functions:
+
+```bash
+bun run functions:deploy
+```
+
+Apply auth settings and seed the demo member:
+
+```bash
+bun run auth:config
+```
+
+```bash
+bun run db:seed
+```
+
+Send auth emails through Resend (only once app.4corefuel.com is verified in Resend; needs `RESEND_API_KEY`):
+
+```bash
+bun run auth:smtp -- --domain-verified
+```
+
+### Test project
+
+Hosted tests run on the test project `4core-test`, never on live. Its settings are in `.env.test` (git-ignored). Every
+`test:*` script below goes through `packages/api/scripts/test-project.ts`, which refuses to start unless the settings
+name a project called `4core-test` and share no value with the live `.env` (the account’s access token aside). Each
+suite also stops by itself if it is started with live settings (`scripts/not-live.ts`). The rules are in
+`packages/api/scripts/test-project-guard.ts` (`test-project-guard.test.ts`).
+
+It was made after the platform stopped granting the API roles on new tables, so it is given live’s privileges:
+`bootstrap` sets live’s default privileges (run it before the first `db-push` on a new project), `match-grants` sets
+them on tables that already exist, and `compare-grants` proves the two match (live is only read, for privileges).
+
+Bring the test project up to main, from an up-to-date main (`db-push`, `functions-deploy`, `auth-config`, `push-cron` or
+`seed`; a generated seed password goes to `apps/mobile/.env.seed-user`, never to the screen):
+
+```bash
+bun run test-project -- db-push
+```
+
 Prove row level security on every table (creates and deletes two test users):
 
 ```bash
 bun run test:rls
 ```
 
-Deploy and check the edge functions:
-
-```bash
-bun run functions:deploy
-```
+Check the deployed edge functions:
 
 ```bash
 bun run test:functions
@@ -409,27 +446,12 @@ Check the push sender against a fake Expo on this machine (also part of `test:fu
 bun run test:push
 ```
 
-Make a throwaway seeded member for a simulator run (sign-in details go to `apps/mobile/.env.sim-user`, git-ignored;
-`-- --two` makes two, Jake and Sam, for Squad; `-- --three` adds Alex, all friends; `-- --delete` removes them):
+Make a throwaway seeded member on the test project for a simulator run (sign-in details go to
+`apps/mobile/.env.sim-user-test`, git-ignored; `-- --two` makes two, Jake and Sam, for Squad; `-- --three` adds Alex,
+all friends; `-- --delete` removes them, and the plan engine members `bun run test:sim-engine` makes):
 
 ```bash
 bun run test:sim-user
-```
-
-Apply auth settings and seed the demo member:
-
-```bash
-bun run auth:config
-```
-
-```bash
-bun run db:seed
-```
-
-Send auth emails through Resend (only once app.4corefuel.com is verified in Resend; needs `RESEND_API_KEY`):
-
-```bash
-bun run auth:smtp -- --domain-verified
 ```
 
 ## Rules
@@ -439,6 +461,9 @@ bun run auth:smtp -- --domain-verified
   branch: a deploy from one branch overwrites what another put live. Branches test against the local stack
   (`bun run local:start`, `bun run functions:local-stack`, `bun run local:test -- rls`; see Local stack under Back end),
   never with the live `.env`.
+- The test project `4core-test` is shared too, and follows main. Its migrations and functions
+  (`bun run test-project -- db-push`, then `functions-deploy`) go only from an up-to-date main after a merge, one
+  session at a time, as for live. Never from a branch: branches still test on the local stack.
 - All calculations live in `packages/core`. That covers 4 Cores, nutrition targets, training plans
   and sessions, XP, streaks, social rules, tracking maths and share copy. UI code only renders
   results and dispatches events.

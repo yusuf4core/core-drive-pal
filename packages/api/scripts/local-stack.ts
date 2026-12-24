@@ -11,6 +11,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { cliEnv, isLocalUrl, localEnv, localStackProblem, parseEnv } from "./local-guard";
+import { HOSTED_SUITES } from "./test-project-guard";
 
 const root = resolve(import.meta.dir, "../../..");
 const LOCAL_FILE = resolve(root, ".env.local-stack");
@@ -63,13 +64,11 @@ async function writeLocal() {
   console.log(`Local stack at ${local["SUPABASE_URL"]}. Settings in .env.local-stack (git-ignored).`);
 }
 
-/** The file a root package.json test:<name> script runs, such as packages/api/tests/rls.ts for rls. */
+/** The file a hosted suite runs, such as packages/api/tests/rls.ts for rls. */
 function testFile(name: string): string {
-  const scripts = (JSON.parse(readFileSync(resolve(root, "package.json"), "utf8")) as { scripts: Record<string, string> }).scripts;
-  const script = scripts[`test:${name}`];
-  const match = script ? /^bun (\S+\.ts)$/.exec(script) : null;
-  if (!match) throw new Error(`No test:${name} script that runs one file. Try rls, functions, squad, fuel, workouts, onboarding or game-sync.`);
-  return match[1]!;
+  const file = HOSTED_SUITES[name];
+  if (!file) throw new Error(`No hosted suite called ${name}. Try: ${Object.keys(HOSTED_SUITES).join(", ")}.`);
+  return file;
 }
 
 const [command, ...args] = process.argv.slice(2);

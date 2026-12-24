@@ -38,7 +38,7 @@ export function pageMeta(source) {
  * Text from members never matches: escapeHtml writes its braces as entities.
  */
 export function fill(body, config) {
-  const parts = { logohome: `<a class="home" href="/">${LOGO}</a>`, logo: LOGO, stores: storeButtons(config) };
+  const parts = { logohome: `<a class="home" href="/" aria-label="4Core home">${LOGO}</a>`, logo: LOGO, stores: storeButtons(config) };
   return body.replace(/\{\{(logohome|logo|stores)\}\}/g, (_, name) => parts[name]);
 }
 

@@ -18,6 +18,9 @@ export const FEATURES = {
    * open questions in PR #95 and turned on the server switch (PUBLIC_SHARE_LINKS=on on the squad function), which
    * refuses to make links until then whatever this says. */
   publicShareLinks: false,
+  /** "Suggest a route" on the run start screen: loops from OpenStreetMap through the routes edge function. On once the
+   * function is deployed with OVERPASS_URL set to an endpoint the team has agreed to use. */
+  routeSuggestions: false,
 } as const;
 
 /**

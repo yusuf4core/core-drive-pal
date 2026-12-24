@@ -2709,6 +2709,28 @@ export type Database = {
         }
         Relationships: []
       }
+      route_uses: {
+        Row: {
+          created_at: string
+          id: string
+          used_on: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          used_on: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          used_on?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       saved_foods: {
         Row: {
           barcode: string | null
@@ -3784,6 +3806,10 @@ export type Database = {
         }
         Returns: Json
       }
+      claim_route_use: {
+        Args: { p_cap: number; p_per_minute: number; p_user: string }
+        Returns: Json
+      }
       claim_share_link: {
         Args: {
           p_live_max: number
@@ -4094,6 +4120,7 @@ export type Database = {
           user_id: string
         }[]
       }
+      prune_route_uses: { Args: Record<PropertyKey, never>; Returns: number }
       push_record: {
         Args: { remove_devices?: string[]; results: Json }
         Returns: undefined
