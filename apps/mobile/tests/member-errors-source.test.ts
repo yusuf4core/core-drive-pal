@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 
 const read = (path: string) => readFileSync(resolve(import.meta.dir, "../src", path), "utf8");
 
-/** Every site the audit listed (lib/profile-photo.ts was fixed by #104 with ownErrorWords, which keeps MemberError words too). */
+/** Every site the audit listed. lib/profile-photo.ts goes through memberMessage: setProfilePhoto throws only MemberErrors. */
 const SITES = [
   "app/squad/new-post.tsx",
   "app/squad/add.tsx",
