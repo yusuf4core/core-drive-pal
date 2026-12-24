@@ -443,6 +443,9 @@ describe("never in a push notification or an email", () => {
     "packages/api/src/email-templates.ts",
     "packages/core/languages/en-GB/notifications.json",
     "packages/core/languages/en-GB/emails.json",
+    // The notifications inbox (main, flag notificationsInbox) lists what pushes said, with words of its own around them.
+    "packages/core/src/inbox.ts",
+    "packages/core/languages/en-GB/inbox.json",
   ])("%s never mentions Plus, a price or upgrading", (file) => {
     const text = readFileSync(join(root, file), "utf8");
     expect(text.match(SELLS)).toBeNull();
