@@ -206,6 +206,8 @@ export function strengthBand(goal: PlanGoal | "event", experience: Experience, a
 export const ENDURANCE_SETS: Record<Phase, number> = { base: 6, build: 4, peak: 3, taper: 2 };
 export const YOUTH_MAX_SETS = 12;
 export const YOUTH_MAX_MINUTES = 60;
+/** Under 18, the least time kept for lifting on a day shared with cardio: the same floor as the room for lifting. */
+const YOUTH_LIFT_FLOOR = 15;
 /** Under 18: the hardest a lifting set is planned, RPE 8 (2 reps in reserve). No sets to failure. */
 export const YOUTH_MAX_RPE = 8;
 /** Under 18: the fewest reps a set is planned with. No heavy singles or doubles, so no max lifts. */
@@ -588,6 +590,12 @@ type CardioCtx = {
   volume: number;
   longCap: number;
   index: number;
+  /**
+   * Under 18: the most minutes this cardio may take, so the whole session (any lifting on the same day included) stays
+   * within 60. Each kind shortens as it would for a shorter session: a shorter run or ride, fewer rounds, a shorter
+   * steady block. Unset for adults, whose sessions are unchanged.
+   */
+  limit?: number | undefined;
 };
 
 const roundTo = (n: number, step: number) => Math.max(step, Math.round(n / step) * step);
@@ -602,6 +610,15 @@ export function cardioSession(kind: CardioKind, ctx: CardioCtx): Built {
   const { a } = ctx;
   const level = a.event?.level ?? {};
   const cap: number = a.sessionMinutes;
+  const limit = ctx.limit ?? Infinity;
+  // Minutes within the limit, in steps of 5 (5 at least).
+  const fit = (m: number) => (m <= limit ? m : Math.max(5, Math.floor(limit / 5) * 5));
+  // Rounds within the limit (1 at least), for a session of `warm` minutes plus rounds of `each` seconds.
+  const fitRounds = (rounds: number, each: number, warm: number) => {
+    let r = rounds;
+    while (r > 1 && warm + Math.round((r * each) / 60) > limit) r--;
+    return r;
+  };
   // Ankle or foot trouble: runs become rides, the low-impact swap.
   const noRun = a.injuries.includes("ankle-foot");
   const ease = (m: number, max = cap) => roundTo(Math.min(max, m * ctx.grow) * ctx.volume, 5);
@@ -615,7 +632,8 @@ export function cardioSession(kind: CardioKind, ctx: CardioCtx): Built {
     noRun
       ? { exercises: [item("ride-minutes", 1, tx("plan:planEngine.min", { min }), 0, effort)], minutes: min, effort, target: tx("plan:planEngine.min2", { min, value: EFFORT_WORDS[effort] }), met: CARDIO_MET["easy-ride"] }
       : { exercises: [item("run-minutes", 1, tx("plan:planEngine.min", { min }), 0, effort, runName(min))], minutes: min, effort, target: (km(min) ? tx("plan:planEngine.min3AboutKm", { min, value: EFFORT_WORDS[effort], part1: km(min) }) : tx("plan:planEngine.min3None", { min, value: EFFORT_WORDS[effort] })), met: CARDIO_MET[title as CardioKind] ?? 8 };
-  const intervals = (id: string, rounds: number, work: number, rest: number, warm: number): Built => {
+  const intervals = (id: string, wanted: number, work: number, rest: number, warm: number): Built => {
+    const rounds = fitRounds(wanted, work * 60 + rest, warm);
     const minutes = warm + Math.round((rounds * (work * 60 + rest)) / 60);
     return { exercises: [item(id, rounds, tx("plan:planEngine.min4", { work }), rest, "hard")], minutes, effort: "hard", target: tx("plan:planEngine.xMinHardSEasy", { rounds, work, rest }), met: CARDIO_MET.intervals };
   };
@@ -625,14 +643,14 @@ export function cardioSession(kind: CardioKind, ctx: CardioCtx): Built {
   switch (kind) {
     case "easy-run":
     case "strides": {
-      const m = ease(RUN_EASY[runLevel]);
+      const m = fit(ease(RUN_EASY[runLevel]));
       const built = run(m, "easy", kind);
       return kind === "strides" ? { ...built, target: tx("plan:planEngine.then6X20S", { target: built.target }) } : built;
     }
     case "long-run":
     case "b2b-long": {
       const m = roundTo(Math.min(ctx.longCap, RUN_LONG[runLevel] * eventScale(a.event) * ctx.grow) * ctx.volume, 5);
-      return run(kind === "b2b-long" ? roundTo(m * 0.6, 5) : m, "easy", kind);
+      return run(fit(kind === "b2b-long" ? roundTo(m * 0.6, 5) : m), "easy", kind);
     }
     case "hill-run":
       return { ...intervals(noRun ? "ride-minutes" : "run-minutes", Math.min(10, RUN_ROUNDS[runLevel] + Math.floor(ctx.grow * 2) - 2), 1, 90, 20), target: tx("plan:planEngine.hillEffortsOf1Min") };
@@ -643,21 +661,25 @@ export function cardioSession(kind: CardioKind, ctx: CardioCtx): Built {
     }
     case "tempo-run":
     case "mp-run": {
-      const block = roundTo(Math.min(kind === "mp-run" ? 60 : 40, 15 * ctx.grow) * ctx.volume, 5);
-      const m = Math.min(cap, block + 15);
+      const whole = Math.min(cap, roundTo(Math.min(kind === "mp-run" ? 60 : 40, 15 * ctx.grow) * ctx.volume, 5) + 15);
+      const m = fit(whole);
+      // A shorter session keeps its 15 easy minutes around a shorter steady block.
+      const block = m < whole ? Math.max(5, m - 15) : roundTo(Math.min(kind === "mp-run" ? 60 : 40, 15 * ctx.grow) * ctx.volume, 5);
       const effort: Effort = "moderate";
       return { ...run(m, effort, kind), target: (kind === "mp-run" ? tx("plan:planEngine.minWithMinInTheAtMarathonPace", { m, block }) : tx("plan:planEngine.minWithMinInTheSteady", { m, block })), met: CARDIO_MET[kind] };
     }
     case "easy-ride": {
-      const m = ease(RIDE_EASY[level.ride ?? "1-2"], Math.max(cap, 45));
+      const m = fit(ease(RIDE_EASY[level.ride ?? "1-2"], Math.max(cap, 45)));
       return { exercises: [item("ride-minutes", 1, tx("plan:planEngine.min5", { m }), 0, "easy")], minutes: m, effort: "easy", target: tx("plan:planEngine.min6", { m, easy: EFFORT_WORDS.easy }), met: CARDIO_MET["easy-ride"] };
     }
     case "long-ride": {
-      const m = roundTo(Math.min(ctx.longCap, RIDE_LONG[level.ride ?? "1-2"] * eventScale(a.event) * ctx.grow) * ctx.volume, 15);
+      const m = fit(roundTo(Math.min(ctx.longCap, RIDE_LONG[level.ride ?? "1-2"] * eventScale(a.event) * ctx.grow) * ctx.volume, 15));
       return { exercises: [item("ride-minutes", 1, tx("plan:planEngine.min5", { m }), 0, "easy")], minutes: m, effort: "easy", target: tx("plan:planEngine.min6", { m, easy: EFFORT_WORDS.easy }), met: CARDIO_MET["long-ride"] };
     }
     case "tempo-ride": {
-      const block = roundTo(Math.min(20, 10 * ctx.grow) * ctx.volume, 5);
+      // Two steady blocks with 25 easy minutes around them: a shorter session has shorter blocks.
+      let block = roundTo(Math.min(20, 10 * ctx.grow) * ctx.volume, 5);
+      while (block > 5 && 25 + block * 2 > limit) block -= 5;
       return { exercises: [item("ride-minutes", 2, tx("plan:planEngine.min7", { block }), 300, "moderate")], minutes: 25 + block * 2, effort: "moderate", target: tx("plan:planEngine.n2XMinSteady5", { block }), met: CARDIO_MET["tempo-ride"] };
     }
     case "hill-repeats":
@@ -668,44 +690,44 @@ export function cardioSession(kind: CardioKind, ctx: CardioCtx): Built {
     case "open-water": {
       const base = SWIM_MIN[level.swim ?? "under-400"];
       const sizeCap = level.size ? SWIM_SIZE_CAP[level.size] : 75;
-      const m = kind === "swim-technique" ? Math.min(cap, 30) : roundTo(Math.min(sizeCap, base * eventScale(a.event) * ctx.grow) * ctx.volume, 5);
+      const m = fit(kind === "swim-technique" ? Math.min(cap, 30) : roundTo(Math.min(sizeCap, base * eventScale(a.event) * ctx.grow) * ctx.volume, 5));
       const effort: Effort = kind === "swim-technique" ? "easy" : "moderate";
       return { exercises: [item("swim-minutes", 1, tx("plan:planEngine.min5", { m }), 0, effort)], minutes: m, effort, target: kind === "swim-technique" ? tx("plan:planEngine.minDrillsAndEasyLengths", { m }) : tx("plan:planEngine.min8", { m, value: EFFORT_WORDS[effort] }), met: CARDIO_MET[kind] };
     }
     case "swim-intervals": {
-      const rounds = Math.round(Math.min(16, 8 * ctx.grow) * Math.max(0.6, ctx.volume));
+      const rounds = fitRounds(Math.round(Math.min(16, 8 * ctx.grow) * Math.max(0.6, ctx.volume)), 150, 10);
       return { exercises: [item("swim-minutes", rounds, tx("plan:planEngine.n2Min"), 30, "hard")], minutes: 10 + Math.round((rounds * 150) / 60), effort: "hard", target: tx("plan:planEngine.x2MinHard30", { rounds }), met: CARDIO_MET["swim-intervals"] };
     }
     case "brick": {
       const runMin = roundTo(Math.min(30, 10 * ctx.grow) * ctx.volume, 5);
       // Under 18 the whole brick fits in 60 minutes.
-      const ride = roundTo(Math.min(a.age < 18 ? YOUTH_MAX_MINUTES - runMin : 120, 40 * ctx.grow) * ctx.volume, 5);
+      const ride = Math.max(5, fit(roundTo(Math.min(a.age < 18 ? YOUTH_MAX_MINUTES - runMin : 120, 40 * ctx.grow) * ctx.volume, 5) + runMin) - runMin);
       const second = noRun ? item("walk-minutes", 1, tx("plan:planEngine.min9", { runMin }), 0, "moderate") : item("run-minutes", 1, tx("plan:planEngine.min9", { runMin }), 0, "moderate");
       return { exercises: [item("ride-minutes", 1, tx("plan:planEngine.min10", { ride }), 0, "moderate"), second], minutes: ride + runMin, effort: "moderate", target: tx("plan:planEngine.minRideStraightIntoA", { ride, runMin }), met: CARDIO_MET.brick };
     }
     case "conditioning": {
-      const rounds = Math.max(4, Math.min(10, Math.round(((Math.min(cap, 40) - 10) * 60) / 150)));
+      const rounds = fitRounds(Math.max(4, Math.min(10, Math.round(((Math.min(cap, 40) - 10) * 60) / 150))), 150, 10);
       return { exercises: [item(modality === "run" ? "conditioning-round" : MODE_ID[modality], rounds, tx("plan:planEngine.n1Min"), 90, "hard")], minutes: 10 + Math.round((rounds * 150) / 60), effort: "hard", target: tx("plan:planEngine.x1MinHard90", { rounds }), met: CARDIO_MET.conditioning };
     }
     case "easy-cardio": {
       // Runners run for their level; other cardio by goal.
       const goalMinutes = modality === "run" ? RUN_EASY[runLevel] : a.goal === "lean" ? 30 : a.goal === "lose" ? 45 : 40;
-      const m = roundTo(Math.min(cap, goalMinutes) * ctx.volume, 5);
+      const m = fit(roundTo(Math.min(cap, goalMinutes) * ctx.volume, 5));
       const id = modality === "run" ? "run-minutes" : MODE_ID[modality];
       const any = a.cardio === "mixed" ? ", any machine you like" : "";
       return { exercises: [item(id, 1, tx("plan:planEngine.min5", { m }), 0, "easy")], minutes: m, effort: "easy", target: tx("plan:planEngine.min11", { m, easy: EFFORT_WORDS.easy, any }), met: MODALITY_MET[modality] };
     }
     case "mobility": {
-      const m = Math.min(cap, 30);
+      const m = fit(Math.min(cap, 30));
       return { exercises: [item("mobility-flow", 1, tx("plan:planEngine.min5", { m }), 0, "easy")], minutes: m, effort: "easy", target: tx("plan:planEngine.minSlowAndEasy", { m }), met: CARDIO_MET.mobility };
     }
     case "hike":
     case "pack-hike": {
-      const m = roundTo(Math.min(ctx.longCap, HIKE_MIN[level.hike ?? "under-3"] * ctx.grow) * ctx.volume, 15);
+      const m = fit(roundTo(Math.min(ctx.longCap, HIKE_MIN[level.hike ?? "under-3"] * ctx.grow) * ctx.volume, 15));
       return { exercises: [item("hike-minutes", 1, tx("plan:planEngine.min5", { m }), 0, "moderate", kind === "pack-hike" ? tx("plan:planEngine.hikeWithAPack") : tx("plan:planEngine.hike"))], minutes: m, effort: "moderate", target: (kind === "pack-hike" ? tx("plan:planEngine.minOnHillsWithAPack", { m }) : tx("plan:planEngine.minOnHillsNone", { m })), met: CARDIO_MET[kind] };
     }
     case "stairs": {
-      const m = roundTo(Math.min(cap, 30 * ctx.grow) * ctx.volume, 5);
+      const m = fit(roundTo(Math.min(cap, 30 * ctx.grow) * ctx.volume, 5));
       return { exercises: [item("walk-minutes", 1, tx("plan:planEngine.min5", { m }), 0, "moderate", tx("plan:planEngine.stairsOrInclineWalk"))], minutes: m, effort: "moderate", target: tx("plan:planEngine.min12", { m, moderate: EFFORT_WORDS.moderate }), met: CARDIO_MET.stairs };
     }
     case "speed-agility":
@@ -1011,8 +1033,12 @@ export function buildEnginePlan(a0: PlanAnswers, opts: BuildOptions): EnginePlan
   } else {
     const slots = event ? eventSlots(event.id, phase ?? "base", a.days) : goalSlots(goal, a.days);
     const ctx = (index: number): CardioCtx => ({ a, grow, volume, longCap, index });
-    const cardio = slots.map((s, i) => (s.cardio ? cardioSession(s.cardio, ctx(i)) : null));
-    const second = slots.map((s, i) => (s.second ? cardioSession(s.second, { ...ctx(i), volume: volume * 0.7 }) : null));
+    // Under 18 the whole session is up to 60 minutes: the cardio leaves the lifting on the same day its 15 minutes at
+    // least (the room below), and a second cardio part takes what the first leaves.
+    const youth = a.age < 18;
+    const cardioLimit = (s: Slot, taken: number) => (youth ? YOUTH_MAX_MINUTES - (s.strength ? YOUTH_LIFT_FLOOR : 0) - taken : undefined);
+    const cardio = slots.map((s, i) => (s.cardio ? cardioSession(s.cardio, { ...ctx(i), limit: cardioLimit(s, s.second ? 5 : 0) }) : null));
+    const second = slots.map((s, i) => (s.second ? cardioSession(s.second, { ...ctx(i), volume: volume * 0.7, limit: cardioLimit(s, cardio[i]?.minutes ?? 0) }) : null));
     const kinds = slots.flatMap((s) => (s.strength ? [s.strength] : []));
     const strength = strengthDays(kinds, a, goal);
     const strengthIndex = slots.map((s, i) => (s.strength ? slots.slice(0, i).filter((x) => x.strength).length : -1));
@@ -1026,6 +1052,18 @@ export function buildEnginePlan(a0: PlanAnswers, opts: BuildOptions): EnginePlan
     // Isolation work: new lifters stop 2 short, others 1; experienced lifters may take the last set to failure.
     const isolation = goal === "lean" || deload ? 7 : a.age < 18 || a.experience === "beginner" ? 8 : a.experience === "advanced" ? 10 : 9;
     capEffort(strength, a.age < 18 ? Math.min(rpeCap, YOUTH_MAX_RPE) : rpeCap, isolation);
+    // Under 18, lifting that still takes more than its room (its fewest exercises run over 15 minutes) leaves the
+    // cardio on that day less: the cardio is built again to fit what is left, so the parts add up to 60 at most.
+    if (youth) {
+      slots.forEach((s, i) => {
+        if (!s.strength || !(s.cardio || s.second)) return;
+        const lifting = estimateSessionMinutes(strength[strengthIndex[i]!]!.exercises);
+        const both = (cardio[i]?.minutes ?? 0) + (second[i]?.minutes ?? 0);
+        if (lifting + both <= YOUTH_MAX_MINUTES) return;
+        if (s.cardio) cardio[i] = cardioSession(s.cardio, { ...ctx(i), limit: YOUTH_MAX_MINUTES - lifting - (second[i]?.minutes ?? 0) });
+        if (s.second && lifting + (cardio[i]?.minutes ?? 0) + second[i]!.minutes > YOUTH_MAX_MINUTES) second[i] = cardioSession(s.second, { ...ctx(i), volume: volume * 0.7, limit: YOUTH_MAX_MINUTES - lifting - (cardio[i]?.minutes ?? 0) });
+      });
+    }
     days = slots.map((s, i) => {
       const lift = s.strength ? strength[strengthIndex[i]!] : undefined;
       const c = cardio[i];
