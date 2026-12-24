@@ -276,9 +276,7 @@
       "noChatsYet": "No chats yet",
       "messageAFriendOrSay": "Message a friend, or say hello in one of your groups.",
       "messageAFriend": "Message a friend",
-      "message": "Message {{firstName}}",
-      "unread": "{{unread}} unread. ",
-      "muted": "Muted."
+      "message": "Message {{firstName}}"
     },
     "newPost": {
       "postToSquad": "Post to Squad",
@@ -2169,7 +2167,7 @@
       "signOutThenSignIn": "Sign out, then sign in with {{value}} using {{value2}}. It links to this account.",
       "yourAccountIsDeleted": "Your account is deleted.",
       "deleteYourAccount": "Delete your account?",
-      "thisDeletesYourWorkoutsFood": "This deletes your workouts, food logs, body data, progress photos, posts and plans for good. It can’t be undone.\n\nIt doesn’t cancel a subscription. Cancel that in your App Store or Google Play settings.",
+      "thisDeletesYourWorkoutsFood": "This deletes your workouts, food logs, body data, progress photos, posts and plans for good. It can’t be undone. \n\nIt doesn’t cancel a subscription. Cancel that in your App Store or Google Play settings.",
       "exportMyDataFirst": "Export my data first",
       "delete": "Delete",
       "account": "Account",
@@ -2250,7 +2248,7 @@
       "connect": "Connect",
       "music": "Music",
       "spotify": "Spotify",
-      "musicInYourWorkouts": "Music in your workouts.\n{{value}}",
+      "musicInYourWorkouts": "Music in your workouts. \n{{value}}",
       "n4coreUsesOnlyWhatIs": "4Core uses only what is playing. Nothing is stored or used for recommendations or marketing. Disconnect any time.",
       "syncing": "Syncing...",
       "syncNow": "Sync now",
@@ -2709,7 +2707,7 @@
     "showOnProfileDetail": "A Body metrics row in Progress",
     "fromApps": "Readings from Google Health and Health Connect come in by themselves once connected. One you enter wins on the same day.",
     "checkIn": "Weekly check-in",
-    "checkInNeeds": "Your check-in needs 2 weeks with at least {{days}} logged days and {{weighIns}} weigh-ins in each.\nLogged days: {{b}} of {{days}} in the 7 days before today, and {{a}} of {{days}} in the 7 days before that.\nWeigh-ins: {{d}} of {{weighIns}} today and in the 7 days before, and {{c}} of {{weighIns}} in the 7 days before that.",
+    "checkInNeeds": "Your check-in needs 2 weeks with at least {{days}} logged days and {{weighIns}} weigh-ins in each. \nLogged days: {{b}} of {{days}} in the 7 days before today, and {{a}} of {{days}} in the 7 days before that. \nWeigh-ins: {{d}} of {{weighIns}} today and in the 7 days before, and {{c}} of {{weighIns}} in the 7 days before that.",
     "add": {
       "title": "Add a reading",
       "subtitle": "Today. Fill in any you have.",
