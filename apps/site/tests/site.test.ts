@@ -320,4 +320,27 @@ describe("copy", () => {
   });
 });
 
+describe("legal pages are dated", () => {
+  const legal = ["privacy.html", "terms.html", "delete-account.html"];
+  const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const dated = (file: string) => readFileSync(join(site, "pages", file), "utf8").match(/<p class="updated">Last updated (\d{1,2}) ([A-Z][a-z]+) (\d{4})<\/p>/);
+
+  test("each has a “Last updated” line with a real date, written as the pages write it (24 December 2026)", () => {
+    for (const file of legal) {
+      const m = dated(file);
+      expect(m, file).not.toBeNull();
+      const [, day, month, year] = m!;
+      const monthIndex = MONTHS.indexOf(month!);
+      expect(monthIndex, file).toBeGreaterThanOrEqual(0);
+      const date = new Date(Date.UTC(Number(year), monthIndex, Number(day)));
+      expect(date.getUTCDate(), file).toBe(Number(day));
+      expect(Number(year), file).toBeGreaterThanOrEqual(2026);
+    }
+  });
+
+  test("the three pages, changed together, carry the same date", () => {
+    expect(new Set(legal.map((f) => dated(f)?.slice(1).join(" "))).size).toBe(1);
+  });
+});
+
 process.on("exit", () => rmSync(out, { recursive: true, force: true }));
