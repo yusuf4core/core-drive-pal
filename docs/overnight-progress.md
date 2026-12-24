@@ -33,8 +33,7 @@ the owner is `WAITING_FOR_YUSUF.md` on main (current to 06:50 UTC on 24 December
   - Each of #161, #158, #146, #142 and #140 was merged locally with main at `177e20c` and its tests pass, so Update
     branch is safe on those five (comment 8023953624 on #168). The others have not been re-tested since 23 December.
 - **In work now (as of 07:18 UTC):**
-  - [#171](https://github.com/yusuf4core/core-drive-pal/pull/171) Follow-ups 14 (small): on-screen UX review passed, one code fix made, re-stamp running. I merge
-    it only if both pass at the head.
+  - #171 Follow-ups 14 (small) merged at 07:26 UTC after its re-stamp (main is now `7603a5c`). Follow-ups 15 started.
   - [#172](https://github.com/yusuf4core/core-drive-pal/pull/172) “No connection keeps the app”: **yours to merge, my decision, with a recommendation to merge
     once both reviews pass.** See the next point.
 - **One thing you should know:** on main, when the phone reports a connection but cannot reach the server (weak gym
@@ -58,7 +57,7 @@ the owner is `WAITING_FOR_YUSUF.md` on main (current to 06:50 UTC on 24 December
 - **Most useful from you:** the Supabase test project; then #102 and #107; a look at #134 on your phone; and #172
   once its reviews are in.
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 07:18 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 07:27 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -236,6 +235,10 @@ the owner is `WAITING_FOR_YUSUF.md` on main (current to 06:50 UTC on 24 December
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 07:27 UTC: #171 “Follow-ups 14” merged by the lead, main is `7603a5c`** (07:26 UTC). Checks at the head `421a9b0`: open, base main, CI passed, clean, 23 files, none restricted, no onboarding, scoring, under-18 or `packages/api` file; “Code re-stamp: PASS at 421a9b0” (comment 8024932854; root 5,150 and mobile 2,182 tests) and “UX confirmation: PASS at 421a9b0” (comment 8024737848, by reading; the on-screen PASS was at `e1d3ff0`, comment 8024604014). What members notice: one line for a failed water save everywhere; “20 min” stays together in the walk heading; single spaces on the finish screen, Subscription and the muscle page; History calls the first working set after a warm-up “Set 1”; food saves that all fail now end as the server has them, edits included. Not seen on screen: the muscle page's line, an Undo that fails, overlapping failed saves, VoiceOver, Android.
+  - After the merge: textual trial merges of #172, #161, #158, #146, #142 and #140 with `7603a5c` are clean; a code reviewer is running each merged tree's tests (the result goes on #171).
+  - Started: **Follow-ups 15** (same builder, branch `claude/follow-ups-15`): the two sentences run together in Profile > Nutrition and a check for the same fault elsewhere; “App Store” kept on one line; the run screen's “Fastest” padding moved out of the words; an old test's name; and, to report only, what History shows when a set was skipped.
+  - Hourly check at 07:22 UTC: the Meshy session is idle, no render process, animation-lead held; no new PRs from other sessions. #172's code confirmation and on-screen UX review are still running. Builds 29, Meshy 0.
 - **24 Dec 07:18 UTC: morning summary written** (above). Since the last bullet: #171's fix round is pushed, head `421a9b0` (builder comment 8024711668; CI green; 5,150 root and 2,182 mobile tests by its count): writes queued by the previous build get that build's rule again when replayed, with replay tests; digits of any script count as a figure for the progress role. With the code reviewer for a re-stamp and the UX reviewer for a confirmation by reading. #172 is with the code reviewer (confirmation at `c74eb99`, and the refused-session answer) and the on-screen UX reviewer. Builds 29, Meshy 0.
 - **24 Dec 07:16 UTC: #171 has “UX review: PASS at e1d3ff0”** (comment 8024604014), on screen as an adult and a 16 year old: the one failed-water line in all three places, “20 min” kept together, single spaces on the finish screen and Subscription, History's “Warm-up, Set 1”, the ring and bars in the accessibility tree, a failed edit then a failed remove leaving the entry as it was. Not reached: the muscle page's sets-a-week line (needs two weeks of training; tests only), an Undo that fails, VoiceOver, Android. Its code fix round is still with the builder. Found outside it, for a later batch: in Profile > Nutrition two sentences run together with no space (“…a day.Sessions from Strava…”); Subscription's line can break inside “App Store”, as on main.
   - **#172's small round is pushed, head `c74eb99`** (builder comment 8024619401; CI green; 5,136 root and 2,177 mobile tests by its count): a profile the server says is gone is never kept on the phone; the wiring moved into one module with behaviour tests on a real query client; the reviewer's uncaught breaks now fail a test. **Not built: keeping a refused session exactly as main.** The read's error is the same for a refused session and an unreachable server (the api's `currentUserId` throws one plain error for both), so telling them apart needs a change in `packages/api` on the sign-in path. The builder reads the auth library as signing a refused member out by itself on main and on this PR alike; the code reviewer read main differently. The code reviewer is settling that with the confirmation at `c74eb99`.
@@ -3861,7 +3864,8 @@ they stood are in this branch’s history at commit `25eb23f`.
 | P2 Component tests (for the owner: adds dev packages) | builder | [#161](https://github.com/yusuf4core/core-drive-pal/pull/161) `claude/component-tests` | **Ready for the owner** at `112166e`: joined with main after #166, code confirmation PASS, CI green (24 Dec 04:10 UTC). |
 | L4 Release checklist run, second run (docs only) | builder | [#169](https://github.com/yusuf4core/core-drive-pal/pull/169) `claude/release-checklist-run-2026-12-24` | MERGED `7a2331a` (24 Dec 06:30 UTC) |
 | Follow-ups 13 (small, on main) | builder | [#168](https://github.com/yusuf4core/core-drive-pal/pull/168) `claude/follow-ups-13` | MERGED `177e20c` (24 Dec 06:37 UTC) |
-| Follow-ups 14 (small, on main) | builder | [#171](https://github.com/yusuf4core/core-drive-pal/pull/171) | Fix round at `421a9b0`: code re-stamp and UX confirmation running (24 Dec 07:18 UTC) |
+| Follow-ups 14 (small, on main) | builder | [#171](https://github.com/yusuf4core/core-drive-pal/pull/171) | MERGED `7603a5c` (24 Dec 07:26 UTC) |
+| Follow-ups 15 (small, on main) | builder | branch `claude/follow-ups-15`, no PR yet | Building (24 Dec 07:27 UTC) |
 | Offline: a signed-in member keeps the app (investigate, small fix only) | builder | [#172](https://github.com/yusuf4core/core-drive-pal/pull/172) | For the owner. Head `c74eb99`: code confirmation and on-screen UX review running (24 Dec 07:16 UTC) |
 | Test gaps 1 (tests only, on main) | builder | [#166](https://github.com/yusuf4core/core-drive-pal/pull/166) `claude/test-gaps-1` | **MERGED** `476dcd4` (24 Dec 04:00 UTC). |
 | Follow-ups 12 (small, on main) | builder | [#165](https://github.com/yusuf4core/core-drive-pal/pull/165) `claude/follow-ups-12` | **MERGED** `0aeeeb2` (24 Dec 04:13 UTC). |
