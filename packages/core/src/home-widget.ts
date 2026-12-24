@@ -122,3 +122,30 @@ export function homeWidgetChanged(a: HomeWidgetData | null, b: HomeWidgetData): 
   if (!a) return true;
   return a.signedIn !== b.signedIn || a.day !== b.day || a.streakLine !== b.streakLine || a.title !== b.title || a.cores.some((c, i) => c.pct !== b.cores[i]?.pct || c.label !== b.cores[i]?.label);
 }
+
+export type HomeWidgetScheme = "light" | "dark";
+
+export type HomeWidgetRedraw = {
+  platform: string;
+  /** What the widget was last given, and the phone's light or dark then. Null before anything was given. */
+  last: HomeWidgetData | null;
+  lastScheme: HomeWidgetScheme | null;
+  next: HomeWidgetData;
+  scheme: HomeWidgetScheme | null;
+  /** The app has just come back to the front. */
+  cameToFront?: boolean;
+};
+
+/**
+ * Whether to give the widget its figures again. New figures always redraw (homeWidgetChanged). On Android also when the
+ * phone switches between light and dark, and whenever the app comes to the front: the Android widget's colours are
+ * fixed when it is drawn (expo-widgets gives Glance one colour, not a light and dark pair), so after a switch it keeps
+ * the old ones, and the launcher can put back its last drawing with the rings wrongly filled. Drawing it afresh from
+ * the figures puts both right, and Android does not limit how often a widget is drawn. The iPhone widget follows light
+ * and dark by itself and iOS budgets reloads, so only new figures redraw it.
+ */
+export function homeWidgetNeedsRedraw(r: HomeWidgetRedraw): boolean {
+  if (homeWidgetChanged(r.last, r.next)) return true;
+  if (r.platform !== "android") return false;
+  return r.cameToFront === true || r.scheme !== r.lastScheme;
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { HOME_WIDGET_URL, homeWidget, homeWidgetChanged, homeWidgetTimeline, signedOutHomeWidget } from "../src/home-widget.ts";
+import { HOME_WIDGET_URL, homeWidget, homeWidgetChanged, homeWidgetNeedsRedraw, homeWidgetTimeline, signedOutHomeWidget } from "../src/home-widget.ts";
 
 const cores = { energy: 62.4, performance: 100, hydration: 130, recovery: -5 };
 const at = { day: "2026-12-22", weekday: 2 };
@@ -39,7 +39,7 @@ describe("home widget", () => {
 
   it("says the whole widget to a screen reader", () => {
     expect(w8({ cores, streakDays: 12 }).spoken).toBe("4 Cores. Energy 62%, Performance 100%, Hydration 100%, Recovery 0%. 12-day streak.");
-    expect(signedOutHomeWidget().spoken).toBe("4Core. Sign in to see today’s 4 Cores");
+    expect(signedOutHomeWidget().spoken).toBe("4Core. Sign in to see today’s 4\u00a0Cores");
   });
 
   it("names the day for Android, which cannot clear the Cores at midnight", () => {
@@ -70,7 +70,7 @@ describe("home widget", () => {
     expect(w.signedIn).toBe(false);
     expect(w.cores.every((c) => c.pct === 0)).toBe(true);
     expect(w.streakLine).toBe("");
-    expect(w.message).toBe("Sign in to see today’s 4 Cores");
+    expect(w.message).toBe("Sign in to see today’s 4\u00a0Cores");
   });
 
   it("clears the Cores when the next day starts, keeping the streak", () => {
@@ -99,5 +99,38 @@ describe("home widget", () => {
     expect(homeWidgetChanged(a, signedOutHomeWidget())).toBe(true);
     // The morning after, with the same figures as last night: the iPhone timeline cleared them, so it redraws.
     expect(homeWidgetChanged(a, w8({ cores, streakDays: 5, day: "2026-12-23", weekday: 3 }))).toBe(true);
+  });
+
+  it("never breaks “4 Cores” across two lines on the signed-out widget", () => {
+    expect(signedOutHomeWidget().message).toMatch(/4 Cores$/);
+    expect(signedOutHomeWidget().message).not.toMatch(/4 Cores/);
+  });
+});
+
+describe("home widget redraws", () => {
+  const a = w8({ cores, streakDays: 5 });
+  const same = w8({ cores, streakDays: 5 });
+  const base = { last: a, lastScheme: "dark", next: same, scheme: "dark" };
+
+  it("always redraws for new figures, on both phones", () => {
+    for (const platform of ["ios", "android"]) {
+      expect(homeWidgetNeedsRedraw({ ...base, platform, next: w8({ cores, streakDays: 6 }) })).toBe(true);
+      expect(homeWidgetNeedsRedraw({ ...base, platform, last: null, lastScheme: null })).toBe(true);
+    }
+  });
+
+  it("on Android, redraws when the phone switches between light and dark, with the same figures", () => {
+    expect(homeWidgetNeedsRedraw({ ...base, platform: "android", scheme: "light" })).toBe(true);
+    expect(homeWidgetNeedsRedraw({ ...base, platform: "android" })).toBe(false);
+  });
+
+  it("on Android, redraws whenever the app comes to the front, which mends a launcher's stale drawing", () => {
+    expect(homeWidgetNeedsRedraw({ ...base, platform: "android", cameToFront: true })).toBe(true);
+    expect(homeWidgetNeedsRedraw({ ...base, platform: "android", last: signedOutHomeWidget(), next: signedOutHomeWidget(), cameToFront: true })).toBe(true);
+  });
+
+  it("on iPhone, which follows light and dark itself and budgets reloads, redraws only for new figures", () => {
+    expect(homeWidgetNeedsRedraw({ ...base, platform: "ios", scheme: "light" })).toBe(false);
+    expect(homeWidgetNeedsRedraw({ ...base, platform: "ios", cameToFront: true })).toBe(false);
   });
 });

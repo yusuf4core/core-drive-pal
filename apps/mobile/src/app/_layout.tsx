@@ -19,7 +19,7 @@ import { PlayFair } from "@/components/PlayFair";
 import { GoalPlanSync } from "@/components/train/GoalPlanSync";
 import { LiveWorkoutSync } from "@/components/LiveWorkoutSync";
 import { HomeWidgetSync } from "@/components/HomeWidgetSync";
-import { clearHomeWidget } from "@/lib/home-widget";
+import { clearHomeWidget, watchHomeWidget } from "@/lib/home-widget";
 // Also defines the background location task, which must exist before the OS delivers any fix.
 import { GpsSessionSync } from "@/components/GpsSessionSync";
 import { PhotoReminderSync } from "@/components/PhotoReminderSync";
@@ -97,6 +97,8 @@ function RootStack() {
   useEffect(() => {
     if (!loading && !signedIn) clearHomeWidget();
   }, [loading, signedIn]);
+  // Android: the widget is drawn again after a light or dark switch and when the app comes to the front.
+  useEffect(() => watchHomeWidget(), []);
   // A Google or Apple account with no profile yet (new from Sign in, or the app closed part way) stays signed in and
   // finishes it in onboarding: the "profile" step. Onboarding deletes it for an under 16 or if they stop.
   const noProfile = signedIn && profile.error instanceof NoProfileError;

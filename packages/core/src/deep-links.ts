@@ -31,13 +31,32 @@ export function parseDeepLink(raw: unknown): DeepLink | null {
   }
 }
 
-function readLink(raw: string): DeepLink | null {
-  const path = raw
+const linkPath = (raw: string) =>
+  raw
     .trim()
     .replace(/^https?:\/\/app\.4corefuel\.com/i, "")
     .replace(/^fourcore:\/\//i, "/")
     .replace(/[?#].*$/, "")
     .replace(/\/+/g, "/");
+
+/**
+ * Whether a link opens the app at its start, Today: fourcore:/// (what a tap on the home-screen widget opens), or a
+ * bare /. Such a link, while the app is open on another screen, goes back to the Today tab rather than adding a
+ * second Today on top (+native-intent.tsx). Never throws.
+ */
+export function isHomeLink(raw: unknown): boolean {
+  if (typeof raw !== "string") return false;
+  try {
+    const t = raw.trim();
+    if (!/^(fourcore:\/\/|\/)/i.test(t)) return false;
+    return linkPath(t).split("/").filter(Boolean).length === 0;
+  } catch {
+    return false;
+  }
+}
+
+function readLink(raw: string): DeepLink | null {
+  const path = linkPath(raw);
   const parts = path.split("/").filter(Boolean);
   if (parts.length === 2 && parts[0] === "group") {
     const part = safeDecode(parts[1]!);
