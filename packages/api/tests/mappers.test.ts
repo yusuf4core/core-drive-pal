@@ -17,7 +17,9 @@ describe("api mappers", () => {
       nutrients: { kcal: 350, protein: 12, carbs: 55, sugar: 8, fat: 7, satFat: 1.5, fibre: 6, sodium: 120, potassium: 300, caffeine: 0, creatine: 0 },
     };
     const row = { ...foodLogToRow(entry, userId), id: "db-1", ...stamps, logged_time: "08:15:00" } as Tables<"food_logs">;
-    expect(rowToFoodLog(row)).toEqual({ ...entry, id: "db-1", unit: "serving" });
+    // The row's created_at comes back as addedAt (read only, for Fuel past day), and is never sent on a write.
+    expect(rowToFoodLog(row)).toEqual({ ...entry, id: "db-1", unit: "serving", addedAt: stamps.created_at });
+    expect(foodLogToRow({ ...entry, addedAt: "2026-12-04T01:30:00Z" }, userId)).toEqual(foodLogToRow(entry, userId));
   });
 
   it("keeps the portion, source and edited flag, and sends a phone-made UUID as the row id", () => {
@@ -31,7 +33,7 @@ describe("api mappers", () => {
     expect(insert).toMatchObject({ id, source: "copy", edited: true, food_id: "uk-porridge-oats", unit: "g", amount: 60, serving_grams: 80 });
     expect(foodLogToRow({ ...entry, id: "local-2" }, userId).id).toBeUndefined();
     const row = { ...insert, ...stamps, logged_time: "07:40:00" } as Tables<"food_logs">;
-    expect(rowToFoodLog(row)).toEqual(entry);
+    expect(rowToFoodLog(row)).toEqual({ ...entry, addedAt: stamps.created_at });
   });
 
   it("maps the member's own foods with a saved: id and keeps what they were based on", () => {

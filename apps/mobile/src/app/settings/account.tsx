@@ -12,6 +12,7 @@ import { useAuth } from "@/lib/auth";
 import { shareExport } from "@/lib/export-data";
 import { clearExportFiles } from "@/lib/export-files";
 import { haptic } from "@/lib/haptics";
+import { heldWorkouts } from "@/lib/held-workouts";
 import { appleAvailable, googleAvailable } from "@/lib/social-sign-in";
 import { clearThisPhone } from "@/lib/push";
 import { db } from "@/lib/supabase";
@@ -81,6 +82,8 @@ export default function AccountScreen() {
       deleteLocalPhotos();
       // And export files: the full-data and spreadsheet exports in the cache.
       clearExportFiles(true);
+      // And workouts undone on this phone, which a sign-out keeps: the server has nothing left to delete.
+      await heldWorkouts.clearUndone();
       // The server removed this phone with the account; forget its token here too.
       await clearThisPhone();
       // The account is gone, so a run in progress goes with it.

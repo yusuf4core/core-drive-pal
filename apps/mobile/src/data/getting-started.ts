@@ -13,6 +13,7 @@ import { progressKeys } from "./progress";
 import { queryKeys, useActivePlan, useProfile } from "./queries";
 import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/supabase";
+import { FEATURES } from "@/lib/features";
 
 const key = (uid: string) => ["getting-started", uid] as const;
 type Saved = Awaited<ReturnType<typeof getGettingStarted>>;
@@ -44,7 +45,7 @@ export function useGettingStarted(): GettingStartedView {
     const setup = plan.data && plan.data.plan.source === "generated" ? readEngineSetup(plan.data.plan.preferences) : null;
     if (!setup || !profile.data || !saved.data) return null;
     const age = ageOn(profile.data.date_of_birth, Date.now());
-    const view = gettingStarted({ answers: setup.answers, age, plannedMinutes: plannedStrengthMinutes(plan.data!.programme.days), waterLogged: saved.data.waterLogged, hasUsername: Boolean(profile.data.username), state: saved.data.state });
+    const view = gettingStarted({ answers: setup.answers, age, plannedMinutes: plannedStrengthMinutes(plan.data!.programme.days), waterLogged: saved.data.waterLogged, hasUsername: Boolean(profile.data.username), state: saved.data.state, plain: FEATURES.onboardingPlainWords });
     return { ...view, age, answers: setup.answers };
   }, [plan.data, profile.data, saved.data]);
 }
