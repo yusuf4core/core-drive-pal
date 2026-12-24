@@ -343,6 +343,7 @@ function RootStack() {
         {__DEV__ && <Stack.Screen name="dev/recap" />}
         {__DEV__ && <Stack.Screen name="dev/wrapped" />}
         {__DEV__ && <Stack.Screen name="dev/language" />}
+        {__DEV__ && <Stack.Screen name="dev/onboarding" />}
         {__DEV__ && <Stack.Screen name="dev/fuel-past-day" />}
         {__DEV__ && <Stack.Screen name="dev/fuel-past-day-sheet" options={sheet(c, [0.75, 1])} />}
         <Stack.Screen name="invite/[code]" />

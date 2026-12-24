@@ -2,19 +2,26 @@
 // progress bar or Skip. Continue saves it and rebuilds the plan (answerSkippedStep in packages/api).
 import { t } from "@/lib/i18n";
 import { currentPlanAnswers } from "@4core/api";
-import { canContinue, checkBodyStats, checkEventDate, type OnboardingAnswers, type SkippableStep } from "@4core/core/onboarding-flow";
+import { bodyOnContinue, canContinue, checkBodyStats, checkEventDate, type OnboardingAnswers, type SkippableStep } from "@4core/core/onboarding-flow";
 import { planRebuiltToast } from "@4core/core/train";
 import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Alert, View } from "react-native";
 import type { Frame } from "@/components/onboarding/parts";
-import { BodyStep, CardioStep, EventStep, ExperienceStep, GoalStep, TrainingStep } from "@/components/onboarding/steps";
+import * as MainSteps from "@/components/onboarding/steps";
+import * as PlainSteps from "@/components/onboarding/steps-plain";
+import { useAppUnits } from "@/components/onboarding/app-units";
+import { FEATURES } from "@/lib/features";
 import { useAnswerSkipped } from "@/data/getting-started";
 import { useAuth } from "@/lib/auth";
 import { haptic } from "@/lib/haptics";
 import { db } from "@/lib/supabase";
 import { useColours, useToast } from "@/ui";
+
+// Onboarding in plain words (PR 121) is a proposal behind its flag. Off, every step, word and rule is main's.
+const PLAIN = FEATURES.onboardingPlainWords;
+const { CardioStep, EventStep, ExperienceStep, GoalStep, TrainingStep } = PLAIN ? PlainSteps : MainSteps;
 
 const STEPS = ["goal", "training", "experience", "cardio", "body"] as const;
 type AnswerStep = (typeof STEPS)[number];
@@ -30,6 +37,7 @@ const FIELDS: Record<AnswerStep, Array<keyof OnboardingAnswers>> = {
 
 export default function AnswerScreen() {
   const c = useColours();
+  const appUnits = useAppUnits();
   const toast = useToast();
   const uid = useAuth().session?.user.id ?? "-";
   const param = useLocalSearchParams<{ step?: string }>().step;
@@ -59,7 +67,8 @@ export default function AnswerScreen() {
 
   const save = async (replaceOwn = false) => {
     if (busy) return;
-    const change = Object.fromEntries(FIELDS[step].map((k) => [k, a[k]])) as Partial<OnboardingAnswers>;
+    // In plain words a body response is not asked under 18: an old answer goes, as Skip would leave it.
+    const change = { ...Object.fromEntries(FIELDS[step].map((k) => [k, a[k]])), ...(PLAIN && step === "body" ? bodyOnContinue(a) : {}) } as Partial<OnboardingAnswers>;
     setBusy(true);
     try {
       const r = await answer(step as SkippableStep, change, replaceOwn);
@@ -80,7 +89,9 @@ export default function AnswerScreen() {
       setBusy(false);
     }
   };
-  const canGo = !busy && canContinue(event ? "event" : step, a);
+  // No Skip here: in plain words, a running question that shows must be answered, or Getting started’s item would
+  // close with nothing saved.
+  const canGo = !busy && canContinue(event ? "event" : step, a, { canSkip: false, plain: PLAIN });
 
   if (event) {
     return (
@@ -108,15 +119,36 @@ export default function AnswerScreen() {
     case "cardio":
       return <CardioStep frame={frame} a={a} update={update} canGo={canGo} onNext={() => void save()} />;
     case "body":
+      if (!PLAIN) {
+        return (
+          <MainSteps.BodyStep
+            frame={frame}
+            a={a}
+            update={update}
+            errors={errors}
+            canGo={canGo}
+            onNext={() => {
+              const verdict = checkBodyStats(a);
+              if (verdict.ok) void save();
+              else setErrors(verdict.errors);
+            }}
+          />
+        );
+      }
       return (
-        <BodyStep
+        <PlainSteps.BodyStep
           frame={frame}
+          units={appUnits}
           a={a}
-          update={update}
+          update={(changes) => {
+            // Any edit (a unit switch included) clears the red lines, as onboarding does.
+            setErrors({});
+            update(changes);
+          }}
           errors={errors}
           canGo={canGo}
-          onNext={() => {
-            const verdict = checkBodyStats(a);
+          onNext={(units) => {
+            const verdict = checkBodyStats(a, units, { plain: true });
             if (verdict.ok) void save();
             else setErrors(verdict.errors);
           }}
