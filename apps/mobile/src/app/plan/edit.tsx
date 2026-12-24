@@ -1,5 +1,5 @@
 import { t as tx } from "@/lib/i18n";
-import { addDay, editorChecks, movePlanExercise, reasonsShown, removeDay, removePlanExercise, renameDay, saveCheck, setDayWeekday, updatePlanExercise, WEEKDAY_SHORT, type EditorChecks } from "@4core/core/plan-editor";
+import { addDay, editorChecks, movePlanExercise, reasonsShown, removeDay, removePlanExercise, renameDay, saveCheck, setDayWeekday, stillTried, updatePlanExercise, WEEKDAY_SHORT, type EditorChecks } from "@4core/core/plan-editor";
 import { ageOn } from "@4core/core/game-replay";
 import type { ProgrammeDay } from "@4core/core/programmes";
 import { weekdaysInOrder } from "@4core/core/week-start";
@@ -53,6 +53,11 @@ export default function PlanEditorScreen() {
   const errors = checks?.errors ?? [];
   const warnings = checks?.warnings ?? [];
   const showReasons = checks ? reasonsShown(checks, tried) : false;
+  // Before you save stays from the first stopped Save until nothing stops Save, then waits for the next Save: a time
+  // line made later while editing shows by its session, never by bringing the card back at the top (stillTried).
+  useEffect(() => {
+    if (tried && checks && !stillTried(tried, checks)) setTried(false);
+  }, [tried, checks]);
   const { region: spoken } = useAnnounce(stopped?.words, { attempt: stopped?.n, field: reasonsRef });
 
   if (!prog || !checks) {

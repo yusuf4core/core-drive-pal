@@ -171,6 +171,15 @@ export function reasonsShown(c: Pick<EditorChecks, "errors" | "youthErrors"> & P
 }
 
 /**
+ * Whether a stopped Save still counts for `reasonsShown`: from the first stopped Save until nothing stops Save, then
+ * not until the next Save. So “Before you save” stays steady while the member fixes what it lists, and a new time
+ * line made later, while editing, waits by its session for the next Save instead of the card coming back at the top.
+ */
+export function stillTried(tried: boolean, c: Pick<EditorChecks, "errors">): boolean {
+  return tried && c.errors.length > 0;
+}
+
+/**
  * What Save does: `fix` while anything blocks it (the reasons show in Before you save), `wait` while the age is not yet
  * known, so an under 18 never saves a plan the limits were not checked on, and otherwise `save`.
  */

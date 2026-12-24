@@ -69,6 +69,13 @@ describe("plan editor under-18 wiring", () => {
     expect(edit).not.toContain("tried && errors.length");
   });
 
+  it("keeps Before you save steady: from a stopped Save until nothing stops Save, then not until the next Save (review 5)", () => {
+    expect(edit).toContain("if (tried && checks && !stillTried(tried, checks)) setTried(false);");
+    // Only Save sets it; the reset above is the only other place it changes.
+    expect(edit.match(/setTried\(true\)/g)?.length).toBe(1);
+    expect(edit.match(/setTried\(/g)?.length).toBe(2);
+  });
+
   it("sets every stepper's bounds from stepperBounds, with no number of its own", () => {
     expect(editing).toContain("limits={limitsFor?.(e) ?? LIMITS}");
     expect(editing).toContain("const b = stepperBounds(e, limits);");

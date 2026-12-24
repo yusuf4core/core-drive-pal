@@ -8,7 +8,7 @@ import { coachContextLines } from "../src/coach-prompt.ts";
 import { EXERCISES, exerciseById } from "../src/exercises.ts";
 import { goalPlanId, goalPlanState, KIT } from "../src/goal-plans.ts";
 import { buildEnginePlan, defaultPlanAnswers, EVENT_IDS, RUNNING_LEVELS, YOUTH_MAX_MINUTES } from "../src/plan-engine.ts";
-import { addDay, addPlanExercise, copyPlan, defaultTemplate, editorChecks, finalisePlan, newDayId, patchTemplate, planErrors, reasonsShown, removeDay, removePlanExercise, sessionMinutes, updatePlanExercise } from "../src/plan-editor.ts";
+import { addDay, addPlanExercise, copyPlan, defaultTemplate, editorChecks, finalisePlan, newDayId, patchTemplate, planErrors, reasonsShown, removeDay, removePlanExercise, sessionMinutes, stillTried, updatePlanExercise } from "../src/plan-editor.ts";
 import { copyDay } from "../src/plan-editor-extras.ts";
 import { targetText } from "../src/workout-session.ts";
 import { itemMinutes, readRound, roundUnit, sessionTotalMinutes, timedItemMinutes, warmUpMinutes, youthSessionBlock, YOUTH_SESSION_MINUTES } from "../src/session-minutes.ts";
@@ -962,6 +962,30 @@ describe("a session already over 60 (review 4, UX)", () => {
     expect(reasonsShown(checks, true)).toBe(true);
     // The coach, the same: a next step, not just the rule.
     expect(applyPlanChange(opened, { kind: "sets", dayId: "d", index: 0, from: "back-squat", sets: 5, why: "x" }, 16)).toEqual({ ok: false, reason: "Monday’s session is already over 60 min, so it can’t get longer. Ask for something shorter, or a like-for-like swap.", youthTime: true });
+  });
+  it("Before you save stays steady after Save: shown until the problem is gone, then not again until the next Save (review 5)", () => {
+    // The screen's own steps: Save sets tried, each edit runs stillTried and keeps what it says.
+    let tried = false;
+    const shown = (p) => {
+      const checks = editorChecks(p, 16, opened);
+      tried = stillTried(tried, checks);
+      return reasonsShown(checks, tried);
+    };
+    const longer = updatePlanExercise(opened, "d", 0, { sets: 5 });
+    expect(shown(longer)).toBe(false);
+    tried = true; // Save tapped and stopped.
+    expect(shown(longer)).toBe(true);
+    // Still a problem after another edit (longer still): the card stays.
+    expect(shown(updatePlanExercise(longer, "d", 1, { sets: 5 }))).toBe(true);
+    // Fixed: it goes.
+    expect(shown(opened)).toBe(false);
+    expect(tried).toBe(false);
+    // A new time problem while editing waits by its session; the card does not come back at the top.
+    expect(shown(longer)).toBe(false);
+    // Until the next Save.
+    tried = true;
+    expect(shown(longer)).toBe(true);
+    expect(stillTried(false, editorChecks(longer, 16, opened))).toBe(false);
   });
   it("Before you save still shows on opening for a limit that is not about time (reps, effort)", () => {
     const low = { ...opened, days: [{ ...opened.days[0], estMinutes: 40, exercises: [{ ...tpl("back-squat", 3, "2", 120), name: exerciseById("back-squat").name }] }] };

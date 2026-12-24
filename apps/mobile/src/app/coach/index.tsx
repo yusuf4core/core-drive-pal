@@ -13,7 +13,7 @@ import { Stack } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { Ellipsis, Mic, Square } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Alert, FlatList, Linking, Pressable, TextInput, useWindowDimensions, View } from "react-native";
+import { AccessibilityInfo, ActivityIndicator, Alert, FlatList, Linking, Platform, Pressable, TextInput, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CapNote } from "@/components/coach/CapNote";
 import { CoachPlusCard } from "@/components/plus/PlusOffers";
@@ -177,9 +177,11 @@ function PlanChanges({ row }: { row: Row }) {
   const save = useSaveCustomPlan();
   const mark = useMarkApplied();
   const [applied, setApplied] = useState<number[]>(row.applied);
-  // Why a change could not be made, shown on its own card (a toast would cover the card and its button).
+  // Why a change could not be made, shown on its own card (a toast would cover the card and its button). Cleared when
+  // the plan or the suggestions change: another change applied may let it through now, so Apply is tried afresh.
   const [refused, setRefused] = useState<Record<number, string>>({});
   const prog = plan.data?.programme ?? null;
+  useEffect(() => setRefused({}), [prog, row.changes]);
   const name = (id: string) => exerciseById(id)?.name ?? id;
   const dayName = (label: string) => weekdayName(WEEKDAY_SHORT.indexOf(label as never) + 1);
   const age = ageOn(profile.data?.date_of_birth ?? null, Date.now());
@@ -191,11 +193,15 @@ function PlanChanges({ row }: { row: Row }) {
     const result = applyPlanChange(prog, change, age);
     if (!result.ok) {
       haptic.warning();
+      // Told as the toast it replaces was: read out on iOS, and a polite live region on the card's line on Android
+      // (announceForAccessibility is deprecated there from Android 16), so neither platform hears it twice.
+      if (Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(result.reason);
       return setRefused((r) => ({ ...r, [i]: result.reason }));
     }
     save.mutate({ programme: result.programme, opened: prog, preferences: plan.data.plan.preferences ?? null }, {
       onSuccess: () => {
         haptic.success();
+        setRefused({});
         const next = [...applied, i];
         setApplied(next);
         if (row.messageId) mark.mutate({ id: row.messageId, applied: next });
