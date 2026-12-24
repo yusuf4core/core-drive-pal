@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 01:58 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 02:04 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,22 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 02:04 UTC: #160 merged; #156, #158 and #161 brought onto the new main.**
+  - **#160 merged by me → `76f9461`** (02:00 UTC). Checks: OPEN, base main, CI SUCCESS, CLEAN, no restricted file,
+    “Code confirmation: PASS at ceb172b” (8016890799), “UX confirmation: PASS at ceb172b” (8016849765, by reading:
+    main's delta was #157's api file and tests), on top of “UX review: PASS at f40d02d” on screen (8016797542) and the
+    code review and confirmation at `62b53b7` and `f40d02d`. It changes one onboarding file
+    (`components/onboarding/parts.tsx`): both reviewers found only accessibility role props differ and the UX reviewer
+    found every reachable step pixel-identical to main, so I judged it an accessibility fix (small), not an onboarding
+    change. No first-time-member run: accessibility follow-ups. Owed on a phone: VoiceOver speech, the double tap on
+    the toast's hidden copy, Undo over a sheet, Android's group colour picker.
+  - Trial merges of #156, #158, #161, #142, #140 and #146 with main `76f9461`: all clean.
+  - Update branch (trees checked, CI green on each): **#156** `b91dec3` → `e5620a1` (after “Code confirmation: PASS
+    at b91dec3”, 8016891307); **#158** `c0ad441` → `2b2ecb3`; **#161** `bc9750b` → `3d0db23`. Code confirmations asked
+    for on all three (#156's merge with #160 touches the same three screens, so it is asked to read the merged files).
+    The UX reviewers of #156 and #158 are told the new heads.
+  - Simulator: the #142 first-time-member re-check holds it (since 01:56 UTC); #158's and #156's UX reviews queue.
+  - Things changed that I did not create: merged #160 into main; Update branch on #156, #158 and #161.
 - **24 Dec 01:58 UTC: #157 merged; #160 passed on screen and is being confirmed at its updated head.**
   - **#157 merged by me → `9d4cf44`** (01:56 UTC). Checks: OPEN, base main, CI SUCCESS, CLEAN, no restricted file
     (api source, tests, screenshots), “Code confirmation: PASS at 5af37ec” (8016438410), “UX review: PASS at 5af37ec”
@@ -3440,12 +3456,12 @@ they stood are in this branch’s history at commit `25eb23f`.
 | Follow-ups 8 (small, on main) | builder | [#151](https://github.com/yusuf4core/core-drive-pal/pull/151) `claude/follow-ups-8` | MERGED by the lead 23 Dec 21:26 UTC (`a978630`). |
 | Follow-ups 9 (small, on main) | builder | [#152](https://github.com/yusuf4core/core-drive-pal/pull/152) `claude/follow-ups-9` | MERGED by the lead 23 Dec 22:17 UTC (`624d924`). |
 | Follow-ups 10 (small, on main) | builder | [#153](https://github.com/yusuf4core/core-drive-pal/pull/153) `claude/follow-ups-10` | MERGED 23 Dec 23:10 UTC (`1dcbc6d`). |
-| Follow-ups 11 (small, on main) | builder | [#156](https://github.com/yusuf4core/core-drive-pal/pull/156) `claude/follow-ups-11` | Head `b91dec3` (Update branch on the re-stamped `d14ccde`). Code confirmation asked for; on-screen UX review queued. |
+| Follow-ups 11 (small, on main) | builder | [#156](https://github.com/yusuf4core/core-drive-pal/pull/156) `claude/follow-ups-11` | Head `e5620a1` (Update branch after #160). Code confirmation asked for; on-screen UX review queued. |
 | Changing the goal shows on Fuel (small, on main) | builder | [#157](https://github.com/yusuf4core/core-drive-pal/pull/157) `claude/goal-change-shows` | **MERGED** `9d4cf44` (24 Dec 01:56 UTC). |
-| Onboarding best lifts: no 1-rep best for under 18s (for the owner) | builder | [#158](https://github.com/yusuf4core/core-drive-pal/pull/158) `claude/onboarding-best-lifts-u18` | Code PASS at `c0ad441`. UX review queued for the simulator; waits for the owner. |
+| Onboarding best lifts: no 1-rep best for under 18s (for the owner) | builder | [#158](https://github.com/yusuf4core/core-drive-pal/pull/158) `claude/onboarding-best-lifts-u18` | Head `2b2ecb3` (Update branch; code PASS at `c0ad441`). Code confirmation asked for; UX review queued; waits for the owner. |
 | Screens read as their parts for VoiceOver (small, on main) | builder | [#155](https://github.com/yusuf4core/core-drive-pal/pull/155) `claude/accessibility-tree` | MERGED 23 Dec 23:55 UTC (`7bfbc8a`). |
-| Accessibility follow-ups 1 (small, on main) | builder | [#160](https://github.com/yusuf4core/core-drive-pal/pull/160) `claude/accessibility-follow-ups-1` | Head `ceb172b` (Update branch on `f40d02d`, where code and UX on screen both passed). Confirmations asked for (24 Dec 01:58 UTC). |
-| P2 Component tests (for the owner: adds dev packages) | builder | [#161](https://github.com/yusuf4core/core-drive-pal/pull/161) `claude/component-tests` | Open at `bc9750b`, code PASS (24 Dec 01:50 UTC). Waits for the owner. |
+| Accessibility follow-ups 1 (small, on main) | builder | [#160](https://github.com/yusuf4core/core-drive-pal/pull/160) `claude/accessibility-follow-ups-1` | **MERGED** `76f9461` (24 Dec 02:00 UTC). |
+| P2 Component tests (for the owner: adds dev packages) | builder | [#161](https://github.com/yusuf4core/core-drive-pal/pull/161) `claude/component-tests` | Head `3d0db23` (Update branch; code PASS at `bc9750b`). Code confirmation asked for. Waits for the owner. |
 
 Next when a lane frees (22 Dec 08:44 UTC): the last two accessibility fix PRs (4: A-033, A-009, A-035; 5: the stricter
 hard-coded text test) wait for #95 to merge, because #95 owns the files they change. **Back end lanes are held**
