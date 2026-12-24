@@ -128,7 +128,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 23:33 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 23:49 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -306,6 +306,35 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 23:49 UTC: #207 CODE REVIEW PASS; #200 ROUND 9 PUSHED AND IN REVIEW; STRAVA FOLLOW-UP ROUND 4 PUSHED, FOURTH
+  REVIEW RUNNING.**
+  - **#207 code review at `0e343ac`: PASS** (comment 8049644743; root 7,784, mobile 3,304, typechecks clean, CI pass).
+    JavaScript only, no edge function’s behaviour changes, no deploy needed; iPhone unchanged for every moved menu;
+    kilo output identical over 103,964 compared calls; the new source test really catches a new iPhone-only call or a
+    4-button alert. One should-fix: a second sheet requested while one is open replaces it without running the
+    first one’s cancel (no caller does this today). It goes into one fix round with whatever the UX check finds.
+    The UX check (Android cloud, then iPhone local) is still running.
+  - **#200 round 9 at `37d7424`** (comment 8049924902; builder root 7,933, mobile 3,306, functions 263 of 263; adult
+    fixture, snapshots and migrations untouched). Refusals never ask for the impossible (a benchmark “always takes
+    5 min. To keep it, take a set off another exercise, or put it on another day.”; “… is already as short as it
+    goes.”); the coach’s refused Apply says “Ask for a shorter version, or to swap one exercise for another.”; the
+    “volume” jargon came from the test coach, not the real model, and is gone; “nothing to apply” gives a next step;
+    an under-18 caption “At your age, a session stays within 60 min.”; “That fits now.”; a tighter Ready card;
+    “Fewer sets”, and “Seconds” for timed exercises. The builder saw most of it on screen at 16; not the coach
+    lines, the plank label or the adult in dark. A code confirmation and a UX look (which covers those) are running.
+    Follow-up worth one line later: the real model can still say “volume” (no prompt rule yet).
+  - **Strava follow-up round 4 at `a5d9f48`** (still no PR, nothing deployed). The invariant is written down (a stored
+    token is unmarked only when every refresh of ours that sent it has finished and been acted on); only two writes
+    clear the mark and a source test pins that; new rows start marked; the trigger is gone; forged events are capped
+    (worst case 99 Strava calls an hour, 936 a day) with a server-only queue `strava_missed_activities` the hourly
+    sweep drains. Builder: root 7,853, functions 428 of 428, rls 657 of 657, delete-account 6 of 6, earlier race
+    cases pass. Cost: a new or reconnected connection stays marked until its first rotating refresh or a quiet 15
+    minutes, so a genuine revoke in that window asks the member to reconnect and keeps the data until they act. A
+    fourth review by a fresh reviewer is running; it is asked to try to break the invariant with real race tests and
+    to say whether the design is converging or a simpler rule would be safer (if so, that goes to the owner as a
+    choice, not into a fifth round).
+  - The local stack and the local simulator are shared in turn (locks) by the #207 UX check, the #200 reviews and
+    the Strava review, so these will finish one after another. EAS builds 34. Meshy 0. Nothing merged or deployed.
 - **24 Dec 23:33 UTC: #205 IS READY FOR THE OWNER.** First-time member run on Android at `b062d76`: PASS (comment
   8049600448; about 18 cloud minutes, one session). The rest question and Android’s prompt were clear, the countdown
   was readable, “Rest over” came 2 to 7 seconds after zero and sounded once, tapping it went to the right set, Skip
