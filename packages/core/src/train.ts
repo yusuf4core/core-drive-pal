@@ -169,6 +169,27 @@ export function countedSets(w: { exercises: ReadonlyArray<{ exerciseId: string; 
     .reduce((sum, e) => sum + e.sets.filter((s) => s.done && s.setType !== "warmup").length, 0);
 }
 
+/**
+ * The finish screen’s Sets figure. Wording only: the credit (what Performance and XP go by) is passed in and never
+ * changed here. With no block of minutes it is as before: “22 of 23”, or “22” with no plan. With one, it is the
+ * count History and the workout’s page show (countedSets), without “of”, because the plan’s figure counts the
+ * blocks; and null (no Sets figure) when there are no sets at all, only minutes.
+ */
+export function finishSetsValue(entry: Parameters<typeof countedSets>[0], credit: { done: number; planned: number | null }): string | null {
+  const hasBlocks = entry.exercises.some((e) => isMinutesCardio(e.exerciseId) && e.sets.some((s) => s.done && s.setType !== "warmup"));
+  if (!hasBlocks) return credit.planned ? t("screens:logger.index.of", { sets: credit.done, planned: credit.planned }) : String(credit.done);
+  const n = countedSets(entry);
+  return n > 0 ? String(n) : null;
+}
+
+/**
+ * The toast after a plan is rebuilt from answers. A new goal also changes the food targets (they are worked out from
+ * the goal), so it says so; anything else changes the plan only.
+ */
+export function planRebuiltToast(goalChanged: boolean): string {
+  return goalChanged ? t("plan:rebuilt.planAndFoodTargets") : t("plan:rebuilt.plan");
+}
+
 /** "12 sets", or nothing: a workout that is only minutes never reads "1 set". */
 function setsCountText(w: WorkoutEntry): string | null {
   const n = countedSets(w);

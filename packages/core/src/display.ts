@@ -100,6 +100,18 @@ export function toastDuration(opts: { action: boolean; screenReader: boolean; re
 /** How long an action toast shown as a sheet closes stays. */
 export const TOAST_AFTER_SHEET_MS = 8000;
 
+/** A toast shown this long before the screen changes belongs to the screen that was left. */
+export const TOAST_SETTLE_MS = 1000;
+
+/**
+ * Whether a toast goes when the member moves to another screen. A plain message that has been up a while is about
+ * the screen they left, and on the next one it would sit over its buttons, so it goes. One shown on the way there
+ * (“Saved” as a sheet closes) stays, and so does one with an action such as Undo, which stays reachable for its time.
+ */
+export function toastEndsOnRouteChange(opts: { action: boolean; shownForMs: number }): boolean {
+  return !opts.action && opts.shownForMs >= TOAST_SETTLE_MS;
+}
+
 /**
  * After a toast goes, taps where it was are held this long (its fade, and a late reach for its action), so a tap meant
  * for Undo never lands on the card behind it.

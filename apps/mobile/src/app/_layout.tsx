@@ -2,7 +2,7 @@
 import { t, useLanguage } from "@/lib/i18n";
 import { LanguageSync } from "@/lib/language";
 import { parseFriendCode } from "@4core/core/squad";
-import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, useSegments } from "expo-router";
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, usePathname, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { type ReactNode, useEffect, useRef } from "react";
@@ -365,7 +365,8 @@ export { RouteErrorBoundary as ErrorBoundary } from "@/components/ErrorScreen";
 /** Toasts sit clear of the + Log button, on whichever side it is. */
 function SideAwareToasts({ children }: { children: ReactNode }) {
   const { logButtonSide } = useDisplay();
-  return <ToastProvider logButtonSide={logButtonSide}>{children}</ToastProvider>;
+  const route = usePathname();
+  return <ToastProvider logButtonSide={logButtonSide} route={route}>{children}</ToastProvider>;
 }
 
 /** Native headers take their light or dark glass from this theme, not from the phone, so it follows the phone here. */

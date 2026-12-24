@@ -7,6 +7,7 @@ import { effectiveSessionMinutes, EQUIPMENT_OPTIONS, fineTuneSessionLengths, GOA
 import { INJURIES, INJURY_LABELS, type Injury } from "@4core/core/plan-engine";
 import { sessionLengthLabel } from "@4core/core/getting-started";
 import { plannedStrengthMinutes } from "@4core/core/session-length";
+import { planRebuiltToast } from "@4core/core/train";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -68,7 +69,7 @@ export default function PlanAnswersScreen() {
       void client.invalidateQueries({ queryKey: ["plan-answers", uid] });
       setEdit({});
       haptic.success();
-      toast(t("screens:settings.planAnswers.yourPlanIsRebuiltFrom"));
+      toast(planRebuiltToast(edit.goal !== undefined && edit.goal !== saved.data?.goal));
     } catch {
       toast(t("errors:settings.planAnswers.couldNotRebuildYourPlan"), "error");
     } finally {

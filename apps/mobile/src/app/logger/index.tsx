@@ -7,6 +7,7 @@ import {
   addWarmupSet,
   adjustRest,
   doneSets,
+  isMinutesOnly,
   liveSetsDone,
   elapsedSec,
   exerciseTitle,
@@ -44,7 +45,8 @@ import { liveExerciseMenu, PAGE_FROM_LOGGER } from "@4core/core/exercise-library
 import { liveSetHeading, liveSetName, upNextLine, upNextSpoken } from "@4core/core/cardio-entry";
 import { focusAfterCue, keepPending, restClockLabel, restCue, restDurationWords, restSnapshot, scheduleCue, settleCue, type PendingCue, type RestCue, type RestSnapshot } from "@4core/core/rest-announcements";
 import { finishAnywayTitle, performanceLine, workingSetsDone, workoutCredit } from "@4core/core/workout-credit";
-import { restChips, startButtonLabel, startLabel, tickLabel, tickPress } from "@4core/core/set-row-labels";
+import { completeWithoutTimingLabel, restChips, setTimeCaption, setTimerLabel, startButtonLabel, startLabel, tickLabel, tickPress } from "@4core/core/set-row-labels";
+import { finishSetsValue } from "@4core/core/train";
 import { LoggerTogether } from "@/components/together/TogetherStrip";
 import { useFormat } from "@/lib/units";
 import { useKeepAwake } from "expo-keep-awake";
@@ -136,7 +138,9 @@ function Logger({ w }: { w: LiveWorkout }) {
   // For the training-together strip: the last weight lifted on the exercise in focus (shown only if the member says so).
   const fmt = useFormat();
   const lastWeight = [...(focused(w).exercise?.sets ?? [])].reverse().find((s) => s.done && s.weightKg > 0)?.weightKg ?? null;
-  const clock = tx("screens:logger.index.set", { count: shown, clock: formatClock(elapsedSec(w, now)) });
+  // Only blocks of minutes (a walk): just the time, never “0 sets”.
+  const timeOnly = isMinutesOnly(w);
+  const clock = timeOnly ? formatClock(elapsedSec(w, now)) : tx("screens:logger.index.set", { count: shown, clock: formatClock(elapsedSec(w, now)) });
   // The rest bar grows with the text size, so the list leaves room for its real height.
   const [restHeight, setRestHeight] = useState(0);
 
@@ -178,7 +182,7 @@ function Logger({ w }: { w: LiveWorkout }) {
     );
 
   const time = (
-    <Text variant="data" numberOfLines={1} adjustsFontSizeToFit style={{ color: DARK.muted, fontSize: 14 }} accessibilityRole="timer" accessibilityLabel={tx("screens:logger.index.elapsed", { clock: restDurationWords(elapsedSec(w, now)), setsDone: formatSetsDone(shown) })}>
+    <Text variant="data" numberOfLines={1} adjustsFontSizeToFit style={{ color: DARK.muted, fontSize: 14 }} accessibilityRole="timer" accessibilityLabel={timeOnly ? tx("screens:logger.index.elapsedOnly", { clock: restDurationWords(elapsedSec(w, now)) }) : tx("screens:logger.index.elapsed", { clock: restDurationWords(elapsedSec(w, now)), setsDone: formatSetsDone(shown) })}>
       {clock}
     </Text>
   );
@@ -418,7 +422,7 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
       ) : null}
       {active ? (
         <View style={{ gap: space.sm }}>
-          <Text variant="display" align="center" accessibilityRole="timer" accessibilityLabel={tx("screens:logger.index.setTime", { clock: restDurationWords(activeSetElapsedSec(w, now)) })}>{formatClock(activeSetElapsedSec(w, now))}</Text>
+          <Text variant="display" align="center" accessibilityRole="timer" accessibilityLabel={setTimerLabel(e.exerciseId, restDurationWords(activeSetElapsedSec(w, now)))}>{formatClock(activeSetElapsedSec(w, now))}</Text>
           <Button label={tx("screens:logger.index.done")} icon={<Check size={18} color={c.onAccent} />} onPress={() => tick(w, s.id)} />
         </View>
       ) : (
@@ -429,7 +433,7 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
           <Pressable
             onPress={() => tick(w, s.id)}
             accessibilityRole="button"
-            accessibilityLabel={tx("screens:logger.index.completeSetWithoutTiming")}
+            accessibilityLabel={completeWithoutTimingLabel(e.exerciseId)}
             style={({ pressed }) => ({ width: 56, minHeight: touch, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: c.surface2, opacity: pressed ? 0.75 : 1 })}
           >
             <Check size={22} color={c.text} />
@@ -519,7 +523,7 @@ function SetRow({ w, e, s, index, now }: { w: LiveWorkout; e: LiveExercise; s: L
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text variant="bodyStrong" style={{ opacity: s.done ? 0.75 : 1 }}>{e.pickWeight && s.weightKg <= 0 && !s.done ? tx("screens:logger.index.pickAWeight", { targetText: targetText(String(s.reps), e.exerciseId, e.name) }) : setText(s, e.exerciseId, e.name, unit)}</Text>
           {warm ? <Text variant="caption" tone="muted">{tx("screens:logger.index.warmUpNotCounted")}</Text> : null}
-          {secs !== null ? <Text variant="caption" tone="muted">{s.restSeconds !== undefined ? tx("screens:logger.index.setRestTime", { clock: formatClock(secs), rest: formatClock(s.restSeconds) }) : tx("screens:logger.index.setClock", { clock: formatClock(secs) })}</Text> : null}
+          {secs !== null ? <Text variant="caption" tone="muted">{setTimeCaption(e.exerciseId, formatClock(secs), s.restSeconds !== undefined ? formatClock(s.restSeconds) : undefined)}</Text> : null}
           {active ? <Text variant="caption" tone="accent">{tx("screens:logger.index.inProgress", { clock: formatClock(activeSetElapsedSec(w, now)) })}</Text> : null}
         </View>
       </Pressable>
@@ -666,6 +670,8 @@ function FinishSummary({ f }: { f: Finished }) {
   // Summaries saved before credit existed work it out from the entry.
   const credit = summary.credit ?? workoutCredit(entry.plannedSets, workingSetsDone(entry.exercises));
   const line = performanceLine(credit);
+  // Sets as History counts them (a block of minutes is not a set). Wording only: credit is untouched.
+  const setsValue = finishSetsValue(entry, { done: summary.sets, planned: credit.planned });
   const xp = useCountUp(f.xpEarned);
   useSummaryPlays(f.xpEarned !== null);
   const leave = (to: "/" | "/train") => {
@@ -695,7 +701,7 @@ function FinishSummary({ f }: { f: Finished }) {
       <Text variant="display" accessibilityRole="header" style={{ color: DARK.text }}>{tx("screens:logger.index.done2", { title: entry.title })}</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.md }}>
         {stat(tx("screens:logger.index.duration"), tx("screens:logger.index.min", { durationMin: summary.durationMin }))}
-        {stat(tx("screens:logger.index.sets"), credit.planned ? tx("screens:logger.index.of", { sets: summary.sets, planned: credit.planned }) : String(summary.sets))}
+        {setsValue !== null ? stat(tx("screens:logger.index.sets"), setsValue) : null}
         {summary.volumeKg > 0 && stat(tx("screens:logger.index.volume"), formatTonnage(summary.volumeKg, units.weight))}
         {stat(tx("screens:logger.index.xpEarned"), xp === null ? tx("screens:logger.index.syncing") : tx("screens:logger.index.xp", { xp }), true, f.xpEarned === null ? undefined : tx("screens:logger.index.xpEarned2", { xpEarned: f.xpEarned }))}
       </View>
