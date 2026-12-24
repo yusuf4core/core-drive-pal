@@ -107,7 +107,7 @@ export default function LogSheet() {
             <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
               <Droplet size={22} color={c.core.hydration} />
               <View style={{ flex: 1 }}>
-                <Text variant="bodyStrong">{t("screens:log.index.addWater")}</Text>
+                <Text variant="bodyStrong" accessibilityRole="header">{t("screens:log.index.addWater")}</Text>
                 <Text variant="caption" tone="muted" accessibilityLabel={cores ? t("screens:log.index.ofToday", { total: fmt.waterTotalOfSpoken(waterMl, cores.targets.waterMl), target: fmt.waterSpoken(cores.targets.waterMl) }) : t("screens:log.index.today", { total: fmt.waterSpoken(waterMl) })}>{cores ? t("screens:log.index.ofToday", { total: fmt.waterTotalOf(waterMl, cores.targets.waterMl), target: fmt.liquidTotal(cores.targets.waterMl) }) : t("screens:log.index.today", { total: fmt.liquidTotal(waterMl) })}</Text>
               </View>
             </View>

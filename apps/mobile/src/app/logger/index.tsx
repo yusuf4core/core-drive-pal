@@ -458,7 +458,7 @@ function Stepper({ label, value, step, decimals = false, placeholder, onChange, 
   );
   return (
     <View style={{ flex: 1, backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.sm, gap: space.xs, alignItems: "center" }}>
-      <Text variant="caption" tone="muted">{label}</Text>
+      <Text variant="caption" tone="muted" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{label}</Text>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
         {btn(-1)}
         <TextInput
@@ -671,7 +671,8 @@ function FinishSummary({ f }: { f: Finished }) {
   };
   const share = () => router.push({ pathname: "/share/[id]", params: { id: entry.id } });
   const stat = (label: string, value: string, accent = false, spoken?: string) => (
-    <View accessible={Boolean(spoken)} accessibilityLabel={spoken} style={{ flexGrow: 1, flexBasis: "40%", backgroundColor: DARK.surface, borderRadius: radius.inner, padding: space.md, gap: 2 }}>
+    // One element each, so a stat is read as a pair and not across the row (“Duration, Sets, 3 min, 1”).
+    <View accessible accessibilityLabel={spoken ?? tx("screens:logger.index.statSpoken", { label, value })} style={{ flexGrow: 1, flexBasis: "40%", backgroundColor: DARK.surface, borderRadius: radius.inner, padding: space.md, gap: 2 }}>
       <Text variant="caption" style={{ color: DARK.muted }}>{label}</Text>
       <Text variant="title" style={{ color: accent ? DARK.accent : DARK.text }}>{value}</Text>
     </View>
@@ -681,11 +682,12 @@ function FinishSummary({ f }: { f: Finished }) {
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
         <PerformanceRing closes={credit.closes} share={credit.share} label={line.title} />
         <View style={{ flex: 1 }}>
-          <Text variant="label" style={{ color: credit.closes ? DARK.accent : DARK.text }}>{line.title}</Text>
+          {/* The ring says this already. */}
+          <Text variant="label" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ color: credit.closes ? DARK.accent : DARK.text }}>{line.title}</Text>
           <Text variant="caption" style={{ color: DARK.muted }}>{credit.closes ? (summary.autoFinished ? tx("screens:logger.index.finishedAtYourLastSet") : line.detail) : line.detail}</Text>
         </View>
       </View>
-      <Text variant="display" style={{ color: DARK.text }}>{tx("screens:logger.index.done2", { title: entry.title })}</Text>
+      <Text variant="display" accessibilityRole="header" style={{ color: DARK.text }}>{tx("screens:logger.index.done2", { title: entry.title })}</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.md }}>
         {stat(tx("screens:logger.index.duration"), tx("screens:logger.index.min", { durationMin: summary.durationMin }))}
         {stat(tx("screens:logger.index.sets"), credit.planned ? tx("screens:logger.index.of", { sets: summary.sets, planned: credit.planned }) : String(summary.sets))}

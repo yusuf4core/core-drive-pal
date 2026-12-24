@@ -21,7 +21,7 @@ describe("roles iOS can read", () => {
     expect(roles).toContain('accessibilityRole: ios ? "switch" : "checkbox", accessibilityState: { ...state, checked }');
     expect(roles).toContain('? { accessibilityRole: "button", accessibilityState: { ...state, selected } }');
     expect(roles).toContain('export const TAB_LIST_ROLE: AccessibilityRole = ios ? "tabbar" : "tablist";');
-    expect(roles).toContain('return { accessibilityRole: "tab", accessibilityState: { selected } };');
+    expect(roles).toContain('return { accessibilityRole: ios ? "button" : "tab", accessibilityState: { selected } };');
   });
 
   test("the shared segmented control gives every use its row role and each segment its state", () => {
@@ -88,5 +88,43 @@ describe("labels", () => {
 
   test("Edit daily targets opens a sheet, so it is a button", () => {
     expect(read("app/(tabs)/fuel/index.tsx")).toContain('router.push("/targets")} accessibilityRole="button"');
+  });
+
+  test("Add water is a heading on the + Log sheet", () => {
+    expect(read("app/log/index.tsx")).toContain('<Text variant="bodyStrong" accessibilityRole="header">{t("screens:log.index.addWater")}</Text>');
+  });
+});
+
+describe("said once, in order", () => {
+  const hidden = 'accessibilityElementsHidden importantForAccessibility="no-hide-descendants"';
+
+  test("a text field's visible label is not read again before the field, which says its name", () => {
+    expect(read("ui/TextField.tsx")).toContain(`<Text variant="label" ${hidden}>{label}</Text>`);
+  });
+
+  test("the logger's weight and reps labels and the food sheet's macro headings and units are in the fields' names", () => {
+    expect(read("app/logger/index.tsx")).toContain(`<Text variant="caption" tone="muted" ${hidden}>{label}</Text>`);
+    const draft = read("components/fuel/DraftEditor.tsx");
+    expect(draft).toContain(`adjustsFontSizeToFit ${hidden}>{m.label}</Text>`);
+    expect(draft).toContain(`tone="muted" ${hidden}>{suffix}</Text>`);
+  });
+
+  test("the finish screen reads each stat as a pair, the title as a heading, and the core line once", () => {
+    const logger = read("app/logger/index.tsx");
+    expect(logger).toContain('<View accessible accessibilityLabel={spoken ?? tx("screens:logger.index.statSpoken", { label, value })}');
+    expect(logger).toContain('<Text variant="display" accessibilityRole="header" style={{ color: DARK.text }}>{tx("screens:logger.index.done2"');
+    expect(logger).toContain(`<Text variant="label" ${hidden} style={{ color: credit.closes ? DARK.accent : DARK.text }}>{line.title}</Text>`);
+    expect(screens.logger.index.statSpoken).toBe("{{label}}: {{value}}");
+  });
+
+  test("the session preview reads each set with its target", () => {
+    expect(read("app/session/[dayId].tsx")).toContain('accessible accessibilityLabel={tx("screens:session.dayId.setRow", { n: n + 1, target })}');
+    expect(screens.session.dayId.setRow).toBe("Set {{n}}: {{target}}");
+  });
+
+  test("a league row that opens nothing is text, not a dimmed button", () => {
+    const league = read("components/squad/LeagueTab.tsx");
+    expect(league).toContain('accessibilityRole={open ? "button" : "text"}');
+    expect(league).not.toContain("disabled={!open}");
   });
 });

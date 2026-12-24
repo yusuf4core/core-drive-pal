@@ -61,7 +61,7 @@ export function DraftEditor({ draft, onChange }: { draft: FoodDraft; onChange: (
             <View key={row.map((m) => m.key).join("-")} style={{ flexDirection: "row", gap: space.sm }}>
               {row.map((m) => (
                 <View key={m.key} style={{ flex: 1, minWidth: 0, alignItems: "center", gap: space.xs }}>
-                  <Text variant="caption" tone="muted" numberOfLines={1} adjustsFontSizeToFit>{m.label}</Text>
+                  <Text variant="caption" tone="muted" numberOfLines={1} adjustsFontSizeToFit accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{m.label}</Text>
                   <NumberInput label={m.unit ? tx("screens:fuel.draftEditor.inGrams", { label: m.label }) : m.label} value={totals[m.key]} onCommit={(n) => onChange(setMacro(draft, m.key, n))} suffix={m.unit} />
                 </View>
               ))}
@@ -96,7 +96,7 @@ export function NumberInput({ label, value, onCommit, width, suffix, invalid = f
         onBlur={() => setText(null)}
         style={{ flex: 1, minWidth: 24, color: c.text, fontFamily: fonts.bodyBold, fontSize: 16, textAlign: "center", fontVariant: ["tabular-nums"], paddingVertical: space.sm }}
       />
-      {suffix ? <Text variant="caption" tone="muted">{suffix}</Text> : null}
+      {suffix ? <Text variant="caption" tone="muted" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{suffix}</Text> : null}
     </View>
   );
 }

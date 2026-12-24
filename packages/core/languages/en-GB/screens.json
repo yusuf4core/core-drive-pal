@@ -1832,6 +1832,7 @@
       "xpEarned": "XP earned",
       "xp": "+{{xp}} XP",
       "xpEarned2": "{{xpEarned}} XP earned",
+      "statSpoken": "{{label}}: {{value}}",
       "notCounted": "not counted.",
       "n1WarmUpSet_one": "1 warm-up set",
       "n1WarmUpSet_other": "{{count}} warm-up sets",
@@ -2100,6 +2101,7 @@
       "aboutOf1rmAbout": "About {{pct}}% of 1RM: about {{part1}}",
       "aboutOf1rmNone": "About {{pct}}% of 1RM",
       "setN": "Set {{n}}",
+      "setRow": "Set {{n}}: {{target}}",
       "opensHowToDoIt": "Opens how to do it."
     }
   },
