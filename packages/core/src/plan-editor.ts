@@ -6,7 +6,7 @@ import { isYouth } from "./body-metrics.ts";
 import { exerciseById, type Exercise, type MuscleZone } from "./exercises.ts";
 import { YOUTH_MAX_MINUTES, YOUTH_MAX_RPE, YOUTH_MIN_PLAN_REPS } from "./plan-engine.ts";
 import type { ExerciseTemplate, Programme, ProgrammeDay } from "./programmes.ts";
-import { sessionTotalMinutes, timedItemMinutes } from "./session-minutes.ts";
+import { readRound, sessionTotalMinutes } from "./session-minutes.ts";
 import { estimateSessionMinutes } from "./training-plan.ts";
 import { countsReps, repRange, rirFor, targetEffortOf, targetRirOf, targetText } from "./workout-session.ts";
 
@@ -37,17 +37,19 @@ const openedDay = (day: Pick<ProgrammeDay, "id">, opened: Programme | null): Pro
 
 /**
  * How long a session takes, for the editor’s time line, the 60-minute check and the minutes a saved plan keeps: its
- * lifting and its timed work added up (sessionTotalMinutes, as coach Apply counts it), the same at any age. So a
- * “Full body + Easy run” counts the run’s 45 minutes, not the 2 a lifting estimate gives it. `opened` is the plan as
- * the editor opened it: an unchanged session is the minutes it was saved with, which the session screen shows.
+ * lifting and its measured work (minutes, distance, calories) added up (sessionTotalMinutes, as coach Apply counts it).
+ * So a “Full body + Easy run” counts the run’s 45 minutes, and a 10,000 m run its 70, not the 2 a lifting estimate
+ * gives either. `opened` is the plan as the editor opened it: an unchanged session is the minutes it was saved with,
+ * which the session screen shows. With an under-18 `age`, a changed item whose reps cannot be read counts as over 60;
+ * otherwise the figure is the same at any age.
  */
-export function sessionMinutes(day: TimedDay, opened: Programme | null = null): number {
-  return sessionTotalMinutes(day, openedDay(day, opened));
+export function sessionMinutes(day: TimedDay, opened: Programme | null = null, age: number | null = null): number {
+  return sessionTotalMinutes(day, openedDay(day, opened), { youth: youthPlan(age) });
 }
 
 /** Whether a session is over the under-18 time limit. Always false from 18. */
 export function sessionTooLong(day: TimedDay, age: number | null = null, opened: Programme | null = null): boolean {
-  return youthPlan(age) && sessionMinutes(day, opened) > YOUTH_MAX_MINUTES;
+  return youthPlan(age) && sessionMinutes(day, opened, age) > YOUTH_MAX_MINUTES;
 }
 
 export type ExerciseLimits = { sets: readonly [number, number]; reps: readonly [number, number]; restSec: readonly [number, number]; rir: readonly [number, number] };
@@ -85,7 +87,7 @@ type SessionLine = { minutes: number; tooLong: boolean; caption: string };
 /** A session’s “N sets · about M min”, which says “over 60” in words under 18 while it is too long, not in red alone. */
 function sessionLine(day: TimedDay, age: number | null, opened: Programme | null): SessionLine {
   const count = day.exercises.reduce((n, e) => n + e.sets, 0);
-  const minutes = sessionMinutes(day, opened);
+  const minutes = sessionMinutes(day, opened, age);
   const tooLong = youthPlan(age) && minutes > YOUTH_MAX_MINUTES;
   const caption = tooLong
     ? t("plan:planEditor.setsAboutMinOver", { count, min: minutes, max: YOUTH_MAX_MINUTES })
@@ -163,7 +165,7 @@ export function youthPlanErrors(p: Programme, age: number | null = null, opened:
   const errors: string[] = [];
   for (const d of p.days) {
     const day = weekdayName(weekdayOf(d));
-    const minutes = sessionMinutes(d, opened);
+    const minutes = sessionMinutes(d, opened, age);
     if (minutes > YOUTH_MAX_MINUTES) errors.push(t("plan:planEditor.youthSessionLong", { day, min: minutes, max: YOUTH_MAX_MINUTES }));
     const lifts = d.exercises.filter((e) => countsReps(e.id, e.name));
     const fewReps = lifts.filter((e) => repRange(e.reps)[0] < YOUTH_MIN_PLAN_REPS).map((e) => e.name);
@@ -276,7 +278,7 @@ export function patchTemplate(e: ExerciseTemplate, patch: ExercisePatch): Exerci
   if (patch.repsLow !== undefined && lo > hi) hi = lo;
   if (patch.repsHigh !== undefined && hi < lo) lo = hi;
   // A change to sets, rest or effort keeps the reps as written: “1 min” stays a minute of work, not 1 rep.
-  const reps = patch.repsLow === undefined && patch.repsHigh === undefined && timedItemMinutes(e) !== null ? e.reps : lo === hi ? String(lo) : `${lo}-${hi}`;
+  const reps = patch.repsLow === undefined && patch.repsHigh === undefined && readRound(e).kind !== "lift" ? e.reps : lo === hi ? String(lo) : `${lo}-${hi}`;
   return {
     ...e,
     sets: patch.sets !== undefined ? clamp(patch.sets, LIMITS.sets) : e.sets,

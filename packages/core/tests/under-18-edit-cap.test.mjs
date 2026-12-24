@@ -8,8 +8,8 @@ import { coachContextLines } from "../src/coach-prompt.ts";
 import { exerciseById } from "../src/exercises.ts";
 import { goalPlanId, goalPlanState, KIT } from "../src/goal-plans.ts";
 import { buildEnginePlan, defaultPlanAnswers, EVENT_IDS, RUNNING_LEVELS, YOUTH_MAX_MINUTES } from "../src/plan-engine.ts";
-import { copyPlan, editorChecks, finalisePlan, planErrors, removePlanExercise, sessionMinutes, updatePlanExercise } from "../src/plan-editor.ts";
-import { itemMinutes, sessionTotalMinutes, timedItemMinutes } from "../src/session-minutes.ts";
+import { addPlanExercise, copyPlan, editorChecks, finalisePlan, planErrors, removePlanExercise, sessionMinutes, updatePlanExercise } from "../src/plan-editor.ts";
+import { itemMinutes, readRound, sessionTotalMinutes, timedItemMinutes, UNREADABLE_YOUTH_MINUTES } from "../src/session-minutes.ts";
 import { estimateSessionMinutes } from "../src/training-plan.ts";
 
 const LONG = 120_000;
@@ -19,9 +19,9 @@ const addDays = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * DAY_MS).to
 const GOALS = ["build", "perform", "maintain", "lean", "lose"];
 
 /** Every plan the engine builds for the cell: every goal and event, 2 to 6 days, every weekly distance, 30, 45 and 60. */
-function* plans(age, { weeks = [1, 8, 14, 20] } = {}) {
+function* plans(age, { weeks = [1, 8, 14, 20], goals = null } = {}) {
   const eventDate = addDays(START, 7 * 20 + 5);
-  for (const goal of [...GOALS.filter((g) => age >= 18 || g !== "lose"), ...EVENT_IDS]) for (const days of [2, 3, 4, 5, 6]) for (const running of RUNNING_LEVELS) for (const minutes of [30, 45, 60]) {
+  for (const goal of [...GOALS.filter((g) => age >= 18 || g !== "lose"), ...EVENT_IDS].filter((g) => !goals || goals.includes(g))) for (const days of [2, 3, 4, 5, 6]) for (const running of RUNNING_LEVELS) for (const minutes of [30, 45, 60]) {
     const isEvent = EVENT_IDS.includes(goal);
     for (const w of isEvent ? weeks : [1]) {
       const a = { ...defaultPlanAnswers(), age, goal: isEvent ? "event" : goal, event: isEvent ? { id: goal, date: eventDate, level: {} } : null, days, runningLevel: running, sessionMinutes: minutes };
@@ -89,12 +89,19 @@ describe("one sum, the same as the session screen shows", () => {
   it("an unchanged plan-engine session is exactly the minutes it was saved with, at every age (session screen, Train, timer)", () => {
     let n = 0;
     const off = [];
+    const known = new Set();
     for (const age of [16, 30]) for (const { cell, plan } of plans(age, { weeks: [1, 14] })) for (const d of plan.programme.days) {
       n++;
-      if (sessionTotalMinutes(d) !== d.estMinutes) off.push(`${JSON.stringify(cell)} ${d.title}: ${sessionTotalMinutes(d)} not ${d.estMinutes}`);
+      const counted = sessionTotalMinutes(d);
+      if (counted === d.estMinutes) continue;
+      // The one engine session saved at its own lifting estimate with work the estimate reads as lifting: its row
+      // calories count, so it reads 2 minutes longer, never shorter.
+      if (d.estMinutes === estimateSessionMinutes(d.exercises) && counted > d.estMinutes) known.add(`${cell.goal} ${d.title}: ${counted} not ${d.estMinutes}`);
+      else off.push(`${JSON.stringify(cell)} ${d.title}: ${counted} not ${d.estMinutes}`);
     }
     expect(n).toBeGreaterThan(20_000);
     expect(off).toEqual([]);
+    expect([...known]).toEqual(["functional-fitness Mixed conditioning: 36 not 34"]);
   }, LONG);
 
   it("and so is an event plan’s session (hybrid race, functional fitness, fight camp), its own estimate kept", () => {
@@ -330,4 +337,263 @@ describe("adults", () => {
     const lines = coachContextLines({ age: 30, goal: "perform", experience: null, equipment: null, trainingDays: 3, targets: null, body: null, hideNumbers: false, plan: plan.programme, days: [] }, { training: true, nutrition: false });
     for (const d of plan.programme.days) expect(lines.some((l) => l.text.startsWith(`Day id ${d.id} (${d.dayLabel}) ${d.title}, about ${d.estMinutes} min:`))).toBe(true);
   });
+});
+
+// ---------------------------------------------------------------- Distance, calories and the forms plans hold
+
+const tpl = (id, sets, reps, restSec = 0) => ({ id, name: id, sets, reps, targetRpe: 7, restSec, isLower: true, alternatives: [] });
+const prog1 = (exercises, estMinutes) => ({ id: "p", goal: "perform", name: "P", daysPerWeek: 1, deloadEvery: 6, summary: "", days: [{ id: "d", dayLabel: "Mon", title: "Day", estMinutes, load: "high", exercises }] });
+
+/**
+ * Minutes one round of measured work takes, worked out apart from session-minutes.ts, at the event plans’ own faster
+ * paces (5:48 a km running, 2:18 a 500 m rowing, 12 calories a minute): a lower bound on the count. Null for lifting.
+ */
+const fastRound = (e) => {
+  const ex = exerciseById(e.id);
+  const n = Number(/(\d+)\D*$/.exec(e.reps)?.[1]);
+  if (/min/.test(e.reps) || ex?.unit === "minutes") return n;
+  if (ex?.unit === "metres") return e.id === "bench-row-10" ? 10 : n * (/run|shuttle/.test(e.id) ? 0.0058 : /row|ski/.test(e.id) ? 0.0046 : 0.025);
+  if (ex?.unit === "calories") return n / 12;
+  if (ex?.unit === "rounds") return e.id === "bench-thruster-8" ? 8 : 12;
+  return null;
+};
+const fastWork = (list) => list.reduce((n, e) => { const m = fastRound(e); return m === null ? n : n + e.sets * m + (e.sets - 1) * (e.restSec / 60); }, 0);
+const liftsOf = (list) => list.filter((e) => fastRound(e) === null);
+const liftEstimate = (list) => (liftsOf(list).length ? estimateSessionMinutes(liftsOf(list)) : 0);
+/** A changed engine day’s length, at least: its saved minutes, moved by the work and lifting the change adds. */
+const atLeast = (saved, before, after) => saved + fastWork(after) - fastWork(before) + liftEstimate(after) - liftEstimate(before);
+
+describe("distance and calorie work counts its minutes, never as a lifting set", () => {
+  it("reads every form the engine, the event plans, the editor and the library write", () => {
+    const at = (id, reps, sets = 1, rest = 0) => itemMinutes([tpl(id, sets, reps, rest)]);
+    // Distances, at 7:00 a km running and 2:45 a 500 m on a rower or SkiErg, so the count errs long.
+    expect(at("run-distance", "10000")).toBe(70);
+    expect(at("row-distance", "2000")).toBe(11);
+    expect(at("ski-distance", "1000")).toBe(6);
+    expect(at("shuttle-run", "600")).toBe(5);
+    expect(at("sled-push-distance", "40")).toBe(1);
+    expect(at("run-distance", "400", 8, 90)).toBe(Math.ceil(8 * 2.8 + 7 * 1.5));
+    // Calories at 10 a minute.
+    expect(at("row-calories", "20")).toBe(2);
+    expect(at("bike-calories", "50")).toBe(5);
+    // Rounds, as the event plans count them.
+    expect(at("bench-thruster-8", "1")).toBe(8);
+    // The library’s forms, and the ones people write.
+    expect(at("run-z2", "12km")).toBe(84);
+    expect(at("run-thresh", "1000m")).toBe(7);
+    expect(at("ride-minutes", "1 h")).toBe(60);
+    expect(at("ride-minutes", "1.5 hours")).toBe(90);
+    expect(at("run-minutes", "1:30")).toBe(2);
+    expect(at("run-minutes", "45 Minutes")).toBe(45);
+    expect(at("run-minutes", "about 45 mins")).toBe(45);
+    // A range counts its top, with a hyphen, an en dash or spaces.
+    expect(at("run-minutes", "30-40 min")).toBe(40);
+    expect(at("run-minutes", "30–40 min")).toBe(40);
+    expect(at("run-minutes", "30 - 40 mins")).toBe(40);
+    // A minutes exercise takes a bare number as minutes, as the stepper writes it.
+    expect(at("run-minutes", "45")).toBe(45);
+    // Read by the word, as nothing else says it: a shuttle run in minutes, a conditioning round.
+    expect(at("shuttle-run", "2 min")).toBe(2);
+    expect(at("conditioning-round", "1 min")).toBe(1);
+    // Holds and lifts stay lifting sets.
+    for (const [id, reps] of [["back-squat", "8-10"], ["back-squat", "5/side"], ["front-plank", "45"], ["front-plank", "45 s"], ["conditioning-round", "40"]]) expect({ id, reps, kind: readRound(tpl(id, 3, reps)).kind }).toEqual({ id, reps, kind: "lift" });
+  });
+
+  it("a form it cannot read is over 60 for an under 18 once changed, never a two-minute set", () => {
+    for (const [id, reps] of [["run-minutes", "20 min x 3"], ["run-minutes", "1,5 min"], ["run-minutes", "60+ min"], ["run-minutes", "-5 min"], ["run-distance", "5 laps"], ["back-squat", "AMRAP 12"], ["back-squat", "EMOM 10"], ["run-minutes", "45 Minuten"]]) {
+      expect({ id, reps, kind: readRound(tpl(id, 1, reps)).kind }).toEqual({ id, reps, kind: "unreadable" });
+    }
+    const opened = prog1([tpl("back-squat", 3, "8-10", 90)], 20);
+    const p = addPlanExercise(opened, "d", exerciseById("run-minutes"));
+    const odd = { ...p, days: [{ ...p.days[0], exercises: [p.days[0].exercises[0], { ...p.days[0].exercises[1], reps: "20 min x 3" }] }] };
+    expect(sessionMinutes(odd.days[0], opened, 16)).toBeGreaterThanOrEqual(UNREADABLE_YOUTH_MINUTES);
+    expect(planErrors(odd, 16, opened).length).toBe(1);
+    // Adults: counted as before, as a lifting set, and nothing stops.
+    expect(sessionMinutes(odd.days[0], opened, 30)).toBeLessThan(30);
+    expect(planErrors(odd, 30, opened)).toEqual([]);
+    // Coach Apply counts it the same way: a change to an item it cannot read is refused under 18, and offered to adults.
+    const odd40 = { ...odd, days: [{ ...odd.days[0], estMinutes: 40 }] };
+    const more = { kind: "sets", dayId: "d", index: 1, from: "run-minutes", sets: 2, why: "x" };
+    expect(applyPlanChange(odd40, more, 16)).toEqual({ ok: false, reason: "Under 18s keep sessions within 60 minutes." });
+    expect(usablePlanChanges(odd40, [more], 16)).toEqual([]);
+    expect(applyPlanChange(odd40, more, 30).ok).toBe(true);
+    // Unchanged, it is the minutes the session was saved with (37, not the lifting estimate an old save would hold).
+    const saved = { ...odd, days: [{ ...odd.days[0], estMinutes: 37 }] };
+    expect(sessionMinutes(saved.days[0], saved, 16)).toBe(37);
+  });
+
+  // 16, Build, 3 days: the first session is “Full body”.
+  const build = buildEnginePlan({ ...defaultPlanAnswers(), age: 16, goal: "build", days: 3 }, { today: START, startDate: START });
+  const full = build.programme.days[0];
+
+  it("the editor: a 10,000 m run added to “Full body” is 30 km, not 45 minutes, and Save stops", () => {
+    expect(full.title).toBe("Full body");
+    const opened = copyPlan(build.programme, "edit");
+    const d = opened.days[0];
+    let p = addPlanExercise(opened, d.id, exerciseById("run-distance"));
+    const at = p.days[0].exercises.length - 1;
+    p = updatePlanExercise(p, d.id, at, { repsLow: 10000, repsHigh: 10000 });
+    const run = p.days[0].exercises[at];
+    expect(run.reps).toBe("10000");
+    const minutes = sessionMinutes(p.days[0], opened, 16);
+    expect(minutes).toBeGreaterThanOrEqual(atLeast(d.estMinutes, d.exercises, p.days[0].exercises));
+    expect(minutes).toBeGreaterThan(run.sets * 58);
+    expect(editorChecks(p, 16, opened).session(p.days[0]).tooLong).toBe(true);
+    expect(planErrors(p, 16, opened)).toEqual([expect.stringContaining(`runs about ${minutes} min`)]);
+    // An adult may save it, and the session screen then shows those minutes.
+    expect(planErrors(p, 30, opened)).toEqual([]);
+    expect(finalisePlan(p, opened).days.find((x) => x.id === d.id).estMinutes).toBe(sessionMinutes(p.days[0], opened));
+  });
+
+  it("coach Apply: a swap to a distance run, then 10,000 m, is refused, and the server offers neither past 60", () => {
+    const index = full.exercises.length - 1;
+    const swap = { kind: "swap", dayId: full.id, index, from: full.exercises[index].id, to: "run-distance", why: "x" };
+    const swapped = applyPlanChange(build.programme, swap, 16);
+    expect(swapped.ok).toBe(true);
+    const far = { kind: "reps", dayId: full.id, index, from: "run-distance", low: 10000, high: 10000, why: "x" };
+    expect(applyPlanChange(swapped.programme, far, 16)).toEqual({ ok: false, reason: "Under 18s keep sessions within 60 minutes." });
+    expect(usablePlanChanges(swapped.programme, [far], 16)).toEqual([]);
+    // The review’s walk to 100 km, step by step: never past 60.
+    let prog = swapped.programme;
+    for (const change of [{ ...far, low: 1000, high: 1000 }, { kind: "sets", dayId: full.id, index, from: "run-distance", sets: 10, why: "x" }, far]) {
+      const r = applyPlanChange(prog, change, 16);
+      if (r.ok) prog = r.programme;
+      const d = prog.days.find((x) => x.id === full.id);
+      expect(atLeast(full.estMinutes, full.exercises, d.exercises)).toBeLessThanOrEqual(YOUTH_MAX_MINUTES);
+    }
+    // An adult’s goes through, with its real minutes kept.
+    const adult = applyPlanChange(swapped.programme, far, 30);
+    expect(adult.ok).toBe(true);
+    expect(adult.programme.days.find((x) => x.id === full.id).estMinutes).toBeGreaterThanOrEqual(70);
+  });
+
+  it("under 18: no accepted swap to distance or calorie work, or change to it, takes a session over 60", () => {
+    const TO = ["run-distance", "row-distance", "ski-distance", "sled-push-distance", "farmers-carry-distance", "row-calories", "bike-calories"];
+    const tally = { days: 0, changes: 0, accepted: 0, refused: 0, editorSaves: 0, editorStopped: 0 };
+    const bad = [];
+    for (const age of [16, 17]) for (const { cell, plan } of plans(age, { weeks: [14] })) for (const day of plan.programme.days) {
+      if (day.estMinutes > YOUTH_MAX_MINUTES) continue;
+      tally.days++;
+      const index = day.exercises.length - 1;
+      const from = day.exercises[index];
+      for (const to of TO) {
+        if (to === from.id) continue;
+        const swap = applyPlanChange(plan.programme, { kind: "swap", dayId: day.id, index, from: from.id, to, why: "x" }, age);
+        tally.changes++;
+        if (!swap.ok) { tally.refused++; continue; }
+        tally.accepted++;
+        for (const change of [{ kind: "reps", low: 2000, high: 2000 }, { kind: "reps", low: 10000, high: 10000 }, { kind: "reps", low: 100, high: 100 }, { kind: "sets", sets: 10 }]) {
+          const r = applyPlanChange(swap.programme, { ...change, dayId: day.id, index, from: to, why: "x" }, age);
+          tally.changes++;
+          if (!r.ok) { tally.refused++; continue; }
+          tally.accepted++;
+          const d = r.programme.days.find((x) => x.id === day.id);
+          const least = atLeast(day.estMinutes, day.exercises, d.exercises);
+          if (least > YOUTH_MAX_MINUTES) bad.push(`coach ${JSON.stringify(cell)} ${day.title} ${to} ${JSON.stringify(change)}: at least ${Math.ceil(least)}`);
+        }
+        // The same by hand in the editor: the swap, then 10,000 m (or calories).
+        const byHand = updatePlanExercise(swap.programme, day.id, index, { repsLow: 10000, repsHigh: 10000 });
+        if (planErrors(byHand, age, plan.programme).length) tally.editorStopped++;
+        else {
+          tally.editorSaves++;
+          const d = byHand.days.find((x) => x.id === day.id);
+          if (atLeast(day.estMinutes, day.exercises, d.exercises) > YOUTH_MAX_MINUTES) bad.push(`editor ${JSON.stringify(cell)} ${day.title} ${to}`);
+        }
+      }
+    }
+    console.log(`under-18 distance and calories: ${JSON.stringify(tally)}`);
+    expect(tally.days).toBeGreaterThan(4000);
+    expect(tally.refused).toBeGreaterThan(0);
+    expect(tally.editorStopped).toBeGreaterThan(0);
+    expect(bad).toEqual([]);
+  }, LONG);
+});
+
+describe("a plan saved by the old editor keeps the warm-up around its rounds", () => {
+  // Main’s editor saved every session as estimateSessionMinutes of its items, which drops the 10 to 23 minutes the
+  // engine counts around rounds of hard work.
+  const oldSave = (d) => ({ ...d, estMinutes: estimateSessionMinutes(d.exercises) });
+
+  it("counts every engine session of rounds at least as long as the engine planned it", () => {
+    const short = [];
+    let n = 0;
+    for (const age of [16, 30]) for (const { cell, plan } of plans(age, { weeks: [1, 14] })) for (const d of plan.programme.days) {
+      if (!d.exercises.some((e) => e.sets > 1 && timedItemMinutes(e) !== null)) continue;
+      n++;
+      const old = oldSave(d);
+      if (sessionTotalMinutes(old) < d.estMinutes) short.push(`${cell.goal} ${d.title}: ${sessionTotalMinutes(old)} for ${d.estMinutes}`);
+    }
+    expect(n).toBeGreaterThan(1000);
+    expect([...new Set(short)]).toEqual([]);
+  }, LONG);
+
+  it("so a 5K “Intervals” day saved by the old editor cannot take rounds past 60 (it read 44 for 61)", () => {
+    const wrong = [];
+    let found = 0;
+    for (const age of [16, 17]) for (const { cell, plan } of plans(age, { weeks: [1, 8, 14, 20], goals: ["5k"] })) {
+      for (const d of plan.programme.days) {
+        if (d.title !== "Intervals") continue;
+        found++;
+        const index = d.exercises.findIndex((e) => e.sets > 1);
+        const e = d.exercises[index];
+        const old = { ...plan.programme, days: plan.programme.days.map((x) => (x.id === d.id ? oldSave(x) : x)) };
+        for (let sets = e.sets + 1; sets <= 10; sets++) {
+          const truth = d.estMinutes + (sets - e.sets) * (timedItemMinutes(e) + e.restSec / 60);
+          if (truth <= YOUTH_MAX_MINUTES) continue;
+          if (applyPlanChange(old, { kind: "sets", dayId: d.id, index, from: e.id, sets, why: "x" }, age).ok) wrong.push(`coach accepted ${Math.ceil(truth)}: ${JSON.stringify(cell)} ${sets}`);
+          // The editor’s Save check, from the plan as it opened.
+          if (!planErrors(updatePlanExercise(old, d.id, index, { sets }), age, old).length) wrong.push(`editor saved ${Math.ceil(truth)}: ${JSON.stringify(cell)} ${sets}`);
+        }
+      }
+    }
+    expect(found).toBeGreaterThan(50);
+    expect(wrong).toEqual([]);
+  }, LONG);
+});
+
+describe("the editor’s Save check counts from the plan as it opened", () => {
+  it("an intervals day: rounds that fit in 60 by their items alone, but not with the warm-up it was saved with, stop Save", () => {
+    let caught = 0;
+    for (const { plan } of plans(16, { weeks: [1, 8, 14], goals: ["5k", "10k"] })) {
+      for (const d of plan.programme.days) {
+        const index = d.exercises.findIndex((e) => e.sets > 1 && timedItemMinutes(e) !== null);
+        if (index < 0) continue;
+        for (let sets = 1; sets <= 10; sets++) {
+          const p = updatePlanExercise(plan.programme, d.id, index, { sets });
+          const now = p.days.find((x) => x.id === d.id);
+          const minutes = sessionMinutes(now, plan.programme, 16);
+          if (itemMinutes(now.exercises) > YOUTH_MAX_MINUTES || minutes <= YOUTH_MAX_MINUTES) continue;
+          caught++;
+          // (Another day the engine made over 60 before PR 193 may be listed too.)
+          expect(planErrors(p, 16, plan.programme)).toContainEqual(expect.stringContaining(`runs about ${minutes} min`));
+          expect(editorChecks(p, 16, plan.programme).errors).toContainEqual(expect.stringContaining(`runs about ${minutes} min`));
+        }
+      }
+    }
+    expect(caught).toBeGreaterThan(0);
+  }, LONG);
+});
+
+describe("a change to an event plan’s session is never counted below its items", () => {
+  it("a saved figure below the items does not pull a change down; unchanged, it is the saved figure", () => {
+    let below = 0;
+    const off = [];
+    for (const age of [16, 30]) for (const goal of ["hybrid-race", "functional-fitness", "boxing-camp"]) for (const days of [2, 3, 4]) for (const w of [0, 6, 12]) {
+      const config = { goal, eventDate: addDays(START, 7 * 16 + 5), startDate: START, days, kit: [...KIT], ownDays: goal === "boxing-camp" ? [2] : [], preferences: { experience: "intermediate", equipment: "gym", minutes: 60, injuries: [] }, age };
+      goalPlanId(config);
+      const prog = goalPlanState(config, [], addDays(START, w * 7)).programme;
+      for (const d of prog.days) {
+        if (d.estMinutes >= itemMinutes(d.exercises)) continue;
+        below++;
+        expect(sessionTotalMinutes(d, d)).toBe(d.estMinutes);
+        const index = d.exercises.findIndex((e) => readRound(e).kind === "lift");
+        if (index < 0) continue;
+        const p = updatePlanExercise(prog, d.id, index, { sets: d.exercises[index].sets + 1 });
+        const now = p.days.find((x) => x.id === d.id);
+        if (sessionTotalMinutes(now, d) < itemMinutes(now.exercises)) off.push(`${goal} ${d.title}`);
+      }
+    }
+    expect(below).toBeGreaterThan(0);
+    expect(off).toEqual([]);
+  }, LONG);
 });
