@@ -1,121 +1,107 @@
 // Plan editor extras are a big design change waiting for the owner: the flag stays off until approved, and with it
-// off the editor is main's for every way in. The four pieces the editor draws are called for real (their app parts
-// stood in for), with the flag off and on, so a piece that draws whatever the flag says fails here.
-import { describe, expect, mock, test } from "bun:test";
+// off the editor is main's for every way in. Stand-ins for modules live only in tests/setup/native.tsx
+// (tests/setup-guard.test.ts), and the pieces the editor draws load the back end and the router, which do not run
+// under bun test. So each piece's flag gate is pinned to its exact lines (the flag first, before any read, and every
+// read in an inner component), the copy is pinned the same way with its rules run for real from core, and the hint
+// store is run for real with the phone's storage watched (spyOn, put back after each test).
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { blankPlan } from "@4core/core/plan-editor";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { addPlanExercise, blankPlan } from "@4core/core/plan-editor";
+import { copyDay } from "@4core/core/plan-editor-extras";
+import { exerciseById } from "@4core/core/exercises";
 
 const SRC = join(import.meta.dir, "..", "src");
 const src = (p: string) => readFileSync(join(SRC, p), "utf8");
-const flags = { planEditorExtras: false };
-const reads: string[] = [];
-const read = (name: string) => () => {
-  reads.push(name);
-  return { data: undefined, isPending: true };
+const EXTRAS = "components/train/PlanEditorExtras.tsx";
+/** The body of a function, from the brace that ends its signature to the closing brace at the start of a line. */
+const body = (file: string, signature: string) => {
+  const text = src(file);
+  const at = text.indexOf(signature);
+  expect(at).toBeGreaterThan(-1);
+  const open = at + signature.length;
+  return text.slice(open, text.indexOf("\n}\n", open)).trim();
 };
-const nothing = () => null;
 
-// The real hint store, imported before anything stands in for it, with the phone's storage watched: importing it
-// (which the editor does, with the flag off) must not read the phone.
+// The phone's storage, watched: every read and write the hint store makes, by key.
 const storage: string[] = [];
-mock.module("@react-native-async-storage/async-storage", () => ({
-  default: { getItem: async (k: string) => (storage.push(`getItem ${k}`), null), setItem: async (k: string) => (storage.push(`setItem ${k}`), undefined) },
-}));
-// Taken out now: mock.module below swaps the module's exports in place for the rest of the file.
-const realHint = { ...(await import("../src/lib/plan-extras-hint")) };
-
-mock.module("@/lib/features", () => ({ FEATURES: flags }));
-mock.module("@/lib/auth", () => ({ useAuth: () => (reads.push("auth"), { session: null }) }));
-mock.module("@/data/queries", () => ({ useProfile: read("profile"), useActivePlan: read("plan") }));
-mock.module("@/lib/prefs", () => ({ useWeekSetting: () => (reads.push("week"), { weekStart: "monday", weekStartSince: null }) }));
-mock.module("@/lib/plan-extras-hint", () => ({ usePlanExtrasHint: () => (reads.push("hint"), true), dismissPlanExtrasHint: nothing }));
-const draftNow: { current: { kind: "plan"; programme: ReturnType<typeof blankPlan>; dirty: boolean } | null } = { current: null };
-const updates: string[] = [];
-mock.module("@/lib/plan-draft", () => ({
-  getDraft: () => draftNow.current,
-  updateDraft: (change: (p: ReturnType<typeof blankPlan>) => ReturnType<typeof blankPlan>) => {
-    reads.push("draft");
-    updates.push("update");
-    if (draftNow.current) draftNow.current = { ...draftNow.current, programme: change(draftNow.current.programme), dirty: true };
-  },
-}));
-mock.module("@/lib/motion", () => ({ useReduceMotion: () => (reads.push("motion"), false) }));
-mock.module("react-native", () => ({ View: "View", useWindowDimensions: () => (reads.push("window"), { height: 800, width: 400, fontScale: 1 }) }));
-mock.module("@/lib/haptics", () => ({ haptic: { success: nothing, warning: nothing } }));
-mock.module("@/ui", () => ({ useToast: () => nothing }));
-mock.module("./PlanEditorExtrasViews", () => ({ CopyDayButtonView: nothing, CopyDaySheetView: nothing, ExtrasHintView: nothing, SetsAWeekView: nothing }));
-mock.module("@/components/train/PlanEditorExtrasViews", () => ({ CopyDayButtonView: nothing, CopyDaySheetView: nothing, ExtrasHintView: nothing, SetsAWeekView: nothing }));
-
-const { CopiedHere, CopyDay, PlanExtrasHint, PlanSetsBars, placeCopy } = await import("../src/components/train/PlanEditorExtras");
-const plan = blankPlan("p");
-const day = plan.days[0]!;
-const editor = { programme: plan, age: null, scroll: { current: null } };
+const watch = () => {
+  storage.length = 0;
+  return [
+    spyOn(AsyncStorage, "getItem").mockImplementation(async (k: string) => (storage.push(`getItem ${k}`), null)),
+    spyOn(AsyncStorage, "setItem").mockImplementation(async (k: string) => (storage.push(`setItem ${k}`), undefined)),
+  ];
+};
+let spies: Array<{ mockRestore: () => void }> = [];
+afterEach(() => {
+  for (const s of spies) s.mockRestore();
+  spies = [];
+});
 
 describe("with the flag off, the plan editor is main's", () => {
   test("FEATURES.planEditorExtras is off in the app", () => {
     expect(src("lib/features.ts")).toMatch(/\bplanEditorExtras: false,/);
   });
 
-  test("the hint, the bars and Copy to another day draw nothing and read nothing", () => {
-    flags.planEditorExtras = false;
-    reads.length = 0;
-    expect(PlanExtrasHint()).toBe(null);
-    expect(PlanSetsBars({ programme: plan, age: null })).toBe(null);
-    expect(CopyDay({ editor, day })).toBe(null);
-    expect(CopiedHere({ editor, day })).toBe(null);
-    expect(reads).toEqual([]);
+  test("the hint, the bars and Copy to another day draw nothing and read nothing: the flag comes before any read", () => {
+    const gates: Array<[signature: string, inner: string]> = [
+      ["export function PlanExtrasHint() {", "<Hint />"],
+      ["export function PlanSetsBars({ programme, age }: { programme: Programme; age: number | null }) {", "<Bars programme={programme} age={age} />"],
+      ["export function CopyDay({ editor, day }: { editor: PlanExtrasEditor; day: ProgrammeDay }) {", "<Copy editor={editor} day={day} />"],
+      ["export function CopiedHere({ editor, day }: { editor: PlanExtrasEditor; day: ProgrammeDay }) {", "<Landing editor={editor} dayId={day.id} />"],
+    ];
+    const text = src(EXTRAS);
+    for (const [signature, inner] of gates) {
+      expect(body(EXTRAS, signature)).toBe(`if (!FEATURES.planEditorExtras) return null;\n  return ${inner};`);
+      // The inner component, where every read is, is drawn from that one line only.
+      expect(text.match(new RegExp(`${inner.split(" ")[0]}[\\s/>]`, "g"))?.length).toBe(1);
+    }
+    // The reads are in the inner components (so the gate above is what keeps them from running).
+    expect(body(EXTRAS, "function Hint() {")).toContain("usePlanExtrasHint(uid)");
+    expect(body(EXTRAS, "function Bars({ programme, age }: { programme: Programme; age: number | null }) {")).toContain("useActivePlan()");
+    expect(body(EXTRAS, "function Copy({ editor, day }: { editor: PlanExtrasEditor; day: ProgrammeDay }) {")).toContain("useWeekSetting()");
+    expect(body(EXTRAS, "function Landing({ editor, dayId }: { editor: PlanExtrasEditor; dayId: string }) {")).toContain("useWindowDimensions()");
   });
 
-  test("the hint store does not read the phone when it is imported, only when the hint is used", () => {
-    expect(typeof realHint.usePlanExtrasHint).toBe("function");
+  test("the hint store does not read the phone when it is imported, only when the hint is used", async () => {
+    spies = watch();
+    const hint = await import("../src/lib/plan-extras-hint");
+    expect(typeof hint.usePlanExtrasHint).toBe("function");
     expect(storage).toEqual([]);
+    // No read at module load, whichever file imported it first.
+    expect(src("lib/plan-extras-hint.ts").split("\n").filter((l) => /^(void )?AsyncStorage/.test(l))).toEqual([]);
   });
 
-  test("the hint is remembered per member, keyed by their account id, so a second member on the phone sees it once", () => {
+  test("the hint is remembered per member, keyed by their account id, so a second member on the phone sees it once", async () => {
+    spies = watch();
+    const hint = await import("../src/lib/plan-extras-hint");
+    hint.dismissPlanExtrasHint(null);
     expect(storage).toEqual([]);
-    realHint.dismissPlanExtrasHint(null);
-    expect(storage).toEqual([]);
-    realHint.dismissPlanExtrasHint("member-a");
+    hint.dismissPlanExtrasHint("member-a");
     expect(storage).toEqual(["setItem fourcore-plan-extras-hint:member-a"]);
-    expect(realHint.planExtrasHintKey("member-b")).not.toBe(realHint.planExtrasHintKey("member-a"));
-    storage.length = 0;
-  });
-
-  test("with the flag on, each draws (so the test above tests something)", () => {
-    flags.planEditorExtras = true;
-    expect(PlanExtrasHint()).not.toBe(null);
-    expect(PlanSetsBars({ programme: plan, age: null })).not.toBe(null);
-    expect(CopyDay({ editor, day })).not.toBe(null);
-    expect(CopiedHere({ editor, day })).not.toBe(null);
-    flags.planEditorExtras = false;
+    expect(hint.planExtrasHintKey("member-b")).not.toBe(hint.planExtrasHintKey("member-a"));
   });
 });
 
 describe("a copy changes the draft only when it is made", () => {
-  test("a refused copy leaves the draft as it was, not marked as changed", () => {
-    const p = blankPlan("d");
-    draftNow.current = { kind: "plan", programme: p, dirty: false };
-    updates.length = 0;
-    // Monday onto Monday, and an empty session: both refused.
-    expect(placeCopy(p.days[0]!.id, 1, 30)?.ok).toBe(false);
-    expect(updates).toEqual([]);
-    expect(draftNow.current.dirty).toBe(false);
-    expect(draftNow.current.programme).toBe(p);
+  test("placeCopy reads the draft as it is now, and writes it only for a copy that is made", () => {
+    expect(body(EXTRAS, "export function placeCopy(dayId: string, weekday: number, age: number | null): CopyResult | null {")).toBe(
+      "const draft = getDraft();\n  if (!draft) return null;\n  const r = copyDay(draft.programme, dayId, weekday, age);\n  if (r.ok) updateDraft(() => r.programme);\n  return r;",
+    );
   });
 
-  test("a copy that is made goes on the draft once", async () => {
-    const { addPlanExercise } = await import("@4core/core/plan-editor");
-    const { exerciseById } = await import("@4core/core/exercises");
+  test("a refused copy is refused by core (Monday onto Monday, and an empty session)", () => {
+    const p = blankPlan("d");
+    expect(copyDay(p, p.days[0]!.id, 1, 30).ok).toBe(false);
+    expect(copyDay(p, p.days[0]!.id, 2, 30).ok).toBe(false);
+  });
+
+  test("a copy that is made adds the session", () => {
     const p = addPlanExercise(blankPlan("d"), "d-d1", exerciseById("bench-press")!);
-    draftNow.current = { kind: "plan", programme: p, dirty: false };
-    updates.length = 0;
-    const r = placeCopy("d-d1", 2, 30);
-    expect(r?.ok).toBe(true);
-    expect(updates).toEqual(["update"]);
-    expect(draftNow.current.programme.days.length).toBe(4);
-    draftNow.current = null;
-    expect(placeCopy("d-d1", 2, 30)).toBe(null);
+    const r = copyDay(p, "d-d1", 2, 30);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.programme.days.length).toBe(4);
   });
 });
 
