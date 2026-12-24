@@ -270,7 +270,7 @@ describe("phone layout", () => {
     const alone = mkdtempSync(join(tmpdir(), "4core-site-alone-"));
     const copy = join(alone, "site");
     try {
-      for (const part of ["build.mjs", "package.json", "site.config.json", "pages", "public"]) cpSync(join(site, part), join(copy, part), { recursive: true });
+      for (const part of ["build.mjs", "layout.mjs", "package.json", "site.config.json", "pages", "public"]) cpSync(join(site, part), join(copy, part), { recursive: true });
       const run = Bun.spawnSync(["node", "build.mjs"], { cwd: copy, env: { PATH: process.env.PATH ?? "" } });
       expect(run.exitCode, run.stderr.toString()).toBe(0);
       for (const page of pages) expect(readFileSync(join(copy, "dist", page), "utf8")).toBe(read(page));
