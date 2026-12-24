@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 02:57 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 03:18 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,23 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 03:18 UTC: #163 merged (main `1463c36`, 03:17 UTC). #140 seen on screen after its join: back to waiting for the owner.**
+  - **#163:** “UX review: PASS at f1aa54d” (8018663602): nothing moves for a sighted member (Fuel, Squad > Groups,
+    Profile, the session preview at the largest text and onboarding's Privacy and terms sheet pixel-identical to
+    main); a read-only row is plain text, not a dimmed button; the Fuel ring and macro bars carry the progress
+    trait and, with Hide numbers on, only percentages (adult and 16 year old); each session preview heading names
+    the move; “Rest” once; the logger did not freeze in 3 relaunches on main or 3 on the branch. One finding, not
+    blocking: “Start one” catches taps 11 pt above the text but only 7 to 8 pt below (the card under it takes
+    those), so about 37 to 40 pt, not the 44 the PR says: passed to the Follow-ups 12 builder. Not seen: VoiceOver
+    speech and the escape gesture (not possible on the simulator), Android, the comment count, a move with no page,
+    the personal best heading, water and food saves. Merge checks: OPEN, base main, CI SUCCESS, CLEAN, both
+    verdicts at the head, 21 files, none restricted, none in onboarding, scoring or under-18 rules. Merged by the lead.
+  - **#140:** “UX confirmation: PASS at 8754edf” (8018800379): flag off, the exercise page from the library and the
+    session preview is pixel-identical to main, and from a live workout main's Close X returns to the same set;
+    flag on (a local edit, put back), from a collection the back arrow returns to the collection. Not opened from
+    the strip itself. With “Code confirmation: PASS at 8754edf” (8017992397), #140 waits for the owner again.
+  - Trial merges with main `1463c36`: #161, #158, #146, #142 and #140 clean. The reviewer put everything back
+    (members deleted, Metro and the stack stopped, simulator shut down, both locks released).
 - **24 Dec 02:57 UTC: Follow-ups 12 started (branch `claude/follow-ups-12`, the builder of #156).** Small, on main, no
   onboarding file: set words left on a minutes block; the finish screen's “Sets 2 of 23” against 1 set everywhere
   else (wording only, no score may change); “Time” and “Set 1” breaking mid-word at the largest text; a walk-only
@@ -3538,7 +3555,7 @@ they stood are in this branch’s history at commit `25eb23f`.
 | M3a What free members see in history views (proposal) | read-only agent, done 22 Dec 13:08 UTC | no PR; `docs/history-views-proposal.md` | **Done: Ready for Yusuf, item 8.** 27 views listed. Only the body metrics chart shows more than 30 days today (up to a year). Three findings beyond the tier question are in item 8. |
 | M0 RevenueCat set-up | the lead, in Chrome; done 22 Dec 13:10 UTC | RevenueCat | **Done as far as it goes without Yusuf.** In the existing project “4Core Nutrition Ltd” (made by Yusuf today, with entitlement `4core_plus`, offering `default`, packages `$rc_monthly` and `$rc_annual`, Test Store products `monthly` and `yearly`). **Made by the lead:** the Play Store app (`com.fourcorenutrition.app`); products `plus:monthly` (“4Core Plus monthly”) and `plus:annual` (“4Core Plus annual”); both attached to `4core_plus`; both set as the Play product of their package in `default`. **Tried and not made:** an App Store app (refused without the in-app purchase key) and a `plus` entitlement (refused: the display name “4Core Plus” exists, so the existing `4core_plus` is used). **Read:** the Android public SDK key only (sent to the Plus builder for app config). **Not opened:** the API keys page, Project settings, billing. **Not made:** a RevenueCat paywall (the app draws its own, your call), a webhook, anything in Play Console or App Store Connect. Store status of the two products shows “Could not check” until the Play products and the service account file exist. |
 | A1 Exercise images | animation-lead held; UX review of the stills done | #65, #74 | **UX review of the stills on the exercise screen: changes needed** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/74#issuecomment-7929148405)). Of 62 bundled exercises: 29 good, 23 acceptable for launch, 10 not good enough. Redraw priority list below. The Meshy session is still waiting on Yusuf (Waiting for Yusuf, 1a), so nothing has been redrawn. |
-| X11a Collections in Fuel and Train (proposal, BIG, flag off) | builder | [#140](https://github.com/yusuf4core/core-drive-pal/pull/140) `claude/collections` | Joined with main at `8754edf` (24 Dec 02:28 UTC) after #156 changed the exercise page. Code confirmation asked for; on-screen look queued with the #158 UX reviewer. Then back to waiting for the owner. |
+| X11a Collections in Fuel and Train (proposal, BIG, flag off) | builder | [#140](https://github.com/yusuf4core/core-drive-pal/pull/140) `claude/collections` | Waits for the owner at `8754edf` (joined with main): code confirmation and UX confirmation PASS (24 Dec 03:18 UTC). |
 | A malformed link never throws (small, on main) | builder | [#149](https://github.com/yusuf4core/core-drive-pal/pull/149) `claude/links-never-throw` | MERGED by the lead 23 Dec 21:00 UTC (`9fe897b`). |
 | X11b Plan editor extras (proposal, BIG, flag off) | builder | [#142](https://github.com/yusuf4core/core-drive-pal/pull/142) `claude/plan-editor-extras` | **Ready for the owner** at `ee94ba6`: code and UX re-stamps PASS, first-time-member re-check PASS (24 Dec 02:11 UTC). |
 | Plan editor keeps the under-18 rules (small, on main) | builder | [#143](https://github.com/yusuf4core/core-drive-pal/pull/143) `claude/under-18-plan-editor` | **MERGED 23 Dec 17:28 UTC (`4ae597d`)** at `e57e4ea`; code and UX re-stamps PASS at that head; CI green. |
@@ -3556,7 +3573,7 @@ they stood are in this branch’s history at commit `25eb23f`.
 | Accessibility follow-ups 1 (small, on main) | builder | [#160](https://github.com/yusuf4core/core-drive-pal/pull/160) `claude/accessibility-follow-ups-1` | **MERGED** `76f9461` (24 Dec 02:00 UTC). |
 | P2 Component tests (for the owner: adds dev packages) | builder | [#161](https://github.com/yusuf4core/core-drive-pal/pull/161) `claude/component-tests` | Head `3d0db23`, code PASS and confirmed. Waits for the owner. |
 | Follow-ups 12 (small, on main) | builder | `claude/follow-ups-12` | Started 24 Dec 02:57 UTC. |
-| Accessibility follow-ups 2 (small, on main) | builder | [#163](https://github.com/yusuf4core/core-drive-pal/pull/163) `claude/accessibility-follow-ups-2` | Code PASS at `f1aa54d`. On-screen UX review next on the simulator. |
+| Accessibility follow-ups 2 (small, on main) | builder | [#163](https://github.com/yusuf4core/core-drive-pal/pull/163) `claude/accessibility-follow-ups-2` | **MERGED** `1463c36` (24 Dec 03:17 UTC). |
 
 Next when a lane frees (22 Dec 08:44 UTC): the last two accessibility fix PRs (4: A-033, A-009, A-035; 5: the stricter
 hard-coded text test) wait for #95 to merge, because #95 owns the files they change. **Back end lanes are held**
