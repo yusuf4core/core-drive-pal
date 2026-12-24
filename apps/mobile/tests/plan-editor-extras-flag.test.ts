@@ -136,6 +136,44 @@ test("the editor reaches the extras only through the flagged pieces, once each, 
   expect(src("components/train/PlanEditorExtras.tsx")).not.toContain("useProfile");
 });
 
+/** The gate reads the app's own FEATURES: imported once from lib/features, never declared or imported a second way. */
+export function featuresImportProblems(extras: string): string[] {
+  const problems: string[] = [];
+  if (extras.split('import { FEATURES } from "@/lib/features";').length - 1 !== 1) problems.push("FEATURES import");
+  if (/\b(const|let|var|function|class)\s+FEATURES\b/.test(extras)) problems.push("local FEATURES");
+  if (/\bFEATURES\s+as\b|\bas\s+FEATURES\b/.test(extras)) problems.push("renamed FEATURES");
+  if ((extras.match(/^import[^\n]*\bFEATURES\b/gm) ?? []).length !== 1) problems.push("second FEATURES import");
+  return problems;
+}
+
+/** The editor never reaches the hint store itself: the hint is used only inside the flagged PlanExtrasHint. */
+export function editorHintProblems(editor: string): string[] {
+  const problems: string[] = [];
+  if (editor.includes("plan-extras-hint")) problems.push("imports plan-extras-hint");
+  if (/usePlanExtrasHint|dismissPlanExtrasHint|planExtrasHintKey/.test(editor)) problems.push("uses the hint store");
+  return problems;
+}
+
+test("the gates read the app's FEATURES, and the editor never calls the hint store outside them", () => {
+  const extras = src(EXTRAS);
+  const editor = src("app/plan/edit.tsx");
+  expect(featuresImportProblems(extras)).toEqual([]);
+  expect(editorHintProblems(editor)).toEqual([]);
+  // Each check fails under the change it is there to catch.
+  const local = extras.replace('import { FEATURES } from "@/lib/features";', "const FEATURES = { planEditorExtras: true } as const;");
+  const shadow = extras.replace('import { FEATURES } from "@/lib/features";', 'import { FEATURES } from "@/lib/features";\nconst FEATURES = { planEditorExtras: true };');
+  const other = extras.replace('import { FEATURES } from "@/lib/features";', 'import { FEATURES } from "./flags";');
+  for (const mutant of [local, shadow, other]) {
+    expect(mutant).not.toBe(extras);
+    expect(featuresImportProblems(mutant).length).toBeGreaterThan(0);
+  }
+  const hintImport = `import { usePlanExtrasHint } from "@/lib/plan-extras-hint";\n${editor}`;
+  expect(editorHintProblems(hintImport).length).toBeGreaterThan(0);
+  const hintCall = editor.replace("export default", "const seen = usePlanExtrasHint;\nexport default");
+  expect(hintCall).not.toBe(editor);
+  expect(editorHintProblems(hintCall).length).toBeGreaterThan(0);
+});
+
 test("no member-facing screen or link reaches the extras another way", () => {
   const files: string[] = [];
   const walk = (dir: string) => {
