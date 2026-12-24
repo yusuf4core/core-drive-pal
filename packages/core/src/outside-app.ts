@@ -158,7 +158,7 @@ export function notificationsRowValue(onCount: number, permission: Pick<AlertPer
 /** The one end-of-rest alert: a new rest replaces the one still to come, so Rest over never shows twice. */
 export const REST_ALERT_ID = "rest-end";
 /** Its Android channel: high importance, so it sounds and shows over the screen, named so a member can find it. */
-export const REST_ALERT_CHANNEL = "rest-timer";
+export const REST_ALERT_CHANNEL = "rest-over";
 
 export type RestAlertPlan = { identifier: string; date: number; channelId: string | null };
 

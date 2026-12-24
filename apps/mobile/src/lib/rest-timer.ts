@@ -21,13 +21,15 @@ Notifications.setNotificationHandler({
 });
 
 let channelReady: Promise<unknown> | null = null;
-/** The Rest over channel, made once per launch (Android keeps it; its name follows the language). */
+/**
+ * The Rest over channel, made once per launch (Android keeps it; its name follows the language). No sound option: the
+ * phone's default plays at high importance, and a sound named here must be a file bundled in the build.
+ */
 function restChannel(): Promise<unknown> {
   channelReady ??= Notifications.setNotificationChannelAsync(REST_ALERT_CHANNEL, {
     name: t("train:outsideApp.restChannelName"),
     description: t("train:outsideApp.restChannelDescription"),
     importance: Notifications.AndroidImportance.HIGH,
-    sound: "default",
     lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
   }).catch(() => null);
   return channelReady;

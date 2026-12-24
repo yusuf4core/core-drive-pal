@@ -243,7 +243,7 @@ describe("Rest over", () => {
   });
 
   it("goes on its own Android channel; iPhone has none", () => {
-    expect(restAlertPlan({ platform: "android", endsAt: 91_000, now: 0 }).channelId).toBe("rest-timer");
+    expect(restAlertPlan({ platform: "android", endsAt: 91_000, now: 0 }).channelId).toBe("rest-over");
     expect(restAlertPlan({ platform: "ios", endsAt: 91_000, now: 0 }).channelId).toBeNull();
   });
 
