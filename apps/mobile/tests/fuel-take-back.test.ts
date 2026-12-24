@@ -1,7 +1,7 @@
 // Fuel's take-backs on a real query client, with the app's own onMutate and onError (src/data/fuel-optimistic.ts) and
 // saves that fail when the test says. The keys and the food scope are the ones registerFuelMutations uses
 // (follow-ups-13.test.ts checks that). The rule for two writes on one row is alreadyTakenBack in core.
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import { MutationObserver, QueryClient, dehydrate, hydrate, onlineManager } from "@tanstack/react-query";
 import { fuelKeys, fuelTakeBacks } from "../src/data/fuel-optimistic";
 
@@ -143,11 +143,16 @@ describe("a write and its Undo both failing", () => {
 // Writes queued offline by an earlier build can replay on this one after an update. Their saved context is the shape
 // that build kept, so the same writes are queued here and their context turned into it before the replay.
 describe("writes queued by an earlier build, replayed on this one with every save failing", () => {
-  type Saved = { mutations: { mutationKey?: readonly string[]; state: { context?: Record<string, unknown> } }[] };
-  /** #168 (177e20c) kept `{ overlap }`, and an edit also its row as it was in `before`. 5691b5f kept only `before`. */
+  type Saved = { mutations: { mutationKey?: readonly string[]; state: { context?: Record<string, unknown>; submittedAt: number } }[] };
+  /**
+   * #168 (177e20c) kept `{ overlap }`, and an edit also its row as it was in `before`. 5691b5f kept only `before`. Those
+   * builds named writes by their start time, with no stamp. Each write here starts at its stamp, so the start times
+   * are apart, as they were for the writes those builds queued (two in one millisecond were beyond them).
+   */
   const asBuild = (saved: Saved, build: "168" | "5691b5f") => {
     for (const m of saved.mutations) {
-      const ctx = m.state.context as { overlap?: number[]; rows?: Record<string, { before: unknown }>; before?: unknown } | undefined;
+      const ctx = m.state.context as { overlap?: number[]; rows?: Record<string, { before: unknown }>; before?: unknown; stamp?: number } | undefined;
+      if (ctx?.stamp !== undefined) m.state.submittedAt = ctx.stamp;
       if (!ctx?.rows) continue;
       const edit = m.mutationKey?.[1] === "update-food";
       const before = edit ? Object.values(ctx.rows)[0]?.before : undefined;
@@ -366,4 +371,49 @@ describe("every save failing, in every order: what the server has", () => {
       expect(runs).toBeGreaterThan(kind === "food" ? 100 : 40);
     }, 60_000);
   }
+
+  // Every write in the same millisecond (the clock frozen): each still has its own stamp, in order (nextStamp in core).
+  for (const [kind, ops, most] of [["food", ["add", "remove", "edit"], 3], ["water", ["add", "remove"], 4]] as const) {
+    test(`${kind}, the clock frozen so every write shares one millisecond: every run still ends as the server has it`, async () => {
+      setSystemTime(new Date("2026-12-24T12:00:00Z"));
+      try {
+        const wrong: string[] = [];
+        for (const start of [{ shown: true, kcal: 300 }, { shown: false, kcal: 300 }]) {
+          for (const seq of sequences(start, [...ops], most)) {
+            for (const order of orders(seq.length)) {
+              const end = await play(kind, start, seq, order);
+              if (end === false) continue;
+              if (end.shown !== start.shown || (end.shown && end.kcal !== start.kcal)) wrong.push(`${start.shown ? "shown" : "not shown"}: ${seq.join(", ")} answered ${order.join(", ")}`);
+            }
+          }
+        }
+        expect(wrong).toEqual([]);
+      } finally {
+        setSystemTime();
+      }
+    }, 60_000);
+  }
+});
+
+describe("two writes in the same millisecond", () => {
+  test("remove water, Undo, the Undo failing first, the clock frozen: the glass stays", async () => {
+    setSystemTime(new Date("2026-12-24T12:00:00Z"));
+    try {
+      const s = setUp();
+      s.client.setQueryData(fuelKeys.water(UID, DAY), [glass("w1"), glass("w2")]);
+      await s.run("deleteWater", { uid: UID, row: glass("w2") });
+      await s.run("addWater", { uid: UID, row: glass("w2") });
+      const writes = s.client.getMutationCache().findAll({ mutationKey: ["fuel"] });
+      // Both started in the same millisecond, yet each has its own stamp, the later one after.
+      expect(writes[0]!.state.submittedAt).toBe(writes[1]!.state.submittedAt);
+      const stamps = writes.map((m) => (m.state.context as { stamp: number }).stamp);
+      expect(stamps[1]!).toBeGreaterThan(stamps[0]!);
+      await s.answer(1, false);
+      expect(s.water()).toEqual(["w1"]); // the remove is still saving
+      await s.answer(0, false);
+      expect(s.water().sort()).toEqual(["w1", "w2"]);
+    } finally {
+      setSystemTime();
+    }
+  });
 });

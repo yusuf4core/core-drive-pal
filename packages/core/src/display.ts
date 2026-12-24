@@ -114,6 +114,15 @@ export function toastEndsOnRouteChange(opts: { action: boolean; error?: boolean;
 }
 
 /**
+ * Whether a message that comes after a wait (a pull to refresh that failed) still shows: only on the screen where the
+ * wait began. Once the member has moved on it is about a screen they left, and would land on the next one (over a
+ * sheet’s buttons), so it is dropped. Errors included: this one says nothing the next screen needs.
+ */
+export function toastAfterWaitShows(startedOn: string | undefined, now: string | undefined): boolean {
+  return startedOn === now;
+}
+
+/**
  * After a toast goes, taps where it was are held this long (its fade, and a late reach for its action), so a tap meant
  * for Undo never lands on the card behind it.
  */
