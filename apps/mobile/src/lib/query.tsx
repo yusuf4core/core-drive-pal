@@ -9,7 +9,7 @@ import { registerTrainMutations } from "@/data/train";
 import { watchWorkoutWrites } from "@/lib/breadcrumbs";
 import { getRunFinished, updateRunFinished } from "@/lib/gps-recorder";
 import { getFinished, updateFinished } from "@/lib/live-workout";
-import { DAY, persister, queryClient } from "./query-client";
+import { DAY, dehydrateOptions, persister, queryClient } from "./query-client";
 
 export { clearQueryCache, queryClient } from "./query-client";
 
@@ -47,7 +47,7 @@ export function QueryProvider({ children }: { children: ReactNode }) {
   return (
     <PersistQueryClientProvider
       client={queryClient}
-      persistOptions={{ persister, maxAge: DAY, buster: CACHE_VERSION }}
+      persistOptions={{ persister, maxAge: DAY, buster: CACHE_VERSION, dehydrateOptions }}
       onSuccess={() => void queryClient.resumePausedMutations().then(() => queryClient.invalidateQueries())}
     >
       {children}
