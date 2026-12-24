@@ -32,26 +32,27 @@ describe("a sign-out clears everything, whatever one step does", () => {
     clearArtwork: () => void calls.push("artwork"),
     leaveSessions: async () => void calls.push("sessions"),
     forgetOldSpotify: async () => void calls.push("spotify"),
+    clearDelivered: async () => void calls.push("delivered"),
     ...over,
   });
 
   it("runs every step in order", () => {
     const calls: string[] = [];
     clearOnSignOut(recorder(calls));
-    expect(calls).toEqual(["exports", "artwork", "sessions", "spotify"]);
+    expect(calls).toEqual(["exports", "artwork", "sessions", "spotify", "delivered"]);
   });
 
   it("still leaves the sessions and does not throw when clearing the cover picture throws", () => {
     const calls: string[] = [];
     expect(() => clearOnSignOut(recorder(calls, { clearArtwork: () => { throw new Error("native"); } }))).not.toThrow();
-    expect(calls).toEqual(["exports", "sessions", "spotify"]);
+    expect(calls).toEqual(["exports", "sessions", "spotify", "delivered"]);
   });
 
   it("swallows a step that rejects", async () => {
     const calls: string[] = [];
     clearOnSignOut(recorder(calls, { leaveSessions: () => Promise.reject(new Error("gps")) }));
     await Promise.resolve();
-    expect(calls).toEqual(["exports", "artwork", "spotify"]);
+    expect(calls).toEqual(["exports", "artwork", "spotify", "delivered"]);
   });
 
   it("is how lib/auth.tsx clears on SIGNED_OUT, before the cache and the session", () => {
@@ -59,5 +60,13 @@ describe("a sign-out clears everything, whatever one step does", () => {
     expect(auth).toContain("clearArtwork: () => MediaControls?.clearArtwork()");
     expect(auth).not.toMatch(/^\s*MediaControls\?\.clearArtwork\(\);/m);
     expect(auth.indexOf("clearOnSignOut({")).toBeLessThan(auth.indexOf("void clearQueryCache()"));
+  });
+
+  it("clears notifications already delivered (a “Rest over” alert names the exercise), and a refusal stops nothing", async () => {
+    expect(src("lib/auth.tsx")).toContain("clearDelivered: () => Notifications.dismissAllNotificationsAsync()");
+    const calls: string[] = [];
+    clearOnSignOut(recorder(calls, { clearDelivered: () => Promise.reject(new Error("notifications")) }));
+    await Promise.resolve();
+    expect(calls).toEqual(["exports", "artwork", "sessions", "spotify"]);
   });
 });

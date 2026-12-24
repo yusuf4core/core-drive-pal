@@ -1,5 +1,5 @@
 import { t } from "@/lib/i18n";
-import { acceptsAppChoice, AUDIO_APPS, capabilityLine, type AudioAppId } from "@4core/core/music-player";
+import { acceptsAppChoice, AUDIO_APPS, audioAppsNote, capabilityLine, showTurnOffAccess, type AudioAppId } from "@4core/core/music-player";
 import { router } from "expo-router";
 import { Check } from "lucide-react-native";
 import { useState } from "react";
@@ -8,7 +8,7 @@ import { SheetScreen } from "@/components/fuel/SheetScreen";
 import { AppIcon } from "@/components/music/AppIcon";
 import { useMusicProblem } from "@/components/music/MusicPlayer";
 import { haptic } from "@/lib/haptics";
-import { capability, chooseApp, hasMediaControls, openApp, useInstalledApps, useMusic } from "@/lib/music";
+import { capability, chooseApp, hasMediaControls, hasNotificationAccess, openApp, useInstalledApps, useMusic } from "@/lib/music";
 import { radioRole, radius, space, Text, useColours } from "@/ui";
 import { spokenLine } from "@4core/core/spoken-text";
 
@@ -52,8 +52,8 @@ export default function AudioAppsScreen() {
           );
         })}
       </View>
-      <Text variant="caption" tone="muted">{t("screens:music.apps.n4coreShowsWhatIsPlaying")}</Text>
-      {hasMediaControls ? <Text variant="caption" tone="muted">{t("screens:music.apps.turnOffAccess")}</Text> : null}
+      <Text variant="caption" tone="muted">{audioAppsNote(AUDIO_APPS.some((a) => capability(a.id) === "control"))}</Text>
+      {showTurnOffAccess({ mediaControls: hasMediaControls, hasAccess: hasNotificationAccess() }) ? <Text variant="caption" tone="muted">{t("screens:music.apps.turnOffAccess")}</Text> : null}
     </SheetScreen>
   );
 }

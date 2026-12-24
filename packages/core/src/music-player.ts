@@ -52,6 +52,22 @@ export function capabilityLine(id: AudioAppId, o: { capability: Capability; inst
   return o.capability === "control" ? tx("train:musicPlayer.playPauseAndSkipHere2") : tx("train:musicPlayer.opensTheApp");
 }
 
+/**
+ * The Audio apps footnote: what 4Core sees of the music. Where no app can be controlled (an iPhone without MusicKit),
+ * 4Core only opens the app and never sees what is playing, so it must not say it shows it.
+ */
+export const audioAppsNote = (anyControl: boolean): string =>
+  anyControl ? tx("screens:music.apps.n4coreShowsWhatIsPlaying") : tx("screens:music.apps.n4coreOpensTheApp");
+
+/** Training > Music app: a row whose app is not on this phone says so, as Audio apps does. Null when it is, or not known yet. */
+export const musicAppRowNote = (installed: boolean | null): string | null => (installed === false ? tx("train:musicPlayer.notOnThisPhone") : null);
+
+/**
+ * The Android line on how to stop 4Core controlling music: only to a member who gave notification access. To anyone
+ * else it would read as if they had.
+ */
+export const showTurnOffAccess = (o: { mediaControls: boolean; hasAccess: boolean }): boolean => o.mediaControls && o.hasAccess;
+
 /** `link` opens the track or episode in the app it came from (OPEN SPOTIFY). Null when there is none. */
 /** A control the card offers. */
 export type PlayerControl = "play" | "pause" | "next" | "previous";

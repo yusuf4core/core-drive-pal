@@ -109,3 +109,22 @@ describe("Spotify", () => {
     expect(problemText("signed-out", "Spotify")).toBe("Notification access is off. Tap Control Spotify here to turn it back on.");
   });
 });
+
+describe("what the music screens say 4Core can do", () => {
+  test("Audio apps says 4Core shows what is playing only where an app can be controlled", () => {
+    expect(player.audioAppsNote(true)).toBe("4Core shows what is playing. It never saves what you listen to.");
+    expect(player.audioAppsNote(false)).toBe("4Core opens the app you choose. It never sees what you listen to.");
+  });
+
+  test("Training > Music app marks an app that is not on this phone, as Audio apps does", () => {
+    expect(player.musicAppRowNote(false)).toBe("Not on this phone");
+    expect(player.musicAppRowNote(true)).toBeNull();
+    expect(player.musicAppRowNote(null)).toBeNull();
+  });
+
+  test("the line on turning off notification access shows only to a member who gave it", () => {
+    expect(player.showTurnOffAccess({ mediaControls: true, hasAccess: true })).toBe(true);
+    expect(player.showTurnOffAccess({ mediaControls: true, hasAccess: false })).toBe(false);
+    expect(player.showTurnOffAccess({ mediaControls: false, hasAccess: true })).toBe(false);
+  });
+});

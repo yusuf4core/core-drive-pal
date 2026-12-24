@@ -21,6 +21,8 @@ export type SignedOutSteps = {
   clearArtwork: () => void;
   leaveSessions: () => Promise<void>;
   forgetOldSpotify: () => Promise<void>;
+  /** Notifications of ours already delivered (a “Rest over” alert names the exercise). Last, after the sessions end. */
+  clearDelivered: () => Promise<void>;
 };
 
 /**
@@ -29,7 +31,7 @@ export type SignedOutSteps = {
  * after it.
  */
 export function clearOnSignOut(s: SignedOutSteps): void {
-  const steps: Array<() => unknown> = [s.clearExportFiles, s.clearArtwork, s.leaveSessions, s.forgetOldSpotify];
+  const steps: Array<() => unknown> = [s.clearExportFiles, s.clearArtwork, s.leaveSessions, s.forgetOldSpotify, s.clearDelivered];
   for (const step of steps) {
     try {
       const done = step();

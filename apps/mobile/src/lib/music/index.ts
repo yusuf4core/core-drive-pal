@@ -18,6 +18,15 @@ const MEDIA_SESSIONS: AudioAppId[] = Platform.OS === "android" && MediaControls 
 /** Android with the media controls module: any music app can be played, paused and skipped from 4Core. */
 export const hasMediaControls = MEDIA_SESSIONS.length > 0;
 
+/** Android: whether the member has given 4Core notification access. False on iPhone and when the module is missing. */
+export const hasNotificationAccess = (): boolean => {
+  try {
+    return MediaControls?.hasAccess() === true;
+  } catch {
+    return false;
+  }
+};
+
 const PLAYERS: Partial<Record<AudioAppId, MusicPlayer>> = services.fakeMusic
   ? { spotify: fakePlayer(services.fakeMusic), "apple-music": fakePlayer(services.fakeMusic) }
   : MEDIA_SESSIONS.length

@@ -1,5 +1,6 @@
 import type { Session } from "@supabase/supabase-js";
 import { discardSessionsOnSignOut, leaveSessionsOnSignOut, showSessionsOnSignIn } from "@/lib/session-sign-out";
+import * as Notifications from "expo-notifications";
 import { MediaControls } from "../../modules/media-controls";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { clearQueryCache } from "./query-client";
@@ -69,6 +70,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           clearArtwork: () => MediaControls?.clearArtwork(),
           leaveSessions: leaveSessionsOnSignOut,
           forgetOldSpotify: () => forgetOldSpotify((key) => secureStorage.removeItem(key)),
+          // A “Rest over” alert (which names the exercise) or a push already delivered goes from Notification Centre too.
+          clearDelivered: () => Notifications.dismissAllNotificationsAsync(),
         });
       } else if (session) showSessionsOnSignIn();
       if (holds > 0) return;
