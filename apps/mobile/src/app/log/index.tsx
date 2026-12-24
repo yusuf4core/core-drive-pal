@@ -107,7 +107,7 @@ export default function LogSheet() {
             <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
               <Droplet size={22} color={c.core.hydration} />
               <View style={{ flex: 1 }}>
-                <Text variant="bodyStrong">{t("screens:log.index.addWater")}</Text>
+                <Text variant="bodyStrong" accessibilityRole="header">{t("screens:log.index.addWater")}</Text>
                 <Text variant="caption" tone="muted" accessibilityLabel={cores ? t("screens:log.index.ofToday", { total: fmt.waterTotalOfSpoken(waterMl, cores.targets.waterMl), target: fmt.waterSpoken(cores.targets.waterMl) }) : t("screens:log.index.today", { total: fmt.waterSpoken(waterMl) })}>{cores ? t("screens:log.index.ofToday", { total: fmt.waterTotalOf(waterMl, cores.targets.waterMl), target: fmt.liquidTotal(cores.targets.waterMl) }) : t("screens:log.index.today", { total: fmt.liquidTotal(waterMl) })}</Text>
               </View>
             </View>
@@ -128,7 +128,7 @@ export default function LogSheet() {
                     onSheet
                     testID={`copy-yesterday-${s.slot}`}
                     label={`${s.label} · ${fmt.energy(s.kcal)}`}
-                    accessibilityLabel={t("screens:log.index.copyYesterdaySItems", { label: s.label.toLowerCase(), entries: s.entries.length, energy: fmt.energy(s.kcal) })}
+                    accessibilityLabel={t("screens:log.index.copyYesterdaySItems", { label: s.label.toLowerCase(), count: s.entries.length, energy: fmt.energy(s.kcal) })}
                     onPress={() => openConfirm({ drafts: draftsFromEntries(s.entries, "copy"), meal: s.slot, date: today })}
                   />
                 ))}

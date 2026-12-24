@@ -19,6 +19,9 @@ type ToastState = { id: number; message: string; tone: Tone; action?: Action } |
 type Show = (message: string, tone?: Tone, options?: Options) => void;
 
 const ToastContext = createContext<Show>(() => {});
+// What is showing, for the copy a sheet holds (ToastInSheet).
+type Shown = { toast: ToastState; act: () => void; dismiss: () => void };
+const ShownContext = createContext<Shown>({ toast: null, act: () => {}, dismiss: () => {} });
 
 // On iOS the toast lives in its own window above everything, so it shows over form sheets (+ Log, water) too. That
 // window is always there, so it must not be modal for VoiceOver (react-native-screens makes it modal by default):
@@ -98,6 +101,7 @@ export function ToastProvider({ children, logButtonSide = "right" }: { children:
 
   return (
     <ToastContext.Provider value={show}>
+      <ShownContext.Provider value={{ toast, act, dismiss }}>
       {children}
       <Overlay>
         <View pointerEvents="box-none" style={{ position: "absolute", left: clear.left, right: clear.right, bottom: keyboard > 0 ? keyboard + space.md : insets.bottom + TOAST_LIFT, alignItems: "center" }}>
@@ -136,7 +140,39 @@ export function ToastProvider({ children, logButtonSide = "right" }: { children:
           ) : null}
         </View>
       </Overlay>
+      </ShownContext.Provider>
     </ToastContext.Provider>
+  );
+}
+
+/**
+ * iOS hides everything outside a presented sheet or modal from VoiceOver, and the toast's view sits outside it. So
+ * while one is up, the sheet holds a copy of the toast for VoiceOver only: its words and its action, where the toast
+ * is drawn. It draws nothing and takes no touches, so a sighted member sees and taps the toast itself. The root stack
+ * adds it to every screen it presents (screenLayout in app/_layout.tsx).
+ */
+const IGNORE_ACTIVATION = () => {};
+
+export function ToastInSheet() {
+  const { toast, act, dismiss } = useContext(ShownContext);
+  const insets = useSafeAreaInsets();
+  if (Platform.OS !== "ios" || !toast) return null;
+  return (
+    <View
+      pointerEvents="none"
+      onAccessibilityEscape={dismiss}
+      style={{ position: "absolute", left: space.lg, right: space.lg, bottom: insets.bottom + TOAST_LIFT, minHeight: 44, flexDirection: "row", alignItems: "center", gap: space.lg }}
+    >
+      {/* A double tap on the words does nothing. UIKit's accessibilityActivate returns YES when the element handled
+          the activation (UIAccessibility.h); React Native's view returns YES only with onAccessibilityTap set, and NO
+          otherwise, which leaves the double tap to be sent as a touch that could reach the control under this copy.
+          Unproven on a phone: part of the owner's VoiceOver pass. */}
+      <View accessible accessibilityRole="alert" accessibilityLabel={spokenVolumes(toast.message)} onAccessibilityTap={IGNORE_ACTIVATION} onAccessibilityEscape={dismiss} style={{ flex: 1, minHeight: 44 }} />
+      {toast.action ? (
+        // Its touches are off (pointerEvents), so VoiceOver's double tap must come here, not land on what is under it.
+        <View accessible accessibilityRole="button" accessibilityLabel={toast.action.label} onAccessibilityTap={act} onAccessibilityEscape={dismiss} style={{ minWidth: 44, minHeight: 44 }} />
+      ) : null}
+    </View>
   );
 }
 

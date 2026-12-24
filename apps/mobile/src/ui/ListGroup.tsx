@@ -1,6 +1,7 @@
 import { Check } from "lucide-react-native";
 import { Children, Fragment, type ReactNode } from "react";
 import { Pressable, Switch, useWindowDimensions, View } from "react-native";
+import { radioRole } from "./roles";
 import { Text } from "./Text";
 import { useColours } from "./theme";
 import { disabledOpacity, radius, space } from "./tokens";
@@ -58,8 +59,11 @@ export function ListRow({ label, detail, value, icon, onPress: press, destructiv
       // The detail often says what a setting means, so it is part of the label: hints come after a pause, or not at all.
       accessibilityLabel={accessibilityLabel ?? [label, value, detail].filter(Boolean).join(", ")}
       accessibilityHint={accessibilityHint}
-      accessibilityRole={toggle ? "switch" : choice ? "radio" : onPress || disabled ? "button" : "text"}
-      accessibilityState={toggle ? { checked: toggle.value, disabled } : choice ? { checked: selected, disabled } : disabled ? { disabled } : undefined}
+      // A choice is selected or not (ui/roles.ts).
+      {...(choice && !toggle ? radioRole(selected === true, { disabled }) : {
+        accessibilityRole: toggle ? "switch" : onPress || disabled ? "button" : "text",
+        accessibilityState: toggle ? { checked: toggle.value, disabled } : disabled ? { disabled } : undefined,
+      })}
       style={({ pressed }) => [
         { minHeight: 56, paddingHorizontal: space.lg, paddingVertical: space.md, flexDirection: "row", alignItems: "center", gap: space.md },
         pressed && { backgroundColor: c.pressed },

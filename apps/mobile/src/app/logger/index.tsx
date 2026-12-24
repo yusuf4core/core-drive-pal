@@ -68,7 +68,7 @@ import { haptic } from "@/lib/haptics";
 import { currentPrefs, usePrefs, useUnits } from "@/lib/prefs";
 import { formatTonnage, platesPerSide, weightToKg, weightValue } from "@4core/core/units";
 import { clearFinished, updateFinished, updateLive, useLiveState, type Finished } from "@/lib/live-workout";
-import { Button, Card, fixed, IconButton, immersive, ListItem, ListItems, touch, radius, space, useColours, Text, KeyboardScroll, NumberPadToolbar, useFieldChain, type Chained } from "@/ui";
+import { Button, Card, checkboxRole, fixed, TAB_LIST_ROLE, tabRole, IconButton, immersive, ListItem, ListItems, touch, radius, space, useColours, Text, KeyboardScroll, NumberPadToolbar, useFieldChain, type Chained } from "@/ui";
 
 const DARK = { bg: immersive.bg, surface: immersive.surface, text: immersive.text, muted: immersive.muted, accent: immersive.accent };
 
@@ -201,17 +201,19 @@ function Logger({ w }: { w: LiveWorkout }) {
       </View>
 
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.md }}>
+        {/* A tab row, read as “tab, 1 of 2” (ui/roles.ts). The same layout: it takes the room the two tabs took. */}
+        <View accessibilityRole={TAB_LIST_ROLE} style={{ flex: 1, minWidth: 0, flexDirection: "row", gap: space.sm }}>
         {(["focus", "list"] as const).map((v) => (
           <Pressable
             key={v}
             onPress={() => apply((x) => setView(x, v))}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: w.view === v }}
+            {...tabRole(w.view === v)}
             style={{ flexGrow: 1, flexShrink: 1, minHeight: 44, paddingHorizontal: space.sm, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: w.view === v ? c.text : c.surface2 }}
           >
             <Text variant="label" style={{ color: w.view === v ? c.bg : c.text }}>{v === "focus" ? tx("screens:logger.index.focusView") : tx("screens:logger.index.listView")}</Text>
           </Pressable>
         ))}
+        </View>
         <MusicButton open={music} onPress={() => setMusic(!music)} />
       </View>
       {/* Under the button, so it stays where it was to close it. */}
@@ -461,7 +463,7 @@ function Stepper({ label, value, step, decimals = false, placeholder, onChange, 
   );
   return (
     <View style={{ flex: 1, backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.sm, gap: space.xs, alignItems: "center" }}>
-      <Text variant="caption" tone="muted">{label}</Text>
+      <Text variant="caption" tone="muted" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{label}</Text>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
         {btn(-1)}
         <TextInput
@@ -528,8 +530,7 @@ function SetRow({ w, e, s, index, now }: { w: LiveWorkout; e: LiveExercise; s: L
       ) : null}
       <Pressable
         onPress={() => (tickPress(s.done) === "complete" ? tick(w, s.id) : apply((x) => tickSet(x, s.id, Date.now())))}
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: s.done }}
+        {...checkboxRole(s.done)}
         accessibilityLabel={tickLabel(e, index, s.done)}
         hitSlop={8}
         style={{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: s.done ? c.accent : "transparent", borderWidth: s.done ? 0 : 2, borderColor: c.borderStrong }}
@@ -675,7 +676,8 @@ function FinishSummary({ f }: { f: Finished }) {
   };
   const share = () => router.push({ pathname: "/share/[id]", params: { id: entry.id } });
   const stat = (label: string, value: string, accent = false, spoken?: string) => (
-    <View accessible={Boolean(spoken)} accessibilityLabel={spoken} style={{ flexGrow: 1, flexBasis: "40%", backgroundColor: DARK.surface, borderRadius: radius.inner, padding: space.md, gap: 2 }}>
+    // One element each, so a stat is read as a pair and not across the row (“Duration, Sets, 3 min, 1”).
+    <View accessible accessibilityLabel={spoken ?? tx("screens:logger.index.statSpoken", { label, value })} style={{ flexGrow: 1, flexBasis: "40%", backgroundColor: DARK.surface, borderRadius: radius.inner, padding: space.md, gap: 2 }}>
       <Text variant="caption" style={{ color: DARK.muted }}>{label}</Text>
       <Text variant="title" style={{ color: accent ? DARK.accent : DARK.text }}>{value}</Text>
     </View>
@@ -685,11 +687,12 @@ function FinishSummary({ f }: { f: Finished }) {
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
         <PerformanceRing closes={credit.closes} share={credit.share} label={line.title} />
         <View style={{ flex: 1 }}>
-          <Text variant="label" style={{ color: credit.closes ? DARK.accent : DARK.text }}>{line.title}</Text>
+          {/* The ring says this already. */}
+          <Text variant="label" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ color: credit.closes ? DARK.accent : DARK.text }}>{line.title}</Text>
           <Text variant="caption" style={{ color: DARK.muted }}>{credit.closes ? (summary.autoFinished ? tx("screens:logger.index.finishedAtYourLastSet") : line.detail) : line.detail}</Text>
         </View>
       </View>
-      <Text variant="display" style={{ color: DARK.text }}>{tx("screens:logger.index.done2", { title: entry.title })}</Text>
+      <Text variant="display" accessibilityRole="header" style={{ color: DARK.text }}>{tx("screens:logger.index.done2", { title: entry.title })}</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.md }}>
         {stat(tx("screens:logger.index.duration"), tx("screens:logger.index.min", { durationMin: summary.durationMin }))}
         {stat(tx("screens:logger.index.sets"), credit.planned ? tx("screens:logger.index.of", { sets: summary.sets, planned: credit.planned }) : String(summary.sets))}
