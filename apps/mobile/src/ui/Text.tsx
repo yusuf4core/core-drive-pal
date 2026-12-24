@@ -5,7 +5,7 @@ import { Text as RNText, StyleSheet, type TextProps, type TextStyle } from "reac
 import { safeLineHeight } from "./line-height";
 import { useBoldText } from "./system-settings";
 import { useColours } from "./theme";
-import { type as typeScale, type TypeVariant } from "./tokens";
+import { BODY_MAX_FONT_SCALE, type as typeScale, type TypeVariant } from "./tokens";
 
 type Props = TextProps & { variant?: TypeVariant; tone?: "default" | "muted" | "accent" | "danger" | "onAccent"; align?: "left" | "center" | "right" };
 
@@ -33,7 +33,7 @@ export function Text({ variant = "body", tone = "default", align, style, maxFont
     <RNText
       {...rest}
       accessibilityRole={accessibilityRole ?? (HEADING_VARIANTS.has(variant) ? "header" : undefined)}
-      maxFontSizeMultiplier={maxFontSizeMultiplier ?? (LARGE_VARIANTS.has(variant) ? 1.5 : 2)}
+      maxFontSizeMultiplier={maxFontSizeMultiplier ?? (LARGE_VARIANTS.has(variant) ? 1.5 : BODY_MAX_FONT_SCALE)}
       style={{ ...flat, fontFamily, fontWeight, lineHeight }}
     />
   );

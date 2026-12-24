@@ -9,6 +9,7 @@ import { UK_FOODS, emptyNutrients, nutrientsForItem, scaleNutrients, sumNutrient
 import type { LogEntry, LogSource, MealType, PortionUnit, SavedMeal, SavedMealItem } from "./log.ts";
 import { fmtPortion, massUnitOf, parseServingLabel, servingsCount, servingsText, spaceUnits } from "./portion.ts";
 import { mlToFlOz, type LiquidUnit } from "./units.ts";
+import { spokenLine } from "./spoken-text.ts";
 
 // ---------------------------------------------------------------- Slots and days
 
@@ -392,6 +393,24 @@ export type LogResult =
   | { kind: "saved-meal"; id: string; title: string; detail: string; meal: SavedMeal }
   | { kind: "food"; id: string; title: string; detail: string; food: FoodItem; shared: boolean }
   | { kind: "exercise"; id: string; title: string; detail: string; exerciseId: string };
+
+/** The kind of a result in words: “Recent”, “Saved meal”, “Food”, “Exercise”. */
+export function logResultKind(kind: LogResult["kind"]): string {
+  return { recent: tx("screens:log.index.recent"), "saved-meal": tx("screens:log.index.savedMeal"), food: tx("screens:log.index.food"), exercise: tx("screens:log.index.exercise") }[kind];
+}
+
+/**
+ * The line under a result’s name. A saved meal says what it is first; an exercise’s detail already does
+ * (“Exercise · bodyweight”), so it is said once. Recent foods and foods show their detail alone.
+ */
+export function logResultLine(r: Pick<LogResult, "kind" | "detail">): string {
+  return r.kind === "saved-meal" ? tx("fuel:fuel.savedMealLine", { detail: r.detail }) : r.detail;
+}
+
+/** What a screen reader says for a result: its name, its kind once, then its detail. */
+export function logResultSpoken(r: Pick<LogResult, "kind" | "title" | "detail">): string {
+  return r.kind === "exercise" ? spokenLine(r.title, r.detail) : spokenLine(r.title, logResultKind(r.kind), r.detail);
+}
 
 const matches = (hay: string, terms: string[]) => {
   const h = hay.toLowerCase();

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { importedReading, shouldWriteBodyReading, bmi, checkEntry, checkTarget, goalAllowedFor, leanMassKg, metricsFor, MIN_TARGET_BMI, series, targetKindOf, targetKinds, trendChange, trendLine, usableBodyFat } from "../src/body-metrics.ts";
+import { importedReading, shouldWriteBodyReading, bmi, checkEntry, checkTarget, goalAllowedFor, leanMassKg, metricsFor, MIN_TARGET_BMI, series, targetKindOf, targetKinds, trendChange, trendLine, usableBodyFat, youthTargetRefusal } from "../src/body-metrics.ts";
 import { dayTargets, fatFreeMass, LEAN_PROTEIN, bmr } from "../src/plan-nutrition.ts";
 import { targetsBy, userProfileFromRow } from "../src/game-replay.ts";
 import { SCORING_VERSIONS } from "../src/scoring.ts";
@@ -104,6 +104,13 @@ describe("target weight and date", () => {
     expect(goalAllowedFor("lose", 18)).toBe(true);
     expect(checkTarget({ ...base, age: 17, goal: "maintain", targetKg: 78 })).toMatchObject({ ok: false, reason: "youth-loss", support: true });
     expect(checkTarget({ ...base, age: 17, goal: "build", targetKg: 82 }).ok).toBe(true);
+  });
+
+  test("the database's refusal of an under 18's target shows the same line and support box as checkTarget", () => {
+    const fromCheck = checkTarget({ ...base, age: 17, goal: "maintain", targetKg: 78 });
+    expect(youthTargetRefusal()).toEqual(fromCheck);
+    expect(youthTargetRefusal()).toMatchObject({ ok: false, reason: "youth-loss", support: true, message: RESOURCES["en-GB"].plan.bodyMetrics.youthNoLoss });
+    expect(youthTargetRefusal().message).not.toMatch(/ideal/i);
   });
 
   test("under 18s are only offered gaining or keeping steady, never weight loss", () => {

@@ -130,8 +130,8 @@ describe("a plan that began this week", async () => {
     const next = nextUpSession(prog, [], tue, at(8));
     expect(next).toMatchObject({ sessionsThisWeek: 2, doneThisWeek: 0, firstWeek: true, weekFrom: "2026-12-07" });
     // A member who joined this week (Monday or the Tuesday itself) is told why.
-    expect(nextUpLine(next, "Build muscle", "2026-12-08")).toBe("Build muscle. 0 of 2 done this week. Your plan started part way through it.");
-    expect(nextUpLine(next, "Build muscle", "2026-12-07")).toMatch(/part way through/);
+    expect(nextUpLine(next, "Build muscle", "2026-12-08")).toBe("Build muscle. 0 of 2 done this week. This week counts from the day your plan started.");
+    expect(nextUpLine(next, "Build muscle", "2026-12-07")).toMatch(/counts from the day your plan started/);
     // A long-standing member whose plan was rebuilt on the Tuesday sees the plain count, as does one whose join day
     // is not known yet or is not a date.
     expect(nextUpLine(next, "Build muscle", "2026-12-06")).toBe("Build muscle. 0 of 2 done this week.");

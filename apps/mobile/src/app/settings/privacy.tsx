@@ -6,6 +6,9 @@ import { router } from "expo-router";
 import { Alert, Linking } from "react-native";
 import { AI_CONSENT_COPY } from "@4core/core/coach";
 import { formatDate } from "@4core/core/i18n";
+import { ageOn } from "@4core/core/game-replay";
+import { mayMakePublicLink } from "@4core/core/share-links";
+import { publicShareLinksOn } from "@/lib/features";
 import { useAiConsent, useSetAiConsent } from "@/data/coach";
 import { useConsents, useSetConsent } from "@/data/consents";
 import { useIsAdmin } from "@/data/moderation";
@@ -44,7 +47,10 @@ export default function PrivacyScreen() {
     ]);
   };
   // Usage analytics is for adults only: under 18s never see the switch.
-  const showAnalytics = analyticsOffered((useProfile().data?.age_band ?? null) as AgeBand | null);
+  const profile = useProfile().data;
+  const showAnalytics = analyticsOffered((profile?.age_band ?? null) as AgeBand | null);
+  // Shared links: only for those who can make one (18+), once public links are on.
+  const linksShown = publicShareLinksOn() && profile?.date_of_birth != null && mayMakePublicLink(ageOn(profile.date_of_birth, Date.now()));
 
   const withdrawHealth = () =>
     Alert.alert(
@@ -112,6 +118,7 @@ export default function PrivacyScreen() {
       <ListGroup title={t("screens:settings.privacy.appsAndPhotos")}>
         <ListRow label={t("screens:settings.privacy.connectedApps")} detail={t("screens:settings.privacy.stravaGoogleHealthHealthConnect")} onPress={() => router.push("/settings/connected")} />
         <ListRow label={t("screens:settings.privacy.progressPhotosAndBodyDiagram")} onPress={() => router.push("/settings/progress")} />
+        {linksShown ? <ListRow label={t("links:list.title")} detail={t("links:list.rowDetail")} onPress={() => router.push("/settings/shared-links")} /> : null}
       </ListGroup>
 
       {consents ? (

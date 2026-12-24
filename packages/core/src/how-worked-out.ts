@@ -103,11 +103,14 @@ export function howWorkedOut(topic: HowTopic, me: HowMember = {}): HowSheet {
 
     case "xp": {
       const xp = rules.xp;
-      const limit = (n: number, scope: string) => (n > 1 ? `, up to ${n} a ${scope}` : ` a ${scope}`);
-      const row = (label: string, key: "meal_logged" | "protein_target_hit" | "food_log_complete" | "water_target_hit" | "workout_finished" | "new_pr" | "core_closed" | "perfect_day") => [
-        label,
-        `${key === "workout_finished" ? tx("train:howWorkedOut.upTo") : ""}${xp[key].xp}${limit(xp[key].limit, xp[key].scope)}`,
-      ];
+      // One whole phrase per shape: “10, up to 4 a day”, “Up to 50, up to 2 a day” (a workout can earn less).
+      const row = (label: string, key: "meal_logged" | "protein_target_hit" | "food_log_complete" | "water_target_hit" | "workout_finished" | "new_pr" | "core_closed" | "perfect_day") => {
+        const { xp: points, limit, scope } = xp[key];
+        const upTo = key === "workout_finished";
+        const capped = limit > 1;
+        const phrase = upTo ? (capped ? "xpUpToCapped" : "xpUpTo") : capped ? "xpEachCapped" : "xpEach";
+        return [label, tx(`train:howWorkedOut.${phrase}`, { xp: points, limit, scope })];
+      };
       const l = me.xp === undefined ? null : levelFromXp(me.xp);
       return sheet({
         lines: [

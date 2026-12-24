@@ -7,6 +7,7 @@
 //        bun run test:sim-user -- --three  creates three, Jake, Sam and Alex, all friends, for groups and chats
 //        bun run test:sim-user -- --delete removes every member this script made
 // Env: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY.
+import "./not-live";
 import { createClient } from "@supabase/supabase-js";
 import { writeFileSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
@@ -16,7 +17,8 @@ import { env } from "./management";
 import { seedMember } from "./seed-member";
 import { TEST_DATA } from "@4core/core/moderation";
 
-const CREDENTIALS = resolve(import.meta.dir, "../../../apps/mobile/.env.sim-user");
+// The test project runner sets SIM_USER_FILE, so its members never replace the ones made for another back end.
+const CREDENTIALS = resolve(import.meta.dir, "../../..", process.env["SIM_USER_FILE"] ?? "apps/mobile/.env.sim-user");
 const admin = createClient(env("SUPABASE_URL"), env("SUPABASE_SECRET_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });
 
 async function removeSimUsers(): Promise<number> {
@@ -115,7 +117,7 @@ async function create() {
     console.log("Jake, Sam and Alex are friends.");
   }
   writeFileSync(CREDENTIALS, `${lines.join("\n")}\n`, { mode: 0o600 });
-  console.log(`Sign-in details are in apps/mobile/.env.sim-user. Remove with --delete when done.`);
+  console.log(`Sign-in details are in ${process.env["SIM_USER_FILE"] ?? "apps/mobile/.env.sim-user"}. Remove with --delete when done.`);
 }
 
 if (process.argv.includes("--delete")) {
