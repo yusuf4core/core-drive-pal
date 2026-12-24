@@ -128,7 +128,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 23:16 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 23:29 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -306,6 +306,31 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 23:29 UTC: PR #207 OPENED (ANDROID OPTIONS AND POUNDS DISPLAY), IN REVIEW; #200 FIRST-TIME MEMBER RUN:
+  CHANGES NEEDED, LAST SMALL ROUND RUNNING.**
+  - **#207** (`claude/android-option-sheets`, head `0e343ac`, one commit on main, 54 files, JavaScript only: nothing in
+    `supabase/`, `apps/site`, native config, `package.json` or the lockfile). One helper (`src/ui/OptionSheet.tsx`)
+    gives Android the logger, Squad, coach, profile photo and Fuel menus in the app’s own sheet (iPhone keeps its
+    native one); the exercise note now works on Android (it did nothing); the Settings > Training pickers list every
+    choice; 43 alerts with a Cancel now close on Back; weights show in the member’s unit with one rounding (summary,
+    logger field, personal bests, Squad post stats). Builder: root 7,784, mobile 3,304, typechecks clean; nothing seen
+    on a screen yet. Code review and a UX check (Android cloud emulator, capped at 25 minutes, serving a local
+    unpushed merge onto #205’s JavaScript so it matches the build; then iPhone on the local simulator) are running.
+    The lead may merge it if both pass and CI is green. Left for a follow-up PR: a few screens that still show kg to
+    members on pounds (photo comparisons, weekly check-in trend, e1RM line, muscle region line, assisted best set).
+  - **#200 first-time member run at `49e1adf`: CHANGES NEEDED** (comment 8049304133; age 16 and adult, local). The limit
+    holds everywhere, but twice the app tells a member to do the impossible (“Make … shorter” for a fixed benchmark
+    or an exercise already at its minimum) or gives no next step. Round 9, the last small one, is running: those
+    words (rule in core), the coach’s “like-for-like swap” and “add a little volume”, a one-line first-use hint for
+    under 18s, a quiet “fits now”, the empty “Ready to save” card, and “Fewer sets”. The builder checks on screen
+    first. Then a code confirmation and a quick UX look; then it waits for the owner (coach function).
+  - **For the owner’s list from that run:** BIG, on main before #200: after saving, Monday cannot be found in Train
+    (“This week” shows only from today) and Thursday changed from Hard to Medium with no reason shown. Small, for a
+    follow-up round: jargon with no help (RIR, Hinge, Zone 2, “benchmark”), no time per exercise, the Coach button
+    reads as Help, onboarding “About 40 min each” against Train’s 56, “Edit or switch plan” below the fold on Train,
+    adding is never blocked (only Save), the coach change card shows no before and after.
+  - Hourly check 23:22 UTC: Meshy session idle since 13:16 UTC, no render; animation-lead held; no lane free. Still
+    running: #205 Android first-time member run, Strava fix round 4. EAS builds 34. Meshy 0. Nothing merged or deployed.
 - **24 Dec 23:16 UTC: #205 PASSED ITS ANDROID CHECK; #200 PASSED ITS UX CONFIRMATION; A NEW PR FOR THREE ANDROID
   PROBLEMS THAT ARE ON MAIN TODAY.**
   - **#205 Android check: PASS at `b062d76`** (PR comment 8049155141; cloud Android 15 emulator, about 24 minutes). No
