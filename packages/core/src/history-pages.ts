@@ -69,10 +69,14 @@ export function compareWorkouts(a: WorkoutEntry, b: WorkoutEntry): 1 | -1 | 0 | 
 export function withUnsaved<P extends HistoryPageLike & { next: unknown }>(old: P | undefined, fresh: P, unsaved: (id: string) => boolean): P {
   if (!old) return fresh;
   const ids = new Set(fresh.workouts.map((w) => w.id));
+  // The phone's copy wins over the server's while its finish is still on its way: the server may have the workout
+  // closed at an earlier set.
+  const mine = new Map(old.workouts.filter((w) => ids.has(w.id) && unsaved(w.id)).map((w) => [w.id, w]));
   const oldest = fresh.workouts.at(-1);
   const keep = old.workouts.filter((w) => !ids.has(w.id) && unsaved(w.id) && (fresh.next == null || !oldest || compareWorkouts(w, oldest) !== -1));
-  if (!keep.length) return fresh;
-  const workouts = [...fresh.workouts];
+  if (!keep.length && !mine.size) return fresh;
+  const workouts = fresh.workouts.map((w) => mine.get(w.id) ?? w);
+  if (!keep.length) return { ...fresh, workouts };
   for (const w of keep) {
     const at = workouts.findIndex((x) => compareWorkouts(w, x) === 1);
     workouts.splice(at === -1 ? workouts.length : at, 0, w);

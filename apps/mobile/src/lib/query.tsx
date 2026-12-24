@@ -3,9 +3,11 @@ import { focusManager, onlineManager } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import type { ReactNode } from "react";
 import { useEffect } from "react";
-import { AppState, Platform } from "react-native";
+import { Alert, AppState, Platform } from "react-native";
 import { registerFuelMutations } from "@/data/fuel";
-import { registerTrainMutations } from "@/data/train";
+import { FINISH_KEY, registerTrainMutations } from "@/data/train";
+import { heldWorkouts } from "@/lib/held-workouts";
+import { t } from "@/lib/i18n";
 import { watchWorkoutWrites } from "@/lib/breadcrumbs";
 import { getRunFinished, updateRunFinished } from "@/lib/gps-recorder";
 import { getFinished, updateFinished } from "@/lib/live-workout";
@@ -15,9 +17,32 @@ export { clearQueryCache, queryClient } from "./query-client";
 
 registerFuelMutations(queryClient);
 // When a finish lands, the summary on screen learns the XP it earned.
-registerTrainMutations(queryClient, (id, xpEarned) => {
-  if (getFinished()?.entry.id === id) updateFinished((f) => ({ ...f, xpEarned }));
-  if (getRunFinished()?.entry.id === id) updateRunFinished((f) => ({ ...f, xpEarned }));
+registerTrainMutations(
+  queryClient,
+  (id, xpEarned) => {
+    if (getFinished()?.entry.id === id) updateFinished((f) => ({ ...f, xpEarned }));
+    if (getRunFinished()?.entry.id === id) updateRunFinished((f) => ({ ...f, xpEarned }));
+  },
+  // The database refused the workout for good: the summary says so, and so does an alert wherever the member is.
+  (entry) => {
+    if (getFinished()?.entry.id === entry.id) updateFinished((f) => ({ ...f, notSaved: true }));
+    if (getRunFinished()?.entry.id === entry.id) updateRunFinished((f) => ({ ...f, notSaved: true }));
+    Alert.alert(t("errors:member.workoutNotSavedTitle"), t("errors:member.workoutNotSaved", { title: entry.title }));
+  },
+);
+
+/**
+ * Queues again any finished workout the server has not confirmed. Every held one: each runs only for its own member
+ * (forItsMember), so no session read is needed first and nothing waits on one.
+ */
+async function resendHeldWorkouts() {
+  await heldWorkouts.resend(queryClient, FINISH_KEY);
+}
+// At launch, straight away: live saves are queued only after this (afterFirstResend), so a workout restored on the
+// phone never closes a held one on the server first.
+void resendHeldWorkouts();
+onlineManager.subscribe((online) => {
+  if (online) void resendHeldWorkouts();
 });
 
 // Writes made offline wait, are saved with the cache, and replay when the phone is back online, even after a restart.
@@ -39,7 +64,7 @@ export function QueryProvider({ children }: { children: ReactNode }) {
     const sub = AppState.addEventListener("change", (s) => {
       focusManager.setFocused(s === "active");
       // Back in the foreground: send anything that waited while the app was away, straight away.
-      if (s === "active") void queryClient.resumePausedMutations();
+      if (s === "active") void queryClient.resumePausedMutations().then(resendHeldWorkouts);
     });
     return () => sub.remove();
   }, []);
@@ -48,7 +73,7 @@ export function QueryProvider({ children }: { children: ReactNode }) {
     <PersistQueryClientProvider
       client={queryClient}
       persistOptions={{ persister, maxAge: DAY, buster: CACHE_VERSION }}
-      onSuccess={() => void queryClient.resumePausedMutations().then(() => queryClient.invalidateQueries())}
+      onSuccess={() => void queryClient.resumePausedMutations().then(resendHeldWorkouts).then(() => queryClient.invalidateQueries())}
     >
       {children}
     </PersistQueryClientProvider>
