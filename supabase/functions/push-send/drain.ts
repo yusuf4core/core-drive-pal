@@ -8,7 +8,8 @@ export type SupabaseClient = { rpc(fn: string, args?: Record<string, unknown>): 
 import { resolveLanguage } from "../../../packages/core/src/i18n.ts";
 import { DEFAULT_NOTIFICATIONS, prefsFromAccount, defaultPrefs } from "../../../packages/core/src/preferences.ts";
 import { countsTowardsCap, decidePush, EXPO_BATCH, expoErrorAction, foldMessages, PUSH_ATTEMPTS, pushFrom, pushLink, pushRetryDelaySec, type PushRecipient, type QueueItem } from "../../../packages/core/src/push.ts";
-import { pushText } from "../../../packages/core/src/push-text.ts";
+import { queuedPushText } from "../../../packages/core/src/push-text.ts";
+import { readCoachSwitches } from "../../../packages/core/src/coach-push.ts";
 
 export type DrainOptions = {
   /** Expo's push API, or a fake one in tests. */
@@ -84,7 +85,7 @@ async function decide(db: SupabaseClient, now: Date, batch: number, testRows: bo
     }
     const prefs = prefsFromAccount(null, r.notifications, { ...defaultPrefs(null), notifications: DEFAULT_NOTIFICATIONS }).notifications;
     const count = sentToday.get(r.user_id) ?? r.sent_today;
-    const to: PushRecipient = { minor: r.minor, prefs, timeZone: r.time_zone, sentToday: count, blocked: new Set(r.blocked ?? []), hasDevice: (r.devices ?? []).length > 0 };
+    const to: PushRecipient = { minor: r.minor, prefs, timeZone: r.time_zone, sentToday: count, blocked: new Set(r.blocked ?? []), hasDevice: (r.devices ?? []).length > 0, coach: readCoachSwitches(r.notifications) };
     const decision = decidePush(item, to, now);
     if (decision.action === "hold") {
       decisions.push({ id: item.id, state: "held", send_after: decision.until });
@@ -95,7 +96,7 @@ async function decide(db: SupabaseClient, now: Date, batch: number, testRows: bo
     } else {
       const from = pushFrom(item);
       const group = typeof item.payload["group"] === "string" ? item.payload["group"] : null;
-      const text = pushText(item.kind, item.payload, { from: from ? nameOf.get(from) ?? null : null, group: group ? groupOf.get(group) ?? null : null }, resolveLanguage(r.language, []));
+      const text = queuedPushText(item.kind, item.payload, { from: from ? nameOf.get(from) ?? null : null, group: group ? groupOf.get(group) ?? null : null }, resolveLanguage(r.language, []));
       const link = pushLink(item);
       decisions.push({ id: item.id, state: "sent", messages: r.devices.map((d) => ({ device_id: d.id, title: text.title, body: text.body, link })) });
       if (countsTowardsCap(item)) sentToday.set(r.user_id, count + 1);
