@@ -3021,7 +3021,7 @@ export type Database = {
           moderation: string
           picture_removed_at: string | null
           ref: string
-          stats: Json
+          stats: NonNullable<Json>
           title: string
           user_id: string
           width: number
@@ -3040,7 +3040,7 @@ export type Database = {
           moderation?: string
           picture_removed_at?: string | null
           ref?: string
-          stats?: Json
+          stats?: NonNullable<Json>
           title?: string
           user_id: string
           width: number
@@ -3058,7 +3058,7 @@ export type Database = {
           moderation?: string
           picture_removed_at?: string | null
           ref?: string
-          stats?: Json
+          stats?: NonNullable<Json>
           title?: string
           user_id?: string
           width?: number
@@ -4060,6 +4060,7 @@ export type Database = {
       }
       nudge: { Args: { target: string }; Returns: boolean }
       open_direct_chat: { Args: { friend: string }; Returns: string }
+      prune_route_uses: { Args: Record<PropertyKey, never>; Returns: number }
       public_share_link: {
         Args: { link_id: string }
         Returns: {
@@ -4120,7 +4121,6 @@ export type Database = {
           user_id: string
         }[]
       }
-      prune_route_uses: { Args: Record<PropertyKey, never>; Returns: number }
       push_record: {
         Args: { remove_devices?: string[]; results: Json }
         Returns: undefined
