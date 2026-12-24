@@ -9,9 +9,10 @@ instructions of 24 December) and the comments on each pull request. Every pictur
 1. Each section is one proposal: what it does, why, before and after pictures (light, then dark), and a recommendation.
 2. Tick one box under “Your call” in each section: Approve, Change (say what), or Drop.
 3. **Now (24 December, 16:30 UTC): proposals 1 to 8 are all on main, each behind its own flag, every flag off.** Nothing a member sees has changed. To approve one, say “switch on” and the flag’s name (for example “switch on todayBrief”), or change the flag in `apps/mobile/src/lib/features.ts`. It then ships as an update, preview first. Each section has a status line with its flag, and “Before it goes on:” with what is still open.
-4. Sign-in (#116) is being joined with main and tested on the local stack; the lead merges it with Apple off, and its four decisions stay yours. 4Core Plus (#118) merges last, flag off.
-5. Change means a builder does another round on main, behind the same flag; Drop means the flag stays off, and you say whether the code should then be taken out.
-6. Nothing here needs Chrome or a console: read this page on GitHub, tick the boxes, and say which you ticked.
+4. Sign-in (#116, head `7cd02b0`) has been brought up to date with main and is with a code reviewer; the lead merges it with Apple off, and its four decisions stay yours. 4Core Plus (#118) merges last, flag off.
+5. You asked for the proposals one at a time, in this order: #119, #121, #125, #127, #128, #131, #140, #142. They did not go that way. #125 merged before #121, and #128, #131, #140 and #142 went in together as one pull request, #199, not one at a time.
+6. Change means a builder does another round on main, behind the same flag; Drop means the flag stays off, and you say whether the code should then be taken out.
+7. Nothing here needs Chrome or a console: read this page on GitHub, tick the boxes, and say which you ticked.
 
 ## Summary
 
@@ -25,8 +26,8 @@ instructions of 24 December) and the comments on each pull request. Every pictur
 | 6 | Diet setting | [#131](https://github.com/yusuf4core/core-drive-pal/pull/131) | A Diet screen so meal ideas follow what the member eats | Approve, with option b for halal and vegetarian ideas (UX reviewer) |
 | 7 | Collections in Fuel and Train | [#140](https://github.com/yusuf4core/core-drive-pal/pull/140) | Small named lists of foods and moves from the coach | Change (the lead): two first-time-member findings are still open |
 | 8 | Plan editor extras | [#142](https://github.com/yusuf4core/core-drive-pal/pull/142) | Copy a session to another day, and a “Sets a week” card | Approve (the lead; all three checks passed) |
-| 9 | 4Core Plus | [#118](https://github.com/yusuf4core/core-drive-pal/pull/118) | The paywall and Plus screens | Answer its decisions and choose the mark; all three reviews pass, it merges last, flag off |
-| 10 | Sign-in screens | [#116](https://github.com/yusuf4core/core-drive-pal/pull/116) | Sign in with Apple behind its flag, Google ready for Android, code-only emails | Being joined with main; the lead merges it with Apple off; four decisions are yours |
+| 9 | 4Core Plus | [#118](https://github.com/yusuf4core/core-drive-pal/pull/118) | The paywall and Plus screens | Answer its decisions and choose the mark; the fixes since its reviews are with a code reviewer and a copy check; it merges last, flag off |
+| 10 | Sign-in screens | [#116](https://github.com/yusuf4core/core-drive-pal/pull/116) | Sign in with Apple behind its flag, Google ready for Android, code-only emails | Brought up to date with main and with a code reviewer; the lead merges it with Apple off; four decisions are yours |
 | 11 | Not built: three big changes | none | What the first-time-member run points to | Say which you want built |
 
 A separate note, not a proposal here: the older `musicPlaylists` flag, still off, needs a line on the privacy page
@@ -40,7 +41,7 @@ says where that matters.
 
 **What it does:** every onboarding question is asked in plain words, the split question goes, and beginners get “How much to lift” in place of a form of best lifts; the same answers still build the same plan.
 
-**Status (16:30 UTC):** On main since 15:49 UTC on 24 December (#121, main `cd9f5f5`), flag `onboardingPlainWords` off. **Before it goes on:** no open point is recorded beyond your own look and the decisions in its recommendation.
+**Status (16:51 UTC):** On main since 15:49 UTC on 24 December (#121, main `cd9f5f5`), flag `onboardingPlainWords` off. **Before it goes on:** the follow-ups in its entry (for an under 18, a reps mistake shows under the weight box; the check with the flag off did not cover typing a race time, Android, the account step or the flag on), and your own look, with the decisions in its recommendation.
 
 **Why:** the first-time-member run on main met “Choose your split”, “small surplus”, “deficit”, “conditioning” and a best-lifts form after choosing “New to it” ([list entry](https://github.com/yusuf4core/core-drive-pal/blob/main/WAITING_FOR_YUSUF.md#three-big-changes-the-first-time-member-run-points-to)). On the proposal, the first-time-member test passed ([comment](https://github.com/yusuf4core/core-drive-pal/pull/121#issuecomment-7978451503)) and 45,360 answer sets give 0 plan differences against main ([list entry](https://github.com/yusuf4core/core-drive-pal/blob/main/WAITING_FOR_YUSUF.md#121-onboarding-in-plain-words-do-this-one-first)).
 
@@ -79,7 +80,7 @@ experienced member sees (a beginner sees the light picture above). The round gea
 
 **What it does:** Today opens with “From your coach: Here’s your day”, up to three things to do (the session, food, water) each with one button, and the 4 Cores move below it.
 
-**Status (16:30 UTC):** On main since 15:23 UTC on 24 December (#119, main `1b83763`), flag `todayBrief` off. **Before it goes on:** no open point is recorded beyond your own look (and “Not seen yet” below).
+**Status (16:51 UTC):** On main since 15:23 UTC on 24 December (#119, main `1b83763`), flag `todayBrief` off. **Before it goes on:** the follow-ups in its entry (the floating + covers the start of the “Your 4 Cores” title until scrolled; a first-time-member pass with the flag on is still to run; the items under “Not seen yet” below, looked at on a phone), and your own look.
 
 **Why:** the whole-app first-time-member run found that Today does not tie Fuel to Train: nothing on it says what to eat or how much is left ([list entry](https://github.com/yusuf4core/core-drive-pal/blob/main/WAITING_FOR_YUSUF.md#the-whole-app-first-time-member-run-of-23-december-evening)); a first-time member should not have to read four rings to know what to do next ([list entry](https://github.com/yusuf4core/core-drive-pal/blob/main/WAITING_FOR_YUSUF.md#119-today-as-the-coachs-daily-brief)).
 
@@ -149,7 +150,7 @@ on main today with nothing logged; “after” is the preview route with made-up
 
 **What it does:** a go, rest, repeat timer a first-timer can start in two taps, from + Log or a planned interval session, with time in each heart rate zone where a session has heart rate.
 
-**Status (16:30 UTC):** On main since 16:02 UTC on 24 December (#127, main `82e7d66`), flag `cardioIntervals` off. **Before it goes on:** no open point is recorded beyond your own look.
+**Status (16:51 UTC):** On main since 16:02 UTC on 24 December (#127, main `82e7d66`), flag `cardioIntervals` off. **Before it goes on:** the follow-ups in its entry (the away line and the voice need a real phone), and your own look. Its heart rate zones are free; whether they stay free beside 4Core Plus is item 21 (c) in the list.
 
 **Why:** intervals are already in members’ plans and in + Log’s cardio entry, but the app has no way to run them ([list entry](https://github.com/yusuf4core/core-drive-pal/blob/main/WAITING_FOR_YUSUF.md#127-cardio-intervals-timer-and-zones)). The first-time-member re-test passed: 7 taps from Today to a saved session, never lost (same entry).
 
@@ -321,7 +322,7 @@ pictures are a different member and plan from the light ones.
 
 **What it does:** everything behind `FEATURES.plus`: the paywall (£4.99 a month, £37.99 a year), Plus in Profile > Subscription, and the coach’s limit of 40 AI uses a day for Plus.
 
-**Status (16:30 UTC):** not merged. All three reviews now pass: code ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-8038725076)), UX ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-8038136948)) and the first-time-member test ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-8039238312)). Four small fixes and the join with main are under way; it merges last, flag off. Notes from the first-time-member run for your look at the paywall: it is long and repeats the prices; Subscribe sits two scrolls below the plan choice; Profile has two ways into Plus, one above the other (the card and the Subscription row); it lists features that are not built yet (the flag stays off until they are); some feature names read as jargon (“Style packs”, “Advanced metrics and session insights”, “Whoop and Oura”).
+**Status (16:51 UTC):** not merged; head `57b1900`, flag off. All three reviews passed: code ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-8038725076)), UX ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-8038136948)) and the first-time-member test ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-8039238312)). The four small fixes since are in and it is up to date with main ([comment](https://github.com/yusuf4core/core-drive-pal/pull/118#issuecomment-8039762022)); it is with a code reviewer and a copy check. It merges last, flag off. Notes from the first-time-member run for your look at the paywall: it is long and repeats the prices; Subscribe sits two scrolls below the plan choice; Profile has two ways into Plus, one above the other (the card and the Subscription row); it lists features that are not built yet (the flag stays off until they are); some feature names read as jargon (“Style packs”, “Advanced metrics and session insights”, “Whoop and Oura”).
 
 **Why:** monetisation was approved on 22 December; the paywall and Plus screens are a big design change and money, so they are yours ([list entry](https://github.com/yusuf4core/core-drive-pal/blob/main/WAITING_FOR_YUSUF.md#118-4core-plus-stage-1-entitlement-paywall-and-the-coachs-40-a-day-limit)).
 
@@ -368,7 +369,7 @@ paywall pictures the title sits under the status bar.
 
 Main’s picture is from 13 December; the branch’s are its preview route with made-up data.
 
-**Recommendation (written before the reviews passed; the status line above is newer):** Wait until the rebuilt screens are reviewed; the list merges #118 after that, flag off (the table of the owner’s instructions of 24 December, at the top of the [list](https://github.com/yusuf4core/core-drive-pal/blob/main/WAITING_FOR_YUSUF.md)). Already open in the list: approve the paywall and Subscription screens or not; build the four emails next on the Plus branch (recommended); the small design calls in the list entry.
+**Recommendation (the lead, 24 December):** the lead merges it last, flag off, once the code reviewer and the copy check pass. Yours: approve the paywall and Subscription screens or not; the mark (A, B or C; the first UX review recommends A); build the four emails next on the Plus branch (recommended); and three new decisions, each with the lead’s recommendation, in item 21 of the [list](https://github.com/yusuf4core/core-drive-pal/blob/main/WAITING_FOR_YUSUF.md): what Plus meal ideas are (the lead: only “ideas that fit what’s left of your day”, with no word about diet or allergies), “coach messages” in the coach’s own limit line too (the lead: yes, once the copy check gives the wording), and the free heart rate zones staying free (the lead: yes).
 
 **Not seen yet:** a real or test purchase, the real webhook, restore on a second phone, any Android phone, iPhone purchases, VoiceOver live on the paywall.
 
@@ -391,7 +392,7 @@ Not like for like: “before” is main’s Sign in screen on 15 December; “af
 combination (Apple and Google, each alone, neither). With the Apple flag off, Sign in shows Google and no Apple button,
 as on main ([comment](https://github.com/yusuf4core/core-drive-pal/pull/116#issuecomment-7992016677)).
 
-**Status (16:30 UTC):** not merged; being joined with main and tested on the local stack.
+**Status (16:51 UTC):** not merged; head `7cd02b0`, brought up to date with main ([comment](https://github.com/yusuf4core/core-drive-pal/pull/116#issuecomment-8039559495)) and with a code reviewer, whose check of that update is still running.
 
 **Recommendation:** By the owner’s instruction of 24 December the lead merges it with Sign in with Apple off (`FEATURES.appleSignIn`) (the table of the owner’s instructions of 24 December, at the top of the [list](https://github.com/yusuf4core/core-drive-pal/blob/main/WAITING_FOR_YUSUF.md)). Code and on-screen checks passed. Four decisions stay yours: (1) Secure email change on or off (on is recommended); (2) how Android comes back from Apple; (3) when to switch Apple on; (4) whether the email-change email shows the current address to the new inbox.
 
