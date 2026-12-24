@@ -82,6 +82,7 @@ export const NAMESPACES = [
   "metrics",
   "export",
   "recap",
+  "plus",
   "routes",
   "todayBrief",
   "fuelPastDay",

@@ -1,0 +1,240 @@
+{
+  "name": "4Core Plus",
+  "store": {
+    "play": "Google Play",
+    "appStore": "the App Store",
+    "google": "Google",
+    "apple": "Apple"
+  },
+  "benefits": {
+    "aiUses": {
+      "title": "{{uses}} coach messages a day",
+      "body": "Instead of {{free}}. Describing a meal or workout, or a meal photo, counts as one message."
+    },
+    "streakFreezes": {
+      "title": "{{freezes}} streak freezes a month",
+      "body": "A freeze keeps your streak going on a day you miss. It earns no XP or league points."
+    },
+    "advancedMetrics": {
+      "title": "Longer trends",
+      "body": "Sleep, recovery and activity over 90 days and a year, and two periods side by side."
+    },
+    "longerHistory": {
+      "title": "Longer history views",
+      "body": "Look back over 90 days or a whole year. Everything you log is always kept, Plus or not."
+    },
+    "sessionInsights": {
+      "title": "Session insights",
+      "body": "A few plain lines after each workout or run, worked out from your own logs."
+    },
+    "mealIdeas": {
+      "title": "Meal ideas",
+      "body": "Ideas that fit what’s left of your day’s targets."
+    },
+    "cosmetics": {
+      "title": "Style packs",
+      "body": "Extra colours, app icons and share card styles. Looks only: they change nothing else."
+    }
+  },
+  "paywall": {
+    "title": "4Core Plus",
+    "fromFeature": {
+      "aiUses": "4Core Plus gives you {{uses}} coach messages a day.",
+      "streakFreezes": "4Core Plus gives you {{freezes}} streak freezes a month.",
+      "advancedMetrics": "4Core Plus gives you longer trends.",
+      "longerHistory": "4Core Plus gives you 90‑day and 1‑year views.",
+      "sessionInsights": "4Core Plus gives you session insights.",
+      "mealIdeas": "4Core Plus gives you meal ideas that fit your day.",
+      "cosmetics": "4Core Plus gives you every style pack."
+    },
+    "intro": "Everything you use now stays free. Plus gives you more coach messages each day.",
+    "includes": "What you get",
+    "choose": "Choose a plan",
+    "chooseFirst": "Choose monthly or yearly first.",
+    "monthly": "Monthly",
+    "annual": "Yearly",
+    "perMonth": "{{price}} a month",
+    "perYear": "{{price}} a year",
+    "subscribe": "Subscribe",
+    "subscribeMonthly": "Subscribe for {{price}} a month",
+    "subscribeAnnual": "Subscribe for {{price}} a year",
+    "restore": "Restore purchases",
+    "terms": "4Core Plus terms",
+    "privacy": "Privacy",
+    "close": "Close",
+    "equivalent": "That’s {{price}} a month.",
+    "introMany": "Everything you use now stays free. Plus adds everything listed below.",
+    "monthlyMissing": "Monthly isn’t available right now. Try again later.",
+    "annualMissing": "Yearly isn’t available right now. Try again later.",
+    "savingAmount": "Save {{amount}} a year compared with monthly",
+    "compareTitle": "Free and Plus",
+    "compareFree": "Free",
+    "comparePlus": "Plus"
+  },
+  "compare": {
+    "spoken": "{{title}}. Free: {{free}}. With Plus: {{plus}}.",
+    "coach": {
+      "title": "Coach messages",
+      "free": "{{free}} a day",
+      "plus": "{{uses}} a day",
+      "note": "Describing a meal or workout, or a meal photo, counts as one message."
+    },
+    "streakFreezes": {
+      "title": "Streak freezes",
+      "free": "Earned with your streak",
+      "plus": "{{freezes}} more a month",
+      "note": "A frozen day keeps your streak going. It never earns XP or league points."
+    },
+    "cosmetics": {
+      "title": "Style packs",
+      "free": "Buy the ones you want",
+      "freePriced": "Buy the ones you want, {{price}} each",
+      "plus": "All packs included",
+      "note": "Extra colours, app icons and share card styles. Looks only."
+    },
+    "insights": {
+      "title": "Advanced metrics and session insights",
+      "free": "Your everyday numbers",
+      "plus": "Longer trends, and notes after each session"
+    },
+    "history": {
+      "title": "History views",
+      "free": "Everything you log, always kept",
+      "plus": "90‑day and 1‑year views"
+    },
+    "mealIdeas": {
+      "title": "Meal ideas",
+      "free": "Simple ideas when you log",
+      "plus": "Ideas that fit what’s left of your day"
+    },
+    "wearables": {
+      "title": "Whoop and Oura",
+      "free": "Not included",
+      "plus": "Connect them to 4Core"
+    },
+    "later": "Coming later",
+    "laterTitle": "Coming later"
+  },
+  "offers": {
+    "seePlus": "See Plus",
+    "notNow": "Not now",
+    "coach": {
+      "line": "Get {{uses}} a day with 4Core Plus"
+    },
+    "story": {
+      "line": "4Core Plus gives you {{uses}} coach messages a day. Everything here stays free."
+    },
+    "streak": {
+      "line": "4Core Plus gives you {{freezes}} streak freezes a month for days like this."
+    },
+    "profile": {
+      "title": "4Core Plus",
+      "line": "{{uses}} coach messages a day instead of {{free}}. Everything you use now stays free."
+    }
+  },
+  "preview": {
+    "partOf": "Part of 4Core Plus",
+    "back": "Back",
+    "advancedMetrics": {
+      "title": "Longer trends",
+      "body": "See your sleep, recovery and activity over 90 days and a year, and compare two periods."
+    },
+    "sessionInsights": {
+      "title": "Session insights",
+      "body": "A few plain notes after each workout or run, worked out from your own logs."
+    },
+    "history90": {
+      "title": "90‑day view",
+      "body": "Look back over 90 days in one view. Everything you log is kept, Plus or not."
+    },
+    "history365": {
+      "title": "1‑year view",
+      "body": "Look back over a whole year in one view. Everything you log is kept, Plus or not."
+    },
+    "mealIdeas": {
+      "title": "Meal ideas",
+      "body": "Ideas that fit what’s left of your day’s targets."
+    },
+    "cosmetics": {
+      "title": "Style packs",
+      "body": "Extra colours, app icons and share card styles. Looks only: they change nothing else."
+    }
+  },
+  "state": {
+    "loading": "Getting prices from {{store}}",
+    "offline": "Can’t reach {{store}} right now. Check your connection and try again.",
+    "tryAgain": "Try again",
+    "unavailable": "Plus isn’t available on this phone yet.",
+    "subscribed": "You have 4Core Plus.",
+    "cancelled": "Nothing was bought.",
+    "failed": "That didn’t go through, and you haven’t been charged. Try again, or check your account in {{store}}.",
+    "pending": "Waiting for {{store}} to confirm the payment. Plus starts once it does. If someone else needs to approve it, this can take a while.",
+    "done": "You have 4Core Plus. You now get {{uses}} coach messages a day.",
+    "restored": "Your purchases are restored.",
+    "nothingToRestore": "No purchases to restore.",
+    "restoreFailed": "Couldn’t reach the store. Try again in a moment.",
+    "restoring": "Restoring",
+    "notSaved": "That didn’t go through, and you haven’t been charged. Check your connection and try again.",
+    "doneNext": "Manage or cancel any time in Profile > Subscription.",
+    "doneSummary": "{{plan}}. Your next payment is on {{date}}.",
+    "doneSummaryFor": "{{plan}}. Your next payment is {{price}} on {{date}}."
+  },
+  "subscription": {
+    "yourPlan": "Your membership",
+    "free": "Free",
+    "plus": "4Core Plus",
+    "plusMonthly": "4Core Plus, monthly",
+    "plusAnnual": "4Core Plus, yearly",
+    "freeToUse": "4Core is free to use.",
+    "youth": "4Core is free to use.",
+    "whatPlusIs": "Everything you use now is free. 4Core Plus gives you {{uses}} coach messages a day instead of {{free}}.",
+    "seePlus": "See what Plus includes",
+    "renewsOn": "Renews on {{date}}.",
+    "endsOn": "Plus ends on {{date}}. You won’t be charged again.",
+    "billingIssue": "Your last payment didn’t go through in {{store}}. Update your payment details there to keep Plus.",
+    "fixPayment": "Update payment details",
+    "manage": "Manage or cancel",
+    "manageHint": "Opens your store’s subscriptions, where you can change or cancel",
+    "renewsOnFor": "Renews on {{date}} for {{price}}.",
+    "whatCancellingDoes": "Cancelling stops the next payment. You keep Plus until {{date}}, then you’re on the free plan. All your data and your export stay.",
+    "otherStorePlay": "You subscribed on Google Play. Cancel it in Google Play subscriptions.",
+    "otherStoreAppStore": "You subscribed on the App Store. Cancel it in your App Store subscriptions.",
+    "refundsGoogle": "Refunds are handled by Google.",
+    "refundsApple": "Refunds are handled by Apple.",
+    "askRefund": "Ask for a refund",
+    "helpManage": "Manage or cancel 4Core Plus",
+    "billingIssueUntil": "Your last payment didn’t go through in {{store}}. Plus stays on until {{date}} while you update your details there.",
+    "endsThen": "Then you’re on the free plan. All your data and your export stay.",
+    "deleteNote": "Deleting your account doesn’t cancel 4Core Plus. Cancel it here first.",
+    "ended": "Your Plus ended on {{date}}. You’re on the free plan. All your data stays.",
+    "billingThen": "If it’s not sorted by then, you’re on the free plan. All your data and your export stay.",
+    "otherStorePlayEnding": "You subscribed on Google Play. It’s managed in your Google Play subscriptions.",
+    "otherStoreAppStoreEnding": "You subscribed on the App Store. It’s managed in your App Store subscriptions.",
+    "restoreHint": "Bought Plus before, on this phone or another? Get it back here. It costs nothing."
+  },
+  "key": {
+    "title": "Before you subscribe",
+    "paying": "Paying",
+    "renews": "4Core Plus renews automatically until you cancel.",
+    "firstPayment": "You pay when you subscribe, then every month or every year, depending on your plan, until you cancel.",
+    "firstPaymentMonthly": "You pay when you subscribe, then every month until you cancel.",
+    "firstPaymentAnnual": "You pay when you subscribe, then every year until you cancel.",
+    "monthly": "Monthly: {{price}} every month.",
+    "annual": "Yearly: {{price}} every year.",
+    "minimum": "No minimum term. The least you’ll pay is {{monthly}} (monthly) or {{annual}} (yearly).",
+    "minimumOne": "No minimum term. The least you’ll pay is {{price}} ({{plan}}).",
+    "cancelling": "Cancelling",
+    "cancelPlay": "Cancel any time in Google Play subscriptions. No notice needed. Plus stays on until the end of the period you’ve paid for.",
+    "cancelAppStore": "Cancel any time in your App Store subscriptions. To stop the next payment, cancel at least 24 hours before it renews. Plus stays on until the end of the period you’ve paid for.",
+    "remindersAndRefunds": "Reminders and refunds",
+    "remindersMonthly": "Monthly: we’ll email you a reminder once every 6 months, 7 to 14 days before that renewal.",
+    "remindersAnnual": "Yearly: we’ll email you 30 days and 7 days before each renewal.",
+    "coolingOff": "Changed your mind? Within 14 days of subscribing, or of a yearly renewal, you can cancel and ask {{company}} for a refund on its {{where}}. {{company}} decides, not 4Core. Details are in the 4Core Plus terms.",
+    "refundWherePlay": "refund request page",
+    "refundWhereAppStore": "Report a Problem page",
+    "priceChange": "If the price changes, we’ll tell you at least 30 days before, and you can cancel first."
+  },
+  "dev": {
+    "under18": "Development preview: nothing of 4Core Plus shows to under 18s, so this page is empty on purpose."
+  }
+}

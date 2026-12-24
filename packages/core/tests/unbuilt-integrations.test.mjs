@@ -2,12 +2,16 @@ import { describe, expect, it } from "bun:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { CHALLENGES } from "../src/challenges.ts";
 import { BADGES } from "../src/game.ts";
+import { comparisonRows, laterComparisonRows } from "../src/plus-offers.ts";
 import { buildGettingStartedItems } from "../src/onboarding.ts";
 
 // Member copy names only apps 4Core connects to today (Strava, Google Health, Health Connect). Apple can reject an app
 // that mentions Apple Health or HealthKit without using it. When Apple Health or Garmin is built, take its name off
 // this list in the same change that adds the wording.
 const NOT_CONNECTED = [/Apple Health/i, /HealthKit/i, /Garmin/i, /Apple Watch/i, /Whoop/i, /Oura/i];
+// One exception, asked for by the owner (24 December 2026): the 4Core Plus paywall's Whoop and Oura row, which is
+// always tagged “Coming later” (laterComparisonRows in plus-offers.ts, checked below) and has no entry point anywhere.
+const LATER_ROW = /^[a-zA-Z-]+\/plus\.json\.compare\.wearables\./;
 
 describe("Apps 4Core does not connect to yet", () => {
   it("are not named in any language file", () => {
@@ -15,7 +19,7 @@ describe("Apps 4Core does not connect to yet", () => {
     const found = [];
     const walk = (node, path) => {
       if (typeof node === "string") {
-        if (NOT_CONNECTED.some((re) => re.test(node))) found.push(`${path}: ${node}`);
+        if (NOT_CONNECTED.some((re) => re.test(node)) && !LATER_ROW.test(path)) found.push(`${path}: ${node}`);
       } else if (node && typeof node === "object") {
         for (const [k, v] of Object.entries(node)) walk(v, `${path}.${k}`);
       }
@@ -26,6 +30,13 @@ describe("Apps 4Core does not connect to yet", () => {
       }
     }
     expect(found).toEqual([]);
+  });
+
+  it("the one exception is the paywall's Whoop and Oura row, and only while it is tagged Coming later", () => {
+    expect(laterComparisonRows()).toContain("wearables");
+    const row = comparisonRows().find((r) => r.id === "wearables");
+    expect(row?.tag).toBe("Coming later");
+    expect(row?.built).toBe(false);
   });
 
   it("Metrics names no watch and no fixed app: the apps to connect come from metricsAppNames, so Health Connect shows only once it is live", () => {

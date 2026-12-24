@@ -2125,6 +2125,114 @@ export type Database = {
           },
         ]
       }
+      plus_entitlements: {
+        Row: {
+          active: boolean
+          period_end: string | null
+          product: string | null
+          store: string | null
+          updated_at: string
+          user_id: string
+          will_renew: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          period_end?: string | null
+          product?: string | null
+          store?: string | null
+          updated_at?: string
+          user_id: string
+          will_renew?: boolean
+        }
+        Update: {
+          active?: boolean
+          period_end?: string | null
+          product?: string | null
+          store?: string | null
+          updated_at?: string
+          user_id?: string
+          will_renew?: boolean
+        }
+        Relationships: []
+      }
+      plus_events: {
+        Row: {
+          currency: string | null
+          event_at: string
+          event_id: string
+          period_end: string | null
+          price: number | null
+          product: string | null
+          received_at: string
+          store: string | null
+          type: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          currency?: string | null
+          event_at: string
+          event_id: string
+          period_end?: string | null
+          price?: number | null
+          product?: string | null
+          received_at?: string
+          store?: string | null
+          type: string
+          user_id: string
+        }
+        Update: {
+          currency?: string | null
+          event_at?: string
+          event_id?: string
+          period_end?: string | null
+          price?: number | null
+          product?: string | null
+          received_at?: string
+          store?: string | null
+          type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      plus_purchase_records: {
+        Row: {
+          copy_version: string
+          created_at: string
+          currency: string | null
+          id: string
+          price: number | null
+          price_shown: string
+          product: string
+          store: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          copy_version: string
+          created_at?: string
+          currency?: string | null
+          id?: string
+          price?: number | null
+          price_shown: string
+          product: string
+          store: string
+          user_id: string
+        }
+        Update: {
+          copy_version?: string
+          created_at?: string
+          currency?: string | null
+          id?: string
+          price?: number | null
+          price_shown?: string
+          product?: string
+          store?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       plans: {
         Row: {
           created_at: string
@@ -3664,6 +3772,30 @@ export type Database = {
           reactions: Json
           user_id: string
         }[]
+      }
+      ai_daily_cap: { Args: { p_user: string }; Returns: number }
+      apply_plus_event: {
+        Args: {
+          p_active: boolean
+          p_event_at: string
+          p_period_end: string
+          p_product: string
+          p_store: string
+          p_user: string
+          p_will_renew?: boolean
+        }
+        Returns: string
+      }
+      record_plus_purchase: {
+        Args: {
+          p_copy_version: string
+          p_currency: string
+          p_price: number
+          p_price_shown: string
+          p_product: string
+          p_store: string
+        }
+        Returns: string
       }
       claim_ai_use: {
         Args: {

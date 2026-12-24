@@ -2,7 +2,7 @@
 // was checked on the server (safety rules and moderation) before any of it arrived. Plan changes are only made when
 // the member taps Apply, and each says why. Not a tab: opened from the round button on each tab, or the Log sheet.
 import type { CoachMessage } from "@4core/api";
-import { applyPlanChange, capReachedText, COACH_MESSAGE_MAX, CRISIS_HELP, EATING_HELP, planChangeTitle, starterQuestions, usesLeftText, type PlanChange, type SupportKind } from "@4core/core/coach";
+import { applyPlanChange, COACH_MESSAGE_MAX, CRISIS_HELP, EATING_HELP, planChangeTitle, starterQuestions, usesLeftText, type PlanChange, type SupportKind } from "@4core/core/coach";
 import { minimalBackButton, stackBesideFigure } from "@4core/core/display";
 import { exerciseById } from "@4core/core/exercises";
 import { formatDate, weekdayName } from "@4core/core/i18n";
@@ -15,6 +15,10 @@ import { Ellipsis, Mic, Square } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, FlatList, Linking, Pressable, TextInput, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { CapNote } from "@/components/coach/CapNote";
+import { CoachPlusCard } from "@/components/plus/PlusOffers";
+import { usePlusOffer } from "@/lib/plus-offers";
+import { FREE_AI_USES_A_DAY } from "@4core/core/plus";
 import { useAskCoach, useClearCoach, useCoachMessages, useCoachStatus, useMarkApplied, type LiveReply } from "@/data/coach";
 import { useSaveCustomPlan } from "@/data/library";
 import { useActivePlan, useProfile } from "@/data/queries";
@@ -51,6 +55,9 @@ export default function CoachScreen() {
   const rows = rowsOf(messages.data ?? [], coach.live);
   const capped = coach.problem?.code === "cap" || (status.data ? status.data.left === 0 : false);
   const resetsAt = coach.problem?.resetsAt ?? status.data?.resetsAt ?? null;
+  // A free adult at the free limit may see one small 4Core Plus card under the coach's line (core decides:
+  // plus-offers.ts). Under 18s, Plus members at 40, and a day whose one prompt is used get the line only.
+  const plus = usePlusOffer("coachLimit", capped && (status.data?.cap ?? FREE_AI_USES_A_DAY) <= FREE_AI_USES_A_DAY);
 
   // Refusals other than the cap are short notes; the cap stays on screen instead. The words are always a member's
   // (useAskCoach passes them through memberMessage).
@@ -100,9 +107,11 @@ export default function CoachScreen() {
         onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}
         contentContainerStyle={{ padding: space.lg, gap: space.md, flexGrow: 1 }}
         renderItem={({ item }) => <Bubble row={item} />}
+        // At the limit, the coach's line and the Plus card are the conversation's last items: they scroll with it.
+        ListFooterComponent={capped && resetsAt ? <CapNote resetsAt={resetsAt} cap={status.data?.cap} offer={plus.show ? <CoachPlusCard onNotNow={plus.notNow} /> : null} /> : undefined}
         ListEmptyComponent={messages.isPending ? <ActivityIndicator color={c.accentText} /> : <Starters onPick={(q) => void coach.ask(q)} disabled={capped || coach.busy} />}
       />
-      {capped && resetsAt ? <CapNote resetsAt={resetsAt} bottom={insets.bottom} /> : <Composer bottom={insets.bottom} busy={coach.busy} onSend={(q) => void coach.ask(q)} onStop={coach.stop} />}
+      {capped && resetsAt ? <View style={{ height: insets.bottom }} /> : <Composer bottom={insets.bottom} busy={coach.busy} onSend={(q) => void coach.ask(q)} onStop={coach.stop} />}
       {spoken}
     </KeyboardAvoidingView>
   );
@@ -204,17 +213,6 @@ function PlanChanges({ row }: { row: Row }) {
           </View>
         );
       })}
-    </View>
-  );
-}
-
-function CapNote({ resetsAt, bottom }: { resetsAt: number; bottom: number }) {
-  const c = useColours();
-  const time = formatDate(resetsAt, { hour: "2-digit", minute: "2-digit" });
-  return (
-    <View accessibilityLiveRegion="polite" style={{ paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: Math.max(bottom, space.md), borderTopWidth: 1, borderTopColor: c.border, gap: space.xs }}>
-      <Text variant="bodyStrong">{t("coach:screen.capTitle")}</Text>
-      <Text tone="muted">{capReachedText(time)}</Text>
     </View>
   );
 }

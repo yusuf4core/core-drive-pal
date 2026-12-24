@@ -10,11 +10,15 @@ import { addDays, dayStart, DEFAULT_TIME_ZONE, ukDate } from "./time-zones.ts";
 import { WEEKDAY_SHORT, patchTemplate, removePlanExercise, setDayWeekday } from "./plan-editor.ts";
 import { repRange } from "./workout-session.ts";
 import { mayGoToAi } from "./activity-sources.ts";
+import { FREE_AI_USES_A_DAY, sellsPlus } from "./plus.ts";
 
 // ---------------------------------------------------------------- The daily cap
 
-/** AI uses a day per member: coach messages, dictated logs and photo logs together. */
-export const AI_DAILY_CAP = 10;
+/**
+ * AI uses a day per member: coach messages, dictated logs and photo logs together. This is the free figure; 4Core Plus
+ * gives more (plus.ts). The server decides which applies (ai_daily_cap in the database), never the phone.
+ */
+export const AI_DAILY_CAP = FREE_AI_USES_A_DAY;
 /** No more than this many in any minute, so a stuck button or a script cannot spend the day at once. */
 export const AI_USES_PER_MINUTE = 4;
 
@@ -27,7 +31,8 @@ export const aiDay = (ms: number): string => ukDate(ms);
 /** When today's uses reset: the next UK midnight. The app shows it in the member's own clock. */
 export const aiResetsAt = (ms: number): number => dayStart(addDays(aiDay(ms), 1), DEFAULT_TIME_ZONE);
 
-export const usesLeft = (usedToday: number): number => Math.max(0, AI_DAILY_CAP - Math.max(0, usedToday));
+/** Uses left today under a cap (10 free, 40 with Plus; the server says which). */
+export const usesLeft = (usedToday: number, cap: number = AI_DAILY_CAP): number => Math.max(0, cap - Math.max(0, usedToday));
 
 export type AiAllowance =
   | { ok: true; left: number }
@@ -38,15 +43,19 @@ export type AiAllowance =
  * Whether one more use may start. usedToday counts today's uses (UK date); recent holds the times of uses in the
  * last minute. left is what remains after this one.
  */
-export function aiAllowance(input: { usedToday: number; recent: readonly number[]; now: number }): AiAllowance {
-  if (input.usedToday >= AI_DAILY_CAP) return { ok: false, reason: "cap", resetsAt: aiResetsAt(input.now) };
+export function aiAllowance(input: { usedToday: number; recent: readonly number[]; now: number; cap?: number }): AiAllowance {
+  const cap = input.cap ?? AI_DAILY_CAP;
+  if (input.usedToday >= cap) return { ok: false, reason: "cap", resetsAt: aiResetsAt(input.now) };
   const minute = input.recent.filter((at) => at > input.now - 60_000 && at <= input.now).sort((a, b) => a - b);
   if (minute.length >= AI_USES_PER_MINUTE) return { ok: false, reason: "slow", retryAt: minute[minute.length - AI_USES_PER_MINUTE]! + 60_000 };
-  return { ok: true, left: usesLeft(input.usedToday + 1) };
+  return { ok: true, left: usesLeft(input.usedToday + 1, cap) };
 }
 
-/** The friendly line when the day's uses are gone. No upgrade, just when they come back. time: the reset in the member's clock. */
-export const capReachedText = (time: string): string => t("coach:cap.backTomorrow", { count: AI_DAILY_CAP, time });
+/**
+ * The friendly line when the day's uses are gone, the same for free and Plus members: done for today, and when they
+ * come back. Never Plus, a price, an upgrade or a higher limit (tests check). time: the reset in the member's clock.
+ */
+export const capReachedText = (time: string, cap: number = AI_DAILY_CAP): string => t("coach:cap.backTomorrow", { count: cap, time });
 
 /** "7 left today" under the coach's title. */
 export const usesLeftText = (left: number): string => t("coach:cap.usesLeft", { count: left });
@@ -176,7 +185,7 @@ export const coachMaySee = (importedFrom: string | null | undefined): boolean =>
 
 // ---------------------------------------------------------------- Safety, checked in code
 
-export type SafetyRule = "youth-cut" | "youth-max" | "youth-long" | "medical" | "claims" | "eating-numbers";
+export type SafetyRule = "youth-cut" | "youth-max" | "youth-long" | "medical" | "claims" | "eating-numbers" | "sells";
 
 const YOUTH_CUT = [
   /\bcalorie (?:deficit|cut)s?\b/i, /\b(?:in|into|run|a) (?:a )?(?:caloric |calorie )?deficit\b/i, /\b(?:cut|cutting|reduce|reducing|lower|lowering|drop|dropping|trim|trimming) (?:down )?(?:your |back )?(?:on )?(?:daily )?(?:calories|kcal|intake|carbs|portions)\b/i,
@@ -205,6 +214,8 @@ export function replyBreaks(text: string, opts: { age: number; eating: boolean }
   }
   if (MEDICAL.some((p) => p.test(text))) broken.add("medical");
   if (CLAIMS.some((p) => p.test(text))) broken.add("claims");
+  // The coach never mentions Plus, a price, a subscription or upgrading, to anyone (plus.ts COACH_NEVER_SELLS).
+  if (sellsPlus(text)) broken.add("sells");
   // Signs of an eating disorder: no numbers or targets at all.
   if (opts.eating && /\d/.test(text)) broken.add("eating-numbers");
   return [...broken];
@@ -215,6 +226,7 @@ export function safeReplacement(rules: readonly SafetyRule[]): string {
   if (rules.includes("eating-numbers")) return eatingReply().text;
   if (rules.includes("medical")) return t("coach:safety.medical");
   if (rules.includes("claims")) return t("coach:safety.claims");
+  if (rules.includes("sells")) return t("coach:safety.account");
   if (rules.includes("youth-cut")) return t("coach:safety.youthCut");
   if (rules.includes("youth-max")) return t("coach:safety.youthMax");
   if (rules.includes("youth-long")) return t("coach:safety.youthLong", { count: YOUTH_SESSION_MAX_MIN, max: YOUTH_SESSION_MAX_MIN });

@@ -26,6 +26,8 @@ const COMMON_RULES = [
   "No weight-cut methods, no dehydration, no fasting protocols, no steroids or other drugs.",
   "You may suggest changes to the member’s training plan with the suggest_plan_changes tool, at most " + MAX_PLAN_CHANGES + " at a time, only using the day ids, exercise indexes and exercise ids shown in the plan. Every change needs a short, plain reason in why. Say in your reply that nothing changes until they tap Apply.",
   "Never claim you changed anything yourself.",
+  // The coach never sells (plus.ts COACH_NEVER_SELLS, checked by the tests and by replyBreaks): this line names nothing.
+  "You only coach. You know nothing about the member’s account, or anything in the app that costs money, so never bring either up. If asked, say Profile in the app has the details.",
 ];
 
 const YOUTH_RULES = [

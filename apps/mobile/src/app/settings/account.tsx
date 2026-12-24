@@ -20,6 +20,7 @@ import { heldWorkouts } from "@/lib/held-workouts";
 import { appleAsksOnDeletion, appleAvailable, appleForDeletion, googleAvailable, signOutOfProviders } from "@/lib/social-sign-in";
 import { clearThisPhone } from "@/lib/push";
 import { db } from "@/lib/supabase";
+import { PlusDeleteNote } from "@/components/plus/PlusManage";
 import { ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours, useToast } from "@/ui";
 
 type DeleteAnywayWhy = Exclude<AppleForDeletionKind, "none" | "ready">;
@@ -171,6 +172,8 @@ export default function AccountScreen() {
         <ListRow label={t("screens:settings.account.whatHappensToYourData")} onPress={() => void Linking.openURL(DELETE_URL)} />
       </ListGroup>
 
+      {/* Above Delete account, so a member with Plus knows before the confirm alert (only while Plus is active). */}
+      <PlusDeleteNote />
       <ListGroup>
         <ListRow label={busy ? t("screens:settings.account.deletingYourAccount") : t("screens:settings.account.deleteAccount")} destructive onPress={busy ? undefined : confirm} />
       </ListGroup>
