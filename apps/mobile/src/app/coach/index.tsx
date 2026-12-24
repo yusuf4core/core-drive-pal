@@ -130,6 +130,9 @@ export default function CoachScreen() {
         keyboardDismissMode="interactive"
         keyboardShouldPersistTaps="handled"
         onContentSizeChange={scrollNow}
+        // The list's own height settles after the screen opens (the header and message bar lay out), so a scroll to
+        // the end made before that stopped short of it; the end is followed again when the list's frame changes.
+        onLayout={scrollNow}
         onScroll={(e) => { scrollY.current = e.nativeEvent.contentOffset.y; }}
         scrollEventThrottle={16}
         contentContainerStyle={{ padding: space.lg, gap: space.md, flexGrow: 1 }}
