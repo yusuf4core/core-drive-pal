@@ -10,6 +10,7 @@ import { Alert, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { ExerciseList } from "@/components/train/PlanEditing";
+import { CopiedHere, CopyDay, PlanExtrasHint, PlanSetsBars, type PlanExtrasEditor } from "@/components/train/PlanEditorExtras";
 import { useSaveCustomPlan } from "@/data/library";
 import { useActivePlan, useProfile } from "@/data/queries";
 import { useWeekSetting } from "@/lib/prefs";
@@ -112,6 +113,7 @@ export default function PlanEditorScreen() {
         }}
       />
       <KeyboardScroll ref={scrollRef} scrollEnabled={scroll} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.huge + insets.bottom }}>
+        <PlanExtrasHint />
         <TextField label={tx("screens:plan.edit.planName")} value={prog.name} onChangeText={(name) => updateDraft((p) => ({ ...p, name: name.slice(0, 60) }))} maxLength={60} />
 
         {showReasons ? (
@@ -124,7 +126,7 @@ export default function PlanEditorScreen() {
         ) : null}
 
         {prog.days.map((day) => (
-          <DayCard key={day.id} day={day} checks={checks} onDragging={(d) => setScroll(!d)} canRemove={prog.days.length > 1} />
+          <DayCard key={day.id} day={day} checks={checks} extras={{ programme: prog, age, scroll: scrollRef }} onDragging={(d) => setScroll(!d)} canRemove={prog.days.length > 1} />
         ))}
 
         {prog.days.length < 7 ? <Button label={tx("screens:plan.edit.addASession")} variant="secondary" icon={<Plus size={18} color={c.text} />} onPress={() => updateDraft((p) => addDay(p, 1))} /> : null}
@@ -140,6 +142,8 @@ export default function PlanEditorScreen() {
           </Card>
         ) : null}
 
+        <PlanSetsBars programme={prog} age={age} />
+
         <Button label={tx("screens:plan.edit.savePlan")} loading={save.isPending} onPress={submit} />
         <Text variant="caption" tone="muted" align="center">{tx("screens:plan.edit.savingMakesItYourActive")}</Text>
       </KeyboardScroll>
@@ -148,7 +152,7 @@ export default function PlanEditorScreen() {
   );
 }
 
-function DayCard({ day, checks, onDragging, canRemove }: { day: ProgrammeDay; checks: EditorChecks; onDragging: (d: boolean) => void; canRemove: boolean }) {
+function DayCard({ day, checks, extras, onDragging, canRemove }: { day: ProgrammeDay; checks: EditorChecks; extras: PlanExtrasEditor; onDragging: (d: boolean) => void; canRemove: boolean }) {
   const c = useColours();
   const { weekStart } = useWeekSetting();
   const time = checks.session(day);
@@ -159,6 +163,7 @@ function DayCard({ day, checks, onDragging, canRemove }: { day: ProgrammeDay; ch
     ]);
   return (
     <Card style={{ gap: space.md, padding: space.lg }}>
+      <CopiedHere editor={extras} day={day} />
       <View style={{ flexDirection: "row", alignItems: "flex-end", gap: space.sm }}>
         <View style={{ flex: 1 }}>
           <TextField label={tx("screens:plan.edit.session")} value={day.title} onChangeText={(t) => updateDraft((p) => renameDay(p, day.id, t))} maxLength={40} />
@@ -189,6 +194,7 @@ function DayCard({ day, checks, onDragging, canRemove }: { day: ProgrammeDay; ch
         onRemove={(i) => updateDraft((p) => removePlanExercise(p, day.id, i))}
       />
       <Button label={tx("screens:plan.edit.addExercise")} variant="secondary" icon={<Plus size={18} color={c.text} />} onPress={() => router.push({ pathname: "/library/pick", params: { dayId: day.id } })} />
+      <CopyDay editor={extras} day={day} />
     </Card>
   );
 }

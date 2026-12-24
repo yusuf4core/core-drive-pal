@@ -13,6 +13,9 @@ import { PoweredByStrava } from "@/components/strava/StravaBrand";
 import { WorkoutLookup } from "@/components/train/WorkoutLookup";
 import { useOffersPostToSquad } from "@/data/squad";
 import { useHistoryWorkout } from "@/data/train";
+import { ZonesCard } from "@/components/intervals/ZonesCard";
+import { FEATURES } from "@/lib/features";
+import { zoneRows } from "@4core/core/intervals";
 import { useUnits } from "@/lib/prefs";
 import { formatTonnage } from "@4core/core/units";
 import { Button, Card, EmptyState, radius, space, Text, useColours } from "@/ui";
@@ -47,6 +50,8 @@ export default function WorkoutScreen() {
   const imported = source !== null && isImported(source);
   // Strava's terms: its activities are shown only to the member. No cards, no Squad.
   const shareable = sharedWithOthers(source);
+  // Heart rate zones, where the session has them (FEATURES.cardioIntervals). This screen is the member's own history.
+  const zones = FEATURES.cardioIntervals ? zoneRows(w.cardio) : null;
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
@@ -62,6 +67,8 @@ export default function WorkoutScreen() {
           {w.volumeKg > 0 ? <Stat label={t("screens:workout.id.volume")} value={formatTonnage(w.volumeKg, unit)} /> : null}
           {timing ? <Stat label={t("screens:workout.id.restTaken")} value={formatClock(timing.restSec)} /> : null}
         </View>
+
+        {zones ? <ZonesCard rows={zones} /> : null}
 
         {w.prs.length > 0 ? (
           <Card style={{ backgroundColor: c.accentSoft, gap: space.xs }}>

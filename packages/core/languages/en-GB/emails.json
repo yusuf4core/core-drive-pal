@@ -14,6 +14,34 @@
       "intro": "Enter this code in 4Core to choose a new password.",
       "ignore": "Didn’t ask to reset your password? You can ignore this email. Your password stays the same."
     },
+    "magic_link": {
+      "subject": "Your 4Core sign-in code: {{token}}",
+      "preheader": "Enter this code in 4Core to sign in.",
+      "heading": "Your sign-in code",
+      "intro": "Enter this code in 4Core to sign in.",
+      "ignore": "Didn’t ask to sign in? You can ignore this email. Nobody can sign in without this code."
+    },
+    "email_change": {
+      "subject": "Your 4Core email code: {{token}}",
+      "preheader": "Enter this code in 4Core to change your email.",
+      "heading": "Change your email",
+      "intro": "Enter this code in 4Core to change your email from {{email}} to {{newEmail}}. If your other address gets a code too, enter both.",
+      "ignore": "Didn’t ask to change your email? You can ignore this email. Your email stays the same."
+    },
+    "invite": {
+      "subject": "Your 4Core code: {{token}}",
+      "preheader": "Enter this code in 4Core to join.",
+      "heading": "Join 4Core",
+      "intro": "Enter this code in 4Core to set up your account.",
+      "ignore": "Not expecting this? You can ignore this email."
+    },
+    "reauthentication": {
+      "subject": "Your 4Core security code: {{token}}",
+      "preheader": "Enter this code in 4Core to confirm it’s you.",
+      "heading": "Confirm it’s you",
+      "intro": "Enter this code in 4Core to confirm it’s you.",
+      "ignore": "Didn’t ask for this? You can ignore this email. Nothing changes without this code."
+    },
     "codeWorks": "The code works for one hour.",
     "sentTo": "Sent to {{email}}."
   }

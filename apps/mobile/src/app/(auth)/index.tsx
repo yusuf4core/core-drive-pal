@@ -1,11 +1,14 @@
 import { t } from "@/lib/i18n";
 import { inviteByCode } from "@4core/core/onboarding";
-import { answerStep, buildOnboardingResult, canSkip, showMarketingConsent, canContinue, checkBirthday, checkBodyStats, checkEventDate, defaultOnboardingAnswers, nextStep, ONBOARDING_STEPS, previousStep, questionNumber, questionTotal, skipStep, stepLabel } from "@4core/core/onboarding-flow";
+import { answerStep, bodyOnContinue, buildOnboardingResult, canSkip, showMarketingConsent, canContinue, checkBirthday, checkBodyStats, checkEventDate, defaultOnboardingAnswers, nextStep, ONBOARDING_STEPS, previousStep, questionNumber, questionTotal, skipStep, stepLabel } from "@4core/core/onboarding-flow";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Alert, BackHandler } from "react-native";
 import type { Frame } from "@/components/onboarding/parts";
-import { BirthdayStep, BodyStep, CardioStep, CheckEmailStep, EventStep, ExperienceStep, FinishProfileStep, GoalStep, LiftsStep, PlanStep, SaveStep, TrainingStep, UnderAgeStep, WelcomeStep } from "@/components/onboarding/steps";
+import * as MainSteps from "@/components/onboarding/steps";
+import * as PlainSteps from "@/components/onboarding/steps-plain";
+import { useAppUnits } from "@/components/onboarding/app-units";
+import { FEATURES } from "@/lib/features";
 import { useAuth } from "@/lib/auth";
 import { authMessage } from "@/lib/auth-errors";
 import { useOnboarding } from "@/lib/onboarding";
@@ -21,8 +24,13 @@ import { db } from "@/lib/supabase";
 // first question, deletes the account.
 const LAST_QUESTION = ONBOARDING_STEPS.indexOf("body");
 
+// Onboarding in plain words (PR 121) is a proposal behind its flag. Off, every step, word and rule is main's.
+const PLAIN = FEATURES.onboardingPlainWords;
+const { BirthdayStep, CardioStep, CheckEmailStep, EventStep, ExperienceStep, FinishProfileStep, GoalStep, LiftsStep, PlanStep, SaveStep, TrainingStep, UnderAgeStep, WelcomeStep } = PLAIN ? PlainSteps : MainSteps;
+
 export default function OnboardingScreen() {
   const { answers: a, update, accountEmail, setAccountEmail } = useOnboarding();
+  const appUnits = useAppUnits();
   const [birthdayError, setBirthdayError] = useState("");
   const [eventError, setEventError] = useState("");
   const [bodyErrors, setBodyErrors] = useState<Partial<Record<"sex" | "heightCm" | "weightKg", string>>>({});
@@ -37,7 +45,7 @@ export default function OnboardingScreen() {
 
   const stepName = ONBOARDING_STEPS[Math.max(0, Math.min(ONBOARDING_STEPS.length - 1, a.step))] ?? "welcome";
   const stepIndex = ONBOARDING_STEPS.indexOf(stepName);
-  const result = useMemo(() => (stepIndex > LAST_QUESTION ? buildOnboardingResult(a) : null), [a, stepIndex]);
+  const result = useMemo(() => (stepIndex > LAST_QUESTION ? buildOnboardingResult(a, undefined, { plain: PLAIN }) : null), [a, stepIndex]);
   const invite = inviteByCode(a.inviteCode);
 
   const go = (step: number, changes: Partial<typeof a> = {}) => {
@@ -92,7 +100,7 @@ export default function OnboardingScreen() {
   };
   const frame: Frame = { progress, onBack: back, onSkip: canSkip(stepName) ? skip : null };
   // Choosing an answer only highlights it. Continue moves on, once there is an answer.
-  const canGo = canContinue(stepName, a);
+  const canGo = canContinue(stepName, a, { plain: PLAIN });
   const signIn = () => router.push("/sign-in");
   // The next question, skipping the event step unless the goal is Train for an event. An answered question is no
   // longer skipped.
@@ -168,7 +176,7 @@ export default function OnboardingScreen() {
       );
     case "sessions":
       // No longer asked (Fine-tune your plan on Train): a step saved by an older version moves on.
-      return <CardioStep frame={frame} a={a} update={update} canGo={canContinue("cardio", a)} onNext={forward} />;
+      return <CardioStep frame={frame} a={a} update={update} canGo={canContinue("cardio", a, { plain: PLAIN })} onNext={forward} />;
     case "cardio":
       return <CardioStep frame={frame} a={a} update={update} canGo={canGo} onNext={forward} />;
     case "training":
@@ -176,9 +184,31 @@ export default function OnboardingScreen() {
     case "experience":
       return <ExperienceStep frame={frame} a={a} update={update} canGo={canGo} onNext={() => forward()} />;
     case "body":
+      if (!PLAIN) {
+        return (
+          <MainSteps.BodyStep
+            frame={frame}
+            a={a}
+            update={(changes) => {
+              setBodyErrors({});
+              update(changes);
+            }}
+            errors={bodyErrors}
+            attempt={attempt}
+            canGo={canGo}
+            onNext={() => {
+              setAttempt((n) => n + 1);
+              const verdict = checkBodyStats(a);
+              if (verdict.ok) forward();
+              else setBodyErrors(verdict.errors);
+            }}
+          />
+        );
+      }
       return (
-        <BodyStep
+        <PlainSteps.BodyStep
           frame={frame}
+          units={appUnits}
           a={a}
           update={(changes) => {
             setBodyErrors({});
@@ -187,10 +217,11 @@ export default function OnboardingScreen() {
           errors={bodyErrors}
           attempt={attempt}
           canGo={canGo}
-          onNext={() => {
+          onNext={(units) => {
             setAttempt((n) => n + 1);
-            const verdict = checkBodyStats(a);
-            if (verdict.ok) forward();
+            const verdict = checkBodyStats(a, units, { plain: true });
+            // An answer to a question not asked (body response under 18) is cleared, as Skip would leave it.
+            if (verdict.ok) go(nextStep(stepIndex, a), { ...answerStep(stepName, a), ...bodyOnContinue(a) });
             else setBodyErrors(verdict.errors);
           }}
         />

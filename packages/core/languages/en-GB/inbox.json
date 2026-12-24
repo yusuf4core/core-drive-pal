@@ -1,0 +1,77 @@
+{
+  "title": "Notifications",
+  "reach": {
+    "social": "Messages, friend requests, challenges, group news, league results and notes from 4Core show here.",
+    "quiet": "League results and notes from 4Core show here."
+  },
+  "sections": {
+    "today": "Today",
+    "earlier": "Earlier"
+  },
+  "when": {
+    "yesterday": "Yesterday"
+  },
+  "row": {
+    "spoken": "{{title}}. {{body}} {{when}}.",
+    "spokenNew": "New. {{title}}. {{body}} {{when}}.",
+    "opens": "Opens it in the app."
+  },
+  "messages": {
+    "body_one": "Sent you a message.",
+    "body_other": "Sent you {{count}} messages.",
+    "mixedTitle": "Messages",
+    "mixedBody_one": "{{name}} sent a message.",
+    "mixedBody_other": "{{name}} and others sent {{count}} messages."
+  },
+  "groupChat": {
+    "unnamed": "Group chat",
+    "body_one": "{{name}} sent a message.",
+    "body_other": "{{name}} sent {{count}} messages.",
+    "photo": "{{name}} sent a photo.",
+    "mixedBody_one": "{{name}} sent a message.",
+    "mixedBody_other": "{{name}} and others sent {{count}} messages."
+  },
+  "friendRequest": {
+    "title": "Friend request",
+    "acceptedTitle": "New friend",
+    "noName": "Someone sent you a friend request.",
+    "accepted": "You’re now friends with {{name}}.",
+    "acceptedNoName": "You’re now friends."
+  },
+  "noGroup": {
+    "groupInvite": {
+      "title": "Group invite",
+      "body": "{{name}} invited you to a group."
+    },
+    "groupJoined": {
+      "title": "Your group",
+      "body": "{{name}} joined your group."
+    },
+    "groupLeader": {
+      "title": "Your group",
+      "body": "You’re now a group leader."
+    }
+  },
+  "empty": {
+    "title": "Nothing yet"
+  },
+  "settings": "Notification settings",
+  "settingsHint": "Choose what 4Core sends you.",
+  "footer_one": "Shows the last day.",
+  "footer_other": "Shows the last {{count}} days.",
+  "loading": "Loading your notifications",
+  "error": {
+    "title": "Couldn’t load your notifications",
+    "body": "Check your connection and try again.",
+    "retry": "Try again"
+  },
+  "bell": {
+    "label": "Notifications",
+    "labelNew": "Notifications, something new",
+    "hint": "Shows what 4Core sent you."
+  },
+  "level": {
+    "text": "Level {{level}}",
+    "hint": "Shows how levels work."
+  }
+}

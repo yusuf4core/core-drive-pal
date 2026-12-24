@@ -5,6 +5,7 @@ import { t } from "@/lib/i18n";
 import {
   addFoodLogs,
   addWater,
+  listFoodLogs,
   deleteFoodLog,
   deleteSavedMeal,
   deleteWater,
@@ -31,7 +32,11 @@ import { fuelKeys, fuelTakeBacks } from "./fuel-optimistic";
 import { saveOrSay } from "@/lib/save-or-say";
 import { ageOn, userProfileFromRow } from "@4core/core/game-replay";
 import type { LogEntry, SavedMeal } from "@4core/core/log";
-import { isTrainingDay } from "@4core/core/next-up";
+import { isTrainingDay, weekRange } from "@4core/core/next-up";
+import { afterLog, canChange, dayView, loadFailed, recentCovers, removedFrom, stampAddedLater } from "@4core/core/fuel-past-day";
+import { listDailyProgress, listWorkouts } from "@4core/api";
+import { FEATURES } from "@/lib/features";
+import { writeAllowed } from "@/lib/fuel-day";
 import type { WorkoutEntry } from "@4core/core/programmes";
 import { closesPerformance, entryCredit, performanceShare } from "@4core/core/workout-credit";
 import { dayActivityKcal, dayImportedKcal } from "@4core/core/activities";
@@ -118,15 +123,16 @@ type CoreSources = {
   liquidUnit: LiquidUnit;
 };
 
-function coresFrom(s: CoreSources, day: string): LiveCores | null {
+/** `at`: the moment the day is worked out for. Now for today; midday of the day for an earlier one (Fuel past day). */
+function coresFrom(s: CoreSources, day: string, at?: Date): LiveCores | null {
   if (!s.profile) return null;
   const sleepHours = s.sleep ? s.sleep.duration_min / 60 : null;
   return liveCores({
     profile: userProfileFromRow(s.profile),
-    age: ageOn(s.profile.date_of_birth, Date.now()),
+    age: ageOn(s.profile.date_of_birth, at ? at.getTime() : Date.now()),
     entries: (s.food ?? []).filter((e) => e.date === day),
     waterMl: (s.water ?? []).reduce((n, w) => n + w.amount_ml, 0),
-    trainingDay: s.plan ? isTrainingDay(s.plan.programme, new Date(), s.workouts ?? [], currentWeekSetting()) : false,
+    trainingDay: s.plan ? isTrainingDay(s.plan.programme, at ?? new Date(), s.workouts ?? [], currentWeekSetting()) : false,
     // Performance closes once a workout today has at least half its planned working sets. A GPS session short of the
     // plan session counts in part.
     workoutLoggedToday: (s.workouts ?? []).some((w) => w.date === day && closesPerformance(w)),
@@ -161,7 +167,106 @@ export function useTodayCores() {
   return { cores, loading: profile.isPending || food.isPending || water.isPending, refetch };
 }
 
+/** The most rows listRecentFoodLogs returns (its default), so Fuel past day knows when the recent list was cut short. */
+const RECENT_FOOD_ROWS = 300;
+/** Earlier days change only through the member's own writes, which refresh them, so a day once read is kept a while. */
+const PAST_DAY_STALE_MS = 5 * 60_000;
+
+/**
+ * Food on one day (Fuel past day). A day the recent food list holds in full comes from it, so a change shows at once;
+ * any other day (older, or the oldest day of a list cut short at RECENT_FOOD_ROWS) is read on its own, once.
+ * `log` is the whole recent list, for copying from the day before.
+ */
+export function useDayFood(day: string, today: string) {
+  const uid = useUid();
+  const recent = useFoodLog();
+  const covered = recent.data !== undefined && recentCovers(day, today, { days: FOOD_DAYS, limit: RECENT_FOOD_ROWS, dates: recent.data.map((e) => e.date) });
+  const own = useQuery({ queryKey: [uid ?? "-", "fuel", "food-day", day] as const, queryFn: () => listFoodLogs(db, day, day), enabled: uid !== null && recent.data !== undefined && !covered, staleTime: PAST_DAY_STALE_MS });
+  const source = covered ? recent : own;
+  const entries = covered ? (recent.data ?? []).filter((e) => e.date === day) : (own.data ?? []);
+  // Loading until the day is known: the recent list first, then the day's own read when it is needed.
+  // Failed only with nothing to show: a refresh that fails over a day already read keeps showing it (loadFailed).
+  const isPending = recent.isPending || (!covered && own.isPending);
+  return { entries, log: recent.data ?? [], isPending, isError: loadFailed(recent) || (!covered && loadFailed(own)), refetch: source.refetch };
+}
+
+/**
+ * One day's targets and 4 Cores (Fuel past day): the member's details as they are now, that day's plan day and logs.
+ * Targets need only the profile, plan, workouts and settings. Sleep, the saved row and the watch feed Recovery, so they
+ * are read only for a day whose row can be saved again (today and yesterday): an older day costs its food, water and
+ * week of workouts, each read once and kept while stepping back and forth.
+ */
+export function useDayCores(day: string, today: string) {
+  const uid = useUid();
+  const view = dayView(day, today);
+  const [y = 1970, m = 1, d = 1] = day.split("-").map(Number);
+  const at = view.today ? undefined : new Date(y, m - 1, d, 12);
+  const stale = view.today ? {} : { staleTime: PAST_DAY_STALE_MS };
+  const on = uid !== null;
+  const key = uid ?? "-";
+  const profile = useProfile();
+  const food = useDayFood(day, today);
+  const water = useQuery({ queryKey: fuelKeys.water(key, day), queryFn: () => listWater(db, day), enabled: on, ...stale });
+  const plan = useActivePlan();
+  const range = weekRange(at ?? new Date(), currentWeekSetting());
+  const workouts = useQuery({ queryKey: queryKeys.workouts(key, range.from, range.to), queryFn: () => listWorkouts(db, range.from, range.to), enabled: on, ...stale });
+  const sleep = useQuery({ queryKey: fuelKeys.sleep(key, day), queryFn: async () => (await listSleep(db, day, day))[0] ?? null, enabled: on && view.recovery, ...stale });
+  const daily = useQuery({ queryKey: queryKeys.dailyProgress(key, day), queryFn: async () => (await listDailyProgress(db, day, day))[0] ?? null, enabled: on && view.recovery, ...stale });
+  const watch = useQuery({ queryKey: fuelKeys.watchReadiness(key, day), queryFn: () => watchReadiness(db, day), enabled: on && view.recovery, staleTime: 5 * 60_000 });
+  const settings = useSettings();
+  // The member's liquid unit, as useTodayCores, so the Hydration line reads as Fuel's water card does.
+  const liquidUnit = useUnits().liquid;
+  const cores = coresFrom({ profile: profile.data, food: food.entries, water: water.data, plan: plan.data, workouts: workouts.data, sleep: sleep.data, daily: daily.data, watchReadiness: watch.data, burnBack: settings.data?.burn_back, liquidUnit }, day, at);
+  const refetch = () => Promise.allSettled([profile.refetch(), food.refetch(), water.refetch(), plan.refetch(), workouts.refetch(), ...(view.recovery ? [sleep.refetch(), daily.refetch(), watch.refetch()] : [])]);
+  return { cores, water, loading: profile.isPending || food.isPending || water.isPending, isError: food.isError || loadFailed(water), refetch };
+}
+
 // ---------------------------------------------------------------- Writes
+
+/**
+ * Saves an earlier day's 4 Cores row after a change to it (Fuel past day: yesterday only), as main saves today's: the
+ * same inputs and rules, worked out for that day (age on the day, its plan day, workouts, sleep and water). The weekly
+ * recap, Wrapped and the workout share card read these rows.
+ */
+async function refreshDayProgress(client: QueryClient, uid: string, day: string) {
+  const [y = 1970, m = 1, d = 1] = day.split("-").map(Number);
+  const at = new Date(y, m - 1, d, 12);
+  const { from, to } = weekRange(at, currentWeekSetting());
+  const read = <T,>(queryKey: readonly unknown[], queryFn: () => Promise<T>) => client.fetchQuery({ queryKey, queryFn, staleTime: 30_000 });
+  try {
+    const [food, water, sleep, daily, watch, workouts] = await Promise.all([
+      // The day's own food, read whole: the recent list may be cut short at its row limit.
+      read([uid, "fuel", "food-day", day], () => listFoodLogs(db, day, day)),
+      read(fuelKeys.water(uid, day), () => listWater(db, day)),
+      read(fuelKeys.sleep(uid, day), async () => (await listSleep(db, day, day))[0] ?? null),
+      read(queryKeys.dailyProgress(uid, day), async () => (await listDailyProgress(db, day, day))[0] ?? null),
+      read(fuelKeys.watchReadiness(uid, day), () => watchReadiness(db, day)),
+      read(queryKeys.workouts(uid, from, to), () => listWorkouts(db, from, to)),
+    ]);
+    const cores = coresFrom(
+      {
+        profile: client.getQueryData(queryKeys.profile(uid)),
+        food,
+        water,
+        plan: client.getQueryData(queryKeys.activePlan(uid)),
+        workouts,
+        sleep,
+        daily,
+        watchReadiness: watch,
+        burnBack: client.getQueryData<{ burn_back?: boolean }>(settingsKey(uid))?.burn_back,
+        // As refreshTodayProgress.
+        liquidUnit: currentPrefs().units.liquid,
+      },
+      day,
+      at,
+    );
+    if (!cores) return;
+    const row = await saveDailyProgress(db, day, cores);
+    client.setQueryData(queryKeys.dailyProgress(uid, day), row);
+  } catch {
+    // As for today's row: a record for history, worked out live on screen, so a failed save changes nothing there.
+  }
+}
 
 type AddFoodVars = { uid: string; entries: LogEntry[]; ownFoods?: OwnFood[] };
 type EntryVars = { uid: string; entry: LogEntry };
@@ -188,9 +293,29 @@ const withoutId = <T extends { id: string }>(list: T[] | undefined, id: string) 
 
 /**
  * After a write: refresh what the server worked out (game state, streak) and save today's 4 Cores row. Getting started
- * is refreshed too, so its first glass of water goes once any glass is logged (on Fuel, + Log or Today).
+ * is refreshed too, so its first glass of water goes once any glass is logged (on Fuel, + Log or Today). With Fuel past
+ * day on, `day` (the day written to) narrows the refresh to what the write changed, so days already read stay as they
+ * are, and a change to yesterday saves yesterday's row too.
  */
-async function afterWrite(client: QueryClient, uid: string) {
+async function afterWrite(client: QueryClient, uid: string, day?: string) {
+  const today = localDateKey();
+  // Only a write to an earlier day takes the narrow refresh. Any other write (today's food, water, sleep) refreshes
+  // everything main refreshes, the metrics screen's days included.
+  if (FEATURES.fuelPastDay && day && day !== today) {
+    await Promise.allSettled([
+      client.invalidateQueries({ queryKey: fuelKeys.food(uid) }),
+      client.invalidateQueries({ queryKey: fuelKeys.savedFoods(uid) }),
+      client.invalidateQueries({ queryKey: fuelKeys.water(uid, day) }),
+      client.invalidateQueries({ queryKey: fuelKeys.sleep(uid, day) }),
+      client.invalidateQueries({ queryKey: [uid, "fuel", "food-day", day] }),
+      client.invalidateQueries({ queryKey: [uid, "fuel", "metric-days"] }),
+      client.invalidateQueries({ queryKey: queryKeys.gameState(uid) }),
+      client.invalidateQueries({ queryKey: ["getting-started", uid] }),
+    ]);
+    await refreshTodayProgress(client, uid);
+    if (canChange(day, today)) await refreshDayProgress(client, uid, day);
+    return;
+  }
   await Promise.allSettled([
     client.invalidateQueries({ queryKey: [uid, "fuel"] }),
     client.invalidateQueries({ queryKey: queryKeys.gameState(uid) }),
@@ -231,7 +356,7 @@ export async function refreshTodayProgress(client: QueryClient, uid: string) {
  * so writes queued offline in an earlier session know how to run when they replay.
  */
 export function registerFuelMutations(client: QueryClient) {
-  const settle = (uid: string) => void afterWrite(client, uid);
+  const settle = (uid: string, day?: string) => void afterWrite(client, uid, day);
 
   // What each log write shows at once, and its take-back when the save fails (fuel-optimistic.ts).
   const shown = fuelTakeBacks(client);
@@ -243,28 +368,28 @@ export function registerFuelMutations(client: QueryClient) {
       return addFoodLogs(db, entries);
     },
     ...shown.addFood,
-    onSettled: (_d, _e, { uid }: AddFoodVars) => settle(uid),
+    onSettled: (_d, _e, { uid, entries }: AddFoodVars) => settle(uid, entries[0]?.date),
   });
   client.setMutationDefaults(K.updateFood, {
     mutationFn: ({ entry }: EntryVars) => updateFoodLog(db, entry),
     ...shown.updateFood,
-    onSettled: (_d, _e, { uid }: EntryVars) => settle(uid),
+    onSettled: (_d, _e, { uid, entry }: EntryVars) => settle(uid, entry.date),
   });
   client.setMutationDefaults(K.deleteFood, {
     scope: FOOD_SCOPE,
     mutationFn: ({ entry }: EntryVars) => deleteFoodLog(db, entry.id),
     ...shown.deleteFood,
-    onSettled: (_d, _e, { uid }: EntryVars) => settle(uid),
+    onSettled: (_d, _e, { uid, entry }: EntryVars) => settle(uid, entry.date),
   });
   client.setMutationDefaults(K.addWater, {
     mutationFn: ({ row }: WaterVars) => addWater(db, row.logged_on, row.amount_ml, { id: row.id }),
     ...shown.addWater,
-    onSettled: (_d, _e, { uid }: WaterVars) => settle(uid),
+    onSettled: (_d, _e, { uid, row }: WaterVars) => settle(uid, row.logged_on),
   });
   client.setMutationDefaults(K.deleteWater, {
     mutationFn: ({ row }: WaterVars) => deleteWater(db, row.id),
     ...shown.deleteWater,
-    onSettled: (_d, _e, { uid }: WaterVars) => settle(uid),
+    onSettled: (_d, _e, { uid, row }: WaterVars) => settle(uid, row.logged_on),
   });
   client.setMutationDefaults(K.saveMeal, {
     mutationFn: ({ meal }: MealVars) => saveMeal(db, meal),
@@ -291,7 +416,7 @@ export function registerFuelMutations(client: QueryClient) {
         id: old?.id ?? randomUUID(), user_id: uid, slept_on: day, duration_min: minutes, quality, bedtime: null, wake_time: null, resting_hr: null, hrv_ms: null, source: "manual", created_at: old?.created_at ?? now, updated_at: now,
       });
     },
-    onSettled: (_d, _e, { uid }: SleepVars) => settle(uid),
+    onSettled: (_d, _e, { uid, day }: SleepVars) => settle(uid, day),
   });
 }
 
@@ -312,47 +437,70 @@ export function useFuelActions() {
   // Every write goes through saveOrSay: its error shows even when the sheet that saved it has closed (lib/save-or-say.ts).
   const say = useCallback((what: string) => () => toast(t("errors:data.fuel.couldNotTryAgain", { what }), "error"), [toast]);
 
+  // Fuel past day: every write that carries a day is checked again when it is made (writeAllowed: always yes with the
+  // feature off), so midnight passing with a screen or sheet open never writes to a day that can no longer be changed.
+  const ok = (...days: string[]) => days.every((d) => writeAllowed(d));
+  // Fuel past day: the toast after a removal from an earlier day names the day. Null for today, and with the flag off.
+  const removedFromDay = (day: string, amount?: string) => (FEATURES.fuelPastDay ? removedFrom(day, localDateKey(), amount) : null);
   return {
     /**
      * With `logged`, says it in a toast with Undo, which removes exactly these entries through deleteFoodLog (game-sync
      * runs again). A food saved as the member's own on the way stays in their foods: it is not a log.
+     * Fuel past day: refused (false) when a day can no longer be changed; Undo only while the day can be changed, and
+     * checked again on the tap (afterLog in core).
      */
     logFood: (entries: LogEntry[], ownFoods: OwnFood[] = [], logged?: string) => {
+      const days = [...new Set(entries.map((e) => e.date))];
+      if (!ok(...days)) return false;
       crumbSave(t("screens:data.fuel.foodX", { entries: entries.length }));
+      // Fuel past day: food added to an earlier day carries the moment it was added, as its saved row will, so it shows
+      // with no clock time from the start (stampAddedLater in core). Never saved: the row's own created_at is used.
+      if (FEATURES.fuelPastDay) entries = stampAddedLater(entries, localDateKey(), new Date().toISOString());
       saveOrSay(addFood.mutateAsync, { uid, entries, ownFoods }, say(t("screens:data.fuel.saveThat")));
       if (entries.length > 0) void track("log_food");
       haptic.success();
       // Shown as the log sheets close, so Undo gets the longer window. No haptic on Undo, as for water.
-      if (logged && entries.length > 0 && offersUndo({ kind: "food" })) {
-        toast(logged, "default", { afterSheet: true, action: { label: t("screens:data.fuel.undo"), onPress: () => { for (const entry of entries) saveOrSay(deleteFood.mutateAsync, { uid, entry }, say(t("screens:data.fuel.undoThat"))); } } });
+      const today = localDateKey();
+      if (logged && entries.length > 0 && offersUndo({ kind: "food" }) && days.every((d) => afterLog(d, today, FEATURES.fuelPastDay).undo)) {
+        toast(logged, "default", { afterSheet: true, action: { label: t("screens:data.fuel.undo"), onPress: () => { if (!ok(...days)) return; for (const entry of entries) saveOrSay(deleteFood.mutateAsync, { uid, entry }, say(t("screens:data.fuel.undoThat"))); } } });
       } else if (logged) toast(logged);
+      return true;
     },
     updateFood: (entry: LogEntry) => {
+      if (!ok(entry.date)) return false;
       crumbSave(t("screens:data.fuel.foodEdit"));
       saveOrSay(updateFood.mutateAsync, { uid, entry }, say(t("screens:data.fuel.saveThatChange")));
       haptic.success();
+      return true;
     },
     removeFood: (entry: LogEntry) => {
+      if (!ok(entry.date)) return false;
       saveOrSay(deleteFood.mutateAsync, { uid, entry }, say(t("screens:data.fuel.removeThat")));
       haptic.warning();
-      toast(t("screens:data.fuel.removedFromFuel"), "default", { action: { label: t("screens:data.fuel.undo"), onPress: () => saveOrSay(addFood.mutateAsync, { uid, entries: [entry] }, say(t("screens:data.fuel.restoreThat"))) } });
+      toast(removedFromDay(entry.date) ?? t("screens:data.fuel.removedFromFuel"), "default", { action: { label: t("screens:data.fuel.undo"), onPress: () => ok(entry.date) && saveOrSay(addFood.mutateAsync, { uid, entries: [entry] }, say(t("screens:data.fuel.restoreThat"))) } });
+      return true;
     },
-    addWater: (ml: number) => {
+    /** `day`: the day it counts for (Fuel past day); today when left out. */
+    addWater: (ml: number, day?: string) => {
+      if (day !== undefined && !ok(day)) return false;
       crumbSave("water");
       const now = new Date().toISOString();
-      const row: WaterRow = { id: randomUUID(), user_id: uid, logged_on: localDateKey(), logged_at: now, amount_ml: Math.round(ml), created_at: now, updated_at: now };
+      const row: WaterRow = { id: randomUUID(), user_id: uid, logged_on: day ?? localDateKey(), logged_at: now, amount_ml: Math.round(ml), created_at: now, updated_at: now };
       // Getting started's first glass goes at once, so it cannot be tapped for a second glass while this one saves.
       // A failed save is put right by the refetch after it (afterWrite).
       queryClient.setQueryData<{ waterLogged: boolean }>(["getting-started", uid], (old) => (old ? { ...old, waterLogged: true } : old));
       saveOrSay(addWaterM.mutateAsync, { uid, row }, () => toast(waterNotAdded(), "error"));
       void track("log_water");
       haptic.tap();
-      toast(t("screens:data.fuel.addedWater", { amount: fmt.water(row.amount_ml) }), "default", { action: { label: t("screens:data.fuel.undo"), onPress: () => saveOrSay(deleteWaterM.mutateAsync, { uid, row }, say(t("screens:data.fuel.undoThat"))) } });
+      toast(t("screens:data.fuel.addedWater", { amount: fmt.water(row.amount_ml) }), "default", { action: { label: t("screens:data.fuel.undo"), onPress: () => ok(row.logged_on) && saveOrSay(deleteWaterM.mutateAsync, { uid, row }, say(t("screens:data.fuel.undoThat"))) } });
+      return true;
     },
     removeWater: (row: WaterRow) => {
+      if (!ok(row.logged_on)) return false;
       saveOrSay(deleteWaterM.mutateAsync, { uid, row }, say(t("screens:data.fuel.removeThat")));
       haptic.warning();
-      toast(t("screens:data.fuel.removedWater", { amount: fmt.water(row.amount_ml) }), "default", { action: { label: t("screens:data.fuel.undo"), onPress: () => saveOrSay(addWaterM.mutateAsync, { uid, row }, say(t("screens:data.fuel.restoreThat"))) } });
+      toast(removedFromDay(row.logged_on, fmt.water(row.amount_ml)) ?? t("screens:data.fuel.removedWater", { amount: fmt.water(row.amount_ml) }), "default", { action: { label: t("screens:data.fuel.undo"), onPress: () => ok(row.logged_on) && saveOrSay(addWaterM.mutateAsync, { uid, row }, say(t("screens:data.fuel.restoreThat"))) } });
+      return true;
     },
     /** Saves a food as the member's own (such as a manual entry for an unknown barcode) and returns its FoodItem. */
     saveOwnFood: (food: FoodItem & { basedOn?: string }): FoodItem => {

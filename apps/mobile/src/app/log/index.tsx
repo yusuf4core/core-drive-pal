@@ -3,9 +3,10 @@ import { localDateKey } from "@4core/core/data";
 import { draftFromEntry, draftFromFood, draftsFromEntries, logResultLine, logResultSpoken, logSheetSearch, logSheetStart, slotForHour, yesterdaySlots, type LogResult } from "@4core/core/fuel";
 import { fmtInt } from "@4core/core/simple";
 import { logWorkoutTile, nextUpSession } from "@4core/core/next-up";
+import { todaysIntervalsDay } from "@4core/core/intervals";
 import { EMPTY_DAY, FREE_PROGRAMME } from "@4core/core/workout-templates";
-import { router, type Href } from "expo-router";
-import { BedDouble, Camera, Copy, Droplet, Dumbbell, Footprints, MessageSquareText, PenLine, ScanBarcode, Scale, Search, Sparkles, Timer, Utensils } from "lucide-react-native";
+import { router, useLocalSearchParams, type Href } from "expo-router";
+import { BedDouble, Camera, Copy, Droplet, Dumbbell, Footprints, MessageSquareText, PenLine, Repeat, ScanBarcode, Scale, Search, Sparkles, Timer, Utensils } from "lucide-react-native";
 import { useMemo, useState, type ReactNode } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
@@ -16,6 +17,10 @@ import { useLive } from "@/lib/live-workout";
 import { useWeekSetting } from "@/lib/prefs";
 import { useFoodLog, useFuelActions, useSavedFoods, useSavedMeals, useTodayCores, useWater } from "@/data/fuel";
 import { FEATURES } from "@/lib/features";
+import { useFuelPickedDay } from "@/lib/fuel-day";
+import { useHoldPlusLogToday } from "@/lib/plus-log-today";
+import { forgottenMeal, plusLogPill } from "@4core/core/fuel-past-day";
+import { PlusLogDayLine } from "@/components/fuel/DaySelector";
 import { openConfirm } from "@/lib/log-draft";
 import { useFormat } from "@/lib/units";
 import { ChevronRight, fonts, radius, space, Text, useColours } from "@/ui";
@@ -45,6 +50,13 @@ export default function LogSheet() {
   const live = useLive();
   const begin = useBeginWorkout();
 
+  // + Log always adds to today. Opened from Fuel while Fuel shows yesterday (FEATURES.fuelPastDay) it says so at the top,
+  // with one tap to Fuel's own Add for yesterday instead: food only.
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  const pill = plusLogPill(useFuelPickedDay(), from === "fuel", today);
+  // The sheets opened from here say “Adding to today” too, and so does the toast after logging.
+  useHoldPlusLogToday(pill !== null);
+
   const log = food.data ?? [];
   const start = useMemo(() => logSheetStart({ log, savedMeals: savedMeals.data ?? [] }), [log, savedMeals.data]);
   const results = useMemo(() => logSheetSearch(query, { log, savedMeals: savedMeals.data ?? [], savedFoods: savedFoods.data ?? [] }), [query, log, savedMeals.data, savedFoods.data]);
@@ -55,6 +67,8 @@ export default function LogSheet() {
   const next = programme ? nextUpSession(programme, week.data ?? [], new Date(), plan.data?.plan.created_at ?? null, weekSetting) : null;
   // Ready once the plan (or its absence) and this week's workouts are known: before that, the tile opens Train.
   const workout = logWorkoutTile(next, live ? { title: live.title } : null, plan.isSuccess && week.isSuccess);
+  // The intervals timer tile names today's planned intervals when there is one, so it reads as the same session.
+  const timerDay = FEATURES.cardioIntervals && programme ? todaysIntervalsDay(programme, week.data ?? [], new Date(), plan.data?.plan.created_at ?? null, weekSetting) : null;
   const startWorkout = () => {
     router.dismissAll();
     // “Opens your plan”: the Plan side of Train, whichever side was last shown.
@@ -77,7 +91,7 @@ export default function LogSheet() {
 
   return (
     <SheetScreen title={t("screens:log.index.log")}>
-      {/* In the scrolling content, not the fixed header, so at the largest text sizes it never pushes the tiles away. */}
+      {pill ? <PlusLogDayLine text={pill.text} action={pill.action} onPress={() => router.replace({ pathname: "/log/food", params: { meal: forgottenMeal(food.data ?? [], pill.day), date: pill.day } })} /> : null}
       <StreakLine />
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 48, borderRadius: radius.inner, backgroundColor: c.surface2, paddingHorizontal: space.md }}>
         <Search size={18} color={c.textMuted} />
@@ -145,6 +159,7 @@ export default function LogSheet() {
             <Tile icon={<Utensils size={22} color={c.accentText} />} title={t("screens:log.index.searchFood")} detail={t("screens:log.index.ukFoodsAndBarcodes")} onPress={() => go({ pathname: "/log/food", params: { meal } })} />
             <Tile icon={<Dumbbell size={22} color={c.core.performance} />} title={workout.title} detail={workout.detail} testID="log-start-workout" onPress={startWorkout} />
             <Tile icon={<Footprints size={22} color={c.core.performance} />} title={t("screens:log.index.recordARun")} detail={t("screens:log.index.runWalkOrRideWith")} onPress={() => { router.dismissAll(); router.push("/run"); }} />
+            {FEATURES.cardioIntervals ? <Tile icon={<Repeat size={22} color={c.core.performance} />} title={t("intervals:entry.logTile")} detail={timerDay ? t("intervals:entry.logTileToday", { title: timerDay.title }) : t("intervals:entry.logTileDetail")} onPress={() => { router.dismissAll(); router.push("/intervals"); }} /> : null}
             <Tile icon={<Timer size={22} color={c.core.performance} />} title={t("screens:log.index.logActivity")} detail={t("screens:log.index.swimPadelYogaAndMore")} onPress={() => go("/log/activity")} />
             <Tile icon={<BedDouble size={22} color={c.core.recovery} />} title={t("screens:log.index.logSleep")} detail={t("screens:log.index.lastNight")} onPress={() => go("/log/sleep")} />
             <Tile icon={<Scale size={22} color={c.core.energy} />} title={t("screens:log.index.logWeight")} detail={t("screens:log.index.onlyYouSeeIt")} onPress={() => go("/log/weight")} />
@@ -178,7 +193,11 @@ export default function LogSheet() {
   );
 }
 
-/** What keeps today's streak, until it is kept (keepStreakLine in core). */
+/**
+ * What keeps today's streak, until it is kept (keepStreakLine in core). In the scrolling content, not the fixed header,
+ * so at the largest text sizes it never pushes the tiles away. Fuel past day: + Log always adds to today, so the line is
+ * true here even under “Adding to today”; no sheet that adds to an earlier day shows it (afterLog in core).
+ */
 function StreakLine() {
   const line = useKeepStreakLine();
   return line ? <Text variant="caption" tone="muted">{line}</Text> : null;

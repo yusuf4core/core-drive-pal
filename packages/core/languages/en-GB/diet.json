@@ -1,0 +1,36 @@
+{
+  "title": "Diet",
+  "rowDetail": "Which foods your ideas include",
+  "reason": "Ideas in Log food follow your diet. Search still shows every food.",
+  "ideasNeedResponse": "Ideas show in Log food once you answer How your body responds.",
+  "notSet": "Not set",
+  "notSetLine": "Not set yet, so meal ideas include meat and fish.",
+  "notListed": "Not listed? Pick the closest. This doesn’t cover allergies, so always check the label.",
+  "noIdeas": "No meal ideas for your diet yet. Search for any food above.",
+  "couldNotSave": "Couldn’t save your diet. Check your connection and try again.",
+  "notSaved": "Not saved. Check your connection and try again.",
+  "notSavedLabel": "{{diet}}, not saved. Check your connection and try again.",
+  "back": "Back",
+  "choices": {
+    "omnivore": "Meat, fish and everything else",
+    "pescatarian": "Fish, but no meat",
+    "vegetarian": "No meat or fish",
+    "vegan": "No meat, fish, eggs or dairy",
+    "halal": "Ideas leave out meat, as we can’t check it’s halal"
+  },
+  "ideasLink": {
+    "forDiet": "Ideas for your diet: {{diet}}.",
+    "change": "Change",
+    "notSet": "These ideas include meat and fish.",
+    "set": "Set your diet"
+  },
+  "preview": {
+    "title": "Diet preview",
+    "note": "Development preview. Made-up values, nothing is saved.",
+    "nutritionRow": "As a row in Nutrition settings",
+    "logFood": "As the line under ideas in Log food",
+    "picker": "The picker",
+    "failNextSave": "Make the next save fail",
+    "ideasFor": "Meal ideas for this diet"
+  }
+}

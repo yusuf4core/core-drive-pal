@@ -455,7 +455,9 @@
     "delete-account": { "verify_jwt": false },
     "export-data": { "verify_jwt": false },
     "game-sync": { "verify_jwt": false },
-    "share-page": { "verify_jwt": false }
+    "share-page": { "verify_jwt": false },
+    // Apple posts here with no token (Sign in with Apple on Android, apple-web.ts in core).
+    "apple-return": { "verify_jwt": false }
   },
   "edge_runtime": {
     "enabled": true,

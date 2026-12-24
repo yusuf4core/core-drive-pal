@@ -12,6 +12,7 @@ import { useMemo } from "react";
 import { ActionSheetIOS, Alert, Platform, Pressable, useWindowDimensions, View } from "react-native";
 import { FoodRow } from "@/components/fuel/FoodRow";
 import { FuelCard } from "@/components/fuel/FuelCard";
+import { CollectionStrip } from "@/components/collections/CollectionStrip";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { Bar, CalorieRing, EnergyOverNote, MacroBar, macroFigure } from "@/components/fuel/Visuals";
 import { MealHeader, useLabelRows } from "@/components/LabelRows";
@@ -26,8 +27,16 @@ const itemsText = (n: number) => t("screens:tabs.fuel.itemLogged", { count: n })
 import { MealsSkeleton } from "@/components/Skeletons";
 import { locale } from "@4core/core/i18n";
 import { usePullRefresh } from "@/lib/pull-refresh";
+import { FuelDayScreen } from "@/components/fuel/FuelDayScreen";
+import { FEATURES } from "@/lib/features";
 
 export default function FuelScreen() {
+  // Fuel with a day selector is a proposal behind a flag. Off: Fuel below, exactly as on main.
+  return FEATURES.fuelPastDay ? <FuelDayScreen /> : <ClassicFuelScreen />;
+}
+
+/** Fuel as on main. Its body is pinned by tests/fuel-past-day-flag.test.ts. */
+function ClassicFuelScreen() {
   const fmt = useFormat();
   const c = useColours();
   const toast = useToast();
@@ -166,6 +175,8 @@ export default function FuelScreen() {
           </Card>
         );
       })}
+
+      <CollectionStrip area="fuel" />
 
       <Card style={{ gap: space.md }}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md }}>
