@@ -3,13 +3,15 @@
 // sign-out, and opening the right screen when a push is tapped. What may be sent, and when, is decided on the server
 // (packages/core/src/push.ts, run by the push-send edge function).
 import { registerDevice, sendTestPush, togetherSessionOpen, unregisterDevice } from "@4core/api";
-import { isPushPath } from "@4core/core/push";
+import type { PushPermission } from "@4core/core/coach-push";
+import { isPushPath, primerKey, type PushAskReason } from "@4core/core/push";
+import type { NotificationType } from "@4core/core/preferences";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Constants from "expo-constants";
 import * as Notifications from "expo-notifications";
-import { router } from "expo-router";
-import { useEffect, useSyncExternalStore } from "react";
-import { Alert, Platform } from "react-native";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { Alert, AppState, Platform } from "react-native";
 import { trackPrompt } from "./analytics";
 import { crumb } from "./breadcrumbs";
 import { t } from "./i18n";
@@ -68,7 +70,7 @@ export async function clearThisPhone(): Promise<void> {
  * Asks for permission to send pushes, the first time it matters: a one-line primer, then the phone's own prompt. Does
  * nothing once allowed (beyond making sure the token is saved) or once the phone will not ask again.
  */
-export async function askForPush(): Promise<boolean> {
+export async function askForPush(reason: PushAskReason = "friends", type?: NotificationType): Promise<boolean> {
   if (!native) return false;
   const current = await Notifications.getPermissionsAsync();
   if (current.granted) {
@@ -77,7 +79,7 @@ export async function askForPush(): Promise<boolean> {
   }
   if (!current.canAskAgain) return false;
   const go = await new Promise<boolean>((resolve) =>
-    Alert.alert(t("notifications:primer.title"), t("notifications:primer.body"), [
+    Alert.alert(t("notifications:primer.title"), t(primerKey(reason, type)), [
       { text: t("notifications:primer.notNow"), style: "cancel", onPress: () => resolve(false) },
       { text: t("notifications:primer.allow"), onPress: () => resolve(true) },
     ], { cancelable: true, onDismiss: () => resolve(false) }),
@@ -99,6 +101,57 @@ export async function sendMeATestPush(): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/**
+ * askForPush for a coach push switch (Morning plan, Workout reminders, Streak at risk): the same one-line primer and
+ * the phone's own prompt, with a line about the coach rather than friends.
+ */
+export async function askForCoachPush(): Promise<boolean> {
+  if (!native) return false;
+  const current = await Notifications.getPermissionsAsync();
+  if (current.granted) {
+    void registerThisPhone().catch(() => undefined);
+    return true;
+  }
+  if (!current.canAskAgain) return false;
+  const go = await new Promise<boolean>((resolve) =>
+    Alert.alert(t("notifications:primer.title"), t("notifications:coach.primer"), [
+      { text: t("notifications:primer.notNow"), style: "cancel", onPress: () => resolve(false) },
+      { text: t("notifications:primer.allow"), onPress: () => resolve(true) },
+    ], { cancelable: true, onDismiss: () => resolve(false) }),
+  );
+  if (!go) return false;
+  const next = await Notifications.requestPermissionsAsync({ ios: { allowAlert: true, allowSound: true, allowBadge: false } });
+  trackPrompt("notifications", next.granted);
+  if (next.granted) await registerThisPhone().catch(() => undefined);
+  return next.granted;
+}
+
+/**
+ * A coach push's screen (the session, or + Log): both are root screens, so they open straight over whichever tab is
+ * showing, in one move, and closing them leaves the member there.
+ */
+const isCoachScreen = (path: string) => path.startsWith("/session/") || path === "/log";
+
+/**
+ * The phone's push permission, read now, again whenever the screen comes back into focus, and when the app comes
+ * back from the phone's Settings. Null until read, or off a phone.
+ */
+export function usePushPermission(): { permission: PushPermission; recheck: () => void } {
+  const [permission, setPermission] = useState<PushPermission>(null);
+  const read = useCallback(() => {
+    if (!native) return;
+    void Notifications.getPermissionsAsync().then((p) => setPermission({ granted: p.granted, canAskAgain: p.canAskAgain })).catch(() => undefined);
+  }, []);
+  useFocusEffect(read);
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") read();
+    });
+    return () => sub.remove();
+  }, [read]);
+  return { permission, recheck: read };
 }
 
 // A tapped push waits here until the member is on the tabs (the launch checks come first), then opens once.
@@ -161,10 +214,19 @@ export function usePush(signedIn: boolean, onTabs: boolean): void {
       void openTogether(path);
       return;
     }
+    if (isCoachScreen(path)) {
+      router.push(path as never);
+      return;
+    }
     const [pathname, query] = path.split("?");
     const params = Object.fromEntries(new URLSearchParams(query ?? ""));
     if (pathname === "/" || pathname === "/squad") {
       router.navigate({ pathname: pathname === "/" ? "/" : "/squad", params });
+      return;
+    }
+    // The weekly recap and Wrapped open over the tabs; closing them goes back to where the member was.
+    if (pathname === "/recap" || pathname === "/wrapped") {
+      router.push(pathname);
       return;
     }
     // Squad beneath it, so closing the screen leaves somewhere to be.

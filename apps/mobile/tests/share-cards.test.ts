@@ -2,7 +2,8 @@
 import { DEMO_CARDIO_WORKOUT } from "@4core/core/share";
 import type { WorkoutEntry } from "@4core/core/programmes";
 import { METRIC, type Units } from "@4core/core/units";
-import { leagueShare, oneOnOneShare, togetherShare, SHARE_CARD_IDS, SHARE_SIZES, shareCards, type ShareCardId, type ShareSize, type ShareStyle } from "@4core/core/share-cards";
+import { PUBLIC_LINK_CARDS } from "@4core/core/share-links";
+import { leagueShare, oneOnOneShare, togetherShare, SHARE_CARD_IDS, SHARE_SIZES, shareCards, summaryStats, type ShareCardId, type ShareSize, type ShareStyle } from "@4core/core/share-cards";
 import { describe, expect, test } from "bun:test";
 import { weeklyRecap, type StoryShare } from "@4core/core/recap";
 import { wrappedStats, wrappedStory } from "@4core/core/wrapped";
@@ -150,6 +151,21 @@ describe("share card rules", () => {
       const routed = !/^run-(indoor|strava|swim)/.test(name);
       expect({ name, route: drawsRoute(s) }).toEqual({ name, route: routed });
     }
+  });
+
+  test("a public link's picture never has a route: every card a link may have, from a GPS run, in every style and size", () => {
+    const run = cardsFor(DEMO_CARDIO_WORKOUT);
+    expect(run.route).not.toBeNull();
+    for (const id of PUBLIC_LINK_CARDS.workout) {
+      for (const style of STYLES) for (const size of SIZES) expect({ id, style, size, route: drawsRoute(shareScene(id, run, { style, size, forLink: true })) }).toEqual({ id, style, size, route: false });
+    }
+    // The stats it shows instead are the ones a link's page lists.
+    const linkTexts = texts(shareScene("summary", run, { style: "dark", size: "story", forLink: true })).map((n) => n.text);
+    for (const s of summaryStats(run.stats)) expect(linkTexts).toContain(s.value);
+  });
+
+  test("a GPS run's Summary for a public link, as a snapshot", () => {
+    expect(shareScene("summary", cardsFor(DEMO_CARDIO_WORKOUT), { style: "dark", size: "story", forLink: true })).toMatchSnapshot();
   });
 
   test("a run with no route, or from Strava, shows its stats with no empty map space", () => {
