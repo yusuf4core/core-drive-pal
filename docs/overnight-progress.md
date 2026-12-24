@@ -49,8 +49,9 @@ the owner is `WAITING_FOR_YUSUF.md` on main (current to 06:50 UTC on 24 December
   nothing may deploy from a branch.
 - **Meshy credits used by me: 0** (935 left, stop at 850 used). The animation-lead is still held: the Meshy session
   handed its next step to you, and it has been idle since 10:49 UTC on 23 December with no render running.
-- **EAS builds this month: 31.** Two started on 24 December at 16:05 UTC for the native batch (#198): one
-  development build per platform, as the owner ordered. Before them, the last was the Android preview build of
+- **EAS builds this month: 33.** Two started on 24 December at 21:50 UTC for the second native batch (#205, at
+  `ffa0a6e`): one development build per platform. Before them, two on 24 December at 16:05 UTC for the native
+  batch (#198). Before them, the last was the Android preview build of
   23 December (its link is at the top of `WAITING_FOR_YUSUF.md`).
 - **Slow points:** one simulator and one local stack serve every on-screen check, so on-screen reviews queue. Two
   usage-limit pauses overnight (until about 01:20 UTC, and 05:10 to 06:20 UTC) stopped every agent; all were resumed
@@ -126,7 +127,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 21:31 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 21:52 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -304,6 +305,31 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 21:52 UTC: TWO BUILDS STARTED for the second native batch (#205 at `ffa0a6e`, one per platform, count now 33). The purchases pin is in and reviewed, and the iPhone app compiles locally again. #200 round 7 and the Strava follow-up fixes are both back and in review.**
+  - **Purchases pin** (`ffa0a6e` on the #205 branch, comment 8047208617): `react-native-purchases` 12.4.0 to 11.1.1.
+    - Proved locally: pod install resolves (`PurchasesHybridCommon` 20.16.0), and a simulator compile ended BUILD SUCCEEDED in about 10 minutes.
+    - Everything the app's Plus code uses is the same in 11.1.1 (methods, error codes, offering fields). Only things the app does not use are missing.
+    - New test `apps/mobile/tests/purchases-pin.test.ts` fails if the package moves to a version that needs Swift Package Manager; one line added to CLAUDE.md.
+    - Review PASS (comment 8047318220): four lockfile versions moved, all explained by the pin; Android Gradle file identical apart from two version strings; root 7,834, mobile 3,336, typechecks clean, CI green.
+    - Main still has 12.4.0 until #205 merges: no iPhone build from main until then.
+  - **#205 small round** confirmed PASS at `a5e0491` (comment 8046913653): the reviewer agreed the builder's fix for the skipped rest is better than the one the review had suggested.
+  - **Builds** (development profile, from a clean checkout of `ffa0a6e` after `bun install --frozen-lockfile`): Android `3331103d`, iPhone simulator `e52caec2`. Nothing in this batch had been compiled for Android before; the reviewer's estimate that it compiles first time is about 90%.
+    - Next: when both finish, cloud simulator checks (UX and novice, Android and iPhone, light and dark; keep minutes low, today is already about 212). Then #205 waits for the owner (native config).
+  - **#200 round 7** pushed at `80c60d4` (comment 8047311596); code review and an on-screen UX look are running.
+    - Benchmarks now count at their own fixed length in the one shared under-18 rule; a coach swap to a benchmark is one go at its first score.
+    - Saved coach turns go back to the model without our fixed lines; a copied line is removed; the final text still passes the safety rules, then moderation.
+    - "Before you save" turns into a "Ready to save" line in place; new wording when the change was an added exercise; one scroll decision for the coach chat.
+    - Builder: root 7,906 (also randomised), mobile 3,302, typechecks clean, local functions 263/263. Grid at 16 and 17: 0 sessions made longer and over 60. Adults match a fixture written from the old code.
+    - One number moved: functional fitness week 3 "Benchmark day" counted from its items, 23 to 22; the saved value members see is unchanged. No snapshot or scoring change.
+    - Left for a product decision: the eating flag with change cards (same as main). Left as it is: Add exercise still gives a benchmark 3 sets (the cap catches it under 18).
+  - **Strava follow-up** fixes pushed at `a077893` (no PR, nothing deployed); re-review running.
+    - The webhook never removes. Removal needs two refusals at least 10 minutes apart, the second from the hourly sweep, each a Strava-style JSON error, each decided on tokens still stored.
+    - One refresh path for every token refresh, with compare-and-set; a loser re-reads, and again after 3 seconds.
+    - A brake: at most 3 confirmed removals an hour; the 4th holds all removals for 24 hours.
+    - Builder: local functions 412/412, rls 651/651 across 92 tables, delete-account 6/6, root 7,827, mobile 3,289.
+    - Owner settings by name when it merges: `STRAVA_SUBSCRIPTION_ID`; `STRAVA_SWEEP_SECRET` is set by running `bun run strava:cron` once.
+  - **On this machine**: stale local functions servers listen on ports 54401 to 54408 and 54501 to 54512 (from earlier runs, left alone; agents use other port offsets).
+  - **Unchanged**: main `6b42269`, CI green. Live runs functions from `fa770c6`; deploys held. #206 waits for the owner's answer. Meshy 0, no EAS update.
 - **24 Dec 21:31 UTC: MAIN'S IPHONE BUILD IS BROKEN SINCE #118 (the purchases package no longer installs through CocoaPods). Fix under way on the #205 branch. Android, the tests and everything live are unaffected. #205 passed its confirmation review; #200 passed its UX look and is on fix round 7.**
   - **The iPhone build**: found by the #200 UX reviewer, whose local build of that branch failed at pod install; checked by the lead.
     - Cause: #118 added `react-native-purchases` 12.4.0. Version 12 installs on iOS through Swift Package Manager only; its pod (`PurchasesHybridCommon` 21.12.0) was never published. This app builds iOS with CocoaPods.
