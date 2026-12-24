@@ -468,4 +468,31 @@ describe("two writes in the same millisecond", () => {
       setSystemTime();
     }
   });
+
+  // Follow-ups 20: the stamp is worked out from the writes in the cache alone (no separate last stamp is kept).
+  test("four writes in one millisecond are stamped in order, also after a finished one has left the cache", async () => {
+    setSystemTime(new Date("2026-12-24T12:00:00Z"));
+    try {
+      const s = setUp();
+      s.client.setQueryData(fuelKeys.water(UID, DAY), [glass("w1")]);
+      const stampsNow = () => s.client.getMutationCache().findAll({ mutationKey: ["fuel"] }).map((m) => (m.state.context as { stamp: number }).stamp);
+      await s.run("addWater", { uid: UID, row: glass("w2") });
+      await s.run("addWater", { uid: UID, row: glass("w3") });
+      await s.run("deleteWater", { uid: UID, row: glass("w2") });
+      const three = stampsNow();
+      expect(three[1]!).toBeGreaterThan(three[0]!);
+      expect(three[2]!).toBeGreaterThan(three[1]!);
+      // The first saves and leaves the cache; the next write is still after the two held.
+      await s.answer(0, true);
+      const first = s.client.getMutationCache().findAll({ mutationKey: ["fuel"] })[0]!;
+      s.client.getMutationCache().remove(first);
+      await s.run("addWater", { uid: UID, row: glass("w4") });
+      const after = stampsNow();
+      expect(after).toHaveLength(3);
+      expect(after[2]!).toBeGreaterThan(after[1]!);
+      expect(after[1]!).toBeGreaterThan(after[0]!);
+    } finally {
+      setSystemTime();
+    }
+  });
 });
