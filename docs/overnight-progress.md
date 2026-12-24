@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 02:43 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 02:53 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,22 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 02:53 UTC: #158 passes on screen: ready for the owner. #163 and #140 code verdicts in.**
+  - **#158:** “UX review: PASS at 2b2ecb3” (8018170338): at 16 and 17 the note shows, every reps box says “6 to 10”,
+    60 kg x 1 is refused under that box only and 8 reps goes on; at 18 and 30 no note, “1 to 10”, 1 rep accepted;
+    light and dark, largest text; fields and the note named once in the tree. For the owner, not blockers: a bodyweight
+    pull-up set under 6 is refused for under 18s (the existing rule); Skip turns into Continue once anything is typed
+    (as on main); optional wording “Enter 6 to 10 reps, not a heavy single.” Not seen: Progress and Fine-tune (by the
+    diff only), main side by side, a damaged saved draft. With code PASS and confirmation, #158 is ready for the owner.
+  - **#163:** “Code review: PASS at f1aa54d” (8018064845): no value on the progress role, so Hide numbers is respected;
+    the escape gesture calls the same close as a backdrop tap on the five info and choice sheets (Play fair and
+    celebrations are not Sheets); “Start one” slop reaches no neighbour; 6 of 10 breaks caught. On-screen UX review
+    next on the simulator.
+  - **#140:** “Code confirmation: PASS at 8754edf” (8017992397): flag off, the exercise page's header matches main for
+    every `from`. The on-screen look did not happen: `local:test -- sim-user` fails at game-sync while the leftover
+    process holds the function ports. The #163 UX reviewer, who makes members without an edge function, is asked to
+    look at it in the same simulator turn.
+  - The leftover process blocks more than saves: it also stops `sim-user` seeding. Still left alone; on the owner list.
 - **24 Dec 02:43 UTC: #140 joined with main; #163 (Accessibility follow-ups 2) open.**
   - **#140:** joined at `8754edf` (8017729378; CI green; 5,111 root and 2,142 mobile tests). One file resolved by
     hand, the exercise page: main's close X kept, the branch's back arrow beside it (flag on, from a collection only).
@@ -3526,11 +3542,11 @@ they stood are in this branch’s history at commit `25eb23f`.
 | Follow-ups 10 (small, on main) | builder | [#153](https://github.com/yusuf4core/core-drive-pal/pull/153) `claude/follow-ups-10` | MERGED 23 Dec 23:10 UTC (`1dcbc6d`). |
 | Follow-ups 11 (small, on main) | builder | [#156](https://github.com/yusuf4core/core-drive-pal/pull/156) `claude/follow-ups-11` | **MERGED** `bb3bb52` (24 Dec 02:25 UTC). |
 | Changing the goal shows on Fuel (small, on main) | builder | [#157](https://github.com/yusuf4core/core-drive-pal/pull/157) `claude/goal-change-shows` | **MERGED** `9d4cf44` (24 Dec 01:56 UTC). |
-| Onboarding best lifts: no 1-rep best for under 18s (for the owner) | builder | [#158](https://github.com/yusuf4core/core-drive-pal/pull/158) `claude/onboarding-best-lifts-u18` | Head `2b2ecb3`, code confirmed. UX review queued for the simulator; waits for the owner. |
+| Onboarding best lifts: no 1-rep best for under 18s (for the owner) | builder | [#158](https://github.com/yusuf4core/core-drive-pal/pull/158) `claude/onboarding-best-lifts-u18` | **Ready for the owner** at `2b2ecb3`: code PASS and confirmation, UX PASS on screen (24 Dec 02:53 UTC). |
 | Screens read as their parts for VoiceOver (small, on main) | builder | [#155](https://github.com/yusuf4core/core-drive-pal/pull/155) `claude/accessibility-tree` | MERGED 23 Dec 23:55 UTC (`7bfbc8a`). |
 | Accessibility follow-ups 1 (small, on main) | builder | [#160](https://github.com/yusuf4core/core-drive-pal/pull/160) `claude/accessibility-follow-ups-1` | **MERGED** `76f9461` (24 Dec 02:00 UTC). |
 | P2 Component tests (for the owner: adds dev packages) | builder | [#161](https://github.com/yusuf4core/core-drive-pal/pull/161) `claude/component-tests` | Head `3d0db23`, code PASS and confirmed. Waits for the owner. |
-| Accessibility follow-ups 2 (small, on main) | builder | [#163](https://github.com/yusuf4core/core-drive-pal/pull/163) `claude/accessibility-follow-ups-2` | Open at `f1aa54d` (24 Dec 02:43 UTC). Code review started; on-screen UX review queued. |
+| Accessibility follow-ups 2 (small, on main) | builder | [#163](https://github.com/yusuf4core/core-drive-pal/pull/163) `claude/accessibility-follow-ups-2` | Code PASS at `f1aa54d`. On-screen UX review next on the simulator. |
 
 Next when a lane frees (22 Dec 08:44 UTC): the last two accessibility fix PRs (4: A-033, A-009, A-035; 5: the stricter
 hard-coded text test) wait for #95 to merge, because #95 owns the files they change. **Back end lanes are held**
