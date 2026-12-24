@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 02:27 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 02:33 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,13 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 02:33 UTC: owner list update #162 merged.** Checks: OPEN, base main, one file, CI SUCCESS, CLEAN, “Docs
+  confirmation: PASS at c84d54f” (8017698742) after CHANGES NEEDED twice (8017647215: six points, among them #157's
+  merge time is 01:57 UTC, not 01:56 as written two bullets down, and #160's onboarding comparison covered six
+  screens, not every step; 8017680806: #140's row had gone stale because its builder had already pushed the merge of
+  main). The list is now current to 02:31 UTC: the three merges of 24 December, #142 ready, #158 and #161 rows, the
+  leftover local process, the phone-check list. **#140** is at `8754edf` (merge of main pushed 02:28 UTC, trial merge
+  clean); its builder has not yet posted “Joined with main”. Things changed that I did not create: merged #162.
 - **24 Dec 02:27 UTC: #156 merged; #140 conflicts with main and is being joined; owner list update #162 open.**
   - **#156 merged by me → `bb3bb52`** (02:25 UTC). Checks: OPEN, base main, CI SUCCESS, CLEAN, no restricted,
     onboarding, scoring or under-18 file, “Code confirmation: PASS at e5620a1” (8017058264; re-stamp PASS at `d14ccde`,
