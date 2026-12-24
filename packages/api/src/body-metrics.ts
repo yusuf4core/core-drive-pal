@@ -3,6 +3,7 @@
 import type { BodyEntry, MetricSource } from "@4core/core/body-metrics";
 import { appliedMessage, type CheckIn } from "@4core/core/nutrition-checkin";
 import { currentUserId, unwrap, unwrapMaybe, type Db } from "./client";
+import { profileRefusal } from "./profile";
 
 const num = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
 
@@ -49,10 +50,16 @@ export async function deleteBodyEntry(db: Db, date: string): Promise<void> {
 
 export type BodyTarget = { targetKg: number | null; targetDate: string | null };
 
-/** Saves a target weight and date, checked first with checkTarget in core. Nulls clear it. */
+/**
+ * Saves a target weight and date, checked first with checkTarget in core. Nulls clear it. The database refuses an
+ * under 18's target below their weight too (profiles_youth_body): that refusal throws YouthTargetError.
+ */
 export async function saveBodyTarget(db: Db, target: BodyTarget): Promise<void> {
   const userId = await currentUserId(db);
-  unwrapMaybe(await db.from("profiles").update({ target_weight_kg: target.targetKg, target_date: target.targetKg === null ? null : target.targetDate }).eq("id", userId));
+  const result = await db.from("profiles").update({ target_weight_kg: target.targetKg, target_date: target.targetKg === null ? null : target.targetDate }).eq("id", userId);
+  const refused = profileRefusal(result.error);
+  if (refused) throw refused;
+  unwrapMaybe(result);
 }
 
 /** Calories logged each day from a date on (entry totals). */

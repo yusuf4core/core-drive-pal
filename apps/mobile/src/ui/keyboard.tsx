@@ -33,6 +33,15 @@ export function KeyboardScroll({ children, ref, ...props }: KeyboardAwareScrollV
   );
 }
 
+/**
+ * How `Screen` makes room for the keyboard: a spacer after its content ("layout"), not the default content inset
+ * ("insets"). In insets mode the scroll view also scrolls a list shorter than the screen back as the keyboard hides,
+ * even while `enabled` is off, which left Squad scrolled past its large title after typing on a screen over it.
+ * Layout mode never does that scroll. Other keyboard scroll views (SheetScreen, StepFrame and the rest) still use
+ * insets until a follow-up moves them.
+ */
+export const SCREEN_KEYBOARD_MODE = "layout" as const satisfies KeyboardAwareScrollViewProps["mode"];
+
 /** Whether the keyboard is up (or on its way up). */
 export function useKeyboardOpen(): boolean {
   return useKeyboardState((s) => s.isVisible);

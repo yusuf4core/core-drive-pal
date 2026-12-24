@@ -70,6 +70,7 @@
     "openFoodFacts": "Open Food Facts",
     "kcal2": "{{value}}{{spaceUnits}} · {{kcal}} kcal · {{value2}}",
     "exercise": "Exercise · {{equipment}}",
+    "savedMealLine": "Saved meal · {{detail}}",
     "enterCalories": "Enter calories",
     "enter1To5000Kcal": "Enter 1 to 5000 kcal",
     "macrosMustBe0To": "Macros must be 0 to 500 g",

@@ -7,6 +7,7 @@ import { Bar } from "@/components/fuel/Visuals";
 import { HowLink } from "@/components/HowLink";
 import { useGameState } from "@/data/queries";
 import { Card, space, Text, useColours } from "@/ui";
+import { spokenLine } from "@4core/core/spoken-text";
 
 /** The streak: today’s status, the best run, the next milestone and freezes. */
 export default function StreakSheet() {
@@ -23,7 +24,7 @@ export default function StreakSheet() {
   const active = s.days > 0;
   return (
     <SheetScreen title={t("screens:app.streak.streak")} subtitle={s.best}>
-      <View style={{ alignItems: "center", gap: space.sm, paddingVertical: space.md }} accessible accessibilityLabel={`${s.title}. ${s.status}`}>
+      <View style={{ alignItems: "center", gap: space.sm, paddingVertical: space.md }} accessible accessibilityLabel={spokenLine(s.title, s.status)}>
         <Flame size={56} color={active ? c.core.energy : c.textMuted} fill={active ? c.core.energy : "transparent"} />
         <Text variant="display">{s.days}</Text>
         <Text variant="heading">{s.title}</Text>

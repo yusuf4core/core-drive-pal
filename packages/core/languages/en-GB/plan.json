@@ -407,10 +407,13 @@
   },
   "nextUp": {
     "ofDoneThisWeek": "{{planName}}. {{doneThisWeek}} of {{sessionsThisWeek}} done this week.",
-    "ofDoneFirstWeek": "{{planName}}. {{doneThisWeek}} of {{sessionsThisWeek}} done this week. Your plan started part way through it.",
+    "ofDoneFirstWeek": "{{planName}}. {{doneThisWeek}} of {{sessionsThisWeek}} done this week. This week counts from the day your plan started.",
     "aboutMin": "About {{estMinutes}} min",
     "km": "{{value}} km",
     "aboutMin2": "{{distance}} · about {{estMinutes}} min",
+    "activityAboutMin": "{{activity}} · {{distance}} · about {{estMinutes}} min",
+    "activityKm": "{{activity}} · {{distance}}",
+    "activityAboutMinOnly": "{{activity}} · about {{estMinutes}} min",
     "exercise_one": "{{count}} exercise",
     "exercise_other": "{{count}} exercises",
     "min": "{{estMinutes}} min",
@@ -613,7 +616,13 @@
     "muchMorePullingThanPushing": "Much more pulling than pushing. Add a press or two.",
     "noLegWorkAddA": "No leg work. Add a squat, hinge or lunge.",
     "nothingForYourHamstringsAdd": "Nothing for your hamstrings. Add a hinge such as a Romanian deadlift.",
-    "andTrainTheSameMuscles": "{{title}} and {{title2}} train the same muscles on back-to-back days. Leave a day between them.",
+    "bothTrainYour": "{{day}} and {{day2}} both train your {{muscles}}. Leave a day between them if you can.",
+    "muscleLegs": "legs",
+    "muscleGlutes": "glutes",
+    "muscleChest": "chest",
+    "muscleBack": "back",
+    "muscleShoulders": "shoulders",
+    "muscleArms": "arms",
     "runsAboutMinMostSessions": "{{title}} runs about {{min}} min. Most sessions work best under 75.",
     "rir": "{{rir}} RIR",
     "setSRest_one": "{{count}} set · {{targetText}} · {{restSec}} s rest{{value}}",
@@ -640,6 +649,8 @@
     "everyMonday": "Every Monday",
     "challenges": "Challenges",
     "invitesAndResults": "Invites and results",
+    "recaps": "Weekly recap and Wrapped",
+    "recapsDetail": "Mondays and the 1st of each month",
     "newsAndOffers": "News and offers",
     "from4coreNowAndThen": "From 4Core, now and then",
     "min": "{{m}} min",
@@ -721,5 +732,9 @@
     "fewerDays_one": "Your plan has {{planned}} days a week. Over the last 3 weeks you’ve trained about {{count}} day a week. A {{count}}-day plan may fit your week better.",
     "fewerDays_other": "Your plan has {{planned}} days a week. Over the last 3 weeks you’ve trained about {{count}} days a week. A {{count}}-day plan may fit your week better.",
     "fewerDaysFewer": "Over the last 3 weeks, {{planned}} days a week has been hard to fit in. A {{count}}-day plan may be easier to keep to."
+  },
+  "rebuilt": {
+    "plan": "Your plan is rebuilt from your answers.",
+    "planAndFoodTargets": "Your plan and food targets are rebuilt from your answers."
   }
 }

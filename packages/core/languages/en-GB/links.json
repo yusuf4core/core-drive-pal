@@ -1,0 +1,65 @@
+{
+  "page": {
+    "title": "Train with {{name}} on 4Core",
+    "titleNoName": "Train on 4Core",
+    "description": "{{name}} trains on 4Core. Join free and train together.",
+    "descriptionNoName": "Join 4Core free and train together.",
+    "what": "4Core is a free app for training plans, workouts and sessions with friends.",
+    "join": "Join 4Core",
+    "alt": "{{name}}’s 4Core card",
+    "altNoName": "A 4Core card",
+    "altWithTitle": "{{alt}}: {{title}}",
+    "report": "Report this page:",
+    "reportSubject": "Report public page {{id}}",
+    "removedTitle": "This link isn’t working",
+    "removedBody": "It may have been deleted, or the address may be wrong.",
+    "unavailableTitle": "This page isn’t available right now",
+    "unavailableBody": "Try again in a moment."
+  },
+  "confirm": {
+    "title": "Make a public link?",
+    "body": "Anyone with the link can see this card, its title and stats, and your first name. If people can find you in Squad, they can also send you a friend request from it. It stays up until you delete it in Profile > Privacy and safety > Shared links.",
+    "bodyNotFindable": "Anyone with the link can see this card, its title and stats, and your first name. It stays up until you delete it in Profile > Privacy and safety > Shared links.",
+    "make": "Make link",
+    "cancel": "Cancel"
+  },
+  "row": {
+    "shareLink": "Share link",
+    "making": "Making link",
+    "failed": "Couldn’t make a link. Check your connection and try again.",
+    "hint": "Makes a public page anyone with the link can see."
+  },
+  "refusal": {
+    "off": "Public links aren’t available yet. You can still save or share the picture.",
+    "full": "You have the most public links you can keep. Delete some in Shared links, then try again.",
+    "fullAction": "Shared links",
+    "under18": "Public links are for members 18 and over. You can still save or share the picture.",
+    "card": "This card can’t have a public link. Save or share the picture instead.",
+    "strava": "Activities from Strava stay private to you, so they can’t have a public link.",
+    "tooMany": "You’ve made the most links you can today. Try again tomorrow.",
+    "slowDown": "Wait a minute, then try again.",
+    "image": "That picture can’t be used. Try again.",
+    "checkFailed": "We couldn’t check the picture just now. Try again in a moment.",
+    "held": "This card can’t have a public link. You can still save or share the picture.",
+    "paused": "Sharing is paused on your account for now."
+  },
+  "list": {
+    "title": "Shared links",
+    "rowDetail": "Public links to your cards",
+    "intro": "Public links to cards you’ve shared. Anyone with a link can see its card until you delete it.",
+    "emptyTitle": "No shared links",
+    "emptyBody": "Use Share link when you share a card. Your links show here.",
+    "made": "Made {{date}}",
+    "share": "Share link",
+    "shareFor": "Share link to {{title}}",
+    "delete": "Delete link",
+    "deleteFor": "Delete link to {{title}}",
+    "deleteTitle": "Delete this link?",
+    "deleteBody": "The page will say the link isn’t working. Copies already saved, or shown in chat previews, stay where they are.",
+    "deleted": "Link deleted",
+    "deleteFailed": "Couldn’t delete the link. Try again.",
+    "loadFailed": "Couldn’t load your links. Check your connection and try again.",
+    "retry": "Try again",
+    "cardLabel": "{{title}}, made {{date}}"
+  }
+}
