@@ -64,6 +64,8 @@ export default function ConnectedAppsScreen() {
 
   async function onConnect(provider: Provider) {
     haptic.selection();
+    // Health Connect first says what it reads and why, then shows Android's permission sheet.
+    if (provider === "health_connect") return router.push("/settings/health-connect");
     setBusy(provider);
     try {
       const { result, setupUrl } = await connect(provider);
@@ -82,7 +84,8 @@ export default function ConnectedAppsScreen() {
 
   function onDisconnect(provider: Provider) {
     const name = NAMES[provider];
-    Alert.alert(t("screens:settings.connected.disconnect2", { name }), t("screens:settings.connected.n4coreStopsReadingAndDeletes", { name }), [
+    const hc = provider === "health_connect";
+    Alert.alert(hc ? t("screens:settings.healthConnect.disconnectTitle") : t("screens:settings.connected.disconnect2", { name }), hc ? t("screens:settings.healthConnect.disconnectBody") : t("screens:settings.connected.n4coreStopsReadingAndDeletes", { name }), [
       { text: t("screens:settings.connected.cancel"), style: "cancel" },
       {
         text: t("screens:settings.connected.disconnect"),

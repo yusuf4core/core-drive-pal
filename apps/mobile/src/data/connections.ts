@@ -10,6 +10,8 @@ import { useCallback, useEffect, useRef } from "react";
 import { AppState } from "react-native";
 import { useAuth } from "@/lib/auth";
 import { healthConnectReady, readHealthConnect, requestHealthConnect } from "@/lib/health-connect";
+import { ageOn } from "@4core/core/game-replay";
+import { useProfile } from "./queries";
 import { db } from "@/lib/supabase";
 
 const useUid = () => useAuth().session?.user.id ?? null;
@@ -30,24 +32,34 @@ function refreshAfterImport(client: QueryClient, uid: string) {
 
 export type ConnectResult = "ok" | "not_linked" | "denied" | "error" | "full" | "cancelled";
 
-async function importFromHealthConnect(lastSyncedAt: string | null) {
+/** The member's age, for what Health Connect may read: an age not known yet counts as under 18 (no body fat). */
+function useAge() {
+  const dob = useProfile().data?.date_of_birth ?? null;
+  const ref = useRef(0);
+  ref.current = ageOn(dob, Date.now());
+  return ref;
+}
+
+async function importFromHealthConnect(lastSyncedAt: string | null, age: number) {
   const now = Date.now();
   const window = syncWindow(lastSyncedAt ? Date.parse(lastSyncedAt) : null, now);
-  const batch = await readHealthConnect(window.from, window.to);
+  const batch = await readHealthConnect(age, window.from, window.to);
+  // The server side works the age out again from the profile, and never saves body fat under 18.
   if (batch) await importHealthConnect(db, batch);
 }
 
 export function useConnectionActions() {
   const uid = useUid();
   const client = useQueryClient();
+  const age = useAge();
 
   const connect = useCallback(
     async (provider: Provider): Promise<{ result: ConnectResult; setupUrl?: string }> => {
       if (!uid) return { result: "error" };
       if (provider === "health_connect") {
-        if (!(await requestHealthConnect())) return { result: "denied" };
+        if (!(await requestHealthConnect(age.current))) return { result: "denied" };
         await connectHealthConnect(db);
-        await importFromHealthConnect(null);
+        await importFromHealthConnect(null, age.current);
         await refreshAfterImport(client, uid);
         return { result: "ok" };
       }
@@ -59,7 +71,7 @@ export function useConnectionActions() {
       const back = readConnectReturn(answer.url);
       return { result: back.result as ConnectResult, setupUrl: back.setupUrl };
     },
-    [uid, client],
+    [uid, client, age],
   );
 
   const disconnect = useCallback(
@@ -77,13 +89,13 @@ export function useConnectionActions() {
     syncing ??= (async () => {
       const apps = await syncConnections(db, { force: true });
       const hc = apps.find((a) => a.provider === "health_connect");
-      if (hc?.status === "connected" && healthConnectReady()) await importFromHealthConnect(hc.lastSyncedAt);
+      if (hc?.status === "connected" && healthConnectReady()) await importFromHealthConnect(hc.lastSyncedAt, age.current);
       await refreshAfterImport(client, uid);
     })().finally(() => {
       syncing = null;
     });
     return syncing;
-  }, [uid, client]);
+  }, [uid, client, age]);
 
   return { connect, disconnect, syncNow };
 }
@@ -95,6 +107,7 @@ export function useConnectionActions() {
 export function useSyncConnectedAppsOnOpen() {
   const uid = useUid();
   const client = useQueryClient();
+  const age = useAge();
   const running = useRef(false);
   useEffect(() => {
     if (!uid) return;
@@ -106,7 +119,7 @@ export function useSyncConnectedAppsOnOpen() {
         const apps = await syncConnections(db);
         client.setQueryData(connectionKeys.list(uid), apps);
         const hc = apps.find((a) => a.provider === "health_connect");
-        if (hc?.status === "connected" && healthConnectReady()) await importFromHealthConnect(hc.lastSyncedAt);
+        if (hc?.status === "connected" && healthConnectReady()) await importFromHealthConnect(hc.lastSyncedAt, age.current);
         const changed = apps.some((a) => a.lastSyncedAt !== before?.find((b) => b.provider === a.provider)?.lastSyncedAt);
         if (changed) await refreshAfterImport(client, uid);
       } catch {
@@ -118,5 +131,5 @@ export function useSyncConnectedAppsOnOpen() {
     void run();
     const sub = AppState.addEventListener("change", (s) => s === "active" && void run());
     return () => sub.remove();
-  }, [uid, client]);
+  }, [uid, client, age]);
 }

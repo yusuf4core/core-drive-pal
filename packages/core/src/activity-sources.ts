@@ -6,6 +6,7 @@
 // the shorter one are the same activity. The one kept comes from the best source: 4Core's own GPS recording first,
 // then anything logged by hand in 4Core, then Strava, Google Health and Health Connect.
 import { t as tx } from "./i18n.ts";
+import { metricAllowed } from "./body-metrics.ts";
 import type { WorkoutEntry } from "./programmes.ts";
 import type { CardioSummary } from "./tracking.ts";
 
@@ -32,6 +33,23 @@ export const PROVIDERS: ReadonlyArray<{ id: Provider; name: string; what: string
 export const isStrava = (source: string | null | undefined): boolean => (source ?? "").trim().toLowerCase() === "strava";
 
 export const isImported = (source: ActivitySource | string) => isStrava(source) || source === "Google Health" || source === "Health Connect";
+
+/**
+ * Strava can write its activities into Health Connect. Those records are Strava data under Strava's terms: they are
+ * saved with the source "Strava" (no XP, never shown to others, never sent to the coach or OpenAI) and an external id
+ * starting "hc:", so they are told apart from what the Strava connection brings in, and go when Health Connect is
+ * disconnected. Strava's own Android apps, by package name.
+ */
+export const STRAVA_PACKAGES: ReadonlyArray<string> = ["com.strava"];
+export const writtenByStrava = (origin: string | null | undefined): boolean => !!origin && STRAVA_PACKAGES.some((p) => origin === p || origin.startsWith(`${p}.`));
+/** The external id prefix of a Strava activity read from Health Connect. */
+export const VIA_HEALTH_CONNECT = "hc:";
+export const stravaViaHealthConnect = (a: { source: ActivitySource | string; externalId?: string | null }): boolean => isStrava(a.source) && !!a.externalId?.startsWith(VIA_HEALTH_CONNECT);
+/**
+ * Where a copy sits in SOURCE_RANK. A Strava activity read from Health Connect sits just under the same activity from
+ * the Strava connection, so the connection's copy replaces it, and above everything else, as Strava does.
+ */
+export const copyRank = (a: { source: ActivitySource | string; externalId?: string | null }): number => sourceRank(a.source) + (stravaViaHealthConnect(a) ? 0.5 : 0);
 
 export function sourceRank(source: ActivitySource | string): number {
   const i = SOURCE_RANK.indexOf(source as ActivitySource);
@@ -70,7 +88,7 @@ export function resolveImport(incoming: IncomingActivity, held: ReadonlyArray<He
   const own = held.find((h) => h.source === incoming.source && h.externalId === incoming.externalId);
   if (own) return { action: "update", id: own.id };
   const same = held.filter((h) => sameActivity(h, incoming));
-  const better = same.filter((h) => sourceRank(h.source) <= sourceRank(incoming.source)).sort((x, y) => sourceRank(x.source) - sourceRank(y.source))[0];
+  const better = same.filter((h) => copyRank(h) <= copyRank(incoming)).sort((x, y) => copyRank(x) - copyRank(y))[0];
   if (better) return { action: "skip", keptId: better.id };
   return { action: "insert", replaceIds: same.map((h) => h.id) };
 }
@@ -80,7 +98,7 @@ export function resolveImport(incoming: IncomingActivity, held: ReadonlyArray<He
  * saves its own recording, which may arrive after an import of the same activity. Ties keep the earliest started.
  */
 export function duplicatesToDrop(activities: ReadonlyArray<HeldActivity>): string[] {
-  const order = [...activities].sort((a, b) => sourceRank(a.source) - sourceRank(b.source) || a.startedAt - b.startedAt || a.id.localeCompare(b.id));
+  const order = [...activities].sort((a, b) => copyRank(a) - copyRank(b) || a.startedAt - b.startedAt || a.id.localeCompare(b.id));
   const kept: HeldActivity[] = [];
   const drop: string[] = [];
   for (const a of order) {
@@ -394,17 +412,72 @@ export function connectionLine(provider: Provider, status: ConnectionStatus | nu
 
 // ---------------------------------------------------------------- Health Connect records
 
-/** What the phone reads from Health Connect, already summed per session and per day where the platform does it. */
-export type HealthConnectRecords = {
-  sessions: ReadonlyArray<{ id: string; exerciseType: number; startTime: string; endTime: string; distanceM?: number | null; kcal?: number | null; avgHr?: number | null; maxHr?: number | null; steps?: number | null }>;
-  sleeps: ReadonlyArray<{ startTime: string; endTime: string; awakeMin?: number | null }>;
-  steps: ReadonlyArray<{ day: string; count: number }>;
-  restingHr: ReadonlyArray<{ time: string; bpm: number }>;
-  hrv: ReadonlyArray<{ time: string; ms: number }>;
-  /** Smart scale readings: Weight (kg) and BodyFat (%) records. */
-  weights?: ReadonlyArray<{ time: string; kg: number }>;
-  bodyFat?: ReadonlyArray<{ time: string; pct: number }>;
+/** Health Connect record types 4Core reads, and why. Read only: 4Core never writes to Health Connect. */
+export const HEALTH_CONNECT_READS = [
+  { id: "ExerciseSession", why: "workouts" },
+  { id: "Distance", why: "workouts" },
+  { id: "TotalCaloriesBurned", why: "workouts" },
+  { id: "HeartRate", why: "workouts" },
+  { id: "Steps", why: "steps" },
+  { id: "SleepSession", why: "sleep" },
+  { id: "RestingHeartRate", why: "recovery" },
+  { id: "HeartRateVariabilityRmssd", why: "recovery" },
+  { id: "Weight", why: "weight" },
+  { id: "BodyFat", why: "bodyFat" },
+] as const;
+export type HealthConnectRead = (typeof HEALTH_CONNECT_READS)[number]["id"];
+export type HealthConnectReason = (typeof HEALTH_CONNECT_READS)[number]["why"];
+
+/** Under 18 (or an age not known) never reads body fat: it is not asked for, so Android never shows it. */
+export const healthConnectReads = (age: number): HealthConnectRead[] =>
+  HEALTH_CONNECT_READS.filter((r) => r.id !== "BodyFat" || metricAllowed("bodyFat", age)).map((r) => r.id);
+
+/** The reasons to show before Android's permission sheet, in order, once each. */
+export const healthConnectReasons = (age: number): HealthConnectReason[] => {
+  const ids = new Set<string>(healthConnectReads(age));
+  return [...new Set(HEALTH_CONNECT_READS.filter((r) => ids.has(r.id)).map((r) => r.why))];
 };
+
+/** How much a session tells us, to keep the fuller one of two copies. */
+const sessionDetail = (a: ImportedActivity) => (a.distanceKm > 0 ? 4 : 0) + (a.avgHr > 0 ? 2 : 0) + (a.calories > 0 ? 1 : 0);
+
+/**
+ * Health Connect can hold the same session twice, written by two apps (a watch app and a running app). Overlapping
+ * sessions are one: keep the one from the best source (Strava's copy is Strava data, as from the Strava connection),
+ * then the one with the most detail, then the longer, then the earlier id.
+ */
+export function collapseSameSessions<T extends { activity: ImportedActivity }>(items: ReadonlyArray<T>): T[] {
+  const order = [...items].sort((x, y) => copyRank(x.activity) - copyRank(y.activity) || sessionDetail(y.activity) - sessionDetail(x.activity) || y.activity.durationSec - x.activity.durationSec || x.activity.externalId.localeCompare(y.activity.externalId));
+  const kept: T[] = [];
+  for (const it of order) if (!kept.some((k) => sameActivity(k.activity, it.activity))) kept.push(it);
+  return kept.sort((x, y) => x.activity.startedAt - y.activity.startedAt);
+}
+
+/**
+ * What the phone reads from Health Connect, already summed per session and per day where the platform does it.
+ * `origin` is the package name of the app that wrote the record (its metadata.dataOrigin). A session's figures are
+ * summed from its own app only, and the day's steps leave Strava out (healthConnectStepOrigins).
+ */
+type Origin = { origin?: string | null };
+export type HealthConnectRecords = {
+  sessions: ReadonlyArray<Origin & { id: string; exerciseType: number; startTime: string; endTime: string; distanceM?: number | null; kcal?: number | null; avgHr?: number | null; maxHr?: number | null; steps?: number | null }>;
+  sleeps: ReadonlyArray<Origin & { startTime: string; endTime: string; awakeMin?: number | null }>;
+  steps: ReadonlyArray<{ day: string; count: number }>;
+  restingHr: ReadonlyArray<Origin & { time: string; bpm: number }>;
+  hrv: ReadonlyArray<Origin & { time: string; ms: number }>;
+  /** Smart scale readings: Weight (kg) and BodyFat (%) records. */
+  weights?: ReadonlyArray<Origin & { time: string; kg: number }>;
+  bodyFat?: ReadonlyArray<Origin & { time: string; pct: number }>;
+};
+
+/**
+ * The apps whose steps count, for Health Connect's daily sum: every app that wrote steps except Strava. Null when no
+ * Strava app wrote any, so the plain sum (all apps, de-duplicated by Health Connect) is used.
+ */
+export function healthConnectStepOrigins(origins: ReadonlyArray<string | null | undefined>): string[] | null {
+  const all = [...new Set(origins.filter((o): o is string => !!o))];
+  return all.some(writtenByStrava) ? all.filter((o) => !writtenByStrava(o)) : null;
+}
 
 export type ImportBatch = {
   activities: Array<{ activity: ImportedActivity; date: string }>;
@@ -426,9 +499,10 @@ export function healthConnectBatch(r: HealthConnectRecords, utcOffsetMin: number
     const start = Date.parse(s.startTime);
     const end = Date.parse(s.endTime);
     if (!kind || !Number.isFinite(start) || !Number.isFinite(end) || end <= start) return [];
+    const strava = writtenByStrava(s.origin);
     const activity: ImportedActivity = {
-      source: "Health Connect",
-      externalId: s.id,
+      source: strava ? "Strava" : "Health Connect",
+      externalId: strava ? `${VIA_HEALTH_CONNECT}${s.id}` : s.id,
       kind,
       startedAt: start,
       durationSec: Math.round((end - start) / 1000),
@@ -443,8 +517,10 @@ export function healthConnectBatch(r: HealthConnectRecords, utcOffsetMin: number
     return worthImporting(activity) ? [{ activity, date: activityDate(start, utcOffsetMin) }] : [];
   });
 
+  // Strava's records other than its activities are left out: the Strava connection brings in nothing else either.
+  const notStrava = <T extends Origin>(list: ReadonlyArray<T> | undefined): T[] => (list ?? []).filter((x) => !writtenByStrava(x.origin));
   const nights = new Map<string, ImportBatch["nights"][number]>();
-  for (const s of r.sleeps) {
+  for (const s of notStrava(r.sleeps)) {
     const start = Date.parse(s.startTime);
     const end = Date.parse(s.endTime);
     if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) continue;
@@ -459,14 +535,14 @@ export function healthConnectBatch(r: HealthConnectRecords, utcOffsetMin: number
   const at = (day: string) => days.get(day) ?? (days.set(day, { day }), days.get(day)!);
   for (const s of r.steps) if (s.count > 0) at(s.day).steps = Math.round(s.count);
   // Resting heart rate: the day's lowest reading. HRV: the day's average.
-  for (const h of r.restingHr) {
+  for (const h of notStrava(r.restingHr)) {
     const t = Date.parse(h.time);
     if (!Number.isFinite(t) || !(h.bpm > 0)) continue;
     const d = at(activityDate(t, utcOffsetMin));
     d.restingHr = d.restingHr == null ? h.bpm : Math.min(d.restingHr, h.bpm);
   }
   const hrv = new Map<string, number[]>();
-  for (const h of r.hrv) {
+  for (const h of notStrava(r.hrv)) {
     const t = Date.parse(h.time);
     if (!Number.isFinite(t) || !(h.ms > 0)) continue;
     const day = activityDate(t, utcOffsetMin);
@@ -476,13 +552,13 @@ export function healthConnectBatch(r: HealthConnectRecords, utcOffsetMin: number
 
   const readings = new Map<string, { date: string; weightKg: number | null; bodyFatPct: number | null; wAt: number; fAt: number }>();
   const reading = (date: string) => readings.get(date) ?? (readings.set(date, { date, weightKg: null, bodyFatPct: null, wAt: -Infinity, fAt: -Infinity }), readings.get(date)!);
-  for (const w of r.weights ?? []) {
+  for (const w of notStrava(r.weights)) {
     const at = Date.parse(w.time);
     if (!Number.isFinite(at) || !(w.kg > 0)) continue;
     const d = reading(activityDate(at, utcOffsetMin));
     if (at >= d.wAt) Object.assign(d, { weightKg: w.kg, wAt: at });
   }
-  for (const f of r.bodyFat ?? []) {
+  for (const f of notStrava(r.bodyFat)) {
     const at = Date.parse(f.time);
     if (!Number.isFinite(at) || !(f.pct > 0)) continue;
     const d = reading(activityDate(at, utcOffsetMin));
@@ -490,7 +566,7 @@ export function healthConnectBatch(r: HealthConnectRecords, utcOffsetMin: number
   }
 
   return {
-    activities,
+    activities: collapseSameSessions(activities),
     nights: [...nights.values()],
     days: [...days.values()].sort((a, b) => a.day.localeCompare(b.day)),
     readings: [...readings.values()].map(({ date, weightKg, bodyFatPct }) => ({ date, weightKg, bodyFatPct })).sort((a, b) => a.date.localeCompare(b.date)),
