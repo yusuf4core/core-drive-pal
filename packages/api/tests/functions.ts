@@ -239,6 +239,8 @@ async function coachChecks() {
   const plan = await ask(d, "fake-plan can you change my plan?");
   const planEvent = plan.events.find((e) => e.type === "plan");
   check("coach: a suggested plan change arrives with why", planEvent?.type === "plan" && planEvent.changes.length === 1 && planEvent.changes[0]!.why.length > 0, plan.events);
+  const planText = "Your sessions have been steady this week. Keep the same days and add a little volume.\n\nHere’s a change to try. Nothing changes until you tap Apply.";
+  check("coach: the line announcing a change card is ours, added only with the card", plan.text === planText && (await listCoachMessages(d.client)).at(-1)?.body === planText, plan.text);
   await coolDown(d.id);
   // Every suggestion dropped: only the promise to tap Apply goes, the GP advice stays, and the plain line is added.
   const gone = await ask(d, "fake-plan-gone can you change my plan?");

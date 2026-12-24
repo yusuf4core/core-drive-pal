@@ -21,8 +21,19 @@ describe("a refused coach change", () => {
   });
 
   test("on Android the card's line is a polite live region, and only that line", () => {
-    expect(changes).toContain('{!done && refused[i] ? <Text variant="caption" tone="danger" accessibilityLiveRegion="polite">{refused[i]}</Text> : null}');
+    expect(changes).toContain('<Text variant="caption" tone="danger" accessibilityLiveRegion="polite" onLayout={() => { if (!revealNext.current) return; revealNext.current = false; onRefused(); }}>{refused[i]}</Text>');
     expect(changes.match(/accessibilityLiveRegion=/g)?.length).toBe(1);
+  });
+
+  test("is brought into view above the message bar, without animation under Reduce Motion (UX re-check)", () => {
+    const all = squash(screen);
+    // A new line once it is laid out; a line already there at once.
+    expect(changes).toContain("if (refused[i] === result.reason) onRefused(); else revealNext.current = true;");
+    expect(all).toContain("renderItem={({ item }) => <Bubble row={item} onRefused={() => reveal(item.key)} />}");
+    const reveal = all.slice(all.indexOf("const reveal = (key: string) => {"), all.indexOf("const reveal = (key: string) => {") + 400);
+    expect(reveal).toContain("if (index === rows.length - 1) list.current?.scrollToEnd({ animated: !reduceMotion });");
+    expect(reveal).toContain("else list.current?.scrollToIndex({ index, viewPosition: 1, animated: !reduceMotion });");
+    expect(all).toContain("onScrollToIndexFailed={() => list.current?.scrollToEnd({ animated: !reduceMotion })}");
   });
 
   test("is cleared when the plan or the suggestions change, and after a change is applied", () => {

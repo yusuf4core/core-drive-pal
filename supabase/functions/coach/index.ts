@@ -13,7 +13,7 @@
 // - describe { kind: "meal" | "workout", text }: items to check before saving, matched to our database.
 // - photo { image }: a JPEG of a meal, as base64. Its metadata is stripped and it is never stored.
 // A refusal is { ok: false, code, message, resetsAt?, support? } with status 200, so the app reads it the same way.
-import { AI_DAILY_CAP, AI_USES_PER_MINUTE, aiConsented, aiResetsAt, COACH_MESSAGE_MAX, coachMaySee, contextNeeds, crisisReply, DESCRIBE_MAX, eatingReply, HISTORY_TURNS, readyPieces, replyBreaks, replyWithNoChanges, safeReplacement, sseEvent, usablePlanChanges, usesLeft, type AiUseKind, type CoachEvent, type CoachRefusal, type SupportKind } from "../../../packages/core/src/coach.ts";
+import { AI_DAILY_CAP, AI_USES_PER_MINUTE, aiConsented, aiResetsAt, COACH_MESSAGE_MAX, coachMaySee, contextNeeds, crisisReply, DESCRIBE_MAX, eatingReply, HISTORY_TURNS, readyPieces, replyBreaks, replyWithChanges, replyWithNoChanges, safeReplacement, sseEvent, usablePlanChanges, usesLeft, type AiUseKind, type CoachEvent, type CoachRefusal, type SupportKind } from "../../../packages/core/src/coach.ts";
 import { CONTEXT_DAYS, coachContext, coachSystemPrompt, type CoachBody, DESCRIBE_MEAL_PROMPT, DESCRIBE_WORKOUT_PROMPT, MEAL_SCHEMA, PHOTO_MEAL_PROMPT, PLAN_TOOL, WORKOUT_SCHEMA, type ContextDay } from "../../../packages/core/src/coach-prompt.ts";
 import { cleanFoodItems, cleanWorkoutItems, matchFoods, matchWorkout } from "../../../packages/core/src/ai-logging.ts";
 import { emptyNutrients, type FoodItem, type Nutrients } from "../../../packages/core/src/foods.ts";
@@ -359,23 +359,26 @@ async function ask(admin: Admin, me: Me, who: Who, body: Body): Promise<Response
       const whys = changes.map((c) => c.why).join(" ");
       if (changes.length && (replyBreaks(whys, { age: who.age, eating }).length || !(await replyPiecePasses(whys)))) changes = [];
     }
-    // Suggested changes that were all dropped: the reply does not promise one (replyWithNoChanges). The rewritten
-    // text is checked as every reply is, the safety rules and then moderation, before anything of it is sent.
-    let noChanges: string | null = null;
+    // How the reply ends is ours, not the model's: with change cards, our line announcing them and that nothing changes
+    // until Apply (replyWithChanges); with every suggestion dropped, a plain line saying there is nothing to apply
+    // (replyWithNoChanges). The new text is checked as every reply is, the safety rules and then moderation, before
+    // anything of it is sent; if it fails, the safe reply shows and no card does.
+    let ending: string | null = null;
     if (!replaced) {
-      const rewritten = replyWithNoChanges(shown, plan, suggested, changes.length, who.age, { eating });
+      const rewritten = changes.length ? replyWithChanges(shown, changes.length) : replyWithNoChanges(shown, plan, suggested, 0, who.age, { eating });
       if (rewritten !== null) {
         const broken = replyBreaks(rewritten, { age: who.age, eating });
         if (broken.length) replaced = safeReplacement(broken);
         else if (!(await replyPiecePasses(rewritten))) replaced = t("coach:safety.held");
-        else noChanges = rewritten;
+        else ending = rewritten;
+        if (replaced) changes = [];
       }
     }
     if (replaced) send({ type: "replace", text: replaced, support: eating ? "eating" : null });
     else if (changes.length) send({ type: "plan", changes });
-    if (noChanges) send({ type: "replace", text: noChanges });
-    const reply = replaced ?? noChanges ?? (shown.trim() || t("coach:plan.nothingChanges"));
-    if (!replaced && !noChanges && !shown.trim()) send({ type: "delta", text: reply });
+    if (ending) send({ type: "replace", text: ending });
+    const reply = replaced ?? ending ?? (shown.trim() || t("coach:safety.general"));
+    if (!replaced && !ending && !shown.trim()) send({ type: "delta", text: reply });
     const id = await saveMessages(admin, me, [{ role: "member", body: words.text }, { role: "coach", body: reply, plan_changes: changes, support: replaced && eating ? "eating" : null }]);
     send({ type: "done", id, left });
   });

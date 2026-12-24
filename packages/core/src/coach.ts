@@ -451,6 +451,17 @@ export function withoutApplyPromise(reply: string): string {
 }
 
 /**
+ * The reply when change cards are shown: the model's own words, then our fixed line announcing the cards and that
+ * nothing changes until Apply. The model is told not to announce or promise changes (coach-prompt.ts), so the line is
+ * added only when a card exists; a promise it wrote anyway comes out, so it is not said twice. No numbers in the line.
+ */
+export function replyWithChanges(reply: string, shown: number): string {
+  const kept = withoutApplyPromise(reply);
+  const cards = t("coach:plan.changesShown", { count: shown });
+  return kept ? `${kept}\n\n${cards}` : cards;
+}
+
+/**
  * When the model suggested changes and none can be made (usablePlanChanges dropped them all, or their reasons did not
  * pass the checks), the reply as it should end: only the promise to tap Apply taken out (withoutApplyPromise; safety
  * and medical words always stay), and a plain line saying there is nothing to apply, and why for an under 18 whose

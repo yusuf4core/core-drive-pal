@@ -74,6 +74,8 @@ describe("plan editor under-18 wiring", () => {
     // Only Save sets it; the reset above is the only other place it changes.
     expect(edit.match(/setTried\(true\)/g)?.length).toBe(1);
     expect(edit.match(/setTried\(/g)?.length).toBe(2);
+    // When the card closes, the rows in view stay put (UX re-check: they jumped about 340 pt).
+    expect(edit).toContain("<KeyboardScroll ref={scrollRef} scrollEnabled={scroll} maintainVisibleContentPosition={{ minIndexForVisible: 0 }}");
   });
 
   it("sets every stepper's bounds from stepperBounds, with no number of its own", () => {

@@ -58,9 +58,10 @@ describe("a coach swap over every pair of unit kinds", () => {
     }
   });
 
-  it("the model is told what a swap stores, and not to give an amount for one between kinds", () => {
+  it("the model is told what a swap stores, and not to describe changes in its reply", () => {
     expect(PLAN_TOOL.function.parameters.properties.changes.items.properties.to.description).toContain("otherwise the new exercise gets its own usual sets and amount");
-    for (const age of [16, 30]) expect(coachSystemPrompt(age)).toContain("so do not give sets or an amount for that swap in your reply");
+    // The reply does not describe changes at all, so it cannot state an amount the card disagrees with.
+    for (const age of [16, 30]) expect(coachSystemPrompt(age)).toContain("Do not announce, describe or promise the changes in your reply");
   });
 });
 

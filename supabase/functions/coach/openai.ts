@@ -149,8 +149,9 @@ export function fakeOpenAi(request: Record<string, unknown>): Response {
     const m = system.match(/Day id (\S+) \([A-Za-z]+\)[^:]*: \[0\] (\S+) (\d+)x/);
     const change = m ? { kind: "sets", dayId: m[1], index: 0, from: m[2], to: null, sets: Math.min(10, Number(m[3]) + 1), low: null, high: null, restSec: null, weekday: null, why: "One more set adds volume where you are strongest." } : null;
     return streamOf([
+      // As the model is told: its own words only. The function adds the line announcing the card (replyWithChanges).
       { content: "Your sessions have been steady this week. " },
-      { content: "Here is one change to try. Nothing changes until you tap Apply." },
+      { content: "Keep the same days and add a little volume." },
       ...(change ? [{ tool_calls: [{ index: 0, function: { name: "suggest_plan_changes", arguments: JSON.stringify({ changes: [change] }).slice(0, 40) } }] }, { tool_calls: [{ index: 0, function: { arguments: JSON.stringify({ changes: [change] }).slice(40) } }] }] : []),
     ]);
   }

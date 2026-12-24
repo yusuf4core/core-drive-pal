@@ -93,6 +93,8 @@
     "appliedToast": "Your plan is updated.",
     "notApplied": "That couldn’t be applied. Your plan is as it was.",
     "nothingChanges": "Nothing changes until you tap Apply.",
+    "changesShown_one": "Here’s a change to try. Nothing changes until you tap Apply.",
+    "changesShown_other": "Here are some changes to try. Nothing changes until you tap Apply.",
     "noneToApplyYouth": "I couldn’t suggest a change that keeps your sessions within {{max}} min, so there’s nothing to apply.",
     "noneToApply": "That change doesn’t fit your plan as it is now, so there’s nothing to apply."
   },

@@ -5,7 +5,8 @@
 import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { eatingReply, replyBreaks, replyWithNoChanges, safeReplacement, sentencesOf, usablePlanChanges, withoutApplyPromise } from "../src/coach.ts";
+import { eatingReply, replyBreaks, replyWithChanges, replyWithNoChanges, safeReplacement, sentencesOf, usablePlanChanges, withoutApplyPromise } from "../src/coach.ts";
+import { coachSystemPrompt } from "../src/coach-prompt.ts";
 
 const tpl = (id, sets, reps, restSec = 0) => ({ id, name: id, sets, reps, targetRpe: 7, restSec, isLower: true, alternatives: [] });
 const prog = { id: "p", goal: "perform", name: "P", daysPerWeek: 1, deloadEvery: 6, summary: "", days: [{ id: "d", dayLabel: "Mon", title: "Day", estMinutes: 58, load: "high", exercises: [tpl("back-squat", 4, "8-10", 120), tpl("run-minutes", 1, "40 min")] }] };
@@ -54,6 +55,40 @@ describe("sentences are split correctly (review 5, must-fix 1)", () => {
   });
   it("line breaks stay as they were", () => {
     expect(adult("Here is a swap.\n\n- Goblet squat instead\n\nNothing changes until you tap Apply.")).toBe(`Here is a swap.\n\n- Goblet squat instead\n\n${PLAIN}`);
+  });
+});
+
+describe("the announcement and the promise are ours, added only with a card (UX re-check, must-fix 2)", () => {
+  // The fake coach's exact reply to a plan question (supabase/functions/coach/openai.ts), read from the file.
+  const fake = readFileSync(join(import.meta.dir, "../../../supabase/functions/coach/openai.ts"), "utf8");
+  const block = fake.slice(fake.indexOf('if (last.includes("fake-plan")) {'));
+  const fakeReply = [...block.slice(0, block.indexOf("]);")).matchAll(/content: "([^"]*)"/g)].map((m) => m[1]).join("");
+  const announces = /change to try|changes to try|here is one change|here’s a change/i;
+  const promises = /tap\W*apply/i;
+  it("the fake follows the instructions: no announcement and no promise of its own", () => {
+    expect(fakeReply).toBe("Your sessions have been steady this week. Keep the same days and add a little volume.");
+    expect(coachSystemPrompt(16)).toContain("Do not announce, describe or promise the changes in your reply, and do not mention Apply");
+  });
+  it("with every change dropped: the model’s words whole, then the plain line; no announcement, no promise", () => {
+    for (const [age, line] of [[16, YOUTH], [30, PLAIN]]) {
+      const out = replyWithNoChanges(fakeReply, prog, [age === 16 ? tooLong : moved], 0, age);
+      expect(out).toBe(`${fakeReply}\n\n${line}`);
+      expect(out).not.toMatch(announces);
+      expect(out).not.toMatch(promises);
+      expect(replyBreaks(out, { age, eating: false })).toEqual([]);
+    }
+  });
+  it("with a card: our line announces it and the promise, said once", () => {
+    expect(replyWithChanges(fakeReply, 1)).toBe(`${fakeReply}\n\nHere’s a change to try. Nothing changes until you tap Apply.`);
+    expect(replyWithChanges(fakeReply, 2)).toBe(`${fakeReply}\n\nHere are some changes to try. Nothing changes until you tap Apply.`);
+    // A model that promised anyway is not echoed: the promise is said once.
+    expect(replyWithChanges("Try this. Nothing changes until you tap Apply.", 1)).toBe("Try this.\n\nHere’s a change to try. Nothing changes until you tap Apply.");
+    expect(replyWithChanges("", 1)).toBe("Here’s a change to try. Nothing changes until you tap Apply.");
+    // No numbers, so it passes in a chat flagged for eating signs too.
+    expect(replyBreaks(replyWithChanges("Keep going.", 3), { age: 16, eating: true })).toEqual([]);
+  });
+  it("a model that still announces a change in its own words: kept whole, and the plain line reads as a correction", () => {
+    expect(adult("Your sessions have been steady this week. Here is one change to try.")).toBe(`Your sessions have been steady this week. Here is one change to try.\n\n${PLAIN}`);
   });
 });
 
@@ -123,11 +158,13 @@ describe("the final text passes the safety checks (review 5, must-fix 1)", () =>
       expect(i).toBeGreaterThan(-1);
       return i;
     };
-    const made = at("const rewritten = replyWithNoChanges(shown, plan, suggested, changes.length, who.age, { eating });");
+    const made = at("const rewritten = changes.length ? replyWithChanges(shown, changes.length) : replyWithNoChanges(shown, plan, suggested, 0, who.age, { eating });");
     const rules = at("const broken = replyBreaks(rewritten, { age: who.age, eating });");
     const moderated = at("else if (!(await replyPiecePasses(rewritten))) replaced = t(\"coach:safety.held\");");
-    const passed = at("else noChanges = rewritten;");
-    const sent = at('if (noChanges) send({ type: "replace", text: noChanges });');
+    const passed = at("else ending = rewritten;");
+    const sent = at('if (ending) send({ type: "replace", text: ending });');
+    // A reply that fails shows no card either.
+    expect(src).toContain("if (replaced) changes = [];");
     expect(made < rules && rules < moderated && moderated < passed && passed < sent).toBe(true);
     // Nothing is sent between making the text and checking it, and the plan card waits for the checks too.
     expect(src.slice(made, passed)).not.toContain("send(");
