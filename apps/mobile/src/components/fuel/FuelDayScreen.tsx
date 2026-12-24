@@ -9,7 +9,7 @@ import { goalLabel, type GoalType } from "@4core/core/goals";
 import { actionSheetOptions, alertPicks, pickedKey, type MealMenuKey } from "@4core/core/meal-menu";
 import type { LogEntry } from "@4core/core/log";
 import { router } from "expo-router";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { ActionSheetIOS, Alert, Platform } from "react-native";
 import { FoodRow } from "@/components/fuel/FoodRow";
 import { FuelCard } from "@/components/fuel/FuelCard";
@@ -19,6 +19,7 @@ import { useCalorieChanges } from "@/data/weight";
 import { useProfile } from "@/data/queries";
 import { dismissDayHint, useDayHintDismissed, useFuelDay, useToday, writeAllowed } from "@/lib/fuel-day";
 import { openConfirm } from "@/lib/log-draft";
+import { usePullRefresh } from "@/lib/pull-refresh";
 import { Screen, useToast } from "@/ui";
 
 /** One read-only toast at a time: taps while it shows do not queue more. */
@@ -28,7 +29,6 @@ export function FuelDayScreen() {
   const toast = useToast();
   const today = useToday();
   const [day, setDay] = useFuelDay(today);
-  const [refreshing, setRefreshing] = useState(false);
   const profile = useProfile();
   const food = useDayFood(day, today);
   const { cores, water, refetch, isError, loading } = useDayCores(day, today);
@@ -41,12 +41,8 @@ export function FuelDayScreen() {
   const dated = isToday ? {} : { date: day };
   const firstDay = profile.data?.created_at ? localDateKey(new Date(profile.data.created_at)) : null;
 
-  const refresh = async () => {
-    setRefreshing(true);
-    const results = await refetch();
-    setRefreshing(false);
-    if (results.some((r) => r.status === "rejected")) toast(t("errors:tabs.fuel.couldNotRefreshCheckYour"), "error");
-  };
+  // Pull to refresh: the spinner, its time limit and the one message if it fails (lib/pull-refresh.ts), as on main's Fuel.
+  const { refreshing, refresh } = usePullRefresh(() => [refetch()], () => t("errors:tabs.fuel.couldNotRefreshCheckYour"));
 
   const copyFromDayBefore = (s: SlotSummary) => {
     const entries = slotEntries(food.log, previousDay(day), s.slot);

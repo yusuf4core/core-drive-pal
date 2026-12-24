@@ -122,7 +122,7 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
               <Text variant="heading" style={{ flexShrink: 1 }}>{t("screens:tabs.fuel.dailyTargets")}</Text>
               {/* Edit changes today's targets, so it is on today only. */}
               {view.editTargets ? (
-                <Pressable onPress={on.editTargets} accessibilityRole="link" accessibilityLabel={t("screens:tabs.fuel.editDailyTargets")} hitSlop={10} style={({ pressed }) => [{ minHeight: 32, justifyContent: "center" }, pressed && { opacity: 0.6 }]}>
+                <Pressable onPress={on.editTargets} accessibilityRole="button" accessibilityLabel={t("screens:tabs.fuel.editDailyTargets")} hitSlop={10} style={({ pressed }) => [{ minHeight: 32, justifyContent: "center" }, pressed && { opacity: 0.6 }]}>
                   <Text variant="label" tone="accent">{t("screens:tabs.fuel.edit")}</Text>
                 </Pressable>
               ) : null}
