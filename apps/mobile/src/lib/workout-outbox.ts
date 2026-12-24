@@ -20,6 +20,7 @@ export function workoutOutbox<V extends FinishVars>(store: KeyValueStore, key: s
   let loading: Promise<void> | null = null;
   // Writes go to storage one after another, so an older list never lands on top of a newer one.
   let writing: Promise<void> = Promise.resolve();
+  let cleared = 0;
 
   const save = () => {
     const text = JSON.stringify(list);
@@ -29,9 +30,12 @@ export function workoutOutbox<V extends FinishVars>(store: KeyValueStore, key: s
 
   /** Reads the saved list once. Anything held before it was read is kept too. */
   const load = () => {
+    const at = cleared;
     loading ??= store
       .getItem(key)
       .then((text) => {
+        // Cleared while it was being read: what was read is gone.
+        if (at !== cleared) return;
         const saved = text ? (JSON.parse(text) as Held<V>[]) : [];
         let merged = saved;
         for (const h of list) merged = holdIn(merged, h);
@@ -54,6 +58,16 @@ export function workoutOutbox<V extends FinishVars>(store: KeyValueStore, key: s
       list = releaseFrom(list, id);
       return save();
     },
+    /**
+     * Forgets every held workout, on the phone and in storage: at sign-out, with the saved cache and the waiting writes
+     * in it (clearQueryCache). A list still being read is dropped too.
+     */
+    clear(): Promise<void> {
+      list = [];
+      cleared += 1;
+      loading = Promise.resolve();
+      return save();
+    },
     isHeld: (id: string) => list.some((h) => h.id === id),
     /** This member's held workouts, as the phone has them. */
     entries: (uid: string | null) => list.filter((h) => h.uid === uid).map((h) => h.vars.entry),
@@ -74,13 +88,14 @@ export type WorkoutOutbox<V extends FinishVars> = ReturnType<typeof workoutOutbo
 export const workoutWriteRetry = { retry: retryWorkoutWrite, retryDelay: workoutRetryWait } as const;
 
 /**
- * Wraps a write queued for one member so it never runs while another is signed in. `signedIn` reads the phone's own
- * session (no request); with none, the write runs and the server decides.
+ * Wraps a write queued for one member so it runs only while that member is signed in: never for another member, and
+ * never after a sign-out (which clears it, as clearQueryCache clears every other waiting write). `signedIn` reads the
+ * phone's own session (no request). A write stopped here stays held, if it was, and is sent again on the next resend.
  */
 export function forItsMember<V extends { uid: string }, R>(signedIn: () => Promise<string | null>, write: (vars: V) => Promise<R>) {
   return async (vars: V): Promise<R> => {
     const now = await signedIn().catch(() => null);
-    if (now && now !== vars.uid) throw new HeldForAnotherMember();
+    if (now !== vars.uid) throw new HeldForAnotherMember();
     return write(vars);
   };
 }

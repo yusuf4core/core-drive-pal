@@ -5,7 +5,8 @@
 //   gateway that is down, a session that could not be checked. The wait grows to LONGEST_WAIT_MS and stays there.
 // - A write the database itself refused (it answered with a SQLSTATE) is tried REFUSED_TRIES times in all, then the
 //   member is told it was not saved.
-// - A write queued for one member never runs while another member is signed in on the phone: it is held for them.
+// - A write queued for one member runs only while that member is signed in on the phone: never for another member,
+//   and never after a sign-out, which clears held workouts with every other write waiting on the phone.
 // - Until it is confirmed, the phone's copy of a finished workout is the one Today and History show.
 import { MemberError, OfflineError } from "./member-error.ts";
 import type { WorkoutEntry } from "./programmes.ts";
@@ -16,7 +17,7 @@ export const REFUSED_TRIES = 3;
 /** The longest wait between two tries while the server cannot be reached. */
 export const LONGEST_WAIT_MS = 30_000;
 
-/** Thrown by a write that was queued for a member other than the one signed in now. It waits for them. */
+/** Thrown by a write that was queued for a member other than the one signed in now (or for anyone, after a sign-out). */
 export class HeldForAnotherMember extends Error {
   constructor() {
     super("held for another member");

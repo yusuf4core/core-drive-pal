@@ -240,6 +240,54 @@ describe("a finish that can never be saved, and one for another member", () => {
   });
 });
 
+describe("sign-out, as for every other write waiting on the phone", () => {
+  test("a waiting finish is cleared with the cache: never sent, never shown, not even for the same member signing back in", async () => {
+    const srv = server();
+    const store = memoryStore();
+    const p = open(srv, store);
+    await p.live(vars("casey", entry("upper", 1)));
+    srv.reachable = false;
+    void p.finish(vars("casey", entry("upper", 3)));
+    await until(() => (store.data.get("fourcore-workout-outbox") ?? "").includes("upper"));
+    // Sign-out, as lib/auth.tsx and clearQueryCache do it.
+    signed.uid = null;
+    p.client.clear();
+    await p.outbox.clear();
+    await until(() => p.pending() === 0);
+    expect(p.outbox.isHeld("upper")).toBe(false);
+    expect(p.outbox.entries("casey")).toEqual([]);
+    expect(store.data.get("fourcore-workout-outbox")).toBe("[]");
+    srv.reachable = true;
+    // The running finish stops at its next try: nobody is signed in.
+    await new Promise((r) => setTimeout(r, 30));
+    expect(srv.finishes).toBe(0);
+    // Signing back in, on this phone or a fresh launch of it, sends nothing.
+    signed.uid = "casey";
+    expect(await p.outbox.resend(p.client, FINISH, "casey")).toBe(0);
+    const next = open(srv, store);
+    expect(await next.outbox.resend(next.client, FINISH, "casey")).toBe(0);
+    expect(srv.rows.get("upper")).toEqual({ sets: 1, finished: false, auto: false });
+    expect(p.refused).toEqual([]);
+  });
+
+  test("a clear while the saved list is still being read leaves nothing behind", async () => {
+    const store = memoryStore();
+    store.data.set("fourcore-workout-outbox", JSON.stringify([{ uid: "casey", id: "old", heldAt: 1, vars: vars("casey", entry("old", 2)) }]));
+    const outbox = workoutOutbox<Vars>(store);
+    const reading = outbox.load();
+    await outbox.clear();
+    await reading;
+    expect(outbox.isHeld("old")).toBe(false);
+    expect(store.data.get("fourcore-workout-outbox")).toBe("[]");
+  });
+
+  test("sign-out clears held workouts in the same place as the saved cache", () => {
+    const client = read("src/lib/query-client.ts");
+    expect(client).toContain("await Promise.all([persister.removeClient(), heldWorkouts.clear()]);");
+    expect(read("src/lib/auth.tsx")).toContain("if (event === \"SIGNED_OUT\") void clearQueryCache();");
+  });
+});
+
 describe("Today and History while a finish waits", () => {
   test("a read of the week shows the phone's copy, not the server's workout closed at its warm-up", async () => {
     const srv = server();
