@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 04:36 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 04:43 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,16 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 04:43 UTC: #168 at `5691b5f` (level with main `846b227`, CI green, CLEAN); code review and on-screen UX review started.**
+  The extra fix (8020815610): quick add closes its sheet straight after saving, and the error toast was passed as
+  `mutate()`'s own `onError`, which is dropped once the sheet unmounts, so a failed quick add showed no error and
+  “Quick add logged to Breakfast” stayed. Every write in `useFuelActions` now goes through `saveOrSay`
+  (`mutateAsync(vars).catch(say)`), which the builder says also covers each Undo, saved meals and sleep: wider than
+  asked, so the code reviewer is asked to check it hardest. Not seen on screen (the release checklist builder held
+  the simulator); proved by a test with a real query client. 5,094 root and 2,150 mobile tests (builder's counts).
+  The number pad finding: the quick add screen, `SheetScreen` and `keyboard.tsx` are identical to main, so by the
+  code main does the same; the UX reviewer is asked to settle it on screen. The lead's file check: 26 files, none
+  restricted, none in onboarding, scoring, under-18 rules or `packages/api`.
 - **24 Dec 04:36 UTC: Follow-ups 13 is [#168](https://github.com/yusuf4core/core-drive-pal/pull/168) at `db17b90` (CI green); one more fix asked for before the reviews.**
   - Builder's report: 5,087 root and 2,144 mobile tests, default and random order, tsc clean. (1) Failed Fuel saves:
     the writes in `apps/mobile/src/data/fuel.ts` updated the cache first and had no `onError`; now a failed write
@@ -3792,7 +3802,7 @@ they stood are in this branch’s history at commit `25eb23f`.
 | Accessibility follow-ups 1 (small, on main) | builder | [#160](https://github.com/yusuf4core/core-drive-pal/pull/160) `claude/accessibility-follow-ups-1` | **MERGED** `76f9461` (24 Dec 02:00 UTC). |
 | P2 Component tests (for the owner: adds dev packages) | builder | [#161](https://github.com/yusuf4core/core-drive-pal/pull/161) `claude/component-tests` | **Ready for the owner** at `112166e`: joined with main after #166, code confirmation PASS, CI green (24 Dec 04:10 UTC). |
 | L4 Release checklist run (fixes small, on main) | builder | `claude/release-checklist-run` | Started 24 Dec 04:25 UTC. |
-| Follow-ups 13 (small, on main) | builder | [#168](https://github.com/yusuf4core/core-drive-pal/pull/168) `claude/follow-ups-13` | Open at `db17b90`; one more fix (the toast after a failed quick add) before reviews (24 Dec 04:36 UTC). |
+| Follow-ups 13 (small, on main) | builder | [#168](https://github.com/yusuf4core/core-drive-pal/pull/168) `claude/follow-ups-13` | At `5691b5f`, CI green. Code review and on-screen UX review started (24 Dec 04:43 UTC). |
 | Test gaps 1 (tests only, on main) | builder | [#166](https://github.com/yusuf4core/core-drive-pal/pull/166) `claude/test-gaps-1` | **MERGED** `476dcd4` (24 Dec 04:00 UTC). |
 | Follow-ups 12 (small, on main) | builder | [#165](https://github.com/yusuf4core/core-drive-pal/pull/165) `claude/follow-ups-12` | **MERGED** `0aeeeb2` (24 Dec 04:13 UTC). |
 | Accessibility follow-ups 2 (small, on main) | builder | [#163](https://github.com/yusuf4core/core-drive-pal/pull/163) `claude/accessibility-follow-ups-2` | **MERGED** `1463c36` (24 Dec 03:17 UTC). |
