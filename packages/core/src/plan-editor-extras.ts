@@ -6,7 +6,7 @@ import type { Programme, ProgrammeDay } from "./programmes.ts";
 import { isYouth } from "./body-metrics.ts";
 import { canonicalExerciseId } from "./exercises.ts";
 import { YOUTH_MAX_MINUTES } from "./plan-engine.ts";
-import { sessionTooLong, WEEKDAY_SHORT, youthPlanErrors } from "./plan-editor.ts";
+import { newDayId, sessionTooLong, WEEKDAY_SHORT, youthPlanErrors } from "./plan-editor.ts";
 import { MUSCLE_LABEL, planReasoning, type PlanDetails } from "./train.ts";
 import { PLAN_MUSCLES, PRIMARY_GROUPS, weightedSets, type PlanMuscle } from "./training-plan.ts";
 
@@ -43,7 +43,7 @@ export type CopyTarget = {
 
 /**
  * Why a session cannot be copied, or null when it can. A copy is the same session on another day, so it is refused
- * exactly when the session itself breaks a limit Save checks (editorChecks): under 18, its time (timed cardio
+ * exactly when the copy, a new session, breaks a limit Save checks (youthPlanErrors): under 18, its time (timed cardio
  * counted) and then its reps and effort. While the age is null those limits apply, with a line saying it is waiting.
  */
 export function copyBlock(p: Programme, dayId: string, age: number | null | undefined, opened: Programme | null = null): string | null {
@@ -60,8 +60,14 @@ export function copyBlock(p: Programme, dayId: string, age: number | null | unde
   return youth[0]!;
 }
 
-/** A copy of a session under a new id, which remembers the session it came from (the first, for a copy of a copy). */
-const copied = (day: ProgrammeDay, id: string): ProgrammeDay => ({ ...day, id, copiedFrom: day.copiedFrom ?? day.id, exercises: day.exercises.map((e) => ({ ...e, alternatives: [...e.alternatives] })) });
+/**
+ * A copy of a session under a new id: a new session in this edit, which remembers the session of the plan as it opened
+ * that it came from (the first, for a copy of a copy; none for a copy of a session added in this edit).
+ */
+function copied(day: ProgrammeDay, id: string): ProgrammeDay {
+  const from = day.copiedFrom ?? (day.newInEditor ? undefined : day.id);
+  return { ...day, id, newInEditor: true, copiedFrom: from, exercises: day.exercises.map((e) => ({ ...e, alternatives: [...e.alternatives] })) };
+}
 
 /** The days a session can be copied to: every other weekday, in the order given (the member's week). */
 export function copyTargets(p: Programme, dayId: string, order: readonly number[] = [1, 2, 3, 4, 5, 6, 7]): CopyTarget[] {
@@ -90,9 +96,8 @@ export function copyDay(p: Programme, dayId: string, weekday: number, age: numbe
   if (!Number.isInteger(weekday) || weekday < 1 || weekday > 7) return { ok: false, reason: t("planExtras:copy.noDay") };
   if (weekdayOfDay(day) === weekday) return { ok: false, reason: t("planExtras:copy.sameDay") };
   const replaced = p.days.find((d) => weekdayOfDay(d) === weekday) ?? null;
-  let n = p.days.length + 1;
-  while (p.days.some((d) => d.id === `${p.id}-d${n}`)) n++;
-  const copyId = `${p.id}-d${n}`;
+  // Never the id of a session taken out in this edit (newDayId).
+  const copyId = newDayId(p, opened);
   const copy: ProgrammeDay = { ...copied(day, copyId), dayLabel: WEEKDAY_SHORT[weekday - 1]! };
   const days = [...p.days.filter((d) => d !== replaced), copy].sort((a, b) => weekdayOfDay(a) - weekdayOfDay(b));
   return { ok: true, programme: { ...p, days, daysPerWeek: days.length }, copyId, replaced };

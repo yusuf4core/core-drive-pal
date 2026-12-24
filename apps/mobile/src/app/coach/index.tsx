@@ -168,6 +168,8 @@ function PlanChanges({ row }: { row: Row }) {
   const save = useSaveCustomPlan();
   const mark = useMarkApplied();
   const [applied, setApplied] = useState<number[]>(row.applied);
+  // Why a change could not be made, shown on its own card (a toast would cover the card and its button).
+  const [refused, setRefused] = useState<Record<number, string>>({});
   const prog = plan.data?.programme ?? null;
   const name = (id: string) => exerciseById(id)?.name ?? id;
   const dayName = (label: string) => weekdayName(WEEKDAY_SHORT.indexOf(label as never) + 1);
@@ -178,7 +180,10 @@ function PlanChanges({ row }: { row: Row }) {
     // Event plans are rebuilt every week from their own rules: a change here would be lost.
     if (goalConfigOf(plan.data.plan)) return toast(t("coach:plan.eventPlan"), "error");
     const result = applyPlanChange(prog, change, age);
-    if (!result.ok) return toast(result.reason, "error");
+    if (!result.ok) {
+      haptic.warning();
+      return setRefused((r) => ({ ...r, [i]: result.reason }));
+    }
     save.mutate({ programme: result.programme, opened: prog, preferences: plan.data.plan.preferences ?? null }, {
       onSuccess: () => {
         haptic.success();
@@ -201,6 +206,7 @@ function PlanChanges({ row }: { row: Row }) {
             <Text variant="bodyStrong">{planChangeTitle(prog, change, name, dayName)}</Text>
             <Text variant="caption" tone="muted">{t("coach:plan.why", { why: change.why })}</Text>
             {done ? <Text variant="label" style={{ color: c.accentText }}>{t("coach:plan.applied")}</Text> : <Button label={t("coach:plan.apply")} variant="secondary" loading={save.isPending} onPress={() => apply(change, i)} />}
+            {!done && refused[i] ? <Text variant="caption" tone="danger" accessibilityLiveRegion="polite">{refused[i]}</Text> : null}
           </View>
         );
       })}

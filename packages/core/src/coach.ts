@@ -2,12 +2,12 @@
 // coach's plan changes and the server's stream format. The coach edge function (supabase/functions/coach) and the app
 // both follow these, so the rules are tested here. Pure: no network, no clock of its own.
 // Imports use explicit .ts paths so the Deno edge runtime can bundle this file as it is.
-import { t } from "./i18n.ts";
+import { t, weekdayName } from "./i18n.ts";
 import { exerciseById } from "./exercises.ts";
 import type { Programme, ProgrammeDay } from "./programmes.ts";
-import { sessionTotalMinutes, youthSessionBlock } from "./session-minutes.ts";
+import { amountKind, sessionTotalMinutes, youthSessionBlock, YOUTH_SESSION_MINUTES } from "./session-minutes.ts";
 import { addDays, dayStart, DEFAULT_TIME_ZONE, ukDate } from "./time-zones.ts";
-import { WEEKDAY_SHORT, patchTemplate, removePlanExercise, setDayWeekday } from "./plan-editor.ts";
+import { defaultTemplate, WEEKDAY_SHORT, patchTemplate, removePlanExercise, setDayWeekday } from "./plan-editor.ts";
 import { repRange } from "./workout-session.ts";
 import { mayGoToAi } from "./activity-sources.ts";
 
@@ -154,7 +154,8 @@ export function aiSharedList(age: number): string[] {
 
 /** Members are 16 and over. Under 18s get the youth rules. */
 export const YOUTH_AGE = 18;
-export const YOUTH_SESSION_MAX_MIN = 60;
+/** The under-18 limit on a session’s length (YOUTH_SESSION_MINUTES in session-minutes.ts, the one constant). */
+export const YOUTH_SESSION_MAX_MIN = YOUTH_SESSION_MINUTES;
 export const isYouth = (age: number): boolean => age > 0 && age < YOUTH_AGE;
 
 /** Which parts of the member's data a question needs. Nothing is sent that the question does not. */
@@ -288,7 +289,8 @@ export function parsePlanChange(raw: unknown): PlanChange | null {
   }
 }
 
-export type PlanChangeResult = { ok: true; programme: Programme } | { ok: false; reason: string };
+/** `youthTime`: refused because, under 18, the session would get too long (or holds an amount that cannot be read). */
+export type PlanChangeResult = { ok: true; programme: Programme } | { ok: false; reason: string; youthTime?: true };
 
 /**
  * The plan with one change made, or why it cannot be. Checked against the plan as it is now (the exercise must still
@@ -309,7 +311,10 @@ export function applyPlanChange(prog: Programme, change: PlanChange, age: number
     if (change.kind === "swap") {
       const to = exerciseById(change.to);
       if (!to || to.custom || to.id === ex.id) return { ok: false, reason: t("coach:plan.unknownExercise") };
-      next = mapDay(prog, day.id, (d) => ({ ...d, exercises: d.exercises.map((e, i) => (i === change.index ? { ...e, id: to.id, name: to.name, isLower: to.isLower, alternatives: e.alternatives.filter((a) => a !== to.id) } : e)) }));
+      // The amount goes with it only where it means the same on both (reps and reps, seconds and seconds): 800 metres
+      // of running are not 800 seconds of plank. Otherwise the new exercise starts at its own default amount.
+      const reps = amountKind(ex.id) === amountKind(to.id) ? ex.reps : defaultTemplate(to).reps;
+      next = mapDay(prog, day.id, (d) => ({ ...d, exercises: d.exercises.map((e, i) => (i === change.index ? { ...e, id: to.id, name: to.name, reps, isLower: to.isLower, alternatives: e.alternatives.filter((a) => a !== to.id) } : e)) }));
     } else if (change.kind === "remove") {
       if (day.exercises.length <= 1) return { ok: false, reason: t("coach:plan.lastExercise") };
       next = removePlanExercise(prog, day.id, change.index);
@@ -327,8 +332,12 @@ export function applyPlanChange(prog: Programme, change: PlanChange, age: number
     // longer, or shortens it, is not (youthSessionBlock, as the editor checks it). A session holding an amount that
     // cannot be read may not get longer.
     const block = youthSessionBlock(changed, day);
-    if (block?.kind === "untimed") return { ok: false, reason: t("coach:plan.youthUntimed", { name: block.names[0] }) };
-    if (block) return { ok: false, reason: t("coach:plan.youthLong", { max: YOUTH_SESSION_MAX_MIN }) };
+    if (block?.kind === "untimed") return { ok: false, reason: t("coach:plan.youthUntimed", { name: block.names[0] }), youthTime: true };
+    if (block) {
+      const name = weekdayName(Math.max(1, WEEKDAY_SHORT.indexOf(day.dayLabel as (typeof WEEKDAY_SHORT)[number]) + 1));
+      const already = sessionTotalMinutes(day, day) > YOUTH_SESSION_MAX_MIN;
+      return { ok: false, reason: t(already ? "coach:plan.youthAlreadyLong" : "coach:plan.youthLong", { day: name, max: YOUTH_SESSION_MAX_MIN }), youthTime: true };
+    }
   }
   // The changed session keeps its real minutes, so the next change is checked from them.
   return { ok: true, programme: mapDay(next, day.id, (d) => ({ ...d, estMinutes: now })) };
@@ -346,6 +355,22 @@ export function usablePlanChanges(prog: Programme | null, raw: readonly unknown[
     if (out.length >= MAX_PLAN_CHANGES) break;
   }
   return out;
+}
+
+/**
+ * When the model suggested changes and none can be made (usablePlanChanges dropped them all, or their reasons did not
+ * pass the checks), the reply as it should end: the sentence about tapping Apply taken out, as there is nothing to
+ * tap, and a plain line saying so, and why for an under 18 whose sessions would get too long. Null when a change is
+ * shown or none was suggested.
+ */
+export function replyWithNoChanges(reply: string, prog: Programme | null, raw: readonly unknown[], shown: number, age: number): string | null {
+  if (shown > 0 || raw.length === 0) return null;
+  const tooLong = !!prog && isYouth(age) && raw.some((r) => { const c = parsePlanChange(r); if (!c) return false; const res = applyPlanChange(prog, c, age); return !res.ok && !!res.youthTime; });
+  const apply = t("coach:plan.apply");
+  // Each sentence that names the button goes, with the space before it; line breaks stay.
+  const kept = reply.replace(new RegExp(`[ \\t]*[^.!?\\n]*\\b${apply}\\b[^.!?\\n]*[.!?]?`, "g"), "").replace(/\n{3,}/g, "\n\n").trim();
+  const line = tooLong ? t("coach:plan.noneToApplyYouth", { max: YOUTH_SESSION_MAX_MIN }) : t("coach:plan.noneToApply");
+  return kept ? `${kept}\n\n${line}` : line;
 }
 
 /** One line saying what a change does: "Swap Back squat for Leg press on Monday". */

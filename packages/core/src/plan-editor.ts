@@ -6,7 +6,7 @@ import { isYouth } from "./body-metrics.ts";
 import { exerciseById, type Exercise, type MuscleZone } from "./exercises.ts";
 import { YOUTH_MAX_MINUTES, YOUTH_MAX_RPE, YOUTH_MIN_PLAN_REPS } from "./plan-engine.ts";
 import type { ExerciseTemplate, Programme, ProgrammeDay } from "./programmes.ts";
-import { readRound, sessionTotalMinutes, youthSessionBlock } from "./session-minutes.ts";
+import { readRound, sessionTotalMinutes, youthSessionBlock, type YouthBlock } from "./session-minutes.ts";
 import { estimateSessionMinutes } from "./training-plan.ts";
 import { countsReps, repRange, rirFor, targetEffortOf, targetRirOf, targetText } from "./workout-session.ts";
 
@@ -23,7 +23,7 @@ const weekdayOf = (day: Pick<ProgrammeDay, "dayLabel">) => Math.max(1, WEEKDAY_S
 // lifting and its timed work added up (sessionMinutes), as coach Apply counts them, so a run on a lifting day counts in
 // full. Plans the engine makes for a 16 or 17 year old pass these checks (plan-editor-under-18.test.mjs). A session is
 // checked only once it changes, and stops Save only when the change makes it over 60 and longer than it was
-// (youthSessionBlock): a session saved over 60 before shows as over, but never stops a change to it or another.
+// (youthSessionBlock). A session saved over 60 before says so in a muted line, and never stops a change to it or another.
 // `age` is from the member’s birthday (ageOn), as under-18-rules.ts takes it: null while the profile is still loading,
 // which keeps the editor as it was, and an unreadable age (0 with no birthday, NaN) counts as under 18, as isYouth in
 // body-metrics.ts fails safe.
@@ -31,17 +31,30 @@ const weekdayOf = (day: Pick<ProgrammeDay, "dayLabel">) => Math.max(1, WEEKDAY_S
 /** Whether the under-18 limits apply: any age but 18 and over, once the age is read. */
 export const youthPlan = (age: number | null | undefined): boolean => age !== null && age !== undefined && isYouth(age);
 
-type TimedDay = Pick<ProgrammeDay, "id" | "estMinutes" | "exercises" | "copiedFrom">;
+type TimedDay = Pick<ProgrammeDay, "id" | "dayLabel" | "estMinutes" | "exercises" | "copiedFrom" | "newInEditor">;
 
 /**
- * The session as the editor opened it: the same day of `opened`, matched by id. For a copy made since (copyDay), the
- * session it was copied from, and `fresh`: it is a new session, counted with that session’s warm-up. Null for a new
- * day or no `opened`.
+ * The session as the editor opened it: the same day of `opened`, matched by id. A session added or copied in this
+ * edit (`newInEditor`, or a copy) is never matched by id, even one that took the id of a session taken out: it is
+ * `fresh`, a new session, counted with the warm-up of the session it was copied from, if any. Null for a new day or no
+ * `opened`.
  */
-function openedSession(day: Pick<ProgrammeDay, "id" | "copiedFrom">, opened: Programme | null): { before: ProgrammeDay | null; fresh: boolean } {
+function openedSession(day: Pick<ProgrammeDay, "id" | "copiedFrom" | "newInEditor">, opened: Programme | null): { before: ProgrammeDay | null; fresh: boolean } {
+  if (day.newInEditor || day.copiedFrom) return { before: (day.copiedFrom && opened?.days.find((d) => d.id === day.copiedFrom)) || null, fresh: true };
   const same = opened?.days.find((d) => d.id === day.id);
   if (same) return { before: same, fresh: false };
-  return { before: (day.copiedFrom && opened?.days.find((d) => d.id === day.copiedFrom)) || null, fresh: true };
+  return { before: null, fresh: true };
+}
+
+/**
+ * A new session’s id: the next free number, past every session of the plan now and of the plan as it opened, so a new
+ * session never takes the id of one taken out in this edit (workouts and feedback logged on that session keep to it).
+ */
+export function newDayId(p: Programme, opened: Programme | null = null): string {
+  const taken = new Set([...p.days, ...(opened?.days ?? [])].map((d) => d.id));
+  let n = p.days.length + 1;
+  while (taken.has(`${p.id}-d${n}`)) n++;
+  return `${p.id}-d${n}`;
 }
 
 /**
@@ -90,17 +103,26 @@ export function stepperNote(kind: "reps" | "rir", value: number, bounds: Pick<St
   return kind === "reps" ? t("plan:planEditor.youthRepsNote", { min: floor }) : t("plan:planEditor.youthRirNote", { rir: floor });
 }
 
-type SessionLine = { minutes: number; tooLong: boolean; caption: string };
+/**
+ * A session’s time line. `caption` is “N sets · about M min”. Under 18:
+ * - `tooLong` while a change in this edit stops Save (youthSessionBlock): the caption says “over 60” in words, not in
+ *   red alone, and `note` is the reason, the same line as in Before you save, to show by the session (`noteTone` danger).
+ * - a session over 60 that no change has made longer (saved that way before) is not an error: `note` says it can be
+ *   saved but cannot get longer (`noteTone` muted), and the caption stays plain.
+ */
+export type SessionLine = { minutes: number; tooLong: boolean; caption: string; note: string | null; noteTone: "danger" | "muted" };
 
-/** A session’s “N sets · about M min”, which says “over 60” in words under 18 while it is too long, not in red alone. */
 function sessionLine(day: TimedDay, age: number | null, opened: Programme | null): SessionLine {
   const count = day.exercises.reduce((n, e) => n + e.sets, 0);
   const minutes = sessionMinutes(day, opened);
-  const tooLong = youthPlan(age) && minutes > YOUTH_MAX_MINUTES;
+  const reason = youthPlan(age) ? youthTimeError(day, opened) : null;
+  const tooLong = reason !== null;
   const caption = tooLong
     ? t("plan:planEditor.setsAboutMinOver", { count, min: minutes, max: YOUTH_MAX_MINUTES })
     : t("screens:plan.edit.setAboutMin", { count, estimateSessionMinutes: minutes });
-  return { minutes, tooLong, caption };
+  if (reason) return { minutes, tooLong, caption, note: reason, noteTone: "danger" };
+  const over = youthPlan(age) && minutes > YOUTH_MAX_MINUTES;
+  return { minutes, tooLong, caption, note: over ? t("plan:planEditor.youthOverNote", { max: YOUTH_MAX_MINUTES }) : null, noteTone: "muted" };
 }
 
 /**
@@ -113,6 +135,8 @@ export type EditorChecks = {
   errors: string[];
   /** The under-18 ones among them. */
   youthErrors: string[];
+  /** The under-18 time lines among them, each also shown by its session (SessionLine `note`). */
+  youthTimeErrors: string[];
   warnings: string[];
   session: (day: TimedDay) => SessionLine;
   limits: (e: Pick<ExerciseTemplate, "id" | "name">) => ExerciseLimits;
@@ -128,6 +152,7 @@ export function editorChecks(p: Programme, age: number | null, opened: Programme
     ageKnown: age !== null,
     errors: planErrors(p, age, opened ?? null),
     youthErrors: youthPlanErrors(p, age, opened ?? null),
+    youthTimeErrors: youthPlan(age) ? p.days.map((d) => youthTimeError(d, opened ?? null)).filter((e): e is string => e !== null) : [],
     warnings: planWarnings(p, age, opened ?? null),
     session: (day) => sessionLine(day, age, opened ?? null),
     limits: (e) => exerciseLimits(e, age),
@@ -137,9 +162,12 @@ export function editorChecks(p: Programme, age: number | null, opened: Programme
 /**
  * Whether “Before you save” shows: after a Save that was stopped, as before, and under 18 also whenever the plan breaks
  * an under-18 limit, so a plan saved over a limit says why as soon as it opens. From 18 only after Save, as before.
+ * A time line shows by its session as the change is made, so on its own it waits for Save: the card then appears at
+ * the top as Save scrolls there, never above the member’s finger while they edit.
  */
-export function reasonsShown(c: Pick<EditorChecks, "errors" | "youthErrors">, tried: boolean): boolean {
-  return c.errors.length > 0 && (tried || c.youthErrors.length > 0);
+export function reasonsShown(c: Pick<EditorChecks, "errors" | "youthErrors"> & Partial<Pick<EditorChecks, "youthTimeErrors">>, tried: boolean): boolean {
+  const byDay = new Set(c.youthTimeErrors ?? []);
+  return c.errors.length > 0 && (tried || c.youthErrors.some((e) => !byDay.has(e)));
 }
 
 /**
@@ -174,11 +202,8 @@ export function youthPlanErrors(p: Programme, age: number | null = null, opened:
   const errors: string[] = [];
   for (const d of p.days) {
     const day = weekdayName(weekdayOf(d));
-    const { before, fresh } = openedSession(d, opened);
-    const block = youthSessionBlock(d, before, fresh);
-    if (block?.kind === "untimed") errors.push(t("plan:planEditor.youthUntimed", { day, names: nameList(block.names), count: block.names.length }));
-    else if (block?.changed.length) errors.push(t("plan:planEditor.youthSessionLonger", { day, min: block.minutes, max: YOUTH_MAX_MINUTES, names: nameList(block.changed), count: block.changed.length }));
-    else if (block) errors.push(t("plan:planEditor.youthSessionLong", { day, min: block.minutes, max: YOUTH_MAX_MINUTES }));
+    const time = youthTimeError(d, opened);
+    if (time) errors.push(time);
     const lifts = d.exercises.filter((e) => countsReps(e.id, e.name));
     const fewReps = lifts.filter((e) => repRange(e.reps)[0] < YOUTH_MIN_PLAN_REPS).map((e) => e.name);
     // Judged by the reps in reserve the stepper shows, so a half point (RPE 8.5, shown as 2) is not called too hard.
@@ -187,6 +212,22 @@ export function youthPlanErrors(p: Programme, age: number | null = null, opened:
     if (tooHard.length) errors.push(t("plan:planEditor.youthTooHard", { day, names: nameList(tooHard), rir: rirFor(YOUTH_MAX_RPE) }));
   }
   return errors;
+}
+
+/**
+ * A session’s under-18 time line, or null: from a change only (youthSessionBlock). One with an amount that cannot be
+ * read names it; one made over 60 and longer than it was names what was changed, and says so if it was over 60
+ * already; a new session says to take something out.
+ */
+function youthTimeError(d: TimedDay, opened: Programme | null): string | null {
+  const day = weekdayName(weekdayOf(d));
+  const { before, fresh } = openedSession(d, opened);
+  const block: YouthBlock | null = youthSessionBlock(d, before, fresh);
+  if (!block) return null;
+  if (block.kind === "untimed") return t("plan:planEditor.youthUntimed", { day, names: nameList(block.names), count: block.names.length });
+  if (!block.changed.length) return t("plan:planEditor.youthSessionLong", { day, min: block.minutes, max: YOUTH_MAX_MINUTES });
+  const already = !fresh && before !== null && sessionTotalMinutes(before, before) > YOUTH_MAX_MINUTES;
+  return t(already ? "plan:planEditor.youthSessionAlreadyLong" : "plan:planEditor.youthSessionLonger", { day, min: block.minutes, max: YOUTH_MAX_MINUTES, names: nameList(block.changed), count: block.changed.length });
 }
 
 /** RIR to the plan's target RPE: 2 in reserve is RPE 8. */
@@ -214,13 +255,11 @@ export function copyPlan(prog: Programme, id: string, name?: string): Programme 
 const mapDay = (p: Programme, dayId: string, fn: (d: ProgrammeDay) => ProgrammeDay): Programme => ({ ...p, days: p.days.map((d) => (d.id === dayId ? fn(d) : d)) });
 
 /** Adds a session on the first free weekday from `weekday`, or none when every day has one. */
-export function addDay(p: Programme, weekday = 1): Programme {
+export function addDay(p: Programme, weekday = 1, opened: Programme | null = null): Programme {
   const used = new Set(p.days.map(weekdayOf));
   const free = [...Array(7).keys()].map((i) => ((weekday - 1 + i) % 7) + 1).find((d) => !used.has(d));
   if (free === undefined) return p;
-  let n = p.days.length + 1;
-  while (p.days.some((d) => d.id === `${p.id}-d${n}`)) n++;
-  const day: ProgrammeDay = { id: `${p.id}-d${n}`, dayLabel: WEEKDAY_SHORT[free - 1]!, title: t("plan:planEditor.session", { fromCharCode: String.fromCharCode(64 + Math.min(26, p.days.length + 1)) }), estMinutes: 0, load: "moderate", exercises: [] };
+  const day: ProgrammeDay = { id: newDayId(p, opened), newInEditor: true, dayLabel: WEEKDAY_SHORT[free - 1]!, title: t("plan:planEditor.session", { fromCharCode: String.fromCharCode(64 + Math.min(26, p.days.length + 1)) }), estMinutes: 0, load: "moderate", exercises: [] };
   return sortDays({ ...p, days: [...p.days, day] });
 }
 
@@ -307,9 +346,9 @@ export function patchTemplate(e: ExerciseTemplate, patch: ExercisePatch): Exerci
 export function finalisePlan(p: Programme, opened: Programme | null = null): Programme {
   const days = [...p.days]
     .sort((a, b) => weekdayOf(a) - weekdayOf(b))
-    .map(({ copiedFrom: _copiedFrom, ...d }) => {
+    .map(({ copiedFrom: _copiedFrom, newInEditor: _newInEditor, ...d }) => {
       const sets = d.exercises.reduce((n, e) => n + e.sets, 0);
-      return { ...d, title: d.title.trim() || t("plan:planEditor.session2"), estMinutes: sessionMinutes({ ...d, copiedFrom: _copiedFrom }, opened), load: (sets >= 22 ? "high" : sets >= 12 ? "moderate" : "low") as ProgrammeDay["load"] };
+      return { ...d, title: d.title.trim() || t("plan:planEditor.session2"), estMinutes: sessionMinutes({ ...d, copiedFrom: _copiedFrom, newInEditor: _newInEditor }, opened), load: (sets >= 22 ? "high" : sets >= 12 ? "moderate" : "low") as ProgrammeDay["load"] };
     });
   return { ...p, name: p.name.trim() || t("plan:planEditor.myPlan"), days, daysPerWeek: days.length };
 }

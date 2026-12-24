@@ -75,8 +75,9 @@
     "unknownExercise": "That exercise isn’t in the library.",
     "lastExercise": "A session needs at least one exercise.",
     "youthReps": "Under 18s keep strength sets at {{min}} reps or more.",
-    "youthLong": "Under 18s keep sessions within {{max}} minutes.",
-    "youthUntimed": "We can’t tell how long {{name}} takes, so this session can’t get longer.",
+    "youthLong": "This would take {{day}}’s session over {{max}} min. At your age, sessions stay within {{max}} min. Ask for something shorter, or a like-for-like swap.",
+    "youthAlreadyLong": "{{day}}’s session is already over {{max}} min, so it can’t get longer. Ask for something shorter, or a like-for-like swap.",
+    "youthUntimed": "We can’t work out how long {{name}} takes, so this session can’t get longer.",
     "eventPlan": "Event plans are rebuilt each week, so change this one in Train settings.",
     "swapTitle": "Swap {{from}} for {{to}} on {{day}}",
     "setsTitle_one": "{{exercise}}: {{count}} set on {{day}}",
@@ -90,7 +91,9 @@
     "applied": "Applied",
     "appliedToast": "Your plan is updated.",
     "notApplied": "That couldn’t be applied. Your plan is as it was.",
-    "nothingChanges": "Nothing changes until you tap Apply."
+    "nothingChanges": "Nothing changes until you tap Apply.",
+    "noneToApplyYouth": "I couldn’t suggest a change that keeps your sessions within {{max}} min, so there’s nothing to apply.",
+    "noneToApply": "That change doesn’t fit your plan as it is now, so there’s nothing to apply."
   },
   "starters": {
     "week": "How did my week go?",

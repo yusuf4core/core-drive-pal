@@ -12,7 +12,7 @@
 // - describe { kind: "meal" | "workout", text }: items to check before saving, matched to our database.
 // - photo { image }: a JPEG of a meal, as base64. Its metadata is stripped and it is never stored.
 // A refusal is { ok: false, code, message, resetsAt?, support? } with status 200, so the app reads it the same way.
-import { AI_DAILY_CAP, AI_USES_PER_MINUTE, aiConsented, aiResetsAt, COACH_MESSAGE_MAX, coachMaySee, contextNeeds, crisisReply, DESCRIBE_MAX, eatingReply, HISTORY_TURNS, readyPieces, replyBreaks, safeReplacement, sseEvent, usablePlanChanges, usesLeft, type AiUseKind, type CoachEvent, type CoachRefusal, type SupportKind } from "../../../packages/core/src/coach.ts";
+import { AI_DAILY_CAP, AI_USES_PER_MINUTE, aiConsented, aiResetsAt, COACH_MESSAGE_MAX, coachMaySee, contextNeeds, crisisReply, DESCRIBE_MAX, eatingReply, HISTORY_TURNS, readyPieces, replyBreaks, replyWithNoChanges, safeReplacement, sseEvent, usablePlanChanges, usesLeft, type AiUseKind, type CoachEvent, type CoachRefusal, type SupportKind } from "../../../packages/core/src/coach.ts";
 import { CONTEXT_DAYS, coachContext, coachSystemPrompt, type CoachBody, DESCRIBE_MEAL_PROMPT, DESCRIBE_WORKOUT_PROMPT, MEAL_SCHEMA, PHOTO_MEAL_PROMPT, PLAN_TOOL, WORKOUT_SCHEMA, type ContextDay } from "../../../packages/core/src/coach-prompt.ts";
 import { cleanFoodItems, cleanWorkoutItems, matchFoods, matchWorkout } from "../../../packages/core/src/ai-logging.ts";
 import { emptyNutrients, type FoodItem, type Nutrients } from "../../../packages/core/src/foods.ts";
@@ -336,11 +336,14 @@ async function ask(admin: Admin, me: Me, who: Who, body: Body): Promise<Response
       abort.abort();
     }
     let changes: ReturnType<typeof usablePlanChanges> = [];
+    let suggested: unknown[] = [];
     if (replaced) {
       send({ type: "replace", text: replaced, support: eating ? "eating" : null });
     } else if (toolArgs) {
       try {
-        changes = usablePlanChanges(plan, ((JSON.parse(toolArgs) as { changes?: unknown[] }).changes ?? []), who.age);
+        const raw = (JSON.parse(toolArgs) as { changes?: unknown }).changes;
+        suggested = Array.isArray(raw) ? raw : [];
+        changes = usablePlanChanges(plan, suggested, who.age);
       } catch {
         changes = [];
       }
@@ -349,8 +352,11 @@ async function ask(admin: Admin, me: Me, who: Who, body: Body): Promise<Response
       if (changes.length && (replyBreaks(whys, { age: who.age, eating }).length || !(await replyPiecePasses(whys)))) changes = [];
       if (changes.length) send({ type: "plan", changes });
     }
-    const reply = replaced ?? (shown.trim() || t("coach:plan.nothingChanges"));
-    if (!replaced && !shown.trim()) send({ type: "delta", text: reply });
+    // Suggested changes that were all dropped: the reply does not promise one (replyWithNoChanges).
+    const noChanges = replaced ? null : replyWithNoChanges(shown, plan, suggested, changes.length, who.age);
+    if (noChanges) send({ type: "replace", text: noChanges });
+    const reply = replaced ?? noChanges ?? (shown.trim() || t("coach:plan.nothingChanges"));
+    if (!replaced && !noChanges && !shown.trim()) send({ type: "delta", text: reply });
     const id = await saveMessages(admin, me, [{ role: "member", body: words.text }, { role: "coach", body: reply, plan_changes: changes, support: replaced && eating ? "eating" : null }]);
     send({ type: "done", id, left });
   });

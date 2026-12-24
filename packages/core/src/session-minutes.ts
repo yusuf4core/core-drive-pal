@@ -6,6 +6,7 @@
 import { exerciseById } from "./exercises.ts";
 import { t } from "./i18n.ts";
 import type { ExerciseTemplate, ProgrammeDay } from "./programmes.ts";
+import { showsRepsInput } from "./tracking.ts";
 import { estimateSessionMinutes } from "./training-plan.ts";
 
 type Item = Pick<ExerciseTemplate, "id" | "sets" | "reps" | "restSec">;
@@ -42,27 +43,42 @@ export const roundsMinutes = (id: string): number => (id === "bench-thruster-8" 
 /**
  * What a plain number in an exercise’s reps counts, for every exercise in the library: its own unit (minutes, metres,
  * calories, rounds); seconds for cardio and intervals with no unit (a Zone 2 run, hill sprints, the rowing erg), as
- * the plan and the logger show them (“30-45 sec”); otherwise lifting, reps or a hold, which the lifting estimate
- * counts. Null for an exercise not in the library.
+ * the plan and the logger show them (“30-45 sec”); `hold`, seconds too, for the other exercises the plan shows in
+ * seconds (planks, carries, stretches, skipping: no reps to log); otherwise lifting, counted in reps by the lifting
+ * estimate. Null for an exercise not in the library.
  */
-export type RoundUnit = "minutes" | "metres" | "calories" | "rounds" | "seconds" | "lifting";
+export type RoundUnit = "minutes" | "metres" | "calories" | "rounds" | "seconds" | "hold" | "lifting";
 
 export function roundUnit(id: string): RoundUnit | null {
   const ex = exerciseById(id);
   if (!ex) return null;
   if (ex.unit) return ex.unit;
-  return ex.trackingType === "cardio" || ex.trackingType === "intervals" || SECONDS_ROUNDS.has(id) ? "seconds" : "lifting";
+  if (ex.trackingType === "cardio" || ex.trackingType === "intervals" || SECONDS_ROUNDS.has(id)) return "seconds";
+  return showsRepsInput(ex.trackingType) ? "lifting" : "hold";
+}
+
+/**
+ * What an amount in an exercise’s reps means: reps of a lift, or a length of time, distance, calories or rounds. A
+ * hold and cardio in seconds mean the same. A coach swap between two kinds does not keep the amount (applyPlanChange).
+ */
+export function amountKind(id: string): RoundUnit | null {
+  const unit = roundUnit(id);
+  return unit === "hold" ? "seconds" : unit;
 }
 
 /** Rounds of cardio tracked as time, not as a hold: a conditioning round of “120” is two minutes of work. */
 const SECONDS_ROUNDS = new Set(["conditioning-round"]);
 
-/** What one round of an item asks for: lifting (the lifting estimate counts it), minutes of work, or a form not read. */
-export type Round = { kind: "lift" } | { kind: "timed"; minutes: number } | { kind: "unreadable" };
+/**
+ * What one round of an item asks for: lifting (the lifting estimate counts it, and for a hold `minutes` is how long
+ * it is held), minutes of work, or a form not read.
+ */
+export type Round = { kind: "lift"; minutes?: number } | { kind: "timed"; minutes: number } | { kind: "unreadable" };
 
 const LIFT: Round = { kind: "lift" };
 const UNREADABLE: Round = { kind: "unreadable" };
 const timed = (minutes: number): Round => ({ kind: "timed", minutes });
+const hold = (minutes: number): Round => ({ kind: "lift", minutes });
 
 /** The word the plan engine writes after a number of minutes in the language in use (“min” in English). */
 function minuteWord(): string {
@@ -84,7 +100,7 @@ const HOURS_MINUTES = /^(\d+)\s*(?:h|hr|hrs|hour|hours)\s*([0-5]?\d)\s*(?:m|min|
 /** Whether an item is measured work: its reps are a target of time or distance, not a number of lifts. */
 function measured(id: string): boolean {
   const unit = roundUnit(id);
-  return unit !== null && unit !== "lifting";
+  return unit !== null && unit !== "lifting" && unit !== "hold";
 }
 
 /**
@@ -122,18 +138,20 @@ export function readRound(e: Pick<Item, "id" | "reps">): Round {
       case "calories": return timed(caloriesMinutes(n, COUNT_PACES));
       case "rounds": return timed(roundsMinutes(e.id));
       case "seconds": return timed(n / 60);
+      case "hold": return hold(n / 60);
       default: return LIFT;
     }
   }
-  if (MINUTE_WORDS.has(word) || word === minuteWord()) return timed(n);
-  if (HOUR_WORDS.has(word)) return timed(n * 60);
+  const asTime = unit === "hold" ? hold : timed;
+  if (MINUTE_WORDS.has(word) || word === minuteWord()) return asTime(n);
+  if (HOUR_WORDS.has(word)) return asTime(n * 60);
   // “45m” on an exercise counted in minutes is 45 minutes, not 45 metres.
   if (word === "m" && unit === "minutes") return timed(n);
   if (KM_WORDS.has(word)) return timed(metresMinutes(e.id, n * 1000, COUNT_PACES));
   if (METRE_WORDS.has(word)) return timed(metresMinutes(e.id, n, COUNT_PACES));
   if (CALORIE_WORDS.has(word)) return timed(caloriesMinutes(n, COUNT_PACES));
-  // Seconds: a hold or a carry for time is a lifting set, as before; seconds of cardio are minutes of work.
-  if (SECOND_WORDS.has(word)) return isMeasured ? timed(n / 60) : LIFT;
+  // Seconds: a hold or a carry for time is a lifting set held that long; seconds of cardio are minutes of work.
+  if (SECOND_WORDS.has(word)) return unit === "hold" ? hold(n / 60) : isMeasured ? timed(n / 60) : LIFT;
   return isMeasured || TIME_HINT.test(reps) ? UNREADABLE : LIFT;
 }
 
@@ -179,11 +197,11 @@ export function roundsWarmUp(e: Item): number {
 const EVENT_UNITS = new Set<RoundUnit | null>(["metres", "calories", "rounds"]);
 
 /**
- * A session’s warm-up worked out from its items: the longest of its rounds’ (roundsWarmUp), or the set-up event plans
- * count (goalSessionMinutes in goal-plans.ts) for work in metres, calories or rounds, if more: 7 minutes a session
- * (none with lifting, whose estimate has its own), a minute an item, and long sets of reps at 6 seconds a rep.
- * under-18-edit-cap.test.mjs checks that no
- * session the engine or an event plan builds counts less than it was planned with this way.
+ * A session’s warm-up worked out from its items: the lifting estimate’s set-up (LIFT_SET_UP_MINUTES) when anything is
+ * lifted, and the longest of its rounds’ (roundsWarmUp), or the set-up event plans count (goalSessionMinutes in
+ * goal-plans.ts) for work in metres, calories or rounds, if more: 7 minutes a session (none with lifting, which has
+ * its own set-up), a minute an item, and long sets of reps at 6 seconds a rep. under-18-edit-cap.test.mjs checks
+ * that no session the engine or an event plan builds counts less than it was planned with this way.
  */
 export function warmUpMinutes(exercises: readonly Item[]): number {
   let rounds = 0;
@@ -196,19 +214,36 @@ export function warmUpMinutes(exercises: readonly Item[]): number {
     if (timed && EVENT_UNITS.has(roundUnit(e.id))) event++;
     if (timed) continue;
     lifting = true;
-    // Event plans count 6 seconds a rep, so a set of 30 wall balls is longer than the lifting estimate’s set.
+    // Event plans count 6 seconds a rep, so a set of 30 wall balls is longer than the lifting estimate’s set. A hold’s
+    // number is seconds, counted already (rawItemMinutes).
+    if (roundUnit(e.id) === "hold") continue;
     const reps = Number(/(\d+)\D*$/.exec(e.reps)?.[1] ?? 0);
     longSets += e.sets * Math.max(0, reps * 0.06 - LIFT_SET_MINUTES);
   }
-  return Math.max(rounds, event ? (lifting ? 0 : 7) + event + longSets : 0);
+  // An empty session counts the set-up, as the lifting estimate does.
+  const setUp = lifting || !exercises.length ? LIFT_SET_UP_MINUTES : 0;
+  return setUp + Math.max(rounds, event ? (lifting ? 0 : 7) + event + longSets : 0);
 }
+
+/**
+ * How long a hold the lifting estimate’s set already covers, with the change-over it counts after each exercise: a
+ * minute. The plans’ holds (30 to 45 seconds) count as they always have.
+ */
+const HOLD_IN_ESTIMATE_MINUTES = 1;
+
+/** The set-up the lifting estimate counts once a session (estimateSessionMinutes in training-plan.ts). */
+const LIFT_SET_UP_MINUTES = 7;
 
 /** The minutes the lifting estimate gives a set (estimateSessionMinutes in training-plan.ts). */
 const LIFT_SET_MINUTES = 0.65;
 
 // ---------------------------------------------------------------- Adding up
 
-/** The items’ minutes before rounding up, with no warm-up: the lifting estimate (whole minutes) and the measured work. */
+/**
+ * The items’ minutes before rounding up, with no warm-up or set-up: the lifting estimate without its set-up (whole
+ * minutes), each hold’s time past the estimate’s set, and the measured work. So the first lift on a run day adds its
+ * sets, not the set-up: the run before it is the warm-up (a session keeps the warm-up it had, keptWarmUp).
+ */
 function rawItemMinutes(exercises: readonly ExerciseTemplate[]): number {
   const lifts: ExerciseTemplate[] = [];
   let work = 0;
@@ -216,18 +251,21 @@ function rawItemMinutes(exercises: readonly ExerciseTemplate[]): number {
     const r = readRound(e);
     const rounds = Math.max(1, e.sets);
     if (r.kind === "timed") work += rounds * r.minutes + (rounds - 1) * (e.restSec / 60);
-    // A form not read is counted as a lifting set; under 18 it also stops the session getting longer (youthSessionBlock).
-    else lifts.push(e);
+    else {
+      // A form not read is counted as a lifting set; under 18 it also stops the session getting longer (youthSessionBlock).
+      lifts.push(e);
+      // A hold longer than the estimate’s set: 5 planks of 800 seconds are over an hour, not 5 sets.
+      if (r.kind === "lift" && r.minutes) work += rounds * Math.max(0, r.minutes - HOLD_IN_ESTIMATE_MINUTES);
+    }
   }
-  // A session of measured work only has no lifting warm-up, as the plan engine counts it. An empty one stays the estimate.
-  return (lifts.length || !exercises.length ? estimateSessionMinutes(lifts) : 0) + work;
+  return (lifts.length ? estimateSessionMinutes(lifts) - LIFT_SET_UP_MINUTES : 0) + work;
 }
 
 const wholeMinutes = (m: number) => Math.max(0, Math.ceil(m - 1e-9));
 
 /**
  * The minutes a session’s items add up to on their own: the lifting estimate for what is lifted (estimateSessionMinutes,
- * its warm-up included; none when every item is measured work), plus every measured item read as its minutes
+ * its set-up included; none when every item is measured work), plus every measured item read as its minutes
  * (readRound), each round and the rest between rounds, plus the warm-up worked out from the items (warmUpMinutes). A
  * “Full body + Easy run” of 38 minutes’ lifting and a “20 min” run is 58.
  */
@@ -276,7 +314,10 @@ export function sessionTotalMinutes(day: Day, before: Day | null | undefined = d
 
 // ---------------------------------------------------------------- Under 18
 
-/** The under-18 limit on a session’s length, in minutes (YOUTH_MAX_MINUTES in plan-engine.ts, YOUTH_SESSION_MAX_MIN in coach.ts). */
+/**
+ * The under-18 limit on a session’s length, in minutes: the one constant. YOUTH_MAX_MINUTES in plan-engine.ts and
+ * YOUTH_SESSION_MAX_MIN in coach.ts are this value under the names those files have always used.
+ */
 export const YOUTH_SESSION_MINUTES = 60;
 
 /**

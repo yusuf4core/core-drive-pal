@@ -129,7 +129,7 @@ export default function PlanEditorScreen() {
           <DayCard key={day.id} day={day} checks={checks} extras={{ programme: prog, opened, age, scroll: scrollRef }} onDragging={(d) => setScroll(!d)} canRemove={prog.days.length > 1} />
         ))}
 
-        {prog.days.length < 7 ? <Button label={tx("screens:plan.edit.addASession")} variant="secondary" icon={<Plus size={18} color={c.text} />} onPress={() => updateDraft((p) => addDay(p, 1))} /> : null}
+        {prog.days.length < 7 ? <Button label={tx("screens:plan.edit.addASession")} variant="secondary" icon={<Plus size={18} color={c.text} />} onPress={() => updateDraft((p) => addDay(p, 1, opened))} /> : null}
 
         {warnings.length ? (
           <Card style={{ gap: space.sm }}>
@@ -183,7 +183,7 @@ function DayCard({ day, checks, extras, onDragging, canRemove }: { day: Programm
           })}
         </View>
       </View>
-      {/* Under 18, the time turns red while the session is over 60 minutes; the reason is in Before you save. */}
+      {/* Under 18, the time turns red while a change makes the session too long; the reason shows at the end of the card. */}
       <SectionLabel right={<Text variant="caption" tone={time.tooLong ? "danger" : "muted"}>{day.exercises.length ? time.caption : ""}</Text>}>{tx("screens:plan.edit.exercises")}</SectionLabel>
       <ExerciseList
         exercises={day.exercises}
@@ -195,6 +195,9 @@ function DayCard({ day, checks, extras, onDragging, canRemove }: { day: Programm
       />
       <Button label={tx("screens:plan.edit.addExercise")} variant="secondary" icon={<Plus size={18} color={c.text} />} onPress={() => router.push({ pathname: "/library/pick", params: { dayId: day.id } })} />
       <CopyDay editor={extras} day={day} />
+      {/* Under 18: why this change stops Save (red), or that a session saved over 60 cannot get longer (muted). Last in
+          the card, so nothing the member is tapping moves when it appears. */}
+      {time.note ? <Text variant="caption" tone={time.noteTone === "danger" ? "danger" : "muted"} accessibilityLiveRegion="polite">{time.note}</Text> : null}
     </Card>
   );
 }
