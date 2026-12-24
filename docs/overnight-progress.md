@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 04:10 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 04:14 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,28 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 04:14 UTC: #165 Follow-ups 12 merged (main `0aeeeb2`, 04:13 UTC).**
+  - “UX re-stamp: PASS at 74622cb” (8020125905), on screen as an adult and a 16 year old: “+ Add another” under a
+    walk (spoken “Add another Brisk walk”; a tap adds “Round 2: 20 min”; one line at the largest text, light and
+    dark); the walk's menu has Add another and no warm-up item, a lift's menu is unchanged, the 16 year old gets
+    the same; “Every set is done” for lifts only and “All done” for lifts plus a walk; an error toast (“Could not
+    add water. Try again.”, made by stopping the reviewer's own stack gateway for a moment) stayed after the sheet
+    closed and Today showed. Not seen: a walk-only workout reaching “All done” (same rule as the mixed case),
+    Android, other failed saves.
+  - Merge checks: OPEN, base main, CI SUCCESS, CLEAN, “Code confirmation: PASS at 74622cb” (8020045564) and the UX
+    re-stamp at the head, 37 files, none restricted, none in onboarding, scoring or under-18 rules. A fix batch
+    for first-time-member and review findings, so no separate first-time-member run. Merged by the lead.
+  - **Found outside the PR by the re-stamp, for a follow-up:** after a failed water save the count on the sheet
+    and Hydration on Today (16%) stayed raised until the app relaunched; nothing reached the database. A failed
+    save should take back what it showed. Minor, may be older: with two rounds the walk heading still reads
+    “Brisk walk · 20 min”, and a “No rest” line shows under it.
+  - **For the owner (next list update):** Connected apps still offers Google Health on an iPhone while Metrics no
+    longer names it, and the Metrics empty screen's only button there is “Connected apps”, all “Coming soon”;
+    the finish screen drops “of 15” once a walk is added; “Resting 00:00” on the next lift after a walk; the
+    celebration's Continue sits where Back to Today was; celebrations now wait until the finish screen is left
+    (judged small by both reviewers; said plainly on the list so the owner can ask for it back).
+  - Trial merges with main `0aeeeb2`: #161, #158, #146, #142, #140 textually clean. A code reviewer is running
+    each merged tree's tests (the toast and base components changed, and #161 draws them).
 - **24 Dec 04:10 UTC: #161 joined with main and confirmed at `112166e`: ready for the owner. #165 code confirmation PASS at `74622cb`; its UX re-stamp is on the simulator.**
   - **#161:** the builder merged main `476dcd4` into `c569c96` (head `112166e`, CI green), keeping #161's version of
     `roles-platform.test.ts`, the only conflict. Code confirmation PASS at `112166e` (8020067378): the reviewer's
@@ -3720,7 +3742,7 @@ they stood are in this branch’s history at commit `25eb23f`.
 | Accessibility follow-ups 1 (small, on main) | builder | [#160](https://github.com/yusuf4core/core-drive-pal/pull/160) `claude/accessibility-follow-ups-1` | **MERGED** `76f9461` (24 Dec 02:00 UTC). |
 | P2 Component tests (for the owner: adds dev packages) | builder | [#161](https://github.com/yusuf4core/core-drive-pal/pull/161) `claude/component-tests` | **Ready for the owner** at `112166e`: joined with main after #166, code confirmation PASS, CI green (24 Dec 04:10 UTC). |
 | Test gaps 1 (tests only, on main) | builder | [#166](https://github.com/yusuf4core/core-drive-pal/pull/166) `claude/test-gaps-1` | **MERGED** `476dcd4` (24 Dec 04:00 UTC). |
-| Follow-ups 12 (small, on main) | builder | [#165](https://github.com/yusuf4core/core-drive-pal/pull/165) `claude/follow-ups-12` | Code confirmation PASS at `74622cb`. On-screen UX re-stamp running (24 Dec 04:10 UTC). |
+| Follow-ups 12 (small, on main) | builder | [#165](https://github.com/yusuf4core/core-drive-pal/pull/165) `claude/follow-ups-12` | **MERGED** `0aeeeb2` (24 Dec 04:13 UTC). |
 | Accessibility follow-ups 2 (small, on main) | builder | [#163](https://github.com/yusuf4core/core-drive-pal/pull/163) `claude/accessibility-follow-ups-2` | **MERGED** `1463c36` (24 Dec 03:17 UTC). |
 
 Next when a lane frees (22 Dec 08:44 UTC): the last two accessibility fix PRs (4: A-033, A-009, A-035; 5: the stricter
