@@ -78,16 +78,16 @@ describe("intervals timer flag", () => {
     const appearance = src("src/app/settings/appearance.tsx");
     const lines = appearance.split("\n").filter((l) => l.includes("intervals:"));
     expect(lines).toHaveLength(2);
-    // Off, each row's words are main's, and the hints are cut at 2 lines as before (wrapDetail is false).
-    expect(lines[0]).toContain('detail={FEATURES.cardioIntervals ? tx("intervals:settings.celebrationSoundsHint") : tx("screens:settings.appearance.forLevelsStreaksBadgesAnd")} wrapDetail={FEATURES.cardioIntervals} ');
-    expect(lines[1]).toContain('wrapDetail={FEATURES.cardioIntervals} detail={FEATURES.cardioIntervals ? tx(miles ? "intervals:settings.spokenSplitsHintMiles" : "intervals:settings.spokenSplitsHint") : tx(miles ? "train:runCues.settingHintMiles" : "train:runCues.settingHint")}');
-    expect(appearance.split("wrapDetail").length - 1).toBe(2);
-    expect(appearance.split("wrapDetail={FEATURES.cardioIntervals}").length - 1).toBe(2);
-    // ListRow with wrapDetail false draws the detail exactly as main does.
+    // Off, each row's words are main's, and the hints are cut at 2 lines as before (detailWhole is false).
+    expect(lines[0]).toContain('detail={FEATURES.cardioIntervals ? tx("intervals:settings.celebrationSoundsHint") : tx("screens:settings.appearance.forLevelsStreaksBadgesAnd")} detailWhole={FEATURES.cardioIntervals} ');
+    expect(lines[1]).toContain('detailWhole={FEATURES.cardioIntervals} detail={FEATURES.cardioIntervals ? tx(miles ? "intervals:settings.spokenSplitsHintMiles" : "intervals:settings.spokenSplitsHint") : tx(miles ? "train:runCues.settingHintMiles" : "train:runCues.settingHint")}');
+    expect(appearance.split("detailWhole").length - 1).toBe(2);
+    expect(appearance.split("detailWhole={FEATURES.cardioIntervals}").length - 1).toBe(2);
+    // The rows use main's own detailWhole (ListRow), which with false draws the detail exactly as before.
     const row = src("src/ui/ListGroup.tsx");
-    expect(row).toContain("disabled = false, wrapDetail = false }: RowProps");
-    expect(row).toContain('{detail ? <Text variant="caption" tone="muted" numberOfLines={stacked || wrapDetail ? undefined : 2}>{detail}</Text> : null}');
-    expect(row.split("wrapDetail").length - 1).toBe(3); // the prop type, its default and the one use
+    expect(row).toContain("detailWhole = false,");
+    expect(row).toContain('{detail ? <Text variant="caption" tone="muted" numberOfLines={stacked || detailWhole ? undefined : 2}>{detail}</Text> : null}');
+    expect(row).not.toContain("wrapDetail");
   });
 
   test("a planned session changes only with the flag on", () => {
@@ -104,7 +104,7 @@ describe("intervals timer flag", () => {
     expect(session).toContain('{intervals ? <Button label={tx("intervals:entry.usePlanned")} variant="secondary" onPress={openIntervals} /> : null}');
     expect(session).toContain('{intervals ? <Text variant="caption" tone="muted">{tx(gps === "ride" ? "intervals:entry.gpsChoiceRide" : gps === "walk" ? "intervals:entry.gpsChoiceWalk" : "intervals:entry.gpsChoiceRun")}</Text> : null}');
     // The card line says rounds only with `intervals` true; otherwise it is main's line, untouched after the colon.
-    expect(session).toContain("{intervals && detail ? plannedRoundsLine(day, detail.estMinutes, loadLabel(day.load, true)) : detail && !isOwnDay(day) ? (detail.totalSets === 1 ? ");
+    expect(session).toContain('{intervals && detail ? plannedRoundsLine(day, detail.estMinutes, loadLabel(day.load, true)) : detail && !isOwnDay(day) && cardio ? tx("screens:session.dayId.aboutMinLoad", ');
     expect(session.split("plannedRoundsLine").length - 1).toBe(2); // the import and the flagged line
     // The timer is opened from one place only: openIntervals, whose uses are counted above.
     expect(session.split('"/intervals"').length - 1).toBe(1);
@@ -122,7 +122,8 @@ describe("intervals timer flag", () => {
     // With no kind, effort or title in the route, it starts exactly as before: Club run (Boxing class on a fight camp),
     // Steady, and the kind's own name as the title. sessionPrefill (core, tested) gives null for anything not sent.
     expect(sheet).toContain('useState<OwnKind>(prefill.kind ?? (plan.data?.plan.goal_type === "boxing-camp" ? "boxing" : "run"))');
-    expect(sheet).toContain('useState<Effort>(prefill.effort ?? "steady")');
+    // Effort: the timer's, else main's planned effort (Steady when nothing is planned).
+    expect(sheet).toContain("useState<Effort | null>(prefill.effort);\n  const effort: Effort = picked ?? plannedEffort(planned);");
     expect(sheet).toContain("title: (kind === prefill.kind ? prefill.title : null) ?? OWN_KINDS.find((k) => k.id === kind)!.label,");
     // Only the intervals timer, behind the flag, sends them.
     const { readdirSync, statSync } = require("node:fs") as typeof import("node:fs");
@@ -139,9 +140,9 @@ describe("intervals timer flag", () => {
     expect(sheet).toContain("\n  const timedAs = prefill.fromIntervals ? timedSessionMinutes(timed) : null;\n");
     expect(sheet).toContain("useState(timedAs?.minutes ?? (Number(timed) > 0 ? Math.round(Number(timed)) : (planned?.estMinutes ?? 60)))");
     expect(sheet).toContain("exerciseName: planned ? null : kind === prefill.kind ? prefill.title : null,");
-    expect(sheet).toContain('toast(prefill.fromIntervals ? tx("intervals:log.logged", { title: entry.title, minutes: entry.durationMin }) : tx("screens:log.session.logged", { title: entry.title }));');
+    expect(sheet).toContain('if (prefill.fromIntervals) logged(tx("intervals:log.logged", { title: entry.title, minutes: entry.durationMin }), [entry]);\n    else logged(tx("screens:log.session.logged", { title: entry.title }), [entry]);');
     expect(sheet).toContain("{timedAs?.raised && minutes === timedAs.minutes ? <Text");
-    expect(sheet.split("\n").filter((l) => l.includes("intervals:")).every((l) => l.includes("prefill.fromIntervals ?") || l.includes("timedAs?.raised &&"))).toBe(true);
+    expect(sheet.split("\n").filter((l) => l.includes("intervals:")).every((l) => l.includes("if (prefill.fromIntervals) ") || l.includes("timedAs?.raised &&"))).toBe(true);
     // The timer sends a title key, never words.
     expect(src("src/app/intervals/index.tsx")).toContain('{ kind: "other", title: "intervals" }');
   });

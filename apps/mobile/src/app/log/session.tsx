@@ -74,7 +74,8 @@ export default function LogSessionSheet() {
     });
     finish(entry, { planId: programme ? (plan.data?.plan.id ?? null) : null, planSessionId: null });
     haptic.success();
-    logged(prefill.fromIntervals ? tx("intervals:log.logged", { title: entry.title, minutes: entry.durationMin }) : tx("screens:log.session.logged", { title: entry.title }), [entry]);
+    if (prefill.fromIntervals) logged(tx("intervals:log.logged", { title: entry.title, minutes: entry.durationMin }), [entry]);
+    else logged(tx("screens:log.session.logged", { title: entry.title }), [entry]);
     router.back();
   };
 

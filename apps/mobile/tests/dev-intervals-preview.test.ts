@@ -9,7 +9,8 @@
 // - expo-router may be imported only by the preview itself, and only Stack, useLocalSearchParams, useHeaderHeight (to
 //   place its banner) and the Redirect that
 //   sends a release build home. Nothing it reaches may import expo-router at all, or use a router, navigation, Link or
-//   Linking under any name.
+//   Linking under any name. The one exception is ui/Screen.tsx's useIsFocused, which only reads whether the screen is
+//   in front (main's dev-previews-guard allows it the same way).
 //
 // The checker is a pure function over a file reader, so the guard itself is tested: the reviewer's mutants are applied
 // to an in-memory copy of the preview's files, and each must be caught.
@@ -32,7 +33,7 @@ const WRITES = [
 const PREFS = "lib/prefs.ts";
 const PREFS_READ = /^(usePrefs|currentPrefs|use[A-Z]\w*)$/;
 /** expo-router, by file: only the preview, only these names. */
-const ROUTER_ALLOWED: Record<string, Record<string, readonly string[]>> = { [ENTRY]: { "expo-router": ["Redirect", "Stack", "useLocalSearchParams"], "expo-router/react-navigation": ["useHeaderHeight"] } };
+const ROUTER_ALLOWED: Record<string, Record<string, readonly string[]>> = { [ENTRY]: { "expo-router": ["Redirect", "Stack", "useLocalSearchParams"], "expo-router/react-navigation": ["useHeaderHeight"] }, "ui/Screen.tsx": { "expo-router": ["useIsFocused"] } };
 
 type Reader = (rel: string) => string | null;
 const disk: Reader = (rel) => (existsSync(join(SRC, rel)) ? readFileSync(join(SRC, rel), "utf8") : null);
