@@ -216,7 +216,8 @@ bunx expo install <package>
   date), the streak line at most once in 7 days, Not now as easy as See Plus and closes it for the day; the history is
   kept on the phone. An entry tied to a Plus feature shows only once that feature is built (`PLUS_BENEFITS`). The
   paywall shows the free versus Plus list (`PLUS_COMPARISON`) and the exact yearly saving; the flag cannot go on while
-  a row is unbuilt or a promise unbacked (`tests/plus-promises.test.ts`). The mark is `components/plus/mark.ts`
+  a row is unbuilt or a promise unbacked (`tests/plus-promises.test.ts`). A row planned for later (Whoop and Oura) is
+  tagged “Coming later” and has no entry point. Training-day targets stay free (tests). The mark is `components/plus/mark.ts`
   (`PLUS_MARK_OPTION`). Previews `fourcore://dev/plus?view=…` (add `&age=16`). The store only in `src/lib/purchases.ts`.
 - 4Core Fuel card (Fuel tab, 18+ only): rule and words `packages/core/src/fuel-waitlist.ts`, calls `packages/api/src/fuel-waitlist.ts`,
   table `fuel_waitlist` (no email kept: read from the account), preview `fourcore://dev/fuel-card`. Described only as a

@@ -158,7 +158,15 @@ function Comparison({ packPrice }: { packPrice?: string | null }) {
     <View style={{ borderRadius: radius.inner, borderCurve: "continuous", borderWidth: 1, borderColor: c.border, backgroundColor: c.surface, overflow: "hidden" }}>
       {rows.map((r, i) => (
         <View key={r.id} accessible accessibilityLabel={r.spoken} style={{ padding: space.lg, gap: space.sm, borderTopWidth: i ? 1 : 0, borderTopColor: c.border }}>
-          <Text variant="bodyStrong">{r.title}</Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space.sm, rowGap: space.xxs }}>
+            <Text variant="bodyStrong">{r.title}</Text>
+            {/* Planned, not built: the tag says so, so the row never reads as something to use today. */}
+            {r.tag ? (
+              <View style={{ paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: c.surface2 }}>
+                <Text variant="caption" tone="muted">{r.tag}</Text>
+              </View>
+            ) : null}
+          </View>
           <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: space.lg, rowGap: space.sm }}>
             <View style={column}>
               <Text variant="caption" tone="muted">{t("plus:paywall.compareFree")}</Text>

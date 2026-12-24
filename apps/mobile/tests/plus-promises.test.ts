@@ -4,10 +4,12 @@
 // PLUS_PROMISES in packages/core/src/plus.ts (reminder emails, the price-change notice, the Plus terms, the
 // confirmation, cooling-off and end-of-contract emails, the How to cancel page). Mark one backed only once it is live.
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { PLUS_PROMISES, unbackedPlusPromises } from "@4core/core/plus";
-import { PLUS_COMPARISON, unbuiltComparisonRows } from "@4core/core/plus-offers";
+import { comparisonRows, laterComparisonRows, PLUS_COMPARISON, unbuiltComparisonRows } from "@4core/core/plus-offers";
+
+const files = (dir: string): string[] => readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? files(join(dir, n)) : [join(dir, n)]));
 
 const features = readFileSync(join(import.meta.dir, "../src/lib/features.ts"), "utf8");
 const flag = /^\s*plus: (true|false),$/m.exec(features)?.[1];
@@ -46,9 +48,40 @@ describe("the Plus flag and the free versus Plus list", () => {
     expect(line).not.toMatch(/process\.env|__DEV__|\?/);
   });
   test("the paywall shows the whole list from core, so what it says and what the test checks are the same rows", () => {
-    expect(PLUS_COMPARISON.length).toBe(6);
+    expect(PLUS_COMPARISON.length).toBe(7);
     const paywall = readFileSync(join(import.meta.dir, "../src/components/plus/PaywallView.tsx"), "utf8");
     expect(paywall).toMatch(/comparisonRows\(\{ packPrice \}\)/);
     expect(paywall).not.toMatch(/plusBenefits\(/);
+    // A later row's tag is drawn, so it never reads as something a member gets today.
+    expect(paywall).toMatch(/r\.tag \?/);
+  });
+  test("a row that is not promised today carries the Coming later tag, and is the only kind that may stay unbuilt with Plus on", () => {
+    for (const r of comparisonRows()) {
+      if (laterComparisonRows().includes(r.id)) {
+        expect(r.tag).toBe("Coming later");
+        expect(r.built).toBe(false);
+      } else {
+        expect(r.tag).toBeNull();
+      }
+    }
+  });
+  test("a later row has no entry point, preview or button anywhere in the app", () => {
+    const later = laterComparisonRows();
+    expect(later).toEqual(["wearables"]);
+    const hits = files(join(import.meta.dir, "../src"))
+      .filter((f) => /\.(ts|tsx)$/.test(f))
+      .filter((f) => /\bwhoop\b|\boura\b|\bwearables\b/i.test(readFileSync(f, "utf8")));
+    expect(hits).toEqual([]);
+  });
+});
+
+// Training-day targets are free today and stay free until the owner says otherwise: no screen that shows them asks
+// about Plus.
+describe("training-day targets are not gated", () => {
+  test("the screens and data that read them never ask about Plus", () => {
+    const src = join(import.meta.dir, "../src");
+    const users = files(src).filter((f) => /\.(ts|tsx)$/.test(f)).filter((f) => /trainingAndRestTargets|profileDayTargets/.test(readFileSync(f, "utf8")));
+    expect(users.length).toBeGreaterThan(0);
+    for (const f of users) expect(readFileSync(f, "utf8")).not.toMatch(/usePlusStanding|usePlusOffer|plus-offers|FEATURES\.plus|hasPlus/);
   });
 });

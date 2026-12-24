@@ -162,9 +162,11 @@ export const CATALOGUE_MONEY = { monthly: { minor: PLUS_CATALOGUE.monthly.pence,
 // ---------------------------------------------------------------- Free versus Plus, one list
 
 /**
- * The owner's list, exactly these six rows in this order. `features`: what must be built for the row to be true. The
- * paywall shows every row; FEATURES.plus may not be on in any build while a row is not built (apps/mobile/tests/
- * plus-promises.test.ts).
+ * The owner's list, in his order. `features`: what must be built for the row to be true. The paywall shows every row;
+ * FEATURES.plus may not be on in any build while a row promised today is not built (apps/mobile/tests/
+ * plus-promises.test.ts). `later`: planned, not built and not promised today (Whoop and Oura, added by the owner on
+ * 24 December 2026, waiting for his approval of the scope). Such a row always carries the “Coming later” tag, has no
+ * entry point, preview or button anywhere, and does not hold the flag back.
  */
 export const PLUS_COMPARISON = [
   { id: "coach", features: ["aiUses"] },
@@ -173,12 +175,19 @@ export const PLUS_COMPARISON = [
   { id: "insights", features: ["advancedMetrics", "sessionInsights"] },
   { id: "history", features: ["longerHistory"] },
   { id: "mealIdeas", features: ["mealIdeas"] },
-] as const satisfies ReadonlyArray<{ id: string; features: readonly PlusFeature[] }>;
+  { id: "wearables", features: [], later: true },
+] as const satisfies ReadonlyArray<{ id: string; features: readonly PlusFeature[]; later?: true }>;
 
 export type ComparisonId = (typeof PLUS_COMPARISON)[number]["id"];
 
-export const comparisonBuilt = (row: { features: readonly PlusFeature[] }): boolean => row.features.every((f) => builtFeature(f));
-export const unbuiltComparisonRows = (): ComparisonId[] => PLUS_COMPARISON.filter((r) => !comparisonBuilt(r)).map((r) => r.id);
+const isLater = (row: object): boolean => "later" in row && row.later === true;
+
+/** A row is built when it is not a later one and every feature it needs is built. */
+export const comparisonBuilt = (row: { features: readonly PlusFeature[] }): boolean => !isLater(row) && row.features.every((f) => builtFeature(f));
+/** Rows promised today that are not built yet: while any is left, Plus cannot be switched on. Later rows are not promised. */
+export const unbuiltComparisonRows = (): ComparisonId[] => PLUS_COMPARISON.filter((r) => !isLater(r) && !comparisonBuilt(r)).map((r) => r.id);
+/** Rows planned for later, shown with the “Coming later” tag. */
+export const laterComparisonRows = (): ComparisonId[] => PLUS_COMPARISON.filter(isLater).map((r) => r.id);
 
 const COMPARISON_PARAMS = { free: FREE_AI_USES_A_DAY, uses: PLUS_AI_USES_A_DAY, freezes: PLUS_STREAK_FREEZES_A_MONTH };
 
@@ -186,14 +195,16 @@ const COMPARISON_PARAMS = { free: FREE_AI_USES_A_DAY, uses: PLUS_AI_USES_A_DAY, 
  * Each row in plain words: what it is, the free side, the Plus side, and the whole row as one sentence for a screen
  * reader. `packPrice`: the store's price for one cosmetic pack, when it has one. No price is ever written here.
  */
-export function comparisonRows(opts: { packPrice?: string | null } = {}): Array<{ id: ComparisonId; title: string; free: string; plus: string; note: string | null; spoken: string; built: boolean }> {
+export function comparisonRows(opts: { packPrice?: string | null } = {}): Array<{ id: ComparisonId; title: string; free: string; plus: string; note: string | null; tag: string | null; spoken: string; built: boolean }> {
   return PLUS_COMPARISON.map((r) => {
     const p = { ...COMPARISON_PARAMS, price: opts.packPrice ?? "" };
     const free = r.id === "cosmetics" && opts.packPrice ? t("plus:compare.cosmetics.freePriced", p) : t(`plus:compare.${r.id}.free`, p);
     const plus = t(`plus:compare.${r.id}.plus`, p);
     const title = t(`plus:compare.${r.id}.title`, p);
     const note = r.id === "streakFreezes" ? t("plus:compare.streakFreezes.note") : null;
-    return { id: r.id, title, free, plus, note, spoken: t("plus:compare.spoken", { title, free, plus }) + (note ? ` ${note}` : ""), built: comparisonBuilt(r) };
+    const tag = isLater(r) ? t("plus:compare.later") : null;
+    const spoken = t("plus:compare.spoken", { title: tag ? `${title}, ${tag.toLowerCase()}` : title, free, plus }) + (note ? ` ${note}` : "");
+    return { id: r.id, title, free, plus, note, tag, spoken, built: comparisonBuilt(r) };
   });
 }
 

@@ -1,7 +1,7 @@
 // Development only: every 4Core Plus state, drawn from fixed props, to check light, dark and the largest text before
 // Plus is switched on. Nothing here buys, saves or opens anything. Open fourcore://dev/plus?view=<view>:
 //   paywall, chosen, feature, loading, offline, unavailable, cancelled, failed, not-saved, pending, done, year-only
-//                                                    (the paywall: the mark, then the free versus Plus list, all six rows)
+//                                                    (the paywall: the mark, then the free versus Plus list, every row)
 //   free, ended, subscribed, ending, billing, other-store, other-store-ending, store-unavailable, youth            (Profile > Subscription)
 //   help, delete                                                   (the Help row and the Delete account line, with Plus)
 //   marks, mark-a, mark-b, mark-c                                         (the 4Core Plus mark options, for the owner)

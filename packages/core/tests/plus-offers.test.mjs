@@ -5,11 +5,13 @@ import { join } from "node:path";
 import {
   CATALOGUE_MONEY, coachLimitOffer, comparisonRows, dismissPlusPrompt, featurePreview, formatMoney, isUnrequested, mayShowPlus, parsePromptHistory,
   PLUS_COMPARISON, PLUS_ENTRY_IDS, PLUS_ENTRY_POINTS, PLUS_NOWHERE_BUSY, PLUS_PREVIEW_IDS, PREVIEW_ENTRY, plusOfferDecision, profileOffer, recordPlusPrompt,
-  storeMoney, storyOffer, streakFreezeOffer, unbuiltComparisonRows, yearlySaving, yearlySavingLine,
+  storeMoney, storyOffer, streakFreezeOffer, unbuiltComparisonRows, laterComparisonRows, yearlySaving, yearlySavingLine,
 } from "../src/plus-offers.ts";
 import { PLUS_BANNED_WORDS, PLUS_BENEFITS, sellsPlus } from "../src/plus.ts";
 import { RESOURCES } from "../src/language-files.ts";
 import { capReachedText } from "../src/coach.ts";
+import { profileDayTargets, trainingAndRestTargets } from "../src/plan-nutrition.ts";
+import { JAKE_PROFILE } from "../src/goals.ts";
 import { coachSystemPrompt } from "../src/coach-prompt.ts";
 
 const DAY = "2027-01-10";
@@ -177,8 +179,8 @@ describe("the yearly saving, exactly", () => {
 });
 
 describe("free versus Plus: one list", () => {
-  it("is the owner's six rows, in his order", () => {
-    expect(PLUS_COMPARISON.map((r) => r.id)).toEqual(["coach", "streakFreezes", "cosmetics", "insights", "history", "mealIdeas"]);
+  it("is the owner's rows, in his order: his six of 24 December, then Whoop and Oura for later", () => {
+    expect(PLUS_COMPARISON.map((r) => r.id)).toEqual(["coach", "streakFreezes", "cosmetics", "insights", "history", "mealIdeas", "wearables"]);
     const rows = comparisonRows({ packPrice: "£1.99" });
     expect(rows.map((r) => [r.free, r.plus])).toEqual([
       ["10 a day", "40 a day"],
@@ -187,7 +189,33 @@ describe("free versus Plus: one list", () => {
       ["Your everyday numbers", "Longer trends, and notes after each session"],
       ["Everything you log, always kept", "90-day and 1-year views"],
       ["Simple ideas when you log", "Ideas that fit what’s left of your day"],
+      ["Not included", "Connect them to 4Core"],
     ]);
+  });
+
+  it("Whoop and Oura: not built, always tagged Coming later, never holding the flag back and never promised today", () => {
+    const later = comparisonRows().filter((r) => r.tag !== null);
+    expect(later.map((r) => r.id)).toEqual(["wearables"]);
+    expect(laterComparisonRows()).toEqual(["wearables"]);
+    expect(later[0].tag).toBe("Coming later");
+    expect(later[0].built).toBe(false);
+    expect(later[0].spoken).toBe("Whoop and Oura, coming later. Free: Not included. With Plus: Connect them to 4Core.");
+    expect(unbuiltComparisonRows()).not.toContain("wearables");
+    // Every row without the tag is a promise for today; only those count towards switching Plus on.
+    for (const r of comparisonRows()) if (r.tag === null) expect(r.built || unbuiltComparisonRows().includes(r.id)).toBe(true);
+  });
+
+  it("Whoop and Oura has no entry point, preview or feature of its own", () => {
+    expect(JSON.stringify(PLUS_ENTRY_POINTS)).not.toMatch(/wearable|whoop|\boura\b/i);
+    expect(PLUS_PREVIEW_IDS.join(" ")).not.toMatch(/wearable|whoop|oura/i);
+  });
+
+  it("an under 18 sees the Whoop and Oura row nowhere: the paywall, the only place it is listed, never opens for them", () => {
+    for (const hasPlus of [false, true, null]) {
+      for (const adult of [false, null]) {
+        expect(plusOfferDecision("paywall", { flagOn: true, adult, hasPlus, where: PLUS_NOWHERE_BUSY, history: [], today: "2027-01-20" }).show).toBe(false);
+      }
+    }
   });
 
   it("a frozen day never earns XP or league points, said on the row", () => {
@@ -206,6 +234,32 @@ describe("free versus Plus: one list", () => {
   it("says which rows are built", () => {
     expect(unbuiltComparisonRows()).toEqual(PLUS_COMPARISON.filter((r) => !r.features.every(built)).map((r) => r.id));
     expect(unbuiltComparisonRows()).not.toContain("coach");
+  });
+});
+
+// Training-day and rest-day targets are free today. The owner (24 December 2026): nothing that is free moves to Plus
+// without his say. So no tier reaches them, and nothing on the Plus list names them.
+describe("training-day targets stay free", () => {
+  it("are worked out from the profile and age alone: no tier, no Plus, the same for a free adult and a Plus adult", () => {
+    expect(profileDayTargets.length).toBe(3);
+    expect(trainingAndRestTargets.length).toBe(2);
+    const src = readFileSync(join(import.meta.dir, "../src/plan-nutrition.ts"), "utf8");
+    expect(src).not.toMatch(/from "\.\/plus(-offers)?\.ts"|\bPlus\b|hasPlus|tier/);
+    const free = trainingAndRestTargets(JAKE_PROFILE, 30);
+    const plus = trainingAndRestTargets(JAKE_PROFILE, 30);
+    expect(plus).toEqual(free);
+  });
+
+  it("a 16 year old gets training-day targets too", () => {
+    const { training, rest } = trainingAndRestTargets(JAKE_PROFILE, 16);
+    expect(training.kcal).toBeGreaterThan(rest.kcal);
+    expect(training).toEqual(profileDayTargets(JAKE_PROFILE, 16, true));
+  });
+
+  it("are not on the Plus list, as a feature or a row", () => {
+    expect(PLUS_BENEFITS.map((b) => b.id).join(" ")).not.toMatch(/macro|target|trainingDay/i);
+    expect(PLUS_COMPARISON.map((r) => r.id).join(" ")).not.toMatch(/macro|target|trainingDay/i);
+    for (const r of comparisonRows()) expect(`${r.title} ${r.plus}`).not.toMatch(/macro|training day|target/i);
   });
 });
 

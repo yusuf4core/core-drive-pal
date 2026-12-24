@@ -313,7 +313,8 @@ tapped and from Profile”. What the app now does, behind `FEATURES.plus` (off):
   point). Members who have Plus are never offered it.
 - **The paywall** now lists, free against Plus: coach 10 a day against 40; 2 streak freezes a month (a frozen day earns
   no XP or league points); all style packs included (otherwise sold one at a time, at the store’s price); advanced
-  metrics and session insights; 90-day and 1-year history views; meal ideas. Then the plans with the exact yearly
+  metrics and session insights; 90-day and 1-year history views; meal ideas; and Whoop and Oura, tagged “Coming later”
+  (planned, not built, no way in from anywhere). Then the plans with the exact yearly
   saving, the key information and Restore, as before. Plus cannot be switched on while any of those rows is not built.
 
 Questions this raises:
@@ -335,6 +336,8 @@ Questions this raises:
 16. Style packs: the free side says “£1.99 each” only once a pack has a store price. Must the price on the paywall
     match the pack’s store price at that moment, and is “all included” a clear enough statement of what a subscriber
     loses when Plus ends?
+17. May the paywall list a feature tagged “Coming later” (Whoop and Oura) that a subscriber cannot use yet, or does
+    that risk being a misleading claim about what the subscription includes? Should it name the two companies?
 
 ### Part E: what could not be confirmed, and what to re-check before launch
 

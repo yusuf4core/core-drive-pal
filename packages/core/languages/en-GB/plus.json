@@ -96,7 +96,13 @@
       "title": "Meal ideas",
       "free": "Simple ideas when you log",
       "plus": "Ideas that fit what’s left of your day"
-    }
+    },
+    "wearables": {
+      "title": "Whoop and Oura",
+      "free": "Not included",
+      "plus": "Connect them to 4Core"
+    },
+    "later": "Coming later"
   },
   "offers": {
     "seePlus": "See Plus",
