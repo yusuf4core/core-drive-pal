@@ -126,7 +126,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 21:19 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 21:31 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -304,6 +304,23 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 21:31 UTC: MAIN'S IPHONE BUILD IS BROKEN SINCE #118 (the purchases package no longer installs through CocoaPods). Fix under way on the #205 branch. Android, the tests and everything live are unaffected. #205 passed its confirmation review; #200 passed its UX look and is on fix round 7.**
+  - **The iPhone build**: found by the #200 UX reviewer, whose local build of that branch failed at pod install; checked by the lead.
+    - Cause: #118 added `react-native-purchases` 12.4.0. Version 12 installs on iOS through Swift Package Manager only; its pod (`PurchasesHybridCommon` 21.12.0) was never published. This app builds iOS with CocoaPods.
+    - Not caught earlier because no iPhone build has been made since #118 merged (the last one, `46095ef7`, is from before it), and CI does not build the app.
+    - Fix: pin to 11.1.1 (the package's own advice for apps on CocoaPods; its pod, 20.16.0, is published). A builder is doing it as its own commit on the #205 branch, checking the API the app uses is the same, and proving it with a local pod install and a simulator compile before any cloud build is spent. A test will stop the package moving to a version that needs Swift Package Manager.
+    - Until it merges: do not start an iPhone build from main. `FEATURES.plus` is off, so no member is affected.
+  - **#205 (native fixes)**: confirmation PASS at `79fa2c7` (comment 8046731205): no must-fix; Kotlin read against the library sources, about 90% that the first Android build compiles; root 7,829, mobile 3,331.
+    - Its two small should-fixes are pushed at `a5e0491` (comment 8046840038; root 7,830, mobile 3,332) and are being confirmed. For the skipped rest, the builder kept the clear before the start and puts a waiting stop back only if the start failed, because moving the clear would let a new rest read an older skip.
+    - Next: the purchases pin, a review of it, then one build per platform (count 31 to 33) and the cloud simulator checks. Then it waits for the owner.
+  - **#200 (under-18 edit cap)**: UX look PASS at `ee6a412` (comment 8046863774), on screen at 16, light and dark, local simulator and local back end. Both earlier must-fixes are fixed on screen.
+    - Three small should-fixes went to the round 7 builder: a jump when "Before you save" goes while at the top (becomes a "Ready to save" line), the reason wording when the change was an added exercise, a change card first appearing half under the message bar.
+    - Not from this PR, for a later round: the editor's Return closes the keyboard and does not move to the next field; saving an already active plan says it is now active; Cancel on a blank plan lands on "Nothing to edit".
+    - Not reached on screen (code only): VoiceOver announcement, a swap between kinds, a day already over 60, the adult Add exercise check.
+    - Left on this machine by the reviewer: a scratch worktree with a generated `ios/` folder, and the dev-tools button hidden on the Novice simulator.
+  - **Strava follow-up**: fix round still running.
+  - **Hourly check 21:22 UTC**: Meshy session idle since 13:16 UTC, no render process, animation-lead held; no PR without reviews; no free lane.
+  - **Unchanged**: main `6b42269`, CI green. Live runs functions from `fa770c6`; deploys held. Builds this December 31, cloud minutes about 212, Meshy 0, no EAS update.
 - **24 Dec 21:19 UTC: the Strava follow-up failed its review (it could delete a healthy member's data; fix round running, no PR, nothing deployed); #205's fixes are pushed and in a confirmation review; #200 needs a seventh fix round. Live deploys still held.**
   - **Strava follow-up** (`claude/strava-webhook-auth-and-sweep` at `a8727b7`, built on #206, no PR): review CHANGES NEEDED.
     - Must-fix 1: two events at once both refresh the member's token with the same refresh token; the loser's refusal was read as "access revoked".
