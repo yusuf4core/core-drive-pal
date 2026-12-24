@@ -115,8 +115,6 @@ describe("workout writes: the held list", () => {
     expect(toResend(list, "me", (id) => id === "going").map((h) => h.id)).toEqual(["early", "late"]);
     expect(toResend(list, "them", () => false).map((h) => h.id)).toEqual(["theirs"]);
     expect(toResend(list, "nobody", () => false)).toEqual([]);
-    // No member given: every held finish, oldest first (each still runs only for its own member).
-    expect(toResend(list, undefined, (id) => id === "going").map((h) => h.id)).toEqual(["theirs", "early", "late"]);
   });
 });
 

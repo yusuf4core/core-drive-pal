@@ -197,7 +197,7 @@ export const FINISH_KEY = K.finish;
  * Who is signed in on the phone (rules in core sendFor). auth-js answers an expired token whose refresh failed with no
  * session and an error: that is "unreadable", and the write keeps trying. No session and no error: nobody.
  */
-const signedIn = async (): Promise<SignedInNow> => {
+export const signedIn = async (): Promise<SignedInNow> => {
   const { data, error } = await db.auth.getSession();
   return error ? "unreadable" : { uid: data.session?.user.id ?? null };
 };
@@ -205,7 +205,7 @@ const signedIn = async (): Promise<SignedInNow> => {
 const upsertWorkout = (list: WorkoutEntry[] | undefined, entry: WorkoutEntry) => [entry, ...(list ?? []).filter((w) => w.id !== entry.id)];
 
 /** Registers the Train writes by key, before the saved cache is restored, so queued writes know how to run. */
-export function registerTrainMutations(client: QueryClient, onFinished?: (id: string, xpEarned: number) => void, onNotSaved?: (entry: WorkoutEntry) => void) {
+export function registerTrainMutations(client: QueryClient, onFinished?: (id: string, xpEarned: number | null) => void, onNotSaved?: (entry: WorkoutEntry) => void) {
   client.setMutationDefaults(K.live, {
     scope: WORKOUT_SCOPE,
     mutationFn: liveSaves.coalesce(
@@ -244,7 +244,8 @@ export function registerTrainMutations(client: QueryClient, onFinished?: (id: st
     },
     onSuccess: (result: { sync: GameSyncResult | null; xp: number | null }, { uid, entry }: LiveVars) => {
       if (result.sync) client.setQueryData(queryKeys.gameState(uid), result.sync.gameState);
-      if (result.xp !== null) onFinished?.(entry.id, result.xp);
+      // The server has the workout: the summary says so, with its XP when game-sync gave it.
+      onFinished?.(entry.id, result.xp);
     },
     onSettled: (_d, _e, { uid }: LiveVars) => {
       void Promise.allSettled([

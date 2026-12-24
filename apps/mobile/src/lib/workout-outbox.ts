@@ -7,11 +7,13 @@
 // It is kept apart from the saved query cache, which a day without the app or a new cache version drops. A sign-out
 // clears it, with the saved cache and every write waiting in it (clearQueryCache).
 import type { MutationKey, QueryClient } from "@tanstack/react-query";
-import { afterFailure, HeldForAnotherMember, holdIn, REFUSED_TRIES, releaseFrom, retryWorkoutWrite, sendFor, SessionUnreadable, toResend, workoutRetryWait, type Held, type SignedInNow } from "@4core/core/workout-outbox";
+import { afterFailure, HeldForAnotherMember, holdIn, isRefusal, REFUSED_TRIES, releaseFrom, retryWorkoutWrite, sendFor, SessionUnreadable, toResend, workoutRetryWait, type Held, type SignedInNow } from "@4core/core/workout-outbox";
 import type { WorkoutEntry } from "@4core/core/programmes";
 import { finishOnItsWay } from "./history-refresh";
 
-export type KeyValueStore = { getItem(key: string): Promise<string | null>; setItem(key: string, value: string): Promise<void> };
+export type KeyValueStore = { getItem(key: string): Promise<string | null>; setItem(key: string, value: string): Promise<void>; removeItem(key: string): Promise<void> };
+
+const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 type FinishVars = { uid: string; entry: WorkoutEntry };
 
 export const OUTBOX_KEY = "fourcore-workout-outbox";
@@ -29,6 +31,18 @@ export function workoutOutbox<V extends FinishVars>(store: KeyValueStore, key: s
   // The first resend: until it has queued every held finish, no live save is queued (afterFirstResend).
   let firstResend: () => void = () => undefined;
   const firstResent = new Promise<void>((done) => (firstResend = done));
+  // One read of who is signed in at a time, shared by every resend that asks while it waits.
+  let reading: Promise<string | null> | null = null;
+  const memberWhenReadable = (who: () => Promise<SignedInNow>, sleep: (ms: number) => Promise<void>) =>
+    (reading ??= (async () => {
+      for (let tries = 0; ; tries += 1) {
+        const now = await who().catch((): SignedInNow => "unreadable");
+        if (now !== "unreadable") return now.uid;
+        await sleep(workoutRetryWait(tries));
+      }
+    })().finally(() => {
+      reading = null;
+    }));
 
   /** The saved list; null when it cannot be read right now. Unreadable text is kept under its own key first. */
   const readSaved = async (): Promise<Held<V>[] | null> => {
@@ -103,25 +117,29 @@ export function workoutOutbox<V extends FinishVars>(store: KeyValueStore, key: s
     },
     /**
      * Forgets every held workout, on the phone and in storage: at sign-out, with the saved cache and the waiting writes
-     * in it (clearQueryCache). A list still being read is dropped too.
+     * in it (clearQueryCache). A list still being read is dropped too, and so is a copy kept aside as unreadable.
      */
     clear(): Promise<void> {
       list = [];
       cleared += 1;
       loading = Promise.resolve();
       loaded = true;
-      return save();
+      return Promise.all([save(), store.removeItem(`${key}:unreadable`).catch(() => undefined)]).then(() => undefined);
     },
     isHeld: (id: string) => list.some((h) => h.id === id),
     /** This member's held workouts, as the phone has them. */
     entries: (uid: string | null) => list.filter((h) => h.uid === uid).map((h) => h.vars.entry),
     /**
-     * Queues held finishes again, oldest first, each through the finish's own defaults and queue. `uid` undefined: every
-     * held finish (each still runs only for its own member). The first call, at launch, also opens afterFirstResend.
+     * Queues the signed-in member's held finishes again, oldest first, each through the finish's own defaults and queue.
+     * Another member's stay on the phone untouched (never queued, so nothing is written under their name), until they
+     * sign in again or a sign-out clears them. While who is signed in cannot be read, it reads again on the growing
+     * wait and queues nothing until it can. The first resend to finish, at launch, also opens afterFirstResend.
      */
-    async resend(client: QueryClient, mutationKey: MutationKey, uid?: string): Promise<number> {
+    async resend(client: QueryClient, mutationKey: MutationKey, who: () => Promise<SignedInNow>, sleep: (ms: number) => Promise<void> = wait): Promise<number> {
+      const uid = await memberWhenReadable(who, sleep);
       try {
         await load();
+        if (!uid) return 0;
         const due = toResend(list, uid, finishOnItsWay(client, mutationKey));
         for (const h of due) void client.getMutationCache().build(client, { mutationKey }).execute(h.vars).catch(() => undefined);
         return due.length;
@@ -130,8 +148,9 @@ export function workoutOutbox<V extends FinishVars>(store: KeyValueStore, key: s
       }
     },
     /**
-     * Runs `queue` once the launch resend has queued every held finish, so a live save (which closes any other open
-     * workout on the server) always queues behind them.
+     * Runs `queue` once the launch resend has queued the member's held finishes, so a live save (which closes any other
+     * open workout on the server) always queues behind them. While the session cannot be read, a live save could not
+     * run anyway (forItsMember), so holding it here costs nothing.
      */
     afterFirstResend: <T>(queue: () => T): Promise<T> => firstResent.then(queue),
   };
@@ -154,7 +173,14 @@ export function forItsMember<V extends { uid: string }, R>(signedIn: () => Promi
     const step = sendFor(vars.uid, now);
     if (step === "wait") throw new SessionUnreadable();
     if (step === "hold") throw new HeldForAnotherMember();
-    return write(vars);
+    try {
+      return await write(vars);
+    } catch (e) {
+      // A token that expired during the write and could not be refreshed sends it without the member's token, and row
+      // level security says no (42501). That is the session, not the workout: if it cannot be read now, wait.
+      if (isRefusal(e) && (await signedIn().catch((): SignedInNow => "unreadable")) === "unreadable") throw new SessionUnreadable();
+      throw e;
+    }
   };
 }
 

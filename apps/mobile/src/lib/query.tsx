@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { useEffect } from "react";
 import { Alert, AppState, Platform } from "react-native";
 import { registerFuelMutations } from "@/data/fuel";
-import { FINISH_KEY, registerTrainMutations } from "@/data/train";
+import { FINISH_KEY, registerTrainMutations, signedIn } from "@/data/train";
 import { heldWorkouts } from "@/lib/held-workouts";
 import { t } from "@/lib/i18n";
 import { watchWorkoutWrites } from "@/lib/breadcrumbs";
@@ -16,12 +16,12 @@ import { DAY, persister, queryClient } from "./query-client";
 export { clearQueryCache, queryClient } from "./query-client";
 
 registerFuelMutations(queryClient);
-// When a finish lands, the summary on screen learns the XP it earned.
+// When a finish lands, the summary on screen learns it is saved, and the XP it earned when game-sync gave it.
 registerTrainMutations(
   queryClient,
-  (id, xpEarned) => {
-    if (getFinished()?.entry.id === id) updateFinished((f) => ({ ...f, xpEarned }));
-    if (getRunFinished()?.entry.id === id) updateRunFinished((f) => ({ ...f, xpEarned }));
+  (id, xp) => {
+    if (getFinished()?.entry.id === id) updateFinished((f) => ({ ...f, saved: true, xpEarned: xp ?? f.xpEarned }));
+    if (getRunFinished()?.entry.id === id) updateRunFinished((f) => ({ ...f, saved: true, xpEarned: xp ?? f.xpEarned }));
   },
   // The database refused the workout for good: the summary says so, and so does an alert wherever the member is.
   (entry) => {
@@ -32,11 +32,11 @@ registerTrainMutations(
 );
 
 /**
- * Queues again any finished workout the server has not confirmed. Every held one: each runs only for its own member
- * (forItsMember), so no session read is needed first and nothing waits on one.
+ * Queues again the finished workouts the server has not confirmed, for the member signed in. Another member's stay on
+ * the phone untouched. While the session cannot be read, it reads again on the growing wait first.
  */
 async function resendHeldWorkouts() {
-  await heldWorkouts.resend(queryClient, FINISH_KEY);
+  await heldWorkouts.resend(queryClient, FINISH_KEY, signedIn);
 }
 // At launch, straight away: live saves are queued only after this (afterFirstResend), so a workout restored on the
 // phone never closes a held one on the server first.

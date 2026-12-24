@@ -108,10 +108,9 @@ export function releaseFrom<V>(list: readonly Held<V>[], id: string): Held<V>[] 
 }
 
 /** The finishes to send again for this member, oldest first, leaving out any already on its way. */
-export function toResend<V>(list: readonly Held<V>[], uid: string | undefined, onItsWay: (id: string) => boolean): Held<V>[] {
-  // With no member given (who is signed in cannot be read yet), every held finish is queued: each still runs only for
-  // its own member (sendFor), so none is ever sent for another.
-  return list.filter((h) => (uid === undefined || h.uid === uid) && !onItsWay(h.id)).sort((a, b) => a.heldAt - b.heldAt);
+export function toResend<V>(list: readonly Held<V>[], uid: string, onItsWay: (id: string) => boolean): Held<V>[] {
+  // Only the signed-in member's: another member's stay on the phone untouched until they sign in again.
+  return list.filter((h) => h.uid === uid && !onItsWay(h.id)).sort((a, b) => a.heldAt - b.heldAt);
 }
 
 /**

@@ -30,8 +30,13 @@ async function until(ok: () => boolean, ms = 2000) {
 
 function memoryStore(): KeyValueStore & { data: Map<string, string> } {
   const data = new Map<string, string>();
-  return { data, getItem: async (k) => data.get(k) ?? null, setItem: async (k, v) => void data.set(k, v) };
+  return { data, getItem: async (k) => data.get(k) ?? null, setItem: async (k, v) => void data.set(k, v), removeItem: async (k) => void data.delete(k) };
 }
+
+/** A session reader for resend: this member signed in. */
+const as = (uid: string | null) => async (): Promise<SignedInNow> => ({ uid });
+/** A session reader for resend that follows the test's `signed` session, as the app's reads the phone's. */
+const who = async (): Promise<SignedInNow> => (signed.unreadable || signed.throws ? "unreadable" : { uid: signed.uid });
 
 /** The server: one open workout per member; a live save closes any other open one at its last set (or drops it). */
 function server() {
@@ -181,16 +186,16 @@ describe("a finish that has not reached the server survives a restart", () => {
 
     // Launched again, the server still out of reach: sent, and on its way until it answers.
     const second = open(srv, store);
-    expect(await second.outbox.resend(second.client, FINISH, "casey")).toBe(1);
+    expect(await second.outbox.resend(second.client, FINISH, as("casey"))).toBe(1);
     // Coming back to the app or reconnecting sends nothing twice while it is on its way.
-    expect(await second.outbox.resend(second.client, FINISH, "casey")).toBe(0);
+    expect(await second.outbox.resend(second.client, FINISH, as("casey"))).toBe(0);
     srv.reachable = true;
     await until(() => second.pending() === 0);
     expect(srv.rows.get("upper")).toEqual({ sets: 3, finished: true, auto: false });
     expect(srv.finishes).toBe(1);
     expect(JSON.parse(store.data.get("fourcore-workout-outbox") ?? "[]")).toEqual([]);
     // Nothing left to send.
-    expect(await second.outbox.resend(second.client, FINISH, "casey")).toBe(0);
+    expect(await second.outbox.resend(second.client, FINISH, as("casey"))).toBe(0);
   });
 
   test("sent twice (a reply lost on its way back), the workout is the same", async () => {
@@ -215,7 +220,7 @@ describe("a finish that has not reached the server survives a restart", () => {
       order.push(e.id);
       return real(e);
     };
-    expect(await p.outbox.resend(p.client, FINISH, "casey")).toBe(2);
+    expect(await p.outbox.resend(p.client, FINISH, as("casey"))).toBe(2);
     await until(() => p.pending() === 0);
     expect(order).toEqual(["monday", "tuesday"]);
   });
@@ -230,7 +235,7 @@ describe("a finish that can never be saved, and one for another member", () => {
     expect(srv.finishes).toBe(3);
     expect(p.refused.map((e) => e.id)).toEqual(["upper"]);
     expect(p.outbox.isHeld("upper")).toBe(false);
-    expect(await p.outbox.resend(p.client, FINISH, "casey")).toBe(0);
+    expect(await p.outbox.resend(p.client, FINISH, as("casey"))).toBe(0);
   });
 
   test("another member signed in on the phone: never run as them, held for the member who logged it", async () => {
@@ -241,16 +246,59 @@ describe("a finish that can never be saved, and one for another member", () => {
     expect(srv.finishes).toBe(0);
     expect(p.refused).toEqual([]);
     expect(p.outbox.isHeld("upper")).toBe(true);
-    expect(await p.outbox.resend(p.client, FINISH, "jake")).toBe(0);
-    // A resend for everyone (as the app sends it) queues it, but it never runs as Jake.
-    expect(await p.outbox.resend(p.client, FINISH)).toBe(1);
     await until(() => p.pending() === 0);
+    // A resend while Jake is signed in (as the app sends it, reading the phone's session) leaves Casey's untouched: not
+    // queued, so nothing is written into Casey's cache keys on Jake's phone.
+    const built = p.client.getMutationCache().findAll({ mutationKey: FINISH }).length;
+    expect(await p.outbox.resend(p.client, FINISH, who)).toBe(0);
+    // No finish built at all, so its onMutate never runs for Casey.
+    expect(p.client.getMutationCache().findAll({ mutationKey: FINISH }).length).toBe(built);
     expect(srv.finishes).toBe(0);
     expect(p.outbox.isHeld("upper")).toBe(true);
+    expect(p.outbox.entries("casey").map((e) => e.id)).toEqual(["upper"]);
     signed.uid = "casey";
-    expect(await p.outbox.resend(p.client, FINISH, "casey")).toBe(1);
+    expect(await p.outbox.resend(p.client, FINISH, as("casey"))).toBe(1);
     await until(() => p.pending() === 0);
     expect(srv.rows.get("upper")).toEqual({ sets: 3, finished: true, auto: false });
+  });
+});
+
+describe("a 42501 from a token that expired during the write", () => {
+  test("with the session unreadable straight after, it waits and never counts as a refusal", async () => {
+    const srv = server();
+    const p = open(srv, memoryStore());
+    const real = srv.finish;
+    let calls = 0;
+    srv.finish = async (e) => {
+      calls += 1;
+      // Sent with the token that just expired; its refresh fails, so row level security says no.
+      if (calls <= 3) {
+        signed.unreadable = true;
+        throw new MemberError("That didn’t work. Try again in a moment.", "42501");
+      }
+      return real(e);
+    };
+    void p.finish(vars("casey", entry("upper", 3)));
+    for (let n = 0; n < 3; n += 1) {
+      await until(() => calls > n && signed.unreadable === true);
+      await new Promise((r) => setTimeout(r, 10));
+      signed.unreadable = false;
+    }
+    await until(() => p.pending() === 0);
+    expect(p.refused).toEqual([]);
+    expect(srv.rows.get("upper")).toEqual({ sets: 3, finished: true, auto: false });
+  });
+
+  test("with the session still the member's, it is a refusal as before", async () => {
+    const srv = server();
+    const p = open(srv, memoryStore());
+    srv.finish = async () => {
+      srv.finishes += 1;
+      throw new MemberError("That didn’t work. Try again in a moment.", "42501");
+    };
+    await p.finish(vars("casey", entry("upper", 3)));
+    expect(srv.finishes).toBe(3);
+    expect(p.refused.map((e) => e.id)).toEqual(["upper"]);
   });
 });
 
@@ -322,11 +370,52 @@ describe("relaunch order", () => {
     const saving = p.saveLive(vars("casey", entry("lower", 1)));
     await new Promise((r) => setTimeout(r, 20));
     expect(order).toEqual([]);
-    expect(await p.outbox.resend(p.client, FINISH)).toBe(1);
+    expect(await p.outbox.resend(p.client, FINISH, who)).toBe(1);
     await saving;
     await until(() => p.pending() === 0);
     expect(order).toEqual(["finish upper", "live lower"]);
     expect(srv.rows.get("upper")).toEqual({ sets: 3, finished: true, auto: false });
+  });
+
+  test("launched while who is signed in cannot be read: nothing is queued and the gate stays shut until it can", async () => {
+    const srv = server();
+    const store = memoryStore();
+    srv.rows.set("upper", { sets: 1, finished: false, auto: false });
+    await workoutOutbox<Vars>(store).hold(vars("casey", entry("upper", 3)), 1);
+    const p = open(srv, store);
+    const order: string[] = [];
+    const [live, finish] = [srv.live, srv.finish];
+    srv.live = async (e) => (order.push(`live ${e.id}`), live(e));
+    srv.finish = async (e) => (order.push(`finish ${e.id}`), finish(e));
+    signed.unreadable = true;
+    const sleeps: number[] = [];
+    const resending = p.outbox.resend(p.client, FINISH, who, async (ms) => {
+      sleeps.push(ms);
+      await new Promise((r) => setTimeout(r, 2));
+    });
+    const saving = p.saveLive(vars("casey", entry("lower", 1)));
+    await until(() => sleeps.length >= 3);
+    // Still reading again on the growing wait: nothing queued, the live save held back.
+    expect(sleeps.slice(0, 3)).toEqual([1000, 2000, 4000]);
+    expect(p.client.getMutationCache().getAll()).toEqual([]);
+    signed.unreadable = false;
+    expect(await resending).toBe(1);
+    await saving;
+    await until(() => p.pending() === 0);
+    expect(order).toEqual(["finish upper", "live lower"]);
+    expect(srv.rows.get("upper")).toEqual({ sets: 3, finished: true, auto: false });
+  });
+
+  test("launched with nobody signed in: nothing is queued, the held list is untouched, and the way opens", async () => {
+    const srv = server();
+    const store = memoryStore();
+    await workoutOutbox<Vars>(store).hold(vars("casey", entry("upper", 3)), 1);
+    const p = open(srv, store);
+    signed.uid = null;
+    expect(await p.outbox.resend(p.client, FINISH, who)).toBe(0);
+    expect(p.client.getMutationCache().getAll()).toEqual([]);
+    expect(p.outbox.entries("casey").map((e) => e.id)).toEqual(["upper"]);
+    await p.outbox.afterFirstResend(() => undefined);
   });
 
   test("the launch resend opens the way even when nothing is held, or the list cannot be read", async () => {
@@ -337,7 +426,7 @@ describe("relaunch order", () => {
     };
     const p = open(srv, store);
     const saving = p.saveLive(vars("casey", entry("lower", 1)));
-    expect(await p.outbox.resend(p.client, FINISH)).toBe(0);
+    expect(await p.outbox.resend(p.client, FINISH, who)).toBe(0);
     await saving;
     await until(() => srv.lives === 1);
   });
@@ -384,6 +473,17 @@ describe("a held list that cannot be read", () => {
     expect(store.data.get("fourcore-workout-outbox:unreadable")).toBe("{not json");
     expect(JSON.parse(store.data.get("fourcore-workout-outbox") ?? "[]").map((h: { id: string }) => h.id)).toEqual(["tuesday"]);
   });
+
+  test("sign-out removes the copy kept aside too, so no earlier member's workout text stays on the phone", async () => {
+    const store = memoryStore();
+    store.data.set("fourcore-workout-outbox", "{not json");
+    const outbox = workoutOutbox<Vars>(store);
+    await outbox.load();
+    expect(store.data.has("fourcore-workout-outbox:unreadable")).toBe(true);
+    await outbox.clear();
+    expect(store.data.has("fourcore-workout-outbox:unreadable")).toBe(false);
+    expect(store.data.get("fourcore-workout-outbox")).toBe("[]");
+  });
 });
 
 describe("sign-out, as for every other write waiting on the phone", () => {
@@ -409,9 +509,9 @@ describe("sign-out, as for every other write waiting on the phone", () => {
     expect(srv.finishes).toBe(0);
     // Signing back in, on this phone or a fresh launch of it, sends nothing.
     signed.uid = "casey";
-    expect(await p.outbox.resend(p.client, FINISH, "casey")).toBe(0);
+    expect(await p.outbox.resend(p.client, FINISH, as("casey"))).toBe(0);
     const next = open(srv, store);
-    expect(await next.outbox.resend(next.client, FINISH, "casey")).toBe(0);
+    expect(await next.outbox.resend(next.client, FINISH, as("casey"))).toBe(0);
     expect(srv.rows.get("upper")).toEqual({ sets: 1, finished: false, auto: false });
     expect(p.refused).toEqual([]);
   });
@@ -470,14 +570,32 @@ describe("wiring", () => {
     expect(query.match(/resendHeldWorkouts/g)?.length).toBe(5);
     // At launch, at the top level: before any screen can queue a live save.
     expect(query).toMatch(/^void resendHeldWorkouts\(\);$/m);
-    expect(query).toContain("await heldWorkouts.resend(queryClient, FINISH_KEY);");
+    expect(query).toContain("await heldWorkouts.resend(queryClient, FINISH_KEY, signedIn);");
     expect(query).toContain("if (online) void resendHeldWorkouts();");
     expect(query).toContain("if (s === \"active\") void queryClient.resumePausedMutations().then(resendHeldWorkouts);");
     expect(query).toContain("onSuccess={() => void queryClient.resumePausedMutations().then(resendHeldWorkouts).then(() => queryClient.invalidateQueries())}");
     expect(read("src/data/queries.ts")).toContain("withHeld(await listWorkouts(db, from, to), heldWorkouts.entries(uid), { from, to })");
   });
   test("the summaries say Not saved when the database refused the workout", () => {
-    expect(read("src/app/logger/index.tsx")).toContain("f.notSaved ? tx(\"screens:logger.index.notSaved\")");
-    expect(read("src/app/run/index.tsx")).toContain("f.notSaved ? tx(\"screens:run.index.notSaved\")");
+    for (const [file, ns] of [["src/app/logger/index.tsx", "logger"], ["src/app/run/index.tsx", "run"]]) {
+      const screen = read(file);
+      expect(screen).toContain("const saveState = finishSaveState(f);");
+      expect(screen).toContain("const line = performanceLine(credit, saveState);");
+      expect(screen).toContain(`saveState === "notSaved" ? tx("screens:${ns}.index.notSaved") : saveState === "saving" ? tx("screens:${ns}.index.saving") : xp === null ? tx("screens:${ns}.index.syncing")`);
+    }
+    // The summary learns it is saved when the finish lands, with or without XP.
+    expect(read("src/data/train.ts")).toContain("onFinished?.(entry.id, result.xp);");
+    expect(read("src/lib/query.tsx")).toContain("updateFinished((f) => ({ ...f, saved: true, xpEarned: xp ?? f.xpEarned }));");
+    expect(read("src/lib/query.tsx")).toContain("updateRunFinished((f) => ({ ...f, saved: true, xpEarned: xp ?? f.xpEarned }));");
+  });
+  test("the words while a workout waits, and after a refusal", async () => {
+    const screens = JSON.parse(read("../../packages/core/languages/en-GB/screens.json"));
+    const errors = JSON.parse(read("../../packages/core/languages/en-GB/errors.json"));
+    for (const ns of ["logger", "run"]) {
+      expect(screens[ns].index.saving).toBe("Saving…");
+      // Kept for a workout already saved whose XP game-sync has not given yet.
+      expect(screens[ns].index.syncing).toBe("Syncing");
+    }
+    expect(errors.member.workoutNotSaved).toBe("“{{title}}” couldn’t be saved, so it isn’t in your history. Everything else you logged is safe. To add it, log it again with + Log.");
   });
 });

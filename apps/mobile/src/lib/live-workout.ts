@@ -14,6 +14,8 @@ export type Finished = {
   feeling: SessionFeeling | null;
   /** XP from game-sync, once it answers. Null while it is on its way or offline. */
   xpEarned: number | null;
+  /** The server has confirmed the workout (finishSaveState in core). */
+  saved?: boolean;
   /** The database refused the workout for good, so it was not saved (lib/workout-outbox.ts). */
   notSaved?: boolean;
   /** The workout as it was planned, every working set done or not, for Save as template. */

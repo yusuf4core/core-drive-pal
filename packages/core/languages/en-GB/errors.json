@@ -392,6 +392,6 @@
     "general": "That didn’t work. Try again in a moment.",
     "offline": "You’re offline or the signal dropped. Try again when you’re connected.",
     "workoutNotSavedTitle": "Workout not saved",
-    "workoutNotSaved": "“{{title}}” couldn’t be saved, so it isn’t in your history. Everything else you logged is safe."
+    "workoutNotSaved": "“{{title}}” couldn’t be saved, so it isn’t in your history. Everything else you logged is safe. To add it, log it again with + Log."
   }
 }

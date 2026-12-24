@@ -44,7 +44,7 @@ import type { SessionFeeling } from "@4core/core/session-feedback";
 import { liveExerciseMenu, PAGE_FROM_LOGGER } from "@4core/core/exercise-library";
 import { liveSetHeading, liveSetName, upNextLine, upNextSpoken } from "@4core/core/cardio-entry";
 import { focusAfterCue, keepPending, restClockLabel, restCue, restDurationWords, restSnapshot, scheduleCue, settleCue, type PendingCue, type RestCue, type RestSnapshot } from "@4core/core/rest-announcements";
-import { finishAnywayTitle, performanceLine, workingSetsDone, workoutCredit } from "@4core/core/workout-credit";
+import { finishAnywayTitle, finishSaveState, performanceLine, workingSetsDone, workoutCredit } from "@4core/core/workout-credit";
 import { addSetButton, allDoneHeading, completeWithoutTimingLabel, restChips, setTimeCaption, setTimerLabel, startButtonLabel, startLabel, tickLabel, tickPress } from "@4core/core/set-row-labels";
 import { finishSetsValue } from "@4core/core/train";
 import { LoggerTogether } from "@/components/together/TogetherStrip";
@@ -669,7 +669,8 @@ function FinishSummary({ f }: { f: Finished }) {
   const { entry, summary } = f;
   // Summaries saved before credit existed work it out from the entry.
   const credit = summary.credit ?? workoutCredit(entry.plannedSets, workingSetsDone(entry.exercises));
-  const line = performanceLine(credit);
+  const saveState = finishSaveState(f);
+  const line = performanceLine(credit, saveState);
   // Sets as History counts them (a block of minutes is not a set). Wording only: credit is untouched.
   const setsValue = finishSetsValue(entry, { done: summary.sets, planned: credit.planned, plannedBlocks: summary.plannedBlocks });
   const xp = useCountUp(f.xpEarned);
@@ -703,7 +704,7 @@ function FinishSummary({ f }: { f: Finished }) {
         {stat(tx("screens:logger.index.duration"), tx("screens:logger.index.min", { durationMin: summary.durationMin }))}
         {setsValue !== null ? stat(tx("screens:logger.index.sets"), setsValue) : null}
         {summary.volumeKg > 0 && stat(tx("screens:logger.index.volume"), formatTonnage(summary.volumeKg, units.weight))}
-        {stat(tx("screens:logger.index.xpEarned"), f.notSaved ? tx("screens:logger.index.notSaved") : xp === null ? tx("screens:logger.index.syncing") : tx("screens:logger.index.xp", { xp }), true, f.xpEarned === null ? undefined : tx("screens:logger.index.xpEarned2", { xpEarned: f.xpEarned }))}
+        {stat(tx("screens:logger.index.xpEarned"), saveState === "notSaved" ? tx("screens:logger.index.notSaved") : saveState === "saving" ? tx("screens:logger.index.saving") : xp === null ? tx("screens:logger.index.syncing") : tx("screens:logger.index.xp", { xp }), true, f.xpEarned === null ? undefined : tx("screens:logger.index.xpEarned2", { xpEarned: f.xpEarned }))}
       </View>
       {summary.warmups > 0 ? <Text variant="caption" style={{ color: DARK.muted }}>{tx("screens:logger.index.warmUpsNotCounted", { count: summary.warmups })}</Text> : null}
 

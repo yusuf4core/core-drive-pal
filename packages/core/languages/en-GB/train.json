@@ -322,6 +322,8 @@
     "shortOfThePlannedSession": "Short of the planned session, so it counts in part.",
     "performanceCoreClosed": "Performance core closed",
     "savedToYourTraining": "Saved to your training.",
+    "savingToYourTraining": "Saving to your training.",
+    "notSavedToYourTraining": "Not saved to your training.",
     "performanceNotClosed": "Performance not closed",
     "logAtLeastHalfYour": "Log at least half your sets to close it.",
     "setLeftFinishAnyway_one": "{{count}} set left. Finish anyway?",

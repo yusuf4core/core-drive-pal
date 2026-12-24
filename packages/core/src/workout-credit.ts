@@ -41,11 +41,29 @@ export function closesPerformance(w: Creditable): boolean {
   return entryCredit(w).closes;
 }
 
-/** The finish summary's Performance line. */
-export function performanceLine(credit: Pick<WorkoutCredit, "closes" | "share" | "shortOfPlan">): { title: string; detail: string } {
+/** Where a finished workout is: on its way to the server, saved there, or refused for good. */
+export type FinishSaveState = "saving" | "saved" | "notSaved";
+
+/**
+ * The finish summary's save state. Saved once the server has confirmed the workout. XP only comes after that, so XP on
+ * the summary means saved too (a summary kept on the phone from before `saved` was recorded).
+ */
+export function finishSaveState(f: { saved?: boolean | undefined; notSaved?: boolean | undefined; xpEarned: number | null }): FinishSaveState {
+  if (f.notSaved) return "notSaved";
+  return f.saved || f.xpEarned !== null ? "saved" : "saving";
+}
+
+const SAVE_DETAIL = {
+  saving: "train:workoutCredit.savingToYourTraining",
+  saved: "train:workoutCredit.savedToYourTraining",
+  notSaved: "train:workoutCredit.notSavedToYourTraining",
+} as const satisfies Record<FinishSaveState, string>;
+
+/** The finish summary's Performance line. "Saved to your training." only once the server has the workout. */
+export function performanceLine(credit: Pick<WorkoutCredit, "closes" | "share" | "shortOfPlan">, state: FinishSaveState = "saved"): { title: string; detail: string } {
   if (credit.shortOfPlan) return { title: t("train:workoutCredit.performance", { value: Math.round(credit.share * 100) }), detail: t("train:workoutCredit.shortOfThePlannedSession") };
   return credit.closes
-    ? { title: t("train:workoutCredit.performanceCoreClosed"), detail: t("train:workoutCredit.savedToYourTraining") }
+    ? { title: t("train:workoutCredit.performanceCoreClosed"), detail: t(SAVE_DETAIL[state]) }
     : { title: t("train:workoutCredit.performanceNotClosed"), detail: t("train:workoutCredit.logAtLeastHalfYour") };
 }
 
