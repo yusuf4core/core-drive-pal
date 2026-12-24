@@ -206,6 +206,10 @@ export function strengthBand(goal: PlanGoal | "event", experience: Experience, a
 export const ENDURANCE_SETS: Record<Phase, number> = { base: 6, build: 4, peak: 3, taper: 2 };
 export const YOUTH_MAX_SETS = 12;
 export const YOUTH_MAX_MINUTES = 60;
+/** Under 18: the hardest a lifting set is planned, RPE 8 (2 reps in reserve). No sets to failure. */
+export const YOUTH_MAX_RPE = 8;
+/** Under 18: the fewest reps a set is planned with. No heavy singles or doubles, so no max lifts. */
+export const YOUTH_MIN_PLAN_REPS = 3;
 
 
 
@@ -832,7 +836,7 @@ const PL_REPS: Record<Phase, { reps: string; sets: number; rpe: number }> = {
   taper: { reps: "1", sets: 2, rpe: 7 },
 };
 /** Under 18: no heavy singles. Peak and taper stay at 3 reps with 2 in reserve, and there is no 1RM. */
-const PL_YOUTH: Record<Phase, { reps: string; sets: number; rpe: number }> = { ...PL_REPS, peak: { reps: "3", sets: 3, rpe: 8 }, taper: { reps: "3", sets: 2, rpe: 7 } };
+const PL_YOUTH: Record<Phase, { reps: string; sets: number; rpe: number }> = { ...PL_REPS, peak: { reps: String(YOUTH_MIN_PLAN_REPS), sets: 3, rpe: YOUTH_MAX_RPE }, taper: { reps: String(YOUTH_MIN_PLAN_REPS), sets: 2, rpe: 7 } };
 function powerliftingDays(phase: Phase, days: number, youth: boolean): ProgrammeDay[] {
   const p = (youth ? PL_YOUTH : PL_REPS)[phase];
   const main = (id: string) => item(id, p.sets, p.reps, 180, "hard");
@@ -1021,7 +1025,7 @@ export function buildEnginePlan(a0: PlanAnswers, opts: BuildOptions): EnginePlan
     const rpeCap = goal === "lean" || deload ? 7 : a.experience === "beginner" ? 8 : 9;
     // Isolation work: new lifters stop 2 short, others 1; experienced lifters may take the last set to failure.
     const isolation = goal === "lean" || deload ? 7 : a.age < 18 || a.experience === "beginner" ? 8 : a.experience === "advanced" ? 10 : 9;
-    capEffort(strength, a.age < 18 ? Math.min(rpeCap, 8) : rpeCap, isolation);
+    capEffort(strength, a.age < 18 ? Math.min(rpeCap, YOUTH_MAX_RPE) : rpeCap, isolation);
     days = slots.map((s, i) => {
       const lift = s.strength ? strength[strengthIndex[i]!] : undefined;
       const c = cardio[i];

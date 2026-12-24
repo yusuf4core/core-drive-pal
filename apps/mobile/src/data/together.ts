@@ -5,9 +5,10 @@ import {
   watchTogether, type TogetherMember, type TogetherOpen,
 } from "@4core/api";
 import type { ProgrammeDay } from "@4core/core/programmes";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { useAuth } from "@/lib/auth";
+import { labelsQueryOptions } from "@/lib/saved-labels";
 import { db } from "@/lib/supabase";
 
 const useUid = () => useAuth().session?.user.id ?? null;
@@ -79,10 +80,11 @@ export function useTogetherLabels(workoutIds: string[]) {
   const uid = useUid();
   const ids = [...new Set(workoutIds)].sort().join(",");
   return useQuery({
-    queryKey: togetherKeys.labels(uid ?? "-", ids),
-    queryFn: () => togetherLabels(db, ids ? ids.split(",") : []),
+    ...labelsQueryOptions(togetherKeys.labels(uid ?? "-", ids), () => togetherLabels(db, ids ? ids.split(",") : [])),
     enabled: uid !== null && ids.length > 0,
     staleTime: 5 * 60_000,
+    // A new page of history adds ids: the captions already shown stay while the longer list is read.
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -91,8 +93,7 @@ export function usePostTogetherLabels(postIds: string[]) {
   const uid = useUid();
   const ids = [...new Set(postIds)].sort().join(",");
   return useQuery({
-    queryKey: [uid ?? "-", "together", "post-labels", ids],
-    queryFn: () => postTogetherLabels(db, ids ? ids.split(",") : []),
+    ...labelsQueryOptions([uid ?? "-", "together", "post-labels", ids], () => postTogetherLabels(db, ids ? ids.split(",") : [])),
     enabled: uid !== null && ids.length > 0,
     staleTime: 5 * 60_000,
   });

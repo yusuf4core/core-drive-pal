@@ -4,6 +4,7 @@
 //
 // Usage: bun packages/api/tests/delete-account.ts [--rounds 20]
 // Env: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY.
+import "../scripts/not-live";
 import { createClient } from "@supabase/supabase-js";
 import { TEST_DATA } from "@4core/core/moderation";
 import { createFourCoreClient, deleteMyAccount, hasProfile } from "../src/index";

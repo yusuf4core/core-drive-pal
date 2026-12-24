@@ -159,8 +159,8 @@
     "underMinutesCountsAsPart": "Under {{FULL_ACTIVITY_MINUTES}} minutes counts as part of a session.",
     "anExtraSessionItCounts": "An extra session. It counts towards your week.",
     "itCountsTowardsYourTraining": "It counts towards your training.",
-    "metAtKgYourSavedWeight": "{{met}} MET at {{kg}} kg, your saved weight.",
-    "metAtKgATypicalWeight": "{{met}} MET at {{kg}} kg, a typical weight until you save yours.",
+    "basisYourSavedWeight": "the activity, how hard it was and your saved weight of {{weight}}.",
+    "basisATypicalWeight": "the activity, how hard it was and a typical weight of {{weight}} until you save yours.",
     "names": {
       "swim": "Swim",
       "cycle": "Cycle",
@@ -193,6 +193,7 @@
     "ofDone": "{{done}} of {{total}} done",
     "yourSessionMin": "Your session · {{estMinutes}} min",
     "outdoorMin": "Outdoor · {{estMinutes}} min",
+    "activityMin": "{{activity}} · {{estMinutes}} min",
     "exercise_one": "{{count}} exercise",
     "exercise_other": "{{count}} exercises",
     "min": "{{estMinutes}} min",
@@ -206,7 +207,6 @@
     "under182To3": "Under 18: 2 to 3 reps left in reserve, supervised technique, no max-out records, and 60 minutes at most.",
     "researchGuidesThePlanIt": "Research guides the plan. It does not guarantee an individual result. Guidance, not medical advice.",
     "min2": "{{durationMin}} min",
-    "kg": "{{volumeKg}} kg",
     "n1Pr": "1 PR",
     "prs": "{{prs}} PRs",
     "set_one": "{{count}} set",
@@ -227,6 +227,24 @@
       "calves": "Calves",
       "core": "Abs"
     }
+  },
+  "historyList": {
+    "loading": "Loading older workouts",
+    "loadingFirst": "Loading your workouts",
+    "couldNotLoadFirst": "Couldn’t load your workouts",
+    "checkConnection": "Check your connection.",
+    "takingLonger": "This is taking longer than usual. Try again in a moment.",
+    "end": "That’s all your workouts.",
+    "couldNotLoad": "Couldn’t load older workouts. Check your connection.",
+    "tryAgain": "Try again"
+  },
+  "workoutLookup": {
+    "loading": "Loading workout",
+    "couldNotLoad": "Couldn’t load this workout.",
+    "checkConnection": "Check your connection.",
+    "tryAgain": "Try again",
+    "notFound": "Workout not found",
+    "mayBeDeleted": "It may have been deleted."
   },
   "strengthStandards": {
     "squatBenchPressAndDeadlift": "Squat, bench press and deadlift",
@@ -260,6 +278,14 @@
     "totalVolume": "Total volume",
     "reps": "Reps"
   },
+  "under18": {
+    "youthRepsNote": "At your age we ask for a set of {{min}} to {{max}} reps, not your heaviest lift.",
+    "enterRepsFromTo": "Enter {{min}} to {{max}} reps.",
+    "yourLevelComesFromSets": "Your level comes from your best sets of up to {{max}} reps.",
+    "aMuscleSLevelIs": "A muscle’s level is your best set for it in the last {{days}} days, for your size, sex and age.",
+    "rebuildUsesSetsAbove": "Your new plan uses only the sets above.",
+    "previewNothingSaved": "Preview only. Nothing is saved."
+  },
   "liftEstimates": {
     "frontSquat": "front squat",
     "boxSquat": "box squat",
@@ -274,7 +300,9 @@
     "barbellRow": "barbell row",
     "pendlayRow": "Pendlay row",
     "estimatedFromYour": "Estimated from your {{from}}",
-    "firstTimePickAWeight": "First time? Pick a weight you could lift about {{firstTimeReps}} times."
+    "firstTimePickAWeight": "First time? Pick a weight you could lift about {{firstTimeReps}} times.",
+    "firstTimeCarryTime": "First time? Pick a weight you can carry for the full time.",
+    "firstTimeCarryDistance": "First time? Pick a weight you can carry for the full distance."
   },
   "sessionFeedback": {
     "tryAfterRepeatedDiscomfortStop": "Try {{name}} after repeated discomfort. Stop if it hurts.",
@@ -294,6 +322,10 @@
     "shortOfThePlannedSession": "Short of the planned session, so it counts in part.",
     "performanceCoreClosed": "Performance core closed",
     "savedToYourTraining": "Saved to your training.",
+    "savingToYourTraining": "Saving to your training.",
+    "notSavedToYourTraining": "Not saved to your training.",
+    "savingShortOfThePlannedSession": "Saving to your training. Short of the planned session, so it counts in part.",
+    "savingLogAtLeastHalfYour": "Saving to your training. Log at least half your sets to close it.",
     "performanceNotClosed": "Performance not closed",
     "logAtLeastHalfYour": "Log at least half your sets to close it.",
     "setLeftFinishAnyway_one": "{{count}} set left. Finish anyway?",
@@ -302,6 +334,8 @@
   "workoutSession": {
     "assist": "Assist {{unit}}",
     "sec": "{{reps}} sec",
+    "targetRep": "{{reps}} rep",
+    "targetReps": "{{reps}} reps",
     "repsBodyweight": "{{reps}} reps · bodyweight",
     "repsBand": "{{reps}} reps · band",
     "easy": "Easy",
@@ -325,9 +359,13 @@
     "sameWeightOneMoreRep": "Same weight. One more rep a set, up to {{hi}}.",
     "deloadWeekAbout25Lighter": "Deload week: about 25% lighter, same reps.",
     "noRest": "No rest",
+    "roundsOf_one": "{{name}} · {{count}} round of {{amount}}",
+    "roundsOf_other": "{{name}} · {{count}} rounds of {{amount}}",
     "minRest": "{{value}} min rest",
     "sRest": "{{sec}} s rest",
     "chooseAWeightYouCould": "Choose a weight you could lift about {{times}} times, then tick the set.",
+    "chooseACarryWeightTime": "Choose a weight you can carry for the full time, then tick the set.",
+    "chooseACarryWeightDistance": "Choose a weight you can carry for the full distance, then tick the set.",
     "reps": "{{best}} reps",
     "n1SetDone_one": "1 set done",
     "n1SetDone_other": "{{count}} sets done",
@@ -377,7 +415,9 @@
     "muscleStillToCome_one": "{{count}} muscle still to come.",
     "muscleStillToCome_other": "{{count}} muscles still to come.",
     "behindAfterAMissedSession": "Behind after a missed session: {{listLabels}}.{{value}}",
-    "onTrack": "On track. ",
+    "plannedNotTrained": "Planned but not trained yet: {{listLabels}}.{{value}}",
+    "onTrackStillToCome_one": "On track. {{count}} muscle still to come.",
+    "onTrackStillToCome_other": "On track. {{count}} muscles still to come.",
     "onTrackEveryPlannedMuscle": "On track. Every planned muscle trained.",
     "addedWeight0ForBodyweight": "Added weight, 0 for bodyweight",
     "benchPress": "Bench press",
@@ -425,7 +465,23 @@
   "exerciseLibrary": {
     "repsKgHelp": "{{reps}} reps · {{weightKg}} kg help",
     "lastDoneToday": "Last done today",
-    "lastDone": "Last done {{d}} {{month}}{{value}}"
+    "lastDone": "Last done {{d}} {{month}}{{value}}",
+    "seconds": "{{sec}} sec",
+    "secondsWithLoad": "{{sec}} sec · {{load}}",
+    "empty": {
+      "reps": "Not done yet. Your most reps show here once you log it.",
+      "time": "Not done yet. Your longest time shows here once you log it.",
+      "distance": "Not done yet. Your longest distance shows here once you log it.",
+      "count": "Not done yet. Your best shows here once you log it.",
+      "stretch": "Not done yet. Your time and sessions show here once you log it."
+    },
+    "best": {
+      "reps": "Most reps",
+      "time": "Longest time",
+      "distance": "Longest distance",
+      "count": "Best",
+      "stretch": "Longest time"
+    }
   },
   "howWorkedOut": {
     "set_one": "{{count}} set",
@@ -455,7 +511,10 @@
     "howYouSlept": "How you slept",
     "of5": "{{q}} of 5",
     "notRated": "Not rated",
-    "upTo": "Up to ",
+    "xpEach": "{{xp}} a {{scope}}",
+    "xpEachCapped": "{{xp}}, up to {{limit}} a {{scope}}",
+    "xpUpTo": "Up to {{xp}} a {{scope}}",
+    "xpUpToCapped": "Up to {{xp}}, up to {{limit}} a {{scope}}",
     "youEarnXpForLogging": "You earn XP for logging, training and personal bests, up to {{dailyCap}} a day. Streaks, muscle levels and closing all 4 Cores are on top.",
     "eachLevelNeedsALittle": "Each level needs a little more XP than the last.",
     "youHaveXpLevelStarts": "You have {{xp}} XP. Level {{value}} starts at {{nextLevelXp}}.",
@@ -466,7 +525,7 @@
     "waterTargetHit": "Water target hit",
     "workoutFinished": "Workout finished",
     "personalBest": "Personal best",
-    "aCoreClosed": "A core closed",
+    "aCoreClosed": "A Core closed",
     "all4CoresClosed": "All 4 Cores closed",
     "dayStreak": "{{days}}-day streak",
     "aMuscleReaches": "A muscle reaches {{value}}",

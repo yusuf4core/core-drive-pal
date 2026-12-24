@@ -407,9 +407,13 @@
   },
   "nextUp": {
     "ofDoneThisWeek": "{{planName}}. {{doneThisWeek}} of {{sessionsThisWeek}} done this week.",
+    "ofDoneFirstWeek": "{{planName}}. {{doneThisWeek}} of {{sessionsThisWeek}} done this week. This week counts from the day your plan started.",
     "aboutMin": "About {{estMinutes}} min",
     "km": "{{value}} km",
     "aboutMin2": "{{distance}} · about {{estMinutes}} min",
+    "activityAboutMin": "{{activity}} · {{distance}} · about {{estMinutes}} min",
+    "activityKm": "{{activity}} · {{distance}}",
+    "activityAboutMinOnly": "{{activity}} · about {{estMinutes}} min",
     "exercise_one": "{{count}} exercise",
     "exercise_other": "{{count}} exercises",
     "min": "{{estMinutes}} min",
@@ -428,6 +432,15 @@
       "saturday": "Saturday",
       "sunday": "Sunday",
       "tomorrowLower": "tomorrow"
+    },
+    "logTile": {
+      "start": "Start workout",
+      "resume": "Resume workout",
+      "empty": "Pick your own exercises",
+      "today": "Today: {{title}}",
+      "next": "Rest day. Next up: {{title}}",
+      "catchUp": "Catch up: {{title}}",
+      "loading": "Opens your plan"
     }
   },
   "onboarding": {
@@ -587,13 +600,29 @@
     "addAtLeastOneSession": "Add at least one session.",
     "addAnExerciseToS": "Add an exercise to {{value}}’s session.",
     "twoSessionsAreOnThe": "Two sessions are on the same day.",
+    "youthSessionLong": "{{day}}’s session runs about {{min}} min. At your age, sessions stay within {{max}} min, so take something out.",
+    "youthFewReps": "{{day}}: at your age, sets stay at {{min}} reps or more. Raise the reps on {{names}}.",
+    "youthTooHard": "{{day}}: at your age, leave at least {{rir}} reps in reserve on {{names}}.",
+    "oneMomentTryAgain": "One moment, try again.",
+    "setsAboutMinOver_one": "{{count}} set · about {{min}} min, over {{max}}",
+    "setsAboutMinOver_other": "{{count}} sets · about {{min}} min, over {{max}}",
+    "youthRepsNote": "{{min}} reps or more at your age.",
+    "youthRirNote": "At least {{rir}} reps in reserve at your age.",
+    "namesAnd":"{{names}} and {{last}}",
+    "namesAndMore": "{{names}} and {{more}} more",
     "noPullingWorkAddA": "No pulling work. Add a row or a pulldown to balance your pressing.",
     "noPushingWorkAddA": "No pushing work. Add a press to balance your pulling.",
     "muchMorePushingThanPulling": "Much more pushing than pulling. Shoulders do better with about as much of each.",
     "muchMorePullingThanPushing": "Much more pulling than pushing. Add a press or two.",
     "noLegWorkAddA": "No leg work. Add a squat, hinge or lunge.",
     "nothingForYourHamstringsAdd": "Nothing for your hamstrings. Add a hinge such as a Romanian deadlift.",
-    "andTrainTheSameMuscles": "{{title}} and {{title2}} train the same muscles on back-to-back days. Leave a day between them.",
+    "bothTrainYour": "{{day}} and {{day2}} both train your {{muscles}}. Leave a day between them if you can.",
+    "muscleLegs": "legs",
+    "muscleGlutes": "glutes",
+    "muscleChest": "chest",
+    "muscleBack": "back",
+    "muscleShoulders": "shoulders",
+    "muscleArms": "arms",
     "runsAboutMinMostSessions": "{{title}} runs about {{min}} min. Most sessions work best under 75.",
     "rir": "{{rir}} RIR",
     "setSRest_one": "{{count}} set · {{targetText}} · {{restSec}} s rest{{value}}",
@@ -620,6 +649,8 @@
     "everyMonday": "Every Monday",
     "challenges": "Challenges",
     "invitesAndResults": "Invites and results",
+    "recaps": "Weekly recap and Wrapped",
+    "recapsDetail": "Mondays and the 1st of each month",
     "newsAndOffers": "News and offers",
     "from4coreNowAndThen": "From 4Core, now and then",
     "min": "{{m}} min",
@@ -668,7 +699,7 @@
   },
   "checkIn": {
     "notEnough": "Your check-in needs 2 weeks with at least {{days}} logged days and 2 weigh-ins in each.",
-    "logsLookIncomplete": "Your logs look incomplete this time, so we’ve left your calories as they are.",
+    "logsLookIncomplete": "We couldn’t get a clear picture from your recent logs, so we’ve left your calories as they are.",
     "trendDown": "down {{kg}} kg a week",
     "trendUp": "up {{kg}} kg a week",
     "trendSteady": "steady",
@@ -692,13 +723,18 @@
     "keepEatLessNoNumbers": "Your calories already suit your goal, so we’ve left them as they are. Sticking to them each day will get you there."
   },
   "adaptive": {
-    "reduce": "A little lighter: the last 2 sessions missed {{lo}} reps. Build back up from here.",
-    "hold": "Same weight: last time missed {{lo}} reps. Aim for {{lo}} on every set.",
+    "reduce": "A little lighter: in your last 2 sessions some sets were under {{lo}} reps. Build back up from here.",
+    "hold": "Same weight: last time some sets were under {{lo}} reps. Aim for {{lo}} on every set.",
     "lighterWeekHard": "Lighter this week: your last 2 weeks felt hard.",
-    "lighterRecovery": "Lighter today because your Recovery is low.",
-    "lighterBreak": "Lighter today: it’s been {{days}} days since your last workout.",
+    "lighterRecovery": "Lighter today: your Recovery core is low, so take it easier.",
+    "lighterBreak": "Welcome back. It’s been {{days}} days, so today’s weights are a little lighter.",
     "muscleBusy": "One set fewer: this muscle did a lot in the last 2 days.",
-    "fewerDays_one": "You’ve trained about {{count}} day a week for 3 weeks, not {{planned}}. A {{count}}-day plan may suit you better.",
-    "fewerDays_other": "You’ve trained about {{count}} days a week for 3 weeks, not {{planned}}. A {{count}}-day plan may suit you better."
+    "fewerDays_one": "Your plan has {{planned}} days a week. Over the last 3 weeks you’ve trained about {{count}} day a week. A {{count}}-day plan may fit your week better.",
+    "fewerDays_other": "Your plan has {{planned}} days a week. Over the last 3 weeks you’ve trained about {{count}} days a week. A {{count}}-day plan may fit your week better.",
+    "fewerDaysFewer": "Over the last 3 weeks, {{planned}} days a week has been hard to fit in. A {{count}}-day plan may be easier to keep to."
+  },
+  "rebuilt": {
+    "plan": "Your plan is rebuilt from your answers.",
+    "planAndFoodTargets": "Your plan and food targets are rebuilt from your answers."
   }
 }

@@ -293,13 +293,18 @@ export function lostRowDetail(sources: ReadonlyArray<string>, apps: ReadonlyArra
   return t("metrics:source.lostRow", { name: names.length === 2 ? t("metrics:source.andTwo", { a: names[0], b: names[1] }) : names[0] });
 }
 
-/** The apps that can bring in Metrics’ figures on this phone: Google Health, and Health Connect on Android once it is live. */
+/**
+ * The apps Metrics names on this phone: on Android, Google Health, and Health Connect once it is live. An iPhone names
+ * none until Apple Health is built (the prompt then offers logging sleep only).
+ */
 export function metricsAppNames(opts: { android: boolean; healthConnect: boolean }): string[] {
-  return PROVIDERS.filter((p) => p.id === "google_health" || (p.id === "health_connect" && opts.android && opts.healthConnect)).map((p) => p.name);
+  if (!opts.android) return [];
+  return PROVIDERS.filter((p) => p.id === "google_health" || (p.id === "health_connect" && opts.healthConnect)).map((p) => p.name);
 }
 
 /** The Today row and empty screen name the apps there are to connect, never a watch. */
 export function connectPrompt(key: "row.none" | "empty.body", names: ReadonlyArray<string>): string {
+  if (names.length === 0) return t(key === "row.none" ? "metrics:row.noneNoApps" : "metrics:empty.bodyNoApps");
   const apps = names.length === 2 ? t("metrics:source.orTwo", { a: names[0], b: names[1] }) : (names[0] ?? "");
   return t(`metrics:${key}`, { apps });
 }

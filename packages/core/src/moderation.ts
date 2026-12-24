@@ -73,6 +73,21 @@ const isWord = (word: string, set: Set<string>) => {
   return exact.has(p) ? set.has(squash(p)) : /(.)\1\1/.test(p) && set.has(squash(p));
 };
 
+/** Strong words long enough to look for inside a name ("Fuckface"). Mild ones are not: "shit" is in Ashita. */
+const NAME_PARTS = [...new Set(STRONG.filter((w) => w.length >= 4).map(squash))];
+
+/**
+ * Whether a name may go on a public page: the word filter passes it unchanged (nothing starred), and no strong word of
+ * 4 letters or more is hidden inside it. Stricter than for posts, since a refused name only leaves the page without
+ * one: a rare real name caught by it (one with "rape" inside) is the price of that. AI moderation checks it after.
+ */
+export function nameIsClean(name: string, age: number): boolean {
+  const verdict = moderateText(name, age);
+  if (!verdict.ok || verdict.masked) return false;
+  const p = squash(plain(name));
+  return !NAME_PARTS.some((w) => p.includes(w));
+}
+
 /** Letters spelled out one by one, as "f u c k" and "f.u.c.k", joined up. */
 const spelledOut = (text: string) => (text.match(/(?:\b[a-z0-9@$!]\b[\s._*-]*){3,}/gi) ?? []).map((m) => m.replace(/[\s._*-]/g, ""));
 
@@ -191,7 +206,7 @@ export const QUEUE_ACTIONS: ReadonlyArray<{ id: QueueAction; label: string; done
 ];
 
 /** The kinds of thing in the queue, as words. */
-export const QUEUE_KIND_NAME: Record<string, string> = { message: "message", post: "post", comment: "comment", group: "group", photo: "photo", member: "profile", profile: "bio" };
+export const QUEUE_KIND_NAME: Record<string, string> = { message: "message", post: "post", comment: "comment", group: "group", photo: "photo", member: "profile", profile: "bio", share_link: "public page" };
 const kindName = (kind: string | null | undefined) => (kind && QUEUE_KIND_NAME[kind]) || "item";
 const authorName = (name: string | null | undefined) => (name && name.trim()) || t("squad:moderation.aDeletedAccount");
 
@@ -208,7 +223,7 @@ export function confirmAction(action: "delete" | "suspend", item: { kind: string
  * One line in the moderation log, naming the action and the author of the item it was taken on:
  * "Report dismissed (message by Jake)", "Jake warned for a held message".
  */
-export function logLine(entry: { action: QueueAction; source: "held" | "report"; kind: string | null; memberName: string | null; count?: number }): string {
+export function logLine(entry: { action: QueueAction; source: "held" | "report" | "share_link"; kind: string | null; memberName: string | null; count?: number }): string {
   const what = kindName(entry.kind);
   const who = authorName(entry.memberName);
   const held = entry.source === "held";
@@ -301,4 +316,32 @@ export function isLiveBackEnd(url: string | undefined): boolean {
  */
 export function alertDelivery(x: { backEndUrl: string | undefined; testData: boolean }): "email" | "log" {
   return isLiveBackEnd(x.backEndUrl) && !x.testData ? "email" : "log";
+}
+
+/**
+ * For a post of a Strava workout, which the squad function refuses: the help to show (Samaritans, or Beat and
+ * Samaritans) if the member's own caption suggests they may need it, from the local word filter only. Nothing is
+ * held, reported or sent anywhere for it. Strong words or a held topic get no help line unless they carry one too.
+ */
+export function stravaPostSupport(caption: string, age: number): SupportKind | null {
+  return moderateText(caption.slice(0, CAPTION_MAX * 2), age).support ?? null;
+}
+
+/**
+ * What found an urgent item. Only the moderation service (OpenAI) can today: the word filter has no child safety
+ * check. "unknown" is any other or missing source, and its alert line claims nothing about where the item went.
+ */
+export type UrgentFoundBy = "moderation-service" | "unknown";
+
+/** Which check found an urgent verdict: the moderation service's checks carry the mark "ai". Anything else is unknown. */
+export function urgentFoundBy(verdict: { mark: string }): UrgentFoundBy {
+  return verdict.mark === "ai" ? "moderation-service" : "unknown";
+}
+
+/**
+ * The team alert's line for suspected sexual content involving a child, true to where the item went. A missing or
+ * unknown source gets the neutral line, never a claim that the item went nowhere.
+ */
+export function minorsAlertLine(what: string, foundBy: UrgentFoundBy | null | undefined): string {
+  return foundBy === "moderation-service" ? t("squad:moderation.alertMinorsModerationService", { what }) : t("squad:moderation.alertMinorsUnknown", { what });
 }
