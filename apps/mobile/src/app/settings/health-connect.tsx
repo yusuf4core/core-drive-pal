@@ -1,13 +1,13 @@
 // Settings > Connected apps > Health Connect: what 4Core reads and why, then Android's own permission sheet. Read only.
 import { ageOn } from "@4core/core/game-replay";
-import { router } from "expo-router";
+import { Redirect, router } from "expo-router";
 import { useEffect, useState } from "react";
 import { AppState } from "react-native";
 import { HealthConnectPrimer } from "@/components/HealthConnectPrimer";
 import { useConnectionActions } from "@/data/connections";
 import { useProfile } from "@/data/queries";
 import { haptic } from "@/lib/haptics";
-import { healthConnectStatus, openHealthConnectInStore, type HealthConnectStatus } from "@/lib/health-connect";
+import { healthConnectReady, healthConnectStatus, openHealthConnectInStore, type HealthConnectStatus } from "@/lib/health-connect";
 import { t } from "@/lib/i18n";
 import { ChevronLeft, Header, IconButton, Screen, useColours, useToast } from "@/ui";
 
@@ -41,6 +41,8 @@ export default function HealthConnectScreen() {
     }
   }
 
+  // Off with the feature (FEATURES.healthConnect) and away from Android: a link here goes to Connected apps instead.
+  if (!healthConnectReady()) return <Redirect href="/settings/connected" />;
   return (
     <Screen header={<Header title={t("screens:settings.healthConnect.title")} left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label={t("screens:settings.connected.back")} onPress={() => router.back()} />} />}>
       <HealthConnectPrimer age={age} status={status} busy={busy} onContinue={() => void onContinue()} onGetApp={() => void openHealthConnectInStore()} onNotNow={() => router.back()} />
