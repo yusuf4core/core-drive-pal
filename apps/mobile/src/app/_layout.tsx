@@ -42,6 +42,7 @@ import { space, Text, ToastInSheet, ToastProvider, useAppFonts, useColours, useS
 import { crumb, crumbRoute } from "@/lib/breadcrumbs";
 import { takePendingLink, usePendingLink } from "@/lib/pending-link";
 import { usePush } from "@/lib/push";
+import { FEATURES } from "@/lib/features";
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -330,11 +331,13 @@ function RootStack() {
           <Stack.Screen name="recap/index" options={{ presentation: "fullScreenModal" }} />
           <Stack.Screen name="wrapped/index" options={{ presentation: "fullScreenModal" }} />
           {__DEV__ && <Stack.Screen name="dev/icons" />}
+          {FEATURES.notificationsInbox && <Stack.Screen name="inbox/index" options={pushed(c, "Back")} />}
         </Stack.Protected>
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="reset-password" />
         </Stack.Protected>
         {__DEV__ && <Stack.Screen name="dev/greeting" />}
+        {__DEV__ && <Stack.Screen name="dev/inbox" />}
         {__DEV__ && <Stack.Screen name="dev/one-on-one" />}
         {__DEV__ && <Stack.Screen name="dev/play-fair" />}
         {__DEV__ && <Stack.Screen name="dev/together" />}

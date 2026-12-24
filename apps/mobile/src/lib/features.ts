@@ -16,6 +16,12 @@ export const FEATURES = {
   cardioIntervals: false,
   /** Onboarding in plain words (PR 121). A proposal for the owner: off, so onboarding is exactly as before. */
   onboardingPlainWords: false,
+  /** The notifications inbox: a bell beside the streak in Today's header and the list of what 4Core sent. A proposal for
+   * the owner: off, so Today and its header are exactly as before. Preview at fourcore://dev/inbox in development builds. */
+  notificationsInbox: false,
+  /** The level as words ("Level 7") beside the streak in Today's header. A separate proposal for the owner: off, so the
+   * level is only on Profile, as before. */
+  headerLevel: false,
   /** Today as the coach's daily brief (a proposal for the owner): the day's plan across Train and Fuel first, then the 4 Cores. */
   todayBrief: false,
   /** Fuel on an earlier day (a proposal for the owner): a day selector to see the last 30 days and correct yesterday. */
