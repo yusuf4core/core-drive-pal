@@ -7,7 +7,7 @@ import { db } from "./supabase";
 import { crumb } from "@/lib/breadcrumbs";
 import { clearExportFiles } from "@/lib/export-files";
 import { secureStorage } from "@/lib/secure-storage";
-import { forgetOldSpotify } from "@/lib/signed-out-steps";
+import { clearOnSignOut, forgetOldSpotify } from "@/lib/signed-out-steps";
 
 type AuthState = {
   session: Session | null;
@@ -60,16 +60,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data } = db.auth.onAuthStateChange((event, session) => {
       crumb("auth", { event, signedIn: session !== null, held: holds > 0 });
       // Every sign-out, account deletion's included: no export file (health data) stays on the phone after it.
-      if (event === "SIGNED_OUT") {
-        clearExportFiles(true);
-        // Nor the cover picture of what was playing (music controls on Android).
-        MediaControls?.clearArtwork();
-        // Nor a Spotify sign-in an older build kept.
-        void forgetOldSpotify((key) => secureStorage.removeItem(key));
-      }
+      // Nor the cover picture of what was playing (music controls on Android), nor a Spotify sign-in an older build kept.
       // Before the hold: a Google or Apple sign-in in progress holds the event, and must still show its own sessions.
-      if (event === "SIGNED_OUT") void leaveSessionsOnSignOut();
-      else if (session) showSessionsOnSignIn();
+      // clearOnSignOut runs every step even when one throws, so the cache and the session below are always cleared.
+      if (event === "SIGNED_OUT") {
+        clearOnSignOut({
+          clearExportFiles: () => clearExportFiles(true),
+          clearArtwork: () => MediaControls?.clearArtwork(),
+          leaveSessions: leaveSessionsOnSignOut,
+          forgetOldSpotify: () => forgetOldSpotify((key) => secureStorage.removeItem(key)),
+        });
+      } else if (session) showSessionsOnSignIn();
       if (holds > 0) return;
       if (event === "SIGNED_OUT") void clearQueryCache();
       setState((s) => ({

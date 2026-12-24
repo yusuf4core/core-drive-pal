@@ -15,3 +15,27 @@ export async function forgetOldSpotify(remove: (key: string) => Promise<void>): 
     // Nothing to remove, or the storage failed: the next sign-out tries again.
   }
 }
+
+export type SignedOutSteps = {
+  clearExportFiles: () => void;
+  clearArtwork: () => void;
+  leaveSessions: () => Promise<void>;
+  forgetOldSpotify: () => Promise<void>;
+};
+
+/**
+ * Every step runs, in this order, whatever another does: a native call that throws (the music cover picture) or a
+ * promise that rejects never skips the rest, and nothing throws to the caller, which clears the cache and the session
+ * after it.
+ */
+export function clearOnSignOut(s: SignedOutSteps): void {
+  const steps: Array<() => unknown> = [s.clearExportFiles, s.clearArtwork, s.leaveSessions, s.forgetOldSpotify];
+  for (const step of steps) {
+    try {
+      const done = step();
+      if (done instanceof Promise) done.catch(() => undefined);
+    } catch {
+      // One step failing leaves the others to run.
+    }
+  }
+}
