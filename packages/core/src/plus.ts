@@ -477,7 +477,7 @@ export function keyInformationLines(k: NonNullable<ReturnType<typeof keyInformat
  * member was told. Bump it whenever a paywall, key information or plan line changes: plus.test.mjs holds a fingerprint
  * of those words and fails until both are updated together.
  */
-export const PAYWALL_COPY_VERSION = "2026-12-24.6";
+export const PAYWALL_COPY_VERSION = "2026-12-24.7";
 
 // ---------------------------------------------------------------- Profile > Subscription
 

@@ -358,9 +358,12 @@ describe("free versus Plus: one list", () => {
   });
 
   it("each row reads as one sentence", () => {
-    expect(comparisonRows()[0].spoken).toBe("AI coach. Free: 10 a day. With Plus: 40 a day. Describing a meal or workout and meal photos share the same daily AI uses.");
-    // One name for the daily count everywhere: AI uses, never coach messages.
-    expect(JSON.stringify(comparisonRows()) + profileOffer().line + storyOffer().line).not.toMatch(/coach messages|look pack/i);
+    expect(comparisonRows()[0].spoken).toBe("Coach messages. Free: 10 a day. With Plus: 40 a day. Describing a meal or workout, and meal photos, count as messages too.");
+    // One plain name for the daily count on every Plus surface: coach messages, never “AI uses”, which means nothing to
+    // someone who has not used the coach yet. (The coach's own limit line is the coach's, and keeps its words.)
+    expect(JSON.stringify(comparisonRows()) + profileOffer().line + storyOffer().line).not.toMatch(/AI uses|look pack/i);
+    expect(profileOffer().line).toBe("40 coach messages a day instead of 10. Everything you use now stays free.");
+    expect(storyOffer().line).toBe("4Core Plus gives you 40 coach messages a day. Everything here stays free.");
     // The hyphenated periods never break at the hyphen.
     expect(comparisonRows().find((r) => r.id === "history").plus).not.toContain("-");
   });

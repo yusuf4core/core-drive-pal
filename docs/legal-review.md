@@ -190,7 +190,7 @@ yearly. They are the solicitor’s choice (question 5) and the reminder emails a
 line’s monthly equivalent sits smaller beneath it as “That’s £3.17 a month.” The figures below are examples: on screen
 every price is the store’s own string.
 
-**Paywall intro:** “Everything you use now stays free. Plus gives you more AI uses each day.” (Plus has one benefit in
+**Paywall intro:** “Everything you use now stays free. Plus gives you more coach messages each day.” (Plus has one benefit in
 stage 1; this changes as later stages ship.)
 
 **Paywall, key information block (straight before the buy button), in three groups:**
@@ -221,12 +221,12 @@ stage 1; this changes as later stages ship.)
 - One plan offered by the store: “Monthly [Yearly] isn’t available right now. Try again later.” under the plan.
 - Button: “Subscribe for £4.99 a month” / “Subscribe for £37.99 a year”. Links: “4Core Plus terms”, “Privacy”,
   “Restore purchases” (hint: “Bought Plus before, on this phone or another? Get it back here. It costs nothing.”).
-- After buying: “You have 4Core Plus. You now get 40 AI uses a day.”, then “4Core Plus, yearly. Your next payment is
+- After buying: “You have 4Core Plus. You now get 40 coach messages a day.”, then “4Core Plus, yearly. Your next payment is
   £37.99 on {date}.” (from the store’s own values, as on Profile > Subscription), and “Manage or cancel any time in
   Profile > Subscription.”
 
 **Profile > Subscription** (heading “Your membership”):
-- Free: “Everything you use now is free. 4Core Plus gives you 40 AI uses a day instead of 10.”
+- Free: “Everything you use now is free. 4Core Plus gives you 40 coach messages a day instead of 10.”
 - “4Core Plus, yearly. Renews on {date} for £37.99.” Button: “Manage or cancel”.
 - “Cancelling stops the next payment. You keep Plus until {date}, then you’re on the free plan. All your data and your
   export stay.”
@@ -333,8 +333,8 @@ Questions this raises:
     recap, Wrapped and streak screens? Must anything else change at 18 (today nothing is shown on the birthday)?
 15. The streak freezes row says a frozen day earns no XP or league points. Is “Plus never gives an advantage” enough
     for the leagues’ fairness, or must the league rules say so too?
-16. Style packs: the free side says “£1.99 each” only once a pack has a store price. Must the price on the paywall
-    match the pack’s store price at that moment, and is “all included” a clear enough statement of what a subscriber
+16. Style packs: the free side says “Buy the ones you want”, and adds “£1.99 each” only once a pack has a store price. Must the price on the paywall
+    match the pack’s store price at that moment, and is “All packs included” a clear enough statement of what a subscriber
     loses when Plus ends?
 17. May the paywall list a feature tagged “Coming later” (Whoop and Oura) that a subscriber cannot use yet, or does
     that risk being a misleading claim about what the subscription includes? Should it name the two companies?

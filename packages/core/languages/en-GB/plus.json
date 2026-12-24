@@ -8,8 +8,8 @@
   },
   "benefits": {
     "aiUses": {
-      "title": "{{uses}} AI uses a day",
-      "body": "Instead of {{free}}. For the coach, describing a meal or workout, and meal photos."
+      "title": "{{uses}} coach messages a day",
+      "body": "Instead of {{free}}. Describing a meal or workout, and meal photos, count as messages too."
     },
     "streakFreezes": {
       "title": "{{freezes}} streak freezes a month",
@@ -39,7 +39,7 @@
   "paywall": {
     "title": "4Core Plus",
     "fromFeature": {
-      "aiUses": "4Core Plus gives you {{uses}} AI uses a day.",
+      "aiUses": "4Core Plus gives you {{uses}} coach messages a day.",
       "streakFreezes": "4Core Plus gives you {{freezes}} streak freezes a month.",
       "advancedMetrics": "4Core Plus gives you longer trends.",
       "longerHistory": "4Core Plus gives you 90‑day and 1‑year views.",
@@ -47,7 +47,7 @@
       "mealIdeas": "4Core Plus gives you meal ideas that fit your day.",
       "cosmetics": "4Core Plus gives you every style pack."
     },
-    "intro": "Everything you use now stays free. Plus gives you more AI uses each day.",
+    "intro": "Everything you use now stays free. Plus gives you more coach messages each day.",
     "includes": "What you get",
     "choose": "Choose a plan",
     "chooseFirst": "Choose monthly or yearly first.",
@@ -74,10 +74,10 @@
   "compare": {
     "spoken": "{{title}}. Free: {{free}}. With Plus: {{plus}}.",
     "coach": {
-      "title": "AI coach",
+      "title": "Coach messages",
       "free": "{{free}} a day",
       "plus": "{{uses}} a day",
-      "note": "Describing a meal or workout and meal photos share the same daily AI uses."
+      "note": "Describing a meal or workout, and meal photos, count as messages too."
     },
     "streakFreezes": {
       "title": "Streak freezes",
@@ -121,14 +121,14 @@
       "line": "Get {{uses}} a day with 4Core Plus"
     },
     "story": {
-      "line": "4Core Plus gives you {{uses}} AI uses a day. Everything here stays free."
+      "line": "4Core Plus gives you {{uses}} coach messages a day. Everything here stays free."
     },
     "streak": {
       "line": "4Core Plus gives you {{freezes}} streak freezes a month for days like this."
     },
     "profile": {
       "title": "4Core Plus",
-      "line": "{{uses}} AI uses a day instead of {{free}}. Everything you use now stays free."
+      "line": "{{uses}} coach messages a day instead of {{free}}. Everything you use now stays free."
     }
   },
   "preview": {
@@ -168,7 +168,7 @@
     "cancelled": "Nothing was bought.",
     "failed": "That didn’t go through, and you haven’t been charged. Try again, or check your account in {{store}}.",
     "pending": "Waiting for {{store}} to confirm the payment. Plus starts once it does. If someone else needs to approve it, this can take a while.",
-    "done": "You have 4Core Plus. You now get {{uses}} AI uses a day.",
+    "done": "You have 4Core Plus. You now get {{uses}} coach messages a day.",
     "restored": "Your purchases are restored.",
     "nothingToRestore": "No purchases to restore.",
     "restoreFailed": "Couldn’t reach the store. Try again in a moment.",
@@ -186,7 +186,7 @@
     "plusAnnual": "4Core Plus, yearly",
     "freeToUse": "4Core is free to use.",
     "youth": "4Core is free to use.",
-    "whatPlusIs": "Everything you use now is free. 4Core Plus gives you {{uses}} AI uses a day instead of {{free}}.",
+    "whatPlusIs": "Everything you use now is free. 4Core Plus gives you {{uses}} coach messages a day instead of {{free}}.",
     "seePlus": "See what Plus includes",
     "renewsOn": "Renews on {{date}}.",
     "endsOn": "Plus ends on {{date}}. You won’t be charged again.",

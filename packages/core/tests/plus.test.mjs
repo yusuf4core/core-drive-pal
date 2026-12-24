@@ -329,7 +329,7 @@ describe("Plus: prices and the yearly saving", () => {
     const words = JSON.stringify([file.paywall, file.key, file.state, file.benefits, file.store, file.compare]);
     const fingerprint = createHash("sha256").update(words).digest("hex").slice(0, 12);
     // Change a paywall word? Bump PAYWALL_COPY_VERSION in plus.ts and put the new fingerprint here.
-    expect({ version: PAYWALL_COPY_VERSION, fingerprint }).toEqual({ version: "2026-12-24.6", fingerprint: "6593a340bc6b" });
+    expect({ version: PAYWALL_COPY_VERSION, fingerprint }).toEqual({ version: "2026-12-24.7", fingerprint: "cd5ff2cb7efd" });
   });
 
   it("a failed purchase says nothing was charged, and names the store only when its sheet opened", () => {
@@ -339,7 +339,7 @@ describe("Plus: prices and the yearly saving", () => {
   });
 
   it("the done screen says what changed and where to cancel", () => {
-    expect(paywallStateLine("done", "play")).toBe("You have 4Core Plus. You now get 40 AI uses a day.");
+    expect(paywallStateLine("done", "play")).toBe("You have 4Core Plus. You now get 40 coach messages a day.");
     expect(paywallCopy("play").doneNext).toBe("Manage or cancel any time in Profile > Subscription.");
   });
 
@@ -353,7 +353,7 @@ describe("Plus: the paywall lists only what is built", () => {
     // Change this only when another Plus feature is built and working: the paywall sells exactly this list.
     expect(builtPlusFeatures()).toEqual(["aiUses"]);
     expect(plusBenefits().map((b) => b.id)).toEqual(["aiUses"]);
-    expect(plusBenefits()[0].title).toBe("40 AI uses a day");
+    expect(plusBenefits()[0].title).toBe("40 coach messages a day");
     expect(plusBenefits({ includeUnbuilt: true }).length).toBe(PLUS_FEATURES.length);
   });
 
@@ -486,7 +486,7 @@ describe("Plus: ended, done and the membership words", () => {
     expect(s.plan).toBe("Free");
     expect(s.lines).toEqual([
       "Your Plus ended on 10 February 2027. You’re on the free plan. All your data stays.",
-      "Everything you use now is free. 4Core Plus gives you 40 AI uses a day instead of 10.",
+      "Everything you use now is free. 4Core Plus gives you 40 coach messages a day instead of 10.",
     ]);
     expect([s.manage, s.otherStore, s.refund]).toEqual([null, null, null]);
   });
@@ -509,7 +509,7 @@ describe("Plus: ended, done and the membership words", () => {
     expect(doneSummary({ ...annual, periodEnd: null }, fmt)).toBeNull();
   });
   it("the intro is true for the list under it: the paywall now shows the whole free versus Plus list", () => {
-    expect(paywallIntro(["aiUses"])).toBe("Everything you use now stays free. Plus gives you more AI uses each day.");
+    expect(paywallIntro(["aiUses"])).toBe("Everything you use now stays free. Plus gives you more coach messages each day.");
     expect(paywallCopy("play").intro).toBe("Everything you use now stays free. Plus adds everything listed below.");
     expect(paywallCopy("play", null, { includeUnbuilt: true }).intro).toBe("Everything you use now stays free. Plus adds everything listed below.");
   });
