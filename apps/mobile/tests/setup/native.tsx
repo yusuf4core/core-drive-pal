@@ -14,8 +14,9 @@
 // - react-native-screens: FullWindowOverlay draws its children in place.
 // - expo-font: fonts are loaded at once, and a font file is its path. expo-haptics: each haptic is recorded.
 // - @/lib/prefs: the member's settings, in memory, starting from the app's own defaults (packages/core/preferences).
-// - expo-router: only `router`, which records each navigate, dismissTo and push (routerCalls). @/lib/push: only
-//   openTogether, which does nothing. Both for lib/inbox-open.ts and lib/squad-section.ts (inbox-squad-section.test.ts).
+// - expo-router: only `router`, which records each navigate, dismissTo and push (routerCalls), and answers canDismiss
+//   (setCanDismiss). @/lib/push: only openTogether, which does nothing. Both for lib/inbox-open.ts and
+//   lib/squad-section.ts (inbox-squad-section.test.ts).
 //
 // Nothing here is used by the app. A stand-in is only built when a test imports its module, so tests that read source
 // files are unchanged. Add a stand-in here, never in a test file, and only for a module a component really imports.
@@ -69,6 +70,11 @@ let followRoute: RouteFollower | null = null;
 export function setRouteFollower(follow: RouteFollower | null): void {
   followRoute = follow;
 }
+let canDismissNow = false;
+/** What router.canDismiss() answers (something open above the tabs). False until a test says otherwise. */
+export function setCanDismiss(value: boolean): void {
+  canDismissNow = value;
+}
 
 type A11yEvent = "reduceMotionChanged" | "boldTextChanged" | "darkerSystemColorsChanged" | "highTextContrastChanged" | "screenReaderChanged";
 const a11yListeners = new Map<A11yEvent, Set<(value: boolean) => void>>();
@@ -121,6 +127,7 @@ function reset(): void {
   haptics.length = 0;
   routerCalls.length = 0;
   followRoute = null;
+  canDismissNow = false;
   prefs = defaultPrefs("GB");
   // Hooks that keep their own copy of a setting (lib/motion.ts, ui/system-settings.ts) hear it go back too.
   emit("reduceMotionChanged", false);
@@ -436,7 +443,7 @@ const routed = (call: "navigate" | "dismissTo" | "push") => (to: unknown) => {
   routerCalls.push({ [call]: to });
   followRoute?.(call, to);
 };
-mock.module("expo-router", () => ({ router: { navigate: routed("navigate"), dismissTo: routed("dismissTo"), push: routed("push") } }));
+mock.module("expo-router", () => ({ router: { navigate: routed("navigate"), dismissTo: routed("dismissTo"), push: routed("push"), canDismiss: () => canDismissNow } }));
 
 mock.module("expo-font", () => ({
   useFonts: () => [true, null],

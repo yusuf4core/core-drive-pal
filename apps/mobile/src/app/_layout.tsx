@@ -2,7 +2,7 @@
 import { t, useLanguage } from "@/lib/i18n";
 import { LanguageSync } from "@/lib/language";
 import { parseFriendCode } from "@4core/core/squad";
-import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, usePathname, useSegments } from "expo-router";
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, useNavigationContainerRef, usePathname, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { type ReactNode, useEffect, useRef } from "react";
@@ -20,6 +20,8 @@ import { GoalPlanSync } from "@/components/train/GoalPlanSync";
 import { LiveWorkoutSync } from "@/components/LiveWorkoutSync";
 import { HomeWidgetSync } from "@/components/HomeWidgetSync";
 import { clearHomeWidget, watchHomeWidget } from "@/lib/home-widget";
+import { setRootStateReader } from "@/lib/home-link";
+import type { NavState } from "@4core/core/home-link";
 // Also defines the background location task, which must exist before the OS delivers any fix.
 import { GpsSessionSync } from "@/components/GpsSessionSync";
 import { PhotoReminderSync } from "@/components/PhotoReminderSync";
@@ -100,6 +102,9 @@ function RootStack() {
   }, [loading, signedIn]);
   // Android: the widget is drawn again after a light or dark switch and when the app comes to the front.
   useEffect(() => watchHomeWidget(), []);
+  // A widget tap while the app is open reads where the member is, so it never closes a live screen (lib/home-link.ts).
+  const navRef = useNavigationContainerRef();
+  useEffect(() => setRootStateReader(() => (navRef.isReady() ? (navRef.getRootState() as NavState | undefined) : undefined)), [navRef]);
   // A Google or Apple account with no profile yet (new from Sign in, or the app closed part way) stays signed in and
   // finishes it in onboarding: the "profile" step. Onboarding deletes it for an under 16 or if they stop.
   const noProfile = signedIn && profile.error instanceof NoProfileError;

@@ -26,10 +26,11 @@ describe("the Android widget after a light or dark switch", () => {
 
 describe("a widget tap while another screen is open", () => {
   it("goes back to the Today tab, closing what is above it, instead of adding a second Today", () => {
-    expect(src("app/+native-intent.tsx")).toContain('if (!initial) return isHomeLink(path) && goHomeFromLink() ? null : path;');
+    expect(src("app/+native-intent.tsx")).toContain('if (!initial) return isHomeLink(path) && goHomeFromLink() !== "router" ? null : path;');
     const home = src("lib/home-link.ts");
-    expect(home).toContain("if (!router.canDismiss()) return false;");
-    expect(home).toContain('router.dismissTo("/");');
+    expect(home).toContain("const action = homeLinkAction(state, router.canDismiss());");
+    expect(home).toContain('if (action === "home") router.dismissTo("/");');
+    // Live screens stay open: home-link-live-screens.test.ts.
   });
 
   it("never throws, whatever the router does", () => {
