@@ -16,27 +16,12 @@
 // of the environment it inherits.
 import { envFile, readEnvFile, root } from "./env-files";
 import { cliEnv } from "./local-guard";
-import {
-  DEFAULTS_QUERY,
-  GRANTS_QUERY,
-  defaultKey,
-  defaultStatements,
-  differingObjects,
-  fingerprint,
-  grantKey,
-  matchStatements,
-  readOnly,
-  readOnlyRows,
-  testOnlyObjects,
-  type DefaultRow,
-  type GrantRow,
-} from "./grants";
+import { bootstrap, compareGrants, matchGrants, type Api, type Projects } from "./test-project-steps";
 import {
   HOSTED_SUITES,
   SETUP_SCRIPTS,
   TEST_ENV_FILE,
   deployArgsProblem,
-  guardedWrite,
   projectNameProblem,
   readSettings,
   testProjectEnv,
@@ -76,51 +61,13 @@ async function readTest(): Promise<{ file: string; test: Record<string, string> 
   return { file, test };
 }
 
-/** Reads catalog metadata from live in a read-only transaction, and refuses the answer unless it proves it was. */
-async function readLive<T>(text: string, token: string): Promise<T[]> {
-  const ref = live["SUPABASE_PROJECT_REF"];
-  if (!ref) throw new Error("The live .env has no SUPABASE_PROJECT_REF, so there is nothing to compare with.");
-  return readOnlyRows<T>(await query(ref, token, readOnly(text)));
+/** The Management API, with the account token, for the privilege steps. */
+function api(token: string): Api {
+  return { query: (ref, text) => query(ref, token, text), projectName: (ref) => projectName(ref, token) };
 }
 
-/** Runs statements on the test project in one transaction, after checking its name again just before. */
-async function writeTest(test: Record<string, string>, statements: string[]): Promise<void> {
-  const ref = test["SUPABASE_PROJECT_REF"]!, token = test["SUPABASE_ACCESS_TOKEN"]!;
-  await guardedWrite(ref, live, (r) => projectName(r, token), async () => {
-    await query(ref, token, `begin;\n${statements.join("\n")}\ncommit;`);
-  });
-}
-
-/** The migrations applied on live and on the test project, as fingerprints. */
-async function migrations(test: Record<string, string>) {
-  const token = test["SUPABASE_ACCESS_TOKEN"]!;
-  const versions = "select version from supabase_migrations.schema_migrations";
-  const live = fingerprint((await readLive<{ version: string }>(versions, token)).map((r) => r.version));
-  const mine = fingerprint((await query<{ version: string }>(test["SUPABASE_PROJECT_REF"]!, token, versions)).map((r) => r.version));
-  return { live, test: mine, same: live.hash === mine.hash };
-}
-
-async function compareGrants(test: Record<string, string>): Promise<boolean> {
-  const token = test["SUPABASE_ACCESS_TOKEN"]!;
-  const [liveGrants, testGrants, liveDefaults, testDefaults] = await Promise.all([
-    readLive<GrantRow>(GRANTS_QUERY, token),
-    query<GrantRow>(test["SUPABASE_PROJECT_REF"]!, token, GRANTS_QUERY),
-    readLive<DefaultRow>(DEFAULTS_QUERY, token),
-    query<DefaultRow>(test["SUPABASE_PROJECT_REF"]!, token, DEFAULTS_QUERY),
-  ]);
-  // Privileges only compare fairly when both have the same migrations applied.
-  const m = await migrations(test);
-  console.log(`Migrations applied: live ${m.live.count}, test ${m.test.count}: ${m.same ? "same" : "different"}`);
-  const a = fingerprint(liveGrants.map(grantKey)), b = fingerprint(testGrants.map(grantKey));
-  const da = fingerprint(liveDefaults.map(defaultKey)), db = fingerprint(testDefaults.map(defaultKey));
-  console.log(`Privileges: live ${a.count}, test ${b.count}: ${a.hash === b.hash ? "same" : "different"}`);
-  const differ = differingObjects(liveGrants, testGrants);
-  for (const name of differ.slice(0, 60)) console.log(`  differs: ${name}`);
-  if (differ.length > 60) console.log(`  and ${differ.length - 60} more`);
-  console.log(`Default privileges: live ${da.count}, test ${db.count}: ${da.hash === db.hash ? "same" : "different"}`);
-  for (const key of da.keys.filter((k) => !db.keys.includes(k))) console.log(`  only on live: ${key}`);
-  for (const key of db.keys.filter((k) => !da.keys.includes(k))) console.log(`  only on test: ${key}`);
-  return a.hash === b.hash && da.hash === db.hash;
+function projects(test: Record<string, string>): Projects {
+  return { testRef: test["SUPABASE_PROJECT_REF"]!, live };
 }
 
 async function run(cmd: string[], env: Record<string, string>): Promise<number> {
@@ -150,26 +97,16 @@ if (command === "test" || (command && command in SETUP_SCRIPTS)) {
   process.exit(await run(["bunx", "supabase", "functions", "deploy", "--use-api", "--no-verify-jwt", `--remote=${test["SUPABASE_PROJECT_REF"]}`, ...args], env));
 } else if (command === "bootstrap") {
   const { test } = await readTest();
-  const statements = defaultStatements(await readLive<DefaultRow>(DEFAULTS_QUERY, test["SUPABASE_ACCESS_TOKEN"]!));
-  await writeTest(test, statements);
-  console.log(`Default privileges on the test project set as live's (${statements.length} statements).`);
+  const count = await bootstrap(api(test["SUPABASE_ACCESS_TOKEN"]!), projects(test));
+  console.log(`Default privileges on the test project set as live's (${count} statements).`);
 } else if (command === "match-grants") {
   const { test } = await readTest();
-  const token = test["SUPABASE_ACCESS_TOKEN"]!;
-  // Only when both have the same migrations: otherwise a newer migration's grants on a shared object would be undone.
-  const m = await migrations(test);
-  if (!m.same) throw new Error(`match-grants needs the same migrations on both (live ${m.live.count}, test ${m.test.count}). Refusing.`);
-  const liveGrants = await readLive<GrantRow>(GRANTS_QUERY, token);
-  const testGrants = await query<GrantRow>(test["SUPABASE_PROJECT_REF"]!, token, GRANTS_QUERY);
-  // Objects only on the test project (migrations live has not had yet) are left exactly as their migrations made them.
-  for (const name of testOnlyObjects(liveGrants, testGrants)) console.log(`  left as it is (not on live yet): ${name}`);
-  const statements = matchStatements(liveGrants, testGrants);
-  await writeTest(test, statements);
-  console.log(`Privileges on the test project's objects set as live's (${statements.length} statements).`);
-  process.exit((await compareGrants(test)) ? 0 : 1);
+  const count = await matchGrants(api(test["SUPABASE_ACCESS_TOKEN"]!), projects(test), console.log);
+  console.log(`Privileges on the test project's objects set as live's (${count} statements).`);
+  process.exit((await compareGrants(api(test["SUPABASE_ACCESS_TOKEN"]!), projects(test), console.log)) ? 0 : 1);
 } else if (command === "compare-grants") {
   const { test } = await readTest();
-  process.exit((await compareGrants(test)) ? 0 : 1);
+  process.exit((await compareGrants(api(test["SUPABASE_ACCESS_TOKEN"]!), projects(test), console.log)) ? 0 : 1);
 } else {
   console.log(`Usage: bun packages/api/scripts/test-project.ts test <${Object.keys(HOSTED_SUITES).join("|")}> | ${Object.keys(SETUP_SCRIPTS).join(" | ")} | functions-deploy | bootstrap | match-grants | compare-grants`);
   process.exit(command ? 1 : 0);

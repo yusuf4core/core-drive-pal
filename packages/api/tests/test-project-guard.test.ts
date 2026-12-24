@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
-import { readFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
   HOSTED_SUITES,
   LOCAL_ONLY_TEST_SCRIPTS,
@@ -90,7 +91,7 @@ describe("test project guard", () => {
     expect(targetProblem({ SUPABASE_URL: "https://api.example.com" }, test, live)).toMatch(/neither this machine/);
     expect(targetProblem({ SUPABASE_URL: "http://testtesttesttesttest.supabase.co" }, test, live)).toMatch(/neither this machine/);
     // A .env.test whose URL and ref disagree proves nothing.
-    expect(targetProblem({ SUPABASE_URL: test.SUPABASE_URL }, { ...test, SUPABASE_URL: "https://otherotherotherother.supabase.co" }, live)).toMatch(/cannot be read/);
+    expect(targetProblem({ SUPABASE_URL: test.SUPABASE_URL }, { ...test, SUPABASE_URL: "https://otherotherotherother.supabase.co" }, live)).toMatch(/does not name one project/);
     // A .env.test that names the live project.
     const liveAsTest = { SUPABASE_PROJECT_REF: live.SUPABASE_PROJECT_REF, SUPABASE_URL: live.SUPABASE_URL };
     expect(targetProblem({ SUPABASE_URL: live.SUPABASE_URL }, liveAsTest, {})).toBeNull(); // nothing to compare with: the runner's name check covers this
@@ -147,17 +148,37 @@ describe("test project guard", () => {
   });
 
   it("stops a suite for real: not-live exits before anything else runs", () => {
+    // A copy of the guard in a folder of its own, beside made-up settings files: the real ones are never opened.
+    const root = mkdtempSync(join(tmpdir(), "not-live-"));
+    const scripts = join(root, "packages/api/scripts");
+    mkdirSync(scripts, { recursive: true });
+    for (const file of ["not-live.ts", "env-files.ts", "test-project-guard.ts", "local-guard.ts"]) {
+      copyFileSync(new URL(`../scripts/${file}`, import.meta.url), join(scripts, file));
+    }
+    const dotenv = (pairs: Record<string, string>) => Object.entries(pairs).map(([k, v]) => `${k}=${v}`).join("\n");
+    writeFileSync(join(root, ".env"), dotenv(live));
+    writeFileSync(join(root, ".env.test"), dotenv(test));
+    const elsewhere = mkdtempSync(join(tmpdir(), "not-live-cwd-"));
     const run = (url: string) =>
-      Bun.spawnSync(["bun", "-e", `await import(${JSON.stringify(new URL("../scripts/not-live.ts", import.meta.url).pathname)}); console.log("REACHED")`], {
-        cwd: tmpdir(),
+      Bun.spawnSync(["bun", "-e", `await import(${JSON.stringify(join(scripts, "not-live.ts"))}); console.log("REACHED")`], {
+        cwd: elsewhere,
         env: { PATH: process.env["PATH"] ?? "", HOME: process.env["HOME"] ?? "", SUPABASE_URL: url },
       });
-    const refused = run("https://otherotherotherother.supabase.co");
-    expect(refused.exitCode).toBe(1);
-    expect(refused.stdout.toString()).not.toContain("REACHED");
-    const local = run("http://127.0.0.1:54321");
-    expect(local.exitCode).toBe(0);
-    expect(local.stdout.toString()).toContain("REACHED");
+    try {
+      for (const url of [live.SUPABASE_URL, "https://otherotherotherother.supabase.co"]) {
+        const refused = run(url);
+        expect(refused.exitCode, url).toBe(1);
+        expect(refused.stdout.toString()).not.toContain("REACHED");
+      }
+      for (const url of [test.SUPABASE_URL, "http://127.0.0.1:54321"]) {
+        const allowed = run(url);
+        expect(allowed.exitCode, url).toBe(0);
+        expect(allowed.stdout.toString()).toContain("REACHED");
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+      rmSync(elsewhere, { recursive: true, force: true });
+    }
   });
 
   it("makes every hosted suite refuse live settings before anything else", () => {

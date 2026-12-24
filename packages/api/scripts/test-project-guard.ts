@@ -140,6 +140,9 @@ export function targetProblem(env: Record<string, string | undefined>, test: Rec
   if (!url || isLocalUrl(url)) return null;
   const ref = refOf(url);
   if (!ref) return refuse("SUPABASE_URL is neither this machine nor a Supabase project.");
+  if (!testRef && (test["SUPABASE_PROJECT_REF"] || test["SUPABASE_URL"])) {
+    return refuse(`${TEST_ENV_FILE} does not name one project: its SUPABASE_URL is not the URL of its SUPABASE_PROJECT_REF.`);
+  }
   if (!testRef) return refuse(`${TEST_ENV_FILE} cannot be read, so this hosted URL cannot be shown to be the test project.`);
   if (testRef === liveRef) return refuse(`${TEST_ENV_FILE} points at the live project.`);
   if (ref !== testRef) return refuse("SUPABASE_URL is not the test project.");
