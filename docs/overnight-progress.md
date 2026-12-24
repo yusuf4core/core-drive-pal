@@ -127,7 +127,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 21:52 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 22:06 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -305,6 +305,20 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 22:06 UTC: THE ANDROID BUILD OF #205 FAILED (Gradle could not find `expo-notifications` as a project); the iPhone build finished. A fix is under way; the next Android build will be number 34. #200 passed its code review but its on-screen look found one must-fix; round 8 is running.**
+  - **Android build `3331103d`**: failed after 2 minutes at Gradle configuration, before any Kotlin compiled.
+    - Cause: our rest timer module's build file asks for `project(':expo-notifications')`. In Expo SDK 58 that package is not a Gradle project: it ships a prebuilt artifact, and Expo's linking adds it by Maven coordinates. No review could catch it, because nothing on this Mac can run Gradle for Android (no Android SDK).
+    - Fix (builder running): use the project when it exists, otherwise the published coordinates with the version read from the installed package; check every other build file we own; check each notifications symbol the Kotlin uses against the published artifact; a test that fails on this mistake.
+    - The Kotlin itself is still uncompiled, so the next Android build can fail again at compile. Worth putting to the owner: with the Android command line tools on this Mac, Android builds could be checked locally before a cloud build is spent (installing them means accepting Google's licence, so it is the owner's step).
+  - **iPhone build `e52caec2`**: FINISHED (the purchases pin works in the cloud too). An iPhone check on a cloud simulator is running against the test project with test members, capped at 40 minutes.
+  - **#200 at `80c60d4`**:
+    - Code review PASS (comment 8047504196): no must-fix. Own grid at 16 and 17 on three seeds: 0 sessions made longer and over 60 (the same harness finds the old hole on the previous head). Adults identical apart from benchmark days. Root 7,906 (also randomised), mobile 3,302, typechecks clean.
+    - UX look CHANGES NEEDED (comment 8047671775), on screen at 16 and 18, light and dark. Must-fix: the first refused Apply on an older coach card scrolls its reason under the message bar (a second tap shows it).
+    - Should-fixes going into round 8: "Ready to save" keeps the old card's place and height; it must not say every session fits when one is still over 60; opening the coach lands short of the end; VoiceOver should hear "Ready to save"; a benchmark added in the editor starts at one go, as the coach swap does (this changes adults' Add exercise for benchmarks only).
+    - Round 8 builder checks its own scrolling on the local simulator before pushing, to stop the rounds.
+    - Seen and fine: Save's scroll reaches the card with Reduce Motion off and on; the benchmark counts at its real length; a copied coach line shows once; at 18 no under-18 wording.
+  - **Strava follow-up**: re-review still running.
+  - **Unchanged**: main `6b42269`, CI green. Live runs functions from `fa770c6`; deploys held. #206 waits for the owner's answer. Builds this December 33. Meshy 0, no EAS update.
 - **24 Dec 21:52 UTC: TWO BUILDS STARTED for the second native batch (#205 at `ffa0a6e`, one per platform, count now 33). The purchases pin is in and reviewed, and the iPhone app compiles locally again. #200 round 7 and the Strava follow-up fixes are both back and in review.**
   - **Purchases pin** (`ffa0a6e` on the #205 branch, comment 8047208617): `react-native-purchases` 12.4.0 to 11.1.1.
     - Proved locally: pod install resolves (`PurchasesHybridCommon` 20.16.0), and a simulator compile ended BUILD SUCCEEDED in about 10 minutes.
