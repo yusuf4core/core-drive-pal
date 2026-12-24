@@ -14,7 +14,7 @@ says “yours to merge”, read it as “being merged for you, off”. This sect
 
 | Your instruction | Where it stands |
 |---|---|
-| **Ops agent** | Started 13:21 UTC. It runs on Opus 5.5: this session’s agent tool offers no 5.6. Its limits are in `.claude/agents/ops.md` on the lead’s branch, yours word for word. |
+| **Ops agent** | Started about 13:20 UTC. It runs on Opus 5.5: this session’s agent tool offers no 5.6. Its limits are in `.claude/agents/ops.md` on the lead’s branch, yours word for word. |
 | **Deploy the functions from main now** | Ops is doing this first. Not reported done yet. If main has migrations that are not live, it stops and says which before deploying. |
 | **4core-test** | Ops sets it up straight after the deploy: settings written machine to machine, migrations, functions, auth config, push cron, made-up members, a guard so the hosted suites refuse the live project, and the simulator build profile. Then `test:rls` and `test:functions` there. |
 | **One codebase, back end batch** (#102, #106, #107, #123, #95, #109, #100) | #102 conflicted with main in two app files; a builder merged main in (head `ff5edd1`, the two migrations byte for byte as reviewed) and a code reviewer is confirming the join. The other six merge cleanly. A reviewer is also reading all nine migrations for any effect on existing member data before anything is pushed. Then `db:push` and `functions:deploy` from main, and the suites on 4core-test. |
