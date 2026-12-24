@@ -55,14 +55,14 @@ and typed in after; the goal list is scrolled before and at the top after.
 
 | Before (main) | After (this proposal) |
 |---|---|
-| <img src="img/121-onboarding/before-birthday-dark-15dec.jpg" width="240" alt="Main on 15 December: birthday in three boxes, dark"> | <img src="img/121-onboarding/after-birthday-dark.jpg" width="240" alt="Proposal: birthday box with an impossible month, dark"> |
-| <img src="img/121-onboarding/before-goal-dark-15dec.jpg" width="240" alt="Main on 15 December: goal cards, dark"> | <img src="img/121-onboarding/after-goal-dark.jpg" width="240" alt="Proposal: goal cards in plain words, dark"> |
-| <img src="img/121-onboarding/before-training-dark-15dec.jpg" width="240" alt="Main on 15 December: Choose your split, dark"> | <img src="img/121-onboarding/after-training-dark.jpg" width="240" alt="Proposal: days a week, dark"> |
-| <img src="img/121-onboarding/before-lifts-dark-15dec.jpg" width="240" alt="Main on 15 December: best lifts form, dark"> | <img src="img/121-onboarding/after-lifts-form-dark.jpg" width="240" alt="Proposal: best lifts form for an experienced member, dark"> |
+| <img src="img/121-onboarding/before-birthday-dark.jpg" width="240" alt="Main: birthday in three boxes, dark"> | <img src="img/121-onboarding/after-birthday-dark.jpg" width="240" alt="Proposal: birthday box with an impossible month, dark"> |
+| <img src="img/121-onboarding/before-goal-dark.jpg" width="240" alt="Main: goal cards, dark"> | <img src="img/121-onboarding/after-goal-dark.jpg" width="240" alt="Proposal: goal cards in plain words, dark"> |
+| <img src="img/121-onboarding/before-training-dark.jpg" width="240" alt="Main: Choose your split, dark"> | <img src="img/121-onboarding/after-training-dark.jpg" width="240" alt="Proposal: days a week, dark"> |
+| <img src="img/121-onboarding/before-lifts-dark.jpg" width="240" alt="Main: best lifts form shown to a beginner, dark"> | <img src="img/121-onboarding/after-lifts-form-dark.jpg" width="240" alt="Proposal: best lifts form for an experienced member, dark"> |
 
-Not like for like: the dark “before” pictures are main on 15 December, before Skip was added to these steps, so they
-show no Skip. The dark “after” birthday shows a mistyped month, and the dark lifts picture is the form an experienced
-member sees (a beginner sees the light picture above).
+Not like for like: the dark “before” pictures are main today, on the iPhone 17 simulator with a made-up member who
+answered “New to it”. The dark “after” birthday shows a mistyped month, and the dark lifts picture is the form an
+experienced member sees (a beginner sees the light picture above). The round gear is the development tools button.
 
 **Recommendation:** Approve. The lead’s recommendation is to do this one first: it is every member’s first two minutes ([list entry](https://github.com/yusuf4core/core-drive-pal/blob/main/WAITING_FOR_YUSUF.md#three-big-changes-the-first-time-member-run-points-to)); code, UX and first-time-member checks all passed. Decide first the ones that change what members get, numbered in the PR: 2, 4, 6, 7, 12, 13, 14, and 15 (keep main’s three birthday boxes or not).
 
@@ -122,13 +122,13 @@ data, so it has a back arrow where Today has its header, and different names and
 
 | Before (main) | After (this proposal) |
 |---|---|
-| Before: not captured yet | <img src="img/125-fuel-past-day/after-today-dark.jpg" width="240" alt="Proposal: Fuel with a day selector, dark"> |
+| <img src="img/125-fuel-past-day/before-fuel-dark.jpg" width="240" alt="Main: Fuel with a date line, dark"> | <img src="img/125-fuel-past-day/after-today-dark.jpg" width="240" alt="Proposal: Fuel with a day selector, dark"> |
 | No way to see yesterday on main. | <img src="img/125-fuel-past-day/after-yesterday-dark.jpg" width="240" alt="Proposal: yesterday, dark"> |
 | No way to see an older day on main. | <img src="img/125-fuel-past-day/after-older-dark.jpg" width="240" alt="Proposal: an older day, dark"> |
 | + Log on main always logs to today, with no line about it. | <img src="img/125-fuel-past-day/after-plus-log-dark.jpg" width="240" alt="Proposal: + Log opened from yesterday, dark"> |
 
-Not like for like: “before” is a made-up member on main on 22 December; “after” is the preview route with made-up
-food, so the numbers differ.
+Not like for like: the light “before” is a made-up member on main on 22 December, the dark one a new made-up member
+on main today with nothing logged; “after” is the preview route with made-up food, so the numbers differ.
 
 **Recommendation:** Approve. The list records no recommendation; this is my reading of the passes (code [comment](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7991903391), UX on screen [comment](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7992999329), first-time member [comment](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7975442675)). Decide first the 13 decisions numbered in the PR, among them: yesterday’s awards can still be earned during today, how far back (30 days, change yesterday only), and whether to hide the streak line while “Adding to today” shows (the UX reviewer recommends hiding it).
 
@@ -282,11 +282,12 @@ draws it.
 
 | Before (main) | After (this proposal) |
 |---|---|
-| Before: not captured yet | <img src="img/142-plan-editor/after-session-dark.jpg" width="240" alt="Proposal: a copied session and its toast, dark"> |
+| <img src="img/142-plan-editor/before-session-dark.jpg" width="240" alt="Main: plan editor session, no Copy, dark"> | <img src="img/142-plan-editor/after-session-dark.jpg" width="240" alt="Proposal: a copied session and its toast, dark"> |
 | No copy sheet on main. | <img src="img/142-plan-editor/after-copy-sheet-dark.jpg" width="240" alt="Proposal: copy sheet, dark"> |
-| Before: not captured yet | <img src="img/142-plan-editor/after-bars-dark.jpg" width="240" alt="Proposal: Sets a week card, dark"> |
+| <img src="img/142-plan-editor/before-end-dark.jpg" width="240" alt="Main: end of the plan editor, no bars, dark"> | <img src="img/142-plan-editor/after-bars-dark.jpg" width="240" alt="Proposal: Sets a week card, dark"> |
 
-The light “before” pictures are the branch with its flag off, which the PR shows as main’s editor; the dark “after”
+The light “before” pictures are the branch with its flag off, which the PR shows as main’s editor; the dark “before”
+pictures are main today, with a made-up adult member’s plan opened with Edit as your own plan. The dark “after”
 pictures are a different member and plan from the light ones.
 
 **Recommendation:** Approve: code, UX and first-time-member checks all passed at the same head, and the list marks it ready for you ([list entry](https://github.com/yusuf4core/core-drive-pal/blob/main/WAITING_FOR_YUSUF.md#142-plan-editor-extras-copy-a-session-to-another-day-and-sets-a-week-new-23-december)). Decide first: (1) a this-week-only swap, which the tester reached for (Copy then Save changes every week; a one-off move would be a new feature); (2) where the bars sit, since the card is out of view while sets change. The UX reviewer also leaves whether a full bar reads as “too much”.
