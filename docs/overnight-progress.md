@@ -126,7 +126,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 17:29 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 18:22 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -304,6 +304,44 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 18:22 UTC: the native batch (#198) passes code review at `c4f2da0`; the first-time-member run found an Android stopper, being fixed; under-18 fixes are in confirmation.**
+  - **#198 fix round** (builder’s note 8041134870, head `5e1eab2`, then `c4f2da0`): Health Connect named only where it
+    can be connected; “Average pace”; music captions; sign-out clears our delivered notifications; the privacy page’s
+    “taps” removed; main merged in (conflicts in `lib/auth.tsx`, `settings/account.tsx`, `+native-intent.tsx`, one test
+    file; the deletion order is main’s line for line). **Nothing native changed since the builds at `ff0d5c8`**; the
+    builder’s fingerprints for both commits are identical.
+  - **Code review of that round:** CHANGES NEEDED at `5e1eab2` (8041392681): the new widget-tap rule closed every
+    screen, so a running cardio timer was lost with no prompt. Fixed at `c4f2da0` (a home link leaves any of the five
+    live screens alone; rule in core `home-link.ts`). **PASS at `c4f2da0`** (8041764963; root 7,365, mobile 3,141).
+  - **Android widget, the part JavaScript cannot fix:** if the phone switches dark or light while 4Core stays closed,
+    the launcher re-applies its last drawing: old colours and every ring about three-quarters full until 4Core next
+    opens (percentages stay right). The ring is drawn by a compiled dependency of `expo-widgets`. Opening the app or
+    any log now redraws it correctly. Smallest native fix: patch `expo-widgets` to draw the ring as an image and map
+    colours to day and night pairs. **For the next build batch**, with: Pause, Resume and Finish on the Android run
+    notification; a widget picker preview; Android’s native tap breadcrumbs off for Sentry.
+  - **First-time-member run on cloud simulators** (8042390938; about 21 cloud minutes iPhone at `5e1eab2`, 14 Android
+    at `c4f2da0`; test member 3): CHANGES NEEDED. **Stopper, Android: nothing ever asks for notification permission,
+    so the rest timer and a recording walk never show outside the app** (the earlier on-screen review had granted it
+    from the command line). Possible fault, iPhone: a walk sat on “Auto-paused 00:00” for three minutes. Small: the
+    music chooser with no listed app installed; “Rest over” left after a finished workout; the summary map draws
+    auto-paused points; “Thursday” against “Today” on the widget. A fresh builder is on all of it, JavaScript only.
+    BIG, for the owner: move Connected apps into the main settings group. Not from this PR, for the list: a pounds
+    member sees “Down 2.5 kg”, “55.12 lb”, plate maths “0.23 lb short”.
+  - **Handling note:** a fragment of a test member’s password showed once in that tester’s own tool output (typed into
+    the wrong field). In no file, screenshot or comment; the account exists only on the test project. The test members
+    can be re-made with `test:sim-user` on the test project if the owner wants.
+  - **UX re-check on cloud simulators:** still running; told to see the widget-tap fix on `c4f2da0` before posting.
+    #198 merges only after the Android stopper’s fix is seen there without granting the permission by hand.
+  - **Under 18s:** fixes pushed. #193 `11963c7`: snapshots rewritten; the builder’s comparison of all 2,520 plans
+    shows 4 answer sets change, all aged 16 or 17 (“Easy run + Full body” 64 to 59 minutes), no adult change. #200
+    `5ce889e`: distance and calorie work counted at slow paces; days edited on main keep their warm-up. A fresh
+    reviewer is confirming both, #193 first. **For the owner:** the adult “over 90 minutes” note still uses the old
+    lifting-only estimate; with the honest count it would show for 4,708 of 9,630 adult edits (100 today), so it was
+    left unchanged.
+  - **Cloud simulator minutes today: about 104 so far** (38 + 31 + 21 + 14), the UX re-check to add.
+  - **Hourly check at 18:22 UTC:** Meshy session idle since 13:16 UTC, no render; the animation-lead stays held (its
+    next step is with the owner). No PR without reviews. No lane free.
+  - EAS builds this month: 31. Meshy 0 used. No EAS update. Live back end: main `fa770c6`.
 - **24 Dec 17:29 UTC: LIVE BACK END DEPLOYED FROM MAIN `fa770c6` at 17:28 UTC (functions only, no migration).**
   - By the ops agent, from the primary checkout, clean and on main. **Test project first** (17:18 to 17:27 UTC): settings
     proven to point at the test project (one shared value with live, the account token, which the guard allows);
