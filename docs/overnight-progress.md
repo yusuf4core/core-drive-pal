@@ -126,7 +126,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 21:00 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 21:19 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -304,6 +304,27 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 21:19 UTC: the Strava follow-up failed its review (it could delete a healthy member's data; fix round running, no PR, nothing deployed); #205's fixes are pushed and in a confirmation review; #200 needs a seventh fix round. Live deploys still held.**
+  - **Strava follow-up** (`claude/strava-webhook-auth-and-sweep` at `a8727b7`, built on #206, no PR): review CHANGES NEEDED.
+    - Must-fix 1: two events at once both refresh the member's token with the same refresh token; the loser's refusal was read as "access revoked".
+    - Must-fix 2: one refused refresh removed the data at once, with no second look.
+    - Rule for the fix round: when in doubt, do not delete; look again later. The webhook never removes; removal needs two refusals at least 10 minutes apart, the second from the hourly sweep; token refresh goes through one place.
+    - Also being done: a brake on mass removals, a cap on what forged events can cost in Strava rate limit, safer subscription id handling, a connection with no tokens is looked at again later, and a description that says only what the code does.
+    - Checked and fine: the migration is additive, the local-stack guard is not weakened, the sweep secret script prints nothing secret.
+    - Next: re-review; open the PR only once #206 is on main.
+  - **#205 (native fixes)**: fix round pushed at `79fa2c7` (comment 8046565075), CI green. Nothing compiled yet.
+    - "Rest over" no longer piles up one per rest on Android: earlier ones are cleared before the next is scheduled (`restAlertsToDismiss` in core).
+    - Finish and sign-out clear a "Rest over" left after a kill and reopen.
+    - The rest timer service no longer uses a 10-second rule: it records when it is in the foreground, and a stop asked for too early is done as soon as it is safe.
+    - Builder: root 7,829, mobile 3,331, typechecks clean.
+    - Next: confirmation review (running). On PASS, one build per platform (count 31 to 33), cloud simulator checks, then it waits for the owner (native config).
+  - **#200 (under-18 edit cap)**: round 6 pushed at `ee6a412` (comment 8046237638); code review CHANGES NEEDED (comment 8046583644); UX look still running.
+    - Must-fix 1: an under 18 can still save or apply a session over 60 minutes when a fixed-length benchmark is in it (the ten-minute row, the five-minute bike, the 12 and 8 minute rounds are counted by their reps text, not their length). 21 cases in about 250,000 changes, all with a benchmark; 0 otherwise. Main has no check here at all, so this is a gap, not something made worse.
+    - Must-fix 2: the coach's own line about Apply is sent back to the model as history, so a reply can say it twice or contradict itself.
+    - Found sound: the cap everywhere else, adults identical to main, the reply checks (safety rules then moderation before anything shows), the Plus cap card untouched, no scoring change needed.
+    - Reviewer: root 7,875 (also randomised), mobile 3,294, typechecks clean; functions suite not run by the reviewer.
+    - Next: fix round 7 (running), then code and UX again. It waits for the owner once it passes (it touches the coach function).
+  - **Unchanged**: main `6b42269`, CI green. Live runs functions from `fa770c6`. #206 waits for the owner's answer on merging and deploying. Builds this December 31, cloud minutes about 212, Meshy 0, no EAS update.
 - **24 Dec 21:00 UTC: #206 (Strava) passes review and waits for the owner; a Strava follow-up is built with no PR yet; #205 and #200 are each on one more fix round. Live deploys still held.**
   - **#206 at `82bdfad`: code PASS (comment 8045717063), no must-fix.** The diagnosis is confirmed: a test race, not data left behind (570 ids in batches of 100 leaves 100 after five of six; 30 Health Connect cardio rows plus one orphan is 31). Main as it stands is correct when the removal runs to the end but cannot recover if it does not, so #206 should be what is deployed. The reviewer could not re-run the local stack suites (the lock was busy); unit tests root 7,761 and mobile 3,288 pass. Deploy list: `connections`, `export-data`, `delete-account`; no migration.
     - It touches `supabase/` and is not on the owner's merge list: the owner was asked in chat whether the lead should merge it and run the held deploy. No answer yet.
