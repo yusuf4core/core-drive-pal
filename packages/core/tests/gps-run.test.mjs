@@ -408,3 +408,54 @@ describe("a long ride at real cycling speeds", () => {
     expect(canSaveRun(r, T0 + 300_000)).toBe(false);
   });
 });
+
+describe("a first fix from somewhere else (a cached or simulated place)", () => {
+  // The phone's first answer is 2 km from where the member is: the place it last knew, or the simulator's own.
+  const FAR = { lat: START.lat - 2000 / M_PER_DEG, lng: START.lng };
+  const staleStart = (kind = "walk") => addFix(startRun({ id: "r1", kind, unit: "mi", now: T0 }), { ...FAR, t: T0 + 500, accuracy: 5 });
+
+  it("starts again from the real place, so the walk records at once instead of sitting auto-paused", () => {
+    let r = staleStart();
+    r = feed(r, northbound({ speed: 1.4, seconds: 120 }));
+    expect(r.status).toBe("recording");
+    expect(r.distanceM).toBeGreaterThan(150);
+    expect(r.distanceM).toBeLessThan(170);
+    r = tick(r, T0 + 121_000);
+    expect(r.status).toBe("recording");
+    expect(movingSec(r, T0 + 120_000)).toBeGreaterThanOrEqual(118);
+  });
+
+  it("leaves an auto-pause that began before the real place arrived, on the first steps", () => {
+    let r = tick(staleStart(), T0 + 500 + AUTO_PAUSE_AFTER_MS);
+    expect(r.status).toBe("auto-paused");
+    r = feed(r, northbound({ speed: 1.4, seconds: 60, at: T0 + 20_000 }));
+    expect(r.status).toBe("recording");
+    expect(r.distanceM).toBeGreaterThan(70);
+  });
+
+  it("never draws or counts the old place", () => {
+    const r = feed(staleStart(), northbound({ speed: 1.4, seconds: 120 }));
+    const c = runCardio(r, T0 + 120_000);
+    expect(c.route.some(([lat]) => Math.abs(lat - FAR.lat) < 1e-4)).toBe(false);
+    expect(pathLengthM(c.route.map(([lat, lng]) => ({ lat, lng })))).toBeCloseTo(r.distanceM, -1);
+  });
+
+  it("still drops a jump once the route has more than one point", () => {
+    let r = feed(begin({ kind: "walk" }), northbound({ speed: 1.4, seconds: 20 }));
+    const before = r.distanceM;
+    const points = r.segments.at(-1).length;
+    r = addFix(r, { lat: START.lat + 3000 / M_PER_DEG, lng: START.lng, t: T0 + 22_000, accuracy: 5 });
+    expect(r.distanceM).toBe(before);
+    expect(r.segments.at(-1).length).toBe(points);
+  });
+
+  it("is never drawn as a lone point joined to the rest of the route after a pause", () => {
+    let r = feed(begin({ kind: "walk" }), northbound({ speed: 1.4, seconds: 60 }));
+    r = pauseRun(r, T0 + 60_000);
+    r = resumeRun(r, T0 + 600_000);
+    // One fix far away, then Finish: it adds nothing to the distance, so it is not on the map.
+    r = addFix(r, { lat: START.lat + 2000 / M_PER_DEG, lng: START.lng, t: T0 + 601_000, accuracy: 5 });
+    const c = runCardio(r, T0 + 602_000);
+    expect(c.route.every(([lat]) => lat < START.lat + 200 / M_PER_DEG)).toBe(true);
+  });
+});
