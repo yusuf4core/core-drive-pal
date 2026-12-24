@@ -9,8 +9,9 @@
 // - A build without the native module (the installed development build) reads as unavailable and never crashes.
 // - RevenueCat's app user id is the Supabase user id, so the revenuecat webhook can find the member. Logged in after
 //   sign-in, logged out on sign-out.
-// - EXPO_PUBLIC_FAKE_PLUS (development only): "1", "expired", "billing-issue" or "unavailable" puts a pretend store
-//   behind all of this for the simulator and tests. No real purchase is possible with it.
+// - EXPO_PUBLIC_FAKE_PLUS (development only): "1", "expired", "billing-issue", "unavailable" or "offline" puts a pretend
+//   store behind all of this for the simulator and tests. No real purchase is possible with it. "1" and "expired" answer
+//   “no Plus” until something is bought; "offline" cannot be asked.
 //
 // Rules and words are packages/core/src/plus.ts.
 import { afterStoreLogin, mayUseStore, PLUS_CATALOGUE, storeLoginStep, type StoreLogin, PLUS_ENTITLEMENT_ID, plusPeriodOf, type PlusPeriod, type Store, type StorePrice } from "@4core/core/plus";
@@ -126,21 +127,31 @@ function fromEntitlement(info: import("react-native-purchases").CustomerInfo | n
   };
 }
 
-/** The member's Plus as the store sees it, or null when they have none or the store is not in use. */
-export async function storePlus(): Promise<StorePlus | null> {
-  if (!FEATURES.plus) return null;
+/**
+ * What the store said about the member's Plus. `answered`: it was asked and replied, with their Plus or with none
+ * (`plus: null`, a free or former member). `unreachable`: it could not be asked (Plus off, no key or native module in
+ * this build, not logged in yet, offline or an error). Offers wait for an answer (plusKnown in core); an unreachable store
+ * offers nothing, as nothing could be bought.
+ */
+export type StoreAnswer = { reply: "answered"; plus: StorePlus | null } | { reply: "unreachable" };
+const answered = (plus: StorePlus | null): StoreAnswer => ({ reply: "answered", plus });
+const UNREACHABLE: StoreAnswer = { reply: "unreachable" };
+
+/** The member's Plus as the store sees it (see StoreAnswer). */
+export async function storePlus(): Promise<StoreAnswer> {
+  if (!FEATURES.plus) return UNREACHABLE;
   if (fake) {
-    if (fake === "unavailable") return null;
-    if (fake === "billing-issue") return { active: true, period: "monthly", periodEnd: new Date(Date.now() + 5 * 864e5).toISOString(), willRenew: true, billingIssue: true, store: thisStore };
-    if (fakeState.bought) return { active: true, period: fakeState.bought, periodEnd: new Date(Date.now() + (fakeState.bought === "annual" ? 365 : 30) * 864e5).toISOString(), willRenew: true, billingIssue: false, store: thisStore };
-    return null;
+    if (fake === "unavailable" || fake === "offline") return UNREACHABLE;
+    if (fake === "billing-issue") return answered({ active: true, period: "monthly", periodEnd: new Date(Date.now() + 5 * 864e5).toISOString(), willRenew: true, billingIssue: true, store: thisStore });
+    if (fakeState.bought) return answered({ active: true, period: fakeState.bought, periodEnd: new Date(Date.now() + (fakeState.bought === "annual" ? 365 : 30) * 864e5).toISOString(), willRenew: true, billingIssue: false, store: thisStore });
+    return answered(null);
   }
   const s = loadSdk();
-  if (!s || login.member === null) return null;
+  if (!s || login.member === null) return UNREACHABLE;
   try {
-    return fromEntitlement(await s.getCustomerInfo());
+    return answered(fromEntitlement(await s.getCustomerInfo()));
   } catch {
-    return null;
+    return UNREACHABLE;
   }
 }
 

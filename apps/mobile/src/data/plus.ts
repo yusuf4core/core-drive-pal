@@ -1,7 +1,7 @@
 // 4Core Plus on the phone: where the member stands, the store's offer and the sync that logs the store in and out.
 // Everything here does nothing while FEATURES.plus is off. Rules and words: packages/core/src/plus.ts.
 import { getPlusRow } from "@4core/api";
-import type { Answer } from "@4core/core/plus-offers";
+import type { Answer, StoreReply } from "@4core/core/plus-offers";
 import { isAdultOn, plusEndedOn, plusPeriodOf, plusPrice, type PlusPeriod, type PlusStanding, type Store } from "@4core/core/plus";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
@@ -13,7 +13,7 @@ import { db } from "@/lib/supabase";
 
 const useUid = () => useAuth().session?.user.id ?? null;
 /** What the server row and the store have answered so far (see usePlusStanding). */
-export type PlusAnswers = { row: Answer; store: Answer; storeAnswered: boolean };
+export type PlusAnswers = { row: Answer; store: Answer; storeReply: StoreReply };
 export const plusKeys = {
   row: (uid: string) => ["plus-row", uid] as const,
   store: (uid: string) => ["plus-store", uid] as const,
@@ -65,14 +65,15 @@ export function usePlusStanding(): { standing: PlusStanding | null; known: PlusA
   const offer = useQuery({ queryKey: plusKeys.offer(uid ?? "-"), queryFn: plusOffer, enabled: on, staleTime: 5 * 60_000, retry: false });
   const priceOf = (period: PlusPeriod | null) => (period && offer.data?.ok && offer.data.offer.prices[period] ? plusPrice(period, offer.data.offer.prices[period]) : null);
   const qc = useQueryClient();
-  const known: PlusAnswers = { row: row.status, store: store.status, storeAnswered: store.data !== null && store.data !== undefined };
+  // The store's reply: answered (with Plus or none) or unreachable; nothing yet while it is asked.
+  const known: PlusAnswers = { row: row.status, store: store.status, storeReply: store.data ? store.data.reply : null };
   const refresh = async () => {
     await Promise.all([qc.invalidateQueries({ queryKey: plusKeys.row(uid ?? "-") }), qc.invalidateQueries({ queryKey: plusKeys.store(uid ?? "-") })]);
   };
   if (!FEATURES.plus || adult === null) return { known, standing: null, refresh };
   if (!adult) return { known, standing: { kind: "youth" }, refresh };
   // The store knows renewal and billing; the server row (written by the webhook) covers a purchase on another phone.
-  const s = store.data;
+  const s = store.data?.reply === "answered" ? store.data.plus : null;
   if (s?.active) return { known, standing: { kind: "plus", period: s.period, periodEnd: s.periodEnd, willRenew: s.willRenew, billingIssue: s.billingIssue, store: s.store, price: s.store === thisStore ? priceOf(s.period) : null }, refresh };
   const r = row.data;
   if (r?.active && (!r.periodEnd || Date.parse(r.periodEnd) > Date.now())) {

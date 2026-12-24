@@ -181,8 +181,11 @@ export type Answer = "pending" | "error" | "success";
  * store has answered (`storeAnswered`: the store gave a result, not nothing). Pending, an error or offline: null, so
  * nothing is offered and nothing recorded. A store or age that cannot be offered (unavailable, youth) is null too.
  */
-export function plusKnown(x: { row: Answer; store: Answer; storeAnswered: boolean; kind: string | null }): boolean | null {
-  if (x.row !== "success" || x.store !== "success" || !x.storeAnswered || x.kind === null) return null;
+/** What the store replied: answered (with Plus or with none), unreachable (offline, error, not configured), or null while asked. */
+export type StoreReply = "answered" | "unreachable" | null;
+
+export function plusKnown(x: { row: Answer; store: Answer; storeReply: StoreReply; kind: string | null }): boolean | null {
+  if (x.row !== "success" || x.store !== "success" || x.storeReply !== "answered" || x.kind === null) return null;
   if (x.kind === "plus") return true;
   if (x.kind === "free" || x.kind === "ended") return false;
   return null;
