@@ -300,11 +300,12 @@ function addedLine(d: TimedDay, changed: readonly string[], at: { day: string; m
 }
 
 /**
- * Names in a reason with their hyphens made non-breaking (U+2011), so “Five-minute bike” never breaks as “Five-” and
- * “minute” across two lines. Only between letters: a range such as “6-10” is left alone.
+ * Names in a reason that never break at a hyphen, so “Five-minute bike” never shows as “Five-” and “minute” on two
+ * lines: a word joiner (U+2060, unseen and not spoken) after each hyphen between letters. Not the non-breaking hyphen
+ * (U+2011), which Geist has no glyph for. A range such as “6-10” is left alone.
  */
 export function keepWhole(names: string): string {
-  return names.replace(/(\p{L})-(?=\p{L})/gu, "$1\u2011");
+  return names.replace(/(\p{L})-(?=\p{L})/gu, "$1-\u2060");
 }
 
 /**

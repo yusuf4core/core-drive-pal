@@ -8,7 +8,7 @@ import { t } from "../src/i18n.ts";
 import { addPlanExercise, editorChecks, fitsNow, keepWhole, LIMITS, planErrors, readyToSave, sessionMinutes, updatePlanExercise, youthLimitLine } from "../src/plan-editor.ts";
 import { shortestAlready } from "../src/session-minutes.ts";
 
-const NB = "‑";
+const NB = "-\u2060";
 const tpl = (id, sets, reps, restSec = 0) => ({ id, name: exerciseById(id).name, sets, reps, targetRpe: 7, restSec, isLower: true, alternatives: [] });
 const prog1 = (exercises, estMinutes) => ({ id: "p", goal: "build", name: "P", daysPerWeek: 1, deloadEvery: 6, summary: "", days: [{ id: "d", dayLabel: "Mon", title: "Mon", estMinutes, load: "moderate", exercises }] });
 // Lifting and a run, saved at 58: anything added takes it over 60.
@@ -98,7 +98,7 @@ describe("the reason never asks for what cannot be done", () => {
   });
 });
 
-describe("keepWhole: a hyphenated name never breaks across two lines", () => {
+describe("keepWhole: a hyphenated name never breaks across two lines (a word joiner after the hyphen)", () => {
   it("between letters only", () => {
     expect(keepWhole("Five-minute bike")).toBe(`Five${NB}minute bike`);
     expect(keepWhole("Pull-up and Push-up")).toBe(`Pull${NB}up and Push${NB}up`);

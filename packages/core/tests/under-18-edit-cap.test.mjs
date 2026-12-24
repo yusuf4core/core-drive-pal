@@ -954,7 +954,7 @@ describe("a session already over 60 (review 4, UX)", () => {
   it("made longer: red, the reason by the session and in Before you save, worded for a session that was already over", () => {
     const longer = updatePlanExercise(opened, "d", 0, { sets: 5 });
     const checks = editorChecks(longer, 16, opened);
-    const reason = `Monday’s session was already over 60 min, so it can’t get longer. Undo your change to back‑squat, or take something out.`;
+    const reason = `Monday’s session was already over 60 min, so it can’t get longer. Undo your change to back-⁠squat, or take something out.`;
     expect(checks.errors).toEqual([reason]);
     expect(checks.session(longer.days[0])).toMatchObject({ tooLong: true, note: reason, noteTone: "danger" });
     // The card waits for Save (the line is already by the session), so it never appears above the finger mid-edit.
@@ -1036,7 +1036,7 @@ describe("the reason names what to do: make an added exercise shorter, undo a ch
   it("an exercise that was there, changed: “Undo your change to …”", () => {
     const more = updatePlanExercise(opened, "d", 1, { repsLow: 60, repsHigh: 60 });
     expect(youthSessionBlock(more.days[0], day())).toMatchObject({ kind: "long", addedOnly: false });
-    expect(planErrors(more, 16, opened)[0]).toEndWith("Undo your change to run‑minutes, or take something out.");
+    expect(planErrors(more, 16, opened)[0]).toEndWith("Undo your change to run-⁠minutes, or take something out.");
   });
   it("an added exercise and a changed one together: “Undo your changes to …”, as before", () => {
     const both = updatePlanExercise(addPlanExercise(opened, "d", exerciseById("row-minutes")), "d", 1, { repsLow: 40, repsHigh: 40 });
