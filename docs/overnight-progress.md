@@ -128,7 +128,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 23:29 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 23:33 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -306,6 +306,23 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 23:33 UTC: #205 IS READY FOR THE OWNER.** First-time member run on Android at `b062d76`: PASS (comment
+  8049600448; about 18 cloud minutes, one session). The rest question and Android’s prompt were clear, the countdown
+  was readable, “Rest over” came 2 to 7 seconds after zero and sounded once, tapping it went to the right set, Skip
+  and Finish left nothing in the shade, and the widget was added in 5 taps and moved from 67% to 74% within seconds
+  of logging water. #205 now has: code review PASS, UX PASS on iPhone and Android, first-time member PASS on Android
+  (no separate first-time run on iPhone: the iPhone UX check walked the same flows), CI green. It waits for the
+  owner because it changes native config; it also carries the purchases pin that mends main’s iPhone build.
+  - Found by that run, all on main before the batch, for a follow-up round or the owner’s list: after a rest ends the
+    logger line keeps counting up (“Resting 03:06”), which reads as more rest to do; “Up 5 kg after 10 reps” beside a
+    lb field (add to the units follow-up; #207 covers the summary); the plan’s rest can only be changed one rest at
+    a time, Settings > Training > Rest applies only to exercises the member adds, and the same rest reads “150 s” in
+    the logger and “2 min 30 s” in Settings (letting members change the plan’s rest is BIG: the owner’s call);
+    Profile > Notifications has no Rest alerts switch; “Performance closes at half your planned sets.” is jargon;
+    “Start set” and the tick beside it look like two ways to do one thing; water shows “+8 fl oz” with no “glass”;
+    Train says “3 days a week” and “This week, 2 of 2 done”. Words not understood: “Stop with 2 reps left”, what
+    “Energy 71%” measures, Volume, XP, Grinder, “3.53 lb short”.
+  - **Cloud simulator minutes today: about 280.** The #207 Android check adds up to 25.
 - **24 Dec 23:29 UTC: PR #207 OPENED (ANDROID OPTIONS AND POUNDS DISPLAY), IN REVIEW; #200 FIRST-TIME MEMBER RUN:
   CHANGES NEEDED, LAST SMALL ROUND RUNNING.**
   - **#207** (`claude/android-option-sheets`, head `0e343ac`, one commit on main, 54 files, JavaScript only: nothing in
