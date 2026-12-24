@@ -5,7 +5,8 @@
 //   or database that is down, busy or restarting, a session that cannot be read right now, or any error not known to
 //   be a refusal. The wait grows to LONGEST_WAIT_MS and stays there. When in doubt, it waits.
 // - Only a refusal, an answer that will be the same next time (isRefusalCode), is tried REFUSED_TRIES times in all,
-//   then the member is told it was not saved.
+//   counted apart from the waits (RefusedTry), then the member is told it was not saved. A refusal after which the
+//   member is no longer signed in (a sign-out during the write) is held, never reported.
 // - Who may send it (sendFor): the member it was queued for, signed in now, sends it. Another member signed in, or
 //   nobody at all, never sends or sees it: it is held (a sign-out clears the held list with every other write waiting
 //   on the phone). A session that cannot be read right now is neither: the write keeps its place and keeps trying.
@@ -72,12 +73,31 @@ export function isRefusal(e: unknown): boolean {
   return e instanceof MemberError && typeof e.code === "string" && isRefusalCode(e.code);
 }
 
+/**
+ * A refusal, with how many tries of this write have been refused so far. React Query counts every failure, waits
+ * included, so refusals are counted on their own: a refusal is always tried REFUSED_TRIES times before the member is
+ * told, however long the write waited before.
+ */
+export class RefusedTry extends Error {
+  constructor(
+    readonly refusal: unknown,
+    readonly tries: number,
+  ) {
+    super(refusal instanceof Error ? refusal.message : "refused");
+    this.name = "RefusedTry";
+  }
+}
+
 /** What happens after a workout write fails: try again, keep it for its member, or tell the member it was refused. */
 export type AfterFailure = "retry" | "hold" | "refused";
 
-/** `failures`: how many tries have failed before this one (0 after the first), as React Query counts them. */
+/**
+ * `failures`: how many tries have failed before this one (0 after the first), as React Query counts them. A counted
+ * refusal (RefusedTry) goes by its own count; a refusal that was not counted falls back on `failures`.
+ */
 export function afterFailure(failures: number, e: unknown): AfterFailure {
   if (e instanceof HeldForAnotherMember) return "hold";
+  if (e instanceof RefusedTry) return e.tries < REFUSED_TRIES ? "retry" : "refused";
   if (isRefusal(e)) return failures + 1 < REFUSED_TRIES ? "retry" : "refused";
   return "retry";
 }

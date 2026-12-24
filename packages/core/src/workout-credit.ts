@@ -59,12 +59,16 @@ const SAVE_DETAIL = {
   notSaved: "train:workoutCredit.notSavedToYourTraining",
 } as const satisfies Record<FinishSaveState, string>;
 
-/** The finish summary's Performance line. "Saved to your training." only once the server has the workout. */
+/**
+ * The finish summary's Performance line. "Saved to your training." only once the server has the workout. While it is
+ * saving, the line says so whatever Performance does, so the XP tile is never the only sign.
+ */
 export function performanceLine(credit: Pick<WorkoutCredit, "closes" | "share" | "shortOfPlan">, state: FinishSaveState = "saved"): { title: string; detail: string } {
-  if (credit.shortOfPlan) return { title: t("train:workoutCredit.performance", { value: Math.round(credit.share * 100) }), detail: t("train:workoutCredit.shortOfThePlannedSession") };
+  const saving = state === "saving";
+  if (credit.shortOfPlan) return { title: t("train:workoutCredit.performance", { value: Math.round(credit.share * 100) }), detail: t(saving ? "train:workoutCredit.savingShortOfThePlannedSession" : "train:workoutCredit.shortOfThePlannedSession") };
   return credit.closes
     ? { title: t("train:workoutCredit.performanceCoreClosed"), detail: t(SAVE_DETAIL[state]) }
-    : { title: t("train:workoutCredit.performanceNotClosed"), detail: t("train:workoutCredit.logAtLeastHalfYour") };
+    : { title: t("train:workoutCredit.performanceNotClosed"), detail: t(saving ? "train:workoutCredit.savingLogAtLeastHalfYour" : "train:workoutCredit.logAtLeastHalfYour") };
 }
 
 /** Finishing with sets left: "19 sets left. Finish anyway?". Null when nothing is left. */

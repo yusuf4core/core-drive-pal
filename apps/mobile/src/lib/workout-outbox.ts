@@ -7,7 +7,7 @@
 // It is kept apart from the saved query cache, which a day without the app or a new cache version drops. A sign-out
 // clears it, with the saved cache and every write waiting in it (clearQueryCache).
 import type { MutationKey, QueryClient } from "@tanstack/react-query";
-import { afterFailure, HeldForAnotherMember, holdIn, isRefusal, REFUSED_TRIES, releaseFrom, retryWorkoutWrite, sendFor, SessionUnreadable, toResend, workoutRetryWait, type Held, type SignedInNow } from "@4core/core/workout-outbox";
+import { afterFailure, HeldForAnotherMember, holdIn, isRefusal, REFUSED_TRIES, RefusedTry, releaseFrom, retryWorkoutWrite, sendFor, SessionUnreadable, toResend, workoutRetryWait, type Held, type SignedInNow } from "@4core/core/workout-outbox";
 import type { WorkoutEntry } from "@4core/core/programmes";
 import { finishOnItsWay } from "./history-refresh";
 
@@ -166,20 +166,32 @@ export const workoutWriteRetry = { retry: retryWorkoutWrite, retryDelay: workout
  * nobody: it stops for good (HeldForAnotherMember), never sent or shown for them; a held copy stays held, and a sign-out
  * has already cleared it. Who is signed in cannot be read right now (an expired token whose refresh failed): it keeps
  * its place in the queue and tries again on the growing wait (SessionUnreadable).
+ *
+ * A refusal is checked against the session again, since it may come from the session and not the workout: a token that
+ * expired during the write and could not be refreshed (row level security, 42501) waits; a sign-out during the write
+ * holds, so a signed-out phone is never told about a workout. Otherwise it is counted for this write (RefusedTry), apart
+ * from the waits, so it is always tried REFUSED_TRIES times before the member is told.
  */
 export function forItsMember<V extends { uid: string }, R>(signedIn: () => Promise<SignedInNow>, write: (vars: V) => Promise<R>) {
+  // Refusals so far, per write. Every try of a write gets the same vars.
+  const refusals = new WeakMap<V, number>();
+  const stepNow = async (uid: string) => sendFor(uid, await signedIn().catch((): SignedInNow => "unreadable"));
   return async (vars: V): Promise<R> => {
-    const now = await signedIn().catch((): SignedInNow => "unreadable");
-    const step = sendFor(vars.uid, now);
+    const step = await stepNow(vars.uid);
     if (step === "wait") throw new SessionUnreadable();
     if (step === "hold") throw new HeldForAnotherMember();
     try {
-      return await write(vars);
+      const result = await write(vars);
+      refusals.delete(vars);
+      return result;
     } catch (e) {
-      // A token that expired during the write and could not be refreshed sends it without the member's token, and row
-      // level security says no (42501). That is the session, not the workout: if it cannot be read now, wait.
-      if (isRefusal(e) && (await signedIn().catch((): SignedInNow => "unreadable")) === "unreadable") throw new SessionUnreadable();
-      throw e;
+      if (!isRefusal(e)) throw e;
+      const after = await stepNow(vars.uid);
+      if (after === "wait") throw new SessionUnreadable();
+      if (after === "hold") throw new HeldForAnotherMember();
+      const tries = (refusals.get(vars) ?? 0) + 1;
+      refusals.set(vars, tries);
+      throw new RefusedTry(e, tries);
     }
   };
 }

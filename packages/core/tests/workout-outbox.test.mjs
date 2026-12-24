@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { MemberError, OfflineError } from "../src/member-error.ts";
-import { afterFailure, HeldForAnotherMember, holdIn, isRefusal, isRefusalCode, sendFor, SessionUnreadable, LONGEST_WAIT_MS, REFUSED_TRIES, releaseFrom, retryWorkoutWrite, toResend, withHeld, workoutRetryWait } from "../src/workout-outbox.ts";
+import { afterFailure, HeldForAnotherMember, holdIn, isRefusal, isRefusalCode, RefusedTry, sendFor, SessionUnreadable, LONGEST_WAIT_MS, REFUSED_TRIES, releaseFrom, retryWorkoutWrite, toResend, withHeld, workoutRetryWait } from "../src/workout-outbox.ts";
 
 const w = (id, date = "2026-12-24", title = id) => ({ id, date, week: 1, programmeId: "p", dayId: "d", title, durationMin: 40, volumeKg: 0, prs: [], exercises: [] });
 const held = (id, uid = "me", heldAt = 1) => ({ uid, id, heldAt, vars: { uid, entry: w(id) } });
@@ -76,6 +76,16 @@ describe("workout writes: when to try again", () => {
       const e = new MemberError("That didn’t work. Try again in a moment.", code);
       expect([0, 1, 2, 3, 50].map((n) => afterFailure(n, e))).toEqual(["retry", "retry", "retry", "retry", "retry"]);
     }
+  });
+
+  test("a counted refusal goes by its own count, never by the waits before it", () => {
+    const e = new MemberError("That didn’t work. Try again in a moment.", "23514");
+    // Long after many waits, the first refusal is still tried again.
+    expect(afterFailure(40, new RefusedTry(e, 1))).toBe("retry");
+    expect(afterFailure(41, new RefusedTry(e, 2))).toBe("retry");
+    expect(afterFailure(42, new RefusedTry(e, 3))).toBe("refused");
+    expect(afterFailure(0, new RefusedTry(e, 3))).toBe("refused");
+    expect(new RefusedTry(e, 1).message).toBe(e.message);
   });
 
   test("a write for another member is held for them, never run and never reported", () => {

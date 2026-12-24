@@ -302,6 +302,51 @@ describe("a 42501 from a token that expired during the write", () => {
   });
 });
 
+describe("refusals are counted on their own", () => {
+  test("a refusal after many waits is still tried 3 times before the member is told", async () => {
+    const srv = server();
+    const p = open(srv, memoryStore());
+    srv.reachable = false;
+    void p.finish(vars("casey", entry("upper", 3)));
+    // Several waits first: React Query counts each as a failure.
+    await new Promise((r) => setTimeout(r, 40));
+    expect(p.pending()).toBe(1);
+    srv.refuse = true;
+    srv.reachable = true;
+    await until(() => p.pending() === 0);
+    expect(srv.finishes).toBe(3);
+    expect(p.refused.map((e) => e.id)).toEqual(["upper"]);
+  });
+
+  test("a refusal from a sign-out during the write is held: no alert on a signed-out phone", async () => {
+    const srv = server();
+    const p = open(srv, memoryStore());
+    srv.finish = async () => {
+      srv.finishes += 1;
+      // The member signs out while the write is on its way: it goes without their token.
+      signed.uid = null;
+      throw new MemberError("That didn’t work. Try again in a moment.", "42501");
+    };
+    await p.finish(vars("casey", entry("upper", 3)));
+    expect(srv.finishes).toBe(1);
+    expect(p.refused).toEqual([]);
+    expect(p.outbox.isHeld("upper")).toBe(true);
+  });
+
+  test("the same for another member signed in by then", async () => {
+    const srv = server();
+    const p = open(srv, memoryStore());
+    srv.finish = async () => {
+      srv.finishes += 1;
+      signed.uid = "jake";
+      throw new MemberError("That didn’t work. Try again in a moment.", "42501");
+    };
+    await p.finish(vars("casey", entry("upper", 3)));
+    expect(srv.finishes).toBe(1);
+    expect(p.refused).toEqual([]);
+  });
+});
+
 describe("who is signed in cannot be read right now (an expired token whose refresh failed)", () => {
   test("the finish keeps its place and keeps trying, then lands once the session can be read", async () => {
     const srv = server();
@@ -584,7 +629,11 @@ describe("wiring", () => {
       expect(screen).toContain(`saveState === "notSaved" ? tx("screens:${ns}.index.notSaved") : saveState === "saving" ? tx("screens:${ns}.index.saving") : xp === null ? tx("screens:${ns}.index.syncing")`);
     }
     // The summary learns it is saved when the finish lands, with or without XP.
-    expect(read("src/data/train.ts")).toContain("onFinished?.(entry.id, result.xp);");
+    // On a line of its own, with no condition: a finish that landed without XP yet is still saved.
+    const train = read("src/data/train.ts");
+    expect(train).toMatch(/\n {6}onFinished\?\.\(entry\.id, result\.xp\);\n/);
+    expect(train).not.toMatch(/if \([^)]*\)\s*onFinished/);
+    expect(train).not.toContain("result.xp !== null");
     expect(read("src/lib/query.tsx")).toContain("updateFinished((f) => ({ ...f, saved: true, xpEarned: xp ?? f.xpEarned }));");
     expect(read("src/lib/query.tsx")).toContain("updateRunFinished((f) => ({ ...f, saved: true, xpEarned: xp ?? f.xpEarned }));");
   });

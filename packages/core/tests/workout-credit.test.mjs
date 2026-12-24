@@ -51,9 +51,11 @@ describe("workout credit", () => {
     expect(performanceLine({ closes: true }, "saved").detail).toBe("Saved to your training.");
     expect(performanceLine({ closes: true }).detail).toBe("Saved to your training.");
     expect(performanceLine({ closes: true }, "notSaved").detail).toBe("Not saved to your training.");
-    // Not closed, or short of the plan: the same line whether or not it has landed.
-    expect(performanceLine({ closes: false }, "saving").detail).toBe("Log at least half your sets to close it.");
-    expect(performanceLine({ closes: true, shortOfPlan: true, share: 0.2 }, "saving").detail).toBe("Short of the planned session, so it counts in part.");
+    // Not closed, or short of the plan: while saving, the line says so too, so the XP tile is never the only sign.
+    expect(performanceLine({ closes: false }, "saving").detail).toBe("Saving to your training. Log at least half your sets to close it.");
+    expect(performanceLine({ closes: false }, "saved").detail).toBe("Log at least half your sets to close it.");
+    expect(performanceLine({ closes: true, shortOfPlan: true, share: 0.2 }, "saving").detail).toBe("Saving to your training. Short of the planned session, so it counts in part.");
+    expect(performanceLine({ closes: true, shortOfPlan: true, share: 0.2 }, "saved").detail).toBe("Short of the planned session, so it counts in part.");
   });
 });
 
