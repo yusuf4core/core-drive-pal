@@ -286,6 +286,8 @@ bunx expo install <package>
   calories never change on their own. Adaptive training (`adaptive-training.ts`): lighter sessions after hard weeks,
   low recovery or a break, load held or cut after misses, and fewer days only on the member's tap.
 - Our own native code is in `apps/mobile/modules` (Instagram Stories, MusicKit, media controls): a change there needs a new build.
+- `react-native-purchases` (the Plus store SDK) stays on version 11 while the app builds iOS with CocoaPods: version 12
+  installs on iOS through Swift Package Manager only, and its pod was never published (`tests/purchases-pin.test.ts`).
 - Profile (`src/app/profile.tsx`, opened from the profile picture) is also the settings screen: header, Progress, the settings
   groups, Help, Subscription, About and Sign out. There is no separate Settings screen; `/settings` redirects to it.
 - Each tab is its own native stack (`TabStack`) with a large title that collapses into a glass bar.
