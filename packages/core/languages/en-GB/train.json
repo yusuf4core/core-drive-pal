@@ -662,5 +662,26 @@
     "settingHintMiles": "Says your time every mile on runs, walks and rides.",
     "on": "Spoken splits on",
     "off": "Spoken splits off"
+  },
+  "outsideApp": {
+    "rest": "Rest",
+    "nextSet": "Next: {{exercise}}, set {{n}} of {{total}}",
+    "nextWarmUp": "Next: {{exercise}}, warm-up set",
+    "runLine": "{{distance}} {{unit}} · {{pace}} {{paceUnit}}",
+    "runDistance": "{{distance}} {{unit}}",
+    "channelName": "Workouts and runs in progress",
+    "channelDescription": "The rest timer and your run, walk or ride while they are on.",
+    "restOver": "Rest over",
+    "time": "Time",
+    "distance": "Distance",
+    "pace": "Pace",
+    "minutes_one": "{{count}} minute",
+    "minutes_other": "{{count}} minutes",
+    "seconds_one": "{{count}} second",
+    "seconds_other": "{{count}} seconds",
+    "minutesSeconds": "{{minutes}} {{seconds}}",
+    "paceSpokenKm": "{{time}} per kilometre",
+    "paceSpokenMi": "{{time}} per mile",
+    "runStopped": "Open 4Core to carry on"
   }
 }

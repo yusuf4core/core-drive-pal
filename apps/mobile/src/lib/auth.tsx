@@ -1,4 +1,5 @@
 import type { Session } from "@supabase/supabase-js";
+import { discardSessionsOnSignOut, leaveSessionsOnSignOut, showSessionsOnSignIn } from "@/lib/session-sign-out";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { clearQueryCache } from "./query-client";
 import { db } from "./supabase";
@@ -42,6 +43,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (data.session) {
         const { error } = await db.auth.getUser();
         if (error && (error.status === 401 || error.status === 403 || /does not exist|not found/i.test(error.message))) {
+          // The account was deleted elsewhere: its run goes too, before the sign-out would keep it.
+          await discardSessionsOnSignOut();
           await db.auth.signOut({ scope: "local" });
           setState((s) => ({ ...s, session: null, loading: false }));
           return;
@@ -55,6 +58,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       crumb("auth", { event, signedIn: session !== null, held: holds > 0 });
       // Every sign-out, account deletion's included: no export file (health data) stays on the phone after it.
       if (event === "SIGNED_OUT") clearExportFiles(true);
+      // Before the hold: a Google or Apple sign-in in progress holds the event, and must still show its own sessions.
+      if (event === "SIGNED_OUT") void leaveSessionsOnSignOut();
+      else if (session) showSessionsOnSignIn();
       if (holds > 0) return;
       if (event === "SIGNED_OUT") void clearQueryCache();
       setState((s) => ({

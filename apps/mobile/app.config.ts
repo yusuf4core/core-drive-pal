@@ -148,6 +148,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // home screen. Health Connect needs Android 8 (API 26) or later.
     "./plugins/with-health-connect",
     ["expo-build-properties", { android: { minSdkVersion: 26 } }],
+    // Live Activities on iPhone: the rest timer and runs in progress, on the lock screen and in the Dynamic Island
+    // (src/widgets, lib/outside-app.ts). Android shows an ongoing notification instead (modules/session-notification).
+    // The App Group is the one the widget extension shares with the app; device builds need it on the App ID.
+    ["expo-widgets", { bundleIdentifier: "com.fourcorenutrition.app.widgets", groupIdentifier: "group.com.fourcorenutrition.app", frequentUpdates: true }],
     [
       "expo-splash-screen",
       {
