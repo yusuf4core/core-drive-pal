@@ -1,5 +1,5 @@
 import { t } from "@/lib/i18n";
-import type { SquadComment } from "@4core/api";
+import { memberMessage, type SquadComment } from "@4core/api";
 import { COMMENT_MAX } from "@4core/core/moderation";
 import { postedAgo } from "@4core/core/squad";
 import { setText } from "@4core/core/workout-session";
@@ -20,7 +20,7 @@ import { useComments, usePost, usePostActions } from "@/data/squad";
 import { useAuth } from "@/lib/auth";
 import { choose, type Choice } from "@/lib/choose";
 import { useUnits } from "@/lib/prefs";
-import { Card, EmptyState, fonts, IconButton, KeyboardAvoidingView, radius, Send, space, Text, useColours, useKeyboardOpen, useToast } from "@/ui";
+import { BODY_MAX_FONT_SCALE, Card, EmptyState, fonts, IconButton, KeyboardAvoidingView, radius, Send, space, Text, useColours, useKeyboardOpen, useToast } from "@/ui";
 
 /** A post in full: the whole workout, and its comments. */
 export default function PostScreen() {
@@ -128,7 +128,7 @@ function Composer({ postId, bottom }: { postId: string; bottom: number }) {
         setBody("");
         if (r.support) showSupport(r.support);
       },
-      onError: (e) => toast(e.message, "error"),
+      onError: (e) => toast(memberMessage(e), "error"),
     });
   };
   return (
@@ -141,7 +141,7 @@ function Composer({ postId, bottom }: { postId: string; bottom: number }) {
         placeholderTextColor={c.textMuted}
         maxLength={COMMENT_MAX}
         multiline
-        maxFontSizeMultiplier={2}
+        maxFontSizeMultiplier={BODY_MAX_FONT_SCALE}
         style={{ flex: 1, minHeight: 48, maxHeight: 140, borderRadius: radius.inner, backgroundColor: c.surface2, color: c.text, paddingHorizontal: space.lg, paddingTop: 13, paddingBottom: 13, fontFamily: fonts.body, fontSize: 16 }}
       />
       <IconButton icon={comment.isPending ? <ActivityIndicator color={c.onAccent} /> : <Send size={20} color={c.onAccent} />} label={t("screens:squad.postId.send")} variant="accent" onPress={send} style={{ opacity: body.trim() ? 1 : 0.45 }} />

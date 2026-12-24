@@ -5,16 +5,19 @@ import { radius, space, touch } from "./tokens";
 
 const CHIP_HEIGHT = 36;
 
-type Props = { label: string; selected?: boolean; onPress?: () => void };
+/** accessibilityLabel: what VoiceOver says when it differs from the label, such as "8 fluid ounces" for "8 fl oz". */
+type Props = { label: string; selected?: boolean; onPress?: () => void; accessibilityHint?: string; accessibilityLabel?: string };
 
-export function Chip({ label, selected = false, onPress }: Props) {
+export function Chip({ label, selected = false, onPress, accessibilityHint, accessibilityLabel }: Props) {
   const c = useColours();
   return (
     <Pressable
       onPress={onPress}
-      disabled={!onPress}
+      // Not disabled when it has no onPress: a chip only shown is text, and a disabled one is read as dimmed.
       accessibilityRole={onPress ? "button" : "text"}
       accessibilityState={{ selected }}
+      accessibilityHint={accessibilityHint}
+      accessibilityLabel={accessibilityLabel}
       // 36 tall to look light in a row of filters; the touch area reaches the 48 the app uses everywhere.
       hitSlop={{ top: (touch - CHIP_HEIGHT) / 2, bottom: (touch - CHIP_HEIGHT) / 2 }}
       style={({ pressed }) => [
@@ -27,7 +30,7 @@ export function Chip({ label, selected = false, onPress }: Props) {
           borderWidth: 1,
           borderColor: selected ? c.accentMark : "transparent",
         },
-        pressed && { opacity: 0.7 },
+        pressed && onPress && { opacity: 0.7 },
       ]}
     >
       <Text variant="label" style={{ color: selected ? c.accentText : c.text }}>{label}</Text>

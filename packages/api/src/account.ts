@@ -1,8 +1,9 @@
 // Export my data and Delete account, through the export-data and delete-account edge functions.
 import { accountDeleted, currentConsents, type ConsentKind, type DeleteAccountResult } from "@4core/core/account";
-import { unwrap, type Db } from "./client";
+import { MemberError, unwrap, type Db } from "./client";
 import { recordConsent } from "./profile";
 import { t } from "@4core/core/i18n";
+import { failedCall } from "@4core/core/member-error";
 
 export type DataExport = {
   exportedAt: string;
@@ -12,7 +13,8 @@ export type DataExport = {
   files: Array<{ bucket: string; path: string; url: string | null }>;
 };
 
-const NO_CONNECTION = () => t("errors:api.tryAgain");
+// Offline, or our general words: never a guess that it was the connection.
+const NO_CONNECTION = (error: unknown) => failedCall(error).message;
 
 /** The function's own words when it refused ("Could not delete your files..."), or a general one. */
 async function refusal(error: unknown): Promise<string> {
@@ -23,21 +25,21 @@ async function refusal(error: unknown): Promise<string> {
   } catch {
     // Not JSON: fall through.
   }
-  return NO_CONNECTION();
+  return NO_CONNECTION(error);
 }
 
 /** Everything in the member's account, as one JSON object. */
 export async function exportMyData(db: Db): Promise<DataExport> {
   const { data, error } = await db.functions.invoke<DataExport>("export-data", { body: {} });
-  if (error || !data) throw new Error(await refusal(error));
+  if (error || !data) throw new MemberError(await refusal(error));
   return data;
 }
 
 /** Deletes the member's files, account and every row they own. Throws unless the server confirms it all went. */
 export async function deleteMyAccount(db: Db): Promise<void> {
   const { data, error } = await db.functions.invoke<DeleteAccountResult>("delete-account", { body: {} });
-  if (error) throw new Error(await refusal(error));
-  if (!accountDeleted(data)) throw new Error(t("errors:api.notAllDeleted"));
+  if (error) throw new MemberError(await refusal(error));
+  if (!accountDeleted(data)) throw new MemberError(t("errors:api.notAllDeleted"));
 }
 
 /** The member's current answer for each consent they were asked. */

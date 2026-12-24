@@ -2,7 +2,7 @@
 import { listMetricDays } from "@4core/api";
 import { localDateKey } from "@4core/core/data";
 import { previousDay } from "@4core/core/fuel";
-import { connectPrompt, lostRowDetail, metricsAppNames, metricsStatus, metricsView, READ_DAYS, sourceLine, summariesFrom, type HealthDay, type SleepNight } from "@4core/core/metrics";
+import { connectPrompt, lostRowDetail, metricsAppNames, metricsStatus, metricsView, READ_DAYS, sourceLine, summariesFrom, syncFailedStill, syncFailureFrom, type SyncFailure, type HealthDay, type SleepNight } from "@4core/core/metrics";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
@@ -35,7 +35,8 @@ export function useMetrics() {
   const { previewAge } = useLocalSearchParams<{ previewAge?: string }>();
   const age = __DEV__ && previewAge ? Number(previewAge) : realAge;
   const energy = useUnits().energy;
-  const [syncFailed, setSyncFailed] = useState(false);
+  // A failed pull, kept until any app syncs again: a later pull or the sync on open clears it (syncFailedStill).
+  const [syncFailure, setSyncFailure] = useState<SyncFailure | null>(null);
   const view = useMemo(() => {
     const connected = (apps.data ?? []).filter((a) => a.status === "connected").map((a) => a.provider);
     return metricsView({ summaries: summariesFrom(days.data ?? { sleep: [], days: [] }), today: localDateKey(), age, connected });
@@ -53,12 +54,16 @@ export function useMetrics() {
   const refresh = useCallback(async () => {
     try {
       await syncNow();
-      setSyncFailed(false);
+      setSyncFailure(null);
     } catch {
-      setSyncFailed(true);
+      // The failed pull may already have moved one app's time on (the server sync ran, the phone's import did not), so
+      // the failure is kept against the connections as they are now, not as they were before it.
+      const fresh = await apps.refetch().catch(() => null);
+      setSyncFailure(syncFailureFrom(fresh?.data ?? apps.data ?? []));
       await days.refetch();
     }
-  }, [syncNow, days]);
+  }, [syncNow, days, apps]);
+  const syncFailed = syncFailedStill(syncFailure, apps.data ?? []);
   // A failed refresh keeps the figures already on screen: the load error shows only when there are none.
   const status = metricsStatus({ pending: days.isPending, failed: days.isError, hasData: days.data !== undefined, syncFailed });
   return { view, energy, sources, lost, connectText, status, refresh };

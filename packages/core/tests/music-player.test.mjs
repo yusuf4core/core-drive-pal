@@ -1,9 +1,25 @@
 import { describe, expect, test } from "bun:test";
 import { PLAYLISTS } from "../src/music.ts";
 import {
-  AUDIO_APPS, SPOTIFY_REDIRECT, SPOTIFY_SCOPES, audioApp, base64Url, capabilityLine, capabilityOf, isAudioAppId, playableId, playlistProvider, playlistRows, problemText,
+  AUDIO_APPS, AUDIO_APPS_SETTLE_MS, acceptsAppChoice, SPOTIFY_REDIRECT, SPOTIFY_SCOPES, audioApp, base64Url, capabilityLine, capabilityOf, isAudioAppId, playableId, playlistProvider, playlistRows, problemText,
   SPOTIFY_STORE, toggledNowPlaying, spotifyAuthorizeUrl, spotifyBlocked, spotifyCallbackCode, spotifyLinkLabel, spotifyLink, spotifyExpired, spotifyNowPlaying, spotifyProblem, spotifyRefreshBody, spotifySignInLost, spotifyTokenBody, spotifyTokens,
 } from "../src/music-player.ts";
+
+describe("choosing an audio app", () => {
+  const opened = 1_000_000;
+  test("ignores a tap that lands as the sheet opens, such as the second tap of a double tap on the music bar", () => {
+    expect(AUDIO_APPS_SETTLE_MS).toBe(500);
+    expect(acceptsAppChoice(opened, opened)).toBe(false);
+    expect(acceptsAppChoice(opened, opened + 120)).toBe(false);
+    expect(acceptsAppChoice(opened, opened + 300)).toBe(false);
+    expect(acceptsAppChoice(opened, opened + 499)).toBe(false);
+  });
+  test("takes a tap once the sheet has settled, and never stays locked after the clock goes back", () => {
+    expect(acceptsAppChoice(opened, opened + 500)).toBe(true);
+    expect(acceptsAppChoice(opened, opened + 60_000)).toBe(true);
+    expect(acceptsAppChoice(opened, opened - 5 * 60_000)).toBe(true);
+  });
+});
 
 describe("audio apps", () => {
   test("only what is set up can be controlled", () => {

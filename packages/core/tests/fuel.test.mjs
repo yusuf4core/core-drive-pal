@@ -16,6 +16,7 @@ import {
   fuelDay,
   isValidBarcode,
   liveCores,
+  waterTargetLine,
   logSheetSearch,
   logSheetStart,
   manualFood,
@@ -38,8 +39,10 @@ import {
   draftTotal,
   entryPortion,
   waterAmountError,
+  waterFlOzRange,
   yesterdaySlots,
 } from "../src/fuel.ts";
+import { liquidToMl } from "../src/units.ts";
 import { parseOffProduct, parseOffProductResponse, parseOffSearchResponse, offProductUrl, tidyServingLabel } from "../src/open-food-facts.ts";
 
 const n = (kcal, protein = 0, carbs = 0, fat = 0) => ({ kcal, protein, carbs, sugar: 0, fat, satFat: 0, fibre: 0, sodium: 0, potassium: 0, caffeine: 0, creatine: 0 });
@@ -219,8 +222,8 @@ describe("copying meals", () => {
     expect(yesterdaySlots(log, "2026-12-10").map((s) => [s.slot, s.entries.map((e) => e.name)])).toEqual([["breakfast", ["Eggs", "Toast"]], ["dinner", ["Salmon"]]]);
   });
 
-  it("lists past meals newest first, not today's", () => {
-    expect(pastMeals(log, "2026-12-10").map((m) => `${m.date} ${m.slot}`)).toEqual(["2026-12-09 breakfast", "2026-12-09 dinner", "2026-12-07 lunch"]);
+  it("lists meals newest first, today's included, so a day with food never reads “Nothing logged”", () => {
+    expect(pastMeals(log, "2026-12-10").map((m) => `${m.date} ${m.slot}`)).toEqual(["2026-12-10 breakfast", "2026-12-09 breakfast", "2026-12-09 dinner", "2026-12-07 lunch"]);
     expect(dayLabel("2026-12-09", "2026-12-10")).toBe("Yesterday");
     expect(dayLabel("2026-12-07", "2026-12-10")).toBe("Monday 7 Dec");
   });
@@ -309,6 +312,14 @@ describe("quick add, water and barcodes", () => {
     expect(waterAmountError(250)).toBeNull();
     expect(waterAmountError(40)).toBe("Enter 50 to 2000 ml");
     expect(waterAmountError(2500)).toBe("Enter 50 to 2000 ml");
+    expect(waterAmountError(2500, "ml")).toBe("Enter 50 to 2000 ml");
+  });
+
+  it("says the water limits in fl oz to a member who types fl oz, and every whole fl oz inside them is allowed", () => {
+    expect(waterFlOzRange()).toEqual({ min: 2, max: 67 });
+    expect(waterAmountError(liquidToMl(1, "fl-oz"), "fl-oz")).toBe("Enter 2 to 67 fl oz");
+    expect(waterAmountError(liquidToMl(68, "fl-oz"), "fl-oz")).toBe("Enter 2 to 67 fl oz");
+    for (let oz = 2; oz <= 67; oz++) expect(waterAmountError(liquidToMl(oz, "fl-oz"), "fl-oz")).toBeNull();
   });
 
   it("checks EAN-13, EAN-8 and UPC-A check digits", () => {
@@ -360,6 +371,19 @@ describe("Open Food Facts", () => {
 
 describe("live 4 Cores", () => {
   const base = { profile: JAKE_PROFILE, age: 30, entries: [], waterMl: 0, trainingDay: false, workoutLoggedToday: false, fallbackRecovery: 64 };
+
+  it("says why today’s water target is higher than the rest-day base, and only then", () => {
+    const rest = liveCores(base);
+    const training = liveCores({ ...base, trainingDay: true });
+    expect(rest.waterTrainingMl).toBe(0);
+    expect(training.waterTrainingMl).toBe(training.targets.waterMl - rest.targets.waterMl);
+    expect(training.waterTrainingMl).toBeGreaterThan(0);
+    expect(waterTargetLine(rest.waterTrainingMl, "0 ml")).toBeNull();
+    expect(waterTargetLine(training.waterTrainingMl, "500 ml")).toBe("Includes 500 ml for today’s training.");
+    // Under 18 the same: the line follows the target, whatever it is.
+    const teen = liveCores({ ...base, age: 16, trainingDay: true });
+    expect(teen.waterTrainingMl).toBe(teen.targets.waterMl - liveCores({ ...base, age: 16 }).targets.waterMl);
+  });
 
   it("adds connected app and watch calories only with the switch on, capped, and never under 18", () => {
     const plain = liveCores(base).targets;
@@ -430,7 +454,7 @@ describe("live 4 Cores", () => {
   it("says where each core stands in one line", () => {
     const empty = liveCores(base);
     expect(empty.details.energy).toBe(`0 of ${empty.targets.kcal.toLocaleString("en-GB")} kcal`);
-    expect(empty.details.hydration).toMatch(/^0 of [\d.]+ L$/);
+    expect(empty.details.hydration).toMatch(/^0 ml of [\d.]+ L$/);
     expect(empty.details.recovery).toBe("Log last night’s sleep");
     expect(empty.details.performance).toMatch(/^(Rest day|Training day. Log your workout)$/);
     expect(liveCores({ ...base, trainingDay: true }).details.performance).toBe("Training day. Log your workout");

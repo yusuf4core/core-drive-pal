@@ -1,6 +1,6 @@
 // The profile photo: take, choose or remove it. Used by Profile (tap the photo) and Edit profile.
 import { t } from "@/lib/i18n";
-import { removeProfilePhoto, setProfilePhoto } from "@4core/api";
+import { memberMessage, removeProfilePhoto, setProfilePhoto } from "@4core/api";
 import { ageOn } from "@4core/core/game-replay";
 import { PHOTOS_MIN_AGE } from "@4core/core/moderation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -13,6 +13,7 @@ import { ActionSheetIOS, Alert, Platform } from "react-native";
 import { queryKeys, useProfile } from "@/data/queries";
 import { useAuth } from "@/lib/auth";
 import { haptic } from "@/lib/haptics";
+import { reportError } from "@/lib/monitoring";
 import { db } from "@/lib/supabase";
 import { useToast } from "@/ui";
 
@@ -46,7 +47,13 @@ export function useProfilePhoto() {
       toast(t("screens:lib.profilePhoto.photoSaved"));
       await refresh();
     } catch (e) {
-      toast(e instanceof Error ? e.message : t("errors:lib.profilePhoto.thatDidnTWorkTry"), "error");
+      // Only our own words reach the member, never a raw network or storage message (A-010): a MemberError's words
+      // (setProfilePhoto throws only those), our offline words, or the fallback.
+      const fallback = t("errors:lib.profilePhoto.thatDidnTWorkTry");
+      const words = memberMessage(e, fallback);
+      // Anything not ours is unexpected: reported without personal data (the error only, never the photo).
+      if (words === fallback) reportError(e);
+      toast(words, "error");
     } finally {
       setBusy(false);
     }
@@ -76,7 +83,7 @@ export function useProfilePhoto() {
   const options = () => {
     if (!canPhoto) return Alert.alert(t("screens:lib.profilePhoto.profilePhotos"), t("screens:lib.profilePhoto.photosCanBeAddedFrom", { PHOTOS_MIN_AGE }));
     const has = !!profile?.avatar_path;
-    const choices = [t("screens:lib.profilePhoto.takePhoto"), t("screens:lib.profilePhoto.chooseFromLibrary"), ...(has ? [t("screens:lib.profilePhoto.removePhoto")] : []), "Cancel"];
+    const choices = [t("screens:lib.profilePhoto.takePhoto"), t("screens:lib.profilePhoto.chooseFromLibrary"), ...(has ? [t("screens:lib.profilePhoto.removePhoto")] : []), t("screens:lib.choose.cancel")];
     const run = (i: number) => {
       if (i === 0) void take();
       if (i === 1) void choose();

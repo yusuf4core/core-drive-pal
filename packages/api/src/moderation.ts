@@ -1,7 +1,7 @@
 // The moderation queue, for admins only (the database checks public.admins on every call), and the member's own
 // warnings and pause. supabase/migrations/20261219130000_moderation.sql.
 import type { QueueAction } from "@4core/core/moderation";
-import { currentUserId, unwrap, unwrapMaybe, type Db } from "./client";
+import { currentUserId, unwrapMaybe, unwrapRpc, unwrapRpcMaybe, type Db } from "./client";
 import { callSquad } from "./squad-call";
 
 export type QueueItem = {
@@ -19,7 +19,7 @@ export async function amIAdmin(db: Db): Promise<boolean> {
 }
 
 export async function getModerationQueue(db: Db, includeClosed = false): Promise<QueueItem[]> {
-  return unwrap(await db.rpc("moderation_queue", { include_closed: includeClosed })).map((r) => ({
+  return unwrapRpc(await db.rpc("moderation_queue", { include_closed: includeClosed })).map((r) => ({
     source: r.source as QueueItem["source"], id: r.id, kind: r.kind, memberId: r.member_id, memberName: r.member_name, memberUsername: r.member_username,
     content: (r.content ?? {}) as Record<string, unknown>, reasons: r.reasons ?? [], urgent: r.urgent, support: r.support, reports: r.reports,
     status: r.status as QueueItem["status"], at: Date.parse(r.created_at), warnings: r.warnings, suspendedUntil: r.suspended_until ? Date.parse(r.suspended_until) : null,
@@ -28,11 +28,11 @@ export async function getModerationQueue(db: Db, includeClosed = false): Promise
 }
 
 export async function moderate(db: Db, item: Pick<QueueItem, "source" | "id">, action: QueueAction, note = ""): Promise<void> {
-  unwrapMaybe(await db.rpc("moderate", { source: item.source, item: item.id, action, note }));
+  unwrapRpcMaybe(await db.rpc("moderate", { source: item.source, item: item.id, action, note }));
 }
 
 export async function getModerationLog(db: Db): Promise<LoggedAction[]> {
-  return unwrap(await db.rpc("moderation_log")).map((r) => ({
+  return unwrapRpc(await db.rpc("moderation_log")).map((r) => ({
     id: r.id, adminName: r.admin_name, action: r.action as QueueAction, source: r.source as LoggedAction["source"], itemId: r.item_id, kind: r.kind ?? null, memberName: r.member_name, note: r.note, at: Date.parse(r.created_at),
   }));
 }
@@ -45,7 +45,7 @@ export async function heldPhotoLink(db: Db, itemId: string): Promise<string | nu
 
 /** The member's own notices: an unseen warning and a pause. */
 export async function getSquadNotices(db: Db): Promise<{ warningId: string | null; warning: string | null; suspendedUntil: number | null }> {
-  const r = unwrap(await db.rpc("my_squad_notices"))[0];
+  const r = unwrapRpc(await db.rpc("my_squad_notices"))[0];
   return { warningId: r?.warning_id ?? null, warning: r?.warning ?? null, suspendedUntil: r?.suspended_until ? Date.parse(r.suspended_until) : null };
 }
 

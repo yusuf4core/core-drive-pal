@@ -2,12 +2,14 @@
 // Plan items open where they are answered, and answering rebuilds the plan. The X dismisses one item; Close dismisses
 // the rest. Dismissed items are kept on the account. The rules are packages/core (getting-started.ts).
 import { t } from "@/lib/i18n";
-import type { GettingStartedItem } from "@4core/core/getting-started";
+import { FIRST_GLASS_ML, firstGlassToast, type GettingStartedItem } from "@4core/core/getting-started";
+import { useFormat } from "@/lib/units";
 import { router } from "expo-router";
 import { Droplet, X } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { useDismissGettingStarted, useLogFirstWater, type GettingStartedView } from "@/data/getting-started";
+import { waterNotAdded } from "@/data/fuel";
 import { haptic } from "@/lib/haptics";
 import { Button, Card, ChevronRight, space, Text, useColours, useToast } from "@/ui";
 
@@ -24,6 +26,7 @@ export function GettingStartedCard({ view }: { view: NonNullable<GettingStartedV
   const toast = useToast();
   const dismiss = useDismissGettingStarted();
   const logWater = useLogFirstWater();
+  const fmt = useFormat();
   const [busy, setBusy] = useState(false);
   const hide = (ids: GettingStartedItem["id"][]) => void dismiss(ids).catch(() => toast(t("errors:today.gettingStartedCard.couldNotSaveThatCheck"), "error"));
 
@@ -32,9 +35,9 @@ export function GettingStartedCard({ view }: { view: NonNullable<GettingStartedV
     try {
       await logWater();
       haptic.success();
-      toast(t("screens:today.gettingStartedCard.n10XpYourStreakStarts"));
+      toast(firstGlassToast(fmt.water(FIRST_GLASS_ML)));
     } catch {
-      toast(t("errors:today.gettingStartedCard.couldNotLogThatCheck"), "error");
+      toast(waterNotAdded(), "error");
     } finally {
       setBusy(false);
     }

@@ -1,4 +1,5 @@
 import { t } from "@/lib/i18n";
+import { memberMessage } from "@4core/api";
 import { CAPTION_MAX, TITLE_MAX } from "@4core/core/moderation";
 import { DEFAULT_POST_VISIBILITY, MAX_POST_PHOTOS, POST_VISIBILITIES, sharedWorkout, type PostVisibility } from "@4core/core/squad";
 import { Image } from "expo-image";
@@ -13,7 +14,8 @@ import { SquadOff } from "@/components/squad/SquadOff";
 import { showSupport } from "@/components/squad/support";
 import { useSettings, useUpdateSettings } from "@/data/progress";
 import { useCreatePost, useSquadOn, useWorkoutPost } from "@/data/squad";
-import { useWorkoutHistory } from "@/data/train";
+import { WorkoutLookup } from "@/components/train/WorkoutLookup";
+import { useHistoryWorkout } from "@/data/train";
 import { getFinished } from "@/lib/live-workout";
 import { Button, fixed, IconButton, ListGroup, ListRow, EmptyState, radius, space, useColours, useToast, Text, TextField, useFieldChain } from "@/ui";
 
@@ -22,7 +24,7 @@ export default function NewPost() {
   const c = useColours();
   const toast = useToast();
   const { workoutId } = useLocalSearchParams<{ workoutId: string }>();
-  const history = useWorkoutHistory();
+  const history = useHistoryWorkout(workoutId);
   const settings = useSettings().data;
   const update = useUpdateSettings();
   const on = useSquadOn();
@@ -31,7 +33,7 @@ export default function NewPost() {
   // Title, then caption; the caption takes new lines.
   const field = useFieldChain(2, () => undefined);
   const finished = getFinished()?.entry;
-  const workout = history.data?.find((w) => w.id === workoutId) ?? (finished?.id === workoutId ? finished : null);
+  const workout = history.data?.workouts.find((w) => w.id === workoutId) ?? (finished?.id === workoutId ? finished : null);
   const shared = useMemo(() => (workout ? sharedWorkout(workout) : null), [workout]);
   const [title, setTitle] = useState<string | null>(null);
   const [caption, setCaption] = useState("");
@@ -46,7 +48,7 @@ export default function NewPost() {
       </SheetScreen>
     );
   }
-  if (!workout || !shared) return <SheetScreen title={t("screens:squad.newPost.postToSquad")}>{history.isPending ? null : <EmptyState title={t("screens:squad.newPost.workoutNotFound")} body={t("screens:squad.newPost.pullToRefreshOnTrain")} />}</SheetScreen>;
+  if (!workout || !shared) return <SheetScreen title={t("screens:squad.newPost.postToSquad")}><WorkoutLookup state={workout || history.state === "shown" ? "not-found" : history.state} onRetry={history.retry} /></SheetScreen>;
   if (already.data && !create.isPending && !create.isSuccess) {
     const id = already.data;
     return <SheetScreen title={t("screens:squad.newPost.postToSquad")}><EmptyState title={t("screens:squad.newPost.alreadyPosted")} body={t("screens:squad.newPost.youVePostedThisWorkout")} action={{ label: t("screens:squad.newPost.seeThePost"), onPress: () => { router.back(); router.push({ pathname: "/squad/post/[id]", params: { id } }); } }} /></SheetScreen>;
@@ -68,7 +70,7 @@ export default function NewPost() {
         router.back();
         if (r.support) showSupport(r.support);
       },
-      onError: (e) => toast(e.message, "error"),
+      onError: (e) => toast(memberMessage(e), "error"),
     });
 
   return (
@@ -81,7 +83,7 @@ export default function NewPost() {
           {photos.map((uri, i) => (
             <View key={uri} style={{ width: 88, height: 88, borderRadius: radius.inner, overflow: "hidden", backgroundColor: c.surface2 }}>
               <Image source={{ uri }} accessibilityLabel={t("screens:squad.newPost.photo", { value: i + 1 })} style={{ flex: 1 }} contentFit="cover" />
-              <IconButton icon={<X size={16} color={fixed.white} />} label={t("screens:squad.newPost.removePhoto", { value: i + 1 })} size={28} onPress={() => setPhotos((p) => p.filter((x) => x !== uri))} style={{ position: "absolute", top: 10, end: 10, backgroundColor: "rgba(0,0,0,0.6)" }} />
+              <IconButton icon={<X size={16} color={fixed.white} />} label={t("screens:squad.newPost.removePhoto", { value: i + 1 })} size={28} onPress={() => setPhotos((p) => p.filter((x) => x !== uri))} style={{ position: "absolute", top: 10, end: 10, backgroundColor: fixed.scrim }} />
             </View>
           ))}
           {photos.length < MAX_POST_PHOTOS ? (

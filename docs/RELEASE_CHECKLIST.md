@@ -23,8 +23,9 @@ Work through this before every App Store or Google Play build.
 1. Password field (Profile > Password, never submit), on a real iPhone with a password manager:
    - hidden, type, show, Select All, type one letter: only that letter remains;
    - show, hide, type a letter: the whole password is kept and the letter added;
-   - type, Hide, tap away, tap back, type a letter: the field holds only that letter, as on any iPhone password field;
-   - sign-in with a wrong password, tap back into the field and retype: only the new password is sent;
+   - type, hide, open another screen and come back, type a letter: the field holds only that letter, as on any iPhone password field;
+   - hide while focused, move the caret off the end, type a letter: only that letter remains;
+   - sign-in with a wrong password, tap back into the field and retype: the sign-in goes through;
    - hidden, Select All, type a letter: only that letter;
    - hide, Select All, delete, wait, type: only the new letter;
    - backspace after hiding empties the field and turns Continue off;

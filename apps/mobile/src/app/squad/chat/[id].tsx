@@ -1,10 +1,10 @@
 import { t } from "@/lib/i18n";
-import type { ChatInfo, ChatMessage } from "@4core/api";
-import { MESSAGE_MAX, QUICK_ACTIONS, REACTIONS, chatTime, readReceipt, reactionSummary, type MessageKind, type Reaction } from "@4core/core/messages";
+import { memberMessage, type ChatInfo, type ChatMessage } from "@4core/api";
+import { MESSAGE_MAX, NOTHING_SEEN, QUICK_ACTIONS, REACTIONS, arrivalLine, arrivedFromOthers, chatTime, readReceipt, reactionSummary, type MessageKind, type Reaction } from "@4core/core/messages";
 import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { Ellipsis } from "lucide-react-native";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Alert, FlatList, Pressable, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { confirmBlock } from "@/components/squad/PostCard";
@@ -16,7 +16,7 @@ import { useMyTogether } from "@/data/together";
 import { codeFromMessage, trainMessage } from "@4core/core/together";
 import { useAuth } from "@/lib/auth";
 import { choose, type Choice } from "@/lib/choose";
-import { Bone, EmptyState, fonts, IconButton, KeyboardAvoidingView, listReflow, radius, Send, Skeleton, space, Text, useColours, useKeyboardOpen, useToast } from "@/ui";
+import { BODY_MAX_FONT_SCALE, Bone, EmptyState, fonts, IconButton, KeyboardAvoidingView, listReflow, radius, Send, Skeleton, space, Text, useAnnounce, useColours, useKeyboardOpen, useToast } from "@/ui";
 import Animated from "react-native-reanimated";
 import { useReduceMotion } from "@/lib/motion";
 
@@ -54,8 +54,27 @@ function Chat({ id }: { id: string }) {
 
   // Read on opening, and as each new message arrives while it is open.
   const { mutate: markRead } = actions.read;
-  useFocusEffect(useCallback(() => markRead(), [markRead]));
+  const focused = useRef(false);
+  useFocusEffect(useCallback(() => {
+    focused.current = true;
+    markRead();
+    return () => { focused.current = false; };
+  }, [markRead]));
   useEffect(() => { if (newest) markRead(); }, [newest, markRead]);
+
+  // A screen reader says each message from someone else once, as it arrives while the chat is open.
+  const seen = useRef<string | undefined>(undefined);
+  const [arrived, setArrived] = useState<{ words: string; n: number } | null>(null);
+  const loaded = messages.isSuccess;
+  useEffect(() => {
+    const fresh = arrivedFromOthers(list, seen.current, me);
+    // A chat that loaded empty still has its first message said.
+    seen.current = newest ?? (loaded ? NOTHING_SEEN : undefined);
+    if (!fresh.length || !focused.current) return;
+    const words = arrivalLine(fresh);
+    setArrived((last) => ({ words, n: (last?.n ?? 0) + 1 }));
+  }, [list, newest, me, loaded]);
+  const { region: spoken } = useAnnounce(arrived?.words, { attempt: arrived?.n });
 
   if (!chat) {
     return (
@@ -109,6 +128,7 @@ function Chat({ id }: { id: string }) {
         ) : <Text tone="muted" align="center" style={{ transform: [{ scaleY: -1 }] }}>{chat.kind === "group" ? t("screens:squad.chatId.sayHelloToTheGroup") : t("screens:squad.chatId.sayHelloTo", { title: chat.title })}</Text>}
       />
       <Composer chat={chat} bottom={insets.bottom} send={actions.send} />
+      {spoken}
     </KeyboardAvoidingView>
   );
 }
@@ -129,7 +149,8 @@ function Bubble({ m, chat, me, older, lastMine, onReact }: { m: ChatMessage; cha
     choose(t("screens:squad.chatId.react"), choices);
   };
   return (
-    <View style={{ alignItems: mine ? "flex-end" : "flex-start", gap: 4 }}>
+    // With a Join button, more room above the reaction chips, so their 6 pt slop never reaches into Join.
+    <View style={{ alignItems: mine ? "flex-end" : "flex-start", gap: m.kind === "train" && !mine ? space.sm : 4 }}>
       {showName ? <Text variant="caption" tone="muted" style={{ marginStart: space.md }}>{m.firstName}</Text> : null}
       <Pressable
         onLongPress={menu}
@@ -153,21 +174,21 @@ function Bubble({ m, chat, me, older, lastMine, onReact }: { m: ChatMessage; cha
         })}
       >
         <Text variant={quick ? "bodyStrong" : "body"} style={{ color: quick ? c.accentText : mine ? c.onAccent : c.text }}>{m.body}</Text>
-        {/* "Train together?" with a session's code: friends join from here. */}
-        {m.kind === "train" && !mine && codeFromMessage(m.body) ? (
-          <Pressable onPress={() => router.push({ pathname: "/together/join", params: { code: codeFromMessage(m.body)! } })} accessibilityRole="button" accessibilityLabel={t("screens:squad.chatId.joinTheSession")} hitSlop={6}
-            style={{ marginTop: space.sm, alignSelf: "flex-start", paddingHorizontal: space.md, minHeight: 36, justifyContent: "center", borderRadius: radius.pill, backgroundColor: c.accent }}>
-            <Text variant="label" style={{ color: c.onAccent }}>{t("screens:squad.chatId.join")}</Text>
-          </Pressable>
-        ) : null}
       </Pressable>
+      {/* "Train together?" with a session's code: friends join from here. Outside the bubble, so a screen reader reaches it. */}
+      {m.kind === "train" && !mine && codeFromMessage(m.body) ? (
+        <Pressable onPress={() => router.push({ pathname: "/together/join", params: { code: codeFromMessage(m.body)! } })} accessibilityRole="button" accessibilityLabel={t("screens:squad.chatId.joinTheSession")}
+          style={({ pressed }) => ({ alignSelf: "flex-start", paddingHorizontal: space.lg, minHeight: 44, justifyContent: "center", borderRadius: radius.pill, backgroundColor: c.accent, opacity: pressed ? 0.8 : 1 })}>
+          <Text variant="label" style={{ color: c.onAccent }}>{t("screens:squad.chatId.join")}</Text>
+        </Pressable>
+      ) : null}
       {reactions.length ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.xs, justifyContent: mine ? "flex-end" : "flex-start" }}>
           {reactions.map((r) => {
             const Icon = REACTION_ICONS[r.reaction];
             return (
-              <Pressable key={r.reaction} onPress={() => onReact(r.reaction, !r.mine)} accessibilityRole="button" accessibilityLabel={t(r.mine ? "screens:squad.chatId.reactionSpokenYours" : "screens:squad.chatId.reactionSpoken", { label: r.label, count: r.count })} hitSlop={4}
-                style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: r.mine ? c.accentSoft : c.surface2, borderWidth: 1, borderColor: r.mine ? c.accentText : c.border }}>
+              <Pressable key={r.reaction} onPress={() => onReact(r.reaction, !r.mine)} accessibilityRole="button" accessibilityLabel={t(r.mine ? "screens:squad.chatId.reactionSpokenYours" : "screens:squad.chatId.reactionSpoken", { label: r.label, count: r.count })} hitSlop={6}
+                style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: space.sm, minHeight: 32, borderRadius: radius.pill, backgroundColor: r.mine ? c.accentSoft : c.surface2, borderWidth: 1, borderColor: r.mine ? c.accentText : c.border }}>
                 <Icon size={14} color={r.mine ? c.accentText : c.textMuted} />
                 <Text variant="caption" maxFontSizeMultiplier={1.4}>{r.count}</Text>
               </Pressable>
@@ -203,14 +224,14 @@ function Composer({ chat, bottom, send }: { chat: ChatInfo; bottom: number; send
         if (kind === "text") setBody("");
         if (r.support) showSupport(r.support);
       },
-      onError: (e) => toast(e.message, "error"),
+      onError: (e) => toast(memberMessage(e), "error"),
     });
   };
   return (
     <View style={frame}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
         {QUICK_ACTIONS.map((q) => (
-          <Pressable key={q.kind} onPress={() => go(q.kind, q.kind === "train" && together ? trainMessage(together.code) : q.body)} accessibilityRole="button" accessibilityLabel={t("screens:squad.chatId.send", { label: q.label })} style={({ pressed }) => ({ minHeight: 36, paddingHorizontal: space.md, justifyContent: "center", borderRadius: radius.pill, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: pressed ? c.pressed : "transparent" })}>
+          <Pressable key={q.kind} onPress={() => go(q.kind, q.kind === "train" && together ? trainMessage(together.code) : q.body)} accessibilityRole="button" accessibilityLabel={t("screens:squad.chatId.send", { label: q.label })} style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: space.md, justifyContent: "center", borderRadius: radius.pill, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: pressed ? c.pressed : "transparent" })}>
             <Text variant="label">{q.label}</Text>
           </Pressable>
         ))}
@@ -224,10 +245,10 @@ function Composer({ chat, bottom, send }: { chat: ChatInfo; bottom: number; send
           placeholderTextColor={c.textMuted}
           maxLength={MESSAGE_MAX}
           multiline
-          maxFontSizeMultiplier={2}
+          maxFontSizeMultiplier={BODY_MAX_FONT_SCALE}
           style={{ flex: 1, minHeight: 48, maxHeight: 140, borderRadius: radius.inner, backgroundColor: c.surface2, color: c.text, paddingHorizontal: space.lg, paddingTop: 13, paddingBottom: 13, fontFamily: fonts.body, fontSize: 16 }}
         />
-        <IconButton icon={send.isPending ? <ActivityIndicator color={c.onAccent} /> : <Send size={20} color={c.onAccent} />} label={t("screens:squad.chatId.send2")} variant="accent" onPress={() => body.trim() && go("text", body.trim())} style={{ opacity: body.trim() ? 1 : 0.45 }} />
+        <IconButton icon={send.isPending ? <ActivityIndicator color={c.onAccent} /> : <Send size={20} color={c.onAccent} />} label={t("screens:squad.chatId.send2")} variant="accent" disabled={!body.trim()} onPress={() => body.trim() && go("text", body.trim())} />
       </View>
     </View>
   );

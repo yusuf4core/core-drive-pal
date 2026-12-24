@@ -3,9 +3,10 @@
 import type { Programme } from "@4core/core/programmes";
 import { useSyncExternalStore } from "react";
 
+/** `opened` is the plan as the draft began: the editor’s Worth a look shows only what changed since (plan-editor.ts). */
 export type Draft =
-  | { kind: "plan"; programme: Programme; dirty: boolean }
-  | { kind: "template"; templateId: string | null; programme: Programme; dirty: boolean };
+  | { kind: "plan"; programme: Programme; opened: Programme; dirty: boolean }
+  | { kind: "template"; templateId: string | null; programme: Programme; opened: Programme; dirty: boolean };
 
 let draft: Draft | null = null;
 let token = 0;
@@ -16,7 +17,7 @@ type NewDraft = { kind: "plan"; programme: Programme } | { kind: "template"; tem
 
 /** Starts a draft. Returns its token, so the screen that started it can end only its own. */
 export function beginDraft(next: NewDraft): number {
-  draft = { ...next, dirty: false } as Draft;
+  draft = { ...next, opened: next.programme, dirty: false } as Draft;
   token += 1;
   emit();
   return token;
