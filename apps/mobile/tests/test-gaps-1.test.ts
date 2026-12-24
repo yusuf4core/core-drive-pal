@@ -30,27 +30,81 @@ function pressables(text: string): string[] {
   return out;
 }
 
-/** A Pressable that reads as text when it has nothing to open, with the name its role is tied to. */
-const TEXT_WHEN_IDLE = /accessibilityRole=\{\s*([\w.]+)\s*\?\s*"button"\s*:\s*"text"\s*\}/;
+/** A Pressable whose role mentions "text" in any quotes: every one must be a shape idleFaults can read. */
+const MENTIONS_TEXT = /accessibilityRole=\{[^}]*["'`]text["'`]/;
+/** `X ? "button" : "text"`, X a name, a.b, a?.b or Boolean(any of those), in any quotes. */
+const TEXT_WHEN_IDLE = /accessibilityRole=\{\s*(?:Boolean\(\s*)?([\w$]+(?:\??\.[\w$]+)*)\s*\)?\s*\?\s*(["'`])button\2\s*:\s*(["'`])text\3\s*\}/;
 
-/** What is wrong with one such tag: disabled set in any way, a spread, or a pressed look not tied to the same name. */
+/**
+ * The tag with comments taken out, split into what sits at its top level (prop names, with string values blanked) and
+ * the contents of each top-level {...}. A spread or a disabled written as a prop is at the top level; the same text
+ * inside a prop's value (a style spread, accessibilityState={{ ...state }}, a translation key) is not.
+ */
+function topLevel(tag: string): { top: string; groups: string[] } {
+  const code = tag.replace(/\{\s*\/\*[\s\S]*?\*\/\s*\}/g, "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+  let top = "";
+  let group = "";
+  const groups: string[] = [];
+  let depth = 0;
+  let quote = "";
+  for (const ch of code) {
+    if (quote) {
+      if (ch === quote) quote = "";
+      if (depth > 0) group += ch;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") {
+      quote = ch;
+      if (depth > 0) group += ch;
+      else top += '""';
+      continue;
+    }
+    if (ch === "{") {
+      if (depth++ === 0) {
+        group = "";
+        top += "{}";
+        continue;
+      }
+    } else if (ch === "}") {
+      if (--depth === 0) {
+        groups.push(group);
+        continue;
+      }
+    }
+    if (depth > 0) group += ch;
+    else top += ch;
+  }
+  return { top, groups };
+}
+
+/**
+ * What is wrong with one such tag: a role this guard cannot read, a disabled prop written any way, props spread in,
+ * or a pressed look not tied to the same name (`pressed && X`, `X && pressed` or `X ? (pressed ? a : b) : c` are tied).
+ */
 function idleFaults(tag: string): string[] {
-  const name = TEXT_WHEN_IDLE.exec(tag)?.[1];
-  if (!name) return [];
+  const role = TEXT_WHEN_IDLE.exec(tag);
+  if (!role) return MENTIONS_TEXT.test(tag) ? ["role not read: write it X ? \"button\" : \"text\""] : [];
   const faults: string[] = [];
-  // Comments inside a tag may say "not disabled"; the prop itself, written any way, may not appear.
-  const code = tag.replace(/\/\/[^\n]*/g, "").replace(/\/\*[\s\S]*?\*\//g, "");
-  if (/\bdisabled\b/.test(code)) faults.push("disabled");
-  if (/\{\s*\.\.\./.test(tag)) faults.push("spread");
-  for (const m of tag.matchAll(/\bpressed\b(?!\s*\})/g)) {
-    const after = tag.slice((m.index ?? 0) + "pressed".length);
-    if (!new RegExp(`^\\s*&&\\s*${name.replace(".", "\\.")}\\b`).test(after)) faults.push("pressed look not tied to its handler");
+  const { top, groups } = topLevel(tag);
+  if (/(^|\s)disabled(?=[\s=/>]|$)/.test(top)) faults.push("disabled");
+  if (groups.some((g) => g.trimStart().startsWith("..."))) faults.push("spread");
+  const name = `(?:Boolean\\(\\s*)?${role[1].replace(/\?\./g, ".").replace(/[$]/g, "\\$").split(".").join("\\??\\.")}\\b\\)?`;
+  // Drop the style's own parameter list, ({ pressed }) or ({ pressed, hovered }), then read every use of pressed.
+  const body = tag.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "").replace(/\(\s*\{[^}]*\}\s*\)\s*=>/g, "");
+  for (const m of body.matchAll(/\bpressed\b/g)) {
+    const before = body.slice(0, m.index ?? 0);
+    const after = body.slice((m.index ?? 0) + "pressed".length);
+    const tied =
+      new RegExp(`^\\s*&&\\s*${name}`).test(after) ||
+      new RegExp(`${name}\\s*&&\\s*$`).test(before) ||
+      new RegExp(`${name}\\s*\\?\\s*\\(?\\s*$`).test(before);
+    if (!tied) faults.push("pressed look not tied to its handler");
   }
   return faults;
 }
 
 const idleTags = () =>
-  files(".").flatMap((f) => pressables(read(f)).filter((tag) => TEXT_WHEN_IDLE.test(tag)).map((tag) => ({ f, tag })));
+  files(".").flatMap((f) => pressables(read(f)).filter((tag) => MENTIONS_TEXT.test(tag)).map((tag) => ({ f, tag })));
 
 describe("from #163: a thing that cannot be pressed is never dimmed and never looks pressed", () => {
   test("the guard sees every way the review wrote disabled, and a pressed look shown without a handler", () => {
@@ -64,6 +118,35 @@ describe("from #163: a thing that cannot be pressed is never dimmed and never lo
     const move = '<Pressable onPress={go} accessibilityRole={page ? "button" : "text"} style={({ pressed }) => [{ flex: 1 }, pressed && page && { opacity: 0.7 }]}>';
     expect(idleFaults(move)).toEqual([]);
     expect(idleFaults(move.replace("pressed && page && ", "pressed && "))).toContain("pressed look not tied to its handler");
+  });
+
+  test("it passes honest code: spreads inside a value, the handler first, more style arguments, a nested ternary", () => {
+    const base = '<Pressable onPress={onOpen} accessibilityRole={onOpen ? "button" : "text"} style={({ pressed }) => ({ opacity: pressed && onOpen ? 0.7 : 1 })}>';
+    for (const honest of [
+      base.replace("({ opacity:", "({ ...{ minHeight: touch }, flexGrow: 1, opacity:"),
+      base.replace("<Pressable ", "<Pressable accessibilityState={{ ...state, selected }} "),
+      base.replace("pressed && onOpen", "onOpen && pressed"),
+      base.replace("({ pressed })", "({ pressed, hovered })"),
+      base.replace("pressed && onOpen ? 0.7 : 1", "onOpen ? (pressed ? 0.7 : 1) : 1"),
+      base.replace("<Pressable ", '<Pressable accessibilityHint={t("screens:squad.disabledHint")} '),
+      base.replace("<Pressable ", '<Pressable accessibilityLabel="disabled for now" '),
+      base.replace("<Pressable ", "<Pressable {/* never disabled, never {...spread} */} "),
+    ])
+      expect({ honest, faults: idleFaults(honest) }).toEqual({ honest, faults: [] });
+  });
+
+  test("it reads the other ways a role can be written, and fails loudly on one it cannot read", () => {
+    const tag = (role: string, tied = "onOpen") =>
+      `<Pressable onPress={onOpen} accessibilityRole={${role}} style={({ pressed }) => ({ opacity: pressed && ${tied} ? 0.7 : 1 })}>`;
+    expect(idleFaults(tag('p?.onOpen ? "button" : "text"', "p?.onOpen"))).toEqual([]);
+    expect(idleFaults(tag('p?.onOpen ? "button" : "text"', "p.onOpen"))).toEqual([]);
+    expect(idleFaults(tag("Boolean(onOpen) ? 'button' : 'text'"))).toEqual([]);
+    expect(idleFaults(tag("onOpen ? 'button' : 'text'"))).toEqual([]);
+    expect(idleFaults(`${tag("p?.onOpen ? 'button' : 'text'", "p?.onOpen")} `.replace("<Pressable ", "<Pressable disabled={!p?.onOpen} "))).toContain("disabled");
+    expect(idleFaults(tag("onOpen ? 'button' : 'text'", "other"))).toContain("pressed look not tied to its handler");
+    expect(idleFaults(tag('onOpen && !busy ? "button" : "text"'))[0]).toMatch(/^role not read/);
+    expect(idleFaults(tag('onOpen ? (busy ? "none" : "button") : "text"'))[0]).toMatch(/^role not read/);
+    expect(idleFaults(tag('onOpen ? "link" : "header"'))).toEqual([]);
   });
 
   test("it reads the real tags: the chip, the comment count, the together strip, a move with no page, a league row", () => {
@@ -89,6 +172,10 @@ describe("from #163: a thing that cannot be pressed is never dimmed and never lo
 describe("from #160: no screen gives a checkbox, radio or tab role by any route", () => {
   // The guard in a11y-follow-ups-1.test.ts reads role= and accessibilityRole=. A role in a spread object or held in a
   // variable got past it. Only ui/roles.ts may hold these words as strings at all.
+  // This is broad on purpose: an honest "radio" or "tab" string that is not a role (a music source typed
+  // "playlist" | "radio", a router param "tab") would trip it too. If one is ever needed, do not weaken the role check:
+  // list that file and the exact string as an allowed exception here, or narrow ROLE_WORD to accessibilityRole and
+  // role values, spreads and variables that reach them.
   const ROLE_WORD = /["'`](?:checkbox|radio|tab|tablist)["'`]/;
 
   test("the guard sees a role in a spread object and a role held in a variable", () => {
