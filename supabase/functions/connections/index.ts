@@ -68,14 +68,20 @@ const ACCESS_GONE = "Access was removed or ran out.";
 // ---------------------------------------------------------------- Tokens
 
 /**
- * A sign-in's new tokens. The refresh mark is left as it is (a new row starts with none): Strava's code exchange may
- * hand back the refresh token it already holds, which a refresh of ours may have on its way, so a sign-in never vouches
- * that no send of ours is outstanding (the invariant in liveToken, core). A kept mark costs nothing: the next refresh
- * works and clears it.
+ * A sign-in's new tokens, marked as unsure (refreshMarked). Strava's code exchange may hand back the refresh token it
+ * already holds, which a refresh of ours may have on its way, so a sign-in never vouches that no send of ours is
+ * outstanding (the invariant on TokenStore, core). The mark costs nothing for a healthy member: their next refresh
+ * works and clears it. Until then a refusal is only unsure, never a removal.
  */
 async function saveTokens(admin: Admin, userId: string, provider: Remote, t: { accessToken: string; refreshToken: string | null; expiresAt: string | null }) {
-  const { error } = await admin.from("health_tokens").upsert({ user_id: userId, provider, access_token: t.accessToken, refresh_token: t.refreshToken, expires_at: t.expiresAt, updated_at: new Date().toISOString() });
+  const { error } = await admin.from("health_tokens").upsert({ user_id: userId, provider, access_token: t.accessToken, refresh_token: t.refreshToken, expires_at: t.expiresAt, updated_at: new Date().toISOString(), ...refreshMarked() });
   if (error) throw new Error(error.message);
+}
+
+/** The refresh mark for a token row whose sends we cannot vouch for: set, with a fresh attempt, so no earlier first send can clear it. */
+function refreshMarked() {
+  const at = new Date().toISOString();
+  return { refresh_unsure_at: at, refresh_attempt: crypto.randomUUID(), refresh_sent_at: at };
 }
 
 class LostError extends Error {}
@@ -108,11 +114,7 @@ function tokenStore(admin: Admin, userId: string, provider: Remote, fake: strava
     if (error) throw new Error(error.message);
     return !!data?.length;
   };
-  /** A mark for a send of ours whose outcome we cannot vouch for: set, with a fresh attempt, so no earlier first send can clear it. */
-  const marked = () => {
-    const at = new Date().toISOString();
-    return { refresh_unsure_at: at, refresh_attempt: crypto.randomUUID(), refresh_sent_at: at };
-  };
+  const marked = refreshMarked;
   return {
     async load() {
       const { data, error } = await admin.from("health_tokens").select("access_token, refresh_token, expires_at").eq("user_id", userId).eq("provider", provider).maybeSingle();

@@ -1,7 +1,7 @@
 -- Strava deauthorise: when the sweep may look at a mark, a refresh mark on the tokens, the removal in one fenced
 -- transaction, a budget for checks, activity reads and removals, a queue of activity events past those limits, and an
--- hourly sweep. Additive: four columns, two server-only tables, three functions and one cron job, and existing Strava
--- tokens marked as unsure once.
+-- hourly sweep. Additive: four columns, two server-only tables, three functions and one cron job. The only change to
+-- existing rows: every stored token gets the refresh mark (the new column's default).
 --
 -- The connections edge function marks a member's Strava connection (last_error) when a deauthorise event arrives:
 -- 'deauthorise_check' (claimed, not yet answered), 'deauthorise_refused' (Strava refused once), 'deauthorise_recheck'
@@ -18,18 +18,18 @@ alter table public.health_connections add column deauthorise_after timestamptz;
 --     refresh_unsure_at (if clear), refresh_attempt (this send) and refresh_sent_at (when). The mark is unset only if
 --     every refresh of ours that sent the stored token has finished with its answer acted on, so only the function
 --     clears it, and only on a saved pair no other send can undo or on a refusal of the token's first send. Nothing
---     else clears it: no trigger, and no sign-in, so code that does not know the mark (the function on main before
---     its deploy) can never leave a token unmarked. While it is set, a refusal never counts towards a removal
---     (liveToken in packages/core/src/strava-deauthorise.ts). Server only, like the rest of the table.
-alter table public.health_tokens add column refresh_unsure_at timestamptz;
+--     else clears it: there is no trigger, a sign-in sets it, and every new row starts with it set (the default), so
+--     code that does not know the mark (the function on main before its deploy) can never leave a token unmarked.
+--     While it is set, a refusal never counts towards a removal (liveToken in
+--     packages/core/src/strava-deauthorise.ts). Server only, like the rest of the table.
+--
+--     Adding the column with its default also marks every token stored before this migration, with no send time
+--     (unknown): old code refreshed them with no mark, so one could already be a token we lost. Its next refresh
+--     either works and rotates the token (and clears it), works with the same token (cleared at a later refresh at
+--     least 15 minutes after this one), or is refused as unsure, never a removal.
+alter table public.health_tokens add column refresh_unsure_at timestamptz default now();
 alter table public.health_tokens add column refresh_attempt uuid;
 alter table public.health_tokens add column refresh_sent_at timestamptz;
-
--- Strava tokens stored before this migration were refreshed with no mark, so one of them could already be a token we
--- lost. Each is marked once, with no send time (unknown): its next refresh either works and rotates the token (and
--- clears it), works with the same token (cleared at a later refresh at least 15 minutes after this one), or is refused
--- as unsure, never a removal.
-update public.health_tokens set refresh_unsure_at = now() where provider = 'strava';
 
 -- 2. The removal: the connection's Strava data, then its tokens, then the connection, in one transaction, and only
 --    while that same connection is still marked 'deauthorised'. The row is locked first, so a reconnect (whose upsert

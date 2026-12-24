@@ -77,8 +77,12 @@ export async function stravaDeauthoriseChecks(url: string, publishable: string, 
     if (tokens) await setTokens(userId, tokens);
     return { connection: conn.data.id as string };
   };
+  /**
+   * Tokens as a refresh of ours leaves them once it has cleared the refresh mark (the state in which Strava's refusal
+   * can count). A new row would otherwise start marked (the column's default), as a sign-in's does.
+   */
   const setTokens = async (userId: string, t: NonNullable<Tokens>) => {
-    const r = await admin.from("health_tokens").upsert({ user_id: userId, provider: "strava", access_token: t.access, refresh_token: t.refresh, expires_at: t.expiresAt === undefined ? inAnHour() : t.expiresAt });
+    const r = await admin.from("health_tokens").upsert({ user_id: userId, provider: "strava", access_token: t.access, refresh_token: t.refresh, expires_at: t.expiresAt === undefined ? inAnHour() : t.expiresAt, refresh_unsure_at: null, refresh_attempt: null, refresh_sent_at: null });
     if (r.error) throw new Error(r.error.message);
   };
   const mark = async (userId: string, lastError: string, extra: Record<string, unknown> = {}) => {
@@ -627,7 +631,8 @@ export async function stravaDeauthoriseChecks(url: string, publishable: string, 
       // The sign-in return, as callback() does it: the connection, then the tokens, with the refresh token Strava held.
       const re = await admin.from("health_connections").upsert({ user_id: m, provider: "strava", status: "connected", external_user_id: owner, last_error: null, deauthorise_after: null }, { onConflict: "user_id,provider" });
       if (re.error) throw new Error(re.error.message);
-      const saved = await admin.from("health_tokens").upsert({ user_id: m, provider: "strava", access_token: `live-reconnect-${run}`, refresh_token: r0, expires_at: inAnHour(), updated_at: new Date().toISOString() });
+      const at = new Date().toISOString();
+      const saved = await admin.from("health_tokens").upsert({ user_id: m, provider: "strava", access_token: `live-reconnect-${run}`, refresh_token: r0, expires_at: inAnHour(), updated_at: at, refresh_unsure_at: at, refresh_attempt: crypto.randomUUID(), refresh_sent_at: at });
       if (saved.error) throw new Error(saved.error.message);
       await ev;
       const afterRace = await settle(m, (s) => s.tokens?.refresh_token !== r0, 15_000);

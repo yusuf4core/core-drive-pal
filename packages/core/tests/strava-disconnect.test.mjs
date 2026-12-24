@@ -197,23 +197,23 @@ describe("Strava disconnect: the edge function", () => {
     expect(swap).toContain(`if (clear) await wrote(held(next, { refresh_unsure_at: null`);
     expect(swap).toContain(`.eq("refresh_attempt", clear)`);
     expect(store.slice(store.indexOf("async refusedFirst("))).toContain(`.eq("refresh_attempt", attempt)`);
-    // A sign-in never touches the mark (a reconnect may hand back the refresh token a refresh of ours is sending).
-    expect(body(index, "async function saveTokens(")).not.toContain("refresh_unsure_at");
-    expect(body(index, "async function saveTokens(")).not.toContain("refresh_attempt");
-    // No other code writes the token row's mark.
+    // A sign-in sets the mark (a reconnect may hand back the refresh token a refresh of ours is sending).
+    expect(body(index, "async function saveTokens(")).toContain("...refreshMarked()");
+    expect(body(index, "function refreshMarked(")).not.toContain(": null");
+    // Nothing else in the function clears it.
     const code = (text) => text.split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*\*)/.test(l)).join("\n");
-    expect(code(index).split("refresh_unsure_at").length - 1).toBe(code(store).split("refresh_unsure_at").length - 1);
+    expect(code(index).match(/refresh_unsure_at: null/g)?.length).toBe(2);
     // A refusal while marked ends the check and asks the member to reconnect: never a removal.
     const confirm = body(index, "async function confirmDeauthorise(");
     expect(confirm.indexOf("if (step.reconnect)")).toBeGreaterThan(confirm.indexOf("if (step.remove)"));
     expect(confirm.slice(confirm.indexOf("if (step.reconnect)"), confirm.indexOf("return \"unsure\"")).match(/removeStrava|DEAUTHORISED/)).toBeNull();
     // The columns, no trigger that clears the mark (code that does not know it must never leave a token unmarked), and
     // the existing Strava tokens marked once.
-    expect(sql).toContain("alter table public.health_tokens add column refresh_unsure_at timestamptz;");
+    // Every row, existing or new, starts marked: the column's default.
+    expect(sql).toContain("alter table public.health_tokens add column refresh_unsure_at timestamptz default now();");
     expect(sql).toContain("alter table public.health_tokens add column refresh_sent_at timestamptz;");
     expect(sql).not.toMatch(/create (or replace )?trigger/i);
-    expect(sql).not.toContain("refresh_unsure_at := null");
-    expect(sql).toContain("update public.health_tokens set refresh_unsure_at = now() where provider = 'strava';");
+    expect(sql).not.toMatch(/refresh_unsure_at\s*(:=|=)\s*null/);
     // Activity events count against their limits (per member, an hour, a day) before any Strava read, and one past a
     // limit is queued for the sweep instead.
     const ev = body(index, "async function stravaEvent(");

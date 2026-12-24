@@ -93,7 +93,8 @@ export async function stravaDisconnectChecks(url: string, publishable: string, a
     if (tokens) {
       // The fake Strava (test accounts) refuses "revoked" tokens as Strava refuses a removed grant, so the webhook's
       // check with Strava confirms these removals (strava-deauthorise.ts covers tokens that still work).
-      const t = await admin.from("health_tokens").insert({ user_id: userId, provider: "strava", access_token: `revoked-${run}`, refresh_token: `revoked-${run}` });
+      // Unmarked, as a refresh of ours leaves them once it has cleared the mark (a new row would start marked).
+      const t = await admin.from("health_tokens").insert({ user_id: userId, provider: "strava", access_token: `revoked-${run}`, refresh_token: `revoked-${run}`, refresh_unsure_at: null });
       if (t.error) throw new Error(t.error.message);
     }
     return { own: own.id, google: google.id, viaHc: new Set<string>(workouts.slice(0, shape.viaHc).map((w) => w.id)), strava: workouts.map((w): string => w.id) };

@@ -212,7 +212,10 @@ async function main() {
   record("health_tokens", "a member cannot read even their own tokens", tokens.error !== null || (tokens.data ?? []).length === 0, tokens.error?.message);
   const tokenWrite = await a.client.from("health_tokens").insert({ user_id: a.id, provider: "google_health", access_token: "x" }).select("user_id");
   record("health_tokens", "a member cannot write tokens", tokenWrite.error !== null || (tokenWrite.data ?? []).length === 0, tokenWrite.error?.message ?? "insert allowed");
-  // The refresh mark (a refusal while it is set never counts towards removing Strava data): server only too.
+  // The refresh mark (a refusal while it is set never counts towards removing Strava data): every new row starts with
+  // it set, whatever wrote it, and it is server only too.
+  const fresh = (await admin.from("health_tokens").select("refresh_unsure_at").eq("user_id", a.id).eq("provider", "strava").maybeSingle()).data as { refresh_unsure_at: string | null } | null;
+  record("health_tokens", "a new token row starts with the refresh mark set", !!fresh?.refresh_unsure_at, JSON.stringify(fresh));
   await admin.from("health_tokens").update({ refresh_unsure_at: new Date().toISOString() }).eq("user_id", a.id).eq("provider", "strava");
   const markClear = await a.client.from("health_tokens").update({ refresh_unsure_at: null, refresh_attempt: null }).eq("user_id", a.id).select("user_id");
   const markKept = (await admin.from("health_tokens").select("refresh_unsure_at").eq("user_id", a.id).eq("provider", "strava").maybeSingle()).data as { refresh_unsure_at: string | null } | null;
