@@ -91,8 +91,11 @@ bunx expo install <package>
 - Push notifications: rules in `packages/core/src/push.ts` (switches, under 18s, blocks, quiet hours, daily cap of 10,
   where a tap goes), words in `push-text.ts`, sending in the `push-send` edge function, which pg_cron runs every minute
   to drain `notification_queue` through Expo (`bun run push:cron` connects it). The phone side is `src/lib/push.ts`:
-  permission is asked only when a member turns a notification on or accepts a friend request, after a one-line
-  primer; the token is saved in `devices` and removed on sign-out. Message and photo pushes name only the sender.
+  permission is asked, after a one-line primer, only when a member turns a notification on, accepts a friend request
+  or taps Turn on notifications in Profile > Notifications, and once per phone, whatever the answer, at the first rest
+  timer or (Android only) the first GPS session (`asksForOutsideAlerts` in core, `src/lib/outside-alerts.ts`). An
+  iPhone run never asks. Allowing it changes no switch, but an adult's switches that are already on then deliver.
+  The token is saved in `devices` and removed on sign-out. Message and photo pushes name only the sender.
   Under 18s get no social or messaging pushes until they turn one on, and never offers. Test: Profile > Developer >
   Send me a test push, or `bun run push:test -- --email <account>`. Android needs `GOOGLE_SERVICES_JSON` and the FCM V1
   key on EAS; iOS needs the APNs key.
