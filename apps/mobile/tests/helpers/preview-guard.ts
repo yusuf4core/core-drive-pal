@@ -74,6 +74,8 @@ const REACT_NATIVE_NAMES = new Set([
   "InteractionManager", "Keyboard", "LayoutAnimation", "Modal", "PixelRatio", "Platform", "Pressable", "RefreshControl", "ScrollView", "SectionList",
   "StyleSheet", "Switch", "Text", "TextInput", "TouchableOpacity", "TouchableWithoutFeedback", "View", "VirtualizedList", "processColor", "useAnimatedValue",
   "useColorScheme", "useWindowDimensions",
+  // findNodeHandle only reads a view's tag to compare it (ui/keyboard.tsx); it cannot navigate, write, share or open anything.
+  "findNodeHandle",
   // Types imported without `type`: erased, but named here so they pass.
   "ColorValue", "GestureResponderEvent", "ImageSourcePropType", "ImageStyle", "LayoutChangeEvent", "NativeScrollEvent", "NativeSyntheticEvent", "StyleProp", "TextStyle", "ViewStyle",
 ]);
