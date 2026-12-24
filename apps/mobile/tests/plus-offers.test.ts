@@ -155,6 +155,7 @@ const EXEMPT: Record<string, string> = {
   "src/components/plus/PlusOfferCard.tsx": "the cards' drawing, from props",
   "src/components/plus/PlusOffers.tsx": "the cards with their words; drawn only by the entry files",
   "src/components/plus/PlusOffersPreview.tsx": "development preview, made-up state",
+  "src/components/plus/Under18PreviewNote.tsx": "development preview only: the under 18 page says it is empty on purpose",
   "src/app/dev/plus.tsx": "development route",
   "src/app/settings/help.tsx": "the Manage or cancel 4Core Plus row, only for a member who has Plus (usePlusManage)",
   "src/components/plus/PlusManage.tsx": "Manage or cancel for a member who has Plus: never an offer",

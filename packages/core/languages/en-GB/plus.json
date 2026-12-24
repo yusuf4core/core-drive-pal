@@ -232,5 +232,8 @@
     "refundWherePlay": "refund request page",
     "refundWhereAppStore": "Report a Problem page",
     "priceChange": "If the price changes, we’ll tell you at least 30 days before, and you can cancel first."
+  },
+  "dev": {
+    "under18": "Development preview: nothing of 4Core Plus shows to under 18s, so this page is empty on purpose."
   }
 }

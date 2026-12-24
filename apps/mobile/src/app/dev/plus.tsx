@@ -15,6 +15,7 @@ import { Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PaywallView } from "@/components/plus/PaywallView";
 import { OFFER_VIEWS, PlusOffersPreview, type OfferView } from "@/components/plus/PlusOffersPreview";
+import { Under18PreviewNote } from "@/components/plus/Under18PreviewNote";
 import { PlusDeleteNoteView } from "@/components/plus/PlusDeleteNoteView";
 import { SubscriptionView } from "@/components/plus/SubscriptionView";
 import { t } from "@/lib/i18n";
@@ -64,7 +65,8 @@ export default function PlusPreview() {
   const age = Number(ageParam) || 30;
   if ((OFFER_VIEWS as readonly string[]).includes(view)) return <PlusOffersPreview view={view as OfferView} age={age} plus={plus === "1"} used={used === "1"} feature={feature} />;
   // An under 18 never reaches the paywall or a Plus Subscription screen: the screen they get is plain.
-  if (age < 18 && view !== "youth") return <Screen header={<Header title={t("screens:settings.subscription.subscription")} />}>{null}</Screen>;
+  // The preview says so in one line (Under18PreviewNote), so blank on purpose is not mistaken for broken.
+  if (age < 18 && view !== "youth") return <Screen header={<Header title={t("screens:settings.subscription.subscription")} />}><Under18PreviewNote /></Screen>;
   const p = PAYWALL[view];
   if (p) {
     // The real paywall is a sheet below the status bar; drawn here as a full screen, it starts below it too.

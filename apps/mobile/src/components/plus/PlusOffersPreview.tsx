@@ -16,6 +16,7 @@ import { t } from "@/lib/i18n";
 import { Button, Header, palette, Screen, space, Text, useColours } from "@/ui";
 import { PLUS_MARK_NOTES, PLUS_MARK_OPTIONS, type PlusMarkOption } from "./mark";
 import { PlusMark } from "./PlusMark";
+import { Under18PreviewNote } from "./Under18PreviewNote";
 import { PlusFeaturePreview, PlusOfferCard, ProfilePlusCard } from "./PlusOfferCard";
 
 const noop = () => undefined;
@@ -148,7 +149,7 @@ export function PlusOffersPreview({ view, age, plus, used, feature }: { view: Of
   if (view === "profile-card") {
     return (
       <Screen header={<Header title={t("screens:app.profile.profile")} />}>
-        {shows("profileCard", { age, plus }) ? <ProfilePlusCard onSeePlus={noop} /> : null}
+        {shows("profileCard", { age, plus }) ? <ProfilePlusCard onSeePlus={noop} /> : age < 18 ? <Under18PreviewNote /> : null}
       </Screen>
     );
   }
@@ -156,7 +157,7 @@ export function PlusOffersPreview({ view, age, plus, used, feature }: { view: Of
   // A feature's preview shows once its feature is built; the development preview draws it for the owner now.
   return (
     <Screen header={<Header title={t(`plus:preview.${id}.title`)} />}>
-      {age >= 18 && !plus ? <PlusFeaturePreview id={id} onSeePlus={noop} onBack={noop} /> : null}
+      {age >= 18 && !plus ? <PlusFeaturePreview id={id} onSeePlus={noop} onBack={noop} /> : age < 18 ? <Under18PreviewNote /> : null}
     </Screen>
   );
 }
