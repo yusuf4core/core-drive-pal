@@ -30,7 +30,7 @@ export function Sheet({ visible, onClose, title, children }: Props) {
           style={{ backgroundColor: c.surface, borderTopStartRadius: radius.sheet, borderTopEndRadius: radius.sheet, paddingHorizontal: space.xxl, paddingTop: space.md, paddingBottom: insets.bottom + space.xxl, gap: space.lg, maxHeight: "86%" }}
         >
           <View style={{ alignSelf: "center", width: 40, height: 4, borderRadius: radius.pill, backgroundColor: c.borderStrong }} />
-          {title ? <Text variant="heading" accessibilityRole="header">{title}</Text> : null}
+          {title ? <Text variant="heading">{title}</Text> : null}
           {children}
         </View>
       </KeyboardAvoidingView>

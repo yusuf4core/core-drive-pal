@@ -9,7 +9,7 @@ import { useChallenges } from "@/data/challenges";
 import { useOneOnOnes } from "@/data/one-on-ones";
 import { useGroupActions, useGroups } from "@/data/groups";
 import { usePlayFairFirst } from "@/data/play-fair";
-import { Button, Card, fixed, EmptyState, radius, space, useColours, useToast, Text } from "@/ui";
+import { Button, Card, fixed, EmptyState, radius, space, textLinkSlop, useColours, useToast, Text } from "@/ui";
 import { ChallengeCard } from "./ChallengeCard";
 import { OneOnOneCard } from "./OneOnOneCard";
 
@@ -38,7 +38,7 @@ export function GroupsTab() {
       <View style={{ gap: space.sm }}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm }}>
           <SectionLabel>{t("screens:squad.groupsTab.challenges")}</SectionLabel>
-          <Pressable onPress={() => router.push("/squad/challenge/new")} accessibilityRole="button" hitSlop={8} style={({ pressed }) => ({ minHeight: 44, justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>
+          <Pressable onPress={() => router.push("/squad/challenge/new")} accessibilityRole="button" hitSlop={textLinkSlop} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
             <Text variant="label" tone="accent">{t("screens:squad.groupsTab.startOne")}</Text>
           </Pressable>
         </View>

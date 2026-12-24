@@ -140,6 +140,12 @@ export const radius = { detail: 2, inner: 20, card: 28, hero: 32, sheet: 32, pil
 /** Smallest touch target, as the web app's 48px button floor. */
 export const touch = 48;
 
+/**
+ * The touch area around a one-line text link beside a heading, such as “Start one”: about 18 pt tall at the default
+ * text size, it reaches 44 without growing the row, so nothing moves and VoiceOver still reads the heading first.
+ */
+export const textLinkSlop = { top: 13, bottom: 13, left: 8, right: 8 } as const;
+
 /** A Button's height at the default text size. Layouts that keep room for buttons reserve this, not `touch`. */
 export const control = 52;
 

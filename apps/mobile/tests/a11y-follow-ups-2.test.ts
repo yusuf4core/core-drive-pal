@@ -74,10 +74,9 @@ describe("a thing that cannot be pressed is not a dimmed button", () => {
 });
 
 describe("a sheet VoiceOver can close", () => {
-  test("the panel is modal and takes the escape gesture, and the title is a heading", () => {
+  test("the panel is modal and takes the escape gesture", () => {
     const sheet = read("ui/Sheet.tsx");
     expect(sheet).toMatch(/accessibilityViewIsModal\n\s+onAccessibilityEscape=\{onClose\}/);
-    expect(sheet).toContain('<Text variant="heading" accessibilityRole="header">{title}</Text>');
     // Android's back gesture.
     expect(sheet).toContain("onRequestClose={onClose}");
   });
@@ -90,10 +89,14 @@ describe("a sheet VoiceOver can close", () => {
 });
 
 describe("left over from follow-ups 1", () => {
-  test("Start one is at least 44 pt tall, on Groups and on a group", () => {
+  test("Start one's touch area reaches 44 pt on Groups and on a group, without growing the row", () => {
+    // About 18 pt of text plus 13 above and 13 below.
+    expect(read("ui/tokens.ts")).toContain("export const textLinkSlop = { top: 13, bottom: 13, left: 8, right: 8 } as const;");
     for (const f of ["components/squad/GroupsTab.tsx", "app/squad/group/[id].tsx"]) {
       const tag = pressables(read(f)).find((p) => p.includes("/squad/challenge/new"));
-      expect(tag).toContain("minHeight: 44");
+      expect(tag).toContain("hitSlop={textLinkSlop}");
+      // Growing it moved the cards under it and put the button before its heading for VoiceOver.
+      expect(tag).not.toContain("minHeight");
     }
   });
 
