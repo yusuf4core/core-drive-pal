@@ -36,6 +36,7 @@ import { useRefreshHistory, useTrimHistoryOnLeave, useWorkoutHistoryList } from 
 import { useLive } from "@/lib/live-workout";
 import { Button, Card, ChevronRight, Chip, EmptyState, immersive, radius, Screen, SegmentedControl, space, Text, useColours, useScheme } from "@/ui";
 import { useUnits, useWeekSetting } from "@/lib/prefs";
+import { FEATURES } from "@/lib/features";
 import { weekdayName } from "@4core/core/i18n";
 import { PlanChangeCard } from "@/components/today/BodyCards";
 import { usePullRefresh } from "@/lib/pull-refresh";
@@ -43,6 +44,9 @@ import { takePlanAsk } from "@/lib/train-ask";
 
 type Segment = "plan" | "history";
 type HistoryRowData = ReturnType<typeof historyRows>[number];
+
+/** The Starter plan line: main's words, or a full sentence in plain words (onboardingPlainWords, PR 121). */
+const starterLine = () => (FEATURES.onboardingPlainWords ? t("plan:onboardingFlow.starterLineSentence", { line: STARTER_LINE({ plain: true }) }) : STARTER_LINE());
 
 export default function TrainScreen() {
   const c = useColours();
@@ -205,7 +209,7 @@ export default function TrainScreen() {
               <Card style={{ gap: space.sm }}>
                 <SectionLabel right={<Text variant="caption" tone="muted">{t("screens:tabs.train.week", { weekNo })}</Text>}>{t("screens:tabs.train.yourPlan")}</SectionLabel>
                 <Text variant="heading">{custom || starter ? plan.data.programme.name : why.splitName}</Text>
-                {starter ? <Text variant="bodyStrong" tone="accent">{STARTER_LINE()}</Text> : null}
+                {starter ? <Text variant="bodyStrong" tone="accent">{starterLine()}</Text> : null}
                 <Text tone="muted">{custom ? t("screens:tabs.train.yourOwnPlanDayA", { count: plan.data.programme.days.length }) : why.days}</Text>
                 {custom || !why.lengthNote ? null : <Text variant="caption" tone="muted">{why.lengthNote}</Text>}
                 {!custom && plan.data.programme.summary ? <Text variant="caption" tone="muted">{plan.data.programme.summary}</Text> : null}

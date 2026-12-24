@@ -1,6 +1,7 @@
 import { t } from "@/lib/i18n";
 import { updateProfile } from "@4core/api";
-import { BODY_RESPONSES } from "@4core/core/body-response";
+import { BODY_RESPONSES, BODY_RESPONSES_PLAIN } from "@4core/core/body-response";
+import { FEATURES } from "@/lib/features";
 import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { View } from "react-native";
@@ -33,7 +34,7 @@ export default function BodyResponseScreen() {
       <View style={{ gap: space.sm }}>
         <BodyResponseHeading />
         <ListGroup>
-          {BODY_RESPONSES.map((r) => <ListRow key={r.id} label={r.label} selected={profile?.body_response === r.id} onPress={() => void pick(r.id)} />)}
+          {(FEATURES.onboardingPlainWords ? BODY_RESPONSES_PLAIN : BODY_RESPONSES).map((r) => <ListRow key={r.id} label={r.label} selected={profile?.body_response === r.id} onPress={() => void pick(r.id)} />)}
         </ListGroup>
       </View>
       <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>{t("screens:settings.body.thisSetsYourStartingCalories")}</Text>
