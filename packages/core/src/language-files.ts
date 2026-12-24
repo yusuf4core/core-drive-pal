@@ -1,6 +1,7 @@
 // The language files, one folder per language and one file per namespace (see i18n.ts and docs/languages.md).
 // JSON import attributes let Bun, Metro and Deno all read them as they are.
 import coach from "../languages/en-GB/coach.json" with { type: "json" };
+import collections from "../languages/en-GB/collections.json" with { type: "json" };
 import common from "../languages/en-GB/common.json" with { type: "json" };
 import cues from "../languages/en-GB/cues.json" with { type: "json" };
 import diet from "../languages/en-GB/diet.json" with { type: "json" };
@@ -28,5 +29,5 @@ import train from "../languages/en-GB/train.json" with { type: "json" };
 type Strings = { [key: string]: string | string[] | Strings };
 
 export const RESOURCES: Record<string, Record<string, Strings>> = {
-  "en-GB": { coach, common, cues, diet, emails, errors, exercises, export: exportStrings, fuel, fuelPastDay, game, inbox, intervals, links, metrics, notifications, plan, recap, routes, screens, share, squad, todayBrief, train },
+  "en-GB": { coach, collections, common, cues, diet, emails, errors, exercises, export: exportStrings, fuel, fuelPastDay, game, inbox, intervals, links, metrics, notifications, plan, recap, routes, screens, share, squad, todayBrief, train },
 };

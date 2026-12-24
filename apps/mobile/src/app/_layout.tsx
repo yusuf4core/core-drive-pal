@@ -11,7 +11,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { NoProfileError } from "@4core/api";
 import { nextSignedInStep, signedInLookupFailed } from "@4core/core/onboarding-flow";
-import { deepLinkRoute } from "@4core/core/deep-links";
+import { deepLinkBase, deepLinkRoute } from "@4core/core/deep-links";
 import { ErrorScreen } from "@/components/ErrorScreen";
 import { LaunchCover } from "@/components/LaunchCover";
 import { Celebrations } from "@/components/celebrate/Celebrations";
@@ -181,8 +181,8 @@ function RootStack() {
     const link = takePendingLink();
     if (!link) return;
     crumb("link:open", { kind: link.kind });
-    router.navigate("/squad");
-    // Once Squad is showing beneath it, so closing the screen leaves somewhere to be.
+    router.navigate(deepLinkBase(link));
+    // Once its tab (Squad, or Today for a collection) is showing beneath it, so closing the screen leaves somewhere to be.
     setTimeout(() => router.push(deepLinkRoute(link)), 600);
   }, [pendingLink, onTabs, signedIn, loading, onboarding.ready, updateOnboarding]);
 
@@ -287,6 +287,7 @@ function RootStack() {
           <Stack.Screen name="library/[id]" options={pushed(c, "Exercises")} />
           <Stack.Screen name="library/new" options={sheet(c, [1])} />
           <Stack.Screen name="library/pick" options={sheet(c, [1])} />
+          <Stack.Screen name="collections/[id]" options={{ ...pushed(c), headerBackButtonDisplayMode: "minimal" }} />
           <Stack.Screen name="templates/index" options={pushed(c)} />
           <Stack.Screen name="templates/[id]" options={pushed(c, "Templates")} />
           <Stack.Screen name="templates/save" options={sheet(c, [0.5, 1])} />
@@ -346,6 +347,7 @@ function RootStack() {
         {__DEV__ && <Stack.Screen name="dev/body" />}
         {__DEV__ && <Stack.Screen name="dev/shared-links" />}
         {__DEV__ && <Stack.Screen name="dev/history" />}
+        {__DEV__ && <Stack.Screen name="dev/collections" />}
         {__DEV__ && <Stack.Screen name="dev/metrics" />}
         {__DEV__ && <Stack.Screen name="dev/intervals" />}
         {__DEV__ && <Stack.Screen name="dev/recap" />}

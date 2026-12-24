@@ -36,6 +36,9 @@ export const FEATURES = {
   /** X10 stage 1: the Diet row in Nutrition settings and its picker (settings/diet). A big design change: on only
    * with the owner's go-ahead. Off, the app is as it was: no row, and the route goes back to Nutrition. */
   dietSetting: false,
+  /** Collections in Fuel and Train (“Ideas from your coach”): a strip on each tab and a screen per collection. A big
+   * design change, off until the owner approves it. Preview: fourcore://dev/collections. */
+  collections: false,
 } as const;
 
 /**
