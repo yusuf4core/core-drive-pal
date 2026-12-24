@@ -115,3 +115,81 @@ describe("the whole event", () => {
     expect(scrubCrashEvent({ transaction: "/food/[id]" }).transaction).toBe("/food/[id]");
   });
 });
+
+describe("long messages", () => {
+  // Only the first 1,000 characters are scrubbed, so each pattern's cost is bounded. The bound is loose for a busy
+  // machine: before the cut, these took seconds.
+  const n = 100_000;
+  const cases = {
+    email: "a".repeat(n),
+    emailOddForms: "a ".repeat(n / 2),
+    url: `a://${"a".repeat(n)}`,
+    query: `?${"a".repeat(n)}`,
+    keyRow: `Key (${"(".repeat(n)}`,
+    failingRow: `Failing row contains ${"(".repeat(n)}`,
+    doubleQuote: `"${"a".repeat(n)}`,
+    property: `property 'a${".a".repeat(n / 2)}(`,
+    singleQuote: `'${"a.".repeat(n / 2)}`,
+    uuid: "0b8e4d2a-".repeat(n / 9),
+    token: `eyJ${".a".repeat(n / 2)}`,
+    id: "a1".repeat(n / 2),
+    number: `1${" ".repeat(n)}`,
+  };
+  for (const [pattern, text] of Object.entries(cases)) {
+    it(`scrubs 100,000 characters quickly (${pattern})`, () => {
+      const start = performance.now();
+      const out = scrubText(text);
+      expect(performance.now() - start).toBeLessThan(250);
+      expect(out.length).toBeLessThanOrEqual(203);
+    });
+  }
+});
+
+describe("odd shapes fail closed", () => {
+  it("tolerates breadcrumbs that are null or not a list", () => {
+    expect(scrubCrashEvent({ breadcrumbs: [null, undefined, "x", { category: "touch" }] }).breadcrumbs).toEqual([]);
+    expect("breadcrumbs" in scrubCrashEvent({ breadcrumbs: {} })).toBe(false);
+    expect(crashBreadcrumb(null)).toBeNull();
+    expect(crashBreadcrumb({ category: "navigation", data: "x" })).toEqual({ category: "navigation", type: "navigation", message: "Navigation", data: {} });
+  });
+  it("tolerates exception values that are null, and drops an exception it cannot read", () => {
+    expect(scrubCrashEvent({ exception: { values: [null, { type: "Error", value: "for sam@example.com", mechanism: "x" }] } }).exception).toEqual({ values: [{ type: "Error", value: "for [email]" }] });
+    expect("exception" in scrubCrashEvent({ exception: { values: {} } })).toBe(false);
+    expect("exception" in scrubCrashEvent({ exception: "Banana" })).toBe(false);
+    expect(scrubCrashEvent({ exception: { values: [{ value: { food: "Banana" } }] } }).exception).toEqual({ values: [{}] });
+  });
+  it("drops a message, log entry or contexts in a shape it does not expect", () => {
+    expect(scrubCrashEvent({ message: 42, logentry: "Banana", contexts: "Banana" })).toEqual({});
+  });
+});
+
+describe("routes are checked against the app's own names", () => {
+  it("refuses real values that look like words", () => {
+    for (const name of ["/food/123", "/food/3f2a9b1c-1c3f-4b5a-9e8d-7f6a5b4c3d2e", "/u/jakesmith", "/group/k7q2px", "/squad/member/sam-taylor"]) {
+      expect(routeTemplate(name)).toBeUndefined();
+    }
+  });
+  it("keeps the templates of those routes", () => {
+    for (const name of ["/food/[id]", "/group/[code]", "/squad/member/[id]"]) expect(routeTemplate(name)).toBe(name);
+  });
+});
+
+describe("more error message forms", () => {
+  it("drops the query of a URL with no scheme", () => {
+    expect(scrubText("GET supabase.co/rest/v1/foods?name=eq.Banana%20bread failed")).toBe("GET supabase.co/rest/v1/foods?[query] failed");
+    expect(scrubText("GET /rest/v1/foods?name=ilike.*banana* failed")).toBe("GET /rest/v1/foods?[query] failed");
+  });
+  it("drops a failing row and a nested key detail", () => {
+    expect(scrubText("new row violates check constraint. Failing row contains (abc, Banana bread, 300).")).toBe("new row violates check constraint. Failing row contains [row]");
+    expect(scrubText("Key (username)=(jake (the) smith) already exists.")).toBe("Key [row] already exists.");
+  });
+  it("takes out emails written in odd forms", () => {
+    expect(scrubText("no account sam @ example.com")).toBe("no account [email]");
+    expect(scrubText("no account sam%40example.com")).toBe("no account [email]");
+    expect(scrubText("no account sam(at)example.com")).toBe("no account [email]");
+  });
+  it("cannot recognise plain words or short codes, as the file says", () => {
+    expect(scrubText("Food Chicken tikka not found")).toBe("Food Chicken tikka not found");
+    expect(scrubText("Invalid code K7Q2PX")).toBe("Invalid code K7Q2PX");
+  });
+});
