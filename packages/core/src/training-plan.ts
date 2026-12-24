@@ -46,11 +46,21 @@ export function secondaryMuscles(ex:Exercise):PlanMuscle[]{const direct=directMu
 export const INDIRECT_SET_SHARE=0.5;
 /** Conditioning rounds, benchmarks, burpees and carries are timed conditioning, not hard resistance sets: they count 0. */
 export function countsAsHardSets(ex:Pick<Exercise,'type'|'movementPattern'>):boolean{return ex.type==='strength'&&ex.movementPattern!=='cardio'&&ex.movementPattern!=='carry';}
-export function setShares(ex:Exercise):Array<[PlanMuscle,number]>{
- if(!countsAsHardSets(ex))return [];
- const direct=directMuscles(ex);
- return [...direct.map((m,i):[PlanMuscle,number]=>[m,i===0?1:INDIRECT_SET_SHARE]),...secondaryMuscles(ex).map((m):[PlanMuscle,number]=>[m,INDIRECT_SET_SHARE])];
+// Worked out once per exercise: the plan builder asks thousands of times a week. Callers only read the result.
+const SHARES=new WeakMap<Exercise,ReadonlyArray<readonly [PlanMuscle,number]>>();
+export function setShares(ex:Exercise):ReadonlyArray<readonly [PlanMuscle,number]>{
+ const had=SHARES.get(ex);if(had)return had;
+ const direct=countsAsHardSets(ex)?directMuscles(ex):[];
+ const out=countsAsHardSets(ex)?[...direct.map((m,i):[PlanMuscle,number]=>[m,i===0?1:INDIRECT_SET_SHARE]),...secondaryMuscles(ex).map((m):[PlanMuscle,number]=>[m,INDIRECT_SET_SHARE])]:[];
+ SHARES.set(ex,out);
+ return out;
 }
+// The first exercise with each id, as EXERCISES.find gives it.
+let BY_ID:Map<string,Exercise>|null=null;
+const exerciseMeta=(id:string):Exercise|undefined=>{
+ if(!BY_ID){BY_ID=new Map();for(const x of EXERCISES)if(!BY_ID.has(x.id))BY_ID.set(x.id,x);}
+ return BY_ID.get(id);
+};
 /** Groups that get two or more different exercises across the week. An exercise counts if the group is in its primary muscles. */
 export const PRIMARY_GROUPS:readonly PlanMuscle[]=['chest','back','shoulders','quads','hamstrings','glutes'];
 /** Groups that get exactly one dedicated exercise when a session trains them. */
@@ -67,7 +77,7 @@ export function isRearDeltWork(ex:Exercise):boolean{return ex.primaryMuscles[0]=
 /** Hard sets per muscle group: 1 for each primary muscle, 0.5 for each secondary muscle. */
 export function weightedSets(exercises:ReadonlyArray<{id:string;sets:number}>):Record<PlanMuscle,number>{
  const out=Object.fromEntries(PLAN_MUSCLES.map(m=>[m,0])) as Record<PlanMuscle,number>;
- for(const e of exercises){const meta=EXERCISES.find(x=>x.id===e.id);if(!meta)continue;for(const [m,f] of setShares(meta))out[m]+=e.sets*f;}
+ for(const e of exercises){const meta=exerciseMeta(e.id);if(!meta)continue;for(const [m,f] of setShares(meta))out[m]+=e.sets*f;}
  return out;
 }
 const HEAVY_SQUAT_IDS=new Set(['back-squat','front-squat','box-squat','hack-squat','leg-press','pendulum-squat','goblet-squat','kb-goblet-squat','thruster-db']);
