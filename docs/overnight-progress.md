@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 02:04 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 02:11 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,27 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 02:11 UTC: #142 passes its first-time-member re-check: ready for the owner. Confirmations in for #156, #158, #161.**
+  - **#142:** “First-time-member re-check: PASS at ee94ba6” (8017142034). The Copy route now says “every week” in the
+    sheet and the toast; after a copy the screen lands on the new card; the hint shows until Copy is used. A 16 year old
+    is stopped at Save with a clear line when a session passes 60 min, and sees counts only. Still open and the owner's:
+    the bars are out of view while sets change; a this-week-only swap. Main's, also raised: moving a session with the
+    Day chips says nothing about every week, saving makes the plan “(custom)” and drops “Why this plan”; cardio shows
+    10 min on Train and 20 min in the editor. Small and new: the dark copy sheet for Saturday has no session name; the
+    page jumped once on a teen's Sets +. With code and UX re-stamps at `ee94ba6` (8011645023, 8012793517), #142 has all
+    three: it goes to the owner list as ready, BIG, flag off.
+  - **Code confirmations (PASS):** #156 at `e5620a1` (8017058264: #160's roles kept in the merged logger; #156's new
+    controls are plain buttons; #160's guards catch a wrong role on them); #158 at `2b2ecb3` (8017058703: no file shared
+    with #160; fields announced once); #161 at `3d0db23` (8017043577: fingerprint unchanged; component tests stay green
+    if #160's two component changes are undone, so render tests for SegmentedControl, Toast and the roles are a
+    follow-up; `roles.ts` should read the platform when called).
+  - **Started: Accessibility follow-ups 2** (branch `claude/accessibility-follow-ups-2`, the #160 builder): the eight
+    smaller items from #160, chips and read-only rows read as “dimmed”, a Sheet VoiceOver may not be able to close (no
+    visible control added to an onboarding sheet: that would go to the owner), `roles.ts` platform read. Code first,
+    then the simulator queue.
+  - **The missing app data folders, explained:** the first-time-member tester clears the novice simulator's app data
+    and keychain as part of its clean-up; the next agent finds the folders gone and recreates them. Not a fault.
+  - Simulator: free of the re-check; #158's and #156's UX reviews are next.
 - **24 Dec 02:04 UTC: #160 merged; #156, #158 and #161 brought onto the new main.**
   - **#160 merged by me → `76f9461`** (02:00 UTC). Checks: OPEN, base main, CI SUCCESS, CLEAN, no restricted file,
     “Code confirmation: PASS at ceb172b” (8016890799), “UX confirmation: PASS at ceb172b” (8016849765, by reading:
@@ -3447,7 +3468,7 @@ they stood are in this branch’s history at commit `25eb23f`.
 | A1 Exercise images | animation-lead held; UX review of the stills done | #65, #74 | **UX review of the stills on the exercise screen: changes needed** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/74#issuecomment-7929148405)). Of 62 bundled exercises: 29 good, 23 acceptable for launch, 10 not good enough. Redraw priority list below. The Meshy session is still waiting on Yusuf (Waiting for Yusuf, 1a), so nothing has been redrawn. |
 | X11a Collections in Fuel and Train (proposal, BIG, flag off) | builder | [#140](https://github.com/yusuf4core/core-drive-pal/pull/140) `claude/collections` | At `8afe1c7`: code PASS, UX confirmation PASS, CI green; first-time-member re-check CHANGES NEEDED (23 Dec 21:41 UTC): no how-to from the logger (main’s), “Ideas from your coach” unexplained (the owner’s decision). Ready for the owner with those findings. Not for the lead to merge. |
 | A malformed link never throws (small, on main) | builder | [#149](https://github.com/yusuf4core/core-drive-pal/pull/149) `claude/links-never-throw` | MERGED by the lead 23 Dec 21:00 UTC (`9fe897b`). |
-| X11b Plan editor extras (proposal, BIG, flag off) | builder | [#142](https://github.com/yusuf4core/core-drive-pal/pull/142) `claude/plan-editor-extras` | At `ee94ba6`: code re-stamp PASS and UX re-stamp PASS (23 Dec 23:23 UTC). First-time-member re-check queued; then ready for the owner. |
+| X11b Plan editor extras (proposal, BIG, flag off) | builder | [#142](https://github.com/yusuf4core/core-drive-pal/pull/142) `claude/plan-editor-extras` | **Ready for the owner** at `ee94ba6`: code and UX re-stamps PASS, first-time-member re-check PASS (24 Dec 02:11 UTC). |
 | Plan editor keeps the under-18 rules (small, on main) | builder | [#143](https://github.com/yusuf4core/core-drive-pal/pull/143) `claude/under-18-plan-editor` | **MERGED 23 Dec 17:28 UTC (`4ae597d`)** at `e57e4ea`; code and UX re-stamps PASS at that head; CI green. |
 | Finish screens: no “Post to Squad” for under 18s with Squad off (small, for the owner) | builder | [#146](https://github.com/yusuf4core/core-drive-pal/pull/146) `claude/under-18-post-to-squad` | **Ready for the owner** at `ab40a81`: code review PASS and UX review PASS on screen (23 Dec 18:32 UTC), CI green. Not for the lead to merge. |
 | Exercise page explains stretches; no 1RM line with no load (small, on main) | builder | [#144](https://github.com/yusuf4core/core-drive-pal/pull/144) `claude/exercise-page-plain` | **MERGED 23 Dec 18:16 UTC (`5068b23`)** at `6186937`; code and UX confirmations PASS at that head; CI green. |
@@ -3456,12 +3477,13 @@ they stood are in this branch’s history at commit `25eb23f`.
 | Follow-ups 8 (small, on main) | builder | [#151](https://github.com/yusuf4core/core-drive-pal/pull/151) `claude/follow-ups-8` | MERGED by the lead 23 Dec 21:26 UTC (`a978630`). |
 | Follow-ups 9 (small, on main) | builder | [#152](https://github.com/yusuf4core/core-drive-pal/pull/152) `claude/follow-ups-9` | MERGED by the lead 23 Dec 22:17 UTC (`624d924`). |
 | Follow-ups 10 (small, on main) | builder | [#153](https://github.com/yusuf4core/core-drive-pal/pull/153) `claude/follow-ups-10` | MERGED 23 Dec 23:10 UTC (`1dcbc6d`). |
-| Follow-ups 11 (small, on main) | builder | [#156](https://github.com/yusuf4core/core-drive-pal/pull/156) `claude/follow-ups-11` | Head `e5620a1` (Update branch after #160). Code confirmation asked for; on-screen UX review queued. |
+| Follow-ups 11 (small, on main) | builder | [#156](https://github.com/yusuf4core/core-drive-pal/pull/156) `claude/follow-ups-11` | Head `e5620a1`, code confirmed. On-screen UX review queued for the simulator. |
 | Changing the goal shows on Fuel (small, on main) | builder | [#157](https://github.com/yusuf4core/core-drive-pal/pull/157) `claude/goal-change-shows` | **MERGED** `9d4cf44` (24 Dec 01:56 UTC). |
-| Onboarding best lifts: no 1-rep best for under 18s (for the owner) | builder | [#158](https://github.com/yusuf4core/core-drive-pal/pull/158) `claude/onboarding-best-lifts-u18` | Head `2b2ecb3` (Update branch; code PASS at `c0ad441`). Code confirmation asked for; UX review queued; waits for the owner. |
+| Onboarding best lifts: no 1-rep best for under 18s (for the owner) | builder | [#158](https://github.com/yusuf4core/core-drive-pal/pull/158) `claude/onboarding-best-lifts-u18` | Head `2b2ecb3`, code confirmed. UX review queued for the simulator; waits for the owner. |
 | Screens read as their parts for VoiceOver (small, on main) | builder | [#155](https://github.com/yusuf4core/core-drive-pal/pull/155) `claude/accessibility-tree` | MERGED 23 Dec 23:55 UTC (`7bfbc8a`). |
 | Accessibility follow-ups 1 (small, on main) | builder | [#160](https://github.com/yusuf4core/core-drive-pal/pull/160) `claude/accessibility-follow-ups-1` | **MERGED** `76f9461` (24 Dec 02:00 UTC). |
-| P2 Component tests (for the owner: adds dev packages) | builder | [#161](https://github.com/yusuf4core/core-drive-pal/pull/161) `claude/component-tests` | Head `3d0db23` (Update branch; code PASS at `bc9750b`). Code confirmation asked for. Waits for the owner. |
+| P2 Component tests (for the owner: adds dev packages) | builder | [#161](https://github.com/yusuf4core/core-drive-pal/pull/161) `claude/component-tests` | Head `3d0db23`, code PASS and confirmed. Waits for the owner. |
+| Accessibility follow-ups 2 (small, on main) | builder | `claude/accessibility-follow-ups-2` | Started 24 Dec 02:11 UTC. Code first, then the simulator queue. |
 
 Next when a lane frees (22 Dec 08:44 UTC): the last two accessibility fix PRs (4: A-033, A-009, A-035; 5: the stricter
 hard-coded text test) wait for #95 to merge, because #95 owns the files they change. **Back end lanes are held**
