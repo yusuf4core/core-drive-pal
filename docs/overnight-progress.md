@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 04:24 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 04:25 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,13 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 04:25 UTC: L4 Release checklist run started (branch `claude/release-checklist-run`, the builder of #160 and #163).**
+  `docs/RELEASE_CHECKLIST.md` on main `846b227`, every item that needs no store build, EAS, real phone or console:
+  the static items, tsc, tests and a Metro bundle for both platforms first (require cycles, bundling warnings), then
+  a walk through the main flows on the simulator as a made-up member, light and dark, for any warning. Small fixes
+  that are ours go in one PR with the results as `docs/release-checklist-runs/2026-12-24.md`; warnings from
+  libraries and anything needing a restricted file are reported, not fixed; what cannot be done here goes to the
+  owner. It queues for the simulator behind Follow-ups 13.
 - **24 Dec 04:24 UTC: #167 merged (owner list, main `846b227`, 04:24 UTC). The single list is current to 04:21 UTC.**
   “Docs review: CHANGES NEEDED at 80cdec3” (8020327301), six points, fixed at `2316f84`: the leftover-process
   correction cited a comment for something only a hand-back said, and stated the lead's reading of the stack as
@@ -3766,6 +3773,7 @@ they stood are in this branch’s history at commit `25eb23f`.
 | Screens read as their parts for VoiceOver (small, on main) | builder | [#155](https://github.com/yusuf4core/core-drive-pal/pull/155) `claude/accessibility-tree` | MERGED 23 Dec 23:55 UTC (`7bfbc8a`). |
 | Accessibility follow-ups 1 (small, on main) | builder | [#160](https://github.com/yusuf4core/core-drive-pal/pull/160) `claude/accessibility-follow-ups-1` | **MERGED** `76f9461` (24 Dec 02:00 UTC). |
 | P2 Component tests (for the owner: adds dev packages) | builder | [#161](https://github.com/yusuf4core/core-drive-pal/pull/161) `claude/component-tests` | **Ready for the owner** at `112166e`: joined with main after #166, code confirmation PASS, CI green (24 Dec 04:10 UTC). |
+| L4 Release checklist run (fixes small, on main) | builder | `claude/release-checklist-run` | Started 24 Dec 04:25 UTC. |
 | Follow-ups 13 (small, on main) | builder | `claude/follow-ups-13` | Started 24 Dec 04:14 UTC. |
 | Test gaps 1 (tests only, on main) | builder | [#166](https://github.com/yusuf4core/core-drive-pal/pull/166) `claude/test-gaps-1` | **MERGED** `476dcd4` (24 Dec 04:00 UTC). |
 | Follow-ups 12 (small, on main) | builder | [#165](https://github.com/yusuf4core/core-drive-pal/pull/165) `claude/follow-ups-12` | **MERGED** `0aeeeb2` (24 Dec 04:13 UTC). |
