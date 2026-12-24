@@ -2620,7 +2620,7 @@
       "stepsWhy": "Your steps each day, for your Performance core.",
       "sleep": "Sleep",
       "sleepWhy": "How long you slept, for your Recovery core.",
-      "recovery": "Resting heart rate and HRV",
+      "recovery": "Resting heart rate and heart rate variability (HRV)",
       "recoveryWhy": "To see how recovered you are, compared with your own usual. Never with anyone else.",
       "weight": "Weight",
       "weightWhy": "Smart scale readings, for Body metrics and your weekly check-in.",
