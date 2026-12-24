@@ -7,9 +7,9 @@ import {
   activityNote,
   bestLiftMinReps,
   bodyStatsOnUnitsChange,
-  canContinue,
+  canContinue as canContinueCore,
   checkBirthday,
-  checkBodyStats,
+  checkBodyStats as checkBodyStatsCore,
   continueHint,
   continueNote,
   defaultOnboardingAnswers,
@@ -31,6 +31,10 @@ import {
 } from "../src/onboarding-flow.ts";
 import { knownLiftsFromForm } from "../src/muscle-map.ts";
 import { ftInToCm } from "../src/units.ts";
+
+// The plain path (FEATURES.onboardingPlainWords on): main's own path is in onboarding-flow.test.mjs.
+const canContinue = (step, a, opts = {}) => canContinueCore(step, a, { ...opts, plain: true });
+const checkBodyStats = (a, units = {}) => checkBodyStatsCore(a, units, { plain: true });
 
 const today = new Date(2026, 11, 9);
 const EMPTY = { d: "", m: "", y: "" };

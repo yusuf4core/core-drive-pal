@@ -84,6 +84,8 @@ export function gettingStarted(input: {
   /** Whether the member has a username. Without one, “Pick a username” is on the card. */
   hasUsername?: boolean;
   state: GettingStartedState;
+  /** Onboarding in plain words (the app's onboardingPlainWords flag): adds “How much do you run now?”. Off: main's items. */
+  plain?: boolean;
 }): GettingStarted {
   const a = input.answers;
   if (!a || !Array.isArray(a.skipped)) return { items: [], planItems: [], show: false };
@@ -100,7 +102,7 @@ export function gettingStarted(input: {
   }
   // A plan with running in it and no running level (a walker who changed to a sport goal, or Run left as it was):
   // answered on the Favourite cardio screen.
-  if (runningLevelMissing(a)) {
+  if (input.plain && runningLevelMissing(a)) {
     items.push({ id: "running", label: t("common:gettingStarted.howMuchDoYouRun"), value: t("common:gettingStarted.setsYourRuns"), plan: true, done: false, dismissed: off("running") });
   }
   if (a.injuryAnswer === "yes" && (a.injuries ?? []).length === 0) {

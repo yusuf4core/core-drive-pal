@@ -1,6 +1,9 @@
 // Onboarding in plain words: the beginner answer, the running question only when the member picked Run (or the plan
 // is for sport or an event), best lifts for beginners, the birthday box, why Continue waits, what each screen shows,
 // and the words a first-time member reads.
+// The proposal is behind the app's onboardingPlainWords flag, so every rule and word here is the plain path: the helpers
+// below pass { plain: true }, and the _PLAIN option lists stand in for main's. Main's own path (the flag off) is in
+// onboarding-flow.test.mjs and onboarding-flag-off.test.mjs.
 import { describe, expect, it } from "bun:test";
 import {
   answerNotTrainingYet,
@@ -8,12 +11,12 @@ import {
   asksRunningLevel,
   bodyOnContinue,
   bodyResponseAsked,
-  buildOnboardingResult,
-  canContinue,
+  buildOnboardingResult as buildOnboardingResultCore,
+  canContinue as canContinueCore,
   canSkip,
   cardioShown,
   checkBirthday,
-  checkBodyStats,
+  checkBodyStats as checkBodyStatsCore,
   heightRangeFtIn,
   chooseTrainingDays,
   continueHint,
@@ -22,9 +25,9 @@ import {
   dobFromDigits,
   dobProblem,
   dobText,
-  EXPERIENCE_OPTIONS,
-  goalOptionsFor,
-  GOAL_OPTIONS,
+  EXPERIENCE_OPTIONS_PLAIN as EXPERIENCE_OPTIONS,
+  goalOptionsFor as goalOptionsForCore,
+  GOAL_OPTIONS_PLAIN as GOAL_OPTIONS,
   liftsFormShown,
   NOT_TRAINING_YET_DAYS,
   planRuns,
@@ -40,12 +43,19 @@ import {
   timeSlotQuestion,
   typeDob,
 } from "../src/onboarding-flow.ts";
-import { gettingStarted, readGettingStartedState } from "../src/getting-started.ts";
-import { BODY_RESPONSES } from "../src/body-response.ts";
+import { gettingStarted as gettingStartedCore, readGettingStartedState } from "../src/getting-started.ts";
+import { BODY_RESPONSES_PLAIN as BODY_RESPONSES } from "../src/body-response.ts";
 import { availableSplits, SPLITS } from "../src/training-plan.ts";
 import { CARDIO_CHOICES, RUNNING_LEVELS } from "../src/plan-engine.ts";
 import { FREE_LINE } from "../src/onboarding-flow.ts";
 import { ftInToCm } from "../src/units.ts";
+
+/** The plain path of each rule that differs from main's (FEATURES.onboardingPlainWords on). */
+const canContinue = (step, a, opts = {}) => canContinueCore(step, a, { ...opts, plain: true });
+const buildOnboardingResult = (a, when, opts = {}) => buildOnboardingResultCore(a, when, { ...opts, plain: true });
+const checkBodyStats = (a, units = {}) => checkBodyStatsCore(a, units, { plain: true });
+const goalOptionsFor = (dob, when) => goalOptionsForCore(dob, when, { plain: true });
+const gettingStarted = (input) => gettingStartedCore({ ...input, plain: true });
 
 const today = new Date(2026, 11, 9);
 const START = { startDate: "2026-12-14" };
@@ -717,5 +727,26 @@ describe("plain words", () => {
     expect(stepLabel("training", { goal: "build" })).toBe("Step 3 of 7");
     expect(stepLabel("lifts", { goal: "build" })).toBe("Step 7 of 7");
     expect(FREE_LINE()).toBe("Free to use. No card needed.");
+  });
+});
+
+describe("main’s onboarding-flow cases, in plain words", () => {
+  // The cases in onboarding-flow.test.mjs whose words or rule the proposal changed, as it had them at 0d694f6. With the
+  // flag off, onboarding-flow.test.mjs keeps main’s.
+  const male = (over = {}) => answers({ sex: "male", heightCm: "182", weightKg: "84", ...over });
+  const event = { id: "marathon", date: { d: "18", m: "04", y: "2027" }, level: {} };
+  it("needs sex, and says it sets the calorie estimate", () => {
+    expect(checkBodyStats({ sex: null, heightCm: "", weightKg: "" })).toEqual({ ok: false, errors: { sex: "Choose one. It sets your calorie estimate." } });
+  });
+  it("the reveal says the days first, then what the plan is for", () => {
+    expect(buildOnboardingResult(male({ trainingDays: 4 }), today).intro).toBe("4 days a week, built to help you build muscle.");
+    expect(buildOnboardingResult(male({ goal: "event", event, runningLevel: "10-25" }), today).intro).toBe("4 days a week, built for your marathon.");
+    expect(buildOnboardingResult(male({ goal: null, skipped: ["goal"] }), today).intro).toBe("Starter plan. Finish setting up to make it yours.");
+  });
+  it("Run left as it was does not wait; Run picked by the member waits for a running level", () => {
+    const empty = { ...defaultOnboardingAnswers(), goal: null };
+    expect(canContinue("cardio", empty)).toBe(true);
+    expect(canContinue("cardio", { ...empty, cardioPicked: true })).toBe(false);
+    expect(canContinue("cardio", { ...empty, cardioPicked: true, runningLevel: "none" })).toBe(true);
   });
 });

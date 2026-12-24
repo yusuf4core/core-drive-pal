@@ -4,6 +4,7 @@
 // tests/dev-onboarding-preview.test.ts checks.
 // Open fourcore://dev/onboarding?step=birthday, experience, body or lifts; add &age=16 for an under 18,
 // &experience=skipped on lifts for a member who skipped how long they have trained, and &units=imperial on body.
+// It shows Onboarding in plain words (PR 121) whatever FEATURES.onboardingPlainWords says, so the proposal can be seen.
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { canContinue, checkBodyStats, defaultOnboardingAnswers, type OnboardingAnswers } from "@4core/core/onboarding-flow";
@@ -52,7 +53,7 @@ function Preview({ params }: { params: Params }) {
   };
   const done = () => router.back();
   const frame: Frame = { progress: { value: 1, total: 7 }, onBack: done, onSkip: step === "birthday" ? null : done };
-  const canGo = canContinue(step as never, a);
+  const canGo = canContinue(step as never, a, { plain: true });
   switch (step) {
     case "experience":
       return <ExperienceStep frame={frame} a={a} update={update} canGo={canGo} onNext={done} />;
@@ -68,7 +69,7 @@ function Preview({ params }: { params: Params }) {
           units={{ value: units, set: (change) => setUnits((u) => ({ ...u, ...change })) }}
           onNext={(typedIn) => {
             setAttempt((n) => n + 1);
-            const verdict = checkBodyStats(a, typedIn);
+            const verdict = checkBodyStats(a, typedIn, { plain: true });
             if (verdict.ok) done();
             else setErrors(verdict.errors);
           }}

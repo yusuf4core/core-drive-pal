@@ -18,6 +18,7 @@ import { libraryKeys } from "@/data/library";
 import { useAuth } from "@/lib/auth";
 import { haptic } from "@/lib/haptics";
 import { db } from "@/lib/supabase";
+import { FEATURES } from "@/lib/features";
 import { Button, ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours, useToast } from "@/ui";
 import { pickFrom } from "./training";
 
@@ -87,8 +88,8 @@ export default function PlanAnswersScreen() {
             <ListRow label={t("screens:settings.planAnswers.daysAWeek")} value={`${a.trainingDays}`} onPress={() => pickFrom(t("screens:settings.planAnswers.daysAWeek"), DAYS, (d) => t("screens:settings.planAnswers.days", { d }), (d) => set({ trainingDays: d }))} />
             <ListRow label={t("screens:settings.planAnswers.sessionLength")} value={sessionLengthLabel(planned, minutes)} onPress={() => pickFrom(t("screens:settings.planAnswers.sessionLength"), lengths, (m) => t("screens:settings.planAnswers.min", { m }), (m) => set({ sessionMinutes: m, sessionMinutesChosen: true }))} />
           </ListGroup>
-          {/* Whenever the plan has running in it, so a goal changed to sport asks it too (planRuns). */}
-          {planRuns(a) ? (
+          {/* In plain words (PR 121), whenever the plan has running in it, so a goal changed to sport asks it too (planRuns). */}
+          {FEATURES.onboardingPlainWords && planRuns(a) ? (
             <ListGroup title={t("screens:settings.planAnswers.howMuchDoYouRun")}>
               {RUNNING_LEVELS.map((o) => <ListRow key={o} label={RUNNING_LEVEL_LABELS[o]} selected={a.runningLevel === o} onPress={() => set({ runningLevel: o })} />)}
             </ListGroup>

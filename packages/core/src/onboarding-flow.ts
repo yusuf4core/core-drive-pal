@@ -97,9 +97,22 @@ export type SkippableStep = (typeof SKIPPABLE_STEPS)[number];
 export const STARTER_DAYS = 3;
 export const STARTER_GOAL: EngineGoal = "maintain";
 export const STARTER_NAME = () => t("plan:onboardingFlow.starterName");
-export const STARTER_LINE = () => t("plan:onboardingFlow.starterLine");
+/**
+ * Onboarding in plain words (PR 121) is a proposal behind the app's `onboardingPlainWords` flag. Core never reads the
+ * flag: anything whose words or rules differ takes `{ plain }`, and leaves it out for onboarding as it is on main.
+ */
+export type OnboardingWords = { plain?: boolean };
+
+export const STARTER_LINE = (opts: OnboardingWords = {}) => t(opts.plain ? "plan:onboardingFlow.starterLinePlain" : "plan:onboardingFlow.starterLine");
 
 export const EXPERIENCE_OPTIONS: ReadonlyArray<{ id: Experience; label: string; desc: string }> = [
+  { id: "beginner", get label() { return t("plan:onboardingFlow.newToIt"); }, get desc() { return t("plan:onboardingFlow.underAYearOfRegular"); } },
+  { id: "intermediate", get label() { return t("plan:onboardingFlow.someExperience"); }, get desc() { return t("plan:onboardingFlow.oneToThreeYearsComfortable"); } },
+  { id: "advanced", get label() { return t("plan:onboardingFlow.experienced"); }, get desc() { return t("plan:onboardingFlow.threeYearsOrMoreOf"); } },
+];
+
+/** EXPERIENCE_OPTIONS in plain words (onboardingPlainWords). */
+export const EXPERIENCE_OPTIONS_PLAIN: typeof EXPERIENCE_OPTIONS = [
   { id: "beginner", get label() { return t("plan:onboardingFlow.newToIt"); }, get desc() { return t("plan:onboardingFlow.neverOrUnderAYear"); } },
   { id: "intermediate", get label() { return t("plan:onboardingFlow.someExperience"); }, get desc() { return t("plan:onboardingFlow.oneToThreeYearsKnowGym"); } },
   { id: "advanced", get label() { return t("plan:onboardingFlow.experienced"); }, get desc() { return t("plan:onboardingFlow.threeYearsOrMoreToAPlan"); } },
@@ -109,6 +122,12 @@ export const EQUIPMENT_OPTIONS: ReadonlyArray<{ id: Equipment; label: string; de
   { id: "gym", get label() { return t("plan:onboardingFlow.fullGym"); }, get desc() { return t("plan:onboardingFlow.barbellsMachinesAndCables"); } },
   { id: "dumbbells", get label() { return t("plan:onboardingFlow.homeDumbbells"); }, get desc() { return t("plan:onboardingFlow.aPairOfDumbbellsAnd"); } },
   { id: "bodyweight", get label() { return t("plan:onboardingFlow.bodyweightOnly"); }, get desc() { return t("plan:onboardingFlow.noKitNeeded"); } },
+];
+
+/** EQUIPMENT_OPTIONS in plain words (onboardingPlainWords). */
+export const EQUIPMENT_OPTIONS_PLAIN: typeof EQUIPMENT_OPTIONS = [
+  { id: "gym", get label() { return t("plan:onboardingFlow.fullGym"); }, get desc() { return t("plan:onboardingFlow.barbellsMachinesAndCablesPlain"); } },
+  ...EQUIPMENT_OPTIONS.slice(1),
 ];
 
 export const SEX_OPTIONS: ReadonlyArray<{ id: Sex; label: string }> = [
@@ -275,9 +294,9 @@ export function heightRangeFtIn(): { from: { ft: number; in: number }; to: { ft:
  * Sex is needed for the energy maths. Height and weight are optional, but must be in range when given. A mistake is
  * said in the units the member typed in: feet and inches (with inches over 11 said on their own), or pounds.
  */
-export function checkBodyStats(a: Pick<OnboardingAnswers, "sex" | "heightCm" | "weightKg">, units: BodyStatsUnits = {}): BodyStatsVerdict {
+export function checkBodyStats(a: Pick<OnboardingAnswers, "sex" | "heightCm" | "weightKg">, units: BodyStatsUnits = {}, opts: OnboardingWords = {}): BodyStatsVerdict {
   const errors: Partial<Record<"sex" | "heightCm" | "weightKg", string>> = {};
-  if (!a.sex) errors.sex = t("plan:onboardingFlow.chooseOneItSetsYour");
+  if (!a.sex) errors.sex = t(opts.plain ? "plan:onboardingFlow.chooseOneItSetsYourPlain" : "plan:onboardingFlow.chooseOneItSetsYour");
   const height = a.heightCm.trim() ? Number(a.heightCm) : null;
   const weight = a.weightKg.trim() ? Number(a.weightKg) : null;
   const ftIn = units.height === "ft-in";
@@ -411,11 +430,16 @@ export function profileGoalOf(a: Pick<PlanAnswers, "goal" | "age">): ProfileGoal
   return a.goal;
 }
 
-/** What the plan is built for, said once: the reveal shows this line on its own, not after the goal’s name. */
-const GOAL_PHRASE: Record<PlanGoal, string> = { get build() { return t("plan:onboardingFlow.introBuild"); }, get perform() { return t("plan:onboardingFlow.introPerform"); }, get maintain() { return t("plan:onboardingFlow.introMaintain"); }, get lean() { return t("plan:onboardingFlow.introLean"); }, get lose() { return t("plan:onboardingFlow.introLose"); } };
+const GOAL_PHRASE: Record<PlanGoal, string> = { get build() { return t("plan:onboardingFlow.buildingMuscle"); }, get perform() { return t("plan:onboardingFlow.gettingFitterForSport"); }, get maintain() { return t("plan:onboardingFlow.moreEnergy"); }, get lean() { return t("plan:onboardingFlow.betterRecovery"); }, get lose() { return t("plan:onboardingFlow.losingFat"); } };
 
-/** The plan and 4 Cores targets shown before the account step, and saved once it exists. */
-export function buildOnboardingResult(a: OnboardingAnswers, today: Date = new Date(), opts: { startDate?: string } = {}): OnboardingResult | null {
+/** In plain words, what the plan is built for, said once: the reveal shows this line on its own, not after the goal’s name. */
+const GOAL_PHRASE_PLAIN: Record<PlanGoal, string> = { get build() { return t("plan:onboardingFlow.introBuild"); }, get perform() { return t("plan:onboardingFlow.introPerform"); }, get maintain() { return t("plan:onboardingFlow.introMaintain"); }, get lean() { return t("plan:onboardingFlow.introLean"); }, get lose() { return t("plan:onboardingFlow.introLose"); } };
+
+/**
+ * The plan and 4 Cores targets shown before the account step, and saved once it exists. `plain` changes only the
+ * words (intro and the 4 Cores lines) and rounds the minutes shown to 5: the plan, targets and week are the same.
+ */
+export function buildOnboardingResult(a: OnboardingAnswers, today: Date = new Date(), opts: { startDate?: string } & OnboardingWords = {}): OnboardingResult | null {
   const answers = engineAnswers(a, today);
   if (!answers) return null;
   const engine = buildEnginePlan(answers, { today: dayKey(today), ...(opts.startDate ? { startDate: opts.startDate } : {}) });
@@ -424,14 +448,21 @@ export function buildOnboardingResult(a: OnboardingAnswers, today: Date = new Da
   const targets = engine.targets.training;
   const goal = profileGoalOf(answers);
   const sessions = engine.week.filter((d) => d.session);
-  // To the nearest 5 minutes, as session lengths read everywhere else (sessionLengthLabel).
-  const sessionMinutes = Math.max(5, Math.round(sessions.reduce((n, d) => n + d.session!.estMinutes, 0) / Math.max(1, sessions.length) / 5) * 5);
-  const what = answers.event ? t("plan:onboardingFlow.introEvent", { name: EVENTS[answers.event.id].name.toLowerCase() }) : GOAL_PHRASE[goal];
+  const plain = opts.plain === true;
+  const averageMinutes = sessions.reduce((n, d) => n + d.session!.estMinutes, 0) / Math.max(1, sessions.length);
+  // In plain words, to the nearest 5 minutes, as session lengths read everywhere else (sessionLengthLabel).
+  const sessionMinutes = plain ? Math.max(5, Math.round(averageMinutes / 5) * 5) : Math.round(averageMinutes);
+  const eventName = answers.event ? EVENTS[answers.event.id].name.toLowerCase() : "";
+  const what = answers.event
+    ? t(plain ? "plan:onboardingFlow.introEvent" : "plan:onboardingFlow.your", { name: eventName })
+    : (plain ? GOAL_PHRASE_PLAIN : GOAL_PHRASE)[goal];
   const steps = engine.steps ? `, plus ${engine.steps.toLocaleString(locale())} steps a day` : "";
   return {
     age: answers.age,
     goal,
-    intro: starter ? t("plan:onboardingFlow.starterLineSentence", { line: STARTER_LINE() }) : t("plan:onboardingFlow.builtForDaysAWeek", { what, days: plan.days.length }),
+    intro: starter
+      ? t("plan:onboardingFlow.starterLineSentence", { line: STARTER_LINE({ plain }) })
+      : t(plain ? "plan:onboardingFlow.builtForDaysAWeekPlain" : "plan:onboardingFlow.builtForDaysAWeek", { what, days: plan.days.length }),
     starter,
     plan,
     preferences: onboardingPlanPreferences(a, answers.age),
@@ -440,10 +471,10 @@ export function buildOnboardingResult(a: OnboardingAnswers, today: Date = new Da
     targets,
     week: sessions.map((d) => ({ dayLabel: d.dayLabel, title: d.session!.title, time: d.time, minutes: d.session!.estMinutes, target: d.target })),
     cores: [
-      { id: "energy", name: t("plan:onboardingFlow.energy"), target: t("plan:onboardingFlow.kcal", { kcal: targets.kcal.toLocaleString(locale()) }), detail: t("plan:onboardingFlow.onTrainingDaysWithProtein", { protein: targets.protein }) },
+      { id: "energy", name: t("plan:onboardingFlow.energy"), target: t("plan:onboardingFlow.kcal", { kcal: targets.kcal.toLocaleString(locale()) }), detail: t(plain ? "plan:onboardingFlow.onTrainingDaysWithProtein" : "plan:onboardingFlow.gProteinOnTrainingDays", { protein: targets.protein }) },
       { id: "performance", name: t("plan:onboardingFlow.performance"), target: t("plan:onboardingFlow.sessionsAWeek", { days: plan.days.length }), detail: t("plan:onboardingFlow.aboutMinEach", { sessionMinutes, steps }) },
-      { id: "hydration", name: t("plan:onboardingFlow.hydration"), target: t("plan:onboardingFlow.lADay", { litres: litresFigure(targets.waterMl) }), detail: t("plan:onboardingFlow.waterAnd4coreCansBothCount") },
-      { id: "recovery", name: t("plan:onboardingFlow.recovery"), target: t("plan:onboardingFlow.hSleep", { SLEEP_GOAL_HOURS }), detail: t("plan:onboardingFlow.plusAQuickSleepCheck") },
+      { id: "hydration", name: t("plan:onboardingFlow.hydration"), target: t("plan:onboardingFlow.lADay", { litres: litresFigure(targets.waterMl) }), detail: t(plain ? "plan:onboardingFlow.waterAnd4coreCansBothCount" : "plan:onboardingFlow.waterAndCansBothCount") },
+      { id: "recovery", name: t("plan:onboardingFlow.recovery"), target: t("plan:onboardingFlow.hSleep", { SLEEP_GOAL_HOURS }), detail: t(plain ? "plan:onboardingFlow.plusAQuickSleepCheck" : "plan:onboardingFlow.plusADailyReadinessCheck") },
     ],
   };
 }
@@ -506,19 +537,22 @@ export function stepLabel(step: OnboardingStep, a: Pick<OnboardingAnswers, "goal
 /**
  * Whether a question has an answer, so its Continue button can be used. Choosing an option never moves
  * on by itself. Training starts answered (split, days and time have defaults), and height and weight
- * are optional. Values are still checked on Continue (checkBirthday, checkBodyStats). `canSkip: false` is a screen
- * with no Skip (answering from Getting started), where a running question that shows must be answered.
+ * are optional. Values are still checked on Continue (checkBirthday, checkBodyStats).
+ *
+ * In plain words (`plain`): the birthday also waits while dobProblem has a line, and cardio waits for a running level
+ * only when the member picked Run (runningLevelRequired). `canSkip: false` is a screen with no Skip (answering from
+ * Getting started), where a running question that shows must be answered. Without `plain`, the rules are main's.
  */
-export function canContinue(step: OnboardingStep, a: OnboardingAnswers, opts: { canSkip?: boolean } = {}): boolean {
+export function canContinue(step: OnboardingStep, a: OnboardingAnswers, opts: { canSkip?: boolean } & OnboardingWords = {}): boolean {
   switch (step) {
     case "birthday":
-      return a.dob.d.length > 0 && a.dob.m.length > 0 && a.dob.y.length === 4 && dobProblem(a.dob) === null;
+      return a.dob.d.length > 0 && a.dob.m.length > 0 && a.dob.y.length === 4 && (!opts.plain || dobProblem(a.dob) === null);
     case "goal":
       return a.goal !== null;
     case "event":
       return a.event !== null && a.event.date.d.length > 0 && a.event.date.m.length > 0 && a.event.date.y.length === 4;
     case "cardio":
-      return !runningLevelRequired(a, opts) || a.runningLevel !== null;
+      return opts.plain ? !runningLevelRequired(a, opts) || a.runningLevel !== null : a.runningLevel !== null;
     case "training":
       return a.trainingDays >= 2 && a.trainingDays <= 6 && Boolean(a.timeSlot);
     case "experience":
@@ -770,18 +804,29 @@ export function replacingNeedsAsk(source: "generated" | "edited" | "custom" | nu
 
 /** “What’s your main goal?”: the five goals and Train for an event. Lose fat is left out under 18. */
 export const GOAL_OPTIONS: ReadonlyArray<{ id: EngineGoal; label: string; desc: string }> = [
+  { id: "build", get label() { return t("plan:onboardingFlow.buildMuscle"); }, get desc() { return t("plan:onboardingFlow.liftToGrowWithA"); } },
+  { id: "perform", get label() { return t("plan:onboardingFlow.getFitterForSport"); }, get desc() { return t("plan:onboardingFlow.strengthPowerAndConditioningFuelled"); } },
+  { id: "maintain", get label() { return t("plan:onboardingFlow.moreEnergy2"); }, get desc() { return t("plan:onboardingFlow.balancedTrainingDailyStepsAnd"); } },
+  { id: "lean", get label() { return t("plan:onboardingFlow.recoverBetter"); }, get desc() { return t("plan:onboardingFlow.easierTrainingSleepFirstEating"); } },
+  { id: "lose", get label() { return t("plan:onboardingFlow.loseFat"); }, get desc() { return t("plan:onboardingFlow.aGentleDeficitThatKeeps"); } },
+  { id: "event", get label() { return t("plan:onboardingFlow.trainForAnEvent"); }, get desc() { return t("plan:onboardingFlow.aRaceAMeetA"); } },
+];
+
+/** GOAL_OPTIONS in plain words (onboardingPlainWords): the same goals, with plain lines under them. */
+export const GOAL_OPTIONS_PLAIN: typeof GOAL_OPTIONS = [
   { id: "build", get label() { return t("plan:onboardingFlow.buildMuscle"); }, get desc() { return t("plan:onboardingFlow.buildMusclePlain"); } },
   { id: "perform", get label() { return t("plan:onboardingFlow.getFitterForSport"); }, get desc() { return t("plan:onboardingFlow.performPlain"); } },
-  { id: "maintain", get label() { return t("plan:onboardingFlow.moreEnergy2"); }, get desc() { return t("plan:onboardingFlow.balancedTrainingDailyStepsAnd"); } },
+  { id: "maintain", get label() { return t("plan:onboardingFlow.moreEnergy2"); }, get desc() { return t("plan:onboardingFlow.balancedTrainingDailyStepsAndPlain"); } },
   { id: "lean", get label() { return t("plan:onboardingFlow.recoverBetter"); }, get desc() { return t("plan:onboardingFlow.recoverPlain"); } },
   { id: "lose", get label() { return t("plan:onboardingFlow.loseFat"); }, get desc() { return t("plan:onboardingFlow.loseFatPlain"); } },
   { id: "event", get label() { return t("plan:onboardingFlow.trainForAnEvent"); }, get desc() { return t("plan:onboardingFlow.eventPlain"); } },
 ];
 
 /** The goals to show for the birthday typed. Until it is a real date, Lose fat stays hidden. */
-export function goalOptionsFor(dob: Dob, today: Date = new Date()): typeof GOAL_OPTIONS {
+export function goalOptionsFor(dob: Dob, today: Date = new Date(), opts: OnboardingWords = {}): typeof GOAL_OPTIONS {
   const b = checkBirthday(dob, today);
-  return b.ok && b.age >= 18 ? GOAL_OPTIONS : GOAL_OPTIONS.filter((g) => g.id !== "lose");
+  const options = opts.plain ? GOAL_OPTIONS_PLAIN : GOAL_OPTIONS;
+  return b.ok && b.age >= 18 ? options : options.filter((g) => g.id !== "lose");
 }
 
 /** Other plain words people search with, so a search lands on the event’s generic name. No brand names. */
@@ -1069,7 +1114,7 @@ export function stepQuestions(step: OnboardingStep, a: OnboardingAnswers, today:
  * `canSkip` adds where Skip is (not on Getting started’s answer screens, which have none).
  */
 export function continueHint(step: OnboardingStep, a: OnboardingAnswers, opts: { canSkip?: boolean } = {}): string | null {
-  if (canContinue(step, a, { canSkip: opts.canSkip ?? true })) return null;
+  if (canContinue(step, a, { canSkip: opts.canSkip ?? true, plain: true })) return null;
   const line = ((): string | null => {
     switch (step) {
       case "birthday":

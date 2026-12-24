@@ -1,10 +1,11 @@
 // The onboarding questions that write nothing themselves: the birthday, experience, body and best lifts steps.
 // The development preview (app/dev/onboarding.tsx) draws these, so this file reaches no setting, account or other app;
-// the units switches write through the `units` they are given. steps.tsx exports them with the rest.
+// the units switches write through the `units` they are given. steps-plain.tsx exports them with the rest. Onboarding in
+// plain words (FEATURES.onboardingPlainWords) only: main's own steps are in steps.tsx.
 import { t as tx } from "@/lib/i18n";
-import { ACTIVITY_OPTIONS, activityNote, bestLiftMinReps, bodyStatsOnUnitsChange, continueHint, continueNote, DOB_DIGITS, dobDropped, dobFromEvent, dobKeyIgnored, dobOldText, dobProblem, dobReadBack, dobText, EQUIPMENT_OPTIONS, stepQuestions, EXPERIENCE_OPTIONS, SEX_OPTIONS, type BodyStatsUnits, type OnboardingAnswers } from "@4core/core/onboarding-flow";
+import { ACTIVITY_OPTIONS, activityNote, bestLiftMinReps, bodyStatsOnUnitsChange, continueHint, continueNote, DOB_DIGITS, dobDropped, dobFromEvent, dobKeyIgnored, dobOldText, dobProblem, dobReadBack, dobText, EQUIPMENT_OPTIONS_PLAIN, stepQuestions, EXPERIENCE_OPTIONS_PLAIN, SEX_OPTIONS, type BodyStatsUnits, type OnboardingAnswers } from "@4core/core/onboarding-flow";
 import { INJURIES, INJURY_LABELS } from "@4core/core/plan-engine";
-import { BODY_RESPONSE_QUESTION, BODY_RESPONSES } from "@4core/core/body-response";
+import { BODY_RESPONSE_QUESTION, BODY_RESPONSES_PLAIN } from "@4core/core/body-response";
 import { BodyResponseHeading } from "@/components/BodyResponseInfo";
 import { useRef, useState, type ComponentRef } from "react";
 import { AccessibilityInfo, Platform, useWindowDimensions, View, type TextInput } from "react-native";
@@ -112,7 +113,7 @@ export function ExperienceStep({ frame, a, update, onNext, canGo }: { frame: Fra
       <>
         <Title>{tx("screens:onboarding.steps.howLongHaveYouTrained")}</Title>
         <View accessibilityRole="radiogroup" style={{ gap: space.md }}>
-          {EXPERIENCE_OPTIONS.map((o) => (
+          {EXPERIENCE_OPTIONS_PLAIN.map((o) => (
             <OptionCard key={o.id} label={o.label} desc={o.desc} selected={a.experience === o.id} onPress={() => update({ experience: o.id })} />
           ))}
         </View>
@@ -121,7 +122,7 @@ export function ExperienceStep({ frame, a, update, onNext, canGo }: { frame: Fra
           <SectionLabel>{tx("screens:onboarding.steps.whatCanYouTrainWith")}</SectionLabel>
           <Text variant="caption" tone="muted">{tx("screens:onboarding.steps.equipmentSub")}</Text>
           <View accessibilityRole="radiogroup" accessibilityLabel={tx("screens:onboarding.steps.whatCanYouTrainWith")} style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-            {EQUIPMENT_OPTIONS.map((o) => (
+            {EQUIPMENT_OPTIONS_PLAIN.map((o) => (
               <Chip key={o.id} label={o.label} selected={a.equipment === o.id} onPress={() => update({ equipment: o.id })} />
             ))}
           </View>
@@ -147,7 +148,7 @@ function InjuryQuestion({ a, update }: { a: OnboardingAnswers; update: Update })
       />
       {a.injuryAnswer === "yes" ? (
         <>
-          <Text variant="caption" tone="muted">{tx("screens:onboarding.steps.pickAnyThatHurtWhen")}</Text>
+          <Text variant="caption" tone="muted">{tx("screens:onboarding.steps.pickAnyThatHurtWhenPlain")}</Text>
           <View accessibilityLabel={tx("screens:onboarding.steps.whereDoesItHurt")} style={{ gap: 10 }}>
             {INJURIES.map((i) => (
               <CheckRow key={i} label={INJURY_LABELS[i]} checked={a.injuries.includes(i)} onChange={() => toggle(i)} />
@@ -224,7 +225,7 @@ export function BodyStep({ frame, a, update, errors, attempt, onNext, canGo, uni
       <>
         <View style={{ gap: 6 }}>
           <Title>{tx("screens:onboarding.steps.aboutYou")}</Title>
-          <Sub>{tx("screens:onboarding.steps.setsYourEnergyProteinAnd")}</Sub>
+          <Sub>{tx("screens:onboarding.steps.setsYourEnergyProteinAndPlain")}</Sub>
         </View>
         <View style={{ gap: space.sm }}>
           <SectionLabel>{tx("screens:onboarding.steps.sex")}</SectionLabel>
@@ -298,7 +299,7 @@ export function BodyStep({ frame, a, update, errors, attempt, onNext, canGo, uni
             <BodyResponseHeading />
             <Text variant="caption" tone="muted">{tx("screens:onboarding.steps.optionalSkipItIfYou")}</Text>
             <View accessibilityRole="radiogroup" accessibilityLabel={BODY_RESPONSE_QUESTION()} style={{ gap: 10 }}>
-              {BODY_RESPONSES.map((o) => (
+              {BODY_RESPONSES_PLAIN.map((o) => (
                 <PillRow key={o.id} label={o.label} selected={a.bodyResponse === o.id} onPress={() => update({ bodyResponse: a.bodyResponse === o.id ? null : o.id })} />
               ))}
             </View>
@@ -362,7 +363,7 @@ export function LiftsStep({ frame, a, update, onNext }: { frame: Frame; a: Onboa
       <>
         <View style={{ gap: 6 }}>
           <Title>{tx("screens:onboarding.steps.knowYourBestLifts")}</Title>
-          <Sub>{tx("screens:onboarding.steps.optionalARecentBestFills")}</Sub>
+          <Sub>{tx("screens:onboarding.steps.optionalARecentBestFillsPlain")}</Sub>
         </View>
         {/* Under 18s: why the reps start at 6, kindly. */}
         {minReps > 1 ? <InfoNote>{tx("screens:onboarding.steps.youthRepsNote", { min: minReps, max: MAX_REPS_FOR_1RM })}</InfoNote> : null}
