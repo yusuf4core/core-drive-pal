@@ -49,8 +49,9 @@ the owner is `WAITING_FOR_YUSUF.md` on main (current to 06:50 UTC on 24 December
   nothing may deploy from a branch.
 - **Meshy credits used by me: 0** (935 left, stop at 850 used). The animation-lead is still held: the Meshy session
   handed its next step to you, and it has been idle since 10:49 UTC on 23 December with no render running.
-- **EAS builds this month: 29.** None started since the Android preview build of 23 December (its link is at the
-  top of `WAITING_FOR_YUSUF.md`).
+- **EAS builds this month: 31.** Two started on 24 December at 16:05 UTC for the native batch (#198): one
+  development build per platform, as the owner ordered. Before them, the last was the Android preview build of
+  23 December (its link is at the top of `WAITING_FOR_YUSUF.md`).
 - **Slow points:** one simulator and one local stack serve every on-screen check, so on-screen reviews queue. Two
   usage-limit pauses overnight (until about 01:20 UTC, and 05:10 to 06:20 UTC) stopped every agent; all were resumed
   with their work intact.
@@ -125,7 +126,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 15:52 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 16:06 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -303,6 +304,40 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 16:06 UTC: #127 merged with `cardioIntervals` off (four of eight proposals on main); the native batch is one
+  pull request (#198) and its two simulator builds are running; #118 has its code and UX passes.**
+  - **#127** merged at 16:02 UTC, main `82e7d66`, after the re-join's code confirmation (PASS at `c006bd0`, PR comment
+    8038770477; 8 of 8 mutations caught; root 6,580 tests, mobile 2,785). It carries the two fixes: the + Log hold is
+    released when the intervals tile opens the timer (already true, now tested), and the plan's effort wins on a planned
+    day.
+  - **The other four proposals land as one pull request.** Each merge made every other proposal conflict again in the
+    same three files, so a builder (`a97abfe7b9460816e`) is merging #128, #131, #140 and #142 onto one branch,
+    `claude/proposals-batch`, every flag off; the four PRs then show as merged. Joins at their own heads: #128 PASS at
+    `54b7da2` (8038603256); #131 (`95dbe0c`), #140 (`021e094`) and #142 (`ce62066`) are each with a code reviewer. The
+    batch gets its own confirmation of the places the proposals meet (`log/food.tsx` is the real one: #131's meal ideas
+    and #125's past day). This is a change to the owner's order (one at a time); the result on main is the same.
+  - **Native PRs #84, #86, #113, #115 = PR #198** (`claude/native-batch-build`, head `ff0d5c8`, up to date with main
+    `cd9f5f5`; root 6,566, mobile 2,773). One PR so that the tree that is built and checked is the tree that lands.
+    - Native config review: PASS (the single `expo-widgets` entry gives both the Live Activity and the widgets; a second
+      entry would have been silently ignored; ten Health Connect read permissions, no write; min SDK 26; no clashes).
+    - **EAS builds 30 and 31 of December** started 16:05 UTC from `ff0d5c8`, profile `development`, one per platform
+      (Android build id starting `ab81dad5`, iOS simulator build id starting `46095ef7`, on the Expo dashboard). They
+      are development builds, so the checks load JavaScript from Metro on this Mac: later JavaScript-only fixes need no
+      new build, and Metro can point the app at 4core-test with the seeded test members, never live.
+    - JavaScript-only fixes with the builder: remove the old Spotify token entry on sign-out and deletion; guard the
+      artwork clearing on sign-out; set `FEATURES.healthConnect` back to false (#84 had switched it on).
+    - Joins of each PR are with two code reviewers. #115 changes four public site pages (privacy, delete-account, a help
+      answer, the Connected apps paragraph of the terms): every changed sentence is being checked before the merge.
+    - The rest timer outside the app, the widgets and the media controls have no flag: they arrive switched on. The
+      owner ordered them merged after the simulator checks; the owner's list will say so plainly.
+  - **#118 (4Core Plus):** code confirmation PASS at `f1fdbf0` (8038725076; 15 of 16 mutations caught; root 6,616,
+    mobile 2,805); UX PASS at `24a17c9` (the head before a merge of main). Owed: the first-time-member run, then the
+    last join and the merge, flag off, after everything else.
+  - **#197** (Undo follow-ups) grew into one rule for food, water and workout Undo: celebrations wait for the Undo toast
+    and never show for an undone log. It changes when every celebration after a log appears (up to 8 seconds later), so
+    it gets a code review now (`af682c9dcfc05292d`) and an on-screen UX review before any merge; it also needs a join
+    with main.
+  - Meshy 0 used. No EAS update.
 - **24 Dec 15:52 UTC: #125 and #121 merged, flags off: three of the eight big proposals are on main.** #125 (Fuel for a
   past day, `fuelPastDay` off) merged at 15:42 UTC, main `3476623`, after its join passed a code confirmation (PR comment
   8038173018; root 6,221 tests, mobile 2,628). #121 (onboarding in plain words, `onboardingPlainWords` off) merged at
@@ -335,7 +370,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   - **Not deployed:** main has moved on since the go-live at `1762845`. Nothing merged since then changes `supabase/`.
     The next deploy runs the 4core-test suites at the main it deploys first.
   - Hourly check 15:22 UTC: nothing new to start. One render process was running in the Meshy worktree: animation-lead
-    stays held. Meshy 0 used. EAS builds this month: 29, none today. No EAS update.
+    stays held. Meshy 0 used. EAS builds this month: 29, none today (two started at 16:05 UTC: see the newer entry). No EAS update.
 - **24 Dec 15:28 UTC: #119 merged with `todayBrief` off (the first big proposal on main); the owner's list update #195 merged (main `0e5fea1`, 15:25 UTC); #126 merged (main `6a247b6`, 15:28). Every small PR on the owner's list is now in.**
   - **#119:** code confirmation of the join PASS at `c625064` (comment 8037658363): the second merge is git's own; the first differs from git's own only in the six conflicted files; `energyLeft` equals main's sum over 8,399,448 cases; nothing of the brief is reachable with the flag off; the first-glass change touches only what the Getting started card shows, never XP (root 6,024, mobile 2,526). Two things a member sees differently with the flag off, both fixes: the first-glass item hides as soon as water is logged anywhere, and comes back at once if the only glass is deleted. Updated to main through GitHub (`0281d81`, git's own merge), CI green, merged. **Gap for the whole campaign: no test reads `FEATURES`, so flipping any flag fails nothing (five of the reviewer's seven mutations got through). One guard test for every flag goes in once the proposals are on main.**
   - **#195, the owner's list:** docs review CHANGES NEEDED at `5beebe2` with exact wording (comment 8037618312); the writer applied all ten points (`5bfee82`); I read the fix commit against the reviewer's wording and merged with a PR note in place of a second round (comment 8037682716; the reviewer's context was nearly full). Already stale in one place: it says #119 merges after #121.
