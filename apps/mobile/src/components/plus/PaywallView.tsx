@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
 import { t } from "@/lib/i18n";
-import { Bone, Button, coreColours, radius, Skeleton, space, Text, useColours, useScheme } from "@/ui";
+import { Bone, Button, coreColours, radioRole, radius, Skeleton, space, Text, useColours, useScheme } from "@/ui";
 
 export type PaywallProps = {
   store: Store;
@@ -73,8 +73,7 @@ function PlanOption({ period, prices, selected, onPress, disabled }: { period: P
     <Pressable
       onPress={onPress}
       disabled={disabled}
-      accessibilityRole="radio"
-      accessibilityState={{ selected, disabled }}
+      {...radioRole(selected, { disabled })}
       accessibilityLabel={[lines.name, lines.price, lines.perMonth, lines.saving].filter(Boolean).join(", ")}
       style={({ pressed }) => ({
         flexDirection: "row",

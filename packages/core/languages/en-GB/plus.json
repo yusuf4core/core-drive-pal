@@ -1,8 +1,8 @@
 {
   "name": "4Core Plus",
   "store": {
-    "play": "Google Play",
-    "appStore": "the App Store",
+    "play": "Google Play",
+    "appStore": "the App Store",
     "google": "Google",
     "apple": "Apple"
   },
@@ -97,8 +97,8 @@
     "manageHint": "Opens your store’s subscriptions, where you can change or cancel",
     "renewsOnFor": "Renews on {{date}} for {{price}}.",
     "whatCancellingDoes": "Cancelling stops the next payment. You keep Plus until {{date}}, then you’re on the free plan. All your data and your export stay.",
-    "otherStorePlay": "You subscribed on Google Play. Cancel it in Google Play subscriptions.",
-    "otherStoreAppStore": "You subscribed on the App Store. Cancel it in your App Store subscriptions.",
+    "otherStorePlay": "You subscribed on Google Play. Cancel it in Google Play subscriptions.",
+    "otherStoreAppStore": "You subscribed on the App Store. Cancel it in your App Store subscriptions.",
     "refundsGoogle": "Refunds are handled by Google.",
     "refundsApple": "Refunds are handled by Apple.",
     "askRefund": "Ask for a refund",
@@ -108,8 +108,8 @@
     "deleteNote": "Deleting your account doesn’t cancel 4Core Plus. Cancel it here first.",
     "ended": "Your Plus ended on {{date}}. You’re on the free plan. All your data stays.",
     "billingThen": "If it’s not sorted by then, you’re on the free plan. All your data and your export stay.",
-    "otherStorePlayEnding": "You subscribed on Google Play. It’s managed in your Google Play subscriptions.",
-    "otherStoreAppStoreEnding": "You subscribed on the App Store. It’s managed in your App Store subscriptions.",
+    "otherStorePlayEnding": "You subscribed on Google Play. It’s managed in your Google Play subscriptions.",
+    "otherStoreAppStoreEnding": "You subscribed on the App Store. It’s managed in your App Store subscriptions.",
     "restoreHint": "Bought Plus before, on this phone or another? Get it back here. It costs nothing."
   },
   "key": {
@@ -124,8 +124,8 @@
     "minimum": "No minimum term. The least you’ll pay is {{monthly}} (monthly) or {{annual}} (yearly).",
     "minimumOne": "No minimum term. The least you’ll pay is {{price}} ({{plan}}).",
     "cancelling": "Cancelling",
-    "cancelPlay": "Cancel any time in Google Play subscriptions. No notice needed. Plus stays on until the end of the period you’ve paid for.",
-    "cancelAppStore": "Cancel any time in your App Store subscriptions. To stop the next payment, cancel at least 24 hours before it renews. Plus stays on until the end of the period you’ve paid for.",
+    "cancelPlay": "Cancel any time in Google Play subscriptions. No notice needed. Plus stays on until the end of the period you’ve paid for.",
+    "cancelAppStore": "Cancel any time in your App Store subscriptions. To stop the next payment, cancel at least 24 hours before it renews. Plus stays on until the end of the period you’ve paid for.",
     "remindersAndRefunds": "Reminders and refunds",
     "remindersMonthly": "Monthly: we’ll email you a reminder once every 6 months, 7 to 14 days before that renewal.",
     "remindersAnnual": "Yearly: we’ll email you 30 days and 7 days before each renewal.",

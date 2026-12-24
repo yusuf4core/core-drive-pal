@@ -6,7 +6,6 @@ import { HOW_TITLE } from "@4core/core/how-worked-out";
 import { leagueNow } from "@4core/core/league-week";
 import { THEME_LABEL } from "@4core/core/preferences";
 import { router } from "expo-router";
-import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { Bell, Bug, CircleHelp, CreditCard, Dumbbell, Info, Palette, Ruler, ShieldCheck, User, Utensils, Languages } from "lucide-react-native";
 import { LeagueBadge } from "@/components/league/LeagueBadge";
@@ -30,9 +29,14 @@ import { badgeProgress } from "@4core/core/badge-list";
 import { useBadgeSections } from "@/data/badges";
 import { MetricsListRow } from "@/components/today/MetricsRow";
 import { languagePickerShown, useLanguageName } from "@/components/LanguageList";
+import { bodyRowDetail } from "@4core/core/body-metrics";
+import { useAge } from "@/data/body";
+import { usePullRefresh } from "@/lib/pull-refresh";
 
 export default function ProfileScreen() {
   const c = useColours();
+  // Under 18s (and anyone until the profile is read) see only what they can log.
+  const age = useAge();
   const toast = useToast();
   const profileQuery = useProfile();
   const gameQuery = useGameState();
@@ -46,13 +50,8 @@ export default function ProfileScreen() {
   const languageName = useLanguageName();
   const advanced = useAdvancedMode();
   const badges = useBadgeSections();
-  const [refreshing, setRefreshing] = useState(false);
-  const refresh = async () => {
-    setRefreshing(true);
-    const results = await Promise.all([profileQuery.refetch(), gameQuery.refetch(), badges.refetch()]);
-    setRefreshing(false);
-    if (results.some((r) => r.isError)) toast(t("errors:app.profile.couldNotRefreshCheckYour"), "error");
-  };
+  // Pull to refresh: the spinner, its time limit and the one message if it fails (lib/pull-refresh.ts).
+  const { refreshing, refresh } = usePullRefresh(() => [profileQuery.refetch(), gameQuery.refetch(), badges.refetch()], () => t("errors:app.profile.couldNotRefreshCheckYour"));
   const last = useLastLeague().data;
   const tier = leagueNow({ gameTier: game?.league_tier ?? "Bronze", league: null, last, nowMs: Date.now() }).tier;
   const levelTitle = levelFromXp(game?.xp ?? 0).title;
@@ -91,7 +90,7 @@ export default function ProfileScreen() {
         <ListRow label={t("screens:app.profile.muscleMap")} detail={t("screens:app.profile.yourLevelForEachMuscle")} onPress={() => router.push({ pathname: "/progress", params: { tab: "map" } })} />
         <ListRow label={t("screens:app.profile.progressPhotos")} detail={t("screens:app.profile.privateToYou")} onPress={() => router.push({ pathname: "/progress", params: { tab: "photos" } })} />
         <MetricsListRow />
-        {prefs.bodyOnProfile ? <ListRow label={t("screens:body.profileRow")} detail={t("screens:body.profileRowDetail")} onPress={() => router.push("/body")} /> : null}
+        {prefs.bodyOnProfile ? <ListRow label={t("screens:body.profileRow")} detail={bodyRowDetail(age)} onPress={() => router.push("/body")} /> : null}
         {game ? <ListRow label={t("screens:app.profile.level", { level: game.level, levelTitle })} detail={HOW_TITLE()} value={t("screens:app.profile.xp", { xp: game.xp.toLocaleString(locale()) })} onPress={() => router.push({ pathname: "/how/[topic]", params: { topic: "xp" } })} /> : null}
         <ListRow label={t("game:badgeList.title")} {...(badges.data ? { value: badgeProgress(badges.data).line } : {})} onPress={() => router.push("/badges")} />
         {game ? <ListRow icon={<LeagueBadge tier={tier} size={40} />} label={t("screens:app.profile.league", { tier: leagueTierName(tier) })} detail={HOW_TITLE()} value={t("screens:app.profile.xpThisWeek", { weekly_xp: game.weekly_xp.toLocaleString(locale()) })} onPress={() => router.push({ pathname: "/how/[topic]", params: { topic: "leagues" } })} /> : null}

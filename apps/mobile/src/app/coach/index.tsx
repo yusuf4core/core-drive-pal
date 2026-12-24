@@ -22,7 +22,8 @@ import { choose } from "@/lib/choose";
 import { haptic } from "@/lib/haptics";
 import { t } from "@/lib/i18n";
 import { useDictation } from "@/lib/speech";
-import { Button, fonts, IconButton, KeyboardAvoidingView, radius, Send, space, Text, useAnnounce, useColours, useKeyboardOpen, useToast } from "@/ui";
+import { BODY_MAX_FONT_SCALE, Button, fonts, IconButton, KeyboardAvoidingView, radius, Send, space, Text, useAnnounce, useColours, useKeyboardOpen, useToast } from "@/ui";
+import { spokenLine } from "@4core/core/spoken-text";
 
 type Row = { key: string; role: "member" | "coach"; body: string; changes: PlanChange[]; applied: number[]; support: SupportKind | null; messageId: string | null; writing: boolean };
 
@@ -150,7 +151,7 @@ function Help({ kind }: { kind: SupportKind }) {
     <View style={{ width: "88%", gap: space.sm, padding: space.md, borderRadius: radius.inner, borderWidth: 1, borderColor: c.borderStrong }}>
       <Text variant="bodyStrong" accessibilityRole="header">{t("coach:help.title")}</Text>
       {list.map((h) => (
-        <Pressable key={h.name} onPress={() => void Linking.openURL(h.url)} accessibilityRole="link" accessibilityLabel={`${h.name}. ${h.how}`} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
+        <Pressable key={h.name} onPress={() => void Linking.openURL(h.url)} accessibilityRole="link" accessibilityLabel={spokenLine(h.name, h.how)} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
           <Text variant="label" style={{ color: c.accentText }}>{h.name}</Text>
           <Text variant="caption" tone="muted">{h.how}</Text>
         </Pressable>
@@ -256,7 +257,7 @@ function Composer({ bottom, busy, onSend, onStop }: { bottom: number; busy: bool
         placeholderTextColor={c.textMuted}
         maxLength={COACH_MESSAGE_MAX}
         multiline
-        maxFontSizeMultiplier={2}
+        maxFontSizeMultiplier={BODY_MAX_FONT_SCALE}
         style={{ flex: 1, minHeight: 48, maxHeight: 140, borderRadius: radius.inner, backgroundColor: c.surface2, color: c.text, paddingHorizontal: space.lg, paddingTop: 13, paddingBottom: 13, fontFamily: fonts.body, fontSize: 16 }}
       />
       {busy ? (

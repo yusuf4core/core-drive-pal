@@ -69,7 +69,7 @@ export function StripView({ members, restUntil, onDark = false, onPress, setting
   return (
     <View onLayout={(e) => setBoxWidth(e.nativeEvent.layout.width)} style={{ gap: space.sm, padding: space.md, borderRadius: radius.inner, backgroundColor: tone.bg }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-        <Pressable onPress={onPress} disabled={!onPress} accessibilityRole="button" accessibilityLabel={tx("screens:together.togetherStrip.trainingTogetherPeopleOpenThe", { length: members.filter((m) => !m.left).length })}
+        <Pressable onPress={onPress} accessibilityRole={onPress ? "button" : "text"} accessibilityLabel={tx("screens:together.togetherStrip.trainingTogetherPeopleOpenThe", { length: members.filter((m) => !m.left).length })}
           hitSlop={6} style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: space.xs, minHeight: 32 }}>
           <Users size={16} color={tone.accent} />
           <Text variant="label" style={{ color: tone.text, flexShrink: 1 }}>{tx("screens:together.togetherStrip.trainingTogether", { length: members.filter((m) => !m.left).length })}</Text>

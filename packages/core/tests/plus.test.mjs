@@ -275,7 +275,7 @@ describe("Plus: prices and the yearly saving", () => {
       ],
       minimum: "No minimum term. The least you’ll pay is £4.99 (monthly) or £37.99 (yearly).",
     });
-    expect(play.cancelling).toEqual({ lead: "Cancelling", cancel: "Cancel any time in Google Play subscriptions. No notice needed. Plus stays on until the end of the period you’ve paid for." });
+    expect(play.cancelling).toEqual({ lead: "Cancelling", cancel: "Cancel any time in Google Play subscriptions. No notice needed. Plus stays on until the end of the period you’ve paid for." });
     expect(play.reminders.lead).toBe("Reminders and refunds");
     // One reminder line per plan (UK rules: monthly about once every 6 months; yearly before each renewal plus an
     // earlier one), so it never reads as a charge every 6 months.
@@ -287,7 +287,7 @@ describe("Plus: prices and the yearly saving", () => {
     ]);
     // iPhone: Apple needs auto-renew off at least 24 hours before renewal, so never "No notice needed".
     const ios = keyInformation("app_store", prices);
-    expect(ios.cancelling.cancel).toBe("Cancel any time in your App Store subscriptions. To stop the next payment, cancel at least 24 hours before it renews. Plus stays on until the end of the period you’ve paid for.");
+    expect(ios.cancelling.cancel).toBe("Cancel any time in your App Store subscriptions. To stop the next payment, cancel at least 24 hours before it renews. Plus stays on until the end of the period you’ve paid for.");
     expect(ios.cancelling.cancel).not.toMatch(/no notice/i);
     expect(ios.reminders.lines[2]).toBe("Changed your mind? Within 14 days of subscribing, or of a yearly renewal, you can cancel and ask Apple for a refund on its Report a Problem page. Apple decides, not 4Core. Details are in the 4Core Plus terms.");
     // The 14-day line leads with what it means: a refund.
@@ -328,13 +328,13 @@ describe("Plus: prices and the yearly saving", () => {
     const words = JSON.stringify([file.paywall, file.key, file.state, file.benefits, file.store]);
     const fingerprint = createHash("sha256").update(words).digest("hex").slice(0, 12);
     // Change a paywall word? Bump PAYWALL_COPY_VERSION in plus.ts and put the new fingerprint here.
-    expect({ version: PAYWALL_COPY_VERSION, fingerprint }).toEqual({ version: "2026-12-22.4", fingerprint: "878dcfc505d8" });
+    expect({ version: PAYWALL_COPY_VERSION, fingerprint }).toEqual({ version: "2026-12-24.1", fingerprint: "d0f461d056d2" });
   });
 
   it("a failed purchase says nothing was charged, and names the store only when its sheet opened", () => {
-    expect(paywallStateLine("failed", "app_store")).toBe("That didn’t go through, and you haven’t been charged. Try again, or check your account in the App Store.");
+    expect(paywallStateLine("failed", "app_store")).toBe("That didn’t go through, and you haven’t been charged. Try again, or check your account in the App Store.");
     expect(paywallStateLine("notSaved", "app_store")).toBe("That didn’t go through, and you haven’t been charged. Check your connection and try again.");
-    expect(paywallStateLine("notSaved", "play")).not.toMatch(/Google|App Store/);
+    expect(paywallStateLine("notSaved", "play")).not.toMatch(/Google|App Store/);
   });
 
   it("the done screen says what changed and where to cancel", () => {
@@ -424,7 +424,7 @@ describe("Plus: the words", () => {
     expect(s.plan).toBe("4Core Plus, monthly");
     // What is true while the store retries: Plus stays on until the grace period's end, and what happens after. Never "Renews on".
     expect(s.lines).toEqual([
-      "Your last payment didn’t go through in Google Play. Plus stays on until 10 February while you update your details there.",
+      "Your last payment didn’t go through in Google Play. Plus stays on until 10 February while you update your details there.",
       "If it’s not sorted by then, you’re on the free plan. All your data and your export stay.",
     ]);
   });
@@ -451,15 +451,15 @@ describe("Plus: the words", () => {
 
   it("Plus bought on the other store says where to cancel it", () => {
     const onPlay = { kind: "plus", period: "monthly", periodEnd: future, willRenew: true, billingIssue: false, store: "play" };
-    expect(subscriptionLines(onPlay, (x) => x, "app_store").otherStore).toBe("You subscribed on Google Play. Cancel it in Google Play subscriptions.");
-    expect(subscriptionLines({ ...onPlay, store: "app_store" }, (x) => x, "play").otherStore).toBe("You subscribed on the App Store. Cancel it in your App Store subscriptions.");
+    expect(subscriptionLines(onPlay, (x) => x, "app_store").otherStore).toBe("You subscribed on Google Play. Cancel it in Google Play subscriptions.");
+    expect(subscriptionLines({ ...onPlay, store: "app_store" }, (x) => x, "play").otherStore).toBe("You subscribed on the App Store. Cancel it in your App Store subscriptions.");
     expect(subscriptionLines(onPlay, (x) => x, "play").otherStore).toBeNull();
     // Cancelled on the other store: it ends, it does not renew, and nobody is told to cancel again.
     const ending = subscriptionLines({ ...onPlay, willRenew: false }, () => "10 February", "app_store");
     expect(ending.lines[0]).toBe("Plus ends on 10 February. You won’t be charged again.");
     expect(ending.lines.join(" ")).not.toMatch(/Renews/);
-    expect(ending.otherStore).toBe("You subscribed on Google Play. It’s managed in your Google Play subscriptions.");
-    expect(subscriptionLines({ ...onPlay, store: "app_store", willRenew: false }, () => "x", "play").otherStore).toBe("You subscribed on the App Store. It’s managed in your App Store subscriptions.");
+    expect(ending.otherStore).toBe("You subscribed on Google Play. It’s managed in your Google Play subscriptions.");
+    expect(subscriptionLines({ ...onPlay, store: "app_store", willRenew: false }, () => "x", "play").otherStore).toBe("You subscribed on the App Store. It’s managed in your App Store subscriptions.");
     expect(ending.otherStore).not.toMatch(/cancel/i);
     // Renewing on the other store: this phone's store has no price for it, so none is shown, never a guess.
     expect(subscriptionLines(onPlay, () => "10 February", "app_store").lines[0]).toBe("Renews on 10 February.");

@@ -72,7 +72,7 @@ describe("with Plus off, the app is as it was", () => {
     const screen = read("src/app/settings/subscription.tsx");
     expect(screen).toMatch(/\{FEATURES\.plus \? <WithPlus \/> : <BeforePlus \/>\}/);
     const before = screen.slice(screen.indexOf("function BeforePlus"));
-    for (const key of ["subscription.n4core\"", "subscription.free\"", "subscription.n4corePlus\"", "subscription.comingSoon\"", "subscription.restorePurchases\"", "subscription.manageSubscriptions\"", "subscription.subscriptionsAreBilledAndCancelled\""]) {
+    for (const key of ["subscription.n4core\"", "subscription.free\"", "subscription.n4corePlus\"", "subscription.comingSoon\"", "subscription.restorePurchases\"", "subscription.manageSubscriptions\"", "subscription.billedThroughAppStore\"", "subscription.billedThroughGooglePlay\""]) {
       expect(before).toContain(key);
     }
     expect(before).not.toContain("plus:");
