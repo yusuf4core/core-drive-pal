@@ -126,7 +126,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 20:16 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 20:34 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -304,6 +304,20 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 20:34 UTC: the Strava failure looks like a test race, not lost data (PR #206, in review); the native fixes are PR #205 (in review, never compiled); #200 round 5 code review asks for two more fixes. Live deploys are still held.**
+  - Main's CI is green at `6b42269` (the #118 merge). Hourly check 20:22 UTC: nothing new to start; the animation-lead stays held.
+  - **#206 `claude/strava-deauthorise-leftovers` (head `82bdfad`), builder's diagnosis, not yet confirmed by review:** the function deleted everything; the test read the workouts part-way through, because on a hosted project the removal keeps running after the webhook has answered. Locally it finishes before the first read, so the suite passed there. With a 300 ms delay on the test's reads the old test fails on the unchanged function and the new test passes on it.
+    - The PR also makes the removal safe if the function is stopped after it answers: a mark is saved on the connection first, the answer waits up to 1.5 s, and the member's next call finishes it. `deleteSourceData` pages by id and counts what is left. It also fixes the same paging pattern in `export-data`, `delete-account` and the Health Connect disconnect.
+    - Local stack: functions 359/359 (111 Strava checks, was 12), rls 647/647, delete-account 6/6. Root 7,761, mobile 3,288. No migration. Bundles that change: `connections`, `export-data`, `delete-account`.
+    - A code review is running. It is asked first whether main as it stands is safe on live for a Strava deauthorise.
+    - #206 touches `supabase/` and is not on the owner's merge list, so it waits for the owner once reviewed. The owner is asked in chat.
+  - **#205 `claude/native-fixes-batch-2` (head `fad90ab`):** "Rest over" from a short service (rests of 2:45 or less; alarm as backup); the widget says "Today", redraws at midnight and has picker previews; Pause, Resume and Finish on the run notification; notification icon, dialog theme, Sentry touch setting; switch colours; the "Rest over" source test. Root 7,802, mobile 3,321.
+    - No Android SDK on this Mac: none of the Kotlin has been compiled or run. A code review is checking first for anything that would not compile or would crash at start. Then one build per platform from the branch (count 31 to 33) and cloud simulator checks.
+    - Widget remainder, the owner's choice (written up in the PR): stale theme for up to 30 minutes with 4Core fully closed, and a grey ring track on Android 8 to 11. Options: patch the widget library, or our own Android widget.
+    - Native config: waits for the owner once checked.
+  - **#200 at `276bfbb`:** code review CHANGES NEEDED (comment 8045316650). The cap itself is sound (about 2.5 million changes, 0 misses). Must-fixes are in the new coach code: the rewritten "nothing to apply" reply skips the reply check, can drop a sentence of GP advice and splits at decimals; the refusal on the card is not announced on iPhone. Should-fix: a lift swapped for a timed exercise keeps its sets. A builder is on round 6. The on-screen UX re-look of `276bfbb` is still queued for the local stack.
+    - Reported only: session ids repeat across saves (same on main).
+  - No EAS build (count stays 31), no EAS update, Meshy 0 used.
 - **24 Dec 20:16 UTC: 4CORE PLUS (#118) IS MERGED WITH ITS FLAG OFF (main `6b42269`, 20:15 UTC). Nothing of it is deployed: live deploys are still held for the Strava fix.**
   - Reviews on the PR: code PASS at `5fc4092` (8040677951), copy PASS (8040599893), UX confirmation PASS (8038136948), first-time-member test PASS (8039238312), and the join with main PASS at `194a724` (8045111343; root 7,758, mobile 3,288, typechecks clean).
   - The join (builder's comment 8044999801): one test file conflicted, both sides kept; `plus` added to the crash-report route names. Local stack after the join: rls 647/647 across 91 tables, functions 260/260, delete-account 6/6. The merge was already up to date with main; checks green; private-text scan clean; main's tree equals the tested head.
