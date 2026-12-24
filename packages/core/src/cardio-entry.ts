@@ -78,6 +78,16 @@ export function loggedSetLabel(exerciseId: string, setType: string | undefined, 
 }
 
 /**
+ * The labels beside a past workout's done sets, in order: warm-ups are not counted, as in the logger and the finish
+ * screen, so one warm-up and one working set read “Warm-up”, “Set 1”. Rounds of minutes count the working ones only.
+ */
+export function pastSetLabels(exerciseId: string, setTypes: ReadonlyArray<string | undefined>): string[] {
+  const working = setTypes.filter((s) => s !== "warmup").length;
+  let n = 0;
+  return setTypes.map((s) => (s === "warmup" ? loggedSetLabel(exerciseId, s, 0, working) : loggedSetLabel(exerciseId, s, ++n, working)));
+}
+
+/**
  * The heading over the set being logged in a workout under way: "Warm-up set", "Set 2 of 3", or for a block of
  * minutes "Time" (one block) and "Round 2 of 3" (several). Same rule as the past workout (loggedSetLabel).
  */

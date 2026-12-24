@@ -4,7 +4,7 @@ import { t as tx } from "@/lib/i18n";
 import { routeOutline } from "@4core/core/gps-run";
 import { hexDashOffset, hexPath, hexPerimeter } from "@4core/core/hex";
 import type { MuscleRegion } from "@4core/core/muscle-regions";
-import { SHARE_SIGN_OFF, SHARE_SIZES, STICKER_SIZE, streakText, type ShareCardId, type LeagueShare, type OneOnOneShare, type TogetherShare, type ShareCards, type ShareSize, type ShareStatId, type ShareStyle } from "@4core/core/share-cards";
+import { SHARE_SIGN_OFF, SHARE_SIZES, STICKER_SIZE, streakText, type ShareCardId, type LeagueShare, type OneOnOneShare, type TogetherShare, type ShareCards, type ShareSize, type ShareStatId, type ShareStyle, summaryStats } from "@4core/core/share-cards";
 import type { LeagueTier } from "@4core/core/game";
 import type { StoryShare } from "@4core/core/recap";
 import { coreColours, shareColours } from "../../ui/tokens";
@@ -171,7 +171,7 @@ function prBlock(prs: readonly string[], t: Theme, max: number): Block[] {
 
 function summary(c: ShareCards, t: Theme, room: number, size: ShareSize): Block[] {
   // Personal bests have their own box, and the streak its own card.
-  const stats = c.stats.filter((s) => s.id !== "prs" && s.id !== "streak").slice(0, 4);
+  const stats = summaryStats(c.stats);
   if (c.route) return routeSummary(c, c.route, stats, t, room, size);
   const base = size === "story" ? 206 : 188;
   const rows = Math.ceil(stats.length / 2);
@@ -407,11 +407,20 @@ function signOff(t: Theme, size: ShareSize): Node[] {
   ];
 }
 
-export type SceneOptions = { style: ShareStyle; size: ShareSize; picked?: readonly ShareStatId[]; hasPhoto?: boolean };
+export type SceneOptions = {
+  style: ShareStyle;
+  size: ShareSize;
+  picked?: readonly ShareStatId[];
+  hasPhoto?: boolean;
+  /** For a public link's picture: never a route, so a GPS session's Summary is drawn as stats only. */
+  forLink?: boolean;
+};
 
 /** Lays one card out. The photo card needs a photo: without one it has the stats on a plain ground. */
-export function shareScene(id: ShareCardId, c: ShareCards, o: SceneOptions): Scene {
+export function shareScene(id: ShareCardId, cards: ShareCards, o: SceneOptions): Scene {
   const t = THEMES[o.style];
+  // A public link's picture never carries a route, not even with its ends trimmed.
+  const c = o.forLink ? { ...cards, route: null } : cards;
   const picked = (o.picked ?? []).flatMap((p) => c.stats.find((s) => s.id === p) ?? []);
 
   if (id === "sticker") {

@@ -5,10 +5,14 @@
 // Env: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY, and optionally SEED_EMAIL and SEED_PASSWORD.
 // Re-running replaces the previous seed user (only a user this script created, marked seed: true).
 import { createClient } from "@supabase/supabase-js";
+import { writeFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { createFourCoreClient } from "../src/index";
 import { env } from "./management";
 import { SEED_DAYS, seedMember } from "./seed-member";
 
+const SEED_FILE_NAME = "apps/mobile/.env.seed-user";
+const SEED_FILE = resolve(import.meta.dir, "../../..", SEED_FILE_NAME);
 const email = process.env["SEED_EMAIL"] ?? "jake.demo@example.com";
 const password = process.env["SEED_PASSWORD"] ?? `Demo-${crypto.randomUUID()}`;
 const admin = createClient(env("SUPABASE_URL"), env("SUPABASE_SECRET_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });
@@ -49,7 +53,11 @@ async function main() {
   console.log(`  ${seeded.workouts} workouts, ${seeded.foodLogs} food logs, ${SEED_DAYS} days of water, sleep and 4 Cores`);
   console.log(`  Level ${game.level}, ${game.xp} XP, ${game.weeklyXp} XP this week, ${game.streakDays}-day streak, ${game.freezes} freezes`);
   console.log(`  Badges: ${game.badges.join(", ") || "none"}`);
-  if (!process.env["SEED_PASSWORD"]) console.log(`  Password (set SEED_PASSWORD to choose one): ${password}`);
+  // A password is never printed. A generated one goes to a git-ignored file, like the simulator members' details.
+  if (!process.env["SEED_PASSWORD"]) {
+    writeFileSync(SEED_FILE, `SEED_EMAIL=${email}\nSEED_PASSWORD=${password}\n`, { mode: 0o600 });
+    console.log(`  Sign-in details are in ${SEED_FILE_NAME} (set SEED_PASSWORD to choose the password).`);
+  }
 }
 
 await main();

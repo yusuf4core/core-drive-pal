@@ -23,7 +23,7 @@ describe("follow-ups 10", () => {
 
   test("a logged walk is not a set", () => {
     const src = read("app/workout/[id].tsx");
-    expect(src).toContain("loggedSetLabel(e.exerciseId, s.setType, n + 1, done.length)");
+    expect(src).toContain("pastSetLabels(e.exerciseId, done.map((d) => d.setType))[n]");
     expect(src).toContain("w.exercises.every((e) => isMinutesCardio(e.exerciseId))");
   });
 

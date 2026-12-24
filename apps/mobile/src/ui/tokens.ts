@@ -135,6 +135,17 @@ export type TypeVariant = keyof typeof type;
 
 export const space = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32, huge: 40 } as const;
 
+/** How far body text grows with the phone's text size (Text's maxFontSizeMultiplier for all but the large variants). */
+export const BODY_MAX_FONT_SCALE = 2;
+
+/**
+ * A gap inside a line of text, between two pieces laid out side by side (“5:02” and “Fastest”), that grows with the
+ * text as a space would: the same at the default size, wider or narrower as the text is.
+ */
+export function textGap(gap: number, fontScale: number, maxScale: number = BODY_MAX_FONT_SCALE): number {
+  return Math.round(gap * Math.min(fontScale, maxScale));
+}
+
 export const radius = { detail: 2, inner: 20, card: 28, hero: 32, sheet: 32, pill: 999 } as const;
 
 /** Smallest touch target, as the web app's 48px button floor. */
@@ -143,8 +154,11 @@ export const touch = 48;
 /**
  * The touch area around a one-line text link beside a heading, such as “Start one”: about 18 pt tall at the default
  * text size, it reaches 44 without growing the row, so nothing moves and VoiceOver still reads the heading first.
+ * It reaches further up than down: the card under the row is 8 pt below and drawn later, so it takes any touch that
+ * overlaps it, while above there is the 16 pt gap between sections. 17 up (1 to the row's edge and the 16 pt gap)
+ * plus 18 of text plus 9 down (1 and the 8 pt gap) is 44, and touches neither the card nor what is above.
  */
-export const textLinkSlop = { top: 13, bottom: 13, left: 8, right: 8 } as const;
+export const textLinkSlop = { top: 17, bottom: 9, left: 8, right: 8 } as const;
 
 /** A Button's height at the default text size. Layouts that keep room for buttons reserve this, not `touch`. */
 export const control = 52;
@@ -212,6 +226,17 @@ export const immersive = {
 
 /** Route maps: the line, start and finish pins, and the ground under an outline when there is no map. */
 export const mapColours = { line: "#b98bff", start: "#34c759", finish: "#ff3b30", ground: { light: "#f4effa", dark: "#151515" } } as const;
+
+/**
+ * Suggested routes on a map (components/routes/LoopsMap). The chosen route is the mark purple on a wider halo of the
+ * ground it would sit on (white in light, the run screen's black in dark), so it reads at 3:1 on any tile, parks
+ * included; the other routes are thinner and quieter under it, light enough not to read as footpaths in dark.
+ * Checked against measured Apple Maps tiles in tests/text-contrast.test.ts.
+ */
+export const routeLines = {
+  light: { chosen: palette.light.accentMark, halo: palette.light.surface, other: palette.light.borderStrong },
+  dark: { chosen: immersive.accentMark, halo: immersive.bg, other: "rgba(255,255,255,0.4)" },
+} as const;
 
 /** Other companies' marks, in their own colours as their guidelines ask. */
 export const brandMarks = {

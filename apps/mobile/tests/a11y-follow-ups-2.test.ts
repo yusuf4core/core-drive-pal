@@ -90,8 +90,8 @@ describe("a sheet VoiceOver can close", () => {
 
 describe("left over from follow-ups 1", () => {
   test("Start one's touch area reaches 44 pt on Groups and on a group, without growing the row", () => {
-    // About 18 pt of text plus 13 above and 13 below.
-    expect(read("ui/tokens.ts")).toContain("export const textLinkSlop = { top: 13, bottom: 13, left: 8, right: 8 } as const;");
+    // About 18 pt of text plus 17 above and 9 below: the card 8 pt under the row takes touches that overlap it.
+    expect(read("ui/tokens.ts")).toContain("export const textLinkSlop = { top: 17, bottom: 9, left: 8, right: 8 } as const;");
     for (const f of ["components/squad/GroupsTab.tsx", "app/squad/group/[id].tsx"]) {
       const tag = pressables(read(f)).find((p) => p.includes("/squad/challenge/new"));
       expect(tag).toContain("hitSlop={textLinkSlop}");
@@ -114,8 +114,8 @@ describe("left over from follow-ups 1", () => {
   });
 
   test("rings and macro bars are progress; badge art with no name is hidden", () => {
-    expect(read("components/HexRing.tsx")).toContain('accessibilityRole={label ? "progressbar" : undefined}');
-    expect(read("components/fuel/Visuals.tsx")).toContain('accessibilityRole="progressbar"');
+    expect(read("components/HexRing.tsx")).toContain('accessibilityRole={saysHowFar(label) ? "progressbar" : undefined}');
+    expect(read("components/fuel/Visuals.tsx")).toContain('accessibilityRole={saysHowFar(spoken) ? "progressbar" : undefined}');
     const badge = read("components/league/LeagueBadge.tsx");
     expect(badge).toContain("accessibilityElementsHidden={!label}");
     expect(badge).toContain('importantForAccessibility={label ? "yes" : "no-hide-descendants"}');

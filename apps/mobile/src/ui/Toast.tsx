@@ -1,5 +1,5 @@
 import { t } from "@/lib/i18n";
-import { logButtonClearance, TOAST_LIFT, TOAST_TAP_SHIELD_MS, toastDuration, toastStacked, type LogButtonSide } from "@4core/core/display";
+import { logButtonClearance, TOAST_LIFT, TOAST_TAP_SHIELD_MS, toastAfterWaitShows, toastDuration, toastEndsOnRouteChange, toastStacked, type LogButtonSide } from "@4core/core/display";
 import { spokenVolumes } from "@4core/core/water-units";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { AccessibilityInfo, Keyboard, Platform, Pressable, useWindowDimensions, View } from "react-native";
@@ -19,6 +19,8 @@ type ToastState = { id: number; message: string; tone: Tone; action?: Action } |
 type Show = (message: string, tone?: Tone, options?: Options) => void;
 
 const ToastContext = createContext<Show>(() => {});
+// The screen on show now, read when a wait ends (useToastAfterWait).
+const RouteContext = createContext<{ current: string | undefined }>({ current: undefined });
 // What is showing, for the copy a sheet holds (ToastInSheet).
 type Shown = { toast: ToastState; act: () => void; dismiss: () => void };
 const ShownContext = createContext<Shown>({ toast: null, act: () => {}, dismiss: () => {} });
@@ -36,9 +38,10 @@ const Overlay =
  * for 5 seconds; with VoiceOver on it is read out, and one with an action stays until it is used, dismissed with the
  * escape gesture or replaced (toastDuration in core). Pass the + Log button's side so toasts keep clear of it.
  * A tap on the toast never reaches what is behind it, and for a moment after it goes (its fade, a late reach for
- * Undo) taps where it was are held too.
+ * Undo) taps where it was are held too. `route` is the screen on show: a plain message that has been up a while goes
+ * when it changes, so it never sits over the next screen's buttons (toastEndsOnRouteChange in core).
  */
-export function ToastProvider({ children, logButtonSide = "right" }: { children: ReactNode; logButtonSide?: LogButtonSide }) {
+export function ToastProvider({ children, logButtonSide = "right", route }: { children: ReactNode; logButtonSide?: LogButtonSide; route?: string }) {
   const c = useColours();
   const insets = useSafeAreaInsets();
   const clear = logButtonClearance(logButtonSide, space.lg);
@@ -87,6 +90,18 @@ export function ToastProvider({ children, logButtonSide = "right" }: { children:
     if (Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(options.action ? t("screens:ui.toast.isAvailable", { message: spoken, label: options.action.label }) : spoken);
   }, [hide]);
 
+  // The member moved to another screen: a plain message about the last one goes (never an error or one with an action), with no tap hold (it is a new screen).
+  const showing = useRef<ToastState>(null);
+  showing.current = toast;
+  const routeNow = useRef(route);
+  routeNow.current = route;
+  useEffect(() => {
+    const now = showing.current;
+    if (!now || !toastEndsOnRouteChange({ action: !!now.action, error: now.tone === "error", shownForMs: Date.now() - now.id })) return;
+    if (timer.current) clearTimeout(timer.current);
+    setToast(null);
+  }, [route]);
+
   const dismiss = () => {
     if (timer.current) clearTimeout(timer.current);
     hide();
@@ -101,6 +116,7 @@ export function ToastProvider({ children, logButtonSide = "right" }: { children:
 
   return (
     <ToastContext.Provider value={show}>
+      <RouteContext.Provider value={routeNow}>
       <ShownContext.Provider value={{ toast, act, dismiss }}>
       {children}
       <Overlay>
@@ -141,6 +157,7 @@ export function ToastProvider({ children, logButtonSide = "right" }: { children:
         </View>
       </Overlay>
       </ShownContext.Provider>
+      </RouteContext.Provider>
     </ToastContext.Provider>
   );
 }
@@ -178,3 +195,19 @@ export function ToastInSheet() {
 }
 
 export const useToast = () => useContext(ToastContext);
+
+/**
+ * For a message that comes after a wait, such as a pull to refresh that fails: call it as the wait begins, and the
+ * show it returns says the message only if the member is still on that screen (toastAfterWaitShows in core), so it
+ * never lands on the next one.
+ */
+export function useToastAfterWait(): () => Show {
+  const show = useContext(ToastContext);
+  const route = useContext(RouteContext);
+  return useCallback(() => {
+    const startedOn = route.current;
+    return (message, tone, options) => {
+      if (toastAfterWaitShows(startedOn, route.current)) show(message, tone, options);
+    };
+  }, [show, route]);
+}

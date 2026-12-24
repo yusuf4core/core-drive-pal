@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { closesPerformance, finishAnywayTitle, performanceLine, workingSetsDone, workoutCredit } from "../src/workout-credit.ts";
+import { closesPerformance, finishAnywayTitle, finishSaveState, performanceLine, workingSetsDone, workoutCredit } from "../src/workout-credit.ts";
 import { replayGame, replayInputFromRows } from "../src/game-replay.ts";
 
 const sets = (working, warmups = 0, notDone = 0) => [
@@ -38,6 +38,27 @@ describe("workout credit", () => {
     expect(performanceLine({ closes: false })).toEqual({ title: "Performance not closed", detail: "Log at least half your sets to close it." });
     expect(performanceLine({ closes: true }).title).toBe("Performance core closed");
     expect(finishAnywayTitle(19)).toBe("19 sets left. Finish anyway?");
+  });
+
+  test("says “Saved to your training.” only once the server has the workout", () => {
+    expect(finishSaveState({ xpEarned: null })).toBe("saving");
+    expect(finishSaveState({ saved: false, xpEarned: null })).toBe("saving");
+    expect(finishSaveState({ saved: true, xpEarned: null })).toBe("saved");
+    // A summary kept from before `saved` was recorded: XP only comes once the server has it.
+    expect(finishSaveState({ xpEarned: 25 })).toBe("saved");
+    expect(finishSaveState({ notSaved: true, xpEarned: null })).toBe("notSaved");
+    expect(performanceLine({ closes: true }, "saving").detail).toBe("Saving to your training.");
+    expect(performanceLine({ closes: true }, "saved").detail).toBe("Saved to your training.");
+    expect(performanceLine({ closes: true }).detail).toBe("Saved to your training.");
+    // Not saved: never claims credit, whatever the workout would have earned.
+    for (const credit of [{ closes: true }, { closes: false }, { closes: true, shortOfPlan: true, share: 0.2 }]) {
+      expect(performanceLine(credit, "notSaved")).toEqual({ title: "Performance not closed", detail: "Not saved to your training." });
+    }
+    // Not closed, or short of the plan: while saving, the line says so too, so the XP tile is never the only sign.
+    expect(performanceLine({ closes: false }, "saving").detail).toBe("Saving to your training. Log at least half your sets to close it.");
+    expect(performanceLine({ closes: false }, "saved").detail).toBe("Log at least half your sets to close it.");
+    expect(performanceLine({ closes: true, shortOfPlan: true, share: 0.2 }, "saving").detail).toBe("Saving to your training. Short of the planned session, so it counts in part.");
+    expect(performanceLine({ closes: true, shortOfPlan: true, share: 0.2 }, "saved").detail).toBe("Short of the planned session, so it counts in part.");
   });
 });
 
