@@ -1,6 +1,7 @@
 // POST with the member's access token: { action, ... }. The AI coach and AI logging, on the server so the app never
 // holds the OpenAI key. Every action checks, in order: signed in, consent (consents.ai_coach), the member's words (the
-// UK word filter, then AI moderation), then takes one of the day's uses (claim_ai_use: 10 a day, 4 a minute). The
+// UK word filter, then AI moderation), then takes one of the day's uses (claim_ai_use: 10 a day, or 40 with 4Core Plus
+// at 18 or over, decided by the database from plus_entitlements; 4 a minute). The
 // rules are in packages/core/src/coach.ts (cap, consent, safety, plan changes), coach-prompt.ts (what the model is
 // told and sent) and ai-logging.ts (matching to our food database).
 //
@@ -63,7 +64,14 @@ async function usedToday(admin: Admin, id: string): Promise<number> {
   return count ?? 0;
 }
 
-type Claim = { ok: true; id: string; used: number } | { ok: false; reason: "cap" | "slow"; used: number };
+type Claim = { ok: true; id: string; used: number; cap?: number } | { ok: false; reason: "cap" | "slow"; used: number; cap?: number };
+
+/** The member's daily cap, from the server: 10, or 40 with Plus at 18 or over (ai_daily_cap). Never from the app. */
+async function dailyCap(admin: Admin, id: string): Promise<number> {
+  const { data, error } = await admin.rpc("ai_daily_cap", { p_user: id });
+  if (error) throw new Error(error.message);
+  return typeof data === "number" ? data : AI_DAILY_CAP;
+}
 async function claim(admin: Admin, me: Me, kind: AiUseKind): Promise<Claim> {
   const { data, error } = await admin.rpc("claim_ai_use", { p_user: me.id, p_kind: kind, p_cap: AI_DAILY_CAP, p_per_minute: AI_USES_PER_MINUTE });
   if (error) throw new Error(error.message);
@@ -78,8 +86,10 @@ async function giveBack(admin: Admin, useId: string) {
 function capRefusal(c: Extract<Claim, { ok: false }>): Response {
   if (c.reason === "slow") return refuse("slow", t("coach:cap.slowDown"));
   // The app writes the line with the reset in the member's own clock (capReachedText); this one is the fallback.
+  // The same words for free and Plus members: done for today. Never Plus, a price or a higher limit.
   const resetsAt = aiResetsAt(Date.now());
-  return refuse("cap", t("coach:cap.backTomorrow", { count: AI_DAILY_CAP, time: "00:00" }), { resetsAt });
+  const cap = c.cap ?? AI_DAILY_CAP;
+  return refuse("cap", t("coach:cap.backTomorrow", { count: cap, time: "00:00" }), { resetsAt, cap });
 }
 
 /**
@@ -201,8 +211,8 @@ async function loadDays(db: ReturnType<typeof userClient>, needs: { nutrition: b
 // ---------------------------------------------------------------- Actions
 
 async function status(admin: Admin, me: Me, who: Who): Promise<Response> {
-  const used = await usedToday(admin, me.id);
-  return json({ ok: true, consent: who.consent, used, left: usesLeft(used), cap: AI_DAILY_CAP, resetsAt: aiResetsAt(Date.now()) });
+  const [used, cap] = await Promise.all([usedToday(admin, me.id), dailyCap(admin, me.id)]);
+  return json({ ok: true, consent: who.consent, used, left: usesLeft(used, cap), cap, resetsAt: aiResetsAt(Date.now()) });
 }
 
 async function saveMessages(admin: Admin, me: Me, rows: Array<{ role: "member" | "coach"; body: string; plan_changes?: unknown; support?: SupportKind | null }>): Promise<string | null> {
@@ -238,7 +248,7 @@ async function ask(admin: Admin, me: Me, who: Who, body: Body): Promise<Response
     // Help, not a use: the fixed reply is saved with the chat, and nothing goes to OpenAI.
     const fixed = words.support;
     const id = await saveMessages(admin, me, [{ role: "member", body: raw }, { role: "coach", body: fixed.text, support: fixed.support }]);
-    const left = usesLeft(await usedToday(admin, me.id));
+    const left = usesLeft(await usedToday(admin, me.id), await dailyCap(admin, me.id));
     return eventStream(async (send) => {
       send({ type: "start", left });
       send({ type: "replace", text: fixed.text, support: fixed.support });
@@ -247,7 +257,7 @@ async function ask(admin: Admin, me: Me, who: Who, body: Body): Promise<Response
   }
   const claimed = await claim(admin, me, "coach");
   if (!claimed.ok) return capRefusal(claimed);
-  const left = usesLeft(claimed.used);
+  const left = usesLeft(claimed.used, claimed.cap);
 
   const db = userClient(me.token);
   const needs = contextNeeds(words.text);
@@ -399,7 +409,7 @@ async function describe(admin: Admin, me: Me, who: Who, body: Body): Promise<Res
     await giveBack(admin, claimed.id);
     return refuse("unavailable", t("errors:coach.unavailable"));
   }
-  const left = usesLeft(claimed.used);
+  const left = usesLeft(claimed.used, claimed.cap);
   if (kind === "meal") {
     const items = matchFoods(cleanFoodItems(parsed).filter((i) => readable(i.name)), await catalogue(admin, userClient(me.token)));
     return json({ ok: true, kind, items, left });
@@ -448,7 +458,7 @@ async function photo(admin: Admin, me: Me, body: Body): Promise<Response> {
     return refuse("unavailable", t("errors:coach.unavailable"));
   }
   const items = matchFoods(cleanFoodItems(parsed).filter((i) => readable(i.name)), await catalogue(admin, userClient(me.token)));
-  return json({ ok: true, kind: "meal", items, left: usesLeft(claimed.used) });
+  return json({ ok: true, kind: "meal", items, left: usesLeft(claimed.used, claimed.cap) });
 }
 
 /**

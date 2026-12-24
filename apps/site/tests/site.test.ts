@@ -7,6 +7,7 @@ import { join } from "node:path";
 // @ts-expect-error plain JavaScript build script
 import { appleAppSiteAssociation, assetLinks, build, labelTables, readConfig, storeButtons } from "../build.mjs";
 import { aiImageVerdict, aiTextVerdict } from "../../../packages/core/src/moderation.ts";
+import { AI_DAILY_CAP } from "../../../packages/core/src/coach.ts";
 
 const site = join(import.meta.dir, "..");
 const repo = join(site, "..", "..");
@@ -216,8 +217,9 @@ describe("legal pages", () => {
   });
 
   test("the AI coach limit on the page is the one in core", () => {
-    const coach = readFileSync(join(repo, "packages/core/src/coach.ts"), "utf8");
-    const cap = coach.match(/export const AI_DAILY_CAP = (\d+);/)?.[1];
+    // The value itself, wherever core sets it (AI_DAILY_CAP is the free figure, FREE_AI_USES_A_DAY in plus.ts).
+    const cap = AI_DAILY_CAP;
+    expect(cap).toBeGreaterThan(0);
     expect(read("privacy.html")).toContain(`You get up to ${cap} AI uses a day.`);
   });
 

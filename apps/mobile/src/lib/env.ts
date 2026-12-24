@@ -23,4 +23,6 @@ export const services = {
   androidMapsKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY ?? "",
   /** A pretend music player for the simulator: "1" or "no-device" (src/lib/music/fake.ts). Never in a release build. */
   fakeMusic: __DEV__ ? (process.env.EXPO_PUBLIC_FAKE_MUSIC ?? "") : "",
+  /** A pretend store for 4Core Plus in the simulator: "1", "expired", "billing-issue" or "unavailable" (src/lib/purchases.ts). Never in a release build. */
+  fakePlus: __DEV__ ? (process.env.EXPO_PUBLIC_FAKE_PLUS ?? "") : "",
 };

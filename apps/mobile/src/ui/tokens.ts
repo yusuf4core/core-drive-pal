@@ -265,6 +265,15 @@ export const shareColours = {
   stickerGround: { dark: "#3d3d3d", light: "#e4e4e4" },
 } as const;
 
+/**
+ * The 4Core Plus mark (components/plus/mark.ts): the brand purple on a light ground; on a dark ground the lighter brand
+ * purple the app already uses for purple text (accentText). A pill is always the brand purple with white words.
+ */
+export const plusMarkColours = {
+  light: { ink: "#5802ae", pill: "#5802ae", onPill: "#ffffff" },
+  dark: { ink: "#b98bff", pill: "#5802ae", onPill: "#ffffff" },
+} as const;
+
 /** The tab icon SVGs: line, fill and mark, and the inactive grey close to the system tab bar's. */
 export const tabIconColours = {
   ink: "#000000",

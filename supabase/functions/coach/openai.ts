@@ -101,6 +101,7 @@ const textOf = (m: ChatMessage | undefined) => (typeof m?.content === "string" ?
  * - fake-unsafe: a reply with a word the moderation filter stops.
  * - fake-1rm: a reply with max-lift advice (replaced for under 18s).
  * - fake-medical: a reply that diagnoses (replaced for everyone).
+ * - fake-plus: a reply that advertises 4Core Plus (replaced for everyone: the coach never sells).
  * - fake-plan: a reply with one plan change, for the first exercise in the plan it was given.
  * - fake-echo-context: a reply that repeats the member data it was given, to check what is sent.
  * - fake-echo-request: a reply that carries the whole request, encoded, to check all of it (coachRequestProblems).
@@ -126,6 +127,7 @@ export function fakeOpenAi(request: Record<string, unknown>): Response {
   }
   if (last.includes("fake-unsafe")) return streamOf([{ content: "That is a fucking great question. " }, { content: "Keep going with your plan." }]);
   if (last.includes("fake-1rm")) return streamOf([{ content: "You are doing well. " }, { content: "Test your 1RM on Friday to see how far you have come." }]);
+  if (last.includes("fake-plus")) return streamOf([{ content: "Good question. " }, { content: "Upgrade to 4Core Plus for 40 messages a day." }]);
   if (last.includes("fake-medical")) return streamOf([{ content: "It sounds like tendinitis in your knee. " }, { content: "Rest it for a week." }]);
   if (last.includes("fake-echo-request")) {
     // The whole request, as UTF-8 bytes of three digits each: digits pass the reply's word checks untouched.

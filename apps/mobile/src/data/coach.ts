@@ -10,12 +10,13 @@ import { consentsKey } from "@/data/consents";
 import { track } from "@/lib/analytics";
 import { useAuth } from "@/lib/auth";
 import { t } from "@/lib/i18n";
+import { coachStatusKey } from "@/lib/plus-change";
 import { db } from "@/lib/supabase";
 
 const useUid = () => useAuth().session?.user.id ?? null;
 const K = {
   consent: (uid: string) => ["ai-consent", uid] as const,
-  status: (uid: string) => ["coach-status", uid] as const,
+  status: coachStatusKey,
   messages: (uid: string) => ["coach-messages", uid] as const,
 };
 

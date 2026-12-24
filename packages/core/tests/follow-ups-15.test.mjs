@@ -34,6 +34,15 @@ describe("a store's name stays on one line", () => {
       "en-GB/screens/settings.account.thisDeletesYourWorkoutsFood",
       "en-GB/screens/settings.subscription.billedThroughAppStore",
       "en-GB/screens/settings.subscription.billedThroughGooglePlay",
+      // 4Core Plus (behind FEATURES.plus): where to cancel, and which store a plan was bought on.
+      "en-GB/plus/store.play",
+      "en-GB/plus/store.appStore",
+      "en-GB/plus/subscription.otherStorePlay",
+      "en-GB/plus/subscription.otherStoreAppStore",
+      "en-GB/plus/subscription.otherStorePlayEnding",
+      "en-GB/plus/subscription.otherStoreAppStoreEnding",
+      "en-GB/plus/key.cancelPlay",
+      "en-GB/plus/key.cancelAppStore",
       "en-GB/screens/settings.healthConnect.needsInstall",
       "en-GB/screens/settings.healthConnect.needsUpdate",
     ].sort());
