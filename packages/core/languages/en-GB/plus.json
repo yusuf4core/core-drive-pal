@@ -87,9 +87,9 @@
     },
     "cosmetics": {
       "title": "Style packs",
-      "free": "Bought one at a time",
-      "freePriced": "{{price}} each",
-      "plus": "All included"
+      "free": "Buy the ones you want",
+      "freePriced": "Buy the ones you want, {{price}} each",
+      "plus": "All packs included"
     },
     "insights": {
       "title": "Advanced metrics and session insights",

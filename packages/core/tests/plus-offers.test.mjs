@@ -304,7 +304,7 @@ describe("free versus Plus: one list", () => {
     expect(rows.map((r) => [r.free, r.plus])).toEqual([
       ["10 a day", "40 a day"],
       ["Earned with your streak", "2 more a month"],
-      ["£1.99 each", "All included"],
+      ["Buy the ones you want, £1.99 each", "All packs included"],
       ["Your everyday numbers", "Longer trends, and notes after each session"],
       ["Everything you log, always kept", "90‑day and 1‑year views"],
       ["Simple ideas when you log", "Ideas that fit what’s left of your day"],
@@ -342,8 +342,19 @@ describe("free versus Plus: one list", () => {
   });
 
   it("writes no pack price of its own: without the store's, the row says how packs are bought", () => {
-    expect(comparisonRows()[2].free).toBe("Bought one at a time");
+    expect(comparisonRows()[2].free).toBe("Buy the ones you want");
     for (const r of comparisonRows()) expect(`${r.title} ${r.free} ${r.plus}`).not.toMatch(/[£$€]\s?\d/);
+  });
+
+  it("style packs read the same with and without the store's price: the price is only added", () => {
+    // The paywall and its feature view say one thing: free members buy packs (at the store's price, once it gives
+    // one); Plus includes them all.
+    const plain = comparisonRows()[2];
+    const priced = comparisonRows({ packPrice: "£1.99" })[2];
+    expect(priced.free.startsWith(plain.free)).toBe(true);
+    expect(priced.free).toBe(`${plain.free}, £1.99 each`);
+    expect(priced.plus).toBe(plain.plus);
+    expect(plain.spoken).toBe("Style packs. Free: Buy the ones you want. With Plus: All packs included.");
   });
 
   it("each row reads as one sentence", () => {
