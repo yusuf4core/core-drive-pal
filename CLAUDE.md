@@ -357,6 +357,10 @@ name a project called `4core-test` and share no value with the live `.env` (the 
 suite also stops by itself if it is started with live settings (`scripts/not-live.ts`). The rules are in
 `packages/api/scripts/test-project-guard.ts` (`test-project-guard.test.ts`).
 
+It was made after the platform stopped granting the API roles on new tables, so it is given live’s privileges:
+`bootstrap` sets live’s default privileges (run it before the first `db-push` on a new project), `match-grants` sets
+them on tables that already exist, and `compare-grants` proves the two match (live is only read, for privileges).
+
 Bring the test project up to this checkout (`db-push`, `functions-deploy`, `auth-config`, `push-cron` or `seed`):
 
 ```bash
