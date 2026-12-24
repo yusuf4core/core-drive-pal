@@ -385,6 +385,9 @@ export function usablePlanChanges(prog: Programme | null, raw: readonly unknown[
   return out;
 }
 
+/** How far back sentencesOf looks for the word before a full stop: longer than any word in NEVER_ENDS. */
+const WORD_WINDOW = 24;
+
 /** Words that end in a full stop but never end a sentence: “e.g. a goblet squat”, “approx. 5 min”. */
 const NEVER_ENDS = new Set(["e.g.", "eg.", "i.e.", "ie.", "approx.", "vs.", "cf.", "incl.", "esp.", "dr.", "mr.", "mrs.", "ms.", "st.", "no."]);
 
@@ -399,7 +402,9 @@ export function sentencesOf(line: string): string[] {
   let start = 0;
   for (const m of line.matchAll(/[.!?]+["”’')\]*_]*(?=(\s+)(\S)|\s*$)/g)) {
     const end = m.index + m[0].length;
-    const word = (/(\S+)$/.exec(line.slice(start, m.index + 1))?.[1] ?? "").toLowerCase().replace(/^["“‘'(*_]+/, "");
+    // The word before the stop, read from a short window back, so a long line is read once (linear), not from the start
+    // of its sentence at every stop. Words that never end a sentence are all short.
+    const word = (/(\S+)$/.exec(line.slice(Math.max(start, m.index + 1 - WORD_WINDOW), m.index + 1))?.[1] ?? "").toLowerCase().replace(/^["“‘'(*_]+/, "");
     const next = m[2];
     if (next !== undefined && (NEVER_ENDS.has(word) || !/[\p{Lu}\d"“‘'(*_]/u.test(next))) continue;
     out.push(line.slice(start, end));
@@ -416,7 +421,7 @@ const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  * nothing to apply: a sentence that says anything else as well (“Before you Apply this, check with a GP…”, “Tap Apply
  * to add 2.5 km…”) stays whole.
  */
-function promisePatterns(): { sentence: RegExp[]; clause: RegExp } {
+function promisePatterns(): { sentence: RegExp[]; clause: RegExp; afterStop: RegExp } {
   const apply = `["“‘'*_]*${escape(t("coach:plan.apply"))}["”’'*_]*`;
   const until = `(?:nothing|no changes?) (?:changes|will change|is changed|happens)(?: to your plan)? until you tap ${apply}`;
   const it = "(?:it|this|that|them|these|the changes?|this change|these changes|the swap|this swap)";
@@ -429,29 +434,77 @@ function promisePatterns(): { sentence: RegExp[]; clause: RegExp } {
       new RegExp(`^if you (?:want|like) ${it},? tap ${apply}${where}[.!]?$`, "i"),
     ],
     clause: new RegExp(`[,;:] (?:and |so |but )?${until}(?=[.!]?$)`, "i"),
+    // After a sentence that ended without a capital next: “Great work! nothing changes until you tap Apply.”
+    afterStop: new RegExp(`(?<=[.!?])\\s+(?:and |so |but )?${until}[.!]?$`, "i"),
   };
 }
 
+/**
+ * The fixed lines the coach function adds to a reply (replyWithChanges, replyWithNoChanges) and the line main's app
+ * asked the model to write, each cut into sentences: a sentence that is exactly one of these is ours, never the
+ * model's advice. Matched without regard to case, kind of apostrophe or spacing.
+ */
+function ownSentences(): Set<string> {
+  const lines = [
+    t("coach:plan.changesShown", { count: 1 }),
+    t("coach:plan.changesShown", { count: 2 }),
+    t("coach:plan.noneToApply"),
+    t("coach:plan.noneToApplyYouth", { max: YOUTH_SESSION_MAX_MIN }),
+    t("coach:plan.nothingChanges"),
+  ];
+  return new Set(lines.flatMap((l) => sentencesOf(l)).map(sameText));
+}
+
+/** A sentence as compared with ours: one kind of apostrophe and quote, single spaces, small letters. */
+const sameText = (s: string) => s.trim().replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").toLowerCase();
+
+/**
+ * An announcement of change cards, ours or one like it: “Here’s a change to try.”, “Here are some changes to try.”,
+ * and main’s fake coach’s “Here is one change to try.”. The cards and our line say it; the model never needs to.
+ */
+const ANNOUNCEMENT = /^here(?:['’]s| is| are) (?:a|one|some|a few|two|three) (?:small )?changes? (?:to try|you (?:could|can) try)[.!:]?$/i;
+
+/** A list marker at the start of a line: “- ”, “* ”, “• ”, “1. ” or “2) ”. */
+const LIST_MARKER = /^(\s*(?:[-*•]|\d{1,2}[.)])\s+)/;
+
 /** The reply with only the promise to tap Apply taken out. The reply itself, every word, when there is none. */
 export function withoutApplyPromise(reply: string): string {
-  const { sentence, clause } = promisePatterns();
+  const { sentence, clause, afterStop } = promisePatterns();
+  const ours = ownSentences();
   let removed = false;
-  const lines = reply.split("\n").map((line) => {
+  const lines: string[] = [];
+  for (const line of reply.split("\n")) {
+    // A list item is read without its marker, and goes whole when all of it is a promise (no bare “2.” is left).
+    const marker = LIST_MARKER.exec(line)?.[1] ?? "";
     const kept: string[] = [];
-    for (const s of sentencesOf(line)) {
-      const bare = s.trim().replace(/\s+/g, " ").replace(/^[*_]+|[*_]+$/g, "");
-      if (sentence.some((p) => p.test(bare))) {
+    for (const s of sentencesOf(line.slice(marker.length))) {
+      const bare = s.trim().replace(/\s+/g, " ").replace(/^[*_]+|[*_]+$/g, "").replace(/^\((.*)\)$/, "$1").replace(/^\[(.*)\]$/, "$1").replace(/^[*_]+|[*_]+$/g, "");
+      if (sentence.some((p) => p.test(bare)) || ANNOUNCEMENT.test(bare) || ours.has(sameText(bare))) {
         removed = true;
         continue;
       }
-      const cut = s.trim().replace(clause, "");
+      let cut = s.trim().replace(clause, "");
+      // After a stop that ends a sentence, never after one that does not (“e.g. nothing changes…” stays whole).
+      const after = afterStop.exec(cut);
+      if (after && !NEVER_ENDS.has((/(\S+)$/.exec(cut.slice(0, after.index))?.[1] ?? "").toLowerCase())) cut = cut.slice(0, after.index);
       if (cut !== s.trim()) removed = true;
       kept.push(cut);
     }
-    return kept.join(" ");
-  });
+    if (marker && !kept.length) continue;
+    lines.push(marker + kept.join(" "));
+  }
   if (!removed) return reply.trim();
   return lines.join("\n").replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+/**
+ * A saved coach reply as the model is sent it again among the earlier turns: without our fixed lines and any promise
+ * to tap Apply (withoutApplyPromise), so the model never reads them as its own words and copies them. Null when
+ * nothing of the model's own is left, so that turn is not sent. Member turns are sent as they are.
+ */
+export function coachHistoryText(body: string): string | null {
+  const text = withoutApplyPromise(body);
+  return text ? text : null;
 }
 
 /**

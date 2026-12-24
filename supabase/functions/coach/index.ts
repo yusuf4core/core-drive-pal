@@ -13,7 +13,7 @@
 // - describe { kind: "meal" | "workout", text }: items to check before saving, matched to our database.
 // - photo { image }: a JPEG of a meal, as base64. Its metadata is stripped and it is never stored.
 // A refusal is { ok: false, code, message, resetsAt?, support? } with status 200, so the app reads it the same way.
-import { AI_DAILY_CAP, AI_USES_PER_MINUTE, aiConsented, aiResetsAt, COACH_MESSAGE_MAX, coachMaySee, contextNeeds, crisisReply, DESCRIBE_MAX, eatingReply, HISTORY_TURNS, readyPieces, replyBreaks, replyWithChanges, replyWithNoChanges, safeReplacement, sseEvent, usablePlanChanges, usesLeft, type AiUseKind, type CoachEvent, type CoachRefusal, type SupportKind } from "../../../packages/core/src/coach.ts";
+import { AI_DAILY_CAP, AI_USES_PER_MINUTE, aiConsented, aiResetsAt, COACH_MESSAGE_MAX, coachHistoryText, coachMaySee, contextNeeds, crisisReply, DESCRIBE_MAX, eatingReply, HISTORY_TURNS, readyPieces, replyBreaks, replyWithChanges, replyWithNoChanges, safeReplacement, sseEvent, usablePlanChanges, usesLeft, type AiUseKind, type CoachEvent, type CoachRefusal, type SupportKind } from "../../../packages/core/src/coach.ts";
 import { CONTEXT_DAYS, coachContext, coachSystemPrompt, type CoachBody, DESCRIBE_MEAL_PROMPT, DESCRIBE_WORKOUT_PROMPT, MEAL_SCHEMA, PHOTO_MEAL_PROMPT, PLAN_TOOL, WORKOUT_SCHEMA, type ContextDay } from "../../../packages/core/src/coach-prompt.ts";
 import { cleanFoodItems, cleanWorkoutItems, matchFoods, matchWorkout } from "../../../packages/core/src/ai-logging.ts";
 import { emptyNutrients, type FoodItem, type Nutrients } from "../../../packages/core/src/foods.ts";
@@ -292,7 +292,13 @@ async function ask(admin: Admin, me: Me, who: Who, body: Body): Promise<Response
   const context = coachContext({ age: who.age, goal: (who.profile["goal"] as string) ?? null, experience: (who.profile["experience"] as string) ?? null, equipment: (who.profile["equipment"] as string) ?? null, trainingDays: (who.profile["training_days"] as number) ?? null, targets, plan, days, body: eating ? null : bodyMetrics, hideNumbers }, needs);
   const messages: ChatMessage[] = [
     { role: "system", content: `${coachSystemPrompt(who.age)}\n\n${context}` },
-    ...history.map((m): ChatMessage => ({ role: m.role === "coach" ? "assistant" : "user", content: m.body })),
+    // A coach turn goes back without our own fixed lines and any promise to tap Apply (coachHistoryText), so the
+    // model never reads them as its own words; a turn with nothing of the model's left is not sent.
+    ...history.flatMap((m): ChatMessage[] => {
+      if (m.role !== "coach") return [{ role: "user", content: m.body }];
+      const content = coachHistoryText(m.body);
+      return content === null ? [] : [{ role: "assistant", content }];
+    }),
     { role: "user", content: words.text },
   ];
 

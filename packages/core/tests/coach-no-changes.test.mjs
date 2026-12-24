@@ -5,7 +5,7 @@
 import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { eatingReply, replyBreaks, replyWithChanges, replyWithNoChanges, safeReplacement, sentencesOf, usablePlanChanges, withoutApplyPromise } from "../src/coach.ts";
+import { coachHistoryText, eatingReply, replyBreaks, replyWithChanges, replyWithNoChanges, safeReplacement, sentencesOf, usablePlanChanges, withoutApplyPromise } from "../src/coach.ts";
 import { coachSystemPrompt } from "../src/coach-prompt.ts";
 
 const tpl = (id, sets, reps, restSec = 0) => ({ id, name: id, sets, reps, targetRpe: 7, restSec, isLower: true, alternatives: [] });
@@ -87,8 +87,8 @@ describe("the announcement and the promise are ours, added only with a card (UX 
     // No numbers, so it passes in a chat flagged for eating signs too.
     expect(replyBreaks(replyWithChanges("Keep going.", 3), { age: 16, eating: true })).toEqual([]);
   });
-  it("a model that still announces a change in its own words: kept whole, and the plain line reads as a correction", () => {
-    expect(adult("Your sessions have been steady this week. Here is one change to try.")).toBe(`Your sessions have been steady this week. Here is one change to try.\n\n${PLAIN}`);
+  it("a model that still announces a change in its own words: the announcement goes, so it never contradicts the line (review 7)", () => {
+    expect(adult("Your sessions have been steady this week. Here is one change to try.")).toBe(`Your sessions have been steady this week.\n\n${PLAIN}`);
   });
 });
 
@@ -130,14 +130,14 @@ describe("the promise itself", () => {
 describe("the final text passes the safety checks (review 5, must-fix 1)", () => {
   it("a chat flagged for eating signs gets a line with no numbers, even under 18 with a session too long", () => {
     const out = youth("Here is one change to try. Nothing changes until you tap Apply.", true);
-    expect(out).toBe(`Here is one change to try.\n\n${PLAIN}`);
+    expect(out).toBe(PLAIN);
     expect(out).not.toMatch(/\d/);
     expect(replyBreaks(out, { age: 16, eating: true })).toEqual([]);
     expect(adult("Nothing changes until you tap Apply.", true)).toBe(PLAIN);
   });
   it("under 18, not flagged: the line says why, and passes", () => {
     const out = youth("Here is one change to try. Nothing changes until you tap Apply.");
-    expect(out).toBe(`Here is one change to try.\n\n${YOUTH}`);
+    expect(out).toBe(YOUTH);
     expect(replyBreaks(out, { age: 16, eating: false })).toEqual([]);
   });
   it("an adult: the general line, and passes", () => {
@@ -174,5 +174,81 @@ describe("the final text passes the safety checks (review 5, must-fix 1)", () =>
   it("nothing when a change is shown or none was suggested", () => {
     expect(replyWithNoChanges("Try this.", prog, [tooLong], 1, 30)).toBeNull();
     expect(replyWithNoChanges("Try this.", prog, [], 0, 16)).toBeNull();
+  });
+});
+
+describe("our own lines are never the model’s words (review 7, must-fix 2)", () => {
+  const SAID = "Your sessions look steady.";
+  const ONE = "Here’s a change to try. Nothing changes until you tap Apply.";
+  const copied = `${SAID} ${ONE}`;
+
+  it("the model copies our line: with a card it is said once", () => {
+    expect(replyWithChanges(copied, 1)).toBe(`${SAID}\n\n${ONE}`);
+    expect(replyWithChanges(`${SAID} Here are some changes to try. Nothing changes until you tap Apply.`, 2)).toBe(`${SAID}\n\nHere are some changes to try. Nothing changes until you tap Apply.`);
+    // Straight apostrophe, on its own line, or main's fake coach's wording: the same.
+    expect(replyWithChanges(`${SAID}\n\nHere's a change to try.`, 1)).toBe(`${SAID}\n\n${ONE}`);
+    expect(replyWithChanges(`${SAID} Here is one change to try.`, 1)).toBe(`${SAID}\n\n${ONE}`);
+  });
+
+  it("every change dropped: never “Here’s a change to try” and then “nothing to apply”, eating flag or not", () => {
+    for (const eating of [false, true]) {
+      expect(adult(copied, eating)).toBe(`${SAID}\n\n${PLAIN}`);
+      expect(youth(copied, eating)).toBe(`${SAID}\n\n${eating ? PLAIN : YOUTH}`);
+    }
+    // A copied “nothing to apply” line is not said twice either.
+    expect(adult(`${SAID} ${PLAIN}`)).toBe(`${SAID}\n\n${PLAIN}`);
+    expect(youth(`${SAID}\n\n${YOUTH}`)).toBe(`${SAID}\n\n${YOUTH}`);
+  });
+
+  it("history: a saved reply goes back to the model without our lines; a turn of only ours is not sent", () => {
+    // What the function saved in round 6, and what main saved (the model told to promise).
+    expect(coachHistoryText(replyWithChanges("Keep the same days and add a little volume.", 1))).toBe("Keep the same days and add a little volume.");
+    expect(coachHistoryText(replyWithNoChanges(SAID, prog, [tooLong], 0, 16))).toBe(SAID);
+    expect(coachHistoryText(replyWithNoChanges(SAID, prog, [moved], 0, 30))).toBe(SAID);
+    expect(coachHistoryText(`${SAID} Nothing changes until you tap Apply.`)).toBe(SAID);
+    expect(coachHistoryText(ONE)).toBeNull();
+    expect(coachHistoryText(PLAIN)).toBeNull();
+    // Everything else, word for word.
+    for (const r of ["Try this.", "Before you Apply this, check with a GP.", "Line one.\n\nLine two."]) expect(coachHistoryText(r)).toBe(r);
+    // Fed back as the next reply, it still ends with our line once.
+    const saved = replyWithChanges(SAID, 1);
+    expect(replyWithChanges(coachHistoryText(saved), 1)).toBe(saved);
+    expect(replyWithChanges(saved, 1)).toBe(saved);
+  });
+
+  it("the coach function sends coach turns through coachHistoryText", () => {
+    const src = readFileSync(join(import.meta.dir, "../../../supabase/functions/coach/index.ts"), "utf8");
+    expect(src).toContain("const content = coachHistoryText(m.body);");
+    expect(src).not.toContain('role: m.role === "coach" ? "assistant" : "user", content: m.body');
+  });
+});
+
+describe("withoutApplyPromise: lists, numbers and brackets (review 7, should-fix)", () => {
+  it("a list item that is only the promise goes, marker and all", () => {
+    expect(adult("Try this:\n- Goblet squat instead\n- Tap Apply below.")).toBe(`Try this:\n- Goblet squat instead\n\n${PLAIN}`);
+    expect(adult("1. Squat.\n2. Tap Apply.")).toBe(`1. Squat.\n\n${PLAIN}`);
+    expect(adult("* Nothing changes until you tap Apply.")).toBe(PLAIN);
+    // A list item with other words in it keeps its marker and its words.
+    expect(adult("1. Squat lighter. Nothing changes until you tap Apply.")).toBe(`1. Squat lighter.\n\n${PLAIN}`);
+  });
+  it("a promise in brackets, or after a sentence that ends without a capital next", () => {
+    expect(adult("Try this. (Nothing changes until you tap Apply.)")).toBe(`Try this.\n\n${PLAIN}`);
+    expect(adult("Great work! nothing changes until you tap Apply.")).toBe(`Great work!\n\n${PLAIN}`);
+  });
+  it("what it gets right stays right: Apply pressure, applying ice, decimals and abbreviations", () => {
+    for (const r of ["Apply pressure to the cut.", "Try applying ice for 10 min.", "Add 2.5 km, e.g. on a flat route.", "- Apply ice.\n- Rest."]) expect(withoutApplyPromise(r)).toBe(r);
+  });
+});
+
+describe("sentencesOf is linear (review 7, should-fix)", () => {
+  it("a very long line is cut quickly, every character kept", () => {
+    const line = "a. ".repeat(140_000);
+    const start = performance.now();
+    expect(sentencesOf(line).join("").length).toBeGreaterThan(line.length - 2);
+    expect(performance.now() - start).toBeLessThan(2_000);
+    const words = "Add 2.5 km e.g. on a flat route. ".repeat(10_000);
+    const t0 = performance.now();
+    expect(withoutApplyPromise(words)).toBe(words.trim());
+    expect(performance.now() - t0).toBeLessThan(2_000);
   });
 });

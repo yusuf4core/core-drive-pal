@@ -250,6 +250,14 @@ async function coachChecks() {
   // That use is taken back, so the checks below still fit in the day's 10.
   const newest = await admin.from("ai_uses").select("id").eq("user_id", d.id).order("created_at", { ascending: false }).limit(1);
   if (newest.data?.[0]) await admin.from("ai_uses").delete().eq("id", newest.data[0].id);
+  // A model that copies our line: it is said once. The earlier replies (both saved with our lines) go back to the
+  // model without them, or the fake says so.
+  await coolDown(d.id);
+  const copied = await ask(d, "fake-plan-copy can you change my plan again?");
+  const copiedText = "Your sessions look steady.\n\nHere’s a change to try. Nothing changes until you tap Apply.";
+  check("coach: a copied announcement is said once, and our lines never go back to the model as its own", copied.text === copiedText && copied.events.some((e) => e.type === "plan") && (await listCoachMessages(d.client)).at(-1)?.body === copiedText, copied.text);
+  const newest2 = await admin.from("ai_uses").select("id").eq("user_id", d.id).order("created_at", { ascending: false }).limit(1);
+  if (newest2.data?.[0]) await admin.from("ai_uses").delete().eq("id", newest2.data[0].id);
   const echoed = await ask(d, "fake-echo-context what do you know about my training and food?");
   check("coach: context is the member's own, with an age group and no name", /Age group: adult/.test(echoed.text) && !/coach-/.test(echoed.text) && !echoed.text.includes(d.id), echoed.text.slice(0, 200));
   await coolDown(d.id);

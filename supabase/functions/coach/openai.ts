@@ -103,6 +103,8 @@ const textOf = (m: ChatMessage | undefined) => (typeof m?.content === "string" ?
  * - fake-medical: a reply that diagnoses (replaced for everyone).
  * - fake-plus: a reply that advertises 4Core Plus (replaced for everyone: the coach never sells).
  * - fake-plan: a reply with one plan change, for the first exercise in the plan it was given.
+ * - fake-plan-copy: the same change, with a reply that copies our line announcing it, and says so if an earlier coach
+ *   turn it was sent still holds one of our fixed lines.
  * - fake-echo-context: a reply that repeats the member data it was given, to check what is sent.
  * - fake-echo-request: a reply that carries the whole request, encoded, to check all of it (coachRequestProblems).
  * Meal and workout steps split the description on "and" and commas; a photo is always chicken, rice and broccoli.
@@ -142,6 +144,19 @@ export function fakeOpenAi(request: Record<string, unknown>): Response {
     return streamOf([
       { content: "Before you Apply this, check with a GP if your knee still hurts. " },
       { content: "Nothing changes until you tap Apply." },
+      ...(change ? [{ tool_calls: [{ index: 0, function: { name: "suggest_plan_changes", arguments: JSON.stringify({ changes: [change] }) } }] }] : []),
+    ]);
+  }
+  if (last.includes("fake-plan-copy")) {
+    // A model that copies our line announcing the card, and says if an earlier coach turn it was sent still had one of
+    // our fixed lines in it (it should not: coachHistoryText takes them out).
+    const ours = messages.some((x) => x.role === "assistant" && /changes? to try|until you tap Apply|nothing to apply/i.test(textOf(x)));
+    const m = system.match(/Day id (\S+) \([A-Za-z]+\)[^:]*: \[0\] (\S+) (\d+)x/);
+    const change = m ? { kind: "sets", dayId: m[1], index: 0, from: m[2], to: null, sets: Math.min(10, Number(m[3]) + 1), low: null, high: null, restSec: null, weekday: null, why: "One more set adds volume where you are strongest." } : null;
+    return streamOf([
+      { content: "Your sessions look steady. " },
+      ...(ours ? [{ content: "Our line came back in the history. " }] : []),
+      { content: "Here’s a change to try. Nothing changes until you tap Apply." },
       ...(change ? [{ tool_calls: [{ index: 0, function: { name: "suggest_plan_changes", arguments: JSON.stringify({ changes: [change] }) } }] }] : []),
     ]);
   }
