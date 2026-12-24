@@ -5,12 +5,15 @@ import { Linking } from "react-native";
 import { setPrefs, usePrefs } from "@/lib/prefs";
 import { rateApp } from "@/lib/rate";
 import { HELP_URL, SUPPORT_EMAIL, appVersion } from "@/lib/support";
+import { usePlusManage } from "@/components/plus/PlusManage";
 import { ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours, useToast } from "@/ui";
 
 export default function HelpScreen() {
   const c = useColours();
   const toast = useToast();
   const prefs = usePrefs();
+  // 4Core Plus: Manage or cancel, for a member who can see Plus (never with Plus off or under 18).
+  const plus = usePlusManage();
   const mail = () => {
     const subject = encodeURIComponent(t("screens:settings.help.n4coreHelp", { value: appVersion() ?? "" }).replace("  ", " "));
     void Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${subject}`).catch(() => toast(t("screens:settings.help.emailUsAt", { SUPPORT_EMAIL })));
@@ -26,6 +29,7 @@ export default function HelpScreen() {
       <ListGroup>
         <ListRow label={t("screens:settings.help.help")} detail={t("screens:settings.help.answersToCommonQuestions")} onPress={() => void Linking.openURL(HELP_URL)} />
         <ListRow label={t("screens:settings.help.contactSupport")} detail={SUPPORT_EMAIL} onPress={mail} accessibilityHint={t("screens:settings.help.opensAnEmailToThe")} />
+        {plus ? <ListRow label={plus.label} onPress={plus.open} accessibilityHint={t("plus:subscription.manageHint")} /> : null}
       </ListGroup>
       <ListGroup>
         <ListRow label={t("screens:settings.help.rate4core")} detail={t("screens:settings.help.itHelpsOtherPeopleFind")} onPress={() => void rateApp()} />

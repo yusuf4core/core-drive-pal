@@ -13,6 +13,7 @@ import { coachRequestProblems } from "@4core/core/coach-prompt";
 import { askCoach, coachStatus, CoachRefused, describeLog, listCoachMessages, photoLog } from "../src/coach";
 import { setConsent } from "../src/account";
 import { joinFuelWaitlist } from "../src/fuel-waitlist";
+import { getPlusAccess } from "../src/plus";
 import { savePlan } from "../src/plans";
 import { functionsFetch, functionsLocal } from "./local-functions";
 import { pushSendChecks } from "./push-send";
@@ -80,10 +81,13 @@ async function main() {
   const promised = await promisePlayFair(a.client);
   check("A promises to play fair", promised !== null);
   await joinFuelWaitlist(a.client);
+  // A Plus row, written as the webhook would, so the export and the delete both have it to cover.
+  await admin.from("plus_entitlements").insert({ user_id: a.id, active: true, product: "plus:annual", period_end: new Date(Date.now() + 864e5).toISOString(), store: "play_store" });
 
   const exp = await a.client.functions.invoke("export-data", { body: {} });
   const tables = exp.data?.tables ?? {};
-  check("export-data: returns every table", Object.keys(tables).length === 68, Object.keys(tables).length); // 52, health_connections and daily_health (#32), bug_reports, one_on_ones and one_on_one_scores, the 3 together tables, ai_uses and coach_messages, fuel_waitlist, body_measurements, plan_checkins, share_links and share_link_attempts, route_uses
+  check("export-data: returns every table", Object.keys(tables).length === 71, Object.keys(tables).length); // 52, health_connections and daily_health (#32), bug_reports, one_on_ones and one_on_one_scores, the 3 together tables, ai_uses and coach_messages, fuel_waitlist, body_measurements, plan_checkins, share_links and share_link_attempts, route_uses, plus_entitlements, plus_purchase_records and plus_events
+  check("export-data: includes the Plus row", tables.plus_entitlements?.length === 1 && tables.plus_entitlements[0]?.product === "plus:annual", tables.plus_entitlements);
   check("export-data: includes progress photos, both kinds", tables.progress_photos?.length === 2 && tables.progress_photos.some((p: { local_only: boolean }) => p.local_only));
   check("export-data: includes A's rows", tables.food_logs?.length === 1 && tables.workouts?.length === 1 && tables.workout_sets?.length === 1 && tables.profiles?.[0]?.id === a.id);
   check("export-data: includes the Fuel waitlist place", tables.fuel_waitlist?.length === 1, tables.fuel_waitlist);
@@ -159,6 +163,7 @@ async function main() {
   await coachChecks();
   // Coach pushes: the database's rule against core, then (on this machine only) the job and the sender (coach-push.ts).
   await coachPushChecks(url, publishable, admin, check);
+  await revenueCatChecks();
 
   // push-send: the sender against a fake Expo on this machine, with its own members (push-send.ts).
   await pushSendChecks(url, publishable, admin, check);
@@ -268,6 +273,21 @@ async function coachChecks() {
   check("coach: status shows none left", (await coachStatus(d.client)).left === 0);
   const forged = await d.client.from("ai_uses").delete().eq("user_id", d.id).select("id");
   check("coach: a member cannot clear their own uses", (forged.data ?? []).length === 0 && (await uses(d.id)) >= 10);
+  check("coach: the limit words name no Plus, price or upgrade", !/plus|£|price|subscri|upgrad|premium/i.test(capped.text), capped.text);
+
+  // With 4Core Plus (set on the server, as the webhook would): 40 a day, the same done-for-today words at the end.
+  await admin.from("plus_entitlements").insert({ user_id: d.id, active: true, product: "plus:monthly", period_end: new Date(Date.now() + 864e5).toISOString(), store: "play_store" });
+  const plusStatus = await coachStatus(d.client);
+  check("coach: on Plus the cap is 40, from the server", plusStatus.cap === 40 && plusStatus.left === 40 - (await uses(d.id)), plusStatus);
+  await coolDown(d.id);
+  const plusAsk = await ask(d, "One more question on Plus?");
+  check("coach: on Plus an 11th use is allowed", !plusAsk.refused && plusAsk.events.some((ev) => ev.type === "done"), plusAsk.refused ?? plusAsk.events.at(-1));
+  const usedPlus = await uses(d.id);
+  await admin.from("ai_uses").insert(Array.from({ length: Math.max(0, 40 - usedPlus) }, () => ({ user_id: d.id, kind: "coach", used_on: new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date()), created_at: new Date(Date.now() - 600_000).toISOString() })));
+  const plusCapped = await ask(d, "And one more?");
+  check("coach: on Plus the cap refuses at 40, done for today, with no mention of Plus", plusCapped.refused === "cap" && !/plus|£|price|subscri|upgrad|premium/i.test(plusCapped.text), plusCapped);
+  await admin.from("plus_entitlements").update({ period_end: new Date(Date.now() - 1000).toISOString() }).eq("user_id", d.id);
+  check("coach: when Plus ends the cap is 10 again", (await coachStatus(d.client)).cap === 10);
 
   // Per minute: 4 quick asks, then slow down.
   const e = await user("coach-quick");
@@ -275,6 +295,17 @@ async function coachChecks() {
   for (let i = 0; i < 4; i++) await ask(e, `Quick question ${i}`);
   const slow = await ask(e, "Quick question 5");
   check("coach: more than 4 a minute is asked to slow down", slow.refused === "slow", slow);
+
+  // A reply that advertises Plus is replaced, never shown.
+  const f = await user("coach-advert");
+  await setConsent(f.client, "ai_coach", true);
+  const sold = await ask(f, "fake-plus what else can I get");
+  check("coach: a reply advertising Plus is replaced, never shown", sold.events.some((ev) => ev.type === "replace") && !/plus|£|upgrad|subscri/i.test(sold.text), sold.text);
+
+  // Under 18: Plus on the row gives nothing; the cap stays 10.
+  const y18 = await user("coach-young-plus", "2010-03-01");
+  await admin.from("plus_entitlements").insert({ user_id: y18.id, active: true, product: "plus:monthly", period_end: new Date(Date.now() + 864e5).toISOString(), store: "play_store" });
+  check("coach: an under 18 stays at 10 whatever the row says", (await coachStatus(y18.client)).cap === 10);
 
   // Under 18: no max lifts, even if the model offers them.
   const y = await user("coach-young", "2009-06-01");
@@ -326,6 +357,104 @@ async function coachChecks() {
 
   const anon = await createClient(url, publishable, { global: { fetch: functionsFetch } }).functions.invoke("coach", { body: { action: "status" } });
   check("coach: refuses signed-out callers", anon.error !== null);
+}
+
+/** POSTs a RevenueCat-shaped webhook event, as RevenueCat sends it: our fake RevenueCat. */
+async function sendEvent(event: Record<string, unknown>, auth: string | null) {
+  const res = await functionsFetch(`${url}/functions/v1/revenuecat`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(auth === null ? {} : { Authorization: auth }) },
+    body: JSON.stringify({ api_version: "1.0", event: { id: crypto.randomUUID(), environment: "SANDBOX", entitlement_ids: ["4core_plus"], store: "PLAY_STORE", ...event } }),
+  });
+  return { status: res.status, body: (await res.json().catch(() => null)) as Record<string, unknown> | null };
+}
+
+const plusRow = async (id: string) => (await admin.from("plus_entitlements").select("active, product, period_end, store, will_renew, updated_at").eq("user_id", id).maybeSingle()).data;
+
+async function revenueCatChecks() {
+  const auth = process.env["REVENUECAT_WEBHOOK_AUTH"] ?? "";
+  const g = await user("plus-g");
+  const h = await user("plus-h");
+  const T = Date.now();
+  const month = 30 * 864e5;
+  const purchase = { type: "INITIAL_PURCHASE", app_user_id: g.id, product_id: "plus:monthly", event_timestamp_ms: T, expiration_at_ms: T + month };
+
+  const noAuth = await sendEvent(purchase, null);
+  check("revenuecat: refuses without the Authorization header", noAuth.status === 401 || noAuth.status === 503, noAuth);
+  const wrong = await sendEvent(purchase, "not-the-value");
+  check("revenuecat: refuses a wrong Authorization value", wrong.status === 401 || wrong.status === 503, wrong);
+  check("revenuecat: nothing written by a refused event", (await plusRow(g.id)) === null);
+  if (!auth) {
+    check("revenuecat: without REVENUECAT_WEBHOOK_AUTH in this run the rest is skipped", true);
+    return;
+  }
+
+  // RevenueCat sends a retried event with the same id: the first and the repeat share one.
+  const firstId = crypto.randomUUID();
+  const bought = await sendEvent({ ...purchase, id: firstId }, auth);
+  const r1 = await plusRow(g.id);
+  check("revenuecat: a purchase gives Plus until the expiry", bought.status === 200 && r1?.active === true && r1.product === "plus:monthly" && r1.store === "play_store" && Date.parse(r1.period_end!) === T + month, { bought, r1 });
+  check("revenuecat: the member reads their own row through the API", (await getPlusAccess(g.client)).tier === "plus");
+  const again = await sendEvent({ ...purchase, id: firstId }, auth);
+  check("revenuecat: the same event twice changes nothing", (again.body?.["outcomes"] as string[] | undefined)?.[0] === "older", again);
+  const kept = (await admin.from("plus_events").select("type, product, store, event_at").eq("user_id", g.id)).data ?? [];
+  check("revenuecat: the applied event is kept for a dispute, once", kept.length === 1 && kept[0]?.type === "INITIAL_PURCHASE" && kept[0]?.product === "plus:monthly" && kept[0]?.store === "play_store" && Date.parse(kept[0]!.event_at) === T, kept);
+  const ownKept = await g.client.from("plus_events").select("type");
+  check("revenuecat: the member can read their own kept events", !ownKept.error && (ownKept.data ?? []).length === 1, ownKept);
+  const late = await sendEvent({ ...purchase, type: "EXPIRATION", event_timestamp_ms: T - 60_000 }, auth);
+  check("revenuecat: an older event arriving late changes nothing", (await plusRow(g.id))?.active === true, late);
+  await sendEvent({ ...purchase, type: "RENEWAL", event_timestamp_ms: T + 1000, expiration_at_ms: T + 2 * month }, auth);
+  check("revenuecat: a renewal moves the end on", Date.parse((await plusRow(g.id))!.period_end!) === T + 2 * month);
+  await sendEvent({ ...purchase, type: "CANCELLATION", cancel_reason: "UNSUBSCRIBE", event_timestamp_ms: T + 2000, expiration_at_ms: T + 2 * month }, auth);
+  const cancelled = await plusRow(g.id);
+  check("revenuecat: a cancellation keeps Plus to the end of the paid time, and says it won't renew", cancelled?.active === true && cancelled.will_renew === false, cancelled);
+  await sendEvent({ ...purchase, type: "BILLING_ISSUE", event_timestamp_ms: T + 3000, expiration_at_ms: T + 2 * month }, auth);
+  check("revenuecat: a billing issue keeps Plus in the grace period", (await plusRow(g.id))?.active === true);
+  // The paid-for time already past, the store's grace period still running: Plus stays until the grace period ends.
+  await sendEvent({ ...purchase, type: "BILLING_ISSUE", event_timestamp_ms: T + 3500, expiration_at_ms: T - 1000, grace_period_expiration_at_ms: T + 6 * 864e5 }, auth);
+  const grace = await plusRow(g.id);
+  const { data: graceCap } = await admin.rpc("ai_daily_cap", { p_user: g.id });
+  check("revenuecat: in the grace period Plus and the 40 a day stay until it ends", grace?.active === true && Date.parse(grace.period_end!) === T + 6 * 864e5 && graceCap === 40, { grace, graceCap });
+  await sendEvent({ ...purchase, type: "EXPIRATION", event_timestamp_ms: T + 4000, expiration_at_ms: T + 4000 }, auth);
+  check("revenuecat: expiry ends Plus", (await plusRow(g.id))?.active === false);
+  await sendEvent({ ...purchase, type: "RENEWAL", event_timestamp_ms: T + 5000, expiration_at_ms: T + month }, auth);
+  await sendEvent({ ...purchase, type: "CANCELLATION", cancel_reason: "CUSTOMER_SUPPORT", event_timestamp_ms: T + 6000, expiration_at_ms: T + 6000 }, auth);
+  check("revenuecat: a refund ends Plus at once", (await plusRow(g.id))?.active === false);
+
+  // A transfer: the old owner loses Plus, the new one takes it over.
+  await sendEvent({ ...purchase, type: "RENEWAL", event_timestamp_ms: T + 7000, expiration_at_ms: T + month }, auth);
+  const moved = await sendEvent({ type: "TRANSFER", transferred_from: [g.id], transferred_to: [h.id], event_timestamp_ms: T + 8000, entitlement_ids: null }, auth);
+  const gAfter = await plusRow(g.id);
+  const hAfter = await plusRow(h.id);
+  check("revenuecat: a transfer moves Plus to the new account", moved.status === 200 && gAfter?.active === false && hAfter?.active === true && Date.parse(hAfter.period_end!) === T + month, { moved, gAfter, hAfter });
+
+  // A transfer from someone with no Plus (no row, or an anonymous id) leaves the new owner's own Plus alone.
+  const k = await user("plus-k");
+  const nobody = await user("plus-n");
+  await sendEvent({ ...purchase, app_user_id: k.id, product_id: "plus:annual", event_timestamp_ms: T + 8100, expiration_at_ms: T + 12 * month }, auth);
+  await sendEvent({ type: "TRANSFER", transferred_from: [nobody.id], transferred_to: [k.id], event_timestamp_ms: T + 8200, entitlement_ids: null }, auth);
+  const kAfter = await plusRow(k.id);
+  check("revenuecat: a transfer from a member with no Plus leaves the receiver's own Plus", kAfter?.active === true && kAfter.product === "plus:annual", kAfter);
+  await sendEvent({ type: "TRANSFER", transferred_from: ["$RCAnonymousID:abc"], transferred_to: [k.id], event_timestamp_ms: T + 8300, entitlement_ids: null }, auth);
+  const kAnon = await plusRow(k.id);
+  const { data: kCap } = await admin.rpc("ai_daily_cap", { p_user: k.id });
+  check("revenuecat: a transfer from an anonymous id leaves the receiver's own Plus", kAnon?.active === true && kCap === 40, { kAnon, kCap });
+
+  // The fake RevenueCat REST answer wins for a test account that has one (as the real one does with the secret key).
+  await admin.auth.admin.updateUserById(h.id, { app_metadata: { ...TEST_DATA, fake_revenuecat: "none" } });
+  const checked = await sendEvent({ ...purchase, app_user_id: h.id, type: "RENEWAL", event_timestamp_ms: T + 9000, expiration_at_ms: T + month }, auth);
+  check("revenuecat: RevenueCat's own answer wins over the event", checked.body?.["checked"] === true && (await plusRow(h.id))?.active === false, { checked, row: await plusRow(h.id) });
+
+  const stranger = await sendEvent({ ...purchase, app_user_id: crypto.randomUUID() }, auth);
+  check("revenuecat: an unknown member is answered and nothing is written", stranger.status === 200 && (stranger.body?.["outcomes"] as string[] | undefined)?.[0] === "unknown", stranger);
+  const anon = await sendEvent({ ...purchase, app_user_id: "$RCAnonymousID:abc" }, auth);
+  check("revenuecat: an anonymous id is ignored", anon.status === 200 && anon.body?.["ignored"] === "no-member", anon);
+  const other = await sendEvent({ ...purchase, product_id: "cosmetic_neon", entitlement_ids: ["cosmetic_neon"] }, auth);
+  check("revenuecat: other products are ignored", other.body?.["ignored"] === "not-plus", other);
+  const test = await sendEvent({ type: "TEST", app_user_id: g.id }, auth);
+  check("revenuecat: RevenueCat's test event is answered", test.status === 200 && test.body?.["ignored"] === "test", test);
+  const junk = await functionsFetch(`${url}/functions/v1/revenuecat`, { method: "POST", headers: { Authorization: auth }, body: "not json" });
+  check("revenuecat: a body that is not an event is refused", junk.status === 400);
 }
 
 // A 1 x 1 white JPEG.

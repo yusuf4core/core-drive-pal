@@ -203,12 +203,32 @@ bunx expo install <package>
   (matching to the food database), the model's instructions in `coach-prompt.ts`, calls in `packages/api/src/coach.ts`,
   screens `src/app/coach` and `src/app/log/describe.tsx`. Only the `coach` edge function talks to OpenAI (secret
   `OPENAI_COACH_API_KEY`, its own key apart from moderation's `OPENAI_API_KEY`, model `OPENAI_COACH_MODEL`, default
-  gpt-4.1-mini). 10 uses a day per member across coach, describe and photo (UK date, `claim_ai_use`), 4 a minute,
-  never an upgrade prompt. Off until the member agrees (`consents` kind `ai_coach`, Profile > Privacy and safety). Sends only what the question needs: never Strava, other members, names
+  gpt-4.1-mini). 10 uses a day per member across coach, describe and photo (UK date, `claim_ai_use`; 40 with 4Core
+  Plus, from `ai_daily_cap` on the server), 4 a minute. At the limit the coach's line is the same for everyone; a free
+  adult may see a small 4Core Plus card under it (the owner's rule of 24 December 2026, app UI only: the coach's own
+  words, `coach-prompt.ts` and `replyBreaks` never mention Plus, a price or upgrading). Off until the member agrees (`consents` kind `ai_coach`, Profile > Privacy and safety). Sends only what the question needs: never Strava, other members, names
   or photos of them. Every reply passes `replyBreaks` and moderation before it shows; under 18s get no cutting advice,
   max lifts or sessions over 60 minutes. Calories and macros always come from the database. Plan changes only on Apply.
   Test accounts get a fake OpenAI (`supabase/functions/coach/openai.ts`). Speak is `src/lib/speech.ts`
   (expo-speech-recognition, a native module). Wording for legal review: `docs/legal-review.md`.
+- 4Core Plus (behind `FEATURES.plus`, off): tiers, prices, paywall and Subscription words in `packages/core/src/plus.ts`;
+  where and when it is offered in `plus-offers.ts` (`plusOfferDecision`, the one gate every offer asks, through
+  `usePlusOffer` in `src/lib/plus-offers.ts`). Offers: the coach limit card, Profile card, last card of the weekly recap
+  and Wrapped, streak freeze line, a Plus feature's preview; `tests/plus-offers.test.ts` fails on any other file that
+  shows the mark, opens the paywall or uses offer words. The paywall route (`app/plus.tsx`) and Subscription do not ask
+  the gate: each checks the flag and the age itself, and the paywall goes back while a workout, GPS or training together
+  session is on (`plusBusy`) and exists only after onboarding. Adults only: under 18s never see Plus anywhere. Offers are
+  hidden for Plus members and while it is not yet known (the server row and the store must both have answered, with
+  Plus or with none, `plusKnown`; a store that cannot be asked, or is not set up in the build, offers nothing),
+  and never during a workout or GPS session, onboarding, logging or training together, in a push or an email. At most one
+  unrequested prompt a day (UK date at the moment of deciding; `decideAndRecord` decides and records in one step), the
+  streak line at most once in 7 days, Not now as easy as See Plus and closes it for the day; the history (entry names
+  and dates only) is kept on the phone and removed on sign-out. An entry tied to a Plus feature shows only once that
+  feature is built (`PLUS_BENEFITS`). The paywall shows the free versus Plus list (`PLUS_COMPARISON`) and the exact yearly
+  saving; the flag cannot go on while a row is unbuilt or a promise unbacked (`tests/plus-promises.test.ts`). A row
+  planned for later (Whoop and Oura) sits below the list under “Coming later” and has no entry point. Training-day
+  targets stay free (tests). The mark is `components/plus/mark.ts` (`PLUS_MARK_OPTION`). Previews
+  `fourcore://dev/plus?view=…` (add `&age=16` or `&plus=1`). The store only in `src/lib/purchases.ts`.
 - 4Core Fuel card (Fuel tab, 18+ only): rule and words `packages/core/src/fuel-waitlist.ts`, calls `packages/api/src/fuel-waitlist.ts`,
   table `fuel_waitlist` (no email kept: read from the account), preview `fourcore://dev/fuel-card`. Described only as a
   ready-to-drink sports drink in development: no health claims and nothing about ingredients (the tests check). No money.

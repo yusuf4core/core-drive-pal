@@ -18,10 +18,10 @@ export const togetherKeys = {
   labels: (uid: string, ids: string) => [uid, "together", "labels", ids] as const,
 };
 
-/** The session the member is in, if any, and invites waiting for them. */
-export function useMyTogether() {
+/** The session the member is in, if any, and invites waiting for them. `enabled` false: no request (4Core Plus off). */
+export function useMyTogether(enabled = true) {
   const uid = useUid();
-  const query = useQuery({ queryKey: togetherKeys.mine(uid ?? "-"), queryFn: () => myTogether(db), enabled: uid !== null, refetchInterval: 60_000 });
+  const query = useQuery({ queryKey: togetherKeys.mine(uid ?? "-"), queryFn: () => myTogether(db), enabled: enabled && uid !== null, refetchInterval: 60_000 });
   const rows = query.data ?? [];
   return { ...query, current: rows.find((r) => !r.invited) ?? null, invites: rows.filter((r) => r.invited) };
 }

@@ -13,6 +13,7 @@ export const ALLOWED_FILES: Record<string, string> = {
   "packages/core/src/crash-report.ts": "Breadcrumb lines in crash reports, read by the team in Sentry, never shown to members.",
   "packages/api/src/email-templates.ts": "Font stacks in the email’s CSS. The words are in emails.json.",
   "apps/mobile/src/components/music/AppIcon.tsx": "SVG paths.",
+  "apps/mobile/src/components/plus/mark.ts": "The 4Core Plus logo: “Plus” is drawn type in the mark, as the 4 is, never translated. The option notes are for the owner's brand sheet (a development preview), never shown to members.",
 };
 
 /** Text of any file that matches, as the check prints it. */
@@ -28,6 +29,7 @@ export const ALLOWED_TEXT: { file: string; text: string; why: string }[] = [
   { file: "packages/core/src/exercise-names.ts", text: "Arnold, Bulgarian, Copenhagen", why: "Proper nouns kept in capitals when exercise names are put in sentence case." },
   { file: "packages/core/src/coach.ts", text: "(?:boost|boosts|improve", why: "Words the coach's health-claims check looks for in a reply, never shown." },
   { file: "packages/api/src/coach.ts", text: "Bearer", why: "The HTTP Authorization scheme." },
+  { file: "packages/core/src/plus.ts", text: "4Core Plus", why: "The App Store subscription group's name, an ID in the store catalogue." },
   ...["No generated plan to update", "No event plan to update"].map((text) => ({ file: "packages/core/src/member-error.ts", text, why: "Database refusals matched so a member never sees them: they get the general line." })),
   { file: "packages/core/src/data.ts", text: "The Citrus One", why: "Product names, the same in every country." },
   { file: "packages/core/src/data.ts", text: "The Berry One", why: "Product names, the same in every country." },

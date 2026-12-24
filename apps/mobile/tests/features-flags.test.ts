@@ -12,6 +12,7 @@ const EXPECTED: Readonly<Record<string, boolean>> = {
   appleSignIn: false,
   healthConnect: false,
   musicPlaylists: false,
+  plus: false,
   cardioIntervals: false,
   onboardingPlainWords: false,
   notificationsInbox: false,
