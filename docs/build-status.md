@@ -30,7 +30,7 @@ Needs: **You** (account, key, approval, content or decision) or **Build** (build
 | Streaks, freeze, milestones | Built | `streak.tsx`, `game.ts`, `streak-protection.test.mjs` | | |
 | Next up, greeting | Built | `NextUpCard`, `next-up.ts`, `greeting.ts` | | |
 | “How this is worked out” sheets | Built | `how/[topic].tsx`, `how-worked-out.ts` | | |
-| Home-screen widget | Not built | No widget target | Post-launch in the plan | Build |
+| Home-screen widget | Built (branch `claude/home-widgets`) | `home-widget.ts`, `widgets/TodayCores.tsx`, `TodayCoresAndroid.tsx` | Small and medium, light and dark | You: Android check on your phone; iPhone device build waits for the Apple account |
 
 ## Fuel and + Log
 
@@ -221,4 +221,4 @@ Needs: **You** (account, key, approval, content or decision) or **Build** (build
 9. Live Activity for the rest timer, Android ongoing timer notification (2 to 3 days).
 10. Audio cues on runs, badges list in Profile (1 day).
 11. Store paperwork and a legal pass on privacy, terms and help.
-12. After launch: RevenueCat and Stripe (build during beta, switch on around month 3), public share links, Wrapped and weekly recap screens, widgets, contacts, Garmin once approved, Android media controls.
+12. After launch: RevenueCat and Stripe (build during beta, switch on around month 3), public share links, Wrapped and weekly recap screens, contacts, Garmin once approved, Android media controls.

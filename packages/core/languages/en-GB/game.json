@@ -225,6 +225,14 @@
       "Social": "Social"
     }
   },
+  "homeWidget": {
+    "today": "Today",
+    "noStreak": "No streak yet",
+    "spokenCore": "{{label}} {{value}}",
+    "spoken": "4 Cores. {{cores}}. {{streak}}.",
+    "openApp": "4Core",
+    "signIn": "Sign in to see today’s 4 Cores"
+  },
   "keepStreak": {
     "keep_one": "Log any food, reach your water target or finish a workout today to keep your {{count}}-day streak.",
     "keep_other": "Log any food, reach your water target or finish a workout today to keep your {{count}}-day streak.",
