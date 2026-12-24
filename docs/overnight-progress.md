@@ -126,7 +126,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 16:06 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 16:23 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -304,6 +304,61 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 16:23 UTC: ALL EIGHT BIG PROPOSALS ARE ON MAIN, EVERY FLAG OFF.** #199 (the batch of #128, #131, #140, #142)
+  merged at 16:19 UTC, main `5cd14ec`; the four PRs show as merged. Batch code confirmation: PASS at `125752c` (PR
+  comment 8039213486: each of the four merges is git's own outside the conflicted files; 14 of 14 gate mutations
+  caught; root 6,980 tests, mobile 2,959). Joins at their own heads: #128 8038603256, #131 8039065744, #140 8038978961,
+  #142 8038891960. Flags on main now: `describeMeal` true (main's own); false: `appleMusicKit`, `appleSignIn`,
+  `healthConnect`, `musicPlaylists`, `cardioIntervals`, `onboardingPlainWords`, `notificationsInbox`, `headerLevel`,
+  `todayBrief`, `fuelPastDay`, `publicShareLinks`, `routeSuggestions`, `dietSetting`, `collections`,
+  `planEditorExtras`. A test that pins this whole list is being written (`claude/flags-guard`).
+  - **Before a flag goes on (to-dos kept for the owner's list):** `notificationsInbox`: recap and coach pushes never
+    show in the inbox (decide: real rows, or hidden on purpose). `collections` with `fuelPastDay`: Fuel shows no
+    collections strip when both are on (the past-day layout has no slot). `collections`: two first-time-member findings
+    still open (no how-to during a session; “Ideas from your coach” unexplained). `fuelPastDay`: older-day writes should
+    show at once and be taken back on failure. `musicPlaylists`: the privacy page needs a line about saved playlist picks.
+  - **A privacy fault on main, found by the reviewer of #115's site wording:** crash reports keep Sentry's touch
+    breadcrumbs, and the SDK names each tap after the tapped element's label or text. So a food name, or a track title
+    and artist, can leave the phone with a crash report, against the rule and the privacy page. (From reading the SDK
+    source, not a captured report.) A builder (`a0574d440570ad1f1`) is fixing it as its own PR to main,
+    `claude/crash-report-tap-labels`, with an audit of everything else a report can carry. #198's privacy wording
+    (“what is playing never leaves your phone”) is true only once this lands, so it merges first.
+  - **Native batch #198** (`claude/native-batch-build`, now `9c4ea9a` plus fixes under way). The iOS simulator build
+    finished; Android is still building. Reviews: native config PASS; #113 PASS (8039008171); #86 PASS (8039074725,
+    three test gaps being closed); #115 CHANGES NEEDED (8039008733) then its fixes confirmed except the crash-report
+    point (8039262066); #84 CHANGES NEEDED (8039064408).
+    - Done on the branch: Health Connect switched back off with a test (`38b5874`); the old Spotify token entry removed
+      on sign-out and account deletion; a failing artwork clear can no longer skip the rest of sign-out; the three
+      legal pages dated 24 December 2026; one sentence for older test builds that could connect Spotify; the Music row
+      agrees with its section; site tests for “forever”, Spotify and Premium.
+    - With a builder (`a8db0f3d5999c276d`), local stack by turns: #84 changed how a Strava disconnect deletes the
+      member's Strava workouts (every id in the request address), which could fail for a heavy Strava user after the
+      tokens are gone and leave their Strava data behind, whatever the flag says; the age wiring test; “HRV” written
+      out; #86's three test gaps.
+    - On-screen, iPhone half: a UX reviewer (`a60ae626bb4dbdb08`) on an EAS cloud simulator, the development build
+      loading JavaScript from Metro on this Mac, pointed at 4core-test with the seeded test members (never live). The
+      Android half starts when its build finishes; the first-time-member run follows.
+    - For the owner: #84's native config applies even with the flag off: every Android build declares ten health read
+      permissions (Play wants its Health apps declaration before any upload) and the minimum Android version rises to
+      8.0. The widgets, the lock-screen timer and the media controls have no flag.
+  - **#118 (4Core Plus):** first-time-member run PASS at `24a17c9` (8039238312): Plus never interrupted normal use, the
+    paywall read as honest, the 16-year-old saw no Plus anywhere. With the code PASS at `f1fdbf0` (8038725076) and the
+    UX PASS (8038136948) all three reviews are in. A fresh builder (`a8b0e02350fcca61f`) is making four small fixes (the
+    coach status refreshed after a purchase; one wording for style packs; “AI uses” in plain words; a line in the
+    under-18 development preview) and the join with main. Design notes for the owner: the paywall is long, Subscribe is
+    two scrolls down, Profile has two ways into Plus, and the paywall lists features not built yet.
+  - **#116 (sign-in, Apple off):** a builder (`ac0dd585780586f38`) is joining it with main; local stack suites by turns.
+  - **Under 18s:** #193 has its widened grids (`3e2fd35`: on main, sessions reach 90 minutes with the levels onboarding
+    asks). **#200** (`claude/under-18-edit-cap`, `55c4fd1`): one sum of lifting and timed work for the plan editor and
+    coach Apply; on main 27,472 single-lift changes took a 16 or 17 year old's shared day over 60 minutes. Both are
+    with a code reviewer (`af72b38e55302bb33`). #200 changes the coach function, so it needs a deploy after it merges.
+  - **#197** (Undo follow-ups): code review CHANGES NEEDED (8039178100): a used Undo can end its pause before the game
+    is read back, and a badge or core pop from another log can be lost. It also makes every celebration after a log
+    wait for the Undo toast (up to 8 seconds; up to 10 minutes with VoiceOver): a design decision for the owner. Parked
+    until the batches are in; nothing on main changes.
+  - A reviewer's full test run once had 2 failures in the site's share-page test, which passes alone and on main: being
+    looked at (`claude/share-page-test-flake`).
+  - EAS builds this month: 31. Meshy 0 used. No EAS update. Nothing deployed since the go-live at `1762845`.
 - **24 Dec 16:06 UTC: #127 merged with `cardioIntervals` off (four of eight proposals on main); the native batch is one
   pull request (#198) and its two simulator builds are running; #118 has its code and UX passes.**
   - **#127** merged at 16:02 UTC, main `82e7d66`, after the re-join's code confirmation (PASS at `c006bd0`, PR comment
