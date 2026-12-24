@@ -128,7 +128,7 @@ export default function GroupScreen() {
         <View style={{ gap: space.sm }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm }}>
             <SectionLabel>{t("screens:squad.groupId.challenges")}</SectionLabel>
-            <Pressable onPress={() => router.push({ pathname: "/squad/challenge/new", params: { groupId: g.id } })} accessibilityRole="button" hitSlop={8} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
+            <Pressable onPress={() => router.push({ pathname: "/squad/challenge/new", params: { groupId: g.id } })} accessibilityRole="button" hitSlop={8} style={({ pressed }) => ({ minHeight: 44, justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>
               <Text variant="label" tone="accent">{t("screens:squad.groupId.startOne")}</Text>
             </Pressable>
           </View>

@@ -4,7 +4,7 @@ import Animated, { type CSSStyle } from "react-native-reanimated";
 import { haptic } from "@/lib/haptics";
 import { useReduceMotion } from "@/lib/motion";
 import { duration, EASE_OUT_CSS } from "./motion";
-import { radioRole, TAB_LIST_ROLE, tabRole } from "./roles";
+import { radioRole, tabListRole, tabRole } from "./roles";
 import { Text } from "./Text";
 import { useColours } from "./theme";
 import { radius, space, touch } from "./tokens";
@@ -41,7 +41,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, r
   const chosenText = choice ? c.accentText : c.text;
   return (
     <View
-      accessibilityRole={choice ? "radiogroup" : TAB_LIST_ROLE}
+      accessibilityRole={choice ? "radiogroup" : tabListRole()}
       accessibilityLabel={accessibilityLabel}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       style={{
