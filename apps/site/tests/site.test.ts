@@ -124,6 +124,10 @@ describe("legal pages", () => {
     expect(html).toContain("Last updated");
   });
 
+  test("the logo link home has a name a screen reader says", () => {
+    for (const file of ["privacy.html", "terms.html", "delete-account.html", "help.html"]) expect(read(file)).toContain('<a class="home" href="/" aria-label="4Core home">');
+  });
+
   test("privacy and terms name the company", () => {
     for (const file of ["privacy.html", "terms.html"]) expect(read(file)).toContain("4Core Nutrition Ltd, a company registered in England and Wales (company number 16732284)");
   });
