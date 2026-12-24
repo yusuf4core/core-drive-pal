@@ -103,7 +103,7 @@ export default function FuelScreen() {
       <Card style={{ gap: space.lg }}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md }}>
           <Text variant="heading" style={{ flexShrink: 1 }}>{t("screens:tabs.fuel.dailyTargets")}</Text>
-          <Pressable onPress={() => router.push("/targets")} accessibilityRole="link" accessibilityLabel={t("screens:tabs.fuel.editDailyTargets")} hitSlop={10} style={({ pressed }) => [{ minHeight: 32, justifyContent: "center" }, pressed && { opacity: 0.6 }]}>
+          <Pressable onPress={() => router.push("/targets")} accessibilityRole="button" accessibilityLabel={t("screens:tabs.fuel.editDailyTargets")} hitSlop={10} style={({ pressed }) => [{ minHeight: 32, justifyContent: "center" }, pressed && { opacity: 0.6 }]}>
             <Text variant="label" tone="accent">{t("screens:tabs.fuel.edit")}</Text>
           </Pressable>
         </View>
