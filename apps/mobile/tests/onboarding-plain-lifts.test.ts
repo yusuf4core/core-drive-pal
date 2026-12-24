@@ -45,6 +45,9 @@ describe("plain-words best lifts step", () => {
     const presses = [...step.matchAll(/onPress=\{([^\n]*?)\}( \/>|\n)/g)].map((m) => m[1]);
     expect(presses).toEqual(["skipLifts", "() => setFormOpen(true)", "() => { update({ liftsSkipped: false }); next(); }", "skipLifts"]);
     expect(step).toContain('<Button label={tx("screens:onboarding.steps.continue")} onPress={() => { update({ liftsSkipped: false }); next(); }} />');
+    // As on main: neither view shows the header Skip, so typed lifts are left only through Continue's check.
+    expect(step.match(/<StepFrame\s+\{\.\.\.frame\}[^>]*?onSkip=\{null\}/g)?.length).toBe(2);
+    expect(step.match(/<StepFrame/g)?.length).toBe(2);
     expect(step).not.toMatch(/knownLiftsFromForm\(a\.bestLifts/);
     expect(step).not.toMatch(/bestLiftMinReps\(/);
   });

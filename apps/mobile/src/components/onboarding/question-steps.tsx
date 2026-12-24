@@ -352,9 +352,12 @@ export function LiftsStep({ frame, a, update, onNext }: { frame: Frame; a: Onboa
     if (Object.keys(checked.errors).length === 0 && Object.keys(checked.repsErrors).length === 0) onNext();
   };
   return (
+    // One way past the form, as on main: no Skip in the header. Skip is the button below until a lift is typed, then
+    // Continue, which checks what was typed.
     <StepFrame
       {...frame}
       numberPad
+      onSkip={null}
       footer={
         <View style={{ gap: space.sm }}>
           {filled ? (
