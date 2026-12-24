@@ -105,8 +105,10 @@ When Apple asks whether each type is “used to track you”: No, for all.
 ### Notes for the Apple form
 
 - Sentry and PostHog are “not linked”: no user ID is set (`delete event.user`), and PostHog uses its own random ID
-  with `personProfiles: "never"`. Unverified: whether Sentry’s SDK adds its own install ID. If it does, it is still not
-  linked to the account. Unverified: whether PostHog and Sentry keep the IP address on their side (section 8 item 12).
+  with `personProfiles: "never"`. Sentry’s SDK does add its own install ID: the native layer’s user, a random ID
+  that `devicecontext.js` merges into each event. `scrubCrashEvent` removes it from JavaScript events, but not from
+  crashes the native layer catches itself (native crashes, ANRs, app hangs), which also keep the native exception
+  message and contexts as they are. It is not linked to the account. Unverified: whether PostHog and Sentry keep the IP address on their side (section 8 item 12).
 - Under 18s never send analytics (`analyticsOffered` in `packages/core/src/account.ts` is true only for `18+`), so PostHog
   data only ever comes from adults who opt in.
 - Once Health Connect (#84) and Apple Health (L5) ship, the Health and Fitness rows already cover them. Recheck the
