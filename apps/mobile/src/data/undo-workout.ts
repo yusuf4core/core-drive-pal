@@ -1,6 +1,7 @@
 // Undo for a workout logged from + Log (Log activity, Log a session, Describe a workout): removes exactly that workout
 // through deleteWorkout in packages/api, which runs game-sync again. It shares the workout queue with the finish, so
-// an Undo made at once, or offline, never lands before the save it removes. Which logs offer Undo is offersUndo in
+// an Undo made at once, or offline, never lands before the save it removes, and it is never dropped: an undone
+// workout never comes back (lib/undo-workout-write.ts). Which logs offer Undo is offersUndo in
 // core (keep-streak.ts, with food and water), which asks offersWorkoutUndo (workout-undo.ts) for a workout.
 import { t } from "@/lib/i18n";
 import { deleteWorkout } from "@4core/api";
@@ -11,42 +12,42 @@ import { useMutation, type QueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { AccessibilityInfo } from "react-native";
 import { useAuth } from "@/lib/auth";
+import { heldWorkouts } from "@/lib/held-workouts";
 import { refreshAfterRemove, removeFromWorkoutCaches } from "@/lib/undo-workout-cache";
+import { REMOVE_KEY, undoWorkoutDefaults, type RemoveVars } from "@/lib/undo-workout-write";
 import { db } from "@/lib/supabase";
 import { useToast } from "@/ui";
 import { refreshTodayProgress } from "./fuel";
 import { queryKeys } from "./queries";
-
-/** `failed` is the words for a failed Undo, made when it was tapped, so a write replayed after a restart has them. */
-type RemoveVars = { uid: string; id: string; failed?: string };
+import { signedIn } from "./train";
 
 /**
- * Says a failed Undo. Set from the root toast (which outlives any sheet) each time a log sheet uses Undo: the sheet
- * has closed by the time a delete fails, so a callback passed to mutate there would never run.
+ * Says a refused Undo. Set from the root toast (which outlives any sheet) each time a log sheet uses Undo: the sheet
+ * has closed by the time a delete is refused, so a callback passed to mutate there would never run.
  */
 let reportFailure: ((message: string) => void) | null = null;
 
-const REMOVE = ["train", "remove-logged"] as const;
-/** The same queue as the workout writes in data/train.ts. */
-const WORKOUT_SCOPE = { id: "workout" };
+const REMOVE = REMOVE_KEY;
 const PLAIN: LoggedWorkout = { feedback: false, shared: false, imported: false, together: false };
 
-/** Registered with the other writes, before the saved cache is restored, so a queued Undo knows how to run. */
+/**
+ * Registered with the other writes, before the saved cache is restored, so a queued Undo knows how to run. A workout
+ * write like the finish (lib/undo-workout-write.ts): for its own member, tried until the server answers, and sent
+ * again from the phone's undone list on launch, on coming back to the app and on reconnect (lib/query.tsx).
+ */
 export function registerUndoWorkoutMutations(client: QueryClient) {
-  client.setMutationDefaults(REMOVE, {
-    scope: WORKOUT_SCOPE,
-    mutationFn: ({ id }: RemoveVars) => deleteWorkout(db, id),
-    // Today, Train, the most recent workouts and Train > History stop counting it straight away, offline too.
-    onMutate: ({ uid, id }: RemoveVars) => removeFromWorkoutCaches(client, uid, id),
-    // In the defaults, not the call, so it runs after the sheet has gone. The workout is back on the next read.
-    onError: (_e, { failed }: RemoveVars) => {
-      if (failed) reportFailure?.(failed);
-    },
-    onSettled: (_d, _e, { uid }: RemoveVars) => {
-      void Promise.allSettled([refreshAfterRemove(client, uid), client.invalidateQueries({ queryKey: queryKeys.gameState(uid) })]).then(() => refreshTodayProgress(client, uid));
-    },
-    retry: 3,
-  });
+  client.setMutationDefaults(
+    REMOVE,
+    undoWorkoutDefaults({
+      outbox: heldWorkouts,
+      signedIn,
+      remove: (id) => deleteWorkout(db, id),
+      hide: (uid, id) => removeFromWorkoutCaches(client, uid, id),
+      refresh: (uid) => Promise.allSettled([refreshAfterRemove(client, uid), client.invalidateQueries({ queryKey: queryKeys.gameState(uid) })]).then(() => refreshTodayProgress(client, uid)),
+      // In the defaults, not the call, so it runs after the sheet has gone. The workout is back on the next read.
+      onRefused: (words) => reportFailure?.(words),
+    }),
+  );
 }
 
 /**

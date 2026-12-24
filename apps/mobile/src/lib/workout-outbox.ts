@@ -9,6 +9,7 @@
 import type { MutationKey, QueryClient } from "@tanstack/react-query";
 import { afterFailure, HeldForAnotherMember, holdIn, isRefusal, REFUSED_TRIES, RefusedTry, releaseFrom, retryWorkoutWrite, sendFor, SessionUnreadable, toResend, workoutRetryWait, type Held, type SignedInNow } from "@4core/core/workout-outbox";
 import type { WorkoutEntry } from "@4core/core/programmes";
+import { forgetUndone, undoIn, undoneDeleted, undoneKept, undoneToSend, type Undone } from "@4core/core/workout-undo";
 import { finishOnItsWay, showFinishedInCache } from "./history-refresh";
 
 export type KeyValueStore = { getItem(key: string): Promise<string | null>; setItem(key: string, value: string): Promise<void>; removeItem(key: string): Promise<void> };
@@ -18,7 +19,68 @@ type FinishVars = { uid: string; entry: WorkoutEntry };
 
 export const OUTBOX_KEY = "fourcore-workout-outbox";
 
+/**
+ * Workouts the member undid (rules in core workout-undo.ts), under their own key. Kept through a sign-out, for their
+ * own member only: a delete is sent only while that member is signed in, and a finish that reached the server before
+ * the sign-out is still taken away when they come back. A change made before the saved list is read is laid onto it.
+ */
+function undoneList(store: KeyValueStore, key: string) {
+  let items: Undone[] = [];
+  let loaded = false;
+  let loading: Promise<void> | null = null;
+  let early: Array<(l: Undone[]) => Undone[]> = [];
+  let writing: Promise<void> = Promise.resolve();
+  const load = () => {
+    if (loaded) return Promise.resolve();
+    loading ??= (async () => {
+      let text: string | null;
+      try {
+        text = await store.getItem(key);
+      } catch {
+        loading = null;
+        return;
+      }
+      let saved: Undone[] = [];
+      try {
+        const parsed: unknown = text ? JSON.parse(text) : [];
+        if (Array.isArray(parsed)) saved = parsed as Undone[];
+      } catch {
+        // Not a list: nothing undone is known.
+      }
+      items = undoneKept(
+        early.reduce((l, f) => f(l), saved),
+        Date.now(),
+      );
+      early = [];
+      loaded = true;
+    })();
+    return loading;
+  };
+  return {
+    load,
+    get: () => items,
+    /** Changes the list at once (so a finish about to be sent sees it), then saves it once the saved one is read. */
+    update(change: (l: Undone[]) => Undone[]): Promise<void> {
+      items = change(items);
+      if (!loaded) early.push(change);
+      writing = writing
+        .then(async () => {
+          await load();
+          if (loaded) await store.setItem(key, JSON.stringify(items));
+        })
+        .catch(() => undefined);
+      return writing;
+    },
+  };
+}
+
+/** A delete for this workout still on its way to the server. */
+function deleteOnItsWay(client: QueryClient, mutationKey: MutationKey) {
+  return (id: string) => client.getMutationCache().findAll({ mutationKey, status: "pending" }).some((m) => (m.state.variables as { id?: string } | undefined)?.id === id);
+}
+
 export function workoutOutbox<V extends FinishVars>(store: KeyValueStore, key: string = OUTBOX_KEY) {
+  const undone = undoneList(store, `${key}:undone`);
   let list: Held<V>[] = [];
   // Released since the start, so a saved list read late never brings back a workout the server already has.
   const gone = new Set<string>();
@@ -171,6 +233,39 @@ export function workoutOutbox<V extends FinishVars>(store: KeyValueStore, key: s
      * run anyway (forItsMember), so holding it here costs nothing.
      */
     afterFirstResend: <T>(queue: () => T): Promise<T> => firstResent.then(queue),
+    /**
+     * The member undid this workout: its held finish is let go at once (never sent again, never laid into a read), and
+     * it is remembered as undone, so a finish still queued, or restored with the saved cache, does nothing.
+     */
+    undo(uid: string, id: string, now: number = Date.now()): Promise<void> {
+      const remembered = undone.update((l) => undoIn(l, { uid, id, at: now }));
+      // As release: gone, so a saved list read late never brings it back.
+      gone.add(id);
+      list = releaseFrom(list, id);
+      return Promise.all([remembered, save()]).then(() => undefined);
+    },
+    /** Undone, once the saved undone list has been read. */
+    async isUndone(id: string): Promise<boolean> {
+      await undone.load();
+      return undone.get().some((u) => u.id === id);
+    },
+    /** The server has the delete. */
+    undoneDeleted: (id: string, now: number = Date.now()) => undone.update((l) => undoneKept(undoneDeleted(l, id, now), now)),
+    /** The database refused the delete for good: the workout stays. */
+    forgetUndone: (id: string) => undone.update((l) => forgetUndone(l, id)),
+    /**
+     * Queues again the signed-in member's deletes the server has not confirmed, each through the delete's own defaults
+     * and the one workout queue. Like resend: only for the member signed in, and while who is signed in cannot be read,
+     * it reads again on the growing wait first.
+     */
+    async resendUndone(client: QueryClient, mutationKey: MutationKey, who: () => Promise<SignedInNow>, sleep: (ms: number) => Promise<void> = wait): Promise<number> {
+      const uid = await memberWhenReadable(who, sleep);
+      await undone.load();
+      if (!uid) return 0;
+      const due = undoneToSend(undone.get(), uid, deleteOnItsWay(client, mutationKey));
+      for (const u of due) void client.getMutationCache().build(client, { mutationKey }).execute({ uid: u.uid, id: u.id }).catch(() => undefined);
+      return due.length;
+    },
   };
 }
 
@@ -216,10 +311,12 @@ export function forItsMember<V extends { uid: string }, R>(signedIn: () => Promi
 
 /**
  * The finish's write: the workout and its sets reach the server, then the held copy is let go. `after` (game-sync,
- * the XP read) runs once the workout is safe, and its result is the mutation's.
+ * the XP read) runs once the workout is safe, and its result is the mutation's. A workout the member has undone is
+ * never sent: null, and nothing else happens (its delete follows in the same queue).
  */
 export function confirmedFinish<V extends FinishVars, S, R>(outbox: WorkoutOutbox<V>, save: (vars: V) => Promise<S>, after: (saved: S, vars: V) => Promise<R>) {
-  return async (vars: V): Promise<R> => {
+  return async (vars: V): Promise<R | null> => {
+    if (await outbox.isUndone(vars.entry.id)) return null;
     const saved = await save(vars);
     await outbox.release(vars.entry.id);
     return after(saved, vars);

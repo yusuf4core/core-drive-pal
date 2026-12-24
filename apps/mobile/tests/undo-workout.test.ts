@@ -8,16 +8,21 @@ const src = (p: string) => readFileSync(join(import.meta.dir, "../src", p), "utf
 describe("workout Undo", () => {
   const undo = src("data/undo-workout.ts");
 
-  test("removes the workout through deleteWorkout, in the same queue as the finish", () => {
-    expect(undo).toMatch(/mutationFn: \(\{ id \}: RemoveVars\) => deleteWorkout\(db, id\)/);
-    expect(undo).toMatch(/const WORKOUT_SCOPE = \{ id: "workout" \}/);
+  test("removes the workout through deleteWorkout, as a workout write in the same queue as the finish", () => {
+    const write = src("lib/undo-workout-write.ts");
+    expect(undo).toMatch(/remove: \(id\) => deleteWorkout\(db, id\),/);
+    expect(undo).toMatch(/outbox: heldWorkouts,\n\s+signedIn,/);
+    expect(write).toMatch(/scope: \{ id: "workout" \}/);
     expect(src("data/train.ts")).toMatch(/const WORKOUT_SCOPE = \{ id: "workout" \}/);
-    expect(undo).toMatch(/scope: WORKOUT_SCOPE/);
+    expect(write).toMatch(/mutationFn: forItsMember\(signedIn, \(\{ id \}: RemoveVars\) => remove\(id\)\),/);
+    expect(write).toMatch(/retry: workoutWriteRetry\.retry,/);
     expect(src("lib/query.tsx")).toMatch(/registerUndoWorkoutMutations\(queryClient\)/);
+    // Sent again from the phone's undone list wherever held finishes are (tests/undo-workout-queue.test.ts).
+    expect(src("lib/query.tsx")).toMatch(/await heldWorkouts\.resend\(queryClient, FINISH_KEY, signedIn\);\n\s+await heldWorkouts\.resendUndone\(queryClient, REMOVE_KEY, signedIn\);/);
   });
 
   test("leaves Today, Train and Train history at once, and refreshes them as the finish does (tests/undo-workout-cache.test.ts)", () => {
-    expect(undo).toMatch(/onMutate: \(\{ uid, id \}: RemoveVars\) => removeFromWorkoutCaches\(client, uid, id\),/);
+    expect(undo).toMatch(/hide: \(uid, id\) => removeFromWorkoutCaches\(client, uid, id\),/);
     expect(undo).toMatch(/refreshAfterRemove\(client, uid\), client\.invalidateQueries\(\{ queryKey: queryKeys\.gameState\(uid\) \}\)/);
     // The paged History list is never invalidated by Undo: each read of the most recent workouts freshens it.
     expect(undo).not.toMatch(/\[uid, "train"\]/);
@@ -29,9 +34,8 @@ describe("workout Undo", () => {
     expect(undo).not.toMatch(/haptic\.|lib\/haptics/);
   });
 
-  test("a failed Undo is said from the write's own defaults, which outlive the sheet", () => {
-    const registered = undo.slice(undo.indexOf("export function registerUndoWorkoutMutations"), undo.indexOf("export function useLoggedWorkoutToast"));
-    expect(registered).toMatch(/onError: \(_e, \{ failed \}: RemoveVars\) => \{\n\s+if \(failed\) reportFailure\?\.\(failed\);/);
+  test("a refused Undo is said from the write's own defaults, which outlive the sheet", () => {
+    expect(undo).toMatch(/onRefused: \(words\) => reportFailure\?\.\(words\),/);
     // The words travel with the write, and nothing relies on a callback passed to mutate from the sheet.
     expect(undo).toMatch(/remove\(\{ uid, id: entry\.id, failed: lines\.failed \}\);/);
     expect(undo).not.toMatch(/remove\([^)]*\}, \{ onError/);

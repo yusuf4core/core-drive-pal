@@ -66,3 +66,41 @@ function countDown(total: unknown): unknown {
 function isWithId(x: unknown): x is WithId {
   return !!x && typeof x === "object" && typeof (x as WithId).id === "string";
 }
+
+/**
+ * A workout the member undid, kept on the phone (apps/mobile/src/lib/workout-outbox.ts) so it never comes back:
+ * - its finish is never sent again, and one still queued or restored with the saved cache does nothing;
+ * - its delete is sent until the server has it, for its own member only, and sent again on launch, on coming back to
+ *   the app and on reconnect, even when the app was killed before the delete was saved with the cache.
+ * `deletedAt`: when the server confirmed the delete. The record is then kept for UNDONE_KEPT_MS, longer than the
+ * saved cache's one day, so a finish restored with an older saved cache still finds it and does nothing.
+ */
+export type Undone = { uid: string; id: string; at: number; deletedAt?: number };
+
+/** How long an undone workout is remembered once its delete has landed. */
+export const UNDONE_KEPT_MS = 2 * 24 * 60 * 60 * 1000;
+
+/** The list with this workout undone. Undone again, it keeps its first record (and any confirmed delete). */
+export function undoIn(list: readonly Undone[], item: Undone): Undone[] {
+  return list.some((u) => u.id === item.id) ? [...list] : [...list, item];
+}
+
+/** The server has the delete. */
+export function undoneDeleted(list: readonly Undone[], id: string, now: number): Undone[] {
+  return list.map((u) => (u.id === id && u.deletedAt === undefined ? { ...u, deletedAt: now } : u));
+}
+
+/** The database refused the delete for good: the workout stays, so it is no longer undone. */
+export function forgetUndone(list: readonly Undone[], id: string): Undone[] {
+  return list.filter((u) => u.id !== id);
+}
+
+/** Records still needed: every delete not yet confirmed, and confirmed ones for UNDONE_KEPT_MS. */
+export function undoneKept(list: readonly Undone[], now: number): Undone[] {
+  return list.filter((u) => u.deletedAt === undefined || now - u.deletedAt < UNDONE_KEPT_MS);
+}
+
+/** The deletes to send again for this member, oldest first, leaving out confirmed ones and any already on its way. */
+export function undoneToSend(list: readonly Undone[], uid: string, onItsWay: (id: string) => boolean): Undone[] {
+  return list.filter((u) => u.uid === uid && u.deletedAt === undefined && !onItsWay(u.id)).sort((a, b) => a.at - b.at);
+}

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { JAKE_PROFILE } from "../src/goals.ts";
 import { replayGame } from "../src/game-replay.ts";
-import { offersWorkoutUndo, withoutWorkout, workoutUndoLines } from "../src/workout-undo.ts";
+import { forgetUndone, offersWorkoutUndo, undoIn, undoneDeleted, undoneKept, undoneToSend, UNDONE_KEPT_MS, withoutWorkout, workoutUndoLines } from "../src/workout-undo.ts";
 import { t } from "../src/i18n.ts";
 
 describe("what Undo says", () => {
@@ -103,5 +103,39 @@ describe("what game-sync does when a logged workout is undone (replayGame)", () 
     }
     expect(snap.xp).toBe(0);
     expect(snap.badges).toEqual(["strength-first"]);
+  });
+});
+
+describe("an undone workout is remembered on the phone", () => {
+  const u = (id, uid = "me", at = 1) => ({ uid, id, at });
+
+  test("undone twice keeps its first record and any confirmed delete", () => {
+    const once = undoIn([], u("a", "me", 1));
+    expect(undoIn(once, u("a", "me", 5))).toEqual([u("a", "me", 1)]);
+    const deleted = undoneDeleted(once, "a", 9);
+    expect(undoIn(deleted, u("a", "me", 10))).toEqual([{ ...u("a", "me", 1), deletedAt: 9 }]);
+  });
+
+  test("a confirmed delete is kept past the saved cache's day, then let go", () => {
+    const list = undoneDeleted([u("a"), u("b")], "a", 1000);
+    expect(list).toEqual([{ ...u("a"), deletedAt: 1000 }, u("b")]);
+    // Confirmed only once: a second answer does not move the time on.
+    expect(undoneDeleted(list, "a", 5000)[0].deletedAt).toBe(1000);
+    expect(UNDONE_KEPT_MS).toBeGreaterThan(24 * 60 * 60 * 1000);
+    expect(undoneKept(list, 1000 + UNDONE_KEPT_MS - 1)).toEqual(list);
+    expect(undoneKept(list, 1000 + UNDONE_KEPT_MS)).toEqual([u("b")]);
+    // A delete not yet confirmed is never let go, however old.
+    expect(undoneKept([u("c", "me", 0)], 10 * UNDONE_KEPT_MS)).toEqual([u("c", "me", 0)]);
+  });
+
+  test("a refused delete is forgotten: the workout stays", () => {
+    expect(forgetUndone([u("a"), u("b")], "a")).toEqual([u("b")]);
+  });
+
+  test("deletes to send: this member's, unconfirmed, not on their way, oldest first", () => {
+    const list = [u("late", "me", 3), u("early", "me", 1), u("theirs", "them", 0), { ...u("done", "me", 2), deletedAt: 4 }, u("going", "me", 2)];
+    expect(undoneToSend(list, "me", (id) => id === "going").map((x) => x.id)).toEqual(["early", "late"]);
+    expect(undoneToSend(list, "them", () => false).map((x) => x.id)).toEqual(["theirs"]);
+    expect(undoneToSend(list, "nobody", () => false)).toEqual([]);
   });
 });
