@@ -11,7 +11,7 @@ const CORE = resolve(import.meta.dir, "../../../packages/core/src");
 /** The only files the preview reaches that import the Supabase client or auth: a new one fails until it is checked. */
 const BACK_END_BRIDGES = ["lib/prefs.ts"];
 /** What lib/prefs.ts exports that only reads the phone's preferences. */
-const PREFS_READERS = ["currentPrefs", "currentWeekSetting", "phoneRegion", "usePrefs", "usePrefsReady", "useUnits", "useWeekSetting"];
+const PREFS_READERS = ["currentPrefs", "currentWeekSetting", "phoneRegion", "useAccountColumns", "usePrefs", "usePrefsReady", "useUnits", "useWeekSetting"];
 const read = (path: string) => readFileSync(resolve(SRC, path), "utf8");
 
 // ------------------------------------------------------------------------------------------------- import closure
