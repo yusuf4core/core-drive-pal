@@ -128,7 +128,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 22:43 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 23:16 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -306,6 +306,30 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 23:16 UTC: #205 PASSED ITS ANDROID CHECK; #200 PASSED ITS UX CONFIRMATION; A NEW PR FOR THREE ANDROID
+  PROBLEMS THAT ARE ON MAIN TODAY.**
+  - **#205 Android check: PASS at `b062d76`** (PR comment 8049155141; cloud Android 15 emulator, about 24 minutes). No
+    crash from the batch; the rest service started every time; “Rest over” arrived 0 to 4 seconds after zero, once,
+    never more than one in the shade and never while the app was in front; Finish clears it; the notification icon is
+    right; widgets show real values, update and follow dark. Not seen: a rest over 2:45, a kill mid-rest, Android 13,
+    a locked phone, the 2x2 widget, the midnight change. Both platforms have now passed. A first-time member run on
+    Android is running (capped at 35 minutes); after it #205 waits for the owner, because it changes native config.
+  - **Found on main, not from #205:** on Android the logger’s “Workout options” shows a red error box (an iPhone-only
+    action sheet with no Android version; a release build would close); the rest-length picker in Settings > Training
+    shows 3 of its 8 choices on Android and cannot be dismissed; and for a member on pounds the workout summary mixes
+    lb and kg and the weight field is unrounded. A builder is fixing all three in one JavaScript-only PR from main
+    (branch `claude/android-option-sheets`): if it touches none of `supabase/`, `apps/site` or native config and
+    passes code review, a UX look on both platforms and CI, the lead may merge it.
+  - **#200 UX confirmation: PASS at `49e1adf`** (comment 8048798581; on screen at 16 and adult, light and dark, Reduce
+    Motion). Code PASS already (8048414796). A first-time member run is running on the local simulator. One wording
+    should-fix is open (at 16 a benchmark at one go is refused with “make it shorter”, though it cannot be shortened):
+    it goes into one last small round with anything small that run finds. Then #200 waits for the owner (it touches
+    the coach function).
+  - **Strava follow-up, third review at `cfca1c6`: CHANGES NEEDED.** One more way to remove a healthy member’s data (a
+    reconnect clearing the mark in the middle of a refresh). Fix round 4 is running: the builder writes the invariant
+    down and audits every write to the token row. Still no PR and nothing deployed.
+  - **Cloud simulator minutes today: about 260** (high; flagged for the owner). The Android first-time member run adds
+    up to 35. EAS builds 34. Meshy 0. No EAS update. Nothing merged or deployed in this stretch; live deploys stay held.
 - **24 Dec 22:43 UTC: THE SECOND ANDROID BUILD OF #205 FINISHED (`d53ff23c`, 22:42 UTC): the batch's Kotlin compiles. The iPhone check passed. An Android check on a cloud emulator is running. #200 passed its code confirmation; its on-screen confirmation is running. The Strava follow-up is on its third review.**
   - **#205 iPhone check PASS** at `ffa0a6e` (comment 8048283983), cloud iPhone 17, light and dark, test member on the test project, about 24 cloud minutes (today about 236).
     - Seen: clean start with the purchases package on version 11; "Rest over" exactly once in the background and never in front; Finish and sign-out clear the alert and the Live Activity; widget adds, updates and follows dark; `fourcore://run` twice gives one screen; Notifications reads "Off on this phone" before the ask and "6 on" after.
