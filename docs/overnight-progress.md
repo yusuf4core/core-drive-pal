@@ -126,7 +126,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 19:05 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 19:22 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -304,6 +304,16 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 19:22 UTC: #204 merged (main `db03658`); #200's fixes are pushed and in review; hourly check.**
+  - #204 (tests only, the four test gaps from #116's review): code PASS (comment 8043595589), merged 19:14 UTC. Update-branch tree was git's own merge; main's tree equals the tested head. Nothing to deploy.
+    - Before the Apple flag goes on: test the `apple-return` handler itself (three reworded ways of taking the redirect from the form still pass the source-text check), and pin that the provider sign-out helper never signs out locally before held workouts are cleared.
+  - #200 at `4be1348` (builder's comment 8043850789): one rule, `youthSessionBlock`, shared by the editor, Copy and the coach. Under 18, a change is stopped only when the session it changes ends up over 60 minutes and longer than it was. Builder's grid over 9,150 plans at 16 and 17: saved or applied over 60 and longer, 0; an untouched day stopping Save, 0. Root 7,189 and mobile 3,026 pass.
+    - The builder overwrote five core files by accident partway through and rebuilt them from its recorded edits, so the reviewer reads them line by line and runs its own grid.
+    - Left on purpose: the adult 90-minute note still uses the old figure.
+    - Running: code review, and an on-screen UX look on the local simulator and local stack (no cloud minutes).
+  - #198: the "Rest over" builder is still working.
+  - Hourly check 19:22 UTC: the Meshy session has been idle since 13:16 UTC with no render process; the animation-lead stays held because its next step waits on the owner. No open PR is without reviews. No lane is free.
+  - No EAS build (count stays 31), no EAS update, Meshy 0 used. Cloud simulator minutes today: about 181.
 - **24 Dec 19:05 UTC: #193 merged (main `f76e1f2`); the native batch (#198) passes code confirmation, but the Android look finds "Rest over" never arrives; #200 needs changes.**
   - #193 (the plan engine's under-18 cap): code PASS (comment 8041790110), merged 18:46 UTC. Update-branch tree was git's own merge; main's tree equals the tested head. Of 2,520 onboarding plans only 4 change, all under 18 (one day 64 to 59 minutes); no adult plan changes. The functions that bundle the plan engine go out with the next deploy.
   - #198 code confirmation at `c32a7df`: PASS (comment 8042997715), no must-fix. Root 7,402 and mobile 3,149 pass; nothing native changed since the builds.
