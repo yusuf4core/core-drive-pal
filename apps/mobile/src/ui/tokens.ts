@@ -143,8 +143,11 @@ export const touch = 48;
 /**
  * The touch area around a one-line text link beside a heading, such as “Start one”: about 18 pt tall at the default
  * text size, it reaches 44 without growing the row, so nothing moves and VoiceOver still reads the heading first.
+ * It reaches further up than down: the card under the row is 8 pt below and drawn later, so it takes any touch that
+ * overlaps it, while above there is the 16 pt gap between sections. 17 up (1 to the row's edge and the 16 pt gap)
+ * plus 18 of text plus 9 down (1 and the 8 pt gap) is 44, and touches neither the card nor what is above.
  */
-export const textLinkSlop = { top: 13, bottom: 13, left: 8, right: 8 } as const;
+export const textLinkSlop = { top: 17, bottom: 9, left: 8, right: 8 } as const;
 
 /** A Button's height at the default text size. Layouts that keep room for buttons reserve this, not `touch`. */
 export const control = 52;

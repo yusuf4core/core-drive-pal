@@ -30,10 +30,13 @@ function pressables(text: string): string[] {
   return out;
 }
 
-/** A Pressable whose role mentions "text" in any quotes: every one must be a shape idleFaults can read. */
-const MENTIONS_TEXT = /accessibilityRole=\{[^}]*["'`]text["'`]/;
-/** `X ? "button" : "text"`, X a name, a.b, a?.b or Boolean(any of those), in any quotes. */
-const TEXT_WHEN_IDLE = /accessibilityRole=\{\s*(?:Boolean\(\s*)?([\w$]+(?:\??\.[\w$]+)*)\s*\)?\s*\?\s*(["'`])button\2\s*:\s*(["'`])text\3\s*\}/;
+/**
+ * A Pressable whose role mentions "text" in any quotes, written as accessibilityRole= or the newer role=: every one must
+ * be a shape idleFaults can read.
+ */
+const MENTIONS_TEXT = /(?:accessibilityRole|\brole)=\{[^}]*["'`]text["'`]/;
+/** `X ? "button" : "text"`, X a name, a.b, a?.b or Boolean(any of those), in any quotes, on either role prop. */
+const TEXT_WHEN_IDLE = /(?:accessibilityRole|\brole)=\{\s*(?:Boolean\(\s*)?([\w$]+(?:\??\.[\w$]+)*)\s*\)?\s*\?\s*(["'`])button\2\s*:\s*(["'`])text\3\s*\}/;
 
 /**
  * The tag with comments taken out, split into what sits at its top level (prop names, with string values blanked) and
@@ -87,6 +90,13 @@ function idleFaults(tag: string): string[] {
   const faults: string[] = [];
   const { top, groups } = topLevel(tag);
   if (/(^|\s)disabled(?=[\s=/>]|$)/.test(top)) faults.push("disabled");
+  // Read as dimmed too: aria-disabled written as a prop, and a disabled key (or shorthand) in accessibilityState.
+  if (/(^|\s)aria-disabled(?=[\s=/>]|$)/.test(top)) faults.push("aria-disabled");
+  // Each {} at the top level is the next group, in order; the prop it belongs to is the name just before it.
+  const props = [...top.matchAll(/(?:([\w-]+)\s*=\s*)?\{\}/g)].map((m) => m[1]);
+  groups.forEach((g, i) => {
+    if (props[i] === "accessibilityState" && /\bdisabled\b/.test(g.replace(/(["'`])(?:(?!\1)[\s\S])*\1/g, '""'))) faults.push("disabled in accessibilityState");
+  });
   if (groups.some((g) => g.trimStart().startsWith("..."))) faults.push("spread");
   const name = `(?:Boolean\\(\\s*)?${role[1].replace(/\?\./g, ".").replace(/[$]/g, "\\$").split(".").join("\\??\\.")}\\b\\)?`;
   // Drop the style's own parameter list, ({ pressed }) or ({ pressed, hovered }), then read every use of pressed.
@@ -118,6 +128,25 @@ describe("from #163: a thing that cannot be pressed is never dimmed and never lo
     const move = '<Pressable onPress={go} accessibilityRole={page ? "button" : "text"} style={({ pressed }) => [{ flex: 1 }, pressed && page && { opacity: 0.7 }]}>';
     expect(idleFaults(move)).toEqual([]);
     expect(idleFaults(move.replace("pressed && page && ", "pressed && "))).toContain("pressed look not tied to its handler");
+  });
+
+  test("from #166's re-stamp: it reads the newer role= prop, aria-disabled and a disabled in accessibilityState", () => {
+    const base = '<Pressable onPress={onOpen} role={onOpen ? "button" : "text"} style={({ pressed }) => ({ opacity: pressed && onOpen ? 0.7 : 1 })}>';
+    expect(idleFaults(base)).toEqual([]);
+    expect(idleFaults(base.replace("<Pressable ", "<Pressable disabled={!onOpen} "))).toContain("disabled");
+    expect(idleFaults(base.replace("<Pressable ", "<Pressable {...rest} "))).toContain("spread");
+    expect(idleFaults(base.replace("pressed && onOpen ? 0.7 : 1", "pressed ? 0.7 : 1"))).toContain("pressed look not tied to its handler");
+    expect(idleFaults(base.replace('role={onOpen ? "button" : "text"}', "role={!onOpen ? 'text' : 'button'}"))[0]).toMatch(/^role not read/);
+    const old = base.replace("role=", "accessibilityRole=");
+    for (const tag of [base, old]) {
+      expect(idleFaults(tag.replace("<Pressable ", "<Pressable aria-disabled={!onOpen} "))).toContain("aria-disabled");
+      expect(idleFaults(tag.replace("<Pressable ", "<Pressable aria-disabled "))).toContain("aria-disabled");
+      for (const state of ["{{ disabled: !onOpen }}", "{{ disabled }}", "{{ selected, disabled: busy }}", "{{\n  disabled: !onOpen,\n}}"])
+        expect(idleFaults(tag.replace("<Pressable ", `<Pressable accessibilityState=${state} `))).toContain("disabled in accessibilityState");
+      // Honest: other state, the word in a string, and a hint whose key names it.
+      for (const honest of ["accessibilityState={{ selected }}", 'accessibilityState={{ selected: mode === "disabled" }}', 'accessibilityHint={t("screens:squad.disabledHint")}'])
+        expect(idleFaults(tag.replace("<Pressable ", `<Pressable ${honest} `))).toEqual([]);
+    }
   });
 
   test("it passes honest code: spreads inside a value, the handler first, more style arguments, a nested ternary", () => {

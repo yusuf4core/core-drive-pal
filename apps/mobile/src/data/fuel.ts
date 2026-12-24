@@ -27,6 +27,7 @@ import { localDateKey } from "@4core/core/data";
 import type { FoodItem } from "@4core/core/foods";
 import { liveCores, previousDay, type LiveCores } from "@4core/core/fuel";
 import { offersUndo } from "@4core/core/keep-streak";
+import { takeBack } from "@4core/core/optimistic";
 import { ageOn, userProfileFromRow } from "@4core/core/game-replay";
 import type { LogEntry, SavedMeal } from "@4core/core/log";
 import { isTrainingDay } from "@4core/core/next-up";
@@ -235,13 +236,20 @@ export function registerFuelMutations(client: QueryClient) {
       await client.cancelQueries({ queryKey: fuelKeys.food(uid) });
       client.setQueryData<LogEntry[]>(fuelKeys.food(uid), (old) => upsertById(old, entries));
     },
+    // A failed save takes back what it showed: the refetch after it can fail too, and would leave the entries up.
+    onError: (_e, { uid, entries }: AddFoodVars) => void client.setQueryData<LogEntry[]>(fuelKeys.food(uid), (old) => takeBack(old, { added: entries })),
     onSettled: (_d, _e, { uid }: AddFoodVars) => settle(uid),
   });
   client.setMutationDefaults(K.updateFood, {
     mutationFn: ({ entry }: EntryVars) => updateFoodLog(db, entry),
     onMutate: async ({ uid, entry }: EntryVars) => {
       await client.cancelQueries({ queryKey: fuelKeys.food(uid) });
+      const before = client.getQueryData<LogEntry[]>(fuelKeys.food(uid))?.find((x) => x.id === entry.id);
       client.setQueryData<LogEntry[]>(fuelKeys.food(uid), (old) => upsertById(old, [entry]));
+      return { before };
+    },
+    onError: (_e, { uid }: EntryVars, ctx?: { before?: LogEntry }) => {
+      if (ctx?.before) client.setQueryData<LogEntry[]>(fuelKeys.food(uid), (old) => takeBack(old, { replaced: [ctx.before as LogEntry] }));
     },
     onSettled: (_d, _e, { uid }: EntryVars) => settle(uid),
   });
@@ -252,6 +260,7 @@ export function registerFuelMutations(client: QueryClient) {
       await client.cancelQueries({ queryKey: fuelKeys.food(uid) });
       client.setQueryData<LogEntry[]>(fuelKeys.food(uid), (old) => withoutId(old, entry.id));
     },
+    onError: (_e, { uid, entry }: EntryVars) => void client.setQueryData<LogEntry[]>(fuelKeys.food(uid), (old) => takeBack(old, { removed: [entry] })),
     onSettled: (_d, _e, { uid }: EntryVars) => settle(uid),
   });
   client.setMutationDefaults(K.addWater, {
@@ -260,6 +269,8 @@ export function registerFuelMutations(client: QueryClient) {
       await client.cancelQueries({ queryKey: fuelKeys.water(uid, row.logged_on) });
       client.setQueryData<WaterRow[]>(fuelKeys.water(uid, row.logged_on), (old) => upsertById(old, [row]));
     },
+    // A failed save takes the glass back at once, on the sheet, Today, Fuel and Getting started (all read this list).
+    onError: (_e, { uid, row }: WaterVars) => void client.setQueryData<WaterRow[]>(fuelKeys.water(uid, row.logged_on), (old) => takeBack(old, { added: [row] })),
     onSettled: (_d, _e, { uid }: WaterVars) => settle(uid),
   });
   client.setMutationDefaults(K.deleteWater, {
@@ -268,6 +279,7 @@ export function registerFuelMutations(client: QueryClient) {
       await client.cancelQueries({ queryKey: fuelKeys.water(uid, row.logged_on) });
       client.setQueryData<WaterRow[]>(fuelKeys.water(uid, row.logged_on), (old) => withoutId(old, row.id));
     },
+    onError: (_e, { uid, row }: WaterVars) => void client.setQueryData<WaterRow[]>(fuelKeys.water(uid, row.logged_on), (old) => takeBack(old, { removed: [row] })),
     onSettled: (_d, _e, { uid }: WaterVars) => settle(uid),
   });
   client.setMutationDefaults(K.saveMeal, {
