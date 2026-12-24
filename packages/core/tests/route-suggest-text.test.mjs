@@ -81,7 +81,7 @@ describe("route words", () => {
   it("names routes in order, in whole sentences, with a screen reader label and what is said when they arrive", () => {
     const rows = loopRows([{ id: "loop-1", distanceM: 5200, offByShare: 0.04, pathShare: 0.8 }, { id: "loop-2", distanceM: 4900, offByShare: -0.02, pathShare: 0.3 }], "km");
     expect(rows.map((r) => r.name)).toEqual(["Route 1", "Route 2"]);
-    expect(rows[0].title).toBe("Route 1  5.2 km");
+    expect(rows[0].title).toBe("Route 1 · 5.2 km");
     expect(rows[0].detail).toBe("4% longer. Mostly paths");
     expect(rows[0].label).toBe("Route 1, 5.2 km, 4% longer, Mostly paths");
     expect(routesFoundSpoken(rows, 0)).toBe("Selected: Route 1, 5.2 km, 4% longer, Mostly paths");

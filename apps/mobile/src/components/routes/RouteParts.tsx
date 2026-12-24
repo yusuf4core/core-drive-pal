@@ -3,6 +3,7 @@
 // are (fourcore://dev/route-suggest). The data parts that feed them are in SuggestRoute.tsx.
 import { t } from "@/lib/i18n";
 import type { RouteLoop } from "@4core/core/route-suggest";
+import { spokenLine } from "@4core/core/spoken-text";
 import { ChevronDown, ChevronRight, ChevronUp, Route as RouteIcon, X } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 import { haptic } from "@/lib/haptics";
@@ -51,7 +52,7 @@ export function GuideCard({ distance, points, shown, held = false, onToggle, sho
       {held ? (
         // No room for the map: still one row, which says why in place of the heading (read with it), and is not a button.
         // Its measured height goes into the give-way rule like any other (runGiveWayWithGuide).
-        <View accessible accessibilityLabel={`${heading}. ${t("routes:guide.held")}`} style={{ minHeight: touch, flexDirection: "row", alignItems: "center", gap: space.sm }}>
+        <View accessible accessibilityLabel={spokenLine(heading, t("routes:guide.held"))} style={{ minHeight: touch, flexDirection: "row", alignItems: "center", gap: space.sm }}>
           <RouteIcon size={18} color={immersive.muted} />
           <Text variant="label" maxFontSizeMultiplier={TEXT_CAP} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ flex: 1, color: immersive.muted }}>{t("routes:guide.held")}</Text>
         </View>

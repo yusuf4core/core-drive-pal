@@ -31,7 +31,7 @@
     "title_one": "{{count}} route near you",
     "title_other": "{{count}} routes near you",
     "name": "Route {{n}}",
-    "rowTitle": "{{name}}  {{distance}}",
+    "rowTitle": "{{name}} · {{distance}}",
     "rowDetail": "{{closeness}}. {{surface}}",
     "longer": "{{percent}}% longer",
     "shorter": "{{percent}}% shorter",
@@ -79,7 +79,7 @@
     "settings": "Open Settings"
   },
   "guide": {
-    "heading": "Route guide  {{distance}}",
+    "heading": "Route guide · {{distance}}",
     "show": "Show",
     "hide": "Hide",
     "showLabel": "Show the route guide",

@@ -11,7 +11,7 @@ import { Check, MapPin, Route as RouteIcon, WifiOff } from "lucide-react-native"
 import { useEffect, useRef, type ComponentRef } from "react";
 import { AccessibilityInfo, ActivityIndicator, Pressable, View } from "react-native";
 import { LoopsMap } from "./LoopsMap";
-import { Button, Chip, radius, space, Text, touch, useAnnounce, useColours, useScheme } from "@/ui";
+import { Button, Chip, radioRole, radius, space, Text, touch, useAnnounce, useColours, useScheme } from "@/ui";
 
 export type SuggestState =
   | { kind: "choose" }
@@ -151,8 +151,7 @@ function Loops({ loops, selected, unit, onSelect, heading }: SuggestProps & { lo
             <Pressable
               key={row.id}
               onPress={() => onSelect(i)}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: on }}
+              {...radioRole(on)}
               accessibilityLabel={row.label}
               style={({ pressed }) => ({ minHeight: touch, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md, borderRadius: radius.inner, borderCurve: "continuous", borderWidth: 1, borderColor: on ? c.accentMark : c.border, backgroundColor: on ? c.accentSoft : c.surface, opacity: pressed ? 0.8 : 1 })}
             >

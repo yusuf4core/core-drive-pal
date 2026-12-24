@@ -45,7 +45,7 @@ export function surfaceText(loop: Pick<RouteLoop, "pathShare">): string {
 
 export type LoopRow = { id: string; name: string; title: string; detail: string; label: string };
 
-/** One row per route, in the order offered: "Route 1  5.2 km", "4% longer. Mostly paths", and a screen reader label. */
+/** One row per route, in the order offered: "Route 1 · 5.2 km", "4% longer. Mostly paths", and a screen reader label. */
 export function loopRows(loops: readonly Pick<RouteLoop, "id" | "distanceM" | "offByShare" | "pathShare">[], unit: DistanceUnit): LoopRow[] {
   return loops.map((loop, i) => {
     const name = t("routes:loops.name", { n: i + 1 });
