@@ -167,7 +167,7 @@ in-app route to it and plain words. Refunds: Apple via reportaproblem.apple.com
 | 14-day cancellation (A1.9-10) | Built (stage 1L): the key information states both 14-day rights and that the store refunds; Profile > Subscription says “Refunds are handled by Apple [Google].” with “Ask for a refund” (reportaproblem.apple.com, or Google Play’s refund page). No trial; no waiver relied on. | Paywall, Profile > Subscription | Confirm no waiver (question 4). |
 | No trial, no intro price | None built | | None. |
 | Under 18s (A4-A6) | No store set up, no products fetched, no Plus screens, rows or prices, nothing at 18; the server refuses a purchase record for an under 18 and gives them the free AI limit whatever a store says. | Everywhere | See the answer under question 8. |
-| No pressure (A4.1) | Offered only on a Plus feature tap and from Profile; the coach never mentions Plus | | No countdowns or “limited time”. |
+| No pressure (A4.1) | Changed 24 December 2026 by the owner (Part F): adults only, through one gate in core. A small card under the coach’s limit line, a Profile card, a quiet line on the last card of the weekly recap and Wrapped, a streak freeze line, and a preview where a Plus feature is tapped. At most one unrequested prompt a day, the streak line at most once in 7 days, Not now as easy as See Plus, never during a workout, in onboarding, in a push or an email. The coach’s own words still never mention Plus. | Coach limit, Profile, recap, Wrapped, streak sheet, Plus features | No countdowns or “limited time” (tests). See Part F. |
 | Free claims (A4.4) | Free for everyone list never moves behind Plus (tests) | Onboarding, store listing | Confirm wording stays. |
 | Account deletion | Built (stage 1L, fix round 1): the Delete account confirm already says “It doesn’t cancel a subscription. Cancel that in your App Store or Google Play settings.”; while Plus is active, the Account screen has a “Manage or cancel 4Core Plus” row above Delete account, opening the store’s subscriptions, with “Deleting your account doesn’t cancel 4Core Plus. Cancel it here first.” | Delete account | None. |
 | Records (A10.1) | Built (stage 1L): each tap on Subscribe keeps the paywall wording’s version (`PAYWALL_COPY_VERSION`), the product, the price as the app reported it (the server cannot see the screen), the store and the server’s time (`plus_purchase_records`); each store event applied is kept with its type, product, price and currency charged, and time (`plus_events`). Members read their own, can never write one for someone else, change one or delete their own. Emails sent: none yet (a later stage). | Server | **Open**: both go with the account when it is deleted and both are in the data export. Records for a dispute may need to outlive the account: decide a retention period (Part C, Privacy, “How long”) and whether to keep them after deletion. |
@@ -176,9 +176,11 @@ How the monthly equivalent is worked out (stage 1L): the yearly price the store 
 currency, divided by 12 and rounded **up** to the currency’s smallest unit, so it is never shown below what the member
 pays (£37.99 a year is £3.17 a month; ¥6,100 is ¥509). If the store gives no price, nothing is shown: no figure is
 ever written in the app, so a member paying in another currency never sees pounds.
-The yearly saving (“36% less than monthly”) is worked out only from the two store prices in the same currency, rounded
-down, and left out if the prices do not support it. No figure is written into the screen (`monthlyEquivalent` and
-`yearlySavingPercent` in `packages/core/src/plus.ts`, with tests).
+The yearly saving is now the exact amount (owner, 24 December 2026): “Save £21.89 a year compared with monthly”,
+12 × the store’s monthly price less the store’s yearly price, worked out in whole pence, never rounded, and left out
+if either price is missing, the currencies differ or it saves nothing. No figure is written into the screen
+(`yearlySaving` and `yearlySavingLine` in `packages/core/src/plus.ts`, with tests). A percentage is not shown; if one
+ever is, it is rounded down (36%).
 
 ### Part C: proposed wording for the solicitor to approve
 
@@ -293,6 +295,46 @@ stage 1; this changes as later stages ship.)
      store; 4Core cannot block, cancel or refund it. The open question is whether 4Core must tell anyone, or do more.
 9. Approve the Plus terms and privacy rows in Part C?
 10. Does the change of what Plus includes clause meet CRA Sch 2?
+
+### Part F: the owner’s change of 24 December 2026 (how Plus is offered)
+
+The owner replaced the rule “the coach never shows an upgrade prompt, and Plus is offered only where a Plus feature is
+tapped and from Profile”. What the app now does, behind `FEATURES.plus` (off):
+
+- **Where**: a small card under the coach’s limit line (“Get 40 a day with 4Core Plus”, See Plus, Not now); a 4Core
+  Plus card in Profile; one quiet line on the last card of the weekly recap and of Wrapped; a line about Plus streak
+  freezes on the streak sheet while the streak still needs that day (held until streak freezes exist); a preview when a
+  Plus feature is tapped (none exists yet).
+- **How often**: at most one unrequested prompt a day across the coach card, the recap and Wrapped line and the streak
+  line; the streak line at most once in any 7 days. Not now closes a card for the day and is the same size and style
+  as See Plus. Never during a workout or GPS session, in onboarding, while logging or training together, in a push
+  notification or an email.
+- **Who**: adults only. Under 18s see none of it, and no Plus mark, price or line anywhere (a test walks every entry
+  point). Members who have Plus are never offered it.
+- **The paywall** now lists, free against Plus: coach 10 a day against 40; 2 streak freezes a month (a frozen day earns
+  no XP or league points); all style packs included (otherwise sold one at a time, at the store’s price); advanced
+  metrics and session insights; 90-day and 1-year history views; meal ideas. Then the plans with the exact yearly
+  saving, the key information and Restore, as before. Plus cannot be switched on while any of those rows is not built.
+
+Questions this raises:
+
+11. Are these unrequested offers to adults (a card under the coach’s limit, a line at the end of the weekly recap and
+    Wrapped, a streak freeze line) fair under the CPUTR / DMCCA unfair commercial practices rules and the CAP Code,
+    given the limits above? Is the streak freeze line, shown when a streak is about to break, an aggressive practice or
+    an exploitation of a known vulnerability, and should it go?
+12. Is “Save £21.89 a year compared with monthly” a fair price comparison (CAP Code 3.39 onwards, CMA pricing
+    guidance), given both prices are the store’s own and current? Must it say “compared with paying monthly for 12
+    months”?
+13. The paywall lists features that are not built yet, while Plus stays switched off until all are. Is that enough, or
+    must the list show only what is available on the day it is switched on? (The app already prevents switching on
+    early.)
+14. Is it enough that under 18s see no offer at all (no card, line, mark, price or paywall), including on the coach,
+    recap, Wrapped and streak screens? Must anything else change at 18 (today nothing is shown on the birthday)?
+15. The streak freezes row says a frozen day earns no XP or league points. Is “Plus never gives an advantage” enough
+    for the leagues’ fairness, or must the league rules say so too?
+16. Style packs: the free side says “£1.99 each” only once a pack has a store price. Must the price on the paywall
+    match the pack’s store price at that moment, and is “all included” a clear enough statement of what a subscriber
+    loses when Plus ends?
 
 ### Part E: what could not be confirmed, and what to re-check before launch
 
