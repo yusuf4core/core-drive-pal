@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 06:47 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 06:53 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,9 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 06:53 UTC: the owner's list update #170 merged by the lead, main is `882f14e`** (06:52 UTC; one file, CI passed, clean). Its docs review asked for six corrections first (comment 8024023120), confirmed at `43bfd32` (comment 8024043685). `WAITING_FOR_YUSUF.md` on main is current to 06:50 UTC.
+  - **Follow-ups 14 is [#171](https://github.com/yusuf4core/core-drive-pal/pull/171)**, all six items built, nothing seen on screen by the builder (5,142 root and 2,178 mobile tests by its count). 23 files, none restricted, no onboarding, scoring, under-18 or `packages/api` file. Update branch after #170: `27c8daf` to `e1d3ff0`, tree equal to the trial merge. With a code reviewer (asked hardest about the take-back rule, which this PR replaces again) and an on-screen UX reviewer at `e1d3ff0`.
+  - Found by the builder, not fixed: the run screen's “Fastest” line holds two spaces on purpose as padding; one older test's name describes the old History numbering. The offline look is still running. Builds 29, Meshy 0.
 - **24 Dec 06:47 UTC: the owner's five waiting PRs pass their tests merged with main `177e20c`** (comment 8023953624 on #168: #161, #158, #146, #142 and #140, mobile tests in the default order and two random orders, root tests, type-check; nothing pushed, no PR changed). The owner's list update is [#170](https://github.com/yusuf4core/core-drive-pal/pull/170) (docs only, head `d54c0a2`): #168 and #169 merged, the second release checklist run, #134's fault met again on main, and three new small findings. With the docs reviewer. Follow-ups 14 and the offline look are still building. Builds 29, Meshy 0.
 - **24 Dec 06:39 UTC: #168 “Follow-ups 13” merged by the lead, main is `177e20c`** (06:37 UTC). Checks at the head `0e3aac8`: open, base main, CI passed, clean, 28 files, none restricted, no onboarding, scoring, under-18 or `packages/api` file; “Code re-stamp: PASS at 0e3aac8” (comment 8023723400: the real take-back code run on a real query client over 884 water and 298 food sequences; root 5,116 and mobile 2,164 tests pass) and “UX confirmation: PASS at 0e3aac8” (comment 8023566410; the on-screen look was at `5691b5f`, comment 8021298060). What members notice: a failed water or food save takes back what it showed and says so, also when a save and its Undo both fail; no “Resting 00:00” after a walk with no rest; a walk with two rounds is headed “Brisk walk · 2 rounds of 20 min”; “Start one” takes taps just above and below the words. Left by the code review, not regressions: six food cases with an edit where every save fails are still wrong, as on main before.
   - After the merge: textual trial merges of #161, #158, #146, #142 and #140 with `177e20c` are clean; a code reviewer is running each merged tree's tests (the result goes on #168 as a comment).
@@ -3832,7 +3835,7 @@ they stood are in this branch’s history at commit `25eb23f`.
 | P2 Component tests (for the owner: adds dev packages) | builder | [#161](https://github.com/yusuf4core/core-drive-pal/pull/161) `claude/component-tests` | **Ready for the owner** at `112166e`: joined with main after #166, code confirmation PASS, CI green (24 Dec 04:10 UTC). |
 | L4 Release checklist run, second run (docs only) | builder | [#169](https://github.com/yusuf4core/core-drive-pal/pull/169) `claude/release-checklist-run-2026-12-24` | MERGED `7a2331a` (24 Dec 06:30 UTC) |
 | Follow-ups 13 (small, on main) | builder | [#168](https://github.com/yusuf4core/core-drive-pal/pull/168) `claude/follow-ups-13` | MERGED `177e20c` (24 Dec 06:37 UTC) |
-| Follow-ups 14 (small, on main) | builder | branch `claude/follow-ups-14`, no PR yet | Building (24 Dec 06:39 UTC) |
+| Follow-ups 14 (small, on main) | builder | [#171](https://github.com/yusuf4core/core-drive-pal/pull/171) | Head `e1d3ff0`: code review and on-screen UX review running (24 Dec 06:53 UTC) |
 | Offline: a signed-in member keeps the app (investigate, small fix only) | builder | branch `claude/offline-keeps-the-app` if built | Investigating (24 Dec 06:39 UTC) |
 | Test gaps 1 (tests only, on main) | builder | [#166](https://github.com/yusuf4core/core-drive-pal/pull/166) `claude/test-gaps-1` | **MERGED** `476dcd4` (24 Dec 04:00 UTC). |
 | Follow-ups 12 (small, on main) | builder | [#165](https://github.com/yusuf4core/core-drive-pal/pull/165) `claude/follow-ups-12` | **MERGED** `0aeeeb2` (24 Dec 04:13 UTC). |
