@@ -37,6 +37,7 @@ import { useWindowDimensions, View } from "react-native";
 import { EmailCodeForm } from "@/components/EmailCodeForm";
 import { BestLiftsForm } from "@/components/progress/BestLiftsForm";
 import { knownLiftsFromForm } from "@4core/core/muscle-map";
+import { bestLiftMinRepsForAge, bestLiftsYouthNote, checkBestLiftsForAge, onboardingLiftsAge } from "@4core/core/under-18-rules";
 import { FourMark } from "@/components/FourMark";
 import { HexRing } from "@/components/HexRing";
 import { Button, Chip, ErrorText, firstError, fixed, radius, SegmentedControl, Sheet, space, useColours, Text, TextField, useFieldChain } from "@/ui";
@@ -442,11 +443,16 @@ export function BodyStep({ frame, a, update, errors, attempt, onNext, canGo }: {
 /** Optional: best lifts fill the muscle map on day one. They never earn XP. */
 export function LiftsStep({ frame, a, update, onNext }: { frame: Frame; a: OnboardingAnswers; update: Update; onNext: () => void }) {
   const [errors, setErrors] = useState<ReturnType<typeof knownLiftsFromForm>["errors"]>({});
+  const [repsErrors, setRepsErrors] = useState<ReturnType<typeof knownLiftsFromForm>["errors"]>({});
   const filled = Object.values(a.bestLifts).some((r) => r && (r.weight || r.reps));
+  // Under 18s give a set of 6 to 10 reps, never their heaviest lift, as in Progress and Fine-tune (under-18-rules in core).
+  const age = onboardingLiftsAge(a);
+  const youthNote = bestLiftsYouthNote(age);
   const next = () => {
-    const checked = knownLiftsFromForm(a.bestLifts);
+    const checked = checkBestLiftsForAge(a.bestLifts, age);
     setErrors(checked.errors);
-    if (Object.keys(checked.errors).length === 0) onNext();
+    setRepsErrors(checked.repsErrors);
+    if (Object.keys(checked.errors).length === 0 && Object.keys(checked.repsErrors).length === 0) onNext();
   };
   return (
     <StepFrame
@@ -467,8 +473,9 @@ export function LiftsStep({ frame, a, update, onNext }: { frame: Frame; a: Onboa
         <View style={{ gap: 6 }}>
           <Title>{tx("screens:onboarding.steps.knowYourBestLifts")}</Title>
           <Sub>{tx("screens:onboarding.steps.optionalARecentBestFills")}</Sub>
+          {youthNote ? <Text variant="caption" tone="muted">{youthNote}</Text> : null}
         </View>
-        <BestLiftsForm value={a.bestLifts} onChange={(bestLifts) => { setErrors({}); update({ bestLifts }); }} errors={errors} bodyweightKg={Number(a.weightKg) || 0} />
+        <BestLiftsForm value={a.bestLifts} onChange={(bestLifts) => { setErrors({}); setRepsErrors({}); update({ bestLifts }); }} errors={errors} repsErrors={repsErrors} minReps={bestLiftMinRepsForAge(age)} bodyweightKg={Number(a.weightKg) || 0} />
       </>
     </StepFrame>
   );

@@ -1,12 +1,13 @@
 import { t } from "@/lib/i18n";
 import { energyOverNote, energyParts } from "@4core/core/cores";
+import { saysHowFar } from "@4core/core/progress-role";
 import { fmtInt } from "@4core/core/simple";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 import { HexRing } from "@/components/HexRing";
 import { LabelRowLine } from "@/components/LabelRows";
 import { useFormat } from "@/lib/units";
-import { energyValue } from "@4core/core/units";
+import { energyLeft, energyValue } from "@4core/core/units";
 import { radius, space, Text, useColours } from "@/ui";
 
 /**
@@ -17,26 +18,31 @@ export function CalorieRing({
   eaten,
   target,
   size = 156,
+  pastDay,
 }: {
   eaten: number;
   target: number;
   size?: number;
+  /** An earlier day (Fuel past day): always says what was eaten, never what is left, and names the day for Hide numbers. */
+  pastDay?: string;
 }) {
   const c = useColours();
-  const reached = target > 0 && eaten >= target;
   const pct = Math.min(1, target > 0 ? eaten / target : 0);
   const fmt = useFormat();
-  const shown = energyValue(reached ? eaten : target - eaten, fmt.units.energy);
+  // What is left or what was eaten (energyLeft in core). An earlier day always says what was eaten.
+  const left = energyLeft(eaten, target, fmt.units.energy);
+  const reached = left.reached || pastDay !== undefined;
+  const shown = pastDay !== undefined ? energyValue(eaten, fmt.units.energy) : left.value;
   return (
     <HexRing
       colour={c.core.energy}
       value={pct * 100}
       size={size}
       stroke={6}
-      label={fmt.hidden ? t("screens:fuel.visuals.todaySFuelOfYour", { value: Math.round(pct * 100) }) : t(reached ? "screens:fuel.visuals.eatenOf" : "screens:fuel.visuals.leftOf", { shown: fmtInt(shown), energyUnit: fmt.energyUnit, energyValue: fmtInt(energyValue(target, fmt.units.energy)) })}
+      label={fmt.hidden ? (pastDay ? t("screens:fuel.visuals.ofYourTarget", { label: pastDay, value: Math.round(pct * 100) }) : t("screens:fuel.visuals.todaySFuelOfYour", { value: Math.round(pct * 100) })) : t(reached ? "screens:fuel.visuals.eatenOf" : "screens:fuel.visuals.leftOf", { shown: fmtInt(shown), energyUnit: fmt.energyUnit, energyValue: fmtInt(energyValue(target, fmt.units.energy)) })}
       lines={
         fmt.hidden
-          ? [{ text: t("screens:fuel.visuals.today"), variant: "subheading", tone: "muted" }]
+          ? [{ text: pastDay ?? t("screens:fuel.visuals.today"), variant: "subheading", tone: "muted" }]
           : [
               // Counts to the figure. The longest, such as 12,000 kJ, shrinks with its label to stay inside the ring.
               { text: "", variant: "display", count: { value: shown, format: "grouped" }, maxScale: 1.2 },
@@ -101,11 +107,14 @@ export function MacroBar({
   stacked?: boolean;
 }) {
   const hidden = useFormat().hidden;
+  const spoken = hidden ? t("screens:fuel.visuals.ofYourTarget", { label, value: Math.round(target > 0 ? (value / target) * 100 : 0) }) : t("screens:fuel.visuals.ofGrams", { label, value: Math.round(value), target });
   return (
     <View
       style={{ gap: space.sm }}
       accessible
-      accessibilityLabel={hidden ? t("screens:fuel.visuals.ofYourTarget", { label, value: Math.round(target > 0 ? (value / target) * 100 : 0) }) : t("screens:fuel.visuals.ofGrams", { label, value: Math.round(value), target })}
+      // Progress, as the rings, when the label says how far (saysHowFar in core). No value is added (iOS would read it again).
+      accessibilityRole={saysHowFar(spoken) ? "progressbar" : undefined}
+      accessibilityLabel={spoken}
     >
       <LabelRowLine stacked={stacked}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>

@@ -3,6 +3,7 @@
 // "Finish this workout?" after 30 minutes without a set, and reopens the logger after the app was closed.
 import { t as tx } from "@/lib/i18n";
 import { ageOn } from "@4core/core/game-replay";
+import { restAlertBody } from "@4core/core/rest-announcements";
 import { focused, isIdle, lastActivityAt, liveEntry, restRemainingSec, endRestCountdown } from "@4core/core/workout-session";
 import { router, useSegments } from "expo-router";
 import { useEffect, useRef } from "react";
@@ -70,8 +71,10 @@ export function LiveWorkoutSync({ uid }: { uid: string }) {
       return;
     }
     const w = getLive();
-    const next = w ? focused(w).exercise?.name ?? null : null;
-    void scheduleRestEnd(endsAt, next);
+    const ex = w ? focused(w).exercise : undefined;
+    const next = ex?.name ?? null;
+    const body = restAlertBody(ex ? { name: ex.name, exerciseId: ex.exerciseId } : null);
+    void scheduleRestEnd(endsAt, body);
     restActivity.start({ workoutTitle: title, endsAt, nextUp: next });
     // The first rest timer is the moment the alert makes sense, so that is when we ask.
     void shouldAskForRestAlerts().then((ask) => {
@@ -83,7 +86,7 @@ export function LiveWorkoutSync({ uid }: { uid: string }) {
           onPress: () =>
             void askForRestAlerts().then((granted) => {
               const latest = getLive()?.rest;
-              if (granted && latest) void scheduleRestEnd(latest.endsAt, next);
+              if (granted && latest) void scheduleRestEnd(latest.endsAt, body);
             }),
         },
       ]);

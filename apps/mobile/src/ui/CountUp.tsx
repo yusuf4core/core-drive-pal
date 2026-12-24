@@ -5,7 +5,7 @@ import { useReduceMotion } from "@/lib/motion";
 import { ease } from "./motion";
 import { safeLineHeight } from "./line-height";
 import { useColours } from "./theme";
-import { type as typeScale, type TypeVariant } from "./tokens";
+import { BODY_MAX_FONT_SCALE, type as typeScale, type TypeVariant } from "./tokens";
 
 const AnimatedTextInput = Animated.createAnimatedComponent(TextInput);
 
@@ -51,7 +51,7 @@ export function CountUp({
   tone = "default",
   style,
   firstMs = 900,
-  maxFontSizeMultiplier = 2,
+  maxFontSizeMultiplier = BODY_MAX_FONT_SCALE,
   allowFontScaling = true,
 }: Props) {
   const c = useColours();

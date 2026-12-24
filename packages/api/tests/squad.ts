@@ -1,13 +1,19 @@
 // Live check of Squad: posting, comments and the words filter through the squad edge function, and the Monday league
 // reset for a test week, against the rules in packages/core. Makes its own members and deletes them.
+// Also the notifications inbox read (packages/api/src/inbox.ts).
 // Usage: bun run test:squad
+import "../scripts/not-live";
 import { createClient } from "@supabase/supabase-js";
 import { type LeagueTier } from "@4core/core/game";
 import { rankLeague, tierAfter } from "@4core/core/league-week";
 import { scoringRulesAt } from "@4core/core/scoring";
 import { isTestData, KEEP_FRIENDLY, TEST_DATA } from "@4core/core/moderation";
 import { TOPIC_COPY } from "@4core/core/safety-words";
+import { t as tx } from "@4core/core/i18n";
 import { answerOneOnOne, cancelOneOnOne, finishWorkout, inviteTogether, joinTogether, leaveTogether, importedWorkoutsSince, linkTogetherWorkout, listOneOnOnes, myTogether, postTogetherLabels, sendTogetherLive, shareRest, startOneOnOne, startTogether, togetherLabels, togetherMembers } from "../src/index";
+import { inboxRows } from "@4core/core/inbox";
+import { DEFAULT_NOTIFICATIONS } from "@4core/core/preferences";
+import { blockMember, getInbox, listInboxItems } from "../src/index";
 import { JOIN_REFUSAL_TEXT, sessionKind, trainedWithLabel } from "@4core/core/together";
 import type { CardioSummary } from "@4core/core/tracking";
 import { acceptFriendRequest, addComment, createFourCoreClient, createGroup, getChat, getMessages, joinChallenge, joinGroupByCode, listChallenges, listChats, listGroups, markChatRead, getModerationLog, getModerationQueue, moderate, openDirectChat, reactToMessage, reportItem, sendMessage, startChallenge, syncGame, createPost, deletePost, getLastLeague, getMyLeague, getPost, listComments, listFeed, listSquadPeople, memberByCode, nudgeFriend, saveWorkout, searchMembers, sendFriendRequest, setLiked, signPaths, uploadPostPhoto } from "../src/index";
@@ -182,6 +188,35 @@ type Member = Awaited<ReturnType<typeof user>>;
 /** Squad part 2: the extra text checks, groups, chats and challenges, through packages/api and the squad function. */
 async function partTwo(a: Member, b: Member, postId: string) {
   const heldFor = async (who: string, reason: string) => ((await admin.from("held_items").select("reasons").eq("user_id", who)).data ?? []).some((h) => (h.reasons as string[]).includes(reason));
+
+  // A Strava workout is refused before the moderation service, the queue or a photo check sees anything. Only the
+  // caption is read, by the local word filter, for a help line. Its caption here would be held by the word filter on
+  // any other workout (and only then reach the moderation service), so the Strava answer with no held item and no
+  // report means nothing was kept or sent. The photo uploaded for it is deleted, never checked. (That OpenAI is never
+  // called is pinned in core's squad-function-source.test.mjs: the local stack has no moderation key to observe.)
+  const stravaWorkout = crypto.randomUUID();
+  const finishedAt = new Date(Date.now() - 60_000).toISOString();
+  const imported = await admin.from("workouts").insert({ id: stravaWorkout, user_id: a.id, programme_id: "free", day_id: "import", title: "Tren plug run", performed_on: finishedAt.slice(0, 10),
+    started_at: new Date(Date.now() - 1_860_000).toISOString(), finished_at: finishedAt, duration_min: 30, imported_from: "Strava" });
+  if (imported.error) throw imported.error;
+  const kept = async () => ({
+    held: (await admin.from("held_items").select("id", { count: "exact", head: true }).eq("user_id", a.id)).count ?? 0,
+    reports: (await admin.from("reports").select("id", { count: "exact", head: true }).eq("reported_id", a.id)).count ?? 0,
+  });
+  const before = await kept();
+  const stravaPhoto = await uploadPostPhoto(a.db, crypto.randomUUID(), jpegWithPlace().buffer as ArrayBuffer);
+  const strava = await createPost(a.db, { workoutId: stravaWorkout, title: "Tren plug", caption: "Selling tren e and test cyp, DM for prices", visibility: "friends", photos: [stravaPhoto] });
+  const afterHeld = await kept();
+  check("a Strava workout is refused, its caption never held or sent on", !strava.ok && strava.reason === tx("errors:server.stravaPrivate") && !strava.support && JSON.stringify(afterHeld) === JSON.stringify(before), { strava, before, afterHeld });
+  check("and its photo is deleted unchecked", !((await admin.storage.from("post-photos").list(a.id)).data ?? []).some((f) => f.name.startsWith("in-")));
+  const plain = await createPost(a.db, { workoutId: stravaWorkout, title: "", caption: "Lovely morning ride", visibility: "friends", photos: [] });
+  check("a Strava workout with a plain caption: the same refusal, no help line, nothing kept", !plain.ok && plain.reason === tx("errors:server.stravaPrivate") && !plain.support && JSON.stringify(await kept()) === JSON.stringify(before), plain);
+  const eatingStrava = await createPost(a.db, { workoutId: stravaWorkout, title: "", caption: "Looking for an ana buddy, 500 calories a day max", visibility: "friends", photos: [] });
+  check("a Strava workout with an eating caption: the same refusal with Beat, nothing held or reported", !eatingStrava.ok && eatingStrava.reason === tx("errors:server.stravaPrivate") && eatingStrava.support === "eating" && JSON.stringify(await kept()) === JSON.stringify(before), eatingStrava);
+  const hurtStrava = await createPost(a.db, { workoutId: stravaWorkout, title: "", caption: "I want to die", visibility: "friends", photos: [] });
+  check("a Strava workout with a self-harm caption: the same refusal with Samaritans, nothing held or reported", !hurtStrava.ok && hurtStrava.reason === tx("errors:server.stravaPrivate") && hurtStrava.support === "self-harm" && JSON.stringify(await kept()) === JSON.stringify(before), hurtStrava);
+  await admin.from("workouts").delete().eq("id", stravaWorkout);
+
   const steroids = await addComment(b.db, postId, "Selling tren e and test cyp, DM for prices");
   check("selling steroids is held, with its own words", !steroids.ok && steroids.reason === TOPIC_COPY.drugs && (await heldFor(b.id, "drugs")), steroids);
   const proEd = await addComment(b.db, postId, "Looking for an ana buddy, 500 calories a day max");
@@ -547,6 +582,64 @@ async function together(a: Member, b: Member) {
   const offered = (await importedWorkoutsSince(a.db, since)).map((w) => `${w.title}:${w.source}`);
   check("together: Add from watch or app offers connected apps, never Strava", offered.includes("Watch run:Health Connect") && !offered.some((x) => x.startsWith("Strava")), offered);
   check("together: and only the member's own", !(await importedWorkoutsSince(b.db, since)).some((w) => w.title === "Watch run"));
+
+  await inboxChecks(a, b);
+}
+
+/**
+ * The notifications inbox (packages/api/src/inbox.ts): only sent items (and messages folded into them, for the count),
+ * only your own, never why, blocks hidden, a group chat worded as the group's.
+ */
+async function inboxChecks(a: Awaited<ReturnType<typeof user>>, b: Awaited<ReturnType<typeof user>>) {
+  const inbox = await user("Inbox");
+  // A group of the inbox member's own, so its chat is one they are in.
+  const group = await createGroup(inbox.db, { name: `Inbox crew ${run}`, description: "", colour: "#006699" });
+  check("inbox: a group for the group chat checks", group.ok, group);
+  if (!group.ok) return;
+  const groupChat = (await listChats(inbox.db)).find((x) => x.groupId === group.id);
+  check("inbox: the group has its chat", Boolean(groupChat));
+  if (!groupChat) return;
+  const direct = crypto.randomUUID();
+  const at = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).toISOString();
+  // Every row states local_test and created_at: a bulk insert with mixed keys sends null for a key a row leaves out (23502).
+  const { error } = await admin.from("notification_queue").insert([
+    { user_id: inbox.id, kind: "friend_request", payload: { from: a.id }, state: "sent", decided_at: at(30), created_at: at(31), local_test: false },
+    { user_id: inbox.id, kind: "nudge", payload: { from: b.id }, state: "sent", decided_at: at(29), created_at: at(30), local_test: false },
+    { user_id: inbox.id, kind: "comment", payload: { from: a.id, post: crypto.randomUUID() }, state: "held", send_after: at(0), created_at: at(0), local_test: false },
+    { user_id: inbox.id, kind: "message", payload: { from: a.id, chat: crypto.randomUUID() }, state: "dropped", reason: "daily-cap", decided_at: at(20), created_at: at(21), local_test: false },
+    { user_id: inbox.id, kind: "league_result", payload: { tier: "Gold", outcome: "stayed", rank: 4 }, state: "new", created_at: at(0), local_test: false },
+    { user_id: inbox.id, kind: "test", payload: {}, state: "sent", decided_at: at(1), created_at: at(1), local_test: true },
+    // Three messages in one direct chat in one send run: the newest is sent, the two before it folded into it.
+    { user_id: inbox.id, kind: "message", payload: { from: a.id, chat: direct, kind: "text" }, state: "sent", decided_at: at(10), created_at: at(10), local_test: false },
+    { user_id: inbox.id, kind: "message", payload: { from: a.id, chat: direct, kind: "text" }, state: "dropped", reason: "folded", decided_at: at(10), created_at: at(11), local_test: false },
+    { user_id: inbox.id, kind: "message", payload: { from: a.id, chat: direct, kind: "text" }, state: "dropped", reason: "folded", decided_at: at(10), created_at: at(12), local_test: false },
+    // A message in the group's chat.
+    { user_id: inbox.id, kind: "message", payload: { from: a.id, chat: groupChat.id, kind: "text" }, state: "sent", decided_at: at(5), created_at: at(5), local_test: false },
+    { user_id: a.id, kind: "nudge", payload: { from: b.id }, state: "sent", decided_at: at(1), created_at: at(1), local_test: false },
+  ]);
+  if (error) throw error;
+  const items = await listInboxItems(inbox.db);
+  const kinds = items.map((i) => `${i.kind}${i.folded ? ":folded" : ""}`).sort();
+  check("inbox: only sent items and folded messages, test-run, held, new and capped rows left out",
+    kinds.join() === "friend_request,message,message,message:folded,message:folded,nudge", kinds);
+  check("inbox: never the reason or other queue columns", items.every((i) => Object.keys(i).filter((k) => k !== "folded").sort().join() === "createdAt,id,kind,payload,sentAt"), items[0]);
+  const { data: theirs } = await inbox.db.from("notification_queue").select("id").eq("user_id", a.id);
+  check("inbox: another member's rows are not readable at all", (theirs ?? []).length === 0, theirs);
+
+  await blockMember(inbox.db, b.id);
+  const full = await getInbox(inbox.db);
+  check("inbox: the blocked list comes with it", full.blocked.includes(b.id), full.blocked);
+  check("inbox: group chats come with their group", full.chatGroups[groupChat.id] === group.id && !(direct in full.chatGroups), full.chatGroups);
+  const rows = inboxRows(full.items, {
+    lang: "en-GB", minor: false, prefs: DEFAULT_NOTIFICATIONS, blocked: new Set(full.blocked), names: new Map(Object.entries(full.names)),
+    groups: new Map(Object.entries(full.groups)), myGroups: full.myGroups ? new Set(full.myGroups) : null, chats: full.chats ? new Set(full.chats) : null,
+    friends: full.friends ? new Set(full.friends) : null, chatGroups: new Map(Object.entries(full.chatGroups)),
+  });
+  const said = rows.map((r) => `${r.title} | ${r.body}`);
+  check("inbox: a group chat names the group and the sender, never the words", said[0] === `Inbox crew ${run} | A friend sent a message.`, said);
+  check("inbox: folded messages keep their count", said[1] === "A friend | Sent you 3 messages.", said);
+  check("inbox: a friend request with no name reads plainly", said[2] === "Friend request | Someone sent you a friend request.", said);
+  check("inbox: a row from a blocked member is hidden", rows.length === 3 && !said.some((s) => s.includes("nudged")), said);
 }
 
 let crashed = false;

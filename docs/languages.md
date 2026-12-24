@@ -14,7 +14,8 @@ changes.
 - **Namespaces** (one file each): `common`, `screens`, `errors`, `notifications`, `emails`, `exercises` (names,
   muscles, equipment), `cues` (form cues, common mistakes and safety notes), `plan` (plan and session text),
   `share` (share cards), `game` (XP, levels, leagues, badges), `fuel`, `squad`, `train`, `coach` (the AI coach
-  and AI logging), `export` (the spreadsheet export and its column headings).
+  and AI logging), `export` (the spreadsheet export and its column headings), `inbox` (the notifications inbox and
+  the level in Today’s header, both behind flags).
 - **Screens** call `t("namespace:key")` from `@/lib/i18n`. **Core** calls `t` from `packages/core/src/i18n.ts`, which the
   app points at the same i18next instance, so there is one library and one set of files. Tests and edge functions
   have no i18next: core’s `translate` reads the same files the same way (`apps/mobile/tests/i18n.test.ts` checks the
@@ -33,8 +34,14 @@ changes.
   finds is not copy (a code, a product name, demo data), add it to `hard-coded-text.allow.ts` with the reason.
 - **Whole sentences only.** Names and numbers go into slots: `"invited": "{{name}} invited you to {{group}}."`, then
   `t("…invited", { name, group })`. Never join pieces (`name + " invited you"`): word order differs by language.
+- **Chat rows** (`squad:messages.chatRow…`): `{{title}}` and `{{preview}}` arrive already ending as sentences, so
+  write no full stop after them. Code adds one (`common:spoken.sentence`) only when the text does not end with its own,
+  such as “?”, “!”, “؟” or “。” (`asSentence` in `packages/core/src/spoken-text.ts`).
 - **Plurals** use i18next’s suffixes: `"sets_one": "{{count}} set"`, `"sets_other": "{{count}} sets"`, called with
-  `{ count }`. Other languages add the forms they need (`_few`, `_many` and so on) with no code change.
+  `{ count }`. Other languages add the forms they need (`_few`, `_many` and so on) with no code change. On the phone
+  (Hermes) there is no `Intl.PluralRules`: core’s `translate` uses `FALLBACK_PLURAL_RULES` in `i18n.ts`, which has
+  only English’s one and other, and i18next falls back to one and other the same way. A language with other forms
+  needs its rule there (a core test fails until it has one) and an `Intl.PluralRules` polyfill or rule for i18next.
 - **Lists of lines** (cues, What’s new) are JSON arrays, read with `tList`.
 - **Text read at load** (a module-level constant) is fixed until the app restarts. Prefer a getter
   (`get label() { return t(…) }`) or a function (`FREE_LINE()`).

@@ -2,6 +2,7 @@
 // (the switch for connected apps and watches is 18 and over only) and water reminders.
 import { t } from "@/lib/i18n";
 import { ACTIVITY_DAY_KCAL_CAP } from "@4core/core/activities";
+import { dietRowValue } from "@4core/core/diet";
 import { BURN_BACK_CAP_KCAL, BURN_BACK_MIN_AGE } from "@4core/core/goals";
 import { ageOn, userProfileFromRow } from "@4core/core/game-replay";
 import { trainingAndRestTargets } from "@4core/core/plan-nutrition";
@@ -10,6 +11,7 @@ import { fmtInt } from "@4core/core/simple";
 import { router } from "expo-router";
 import { useSettings, useUpdateSettings } from "@/data/progress";
 import { useProfile } from "@/data/queries";
+import { FEATURES } from "@/lib/features";
 import { haptic } from "@/lib/haptics";
 import { setPrefs, usePrefs } from "@/lib/prefs";
 import { useFormat } from "@/lib/units";
@@ -56,6 +58,7 @@ export default function NutritionSettingsScreen() {
       <ListGroup>
         <ListRow label={t("screens:settings.nutrition.howYourBodyResponds")} detail={t("screens:settings.nutrition.whereYourEnergyStarts")} onPress={() => router.push("/settings/body")} />
         <ListRow label={t("screens:body.settingsRow")} detail={t("screens:body.settingsRowDetail")} onPress={() => router.push("/body")} />
+        {FEATURES.dietSetting ? <ListRow label={t("diet:title")} detail={t("diet:rowDetail")} value={dietRowValue(profile?.diet)} onPress={() => router.push("/settings/diet")} /> : null}
       </ListGroup>
 
       <ListGroup title={t("screens:settings.nutrition.display")}>
@@ -73,8 +76,13 @@ export default function NutritionSettingsScreen() {
       ) : null}
       <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>
         {t("screens:settings.nutrition.sessionsYouLogIn4core", { energy: fmt.energy(ACTIVITY_DAY_KCAL_CAP) })}
-        {adult ? t("screens:settings.nutrition.sessionsFromStravaGoogleHealth", { energy: fmt.energy(BURN_BACK_CAP_KCAL) }) : ""}
       </Text>
+      {/* A paragraph of its own, so it never runs on from the one above. */}
+      {adult ? (
+        <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>
+          {t("screens:settings.nutrition.sessionsFromStravaGoogleHealth", { energy: fmt.energy(BURN_BACK_CAP_KCAL) })}
+        </Text>
+      ) : null}
 
       <ListGroup title={t("screens:settings.nutrition.waterReminders")}>
         <ListRow label={t("screens:settings.nutrition.remindMeToDrink")} detail={t("screens:settings.nutrition.whenYouReBehindOn")} toggle={{ value: prefs.notifications.water, onChange: (v) => setPrefs({ notifications: { water: v } }) }} />

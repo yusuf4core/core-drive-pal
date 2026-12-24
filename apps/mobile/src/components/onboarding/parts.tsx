@@ -5,7 +5,7 @@ import { useState, type ReactNode } from "react";
 import { Pressable, TextInput, View, type TextInputProps } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
-import { palette, ChevronLeft, ErrorText, fixed, fonts, KeyboardScroll, NumberPadToolbar, radius, space, Text, useAnnounce, useColours, useFooterInForm, useKeyboardOpen } from "@/ui";
+import { Button, palette, checkboxRole, ChevronLeft, ErrorText, radioRole, fixed, fonts, KeyboardScroll, NumberPadToolbar, radius, space, Text, useAnnounce, useColours, useFooterInForm, useKeyboardOpen } from "@/ui";
 
 /** Display heading: Saira bold, as the web h1. */
 export function Title({ children }: { children: ReactNode }) {
@@ -107,6 +107,24 @@ export function ProgressBar({ value, total, label }: { value: number; total: num
   );
 }
 
+/**
+ * Continue, with one line under it saying what is still missing (continueHint in core) while it cannot be used, so a
+ * grey button never stands there without a reason.
+ */
+/** `hint` says why a disabled Continue waits; `note` is for one that can be used but has something left (continueNote). */
+export function ContinueFooter({ onPress, disabled, hint, note = null }: { onPress: () => void; disabled: boolean; hint: string | null; note?: string | null }) {
+  const line = disabled ? hint : note;
+  return (
+    <>
+      <Button label={t("screens:onboarding.steps.continue")} onPress={onPress} disabled={disabled} />
+      {/* The line keeps its space when empty, so Continue does not jump (and lose a tap) as the hint goes. */}
+      <Text variant="caption" tone="muted" align="center" accessibilityLiveRegion="polite" accessibilityElementsHidden={!line} importantForAccessibility={line ? "auto" : "no-hide-descendants"}>
+        {line || " "}
+      </Text>
+    </>
+  );
+}
+
 /** A text button for secondary actions: "I already have an account", "Change". */
 export function LinkButton({ label, onPress }: { label: string; onPress: () => void }) {
   return (
@@ -122,8 +140,7 @@ export function OptionCard({ label, desc, selected, onPress }: { label: string; 
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole="radio"
-      accessibilityState={{ checked: selected }}
+      {...radioRole(selected)}
       accessibilityLabel={desc ? `${label}. ${desc}` : label}
       style={({ pressed }) => [
         { padding: 18, borderRadius: radius.card, borderWidth: selected ? 2 : 1, borderColor: selected ? c.accentMark : c.border, backgroundColor: selected ? c.accentSoft : c.surface, gap: space.xs },
@@ -142,8 +159,7 @@ export function PillRow({ label, value, selected, onPress }: { label: string; va
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole="radio"
-      accessibilityState={{ checked: selected }}
+      {...radioRole(selected)}
       accessibilityLabel={value ? `${label}, ${value}` : label}
       style={({ pressed }) => [
         { minHeight: 52, paddingVertical: 14, paddingHorizontal: space.lg, borderRadius: radius.pill, borderWidth: selected ? 2 : 1, borderColor: selected ? c.accentMark : c.border, backgroundColor: selected ? c.accentSoft : c.surface, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
@@ -157,7 +173,8 @@ export function PillRow({ label, value, selected, onPress }: { label: string; va
 }
 
 /** Round number buttons in a row, as the web training days picker. */
-export function NumberPills({ options, value, onChange, label }: { options: number[]; value: number; onChange: (n: number) => void; label: string }) {
+/** `value` null: none chosen (“I don’t train yet” is). */
+export function NumberPills({ options, value, onChange, label }: { options: number[]; value: number | null; onChange: (n: number) => void; label: string }) {
   const c = useColours();
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: "row", gap: space.sm }}>
@@ -167,8 +184,7 @@ export function NumberPills({ options, value, onChange, label }: { options: numb
           <Pressable
             key={n}
             onPress={() => onChange(n)}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: selected }}
+            {...radioRole(selected)}
             accessibilityLabel={t("screens:onboarding.parts.days", { n })}
             style={({ pressed }) => [
               { flex: 1, minHeight: 56, borderRadius: radius.pill, borderWidth: selected ? 2 : 1, borderColor: selected ? c.accentMark : c.border, backgroundColor: selected ? c.accent : c.surface, alignItems: "center", justifyContent: "center" },
@@ -204,8 +220,7 @@ export function CheckRow({ label, checked, onChange, muted = false }: { label: s
   return (
     <Pressable
       onPress={() => onChange(!checked)}
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked }}
+      {...checkboxRole(checked)}
       accessibilityLabel={label}
       style={({ pressed }) => [{ flexDirection: "row", alignItems: "flex-start", gap: space.md, padding: 14, borderRadius: radius.card, backgroundColor: c.surface }, pressed && { opacity: 0.85 }]}
     >

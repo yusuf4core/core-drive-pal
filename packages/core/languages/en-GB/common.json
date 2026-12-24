@@ -1,4 +1,7 @@
 {
+  "spoken": {
+    "sentence": "{{text}}."
+  },
   "account": {
     "couldNotReach4coreTo": "Could not reach 4Core to delete your account. Check your connection and try again.",
     "yourAccountIsNotFully": "Your account is not fully deleted yet. Try again to finish. We have been told and will finish it if it keeps failing.",
@@ -95,12 +98,14 @@
     "bestLifts": "Best lifts",
     "workingItOutFromYour": "Working it out from your first sessions",
     "logYourFirstGlassOf": "Log your first glass of water",
-    "n10XpAndYourFirst": "+10 XP and your first-day streak",
+    "countsTowardsTodaysHydration": "Counts towards today’s Hydration",
     "pickAUsername": "Pick a username",
     "friendsFindYouByIt": "Friends find you by it",
     "injuriesOrPain": "Injuries or pain",
     "tellUsWhere": "Tell us where",
-    "sessionLength": "Session length"
+    "sessionLength": "Session length",
+    "howMuchDoYouRun": "How much do you run now?",
+    "setsYourRuns": "Sets how far and how fast your runs are"
   },
   "glossary": {
     "all": "All",
@@ -354,5 +359,11 @@
     "you": "You",
     "member": "Member",
     "aFriend": "A friend"
+  },
+  "workoutUndo": {
+    "removed_one": "{{name}} removed",
+    "removed_other": "{{count}} workouts removed",
+    "failed_one": "Couldn’t undo. Your workout is still logged.",
+    "failed_other": "Couldn’t undo. Your workouts are still logged."
   }
 }

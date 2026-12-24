@@ -3,7 +3,7 @@ import { UNIT_LABELS, unitStep } from "@4core/core/tracking";
 // Pieces shared by the plan editor and the template editor: a session's exercises, reordered by dragging the handle,
 // each opening to steppers for sets, rep range, rest and RIR. The rules live in packages/core/src/plan-editor.ts.
 import { exerciseById } from "@4core/core/exercises";
-import { exerciseTargetText, LIMITS, type ExercisePatch } from "@4core/core/plan-editor";
+import { exerciseTargetText, LIMITS, stepperBounds, stepperNote, type ExerciseLimits, type ExercisePatch } from "@4core/core/plan-editor";
 import type { ExerciseTemplate } from "@4core/core/programmes";
 import { repRange, rirFor, TARGET_EFFORTS, targetEffortOf } from "@4core/core/workout-session";
 import { GripVertical, Minus, Plus, Trash2 } from "lucide-react-native";
@@ -20,10 +20,12 @@ type ListProps = {
   onRemove: (index: number) => void;
   /** Tells the screen to stop scrolling while a row is dragged. */
   onDragging?: (dragging: boolean) => void;
+  /** The steppers' limits for an exercise (the plan editor's under-18 limits). LIMITS when not given. */
+  limitsFor?: (e: ExerciseTemplate) => ExerciseLimits;
 };
 
 /** A session's exercises. Drag the handle to reorder; screen readers get Move up and Move down actions. */
-export function ExerciseList({ exercises, onMove, onPatch, onRemove, onDragging }: ListProps) {
+export function ExerciseList({ exercises, onMove, onPatch, onRemove, onDragging, limitsFor }: ListProps) {
   const heights = useRef<number[]>([]);
   const [drag, setDrag] = useState<{ from: number; to: number } | null>(null);
   const [open, setOpen] = useState<number | null>(null);
@@ -84,6 +86,7 @@ export function ExerciseList({ exercises, onMove, onPatch, onRemove, onDragging 
         <View key={`${e.id}-${i}`} onLayout={(ev) => (heights.current[i] = ev.nativeEvent.layout.height + space.sm)}>
           <ExerciseRow
             e={e}
+            limits={limitsFor?.(e) ?? LIMITS}
             index={i}
             count={exercises.length}
             open={open === i}
@@ -104,6 +107,7 @@ export function ExerciseList({ exercises, onMove, onPatch, onRemove, onDragging 
 
 type RowProps = {
   e: ExerciseTemplate;
+  limits: ExerciseLimits;
   index: number;
   count: number;
   open: boolean;
@@ -117,16 +121,15 @@ type RowProps = {
   onRemove: () => void;
 };
 
-function ExerciseRow({ e, index, count, open, onToggle, dragging, dropHere, translate, handle, onMove, onPatch, onRemove }: RowProps) {
+function ExerciseRow({ e, limits, index, count, open, onToggle, dragging, dropHere, translate, handle, onMove, onPatch, onRemove }: RowProps) {
   const c = useColours();
   const [lo, hi] = repRange(e.reps);
   const rir = rirFor(e.targetRpe) ?? 2;
   const effort = targetEffortOf(e);
   const unit = exerciseById(e.id)?.unit;
-  const metres = unit === "metres";
   const amount = unit ? UNIT_LABELS[unit] : t("train:workoutSession.inputs.reps");
   const repStep = unit ? unitStep(unit) : 1;
-  const repMax = metres ? 10000 : LIMITS.reps[1];
+  const b = stepperBounds(e, limits);
   const actions = [
     ...(index > 0 ? [{ name: "moveUp", label: t("screens:train.planEditing.moveUp") }] : []),
     ...(index < count - 1 ? [{ name: "moveDown", label: t("screens:train.planEditing.moveDown") }] : []),
@@ -174,12 +177,16 @@ function ExerciseRow({ e, index, count, open, onToggle, dragging, dropHere, tran
       </View>
       {open ? (
         <View style={{ paddingHorizontal: space.md, paddingBottom: space.md, gap: space.sm }}>
-          <MiniStepper label={t("screens:train.planEditing.sets")} value={e.sets} step={1} min={LIMITS.sets[0]} max={LIMITS.sets[1]} onChange={(v) => onPatch({ sets: v })} />
-          <MiniStepper label={t("screens:train.planEditing.from", { amount })} value={lo} step={repStep} min={1} max={repMax} onChange={(v) => onPatch({ repsLow: v })} />
-          <MiniStepper label={t("screens:train.planEditing.to", { amount })} value={hi} step={repStep} min={1} max={repMax} onChange={(v) => onPatch({ repsHigh: v })} />
-          <MiniStepper label={t("screens:train.planEditing.rest")} value={e.restSec} step={15} min={LIMITS.restSec[0]} max={LIMITS.restSec[1]} unit="s" onChange={(v) => onPatch({ restSec: v })} />
+          <MiniStepper label={t("screens:train.planEditing.sets")} value={e.sets} step={1} min={b.sets[0]} max={b.sets[1]} onChange={(v) => onPatch({ sets: v })} />
+          <MiniStepper label={t("screens:train.planEditing.from", { amount })} value={lo} step={repStep} min={b.reps[0]} max={b.reps[1]} onChange={(v) => onPatch({ repsLow: v })} />
+          <FloorNote text={stepperNote("reps", lo, b)} />
+          <MiniStepper label={t("screens:train.planEditing.to", { amount })} value={hi} step={repStep} min={b.reps[0]} max={b.reps[1]} onChange={(v) => onPatch({ repsHigh: v })} />
+          <MiniStepper label={t("screens:train.planEditing.rest")} value={e.restSec} step={15} min={b.restSec[0]} max={b.restSec[1]} unit="s" onChange={(v) => onPatch({ restSec: v })} />
           {effort === null ? (
-            <MiniStepper label={t("screens:train.planEditing.repsInReserve")} value={rir} step={1} min={LIMITS.rir[0]} max={LIMITS.rir[1]} onChange={(v) => onPatch({ rir: v })} />
+            <>
+              <MiniStepper label={t("screens:train.planEditing.repsInReserve")} value={rir} step={1} min={b.rir[0]} max={b.rir[1]} onChange={(v) => onPatch({ rir: v })} />
+              <FloorNote text={stepperNote("rir", rir, b)} />
+            </>
           ) : (
             <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.sm }} accessibilityRole="radiogroup" accessibilityLabel={t("screens:train.planEditing.effort")}>
               <Text>{t("screens:train.planEditing.effort")}</Text>
@@ -204,6 +211,11 @@ function ExerciseRow({ e, index, count, open, onToggle, dragging, dropHere, tran
 }
 
 /** A label with minus and plus. Wraps under the label at large text sizes. */
+/** Why a stepper stopped at an under-18 floor (stepperNote in core): one quiet line under it, or nothing. */
+function FloorNote({ text }: { text: string | null }) {
+  return text ? <Text variant="caption" tone="muted">{text}</Text> : null;
+}
+
 export function MiniStepper({ label, value, step, min, max, unit, onChange }: { label: string; value: number; step: number; min: number; max: number; unit?: string; onChange: (v: number) => void }) {
   const c = useColours();
   const set = (v: number) => {

@@ -1,12 +1,13 @@
 // Plan answers: the goal, days, session length, equipment and injuries the plan is made from. Change any, then
 // Rebuild my plan makes it again. Nothing changes until then.
 import { t } from "@/lib/i18n";
-import { currentPlanAnswers, rebuildPlanWithAnswers } from "@4core/api";
+import { currentPlanAnswers, rebuildPlanWithAnswers, YouthTargetError } from "@4core/api";
 import { ageOn } from "@4core/core/game-replay";
-import { effectiveSessionMinutes, EQUIPMENT_OPTIONS, fineTuneSessionLengths, GOAL_OPTIONS, type OnboardingAnswers } from "@4core/core/onboarding-flow";
-import { INJURIES, INJURY_LABELS, type Injury } from "@4core/core/plan-engine";
+import { effectiveSessionMinutes, EQUIPMENT_OPTIONS, fineTuneSessionLengths, GOAL_OPTIONS, planRuns, type OnboardingAnswers } from "@4core/core/onboarding-flow";
+import { INJURIES, INJURY_LABELS, RUNNING_LEVEL_LABELS, RUNNING_LEVELS, type Injury } from "@4core/core/plan-engine";
 import { sessionLengthLabel } from "@4core/core/getting-started";
 import { plannedStrengthMinutes } from "@4core/core/session-length";
+import { planRebuiltToast } from "@4core/core/train";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -17,10 +18,11 @@ import { libraryKeys } from "@/data/library";
 import { useAuth } from "@/lib/auth";
 import { haptic } from "@/lib/haptics";
 import { db } from "@/lib/supabase";
+import { FEATURES } from "@/lib/features";
 import { Button, ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours, useToast } from "@/ui";
 import { pickFrom } from "./training";
 
-type Editable = Pick<OnboardingAnswers, "goal" | "trainingDays" | "sessionMinutes" | "sessionMinutesChosen" | "equipment" | "injuryAnswer" | "injuries">;
+type Editable = Pick<OnboardingAnswers, "goal" | "trainingDays" | "sessionMinutes" | "sessionMinutesChosen" | "equipment" | "injuryAnswer" | "injuries" | "runningLevel">;
 const DAYS = [2, 3, 4, 5, 6] as const;
 
 export default function PlanAnswersScreen() {
@@ -68,9 +70,11 @@ export default function PlanAnswersScreen() {
       void client.invalidateQueries({ queryKey: ["plan-answers", uid] });
       setEdit({});
       haptic.success();
-      toast(t("screens:settings.planAnswers.yourPlanIsRebuiltFrom"));
-    } catch {
-      toast(t("errors:settings.planAnswers.couldNotRebuildYourPlan"), "error");
+      toast(planRebuiltToast(edit.goal !== undefined && edit.goal !== saved.data?.goal));
+    } catch (error) {
+      // Not reachable today (no answer here writes a target), but if the database ever refuses an under 18's target,
+      // say so in core's words rather than blame the connection.
+      toast(error instanceof YouthTargetError ? error.message : t("errors:settings.planAnswers.couldNotRebuildYourPlan"), "error");
     } finally {
       setBusy(false);
     }
@@ -86,6 +90,12 @@ export default function PlanAnswersScreen() {
             <ListRow label={t("screens:settings.planAnswers.daysAWeek")} value={`${a.trainingDays}`} onPress={() => pickFrom(t("screens:settings.planAnswers.daysAWeek"), DAYS, (d) => t("screens:settings.planAnswers.days", { d }), (d) => set({ trainingDays: d }))} />
             <ListRow label={t("screens:settings.planAnswers.sessionLength")} value={sessionLengthLabel(planned, minutes)} onPress={() => pickFrom(t("screens:settings.planAnswers.sessionLength"), lengths, (m) => t("screens:settings.planAnswers.min", { m }), (m) => set({ sessionMinutes: m, sessionMinutesChosen: true }))} />
           </ListGroup>
+          {/* In plain words (PR 121), whenever the plan has running in it, so a goal changed to sport asks it too (planRuns). */}
+          {FEATURES.onboardingPlainWords && planRuns(a) ? (
+            <ListGroup title={t("screens:settings.planAnswers.howMuchDoYouRun")}>
+              {RUNNING_LEVELS.map((o) => <ListRow key={o} label={RUNNING_LEVEL_LABELS[o]} selected={a.runningLevel === o} onPress={() => set({ runningLevel: o })} />)}
+            </ListGroup>
+          ) : null}
           <ListGroup title={t("screens:settings.planAnswers.equipment")}>
             {EQUIPMENT_OPTIONS.map((o) => <ListRow key={o.id} label={o.label} selected={a.equipment === o.id} onPress={() => set({ equipment: o.id })} />)}
           </ListGroup>

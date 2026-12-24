@@ -1,4 +1,5 @@
 import { hexPath, hexPerimeter } from "@4core/core/hex";
+import { saysHowFar } from "@4core/core/progress-role";
 import { useEffect, useRef, type ReactNode } from "react";
 import { View } from "react-native";
 import Animated, {
@@ -153,6 +154,8 @@ export function HexRing({
   return (
     <View
       accessible={!!label}
+      // A ring is progress when its label says how far (saysHowFar in core); no value is added (iOS would read it again).
+      accessibilityRole={saysHowFar(label) ? "progressbar" : undefined}
       accessibilityLabel={label}
       style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}
     >

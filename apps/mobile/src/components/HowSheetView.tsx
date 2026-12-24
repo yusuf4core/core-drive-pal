@@ -6,6 +6,7 @@ import { ExternalLink } from "lucide-react-native";
 import { Linking, Pressable, useWindowDimensions, View } from "react-native";
 import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
 import { radius, space, Text, useColours } from "@/ui";
+import { spokenLine } from "@4core/core/spoken-text";
 
 export function HowSheetView({ sheet }: { sheet: HowSheet }) {
   const c = useColours();
@@ -28,7 +29,7 @@ export function HowSheetView({ sheet }: { sheet: HowSheet }) {
               key={s.url}
               onPress={() => void Linking.openURL(s.url)}
               accessibilityRole="link"
-              accessibilityLabel={`${s.label}. ${s.text}`}
+              accessibilityLabel={spokenLine(s.label, s.text)}
               style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 48, opacity: pressed ? 0.6 : 1 })}
             >
               <View style={{ flex: 1, minWidth: 0 }}>

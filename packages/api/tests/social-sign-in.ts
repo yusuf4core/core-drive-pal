@@ -15,6 +15,7 @@
 //
 // Usage: bun packages/api/tests/social-sign-in.ts
 // Env: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY, optional GOOGLE_ID_TOKEN.
+import "../scripts/not-live";
 import { createClient } from "@supabase/supabase-js";
 import { TEST_DATA } from "@4core/core/moderation";
 import { APPLE_APP_RETURN, APPLE_RETURN_FUNCTION } from "@4core/core/apple-web";

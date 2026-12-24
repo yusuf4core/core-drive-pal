@@ -1,0 +1,48 @@
+{
+  "hint": {
+    "text": "New: copy a session to another day, and see how many sets each muscle gets.",
+    "gotIt": "Got it"
+  },
+  "copy": {
+    "button": "Copy to another day",
+    "buttonLabel": "Copy {{session}} to another day",
+    "session": "{{day}}’s session",
+    "sessionNamed": "{{day}}’s session ({{title}})",
+    "title": "Copy {{session}}",
+    "body": "Same exercises and sets on another day. Pick one.",
+    "everyWeek": "Once you save, this changes your plan for every week, not just this one.",
+    "restDay": "Rest day",
+    "replaces": "Replaces the session on this day",
+    "confirmTitle": "Replace {{session}}?",
+    "confirmBody": "The copy goes on {{day}} in its place. Nothing is kept until you save the plan.",
+    "replace": "Replace it",
+    "keep": "Keep {{day}} as it is",
+    "done": "Copied to {{day}}, every week from now. Save the plan to keep it.",
+    "close": "Close",
+    "gone": "This session is no longer in the plan.",
+    "empty": "Add an exercise first, then you can copy it.",
+    "waitAge": "One moment, checking the limits for your age.",
+    "youthLong": "Under 18, sessions stop at {{max}} minutes. Make {{session}} shorter before you copy it.",
+    "noDay": "Pick a day of the week.",
+    "sameDay": "Pick a different day."
+  },
+  "bars": {
+    "title": "Sets a week",
+    "what": "How many sets each muscle gets across your week. It changes as you edit.",
+    "half": "An exercise counts in full for the muscle it mostly works, and half for muscles that help.",
+    "guide": "The two marks on the bigger muscles show your coach’s guide, {{low}} to {{high}} sets a week. A guide, not a rule.",
+    "countsOnly": "These are counts, not targets.",
+    "emptyTitle": "Nothing to count yet",
+    "emptyBody": "Add an exercise to a session and its sets show here.",
+    "spoken_one": "{{label}}, {{sets}} set a week",
+    "spoken_other": "{{label}}, {{sets}} sets a week",
+    "spokenGuide_one": "{{label}}, {{sets}} set a week. Guide {{low}} to {{high}}.",
+    "spokenGuide_other": "{{label}}, {{sets}} sets a week. Guide {{low}} to {{high}}."
+  },
+  "preview": {
+    "note": "Development preview with made-up plans. Changes stay on this screen and nothing is saved.",
+    "dayTitle": "{{title}}, {{day}}",
+    "moreSets": "One more set of {{name}}",
+    "fewerSets": "One set fewer of {{name}}"
+  }
+}

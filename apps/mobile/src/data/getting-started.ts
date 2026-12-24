@@ -3,7 +3,7 @@
 import { addWater, answerSkippedStep, dismissGettingStarted, fineTunePlan, getGettingStarted, putOffUsername, type RegenerateOutcome } from "@4core/api";
 import { localDateKey } from "@4core/core/data";
 import { ageOn } from "@4core/core/game-replay";
-import { gettingStarted, type GettingStarted, type GettingStartedId } from "@4core/core/getting-started";
+import { FIRST_GLASS_ML, gettingStarted, type GettingStarted, type GettingStartedId } from "@4core/core/getting-started";
 import { readEngineSetup, type OnboardingAnswers, type SavedEngineAnswers, type SkippableStep } from "@4core/core/onboarding-flow";
 import { plannedStrengthMinutes } from "@4core/core/session-length";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -13,6 +13,7 @@ import { progressKeys } from "./progress";
 import { queryKeys, useActivePlan, useProfile } from "./queries";
 import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/supabase";
+import { FEATURES } from "@/lib/features";
 
 const key = (uid: string) => ["getting-started", uid] as const;
 type Saved = Awaited<ReturnType<typeof getGettingStarted>>;
@@ -44,7 +45,7 @@ export function useGettingStarted(): GettingStartedView {
     const setup = plan.data && plan.data.plan.source === "generated" ? readEngineSetup(plan.data.plan.preferences) : null;
     if (!setup || !profile.data || !saved.data) return null;
     const age = ageOn(profile.data.date_of_birth, Date.now());
-    const view = gettingStarted({ answers: setup.answers, age, plannedMinutes: plannedStrengthMinutes(plan.data!.programme.days), waterLogged: saved.data.waterLogged, hasUsername: Boolean(profile.data.username), state: saved.data.state });
+    const view = gettingStarted({ answers: setup.answers, age, plannedMinutes: plannedStrengthMinutes(plan.data!.programme.days), waterLogged: saved.data.waterLogged, hasUsername: Boolean(profile.data.username), state: saved.data.state, plain: FEATURES.onboardingPlainWords });
     return { ...view, age, answers: setup.answers };
   }, [plan.data, profile.data, saved.data]);
 }
@@ -91,7 +92,7 @@ export function useLogFirstWater() {
   const client = useQueryClient();
   const uid = useAuth().session?.user.id ?? "-";
   return async () => {
-    await addWater(db, localDateKey(), 250);
+    await addWater(db, localDateKey(), FIRST_GLASS_ML);
     client.setQueryData(key(uid), (old: Saved | undefined) => (old ? { ...old, waterLogged: true } : old));
     void client.invalidateQueries();
   };
