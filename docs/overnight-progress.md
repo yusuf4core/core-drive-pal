@@ -126,7 +126,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 16:36 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 17:01 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -304,6 +304,40 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 17:01 UTC: the owner’s list (#202) and the flags guard (#201) are merged; #116 passes and is merging; #118 passes code review; the crash-report fix is in confirmation.**
+  - **#202 merged at 16:57 UTC (main `07d9d94`).** `WAITING_FOR_YUSUF.md` and `docs/review/DESIGN_PROPOSALS.md` are current to
+    about 16:50 UTC. Docs review: CHANGES NEEDED (8039804180), fixed by a second writer (`41368d1`), re-review asked for
+    one more change, the Sentry delete step (8040164913), applied by the lead word for word (`6c8dddc`). The merge script
+    stopped once on a false alarm (a review comment contained the words “expo.dev/artifacts”, no link); the lead read the
+    hit and merged by hand with the same checks: CLEAN, CI green, head matched, main’s tree equals the tested head.
+  - **#201 merged at 17:01 UTC (main `3172f6f`).** One test that pins every flag and its value. Code review CHANGES NEEDED
+    (8040029199: a deliberate switch done properly still failed), fixed at `6c66062`, PASS (8040174649). **From now on a
+    flag is switched on by changing the flag and the test’s `EXPECTED` list in the same commit.** #118 must add `plus: false`.
+  - **#116 (sign-in, Apple off): code confirmation of the join PASS at `7cd02b0`** (8040321062; root 7,079, mobile 3,004;
+    17 mutations, 13 caught, the 4 gaps listed as should-fix for a follow-up). Merging now, as the owner ordered. To
+    deploy after: `apple-return` (new) and `delete-account`; every other function’s bundle changes only in words.
+    `bun run auth:config` not run: it would template four more emails as codes with nothing to click.
+  - **#203 (crash-report privacy fix), head `51346c2`:** code review CHANGES NEEDED at `e3590d7` (8039991284: the scrubber
+    was quadratic in message length; a throw in the filter failed open; route names too loose). All five points applied
+    (8040209447); confirmation running. It also closes native request-address breadcrumbs on iPhone. Open and on the
+    owner’s list: crashes the native layer catches itself skip the filter (native message, a random install id).
+    **Crash reports are on in preview and production builds and off in development builds** (variable names read in each
+    Expo environment, no values), so old reports from preview builds may hold tapped text: item 2 of the owner’s list.
+    New rule from this PR: a new screen whose static route name is not in core’s `ROUTE_SEGMENTS` fails a mobile test;
+    the joins of #198 and #118 must add their names.
+  - **#118 (4Core Plus), head `57b1900`:** the four novice findings fixed and joined with main (8039762022). Code review
+    PASS, no must-fix (8040241599; root 7,313, mobile 3,095; with every flag on, nothing free is gated). Copy check
+    CHANGES NEEDED (8039910660), all small copy: the coach’s limit line says “coach messages” like the Plus card under
+    it; Plus meal ideas promise only “what’s left of your day’s targets”; a note saying what style packs are. The builder
+    is applying these, re-pinning one test and renaming the two migrations to sort after main’s. Its local `revenuecat`
+    port moved to 54412 (clash with #116 caught). Deploy list for later: two migrations (new tables, one replaced
+    function `claim_ai_use`), `revenuecat` new, `coach`, `export-data`, `delete-account`; migrations before functions.
+  - **Site test that failed once:** ten full runs on main, normal and shuffled, all pass. No cause, nothing changed.
+  - **Privacy page wording to fix through #198:** “the screens and taps just before it” appears twice; taps go after #203.
+    Also the legal pages’ date follows the day #198 merges, and the page must describe Health Connect before the Play
+    Console declaration.
+  - Still running: under-18 review (#193, #200); iPhone and Android checks of #198 on cloud simulators.
+  - EAS builds this month: 31. Meshy 0 used. No EAS update. Nothing deployed since the go-live at `1762845`.
 - **24 Dec 16:36 UTC: #116 joined with main and with its reviewer; the native batch’s code fixes confirmed; both builds done; the owner’s list is up as #202.**
   - **#116 (sign-in, Apple off):** joined with main `5cd14ec` at head `7cd02b0` (merge `f067635`, fix `7cd02b0`). The
     builder’s results: root 7,079, mobile 3,004, both typechecks clean; local stack rls 613/613, functions 216/216,
