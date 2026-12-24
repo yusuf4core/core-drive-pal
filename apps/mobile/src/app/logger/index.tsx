@@ -686,7 +686,7 @@ function FinishSummary({ f }: { f: Finished }) {
     // One element each, so a stat is read as a pair and not across the row (“Duration, Sets, 3 min, 1”).
     <View accessible accessibilityLabel={spoken ?? tx("screens:logger.index.statSpoken", { label, value })} style={{ flexGrow: 1, flexBasis: "40%", backgroundColor: DARK.surface, borderRadius: radius.inner, padding: space.md, gap: 2 }}>
       <Text variant="caption" style={{ color: DARK.muted }}>{label}</Text>
-      {/* One line that shrinks to fit, so a tile keeps its height as “Saving…” becomes “+60 XP”, at every text size. */}
+      {/* One line that shrinks to fit, so a tile keeps its height as “Saving” becomes “+60 XP”, at every text size. */}
       <Text variant="title" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: accent ? DARK.accent : DARK.text }}>{value}</Text>
     </View>
   );

@@ -60,6 +60,9 @@ describe("spoken labels end each sentence once", () => {
     expect(asSentence("Coming soon")).toBe("Coming soon.");
     expect(asSentence("“Ready?”")).toBe("“Ready?”");
     expect(asSentence("")).toBe("");
+    // Other scripts’ own sentence ends count as ended.
+    for (const ended of ["هل أنت قادم؟", "今日は。", "本当？", "やった！", "क्या आप आ रहे हैं।", "ٹھیک ہے۔", "«Готово.»", "「はい。」"]) expect(asSentence(ended)).toBe(ended);
+    expect(asSentence("Leg day;")).toBe("Leg day;.");
     expect(spokenLine("Streak", "3 days")).toBe("Streak. 3 days");
     expect(spokenLine("Ready?", "Go")).toBe("Ready? Go");
     expect(spokenLine("Food", null, "Logged")).toBe("Food. Logged");
@@ -81,7 +84,18 @@ describe("waiting words are written one way", () => {
     expect(waiting.filter(([, v]) => /(…|\.\.\.)$/.test(v)).map(([k]) => k)).toEqual([]);
   });
 
-  it("Connected apps says “Syncing”", () => {
-    expect(RESOURCES["en-GB"].screens.settings.connected.syncing).toBe("Syncing");
+  it("Connected apps says “Syncing”, and the finish summaries say “Saving” with it", () => {
+    const s = RESOURCES["en-GB"].screens;
+    expect(s.settings.connected.syncing).toBe("Syncing");
+    expect(s.logger.index.saving).toBe("Saving");
+    expect(s.run.index.saving).toBe("Saving");
+  });
+
+  it("a sentence is not a waiting word: “Saving to your training.” keeps its full stop", () => {
+    const train = RESOURCES["en-GB"].train;
+    const found = all().filter(([, v]) => v === "Saving to your training.");
+    expect(found.length).toBeGreaterThan(0);
+    expect(found.filter(([, v]) => /(…|\.\.\.)$/.test(v))).toEqual([]);
+    expect(Object.values(train).some((group) => typeof group === "object" && Object.values(group).includes("Saving to your training."))).toBe(true);
   });
 });

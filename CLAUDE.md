@@ -186,7 +186,7 @@ bunx expo install <package>
 - Workout saves never give up while the server cannot answer: rules in `packages/core/src/workout-outbox.ts`, the outbox
   in `src/lib/workout-outbox.ts`, the held list in `src/lib/held-workouts.ts`. A finish is held on the phone until
   `finishWorkout` returns, and sent again on launch, return to the app and reconnect (only for the member signed in).
-  Meanwhile Today and History count it, and the finish summary says “Saving…”. Only `isRefusalCode` refusals are
+  Meanwhile Today and History count it, and the finish summary says “Saving”. Only `isRefusalCode` refusals are
   reported (“Not saved”), after 3 refused tries counted apart from the waits. Sign-out clears the held list with the
   saved cache (`clearQueryCache`).
 - Event plans (Hybrid race, Functional fitness, Boxing fight camp): phases and missed weeks are

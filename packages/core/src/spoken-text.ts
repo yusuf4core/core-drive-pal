@@ -3,8 +3,8 @@
 // “sleep.Coming soon”). The words themselves come from the language files.
 import { t } from "./i18n.ts";
 
-/** Already ends a sentence: a full stop, “?”, “!” or “…”, with any closing quote or bracket after it. */
-const ENDED = /[.!?…][”’")\]]*$/u;
+/** Already ends a sentence: a full stop, “?”, “!” or “…”, or another script’s own (؟ 。 ？ ！ । ۔ and more), with any closing quote or bracket after it. */
+const ENDED = /[.!?\u2026\u061F\u3002\uFF01\uFF1F\uFF0E\u0964\u0965\u1362\u06D4\u104B\u0589][\u201D\u2019"\u00BB\u300D\u300F)\]]*$/u;
 
 /** The text as a sentence: “See you at 6.”, but “Coming tonight?” and “Done!” keep their own ending. */
 export function asSentence(text: string): string {
