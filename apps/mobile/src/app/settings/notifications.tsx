@@ -11,6 +11,7 @@ import { setPrefs, useAccountColumns, usePrefs } from "@/lib/prefs";
 import { askForPush } from "@/lib/push";
 import { ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours } from "@/ui";
 import { pickFrom } from "./training";
+import { useCoachPushRows } from "@/components/settings/CoachPushRows";
 
 const hours = (from: number, count: number) => Array.from({ length: count }, (_, i) => `${String((from + i) % 24).padStart(2, "0")}:00`);
 const STARTS = hours(19, 7);
@@ -18,6 +19,8 @@ const ENDS = hours(5, 6);
 
 export default function NotificationsScreen() {
   const c = useColours();
+  // Morning plan, Workout reminders and Streak at risk: first in Send me, once the account has them.
+  const coach = useCoachPushRows();
   const n = usePrefs().notifications;
   const minor = (useProfile().data?.age_band ?? null) === "16-17";
   const set = (patch: Partial<typeof n>) => {
@@ -34,10 +37,12 @@ export default function NotificationsScreen() {
   return (
     <Screen header={<Header title={tx("screens:settings.notifications.notifications")} left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label={tx("screens:settings.notifications.back")} onPress={() => router.back()} />} />}>
       <ListGroup title={tx("screens:settings.notifications.sendMe")}>
-        {types.map((type) => (
+        {coach.rows}
+        {types.filter((type) => !coach.replaces(type.id)).map((type) => (
           <ListRow key={type.id} label={type.label} detail={type.detail} toggle={{ value: switchOn(type.id, n, minor), onChange: (v) => toggle(type.id, v) }} />
         ))}
       </ListGroup>
+      {coach.caption ? <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>{coach.caption}</Text> : null}
       <ListGroup title={tx("screens:settings.notifications.quietHours")}>
         <ListRow label={tx("screens:settings.notifications.quietHours")} detail={tx("screens:settings.notifications.nothingArrivesInTheseHours")} toggle={{ value: n.quietHours, onChange: (v) => set({ quietHours: v }) }} />
         {n.quietHours ? (

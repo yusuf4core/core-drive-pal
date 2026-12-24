@@ -3,6 +3,7 @@
 // Usage: bun packages/api/tests/functions.ts
 // FUNCTIONS=local tests this branch's functions served on this machine (bun run functions:local) instead.
 import { createClient } from "@supabase/supabase-js";
+import { coachPushChecks } from "./coach-push";
 import { TEST_DATA } from "@4core/core/moderation";
 import { promisePlayFair } from "../src/play-fair";
 import { PROGRAMMES } from "@4core/core/programmes";
@@ -144,6 +145,8 @@ async function main() {
   if (!functionsLocal) check("connections: Google Health is available (GOOGLE_HEALTH_CLIENT_SECRET set)", google?.available === true, google ?? conn.error?.message);
 
   await coachChecks();
+  // Coach pushes: the database's rule against core, then (on this machine only) the job and the sender (coach-push.ts).
+  await coachPushChecks(url, publishable, admin, check);
 
   // push-send: the sender against a fake Expo on this machine, with its own members (push-send.ts).
   await pushSendChecks(url, publishable, admin, check);

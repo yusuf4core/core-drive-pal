@@ -102,5 +102,40 @@
     "detail": "Arrives within a minute. Development builds only.",
     "queued": "Test push on its way.",
     "failed": "Couldn’t queue a test push."
+  },
+  "coach": {
+    "primer": "So your coach can send the reminders you turn on. You can change them any time.",
+    "digest": {
+      "title": "Today’s plan",
+      "session": "A {{minutes}}-minute session is on the plan.",
+      "sessionNoLength": "A session is on the plan.",
+      "rest": "A rest day. Rest is part of the plan."
+    },
+    "session": {
+      "title": "Time to train",
+      "body": "Your {{minutes}}-minute session is ready.",
+      "bodyNoLength": "Today’s session is ready."
+    },
+    "streak": {
+      "title": "Keep your streak going",
+      "body_one": "Log a meal, a snack or a workout to keep your {{count}}-day streak.",
+      "body_other": "Log a meal, a snack or a workout to keep your {{count}}-day streak."
+    },
+    "settings": {
+      "digest": "Morning plan",
+      "digestDetail": "In the morning, from 08:00",
+      "session": "Workout reminders",
+      "sessionDetail": "On training days, at the time you train",
+      "time": "Remind me at",
+      "usual": "Usual time ({{time}})",
+      "current": "{{choice}} (current)",
+      "streak": "Streak at risk",
+      "streakDetail": "In the evening, before your streak ends",
+      "inQuiet": "This is inside your quiet hours, so it won’t arrive.",
+      "permissionOff": "Notifications are off for 4Core, so these won’t arrive.",
+      "openSettings": "Open Settings",
+      "turnOn": "Turn on notifications",
+      "atMost": "Your coach sends at most 2 a day, never in quiet hours."
+    }
   }
 }
