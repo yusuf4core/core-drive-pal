@@ -67,6 +67,13 @@ export function chatPreview(last: { kind: MessageKind; body: string; mine: boole
   return chat === "group" ? tx("squad:messages.previewFrom", { firstName: last.firstName, words }) : words;
 }
 
+/** What a screen reader says for a chat in the list: “Sam. See you at 6. 2 unread. Muted.”, one whole sentence. */
+export function chatRowLabel(row: { title: string; preview: string; unread: number; muted: boolean }): string {
+  const slots = { title: row.title, preview: row.preview, count: row.unread };
+  if (row.unread > 0) return tx(row.muted ? "squad:messages.chatRowUnreadMuted" : "squad:messages.chatRowUnread", slots);
+  return tx(row.muted ? "squad:messages.chatRowMuted" : "squad:messages.chatRow", slots);
+}
+
 /** "14:05" today, "Yesterday", a weekday this week, then "12 Dec". */
 export function chatTime(at: number, nowMs: number, timeZone = "Europe/London"): string {
   const day = (ms: number) => new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(ms);

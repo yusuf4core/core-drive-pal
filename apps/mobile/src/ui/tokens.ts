@@ -135,6 +135,17 @@ export type TypeVariant = keyof typeof type;
 
 export const space = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32, huge: 40 } as const;
 
+/** How far body text grows with the phone's text size (Text's maxFontSizeMultiplier for all but the large variants). */
+export const BODY_MAX_FONT_SCALE = 2;
+
+/**
+ * A gap inside a line of text, between two pieces laid out side by side (“5:02” and “Fastest”), that grows with the
+ * text as a space would: the same at the default size, wider or narrower as the text is.
+ */
+export function textGap(gap: number, fontScale: number, maxScale: number = BODY_MAX_FONT_SCALE): number {
+  return Math.round(gap * Math.min(fontScale, maxScale));
+}
+
 export const radius = { detail: 2, inner: 20, card: 28, hero: 32, sheet: 32, pill: 999 } as const;
 
 /** Smallest touch target, as the web app's 48px button floor. */

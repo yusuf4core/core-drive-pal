@@ -27,7 +27,7 @@ import { setRunCues, useRunCues } from "@/lib/run-cues";
 import { TogetherStrip } from "@/components/together/TogetherStrip";
 import { RUN_KIND_TEXT, runKindsFitOneRow } from "@/lib/label-rows";
 import { useBoldText } from "@/ui/system-settings";
-import { fixed, immersive, KeyboardScroll, touch, radius, space, useColours, Text, type KeyboardScrollRef } from "@/ui";
+import { fixed, immersive, KeyboardScroll, touch, radius, space, textGap, useColours, Text, type KeyboardScrollRef } from "@/ui";
 
 const DARK = { bg: immersive.bg, surface: immersive.surface, text: immersive.text, muted: immersive.muted, accent: immersive.accent, line: immersive.hairlineStrong };
 
@@ -391,6 +391,7 @@ function Live({ run, onLeave }: { run: GpsRun; onLeave: () => void }) {
 function Summary({ f }: { f: RunFinished }) {
   const units = useUnits();
   const c = useColours();
+  const { fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const profile = useProfile();
   const { entry } = f;
@@ -449,7 +450,7 @@ function Summary({ f }: { f: RunFinished }) {
               <Text style={{ color: DARK.muted }}>{s.label}</Text>
               {s.fastest ? (
                 // The gap is the layout's, not spaces in the words; read as one: “5:02 Fastest”.
-                <View accessible accessibilityLabel={tx("screens:run.index.timeFastest", { time: s.time })} style={{ flexDirection: "row", gap: space.sm }}>
+                <View accessible accessibilityLabel={tx("screens:run.index.timeFastest", { time: s.time })} style={{ flexDirection: "row", gap: textGap(space.sm, fontScale) }}>
                   <Text variant="bodyStrong" style={{ color: DARK.accent, fontVariant: ["tabular-nums"] }}>{s.time}</Text>
                   <Text variant="bodyStrong" style={{ color: DARK.accent }}>{tx("screens:run.index.fastest")}</Text>
                 </View>
