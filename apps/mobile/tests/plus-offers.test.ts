@@ -25,10 +25,11 @@ const WIRED: Record<string, { file: string; card: string } | { waits: string }> 
   previewHistory365: { waits: "the 1-year history view is not built" },
   previewMealIdeas: { waits: "Plus meal ideas are not built (the free body-response ideas in Log food stay free)" },
   previewCosmetics: { waits: "cosmetic packs are not built" },
-  profileCard: { waits: "wired in the next step" },
-  recapLast: { waits: "wired in the next step" },
-  wrappedLast: { waits: "wired in the next step" },
-  streakFreeze: { waits: "wired in the next step" },
+  profileCard: { file: "src/app/profile.tsx", card: "ProfilePlusCard" },
+  recapLast: { file: "src/app/recap/index.tsx", card: "StoryPlusCard" },
+  wrappedLast: { file: "src/app/wrapped/index.tsx", card: "StoryPlusCard" },
+  // Wired, and held by core until streak freezes are built (the gate answers not-built).
+  streakFreeze: { file: "src/app/streak.tsx", card: "StreakPlusCard" },
   paywall: { file: "src/app/plus.tsx", card: "PaywallView" },
   subscription: { file: "src/app/settings/subscription.tsx", card: "SubscriptionView" },
 };
@@ -55,7 +56,7 @@ describe("every entry point goes through the gate", () => {
     for (const card of ["CoachPlusCard", "StoryPlusCard", "StreakPlusCard", "ProfilePlusCard", "PlusFeaturePreview", "PlusOfferCard"]) {
       const users = sources.filter((f) => new RegExp(`<${card}\\b`).test(read(f)));
       const allowed = Object.values(WIRED).flatMap((w) => ("file" in w ? [w.file] : []));
-      for (const f of users) expect([...allowed, "src/components/plus/PlusOffers.tsx", "src/app/plus-feature.tsx", "src/components/plus/PlusOffersPreview.tsx"]).toContain(f);
+      for (const f of users) expect([...allowed, "src/components/plus/PlusOffers.tsx", "src/components/plus/PlusOffersPreview.tsx"]).toContain(f);
     }
     // The preview file draws them with made-up members, and only a development route reaches it.
     const importers = files("src").filter((f) => /\.(ts|tsx)$/.test(f) && /components\/plus\/PlusOffersPreview/.test(read(f)));

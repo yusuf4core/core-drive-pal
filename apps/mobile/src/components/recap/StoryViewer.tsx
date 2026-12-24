@@ -11,7 +11,7 @@
 import { t } from "@/lib/i18n";
 import type { Story, StoryCard } from "@4core/core/recap";
 import { Share2, X } from "lucide-react-native";
-import { useEffect, useRef, useState, type ComponentRef } from "react";
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { AccessibilityInfo, I18nManager, Platform, Pressable, ScrollView, useWindowDimensions, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ShareCardView } from "@/components/share/ShareCardView";
@@ -29,12 +29,16 @@ type Props = {
   story: Story;
   kind: "week" | "month";
   onClose: () => void;
+  /** Called once the last card is on screen. */
+  onReachEnd?: () => void;
+  /** Drawn in the last card's footer, above Done: the 4Core Plus mention, when the gate allows. */
+  lastCardOffer?: ReactNode;
 };
 
 // The start of a card (STORY_BACK_ZONE) goes back, the rest goes on, as in other story viewers (storyTap in core).
 type PageRef = ComponentRef<typeof Pressable>;
 
-export function StoryViewer({ story, kind, onClose }: Props) {
+export function StoryViewer({ story, kind, onClose, onReachEnd, lastCardOffer }: Props) {
   const c = useColours();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -59,6 +63,9 @@ export function StoryViewer({ story, kind, onClose }: Props) {
     pager.current?.scrollTo({ x: 0, animated: false });
   }, [storyKey]);
   const at = Math.min(shown, total - 1);
+  useEffect(() => {
+    if (at === total - 1) onReachEnd?.();
+  }, [at, total, onReachEnd]);
 
   useEffect(() => {
     if (!focusNext.current) return;
@@ -156,6 +163,7 @@ export function StoryViewer({ story, kind, onClose }: Props) {
             }}
             onShare={() => setSharing(x)}
             onDone={onClose}
+            offer={i === total - 1 ? lastCardOffer : null}
           />
         ))}
       </ScrollView>
@@ -184,9 +192,10 @@ type PageProps = {
   onActivate: () => void;
   onShare: () => void;
   onDone: () => void;
+  offer?: ReactNode;
 };
 
-function Page({ ref, card, width, height, bottomInset, current, place, lastCard, intro, onTap, onAdjust, onActivate, onShare, onDone }: PageProps) {
+function Page({ ref, card, width, height, bottomInset, current, place, lastCard, intro, onTap, onAdjust, onActivate, onShare, onDone, offer }: PageProps) {
   const c = useColours();
   const scheme = useScheme();
   const ink = shareColours[scheme === "light" ? "light" : "dark"];
@@ -336,6 +345,7 @@ function Page({ ref, card, width, height, bottomInset, current, place, lastCard,
             {t("recap:screen.notShared")}
           </Text>
         )}
+        {lastCard && offer ? offer : null}
         {footer.done ? <Button label={t("recap:screen.done")} variant={footer.donePrimary ? "primary" : "secondary"} onPress={onDone} /> : null}
       </View>
     </View>
