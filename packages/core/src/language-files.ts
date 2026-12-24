@@ -8,6 +8,7 @@ import errors from "../languages/en-GB/errors.json" with { type: "json" };
 import exercises from "../languages/en-GB/exercises.json" with { type: "json" };
 import exportStrings from "../languages/en-GB/export.json" with { type: "json" };
 import fuel from "../languages/en-GB/fuel.json" with { type: "json" };
+import fuelPastDay from "../languages/en-GB/fuelPastDay.json" with { type: "json" };
 import game from "../languages/en-GB/game.json" with { type: "json" };
 import links from "../languages/en-GB/links.json" with { type: "json" };
 import metrics from "../languages/en-GB/metrics.json" with { type: "json" };
@@ -24,5 +25,5 @@ import train from "../languages/en-GB/train.json" with { type: "json" };
 type Strings = { [key: string]: string | string[] | Strings };
 
 export const RESOURCES: Record<string, Record<string, Strings>> = {
-  "en-GB": { coach, common, cues, emails, errors, exercises, export: exportStrings, fuel, game, links, metrics, notifications, plan, recap, routes, screens, share, squad, todayBrief, train },
+  "en-GB": { coach, common, cues, emails, errors, exercises, export: exportStrings, fuel, fuelPastDay, game, links, metrics, notifications, plan, recap, routes, screens, share, squad, todayBrief, train },
 };

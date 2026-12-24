@@ -304,14 +304,15 @@ export type PastMeal = { date: string; slot: Slot; label: string; entries: LogEn
 /**
  * Every meal logged today and in the two weeks before, newest first, for the "copy a meal" menu. Today is in it, so a
  * day that already has food never reads "Nothing logged", and today's breakfast can go to lunch. With `into`, the slot
- * being copied to, today's meal in that slot is left out: copying it onto itself would log it twice.
+ * being copied to, today's meal in that slot is left out: copying it onto itself would log it twice. `intoDay` is the
+ * day it is copied to (today, unless Fuel past day copies to yesterday): that day's meal in `into` is the one left out.
  */
-export function pastMeals(log: LogEntry[], today: string, days = 14, into?: Slot): PastMeal[] {
+export function pastMeals(log: LogEntry[], today: string, days = 14, into?: Slot, intoDay = today): PastMeal[] {
   const out: PastMeal[] = [];
   for (let i = 0; i <= days; i++) {
     const date = previousDay(today, i);
     for (const s of fuelDay(log, date).slots) {
-      if (!s.entries.length || (date === today && s.slot === into)) continue;
+      if (!s.entries.length || (date === intoDay && s.slot === into)) continue;
       out.push({ date, slot: s.slot, label: s.label, entries: s.entries, kcal: s.kcal, protein: s.protein });
     }
   }
@@ -320,10 +321,11 @@ export function pastMeals(log: LogEntry[], today: string, days = 14, into?: Slot
 
 /**
  * The copy a meal menu for one slot: the meals to pick from, and, when there are none, why. "only-this-meal" when
- * the one meal in two weeks is today's meal in that same slot (so "Nothing logged" would be untrue).
+ * the one meal in two weeks is the meal it is copied into (so "Nothing logged" would be untrue). `intoDay` as in
+ * pastMeals.
  */
-export function copyMenu(log: LogEntry[], today: string, into: Slot, days = 14): { meals: PastMeal[]; empty: null | "nothing" | "only-this-meal" } {
-  const meals = pastMeals(log, today, days, into);
+export function copyMenu(log: LogEntry[], today: string, into: Slot, days = 14, intoDay = today): { meals: PastMeal[]; empty: null | "nothing" | "only-this-meal" } {
+  const meals = pastMeals(log, today, days, into, intoDay);
   if (meals.length) return { meals, empty: null };
   return { meals, empty: pastMeals(log, today, days).length ? "only-this-meal" : "nothing" };
 }
