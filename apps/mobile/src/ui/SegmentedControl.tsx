@@ -4,6 +4,7 @@ import Animated, { type CSSStyle } from "react-native-reanimated";
 import { haptic } from "@/lib/haptics";
 import { useReduceMotion } from "@/lib/motion";
 import { duration, EASE_OUT_CSS } from "./motion";
+import { radioRole, TAB_LIST_ROLE, tabRole } from "./roles";
 import { Text } from "./Text";
 import { useColours } from "./theme";
 import { radius, space, touch } from "./tokens";
@@ -14,7 +15,7 @@ type Props<T extends string> = {
   onChange: (value: T) => void;
   /**
    * "tabs" when the control switches what the screen shows (Squad, Train, progress); "choice" when it answers a
-   * question or sets a value (sex, units, story or post). Screen readers say "tab, 1 of 3" or "radio button, selected".
+   * question or sets a value (sex, units, story or post). Screen readers say “tab, 1 of 3” or “selected” (ui/roles.ts).
    */
   role?: "tabs" | "choice";
   /** The question a choice answers, read before the options. Pass the visible label above the control. */
@@ -40,7 +41,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, r
   const chosenText = choice ? c.accentText : c.text;
   return (
     <View
-      accessibilityRole={choice ? "radiogroup" : "tablist"}
+      accessibilityRole={choice ? "radiogroup" : TAB_LIST_ROLE}
       accessibilityLabel={accessibilityLabel}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       style={{
@@ -81,9 +82,8 @@ export function SegmentedControl<T extends string>({ options, value, onChange, r
               if (!selected) haptic.selection();
               onChange(o.value);
             }}
-            accessibilityRole={choice ? "radio" : "tab"}
-            // A radio says “checked” only: with selected as well, VoiceOver says both.
-            accessibilityState={choice ? { checked: selected } : { selected }}
+            // Tabs read as “tab, 1 of 3”, a choice as selected or not (ui/roles.ts).
+            {...(choice ? radioRole(selected) : tabRole(selected))}
             style={{
               flex: 1,
               minHeight: touch - space.sm,

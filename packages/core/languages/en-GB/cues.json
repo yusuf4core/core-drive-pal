@@ -188,14 +188,14 @@
     "nordic-negative": {
       "cues": [
         "Kneel on a cushion, heels anchored under a heavy sofa or held by someone.",
-        "Body straight, lower forward as slowly as you can.",
+        "Body straight, lower forward as slowly as you can. Start with 3 to 5 reps.",
         "Catch yourself with your hands, push back up. Lowering only."
       ],
       "mistakes": [
         "Bending at the hips.",
         "Dropping fast at the end."
       ],
-      "safety": "Anchor your heels under something heavy that can’t move. Start with 3 to 5 slow reps and catch yourself with your hands."
+      "safety": "Anchor your heels under something heavy that can’t move, or have someone hold them. Catch yourself with your hands."
     },
     "hamstring-walkout": {
       "cues": [
@@ -210,7 +210,16 @@
       "safety": "Walk out only as far as you can keep your hips up. Stop if your hamstring cramps."
     },
     "glute-bridge": {
-      "safety": "Push through your heels and stop if your lower back aches."
+      "cues": [
+        "Lie on your back, knees bent, feet flat on the floor and hip-width apart.",
+        "Push through your heels and lift your hips until your body is straight from knees to shoulders.",
+        "Squeeze your bottom at the top, then lower slowly."
+      ],
+      "mistakes": [
+        "Arching your lower back at the top.",
+        "Pushing through your toes."
+      ],
+      "safety": "Use a mat or a soft floor. Stop if your lower back aches."
     },
     "run-distance": {
       "cues": [

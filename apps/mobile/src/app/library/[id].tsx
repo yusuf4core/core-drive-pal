@@ -1,18 +1,20 @@
 import { t } from "@/lib/i18n";
 import { EQUIPMENT_TYPES, exerciseById, MOVEMENT_PATTERNS } from "@4core/core/exercises";
-import { exerciseStats, historyLines, howTo, lastDoneText, musclesWorked } from "@4core/core/exercise-library";
+import { exerciseKindLabel, exercisePageCloses, exerciseStats, historyLines, howTo, lastDoneText, musclesWorked } from "@4core/core/exercise-library";
 import { localDateKey } from "@4core/core/data";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useMemo } from "react";
 import { Alert, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
+import { SafetyNote } from "@/components/train/SafetyNote";
 import { useAge } from "@/data/body";
 import { useCustomExercises, useDeleteCustomExercise } from "@/data/library";
 import { useWorkoutHistory } from "@/data/train";
 import { FEATURES } from "@/lib/features";
 import { useFormat } from "@/lib/units";
-import { Button, Card, EmptyState, radius, space, Text, useColours, useToast } from "@/ui";
+import { Button, Card, EmptyState, IconButton, space, Text, useColours, useToast } from "@/ui";
+import { X } from "lucide-react-native";
 
 const label = (list: ReadonlyArray<{ id: string; label: string }>, id: string) => list.find((x) => x.id === id)?.label ?? t("exercises:equipment.other");
 
@@ -23,6 +25,8 @@ export default function ExerciseScreen() {
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
+  // Over the workout it is a sheet with no back button: one Close, as the Fuel sheets have.
+  const close = exercisePageCloses(from) ? { headerRight: () => <IconButton icon={<X size={20} color={c.text} />} label={t("screens:library.id.closeBackToWorkout")} size={36} onPress={() => router.back()} /> } : {};
   // Opened from a collection (FEATURES.collections): the back button shows only its arrow, since back goes to the
   // collection, not to Exercises.
   const back = FEATURES.collections && from === "collection" ? ({ headerBackButtonDisplayMode: "minimal" } as const) : {};
@@ -39,14 +43,14 @@ export default function ExerciseScreen() {
   if (!ex) {
     return (
       <View style={{ flex: 1, backgroundColor: c.bg, justifyContent: "center" }}>
-        <Stack.Screen options={{ title: t("screens:library.id.exercise"), ...back }} />
+        <Stack.Screen options={{ title: t("screens:library.id.exercise"), ...back, ...close }} />
         {custom.isPending ? null : <EmptyState title={t("screens:library.id.exerciseNotFound")} body={t("screens:library.id.itMayHaveBeenDeleted")} action={{ label: t("screens:library.id.back"), onPress: () => router.back() }} />}
       </View>
     );
   }
   const muscles = musclesWorked(ex);
   const how = howTo(ex);
-  const kind = ex.unit ? t(`screens:library.id.kinds.${ex.unit}`) : ex.assisted ? t("screens:library.id.kinds.assisted") : ex.trackingType === "bodyweight" ? t("screens:library.id.kinds.bodyweight") : ex.trackingType === "time" ? t("screens:library.id.kinds.time") : ex.type === "cardio" ? t("screens:library.id.kinds.cardio") : t("screens:library.id.weightAndReps");
+  const kind = exerciseKindLabel(ex);
 
   const confirmDelete = () =>
     Alert.alert(t("screens:library.id.delete", { name: ex.name }), t("screens:library.id.pastWorkoutsKeepTheirSets"), [
@@ -67,7 +71,7 @@ export default function ExerciseScreen() {
 
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.xxl + insets.bottom }}>
-      <Stack.Screen options={{ title: ex.name, ...back }} />
+      <Stack.Screen options={{ title: ex.name, ...back, ...close }} />
       <Text variant="caption" tone="muted">{[ex.custom ? t("screens:library.id.yourExercise") : null, label(EQUIPMENT_TYPES, ex.equipment), label(MOVEMENT_PATTERNS, ex.movementPattern), kind].filter(Boolean).join(" · ")}</Text>
 
       <Card style={{ gap: space.sm }}>
@@ -92,13 +96,8 @@ export default function ExerciseScreen() {
 
       <Card style={{ gap: space.sm }}>
         <SectionLabel>{t("screens:library.id.howToDoIt")}</SectionLabel>
-        {how.safety ? (
-          // Read first, before the cues: one calm note, heard as one stop.
-          <View accessible accessibilityLabel={t("screens:library.id.beforeYouStartSpoken", { note: how.safety })} style={{ backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.md, gap: space.xs }}>
-            <Text variant="label" tone="muted">{t("screens:library.id.beforeYouStart")}</Text>
-            <Text>{how.safety}</Text>
-          </View>
-        ) : null}
+        {/* Read first, before the cues: one calm note, heard as one stop. */}
+        {how.safety ? <SafetyNote note={how.safety} /> : null}
         {how.general ? <Text variant="caption" tone="muted">{t("screens:library.id.generalCuesForThisKind")}</Text> : null}
         {how.cues.map((cue) => <Text key={cue}>{cue}</Text>)}
         {how.own && how.cues.length === 0 ? (

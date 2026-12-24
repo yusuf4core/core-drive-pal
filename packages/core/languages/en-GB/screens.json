@@ -739,7 +739,7 @@
       "noPlanYet": "No plan yet",
       "buildYourPlanInTrain": "Build your plan in Train.",
       "nextUp2": "Next up, {{when}}: {{title}}",
-      "todaySSessionIsDone": "Today’s session is done."
+      "todaySSessionIsDone": "You’re done for today."
     },
     "energyParts": {
       "calories": "Calories",
@@ -1297,6 +1297,9 @@
       "opensTheWorkout": "Opens the workout",
       "opensTheSession": "Opens the session",
       "movedUpFrom": "Moved up from {{value}}",
+      "weekRow": "{{day}}: {{title}}, {{detail}}.",
+      "weekRowStatus": "{{day}}: {{title}}, {{detail}}. {{status}}.",
+      "weekRowMoved": "Moved up from {{value}}.",
       "today": "Today",
       "statusToday": "Today",
       "statusMissed": "Missed",
@@ -1308,7 +1311,7 @@
   },
   "today": {
     "gettingStartedCard": {
-      "n10XpYourStreakStarts": "+10 XP. Your streak starts today.",
+      "glassLogged": "{{amount}} logged.",
       "gettingStarted": "Getting started",
       "closeGettingStarted": "Close Getting started",
       "finishSettingUpWhenYou": "Finish setting up when you like. Each plan answer rebuilds your plan.",
@@ -1440,6 +1443,7 @@
     "id": {
       "exercise": "Exercise",
       "exerciseNotFound": "Exercise not found",
+      "closeBackToWorkout": "Close, back to your workout",
       "itMayHaveBeenDeleted": "It may have been deleted.",
       "back": "Back",
       "weightAndReps": "Weight and reps",
@@ -1474,7 +1478,8 @@
         "assisted": "Assisted",
         "bodyweight": "Bodyweight",
         "time": "Time",
-        "cardio": "Cardio"
+        "cardio": "Cardio",
+        "weightAndTime": "Weight and time"
       }
     },
     "index": {
@@ -1576,7 +1581,8 @@
       "swipeLeftToDelete": "Swipe left to delete.",
       "delete": "Delete {{name}}",
       "delete2": "Delete",
-      "items": "{{name}}, {{items}} items, {{energy}}",
+      "items_one": "{{name}}, {{count}} item, {{energy}}",
+      "items_other": "{{name}}, {{count}} items, {{energy}}",
       "log": "Log",
       "mealSummary_one": "{{count}} item · {{energy}} · {{protein}} g P",
       "mealSummary_other": "{{count}} items · {{energy}} · {{protein}} g P"
@@ -1593,7 +1599,8 @@
       "addAmount": "+{{amount}}",
       "custom": "Custom",
       "copyYesterday": "Copy yesterday",
-      "copyYesterdaySItems": "Copy yesterday’s {{label}}, {{entries}} items, {{energy}}",
+      "copyYesterdaySItems_one": "Copy yesterday’s {{label}}, {{count}} item, {{energy}}",
+      "copyYesterdaySItems_other": "Copy yesterday’s {{label}}, {{count}} items, {{energy}}",
       "scanBarcode": "Scan barcode",
       "freeAlways": "Free, always",
       "quickAdd": "Quick add",
@@ -1735,7 +1742,19 @@
       "completeWarmUpBare": "Complete the warm-up set",
       "warmUpDoneBare": "Warm-up set done",
       "startSetBare": "Start set {{n}}",
-      "startWarmUpBare": "Start the warm-up set"
+      "startWarmUpBare": "Start the warm-up set",
+      "startBlock": "Start {{exercise}}",
+      "startBlockBare": "Start",
+      "completeBlock": "Complete {{exercise}}",
+      "completeBlockBare": "Complete",
+      "blockDone": "{{exercise}} done",
+      "blockDoneBare": "Done",
+      "startRound": "Start round {{n}}, {{exercise}}",
+      "startRoundBare": "Start round {{n}}",
+      "completeRound": "Complete round {{n}}, {{exercise}}",
+      "completeRoundBare": "Complete round {{n}}",
+      "roundDone": "Round {{n}} done, {{exercise}}",
+      "roundDoneBare": "Round {{n}} done"
     },
     "add": {
       "addExercise": "Add exercise",
@@ -1777,6 +1796,7 @@
       "optionsFor": "Options for {{name}}",
       "editsTheNote": "Edits the note",
       "note": "Note: {{note}}",
+      "howToDoIt": "How to do it",
       "swapExercise": "Swap exercise",
       "addSet": "Add set",
       "addWarmUpSet": "Add warm-up set",
@@ -1794,6 +1814,7 @@
       "removeSet": "Remove set",
       "warmUpSet": "Warm-up set",
       "setOf": "Set {{setLabel}} of {{working}}",
+      "roundOf": "Round {{n}} of {{working}}",
       "pick": "Pick",
       "load": "Load",
       "eachSide": "Each side: {{plates}} {{unit}}",
@@ -1802,6 +1823,7 @@
       "setTime": "Set time, {{clock}}",
       "done": "Done",
       "startSet": "Start set",
+      "startTimer": "Start",
       "completeSetWithoutTiming": "Complete set without timing",
       "notPickedYet": "{{label}}, not picked yet",
       "set2": "Set {{label}}",
@@ -1825,6 +1847,7 @@
       "xpEarned": "XP earned",
       "xp": "+{{xp}} XP",
       "xpEarned2": "{{xpEarned}} XP earned",
+      "statSpoken": "{{label}}: {{value}}",
       "notCounted": "not counted.",
       "n1WarmUpSet_one": "1 warm-up set",
       "n1WarmUpSet_other": "{{count}} warm-up sets",
@@ -1843,6 +1866,10 @@
       "byIncrease": "Increase {{label}} by {{step}}",
       "setsTarget_one": "{{count}} set · {{target}}",
       "setsTarget_other": "{{count}} sets · {{target}}",
+      "roundsTarget_one": "{{target}}",
+      "roundsTarget_other": "{{count}} rounds · {{target}}",
+      "roundsDoneOpensIt_one": "{{name}}, {{target}}. Opens it",
+      "roundsDoneOpensIt_other": "{{name}}, {{d}} of {{count}} rounds done. Opens it",
       "setRestTime": "{{clock}} set · {{rest}} rest",
       "setClock": "{{clock}} set",
       "syncing": "Syncing",
@@ -2085,13 +2112,16 @@
       "resumeWorkout": "Resume workout",
       "startWorkout": "Start workout",
       "e1rmLogASetOf": "e1RM: log a set of 10 reps or fewer to see it",
+      "aboutMinLoad": "About {{estMinutes}} min · {{loadLabel}}",
       "aboutMinExerciseSet_one": "About {{estMinutes}} min · {{count}} exercise · {{totalSets}} set · {{loadLabel}}",
       "aboutMinExerciseSet_other": "About {{estMinutes}} min · {{count}} exercises · {{totalSets}} set · {{loadLabel}}",
       "aboutMinExerciseSets_one": "About {{estMinutes}} min · {{count}} exercise · {{totalSets}} sets · {{loadLabel}}",
       "aboutMinExerciseSets_other": "About {{estMinutes}} min · {{count}} exercises · {{totalSets}} sets · {{loadLabel}}",
       "aboutOf1rmAbout": "About {{pct}}% of 1RM: about {{part1}}",
       "aboutOf1rmNone": "About {{pct}}% of 1RM",
-      "setN": "Set {{n}}"
+      "setN": "Set {{n}}",
+      "setRow": "Set {{n}}: {{target}}",
+      "opensHowToDoIt": "Opens how to do it."
     }
   },
   "settings": {
@@ -2607,6 +2637,8 @@
       "newPersonalBest": "New personal best",
       "warmUp": "Warm-up",
       "set": "Set {{value}}",
+      "time": "Time",
+      "round": "Round {{value}}",
       "share": "Share",
       "shareWorkout": "Share workout",
       "postToSquad": "Post to Squad",
@@ -2723,6 +2755,7 @@
     },
     "profileRow": "Body metrics",
     "profileRowDetail": "Weight, body fat, muscle and waist",
+    "profileRowDetailWeightAndMuscle": "Weight and muscle",
     "settingsRow": "Body metrics",
     "settingsRowDetail": "Readings, trends and a target",
     "cm": "{{value}} cm",
