@@ -78,10 +78,28 @@ describe("waiting words are written one way", () => {
     expect(all().filter(([, v]) => v.includes("...")).map(([k]) => k)).toEqual([]);
   });
 
-  it("no waiting word ends with an ellipsis", () => {
-    const waiting = all().filter(([, v]) => /^[A-Z][a-z]+ing\b/.test(v) && !/[.!?]\s/.test(v));
-    expect(waiting.length).toBeGreaterThan(10);
-    expect(waiting.filter(([, v]) => /(…|\.\.\.)$/.test(v)).map(([k]) => k)).toEqual([]);
+  // A waiting word: a string that starts with an “-ing” word and holds no second sentence. It is off the pattern when it
+  // ends with “…” or “...”, or, when it is that one word alone (“Checking.”), with a full stop. A sentence such as
+  // “Saving to your training.” has more words and keeps its full stop.
+  const isWaiting = (v) => /^[A-Z][a-z]+ing\b/.test(v) && !/[.!?]\s/.test(v);
+  const offPattern = (entries) => entries.filter(([, v]) => isWaiting(v) && (/(…|\.\.\.)$/.test(v) || /^[A-Z][a-z]+ing\.$/.test(v))).map(([k]) => k);
+
+  it("no waiting word ends with an ellipsis, or a full stop after one word", () => {
+    expect(all().filter(([, v]) => isWaiting(v)).length).toBeGreaterThan(10);
+    expect(offPattern(all())).toEqual([]);
+  });
+
+  it("the check catches waiting words off the pattern and leaves sentences alone", () => {
+    const side = [
+      ["sentence", "Saving to your training."],
+      ["two sentences", "Saving to your training. Short of the plan."],
+      ["waiting", "Saving"],
+      ["waiting with words", "Saving your plan"],
+      ["ellipsis", "Saving…"],
+      ["dots", "Syncing..."],
+      ["one word stopped", "Checking."],
+    ];
+    expect(offPattern(side)).toEqual(["ellipsis", "dots", "one word stopped"]);
   });
 
   it("Connected apps says “Syncing”, and the finish summaries say “Saving” with it", () => {
@@ -91,11 +109,13 @@ describe("waiting words are written one way", () => {
     expect(s.run.index.saving).toBe("Saving");
   });
 
-  it("a sentence is not a waiting word: “Saving to your training.” keeps its full stop", () => {
-    const train = RESOURCES["en-GB"].train;
+  it("a sentence is not a waiting word: “Saving to your training.” is in the files and the check passes it", () => {
     const found = all().filter(([, v]) => v === "Saving to your training.");
     expect(found.length).toBeGreaterThan(0);
-    expect(found.filter(([, v]) => /(…|\.\.\.)$/.test(v))).toEqual([]);
-    expect(Object.values(train).some((group) => typeof group === "object" && Object.values(group).includes("Saving to your training."))).toBe(true);
+    expect(offPattern(found)).toEqual([]);
+  });
+
+  it("the username check says “Checking”, like every waiting word", () => {
+    expect(RESOURCES["en-GB"].screens.squadCoachAccess.checking).toBe("Checking");
   });
 });

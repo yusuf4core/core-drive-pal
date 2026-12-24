@@ -18,13 +18,14 @@ import { FeedTab } from "@/components/squad/FeedTab";
 import { FriendsTab } from "@/components/squad/FriendsTab";
 import { LeagueTab } from "@/components/squad/LeagueTab";
 import { SquadOff } from "@/components/squad/SquadOff";
-import { Button, Card, radius, Screen, SegmentedControl, space, useColours, useToast, Text } from "@/ui";
+import { Button, Card, radius, Screen, SegmentedControl, space, useColours, useToast, Text, useToastAfterWait } from "@/ui";
 import { locale } from "@4core/core/i18n";
 
 type Segment = "feed" | "league" | "friends" | "groups";
 
 export default function SquadScreen() {
   const toast = useToast();
+  const toastAfterWait = useToastAfterWait();
   const [segment, setSegment] = useState<Segment>("feed");
   // A tapped push opens a section (friend requests, the league, groups and challenges).
   const opened = useLocalSearchParams<{ segment?: string }>().segment;
@@ -65,10 +66,12 @@ export default function SquadScreen() {
   );
 
   const refresh = async () => {
+    // The failure is said only on this screen: once the member moves on it would land on the next.
+    const say = toastAfterWait();
     setRefreshing(true);
     const results = await Promise.all(Object.values(load).map((f) => f()));
     setRefreshing(false);
-    if (results.some((r) => r.isError)) toast(t("errors:tabs.squad.couldNotRefreshCheckYour"), "error");
+    if (results.some((r) => r.isError)) say(t("errors:tabs.squad.couldNotRefreshCheckYour"), "error");
   };
 
   return (

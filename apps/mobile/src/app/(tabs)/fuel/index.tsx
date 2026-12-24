@@ -19,7 +19,7 @@ import { useFoodLog, useFuelActions, useTodayCores, useWater } from "@/data/fuel
 import { useCalorieChanges } from "@/data/weight";
 import { useProfile } from "@/data/queries";
 import { openConfirm } from "@/lib/log-draft";
-import { Card, Chip, ListItem, ListItems, radius, Screen, space, Text, touch, useColours, useToast } from "@/ui";
+import { Card, Chip, ListItem, ListItems, radius, Screen, space, Text, touch, useColours, useToast, useToastAfterWait } from "@/ui";
 import { useFormat } from "@/lib/units";
 
 const itemsText = (n: number) => t("screens:tabs.fuel.itemLogged", { count: n });
@@ -30,6 +30,7 @@ export default function FuelScreen() {
   const fmt = useFormat();
   const c = useColours();
   const toast = useToast();
+  const toastAfterWait = useToastAfterWait();
   const today = localDateKey();
   const [refreshing, setRefreshing] = useState(false);
   const profile = useProfile();
@@ -64,10 +65,12 @@ export default function FuelScreen() {
   const macroRows = useLabelRows(macros.map((m) => ({ label: m.label, value: fmt.hidden ? null : macroFigure(m.value, m.target) })));
 
   const refresh = async () => {
+    // The failure is said only on this screen: once the member moves on it would land on the next.
+    const say = toastAfterWait();
     setRefreshing(true);
     const results = await refetch();
     setRefreshing(false);
-    if (results.some((r) => r.status === "rejected")) toast(t("errors:tabs.fuel.couldNotRefreshCheckYour"), "error");
+    if (results.some((r) => r.status === "rejected")) say(t("errors:tabs.fuel.couldNotRefreshCheckYour"), "error");
   };
 
   const mealSummary = (s: SlotSummary) => (s.entries.length ? (fmt.hidden ? itemsText(s.entries.length) : t("screens:tabs.fuel.protein2", { energy: fmt.energy(s.kcal), grams: fmtGrams(s.protein) })) : t("screens:tabs.fuel.nothingLogged"));

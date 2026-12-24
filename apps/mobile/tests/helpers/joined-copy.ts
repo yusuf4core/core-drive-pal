@@ -130,9 +130,9 @@ export function sentencesRunTogether(srcDir: string): Join[] {
       check(m.index!, first, next);
     }
 
-    // Through a variable: const intro = t("a"); then `${intro}${t("b")}`, intro + outro, [intro, outro].join("").
+    // Through a variable (const or let, as first set): const intro = t("a"); then `${intro}${t("b")}`, intro + outro, [intro, outro].join("").
     const vars = new Map<string, string[]>();
-    for (const m of src.matchAll(/\bconst\s+([A-Za-z_$][\w$]*)\s*=\s*(tx?\(\s*"[a-z0-9-]+:[^"]+"[^()\n]*(?:\([^()\n]*\)[^()\n]*)*\))\s*;/gi)) {
+    for (const m of src.matchAll(/\b(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*(tx?\(\s*"[a-z0-9-]+:[^"]+"[^()\n]*(?:\([^()\n]*\)[^()\n]*)*\))\s*;/gi)) {
       const texts = textsOf(m[2]!);
       if (texts.length) vars.set(m[1]!, texts);
     }

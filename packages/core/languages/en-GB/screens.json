@@ -2791,7 +2791,7 @@
     "andMore_one": "And 1 more message.",
     "andMore_other": "And {{count}} more messages.",
     "coachReply": "Coach: {{body}}",
-    "checking": "Checking.",
+    "checking": "Checking",
     "available": "Available."
   }
 }

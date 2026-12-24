@@ -10,7 +10,7 @@ import { NextUpCard } from "@/components/NextUpCard";
 import { useSyncConnectedAppsOnOpen } from "@/data/connections";
 import { useTodayCores } from "@/data/fuel";
 import { useActivePlan, useGameState, useProfile, useWeekWorkouts } from "@/data/queries";
-import { Bone, Card, CountUp, PressableScale, radius, Screen, space, Text, useToast, type CoreKey } from "@/ui";
+import { Bone, Card, CountUp, PressableScale, radius, Screen, space, Text, useToast, type CoreKey, useToastAfterWait } from "@/ui";
 import { NextUpSkeleton } from "@/components/Skeletons";
 import { GettingStartedCard } from "@/components/today/GettingStartedCard";
 import { GreetingTitle } from "@/components/today/GreetingTitle";
@@ -27,6 +27,7 @@ function todayLabel(now = new Date()) {
 
 export default function TodayScreen() {
   const toast = useToast();
+  const toastAfterWait = useToastAfterWait();
   const [refreshing, setRefreshing] = useState(false);
   const profile = useProfile();
   // Worked out from today's logs, so the Cores move the moment food, water or sleep is logged.
@@ -53,10 +54,12 @@ export default function TodayScreen() {
   const next = plan.data ? nextUpSession(plan.data.programme, workouts.data ?? [], new Date(), plan.data.plan.created_at, weekSetting) : null;
 
   const refresh = async () => {
+    // The failure is said only on this screen: once the member moves on it would land on the next.
+    const say = toastAfterWait();
     setRefreshing(true);
     const results = await Promise.allSettled([today.refetch(), game.refetch(), plan.refetch(), workouts.refetch(), profile.refetch()]);
     setRefreshing(false);
-    if (results.some((r) => r.status === "rejected" || ("isError" in r.value && r.value.isError))) toast(t("errors:tabs.today.couldNotRefreshCheckYour"), "error");
+    if (results.some((r) => r.status === "rejected" || ("isError" in r.value && r.value.isError))) say(t("errors:tabs.today.couldNotRefreshCheckYour"), "error");
   };
 
   // At accessibility text sizes the tiles go one to a row, so no label is cut off. Screen keeps the button's lane clear.

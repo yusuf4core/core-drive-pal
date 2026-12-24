@@ -22,7 +22,7 @@ import { usePrefs } from "@/lib/prefs";
 import { sendMeATestPush } from "@/lib/push";
 import { useProfilePhoto } from "@/lib/profile-photo";
 import { confirmSignOut } from "@/lib/sign-out";
-import { ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours, useToast } from "@/ui";
+import { ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours, useToast, useToastAfterWait } from "@/ui";
 import { locale } from "@4core/core/i18n";
 import { badgeProgress } from "@4core/core/badge-list";
 import { useBadgeSections } from "@/data/badges";
@@ -36,6 +36,7 @@ export default function ProfileScreen() {
   // Under 18s (and anyone until the profile is read) see only what they can log.
   const age = useAge();
   const toast = useToast();
+  const toastAfterWait = useToastAfterWait();
   const profileQuery = useProfile();
   const gameQuery = useGameState();
   const profile = profileQuery.data;
@@ -48,10 +49,12 @@ export default function ProfileScreen() {
   const badges = useBadgeSections();
   const [refreshing, setRefreshing] = useState(false);
   const refresh = async () => {
+    // The failure is said only on this screen: once the member moves on it would land on the next.
+    const say = toastAfterWait();
     setRefreshing(true);
     const results = await Promise.all([profileQuery.refetch(), gameQuery.refetch(), badges.refetch()]);
     setRefreshing(false);
-    if (results.some((r) => r.isError)) toast(t("errors:app.profile.couldNotRefreshCheckYour"), "error");
+    if (results.some((r) => r.isError)) say(t("errors:app.profile.couldNotRefreshCheckYour"), "error");
   };
   const last = useLastLeague().data;
   const tier = leagueNow({ gameTier: game?.league_tier ?? "Bronze", league: null, last, nowMs: Date.now() }).tier;

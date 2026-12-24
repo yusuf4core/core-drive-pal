@@ -3,8 +3,8 @@
 // run these on a real query client. The rule for writes on one row failing is rowAfterFailure in core.
 import type { Tables } from "@4core/api";
 import type { LogEntry } from "@4core/core/log";
-import { alreadyTakenBack, putRow, rowAfterFailure, savingBefore, takeBack, type OptimisticChange, type RowStep, type RowWrite } from "@4core/core/optimistic";
-import type { QueryClient } from "@tanstack/react-query";
+import { alreadyTakenBack, nextStamp, putRow, rowAfterFailure, savingBefore, takeBack, type OptimisticChange, type RowStep, type RowWrite } from "@4core/core/optimistic";
+import type { Mutation, QueryClient } from "@tanstack/react-query";
 
 type WaterRow = Tables<"water_logs">;
 
@@ -28,7 +28,29 @@ type RowChange = { before: unknown; after: unknown };
  * What a write keeps from its start: the earlier writes on its rows still saving then, and each of its rows before and
  * after it. `before` (an edited row as it was) is from older builds, read only by a write they queued.
  */
-export type TakeBackContext = { overlap?: number[]; rows?: Record<string, RowChange>; before?: LogEntry };
+export type TakeBackContext = { overlap?: number[]; rows?: Record<string, RowChange>; before?: LogEntry; stamp?: number };
+
+/**
+ * Each write's stamp (nextStamp in core), given as its onMutate starts, so a write that starts while another's onMutate
+ * still runs can name it. Kept in the write's context too, which is saved with it, for after a restart.
+ */
+const stamps = new WeakMap<object, number>();
+let lastStamp = 0;
+function stampFor(vars: unknown): number {
+  const key = vars as object;
+  const had = stamps.get(key);
+  if (had !== undefined) return had;
+  lastStamp = nextStamp(lastStamp, Date.now());
+  stamps.set(key, lastStamp);
+  return lastStamp;
+}
+
+/** A write's stamp: given this run, kept in its context, or (queued by an older build) its start time. */
+function stampOf(m: Pick<Mutation<unknown, Error, unknown, unknown>, "state">): number {
+  const vars = m.state.variables;
+  const given = vars !== null && typeof vars === "object" ? stamps.get(vars) : undefined;
+  return given ?? (m.state.context as TakeBackContext | undefined)?.stamp ?? m.state.submittedAt;
+}
 
 const upsertById = <T extends { id: string }>(list: T[] | undefined, items: T[]) => [...(list ?? []).filter((x) => !items.some((i) => i.id === x.id)), ...items];
 const withoutId = <T extends { id: string }>(list: T[] | undefined, id: string) => (list ?? []).filter((x) => x.id !== id);
@@ -43,7 +65,7 @@ function rowIdsOf(vars: unknown): string[] {
 function writesAround(client: QueryClient, vars: unknown): { writes: RowWrite[]; self: number } {
   const all = client.getMutationCache().findAll({ mutationKey: ["fuel"] });
   return {
-    writes: all.map((m) => ({ at: m.state.submittedAt, rowIds: rowIdsOf(m.state.variables), status: m.state.status })),
+    writes: all.map((m) => ({ at: stampOf(m), rowIds: rowIdsOf(m.state.variables), status: m.state.status })),
     self: all.findIndex((m) => m.state.variables === vars),
   };
 }
@@ -78,9 +100,9 @@ function afterFailure<T extends { id: string }>(client: QueryClient, list: T[] |
     for (const m of all) {
       const kept = m === self ? ctx : (m.state.context as TakeBackContext | undefined);
       const row = kept?.rows?.[id];
-      if (row) steps.push({ at: m.state.submittedAt, status: m.state.status, before: row.before as T | null, after: row.after as T | null, overlap: kept.overlap ?? [] });
+      if (row) steps.push({ at: stampOf(m), status: m.state.status, before: row.before as T | null, after: row.after as T | null, overlap: kept.overlap ?? [] });
     }
-    out = putRow(out, id, rowAfterFailure(steps, self.state.submittedAt));
+    out = putRow(out, id, rowAfterFailure(steps, stampOf(self)));
   }
   return out;
 }
@@ -89,12 +111,13 @@ function afterFailure<T extends { id: string }>(client: QueryClient, list: T[] |
 export function fuelTakeBacks(client: QueryClient) {
   /** Moves the list at once, and keeps what the take-back needs: the overlap, and each row before and after. */
   async function show<T extends { id: string }>(key: readonly unknown[], vars: unknown, after: Record<string, T | null>): Promise<TakeBackContext> {
+    const stamp = stampFor(vars);
     const overlap = overlapAtStart(client, vars);
     await client.cancelQueries({ queryKey: key });
     const rows = rowsAround(client.getQueryData<T[]>(key), after);
     // Added and edited rows go last, as they always have (Fuel sorts by time); removed ones come out.
     client.setQueryData<T[]>(key, (old) => Object.entries(after).reduce((list, [id, row]) => (row ? upsertById(list, [row]) : withoutId(list, id)), old ?? []));
-    return { overlap, rows };
+    return { overlap, rows, stamp };
   }
   const only = <T extends { id: string }>(rows: T[], gone = false) => Object.fromEntries(rows.map((r) => [r.id, gone ? null : r]));
   const food = (uid: string) => fuelKeys.food(uid);

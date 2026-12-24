@@ -10,7 +10,7 @@ import { localDateKey } from "@4core/core/data";
 import { ageOn } from "@4core/core/game-replay";
 import { goalPlanState } from "@4core/core/goal-plans";
 import type { ProgrammeDay, WorkoutEntry } from "@4core/core/programmes";
-import type { SessionFeedback, SessionFeeling } from "@4core/core/session-feedback";
+import { feedbackWithAnswer, type SessionFeedback, type SessionFeeling } from "@4core/core/session-feedback";
 import { equipmentForPreference, planWeek } from "@4core/core/train";
 import { doneSets, finishLiveWorkout, liveEntry, startWorkout, type PrefillContext } from "@4core/core/workout-session";
 import { templateFromLive } from "@4core/core/workout-templates";
@@ -270,8 +270,9 @@ export function registerTrainMutations(client: QueryClient, onFinished?: (id: st
     scope: WORKOUT_SCOPE,
     mutationFn: forItsMember(signedIn, ({ feedback }: FeedbackVars) => saveSessionFeedback(db, { workoutId: feedback.workoutId, dayId: feedback.dayId, date: feedback.date, feeling: feedback.feeling })),
     ...workoutWriteRetry,
+    // Only into a read that has loaded (feedbackWithAnswer in core): one never loaded stays so, and fetches the whole list.
     onMutate: async ({ uid, feedback }: FeedbackVars) => {
-      client.setQueryData<SessionFeedback[]>(trainKeys.feedback(uid), (old) => [...(old ?? []).filter((f) => f.workoutId !== feedback.workoutId), feedback]);
+      client.setQueryData<SessionFeedback[]>(trainKeys.feedback(uid), (old) => feedbackWithAnswer(old, feedback));
     },
     onSettled: (_d, _e, { uid }: FeedbackVars) => void client.invalidateQueries({ queryKey: trainKeys.feedback(uid) }),
   });

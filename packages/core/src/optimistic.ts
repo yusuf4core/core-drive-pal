@@ -38,9 +38,18 @@ export function takeBack<T extends { id: string }>(
 // saved comes back, or a row the server still has goes). So the writes on a row are taken as one run (rowAfterFailure).
 // A write that had settled before this one started is not in its run: this one was made on the server's answer.
 
+/**
+ * A write's stamp: when it started (ms), but always later than the stamp before it, so two writes in the same
+ * millisecond still have an order and are told apart. Writes queued by older builds were stamped with their start time
+ * alone; the next stamp is still later than theirs, as it is at least the clock.
+ */
+export function nextStamp(last: number, now: number): number {
+  return Math.max(Math.floor(now), Math.floor(last) + 1);
+}
+
 /** A write as the app holds it: when it started, the rows it touches and where it is. */
 export type RowWrite = {
-  /** When the write started (ms). With the rows, it names the write, also after a restart. */
+  /** The write's stamp (nextStamp), or its start time if an older build queued it. It names the write, also after a restart. */
   at: number;
   rowIds: ReadonlyArray<string>;
   status: "idle" | "pending" | "success" | "error";

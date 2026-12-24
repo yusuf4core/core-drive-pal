@@ -135,6 +135,7 @@ export default function ConnectedAppsScreen() {
                   key={a.provider}
                   label={a.name}
                   detail={stackLines([a.what, line])}
+                  detailWhole
                   value={busy === a.provider ? t("screens:settings.connected.busy") : connected ? t("screens:settings.connected.disconnect") : a.available && !stravaButton ? t("screens:settings.connected.connect") : undefined}
                   onPress={busy ? undefined : connected ? () => onDisconnect(a.provider) : a.available && !stravaButton ? () => void onConnect(a.provider) : undefined}
                 />
