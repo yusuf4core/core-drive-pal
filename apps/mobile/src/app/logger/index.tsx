@@ -54,6 +54,7 @@ import { sessionTypeForWorkout } from "@4core/core/music";
 import { EMPTY_DAY_ID } from "@4core/core/workout-templates";
 import { MusicButton, MusicPanel } from "@/components/music/MusicPlayer";
 import { useMusic } from "@/lib/music";
+import { useOffersPostToSquad } from "@/data/squad";
 import { router, Stack } from "expo-router";
 import { Check, ChevronDown, Minus, MoreHorizontal, Play, Plus, Share2, Trophy } from "lucide-react-native";
 import { StatusBar } from "expo-status-bar";
@@ -662,6 +663,7 @@ const FEELINGS: Array<{ value: SessionFeeling; label: string }> = [
 ];
 
 function FinishSummary({ f }: { f: Finished }) {
+  const offersPost = useOffersPostToSquad();
   const units = useUnits();
   const c = useColours();
   const insets = useSafeAreaInsets();
@@ -742,9 +744,11 @@ function FinishSummary({ f }: { f: Finished }) {
       <View style={{ gap: space.md }}>
         {summary.volumeKg > 0 || entry.cardio ? <Text style={{ color: DARK.muted }}>{describeComparison(entry).text}</Text> : null}
         <Button label={tx("screens:logger.index.shareWorkout")} icon={<Share2 size={18} color={c.onAccent} />} onPress={share} />
-        <Pressable onPress={() => router.push({ pathname: "/squad/new-post", params: { workoutId: entry.id } })} accessibilityRole="button" style={({ pressed }) => ({ minHeight: touch, borderRadius: radius.pill, borderWidth: 1, borderColor: immersive.hairlineStrong, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
-          <Text variant="bodyStrong" style={{ color: DARK.text }}>{tx("screens:logger.index.postToSquad")}</Text>
-        </Pressable>
+        {offersPost ? (
+          <Pressable onPress={() => router.push({ pathname: "/squad/new-post", params: { workoutId: entry.id } })} accessibilityRole="button" style={({ pressed }) => ({ minHeight: touch, borderRadius: radius.pill, borderWidth: 1, borderColor: immersive.hairlineStrong, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
+            <Text variant="bodyStrong" style={{ color: DARK.text }}>{tx("screens:logger.index.postToSquad")}</Text>
+          </Pressable>
+        ) : null}
         <Pressable onPress={() => router.push({ pathname: "/templates/save", params: { workoutId: entry.id } })} accessibilityRole="button" style={({ pressed }) => ({ minHeight: touch, borderRadius: radius.pill, borderWidth: 1, borderColor: immersive.hairlineStrong, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
           <Text variant="bodyStrong" style={{ color: DARK.text }}>{tx("screens:logger.index.saveAsTemplate")}</Text>
         </Pressable>
