@@ -5,13 +5,14 @@ import {
   listSquadPeople, memberByCode, nudgeFriend, postOfWorkout, removeFriend, reportItem, searchMembers, sendFriendRequest, setLiked, setPostVisibility, signPaths, unblockMember, uploadPostPhoto,
   type SquadPost,
 } from "@4core/api";
-import { parseFriendCode, SEARCH_MIN, searchTerm, type PostVisibility } from "@4core/core/squad";
+import { offersPostToSquad, parseFriendCode, SEARCH_MIN, searchTerm, type PostVisibility } from "@4core/core/squad";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
 import { File } from "expo-file-system";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/supabase";
+import { useAge } from "./body";
 import { useSettings } from "./progress";
 import { queryKeys } from "./queries";
 import { track } from "@/lib/analytics";
@@ -38,6 +39,16 @@ const keys = {
 export function useSquadOn(): boolean | null {
   const s = useSettings();
   return s.data ? (s.data.squad_on ?? null) : null;
+}
+
+/**
+ * Whether the finish screens show Post to Squad (offersPostToSquad in core). Reads the profile and settings already in
+ * the cache, never waits for them: an adult always, an under 18 only with Squad and posting on.
+ */
+export function useOffersPostToSquad(): boolean {
+  const age = useAge();
+  const s = useSettings();
+  return offersPostToSquad({ age, squadOn: s.data?.squad_on, postsOn: s.data?.posts_on });
 }
 
 // ---------------------------------------------------------------- Friends
