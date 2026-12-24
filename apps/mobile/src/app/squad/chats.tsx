@@ -1,6 +1,6 @@
 import { t } from "@/lib/i18n";
 import type { ChatSummary } from "@4core/api";
-import { chatPreview, chatTime } from "@4core/core/messages";
+import { chatPreview, chatRowLabel, chatTime } from "@4core/core/messages";
 import { router, Stack, useFocusEffect } from "expo-router";
 import { BellOff, MessageCircle } from "lucide-react-native";
 import { useCallback } from "react";
@@ -72,7 +72,7 @@ function ChatRow({ chat: x }: { chat: ChatSummary }) {
     <Pressable
       onPress={() => router.push({ pathname: "/squad/chat/[id]", params: { id: x.id } })}
       accessibilityRole="button"
-      accessibilityLabel={`${x.title}. ${preview}. ${unread ? t("screens:squad.chats.unread", { unread: x.unread }) : ""}${x.muted ? t("screens:squad.chats.muted") : ""}`}
+      accessibilityLabel={chatRowLabel({ title: x.title, preview, unread: x.unread, muted: x.muted })}
       style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: pressed ? c.pressed : "transparent" })}
     >
       {x.kind === "group" ? <GroupDot colour={x.colour ?? c.accent} name={x.title} size={48} /> : <Avatar name={x.title} path={x.avatarPath} size={48} />}

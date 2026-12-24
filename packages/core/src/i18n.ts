@@ -78,9 +78,12 @@ export const NAMESPACES = [
   "squad",
   "train",
   "coach",
+  "links",
   "metrics",
   "export",
   "recap",
+  "routes",
+  "todayBrief",
   "inbox",
 ] as const;
 export type Namespace = (typeof NAMESPACES)[number];

@@ -1,6 +1,6 @@
 import { t as tx } from "@/lib/i18n";
 import { TextInput, View } from "react-native";
-import { fonts, radius, space, Text, useColours } from "@/ui";
+import { BODY_MAX_FONT_SCALE, fonts, radius, space, Text, useColours } from "@/ui";
 
 type Value = { day: string; month: string; year: string };
 type Props = { value: Value; onChange: (update: (prev: Value) => Value) => void; error?: string | null; label?: string; hint?: string };
@@ -30,7 +30,7 @@ export function DateOfBirthField({ value, onChange, error, label = tx("screens:d
             returnKeyType="done"
             maxLength={p.maxLength}
             // Four digits have to fit the year box at every text size.
-            maxFontSizeMultiplier={2}
+            maxFontSizeMultiplier={BODY_MAX_FONT_SCALE}
             style={{ flex: p.flex, minHeight: 52, borderRadius: radius.inner, borderWidth: 1, borderColor: error ? c.danger : c.borderStrong, backgroundColor: c.inputBg, color: c.text, paddingHorizontal: space.xs, fontFamily: fonts.body, fontSize: 16, textAlign: "center" }}
           />
         ))}

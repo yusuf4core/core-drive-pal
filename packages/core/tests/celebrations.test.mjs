@@ -73,12 +73,14 @@ describe("when it shows", () => {
     expect(q.map((x) => x.id)).toEqual(["l", "level-5", "s", "b"]);
     expect(queueUp(q, [{ kind: "level", id: "level-6", level: 6 }]).map((x) => x.id)).toEqual(["l", "level-6", "s", "b"]);
   });
-  test("never in a live workout: it waits for the finish summary to play", () => {
+  test("never in a live workout, and never over the finish screen: it waits until the member has left it", () => {
     const at = (o) => mayCelebrate({ route: "(tabs)", liveWorkout: false, summary: "none", ...o });
     expect(at({})).toBe(true);
     for (const route of ["(tabs)", "logger", "profile"]) expect(at({ route, liveWorkout: true })).toBe(false);
-    expect(at({ route: "logger", summary: "playing" })).toBe(false);
-    expect(at({ route: "logger", summary: "done" })).toBe(true);
+    // The finish screen has buttons under the member’s finger: a badge there would take the tap.
+    for (const summary of ["none", "playing", "done"]) expect(at({ route: "logger", summary })).toBe(false);
+    // Back to Today or View Training: it shows there.
+    expect(at({ route: "(tabs)", summary: "done" })).toBe(true);
     for (const route of ["log", "share", "(auth)", "(onboarding)", "progress", ""]) expect(at({ route })).toBe(false);
   });
 });
