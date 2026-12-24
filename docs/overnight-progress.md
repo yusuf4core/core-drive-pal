@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 02:53 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 02:57 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,15 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 02:57 UTC: Follow-ups 12 started (branch `claude/follow-ups-12`, the builder of #156).** Small, on main, no
+  onboarding file: set words left on a minutes block; the finish screen's “Sets 2 of 23” against 1 set everywhere
+  else (wording only, no score may change); “Time” and “Set 1” breaking mid-word at the largest text; a walk-only
+  logger and “Round n of m” checked; the “First session” badge swallowing a tap on the finish screen; the toast
+  covering buttons on the next screen; the rest timer starting at 2:31 for 150 s; “Connect Google Health” on an
+  iPhone; three awkward lines of copy; the rebuild toast naming food targets. Each is checked against main first.
+  Left out on purpose, for the owner or another PR: Done saving the stepper's minutes instead of the stopwatch time,
+  when the Rest alerts sheet shows, Notifications “8 on” (#123 touches it), the username screen for under 18s.
+  The simulator is still with the UX reviewer for #163 and #140; no verdict yet for either.
 - **24 Dec 02:53 UTC: #158 passes on screen: ready for the owner. #163 and #140 code verdicts in.**
   - **#158:** “UX review: PASS at 2b2ecb3” (8018170338): at 16 and 17 the note shows, every reps box says “6 to 10”,
     60 kg x 1 is refused under that box only and 8 reps goes on; at 18 and 30 no note, “1 to 10”, 1 rep accepted;
@@ -3546,6 +3555,7 @@ they stood are in this branch’s history at commit `25eb23f`.
 | Screens read as their parts for VoiceOver (small, on main) | builder | [#155](https://github.com/yusuf4core/core-drive-pal/pull/155) `claude/accessibility-tree` | MERGED 23 Dec 23:55 UTC (`7bfbc8a`). |
 | Accessibility follow-ups 1 (small, on main) | builder | [#160](https://github.com/yusuf4core/core-drive-pal/pull/160) `claude/accessibility-follow-ups-1` | **MERGED** `76f9461` (24 Dec 02:00 UTC). |
 | P2 Component tests (for the owner: adds dev packages) | builder | [#161](https://github.com/yusuf4core/core-drive-pal/pull/161) `claude/component-tests` | Head `3d0db23`, code PASS and confirmed. Waits for the owner. |
+| Follow-ups 12 (small, on main) | builder | `claude/follow-ups-12` | Started 24 Dec 02:57 UTC. |
 | Accessibility follow-ups 2 (small, on main) | builder | [#163](https://github.com/yusuf4core/core-drive-pal/pull/163) `claude/accessibility-follow-ups-2` | Code PASS at `f1aa54d`. On-screen UX review next on the simulator. |
 
 Next when a lane frees (22 Dec 08:44 UTC): the last two accessibility fix PRs (4: A-033, A-009, A-035; 5: the stricter
