@@ -77,6 +77,35 @@ export function loggedSetLabel(exerciseId: string, setType: string | undefined, 
   return t("screens:workout.id.set", { value: n });
 }
 
+/**
+ * The heading over the set being logged in a workout under way: "Warm-up set", "Set 2 of 3", or for a block of
+ * minutes "Time" (one block) and "Round 2 of 3" (several). Same rule as the past workout (loggedSetLabel).
+ */
+export function liveSetHeading(exerciseId: string, setType: string | undefined, n: number, working: number): string {
+  if (setType === "warmup") return t("screens:logger.index.warmUpSet");
+  if (isMinutesCardio(exerciseId)) return working > 1 ? t("screens:logger.index.roundOf", { n, working }) : t("screens:workout.id.time");
+  return t("screens:logger.index.setOf", { setLabel: String(n), working });
+}
+
+/** A set's name for a screen reader in the live logger: "Warm-up set", "Set 2", "Time" or "Round 2". */
+export function liveSetName(exerciseId: string, setType: string | undefined, n: number, working: number): string {
+  if (setType === "warmup") return t("screens:logger.index.warmUpSet");
+  if (isMinutesCardio(exerciseId)) return loggedSetLabel(exerciseId, setType, n, working);
+  return t("screens:logger.index.set2", { label: String(n) });
+}
+
+/** An Up next row's line: "3 sets · 8-12 reps", or for minutes "20 min" (one block) and "2 rounds · 20 min". */
+export function upNextLine(exerciseId: string, count: number, target: string): string {
+  if (isMinutesCardio(exerciseId)) return t("screens:logger.index.roundsTarget", { count, target });
+  return t("screens:logger.index.setsTarget", { count, target });
+}
+
+/** An Up next row for a screen reader, with how much is done. */
+export function upNextSpoken(exerciseId: string, name: string, done: number, count: number, target: string): string {
+  if (isMinutesCardio(exerciseId)) return t("screens:logger.index.roundsDoneOpensIt", { count, name, d: done, target });
+  return t("screens:logger.index.ofSetDoneOpensIt", { count, name, d: done });
+}
+
 export function workoutRouteForDay(day: ProgrammeDay): "/workout/$dayId" | "/cardio/$dayId" {
   return isCardioDay(day) ? "/cardio/$dayId" : "/workout/$dayId";
 }

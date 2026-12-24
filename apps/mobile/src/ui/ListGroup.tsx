@@ -54,7 +54,8 @@ export function ListRow({ label, detail, value, icon, onPress: press, destructiv
   return (
     <Pressable
       onPress={onPress}
-      disabled={!onPress}
+      // Only a row turned off is disabled (read as dimmed). A row that is only shown is text, not a dimmed button.
+      disabled={disabled}
       accessible
       // The detail often says what a setting means, so it is part of the label: hints come after a pause, or not at all.
       accessibilityLabel={accessibilityLabel ?? [label, value, detail].filter(Boolean).join(", ")}
@@ -66,7 +67,7 @@ export function ListRow({ label, detail, value, icon, onPress: press, destructiv
       })}
       style={({ pressed }) => [
         { minHeight: 56, paddingHorizontal: space.lg, paddingVertical: space.md, flexDirection: "row", alignItems: "center", gap: space.md },
-        pressed && { backgroundColor: c.pressed },
+        pressed && onPress && { backgroundColor: c.pressed },
         // Dimmed on screen as VoiceOver says it is.
         disabled && { opacity: disabledOpacity },
       ]}

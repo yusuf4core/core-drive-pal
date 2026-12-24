@@ -175,6 +175,17 @@ export function liveExerciseMenu(exerciseId: string, name: string, hasNote: bool
   ];
 }
 
+/** How the exercise page knows it was opened over a workout under way. */
+export const PAGE_FROM_LOGGER = "logger";
+
+/**
+ * Over the live logger the exercise page opens as a sheet, with no back button: it gets one Close control, so there is
+ * a way out that can be seen and read aloud. Pushed from the library or the session preview, it has Back instead.
+ */
+export function exercisePageCloses(from: string | string[] | null | undefined): boolean {
+  return (Array.isArray(from) ? from[0] : from) === PAGE_FROM_LOGGER;
+}
+
 /** "Last done today", "Last done 3 Dec". */
 export function lastDoneText(date: string, today: string): string {
   if (date === today) return t("train:exerciseLibrary.lastDoneToday");

@@ -13,7 +13,7 @@ export function Chip({ label, selected = false, onPress, accessibilityHint, acce
   return (
     <Pressable
       onPress={onPress}
-      disabled={!onPress}
+      // Not disabled when it has no onPress: a chip only shown is text, and a disabled one is read as dimmed.
       accessibilityRole={onPress ? "button" : "text"}
       accessibilityState={{ selected }}
       accessibilityHint={accessibilityHint}
@@ -30,7 +30,7 @@ export function Chip({ label, selected = false, onPress, accessibilityHint, acce
           borderWidth: 1,
           borderColor: selected ? c.accentMark : "transparent",
         },
-        pressed && { opacity: 0.7 },
+        pressed && onPress && { opacity: 0.7 },
       ]}
     >
       <Text variant="label" style={{ color: selected ? c.accentText : c.text }}>{label}</Text>

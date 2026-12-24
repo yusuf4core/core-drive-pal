@@ -7,6 +7,7 @@ import {
   addWarmupSet,
   adjustRest,
   doneSets,
+  liveSetsDone,
   elapsedSec,
   exerciseTitle,
   focusExercise,
@@ -14,7 +15,7 @@ import {
   focused,
   formatClock,
   formatSetsDone,
-  liveTargetHint,
+  liveExerciseLine,
   pickWeightPrompt,
   needsWeight,
   removeExercise,
@@ -22,7 +23,6 @@ import {
   repStep,
   restElapsedSec,
   restRemainingSec,
-  restText,
   setInputLabels,
   setNote,
   setText,
@@ -40,10 +40,11 @@ import {
   type LiveWorkout,
 } from "@4core/core/workout-session";
 import type { SessionFeeling } from "@4core/core/session-feedback";
-import { liveExerciseMenu } from "@4core/core/exercise-library";
+import { liveExerciseMenu, PAGE_FROM_LOGGER } from "@4core/core/exercise-library";
+import { liveSetHeading, liveSetName, upNextLine, upNextSpoken } from "@4core/core/cardio-entry";
 import { focusAfterCue, keepPending, restClockLabel, restCue, restDurationWords, restSnapshot, scheduleCue, settleCue, type PendingCue, type RestCue, type RestSnapshot } from "@4core/core/rest-announcements";
 import { finishAnywayTitle, performanceLine, workingSetsDone, workoutCredit } from "@4core/core/workout-credit";
-import { restChips, startLabel, tickLabel, tickPress } from "@4core/core/set-row-labels";
+import { restChips, startButtonLabel, startLabel, tickLabel, tickPress } from "@4core/core/set-row-labels";
 import { LoggerTogether } from "@/components/together/TogetherStrip";
 import { useFormat } from "@/lib/units";
 import { useKeepAwake } from "expo-keep-awake";
@@ -67,7 +68,7 @@ import { haptic } from "@/lib/haptics";
 import { currentPrefs, usePrefs, useUnits } from "@/lib/prefs";
 import { formatTonnage, platesPerSide, weightToKg, weightValue } from "@4core/core/units";
 import { clearFinished, updateFinished, updateLive, useLiveState, type Finished } from "@/lib/live-workout";
-import { Button, Card, checkboxRole, fixed, TAB_LIST_ROLE, tabRole, IconButton, immersive, ListItem, ListItems, touch, radius, space, useColours, Text, KeyboardScroll, NumberPadToolbar, useFieldChain, type Chained } from "@/ui";
+import { Button, Card, checkboxRole, fixed, tabListRole, tabRole, IconButton, immersive, ListItem, ListItems, touch, radius, space, useColours, Text, KeyboardScroll, NumberPadToolbar, useFieldChain, type Chained } from "@/ui";
 
 const DARK = { bg: immersive.bg, surface: immersive.surface, text: immersive.text, muted: immersive.muted, accent: immersive.accent };
 
@@ -123,6 +124,8 @@ function Logger({ w }: { w: LiveWorkout }) {
   const finish = useFinishWorkout();
   const discard = useDiscardWorkout();
   const done = doneSets(w);
+  // What the header shows: doneSets as before, warm-ups included, less any block of minutes (time, not a set).
+  const shown = liveSetsDone(w);
   const left = setsLeft(w);
   // Open from the start for anyone who has picked a music app: it is only a slim bar until tapped.
   const { active: musicApp } = useMusic();
@@ -133,7 +136,7 @@ function Logger({ w }: { w: LiveWorkout }) {
   // For the training-together strip: the last weight lifted on the exercise in focus (shown only if the member says so).
   const fmt = useFormat();
   const lastWeight = [...(focused(w).exercise?.sets ?? [])].reverse().find((s) => s.done && s.weightKg > 0)?.weightKg ?? null;
-  const clock = tx("screens:logger.index.set", { count: done, clock: formatClock(elapsedSec(w, now)) });
+  const clock = tx("screens:logger.index.set", { count: shown, clock: formatClock(elapsedSec(w, now)) });
   // The rest bar grows with the text size, so the list leaves room for its real height.
   const [restHeight, setRestHeight] = useState(0);
 
@@ -175,7 +178,7 @@ function Logger({ w }: { w: LiveWorkout }) {
     );
 
   const time = (
-    <Text variant="data" numberOfLines={1} adjustsFontSizeToFit style={{ color: DARK.muted, fontSize: 14 }} accessibilityRole="timer" accessibilityLabel={tx("screens:logger.index.elapsed", { clock: restDurationWords(elapsedSec(w, now)), setsDone: formatSetsDone(done) })}>
+    <Text variant="data" numberOfLines={1} adjustsFontSizeToFit style={{ color: DARK.muted, fontSize: 14 }} accessibilityRole="timer" accessibilityLabel={tx("screens:logger.index.elapsed", { clock: restDurationWords(elapsedSec(w, now)), setsDone: formatSetsDone(shown) })}>
       {clock}
     </Text>
   );
@@ -199,7 +202,7 @@ function Logger({ w }: { w: LiveWorkout }) {
 
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.md }}>
         {/* A tab row, read as “tab, 1 of 2” (ui/roles.ts). The same layout: it takes the room the two tabs took. */}
-        <View accessibilityRole={TAB_LIST_ROLE} style={{ flex: 1, minWidth: 0, flexDirection: "row", gap: space.sm }}>
+        <View accessibilityRole={tabListRole()} style={{ flex: 1, minWidth: 0, flexDirection: "row", gap: space.sm }}>
         {(["focus", "list"] as const).map((v) => (
           <Pressable
             key={v}
@@ -278,10 +281,10 @@ function FocusView({ w, now, onFinish }: { w: LiveWorkout; now: number; onFinish
           {upNext.map((e) => {
             const d = e.sets.filter((s) => s.done).length;
             return (
-              <Pressable key={e.key} onPress={() => apply((x) => focusExercise(x, e.key))} accessibilityRole="button" accessibilityLabel={tx("screens:logger.index.ofSetDoneOpensIt", { count: e.sets.length, name: e.name, d })} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface, opacity: pressed ? 0.75 : 1 })}>
+              <Pressable key={e.key} onPress={() => apply((x) => focusExercise(x, e.key))} accessibilityRole="button" accessibilityLabel={upNextSpoken(e.exerciseId, e.name, d, e.sets.length, targetText(e.targetReps, e.exerciseId, e.name))} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface, opacity: pressed ? 0.75 : 1 })}>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text variant="bodyStrong">{e.name}</Text>
-                  <Text variant="caption" tone="muted">{tx("screens:logger.index.setsTarget", { count: e.sets.length, target: targetText(e.targetReps, e.exerciseId, e.name) })}</Text>
+                  <Text variant="caption" tone="muted">{upNextLine(e.exerciseId, e.sets.length, targetText(e.targetReps, e.exerciseId, e.name))}</Text>
                 </View>
                 <Text variant="caption" tone="muted">{d}/{e.sets.length}</Text>
               </Pressable>
@@ -301,9 +304,11 @@ function ExerciseHeader({ w, e }: { w: LiveWorkout; e: LiveExercise }) {
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space.sm }}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text variant="heading">{exerciseTitle(e.exerciseId, e.name, e.targetReps)}</Text>
-          <Text variant="caption" tone="muted">
-            {[exerciseTitle(e.exerciseId, e.name, e.targetReps) === e.name ? targetText(e.targetReps, e.exerciseId, e.name) : null, liveTargetHint(e, view), restText(e.restSec)].filter(Boolean).join(" · ")}
-          </Text>
+          {liveExerciseLine(e, view) ? (
+            <Text variant="caption" tone="muted">
+              {liveExerciseLine(e, view)}
+            </Text>
+          ) : null}
         </View>
         <IconButton icon={<MoreHorizontal size={20} color={c.text} />} label={tx("screens:logger.index.optionsFor", { name: e.name })} size={36} onPress={() => exerciseOptions(w, e)} />
       </View>
@@ -326,7 +331,7 @@ function exerciseOptions(w: LiveWorkout, e: LiveExercise) {
       const pick = menu[i];
       if (!pick) return;
       // The exercise page opens over the logger: the workout and its rest clock keep running underneath.
-      if (pick.action === "how-to" && pick.pageId) router.push({ pathname: "/library/[id]", params: { id: pick.pageId } });
+      if (pick.action === "how-to" && pick.pageId) router.push({ pathname: "/library/[id]", params: { id: pick.pageId, from: PAGE_FROM_LOGGER } });
       if (pick.action === "swap") router.push({ pathname: "/logger/swap", params: { key: e.key } });
       if (pick.action === "add-set") apply((x) => addSet(x, e.key));
       if (pick.action === "add-warm-up") apply((x) => addWarmupSet(x, e.key));
@@ -391,7 +396,7 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
     <View style={{ gap: space.md }}>
       <Text variant="label" tone="accent">
         {listParts([
-          s.setType === "warmup" ? tx("screens:logger.index.warmUpSet") : tx("screens:logger.index.setOf", { setLabel: setLabel(e, index), working }),
+          liveSetHeading(e.exerciseId, s.setType, Number(setLabel(e, index)) || 1, working),
           resting !== null && tx(w.restFrom?.endedAt !== undefined ? "screens:logger.index.restedFor" : "screens:logger.index.restingFor", { clock: formatClock(resting) }),
         ])}
       </Text>
@@ -419,7 +424,7 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
       ) : (
         <View style={{ flexDirection: "row", gap: space.md }}>
           <View style={{ flex: 1 }}>
-            <Button label={tx("screens:logger.index.startSet")} icon={<Play size={18} color={c.onAccent} />} onPress={() => { haptic.tap(); apply((x) => startSet(x, s.id, Date.now())); }} />
+            <Button label={startButtonLabel(e.exerciseId)} icon={<Play size={18} color={c.onAccent} />} onPress={() => { haptic.tap(); apply((x) => startSet(x, s.id, Date.now())); }} />
           </View>
           <Pressable
             onPress={() => tick(w, s.id)}
@@ -506,7 +511,7 @@ function SetRow({ w, e, s, index, now }: { w: LiveWorkout; e: LiveExercise; s: L
         onPress={() => apply((x) => setView(focusSet(x, s.id), "focus"))}
         onLongPress={() => setOptions(e, s)}
         accessibilityRole="button"
-        accessibilityLabel={tx(s.done ? "screens:logger.index.setSpokenDone" : "screens:logger.index.setSpoken", { set: warm ? tx("screens:logger.index.warmUpSet") : tx("screens:logger.index.set2", { label }), detail: setText(s, e.exerciseId, e.name, unit) })}
+        accessibilityLabel={tx(s.done ? "screens:logger.index.setSpokenDone" : "screens:logger.index.setSpoken", { set: liveSetName(e.exerciseId, s.setType, Number(label) || 1, e.sets.filter((x) => x.setType !== "warmup").length), detail: setText(s, e.exerciseId, e.name, unit) })}
         accessibilityHint={tx("screens:logger.index.opensTheSetLongPress")}
         style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: SET_ROW_MIN, alignSelf: "stretch", flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.sm, paddingStart: space.md, opacity: pressed ? 0.75 : 1 })}
       >
@@ -578,7 +583,7 @@ function RestBar({ w, now, onHeight }: { w: LiveWorkout; now: number; onHeight: 
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, flexWrap: "wrap" }}>
         <View style={{ flex: 1, minWidth: 90 }}>
-          <Text variant="caption" style={{ color: DARK.muted }}>{tx("screens:logger.index.rest2")}</Text>
+          <Text variant="caption" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ color: DARK.muted }}>{tx("screens:logger.index.rest2")}</Text>
           <Text variant="title" style={{ color: DARK.text, fontVariant: ["tabular-nums"] }} accessibilityRole="timer" accessibilityLabel={restClockLabel(left)}>{formatClock(left)}</Text>
         </View>
         {restChips().map((r) => chip(r.label, r.spoken, () => apply((x) => adjustRest(x, r.deltaSec, Date.now()))))}
@@ -700,7 +705,7 @@ function FinishSummary({ f }: { f: Finished }) {
         <View style={{ backgroundColor: immersive.accentGround, borderRadius: radius.card, padding: space.lg, gap: space.xs }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
             <Trophy size={18} color={immersive.accentSoft} />
-            <Text variant="label" style={{ color: immersive.accentSoft }}>{tx("screens:logger.index.newPersonalBest")}</Text>
+            <Text variant="label" accessibilityRole="header" style={{ color: immersive.accentSoft }}>{tx("screens:logger.index.newPersonalBest")}</Text>
           </View>
           {summary.prs.map((p) => <Text key={p} variant="bodyStrong" style={{ color: DARK.text }}>{p}</Text>)}
         </View>
