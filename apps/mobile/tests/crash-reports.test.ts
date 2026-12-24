@@ -1,7 +1,7 @@
 // Crash reports run only from src/lib/monitoring.ts, and every breadcrumb and event goes through the rules in
 // packages/core/src/crash-report.ts first. This test stops a tap's label or text, a route's params, the user or a
 // screenshot reaching Sentry, and stops any other file adding to a report.
-import { crashBreadcrumb, routeTemplate, scrubCrashEvent } from "@4core/core/crash-report";
+import { crashBreadcrumb, ROUTE_SEGMENTS, routeTemplate, scrubCrashEvent } from "@4core/core/crash-report";
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -30,8 +30,11 @@ describe("crash reports carry no member text", () => {
     }
   });
   test("every breadcrumb and every event goes through the core rules", () => {
-    expect(gate).toContain("beforeBreadcrumb: (crumb) => crashBreadcrumb(crumb),");
-    expect(gate).toContain("beforeSend: (event) => scrubCrashEvent(event),");
+    // Each hook fails closed: a throw drops the breadcrumb or the event. A throwing beforeSend would make the SDK send
+    // an event of its own that skips beforeSend.
+    const flat = gate.replace(/\s+/g, " ");
+    expect(flat).toContain("beforeBreadcrumb: (crumb) => { try { return crashBreadcrumb(crumb); } catch { return null; } },");
+    expect(flat).toContain("beforeSend: (event) => { try { return scrubCrashEvent(event); } catch { return null; } },");
     expect(gate).not.toMatch(/KEPT_BREADCRUMBS|"touch"|"ui\.click"/);
   });
   test("no personal data, screenshots, view hierarchy, replay, logs or failed requests", () => {
@@ -71,10 +74,15 @@ describe("the rules on what the SDK records", () => {
     const event = scrubCrashEvent({ exception: { values: [{ type: "Error", value: "No account for sam@example.com" }] } });
     expect(event.exception?.values?.[0]?.value).toBe("No account for [email]");
   });
+  const routes = files("src/app")
+    .filter((f) => f.endsWith(".tsx"))
+    .map((f) => f.replace(/^src\/app/, "").replace(/\.tsx$/, ""));
+  test("every static route name in the app is on the list in core", () => {
+    // A new screen with a new name: add the name to ROUTE_SEGMENTS in packages/core/src/crash-report.ts.
+    const statics = new Set(routes.flatMap((r) => r.split("/").filter((s) => s && !/^\[.*\]$/.test(s) && !/^\(.*\)$/.test(s))));
+    expect([...statics].filter((s) => !ROUTE_SEGMENTS.has(s)).sort()).toEqual([]);
+  });
   test("every screen in the app is still named in navigation breadcrumbs", () => {
-    const routes = files("src/app")
-      .filter((f) => f.endsWith(".tsx"))
-      .map((f) => f.replace(/^src\/app/, "").replace(/\.tsx$/, ""));
     expect(routes.length).toBeGreaterThan(50);
     expect(routes.filter((r) => routeTemplate(r) === undefined)).toEqual([]);
   });

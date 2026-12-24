@@ -5,12 +5,19 @@
 // numbers taken out (scrubText in core), the device model and OS, the app version and update channel, and
 // navigation breadcrumbs naming screens by their route template ("/food/[id]").
 // What it may not contain: anything the member typed, tapped or was shown (no touch breadcrumbs, labels or text, so
-// no food names, track titles, friends' names, messages or weights), route params, URLs or deep links, the user, an
-// IP address, network or console breadcrumbs, the phone's own name, screenshots or the view hierarchy.
+// no food names, track titles, friends' names, messages or weights), route params, URLs or deep links, the user,
+// network or console breadcrumbs, the phone's own name, screenshots or the view hierarchy. With sendDefaultPii off the
+// SDK does not ask Sentry to keep the IP address; Sentry still sees it as the sender.
 //
 // The rules are crashBreadcrumb and scrubCrashEvent in packages/core/src/crash-report.ts. beforeBreadcrumb applies
 // them to what the JavaScript side records, beforeSend again to the whole event (which by then also holds what the
-// native layer recorded), and the native breadcrumb options below stop the native layer recording its own.
+// native layer recorded), and the native breadcrumb options below stop the native layer recording its own. Both hooks
+// fail closed: if a rule throws, the breadcrumb or event is dropped (a throwing beforeSend would make the SDK send an
+// event of its own that skips beforeSend).
+//
+// What these rules cannot reach (packages/core/src/crash-report.ts has the detail): a member's words with nothing
+// around them in an error message (no quotes, no "@"), and crashes the native layer catches itself, which carry the
+// native exception message unscrubbed, the native user (a random install id) and the native contexts.
 import { crashBreadcrumb, scrubCrashEvent } from "@4core/core/crash-report";
 import * as Sentry from "@sentry/react-native";
 import * as Updates from "expo-updates";
@@ -28,6 +35,8 @@ if (monitoringOn) {
     sendDefaultPii: false,
     attachScreenshot: false,
     attachViewHierarchy: false,
+    // No performance traces are sent. Being a number, it also switches on the SDK's Expo Router tracking, which is
+    // what records the navigation breadcrumbs: without it, reports would carry no screens.
     tracesSampleRate: 0,
     // The native layer's own breadcrumbs: network requests (with their URLs), taps on native views, system and
     // lifecycle events. None of them is kept.
@@ -38,8 +47,20 @@ if (monitoringOn) {
     enableAppLifecycleBreadcrumbs: false,
     enableSystemEventBreadcrumbs: false,
     enableAppComponentBreadcrumbs: false,
-    beforeBreadcrumb: (crumb) => crashBreadcrumb(crumb),
-    beforeSend: (event) => scrubCrashEvent(event),
+    beforeBreadcrumb: (crumb) => {
+      try {
+        return crashBreadcrumb(crumb);
+      } catch {
+        return null;
+      }
+    },
+    beforeSend: (event) => {
+      try {
+        return scrubCrashEvent(event);
+      } catch {
+        return null;
+      }
+    },
   });
 }
 
