@@ -105,6 +105,46 @@ export function runShowsFor(owner: string | null, member: string | null | undefi
   return member !== null && owner === member;
 }
 
+// ---------------------------------------------------------------- Asking to show it
+
+/** The phone's notification permission, as expo-notifications reads it. */
+export type AlertPermission = { status: "granted" | "denied" | "undetermined"; granted: boolean; canAskAgain: boolean };
+/** What needs it: the rest timer, or a GPS session. */
+export type OutsideNeed = "rest" | "run";
+
+/**
+ * Whether to show the one-line primer, then the phone's own prompt, at the first rest or the first GPS session.
+ * - Android 13 and later reports a permission never asked as "denied" with canAskAgain, where iPhone says
+ *   "undetermined": both are asked. Waiting for "undetermined" meant an Android phone was never asked, so nothing
+ *   showed outside the app.
+ * - Asked once already by 4Core, for either need: never again, whatever the answer. Profile > Notifications has the way
+ *   to turn them on (notificationsOffNote).
+ * - Refused for good (no canAskAgain): never. Only the phone's Settings can turn them on.
+ * - A run on iPhone: its Live Activity needs no notification permission, so a run never asks there.
+ * Whatever the answer, the workout or the session carries on.
+ */
+export function asksForOutsideAlerts(input: { platform: string; need: OutsideNeed; permission: AlertPermission | null; askedBefore: boolean }): boolean {
+  const { platform, need, permission, askedBefore } = input;
+  if (platform !== "ios" && platform !== "android") return false;
+  if (platform === "ios" && need === "run") return false;
+  if (!permission || permission.granted || askedBefore) return false;
+  return permission.canAskAgain;
+}
+
+/**
+ * Profile > Notifications, while the phone has notifications off for 4Core: "ask" (the phone can still ask: the primer
+ * and its prompt, on the member's tap), "settings" (only the phone's Settings can turn them on), or null (allowed, or
+ * not known yet). Shown whatever the switches say: the rest timer and runs use notifications too.
+ */
+export function notificationsOffNote(permission: Pick<AlertPermission, "granted" | "canAskAgain"> | null): "ask" | "settings" | null {
+  if (!permission || permission.granted) return null;
+  return permission.canAskAgain ? "ask" : "settings";
+}
+
+/** The line under that row: what is missing on this phone. An iPhone run shows without notifications. */
+export const notificationsOffLine = (platform: string): string =>
+  tx(platform === "android" ? "notifications:phoneOff.detailAndroid" : "notifications:phoneOff.detailIos");
+
 /** “4:05” or “1:02:09”. */
 export function clock(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));

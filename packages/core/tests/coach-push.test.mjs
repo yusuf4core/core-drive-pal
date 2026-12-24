@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import {
   accountHasCoachPushes, COACH_SWITCHES_OFF, coachClock, coachPushDue, coachPushLink, coachPushSwitch, coachSwitchPatch, dayPart,
   DEFAULT_SESSION_TIME, readCoachSwitches, reminderTime, SESSION_TIME_CHOICES, SLOT_TIMES, streakAtRisk,
-  COACH_ACTIVE_FROM, COACH_ACTIVE_UNTIL, coachPermissionNote, reminderInQuiet, streakInQuiet, usualReminder,
+  COACH_ACTIVE_FROM, COACH_ACTIVE_UNTIL, reminderInQuiet, streakInQuiet, usualReminder,
 } from "../src/coach-push.ts";
 import { notificationsOnCount } from "../src/notification-count.ts";
 import { TRAINING_TIME_SLOTS } from "../src/onboarding.ts";
@@ -358,15 +358,6 @@ describe("freezes, the cap and the active hours", () => {
 });
 
 describe("what the Notifications screen says", () => {
-  const on = { digest: false, session: true, streak: false };
-  it("says nothing can arrive while a switch is on and permission is off, and how to fix it", () => {
-    expect(coachPermissionNote({ granted: false, canAskAgain: true }, on)).toBe("ask");
-    expect(coachPermissionNote({ granted: false, canAskAgain: false }, on)).toBe("settings");
-    expect(coachPermissionNote({ granted: true, canAskAgain: true }, on)).toBeNull();
-    expect(coachPermissionNote(null, on)).toBeNull();
-    expect(coachPermissionNote({ granted: false, canAskAgain: false }, { digest: false, session: false, streak: false })).toBeNull();
-  });
-
   const quiet = (quietStart, quietEnd, quietHours = true) => ({ quietHours, quietStart, quietEnd });
   it("says when quiet hours mean a reminder never arrives, as the rule decides", () => {
     expect(reminderInQuiet("21:00", quiet("21:00", "07:00"))).toBe(true);

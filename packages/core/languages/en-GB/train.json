@@ -674,7 +674,7 @@
     "restOver": "Rest over",
     "time": "Time",
     "distance": "Distance",
-    "pace": "Average pace",
+    "pace": "Average",
     "minutes_one": "{{count}} minute",
     "minutes_other": "{{count}} minutes",
     "seconds_one": "{{count}} second",
@@ -682,6 +682,10 @@
     "minutesSeconds": "{{minutes}} {{seconds}}",
     "paceSpokenKm": "{{time}} per kilometre",
     "paceSpokenMi": "{{time}} per mile",
-    "runStopped": "Open 4Core to carry on"
+    "runStopped": "Open 4Core to carry on",
+    "askRunTitle": "Turn on notifications?",
+    "askRunBody": "So your {{what}} shows in your notifications while you’re away from 4Core.",
+    "askAllow": "Allow",
+    "askNotNow": "Not now"
   }
 }

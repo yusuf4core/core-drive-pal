@@ -2,16 +2,13 @@
 // app in the background. In the app the logger shows the countdown and plays a haptic itself, so the notification
 // stays quiet while the app is open.
 import { t } from "@/lib/i18n";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
-import { trackPrompt } from "./analytics";
 import { endRest, showRest } from "./outside-app";
 import type { LiveWorkout } from "@4core/core/workout-session";
 
 const REST_KIND = "rest-end";
 let scheduledId: string | null = null;
-const ASKED_KEY = "fourcore-rest-alerts-asked";
 
 Notifications.setNotificationHandler({
   handleNotification: async (n) => {
@@ -20,29 +17,6 @@ Notifications.setNotificationHandler({
     return { shouldShowBanner: !rest, shouldShowList: !rest, shouldPlaySound: !rest, shouldSetBadge: false };
   },
 });
-
-/**
- * Whether to ask for rest alerts now: only the first time a rest timer starts, never during onboarding, and never
- * again once asked. Declined is fine: the logger still shows the timer and buzzes in the app.
- */
-export async function shouldAskForRestAlerts(): Promise<boolean> {
-  if (Platform.OS === "web") return false;
-  const [current, asked] = await Promise.all([Notifications.getPermissionsAsync(), AsyncStorage.getItem(ASKED_KEY)]);
-  return current.status === "undetermined" && current.canAskAgain && asked === null;
-}
-
-/** Shows the system prompt for rest alerts, once. */
-export async function askForRestAlerts(): Promise<boolean> {
-  await AsyncStorage.setItem(ASKED_KEY, "1").catch(() => undefined);
-  const next = await Notifications.requestPermissionsAsync({ ios: { allowAlert: true, allowSound: true, allowBadge: false } });
-  trackPrompt("notifications", next.granted);
-  return next.granted;
-}
-
-/** Records that the member chose Not now, so the question does not come back. */
-export async function declineRestAlerts(): Promise<void> {
-  await AsyncStorage.setItem(ASKED_KEY, "1").catch(() => undefined);
-}
 
 /** Schedules the rest alert for endsAt, replacing any earlier one. `body` is its words (restAlertBody in core). */
 export async function scheduleRestEnd(endsAt: number, body: string): Promise<void> {
@@ -68,6 +42,17 @@ export async function cancelRestEnd(): Promise<void> {
   const id = scheduledId;
   scheduledId = null;
   if (id) await Notifications.cancelScheduledNotificationAsync(id).catch(() => undefined);
+}
+
+/**
+ * The workout is over (finished, thrown away or ended on another phone): the alert still to come is cancelled, and a
+ * Rest over already in the shade or on the lock screen goes too. Other notifications stay.
+ */
+export async function clearRestAlerts(): Promise<void> {
+  await cancelRestEnd();
+  if (Platform.OS === "web") return;
+  const shown = await Notifications.getPresentedNotificationsAsync().catch(() => []);
+  await Promise.all(shown.filter((n) => n.request.content.data?.kind === REST_KIND).map((n) => Notifications.dismissNotificationAsync(n.request.identifier).catch(() => undefined)));
 }
 
 /**

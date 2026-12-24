@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { addFix, pauseRun, startRun } from "../src/gps-run.ts";
-import { clock, nextSetLine, OUTSIDE_LINKS, restOutside, RUN_OUTSIDE_EVERY_MS, RUN_OUTSIDE_RENEW_MS, RUN_OUTSIDE_STALE_MS, runOutside, runOutsideChanged, runShowsFor, spokenPace } from "../src/outside-app.ts";
+import { asksForOutsideAlerts, clock, nextSetLine, notificationsOffLine, notificationsOffNote, OUTSIDE_LINKS, restOutside, RUN_OUTSIDE_EVERY_MS, RUN_OUTSIDE_RENEW_MS, RUN_OUTSIDE_STALE_MS, runOutside, runOutsideChanged, runShowsFor, spokenPace } from "../src/outside-app.ts";
 import { tick } from "../src/gps-run.ts";
 
 const set = (id, setType = "working", done = false) => ({ id, setType, done, reps: 8, weightKg: 60 });
@@ -162,5 +162,65 @@ describe("clock", () => {
     expect(clock(245)).toBe("4:05");
     expect(clock(3729)).toBe("1:02:09");
     expect(clock(-5)).toBe("0:00");
+  });
+});
+
+describe("asking to show the rest timer and runs outside the app", () => {
+  // What expo-notifications reports in each state.
+  const ANDROID_FIRST = { status: "denied", granted: false, canAskAgain: true }; // Android 13+, never asked
+  const ANDROID_REFUSED_ONCE = { status: "denied", granted: false, canAskAgain: true };
+  const ANDROID_REFUSED_FOR_GOOD = { status: "denied", granted: false, canAskAgain: false };
+  const IOS_UNDETERMINED = { status: "undetermined", granted: false, canAskAgain: true };
+  const IOS_REFUSED = { status: "denied", granted: false, canAskAgain: false };
+  const GRANTED = { status: "granted", granted: true, canAskAgain: true };
+  const ask = (platform, need, permission, askedBefore = false) => asksForOutsideAlerts({ platform, need, permission, askedBefore });
+
+  for (const need of ["rest", "run"]) {
+    it(`Android, never asked: asks at the first ${need} (reported as denied, not undetermined)`, () => {
+      expect(ask("android", need, ANDROID_FIRST)).toBe(true);
+    });
+    it(`Android, refused once by 4Core's prompt: never asks again at a ${need}`, () => {
+      expect(ask("android", need, ANDROID_REFUSED_ONCE, true)).toBe(false);
+    });
+    it(`Android, refused for good: never asks at a ${need}`, () => {
+      expect(ask("android", need, ANDROID_REFUSED_FOR_GOOD)).toBe(false);
+      expect(ask("android", need, ANDROID_REFUSED_FOR_GOOD, true)).toBe(false);
+    });
+    it(`granted: nothing to ask at a ${need}`, () => {
+      expect(ask("android", need, GRANTED)).toBe(false);
+      expect(ask("ios", need, GRANTED)).toBe(false);
+    });
+    it(`not read yet, or not a phone: never asks at a ${need}`, () => {
+      expect(ask("android", need, null)).toBe(false);
+      expect(ask("web", need, IOS_UNDETERMINED)).toBe(false);
+    });
+  }
+
+  it("iPhone, undetermined: asks at the first rest, for the Rest over alert", () => {
+    expect(ask("ios", "rest", IOS_UNDETERMINED)).toBe(true);
+    expect(ask("ios", "rest", IOS_UNDETERMINED, true)).toBe(false);
+    expect(ask("ios", "rest", IOS_REFUSED)).toBe(false);
+  });
+
+  it("iPhone: a run never asks, as its Live Activity needs no notification permission", () => {
+    expect(ask("ios", "run", IOS_UNDETERMINED)).toBe(false);
+  });
+
+  it("one ask covers both: a member asked at a rest is not asked again at their first run", () => {
+    expect(ask("android", "run", ANDROID_FIRST, true)).toBe(false);
+  });
+
+  it("Profile > Notifications says how to turn them on while the phone has them off", () => {
+    expect(notificationsOffNote(ANDROID_FIRST)).toBe("ask");
+    expect(notificationsOffNote(IOS_UNDETERMINED)).toBe("ask");
+    expect(notificationsOffNote(ANDROID_REFUSED_FOR_GOOD)).toBe("settings");
+    expect(notificationsOffNote(IOS_REFUSED)).toBe("settings");
+    expect(notificationsOffNote(GRANTED)).toBeNull();
+    expect(notificationsOffNote(null)).toBeNull();
+  });
+
+  it("says what is missing on each phone: on iPhone a run still shows, so only the rest alert is named", () => {
+    expect(notificationsOffLine("android")).toBe("Notifications are off for 4Core, so none of these arrive, and the rest timer and your runs don’t show outside the app.");
+    expect(notificationsOffLine("ios")).toBe("Notifications are off for 4Core, so none of these arrive, and you won’t hear when rest is up.");
   });
 });

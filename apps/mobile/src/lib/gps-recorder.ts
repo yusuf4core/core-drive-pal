@@ -189,6 +189,9 @@ export function updateRun(change: (r: GpsRun) => GpsRun, now = false): void {
 
 export const tickRun = () => updateRun((r) => tick(r, Date.now()));
 
+/** Posts the session outside the app again: notifications were just allowed, mid-session. */
+export const repostRun = (): void => refreshRun(() => state.run);
+
 export async function pauseGpsSession(): Promise<void> {
   updateRun((r) => pauseRun(r, Date.now()), true);
   // Paused means no location at all, not just none counted.
@@ -234,6 +237,8 @@ export function clearRunFinished(): void {
 }
 
 export const getRunFinished = () => state.finished;
+/** The session in progress, or null. */
+export const getGpsRun = () => state.run;
 
 const subscribe = (l: () => void) => {
   listeners.add(l);
