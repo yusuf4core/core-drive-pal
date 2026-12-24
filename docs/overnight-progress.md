@@ -126,7 +126,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 17:22 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 17:29 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -304,6 +304,23 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 17:29 UTC: LIVE BACK END DEPLOYED FROM MAIN `fa770c6` at 17:28 UTC (functions only, no migration).**
+  - By the ops agent, from the primary checkout, clean and on main. **Test project first** (17:18 to 17:27 UTC): settings
+    proven to point at the test project (one shared value with live, the account token, which the guard allows);
+    nothing to migrate; 12 functions deployed there; `rls` 613/613 (88 tables); `functions` 147/151; `delete-account`
+    6/6; `social-sign-in` 14 pass, 4 skipped by the suite; `onboarding` 17; `fuel` 14; `workouts` 42; `squad` 148/148;
+    `game-sync` 15/15; `push` 28. `apple-return` by hand: 405 to GET, 415 to JSON, 303 back to `fourcore://auth/apple?`.
+  - **The 4 `functions` failures are secret-presence checks only** (`OPENAI_API_KEY`, `RESEND_API_KEY`,
+    `MODERATION_ALERT_EMAIL`; `GOOGLE_HEALTH_CLIENT_SECRET`; `OPENAI_COACH_API_KEY` twice): those secrets were never
+    entered on the test project, which is the owner’s step. The ops agent stopped before live, as ordered; **the lead
+    decided to accept exactly those four and go on**, and told the owner so in chat with the offer to hold. For the
+    owner’s list: set the five on the test project, or have the suite skip secret checks there.
+  - **Live** (17:27 to 17:28 UTC): `db:push` said the database is up to date; `functions:deploy` exit 0, 12 functions
+    (apple-return new, bug-report, coach, connections, delete-account, export-data, game-sync, push-send, routes,
+    share-page, squad, username-check). Read-only checks: `apple-return` and `username-check` answer 405 to GET. No
+    suite ran on live, nothing created or deleted there, no `auth:config`.
+  - Not yet live: #118’s two migrations and `revenuecat`; #200’s coach count; #198’s `connections` change. Next deploy
+    after those merge.
 - **24 Dec 17:22 UTC: #116 (sign-in, Apple off) and #203 (crash-report privacy fix) are merged; a back end deploy is under way; #118 passes everything and waits behind the native batch.**
   - **#116 merged at 17:04 UTC (main `8fa992b`)**, Apple off, as the owner ordered. Update-branch tree was git’s own merge,
     CI green, main’s tree equals the tested head.
