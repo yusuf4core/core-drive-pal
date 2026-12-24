@@ -384,8 +384,16 @@ describe("screen lines", () => {
     expect(importNotes([])).toEqual({ strava: false, googleHealth: false, healthConnect: false });
     expect(importNotes([{ provider: "strava", status: null }, { provider: "google_health", status: "not_linked" }])).toEqual({ strava: false, googleHealth: false, healthConnect: false });
     expect(importNotes([{ provider: "strava", status: "connected" }])).toEqual({ strava: true, googleHealth: false, healthConnect: false });
-    expect(importNotes([{ provider: "strava", status: "needs_reconnect" }, { provider: "health_connect", status: "connected" }])).toEqual({ strava: true, googleHealth: false, healthConnect: true });
-    expect(importNotes([{ provider: "google_health", status: "off" }])).toEqual({ strava: false, googleHealth: true, healthConnect: false });
+    const hcPhone = { healthConnect: true };
+    expect(importNotes([{ provider: "strava", status: "needs_reconnect" }, { provider: "health_connect", status: "connected" }], hcPhone)).toEqual({ strava: true, googleHealth: false, healthConnect: true });
+    expect(importNotes([{ provider: "google_health", status: "off" }], hcPhone)).toEqual({ strava: false, googleHealth: true, healthConnect: false });
+  });
+  it("never names Health Connect on a phone that cannot connect it (iPhone, or its flag off)", () => {
+    const apps = [{ provider: "google_health", status: "connected" }, { provider: "health_connect", status: "connected" }];
+    expect(importNotes(apps).healthConnect).toBe(false);
+    expect(importNotes(apps, { healthConnect: false }).healthConnect).toBe(false);
+    expect(importNoteLines(importNotes(apps)).join(" ")).not.toContain("Health Connect");
+    expect(importNoteLines(importNotes(apps, { healthConnect: true })).join(" ")).toContain("Health Connect");
   });
   it("names Google Health alone, Health Connect alone, or both only when both are linked", () => {
     const none = { strava: false, googleHealth: false, healthConnect: false };

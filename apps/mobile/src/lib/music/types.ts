@@ -9,16 +9,14 @@ export class MusicProblem extends Error {
 }
 
 /**
- * Something that can control an audio app: Spotify's Web API and Apple's MusicKit today. Android's media sessions plug
- * in here too: one player per app they reach, listed in PLAYERS and in capabilityOf's `mediaSessions`.
+ * Something that can control an audio app: Android's media sessions (one player per app, media-session.ts) and Apple's
+ * MusicKit on iPhone, listed in PLAYERS and in capabilityOf.
  */
 export interface MusicPlayer {
   /** Whether the member has already connected it. */
   isConnected(): Promise<boolean>;
   /** Asks the member to connect. False when they say no. */
   connect(): Promise<boolean>;
-  /** After connecting: throws "premium" or "not-invited" when this account cannot be controlled. */
-  checkAccount?(): Promise<void>;
   disconnect(): Promise<void>;
   nowPlaying(): Promise<NowPlaying | null>;
   play(): Promise<void>;

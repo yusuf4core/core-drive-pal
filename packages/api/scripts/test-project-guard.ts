@@ -33,6 +33,7 @@ export const HOSTED_SUITES: Record<string, string> = {
   onboarding: "packages/api/tests/onboarding.ts",
   fuel: "packages/api/tests/fuel.ts",
   workouts: "packages/api/tests/workouts.ts",
+  "health-connect": "packages/api/tests/health-connect.ts",
   squad: "packages/api/tests/squad.ts",
   "social-sign-in": "packages/api/tests/social-sign-in.ts",
   "delete-account": "packages/api/tests/delete-account.ts",

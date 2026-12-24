@@ -18,6 +18,7 @@ import { functionsFetch, functionsLocal } from "./local-functions";
 import { pushSendChecks } from "./push-send";
 import { recapPushChecks } from "./recap-push";
 import { routesChecks } from "./routes";
+import { stravaDisconnectChecks } from "./strava-disconnect";
 
 const url = process.env["SUPABASE_URL"]!;
 const publishable = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
@@ -166,6 +167,9 @@ async function main() {
 
   // routes: route suggestions against a fake Overpass on this machine, with its own members (routes.ts).
   await routesChecks(url, publishable, admin, check);
+
+  // connections: a Strava disconnect and deauthorise with 600 Strava workouts leave none behind (strava-disconnect.ts).
+  await stravaDisconnectChecks(url, publishable, admin, check);
 }
 
 type Member = Awaited<ReturnType<typeof user>>;

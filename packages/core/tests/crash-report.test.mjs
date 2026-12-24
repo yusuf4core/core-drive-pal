@@ -51,7 +51,7 @@ describe("navigation breadcrumbs keep route templates only", () => {
     }
   });
   it("accepts the app's route shapes", () => {
-    for (const name of ["/", "/(tabs)/index", "/food/[id]", "/plan/[...rest]", "/+not-found", "/one-on-one", "(auth)/sign-in"]) expect(routeTemplate(name)).toBe(name);
+    for (const name of ["/", "/(tabs)/index", "/food/[id]", "/plan/[...rest]", "/+not-found", "/one-on-one", "(auth)/sign-in", "/settings/health-connect", "/dev/health-connect"]) expect(routeTemplate(name)).toBe(name);
   });
 });
 

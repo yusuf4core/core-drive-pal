@@ -33,7 +33,8 @@ describe("no two sentences run together where JSX joins pieces", () => {
   test("the Nutrition note is two paragraphs, the second for adults only", () => {
     const src = read("app/settings/nutrition.tsx");
     expect(src).toContain('{t("screens:settings.nutrition.sessionsYouLogIn4core", { energy: fmt.energy(ACTIVITY_DAY_KCAL_CAP) })}\n      </Text>');
-    expect(src).toContain('{adult ? (\n        <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>\n          {t("screens:settings.nutrition.sessionsFromStravaGoogleHealth"');
+    expect(src).toContain('{adult ? (\n        <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>\n          {burnBackLine(healthAppPhone(), ');
+    // The second paragraph names only the apps this phone can connect (health-app-names.ts in core).
   });
 });
 

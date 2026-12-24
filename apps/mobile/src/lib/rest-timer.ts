@@ -1,80 +1,96 @@
 // The rest timer outside the app: a local notification when rest ends, so the phone buzzes in a pocket or with the
-// app in the background. In the app the logger shows the countdown and plays a haptic itself, so the notification
-// stays quiet while the app is open.
+// app in the background. In the app the logger shows the countdown and buzzes itself, so the notification stays quiet
+// while the app is active (restEndsInApp in core). One identifier, so a new rest replaces the alert and it never
+// shows twice. On Android it has its own high-importance channel. Without the exact alarm permission (a native change)
+// Android may deliver it late: see restAlertPlan in core.
 import { t } from "@/lib/i18n";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
-import { Platform } from "react-native";
-import { trackPrompt } from "./analytics";
+import { AppState, Platform } from "react-native";
+import { endRest, showRest } from "./outside-app";
+import { REST_ALERT_CHANNEL, REST_ALERT_ID, restAlertPlan, restEndsInApp } from "@4core/core/outside-app";
+import type { LiveWorkout } from "@4core/core/workout-session";
 
 const REST_KIND = "rest-end";
-let scheduledId: string | null = null;
-const ASKED_KEY = "fourcore-rest-alerts-asked";
 
 Notifications.setNotificationHandler({
   handleNotification: async (n) => {
-    const rest = n.request.content.data?.kind === REST_KIND;
-    // Rest alerts are for when the app is out of sight. In the app the logger has already buzzed.
-    return { shouldShowBanner: !rest, shouldShowList: !rest, shouldPlaySound: !rest, shouldSetBadge: false };
+    // Rest alerts are for when the app is not active. Active, the logger has already buzzed.
+    const show = n.request.content.data?.kind !== REST_KIND || !restEndsInApp(AppState.currentState);
+    return { shouldShowBanner: show, shouldShowList: show, shouldPlaySound: show, shouldSetBadge: false };
   },
 });
 
+let channelReady: Promise<unknown> | null = null;
 /**
- * Whether to ask for rest alerts now: only the first time a rest timer starts, never during onboarding, and never
- * again once asked. Declined is fine: the logger still shows the timer and buzzes in the app.
+ * The Rest over channel, made once per launch (Android keeps it; its name follows the language). No sound option: the
+ * phone's default plays at high importance, and a sound named here must be a file bundled in the build.
  */
-export async function shouldAskForRestAlerts(): Promise<boolean> {
-  if (Platform.OS === "web") return false;
-  const [current, asked] = await Promise.all([Notifications.getPermissionsAsync(), AsyncStorage.getItem(ASKED_KEY)]);
-  return current.status === "undetermined" && current.canAskAgain && asked === null;
+function restChannel(): Promise<unknown> {
+  channelReady ??= Notifications.setNotificationChannelAsync(REST_ALERT_CHANNEL, {
+    name: t("train:outsideApp.restChannelName"),
+    description: t("train:outsideApp.restChannelDescription"),
+    importance: Notifications.AndroidImportance.HIGH,
+    lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+  }).catch(() => null);
+  return channelReady;
 }
 
-/** Shows the system prompt for rest alerts, once. */
-export async function askForRestAlerts(): Promise<boolean> {
-  await AsyncStorage.setItem(ASKED_KEY, "1").catch(() => undefined);
-  const next = await Notifications.requestPermissionsAsync({ ios: { allowAlert: true, allowSound: true, allowBadge: false } });
-  trackPrompt("notifications", next.granted);
-  return next.granted;
-}
-
-/** Records that the member chose Not now, so the question does not come back. */
-export async function declineRestAlerts(): Promise<void> {
-  await AsyncStorage.setItem(ASKED_KEY, "1").catch(() => undefined);
-}
+// Schedules and cancels run one after another, in the order they were asked for, so a cancel for the rest just ended
+// can never land after, and take away, the alert for the rest that follows.
+let queue: Promise<void> = Promise.resolve();
+const inTurn = (step: () => Promise<void>): Promise<void> => (queue = queue.then(step, step));
 
 /** Schedules the rest alert for endsAt, replacing any earlier one. `body` is its words (restAlertBody in core). */
 export async function scheduleRestEnd(endsAt: number, body: string): Promise<void> {
-  await cancelRestEnd();
-  if (Platform.OS === "web" || endsAt - Date.now() < 1000) return;
-  try {
-    scheduledId = await Notifications.scheduleNotificationAsync({
-      content: {
-        title: t("screens:lib.restTimer.restOver"),
-        body,
-        sound: "default",
-        data: { kind: REST_KIND },
-        interruptionLevel: "timeSensitive",
-      },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(endsAt) },
-    });
-  } catch {
-    scheduledId = null;
-  }
+  return inTurn(() => schedule(endsAt, body));
 }
 
+/** Cancels the rest alert still to come. One already showing stays (clearRestAlerts takes that). */
 export async function cancelRestEnd(): Promise<void> {
-  const id = scheduledId;
-  scheduledId = null;
-  if (id) await Notifications.cancelScheduledNotificationAsync(id).catch(() => undefined);
+  return inTurn(cancel);
+}
+
+async function schedule(endsAt: number, body: string): Promise<void> {
+  const plan = restAlertPlan({ platform: Platform.OS, endsAt, now: Date.now() });
+  if (!plan) return cancel();
+  if (plan.channelId) await restChannel();
+  await Notifications.scheduleNotificationAsync({
+    identifier: plan.identifier,
+    content: {
+      title: t("screens:lib.restTimer.restOver"),
+      body,
+      sound: "default",
+      data: { kind: REST_KIND },
+      interruptionLevel: "timeSensitive",
+    },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(plan.date), ...(plan.channelId ? { channelId: plan.channelId } : {}) },
+  }).catch(() => undefined);
+}
+
+async function cancel(): Promise<void> {
+  if (Platform.OS === "web") return;
+  // Also any rest alert scheduled under another identifier by an earlier version of the app.
+  const pending = await Notifications.getAllScheduledNotificationsAsync().catch(() => []);
+  const ids = new Set([REST_ALERT_ID, ...pending.filter((n) => n.content.data?.kind === REST_KIND).map((n) => n.identifier)]);
+  await Promise.all([...ids].map((id) => Notifications.cancelScheduledNotificationAsync(id).catch(() => undefined)));
 }
 
 /**
- * The lock-screen Live Activity for the rest timer arrives in Step 11. The logger already calls these at the right
- * moments, so the Activity only needs to fill them in.
+ * The workout is over (finished, thrown away or ended on another phone): the alert still to come is cancelled, and a
+ * Rest over already in the shade or on the lock screen goes too. Other notifications stay.
  */
-export type RestActivityInfo = { workoutTitle: string; endsAt: number; nextUp: string | null };
+export async function clearRestAlerts(): Promise<void> {
+  await cancelRestEnd();
+  if (Platform.OS === "web") return;
+  const shown = await Notifications.getPresentedNotificationsAsync().catch(() => []);
+  await Promise.all(shown.filter((n) => n.request.content.data?.kind === REST_KIND).map((n) => Notifications.dismissNotificationAsync(n.request.identifier).catch(() => undefined)));
+}
+
+/**
+ * The rest countdown outside the app: the Android ongoing notification and the iPhone Live Activity
+ * (lib/outside-app.ts). The logger calls these when a rest starts or changes, and when it ends.
+ */
 export const restActivity = {
-  start: (_info: RestActivityInfo) => undefined,
-  update: (_info: RestActivityInfo) => undefined,
-  end: () => undefined,
+  show: (w: LiveWorkout) => showRest(w),
+  end: () => endRest(),
 };
