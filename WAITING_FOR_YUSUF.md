@@ -31,7 +31,7 @@ failed that guard or conflicted, and were brought up to date without changing wh
 then checked by a code reviewer, and the ones that needed it were looked at on the simulator with made-up members.
 Two of those looks found something, and both are fixed.
 
-The last sentence of each of the rows for #140, #142, #146, #158 and #161, were written at 09:02 UTC on
+The last sentence of each of the rows for #140, #142, #146, #158 and #161 were written at 09:02 UTC on
 24 December; the row for #172 at 09:44 UTC on 24 December; the rest of the row for #161 at 04:19 UTC; the rest of the rows for #140 and #158 at 03:22 UTC and of #142 at 02:31 UTC on 24 December, and of #146 at
 20:42 UTC on 23 December; the others have not changed since 17:38 UTC on 23 December.
 
