@@ -343,4 +343,24 @@ describe("legal pages are dated", () => {
   });
 });
 
+describe("music and Spotify on the site", () => {
+  const source = (file: string) => readFileSync(join(site, "pages", file), "utf8");
+
+  test("no page says “forever” (the language files' rule)", () => {
+    expect(pages.filter((f) => /forever/i.test(source(f)))).toEqual([]);
+  });
+
+  test("Spotify is named once, in the privacy page's sentence on older test builds", () => {
+    const named = pages.flatMap((f) => [...source(f).matchAll(/Spotify/g)].map(() => f));
+    expect(named).toEqual(["privacy.html"]);
+    const sentence = source("privacy.html").match(/<p id="older-builds">([^<]*)<\/p>/)?.[1] ?? "";
+    expect(sentence).toContain("Spotify");
+    expect(sentence).toMatch(/^Test versions of the app from before 24 December 2026 could connect a Spotify account/);
+  });
+
+  test("the terms do not mention Spotify Premium", () => {
+    expect(source("terms.html")).not.toMatch(/Premium/);
+  });
+});
+
 process.on("exit", () => rmSync(out, { recursive: true, force: true }));
