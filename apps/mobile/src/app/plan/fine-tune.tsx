@@ -46,7 +46,7 @@ export default function FineTuneScreen() {
   }
 
   const value = (id: string, fallback: string) => state.planItems.find((i) => i.id === id)?.value ?? fallback;
-  const skipped = state.planItems.filter((i) => ["goal", "training", "experience", "cardio", "body"].includes(i.id));
+  const skipped = state.planItems.filter((i) => ["goal", "training", "experience", "cardio", "running", "body"].includes(i.id));
   const nowMinutes = minutes ?? (saved?.sessionMinutesChosen ? (saved.sessionMinutes ?? null) : null);
   const nowAnswer = injuryAnswer ?? saved?.injuryAnswer ?? null;
   const nowInjuries = injuries ?? saved?.injuries ?? [];
@@ -97,7 +97,7 @@ export default function FineTuneScreen() {
           {skipped.map((i) => (
             <Pressable
               key={i.id}
-              onPress={() => router.push({ pathname: "/plan/answer", params: { step: i.id } })}
+              onPress={() => router.push({ pathname: "/plan/answer", params: { step: i.id === "running" ? "cardio" : i.id } })}
               accessibilityRole="button"
               accessibilityLabel={`${i.label}: ${i.value}`}
               style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 48, paddingVertical: space.xs }, pressed && { opacity: 0.6 }]}

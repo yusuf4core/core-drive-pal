@@ -13,6 +13,14 @@ export const BODY_RESPONSES: ReadonlyArray<{ id: BodyResponse; label: string }> 
   { id: "not-sure", get label() { return t("train:bodyResponse.notSure"); } },
 ];
 
+/** BODY_RESPONSES in plain words (the app's onboardingPlainWords flag): no body-type names. */
+export const BODY_RESPONSES_PLAIN: typeof BODY_RESPONSES = [
+  { id: "hard-gain", get label() { return t("train:bodyResponse.iFindItHardToPlain"); } },
+  { id: "between", get label() { return t("train:bodyResponse.somewhereInBetweenMesomorphPlain"); } },
+  { id: "easy-gain", get label() { return t("train:bodyResponse.iGainFatEasilyEndomorphPlain"); } },
+  { id: "not-sure", get label() { return t("train:bodyResponse.notSure"); } },
+];
+
 export const BODY_RESPONSE_QUESTION = () => t("train:bodyResponse.question");
 export const BODY_RESPONSE_INFO = () => t("train:bodyResponse.info");
 
