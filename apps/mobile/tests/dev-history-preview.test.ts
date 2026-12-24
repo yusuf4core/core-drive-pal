@@ -32,7 +32,8 @@ describe("the History preview leaves nothing behind", () => {
     // The one link it reads (+ Log > Start workout, Follow-ups 18) can only bring the Plan side back.
     expect(train.match(/useLocalSearchParams/g)).toHaveLength(2);
     expect(train).toContain('const { show } = useLocalSearchParams<{ show?: string }>();');
-    expect(train).toContain('if (show !== "plan") return;');
+    expect(train).toContain('takePlanAsk(show, { showPlan: () => setSegment("plan"), clear: () => router.setParams({ show: undefined }) });');
+    expect(read("src/lib/train-ask.ts")).toContain('if (show !== "plan") return false;');
     expect(train).not.toMatch(/show === "history"|setSegment\(show/);
   });
 });

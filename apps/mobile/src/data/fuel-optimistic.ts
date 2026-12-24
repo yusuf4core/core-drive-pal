@@ -35,14 +35,18 @@ export type TakeBackContext = { overlap?: number[]; rows?: Record<string, RowCha
  * still runs can name it. Kept in the write's context too, which is saved with it, for after a restart.
  */
 const stamps = new WeakMap<object, number>();
-let lastStamp = 0;
-function stampFor(vars: unknown): number {
+// The last stamp given, per query client: the app has one a run, so a new one is a restart.
+const lastStamps = new WeakMap<QueryClient, number>();
+function stampFor(client: QueryClient, vars: unknown): number {
   const key = vars as object;
   const had = stamps.get(key);
   if (had !== undefined) return had;
-  lastStamp = nextStamp(lastStamp, Date.now());
-  stamps.set(key, lastStamp);
-  return lastStamp;
+  // Later than every write still held, restored ones included, even if the clock went back across a restart.
+  const seen = client.getMutationCache().findAll({ mutationKey: ["fuel"] }).filter((m) => m.state.variables !== vars).map(stampOf);
+  const stamp = nextStamp(lastStamps.get(client) ?? 0, Date.now(), seen);
+  lastStamps.set(client, stamp);
+  stamps.set(key, stamp);
+  return stamp;
 }
 
 /** A write's stamp: given this run, kept in its context, or (queued by an older build) its start time. */
@@ -111,7 +115,7 @@ function afterFailure<T extends { id: string }>(client: QueryClient, list: T[] |
 export function fuelTakeBacks(client: QueryClient) {
   /** Moves the list at once, and keeps what the take-back needs: the overlap, and each row before and after. */
   async function show<T extends { id: string }>(key: readonly unknown[], vars: unknown, after: Record<string, T | null>): Promise<TakeBackContext> {
-    const stamp = stampFor(vars);
+    const stamp = stampFor(client, vars);
     const overlap = overlapAtStart(client, vars);
     await client.cancelQueries({ queryKey: key });
     const rows = rowsAround(client.getQueryData<T[]>(key), after);

@@ -38,12 +38,14 @@ describe("session feedback", () => {
 
 describe("a failed refresh is said only on its own screen", () => {
   test("every pull to refresh takes the screen as it starts, and says the failure through it", () => {
+    // Since Follow-ups 19 every screen goes through usePullRefresh, which does this once (follow-ups-19.test.ts).
     for (const f of ["app/profile.tsx", "app/(tabs)/squad/index.tsx", "app/(tabs)/(today)/index.tsx", "app/(tabs)/fuel/index.tsx", "app/(tabs)/train/index.tsx"]) {
       const src = read(f);
-      expect(src).toContain("const say = toastAfterWait();");
-      expect(src).toMatch(/say\(t\("errors:[a-zA-Z.]+\.couldNotRefreshCheckYour"\), "error"\)/);
+      expect(src).toMatch(/usePullRefresh\(\(\) => .+, \(\) => t\("errors:[a-zA-Z.]+\.couldNotRefreshCheckYour"\)\)/);
       expect(src).not.toMatch(/toast\(t\("errors:[a-zA-Z.]+\.couldNotRefreshCheckYour"\)/);
     }
+    const hook = read("lib/pull-refresh.ts");
+    expect(hook).toContain("const say = toastAfterWait();");
     expect(read("ui/Toast.tsx")).toContain("if (toastAfterWaitShows(startedOn, route.current)) show(message, tone, options);");
   });
 });
@@ -52,8 +54,7 @@ describe("+ Log > Start workout before the plan has loaded", () => {
   test("opens the Plan side of Train, whichever side was last shown", () => {
     expect(read("app/log/index.tsx")).toContain('if (workout.kind === "train") router.navigate({ pathname: "/train", params: { show: "plan" } });');
     const train = read("app/(tabs)/train/index.tsx");
-    expect(train).toContain('if (show !== "plan") return;');
-    expect(train).toContain('setSegment("plan");');
+    expect(train).toContain('takePlanAsk(show, { showPlan: () => setSegment("plan"), clear: () => router.setParams({ show: undefined }) });');
   });
 });
 

@@ -41,10 +41,11 @@ export function takeBack<T extends { id: string }>(
 /**
  * A write's stamp: when it started (ms), but always later than the stamp before it, so two writes in the same
  * millisecond still have an order and are told apart. Writes queued by older builds were stamped with their start time
- * alone; the next stamp is still later than theirs, as it is at least the clock.
+ * alone; the next stamp is still later than theirs, as it is at least the clock. `seen` is every write still held
+ * (restored after a restart, say): the next stamp is later than all of them too, even if the clock went back between.
  */
-export function nextStamp(last: number, now: number): number {
-  return Math.max(Math.floor(now), Math.floor(last) + 1);
+export function nextStamp(last: number, now: number, seen: ReadonlyArray<number> = []): number {
+  return Math.max(Math.floor(now), Math.floor(Math.max(last, ...seen)) + 1);
 }
 
 /** A write as the app holds it: when it started, the rows it touches and where it is. */
