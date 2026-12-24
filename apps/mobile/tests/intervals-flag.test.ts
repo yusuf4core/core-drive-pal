@@ -86,7 +86,11 @@ describe("intervals timer flag", () => {
     // The rows use main's own detailWhole (ListRow), which with false draws the detail exactly as before.
     const row = src("src/ui/ListGroup.tsx");
     expect(row).toContain("detailWhole = false,");
-    expect(row).toContain('{detail ? <Text variant="caption" tone="muted" numberOfLines={stacked || detailWhole ? undefined : 2}>{detail}</Text> : null}');
+    // #131 (Diet setting) put its optional `error` in front of the detail. Only its Diet picker passes one, and that
+    // screen is reached only with FEATURES.dietSetting on (diet-setting.test.ts), so with no error the detail is as before.
+    expect(row).toContain('{error ? <Text variant="caption" tone="danger">{error}</Text> : detail ? <Text variant="caption" tone="muted" numberOfLines={stacked || detailWhole ? undefined : 2}>{detail}</Text> : null}');
+    const errorRows = [...new Bun.Glob("src/**/*.tsx").scanSync(join(import.meta.dir, ".."))].filter((f) => /\berror=\{/.test(src(f)) && /<ListRow\b/.test(src(f)));
+    expect(errorRows).toEqual(["src/components/diet/DietPicker.tsx"]);
     expect(row).not.toContain("wrapDetail");
   });
 
