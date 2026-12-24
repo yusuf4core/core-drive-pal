@@ -429,7 +429,7 @@ function Summary({ f }: { f: RunFinished }) {
         {stat(tx("screens:run.index.time"), formatDuration(cardio.durationSec))}
         {stat(tx("screens:run.index.averagePace"), stats.pace)}
         {f.elevation ? stat(tx("screens:run.index.climb"), tx("screens:run.index.climbValue", { metres: f.elevation.gainM })) : null}
-        {stat(tx("screens:run.index.xpEarned"), xp === null ? tx("screens:run.index.syncing") : tx("screens:run.index.xp", { xp }), true)}
+        {stat(tx("screens:run.index.xpEarned"), f.notSaved ? tx("screens:run.index.notSaved") : xp === null ? tx("screens:run.index.syncing") : tx("screens:run.index.xp", { xp }), true)}
       </View>
       {entry.prs.length > 0 ? (
         <View style={{ backgroundColor: immersive.accentGround, borderRadius: radius.card, padding: space.lg, gap: space.xs }}>
