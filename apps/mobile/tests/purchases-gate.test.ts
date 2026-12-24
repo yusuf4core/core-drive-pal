@@ -85,6 +85,12 @@ describe("with Plus off, the app is as it was", () => {
     // With the flag off, or before the profile loads, there is no standing at all; under 18 is always "youth".
     expect(data).toMatch(/if \(!FEATURES\.plus \|\| adult === null\) return null;\n\s*if \(!adult\) return \{ kind: "youth" \};/);
     expect(data).toMatch(/const standing = standingOf\(\);/);
+    // The hook hands that standing back as it is: never defaulted (a null must stay null for Help and Delete account).
+    const start = data.indexOf("export function usePlusStanding");
+    const hook = data.slice(data.indexOf("{\n", start), data.indexOf("function standingOf"));
+    expect(hook).toMatch(/\n {2}return \{ known, standing, refresh \};\n/);
+    expect(hook.match(/\breturn\b/g)?.length).toBe(1);
+    expect(hook).not.toMatch(/standing \?\?|standing: /);
     const manage = read("src/components/plus/PlusManage.tsx");
     expect(manage).toMatch(/if \(!standing \|\| standing\.kind === "youth"\) return null;/);
     expect(manage).toMatch(/if \(standing\?\.kind !== "plus"\) return null;/);
