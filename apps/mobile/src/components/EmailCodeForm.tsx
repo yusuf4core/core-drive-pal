@@ -13,10 +13,12 @@ type Props = {
   onResend: () => Promise<string | null>;
   /** When the last email went, for the resend wait. Null when not known. */
   sentAt: number | null;
+  /** The line above the boxes, when “We sent a code to …” is not enough (which of two inboxes). */
+  intro?: string;
 };
 
 /** "We sent a 6-digit code to …", the code boxes and Resend with a wait between emails. */
-export function EmailCodeForm({ email, onVerify, onResend, sentAt: initialSentAt }: Props) {
+export function EmailCodeForm({ email, onVerify, onResend, sentAt: initialSentAt, intro }: Props) {
   const c = useColours();
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -58,7 +60,7 @@ export function EmailCodeForm({ email, onVerify, onResend, sentAt: initialSentAt
 
   return (
     <View style={{ gap: space.lg }}>
-      <Text tone="muted">{codeSentLine(email)}</Text>
+      <Text tone="muted">{intro ?? codeSentLine(email)}</Text>
       <CodeField
         value={code}
         onChange={(v) => {
