@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 03:18 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 03:23 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,20 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 03:23 UTC: #161 is red after Update branch (a fix round is with its builder); the owner-list update is [#164](https://github.com/yusuf4core/core-drive-pal/pull/164).**
+  - **#161:** the lead pressed Update branch at 03:20 UTC (`3d0db23` → `30e0620`, tree equal to a plain merge of
+    main `1463c36`). CI failed (run 51499416831), 3 tests: the two that pinned the dimmed Chip and ListRow as
+    “today’s behaviour” (the fault #163 fixed), and ErrorText's Android live-region test (expected 1, received 0;
+    the lead's guess, not confirmed: #163's `roles-platform.test.ts` stands in for `Platform` for the whole run).
+    Sent to the P2 builder: turn the first two into tests of the fixed behaviour, find the real cause of the third
+    and make it pass in any file order, no component, screen or word change; the render tests the code
+    confirmation asked for are offered, not required. A code confirmation follows. Until then #161 is not ready.
+  - **#164 (owner list, docs only, `49684ce`, stamped 03:22 UTC):** #163 merged; #158 ready with two more questions
+    (bodyweight pull-up sets under 6 refused at 16; Skip turning into Continue once typed); #140 joined and confirmed;
+    #161 red; Follow-ups 12 started; a new section 10 entry “Small findings left for you” (Done saving the stepper
+    not the stopwatch, when the Rest alerts sheet shows, the username line for an under 18 with Squad off, a label
+    under + Log at the largest text); the leftover process also stops the seeded-member script; one more phone
+    check for VoiceOver. Docs review asked for.
 - **24 Dec 03:18 UTC: #163 merged (main `1463c36`, 03:17 UTC). #140 seen on screen after its join: back to waiting for the owner.**
   - **#163:** “UX review: PASS at f1aa54d” (8018663602): nothing moves for a sighted member (Fuel, Squad > Groups,
     Profile, the session preview at the largest text and onboarding's Privacy and terms sheet pixel-identical to
@@ -3571,7 +3585,7 @@ they stood are in this branch’s history at commit `25eb23f`.
 | Onboarding best lifts: no 1-rep best for under 18s (for the owner) | builder | [#158](https://github.com/yusuf4core/core-drive-pal/pull/158) `claude/onboarding-best-lifts-u18` | **Ready for the owner** at `2b2ecb3`: code PASS and confirmation, UX PASS on screen (24 Dec 02:53 UTC). |
 | Screens read as their parts for VoiceOver (small, on main) | builder | [#155](https://github.com/yusuf4core/core-drive-pal/pull/155) `claude/accessibility-tree` | MERGED 23 Dec 23:55 UTC (`7bfbc8a`). |
 | Accessibility follow-ups 1 (small, on main) | builder | [#160](https://github.com/yusuf4core/core-drive-pal/pull/160) `claude/accessibility-follow-ups-1` | **MERGED** `76f9461` (24 Dec 02:00 UTC). |
-| P2 Component tests (for the owner: adds dev packages) | builder | [#161](https://github.com/yusuf4core/core-drive-pal/pull/161) `claude/component-tests` | Head `3d0db23`, code PASS and confirmed. Waits for the owner. |
+| P2 Component tests (for the owner: adds dev packages) | builder | [#161](https://github.com/yusuf4core/core-drive-pal/pull/161) `claude/component-tests` | **CI red at `30e0620`** after Update branch on top of #163 (24 Dec 03:20 UTC): 3 tests. Fix round with its builder; code confirmation after. |
 | Follow-ups 12 (small, on main) | builder | `claude/follow-ups-12` | Started 24 Dec 02:57 UTC. |
 | Accessibility follow-ups 2 (small, on main) | builder | [#163](https://github.com/yusuf4core/core-drive-pal/pull/163) `claude/accessibility-follow-ups-2` | **MERGED** `1463c36` (24 Dec 03:17 UTC). |
 
