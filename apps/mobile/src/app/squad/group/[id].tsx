@@ -13,7 +13,7 @@ import { useChallenges } from "@/data/challenges";
 import { useChats } from "@/data/chats";
 import { useGroup, useGroupActions, useGroupMembers } from "@/data/groups";
 import { choose, type Choice } from "@/lib/choose";
-import { Button, Card, EmptyState, IconButton, radius, space, Text, useColours, useToast } from "@/ui";
+import { Button, Card, EmptyState, IconButton, radius, space, Text, textLinkSlop, useColours, useToast } from "@/ui";
 import { locale } from "@4core/core/i18n";
 
 /** A group: who is in it, this week's table, its Group leader, its challenges, and the way into its chat. */
@@ -128,7 +128,7 @@ export default function GroupScreen() {
         <View style={{ gap: space.sm }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm }}>
             <SectionLabel>{t("screens:squad.groupId.challenges")}</SectionLabel>
-            <Pressable onPress={() => router.push({ pathname: "/squad/challenge/new", params: { groupId: g.id } })} accessibilityRole="button" hitSlop={8} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
+            <Pressable onPress={() => router.push({ pathname: "/squad/challenge/new", params: { groupId: g.id } })} accessibilityRole="button" hitSlop={textLinkSlop} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
               <Text variant="label" tone="accent">{t("screens:squad.groupId.startOne")}</Text>
             </Pressable>
           </View>

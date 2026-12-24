@@ -3,6 +3,7 @@
 import { t } from "@/lib/i18n";
 import { currentPlanAnswers } from "@4core/api";
 import { bodyOnContinue, canContinue, checkBodyStats, checkEventDate, type OnboardingAnswers, type SkippableStep } from "@4core/core/onboarding-flow";
+import { planRebuiltToast } from "@4core/core/train";
 import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -73,7 +74,8 @@ export default function AnswerScreen() {
         return;
       }
       haptic.success();
-      toast(t("screens:plan.answer.yourPlanIsRebuiltWith"));
+      // A goal changes the food targets too, so the toast says so.
+      toast(step === "goal" ? planRebuiltToast(true) : t("screens:plan.answer.yourPlanIsRebuiltWith"));
       router.back();
     } catch {
       toast(t("errors:plan.answer.couldNotRebuildYourPlan"), "error");

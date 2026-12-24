@@ -343,7 +343,13 @@
     "read": "Read",
     "sent": "Sent",
     "previewMine": "You: {{words}}",
-    "previewFrom": "{{firstName}}: {{words}}"
+    "previewFrom": "{{firstName}}: {{words}}",
+    "chatRow": "{{title}} {{preview}}",
+    "chatRowMuted": "{{title}} {{preview}} Muted.",
+    "chatRowUnread_one": "{{title}} {{preview}} {{count}} unread.",
+    "chatRowUnread_other": "{{title}} {{preview}} {{count}} unread.",
+    "chatRowUnreadMuted_one": "{{title}} {{preview}} {{count}} unread. Muted.",
+    "chatRowUnreadMuted_other": "{{title}} {{preview}} {{count}} unread. Muted."
   },
   "moderation": {
     "youReNotOnYour": "You’re not on your own",

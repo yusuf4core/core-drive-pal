@@ -1,7 +1,7 @@
 // A member's own exercises: name, muscles, equipment and how it is tracked. Private to them. In workouts and plans
 // they have the id "custom-<row id>". Pure.
 import { t } from "./i18n.ts";
-import { allExercises, DEFAULT_CUES, DEFAULT_MISTAKES, EXERCISES, type EquipmentType, type Exercise, type MovementPattern, type MuscleGroup, type MuscleZone } from "./exercises.ts";
+import { allExercises, DEFAULT_CUES, DEFAULT_MISTAKES, EXERCISES, hasOwnCues, type EquipmentType, type Exercise, type MovementPattern, type MuscleGroup, type MuscleZone } from "./exercises.ts";
 import { isMuscleRegion, REGION_ZONE, weightsFromPicks, ZONE_REGIONS, type MuscleRegion } from "./muscle-regions.ts";
 import type { TrackingType } from "./tracking.ts";
 
@@ -138,7 +138,8 @@ export function customExerciseFromRow(row: CustomExerciseRow): Exercise {
  */
 export function cuesFor(ex: Exercise): { cues: string[]; mistakes: string[]; general: boolean; own: boolean } {
   if (ex.custom) return { cues: ex.cues, mistakes: [], general: false, own: true };
-  if (ex.cues.length) return { cues: ex.cues, mistakes: ex.mistakes, general: false, own: false };
+  // A library exercise's `cues` fall back to its movement's general cues, so ask the language file which it has.
+  if (ex.cues.length) return { cues: ex.cues, mistakes: ex.mistakes, general: !hasOwnCues(ex.id), own: false };
   return { cues: DEFAULT_CUES[ex.movementPattern] ?? [], mistakes: DEFAULT_MISTAKES[ex.movementPattern] ?? [], general: true, own: false };
 }
 

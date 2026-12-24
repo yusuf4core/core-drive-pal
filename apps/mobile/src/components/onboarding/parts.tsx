@@ -5,7 +5,7 @@ import { useState, type ReactNode } from "react";
 import { Pressable, TextInput, View, type TextInputProps } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
-import { Button, palette, ChevronLeft, ErrorText, fixed, fonts, KeyboardScroll, NumberPadToolbar, radius, space, Text, useAnnounce, useColours, useFooterInForm, useKeyboardOpen } from "@/ui";
+import { Button, palette, checkboxRole, ChevronLeft, ErrorText, radioRole, fixed, fonts, KeyboardScroll, NumberPadToolbar, radius, space, Text, useAnnounce, useColours, useFooterInForm, useKeyboardOpen } from "@/ui";
 
 /** Display heading: Saira bold, as the web h1. */
 export function Title({ children }: { children: ReactNode }) {
@@ -140,8 +140,7 @@ export function OptionCard({ label, desc, selected, onPress }: { label: string; 
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole="radio"
-      accessibilityState={{ checked: selected }}
+      {...radioRole(selected)}
       accessibilityLabel={desc ? `${label}. ${desc}` : label}
       style={({ pressed }) => [
         { padding: 18, borderRadius: radius.card, borderWidth: selected ? 2 : 1, borderColor: selected ? c.accentMark : c.border, backgroundColor: selected ? c.accentSoft : c.surface, gap: space.xs },
@@ -160,8 +159,7 @@ export function PillRow({ label, value, selected, onPress }: { label: string; va
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole="radio"
-      accessibilityState={{ checked: selected }}
+      {...radioRole(selected)}
       accessibilityLabel={value ? `${label}, ${value}` : label}
       style={({ pressed }) => [
         { minHeight: 52, paddingVertical: 14, paddingHorizontal: space.lg, borderRadius: radius.pill, borderWidth: selected ? 2 : 1, borderColor: selected ? c.accentMark : c.border, backgroundColor: selected ? c.accentSoft : c.surface, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
@@ -186,8 +184,7 @@ export function NumberPills({ options, value, onChange, label }: { options: numb
           <Pressable
             key={n}
             onPress={() => onChange(n)}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: selected }}
+            {...radioRole(selected)}
             accessibilityLabel={t("screens:onboarding.parts.days", { n })}
             style={({ pressed }) => [
               { flex: 1, minHeight: 56, borderRadius: radius.pill, borderWidth: selected ? 2 : 1, borderColor: selected ? c.accentMark : c.border, backgroundColor: selected ? c.accent : c.surface, alignItems: "center", justifyContent: "center" },
@@ -223,8 +220,7 @@ export function CheckRow({ label, checked, onChange, muted = false }: { label: s
   return (
     <Pressable
       onPress={() => onChange(!checked)}
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked }}
+      {...checkboxRole(checked)}
       accessibilityLabel={label}
       style={({ pressed }) => [{ flexDirection: "row", alignItems: "flex-start", gap: space.md, padding: 14, borderRadius: radius.card, backgroundColor: c.surface }, pressed && { opacity: 0.85 }]}
     >

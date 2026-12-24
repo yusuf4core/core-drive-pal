@@ -382,7 +382,7 @@ export function weekSummary(week: readonly WeekRegion[]): string {
   if (behind.length) return tx("train:muscleMap.behindAfterAMissedSession", { listLabels: listLabels(behind), value: ahead ? ` ${ahead1}` : "" });
   const skipped = week.filter((r) => r.skipped);
   if (skipped.length) return tx("train:muscleMap.plannedNotTrained", { listLabels: listLabels(skipped), value: ahead ? ` ${ahead1}` : "" });
-  if (ahead) return `${week.some((r) => r.status === "trained") ? tx("train:muscleMap.onTrack") : ""}${ahead1}`;
+  if (ahead) return week.some((r) => r.status === "trained") ? tx("train:muscleMap.onTrackStillToCome", { count: ahead }) : ahead1;
   return tx("train:muscleMap.onTrackEveryPlannedMuscle");
 }
 

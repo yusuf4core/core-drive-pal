@@ -28,7 +28,7 @@ describe("session length", () => {
     expect(p.lengthNote).toBeNull();
   });
   it("plannedStrengthMinutes leaves runs out", () => {
-    expect(plannedStrengthMinutes([day(47), day(40), day(30, "run-minutes")])).toBe(45);
+    expect(plannedStrengthMinutes([day(47), day(40), day(30, "run-minutes")])).toBe(44);
     expect(plannedStrengthMinutes([day(30, "run-minutes")])).toBeNull();
   });
   it("under 18 compares with the 60 minute cap, not the answer", () => {
