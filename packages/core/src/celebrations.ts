@@ -97,6 +97,136 @@ export function queueUp(queue: readonly Celebration[], items: readonly Celebrati
   return out.sort((a, b) => ORDER[a.kind] - ORDER[b.kind]);
 }
 
+// ---------------------------------------------------------------- Undo
+//
+// A log that offers Undo (food, water, a workout from + Log) holds back what it may have earned: while its Undo is on
+// offer, nothing new is looked for (noticeGame, noticeBadges, noticeCores wait), so no level-up, streak, badge or core
+// pop from it can come up over the toast, or be celebrated and then taken away. The mark does not move while held, so
+// nothing is lost: once the hold ends, what is true then is compared with the mark as usual.
+//
+// - Undo not used (the toast went): the hold ends, and anything the log earned is celebrated then.
+// - Undo used: the hold stays until the delete has landed and the game has been read again (for a workout, until a
+//   game-sync that started after its delete landed has succeeded). A level or streak the log gave is then simply no
+//   longer true, so it is never shown. Badges are never taken back by game-sync, so a badge the undone log earned is
+//   marked seen without a celebration, and so is a core it closed (`quiet`).
+// - The delete refused for good: the log stays, so the hold ends as if Undo had not been used, and the member gets
+//   what they still hold.
+// A hold that never ends (an app killed at the wrong moment) lapses after UNDO_OFFER_HOLD_MS while on offer, and after
+// UNDONE_HOLD_MS once used; until then other moments wait, never lost.
+
+export type UndoHold = {
+  /** The log's id (a food entry, a glass of water, a workout). */
+  id: string;
+  /** When it was logged, or when Undo was used. */
+  at: number;
+  undone: boolean;
+  /** Undone workouts: when the delete landed. Only a game-sync started after this covers it. */
+  landedAt?: number;
+};
+
+/** An Undo on offer: the toast's own window is 8 seconds, longer with VoiceOver, which keeps it until it is used. */
+export const UNDO_OFFER_HOLD_MS = 10 * 60_000;
+/** An Undo used, whose delete has not yet been read back (offline, say). */
+export const UNDONE_HOLD_MS = 24 * 60 * 60_000;
+
+/** The holds still in force. */
+export function liveHolds(holds: readonly UndoHold[], nowMs: number): UndoHold[] {
+  return holds.filter((h) => nowMs - h.at < (h.undone ? UNDONE_HOLD_MS : UNDO_OFFER_HOLD_MS));
+}
+
+/** Whether new moments wait. */
+export const holdsBack = (holds: readonly UndoHold[], nowMs: number): boolean => liveHolds(holds, nowMs).length > 0;
+
+/** When the next hold lapses, so the app can look again then. Null when none is held. */
+export function nextLapse(holds: readonly UndoHold[], nowMs: number): number | null {
+  const ends = liveHolds(holds, nowMs).map((h) => h.at + (h.undone ? UNDONE_HOLD_MS : UNDO_OFFER_HOLD_MS));
+  return ends.length ? Math.min(...ends) : null;
+}
+
+/** A log was saved with Undo on offer. */
+export function offerUndo(holds: readonly UndoHold[], ids: readonly string[], nowMs: number): UndoHold[] {
+  return [...holds.filter((h) => !ids.includes(h.id)), ...ids.map((id) => ({ id, at: nowMs, undone: false }))];
+}
+
+/** The toast went without Undo: its logs stop holding. An Undo that was used keeps holding. */
+export function undoOfferEnded(holds: readonly UndoHold[], ids: readonly string[]): UndoHold[] {
+  return holds.filter((h) => h.undone || !ids.includes(h.id));
+}
+
+/** Undo was used: held until the delete has been read back. */
+export function undoUsed(holds: readonly UndoHold[], ids: readonly string[], nowMs: number): UndoHold[] {
+  return [...holds.filter((h) => !ids.includes(h.id)), ...ids.map((id) => ({ id, at: nowMs, undone: true }))];
+}
+
+/** An undone workout's delete landed: a game-sync from now on covers it. */
+export function undoLanded(holds: readonly UndoHold[], id: string, nowMs: number): UndoHold[] {
+  return holds.map((h) => (h.id === id && h.undone ? { ...h, landedAt: nowMs } : h));
+}
+
+type Ended = { holds: UndoHold[]; quiet: boolean };
+
+/**
+ * A game-sync that started at `startedAt` succeeded, and the game has been read again: undone workouts whose delete
+ * had landed by then stop holding, quietly. One that landed later waits for the next.
+ */
+export function undoSynced(holds: readonly UndoHold[], startedAt: number): Ended {
+  const done = (h: UndoHold) => h.undone && h.landedAt !== undefined && h.landedAt <= startedAt;
+  return { holds: holds.filter((h) => !done(h)), quiet: holds.some(done) };
+}
+
+/**
+ * The delete has finished and the game has been read again (food and water, whose delete runs game-sync itself), or
+ * was refused for good (`kept`: the log stays, so nothing it earned is quiet).
+ */
+export function undoSettled(holds: readonly UndoHold[], ids: readonly string[], kept: boolean): Ended {
+  const done = (h: UndoHold) => h.undone && ids.includes(h.id);
+  return { holds: holds.filter((h) => !done(h)), quiet: !kept && holds.some(done) };
+}
+
+/** What was noticed, kept as seen but not shown: for badges and core pops an undone log earned. */
+export function quietly<T extends { mark: CelebrationMark }>(found: T): { mark: CelebrationMark } {
+  return { mark: found.mark };
+}
+
+/**
+ * Whether a waiting celebration is still true. A level or streak the game no longer shows (a log behind it was
+ * deleted) is not shown, nor a badge the member does not have. A league result stays.
+ */
+export function stillHeld(x: Celebration, now: { level: number; streak: number; badges?: readonly string[] }): Celebration | null {
+  switch (x.kind) {
+    case "level":
+      return now.level >= x.level ? x : null;
+    case "streak":
+      return now.streak >= x.days ? x : null;
+    case "badges": {
+      if (!now.badges) return x;
+      const codes = x.codes.filter((c) => now.badges!.includes(c));
+      if (!codes.length) return null;
+      return codes.length === x.codes.length ? x : { ...x, id: `badges-${codes.join("-")}`, codes };
+    }
+    case "league":
+      return x;
+  }
+}
+
+/**
+ * The queue and pops with only what is still true. A level taken out was never seen, so the mark goes back to below
+ * it: reaching it again for real is celebrated. A core pop goes when today's XP no longer has its award.
+ */
+export function stillTrue(
+  state: { mark: CelebrationMark; queue: readonly Celebration[]; pops: readonly CorePop[] },
+  now: { level: number; streak: number; badges?: readonly string[]; xpKeys?: readonly string[] },
+): { mark: CelebrationMark; queue: Celebration[]; pops: CorePop[] } {
+  let mark = state.mark;
+  const queue = state.queue.flatMap((x) => {
+    const kept = stillHeld(x, now);
+    if (!kept && x.kind === "level" && mark.level !== null) mark = { ...mark, level: Math.min(mark.level, Math.max(now.level, x.level - 1)) };
+    return kept ? [kept] : [];
+  });
+  const pops = now.xpKeys ? state.pops.filter((p) => now.xpKeys!.includes(p.id)) : [...state.pops];
+  return { mark, queue, pops };
+}
+
 /** Screens where a celebration may come up: nowhere that the member is in the middle of something. */
 const CALM = new Set(["(tabs)", "profile"]);
 

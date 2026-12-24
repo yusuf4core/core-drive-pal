@@ -31,6 +31,15 @@ export type UndoWorkoutDeps<V extends { uid: string; entry: WorkoutEntry }> = {
   refresh: (uid: string) => Promise<unknown>;
   /** The database refused the delete for good: the workout stays, and the member is told. */
   onRefused: (words: string) => void;
+  /**
+   * What the undone workout earned is held back from celebration (lib/celebrations.ts) until a game-sync that started
+   * after its delete landed has succeeded and the reads have been taken again; a refused delete lets it go as kept.
+   */
+  celebrations?: {
+    landed: (uid: string, id: string) => void;
+    synced: (uid: string, startedAt: number) => void;
+    kept: (uid: string, id: string) => void;
+  };
   /** For tests: the wait between tries. */
   retryDelay?: (failures: number) => number;
 };
@@ -42,22 +51,26 @@ export type UndoWorkoutDeps<V extends { uid: string; entry: WorkoutEntry }> = {
  * to the app and on reconnect (resyncOwed), so the game rows never keep counting a deleted workout. Says nothing. The
  * reads are taken again either way.
  */
-export function undoGameSync<V extends { uid: string; entry: WorkoutEntry }>({ outbox, signedIn, sync, refresh }: Pick<UndoWorkoutDeps<V>, "outbox" | "signedIn" | "sync" | "refresh">) {
+export function undoGameSync<V extends { uid: string; entry: WorkoutEntry }>({ outbox, signedIn, sync, refresh, celebrations }: Pick<UndoWorkoutDeps<V>, "outbox" | "signedIn" | "sync" | "refresh" | "celebrations">) {
   const forMember = forItsMember(signedIn, async (_vars: { uid: string }) => sync());
   return async (uid: string): Promise<void> => {
     const startedAt = Date.now();
+    let synced = false;
     try {
       await forMember({ uid });
+      synced = true;
       await outbox.undoneSynced(uid, startedAt);
     } catch {
       // Still owed: run again on the next launch, return to the app or reconnect.
     }
     await refresh(uid).catch(() => undefined);
+    // Read back: what the undone workouts earned is no longer true, so nothing of it is celebrated.
+    if (synced) celebrations?.synced(uid, startedAt);
   };
 }
 
-export function undoWorkoutDefaults<V extends { uid: string; entry: WorkoutEntry }>({ outbox, signedIn, remove, sync, hide, refresh, onRefused, retryDelay = workoutRetryWait }: UndoWorkoutDeps<V>): MutationOptions<void, Error, RemoveVars> {
-  const gameSync = undoGameSync({ outbox, signedIn, sync, refresh });
+export function undoWorkoutDefaults<V extends { uid: string; entry: WorkoutEntry }>({ outbox, signedIn, remove, sync, hide, refresh, onRefused, celebrations, retryDelay = workoutRetryWait }: UndoWorkoutDeps<V>): MutationOptions<void, Error, RemoveVars> {
+  const gameSync = undoGameSync({ outbox, signedIn, sync, refresh, ...(celebrations ? { celebrations } : {}) });
   return {
     // The same queue as the workout writes in data/train.ts, so it never lands before the finish it removes.
     scope: { id: "workout" },
@@ -72,13 +85,17 @@ export function undoWorkoutDefaults<V extends { uid: string; entry: WorkoutEntry
     // Landed: game-sync is owed (undoneDeleted marks it) and runs outside the queue, so later workout writes never
     // wait for it. If it fails it runs again (undoGameSync), and the reads are taken again either way.
     onSuccess: (_d, { uid, id }: RemoveVars) => {
+      // Before the game-sync starts, so that sync counts as covering it.
+      celebrations?.landed(uid, id);
       void outbox.undoneDeleted(id).then(() => gameSync(uid));
     },
     // Only a refusal for good is said (and the workout comes back on the next read). Held for another member: kept,
     // and sent when its own member is signed in again.
     onError: (error, { uid, id, failed }: RemoveVars) => {
-      void refresh(uid);
-      if (afterFailure(REFUSED_TRIES, error) !== "refused") return;
+      const refused = afterFailure(REFUSED_TRIES, error) === "refused";
+      // Refused: the workout stays, so once read back, what it earned is the member's to celebrate.
+      void refresh(uid).catch(() => undefined).then(() => refused && celebrations?.kept(uid, id));
+      if (!refused) return;
       void outbox.forgetUndone(id);
       if (failed) onRefused(failed);
     },

@@ -1,6 +1,6 @@
 // Watches for things worth celebrating and shows them one at a time, where they interrupt nothing.
 import { listUserBadges, listXpEvents } from "@4core/api";
-import { mayCelebrate, noticeBadges, noticeCores, noticeGame, noticeLeague, type Celebration, type CorePop as Pop } from "@4core/core/celebrations";
+import { mayCelebrate, noticeBadges, noticeCores, noticeGame, noticeLeague, quietly, type Celebration, type CorePop as Pop } from "@4core/core/celebrations";
 import { localDateKey } from "@4core/core/data";
 import { levelTitle } from "@4core/core/game";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -11,7 +11,7 @@ import { FullWindowOverlay } from "react-native-screens";
 import { useSettings } from "@/data/progress";
 import { useGameState } from "@/data/queries";
 import { useLastLeague } from "@/data/squad";
-import { celebrated, loadCelebrations, notice, setUp, useCelebrations } from "@/lib/celebrations";
+import { celebrated, heardQuietly, holding, keepWhatIsTrue, loadCelebrations, notice, setUp, useCelebrations } from "@/lib/celebrations";
 import { getFinished, useLiveState } from "@/lib/live-workout";
 import { usePlayFairAsk } from "@/lib/play-fair";
 import { db } from "@/lib/supabase";
@@ -34,7 +34,10 @@ export function Celebrations({ uid }: { uid: string }) {
 }
 
 function Watch({ uid }: { uid: string }) {
-  const { ready } = useCelebrations();
+  const store = useCelebrations();
+  const { ready, quiet } = store;
+  // A log's Undo is on offer or on its way: nothing new is looked for until it has gone (rules in core).
+  const held = holding(store);
   const client = useQueryClient();
   const game = useGameState();
   const settings = useSettings().data;
@@ -52,21 +55,30 @@ function Watch({ uid }: { uid: string }) {
   const level = game.data?.level;
   const streak = game.data?.streak_days;
   useEffect(() => {
-    if (ready && level !== undefined && streak !== undefined) notice((mark) => noticeGame(mark, { level, streak }, levelTitle));
-  }, [ready, level, streak]);
+    if (ready && !held && level !== undefined && streak !== undefined) notice((mark) => noticeGame(mark, { level, streak }, levelTitle));
+  }, [ready, held, level, streak]);
 
   useEffect(() => {
-    if (ready && badges.data) notice((mark) => noticeBadges(mark, badges.data));
-  }, [ready, badges.data]);
+    if (!ready || held || !badges.data) return;
+    notice((mark) => (quiet.badges ? quietly(noticeBadges(mark, badges.data)) : noticeBadges(mark, badges.data)));
+    heardQuietly("badges");
+  }, [ready, held, quiet.badges, badges.data]);
 
   useEffect(() => {
-    if (!ready || !xp.data) return;
+    if (!ready || held || !xp.data) return;
     notice((mark) => {
       const found = noticeCores(mark, day, xp.data);
+      if (quiet.pops) return quietly(found);
       // The finish summary closes Performance with a ring of its own.
       return { ...found, pops: getFinished() ? found.pops.filter((p) => p.core !== "performance") : found.pops };
     });
-  }, [ready, xp.data, day]);
+    heardQuietly("pops");
+  }, [ready, held, quiet.pops, xp.data, day]);
+
+  // Anything waiting that is no longer true (a log behind it deleted) is taken out before it can show.
+  useEffect(() => {
+    if (ready && level !== undefined && streak !== undefined) keepWhatIsTrue({ level, streak, ...(badges.data ? { badges: badges.data } : {}), ...(xp.data ? { xpKeys: xp.data.map((e) => e.key) } : {}) });
+  }, [ready, level, streak, badges.data, xp.data]);
 
   const inLeagues = settings ? settings.squad_on && settings.leagues : false;
   useEffect(() => {

@@ -2,7 +2,7 @@ import { t } from "@/lib/i18n";
 import { logButtonClearance, TOAST_LIFT, TOAST_TAP_SHIELD_MS, toastAfterWaitShows, toastDuration, toastEndsOnRouteChange, toastStacked, type LogButtonSide } from "@4core/core/display";
 import { spokenVolumes } from "@4core/core/water-units";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { AccessibilityInfo, Keyboard, Platform, Pressable, useWindowDimensions, View } from "react-native";
+import { AccessibilityInfo, Keyboard, Platform, Pressable, useWindowDimensions, View, type ViewStyle } from "react-native";
 import { FullWindowOverlay } from "react-native-screens";
 import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -13,8 +13,12 @@ import { radius, space } from "./tokens";
 
 type Tone = "default" | "error";
 type Action = { label: string; onPress: () => void };
-/** afterSheet: shown as a sheet closes, so an action gets longer (toastDuration in core). */
-type Options = { action?: Action; durationMs?: number; afterSheet?: boolean };
+/**
+ * afterSheet: shown as a sheet closes, so an action gets longer (toastDuration in core). onGone: for a toast with an
+ * action, called once when it goes without the action being used (its time ran out, dismissed or replaced), so a
+ * log's Undo can stop holding back its celebrations (lib/celebrations.ts). A new screen never ends one with an action.
+ */
+type Options = { action?: Action; durationMs?: number; afterSheet?: boolean; onGone?: () => void };
 type ToastState = { id: number; message: string; tone: Tone; action?: Action } | null;
 type Show = (message: string, tone?: Tone, options?: Options) => void;
 
@@ -22,8 +26,8 @@ const ToastContext = createContext<Show>(() => {});
 // The screen on show now, read when a wait ends (useToastAfterWait).
 const RouteContext = createContext<{ current: string | undefined }>({ current: undefined });
 // What is showing, for the copy a sheet holds (ToastInSheet).
-type Shown = { toast: ToastState; act: () => void; dismiss: () => void };
-const ShownContext = createContext<Shown>({ toast: null, act: () => {}, dismiss: () => {} });
+type Shown = { toast: ToastState; act: () => void; dismiss: () => void; place: { left: number; right: number; bottom: number }; stacked: boolean };
+const ShownContext = createContext<Shown>({ toast: null, act: () => {}, dismiss: () => {}, place: { left: 0, right: 0, bottom: 0 }, stacked: false });
 
 // On iOS the toast lives in its own window above everything, so it shows over form sheets (+ Log, water) too. That
 // window is always there, so it must not be modal for VoiceOver (react-native-screens makes it modal by default):
@@ -61,26 +65,38 @@ export function ToastProvider({ children, logButtonSide = "right", route }: { ch
   const frame = useRef<{ x: number; width: number; height: number } | null>(null);
   const [shield, setShield] = useState<{ x: number; width: number; height: number } | null>(null);
   const shieldTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The showing toast's onGone, called once.
+  const gone = useRef<(() => void) | null>(null);
+  const ended = useCallback(() => {
+    const call = gone.current;
+    gone.current = null;
+    call?.();
+  }, []);
   const hide = useCallback(() => {
+    ended();
     setToast(null);
     if (!frame.current) return;
     setShield(frame.current);
     if (shieldTimer.current) clearTimeout(shieldTimer.current);
     shieldTimer.current = setTimeout(() => setShield(null), TOAST_TAP_SHIELD_MS);
-  }, []);
+  }, [ended]);
   useEffect(() => () => {
     if (timer.current) clearTimeout(timer.current);
     if (shieldTimer.current) clearTimeout(shieldTimer.current);
-  }, []);
+    ended();
+  }, [ended]);
   // At accessibility text sizes Undo goes under the words, and the pill becomes a rounded card that grows with them.
   const { fontScale } = useWindowDimensions();
   const stacked = toastStacked(fontScale);
+  const place = { left: clear.left, right: clear.right, bottom: keyboard > 0 ? keyboard + space.md : insets.bottom + TOAST_LIFT };
   const reader = useScreenReader();
   const readerRef = useRef(reader);
   readerRef.current = reader;
 
   const show = useCallback<Show>((message, tone = "default", options = {}) => {
     if (timer.current) clearTimeout(timer.current);
+    ended();
+    gone.current = options.onGone ?? null;
     setToast({ id: Date.now(), message, tone, ...(options.action ? { action: options.action } : {}) });
     const ms = toastDuration({ action: !!options.action, screenReader: readerRef.current, afterSheet: options.afterSheet === true, ...(options.durationMs ? { requested: options.durationMs } : {}) });
     timer.current = ms === null ? null : setTimeout(hide, ms);
@@ -88,7 +104,7 @@ export function ToastProvider({ children, logButtonSide = "right", route }: { ch
     // Volumes in words, so VoiceOver says “8 fluid ounces”, not “8 f l oz”.
     const spoken = spokenVolumes(message);
     if (Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(options.action ? t("screens:ui.toast.isAvailable", { message: spoken, label: options.action.label }) : spoken);
-  }, [hide]);
+  }, [hide, ended]);
 
   // The member moved to another screen: a plain message about the last one goes (never an error or one with an action), with no tap hold (it is a new screen).
   const showing = useRef<ToastState>(null);
@@ -110,6 +126,8 @@ export function ToastProvider({ children, logButtonSide = "right", route }: { ch
   const act = () => {
     if (!toast?.action) return;
     if (timer.current) clearTimeout(timer.current);
+    // Used, not gone: onGone is not called.
+    gone.current = null;
     toast.action.onPress();
     hide();
   };
@@ -117,10 +135,10 @@ export function ToastProvider({ children, logButtonSide = "right", route }: { ch
   return (
     <ToastContext.Provider value={show}>
       <RouteContext.Provider value={routeNow}>
-      <ShownContext.Provider value={{ toast, act, dismiss }}>
+      <ShownContext.Provider value={{ toast, act, dismiss, place, stacked }}>
       {children}
       <Overlay>
-        <View pointerEvents="box-none" style={{ position: "absolute", left: clear.left, right: clear.right, bottom: keyboard > 0 ? keyboard + space.md : insets.bottom + TOAST_LIFT, alignItems: "center" }}>
+        <View pointerEvents="box-none" style={[placeStyle(place), { alignItems: "center" }]}>
           {toast ? (
             <Animated.View
               key={toast.id}
@@ -132,15 +150,11 @@ export function ToastProvider({ children, logButtonSide = "right", route }: { ch
               // A tap on the message is the toast's own: it never falls through to the screen behind.
               onStartShouldSetResponder={() => true}
               onLayout={(e) => { const { x, width, height } = e.nativeEvent.layout; frame.current = { x, width, height }; }}
-              style={
-                stacked
-                  ? { alignItems: "stretch", gap: space.xs, backgroundColor: toast.tone === "error" ? c.danger : c.text, borderRadius: radius.inner, paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: toast.action ? space.xs : space.md, width: "100%" }
-                  : { flexDirection: "row", alignItems: "center", gap: space.lg, backgroundColor: toast.tone === "error" ? c.danger : c.text, borderRadius: radius.pill, paddingStart: space.xl, paddingEnd: toast.action ? space.sm : space.xl, paddingVertical: toast.action ? space.xs : space.md, maxWidth: "100%" }
-              }
+              style={[pillStyle(stacked, !!toast.action), { backgroundColor: toast.tone === "error" ? c.danger : c.text }]}
             >
               <Text variant="label" accessibilityLabel={spokenVolumes(toast.message)} style={{ color: c.bg, flexShrink: 1 }}>{toast.message}</Text>
               {toast.action ? (
-                <Pressable onPress={act} accessibilityRole="button" hitSlop={8} style={({ pressed }) => [{ minHeight: 44, minWidth: 44, paddingHorizontal: space.md, justifyContent: "center", alignItems: "center", alignSelf: stacked ? "flex-end" : "auto", borderRadius: radius.pill }, pressed && { opacity: 0.6 }]}>
+                <Pressable onPress={act} accessibilityRole="button" hitSlop={8} style={({ pressed }) => [actionStyle(stacked), pressed && { opacity: 0.6 }]}>
                   <Text variant="label" style={{ color: c.bg, fontFamily: "Geist_700Bold", textDecorationLine: "underline" }}>{toast.action.label}</Text>
                 </Pressable>
               ) : null}
@@ -169,28 +183,53 @@ const IGNORE_ACTIVATION = () => {};
  * iOS hides everything outside a presented sheet or modal from VoiceOver, and the toast's view sits outside it. So
  * while one is up, the sheet holds a copy of the toast for VoiceOver only: its words and its action, where the toast
  * is drawn. It draws nothing and takes no touches, so a sighted member sees and taps the toast itself. The root stack
- * adds it to every screen it presents (screenLayout in app/_layout.tsx).
+ * adds it to every screen it presents (screenLayout in app/_layout.tsx). It is laid out as the toast is (the same
+ * place, pill and words, in clear ink), so VoiceOver's focus box sits on the drawn words and on the drawn Undo.
  */
 export function ToastInSheet() {
-  const { toast, act, dismiss } = useContext(ShownContext);
-  const insets = useSafeAreaInsets();
+  const { toast, act, dismiss, place, stacked } = useContext(ShownContext);
   if (Platform.OS !== "ios" || !toast) return null;
   return (
-    <View
-      pointerEvents="none"
-      onAccessibilityEscape={dismiss}
-      style={{ position: "absolute", left: space.lg, right: space.lg, bottom: insets.bottom + TOAST_LIFT, minHeight: 44, flexDirection: "row", alignItems: "center", gap: space.lg }}
-    >
-      {/* A double tap on the words does nothing. UIKit's accessibilityActivate returns YES when the element handled
-          the activation (UIAccessibility.h); React Native's view returns YES only with onAccessibilityTap set, and NO
-          otherwise, which leaves the double tap to be sent as a touch that could reach the control under this copy.
-          Unproven on a phone: part of the owner's VoiceOver pass. */}
-      <View accessible accessibilityRole="alert" accessibilityLabel={spokenVolumes(toast.message)} onAccessibilityTap={IGNORE_ACTIVATION} onAccessibilityEscape={dismiss} style={{ flex: 1, minHeight: 44 }} />
-      {toast.action ? (
-        // Its touches are off (pointerEvents), so VoiceOver's double tap must come here, not land on what is under it.
-        <View accessible accessibilityRole="button" accessibilityLabel={toast.action.label} onAccessibilityTap={act} onAccessibilityEscape={dismiss} style={{ minWidth: 44, minHeight: 44 }} />
-      ) : null}
+    <View pointerEvents="none" onAccessibilityEscape={dismiss} style={[placeStyle(place), { alignItems: "center" }]}>
+      <View style={pillStyle(stacked, !!toast.action)}>
+        {/* A double tap on the words does nothing. UIKit's accessibilityActivate returns YES when the element handled
+            the activation (UIAccessibility.h); React Native's view returns YES only with onAccessibilityTap set, and NO
+            otherwise, which leaves the double tap to be sent as a touch that could reach the control under this copy.
+            Unproven on a phone: part of the owner's VoiceOver pass. */}
+        <View accessible accessibilityRole="alert" accessibilityLabel={spokenVolumes(toast.message)} onAccessibilityTap={IGNORE_ACTIVATION} onAccessibilityEscape={dismiss} style={{ flexShrink: 1 }}>
+          <ClearWords>{toast.message}</ClearWords>
+        </View>
+        {toast.action ? (
+          // Its touches are off (pointerEvents), so VoiceOver's double tap must come here, not land on what is under it.
+          <View accessible accessibilityRole="button" accessibilityLabel={toast.action.label} onAccessibilityTap={act} onAccessibilityEscape={dismiss} style={actionStyle(stacked)}>
+            <ClearWords bold>{toast.action.label}</ClearWords>
+          </View>
+        ) : null}
+      </View>
     </View>
+  );
+}
+
+/** Where the toast sits: clear of the + Log button, above the tab bar or the keyboard. */
+type Place = { left: number; right: number; bottom: number };
+const placeStyle = (p: Place): ViewStyle => ({ position: "absolute", left: p.left, right: p.right, bottom: p.bottom });
+
+/** The pill, or at accessibility text sizes the rounded card with Undo under the words. Shared by the copy. */
+function pillStyle(stacked: boolean, action: boolean): ViewStyle {
+  return stacked
+    ? { alignItems: "stretch", gap: space.xs, borderRadius: radius.inner, paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: action ? space.xs : space.md, width: "100%" }
+    : { flexDirection: "row", alignItems: "center", gap: space.lg, borderRadius: radius.pill, paddingStart: space.xl, paddingEnd: action ? space.sm : space.xl, paddingVertical: action ? space.xs : space.md, maxWidth: "100%" };
+}
+
+const actionStyle = (stacked: boolean): ViewStyle => ({ minHeight: 44, minWidth: 44, paddingHorizontal: space.md, justifyContent: "center", alignItems: "center", alignSelf: stacked ? "flex-end" : "auto", borderRadius: radius.pill });
+
+/** The copy's words take their room but draw nothing; VoiceOver reads the view around them, not them. */
+const CLEAR_INK = { color: "transparent" } as const;
+function ClearWords({ children, bold = false }: { children: string; bold?: boolean }) {
+  return (
+    <Text variant="label" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[CLEAR_INK, bold && { fontFamily: "Geist_700Bold" }]}>
+      {children}
+    </Text>
   );
 }
 

@@ -49,6 +49,7 @@ import { crumbSave } from "@/lib/breadcrumbs";
 import { currentPrefs, currentWeekSetting, useUnits } from "@/lib/prefs";
 import type { LiquidUnit } from "@4core/core/units";
 import { track } from "@/lib/analytics";
+import { holdForUndo, undoneSettled, undoOfferGone, undoTapped } from "@/lib/celebrations";
 
 /** Recents and copy menus look back this far. */
 export const FOOD_DAYS = 15;
@@ -250,11 +251,18 @@ export function registerFuelMutations(client: QueryClient) {
     ...shown.updateFood,
     onSettled: (_d, _e, { uid }: EntryVars) => settle(uid),
   });
+  // After a delete: once the game and what celebrations look at have been read back, a log undone from its toast stops
+  // holding back celebrations. Removed: nothing it earned is shown. Refused: the log stays, so it is the member's.
+  const settleUndone = (uid: string, id: string, failed: boolean) =>
+    void afterWrite(client, uid)
+      .then(() => client.invalidateQueries({ queryKey: [uid, "earned"] }))
+      .catch(() => undefined)
+      .then(() => undoneSettled(uid, [id], failed));
   client.setMutationDefaults(K.deleteFood, {
     scope: FOOD_SCOPE,
     mutationFn: ({ entry }: EntryVars) => deleteFoodLog(db, entry.id),
     ...shown.deleteFood,
-    onSettled: (_d, _e, { uid }: EntryVars) => settle(uid),
+    onSettled: (_d, error, { uid, entry }: EntryVars) => settleUndone(uid, entry.id, error !== null),
   });
   client.setMutationDefaults(K.addWater, {
     mutationFn: ({ row }: WaterVars) => addWater(db, row.logged_on, row.amount_ml, { id: row.id }),
@@ -264,7 +272,7 @@ export function registerFuelMutations(client: QueryClient) {
   client.setMutationDefaults(K.deleteWater, {
     mutationFn: ({ row }: WaterVars) => deleteWater(db, row.id),
     ...shown.deleteWater,
-    onSettled: (_d, _e, { uid }: WaterVars) => settle(uid),
+    onSettled: (_d, error, { uid, row }: WaterVars) => settleUndone(uid, row.id, error !== null),
   });
   client.setMutationDefaults(K.saveMeal, {
     mutationFn: ({ meal }: MealVars) => saveMeal(db, meal),
@@ -324,7 +332,20 @@ export function useFuelActions() {
       haptic.success();
       // Shown as the log sheets close, so Undo gets the longer window. No haptic on Undo, as for water.
       if (logged && entries.length > 0 && offersUndo({ kind: "food" })) {
-        toast(logged, "default", { afterSheet: true, action: { label: t("screens:data.fuel.undo"), onPress: () => { for (const entry of entries) saveOrSay(deleteFood.mutateAsync, { uid, entry }, say(t("screens:data.fuel.undoThat"))); } } });
+        // What the log earns waits until Undo has gone, and is never celebrated if Undo is used (lib/celebrations.ts).
+        const ids = entries.map((e) => e.id);
+        holdForUndo(uid, ids);
+        toast(logged, "default", {
+          afterSheet: true,
+          onGone: () => undoOfferGone(ids),
+          action: {
+            label: t("screens:data.fuel.undo"),
+            onPress: () => {
+              undoTapped(uid, ids);
+              for (const entry of entries) saveOrSay(deleteFood.mutateAsync, { uid, entry }, say(t("screens:data.fuel.undoThat")));
+            },
+          },
+        });
       } else if (logged) toast(logged);
     },
     updateFood: (entry: LogEntry) => {
@@ -347,7 +368,17 @@ export function useFuelActions() {
       saveOrSay(addWaterM.mutateAsync, { uid, row }, () => toast(waterNotAdded(), "error"));
       void track("log_water");
       haptic.tap();
-      toast(t("screens:data.fuel.addedWater", { amount: fmt.water(row.amount_ml) }), "default", { action: { label: t("screens:data.fuel.undo"), onPress: () => saveOrSay(deleteWaterM.mutateAsync, { uid, row }, say(t("screens:data.fuel.undoThat"))) } });
+      holdForUndo(uid, [row.id]);
+      toast(t("screens:data.fuel.addedWater", { amount: fmt.water(row.amount_ml) }), "default", {
+        onGone: () => undoOfferGone([row.id]),
+        action: {
+          label: t("screens:data.fuel.undo"),
+          onPress: () => {
+            undoTapped(uid, [row.id]);
+            saveOrSay(deleteWaterM.mutateAsync, { uid, row }, say(t("screens:data.fuel.undoThat")));
+          },
+        },
+      });
     },
     removeWater: (row: WaterRow) => {
       saveOrSay(deleteWaterM.mutateAsync, { uid, row }, say(t("screens:data.fuel.removeThat")));

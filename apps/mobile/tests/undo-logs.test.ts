@@ -25,15 +25,41 @@ describe("Undo after a log", () => {
   });
 
   test("Undo shown as the sheet closes gets the longer window", () => {
-    expect(action("logFood")).toMatch(/afterSheet: true, action: \{ label: t\("screens:data\.fuel\.undo"\)/);
+    expect(action("logFood")).toMatch(/afterSheet: true,\n\s+onGone: \(\) => undoOfferGone\(ids\),\n\s+action: \{\n\s+label: t\("screens:data\.fuel\.undo"\)/);
     expect(src("ui/Toast.tsx")).toMatch(/afterSheet: options\.afterSheet === true/);
   });
 
   test("no haptic on any Undo: food as water", () => {
-    // Water's Undo (whatever its toast words are called) runs deleteWaterM and nothing else.
-    expect(action("addWater")).toMatch(/onPress: \(\) => saveOrSay\(deleteWaterM\.mutateAsync, \{ uid, row \}, say\(t\("[^"]*"\)\)\) \}/);
-    const undo = action("logFood").slice(action("logFood").indexOf("onPress"));
-    expect(undo).not.toMatch(/haptic/);
+    // Water's Undo (whatever its toast words are called) holds back celebrations and runs deleteWaterM, nothing else.
+    expect(action("addWater")).toMatch(/onPress: \(\) => \{\n\s+undoTapped\(uid, \[row\.id\]\);\n\s+saveOrSay\(deleteWaterM\.mutateAsync, \{ uid, row \}, say\(t\("[^"]*"\)\)\);\n\s+\},/);
+    for (const name of ["logFood", "addWater"]) {
+      const undo = action(name).slice(action(name).indexOf("onPress"));
+      expect(undo).not.toMatch(/haptic/);
+    }
+  });
+
+  test("food, water and + Log workouts hold back their celebrations while Undo is on offer, and drop them once used", () => {
+    // Rules in packages/core/src/celebrations.ts (offerUndo, undoUsed, undoSettled, undoSynced); the phone's queue is
+    // lib/celebrations.ts. Each log holds before its toast shows, and its Undo marks the hold used before deleting.
+    for (const body of [action("logFood"), action("addWater"), src("data/undo-workout.ts")]) {
+      expect(body).toMatch(/holdForUndo\(uid, [^\n]*\);\n\s+toast\(/);
+      expect(body).toMatch(/onGone: \(\) => undoOfferGone\(/);
+      const press = body.slice(body.indexOf("onPress: () => {"));
+      expect(press.indexOf("undoTapped(uid, ")).toBeGreaterThan(-1);
+      expect(press.indexOf("undoTapped(uid, ")).toBeLessThan(press.search(/deleteFood|deleteWaterM|remove\(\{/));
+    }
+    // Food and water: the hold ends once the delete has settled and the game and what celebrations read are read back.
+    const fuel = src("data/fuel.ts");
+    expect(fuel).toMatch(/afterWrite\(client, uid\)\n\s+\.then\(\(\) => client\.invalidateQueries\(\{ queryKey: \[uid, "earned"\] \}\)\)\n\s+\.catch\(\(\) => undefined\)\n\s+\.then\(\(\) => undoneSettled\(uid, \[id\], failed\)\)/);
+    expect(fuel).toMatch(/onSettled: \(_d, error, \{ uid, entry \}: EntryVars\) => settleUndone\(uid, entry\.id, error !== null\)/);
+    expect(fuel).toMatch(/onSettled: \(_d, error, \{ uid, row \}: WaterVars\) => settleUndone\(uid, row\.id, error !== null\)/);
+    // Workouts: the write tells the queue when the delete landed, a game-sync covered it, or it was refused.
+    expect(src("data/undo-workout.ts")).toMatch(/celebrations: \{ landed: undoneWorkoutLanded, synced: undoneWorkoutsSynced, kept: \(uid, id\) => undoneSettled\(uid, \[id\], true\) \}/);
+    // Nothing new is looked for while held, and a waiting one that is no longer true is taken out.
+    const watch = src("components/celebrate/Celebrations.tsx");
+    expect(watch.match(/if \(!ready \|\| held \|\|/g)?.length).toBe(2);
+    expect(watch).toMatch(/if \(ready && !held && level !== undefined/);
+    expect(watch).toMatch(/keepWhatIsTrue\(\{ level, streak/);
   });
 
   test("food adds and removes share a queue, so an Undo never lands before its log", () => {
@@ -52,7 +78,7 @@ describe("Undo after a log", () => {
     // does) with the same window and words. tests/undo-workout.test.ts checks the rest of that path.
     const workoutUndo = src("data/undo-workout.ts");
     expect(workoutUndo).toMatch(/offersUndo\(\{ kind: "workout", \.\.\.log \}\)/);
-    expect(workoutUndo).toMatch(/afterSheet: true,\n\s+action: \{\n\s+label: t\("screens:data\.fuel\.undo"\)/);
+    expect(workoutUndo).toMatch(/afterSheet: true,\n\s+onGone: \(\) => undoOfferGone\(ids\),\n\s+action: \{\n\s+label: t\("screens:data\.fuel\.undo"\)/);
     // Nothing else uses it: a strength workout finished in the logger and a GPS session never offer Undo.
     const users = [...new Glob("**/*.tsx").scanSync(join(import.meta.dir, "../src"))].filter((f) => src(f).includes("useLoggedWorkoutToast()")).sort();
     expect(users).toEqual(["app/log/activity.tsx", "app/log/describe.tsx", "app/log/session.tsx"]);

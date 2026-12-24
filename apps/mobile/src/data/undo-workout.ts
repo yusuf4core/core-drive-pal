@@ -12,6 +12,7 @@ import { useMutation, type QueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { AccessibilityInfo } from "react-native";
 import { useAuth } from "@/lib/auth";
+import { holdForUndo, undoneSettled, undoneWorkoutLanded, undoneWorkoutsSynced, undoOfferGone, undoTapped } from "@/lib/celebrations";
 import { heldWorkouts, type HeldFinish } from "@/lib/held-workouts";
 import { refreshAfterRemove, removeFromWorkoutCaches } from "@/lib/undo-workout-cache";
 import { REMOVE_KEY, undoGameSync, undoWorkoutDefaults, type RemoveVars, type UndoWorkoutDeps } from "@/lib/undo-workout-write";
@@ -52,9 +53,12 @@ function undoWorkoutDeps(client: QueryClient): UndoWorkoutDeps<HeldFinish> {
     remove: (id) => deleteWorkout(db, id, { sync: false }),
     sync: () => syncGame(db),
     hide: (uid, id) => removeFromWorkoutCaches(client, uid, id),
-    refresh: (uid) => Promise.allSettled([refreshAfterRemove(client, uid), client.invalidateQueries({ queryKey: queryKeys.gameState(uid) })]).then(() => refreshTodayProgress(client, uid)),
+    // The badges and XP celebrations look at ([uid, "earned"]) too, so they are read back before the hold ends.
+    refresh: (uid) =>
+      Promise.allSettled([refreshAfterRemove(client, uid), client.invalidateQueries({ queryKey: queryKeys.gameState(uid) }), client.invalidateQueries({ queryKey: [uid, "earned"] })]).then(() => refreshTodayProgress(client, uid)),
     // In the defaults, not the call, so it runs after the sheet has gone. The workout is back on the next read.
     onRefused: (words) => reportFailure?.(words),
+    celebrations: { landed: undoneWorkoutLanded, synced: undoneWorkoutsSynced, kept: (uid, id) => undoneSettled(uid, [id], true) },
   };
 }
 
@@ -72,11 +76,16 @@ export function useLoggedWorkoutToast() {
   return useCallback(
     (message: string, entries: WorkoutEntry[], log: LoggedWorkout = PLAIN) => {
       if (!entries.length || !offersUndo({ kind: "workout", ...log })) return toast(message);
+      // What the workout earns waits until Undo has gone, and is never celebrated if Undo is used (lib/celebrations.ts).
+      const ids = entries.map((e) => e.id);
+      holdForUndo(uid, ids);
       toast(message, "default", {
         afterSheet: true,
+        onGone: () => undoOfferGone(ids),
         action: {
           label: t("screens:data.fuel.undo"),
           onPress: () => {
+            undoTapped(uid, ids);
             const lines = workoutUndoLines(entries.map((e) => e.title));
             for (const entry of entries) remove({ uid, id: entry.id, failed: lines.failed });
             AccessibilityInfo.announceForAccessibility(lines.removed);
