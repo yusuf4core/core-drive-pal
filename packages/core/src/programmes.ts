@@ -22,6 +22,11 @@ export type ProgrammeDay = {
   estMinutes: number;
   load: "low" | "moderate" | "high";
   exercises: ExerciseTemplate[];
+  /**
+   * In the plan editor only: the session this one was copied from (copyDay in plan-editor-extras.ts), so its minutes
+   * keep that session’s warm-up until it is saved. finalisePlan drops it, and it is never stored.
+   */
+  copiedFrom?: string | undefined;
 };
 
 export type Programme = {

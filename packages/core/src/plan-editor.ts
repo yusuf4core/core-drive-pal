@@ -6,7 +6,7 @@ import { isYouth } from "./body-metrics.ts";
 import { exerciseById, type Exercise, type MuscleZone } from "./exercises.ts";
 import { YOUTH_MAX_MINUTES, YOUTH_MAX_RPE, YOUTH_MIN_PLAN_REPS } from "./plan-engine.ts";
 import type { ExerciseTemplate, Programme, ProgrammeDay } from "./programmes.ts";
-import { readRound, sessionTotalMinutes } from "./session-minutes.ts";
+import { readRound, sessionTotalMinutes, youthSessionBlock } from "./session-minutes.ts";
 import { estimateSessionMinutes } from "./training-plan.ts";
 import { countsReps, repRange, rirFor, targetEffortOf, targetRirOf, targetText } from "./workout-session.ts";
 
@@ -21,8 +21,9 @@ const weekdayOf = (day: Pick<ProgrammeDay, "dayLabel">) => Math.max(1, WEEKDAY_S
 // The editor keeps the limits the plan engine gives an under 18 (plan-engine.ts): sessions within YOUTH_MAX_MINUTES,
 // lifting sets at YOUTH_MIN_PLAN_REPS reps or more and no harder than YOUTH_MAX_RPE. A session’s minutes are its
 // lifting and its timed work added up (sessionMinutes), as coach Apply counts them, so a run on a lifting day counts in
-// full. Plans the engine makes for a 16 or 17 year old pass these checks (plan-editor-under-18.test.mjs); a session the
-// engine made over 60 (under-18-edit-cap.test.mjs counts them) shows as over when the plan is opened.
+// full. Plans the engine makes for a 16 or 17 year old pass these checks (plan-editor-under-18.test.mjs). A session is
+// checked only once it changes, and stops Save only when the change makes it over 60 and longer than it was
+// (youthSessionBlock): a session saved over 60 before shows as over, but never stops a change to it or another.
 // `age` is from the member’s birthday (ageOn), as under-18-rules.ts takes it: null while the profile is still loading,
 // which keeps the editor as it was, and an unreadable age (0 with no birthday, NaN) counts as under 18, as isYouth in
 // body-metrics.ts fails safe.
@@ -30,26 +31,33 @@ const weekdayOf = (day: Pick<ProgrammeDay, "dayLabel">) => Math.max(1, WEEKDAY_S
 /** Whether the under-18 limits apply: any age but 18 and over, once the age is read. */
 export const youthPlan = (age: number | null | undefined): boolean => age !== null && age !== undefined && isYouth(age);
 
-type TimedDay = Pick<ProgrammeDay, "id" | "estMinutes" | "exercises">;
+type TimedDay = Pick<ProgrammeDay, "id" | "estMinutes" | "exercises" | "copiedFrom">;
 
-/** The session as the editor opened it: the same day of `opened`, matched by id. Null for a new day or no `opened`. */
-const openedDay = (day: Pick<ProgrammeDay, "id">, opened: Programme | null): ProgrammeDay | null => opened?.days.find((d) => d.id === day.id) ?? null;
+/**
+ * The session as the editor opened it: the same day of `opened`, matched by id. For a copy made since (copyDay), the
+ * session it was copied from, and `fresh`: it is a new session, counted with that session’s warm-up. Null for a new
+ * day or no `opened`.
+ */
+function openedSession(day: Pick<ProgrammeDay, "id" | "copiedFrom">, opened: Programme | null): { before: ProgrammeDay | null; fresh: boolean } {
+  const same = opened?.days.find((d) => d.id === day.id);
+  if (same) return { before: same, fresh: false };
+  return { before: (day.copiedFrom && opened?.days.find((d) => d.id === day.copiedFrom)) || null, fresh: true };
+}
 
 /**
  * How long a session takes, for the editor’s time line, the 60-minute check and the minutes a saved plan keeps: its
  * lifting and its measured work (minutes, distance, calories) added up (sessionTotalMinutes, as coach Apply counts it).
  * So a “Full body + Easy run” counts the run’s 45 minutes, and a 10,000 m run its 70, not the 2 a lifting estimate
  * gives either. `opened` is the plan as the editor opened it: an unchanged session is the minutes it was saved with,
- * which the session screen shows. With an under-18 `age`, a changed item whose reps cannot be read counts as over 60;
- * otherwise the figure is the same at any age.
+ * which the session screen shows. The same at any age.
  */
-export function sessionMinutes(day: TimedDay, opened: Programme | null = null, age: number | null = null): number {
-  return sessionTotalMinutes(day, openedDay(day, opened), { youth: youthPlan(age) });
+export function sessionMinutes(day: TimedDay, opened: Programme | null = null): number {
+  return sessionTotalMinutes(day, openedSession(day, opened).before);
 }
 
 /** Whether a session is over the under-18 time limit. Always false from 18. */
 export function sessionTooLong(day: TimedDay, age: number | null = null, opened: Programme | null = null): boolean {
-  return youthPlan(age) && sessionMinutes(day, opened, age) > YOUTH_MAX_MINUTES;
+  return youthPlan(age) && sessionMinutes(day, opened) > YOUTH_MAX_MINUTES;
 }
 
 export type ExerciseLimits = { sets: readonly [number, number]; reps: readonly [number, number]; restSec: readonly [number, number]; rir: readonly [number, number] };
@@ -87,7 +95,7 @@ type SessionLine = { minutes: number; tooLong: boolean; caption: string };
 /** A session’s “N sets · about M min”, which says “over 60” in words under 18 while it is too long, not in red alone. */
 function sessionLine(day: TimedDay, age: number | null, opened: Programme | null): SessionLine {
   const count = day.exercises.reduce((n, e) => n + e.sets, 0);
-  const minutes = sessionMinutes(day, opened, age);
+  const minutes = sessionMinutes(day, opened);
   const tooLong = youthPlan(age) && minutes > YOUTH_MAX_MINUTES;
   const caption = tooLong
     ? t("plan:planEditor.setsAboutMinOver", { count, min: minutes, max: YOUTH_MAX_MINUTES })
@@ -158,15 +166,19 @@ function nameList(names: readonly string[]): string {
 /**
  * The under-18 problems in a plan: at most three lines a session (its time, then reps, then effort), each naming the
  * session and the exercises to change, so a plan with many to fix reads as a short list. None from 18 or while the
- * age is null.
+ * age is null. The time line comes only from a change (youthSessionBlock): a session made over 60 and longer than it
+ * was opened names what was changed; one with an amount that cannot be read names it.
  */
 export function youthPlanErrors(p: Programme, age: number | null = null, opened: Programme | null = null): string[] {
   if (!youthPlan(age)) return [];
   const errors: string[] = [];
   for (const d of p.days) {
     const day = weekdayName(weekdayOf(d));
-    const minutes = sessionMinutes(d, opened, age);
-    if (minutes > YOUTH_MAX_MINUTES) errors.push(t("plan:planEditor.youthSessionLong", { day, min: minutes, max: YOUTH_MAX_MINUTES }));
+    const { before, fresh } = openedSession(d, opened);
+    const block = youthSessionBlock(d, before, fresh);
+    if (block?.kind === "untimed") errors.push(t("plan:planEditor.youthUntimed", { day, names: nameList(block.names), count: block.names.length }));
+    else if (block?.changed.length) errors.push(t("plan:planEditor.youthSessionLonger", { day, min: block.minutes, max: YOUTH_MAX_MINUTES, names: nameList(block.changed), count: block.changed.length }));
+    else if (block) errors.push(t("plan:planEditor.youthSessionLong", { day, min: block.minutes, max: YOUTH_MAX_MINUTES }));
     const lifts = d.exercises.filter((e) => countsReps(e.id, e.name));
     const fewReps = lifts.filter((e) => repRange(e.reps)[0] < YOUTH_MIN_PLAN_REPS).map((e) => e.name);
     // Judged by the reps in reserve the stepper shows, so a half point (RPE 8.5, shown as 2) is not called too hard.
@@ -295,9 +307,9 @@ export function patchTemplate(e: ExerciseTemplate, patch: ExercisePatch): Exerci
 export function finalisePlan(p: Programme, opened: Programme | null = null): Programme {
   const days = [...p.days]
     .sort((a, b) => weekdayOf(a) - weekdayOf(b))
-    .map((d) => {
+    .map(({ copiedFrom: _copiedFrom, ...d }) => {
       const sets = d.exercises.reduce((n, e) => n + e.sets, 0);
-      return { ...d, title: d.title.trim() || t("plan:planEditor.session2"), estMinutes: sessionMinutes(d, opened), load: (sets >= 22 ? "high" : sets >= 12 ? "moderate" : "low") as ProgrammeDay["load"] };
+      return { ...d, title: d.title.trim() || t("plan:planEditor.session2"), estMinutes: sessionMinutes({ ...d, copiedFrom: _copiedFrom }, opened), load: (sets >= 22 ? "high" : sets >= 12 ? "moderate" : "low") as ProgrammeDay["load"] };
     });
   return { ...p, name: p.name.trim() || t("plan:planEditor.myPlan"), days, daysPerWeek: days.length };
 }

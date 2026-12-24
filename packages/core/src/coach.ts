@@ -5,7 +5,7 @@
 import { t } from "./i18n.ts";
 import { exerciseById } from "./exercises.ts";
 import type { Programme, ProgrammeDay } from "./programmes.ts";
-import { sessionTotalMinutes } from "./session-minutes.ts";
+import { sessionTotalMinutes, youthSessionBlock } from "./session-minutes.ts";
 import { addDays, dayStart, DEFAULT_TIME_ZONE, ukDate } from "./time-zones.ts";
 import { WEEKDAY_SHORT, patchTemplate, removePlanExercise, setDayWeekday } from "./plan-editor.ts";
 import { repRange } from "./workout-session.ts";
@@ -323,11 +323,12 @@ export function applyPlanChange(prog: Programme, change: PlanChange, age: number
   const now = sessionTotalMinutes(changed, day);
   if (isYouth(age)) {
     if (change.kind === "reps" && change.low < YOUTH_MIN_REPS && exerciseById(change.from)?.type === "strength") return { ok: false, reason: t("coach:plan.youthReps", { min: YOUTH_MIN_REPS }) };
-    // A change that takes it over 60 is refused; one that leaves a session already over 60 no longer, or shortens it,
-    // is not.
-    // Counted as for an under 18: a changed item the count cannot read is over 60 on its own.
-    const youthNow = sessionTotalMinutes(changed, day, { youth: true });
-    if (youthNow > YOUTH_SESSION_MAX_MIN && youthNow > sessionTotalMinutes(day, day, { youth: true })) return { ok: false, reason: t("coach:plan.youthLong", { max: YOUTH_SESSION_MAX_MIN }) };
+    // A change that takes it over 60, and longer than it was, is refused; one that leaves a session already over 60 no
+    // longer, or shortens it, is not (youthSessionBlock, as the editor checks it). A session holding an amount that
+    // cannot be read may not get longer.
+    const block = youthSessionBlock(changed, day);
+    if (block?.kind === "untimed") return { ok: false, reason: t("coach:plan.youthUntimed", { name: block.names[0] }) };
+    if (block) return { ok: false, reason: t("coach:plan.youthLong", { max: YOUTH_SESSION_MAX_MIN }) };
   }
   // The changed session keeps its real minutes, so the next change is checked from them.
   return { ok: true, programme: mapDay(next, day.id, (d) => ({ ...d, estMinutes: now })) };

@@ -126,7 +126,7 @@ export default function PlanEditorScreen() {
         ) : null}
 
         {prog.days.map((day) => (
-          <DayCard key={day.id} day={day} checks={checks} extras={{ programme: prog, age, scroll: scrollRef }} onDragging={(d) => setScroll(!d)} canRemove={prog.days.length > 1} />
+          <DayCard key={day.id} day={day} checks={checks} extras={{ programme: prog, opened, age, scroll: scrollRef }} onDragging={(d) => setScroll(!d)} canRemove={prog.days.length > 1} />
         ))}
 
         {prog.days.length < 7 ? <Button label={tx("screens:plan.edit.addASession")} variant="secondary" icon={<Plus size={18} color={c.text} />} onPress={() => updateDraft((p) => addDay(p, 1))} /> : null}
