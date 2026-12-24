@@ -1,15 +1,15 @@
 # Design proposals for the owner to approve
 
-Laid out on 24 December 2026 from the owner’s list (`WAITING_FOR_YUSUF.md` on main, sections 5 and 6) and the
-comments on each pull request. Every picture is a real screenshot, copied from the PR branches and main into
+Laid out on 24 December 2026 from the owner’s list on main (sections 5 and 6, and the table of the owner’s
+instructions of 24 December) and the comments on each pull request. Every picture is a real screenshot, copied from the PR branches and main into
 `img/` so this page still works after the branches are gone.
 
 ## How to use this
 
 1. Each section is one proposal: what it does, why, before and after pictures (light, then dark), and a recommendation.
 2. Tick one box under “Your call” in each section: Approve, Change (say what), or Drop.
-3. Each feature will be merged to main switched off by its flag. Approving here means the flag is switched on.
-4. Two have no flag: onboarding (#121) changes the screens directly, and sign-in (#116) is yours to merge by rule.
+3. By the owner’s instruction of 24 December, the lead merges every proposal that has passed review, switched off by its flag. Approving here means the flag is switched on.
+4. Onboarding (#121) now has a flag too, `FEATURES.onboardingPlainWords`, off ([comment](https://github.com/yusuf4core/core-drive-pal/pull/121#issuecomment-8034784741)); sign-in (#116) is merged by the lead with Apple off, and its four decisions stay yours.
 5. Change means the builder does another round on the branch; Drop means the PR is closed and nothing ships.
 6. Nothing here needs Chrome or a console: read this page on GitHub, tick the boxes, and say which you ticked.
 
@@ -17,16 +17,16 @@ comments on each pull request. Every picture is a real screenshot, copied from t
 
 | # | Proposal | PR | What it does | Recommendation |
 |---|---|---|---|---|
-| 1 | Onboarding in plain words | [#121](https://github.com/yusuf4core/core-drive-pal/pull/121) | Every onboarding question in plain words, with the same plan from the same answers | Approve, after the decisions in its PR |
-| 2 | Today as the coach’s daily brief | [#119](https://github.com/yusuf4core/core-drive-pal/pull/119) | Today opens with up to three things the coach wants done, the 4 Cores below | Approve, fix the known faults before the flag goes on (my reading) |
-| 3 | Fuel: see and correct a past day | [#125](https://github.com/yusuf4core/core-drive-pal/pull/125) | A day selector on Fuel: change yesterday, look back 30 days | Approve (my reading) |
-| 4 | Cardio intervals timer and zones | [#127](https://github.com/yusuf4core/core-drive-pal/pull/127) | A go, rest, repeat timer for interval sessions | Approve, with the voice on by default (UX reviewer) |
+| 1 | Onboarding in plain words | [#121](https://github.com/yusuf4core/core-drive-pal/pull/121) | Every onboarding question in plain words, with the same plan from the same answers | Approve (the lead), after the decisions in its PR |
+| 2 | Today as the coach’s daily brief | [#119](https://github.com/yusuf4core/core-drive-pal/pull/119) | Today opens with up to three things the coach wants done, the 4 Cores below | Approve (the lead), once “Not seen yet” is looked at on a phone |
+| 3 | Fuel: see and correct a past day | [#125](https://github.com/yusuf4core/core-drive-pal/pull/125) | A day selector on Fuel: change yesterday, look back 30 days | Approve (the lead) |
+| 4 | Cardio intervals timer and zones | [#127](https://github.com/yusuf4core/core-drive-pal/pull/127) | A go, rest, repeat timer for interval sessions | Approve (the lead); the voice on by default is yours (the UX reviewer says on) |
 | 5 | Notifications inbox, and the level in the header | [#128](https://github.com/yusuf4core/core-drive-pal/pull/128) | A bell on Today opens the last 7 days of what 4Core sent | Approve the inbox; Drop the level in the header (both reviewers) |
 | 6 | Diet setting | [#131](https://github.com/yusuf4core/core-drive-pal/pull/131) | A Diet screen so meal ideas follow what the member eats | Approve, with option b for halal and vegetarian ideas (UX reviewer) |
-| 7 | Collections in Fuel and Train | [#140](https://github.com/yusuf4core/core-drive-pal/pull/140) | Small named lists of foods and moves from the coach | Change: the first-time-member re-check asks for two fixes |
-| 8 | Plan editor extras | [#142](https://github.com/yusuf4core/core-drive-pal/pull/142) | Copy a session to another day, and a “Sets a week” card | Approve (all three checks passed) |
-| 9 | 4Core Plus | [#118](https://github.com/yusuf4core/core-drive-pal/pull/118) | The paywall and Plus screens | Wait: the screens are being changed today |
-| 10 | Sign-in screens | [#116](https://github.com/yusuf4core/core-drive-pal/pull/116) | Sign in with Apple behind its flag, Google ready for Android, code-only emails | Yours by rule: four decisions first |
+| 7 | Collections in Fuel and Train | [#140](https://github.com/yusuf4core/core-drive-pal/pull/140) | Small named lists of foods and moves from the coach | Change (the lead): the first-time-member re-check is still CHANGES NEEDED |
+| 8 | Plan editor extras | [#142](https://github.com/yusuf4core/core-drive-pal/pull/142) | Copy a session to another day, and a “Sets a week” card | Approve (the lead; all three checks passed) |
+| 9 | 4Core Plus | [#118](https://github.com/yusuf4core/core-drive-pal/pull/118) | The paywall and Plus screens | Wait: rebuilt on 24 December, not yet reviewed |
+| 10 | Sign-in screens | [#116](https://github.com/yusuf4core/core-drive-pal/pull/116) | Sign in with Apple behind its flag, Google ready for Android, code-only emails | Merged by the lead with Apple off; four decisions are yours |
 | 11 | Not built: three big changes | none | What the first-time-member run points to | Say which you want built |
 
 A note on the pictures: most “before” pictures are of a made-up member on main, and most “after” pictures are from
@@ -64,7 +64,7 @@ Not like for like: the dark “before” pictures are main today, on the iPhone 
 answered “New to it”. The dark “after” birthday shows a mistyped month, and the dark lifts picture is the form an
 experienced member sees (a beginner sees the light picture above). The round gear is the development tools button.
 
-**Recommendation:** Approve. The lead’s recommendation is to do this one first: it is every member’s first two minutes ([list entry](https://github.com/yusuf4core/core-drive-pal/blob/main/WAITING_FOR_YUSUF.md#three-big-changes-the-first-time-member-run-points-to)); code, UX and first-time-member checks all passed. Decide first the ones that change what members get, numbered in the PR: 2, 4, 6, 7, 12, 13, 14, and 15 (keep main’s three birthday boxes or not).
+**Recommendation (the lead, 24 December):** Approve. It is every member’s first two minutes, and the list says to do this one first ([list entry](https://github.com/yusuf4core/core-drive-pal/blob/main/WAITING_FOR_YUSUF.md#three-big-changes-the-first-time-member-run-points-to)); the code and UX reviews and the first-time-member test passed. Its flag, `FEATURES.onboardingPlainWords`, was added on 24 December and its review is in progress ([comment](https://github.com/yusuf4core/core-drive-pal/pull/121#issuecomment-8034784741)); off, onboarding stays exactly as on main. Decide first the ones that change what members get, numbered in the PR: 2, 4, 6, 7, 12, 13, 14, and 15 (keep main’s three birthday boxes or not).
 
 **Not seen yet:** VoiceOver, Reduce Motion, Android, the real onboarding flow at the current head, paste into the birthday box, the under-18 reps error.
 
@@ -94,10 +94,10 @@ experienced member sees (a beginner sees the light picture above). The round gea
 | Main shows the same layout on every day. | <img src="img/119-today/after-rest-day-dark.jpg" width="240" alt="Proposal: a rest day, dark"> |
 | Main shows the same layout on every day. | <img src="img/119-today/after-all-done-dark.jpg" width="240" alt="Proposal: the day’s plan done, dark"> |
 
-Not like for like: “before” is a made-up member on main with the flag off; “after” is the preview route with made-up
+Not like for like: “before” is a made-up member on main on 22 December; “after” is the preview route with made-up
 data, so it has a back arrow where Today has its header, and different names and numbers.
 
-**Recommendation:** Approve, then fix before the flag goes on what the list names as known and not blocking (a failed food or water load showing a full day’s calories, “Same lunch as yesterday” wrapping on the smallest iPhone, and others in the [list entry](https://github.com/yusuf4core/core-drive-pal/blob/main/WAITING_FOR_YUSUF.md#119-today-as-the-coachs-daily-brief)). The list records no recommendation; this is my reading of the code and UX passes ([code](https://github.com/yusuf4core/core-drive-pal/pull/119#issuecomment-7990187055), [on screen](https://github.com/yusuf4core/core-drive-pal/pull/119#issuecomment-7991678992)). Decide first: the brief first and the 4 Cores second; whether Next up goes; the day-one water prompt; when food counts as done; what a rest day offers.
+**Recommendation (the lead, 24 December):** Approve, once the items under “Not seen yet” have been looked at on a phone. It is the owner’s own aim for Today: where the member sees what their coach wants today. The list records no recommendation of its own. Before the flag goes on, fix what the list names as known and not blocking (a failed food or water load showing a full day’s calories, “Same lunch as yesterday” wrapping on the smallest iPhone, and others in the [list entry](https://github.com/yusuf4core/core-drive-pal/blob/main/WAITING_FOR_YUSUF.md#119-today-as-the-coachs-daily-brief)). The code and UX reviews passed ([code](https://github.com/yusuf4core/core-drive-pal/pull/119#issuecomment-7990187055), [on screen](https://github.com/yusuf4core/core-drive-pal/pull/119#issuecomment-7991678992)). Decide first: the brief first and the 4 Cores second; whether Next up goes; the day-one water prompt; when food counts as done; what a rest day offers.
 
 **Not seen yet:** live taps on a real member’s day, a real offline load, right to left, VoiceOver, and a first-time-member pass with the flag on.
 
@@ -130,7 +130,7 @@ data, so it has a back arrow where Today has its header, and different names and
 Not like for like: the light “before” is a made-up member on main on 22 December, the dark one a new made-up member
 on main today with nothing logged; “after” is the preview route with made-up food, so the numbers differ.
 
-**Recommendation:** Approve. The list records no recommendation; this is my reading of the passes (code [comment](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7991903391), UX on screen [comment](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7992999329), first-time member [comment](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7975442675)). Decide first the 13 decisions numbered in the PR, among them: yesterday’s awards can still be earned during today, how far back (30 days, change yesterday only), and whether to hide the streak line while “Adding to today” shows (the UX reviewer recommends hiding it).
+**Recommendation (the lead, 24 December):** Approve. The list records no recommendation of its own; every check passed (code [comment](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7991903391), UX on screen [comment](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7992999329), first-time member [comment](https://github.com/yusuf4core/core-drive-pal/pull/125#issuecomment-7975442675)). Decide first the 13 decisions numbered in the PR, among them: yesterday’s awards can still be earned during today, how far back (30 days, change yesterday only), and whether to hide the streak line while “Adding to today” shows (the UX reviewer recommends hiding it).
 
 **Not seen yet:** the second tap on the Fuel tab, the real toasts, VoiceOver; a write queued offline for yesterday and sent after it closes is not refused by the server.
 
@@ -161,9 +161,11 @@ on main today with nothing logged; “after” is the preview route with made-up
 | No timer on main. | <img src="img/127-intervals/after-finished-dark.jpg" width="240" alt="Proposal: rounds done, dark"> |
 
 Not like for like: the first row compares main’s + Log with the timer’s setup screen, because no picture shows the
-new “Intervals timer” tile on + Log. “After” is the preview route with made-up numbers.
+new “Intervals timer” tile on + Log. The light “before” is from main’s screenshots of 22 December on an iPhone SE;
+the dark one is the first-time-member run on main of 22 December on an iPhone 17, so the data differs. “After” is the
+preview route with made-up numbers.
 
-**Recommendation:** Approve; the list says it is ready for your decision ([list entry](https://github.com/yusuf4core/core-drive-pal/blob/main/WAITING_FOR_YUSUF.md#127-cardio-intervals-timer-and-zones)). Decide first the voice: as built it is silent by default, and the UX reviewer recommends it follow spoken splits alone, so the timer talks by default. Also yours: no buzz or voice on a locked phone (fixing it needs a build), no total cap for adults, zones from 220 less age.
+**Recommendation (the lead, 24 December):** Approve, with the owner’s decision on whether the voice is on by default. The list calls it yours to approve and records no recommendation of its own ([list entry](https://github.com/yusuf4core/core-drive-pal/blob/main/WAITING_FOR_YUSUF.md#127-cardio-intervals-timer-and-zones)). On the voice: as built it is silent by default, and the UX reviewer recommends it follow spoken splits alone, so the timer talks by default. Also yours: no buzz or voice on a locked phone (fixing it needs a build), no total cap for adults, zones from 220 less age.
 
 **Not seen yet:** haptic feel, spoken cues, a real VoiceOver pass, the away line and the voice on a real phone.
 
@@ -258,7 +260,7 @@ development preview, which draws the new row and line on their own with made-up 
 No picture shows the strip in its place on the real Fuel or Train screen; the first row is the strip as the preview
 draws it.
 
-**Recommendation:** Change. The re-check says two things should be fixed before it ships: no how-to during a session (on main’s screens, being fixed on main), and “Ideas from your coach” not explained, since the lists are not the AI coach’s. The lead has not started another round and asks whether you want one ([list entry](https://github.com/yusuf4core/core-drive-pal/blob/main/WAITING_FOR_YUSUF.md#140-collections-in-fuel-and-train-new-23-december)). Decide first: (1) where the strips live (the first-time member said nobody would find Train’s strip; the UX reviewer suggests under today’s card on Train); (2) the heading’s words; (3) supplements for under 18s and another brand’s sports drink in “Before training”.
+**Recommendation (the lead, 24 December):** Change. The first-time-member re-check was still CHANGES NEEDED after round 5 and no further round was started, so it should not be switched on as it is. The list records the verdict, not a recommendation of its own. The re-check says two things should be fixed before it ships: no how-to during a session (on main’s screens, being fixed on main), and “Ideas from your coach” not explained, since the lists are not the AI coach’s. The lead has not started another round and asks whether you want one ([list entry](https://github.com/yusuf4core/core-drive-pal/blob/main/WAITING_FOR_YUSUF.md#140-collections-in-fuel-and-train-new-23-december)). Decide first: (1) where the strips live (the first-time member said nobody would find Train’s strip; the UX reviewer suggests under today’s card on Train); (2) the heading’s words; (3) supplements for under 18s and another brand’s sports drink in “Before training”.
 
 **Not seen yet:** VoiceOver, the hint’s fade under Reduce Motion, the largest text in the first-time-member run, a training day, Android.
 
@@ -268,7 +270,7 @@ draws it.
 
 **What it does:** under each session in the plan editor, “Copy to another day”; under the sessions, a “Sets a week” card with one bar per muscle group that changes as the member edits.
 
-**Why:** the list records it as a new proposal for the plan editor; its first-time-member re-check passed, with all three verdicts at the same head ([comment](https://github.com/yusuf4core/core-drive-pal/pull/142#issuecomment-8017142034), [list entry](https://github.com/yusuf4core/core-drive-pal/blob/main/WAITING_FOR_YUSUF.md#142-plan-editor-extras-copy-a-session-to-another-day-and-sets-a-week-new-23-december)).
+**Why:** it fills a spec gap, plan item X11 (duplicate session, live weekly-sets bars), as the PR body says ([PR](https://github.com/yusuf4core/core-drive-pal/pull/142)), so a member can shape their week without knowing how many sets each muscle needs. It is not a first-time-member finding. Its first-time-member re-check passed, with all three verdicts at the same head ([comment](https://github.com/yusuf4core/core-drive-pal/pull/142#issuecomment-8017142034), [list entry](https://github.com/yusuf4core/core-drive-pal/blob/main/WAITING_FOR_YUSUF.md#142-plan-editor-extras-copy-a-session-to-another-day-and-sets-a-week-new-23-december)).
 
 **Before and after, light**
 
@@ -290,7 +292,7 @@ The light “before” pictures are the branch with its flag off, which the PR s
 pictures are main today, with a made-up adult member’s plan opened with Edit as your own plan. The dark “after”
 pictures are a different member and plan from the light ones.
 
-**Recommendation:** Approve: code, UX and first-time-member checks all passed at the same head, and the list marks it ready for you ([list entry](https://github.com/yusuf4core/core-drive-pal/blob/main/WAITING_FOR_YUSUF.md#142-plan-editor-extras-copy-a-session-to-another-day-and-sets-a-week-new-23-december)). Decide first: (1) a this-week-only swap, which the tester reached for (Copy then Save changes every week; a one-off move would be a new feature); (2) where the bars sit, since the card is out of view while sets change. The UX reviewer also leaves whether a full bar reads as “too much”.
+**Recommendation (the lead, 24 December):** Approve: code, UX and first-time-member checks all passed at the same head. The list marks it ready for you and records no recommendation of its own ([list entry](https://github.com/yusuf4core/core-drive-pal/blob/main/WAITING_FOR_YUSUF.md#142-plan-editor-extras-copy-a-session-to-another-day-and-sets-a-week-new-23-december)). Decide first: (1) a this-week-only swap, which the tester reached for (Copy then Save changes every week; a one-off move would be a new feature); (2) where the bars sit, since the card is out of view while sets change. The UX reviewer also leaves whether a full bar reads as “too much”.
 
 **Not seen yet:** VoiceOver, larger text and Reduce Motion in the first-time-member run, Android.
 
@@ -302,11 +304,41 @@ pictures are a different member and plan from the light ones.
 
 **Why:** monetisation was approved on 22 December; the paywall and Plus screens are a big design change and money, so they are yours ([list entry](https://github.com/yusuf4core/core-drive-pal/blob/main/WAITING_FOR_YUSUF.md#118-4core-plus-stage-1-entitlement-paywall-and-the-coachs-40-a-day-limit)).
 
-**The screens are being changed today**, by the owner’s instruction of 24 December. New screenshots, and 2 or 3
-options for the Plus mark, will follow in `docs/screenshots/plus-brand/` on the Plus branch. The pictures below are
-the branch as it is before that change.
+**The screens were rebuilt on 24 December**, by the owner’s instruction of that day. The new screens and three
+options for the Plus mark are on the Plus branch at `c2c123c`
+([`plus-brand/`](https://github.com/yusuf4core/core-drive-pal/tree/c2c123c/docs/screenshots/plus-brand),
+[`plus/`](https://github.com/yusuf4core/core-drive-pal/tree/c2c123c/docs/screenshots/plus)), not yet reviewed.
 
-| Main today | The branch, before today’s change |
+**The three mark options, as rebuilt on 24 December, not yet reviewed**
+
+| A: PLUS in capitals, slanted like the 4 | B: Plus in a purple pill | C: Plus with the 4 Cores’ colours underneath |
+|---|---|---|
+| <img src="img/118-plus/new-mark-a-light.jpg" width="200" alt="Mark option A, light"> | <img src="img/118-plus/new-mark-b-light.jpg" width="200" alt="Mark option B, light"> | <img src="img/118-plus/new-mark-c-light.jpg" width="200" alt="Mark option C, light"> |
+| <img src="img/118-plus/new-mark-a-dark.jpg" width="200" alt="Mark option A, dark"> | <img src="img/118-plus/new-mark-b-dark.jpg" width="200" alt="Mark option B, dark"> | <img src="img/118-plus/new-mark-c-dark.jpg" width="200" alt="Mark option C, dark"> |
+
+**The paywall and the coach limit card, as rebuilt on 24 December, not yet reviewed**
+
+| Paywall | Coach limit card (adults only) |
+|---|---|
+| <img src="img/118-plus/new-paywall-light.jpg" width="240" alt="Rebuilt paywall: the mark, then Free and Plus side by side"> | <img src="img/118-plus/new-coach-card-light.jpg" width="240" alt="Rebuilt coach limit: the usual line, then a Plus card with See Plus and Not now"> |
+| <img src="img/118-plus/new-paywall-dark.jpg" width="240" alt="Rebuilt paywall, dark"> | <img src="img/118-plus/new-coach-card-dark.jpg" width="240" alt="Rebuilt coach limit card, dark"> |
+
+These are the development preview with made-up state, drawn with mark A (the default until one is chosen). In the
+paywall pictures the title sits under the status bar.
+
+**The builder’s decisions for you** ([PR description](https://github.com/yusuf4core/core-drive-pal/pull/118)):
+
+1. Which mark: A, B or C.
+2. The reading of “unrequested” prompts, and one a day in total, first come first served.
+3. Style packs show “£1.99 each” only from the store’s own price; until then “Bought one at a time”.
+4. The free meal ideas on Log food stay free, and the names do not clash with the Plus row.
+5. The streak line when a streak is about to break (asked of the solicitor; held until streak freezes exist).
+6. Whoop and Oura on the paywall as “Coming later” before they are scoped (asked of the solicitor).
+7. Training-day targets: what a Plus version would be (nothing is gated today).
+
+**Earlier pictures: the branch before the 24 December change**
+
+| Main today | The branch, before the 24 December change |
 |---|---|
 | <img src="img/118-plus/main-subscription-light.jpg" width="240" alt="Main: Subscription, Plus coming soon"> | <img src="img/118-plus/branch-subscription-light.jpg" width="240" alt="Branch: Subscription for a free member"> |
 | No paywall on main. | <img src="img/118-plus/branch-paywall-light.jpg" width="240" alt="Branch: the paywall"> |
@@ -315,7 +347,7 @@ the branch as it is before that change.
 
 Main’s picture is from 13 December; the branch’s are its preview route with made-up data.
 
-**Recommendation:** Wait for the changed screens before deciding on them. Already open in the list: approve the paywall and Subscription screens or not; build the four emails next on the Plus branch (recommended); the small design calls in the list entry.
+**Recommendation:** Wait until the rebuilt screens are reviewed; the list merges #118 after that, flag off ([list](https://github.com/yusuf4core/core-drive-pal/blob/main/WAITING_FOR_YUSUF.md#your-instructions-of-24-december-where-each-stands-1338-utc)). Already open in the list: approve the paywall and Subscription screens or not; build the four emails next on the Plus branch (recommended); the small design calls in the list entry.
 
 **Not seen yet:** a real or test purchase, the real webhook, restore on a second phone, any Android phone, iPhone purchases, VoiceOver live on the paywall.
 
@@ -338,7 +370,7 @@ Not like for like: “before” is main’s Sign in screen on 15 December; “af
 combination (Apple and Google, each alone, neither). With the Apple flag off, Sign in shows Google and no Apple button,
 as on main ([comment](https://github.com/yusuf4core/core-drive-pal/pull/116#issuecomment-7992016677)).
 
-**Recommendation:** Yours by rule. Code and on-screen checks passed. Decide first: (1) Secure email change on or off (on is recommended); (2) how Android comes back from Apple; (3) when to switch Apple on; (4) whether the email-change email shows the current address to the new inbox.
+**Recommendation:** By the owner’s instruction of 24 December the lead merges it with Sign in with Apple off (`FEATURES.appleSignIn`) ([list](https://github.com/yusuf4core/core-drive-pal/blob/main/WAITING_FOR_YUSUF.md#your-instructions-of-24-december-where-each-stands-1338-utc)). Code and on-screen checks passed. Four decisions stay yours: (1) Secure email change on or off (on is recommended); (2) how Android comes back from Apple; (3) when to switch Apple on; (4) whether the email-change email shows the current address to the new inbox.
 
 **Not seen yet:** a live VoiceOver read, Apple’s native button (it needs a build with Apple on), a real Apple sheet and token, any Android phone.
 
