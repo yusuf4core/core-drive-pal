@@ -138,6 +138,58 @@ describe("a write and its Undo both failing", () => {
     expect(after.water()).toEqual(["w1"]);
     expect(after.foods().map((f) => f.id).sort()).toEqual(["f1", "f2"]);
   });
+
+  test("this build's own writes, in one millisecond, replayed after a restart: the saved stamps still tell them apart", async () => {
+    // The clock frozen: both writes start in the same millisecond, so only the stamps they saved name and order them.
+    setSystemTime(new Date("2026-12-24T12:00:00Z"));
+    try {
+      onlineManager.setOnline(false);
+      const before = setUp();
+      before.client.setQueryData(fuelKeys.water(UID, DAY), [glass("w1"), glass("w2")]);
+      await before.run("deleteWater", { uid: UID, row: glass("w2") });
+      await before.run("addWater", { uid: UID, row: glass("w2") });
+      const saved = JSON.parse(JSON.stringify(dehydrate(before.client))) as { mutations: { state: { submittedAt: number; context: { stamp: number } } }[] };
+      const [remove, undo] = saved.mutations;
+      expect(remove!.state.submittedAt).toBe(undo!.state.submittedAt);
+      expect(undo!.state.context.stamp).toBeGreaterThan(remove!.state.context.stamp);
+
+      const after = setUp();
+      hydrate(after.client, saved);
+      onlineManager.setOnline(true);
+      void after.client.resumePausedMutations();
+      // The Undo fails first, then the remove: the server still has the glass.
+      await after.answer(1, false);
+      expect(after.water()).toEqual(["w1"]); // the remove is still saving
+      await after.answer(0, false);
+      expect(after.water().sort()).toEqual(["w1", "w2"]);
+    } finally {
+      setSystemTime();
+    }
+  });
+
+  test("the clock gone back across a restart: a new write is still stamped after the restored ones", async () => {
+    setSystemTime(new Date("2026-12-24T12:05:00Z"));
+    try {
+      onlineManager.setOnline(false);
+      const before = setUp();
+      before.client.setQueryData(fuelKeys.water(UID, DAY), [glass("w1")]);
+      await before.run("addWater", { uid: UID, row: glass("w2") });
+      const saved = JSON.parse(JSON.stringify(dehydrate(before.client)));
+      const restored = (saved.mutations[0].state.context as { stamp: number }).stamp;
+
+      // The phone’s clock is now five minutes earlier.
+      setSystemTime(new Date("2026-12-24T12:00:00Z"));
+      const after = setUp();
+      hydrate(after.client, saved);
+      await after.run("deleteWater", { uid: UID, row: glass("w2") });
+      const writes = after.client.getMutationCache().findAll({ mutationKey: ["fuel"] });
+      const fresh = (writes.at(-1)!.state.context as { stamp: number }).stamp;
+      expect(fresh).toBeGreaterThan(restored);
+    } finally {
+      setSystemTime();
+      onlineManager.setOnline(true);
+    }
+  });
 });
 
 // Writes queued offline by an earlier build can replay on this one after an update. Their saved context is the shape

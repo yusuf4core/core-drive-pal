@@ -34,27 +34,24 @@ import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { useActivePlan, useWeekWorkouts } from "@/data/queries";
 import { useRefreshHistory, useTrimHistoryOnLeave, useWorkoutHistoryList } from "@/data/train";
 import { useLive } from "@/lib/live-workout";
-import { Button, Card, ChevronRight, Chip, EmptyState, immersive, radius, Screen, SegmentedControl, space, Text, useColours, useScheme, useToast, useToastAfterWait } from "@/ui";
+import { Button, Card, ChevronRight, Chip, EmptyState, immersive, radius, Screen, SegmentedControl, space, Text, useColours, useScheme } from "@/ui";
 import { useUnits, useWeekSetting } from "@/lib/prefs";
 import { weekdayName } from "@4core/core/i18n";
 import { PlanChangeCard } from "@/components/today/BodyCards";
+import { usePullRefresh } from "@/lib/pull-refresh";
+import { takePlanAsk } from "@/lib/train-ask";
 
 type Segment = "plan" | "history";
 type HistoryRowData = ReturnType<typeof historyRows>[number];
 
 export default function TrainScreen() {
   const c = useColours();
-  const toast = useToast();
-  const toastAfterWait = useToastAfterWait();
   const [segment, setSegment] = useState<Segment>("plan");
   // Sent here to see the plan (+ Log > Start workout before the plan has loaded): the Plan side, then the ask is cleared.
   const { show } = useLocalSearchParams<{ show?: string }>();
   useEffect(() => {
-    if (show !== "plan") return;
-    setSegment("plan");
-    router.setParams({ show: undefined });
+    takePlanAsk(show, { showPlan: () => setSegment("plan"), clear: () => router.setParams({ show: undefined }) });
   }, [show]);
-  const [refreshing, setRefreshing] = useState(false);
   const plan = useActivePlan();
   const week = useWeekWorkouts();
   const weekSetting = useWeekSetting();
@@ -82,15 +79,9 @@ export default function TrainScreen() {
   const starter = !custom && setup !== null && isStarterPlan({ goal: setup.answers.goal ?? null, skipped: setup.answers.skipped ?? [] });
   const why = plan.data ? planReasoning(plan.data.programme, { split: plan.data.plan.split as Split | null, details: null, age: 0, chosenMinutes: chosenSessionMinutes(readEngineSetup(plan.data.plan.preferences)?.answers) }) : null;
 
-  const refresh = async () => {
-    // The failure is said only on this screen: once the member moves on it would land on the next.
-    const say = toastAfterWait();
-    setRefreshing(true);
-    // History reads its first page again and drops the rest, never every loaded page one after another.
-    const results = await Promise.allSettled([plan.refetch(), week.refetch(), refreshHistory()]);
-    setRefreshing(false);
-    if (results.some((r) => r.status === "rejected" || (r.value !== undefined && "isError" in r.value && r.value.isError))) say(t("errors:tabs.train.couldNotRefreshCheckYour"), "error");
-  };
+  // History reads its first page again and drops the rest, never every loaded page one after another.
+  // Pull to refresh: the spinner, its time limit and the one message if it fails (lib/pull-refresh.ts).
+  const { refreshing, refresh } = usePullRefresh(() => [plan.refetch(), week.refetch(), refreshHistory()], () => t("errors:tabs.train.couldNotRefreshCheckYour"));
 
   // The Workouts card's rows. Where any label and its detail do not fit side by side (the iPhone SE at the default
   // size), every detail goes under its label, so a label never breaks inside a word (linkRowsStack).
