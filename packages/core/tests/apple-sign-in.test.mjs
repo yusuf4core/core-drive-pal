@@ -50,7 +50,7 @@ describe("a provider sheet that did not finish", () => {
   it("Android without Google Play services says so, and offers email", () => {
     expect(providerFailure("google", "PLAY_SERVICES_NOT_AVAILABLE")).toBe("play-services");
     const err = Object.assign(new Error("Play services not available"), { code: "PLAY_SERVICES_NOT_AVAILABLE" });
-    expect(socialSignInError(err, "google")).toBe("Google sign-in needs Google Play services on this phone. Use your email instead.");
+    expect(socialSignInError(err, "google")).toBe("Google sign-in needs Google Play services on this phone. Use your email instead.");
   });
   it("a build whose signing key is not on a Google Android client (DEVELOPER_ERROR, 10) is a set-up failure", () => {
     expect(providerFailure("google", "10")).toBe("setup");

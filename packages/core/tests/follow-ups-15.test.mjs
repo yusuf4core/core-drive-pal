@@ -29,6 +29,8 @@ describe("a store's name stays on one line", () => {
     expect(plain).toEqual([]);
     const named = all().filter(([, v]) => /App Store|Google Play/.test(v)).map(([k]) => k);
     expect(named.sort()).toEqual([
+      // Google sign-in on a phone without Google Play services (#116).
+      "en-GB/errors/socialSignIn.needsPlayServices",
       "en-GB/screens/settings.account.thisDeletesYourWorkoutsFood",
       "en-GB/screens/settings.subscription.billedThroughAppStore",
       "en-GB/screens/settings.subscription.billedThroughGooglePlay",

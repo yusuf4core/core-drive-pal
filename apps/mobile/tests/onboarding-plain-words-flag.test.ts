@@ -22,12 +22,20 @@ describe("onboardingPlainWords", () => {
     }
   });
 
+  test("both paths draw the same account steps (the sign-in buttons live there)", () => {
+    expect(code("src/components/onboarding/steps-plain.tsx")).toMatch(/^export \{[^}]*\bFinishProfileStep\b[^}]*\bSaveStep\b[^}]*\} from "\.\/steps";$/m);
+  });
+
   test("main’s steps are byte for byte main’s", () => {
     // SHA-256 of apps/mobile/src/components/onboarding/steps.tsx on main at 5074dca (onboarding best lifts for under
     // 18s), the latest main change to it. Pinned first at f237fc4, when the flag was added. It changes only when main’s
     // own onboarding screens change on purpose: then pin the new hash, and carry main’s change into the plain-words
     // steps (question-steps.tsx) too, so the flag-on path keeps it.
-    const MAIN_STEPS_SHA256 = "19882aaf740371589d966500e18dba972498bc6367276a52b5a5bb70dc0fdf49";
+    // Re-pinned by #116 (Sign in with Apple), which changes only the account steps, SaveStep (the sign-in buttons' hint
+    // while the first box is unticked) and FinishProfileStep (a line on reaching an existing account). The plain-words
+    // path draws those two from ./steps (steps-plain.tsx re-exports them), so it carries the change with nothing to port.
+    // Main's own file before #116 hashed to 19882aaf740371589d966500e18dba972498bc6367276a52b5a5bb70dc0fdf49.
+    const MAIN_STEPS_SHA256 = "116d7fd566c1e909f3f2e6190cdfe082f760fd4ab15656d349d0ef8d9393a726";
     const bytes = readFileSync(join(root, "src/components/onboarding/steps.tsx"));
     const actual = createHash("sha256").update(bytes).digest("hex");
     if (actual !== MAIN_STEPS_SHA256) {
