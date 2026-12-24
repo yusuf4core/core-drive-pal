@@ -87,7 +87,8 @@ if (command === "start") {
   process.exit(await sh(["bun", `--env-file=${LOCAL_FILE}`, testFile(name), ...rest], env));
 } else if (command === "functions") {
   const local = readLocal();
-  const env = localEnv({ ...process.env, PATH }, { ...local, SUPABASE_SERVICE_ROLE_KEY: local["SUPABASE_SECRET_KEY"]!, SUPABASE_ANON_KEY: local["SUPABASE_PUBLISHABLE_KEY"]! }, live);
+  // Public share links are switched on here so the tests can reach them (PUBLIC_SHARE_LINKS, off unless set).
+  const env = localEnv({ ...process.env, PATH }, { ...local, SUPABASE_SERVICE_ROLE_KEY: local["SUPABASE_SECRET_KEY"]!, SUPABASE_ANON_KEY: local["SUPABASE_PUBLISHABLE_KEY"]!, PUBLIC_SHARE_LINKS: "on" }, live);
   if (!isLocalUrl(env["SUPABASE_URL"])) throw new Error("Refusing to serve functions against a back end that is not on this machine.");
   console.log(`Serving this branch's edge functions against the local stack at ${local["SUPABASE_URL"]}`);
   process.exit(await sh(["deno", "run", "--allow-net", "--allow-env", "--allow-read", "--config", "supabase/functions-local/deno.json", "supabase/functions-local/serve.ts", ...args], env));

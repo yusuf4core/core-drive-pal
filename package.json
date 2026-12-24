@@ -21,6 +21,7 @@
     "test:squad": "bun packages/api/scripts/test-project.ts test squad",
     "test:social-sign-in": "bun packages/api/scripts/test-project.ts test social-sign-in",
     "test:delete-account": "bun packages/api/scripts/test-project.ts test delete-account",
+    "test:share-links": "bun packages/api/scripts/test-project.ts test share-links",
     "test:sim-user": "bun packages/api/scripts/test-project.ts test sim-user",
     "test:sim-engine": "bun packages/api/scripts/test-project.ts test sim-engine",
     "test:push": "bun packages/api/scripts/test-project.ts test push",
