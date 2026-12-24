@@ -214,7 +214,8 @@ bunx expo install <package>
   shows the mark, opens the paywall or uses offer words. The paywall route (`app/plus.tsx`) and Subscription do not ask
   the gate: each checks the flag and the age itself, and the paywall goes back while a workout, GPS or training together
   session is on (`plusBusy`) and exists only after onboarding. Adults only: under 18s never see Plus anywhere. Offers are
-  hidden for Plus members and while it is not yet known (the server row and the store must both answer, `plusKnown`),
+  hidden for Plus members and while it is not yet known (the server row and the store must both have answered, with
+  Plus or with none, `plusKnown`; a store that cannot be asked, or is not set up in the build, offers nothing),
   and never during a workout or GPS session, onboarding, logging or training together, in a push or an email. At most one
   unrequested prompt a day (UK date at the moment of deciding; `decideAndRecord` decides and records in one step), the
   streak line at most once in 7 days, Not now as easy as See Plus and closes it for the day; the history (entry names

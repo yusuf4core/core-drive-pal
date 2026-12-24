@@ -5,7 +5,8 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { entryKind, PLUS_ENTRY_IDS, PLUS_ENTRY_POINTS, PLUS_NOWHERE_BUSY, plusOfferDecision, type PlusEntry } from "@4core/core/plus-offers";
+import { entryKind, PLUS_ENTRY_IDS, PLUS_ENTRY_POINTS, PLUS_NOWHERE_BUSY, plusBusy, plusOfferDecision, type PlusEntry } from "@4core/core/plus-offers";
+import { plusWhereOf } from "../src/lib/plus-offer-state";
 
 const root = join(import.meta.dir, "..");
 const read = (f: string) => readFileSync(join(root, f), "utf8");
@@ -65,31 +66,65 @@ describe("every entry point goes through the gate", () => {
 
   test("the hook asks core, with the flag, the age, whether they have Plus and where the member is", () => {
     const hook = read("src/lib/plus-offers.ts");
-    expect(hook).toMatch(/const input = \(history: PromptRecord\[\]\): PlusOfferInput => \(\{ flagOn: FEATURES\.plus, adult, hasPlus, where, history, today: ukDate\(Date\.now\(\)\) \}\);/);
-    expect(hook).toMatch(/plusOfferDecision\(entry, now\)/);
+    const state = read("src/lib/plus-offer-state.ts");
+    expect(hook).toMatch(/return usePlusOfferFrom\(entry, \{\n\s*flagOn: FEATURES\.plus,/);
+    expect(state).toMatch(/const input = \(history: PromptRecord\[\]\): PlusOfferInput => \(\{ flagOn: c\.flagOn, adult: c\.adult, hasPlus, where: c\.where, history, today: ukDate\(c\.now\(\)\) \}\);/);
+    expect(state).toMatch(/plusOfferDecision\(entry, now\)/);
     // Unknown age is null, never an adult.
     expect(hook).toMatch(/const adult = FEATURES\.plus && profile \? isAdultOn\(profile\.date_of_birth, Date\.now\(\)\) : null;/);
-    for (const busy of ["workout: live !== null", "gps: gps.run !== null", "onboarding:", "logging: isLoggingRoute(first)", "together:"]) expect(hook).toContain(busy);
+    expect(hook).toMatch(/where: plusWhereOf\(\{ first, liveWorkout: live !== null, gpsSession: gps\.run !== null, inTogether: together\.current !== null \}\),/);
     // Shown only once the saved history has loaded, for this member, and what they are doing is known.
-    expect(hook).toMatch(/const ready = whereKnown && store\.loaded && store\.uid === uid && uid !== null;/);
+    expect(state).toMatch(/const ready = c\.whereKnown && c\.list\.loaded && c\.list\.uid === c\.uid && c\.uid !== null;/);
+  });
+
+  test("busy: a live workout, a GPS session, onboarding, logging, and a training together session the member is in", () => {
+    const none = { first: "(tabs)", liveWorkout: false, gpsSession: false, inTogether: false };
+    expect(plusBusy(plusWhereOf(none))).toBe(false);
+    expect(plusWhereOf({ ...none, inTogether: true }).together).toBe(true);
+    expect(plusBusy(plusWhereOf({ ...none, inTogether: true }))).toBe(true);
+    expect(plusBusy(plusWhereOf({ ...none, first: "together" }))).toBe(true);
+    expect(plusBusy(plusWhereOf({ ...none, liveWorkout: true }))).toBe(true);
+    expect(plusBusy(plusWhereOf({ ...none, gpsSession: true }))).toBe(true);
+    expect(plusBusy(plusWhereOf({ ...none, first: "(onboarding)" }))).toBe(true);
+    expect(plusBusy(plusWhereOf({ ...none, first: "(auth)" }))).toBe(true);
+    // The session they are in, from the together query (an invite alone is not `current`).
+    expect(read("src/lib/plus-offers.ts")).toMatch(/const together = useMyTogether\(FEATURES\.plus\);/);
+    expect(read("src/data/together.ts")).toMatch(/current: /);
   });
 
   test("whether they have Plus is unknown (nothing offered) until the server row and the store have both answered", () => {
     const hook = read("src/lib/plus-offers.ts");
+    const state = read("src/lib/plus-offer-state.ts");
     // Never `standing.kind === "free"` alone: the standing reads free while it loads, on an error and offline.
-    expect(hook).toMatch(/const hasPlus = plusKnown\(\{ \.\.\.known, kind: standing\?\.kind \?\? null \}\);/);
-    expect(hook).not.toMatch(/kind === "free"|kind !== "plus"/);
+    expect(state).toMatch(/const hasPlus = plusKnown\(\{ \.\.\.c\.answers, kind: c\.kind \}\);/);
+    expect(hook).toMatch(/kind: standing\?\.kind \?\? null,\n\s*answers: known,/);
+    expect(hook + state).not.toMatch(/kind === "free"|kind !== "plus"/);
+    // The store's reply goes through as it came: answered (with Plus or none) or unreachable, nothing while asked.
     const data = read("src/data/plus.ts");
-    expect(data).toMatch(/const known: PlusAnswers = \{ row: row\.status, store: store\.status, storeAnswered: store\.data !== null && store\.data !== undefined \};/);
+    expect(data).toMatch(/const known: PlusAnswers = \{ row: row\.status, store: store\.status, storeReply: store\.data \? store\.data\.reply : null \};/);
+    const purchases = read("src/lib/purchases.ts");
+    const storePlus = purchases.slice(purchases.indexOf("export async function storePlus"), purchases.indexOf("const isOffline"));
+    // A member with no Plus is an answer; only what could not be asked is unreachable.
+    expect(storePlus).toMatch(/return answered\(fromEntitlement\(await s\.getCustomerInfo\(\)\)\);/);
+    expect(storePlus).toMatch(/if \(!s \|\| login\.member === null\) return UNREACHABLE;/);
+    expect(storePlus).toMatch(/\} catch \{\n\s*return UNREACHABLE;/);
+    expect(storePlus).toMatch(/if \(!FEATURES\.plus\) return UNREACHABLE;/);
+    // The pretend store gives both: no Plus ("1", "expired") answers, "offline" and "unavailable" cannot be asked.
+    expect(storePlus).toMatch(/if \(fake === "unavailable" \|\| fake === "offline"\) return UNREACHABLE;/);
+    expect(storePlus).toMatch(/return answered\(null\);\n\s*\}/);
+    expect(storePlus).not.toMatch(/return null/);
   });
 
   test("an unrequested entry is decided and recorded in one step, with the UK date of that moment, and drawn only once it holds the day", () => {
     const hook = read("src/lib/plus-offers.ts");
-    expect(hook).toMatch(/const r = decideAndRecord\(entry, input\(current\.history\)\);\n\s*if \(r\.show\) save\(uid, r\.history\);/);
-    expect(hook).toMatch(/const holds = unrequested && ready && when && holdsTodaysPrompt\(entry, now\);/);
-    expect(hook).toMatch(/const show = unrequested \? holds \|\| \(eligible && !visible\) : eligible;/);
+    const state = read("src/lib/plus-offer-state.ts");
+    expect(state).toMatch(/const r = decideAndRecord\(entry, input\(c\.latest\(\)\)\);\n\s*if \(r\.show\) c\.save\(r\.history\);/);
+    expect(hook).toMatch(/latest: \(\) => current\.history,/);
+    expect(state).toMatch(/const holds = unrequested && ready && when && holdsTodaysPrompt\(entry, now\);/);
+    expect(state).toMatch(/const show = unrequested \? holds \|\| \(eligible && !visible\) : eligible;/);
     // No date frozen when the screen opened.
-    expect(hook).not.toMatch(/useState\(\(\) => ukDate/);
+    expect(hook + state).not.toMatch(/useState\(\(\) => ukDate/);
+    expect(hook).toMatch(/now: Date\.now,/);
   });
 
   test("the prompt list leaves the phone on sign-out", () => {
@@ -121,13 +156,17 @@ const EXEMPT: Record<string, string> = {
   "src/components/plus/PlusOffers.tsx": "the cards with their words; drawn only by the entry files",
   "src/components/plus/PlusOffersPreview.tsx": "development preview, made-up state",
   "src/app/dev/plus.tsx": "development route",
+  "src/app/settings/help.tsx": "the Manage or cancel 4Core Plus row, only for a member who has Plus (usePlusManage)",
+  "src/components/plus/PlusManage.tsx": "Manage or cancel for a member who has Plus: never an offer",
+  "src/components/plus/PlusDeleteNoteView.tsx": "the Delete account note for a member who has Plus: never an offer",
+  "src/lib/plus-offer-state.ts": "the offers' decision, from core (no words of its own)",
 };
 const PLUS_USE = [
   /<PlusMark\b/,
   /\bopenPaywall\(|\bopenPreviewPaywall\(/,
   /["'`]\/plus["'`?]|pathname: ["']\/plus["']/,
   /fourcore:\/\/plus\b/,
-  /plus:(offers|preview|compare|paywall)\./,
+  /["'`]plus:[a-zA-Z]/,
   /from "@\/components\/plus\/(PlusOffers|PlusOfferCard|PlusMark|PaywallView)"/,
 ];
 
@@ -180,7 +219,7 @@ describe("Not now is as easy as See Plus", () => {
     expect(card).toMatch(/minHeight: 44/);
   });
   test("Not now closes it for the day with one tap", () => {
-    expect(read("src/lib/plus-offers.ts")).toMatch(/notNow: \(\) => \{\n\s*if \(uid\) save\(uid, dismissPlusPrompt\(current\.history, entry, ukDate\(Date\.now\(\)\)\)\);/);
+    expect(read("src/lib/plus-offer-state.ts")).toMatch(/notNow: \(\) => \{\n\s*if \(c\.uid\) c\.save\(dismissPlusPrompt\(c\.latest\(\), entry, ukDate\(c\.now\(\)\)\)\);/);
   });
   test("the recap and Wrapped mention is quiet, first in the footer, so Share and Done keep their places", () => {
     expect(read("src/components/plus/PlusOffers.tsx")).toMatch(/<PlusOfferCard quiet /);

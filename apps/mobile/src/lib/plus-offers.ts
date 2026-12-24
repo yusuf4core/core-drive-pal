@@ -8,10 +8,9 @@
 // this (plus_entitlements and plus_purchase_records are written only by the server), and a new table only to count
 // prompts was not worth a migration. On two phones a member could see one prompt on each in a day; the rule in core is
 // the same either way, and moving the list to the account later changes only this file (an owner decision).
-import { decideAndRecord, dismissPlusPrompt, holdsTodaysPrompt, isUnrequested, parsePromptHistory, plusKnown, plusOfferDecision, type PlusEntry, type PlusOfferInput, type PlusWhere, type PromptRecord } from "@4core/core/plus-offers";
+import { parsePromptHistory, type PlusEntry, type PlusWhere, type PromptRecord } from "@4core/core/plus-offers";
+import { plusWhereOf, usePlusOfferFrom, type PlusOffer } from "./plus-offer-state";
 import { isAdultOn } from "@4core/core/plus";
-import { isLoggingRoute } from "@4core/core/play-fair";
-import { ukDate } from "@4core/core/time-zones";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useSegments } from "expo-router";
 import { useEffect, useSyncExternalStore } from "react";
@@ -71,60 +70,44 @@ export function usePlusWhere(): { where: PlusWhere; known: boolean } {
   const together = useMyTogether(FEATURES.plus);
   const first = segments[0] ?? "";
   return {
-    where: {
-      workout: live !== null,
-      gps: gps.run !== null,
-      onboarding: first === "(auth)" || first === "(onboarding)",
-      logging: isLoggingRoute(first),
-      together: first === "together" || together.current !== null,
-    },
+    where: plusWhereOf({ first, liveWorkout: live !== null, gpsSession: gps.run !== null, inTogether: together.current !== null }),
     // Until the together query answers, a session could be on: nothing is offered meanwhile. On an error the screens
     // of training together are still caught above, and a live workout or GPS session too.
     known: together.status !== "pending",
   };
 }
 
-export type PlusOffer = { show: boolean; notNow: () => void };
+export type { PlusOffer } from "./plus-offer-state";
 
 /**
- * Whether this entry point may show Plus now. Hidden while anything is unknown: the flag, the age, whether they have
- * Plus (the server row and the store must both have answered), the history, what they are doing.
- *
- * `when`: the entry point's own condition (the coach at its free limit). False hides it and records nothing.
- * `visible`: whether it is on screen now (default: `when`). An unrequested entry is decided and recorded in one step
- * (decideAndRecord) the moment it is visible, and drawn only once it holds today's record, so on any day only one
- * unrequested entry ever shows. The recap and Wrapped draw their last card's mention before it is reached (off screen,
- * so nothing moves when the card lands) and record it as it comes on screen.
+ * Whether this entry point may show Plus now (usePlusOfferFrom in plus-offer-state.ts decides, records and draws).
+ * Hidden while anything is unknown: the flag, the age, whether they have Plus (the server row and the store must both
+ * have answered, with Plus or with none; a store that cannot be asked, or is not set up in this build, offers nothing),
+ * the history, what they are doing.
  */
 export function usePlusOffer(entry: PlusEntry, when = true, visible = when): PlusOffer {
   const uid = useAuth().session?.user.id ?? null;
   const profile = useProfile().data;
   const adult = FEATURES.plus && profile ? isAdultOn(profile.date_of_birth, Date.now()) : null;
   const { standing, known } = usePlusStanding();
-  const hasPlus = plusKnown({ ...known, kind: standing?.kind ?? null });
   const { where, known: whereKnown } = usePlusWhere();
-  const store = useSyncExternalStore(subscribe, () => current);
+  const list = useSyncExternalStore(subscribe, () => current);
   useEffect(() => {
     if (FEATURES.plus && uid) load(uid);
   }, [uid]);
-  const ready = whereKnown && store.loaded && store.uid === uid && uid !== null;
-  // The UK date at the moment of deciding: a screen left open past midnight decides against the new day.
-  const input = (history: PromptRecord[]): PlusOfferInput => ({ flagOn: FEATURES.plus, adult, hasPlus, where, history, today: ukDate(Date.now()) });
-  const now = input(store.history);
-  const eligible = when && ready && plusOfferDecision(entry, now).show;
-  const unrequested = isUnrequested(entry);
-  const holds = unrequested && ready && when && holdsTodaysPrompt(entry, now);
-  useEffect(() => {
-    if (!unrequested || !eligible || !visible || holds || !uid) return;
-    // Against the list as it is at this moment, not as it was when this screen drew.
-    const r = decideAndRecord(entry, input(current.history));
-    if (r.show) save(uid, r.history);
-  });
-  const show = unrequested ? holds || (eligible && !visible) : eligible;
-  return {
-    show,
-    notNow: () => {
-      if (uid) save(uid, dismissPlusPrompt(current.history, entry, ukDate(Date.now())));
+  return usePlusOfferFrom(entry, {
+    flagOn: FEATURES.plus,
+    uid,
+    adult,
+    kind: standing?.kind ?? null,
+    answers: known,
+    where,
+    whereKnown,
+    list,
+    latest: () => current.history,
+    save: (history) => {
+      if (uid) save(uid, history);
     },
-  };
+    now: Date.now,
+  }, when, visible);
 }

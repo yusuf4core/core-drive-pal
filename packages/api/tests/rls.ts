@@ -734,12 +734,12 @@ async function squad(a: Member, b: Member, c: Member, rowsB: Record<string, Row>
   record("plus_entitlements", "a newer event wins", (await applyEvent(false, at(t0 + 60_000))).data === "applied" && (await admin.from("plus_entitlements").select("active").eq("user_id", c.id).single()).data?.active === false);
   record("plus_entitlements", "an unknown member is reported, nothing written", (await applyEvent(true, at(t0), crypto.randomUUID())).data === "unknown");
 
-  // Plus records (for a dispute): what each member was plusShown when they tapped Subscribe, and the store events applied.
+  // Plus records (for a dispute): what each member was shown when they tapped Subscribe, and the store events applied.
   // A member writes their own purchase record only through record_plus_purchase, which takes them from the session.
   // Nobody can write one for someone else, change one, or delete their own. The events are the webhook's alone.
   const plusShown = { p_copy_version: "test", p_product: "plus:annual", p_price_shown: "£37.99", p_price: 37.99, p_currency: "GBP", p_store: "play_store" };
   const ownRecord = await a.client.rpc("record_plus_purchase", plusShown);
-  record("plus_purchase_records", "a member records what they were plusShown", !ownRecord.error && typeof ownRecord.data === "string", ownRecord.error?.message);
+  record("plus_purchase_records", "a member records what they were shown", !ownRecord.error && typeof ownRecord.data === "string", ownRecord.error?.message);
   const readOwn = await a.client.from("plus_purchase_records").select("id, user_id, price_shown");
   record("plus_purchase_records", "reads own records, and only those", !readOwn.error && (readOwn.data ?? []).length === 1 && readOwn.data![0]!.user_id === a.id, readOwn.error?.message ?? JSON.stringify(readOwn.data));
   const readTheirs = await b.client.from("plus_purchase_records").select("id").eq("user_id", a.id);
@@ -766,7 +766,7 @@ async function squad(a: Member, b: Member, c: Member, rowsB: Record<string, Row>
   record("plus_events", "reads own events, and only those", !ownEvents.error && (ownEvents.data ?? []).length === 1 && ownEvents.data![0]!.user_id === a.id, ownEvents.error?.message);
   const theirEvents = await b.client.from("plus_events").select("event_id").eq("user_id", a.id);
   record("plus_events", "cannot read A's", !theirEvents.error && (theirEvents.data ?? []).length === 0, theirEvents.error?.message);
-  const fakeEvent = await b.client.from("plus_events").insert({ ...event, event_id: "plusForged", user_id: b.id }).select("event_id");
+  const fakeEvent = await b.client.from("plus_events").insert({ ...event, event_id: "forged", user_id: b.id }).select("event_id");
   record("plus_events", "a member cannot add an event", fakeEvent.error !== null, fakeEvent.error ? fakeEvent.error.code : "inserted");
   const editEvent = await a.client.from("plus_events").update({ price: 0 }).eq("user_id", a.id).select("event_id");
   record("plus_events", "a member cannot change an event", editEvent.error !== null || (editEvent.data ?? []).length === 0, editEvent.error?.message);

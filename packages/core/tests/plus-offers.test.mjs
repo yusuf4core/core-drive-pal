@@ -216,25 +216,37 @@ describe("deciding and recording are one step", () => {
   });
 });
 
-describe("whether they have Plus: unknown until the server row and the store have both answered", () => {
-  const known = { row: "success", store: "success", storeAnswered: true };
-  it("is known only when both have answered", () => {
+describe("whether they have Plus: known once the server row and the store have both answered", () => {
+  // The store's reply: "answered" (asked, and it replied with their Plus or with none), "unreachable" (offline, an error,
+  // not logged in, or not set up in this build), or null while it is asked.
+  const known = { row: "success", store: "success", storeReply: "answered" };
+  it("an answer of no Plus is known: a free or former member", () => {
     expect(plusKnown({ ...known, kind: "free" })).toBe(false);
     expect(plusKnown({ ...known, kind: "ended" })).toBe(false);
     expect(plusKnown({ ...known, kind: "plus" })).toBe(true);
     for (const kind of ["unavailable", "youth", null]) expect(plusKnown({ ...known, kind })).toBeNull();
   });
+  it("a free adult whose store and row have answered is offered Plus at every offer, under the owner's rules", () => {
+    const hasPlus = plusKnown({ ...known, kind: "free" });
+    for (const entry of PLUS_ENTRY_IDS) {
+      if (entryKind(entry) === "screen") continue;
+      const r = decideAndRecord(entry, { ...adultFree, hasPlus, isBuilt: () => true });
+      expect({ entry, show: r.show }).toEqual({ entry, show: true });
+      expect(r.history).toEqual(isUnrequested(entry) ? [{ entry, day: DAY }] : []);
+    }
+  });
   const unknown = {
     "loading (row)": { ...known, row: "pending" },
-    "loading (store)": { ...known, store: "pending" },
+    "loading (store)": { ...known, store: "pending", storeReply: null },
     "error (row)": { ...known, row: "error" },
-    "error (store)": { ...known, store: "error" },
-    "offline (store gave nothing)": { ...known, storeAnswered: false },
+    "error (store query)": { ...known, store: "error", storeReply: null },
+    "offline or an error inside the store (unreachable)": { ...known, storeReply: "unreachable" },
+    "store not set up in this build (no key: unreachable, and the standing reads unavailable)": { ...known, storeReply: "unreachable", kind: "unavailable" },
   };
   for (const [name, state] of Object.entries(unknown)) {
-    it(`${name}: no entry point offers or records anything`, () => {
-      // The phone shows "free" while it waits; that must not count as free.
-      const hasPlus = plusKnown({ ...state, kind: "free" });
+    it(`${name}: no offer offers or records anything`, () => {
+      // The phone reads "free" while it waits; that must not count as free.
+      const hasPlus = plusKnown({ kind: "free", ...state });
       expect(hasPlus).toBeNull();
       for (const entry of PLUS_ENTRY_IDS) {
         if (entryKind(entry) === "screen") continue;
@@ -244,6 +256,12 @@ describe("whether they have Plus: unknown until the server row and the store hav
       }
     });
   }
+  it("a Plus member is never offered Plus, loading, offline or answered", () => {
+    for (const state of [{ ...known, store: "pending", storeReply: null }, { ...known, storeReply: "unreachable" }, known]) {
+      const hasPlus = plusKnown({ ...state, kind: "plus" });
+      for (const entry of PLUS_ENTRY_IDS) if (entryKind(entry) !== "screen") expect(plusOfferDecision(entry, { ...adultFree, hasPlus, isBuilt: () => true }).show).toBe(false);
+    }
+  });
 });
 
 describe("the yearly saving, exactly", () => {
