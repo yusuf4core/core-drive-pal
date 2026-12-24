@@ -171,7 +171,9 @@ describe("A-025 and the run figures' spoken labels", () => {
     expect(panel).toContain("textCap={1.3}");
     expect(panel).toContain("held={giveWay.barHeld}");
     expect(panel).toContain("onShape={setPanel}");
-    expect(live).toContain("setGiveWay((state) => runGiveWay({ budget: room, fontScale, state, notesReserve, panel: panelNow }));");
+    // Through runGiveWayWithGuide (route suggestions), which folds the route guide first and then applies runGiveWay.
+    expect(live).toContain("setGiveWay((state) => runGiveWayWithGuide({ budget: room, fontScale, state, notesReserve, panel: panelNow, guideHeld: state.guideHeld, guide: guideNow }));");
+    expect(live).toContain("<RouteGuide held={giveWay.guideHeld} onShape={setGuide} />");
     // Nothing gives way until an open panel has been measured; closed, its height is forgotten.
     expect(live).toContain("const settled = area !== null && (!music || panel !== null);");
     expect(live).toContain("if (!settled) return;");
@@ -299,9 +301,10 @@ describe("the run start screen: Start is always on screen", () => {
       expect(scroll).not.toContain(pinned);
       expect(start.indexOf(pinned)).toBeGreaterThan(start.indexOf(scroll) + scroll.length);
     }
-    // Everything else stays in the scroll: the activities, the location card, spoken splits and an error.
+    // Everything else stays in the scroll: the activities, the route entry (route suggestions), the location card,
+    // spoken splits and an error.
     // (With route suggestions merged, its entry goes here too, straight after the choices.)
-    for (const inside of ["GPS_KINDS.map(", "<CuesRow />", "<MapPin", 'accessibilityRole="alert"']) expect(scroll).toContain(inside);
+    for (const inside of ["GPS_KINDS.map(", "<SuggestRouteEntry kind={kind} />", "<CuesRow />", "<MapPin", 'accessibilityRole="alert"']) expect(scroll).toContain(inside);
   });
 
   test("Start keeps its size from core, and its word is capped so it fits inside it", () => {
