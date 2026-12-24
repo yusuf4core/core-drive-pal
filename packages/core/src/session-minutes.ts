@@ -3,6 +3,7 @@
 // its under-18 check, coach Apply’s under-18 check (and so what the coach function offers), the minutes a saved plan
 // keeps (finalisePlan, which the session screen shows) and the coach’s view of the plan. Pure. Edge functions import
 // it (coach.ts): explicit `.ts` paths only.
+import { benchmarkMinutes } from "./benchmarks.ts";
 import { exerciseById } from "./exercises.ts";
 import { t } from "./i18n.ts";
 import type { ExerciseTemplate, ProgrammeDay } from "./programmes.ts";
@@ -26,17 +27,21 @@ export const PLAN_PACES: Paces = { run: 0.0058, erg: 0.0046, other: 0.025, calor
  */
 export const COUNT_PACES: Paces = { run: 0.007, erg: 0.0055, other: 0.025, caloriesPerMinute: 10 };
 
-/** Minutes for a distance: runs and shuttles, rowing and SkiErg, and anything else (sled, carry, lunge, broad jump). */
+/**
+ * Minutes for a distance: runs and shuttles, rowing and SkiErg, and anything else (sled, carry, lunge, broad jump). A
+ * benchmark (the ten-minute row) lasts its own minutes, however far it goes.
+ */
 export function metresMinutes(id: string, metres: number, paces: Paces = PLAN_PACES): number {
-  if (id === "bench-row-10") return 10;
+  const fixed = benchmarkMinutes(id);
+  if (fixed !== null) return fixed;
   return metres * (/run|shuttle/.test(id) ? paces.run : /row|ski/.test(id) ? paces.erg : paces.other);
 }
 
 /** Minutes for a calorie target on a rower or bike. */
 export const caloriesMinutes = (calories: number, paces: Paces = PLAN_PACES): number => calories / paces.caloriesPerMinute;
 
-/** Minutes for one round of a benchmark counted in rounds. */
-export const roundsMinutes = (id: string): number => (id === "bench-thruster-8" ? 8 : 12);
+/** Minutes for one go at work counted in rounds: only benchmarks are, each its own length (benchmarks.ts). */
+export const roundsMinutes = (id: string): number => benchmarkMinutes(id) ?? 12;
 
 // ---------------------------------------------------------------- Reading an item
 
@@ -110,11 +115,17 @@ function measured(id: string): boolean {
  * “12km”, “1000m”, “30 s”, “20 cal”. A range counts its top (“30-40 min” and “30 to 40 min” are 40). A distance or
  * calorie target is counted at COUNT_PACES.
  *
+ * A benchmark (benchmarks.ts) is one go of its own fixed minutes, whatever its reps say: they are a score to beat (2,000
+ * m, 60 calories, 6 rounds), not how long it lasts. So the five-minute bike is 5 minutes, not its calories, and the
+ * ten-minute row written “1 min” is still 10.
+ *
  * Still read by the word, as no structured field says it: a shuttle run written in minutes (a metres exercise with “2
  * min”) and a conditioning round (no unit, “1 min”). A form the app never writes and the count cannot read (“20 min x
  * 3”, “1,5 min”, “5 laps”), on measured work or as a time in a lift’s reps, is unreadable: see youthSessionBlock.
  */
 export function readRound(e: Pick<Item, "id" | "reps">): Round {
+  const fixed = benchmarkMinutes(e.id);
+  if (fixed !== null) return timed(fixed);
   const unit = roundUnit(e.id);
   const isMeasured = measured(e.id);
   const reps = e.reps

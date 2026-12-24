@@ -12,6 +12,30 @@ export const BENCHMARKS = [
 ] as const;
 export type BenchmarkId = (typeof BENCHMARKS)[number]["id"];
 
+/**
+ * How long one go at a benchmark lasts, in minutes, whatever its reps say (a score to beat, not an amount to do), or
+ * null for any other exercise. Session lengths count it so (readRound in session-minutes.ts).
+ */
+export function benchmarkMinutes(id: string): number | null {
+  return BENCHMARKS.find((b) => b.id === id)?.minutes ?? null;
+}
+
+/** The score a first go is set at: 2,000 m on the rower, 60 calories on the bike, 6 rounds. */
+function firstScore(id: string): number {
+  const unit = exerciseById(id)?.unit;
+  return unit === "metres" ? 2000 : unit === "calories" ? 60 : 6;
+}
+
+/**
+ * What a benchmark is set at when a coach swap puts it in a plan: one go at its first score, with no rest, as a
+ * benchmark day has it, never the old exercise’s sets and amount (8 shuttles of a minute are not 8 ten-minute rows).
+ * Null for any other exercise.
+ */
+export function benchmarkPrescription(id: string): { sets: number; reps: string; restSec: number; targetRpe: number } | null {
+  if (benchmarkMinutes(id) === null) return null;
+  return { sets: 1, reps: String(firstScore(id)), restSec: 0, targetRpe: 8 };
+}
+
 export type BenchmarkResult = { date: string; score: number };
 export type BenchmarkCard = { id: BenchmarkId; name: string; how: string; results: BenchmarkResult[]; latest: string | null; best: string | null; change: string | null };
 
@@ -44,6 +68,6 @@ export function benchmarkCards(history: readonly WorkoutEntry[]): BenchmarkCard[
 export function benchmarkDay(id: BenchmarkId, last: number | null): ProgrammeDay {
   const b = BENCHMARKS.find((x) => x.id === id)!;
   const ex = exerciseById(id)!;
-  const reps = last ?? (ex.unit === "metres" ? 2000 : ex.unit === "calories" ? 60 : 6);
+  const reps = last ?? firstScore(id);
   return { id, dayLabel: "Mon", title: b.name, estMinutes: b.minutes + 10, load: "high", exercises: [{ id, name: ex.name, sets: 1, reps: String(reps), targetRpe: 8, restSec: 0, isLower: false, alternatives: [] }] };
 }

@@ -5,6 +5,7 @@
 import { t, weekdayName } from "./i18n.ts";
 import { exerciseById, type Exercise } from "./exercises.ts";
 import type { ExerciseTemplate, Programme, ProgrammeDay } from "./programmes.ts";
+import { benchmarkPrescription } from "./benchmarks.ts";
 import { amountKind, sessionTotalMinutes, youthSessionBlock, YOUTH_SESSION_MINUTES } from "./session-minutes.ts";
 import { addDays, dayStart, DEFAULT_TIME_ZONE, ukDate } from "./time-zones.ts";
 import { defaultTemplate, WEEKDAY_SHORT, patchTemplate, removePlanExercise, setDayWeekday } from "./plan-editor.ts";
@@ -358,10 +359,13 @@ export function applyPlanChange(prog: Programme, change: PlanChange, age: number
 
 /**
  * What a coach swap stores: the old sets, amount, rest and effort when both exercises are measured the same way
- * (amountKind), otherwise the new exercise's own default (defaultTemplate), never half of each. The tool description
- * tells the model so (coach-prompt.ts).
+ * (amountKind), otherwise the new exercise's own default (defaultTemplate), never half of each. A swap to a benchmark
+ * is always one go at its first score (benchmarkPrescription). The tool description tells the model so (coach-prompt.ts).
  */
 export function swapPrescription(from: ExerciseTemplate, to: Exercise): Pick<ExerciseTemplate, "sets" | "reps" | "restSec" | "targetRpe"> {
+  // A benchmark is one go of its own fixed length (benchmarkPrescription), whatever it replaces.
+  const bench = benchmarkPrescription(to.id);
+  if (bench) return bench;
   if (amountKind(from.id) === amountKind(to.id)) return { sets: from.sets, reps: from.reps, restSec: from.restSec, targetRpe: from.targetRpe };
   const d = defaultTemplate(to);
   return { sets: d.sets, reps: d.reps, restSec: d.restSec, targetRpe: d.targetRpe };

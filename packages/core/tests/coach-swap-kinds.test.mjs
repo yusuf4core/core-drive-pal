@@ -14,6 +14,8 @@ const OWN = { lifting: "6-8", seconds: "40", metres: "800", minutes: "20", calor
 const library = EXERCISES.filter((e) => !e.custom);
 const byKind = Object.fromEntries(KINDS.map((k) => [k, library.filter((e) => amountKind(e.id) === k)]));
 const tpl = (ex, kind) => ({ id: ex.id, name: ex.name, sets: 4, reps: OWN[kind], targetRpe: 7, restSec: 120, isLower: ex.isLower, alternatives: [] });
+/** A swap to a benchmark is one go at its first score, whatever it replaces (review 7, must-fix 1). */
+const BENCH_FIRST = { "bench-rounds-12": "6", "bench-thruster-8": "6", "bench-row-10": "2000", "bench-bike-5": "60" };
 const plan = (item) => ({ id: "p", goal: "build", name: "P", daysPerWeek: 1, deloadEvery: 6, summary: "", days: [{ id: "d", dayLabel: "Mon", title: "Day", estMinutes: 45, load: "moderate", exercises: [item, { ...defaultTemplate(exerciseById("bench-press")) }] }] });
 
 describe("a coach swap over every pair of unit kinds", () => {
@@ -33,7 +35,7 @@ describe("a coach swap over every pair of unit kinds", () => {
         const after = result.programme.days[0].exercises[0];
         expect(after.id).toBe(to.id);
         const d = defaultTemplate(to);
-        const want = fromKind === toKind ? { sets: 4, reps: OWN[fromKind], restSec: 120, targetRpe: 7 } : { sets: d.sets, reps: d.reps, restSec: d.restSec, targetRpe: d.targetRpe };
+        const want = BENCH_FIRST[to.id] ? { sets: 1, reps: BENCH_FIRST[to.id], restSec: 0, targetRpe: 8 } : fromKind === toKind ? { sets: 4, reps: OWN[fromKind], restSec: 120, targetRpe: 7 } : { sets: d.sets, reps: d.reps, restSec: d.restSec, targetRpe: d.targetRpe };
         expect({ sets: after.sets, reps: after.reps, restSec: after.restSec, targetRpe: after.targetRpe }).toEqual(want);
         expect(swapPrescription(before, to)).toEqual(want);
         // A swap to another kind is never a long block on its own: the whole default, at most about half an hour.

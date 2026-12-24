@@ -196,7 +196,7 @@ export const PLAN_TOOL = {
               dayId: { type: "string", description: "The plan day id." },
               index: { type: ["integer", "null"], description: "The exercise index in that day. Null for move." },
               from: { type: ["string", "null"], description: "The exercise id now at that index. Null for move." },
-              to: { type: ["string", "null"], description: "swap only: the exercise id to swap to. Sets and amount carry over only when both are measured the same way (reps and reps, seconds and seconds); otherwise the new exercise gets its own usual sets and amount." },
+              to: { type: ["string", "null"], description: "swap only: the exercise id to swap to. Sets and amount carry over only when both are measured the same way (reps and reps, seconds and seconds); otherwise the new exercise gets its own usual sets and amount. A benchmark is always one go of its fixed length." },
               sets: { type: ["integer", "null"], description: "sets only: 1 to 10." },
               low: { type: ["integer", "null"], description: "reps only: lowest reps." },
               high: { type: ["integer", "null"], description: "reps only: highest reps." },
