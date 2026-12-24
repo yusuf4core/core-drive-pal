@@ -13,7 +13,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** Runs one refresh with a short limit and records the spinner and the messages, in order. */
 async function play(reads: () => Promise<unknown>[], retrying = false, limitMs = 30) {
   const log: string[] = [];
-  const done = runPullRefresh({ reads, retrying: () => retrying, spinner: (on) => log.push(on ? "spin" : "stop"), tell: () => log.push("say"), limitMs });
+  const done = runPullRefresh({ reads, retrying: () => retrying, paused: () => false, spinner: (on) => log.push(on ? "spin" : "stop"), tell: () => log.push("say"), limitMs });
   return { log, done };
 }
 
