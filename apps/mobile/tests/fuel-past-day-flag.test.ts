@@ -2,7 +2,7 @@
 // Fuel must be exactly as on main. This pins that:
 // - the flag is off;
 // - the Fuel tab renders ClassicFuelScreen when it is off, and ClassicFuelScreen's body is byte for byte the body of
-//   FuelScreen on main at 238e8c6, after #133 (its SHA-256 below);
+//   FuelScreen on main at 1b83763 (its SHA-256 below);
 // - the log sheets only write to another day with the flag on (logDay in core, tested there), and every shared piece
 //   the proposal added an option to keeps its main behaviour when the option is left out.
 // If Fuel is changed on purpose before this proposal is decided, update FUEL_ON_MAIN with the new body's hash.
@@ -16,8 +16,12 @@ import { afterLog, logDay, loggedToLabel, logToLabel, plusLogPill, writeCheck } 
 const root = join(import.meta.dir, "..");
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 
-/** SHA-256 of FuelScreen's body on main at 238e8c6 (everything between its opening brace and its closing one). */
-const FUEL_ON_MAIN = "f933a3a8c590dde6c9888899a9023a84b343d7953b9d84ebf10109a5e099cc46";
+/**
+ * SHA-256 of FuelScreen's body on main at 1b83763 (everything between its opening brace and its closing one): main's
+ * pull to refresh (usePullRefresh) since 238e8c6. If main changes Fuel again, check ClassicFuelScreen is main's
+ * FuelScreen body, carry main's change into FuelDayScreen where it applies, then pin the new hash.
+ */
+const FUEL_ON_MAIN = "64c92045c7d8a96b55fcabdcf18e03d29d9522e966ed0b5db3518e2c26cd4185";
 
 function body(source: string, opening: string): string {
   const i = source.indexOf(opening);
@@ -118,21 +122,23 @@ describe("Fuel with the day selector flag off", () => {
     const data = read("src/data/fuel.ts");
     expect(data).toContain('offersUndo({ kind: "food" }) && days.every((d) => afterLog(d, today, FEATURES.fuelPastDay).undo)');
     // ok() is writeAllowed, always yes with the flag off: main's Undo removes exactly the rows logged.
-    expect(data).toContain("onPress: () => { if (!ok(...days)) return; for (const entry of entries) deleteFood.mutate({ uid, entry },");
+    expect(data).toContain("onPress: () => { if (!ok(...days)) return; for (const entry of entries) saveOrSay(deleteFood.mutateAsync, { uid, entry },");
   });
 
   test("after a write, main's refresh runs unless it is a Fuel past-day write", () => {
     const data = read("src/data/fuel.ts");
     expect(data).toContain("if (FEATURES.fuelPastDay && day && day !== today) {");
     // Main's broad refresh (every Fuel query, the metrics screen's days included) follows for every other write.
-    expect(data).toMatch(/if \(FEATURES\.fuelPastDay && day && day !== today\) \{[^]*?return;\s*\}\s*await Promise\.allSettled\(\[client\.invalidateQueries\(\{ queryKey: \[uid, "fuel"\] \}\), client\.invalidateQueries\(\{ queryKey: queryKeys\.gameState\(uid\) \}\)\]\);/);
+    expect(data).toMatch(/if \(FEATURES\.fuelPastDay && day && day !== today\) \{[^]*?return;\s*\}\s*await Promise\.allSettled\(\[\s*client\.invalidateQueries\(\{ queryKey: \[uid, "fuel"\] \}\),\s*client\.invalidateQueries\(\{ queryKey: queryKeys\.gameState\(uid\) \}\),\s*client\.invalidateQueries\(\{ queryKey: \["getting-started", uid\] \}\),\s*\]\);/);
     // A past-day write refreshes the metrics screen too.
     expect(data).toContain('client.invalidateQueries({ queryKey: [uid, "fuel", "metric-days"] }),');
   });
 
   test("the shared pieces keep main's behaviour when the new options are left out", () => {
     const ring = read("src/components/fuel/Visuals.tsx");
-    expect(ring).toContain("const reached = (target > 0 && eaten >= target) || pastDay !== undefined;");
+    expect(ring).toContain("const left = energyLeft(eaten, target, fmt.units.energy);");
+    expect(ring).toContain("const reached = left.reached || pastDay !== undefined;");
+    expect(ring).toContain("const shown = pastDay !== undefined ? energyValue(eaten, fmt.units.energy) : left.value;");
     const row = read("src/components/fuel/FoodRowView.tsx");
     expect(row).toContain("readOnly = false");
     const data = read("src/data/fuel.ts");
@@ -194,7 +200,7 @@ describe("Fuel with the day selector flag on", () => {
     const data = read("src/data/fuel.ts");
     // A food log's Undo (#124): offered only while the day can be changed, checked again on the tap, and removing the
     // rows by id through deleteFood, whose settle refreshes that day (afterWrite with entry.date).
-    expect(data).toContain("onPress: () => { if (!ok(...days)) return; for (const entry of entries) deleteFood.mutate({ uid, entry },");
+    expect(data).toContain("onPress: () => { if (!ok(...days)) return; for (const entry of entries) saveOrSay(deleteFood.mutateAsync, { uid, entry },");
     expect(data).toContain("onSettled: (_d, _e, { uid, entry }: EntryVars) => settle(uid, entry.date),");
     // No “Keep your streak” line on any sheet that can add to an earlier day: only + Log has it, and + Log always adds
     // to today.
@@ -208,9 +214,9 @@ describe("Fuel with the day selector flag on", () => {
     expect(read("src/app/log/food.tsx")).toContain("loggedOn: entry.date");
     expect(read("src/app/log/confirm.tsx")).toContain("loggedOn: date,");
     expect(read("src/app/log/index.tsx")).not.toMatch(/useLogDay|useWriteDay/);
-    expect(data).toContain("onPress: () => ok(entry.date) && addFood.mutate({ uid, entries: [entry] },");
-    expect(data).toContain("onPress: () => ok(row.logged_on) && deleteWaterM.mutate({ uid, row },");
-    expect(data).toContain("onPress: () => ok(row.logged_on) && addWaterM.mutate({ uid, row },");
+    expect(data).toContain("onPress: () => ok(entry.date) && saveOrSay(addFood.mutateAsync, { uid, entries: [entry] },");
+    expect(data).toContain("onPress: () => ok(row.logged_on) && saveOrSay(deleteWaterM.mutateAsync, { uid, row },");
+    expect(data).toContain("onPress: () => ok(row.logged_on) && saveOrSay(addWaterM.mutateAsync, { uid, row },");
   });
 
   test("the midnight prompt's button writes to the day it names", () => {
