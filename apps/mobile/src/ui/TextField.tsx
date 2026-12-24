@@ -7,7 +7,7 @@ import { armSecure, secureChange, secureKey, secureSelection, type Guard } from 
 import { IconButton } from "./IconButton";
 import { Text } from "./Text";
 import { useColours } from "./theme";
-import { fonts, radius, space, touch } from "./tokens";
+import { BODY_MAX_FONT_SCALE, fonts, radius, space, touch } from "./tokens";
 
 type Props = ComponentProps<typeof TextInput> & {
   label: string;
@@ -54,7 +54,7 @@ export function TextField({ label, hint, error, attempt, quiet, style, secureTex
         <TextInput
           ref={setRef}
           placeholderTextColor={c.textMuted}
-          maxFontSizeMultiplier={2}
+          maxFontSizeMultiplier={BODY_MAX_FONT_SCALE}
           style={[
             { minHeight: 52, borderRadius: radius.inner, borderWidth: 1, borderColor: error ? c.danger : c.borderStrong, backgroundColor: c.inputBg, color: c.text, paddingHorizontal: space.lg, fontFamily: fonts.body, fontSize: 16 },
             password ? { paddingEnd: touch + space.xs } : null,

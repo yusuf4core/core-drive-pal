@@ -1,6 +1,6 @@
 import { listParts, t } from "@/lib/i18n";
 import { isImported, sharedWithOthers } from "@4core/core/activity-sources";
-import { isMinutesCardio, loggedSetLabel } from "@4core/core/cardio-entry";
+import { isMinutesCardio, pastSetLabels } from "@4core/core/cardio-entry";
 import { describeComparison } from "@4core/core/share";
 import { countedSets, workoutDateLabel } from "@4core/core/train";
 import { formatClock, setText, timingSummary } from "@4core/core/workout-session";
@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { PoweredByStrava } from "@/components/strava/StravaBrand";
 import { WorkoutLookup } from "@/components/train/WorkoutLookup";
+import { useOffersPostToSquad } from "@/data/squad";
 import { useHistoryWorkout } from "@/data/train";
 import { useUnits } from "@/lib/prefs";
 import { formatTonnage } from "@4core/core/units";
@@ -26,6 +27,7 @@ export default function WorkoutScreen() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const history = useHistoryWorkout(id);
+  const offersPost = useOffersPostToSquad();
   const w = history.data?.workouts.find((x) => x.id === id) ?? null;
 
   if (!w) {
@@ -81,7 +83,8 @@ export default function WorkoutScreen() {
                 const secs = s.startedAt !== undefined && s.completedAt !== undefined ? Math.round((s.completedAt - s.startedAt) / 1000) : null;
                 return (
                   <View key={n} style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
-                    <Text variant="caption" tone="muted" style={{ width: 44 }}>{loggedSetLabel(e.exerciseId, s.setType, n + 1, done.length)}</Text>
+                    {/* At least 44 wide, and as wide as the word needs: “Time” and “Set 1” never break mid-word at large text. */}
+                    <Text variant="caption" tone="muted" style={{ minWidth: 44, flexShrink: 0 }}>{pastSetLabels(e.exerciseId, done.map((d) => d.setType))[n]}</Text>
                     <Text variant="data" style={{ fontSize: 14, flex: 1 }}>{setText(s, e.exerciseId, e.name, unit)}</Text>
                     {secs !== null ? <Text variant="caption" tone="muted">{formatClock(secs)}</Text> : null}
                   </View>
@@ -96,7 +99,7 @@ export default function WorkoutScreen() {
             <SectionLabel>{t("screens:workout.id.share")}</SectionLabel>
             {w.volumeKg > 0 || w.cardio ? <Text tone="muted">{describeComparison(w).text}</Text> : null}
             <Button label={t("screens:workout.id.shareWorkout")} variant="secondary" icon={<Share2 size={18} color={c.text} />} onPress={share} />
-            <Button label={t("screens:workout.id.postToSquad")} variant="secondary" icon={<Users size={18} color={c.text} />} onPress={() => router.push({ pathname: "/squad/new-post", params: { workoutId: w.id } })} />
+            {offersPost ? <Button label={t("screens:workout.id.postToSquad")} variant="secondary" icon={<Users size={18} color={c.text} />} onPress={() => router.push({ pathname: "/squad/new-post", params: { workoutId: w.id } })} /> : null}
           </>
         ) : (
           <Text variant="caption" tone="muted">{t("screens:workout.id.activitiesFromStravaArePrivate")}</Text>

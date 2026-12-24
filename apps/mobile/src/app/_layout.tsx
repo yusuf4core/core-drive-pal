@@ -2,7 +2,7 @@
 import { t, useLanguage } from "@/lib/i18n";
 import { LanguageSync } from "@/lib/language";
 import { parseFriendCode } from "@4core/core/squad";
-import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, useSegments } from "expo-router";
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, usePathname, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { type ReactNode, useEffect, useRef } from "react";
@@ -10,7 +10,7 @@ import { ActivityIndicator, LogBox, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { NoProfileError } from "@4core/api";
-import { nextSignedInStep } from "@4core/core/onboarding-flow";
+import { nextSignedInStep, signedInLookupFailed } from "@4core/core/onboarding-flow";
 import { deepLinkBase, deepLinkRoute } from "@4core/core/deep-links";
 import { ErrorScreen } from "@/components/ErrorScreen";
 import { LaunchCover } from "@/components/LaunchCover";
@@ -24,6 +24,7 @@ import { PhotoReminderSync } from "@/components/PhotoReminderSync";
 import { TimeZoneSync } from "@/components/TimeZoneSync";
 import { useGettingStartedState } from "@/data/getting-started";
 import { useActivePlan, useProfile } from "@/data/queries";
+import { signedInReads } from "@/lib/offline-reads";
 import { loadMusic } from "@/lib/music";
 import { useAnalyticsConsentSync } from "@/lib/analytics-sync";
 import { withMonitoring } from "@/lib/monitoring";
@@ -97,7 +98,9 @@ function RootStack() {
   // account with no profile: there is nothing to rebuild from until onboarding finishes it.
   const planChecked = plan.isSuccess && plan.isFetchedAfterMount && !plan.isFetching && profile.isSuccess;
   const save = useSaveOnboarding(session, { hasPlan: planChecked ? plan.data !== null : undefined });
-  const lookupFailed = signedIn && !noProfile && (profile.isError || plan.isError);
+  // A failed refresh with the last answer kept (no signal) keeps the app as it was: only a read with nothing to go on
+  // shows the error screen (signedInLookupFailed in core). No plan kept is nothing to go on: it would rebuild one.
+  const lookupFailed = signedIn && !noProfile && signedInLookupFailed(signedInReads(profile, plan));
   // Hold a loading cover until we know where the member belongs, so the wrong screen never flashes.
   const prefsReady = usePrefsReady();
   const reduceAnimations = usePrefs().reduceAnimations;
@@ -299,6 +302,7 @@ function RootStack() {
           <Stack.Screen name="settings/body" />
           <Stack.Screen name="settings/squad" />
           <Stack.Screen name="settings/privacy" />
+          <Stack.Screen name="settings/shared-links" />
           <Stack.Screen name="settings/account" />
           <Stack.Screen name="settings/email" />
           <Stack.Screen name="settings/password" />
@@ -334,6 +338,7 @@ function RootStack() {
         {__DEV__ && <Stack.Screen name="dev/play-fair" />}
         {__DEV__ && <Stack.Screen name="dev/together" />}
         {__DEV__ && <Stack.Screen name="dev/body" />}
+        {__DEV__ && <Stack.Screen name="dev/shared-links" />}
         {__DEV__ && <Stack.Screen name="dev/history" />}
         {__DEV__ && <Stack.Screen name="dev/collections" />}
         {__DEV__ && <Stack.Screen name="dev/metrics" />}
@@ -367,7 +372,8 @@ export { RouteErrorBoundary as ErrorBoundary } from "@/components/ErrorScreen";
 /** Toasts sit clear of the + Log button, on whichever side it is. */
 function SideAwareToasts({ children }: { children: ReactNode }) {
   const { logButtonSide } = useDisplay();
-  return <ToastProvider logButtonSide={logButtonSide}>{children}</ToastProvider>;
+  const route = usePathname();
+  return <ToastProvider logButtonSide={logButtonSide} route={route}>{children}</ToastProvider>;
 }
 
 /** Native headers take their light or dark glass from this theme, not from the phone, so it follows the phone here. */

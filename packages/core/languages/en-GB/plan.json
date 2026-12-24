@@ -649,6 +649,8 @@
     "everyMonday": "Every Monday",
     "challenges": "Challenges",
     "invitesAndResults": "Invites and results",
+    "recaps": "Weekly recap and Wrapped",
+    "recapsDetail": "Mondays and the 1st of each month",
     "newsAndOffers": "News and offers",
     "from4coreNowAndThen": "From 4Core, now and then",
     "min": "{{m}} min",
@@ -730,5 +732,9 @@
     "fewerDays_one": "Your plan has {{planned}} days a week. Over the last 3 weeks you’ve trained about {{count}} day a week. A {{count}}-day plan may fit your week better.",
     "fewerDays_other": "Your plan has {{planned}} days a week. Over the last 3 weeks you’ve trained about {{count}} days a week. A {{count}}-day plan may fit your week better.",
     "fewerDaysFewer": "Over the last 3 weeks, {{planned}} days a week has been hard to fit in. A {{count}}-day plan may be easier to keep to."
+  },
+  "rebuilt": {
+    "plan": "Your plan is rebuilt from your answers.",
+    "planAndFoodTargets": "Your plan and food targets are rebuilt from your answers."
   }
 }

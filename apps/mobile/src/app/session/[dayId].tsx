@@ -147,7 +147,7 @@ export default function SessionScreen() {
             return (
             <Card key={`${e.exerciseId}-${i}`} style={{ gap: space.sm }} accessibilityLabel={spoken}>
               <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space.md }}>
-                <Pressable disabled={!page} onPress={() => page && router.push({ pathname: "/library/[id]", params: { id: page.id } })} accessibilityRole={page ? "button" : undefined} accessibilityLabel={spoken} accessibilityHint={page ? tx("screens:session.dayId.opensHowToDoIt") : undefined} style={({ pressed }) => [{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "flex-start", gap: space.md }, pressed && { opacity: 0.7 }]}>
+                <Pressable onPress={() => page && router.push({ pathname: "/library/[id]", params: { id: page.id } })} accessibilityRole={page ? "button" : "text"} accessibilityLabel={spoken} accessibilityHint={page ? tx("screens:session.dayId.opensHowToDoIt") : undefined} style={({ pressed }) => [{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "flex-start", gap: space.md }, pressed && page && { opacity: 0.7 }]}>
                   <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: c.accentSoft, alignItems: "center", justifyContent: "center" }}>
                     <Text variant="label" tone="accent">{i + 1}</Text>
                   </View>
@@ -163,7 +163,7 @@ export default function SessionScreen() {
               {advanced ? <AdvancedLines e={e} history={ctx.history} today={today} /> : null}
               {!advanced && failureGuidance({ id: e.exerciseId, name: e.name, targetRpe: e.targetRpe }, "plain") ? <Text variant="caption">{failureGuidance({ id: e.exerciseId, name: e.name, targetRpe: e.targetRpe }, "plain")}</Text> : null}
               <View style={{ gap: space.xxs, backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.md }}>
-                <SectionLabel>{isToday ? tx("screens:session.dayId.today") : tx("screens:session.dayId.targets")}</SectionLabel>
+                <SectionLabel spoken={isToday ? tx("screens:session.dayId.todayFor", { name: exerciseTitle(e.exerciseId, e.name, e.reps) }) : tx("screens:session.dayId.targetsFor", { name: exerciseTitle(e.exerciseId, e.name, e.reps) })}>{isToday ? tx("screens:session.dayId.today") : tx("screens:session.dayId.targets")}</SectionLabel>
                 {e.plannedSets.map((s, n) => {
                   const target = e.pickWeight ? targetText(String(s.reps), e.exerciseId, e.name) : setText(s, e.exerciseId, e.name, unit);
                   // One element a set, so the number and its target are read together.

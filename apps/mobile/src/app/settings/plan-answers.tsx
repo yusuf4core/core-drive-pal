@@ -1,12 +1,13 @@
 // Plan answers: the goal, days, session length, equipment and injuries the plan is made from. Change any, then
 // Rebuild my plan makes it again. Nothing changes until then.
 import { t } from "@/lib/i18n";
-import { currentPlanAnswers, rebuildPlanWithAnswers } from "@4core/api";
+import { currentPlanAnswers, rebuildPlanWithAnswers, YouthTargetError } from "@4core/api";
 import { ageOn } from "@4core/core/game-replay";
 import { effectiveSessionMinutes, EQUIPMENT_OPTIONS, fineTuneSessionLengths, GOAL_OPTIONS, type OnboardingAnswers } from "@4core/core/onboarding-flow";
 import { INJURIES, INJURY_LABELS, type Injury } from "@4core/core/plan-engine";
 import { sessionLengthLabel } from "@4core/core/getting-started";
 import { plannedStrengthMinutes } from "@4core/core/session-length";
+import { planRebuiltToast } from "@4core/core/train";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -68,9 +69,11 @@ export default function PlanAnswersScreen() {
       void client.invalidateQueries({ queryKey: ["plan-answers", uid] });
       setEdit({});
       haptic.success();
-      toast(t("screens:settings.planAnswers.yourPlanIsRebuiltFrom"));
-    } catch {
-      toast(t("errors:settings.planAnswers.couldNotRebuildYourPlan"), "error");
+      toast(planRebuiltToast(edit.goal !== undefined && edit.goal !== saved.data?.goal));
+    } catch (error) {
+      // Not reachable today (no answer here writes a target), but if the database ever refuses an under 18's target,
+      // say so in core's words rather than blame the connection.
+      toast(error instanceof YouthTargetError ? error.message : t("errors:settings.planAnswers.couldNotRebuildYourPlan"), "error");
     } finally {
       setBusy(false);
     }

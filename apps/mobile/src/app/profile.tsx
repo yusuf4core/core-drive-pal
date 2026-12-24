@@ -5,8 +5,9 @@ import { levelFromXp, leagueTierName } from "@4core/core/game";
 import { HOW_TITLE } from "@4core/core/how-worked-out";
 import { leagueNow } from "@4core/core/league-week";
 import { THEME_LABEL } from "@4core/core/preferences";
+import { notificationsOnCount } from "@4core/core/notification-count";
+import { useCoachPushes } from "@/data/coach-pushes";
 import { router } from "expo-router";
-import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { Bell, Bug, CircleHelp, CreditCard, Dumbbell, Info, Palette, Ruler, ShieldCheck, User, Utensils, Languages } from "lucide-react-native";
 import { LeagueBadge } from "@/components/league/LeagueBadge";
@@ -30,6 +31,7 @@ import { MetricsListRow } from "@/components/today/MetricsRow";
 import { languagePickerShown, useLanguageName } from "@/components/LanguageList";
 import { bodyRowDetail } from "@4core/core/body-metrics";
 import { useAge } from "@/data/body";
+import { usePullRefresh } from "@/lib/pull-refresh";
 
 export default function ProfileScreen() {
   const c = useColours();
@@ -43,21 +45,18 @@ export default function ProfileScreen() {
   const email = useAuth().session?.user.email ?? "";
   const photo = useProfilePhoto();
   const prefs = usePrefs();
+  const coach = useCoachPushes().data;
   const languageName = useLanguageName();
   const advanced = useAdvancedMode();
   const badges = useBadgeSections();
-  const [refreshing, setRefreshing] = useState(false);
-  const refresh = async () => {
-    setRefreshing(true);
-    const results = await Promise.all([profileQuery.refetch(), gameQuery.refetch(), badges.refetch()]);
-    setRefreshing(false);
-    if (results.some((r) => r.isError)) toast(t("errors:app.profile.couldNotRefreshCheckYour"), "error");
-  };
+  // Pull to refresh: the spinner, its time limit and the one message if it fails (lib/pull-refresh.ts).
+  const { refreshing, refresh } = usePullRefresh(() => [profileQuery.refetch(), gameQuery.refetch(), badges.refetch()], () => t("errors:app.profile.couldNotRefreshCheckYour"));
   const last = useLastLeague().data;
   const tier = leagueNow({ gameTier: game?.league_tier ?? "Bronze", league: null, last, nowMs: Date.now() }).tier;
   const levelTitle = levelFromXp(game?.xp ?? 0).title;
   const u = prefs.units;
-  const notificationsOn = Object.values(prefs.notifications).filter((v) => v === true).length - (prefs.notifications.quietHours ? 1 : 0);
+  // What the Notifications screen shows as on: the coach switches in place of the rows they replace, once the account has them.
+  const notificationsOn = notificationsOnCount(prefs.notifications, profile?.age_band === "16-17", coach?.available ? coach : null);
   const editProfile = () => router.push("/settings/profile");
 
   return (

@@ -493,4 +493,45 @@ describe("the guard itself", () => {
     test(`catches ${name}`, () => {
       expect(checkPreview(reader, ENTRY).problems.length).toBeGreaterThan(0);
     });
+
+  // findNodeHandle is allowed because it only reads a view's tag (the keyboard code compares it with the focused field).
+  // The allowance is that one name: the react-native names that open, share or write stay refused beside it.
+  test("allows findNodeHandle from react-native, the way ui/keyboard.tsx uses it", () => {
+    const reader = first(CARD, 'import { findNodeHandle, TextInput } from "react-native";\nexport const same = (a: unknown, tag: number) => findNodeHandle(a as never) === tag && TextInput.State.currentlyFocusedInput() !== null;');
+    expect(checkPreview(reader, ENTRY).problems).toEqual([]);
+  });
+  for (const name of ["Share", "Linking", "NativeModules", "Alert", "Vibration", "Settings", "DevSettings", "BackHandler", "PermissionsAndroid", "TurboModuleRegistry"])
+    test(`still refuses react-native ${name} imported next to findNodeHandle`, () => {
+      const reader = first(CARD, `import { findNodeHandle, ${name} } from "react-native";\nexport const both = [findNodeHandle, ${name}];`);
+      expect(checkPreview(reader, ENTRY).problems).toContainEqual(expect.stringContaining(`react-native ${name} (not a drawing part)`));
+      expect(checkPreview(reader, ENTRY).problems).not.toContainEqual(expect.stringContaining("react-native findNodeHandle"));
+    });
+
+  // useIsFocused is allowed because it only reads whether the screen is in front (ui/Screen.tsx follows the keyboard
+  // only then). The allowance is that one name from expo-router: the names that navigate stay refused beside it, and a
+  // useFocusEffect whose callback writes is still caught by what the callback does.
+  test("allows useIsFocused from expo-router, the way ui/Screen.tsx uses it", () => {
+    const reader = first(CARD, 'import { useIsFocused } from "expo-router";\nexport const useInFront = () => { const focused = useIsFocused(); return focused; };');
+    expect(checkPreview(reader, ENTRY).problems).toEqual([]);
+  });
+  test("still refuses useIsFocused from @react-navigation/native", () => {
+    const reader = first(CARD, 'import { useIsFocused } from "@react-navigation/native";\nexport const useInFront = () => useIsFocused();');
+    expect(checkPreview(reader, ENTRY).problems).toContainEqual(expect.stringContaining("package @react-navigation/native"));
+  });
+  const besideFocus: Array<[string, string, string]> = [
+    ["useRouter", 'import { useIsFocused, useRouter } from "expo-router";\nexport const Go = () => { const r = useRouter(); if (useIsFocused()) r.push("/log"); return null; };', "useRouter (navigation)"],
+    ["router.push", 'import { router, useIsFocused } from "expo-router";\nexport const Go = () => { if (useIsFocused()) router.push("/log"); return null; };', "router (navigation)"],
+    ["Link", 'import { Link, useIsFocused } from "expo-router";\nexport const Go = () => (useIsFocused() ? <Link href="/log">Log</Link> : null);', "Link (navigation)"],
+    ["Redirect", 'import { Redirect, useIsFocused } from "expo-router";\nexport const Go = () => (useIsFocused() ? <Redirect href="/log" /> : null);', "Redirect (navigation)"],
+    ["useNavigation", 'import { useIsFocused, useNavigation } from "expo-router";\nexport const Go = () => { const n = useNavigation(); if (useIsFocused()) n.goBack(); return null; };', "useNavigation (navigation)"],
+    ["useFocusEffect with a cache write", 'import { useFocusEffect, useIsFocused } from "expo-router";\nexport const Go = ({ c }: { c: { setQueryData: (k: string[], v: unknown) => void } }) => { useIsFocused(); useFocusEffect(() => c.setQueryData(["x"], 1)); return null; };', "setQueryData (a cache write)"],
+    ["useFocusEffect with a router.push", 'import { router, useFocusEffect, useIsFocused } from "expo-router";\nexport const Go = () => { useIsFocused(); useFocusEffect(() => { router.push("/log"); }); return null; };', "router (navigation)"],
+    ["useFocusEffect with storage on the phone", 'import { useFocusEffect, useIsFocused } from "expo-router";\nimport AsyncStorage from "@react-native-async-storage/async-storage";\nexport const Go = () => { useIsFocused(); useFocusEffect(() => { void AsyncStorage.setItem("k", "v"); }); return null; };', "AsyncStorage (storage on the phone)"],
+  ];
+  for (const [name, line, why] of besideFocus)
+    test(`still refuses ${name} next to useIsFocused`, () => {
+      const problems = checkPreview(first(CARD, line), ENTRY).problems;
+      expect(problems).toContainEqual(expect.stringContaining(`Card.tsx: ${why}`));
+      expect(problems).not.toContainEqual(expect.stringContaining("useIsFocused"));
+    });
 });

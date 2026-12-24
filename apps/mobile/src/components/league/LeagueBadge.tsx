@@ -69,7 +69,15 @@ function Sheen({ size, name }: { size: number; name: string }) {
 export function Badge({ art, size, sheen = false, label, name = "badge" }: { art: Art; size: number; sheen?: boolean; label?: string | undefined; name?: string }) {
   const still = useReduceMotion();
   return (
-    <View accessible={Boolean(label)} accessibilityRole={label ? "image" : undefined} accessibilityLabel={label} style={{ width: size, height: size }}>
+    // With a label it is an image; without one the name is beside it, so the art is hidden rather than read as nothing.
+    <View
+      accessible={Boolean(label)}
+      accessibilityRole={label ? "image" : undefined}
+      accessibilityLabel={label}
+      accessibilityElementsHidden={!label}
+      importantForAccessibility={label ? "yes" : "no-hide-descendants"}
+      style={{ width: size, height: size }}
+    >
       <Svg width={size} height={size} viewBox="0 0 100 100"><BadgeArt art={art} name={name} /></Svg>
       {sheen && !still ? <Sheen size={size} name={t("screens:league.leagueBadge.sheen", { name })} /> : null}
     </View>

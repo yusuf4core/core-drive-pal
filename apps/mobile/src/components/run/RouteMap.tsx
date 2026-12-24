@@ -1,9 +1,7 @@
 import { t } from "@/lib/i18n";
-import { routeOutline } from "@4core/core/gps-run";
-import { useState } from "react";
-import { Platform, View, type LayoutChangeEvent } from "react-native";
+import { Platform, View } from "react-native";
 import MapView, { Marker, Polyline, PROVIDER_DEFAULT, PROVIDER_GOOGLE } from "react-native-maps";
-import Svg, { Circle, Polyline as SvgLine } from "react-native-svg";
+import { RouteOutline } from "./RouteOutline";
 import { services } from "@/lib/env";
 import { mapColours, radius } from "@/ui";
 
@@ -51,20 +49,4 @@ function NativeMap({ route, dark }: { route: ReadonlyArray<[number, number]>; da
   );
 }
 
-/** The route's shape with no map under it. */
-export function RouteOutline({ route, colour = LINE, padding = 20 }: { route: ReadonlyArray<[number, number]>; colour?: string; padding?: number }) {
-  const [box, setBox] = useState<{ w: number; h: number } | null>(null);
-  const onLayout = (e: LayoutChangeEvent) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height });
-  const pts = box ? routeOutline(route, { w: box.w - padding * 2, h: box.h - padding * 2 }).map(([x, y]): [number, number] => [x + padding, y + padding]) : [];
-  return (
-    <View style={{ flex: 1 }} onLayout={onLayout}>
-      {box && pts.length > 1 ? (
-        <Svg width={box.w} height={box.h}>
-          <SvgLine points={pts.map((p) => p.join(",")).join(" ")} fill="none" stroke={colour} strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" />
-          <Circle cx={pts[0]![0]} cy={pts[0]![1]} r={7} fill={mapColours.start} />
-          <Circle cx={pts[pts.length - 1]![0]} cy={pts[pts.length - 1]![1]} r={7} fill={mapColours.finish} />
-        </Svg>
-      ) : null}
-    </View>
-  );
-}
+export { RouteOutline };

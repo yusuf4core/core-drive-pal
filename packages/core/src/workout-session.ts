@@ -80,6 +80,8 @@ export type LiveWorkout = {
   seq: number;
   /** Working sets in the plan or template when the workout started. Performance and XP are measured against it. */
   plannedSets?: number | undefined;
+  /** Of plannedSets, the rounds of minutes (a walk). The finish screen's Sets figure leaves them out; credit does not. */
+  plannedBlocks?: number | undefined;
 };
 
 export type PrefillContext = {
@@ -149,7 +151,11 @@ export function targetText(reps: string, exerciseId: string, name: string): stri
     if (/^\d+$/.test(bare)) return unitAmount(Number(bare), meta.unit);
     return /\p{L}$/u.test(bare) ? bare : `${bare} ${word}`;
   }
-  return `${reps} ${showsRepsInput(meta?.trackingType ?? "strength") ? (reps === "1" ? "rep" : "reps") : "sec"}`;
+  const own = reps.trim();
+  // An amount the plan wrote with its unit (“30 min”, “45 sec”, “4 x 3 min”) or as a clock (“1:30”) is said as written.
+  if (/\p{L}$/u.test(own) || /^\d+:\d{2}$/.test(own)) return own;
+  if (!showsRepsInput(meta?.trackingType ?? "strength")) return tx("train:workoutSession.sec", { reps: own });
+  return tx(own === "1" ? "train:workoutSession.targetRep" : "train:workoutSession.targetReps", { reps: own });
 }
 
 /** How much one step of the weight buttons adds: 2.5 kg, or 5 kg on heavy lower-body barbell work. */
@@ -271,8 +277,29 @@ function liveRpe(e: Pick<LiveExercise, "targetRir" | "sets">): number {
 export function liveExerciseLine(e: Pick<LiveExercise, "exerciseId" | "name" | "targetReps" | "targetRir" | "sets" | "restSec"> & Partial<Pick<LiveExercise, "slotIndex">>, view: TrainingView = "plain"): string {
   const titled = exerciseTitle(e.exerciseId, e.name, e.targetReps) !== e.name;
   const working = e.sets.filter((s) => s.setType !== "warmup").length;
-  const rest = isMinutesCardio(e.exerciseId) && e.restSec <= 0 && working <= 1 ? null : restText(e.restSec);
+  // A block of minutes with no rest between rounds says nothing about rest: "No rest" under a walk read as a warning.
+  const rest = isMinutesCardio(e.exerciseId) && e.restSec <= 0 ? null : restText(e.restSec);
   return [titled ? null : targetText(e.targetReps, e.exerciseId, e.name), liveTargetHint(e, view), rest].filter(Boolean).join(" · ");
+}
+
+/**
+ * The logger's heading for an exercise: exerciseTitle, except that two or more rounds of a block of minutes say so,
+ * "Brisk walk · 2 rounds of 20 min", where one block reads "Brisk walk · 20 min".
+ */
+export function liveExerciseTitle(e: Pick<LiveExercise, "exerciseId" | "name" | "targetReps" | "sets">): string {
+  const working = e.sets.filter((s) => s.setType !== "warmup").length;
+  if (isMinutesCardio(e.exerciseId) && working >= 2) {
+    return tx("train:workoutSession.roundsOf", { name: e.name, count: working, amount: keepNumberWithUnit(targetText(e.targetReps, e.exerciseId, e.name)) });
+  }
+  return keepNumberWithUnit(exerciseTitle(e.exerciseId, e.name, e.targetReps));
+}
+
+/**
+ * A number and the word after it kept on one line with a no-break space: “20 min” never wraps to leave “min” alone on
+ * the next line. Only the space between a digit and a letter changes.
+ */
+export function keepNumberWithUnit(text: string): string {
+  return text.replace(/(\d) (?=\p{L})/gu, "$1 ");
 }
 
 /** An exercise with its amount beside it: "Run · 800 m", "Ski erg · 1,000 m". Lifts are just their name. */
@@ -556,6 +583,7 @@ export function startWorkout(input: {
     activeSetId: null,
     seq,
     plannedSets: plannedWorkingSets(input.day),
+    plannedBlocks: plannedWorkingSets({ exercises: input.day.exercises.filter((e) => isMinutesCardio(e.id)) }),
   };
 }
 
@@ -665,10 +693,12 @@ export function tickSet(w: LiveWorkout, setId: string, now: number, opts: { auto
     }));
   }
   const restSec = Math.max(0, found.exercise.restSec);
+  // A block of minutes with no rest (a walk between lifts) starts no rest clock: the next lift showed "Resting 00:00".
+  const noRest = restSec === 0 && isMinutesCardio(found.exercise.exerciseId);
   return {
     ...next,
     activeSetId: timed ? null : w.activeSetId === setId ? null : w.activeSetId,
-    restFrom: { setId, at: now },
+    restFrom: noRest ? null : { setId, at: now },
     rest: restSec > 0 && opts.autoRest !== false ? { afterSetId: setId, startedAt: now, endsAt: now + restSec * 1000, totalSec: restSec } : null,
     focus: nextIncompleteFocus(next.exercises, found.exIdx, found.setIdx),
   };
@@ -890,6 +920,11 @@ export function doneSets(w: LiveWorkout): number {
   return w.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0);
 }
 
+/** Only blocks of minutes (a walk, a ride): the logger header and Train’s card then show no set count, just time. */
+export function isMinutesOnly(w: { exercises: ReadonlyArray<{ exerciseId: string }> }): boolean {
+  return w.exercises.length > 0 && w.exercises.every((e) => isMinutesCardio(e.exerciseId));
+}
+
 /**
  * The set count a workout under way shows (the logger's header, Train's “Workout in progress”): doneSets, warm-ups
  * included as before, leaving out only blocks of minutes, which are time, not sets. Strength-only reads as it did.
@@ -1008,7 +1043,11 @@ export function liveEntry(w: LiveWorkout, history: WorkoutEntry[] = [], age = 0)
   };
 }
 
-export type FinishSummary = { durationMin: number; sets: number; warmups: number; volumeKg: number; prs: string[]; endedAt: number; autoFinished: boolean; credit: WorkoutCredit };
+export type FinishSummary = {
+  durationMin: number; sets: number; warmups: number; volumeKg: number; prs: string[]; endedAt: number; autoFinished: boolean; credit: WorkoutCredit;
+  /** Rounds of minutes in the plan, for the Sets figure only (finishSetsValue). Missing on summaries from older builds. */
+  plannedBlocks?: number | undefined;
+};
 
 /**
  * The finished workout and its summary. Done sets only; warm-ups are kept but not counted. An automatic finish ends
@@ -1032,6 +1071,7 @@ export function finishLiveWorkout(w: LiveWorkout, input: { history: WorkoutEntry
       endedAt,
       autoFinished: auto,
       credit: workoutCredit(w.plannedSets, workingSetsDone(base.exercises)),
+      ...(w.plannedBlocks !== undefined ? { plannedBlocks: w.plannedBlocks } : {}),
     },
   };
 }

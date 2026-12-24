@@ -33,6 +33,9 @@ changes.
   finds is not copy (a code, a product name, demo data), add it to `hard-coded-text.allow.ts` with the reason.
 - **Whole sentences only.** Names and numbers go into slots: `"invited": "{{name}} invited you to {{group}}."`, then
   `t("…invited", { name, group })`. Never join pieces (`name + " invited you"`): word order differs by language.
+- **Chat rows** (`squad:messages.chatRow…`): `{{title}}` and `{{preview}}` arrive already ending as sentences, so
+  write no full stop after them. Code adds one (`common:spoken.sentence`) only when the text does not end with its own,
+  such as “?”, “!”, “؟” or “。” (`asSentence` in `packages/core/src/spoken-text.ts`).
 - **Plurals** use i18next’s suffixes: `"sets_one": "{{count}} set"`, `"sets_other": "{{count}} sets"`, called with
   `{ count }`. Other languages add the forms they need (`_few`, `_many` and so on) with no code change.
 - **Lists of lines** (cues, What’s new) are JSON arrays, read with `tList`.
