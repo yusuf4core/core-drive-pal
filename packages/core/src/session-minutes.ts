@@ -172,6 +172,23 @@ export function timedItemMinutes(e: Pick<Item, "id" | "reps">): number | null {
   return r.kind === "timed" ? r.minutes : null;
 }
 
+/**
+ * Whether the editor’s steppers can make an item take less time, so a reason never asks for what cannot be done:
+ * - `fixed`: a benchmark at one go, its own fixed minutes whatever its score (readRound), so nothing shortens it;
+ * - `shortest`: at its fewest sets (`minSets`) with nothing else that counts: a lift’s reps and a short hold do not
+ *   change the lifting estimate, and rest only counts between sets;
+ * - null when it can be made shorter: more sets than the fewest, rest between sets, or measured work (time, distance,
+ *   calories) or a long hold whose amount can come down.
+ */
+export function shortestAlready(e: Item, minSets = 1): "fixed" | "shortest" | null {
+  if (e.sets > minSets || (e.sets > 1 && e.restSec > 0)) return null;
+  if (benchmarkMinutes(e.id) !== null) return "fixed";
+  const r = readRound(e);
+  if (r.kind === "timed") return null;
+  if (r.kind === "lift" && r.minutes && r.minutes > HOLD_IN_ESTIMATE_MINUTES) return null;
+  return "shortest";
+}
+
 // ---------------------------------------------------------------- The warm-up
 // A session keeps the warm-up it was planned with, by one rule: however far its saved minutes are above what its items
 // add up to (sessionTotalMinutes). A change never takes it away, whether lifting is added or rounds are cut, and a copy

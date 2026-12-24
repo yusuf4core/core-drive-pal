@@ -140,7 +140,7 @@ export function fakeOpenAi(request: Record<string, unknown>): Response {
   if (last.includes("fake-plan-gone")) {
     // A change on an exercise that is not in the plan: it is dropped, so the reply must not promise one.
     const m = system.match(/Day id (\S+) \([A-Za-z]+\)/);
-    const change = m ? { kind: "sets", dayId: m[1], index: 0, from: "not-in-this-plan", to: null, sets: 4, low: null, high: null, restSec: null, weekday: null, why: "One more set adds volume." } : null;
+    const change = m ? { kind: "sets", dayId: m[1], index: 0, from: "not-in-this-plan", to: null, sets: 4, low: null, high: null, restSec: null, weekday: null, why: "One more set helps you keep getting stronger." } : null;
     return streamOf([
       { content: "Before you Apply this, check with a GP if your knee still hurts. " },
       { content: "Nothing changes until you tap Apply." },
@@ -152,7 +152,7 @@ export function fakeOpenAi(request: Record<string, unknown>): Response {
     // our fixed lines in it (it should not: coachHistoryText takes them out).
     const ours = messages.some((x) => x.role === "assistant" && /changes? to try|until you tap Apply|nothing to apply/i.test(textOf(x)));
     const m = system.match(/Day id (\S+) \([A-Za-z]+\)[^:]*: \[0\] (\S+) (\d+)x/);
-    const change = m ? { kind: "sets", dayId: m[1], index: 0, from: m[2], to: null, sets: Math.min(10, Number(m[3]) + 1), low: null, high: null, restSec: null, weekday: null, why: "One more set adds volume where you are strongest." } : null;
+    const change = m ? { kind: "sets", dayId: m[1], index: 0, from: m[2], to: null, sets: Math.min(10, Number(m[3]) + 1), low: null, high: null, restSec: null, weekday: null, why: "One more set on the lift you are strongest at." } : null;
     return streamOf([
       { content: "Your sessions look steady. " },
       ...(ours ? [{ content: "Our line came back in the history. " }] : []),
@@ -162,11 +162,11 @@ export function fakeOpenAi(request: Record<string, unknown>): Response {
   }
   if (last.includes("fake-plan")) {
     const m = system.match(/Day id (\S+) \([A-Za-z]+\)[^:]*: \[0\] (\S+) (\d+)x/);
-    const change = m ? { kind: "sets", dayId: m[1], index: 0, from: m[2], to: null, sets: Math.min(10, Number(m[3]) + 1), low: null, high: null, restSec: null, weekday: null, why: "One more set adds volume where you are strongest." } : null;
+    const change = m ? { kind: "sets", dayId: m[1], index: 0, from: m[2], to: null, sets: Math.min(10, Number(m[3]) + 1), low: null, high: null, restSec: null, weekday: null, why: "One more set on the lift you are strongest at." } : null;
     return streamOf([
       // As the model is told: its own words only. The function adds the line announcing the card (replyWithChanges).
       { content: "Your sessions have been steady this week. " },
-      { content: "Keep the same days and add a little volume." },
+      { content: "Keep the same days and add an extra set." },
       ...(change ? [{ tool_calls: [{ index: 0, function: { name: "suggest_plan_changes", arguments: JSON.stringify({ changes: [change] }).slice(0, 40) } }] }, { tool_calls: [{ index: 0, function: { arguments: JSON.stringify({ changes: [change] }).slice(40) } }] }] : []),
     ]);
   }

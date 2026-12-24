@@ -5,6 +5,7 @@ import { UNIT_LABELS, unitStep } from "@4core/core/tracking";
 import { exerciseById } from "@4core/core/exercises";
 import { exerciseTargetText, LIMITS, stepperBounds, stepperNote, type ExerciseLimits, type ExercisePatch } from "@4core/core/plan-editor";
 import type { ExerciseTemplate } from "@4core/core/programmes";
+import { amountKind } from "@4core/core/session-minutes";
 import { repRange, rirFor, TARGET_EFFORTS, targetEffortOf } from "@4core/core/workout-session";
 import { GripVertical, Minus, Plus, Trash2 } from "lucide-react-native";
 import { useRef, useState } from "react";
@@ -127,7 +128,8 @@ function ExerciseRow({ e, limits, index, count, open, onToggle, dragging, dropHe
   const rir = rirFor(e.targetRpe) ?? 2;
   const effort = targetEffortOf(e);
   const unit = exerciseById(e.id)?.unit;
-  const amount = unit ? UNIT_LABELS[unit] : t("train:workoutSession.inputs.reps");
+  // A hold or cardio with no unit (a plank’s “30-45 sec”) counts seconds, not reps.
+  const amount = unit ? UNIT_LABELS[unit] : t(amountKind(e.id) === "seconds" ? "train:workoutSession.inputs.seconds" : "train:workoutSession.inputs.reps");
   const repStep = unit ? unitStep(unit) : 1;
   const b = stepperBounds(e, limits);
   const actions = [
@@ -181,7 +183,7 @@ function ExerciseRow({ e, limits, index, count, open, onToggle, dragging, dropHe
           <MiniStepper label={t("screens:train.planEditing.from", { amount })} value={lo} step={repStep} min={b.reps[0]} max={b.reps[1]} onChange={(v) => onPatch({ repsLow: v })} />
           <FloorNote text={stepperNote("reps", lo, b)} />
           <MiniStepper label={t("screens:train.planEditing.to", { amount })} value={hi} step={repStep} min={b.reps[0]} max={b.reps[1]} onChange={(v) => onPatch({ repsHigh: v })} />
-          <MiniStepper label={t("screens:train.planEditing.rest")} value={e.restSec} step={15} min={b.restSec[0]} max={b.restSec[1]} unit="s" onChange={(v) => onPatch({ restSec: v })} />
+          <MiniStepper label={t("screens:train.planEditing.rest")} less value={e.restSec} step={15} min={b.restSec[0]} max={b.restSec[1]} unit="s" onChange={(v) => onPatch({ restSec: v })} />
           {effort === null ? (
             <>
               <MiniStepper label={t("screens:train.planEditing.repsInReserve")} value={rir} step={1} min={b.rir[0]} max={b.rir[1]} onChange={(v) => onPatch({ rir: v })} />
@@ -216,7 +218,8 @@ function FloorNote({ text }: { text: string | null }) {
   return text ? <Text variant="caption" tone="muted">{text}</Text> : null;
 }
 
-export function MiniStepper({ label, value, step, min, max, unit, onChange }: { label: string; value: number; step: number; min: number; max: number; unit?: string; onChange: (v: number) => void }) {
+/** `less` for an amount not counted (rest): “Less rest”. Otherwise “Fewer sets”, “Fewer reps, from”. */
+export function MiniStepper({ label, value, step, min, max, unit, less = false, onChange }: { label: string; value: number; step: number; min: number; max: number; unit?: string; less?: boolean; onChange: (v: number) => void }) {
   const c = useColours();
   const set = (v: number) => {
     const next = Math.min(max, Math.max(min, v));
@@ -230,7 +233,7 @@ export function MiniStepper({ label, value, step, min, max, unit, onChange }: { 
       onPress={() => set(value + dir * step)}
       disabled={dir < 0 ? value <= min : value >= max}
       accessibilityRole="button"
-      accessibilityLabel={t(dir < 0 ? "screens:train.planEditing.less" : "screens:train.planEditing.more", { what: label.toLowerCase() })}
+      accessibilityLabel={t(dir > 0 ? "screens:train.planEditing.more" : less ? "screens:train.planEditing.less" : "screens:train.planEditing.fewer", { what: label.toLowerCase() })}
       hitSlop={4}
       style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: c.surface, opacity: pressed ? 0.7 : (dir < 0 ? value <= min : value >= max) ? 0.4 : 1 })}
     >

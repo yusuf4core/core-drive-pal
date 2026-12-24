@@ -62,7 +62,7 @@ describe("plan editor under-18 wiring", () => {
     expect(edit).toContain("if (!scrollWhenShown.current || !showReasons) return; scrollWhenShown.current = false; toReasons(); }}>");
     expect(edit).toContain("<KeyboardScroll ref={scrollRef} ");
     expect(edit).toContain("useAnnounce(stopped?.words, { attempt: stopped?.n, field: reasonsRef })");
-    expect(edit).toContain("<View ref={reasonsRef} accessible onLayout=");
+    expect(edit).toContain("<View ref={reasonsRef} accessible style={{ minHeight: slotMin }} onLayout=");
     expect(edit).toContain("{spoken}");
   });
 
@@ -72,6 +72,9 @@ describe("plan editor under-18 wiring", () => {
     // Both lines are in one view, which keeps the tallest height it has had (UX: the form moved up 118 pt).
     expect(edit).toContain("setSlotMin((m) => Math.max(m, h));");
     expect(edit.match(/minHeight: slotMin/g)?.length).toBe(2);
+    // The place keeps its height; Ready to save is only as tall as its words (round 9).
+    expect(edit).toContain("<View ref={reasonsRef} accessible style={{ minHeight: slotMin }}");
+    expect(edit).toContain("<Card style={{ gap: space.xs }}>");
     // Let go only by a Save that goes ahead: after both checks, before the save call.
     const submit = edit.slice(edit.indexOf("const submit = () => {"), edit.indexOf("const cancel = () => {"));
     expect(submit.indexOf("setHeld(null);")).toBeGreaterThan(submit.indexOf('if (next === "wait")'));
@@ -117,6 +120,18 @@ describe("plan editor under-18 wiring", () => {
   it("says why the reps From and reps in reserve steppers stopped, under each", () => {
     expect(editing).toContain('<FloorNote text={stepperNote("reps", lo, b)} />');
     expect(editing).toContain('<FloorNote text={stepperNote("rir", rir, b)} />');
+  });
+
+  it("the limit line, “That fits now” and the stepper labels come from core and the language files (round 9)", () => {
+    // One quiet line from youthLimitLine, which is null from 18 (tested in core): no age check of the screen's own.
+    expect(edit).toContain("const youthLine = youthLimitLine(age);");
+    expect(edit).toContain('{youthLine ? <Text variant="caption" tone="muted">{youthLine}</Text> : null}');
+    expect(edit).toContain("setFitAt(fitsNow(was, time) ? items : null);");
+    // “Fewer sets”, never “Less sets”; only rest is “Less rest”. A plank's amount is seconds, not reps.
+    expect(editing).toContain('"screens:train.planEditing.fewer"');
+    expect(editing).toContain('label={t("screens:train.planEditing.rest")} less ');
+    expect(editing.match(/\} less /g)?.length).toBe(1);
+    expect(editing).toContain('amountKind(e.id) === "seconds" ? "train:workoutSession.inputs.seconds"');
   });
 
   it("leaves the template editor on the limits from before", () => {

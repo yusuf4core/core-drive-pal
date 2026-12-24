@@ -164,7 +164,7 @@ describe("the case the review found", () => {
       expect(sessionMinutes(prog.days.find((d) => d.id === day.id), plan.programme)).toBeLessThanOrEqual(YOUTH_MAX_MINUTES);
     });
     expect(refused.length).toBeGreaterThan(0);
-    expect(new Set(refused)).toEqual(new Set(["This would take Saturday’s session over 60 min. At your age, sessions stay within 60 min. Ask for something shorter, or a like-for-like swap."]));
+    expect(new Set(refused)).toEqual(new Set(["This would take Saturday’s session over 60 min. At your age, sessions stay within 60 min. Ask for a shorter version, or to swap one exercise for another."]));
     // The coach function only offers changes that pass the same check.
     const offered = usablePlanChanges(plan.programme, day.exercises.map((e, i) => ({ kind: "sets", dayId: day.id, index: i, from: e.id, sets: 4, why: "More work." })), 16);
     expect(offered).toEqual([]);
@@ -471,7 +471,7 @@ describe("distance and calorie work counts its minutes, never as a lifting set",
     const swapped = applyPlanChange(build.programme, swap, 16);
     expect(swapped.ok).toBe(true);
     const far = { kind: "reps", dayId: full.id, index, from: "run-distance", low: 10000, high: 10000, why: "x" };
-    expect(applyPlanChange(swapped.programme, far, 16)).toEqual({ ok: false, reason: "This would take Monday’s session over 60 min. At your age, sessions stay within 60 min. Ask for something shorter, or a like-for-like swap.", youthTime: true });
+    expect(applyPlanChange(swapped.programme, far, 16)).toEqual({ ok: false, reason: "This would take Monday’s session over 60 min. At your age, sessions stay within 60 min. Ask for a shorter version, or to swap one exercise for another.", youthTime: true });
     expect(usablePlanChanges(swapped.programme, [far], 16)).toEqual([]);
     // The review’s walk to 100 km, step by step: never past 60.
     let prog = swapped.programme;
@@ -954,14 +954,14 @@ describe("a session already over 60 (review 4, UX)", () => {
   it("made longer: red, the reason by the session and in Before you save, worded for a session that was already over", () => {
     const longer = updatePlanExercise(opened, "d", 0, { sets: 5 });
     const checks = editorChecks(longer, 16, opened);
-    const reason = `Monday’s session was already over 60 min, so it can’t get longer. Undo your change to back-squat, or take something out.`;
+    const reason = `Monday’s session was already over 60 min, so it can’t get longer. Undo your change to back‑squat, or take something out.`;
     expect(checks.errors).toEqual([reason]);
     expect(checks.session(longer.days[0])).toMatchObject({ tooLong: true, note: reason, noteTone: "danger" });
     // The card waits for Save (the line is already by the session), so it never appears above the finger mid-edit.
     expect(reasonsShown(checks, false)).toBe(false);
     expect(reasonsShown(checks, true)).toBe(true);
     // The coach, the same: a next step, not just the rule.
-    expect(applyPlanChange(opened, { kind: "sets", dayId: "d", index: 0, from: "back-squat", sets: 5, why: "x" }, 16)).toEqual({ ok: false, reason: "Monday’s session is already over 60 min, so it can’t get longer. Ask for something shorter, or a like-for-like swap.", youthTime: true });
+    expect(applyPlanChange(opened, { kind: "sets", dayId: "d", index: 0, from: "back-squat", sets: 5, why: "x" }, 16)).toEqual({ ok: false, reason: "Monday’s session is already over 60 min, so it can’t get longer. Ask for a shorter version, or to swap one exercise for another.", youthTime: true });
   });
   it("Before you save stays steady after Save: shown until the problem is gone, then not again until the next Save (review 5)", () => {
     // The screen's own steps: Save sets tried, each edit runs stillTried and keeps what it says.
@@ -1000,12 +1000,12 @@ describe("when every suggested change is dropped, the coach does not promise one
   const more = { kind: "sets", dayId: "d", index: 0, from: "back-squat", sets: 8, why: "x" };
   it("under 18, too long: the announcement and the Apply sentence go (review 7), and a plain line says why", () => {
     expect(usablePlanChanges(prog, [more], 16)).toEqual([]);
-    expect(replyWithNoChanges("Here is one change to try. Nothing changes until you tap Apply.", prog, [more], 0, 16)).toBe("I couldn’t suggest a change that keeps your sessions within 60 min, so there’s nothing to apply.");
-    expect(replyWithNoChanges("Nothing changes until you tap Apply.", prog, [more], 0, 16)).toBe("I couldn’t suggest a change that keeps your sessions within 60 min, so there’s nothing to apply.");
+    expect(replyWithNoChanges("Here is one change to try. Nothing changes until you tap Apply.", prog, [more], 0, 16)).toBe("That would take a session over 60 min, so there’s nothing to apply. To make room, take something out in Edit plan, then ask again.");
+    expect(replyWithNoChanges("Nothing changes until you tap Apply.", prog, [more], 0, 16)).toBe("That would take a session over 60 min, so there’s nothing to apply. To make room, take something out in Edit plan, then ask again.");
   });
   it("otherwise a general line; nothing when a change is shown or none was suggested", () => {
     const moved = { ...more, from: "bench-press" };
-    expect(replyWithNoChanges("Try this. Nothing changes until you tap Apply.", prog, [moved], 0, 30)).toBe("Try this.\n\nThat change doesn’t fit your plan as it is now, so there’s nothing to apply.");
+    expect(replyWithNoChanges("Try this. Nothing changes until you tap Apply.", prog, [moved], 0, 30)).toBe("Try this.\n\nThat change doesn’t fit your plan as it is now, so there’s nothing to apply. Ask for a different change, or make it yourself in Edit plan.");
     expect(replyWithNoChanges("Try this.", prog, [more], 1, 30)).toBeNull();
     expect(replyWithNoChanges("Try this.", prog, [], 0, 16)).toBeNull();
   });
@@ -1036,7 +1036,7 @@ describe("the reason names what to do: make an added exercise shorter, undo a ch
   it("an exercise that was there, changed: “Undo your change to …”", () => {
     const more = updatePlanExercise(opened, "d", 1, { repsLow: 60, repsHigh: 60 });
     expect(youthSessionBlock(more.days[0], day())).toMatchObject({ kind: "long", addedOnly: false });
-    expect(planErrors(more, 16, opened)[0]).toEndWith("Undo your change to run-minutes, or take something out.");
+    expect(planErrors(more, 16, opened)[0]).toEndWith("Undo your change to run‑minutes, or take something out.");
   });
   it("an added exercise and a changed one together: “Undo your changes to …”, as before", () => {
     const both = updatePlanExercise(addPlanExercise(opened, "d", exerciseById("row-minutes")), "d", 1, { repsLow: 40, repsHigh: 40 });
@@ -1048,10 +1048,10 @@ describe("the reason names what to do: make an added exercise shorter, undo a ch
     const stoppedChecks = editorChecks(one, 16, opened);
     const fixed = editorChecks(removePlanExercise(one, "d", 2), 16, opened);
     expect(fixed.errors).toEqual([]);
-    expect(readyToSave(stoppedChecks, fixed)).toEqual({ title: "Ready to save", body: "Every session now fits within 60 min." });
+    expect(readyToSave(stoppedChecks, fixed)).toEqual({ title: "Ready to save", body: "That fits now. Every session is within 60 min." });
     // Stopped for something other than session length: a general line.
     expect(readyToSave({ errors: ["Monday has no exercises."], youthTimeErrors: [] }, fixed).body).toBe("Everything listed is fixed.");
-    const fits = "Every session now fits within 60 min.";
+    const fits = "That fits now. Every session is within 60 min.";
     expect(readyToSave({ errors: [fits, "x"], youthTimeErrors: [fits] }, fixed).body).toBe("Everything listed is fixed.");
   });
   it("one place at the top: Before you save, then Ready to save, then Before you save again if a problem returns (round 8)", () => {
@@ -1072,7 +1072,7 @@ describe("the reason names what to do: make an added exercise shorter, undo a ch
     const low = { ...opened, days: [{ ...opened.days[0], exercises: [{ ...tpl("back-squat", 3, "2", 120), name: exerciseById("back-squat").name }] }] };
     expect(topCard(editorChecks(low, 16, low), false, false)).toBe("reasons");
   });
-  it("“Every session now fits” is never said while a session still counts over 60 (code review, round 8)", () => {
+  it("“Every session is within 60” is never said while a session still counts over 60 (code review, round 8)", () => {
     // Monday was saved at 75 (still saves, with its muted note); Tuesday is made too long, Save stops, then fixed.
     const long = [tpl("back-squat", 4, "8-10", 120), tpl("bench-press", 4, "8-10", 120), tpl("run-minutes", 1, "40 min")];
     const plan = { ...prog1(long, 75), days: [prog1(long, 75).days[0], { id: "t", dayLabel: "Tue", title: "Tue", estMinutes: 50, load: "moderate", exercises: [tpl("back-squat", 4, "8-10", 120), tpl("run-minutes", 1, "20 min")] }] };
@@ -1088,7 +1088,7 @@ describe("the reason names what to do: make an added exercise shorter, undo a ch
     // With no session over 60 it does fit; and from 18 nothing counts as over.
     const short = { ...plan, days: [{ ...plan.days[0], estMinutes: 40, exercises: [tpl("back-squat", 3, "8-10", 120)] }, plan.days[1]] };
     expect(editorChecks(short, 16, short).youthOver).toBe(false);
-    expect(readyToSave(stoppedChecks, editorChecks(short, 16, short)).body).toBe("Every session now fits within 60 min.");
+    expect(readyToSave(stoppedChecks, editorChecks(short, 16, short)).body).toBe("That fits now. Every session is within 60 min.");
     expect(editorChecks(plan, 30, plan).youthOver).toBe(false);
   });
   it("a second of an exercise already there is added, and counts as added", () => {

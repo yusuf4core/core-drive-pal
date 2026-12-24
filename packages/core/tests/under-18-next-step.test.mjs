@@ -1,0 +1,154 @@
+// Under 18, a session that would go over 60 minutes says what to do next, and never asks for what cannot be done
+// (first-time member run, round 9): a benchmark is one go of fixed minutes, and an exercise at one set is as short as
+// it goes. Also the first-use line about the limit, the “fits now” line, and the coach’s next steps.
+import { describe, expect, it } from "bun:test";
+import { replyBreaks, replyWithNoChanges } from "../src/coach.ts";
+import { EXERCISES, exerciseById } from "../src/exercises.ts";
+import { t } from "../src/i18n.ts";
+import { addPlanExercise, editorChecks, fitsNow, keepWhole, LIMITS, planErrors, readyToSave, sessionMinutes, updatePlanExercise, youthLimitLine } from "../src/plan-editor.ts";
+import { shortestAlready } from "../src/session-minutes.ts";
+
+const NB = "‑";
+const tpl = (id, sets, reps, restSec = 0) => ({ id, name: exerciseById(id).name, sets, reps, targetRpe: 7, restSec, isLower: true, alternatives: [] });
+const prog1 = (exercises, estMinutes) => ({ id: "p", goal: "build", name: "P", daysPerWeek: 1, deloadEvery: 6, summary: "", days: [{ id: "d", dayLabel: "Mon", title: "Mon", estMinutes, load: "moderate", exercises }] });
+// Lifting and a run, saved at 58: anything added takes it over 60.
+const opened = prog1([tpl("back-squat", 4, "8-10", 120), tpl("run-minutes", 1, "28 min")], 58);
+const added = (id) => addPlanExercise(opened, "d", exerciseById(id));
+const last = (p) => p.days[0].exercises.length - 1;
+
+describe("shortestAlready: whether the steppers can make an item take less time", () => {
+  it("a benchmark at one go is fixed; at more goes it can lose one", () => {
+    expect(shortestAlready(tpl("bench-bike-5", 1, "60"))).toBe("fixed");
+    expect(shortestAlready(tpl("bench-row-10", 1, "2000"))).toBe("fixed");
+    expect(shortestAlready(tpl("bench-bike-5", 3, "60", 60))).toBeNull();
+  });
+  it("a lift or a short hold at one set is as short as it goes; at more sets it is not", () => {
+    expect(shortestAlready(tpl("back-squat", 1, "8-10", 120))).toBe("shortest");
+    expect(shortestAlready(tpl("front-plank", 1, "30-45 sec", 60))).toBe("shortest");
+    expect(shortestAlready(tpl("back-squat", 2, "8-10", 0))).toBeNull();
+    expect(shortestAlready(tpl("front-plank", 3, "30-45 sec", 60))).toBeNull();
+  });
+  it("timed work and a long hold can come down, even at one set", () => {
+    expect(shortestAlready(tpl("run-minutes", 1, "20 min"))).toBeNull();
+    expect(shortestAlready(tpl("front-plank", 1, "120 sec"))).toBeNull();
+  });
+  it("the fewest sets is the stepper’s own", () => {
+    expect(LIMITS.sets[0]).toBe(1);
+    expect(shortestAlready(tpl("back-squat", 2, "8-10"), 2)).toBe("shortest");
+  });
+});
+
+describe("the reason never asks for what cannot be done", () => {
+  it("the five-minute bike alone: it always takes 5 min, and what to do to keep it", () => {
+    const p = added("bench-bike-5");
+    expect(p.days[0].exercises.at(-1).sets).toBe(1);
+    expect(sessionMinutes(p.days[0], opened)).toBeGreaterThan(60);
+    const [line] = planErrors(p, 16, opened);
+    expect(line).toStartWith("Monday’s session would take about ");
+    expect(line).toEndWith(`At your age, sessions stay within 60 min. Five${NB}minute bike is a test that always takes 5 min. To keep it, take a set off another exercise, or put it on another day.`);
+    expect(line).not.toContain("shorter");
+    expect(line).not.toContain("Benchmark:");
+  });
+  it("the bike at three goes can lose some: “Make Five-minute bike shorter”", () => {
+    const p = updatePlanExercise(added("bench-bike-5"), "d", 2, { sets: 3 });
+    expect(planErrors(p, 16, opened)[0]).toEndWith(`Make Five${NB}minute bike shorter, or take something out.`);
+  });
+  it("a plank at three sets can be shorter; at one set it is as short as it goes", () => {
+    const p = added("front-plank");
+    if (planErrors(p, 16, opened).length) expect(planErrors(p, 16, opened)[0]).toEndWith("Make Forearm plank shorter, or take something out.");
+    const heavy = { ...opened, days: [{ ...opened.days[0], estMinutes: 60 }] };
+    const atOne = addPlanExercise(heavy, "d", exerciseById("front-plank"));
+    const plankOne = updatePlanExercise(atOne, "d", last(atOne), { sets: 1 });
+    expect(sessionMinutes(plankOne.days[0], heavy)).toBeGreaterThan(60);
+    expect(planErrors(plankOne, 16, heavy)).toEqual(["Monday’s session would take about " + sessionMinutes(plankOne.days[0], heavy) + " min. At your age, sessions stay within 60 min. Forearm plank is already as short as it goes. Take a set off another exercise, or take something out."]);
+  });
+  it("two added, one can be shorter: only that one is named", () => {
+    const heavy = { ...opened, days: [{ ...opened.days[0], estMinutes: 60 }] };
+    const two = addPlanExercise(addPlanExercise(heavy, "d", exerciseById("bench-bike-5")), "d", exerciseById("goblet-squat"));
+    const line = planErrors(two, 16, heavy)[0];
+    expect(line).toEndWith("Make Goblet squat shorter, or take something out.");
+  });
+  it("two added, neither can be shorter: both named, as short as they go", () => {
+    const heavy = { ...opened, days: [{ ...opened.days[0], estMinutes: 60 }] };
+    let two = addPlanExercise(addPlanExercise(heavy, "d", exerciseById("bench-bike-5")), "d", exerciseById("goblet-squat"));
+    two = updatePlanExercise(two, "d", last(two), { sets: 1 });
+    expect(planErrors(two, 16, heavy)[0]).toEndWith(`Five${NB}minute bike and Goblet squat are already as short as they go. Take a set off another exercise, or take something out.`);
+  });
+  it("every exercise in the library, added at one set: “Make X shorter” only when X can be made shorter", () => {
+    const heavy = { ...opened, days: [{ ...opened.days[0], estMinutes: 60 }] };
+    let checked = 0;
+    // A second of one already in the session shares its name, so the line may mean either: left out here.
+    for (const ex of EXERCISES.filter((x) => !heavy.days[0].exercises.some((e) => e.id === x.id))) {
+      const p = addPlanExercise(heavy, "d", ex);
+      for (const sets of [1, p.days[0].exercises.at(-1).sets]) {
+        const q = updatePlanExercise(p, "d", last(p), { sets });
+        const item = q.days[0].exercises.at(-1);
+        const line = planErrors(q, 16, heavy)[0];
+        if (!line) continue;
+        checked++;
+        const can = shortestAlready(item) === null;
+        expect(line.includes(" shorter, or take something out.")).toBe(can);
+        if (!can) expect(line).toMatch(/always takes|already as short as it goes/);
+      }
+    }
+    expect(checked).toBeGreaterThan(50);
+  });
+  it("an adult never gets a time line", () => {
+    expect(planErrors(added("bench-bike-5"), 30, opened)).toEqual([]);
+  });
+});
+
+describe("keepWhole: a hyphenated name never breaks across two lines", () => {
+  it("between letters only", () => {
+    expect(keepWhole("Five-minute bike")).toBe(`Five${NB}minute bike`);
+    expect(keepWhole("Pull-up and Push-up")).toBe(`Pull${NB}up and Push${NB}up`);
+    expect(keepWhole("3 x 6-10")).toBe("3 x 6-10");
+  });
+});
+
+describe("the first-use line about the limit", () => {
+  it("under 18 only: never for adults or while the age is loading", () => {
+    expect(youthLimitLine(16)).toBe("At your age, a session stays within 60 min.");
+    expect(youthLimitLine(17)).toBe("At your age, a session stays within 60 min.");
+    for (const age of [18, 30, 65, null]) expect(youthLimitLine(age)).toBeNull();
+  });
+});
+
+describe("when the day fits again, it says so", () => {
+  it("fitsNow: was too long, no reason now and within 60", () => {
+    const p = added("bench-bike-5");
+    const was = editorChecks(p, 16, opened).session(p.days[0]);
+    const now = editorChecks(opened, 16, opened).session(opened.days[0]);
+    expect(was.tooLong).toBe(true);
+    expect(fitsNow(was, now)).toBe(true);
+    expect(fitsNow(now, now)).toBe(false);
+    expect(fitsNow(null, now)).toBe(false);
+    expect(fitsNow(was, { tooLong: false, minutes: 66 })).toBe(false);
+    expect(t("plan:planEditor.fitsNow")).toBe("That fits now.");
+  });
+  it("Ready to save says it fits now", () => {
+    const p = added("bench-bike-5");
+    expect(readyToSave(editorChecks(p, 16, opened), editorChecks(opened, 16, opened))).toEqual({ title: "Ready to save", body: "That fits now. Every session is within 60 min." });
+  });
+});
+
+describe("the coach’s next steps are plain and pass its own checks", () => {
+  const prog = prog1([tpl("back-squat", 4, "8-10", 120), tpl("run-minutes", 1, "40 min")], 58);
+  const tooLong = { kind: "sets", dayId: "d", index: 0, from: "back-squat", sets: 10, why: "x" };
+  it("nothing to apply: says what the member can do next", () => {
+    const youth = replyWithNoChanges("Keep the same days and add an extra set.", prog, [tooLong], 0, 16);
+    expect(youth).toBe("Keep the same days and add an extra set.\n\nThat would take a session over 60 min, so there’s nothing to apply. To make room, take something out in Edit plan, then ask again.");
+    const adult = replyWithNoChanges("Try this.", prog, [{ ...tooLong, from: "bench-press" }], 0, 30);
+    expect(adult).toBe("Try this.\n\nThat change doesn’t fit your plan as it is now, so there’s nothing to apply. Ask for a different change, or make it yourself in Edit plan.");
+    expect(replyBreaks(youth, { age: 16, eating: false })).toEqual([]);
+    expect(replyBreaks(adult, { age: 30, eating: false })).toEqual([]);
+  });
+  it("no jargon in our lines", () => {
+    const lines = [t("coach:plan.youthLong", { day: "Monday", max: 60 }), t("coach:plan.youthAlreadyLong", { day: "Monday", max: 60 }), t("coach:plan.noneToApply"), t("coach:plan.noneToApplyYouth", { max: 60 })];
+    for (const l of lines) {
+      expect(l).not.toMatch(/like-for-like|volume|\bRIR\b|split/i);
+      expect(replyBreaks(l, { age: 16, eating: false })).toEqual([]);
+    }
+    expect(lines[0]).toEndWith("Ask for a shorter version, or to swap one exercise for another.");
+  });
+});

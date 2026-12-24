@@ -1,5 +1,5 @@
 import { t as tx } from "@/lib/i18n";
-import { addDay, editorChecks, movePlanExercise, readyToSave, removeDay, removePlanExercise, renameDay, saveCheck, setDayWeekday, stillTried, topCard, updatePlanExercise, WEEKDAY_SHORT, type EditorChecks } from "@4core/core/plan-editor";
+import { addDay, editorChecks, fitsNow, movePlanExercise, readyToSave, removeDay, removePlanExercise, renameDay, saveCheck, setDayWeekday, stillTried, topCard, updatePlanExercise, WEEKDAY_SHORT, youthLimitLine, type EditorChecks } from "@4core/core/plan-editor";
 import { ageOn } from "@4core/core/game-replay";
 import type { ProgrammeDay } from "@4core/core/programmes";
 import { weekdaysInOrder } from "@4core/core/week-start";
@@ -64,6 +64,7 @@ export default function PlanEditorScreen() {
   // Worth a look shows only what the member’s own changes caused, compared with the plan as it opened.
   const opened = draft?.kind === "plan" ? draft.opened : null;
   const checks = useMemo(() => (prog ? editorChecks(prog, age, opened) : null), [prog, age, opened]);
+  const youthLine = youthLimitLine(age);
   const errors = checks?.errors ?? [];
   const warnings = checks?.warnings ?? [];
   const card = checks ? topCard(checks, tried, held !== null) : null;
@@ -75,7 +76,8 @@ export default function PlanEditorScreen() {
     if (card === "reasons" && checks) setHeld({ errors: checks.errors, youthTimeErrors: checks.youthTimeErrors });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [card, listed]);
-  const readyWords = ready ? `${ready.title}. ${ready.body}` : null;
+  // Said as “That fits now. Every session is within 60 min. Ready to save.”: what changed first, then the state.
+  const readyWords = ready ? `${ready.body} ${ready.title}.` : null;
   useEffect(() => {
     if (readyWords) setReadyCue((last) => ({ text: readyWords, id: (last?.id ?? 0) + 1 }));
   }, [readyWords]);
@@ -152,17 +154,21 @@ export default function PlanEditorScreen() {
       <KeyboardScroll ref={scrollRef} scrollEnabled={scroll} maintainVisibleContentPosition={{ minIndexForVisible: 0 }} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.huge + insets.bottom }}>
         <PlanExtrasHint />
         <TextField label={tx("screens:plan.edit.planName")} value={prog.name} onChangeText={(name) => updateDraft((p) => ({ ...p, name: name.slice(0, 60) }))} maxLength={60} />
+        {/* Under 18: one quiet line, so a session’s minutes against 60 are no surprise. Never from 18. */}
+        {youthLine ? <Text variant="caption" tone="muted">{youthLine}</Text> : null}
 
         {card ? (
           // One place for both lines, at least as tall as it has been since it first showed (topCard).
-          <View ref={reasonsRef} accessible onLayout={(e) => { const h = e.nativeEvent.layout.height; setSlotMin((m) => Math.max(m, h)); if (!scrollWhenShown.current || !showReasons) return; scrollWhenShown.current = false; toReasons(); }}>
+          <View ref={reasonsRef} accessible style={{ minHeight: slotMin }} onLayout={(e) => { const h = e.nativeEvent.layout.height; setSlotMin((m) => Math.max(m, h)); if (!scrollWhenShown.current || !showReasons) return; scrollWhenShown.current = false; toReasons(); }}>
             {showReasons ? (
               <Card style={{ gap: space.xs, backgroundColor: c.dangerBg, minHeight: slotMin }}>
                 <Text variant="bodyStrong" tone="danger">{tx("screens:plan.edit.beforeYouSave")}</Text>
                 {errors.map((e) => <Text key={e} tone="danger">{e}</Text>)}
               </Card>
             ) : ready ? (
-              <Card style={{ gap: space.xs, minHeight: slotMin }}>
+              // As tall as its words, with no empty box under them (first-time member run, round 9); the place keeps
+              // its height around it, so nothing under the member’s finger moves.
+              <Card style={{ gap: space.xs }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
                   <Check size={18} color={c.accentText} />
                   <Text variant="bodyStrong">{ready.title}</Text>
@@ -205,6 +211,18 @@ function DayCard({ day, checks, extras, onDragging, canRemove }: { day: Programm
   const c = useColours();
   const { weekStart } = useWeekSetting();
   const time = checks.session(day);
+  // When a change that made this session too long is undone or cut back, “That fits now.” shows once where the red
+  // reason was, quietly, until the session changes again (fitsNow in core).
+  const items = JSON.stringify(day.exercises.map((e) => [e.id, e.sets, e.reps, e.restSec]));
+  const last = useRef<{ tooLong: boolean; items: string } | null>(null);
+  const [fitAt, setFitAt] = useState<string | null>(null);
+  useEffect(() => {
+    const was = last.current;
+    if (was && was.items !== items) setFitAt(fitsNow(was, time) ? items : null);
+    last.current = { tooLong: time.tooLong, items };
+  }, [items, time.tooLong]);
+  const note = time.note ?? (fitAt === items ? tx("plan:planEditor.fitsNow") : null);
+  const noteTone = time.note ? time.noteTone : "muted";
   const remove = () =>
     Alert.alert(tx("screens:plan.edit.remove", { value: day.title || tx("screens:plan.edit.removeFallback") }), tx("screens:plan.edit.itsExercisesGoWithIt"), [
       { text: tx("screens:plan.edit.cancel"), style: "cancel" },
@@ -246,7 +264,7 @@ function DayCard({ day, checks, extras, onDragging, canRemove }: { day: Programm
       <CopyDay editor={extras} day={day} />
       {/* Under 18: why this change stops Save (red), or that a session saved over 60 cannot get longer (muted). Last in
           the card, so nothing the member is tapping moves when it appears. */}
-      {time.note ? <Text variant="caption" tone={time.noteTone === "danger" ? "danger" : "muted"} accessibilityLiveRegion="polite">{time.note}</Text> : null}
+      {note ? <Text variant="caption" tone={noteTone === "danger" ? "danger" : "muted"} accessibilityLiveRegion="polite">{note}</Text> : null}
     </Card>
   );
 }

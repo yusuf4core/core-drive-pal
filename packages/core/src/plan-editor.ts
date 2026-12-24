@@ -3,11 +3,11 @@
 // still suggests weights and progression for every exercise (workout-session.ts prefillSets). Pure.
 import { t, weekdayName } from "./i18n.ts";
 import { isYouth } from "./body-metrics.ts";
-import { benchmarkPrescription } from "./benchmarks.ts";
+import { benchmarkMinutes, benchmarkName, benchmarkPrescription } from "./benchmarks.ts";
 import { exerciseById, type Exercise, type MuscleZone } from "./exercises.ts";
 import { YOUTH_MAX_MINUTES, YOUTH_MAX_RPE, YOUTH_MIN_PLAN_REPS } from "./plan-engine.ts";
 import type { ExerciseTemplate, Programme, ProgrammeDay } from "./programmes.ts";
-import { readRound, sessionTotalMinutes, youthSessionBlock, type YouthBlock } from "./session-minutes.ts";
+import { readRound, sessionTotalMinutes, shortestAlready, youthSessionBlock, type YouthBlock } from "./session-minutes.ts";
 import { estimateSessionMinutes } from "./training-plan.ts";
 import { countsReps, repRange, rirFor, targetEffortOf, targetRirOf, targetText } from "./workout-session.ts";
 
@@ -271,9 +271,56 @@ function youthTimeError(d: TimedDay, opened: Programme | null): string | null {
   if (block.kind === "untimed") return t("plan:planEditor.youthUntimed", { day, names: nameList(block.names), count: block.names.length });
   if (!block.changed.length) return t("plan:planEditor.youthSessionLong", { day, min: block.minutes, max: YOUTH_MAX_MINUTES });
   const already = !fresh && before !== null && sessionTotalMinutes(before, before) > YOUTH_MAX_MINUTES;
-  // Only exercises added in this edit: make them shorter, not “undo your change” (UX re-check, round 7).
-  const key = already ? "plan:planEditor.youthSessionAlreadyLong" : block.addedOnly ? "plan:planEditor.youthSessionAdded" : "plan:planEditor.youthSessionLonger";
-  return t(key, { day, min: block.minutes, max: YOUTH_MAX_MINUTES, names: nameList(block.changed), count: block.changed.length });
+  const at = { day, min: block.minutes, max: YOUTH_MAX_MINUTES };
+  if (!already && block.addedOnly) return addedLine(d, block.changed, at);
+  const key = already ? "plan:planEditor.youthSessionAlreadyLong" : "plan:planEditor.youthSessionLonger";
+  return t(key, { ...at, names: keepWhole(nameList(block.changed)), count: block.changed.length });
+}
+
+/**
+ * The line when only exercises added in this edit made a session too long (UX re-check, round 7): make them shorter,
+ * not “undo your change”. It never asks for what the steppers cannot do (shortestAlready, first-time member run, round
+ * 9): it names only those that can be made shorter; a benchmark alone says it always takes its minutes, and what to
+ * do to keep it; exercises at their fewest sets say they are as short as they go.
+ */
+function addedLine(d: TimedDay, changed: readonly string[], at: { day: string; min: number; max: number }): string {
+  const added = d.exercises.filter((e) => changed.includes(e.name));
+  // A benchmark by its own name (“Five-minute bike”), not the library’s “Benchmark: five-minute bike” mid-sentence.
+  const own = (e: ExerciseTemplate) => benchmarkName(e.id) ?? e.name;
+  const shorter = [...new Set(added.filter((e) => shortestAlready(e, LIMITS.sets[0]) === null).map(own))];
+  if (shorter.length || !added.length) {
+    const names = shorter.length ? shorter : changed;
+    return t("plan:planEditor.youthSessionAdded", { ...at, names: keepWhole(nameList(names)), count: names.length });
+  }
+  const only = added.length === 1 ? added[0]! : null;
+  const fixed = only ? benchmarkMinutes(only.id) : null;
+  if (only && fixed !== null) return t("plan:planEditor.youthSessionFixed", { ...at, name: keepWhole(own(only)), minutes: fixed });
+  const names = [...new Set(added.map(own))];
+  return t("plan:planEditor.youthSessionShortest", { ...at, names: keepWhole(nameList(names)), count: names.length });
+}
+
+/**
+ * Names in a reason with their hyphens made non-breaking (U+2011), so “Five-minute bike” never breaks as “Five-” and
+ * “minute” across two lines. Only between letters: a range such as “6-10” is left alone.
+ */
+export function keepWhole(names: string): string {
+  return names.replace(/(\p{L})-(?=\p{L})/gu, "$1\u2011");
+}
+
+/**
+ * The quiet line an under 18 sees once at the top of the plan editor, so a session’s minutes against 60 are not a
+ * surprise (first-time member run, round 9). Null from 18 and while the age is not known.
+ */
+export function youthLimitLine(age: number | null): string | null {
+  return youthPlan(age) ? t("plan:planEditor.youthLimit", { max: YOUTH_MAX_MINUTES }) : null;
+}
+
+/**
+ * Whether a session that was too long (`was`, its line before the last change) fits now, so the editor can say so
+ * once, quietly, where the red reason was, instead of the reason just going: no reason now, and within 60 min.
+ */
+export function fitsNow(was: Pick<SessionLine, "tooLong"> | null, now: Pick<SessionLine, "tooLong" | "minutes">): boolean {
+  return !!was?.tooLong && !now.tooLong && now.minutes <= YOUTH_MAX_MINUTES;
 }
 
 /** RIR to the plan's target RPE: 2 in reserve is RPE 8. */

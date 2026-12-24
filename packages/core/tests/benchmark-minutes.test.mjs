@@ -235,7 +235,7 @@ describe("the review’s three cases, at 16", () => {
     // Three five-minute efforts and their rests: 50 + 15 + 3 (it was counted 58, as 45 calories).
     expect(sessionMinutes(now, opened)).toBe(68);
     expect(editorChecks(p, 16, opened).session(now).tooLong).toBe(true);
-    expect(planErrors(p, 16, opened)).toEqual([`${weekdayName(DAYS.indexOf(long.dayLabel) + 1)}’s session would take about 68 min. At your age, sessions stay within 60 min. Make ${bike.name} shorter, or take something out.`]);
+    expect(planErrors(p, 16, opened)).toEqual([`${weekdayName(DAYS.indexOf(long.dayLabel) + 1)}’s session would take about 68 min. At your age, sessions stay within 60 min. Make Five‑minute bike shorter, or take something out.`]);
     // Copying it is stopped too, and an adult may save it.
     const free = [1, 2, 3, 4, 5, 6, 7].find((w) => !p.days.some((d) => DAYS.indexOf(d.dayLabel) + 1 === w));
     expect(copyDay(p, long.id, free, 16, opened).ok).toBe(false);
@@ -258,7 +258,7 @@ describe("the review’s three cases, at 16", () => {
       prog = r.programme;
     }
     const ten = applyPlanChange(prog, at({ kind: "sets", sets: 10 }), 16);
-    expect(ten).toEqual({ ok: false, reason: "This would take Wednesday’s session over 60 min. At your age, sessions stay within 60 min. Ask for something shorter, or a like-for-like swap.", youthTime: true });
+    expect(ten).toEqual({ ok: false, reason: "This would take Wednesday’s session over 60 min. At your age, sessions stay within 60 min. Ask for a shorter version, or to swap one exercise for another.", youthTime: true });
     expect(usablePlanChanges(prog, [at({ kind: "sets", sets: 10 })], 16)).toEqual([]);
     // An adult’s goes through, counted as ten goes of five minutes with a minute between, and the thrusters.
     const adult = applyPlanChange(prog, at({ kind: "sets", sets: 10 }), 30);

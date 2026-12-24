@@ -14,8 +14,8 @@ const prog = { id: "p", goal: "perform", name: "P", daysPerWeek: 1, deloadEvery:
 const tooLong = { kind: "sets", dayId: "d", index: 0, from: "back-squat", sets: 10, why: "x" };
 const moved = { ...tooLong, from: "bench-press" };
 
-const YOUTH = "I couldn’t suggest a change that keeps your sessions within 60 min, so there’s nothing to apply.";
-const PLAIN = "That change doesn’t fit your plan as it is now, so there’s nothing to apply.";
+const YOUTH = "That would take a session over 60 min, so there’s nothing to apply. To make room, take something out in Edit plan, then ask again.";
+const PLAIN = "That change doesn’t fit your plan as it is now, so there’s nothing to apply. Ask for a different change, or make it yourself in Edit plan.";
 const youth = (reply, eating = false) => replyWithNoChanges(reply, prog, [tooLong], 0, 16, { eating });
 const adult = (reply, eating = false) => replyWithNoChanges(reply, prog, [moved], 0, 30, { eating });
 
@@ -66,7 +66,7 @@ describe("the announcement and the promise are ours, added only with a card (UX 
   const announces = /change to try|changes to try|here is one change|here’s a change/i;
   const promises = /tap\W*apply/i;
   it("the fake follows the instructions: no announcement and no promise of its own", () => {
-    expect(fakeReply).toBe("Your sessions have been steady this week. Keep the same days and add a little volume.");
+    expect(fakeReply).toBe("Your sessions have been steady this week. Keep the same days and add an extra set.");
     expect(coachSystemPrompt(16)).toContain("Do not announce, describe or promise the changes in your reply, and do not mention Apply");
   });
   it("with every change dropped: the model’s words whole, then the plain line; no announcement, no promise", () => {
@@ -202,7 +202,7 @@ describe("our own lines are never the model’s words (review 7, must-fix 2)", (
 
   it("history: a saved reply goes back to the model without our lines; a turn of only ours is not sent", () => {
     // What the function saved in round 6, and what main saved (the model told to promise).
-    expect(coachHistoryText(replyWithChanges("Keep the same days and add a little volume.", 1))).toBe("Keep the same days and add a little volume.");
+    expect(coachHistoryText(replyWithChanges("Keep the same days and add an extra set.", 1))).toBe("Keep the same days and add an extra set.");
     expect(coachHistoryText(replyWithNoChanges(SAID, prog, [tooLong], 0, 16))).toBe(SAID);
     expect(coachHistoryText(replyWithNoChanges(SAID, prog, [moved], 0, 30))).toBe(SAID);
     expect(coachHistoryText(`${SAID} Nothing changes until you tap Apply.`)).toBe(SAID);

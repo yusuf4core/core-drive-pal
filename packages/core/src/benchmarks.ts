@@ -20,6 +20,11 @@ export function benchmarkMinutes(id: string): number | null {
   return BENCHMARKS.find((b) => b.id === id)?.minutes ?? null;
 }
 
+/** A benchmark’s own name (“Five-minute bike”), without the “Benchmark:” the library puts before it, or null. */
+export function benchmarkName(id: string): string | null {
+  return BENCHMARKS.find((b) => b.id === id)?.name ?? null;
+}
+
 /** The score a first go is set at: 2,000 m on the rower, 60 calories on the bike, 6 rounds. */
 function firstScore(id: string): number {
   const unit = exerciseById(id)?.unit;
