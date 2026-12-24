@@ -4,6 +4,7 @@
 import { t } from "@/lib/i18n";
 import { memberMessage } from "@4core/api";
 import { connectionLine, type Provider } from "@4core/core/activity-sources";
+import { stackLines } from "@4core/core/spoken-text";
 import { router } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Alert, Linking, Platform, View } from "react-native";
@@ -133,8 +134,8 @@ export default function ConnectedAppsScreen() {
                 <ListRow
                   key={a.provider}
                   label={a.name}
-                  detail={`${a.what}\n${line}`}
-                  value={busy === a.provider ? "..." : connected ? t("screens:settings.connected.disconnect") : a.available && !stravaButton ? t("screens:settings.connected.connect") : undefined}
+                  detail={stackLines([a.what, line])}
+                  value={busy === a.provider ? t("screens:settings.connected.busy") : connected ? t("screens:settings.connected.disconnect") : a.available && !stravaButton ? t("screens:settings.connected.connect") : undefined}
                   onPress={busy ? undefined : connected ? () => onDisconnect(a.provider) : a.available && !stravaButton ? () => void onConnect(a.provider) : undefined}
                 />
               );
@@ -147,7 +148,7 @@ export default function ConnectedAppsScreen() {
                   label={t("screens:settings.connected.spotify")}
                   icon={<AppIcon id="spotify" size={24} />}
                   detail={t("screens:settings.connected.musicInYourWorkouts", { value: spotifyOn ? t("screens:settings.connected.connected") : music.unavailable ? t("screens:settings.connected.notAvailableYet") : t("screens:settings.connected.notConnected") })}
-                  value={busy === "spotify" ? "..." : spotifyOn ? t("screens:settings.connected.disconnect") : t("screens:settings.connected.connect")}
+                  value={busy === "spotify" ? t("screens:settings.connected.busy") : spotifyOn ? t("screens:settings.connected.disconnect") : t("screens:settings.connected.connect")}
                   onPress={busy ? undefined : spotifyOn ? onDisconnectSpotify : () => void onConnectSpotify()}
                 />
               </ListGroup>

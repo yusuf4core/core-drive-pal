@@ -14,6 +14,7 @@ import { useAge, useBodyEntries, useSaveBodyTarget } from "@/data/body";
 import { useProfile } from "@/data/queries";
 import { useUnits } from "@/lib/prefs";
 import { Button, Chip, radius, space, Text, TextField, useColours, useToast } from "@/ui";
+import { spokenLine } from "@4core/core/spoken-text";
 
 const WEEKS = [8, 12, 16, 24, 36, 52] as const;
 const addDays = (date: string, n: number) => new Date((dayNumber(date) + n) * 86_400_000).toISOString().slice(0, 10);
@@ -110,7 +111,7 @@ export default function BodyTargetSheet() {
           <Text variant="bodyStrong">{refusal.message}</Text>
           <Text tone="muted">{t("screens:body.goal.support")}</Text>
           {EATING_HELP.map((h) => (
-            <Pressable key={h.name} onPress={() => void Linking.openURL(h.url)} accessibilityRole="link" accessibilityLabel={`${h.name}. ${h.how}`} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
+            <Pressable key={h.name} onPress={() => void Linking.openURL(h.url)} accessibilityRole="link" accessibilityLabel={spokenLine(h.name, h.how)} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
               <Text variant="label" style={{ color: c.accentText }}>{h.name}</Text>
               <Text variant="caption" tone="muted">{h.how}</Text>
             </Pressable>
