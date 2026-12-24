@@ -18,10 +18,11 @@ import routes from "../languages/en-GB/routes.json" with { type: "json" };
 import screens from "../languages/en-GB/screens.json" with { type: "json" };
 import share from "../languages/en-GB/share.json" with { type: "json" };
 import squad from "../languages/en-GB/squad.json" with { type: "json" };
+import todayBrief from "../languages/en-GB/todayBrief.json" with { type: "json" };
 import train from "../languages/en-GB/train.json" with { type: "json" };
 
 type Strings = { [key: string]: string | string[] | Strings };
 
 export const RESOURCES: Record<string, Record<string, Strings>> = {
-  "en-GB": { coach, common, cues, emails, errors, exercises, export: exportStrings, fuel, game, links, metrics, notifications, plan, recap, routes, screens, share, squad, train },
+  "en-GB": { coach, common, cues, emails, errors, exercises, export: exportStrings, fuel, game, links, metrics, notifications, plan, recap, routes, screens, share, squad, todayBrief, train },
 };

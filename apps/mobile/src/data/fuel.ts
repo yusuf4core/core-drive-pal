@@ -186,9 +186,16 @@ const K = {
 const upsertById = <T extends { id: string }>(list: T[] | undefined, items: T[]) => [...(list ?? []).filter((x) => !items.some((i) => i.id === x.id)), ...items];
 const withoutId = <T extends { id: string }>(list: T[] | undefined, id: string) => (list ?? []).filter((x) => x.id !== id);
 
-/** After a write: refresh what the server worked out (game state, streak) and save today's 4 Cores row. */
+/**
+ * After a write: refresh what the server worked out (game state, streak) and save today's 4 Cores row. Getting started
+ * is refreshed too, so its first glass of water goes once any glass is logged (on Fuel, + Log or Today).
+ */
 async function afterWrite(client: QueryClient, uid: string) {
-  await Promise.allSettled([client.invalidateQueries({ queryKey: [uid, "fuel"] }), client.invalidateQueries({ queryKey: queryKeys.gameState(uid) })]);
+  await Promise.allSettled([
+    client.invalidateQueries({ queryKey: [uid, "fuel"] }),
+    client.invalidateQueries({ queryKey: queryKeys.gameState(uid) }),
+    client.invalidateQueries({ queryKey: ["getting-started", uid] }),
+  ]);
   await refreshTodayProgress(client, uid);
 }
 
@@ -334,6 +341,9 @@ export function useFuelActions() {
       crumbSave("water");
       const now = new Date().toISOString();
       const row: WaterRow = { id: randomUUID(), user_id: uid, logged_on: localDateKey(), logged_at: now, amount_ml: Math.round(ml), created_at: now, updated_at: now };
+      // Getting started's first glass goes at once, so it cannot be tapped for a second glass while this one saves.
+      // A failed save is put right by the refetch after it (afterWrite).
+      queryClient.setQueryData<{ waterLogged: boolean }>(["getting-started", uid], (old) => (old ? { ...old, waterLogged: true } : old));
       saveOrSay(addWaterM.mutateAsync, { uid, row }, () => toast(waterNotAdded(), "error"));
       void track("log_water");
       haptic.tap();
