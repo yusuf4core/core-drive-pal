@@ -126,7 +126,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 20:34 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 21:00 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -304,6 +304,18 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 21:00 UTC: #206 (Strava) passes review and waits for the owner; a Strava follow-up is built with no PR yet; #205 and #200 are each on one more fix round. Live deploys still held.**
+  - **#206 at `82bdfad`: code PASS (comment 8045717063), no must-fix.** The diagnosis is confirmed: a test race, not data left behind (570 ids in batches of 100 leaves 100 after five of six; 30 Health Connect cardio rows plus one orphan is 31). Main as it stands is correct when the removal runs to the end but cannot recover if it does not, so #206 should be what is deployed. The reviewer could not re-run the local stack suites (the lock was busy); unit tests root 7,761 and mobile 3,288 pass. Deploy list: `connections`, `export-data`, `delete-account`; no migration.
+    - It touches `supabase/` and is not on the owner's merge list: the owner was asked in chat whether the lead should merge it and run the held deploy. No answer yet.
+  - **Found by that review, on live today and not caused by this work: the Strava webhook POST is not authenticated.** A forged deauthorise event with a member's public athlete id deletes their imported Strava history and drops the connection. Only allowlisted Strava testers are exposed.
+  - **Strava follow-up, branch `claude/strava-webhook-auth-and-sweep` (head `a8727b7`, built on #206, NO PR until #206 is on main; the description is ready):** an event alone removes nothing: the connection is marked, Strava is asked with the member's token, and only a refused grant removes the data; events from another subscription are dropped when `STRAVA_SUBSCRIPTION_ID` is set; an hourly sweep finishes marked removals (migration `20270116090000_strava_sweep.sql`, additive: two functions and a cron job; `bun run strava:cron`); removal fenced against a sync or reconnect. Local stack: functions 388/388, rls 648/648 across 91 tables, delete-account 6/6. Root 7,798, mobile 3,289.
+    - Owner, by name only: `STRAVA_SUBSCRIPTION_ID` (function secret). `STRAVA_SWEEP_SECRET` is made by `bun run strava:cron`, never printed.
+    - Deploy order when merged: `db:push`, `functions:deploy`, `strava:cron`, `db:types`.
+    - A code review is running; its text goes to a scratch file to post on the PR when it opens. It is asked hard about a token-refresh race and a Strava incident answering 401 to everyone.
+  - **#205 at `71db8c4`:** the first review (8045649984) found two errors that would not compile and eight should-fixes; all fixed (8045951204). Confirmation (8046191526): CHANGES NEEDED, nothing that would stop the build or crash at start; one JavaScript must-fix ("Rest over" notifications pile up in the shade, one per rest) and four service hardening points. A builder is on it. Estimate that the first Android build compiles: about 90%. No build until the confirmation passes. Build count stays 31.
+    - The widget's 30-minute refresh was removed (battery). After a light or dark switch with 4Core not running, the widget keeps the old theme until 4Core opens, the next log or midnight. The owner's choice stays: patch the widget library, or our own Android widget.
+  - **#200 at `276bfbb`:** UX re-check CHANGES NEEDED (comment 8045943164): the editor passes; on the coach, a refused Apply shows its reason behind the message bar, and the "nothing to apply" reply still announces a change. Both went to the builder on round 6 with the code review's must-fixes.
+  - No EAS build, no EAS update, Meshy 0 used. Cloud simulator minutes today: about 212.
 - **24 Dec 20:34 UTC: the Strava failure looks like a test race, not lost data (PR #206, in review); the native fixes are PR #205 (in review, never compiled); #200 round 5 code review asks for two more fixes. Live deploys are still held.**
   - Main's CI is green at `6b42269` (the #118 merge). Hourly check 20:22 UTC: nothing new to start; the animation-lead stays held.
   - **#206 `claude/strava-deauthorise-leftovers` (head `82bdfad`), builder's diagnosis, not yet confirmed by review:** the function deleted everything; the test read the workouts part-way through, because on a hosted project the removal keeps running after the webhook has answered. Locally it finishes before the first read, so the suite passed there. With a 300 ms delay on the test's reads the old test fails on the unchanged function and the new test passes on it.
