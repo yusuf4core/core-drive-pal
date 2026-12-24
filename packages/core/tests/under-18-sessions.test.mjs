@@ -1,13 +1,26 @@
 // Under 18, no session is over 60 minutes (CLAUDE.md: never over 60 under 18), however the plan is built: onboarding,
 // a rebuild from the profile, Fine-tune or a skipped question answered (all through buildOnboardingResult), every week
-// of an event plan with missed weeks, and the goal plans in goal-plans.ts. A combined session counts as one: an easy run
-// and a full body session on the same day add up. Adults' plans are pinned by a hash of the same grids from main.
+// of an event plan with missed weeks, every event with every answer to its own level questions (where the longest
+// sessions came from), and the goal plans in goal-plans.ts. A combined session counts as one: an easy run and a full
+// body session on the same day add up. Adults' plans are pinned by a hash of the same grids from main.
 import { describe, expect, it } from "bun:test";
 import { buildOnboardingResult } from "../src/onboarding-flow.ts";
-import { RUNNING_LEVELS, YOUTH_MAX_MINUTES } from "../src/plan-engine.ts";
-import { adultGridHash, eventWeeksGrid, goalPlanGrid, lengthGrid, missedWeeksGrid, NON_EVENT_GOALS_UNDER_18, onboardingAnswers, onboardingGrid, TODAY, TRAINING_DAYS, UNDER_18_LENGTHS } from "./plan-grid.mjs";
+import { buildEnginePlan, defaultPlanAnswers, EVENT_IDS, RUNNING_LEVELS, YOUTH_MAX_MINUTES } from "../src/plan-engine.ts";
+import { addDays, PLAN_START, STRAY_LEVEL, adultGridHash, eventLevels, eventLevelsGrid, eventLevelsPastGrid, eventWeeksGrid, goalPlanGrid, lengthGrid, missedWeeksGrid, NON_EVENT_GOALS_UNDER_18, onboardingAnswers, onboardingGrid, TODAY, TRAINING_DAYS, UNDER_18_LENGTHS } from "./plan-grid.mjs";
 
 const LONG = 120_000;
+
+/**
+ * Level answers over all 19 events: 4 swim x 4 ride for each triathlon, 4 ride x 4 distance bands for a sportive, 4 swim
+ * x 4 bands for open water, 4 hike answers, 4 ride for a duathlon, and 5 weekly distances where that is the only level
+ * (“Not sure” is one of the 4), plus the stray level for each event.
+ */
+const LEVEL_COMBOS = 174;
+const COMBOS = EVENT_IDS.reduce((n, id) => n + eventLevels(id).combos.length, 0);
+/** Every level answer, 5 day counts, 3 lengths, 21 weeks. */
+const LEVEL_GRID_PLANS = COMBOS * 5 * 3 * 21;
+/** Every level answer, 3 ways a week can go off plan, weeks 2 to 21. */
+const LEVEL_PAST_GRID_PLANS = COMBOS * 3 * 20;
 
 /** Every session over 60 minutes, and every session whose minutes are not what its parts add up to. */
 function checker() {
@@ -75,6 +88,30 @@ describe("under 18, every session is 60 minutes or less", () => {
     expect(c.mismatched).toEqual([]);
   }, LONG);
 
+  it("every event with every answer to its own level questions (swim, ride, hike, distance band): every week, days and length", () => {
+    const c = checker();
+    let plans = 0;
+    eventLevelsGrid((cell, p) => {
+      plans++;
+      c.engineWeek(cell, p.week);
+    });
+    expect(plans).toBe(LEVEL_GRID_PLANS);
+    expect(c.over).toEqual([]);
+    expect(c.mismatched).toEqual([]);
+  }, LONG);
+
+  it("every event with every level answer, after 1 to 4 weeks missed, partly done or mostly done", () => {
+    const c = checker();
+    let plans = 0;
+    eventLevelsPastGrid((cell, p) => {
+      plans++;
+      c.engineWeek(cell, p.week);
+    });
+    expect(plans).toBe(LEVEL_PAST_GRID_PLANS);
+    expect(c.over).toEqual([]);
+    expect(c.mismatched).toEqual([]);
+  }, LONG);
+
   it("the goal plans (hybrid race, functional fitness, fight camp) as the weekly apply_goal_week rebuild saves them", () => {
     const c = checker();
     goalPlanGrid([16], (cell, p) => c.programme(cell, p));
@@ -93,6 +130,40 @@ describe("the case the review found", () => {
     expect(thu.session.exercises.map((e) => `${e.name} ${e.sets}x${e.reps}`)).toEqual(["Run 1x45 min", "Back squat 1x6-10", "Romanian deadlift 1x6-10", "Barbell bench press 1x6-10"]);
     // At 17 the same; at 18 the adult plan, unchanged.
     expect(buildOnboardingResult(onboardingAnswers({ age: 17, goal: "10k", experience: "intermediate", equipment: "gym", days: 4, running: "40-plus", length: null }), TODAY).engine.week.find((d) => d.dayLabel === "Thu").session.estMinutes).toBe(59);
+  });
+});
+
+describe("the level grids ask what each event asks", () => {
+  it("a triathlon: every swim and ride answer; a sportive: ride and distance band; open water: swim and distance band; a trek: hike; each with the stray level", () => {
+    const keys = (id) => eventLevels(id).combos.map((c) => JSON.stringify(c));
+    const stray = JSON.stringify(STRAY_LEVEL);
+    expect(keys("tri-full")).toHaveLength(17);
+    expect(keys("tri-full")).toContain(JSON.stringify({ ride: "over-2", swim: "over-1500" }));
+    expect(keys("sportive")).toContain(JSON.stringify({ ride: "over-2", size: "long" }));
+    expect(keys("open-water-swim")).toContain(JSON.stringify({ swim: "over-1500", size: "long" }));
+    expect(keys("hiking-trek")).toEqual([...[null, "under-3", "3-6", "full-day"].map((hike) => JSON.stringify({ hike })), stray]);
+    expect(keys("duathlon")).toHaveLength(5);
+    expect(keys("marathon")).toEqual([...RUNNING_LEVELS.map((running) => JSON.stringify({ running })), stray]);
+    for (const id of EVENT_IDS) expect(keys(id)).toContain(stray);
+    expect(COMBOS).toBe(LEVEL_COMBOS);
+  });
+});
+
+describe("the cases the level grids found on main", () => {
+  const plan = (id, level, week, minutes = 60, days = 5) =>
+    buildEnginePlan({ ...defaultPlanAnswers(), age: 16, goal: "event", event: { id, date: addDays(PLAN_START, 7 * 20 + 5), level }, days, runningLevel: "25-40", sessionMinutes: minutes }, { today: addDays(PLAN_START, (week - 1) * 7), startDate: PLAN_START });
+  const longest = (p) => Math.max(...p.week.map((d) => d.session?.estMinutes ?? 0));
+
+  it("a full-distance triathlon swimmer over 1,500 m: no swim day over 60 in any week (89 on main)", () => {
+    for (let week = 1; week <= 21; week++) for (const days of TRAINING_DAYS) expect(longest(plan("tri-full", { swim: "over-1500", ride: "over-2" }, week, 60, days))).toBeLessThanOrEqual(YOUTH_MAX_MINUTES);
+  });
+
+  it("a long open-water swim: 60 at most (90 on main)", () => {
+    for (let week = 1; week <= 21; week++) for (const days of TRAINING_DAYS) expect(longest(plan("open-water-swim", { swim: "over-1500", size: "long" }, week, 60, days))).toBeLessThanOrEqual(YOUTH_MAX_MINUTES);
+  });
+
+  it("a long sportive: 60 at most (65 on main)", () => {
+    for (let week = 1; week <= 21; week++) for (const days of TRAINING_DAYS) expect(longest(plan("sportive", { ride: "over-2", size: "long" }, week, 60, days))).toBeLessThanOrEqual(YOUTH_MAX_MINUTES);
   });
 });
 
