@@ -1,8 +1,14 @@
 import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import {
   HOSTED_SUITES,
-  liveTargetProblem,
+  LOCAL_ONLY_TEST_SCRIPTS,
+  TEST_ENV_FILE,
+  deployArgsProblem,
+  guardedWrite,
+  readSettings,
+  targetProblem,
   projectNameProblem,
   refOf,
   testProjectEnv,
@@ -69,23 +75,89 @@ describe("test project guard", () => {
   });
 
   it("stops a suite started by hand with live settings", () => {
-    expect(liveTargetProblem(live, live)).toMatch(/live project/);
-    expect(liveTargetProblem({ SUPABASE_URL: live.SUPABASE_URL }, live)).toMatch(/live project/);
-    expect(liveTargetProblem({ ...test, SUPABASE_SECRET_KEY: live.SUPABASE_SECRET_KEY }, live)).toMatch(/SUPABASE_SECRET_KEY/);
-    expect(liveTargetProblem({ ...test, SUPABASE_PROJECT_REF: live.SUPABASE_PROJECT_REF }, live)).toMatch(/live project/);
+    expect(targetProblem(live, test, live)).toMatch(/live project/);
+    expect(targetProblem({ SUPABASE_URL: live.SUPABASE_URL }, test, live)).toMatch(/live project/);
+    expect(targetProblem({ ...test, SUPABASE_SECRET_KEY: live.SUPABASE_SECRET_KEY }, test, live)).toMatch(/SUPABASE_SECRET_KEY/);
+    expect(targetProblem({ ...test, SUPABASE_PROJECT_REF: live.SUPABASE_PROJECT_REF }, test, live)).toMatch(/live project/);
+  });
+
+  it("refuses a hosted URL it cannot show to be the test project, even with no settings files at all", () => {
+    // No .env and no .env.test: a live URL and keys exported in the shell are still refused.
+    expect(targetProblem({ SUPABASE_URL: live.SUPABASE_URL, SUPABASE_SECRET_KEY: live.SUPABASE_SECRET_KEY }, {}, {})).toMatch(/cannot be read/);
+    // Some other hosted project, or anything that is not this machine or a Supabase project.
+    expect(targetProblem({ SUPABASE_URL: "https://otherotherotherother.supabase.co" }, test, live)).toMatch(/not the test project/);
+    expect(targetProblem({ SUPABASE_URL: "https://otherotherotherother.supabase.co" }, test, {})).toMatch(/not the test project/);
+    expect(targetProblem({ SUPABASE_URL: "https://api.example.com" }, test, live)).toMatch(/neither this machine/);
+    expect(targetProblem({ SUPABASE_URL: "http://testtesttesttesttest.supabase.co" }, test, live)).toMatch(/neither this machine/);
+    // A .env.test whose URL and ref disagree proves nothing.
+    expect(targetProblem({ SUPABASE_URL: test.SUPABASE_URL }, { ...test, SUPABASE_URL: "https://otherotherotherother.supabase.co" }, live)).toMatch(/cannot be read/);
+    // A .env.test that names the live project.
+    const liveAsTest = { SUPABASE_PROJECT_REF: live.SUPABASE_PROJECT_REF, SUPABASE_URL: live.SUPABASE_URL };
+    expect(targetProblem({ SUPABASE_URL: live.SUPABASE_URL }, liveAsTest, {})).toBeNull(); // nothing to compare with: the runner's name check covers this
+    expect(targetProblem({ SUPABASE_URL: live.SUPABASE_URL }, liveAsTest, live)).toMatch(/live project/);
+    expect(targetProblem({ SUPABASE_URL: "http://127.0.0.1:54321", SUPABASE_PROJECT_REF: "otherotherotherother" }, test, live)).toMatch(/SUPABASE_PROJECT_REF/);
   });
 
   it("lets the test project and the local stack through", () => {
-    expect(liveTargetProblem(test, live)).toBeNull();
-    expect(liveTargetProblem({ SUPABASE_URL: "http://127.0.0.1:54321", SUPABASE_SECRET_KEY: "sb_secret_local" }, live)).toBeNull();
-    expect(liveTargetProblem(test, {})).toBeNull();
+    expect(targetProblem(test, test, live)).toBeNull();
+    expect(targetProblem(test, test, {})).toBeNull();
+    expect(targetProblem({ SUPABASE_URL: "http://127.0.0.1:54321", SUPABASE_SECRET_KEY: "sb_secret_local" }, test, live)).toBeNull();
+    expect(targetProblem({ SUPABASE_URL: "http://localhost:54321" }, {}, {})).toBeNull();
+    expect(targetProblem({}, {}, {})).toBeNull();
   });
 
-  it("runs every hosted test script through the guard", () => {
-    const scripts = (JSON.parse(readFileSync(new URL("../../../package.json", import.meta.url), "utf8")) as { scripts: Record<string, string> }).scripts;
-    for (const name of Object.keys(HOSTED_SUITES)) {
-      expect(scripts[`test:${name}`]).toBe(`bun packages/api/scripts/test-project.ts test ${name}`);
+  it("reads .env.test as the test settings and .env only as live", () => {
+    const files: Record<string, Record<string, string>> = { ".env": live, ".env.test": test };
+    const read = (f: string) => files[f] ?? {};
+    expect(TEST_ENV_FILE).toBe(".env.test");
+    expect(readSettings(read)).toEqual({ test, live });
+  });
+
+  it("checks the name just before a write, and writes nothing when it is wrong or live", async () => {
+    let writes = 0;
+    const write = async () => void writes++;
+    await guardedWrite(test.SUPABASE_PROJECT_REF, live, async () => "4core-test", write);
+    expect(writes).toBe(1);
+    await expect(guardedWrite(test.SUPABASE_PROJECT_REF, live, async () => "core-drive-pal", write)).rejects.toThrow(/not named 4core-test/);
+    await expect(guardedWrite(test.SUPABASE_PROJECT_REF, live, async () => undefined, write)).rejects.toThrow(/not named/);
+    await expect(guardedWrite(live.SUPABASE_PROJECT_REF, live, async () => "4core-test", write)).rejects.toThrow(/live project/);
+    await expect(guardedWrite(undefined, live, async () => "4core-test", write)).rejects.toThrow(/No project ref/);
+    expect(writes).toBe(1);
+  });
+
+  it("refuses functions-deploy flags that would pick another target", () => {
+    expect(deployArgsProblem(["--yes"])).toBeNull();
+    expect(deployArgsProblem(["coach", "--yes"])).toBeNull();
+    for (const flag of ["--remote=abc", "--remote", "--project-ref=abc", "--project-ref", "--linked", "--local", "--db-url=x"]) {
+      expect(deployArgsProblem(["coach", flag]), flag).toMatch(/not allowed/);
     }
+  });
+
+  it("sends every test: script through the runner, unless it is listed as local only", () => {
+    const scripts = (JSON.parse(readFileSync(new URL("../../../package.json", import.meta.url), "utf8")) as { scripts: Record<string, string> }).scripts;
+    const testScripts = Object.keys(scripts).filter((s) => s.startsWith("test:"));
+    expect(testScripts.length).toBeGreaterThan(0);
+    for (const script of testScripts) {
+      const name = script.slice("test:".length);
+      if (name in LOCAL_ONLY_TEST_SCRIPTS) continue;
+      expect(name in HOSTED_SUITES, `${script} is neither a hosted suite nor listed as local only`).toBe(true);
+      expect(scripts[script], script).toBe(`bun packages/api/scripts/test-project.ts test ${name}`);
+    }
+    for (const name of Object.keys(HOSTED_SUITES)) expect(scripts[`test:${name}`], name).toBeDefined();
+  });
+
+  it("stops a suite for real: not-live exits before anything else runs", () => {
+    const run = (url: string) =>
+      Bun.spawnSync(["bun", "-e", `await import(${JSON.stringify(new URL("../scripts/not-live.ts", import.meta.url).pathname)}); console.log("REACHED")`], {
+        cwd: tmpdir(),
+        env: { PATH: process.env["PATH"] ?? "", HOME: process.env["HOME"] ?? "", SUPABASE_URL: url },
+      });
+    const refused = run("https://otherotherotherother.supabase.co");
+    expect(refused.exitCode).toBe(1);
+    expect(refused.stdout.toString()).not.toContain("REACHED");
+    const local = run("http://127.0.0.1:54321");
+    expect(local.exitCode).toBe(0);
+    expect(local.stdout.toString()).toContain("REACHED");
   });
 
   it("makes every hosted suite refuse live settings before anything else", () => {

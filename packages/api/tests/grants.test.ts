@@ -9,6 +9,8 @@ import {
   isReadOnlyQuery,
   matchStatements,
   readOnly,
+  readOnlyRows,
+  testOnlyObjects,
   type DefaultRow,
   type GrantRow,
 } from "../scripts/grants";
@@ -35,8 +37,22 @@ describe("reading live", () => {
     expect(isReadOnlyQuery("select 1; drop table public.profiles")).toBe(false);
     expect(isReadOnlyQuery("grant all on table public.profiles to anon")).toBe(false);
     expect(isReadOnlyQuery("delete from public.profiles")).toBe(false);
-    expect(readOnly("select 1")).toBe("set transaction read only;\nselect 1");
+    const text = readOnly("select 1 as one");
+    expect(text.startsWith("set transaction read only;\n")).toBe(true);
+    expect(text).toContain("current_setting('transaction_read_only') as read_only");
+    expect(text).toContain("from (\nselect 1 as one\n) q");
     expect(() => readOnly("update public.profiles set bio = ''")).toThrow(/Only a single select/);
+  });
+
+  it("refuses an answer that does not prove it ran read-only", () => {
+    expect(readOnlyRows([{ read_only: "on", rows: [{ one: 1 }] }])).toEqual([{ one: 1 }]);
+    expect(readOnlyRows([{ read_only: "on", rows: "[{\"one\":1}]" }])).toEqual([{ one: 1 }]);
+    expect(readOnlyRows([{ read_only: "on", rows: [] }])).toEqual([]);
+    expect(() => readOnlyRows([{ read_only: "off", rows: [{ one: 1 }] }])).toThrow(/read-only/);
+    expect(() => readOnlyRows([{ one: 1 }])).toThrow(/read-only/);
+    expect(() => readOnlyRows([])).toThrow(/read-only/);
+    expect(() => readOnlyRows(undefined)).toThrow(/read-only/);
+    expect(() => readOnlyRows([{ read_only: "on" }])).toThrow(/no rows/);
   });
 });
 
@@ -63,6 +79,21 @@ describe("matching privileges", () => {
     // Nothing for an object the test project does not have, and never a grant to a role outside the API roles.
     expect(out.join("\n")).not.toContain("only_on_live");
     expect(out.join("\n")).not.toContain('to "postgres"');
+  });
+
+  it("leaves objects that are only on the test project exactly as they are", () => {
+    const testOnly = [
+      row({ kind: "routine", name: "new_rpc", detail: "p_day date", privilege: "EXECUTE" }),
+      row({ name: "new_table" }),
+      row({ kind: "column", name: "new_table", detail: "note", privilege: "UPDATE" }),
+    ];
+    expect(matchStatements([], testOnly)).toEqual([]);
+    expect(testOnlyObjects([], testOnly)).toEqual(["routine public.new_rpc(p_day date)", "table public.new_table"]);
+    // Beside a shared table, only the shared one is touched.
+    const out = matchStatements([row({})], [row({}), ...testOnly]);
+    expect(out.join("\n")).not.toContain("new_");
+    expect(out).toContain('revoke all on table "public"."food_logs" from "anon", "authenticated", "service_role", public;');
+    expect(testOnlyObjects([row({})], [row({}), ...testOnly])).toEqual(["routine public.new_rpc(p_day date)", "table public.new_table"]);
   });
 
   it("keeps a revoke made by a migration: a privilege live lacks is not granted", () => {

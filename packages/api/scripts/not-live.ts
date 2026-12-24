@@ -1,9 +1,10 @@
-// Imported first by every hosted suite: stops the run before anything is made if its settings reach the live project.
-// Hosted suites run on the test project (bun run test:<name>) or the local stack (bun run local:test -- <name>).
+// Imported first by every hosted suite: stops the run before anything is made unless its settings reach only the test
+// project (bun run test:<name>) or this machine's local stack (bun run local:test -- <name>).
 import { readEnvFile } from "./env-files";
-import { liveTargetProblem } from "./test-project-guard";
+import { readSettings, targetProblem } from "./test-project-guard";
 
-const problem = liveTargetProblem(process.env, readEnvFile(".env"));
+const { test, live } = readSettings(readEnvFile);
+const problem = targetProblem(process.env, test, live);
 if (problem) {
   console.error(problem);
   process.exit(1);

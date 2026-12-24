@@ -65,10 +65,23 @@ export function isReadOnlyQuery(query: string): boolean {
   return /^(select|with)\b/i.test(text) && !text.includes(";");
 }
 
-/** The text live is queried with: one read-only transaction, so even a mistake cannot write. */
+/**
+ * The text live is queried with: one read-only transaction, the query as a subquery (where a data-changing WITH is not
+ * allowed at all), and the transaction's own read-only setting beside the rows, so the answer proves how it ran.
+ */
 export function readOnly(query: string): string {
   if (!isReadOnlyQuery(query)) throw new Error("Only a single select may be sent to live.");
-  return `set transaction read only;\n${query}`;
+  const inner = query.trim().replace(/;\s*$/, "");
+  return `set transaction read only;\nselect current_setting('transaction_read_only') as read_only, coalesce(json_agg(q), '[]'::json) as rows from (\n${inner}\n) q`;
+}
+
+/** The rows of a readOnly answer, refused unless the transaction says it was read-only. */
+export function readOnlyRows<T>(result: unknown): T[] {
+  const first = Array.isArray(result) ? (result[0] as { read_only?: unknown; rows?: unknown } | undefined) : undefined;
+  if (first?.read_only !== "on") throw new Error("Live did not confirm a read-only transaction. Refusing its answer.");
+  const rows = typeof first.rows === "string" ? JSON.parse(first.rows) : first.rows;
+  if (!Array.isArray(rows)) throw new Error("Live's answer had no rows.");
+  return rows as T[];
 }
 
 /** The object a row is about, as a stable key. */
@@ -121,24 +134,32 @@ function target(r: Pick<GrantRow, "kind" | "schema" | "name" | "detail">): strin
   return `table ${name}`;
 }
 
+/** Tables, sequences and routines on the test project that live does not have yet (by name only). */
+export function testOnlyObjects(live: GrantRow[], test: GrantRow[]): string[] {
+  const onLive = new Set(live.filter((r) => r.kind !== "column").map(objectKey));
+  return [...new Set(test.filter((r) => r.kind !== "column" && !onLive.has(objectKey(r))).map(objectKey))].sort();
+}
+
 /**
- * Statements that make the API roles' privileges on the test project's objects equal to live's. Only objects that exist
- * on both are touched, and only for the API roles. Tables first, then columns, because revoking on a table also
- * revokes its column privileges.
+ * Statements that make the API roles' privileges on the test project's objects equal to live's. Only tables, sequences
+ * and routines on both are touched: one only on the test project keeps what its migration gave it. Only the API roles
+ * are changed. Tables first, then columns, because revoking on a table also revokes its column privileges. The runner
+ * also refuses unless both have the same migrations, so a newer migration's change to a shared object is never undone.
  */
 export function matchStatements(live: GrantRow[], test: GrantRow[]): string[] {
   const apiRole = (g: string) => (API_ROLES as readonly string[]).includes(g);
-  const objectsOnTest = new Set(test.map(objectKey));
+  const onTest = new Set(test.filter((r) => r.kind !== "column").map(objectKey));
+  const onBoth = new Set(live.filter((r) => r.kind !== "column" && onTest.has(objectKey(r))).map(objectKey));
   const out: string[] = [];
   const objects = new Map<string, GrantRow>();
-  for (const r of [...test, ...live]) if (r.kind !== "column" && objectsOnTest.has(objectKey(r))) objects.set(objectKey(r), r);
+  for (const r of live) if (r.kind !== "column" && onBoth.has(objectKey(r))) objects.set(objectKey(r), r);
   for (const [key, r] of [...objects].sort(([a], [b]) => a.localeCompare(b))) {
     out.push(`revoke all on ${target(r)} from ${API};`);
     for (const g of live.filter((l) => objectKey(l) === key && apiRole(l.grantee))) {
       out.push(`grant ${g.privilege.toLowerCase()} on ${target(g)} to ${role(g.grantee)}${g.grantable ? " with grant option" : ""};`);
     }
   }
-  const columns = live.filter((l) => l.kind === "column" && apiRole(l.grantee) && objectsOnTest.has(objectKey({ ...l, kind: "table", detail: "" })));
+  const columns = live.filter((l) => l.kind === "column" && apiRole(l.grantee) && onBoth.has(objectKey({ ...l, kind: "table", detail: "" })));
   for (const c of columns.sort((a, b) => grantKey(a).localeCompare(grantKey(b)))) {
     out.push(`grant ${c.privilege.toLowerCase()} (${ident(c.detail)}) on table ${ident(c.schema)}.${ident(c.name)} to ${role(c.grantee)}${c.grantable ? " with grant option" : ""};`);
   }

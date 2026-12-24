@@ -26,12 +26,25 @@ import {
   grantKey,
   matchStatements,
   readOnly,
+  readOnlyRows,
+  testOnlyObjects,
   type DefaultRow,
   type GrantRow,
 } from "./grants";
-import { HOSTED_SUITES, SETUP_SCRIPTS, TEST_ENV_FILE, projectNameProblem, testProjectEnv, testProjectProblem, writeStepProblem } from "./test-project-guard";
+import {
+  HOSTED_SUITES,
+  SETUP_SCRIPTS,
+  TEST_ENV_FILE,
+  deployArgsProblem,
+  guardedWrite,
+  projectNameProblem,
+  readSettings,
+  testProjectEnv,
+  testProjectProblem,
+} from "./test-project-guard";
 
-const live = readEnvFile(".env");
+const settings = readSettings(readEnvFile);
+const live = settings.live;
 const API = "https://api.supabase.com/v1/projects";
 
 async function projectName(ref: string, token: string): Promise<string | undefined> {
@@ -53,7 +66,7 @@ async function query<T>(ref: string, token: string, text: string): Promise<T[]> 
 async function readTest(): Promise<{ file: string; test: Record<string, string> }> {
   const file = envFile(TEST_ENV_FILE);
   if (!file) throw new Error(`${TEST_ENV_FILE} is missing. See "Create the Supabase test project" in WAITING_FOR_YUSUF.md.`);
-  const test = readEnvFile(TEST_ENV_FILE);
+  const test = settings.test;
   const problem = testProjectProblem(test, live);
   if (problem) throw new Error(problem);
   // The project's name, from the Management API: a ref copied from the wrong project is refused here.
@@ -63,19 +76,28 @@ async function readTest(): Promise<{ file: string; test: Record<string, string> 
   return { file, test };
 }
 
-/** Reads catalog metadata from live, in a read-only transaction. Never member rows. */
-function readLive<T>(text: string, token: string): Promise<T[]> {
+/** Reads catalog metadata from live in a read-only transaction, and refuses the answer unless it proves it was. */
+async function readLive<T>(text: string, token: string): Promise<T[]> {
   const ref = live["SUPABASE_PROJECT_REF"];
   if (!ref) throw new Error("The live .env has no SUPABASE_PROJECT_REF, so there is nothing to compare with.");
-  return query<T>(ref, token, readOnly(text));
+  return readOnlyRows<T>(await query(ref, token, readOnly(text)));
 }
 
 /** Runs statements on the test project in one transaction, after checking its name again just before. */
 async function writeTest(test: Record<string, string>, statements: string[]): Promise<void> {
   const ref = test["SUPABASE_PROJECT_REF"]!, token = test["SUPABASE_ACCESS_TOKEN"]!;
-  const problem = writeStepProblem(await projectName(ref, token), ref, live);
-  if (problem) throw new Error(problem);
-  await query(ref, token, `begin;\n${statements.join("\n")}\ncommit;`);
+  await guardedWrite(ref, live, (r) => projectName(r, token), async () => {
+    await query(ref, token, `begin;\n${statements.join("\n")}\ncommit;`);
+  });
+}
+
+/** The migrations applied on live and on the test project, as fingerprints. */
+async function migrations(test: Record<string, string>) {
+  const token = test["SUPABASE_ACCESS_TOKEN"]!;
+  const versions = "select version from supabase_migrations.schema_migrations";
+  const live = fingerprint((await readLive<{ version: string }>(versions, token)).map((r) => r.version));
+  const mine = fingerprint((await query<{ version: string }>(test["SUPABASE_PROJECT_REF"]!, token, versions)).map((r) => r.version));
+  return { live, test: mine, same: live.hash === mine.hash };
 }
 
 async function compareGrants(test: Record<string, string>): Promise<boolean> {
@@ -87,10 +109,8 @@ async function compareGrants(test: Record<string, string>): Promise<boolean> {
     query<DefaultRow>(test["SUPABASE_PROJECT_REF"]!, token, DEFAULTS_QUERY),
   ]);
   // Privileges only compare fairly when both have the same migrations applied.
-  const versions = "select version from supabase_migrations.schema_migrations";
-  const lv = fingerprint((await readLive<{ version: string }>(versions, token)).map((r) => r.version));
-  const tv = fingerprint((await query<{ version: string }>(test["SUPABASE_PROJECT_REF"]!, token, versions)).map((r) => r.version));
-  console.log(`Migrations applied: live ${lv.count}, test ${tv.count}: ${lv.hash === tv.hash ? "same" : "different"}`);
+  const m = await migrations(test);
+  console.log(`Migrations applied: live ${m.live.count}, test ${m.test.count}: ${m.same ? "same" : "different"}`);
   const a = fingerprint(liveGrants.map(grantKey)), b = fingerprint(testGrants.map(grantKey));
   const da = fingerprint(liveDefaults.map(defaultKey)), db = fingerprint(testDefaults.map(defaultKey));
   console.log(`Privileges: live ${a.count}, test ${b.count}: ${a.hash === b.hash ? "same" : "different"}`);
@@ -117,10 +137,12 @@ if (command === "test" || (command && command in SETUP_SCRIPTS)) {
   const { file: settings, test } = await readTest();
   const env = testProjectEnv(process.env, test, live);
   // The simulator member's sign-in details stay apart from any made on another back end.
-  if (name === "sim-user") env["SIM_USER_FILE"] = "apps/mobile/.env.sim-user-test";
+  if (name === "sim-user" || name === "sim-engine") env["SIM_USER_FILE"] = "apps/mobile/.env.sim-user-test";
   console.log(`${isTest ? `test:${name}` : name} against the test project`);
   process.exit(await run(["bun", `--env-file=${settings}`, file, ...args], env));
 } else if (command === "functions-deploy") {
+  const problem = deployArgsProblem(args);
+  if (problem) throw new Error(problem);
   const { test } = await readTest();
   // The Supabase command line reads the root .env by itself: every live name is set, empty, so it loads none.
   const env = { ...cliEnv(process.env, live), SUPABASE_ACCESS_TOKEN: test["SUPABASE_ACCESS_TOKEN"]! };
@@ -134,7 +156,14 @@ if (command === "test" || (command && command in SETUP_SCRIPTS)) {
 } else if (command === "match-grants") {
   const { test } = await readTest();
   const token = test["SUPABASE_ACCESS_TOKEN"]!;
-  const statements = matchStatements(await readLive<GrantRow>(GRANTS_QUERY, token), await query<GrantRow>(test["SUPABASE_PROJECT_REF"]!, token, GRANTS_QUERY));
+  // Only when both have the same migrations: otherwise a newer migration's grants on a shared object would be undone.
+  const m = await migrations(test);
+  if (!m.same) throw new Error(`match-grants needs the same migrations on both (live ${m.live.count}, test ${m.test.count}). Refusing.`);
+  const liveGrants = await readLive<GrantRow>(GRANTS_QUERY, token);
+  const testGrants = await query<GrantRow>(test["SUPABASE_PROJECT_REF"]!, token, GRANTS_QUERY);
+  // Objects only on the test project (migrations live has not had yet) are left exactly as their migrations made them.
+  for (const name of testOnlyObjects(liveGrants, testGrants)) console.log(`  left as it is (not on live yet): ${name}`);
+  const statements = matchStatements(liveGrants, testGrants);
   await writeTest(test, statements);
   console.log(`Privileges on the test project's objects set as live's (${statements.length} statements).`);
   process.exit((await compareGrants(test)) ? 0 : 1);

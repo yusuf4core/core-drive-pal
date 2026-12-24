@@ -1,7 +1,7 @@
 // Rules that keep the hosted test suites on the test project (4core-test) and off the live project. Pure, so they are
 // tested on their own (packages/api/tests/test-project-guard.test.ts). scripts/test-project.ts applies them before a
-// run, and scripts/not-live.ts applies liveTargetProblem inside every suite, however it was started.
-import { LIVE_ONLY } from "./local-guard";
+// run, and scripts/not-live.ts applies targetProblem inside every suite, however it was started.
+import { LIVE_ONLY, isLocalUrl } from "./local-guard";
 
 /** The test project's name in the Supabase dashboard. The runner checks it through the Management API. */
 export const TEST_PROJECT_NAME = "4core-test";
@@ -38,7 +38,14 @@ export const HOSTED_SUITES: Record<string, string> = {
   "delete-account": "packages/api/tests/delete-account.ts",
   push: "packages/api/tests/push-send.ts",
   "sim-user": "packages/api/scripts/sim-user.ts",
+  "sim-engine": "packages/api/scripts/sim-engine-members.ts",
 };
+
+/**
+ * test: scripts in package.json that are allowed not to go through the runner, each with why. None today: every test:
+ * script needs a hosted project. A new local-only one is added here, with its reason, or the guard test fails.
+ */
+export const LOCAL_ONLY_TEST_SCRIPTS: Record<string, string> = {};
 
 /** The set-up scripts that may also target the test project (they still target live from main, as before). */
 export const SETUP_SCRIPTS: Record<string, string> = {
@@ -111,18 +118,49 @@ export function testProjectEnv(shell: Record<string, string | undefined>, test: 
 }
 
 /**
- * Why a suite must stop because its settings reach the live project, or null when they do not. Used inside every
- * hosted suite, so a suite started by hand with the live .env loaded still refuses.
+ * Why a suite must stop, or null when it may run. Used inside every hosted suite (scripts/not-live.ts), however it was
+ * started. A positive check: the suite may reach only this machine (the local stack) or the project named in
+ * .env.test. Any other hosted URL is refused, including when neither .env nor .env.test can be read.
  */
-export function liveTargetProblem(env: Record<string, string | undefined>, live: Record<string, string>): string | null {
+export function targetProblem(env: Record<string, string | undefined>, test: Record<string, string>, live: Record<string, string>): string | null {
+  const refuse = (why: string) => `${why} Hosted tests run on the test project (bun run test:<name>) or the local stack (bun run local:test -- <name>) only.`;
   const liveRef = liveRefOf(live);
-  if (liveRef && (refOf(env["SUPABASE_URL"]) === liveRef || env["SUPABASE_PROJECT_REF"] === liveRef)) {
-    return "These settings point at the live project. Hosted tests run on the test project only: bun run test:<name>.";
-  }
+  const url = env["SUPABASE_URL"];
+  const targets = [refOf(url), env["SUPABASE_PROJECT_REF"] || null];
+  if (liveRef && targets.includes(liveRef)) return refuse("These settings point at the live project.");
   const liveValues = new Set(Object.values(live).filter((v) => v.length >= 8));
-  for (const key of ["SUPABASE_URL", "SUPABASE_SECRET_KEY", "SUPABASE_PUBLISHABLE_KEY"]) {
+  for (const key of ["SUPABASE_URL", "SUPABASE_PROJECT_REF", "SUPABASE_SECRET_KEY", "SUPABASE_PUBLISHABLE_KEY"]) {
     const value = env[key];
-    if (value && liveValues.has(value)) return `${key} is a value from the live .env. Hosted tests run on the test project only: bun run test:<name>.`;
+    if (value && liveValues.has(value)) return refuse(`${key} is a value from the live .env.`);
   }
+  const testRef = refOf(test["SUPABASE_URL"]) === test["SUPABASE_PROJECT_REF"] ? test["SUPABASE_PROJECT_REF"] : undefined;
+  if (env["SUPABASE_PROJECT_REF"] && env["SUPABASE_PROJECT_REF"] !== testRef) return refuse("SUPABASE_PROJECT_REF is not the test project.");
+  if (!url || isLocalUrl(url)) return null;
+  const ref = refOf(url);
+  if (!ref) return refuse("SUPABASE_URL is neither this machine nor a Supabase project.");
+  if (!testRef) return refuse(`${TEST_ENV_FILE} cannot be read, so this hosted URL cannot be shown to be the test project.`);
+  if (testRef === liveRef) return refuse(`${TEST_ENV_FILE} points at the live project.`);
+  if (ref !== testRef) return refuse("SUPABASE_URL is not the test project.");
   return null;
+}
+
+/** The two settings files a runner reads: the test project's, and the live one only to keep its values out. */
+export function readSettings(read: (file: string) => Record<string, string>): { test: Record<string, string>; live: Record<string, string> } {
+  return { test: read(TEST_ENV_FILE), live: read(".env") };
+}
+
+/**
+ * Runs a write to the test project's database only after the Management API names the project 4core-test, asked just
+ * before the write, and only if it is not the live project.
+ */
+export async function guardedWrite(ref: string | undefined, live: Record<string, string>, lookupName: (ref: string) => Promise<string | undefined>, write: () => Promise<void>): Promise<void> {
+  const problem = writeStepProblem(ref ? await lookupName(ref) : undefined, ref, live);
+  if (problem) throw new Error(problem);
+  await write();
+}
+
+/** Flags that would send functions-deploy somewhere other than the test project. The runner refuses them. */
+export function deployArgsProblem(args: string[]): string | null {
+  const target = args.find((a) => /^--(remote|project-ref|linked|db-url|local)(=|$)/.test(a));
+  return target ? `functions-deploy always targets the test project; ${target.split("=")[0]} is not allowed.` : null;
 }

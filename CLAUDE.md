@@ -361,7 +361,8 @@ It was made after the platform stopped granting the API roles on new tables, so 
 `bootstrap` sets live’s default privileges (run it before the first `db-push` on a new project), `match-grants` sets
 them on tables that already exist, and `compare-grants` proves the two match (live is only read, for privileges).
 
-Bring the test project up to this checkout (`db-push`, `functions-deploy`, `auth-config`, `push-cron` or `seed`):
+Bring the test project up to main, from an up-to-date main (`db-push`, `functions-deploy`, `auth-config`, `push-cron` or
+`seed`; a generated seed password goes to `apps/mobile/.env.seed-user`, never to the screen):
 
 ```bash
 bun run test-project -- db-push
@@ -428,7 +429,7 @@ bun run test:push
 
 Make a throwaway seeded member on the test project for a simulator run (sign-in details go to
 `apps/mobile/.env.sim-user-test`, git-ignored; `-- --two` makes two, Jake and Sam, for Squad; `-- --three` adds Alex,
-all friends; `-- --delete` removes them):
+all friends; `-- --delete` removes them, and the plan engine members `bun run test:sim-engine` makes):
 
 ```bash
 bun run test:sim-user
@@ -441,6 +442,9 @@ bun run test:sim-user
   branch: a deploy from one branch overwrites what another put live. Branches test against the local stack
   (`bun run local:start`, `bun run functions:local-stack`, `bun run local:test -- rls`; see Local stack under Back end),
   never with the live `.env`.
+- The test project `4core-test` is shared too, and follows main. Its migrations and functions
+  (`bun run test-project -- db-push`, then `functions-deploy`) go only from an up-to-date main after a merge, one
+  session at a time, as for live. Never from a branch: branches still test on the local stack.
 - All calculations live in `packages/core`. That covers 4 Cores, nutrition targets, training plans
   and sessions, XP, streaks, social rules, tracking maths and share copy. UI code only renders
   results and dispatches events.
