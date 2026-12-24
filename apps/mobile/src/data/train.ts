@@ -244,7 +244,9 @@ export function registerTrainMutations(client: QueryClient, onFinished?: (id: st
       // yet is never made from this one workout (lib/history-refresh.ts).
       await showFinishedInCache(client, uid, entry);
     },
-    onSuccess: (result: { sync: GameSyncResult | null; xp: number | null }, { uid, entry }: LiveVars) => {
+    onSuccess: (result: { sync: GameSyncResult | null; xp: number | null } | null, { uid, entry }: LiveVars) => {
+      // Undone before it was sent: nothing reached the server, and nothing is said.
+      if (!result) return;
       if (result.sync) client.setQueryData(queryKeys.gameState(uid), result.sync.gameState);
       // The server has the workout: the summary says so, with its XP when game-sync gave it.
       onFinished?.(entry.id, result.xp);
