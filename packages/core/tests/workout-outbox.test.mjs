@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { MemberError, OfflineError } from "../src/member-error.ts";
-import { afterFailure, HeldForAnotherMember, holdIn, isRefusal, isRefusalCode, sendFor, SessionUnreadable, LONGEST_WAIT_MS, REFUSED_TRIES, releaseFrom, retryWorkoutWrite, toResend, withHeld, workoutRetryWait } from "../src/workout-outbox.ts";
+import { afterFailure, HeldForAnotherMember, holdIn, isRefusal, isRefusalCode, RefusedTry, sendFor, workoutsReadRange, SessionUnreadable, LONGEST_WAIT_MS, REFUSED_TRIES, releaseFrom, retryWorkoutWrite, toResend, withHeld, workoutRetryWait } from "../src/workout-outbox.ts";
 
 const w = (id, date = "2026-12-24", title = id) => ({ id, date, week: 1, programmeId: "p", dayId: "d", title, durationMin: 40, volumeKg: 0, prs: [], exercises: [] });
 const held = (id, uid = "me", heldAt = 1) => ({ uid, id, heldAt, vars: { uid, entry: w(id) } });
@@ -78,6 +78,27 @@ describe("workout writes: when to try again", () => {
     }
   });
 
+  test("a read's dates come from its key; a held workout from an earlier week stays out of this week", () => {
+    expect(workoutsReadRange(["casey", "workouts", "2026-12-21", "2026-12-27"])).toEqual({ from: "2026-12-21", to: "2026-12-27" });
+    expect(workoutsReadRange(["casey", "train", "history", "recent"])).toBeUndefined();
+    expect(workoutsReadRange(["casey", "workouts"])).toBeUndefined();
+    const range = workoutsReadRange(["casey", "workouts", "2026-12-21", "2026-12-27"]);
+    const thisWeek = [w("mon", "2026-12-21")];
+    expect(withHeld(thisWeek, [w("sun", "2026-12-20")], range).map((x) => x.id)).toEqual(["mon"]);
+    expect(withHeld(thisWeek, [w("thu", "2026-12-24")], range).map((x) => x.id)).toEqual(["thu", "mon"]);
+    expect(withHeld(withHeld(thisWeek, [w("thu", "2026-12-24")], range), [w("thu", "2026-12-24")], range).map((x) => x.id)).toEqual(["thu", "mon"]);
+  });
+
+  test("a counted refusal goes by its own count, never by the waits before it", () => {
+    const e = new MemberError("That didn’t work. Try again in a moment.", "23514");
+    // Long after many waits, the first refusal is still tried again.
+    expect(afterFailure(40, new RefusedTry(e, 1))).toBe("retry");
+    expect(afterFailure(41, new RefusedTry(e, 2))).toBe("retry");
+    expect(afterFailure(42, new RefusedTry(e, 3))).toBe("refused");
+    expect(afterFailure(0, new RefusedTry(e, 3))).toBe("refused");
+    expect(new RefusedTry(e, 1).message).toBe(e.message);
+  });
+
   test("a write for another member is held for them, never run and never reported", () => {
     expect(afterFailure(0, new HeldForAnotherMember())).toBe("hold");
     expect(retryWorkoutWrite(0, new HeldForAnotherMember())).toBe(false);
@@ -115,8 +136,6 @@ describe("workout writes: the held list", () => {
     expect(toResend(list, "me", (id) => id === "going").map((h) => h.id)).toEqual(["early", "late"]);
     expect(toResend(list, "them", () => false).map((h) => h.id)).toEqual(["theirs"]);
     expect(toResend(list, "nobody", () => false)).toEqual([]);
-    // No member given: every held finish, oldest first (each still runs only for its own member).
-    expect(toResend(list, undefined, (id) => id === "going").map((h) => h.id)).toEqual(["theirs", "early", "late"]);
   });
 });
 

@@ -7,6 +7,8 @@ import type { WorkoutEntry } from "@4core/core/programmes";
 import { withHeld } from "@4core/core/workout-outbox";
 import { dehydrateOptions, serializeSavedCache } from "../src/lib/offline-reads";
 import { confirmedFinish, forItsMember, workoutOutbox, workoutWriteRetry, type KeyValueStore } from "../src/lib/workout-outbox";
+import { historyQueryKey } from "@4core/core/history-pages";
+import { historyListOptions, recentHistoryKey, recentHistoryOptions, showFinishedInCache } from "../src/lib/history-refresh";
 
 type Vars = { uid: string; entry: WorkoutEntry };
 const FINISH = ["train", "finish"];
@@ -16,7 +18,7 @@ const setsOf = (e: WorkoutEntry) => e.exercises[0]?.sets.length ?? 0;
 
 function memoryStore(): KeyValueStore & { data: Map<string, string> } {
   const data = new Map<string, string>();
-  return { data, getItem: async (k) => data.get(k) ?? null, setItem: async (k, v) => void data.set(k, v) };
+  return { data, getItem: async (k) => data.get(k) ?? null, setItem: async (k, v) => void data.set(k, v), removeItem: async (k) => void data.delete(k) };
 }
 
 /** The saved copy, written and read back as the persister does it. */
@@ -45,7 +47,8 @@ function phone(srv: ReturnType<typeof server>, store: KeyValueStore) {
   client.setMutationDefaults(FINISH, {
     scope: { id: "workout" },
     mutationFn: forItsMember(async () => ({ uid: "casey" }), confirmedFinish(outbox, (v: Vars) => srv.finish(v.entry), async (saved) => saved)),
-    onMutate: ({ entry: e }: Vars) => client.setQueryData<WorkoutEntry[]>(WEEK, (old) => [...(old ?? []).filter((w) => w.id !== e.id), e]),
+    // The app's own optimistic step: only reads already loaded are changed.
+    onMutate: ({ uid, entry: e }: Vars) => showFinishedInCache(client, uid, e),
     ...workoutWriteRetry,
     retryDelay: 3,
   });
@@ -70,6 +73,9 @@ describe("the saved cache and a workout waiting for the server", () => {
     const v = { uid: "casey", entry: entry("upper", 3) };
     await first.outbox.hold(v);
     void first.client.getMutationCache().build(first.client, { mutationKey: FINISH }).execute(v).catch(() => undefined);
+    // The finish's own step (it cancels reads under way) has laid the workout in before the later refresh starts.
+    await new Promise((r) => setTimeout(r, 5));
+    expect((first.client.getQueryData<WorkoutEntry[]>(WEEK) ?? []).map((w) => [w.id, setsOf(w)])).toEqual([["upper", 3]]);
     // Today's refresh fails: the server out of reach (run even while offline, as a refresh that was already under way).
     const observer = new QueryObserver(first.client, { queryKey: WEEK, networkMode: "always", queryFn: () => Promise.reject(new Error("Network request failed")) });
     const off = observer.subscribe(() => {});
@@ -106,7 +112,7 @@ describe("the saved cache and a workout waiting for the server", () => {
     // paused copy, then the phone comes online and both run, one behind the other.
     const second = phone(srv, store);
     clients.push(second.client);
-    expect(await second.outbox.resend(second.client, FINISH)).toBe(1);
+    expect(await second.outbox.resend(second.client, FINISH, async () => ({ uid: "casey" }))).toBe(1);
     saveAndRestore(first.client, second.client);
     onlineManager.setOnline(true);
     await second.client.resumePausedMutations();
@@ -128,6 +134,77 @@ describe("the saved cache and a workout waiting for the server", () => {
     await new Promise((r) => setTimeout(r, 5));
     expect(dehydrate(first.client, dehydrateOptions).mutations).toEqual([]);
     land();
+  });
+
+  test("an offline launch keeps Today, Recent and History through a failed refresh, with the waiting workout once, and reconnecting sends it once", async () => {
+    type Page = { workouts: WorkoutEntry[]; next: null; total: number | null };
+    type List = { pages: Page[]; pageParams: null[] };
+    const who = async () => ({ uid: "casey" });
+    const srv = server();
+    srv.rows.set("mon", 2).set("tue", 2);
+    const listed = () => [...srv.rows].map(([id, sets]) => entry(id, sets)).reverse();
+    const page = async (): Promise<Page> => ({ workouts: listed(), next: null, total: srv.rows.size });
+    const store = memoryStore();
+
+    // Last session, online: Today's week, Recent and the History list read, and saved (before the finish, as when the
+    // app is closed before the saved copy is next written).
+    const first = phone(srv, store);
+    clients.push(first.client);
+    const firstHeld = async () => first.outbox.entries("casey");
+    await first.client.fetchQuery({ queryKey: WEEK, queryFn: async () => listed() });
+    await first.client.fetchQuery(recentHistoryOptions<null>(first.client, "casey", page, first.outbox.isHeld, firstHeld));
+    await first.client.fetchInfiniteQuery(historyListOptions<null>("casey", page, undefined, firstHeld));
+    const saved = JSON.parse(serializeSavedCache({ timestamp: Date.now(), buster: "2", clientState: dehydrate(first.client, dehydrateOptions) })).clientState;
+    // Then, with no connection, a workout is finished: held for the server.
+    onlineManager.setOnline(false);
+    const v = { uid: "casey", entry: entry("thu", 3) };
+    await first.outbox.hold(v);
+    void first.client.getMutationCache().build(first.client, { mutationKey: FINISH }).execute(v).catch(() => undefined);
+
+    // Relaunched with no connection, in query.tsx's order: the held finish is queued on import, before the restore.
+    const second = phone(srv, store);
+    clients.push(second.client);
+    const keys = [WEEK, recentHistoryKey("casey"), historyQueryKey("casey")];
+    // Every refresh fails: a signal that reaches nothing (networkMode "always", so it runs and fails, not pauses).
+    for (const queryKey of keys) second.client.setQueryDefaults(queryKey, { networkMode: "always", retry: false, queryFn: () => Promise.reject(new Error("Network request failed")) });
+    expect(await second.outbox.resend(second.client, FINISH, who)).toBe(1);
+    hydrate(second.client, saved);
+    // afterRestore: paused writes resume (nothing while offline), the resend finds the finish already queued, the held
+    // workout is laid into the restored reads, then every read refreshes.
+    await second.client.resumePausedMutations();
+    expect(await second.outbox.resend(second.client, FINISH, who)).toBe(0);
+    expect(await second.outbox.showHeld(second.client, who)).toBe(1);
+    await second.client.refetchQueries();
+    for (const queryKey of keys) expect(second.client.getQueryState(queryKey)?.status).toBe("error");
+
+    const shown = (client: QueryClient) => ({
+      week: (client.getQueryData<WorkoutEntry[]>(WEEK) ?? []).map((w) => [w.id, setsOf(w)]).sort(),
+      recent: (client.getQueryData<Page>(recentHistoryKey("casey"))?.workouts ?? []).map((w) => [w.id, setsOf(w)]),
+      list: (client.getQueryData<List>(historyQueryKey("casey"))?.pages.flatMap((p) => p.workouts) ?? []).map((w) => [w.id, setsOf(w)]),
+    });
+    const expected = { week: [["mon", 2], ["thu", 3], ["tue", 2]], recent: [["thu", 3], ["tue", 2], ["mon", 2]], list: [["thu", 3], ["tue", 2], ["mon", 2]] };
+    expect(shown(second.client)).toEqual(expected);
+    // The failed reads are still saved with their last answer: a second offline launch shows the same, once.
+    const third = new QueryClient();
+    clients.push(third);
+    saveAndRestore(second.client, third);
+    expect(shown(third)).toEqual(expected);
+
+    // The connection comes back: the finish goes once, then the reads refresh from the server, which lists it.
+    onlineManager.setOnline(true);
+    void second.outbox.resend(second.client, FINISH, who);
+    await second.client.resumePausedMutations();
+    const end = Date.now() + 2000;
+    while (second.client.getMutationCache().findAll({ status: "pending" }).length > 0 && Date.now() < end) await new Promise((r) => setTimeout(r, 2));
+    expect(srv.finishes).toBe(1);
+    expect(srv.rows.get("thu")).toBe(3);
+    expect(second.outbox.isHeld("thu")).toBe(false);
+    const secondHeld = async () => second.outbox.entries("casey");
+    second.client.setQueryDefaults(WEEK, { queryFn: async () => withHeld(listed(), second.outbox.entries("casey")) });
+    await second.client.fetchQuery({ queryKey: WEEK, staleTime: 0 });
+    await second.client.fetchQuery({ ...recentHistoryOptions<null>(second.client, "casey", page, second.outbox.isHeld, secondHeld), staleTime: 0 });
+    await second.client.fetchInfiniteQuery({ ...historyListOptions<null>("casey", page, undefined, secondHeld), staleTime: 0 });
+    expect(shown(second.client)).toEqual(expected);
   });
 
   test("sign-out leaves neither a saved read nor a held workout", async () => {

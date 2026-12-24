@@ -10,8 +10,8 @@ const data = read("src/data/train.ts");
 describe("history readers", () => {
   test("useWorkoutHistory is its own query of the most recent 200; the list hook is the pages", () => {
     expect(data).toContain("const selectRecent = (d: WorkoutHistoryPage) => d.workouts;");
-    expect(data).toMatch(/export function useWorkoutHistory\(\) \{\n\s+const client = useQueryClient\(\);\n\s+return useQuery\(\{ \.\.\.recentHistoryOptions\(client, useUid\(\), readPage, /);
-    expect(data).toMatch(/export function useWorkoutHistoryList\(\) \{\n\s+useWorkoutHistory\(\);\n\s+return useInfiniteQuery\(\{ \.\.\.historyListOptions\(useUid\(\), readPage\), select: selectLoaded \}\);/);
+    expect(data).toMatch(/export function useWorkoutHistory\(\) \{\n\s+const client = useQueryClient\(\);\n\s+const uid = useUid\(\);\n\s+return useQuery\(\{ \.\.\.recentHistoryOptions\(client, uid, readPage, /);
+    expect(data).toMatch(/export function useWorkoutHistoryList\(\) \{\n\s+useWorkoutHistory\(\);\n\s+const uid = useUid\(\);\n\s+return useInfiniteQuery\(\{ \.\.\.historyListOptions\(uid, readPage, undefined, heldFor\(uid\)\), select: selectLoaded \}\);/);
     // The first page is the 200 the rules always read.
     expect(data).toContain("listWorkoutHistoryPage(db, { after, limit: historyPageSize(after) })");
     // Refreshed the normal way: no refetch options of its own.
