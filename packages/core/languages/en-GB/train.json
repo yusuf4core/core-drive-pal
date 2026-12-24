@@ -672,6 +672,8 @@
     "channelName": "Workouts and runs in progress",
     "channelDescription": "The rest timer and your run, walk or ride while they are on.",
     "restOver": "Rest over",
+    "restChannelName": "Rest over",
+    "restChannelDescription": "When your rest between sets is up.",
     "time": "Time",
     "distance": "Distance",
     "pace": "Average",

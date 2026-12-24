@@ -5,7 +5,7 @@ import { t as tx } from "@/lib/i18n";
 import { ageOn } from "@4core/core/game-replay";
 import { restAlertBody } from "@4core/core/rest-announcements";
 import { focused, isIdle, lastActivityAt, liveEntry, restRemainingSec, endRestCountdown } from "@4core/core/workout-session";
-import { nextSetLine } from "@4core/core/outside-app";
+import { nextSetLine, restEndsInApp } from "@4core/core/outside-app";
 import { router, useSegments } from "expo-router";
 import { useEffect, useRef } from "react";
 import { Alert, AppState } from "react-native";
@@ -68,7 +68,9 @@ export function LiveWorkoutSync({ uid }: { uid: string }) {
   const title = live?.title ?? "";
   useEffect(() => {
     if (endsAt === null) {
-      void cancelRestEnd();
+      // Skipped or ended in the app: the alert still to come goes. Ended while the app is not active: it is left to
+      // arrive, and goes when the app is active again (below).
+      if (restEndsInApp(AppState.currentState)) void cancelRestEnd();
       restActivity.end();
       return;
     }
@@ -101,6 +103,14 @@ export function LiveWorkoutSync({ uid }: { uid: string }) {
     }
   }, [ready, hasWorkout]);
 
+  // Back in the app with no rest running: a Rest over still to come is late and no longer needed.
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (state) => {
+      if (restEndsInApp(state) && !getLive()?.rest) void cancelRestEnd();
+    });
+    return () => sub.remove();
+  }, []);
+
   // A change of focus or exercise during a rest changes the next set outside the app too.
   const nextLine = live?.rest ? nextSetLine(live) : null;
   useEffect(() => {
@@ -114,7 +124,7 @@ export function LiveWorkoutSync({ uid }: { uid: string }) {
     const t = setTimeout(() => {
       const w = getLive();
       if (!w?.rest || restRemainingSec(w, Date.now()) > 0) return;
-      if (AppState.currentState === "active") haptic.success();
+      if (restEndsInApp(AppState.currentState)) haptic.success();
       updateLive(endRestCountdown);
     }, Math.max(0, endsAt - Date.now()));
     return () => clearTimeout(t);

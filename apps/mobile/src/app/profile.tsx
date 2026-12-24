@@ -6,6 +6,7 @@ import { HOW_TITLE } from "@4core/core/how-worked-out";
 import { leagueNow } from "@4core/core/league-week";
 import { THEME_LABEL } from "@4core/core/preferences";
 import { notificationsOnCount } from "@4core/core/notification-count";
+import { notificationsRowValue } from "@4core/core/outside-app";
 import { useCoachPushes } from "@/data/coach-pushes";
 import { router } from "expo-router";
 import { Pressable, View } from "react-native";
@@ -20,7 +21,7 @@ import { useAdvancedMode } from "@/lib/advanced-mode";
 import { useAuth } from "@/lib/auth";
 import { monitoringOn, testCrash } from "@/lib/monitoring";
 import { usePrefs } from "@/lib/prefs";
-import { sendMeATestPush } from "@/lib/push";
+import { sendMeATestPush, usePushPermission } from "@/lib/push";
 import { useProfilePhoto } from "@/lib/profile-photo";
 import { confirmSignOut } from "@/lib/sign-out";
 import { ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours, useToast } from "@/ui";
@@ -57,6 +58,8 @@ export default function ProfileScreen() {
   const u = prefs.units;
   // What the Notifications screen shows as on: the coach switches in place of the rows they replace, once the account has them.
   const notificationsOn = notificationsOnCount(prefs.notifications, profile?.age_band === "16-17", coach?.available ? coach : null);
+  // While the phone has notifications off for 4Core, the row says so rather than counting switches that cannot deliver.
+  const { permission: pushPermission } = usePushPermission();
   const editProfile = () => router.push("/settings/profile");
 
   return (
@@ -105,7 +108,7 @@ export default function ProfileScreen() {
         <ListRow icon={<SettingsIcon icon={Ruler} />} label={t("screens:app.profile.unitsAndFormats")} value={`${u.weight}, ${u.distance}`} onPress={() => router.push("/settings/units")} />
         <ListRow icon={<SettingsIcon icon={Dumbbell} />} label={t("screens:app.profile.training")} detail={advanced ? t("screens:app.profile.advancedModeOn") : t("screens:app.profile.planRestAndWarmUps")} onPress={() => router.push("/settings/training")} />
         <ListRow icon={<SettingsIcon icon={Utensils} />} label={t("screens:app.profile.nutrition")} detail={t("screens:app.profile.targetsAndWater")} onPress={() => router.push("/settings/nutrition")} />
-        <ListRow icon={<SettingsIcon icon={Bell} />} label={t("screens:app.profile.notifications")} value={t("screens:app.profile.on", { notificationsOn })} onPress={() => router.push("/settings/notifications")} />
+        <ListRow icon={<SettingsIcon icon={Bell} />} label={t("screens:app.profile.notifications")} value={notificationsRowValue(notificationsOn, pushPermission)} onPress={() => router.push("/settings/notifications")} />
         <ListRow icon={<SettingsIcon icon={ShieldCheck} />} label={t("screens:app.profile.privacyAndSafety")} detail={t("screens:app.profile.squadMessagesBlockedConsent")} onPress={() => router.push("/settings/privacy")} />
       </ListGroup>
 

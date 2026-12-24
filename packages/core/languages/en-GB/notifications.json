@@ -138,6 +138,7 @@
   "phoneOff": {
     "turnOn": "Turn on notifications",
     "openSettings": "Open Settings",
+    "rowValue": "Off on this phone",
     "detailIos": "Notifications are off for 4Core, so none of these arrive, and you won’t hear when rest is up.",
     "detailAndroid": "Notifications are off for 4Core, so none of these arrive, and the rest timer and your runs don’t show outside the app."
   }

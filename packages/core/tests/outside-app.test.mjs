@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { addFix, pauseRun, startRun } from "../src/gps-run.ts";
-import { asksForOutsideAlerts, clock, nextSetLine, notificationsOffLine, notificationsOffNote, OUTSIDE_LINKS, restOutside, RUN_OUTSIDE_EVERY_MS, RUN_OUTSIDE_RENEW_MS, RUN_OUTSIDE_STALE_MS, runOutside, runOutsideChanged, runShowsFor, spokenPace } from "../src/outside-app.ts";
+import { asksForOutsideAlerts, clock, nextSetLine, notificationsOffLine, notificationsOffNote, notificationsRowValue, OUTSIDE_LINKS, REST_ALERT_CHANNEL, REST_ALERT_ID, restAlertPlan, restEndsInApp, restOutside, RUN_OUTSIDE_EVERY_MS, RUN_OUTSIDE_RENEW_MS, RUN_OUTSIDE_STALE_MS, runOutside, runOutsideChanged, runShowsFor, spokenPace } from "../src/outside-app.ts";
 import { tick } from "../src/gps-run.ts";
 
 const set = (id, setType = "working", done = false) => ({ id, setType, done, reps: 8, weightKg: 60 });
@@ -222,5 +222,43 @@ describe("asking to show the rest timer and runs outside the app", () => {
   it("says what is missing on each phone: on iPhone a run still shows, so only the rest alert is named", () => {
     expect(notificationsOffLine("android")).toBe("Notifications are off for 4Core, so none of these arrive, and the rest timer and your runs don’t show outside the app.");
     expect(notificationsOffLine("ios")).toBe("Notifications are off for 4Core, so none of these arrive, and you won’t hear when rest is up.");
+  });
+
+  it("Profile's row says notifications are off on this phone rather than counting switches that cannot deliver", () => {
+    expect(notificationsRowValue(6, ANDROID_FIRST)).toBe("Off on this phone");
+    expect(notificationsRowValue(6, ANDROID_REFUSED_FOR_GOOD)).toBe("Off on this phone");
+    expect(notificationsRowValue(6, IOS_REFUSED)).toBe("Off on this phone");
+    expect(notificationsRowValue(6, GRANTED)).toBe("6 on");
+    // Not read yet: the count, as before.
+    expect(notificationsRowValue(0, null)).toBe("0 on");
+  });
+});
+
+describe("Rest over", () => {
+  it("is one alert: every rest schedules the same identifier, so a new one replaces the last and it never shows twice", () => {
+    const a = restAlertPlan({ platform: "android", endsAt: 151_000, now: 1000 });
+    const b = restAlertPlan({ platform: "android", endsAt: 166_000, now: 2000 });
+    expect(a).toEqual({ identifier: REST_ALERT_ID, date: 151_000, channelId: REST_ALERT_CHANNEL });
+    expect(b.identifier).toBe(a.identifier);
+  });
+
+  it("goes on its own Android channel; iPhone has none", () => {
+    expect(restAlertPlan({ platform: "android", endsAt: 91_000, now: 0 }).channelId).toBe("rest-timer");
+    expect(restAlertPlan({ platform: "ios", endsAt: 91_000, now: 0 }).channelId).toBeNull();
+  });
+
+  it("is nothing with under a second left, or on the web", () => {
+    expect(restAlertPlan({ platform: "android", endsAt: 1500, now: 1000 })).toBeNull();
+    expect(restAlertPlan({ platform: "ios", endsAt: 1000, now: 2000 })).toBeNull();
+    expect(restAlertPlan({ platform: "web", endsAt: 91_000, now: 0 })).toBeNull();
+  });
+
+  it("is the app's to tell only while the app is active: away, the alert is left to arrive and shows", () => {
+    expect(restEndsInApp("active")).toBe(true);
+    // Android reports an app on the home screen or behind the lock screen as background; the alert must still come.
+    expect(restEndsInApp("background")).toBe(false);
+    // iPhone with Control Centre or the app switcher over the app: no buzz from the logger, so the banner shows.
+    expect(restEndsInApp("inactive")).toBe(false);
+    expect(restEndsInApp("unknown")).toBe(false);
   });
 });

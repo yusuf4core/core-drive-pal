@@ -145,6 +145,45 @@ export function notificationsOffNote(permission: Pick<AlertPermission, "granted"
 export const notificationsOffLine = (platform: string): string =>
   tx(platform === "android" ? "notifications:phoneOff.detailAndroid" : "notifications:phoneOff.detailIos");
 
+/**
+ * Profile's Notifications row: how many switches are on, or, while the phone has notifications off for 4Core, that
+ * they are off on this phone. Counting switches that cannot deliver read as if everything worked.
+ */
+export function notificationsRowValue(onCount: number, permission: Pick<AlertPermission, "granted" | "canAskAgain"> | null): string {
+  return notificationsOffNote(permission) ? tx("notifications:phoneOff.rowValue") : tx("screens:app.profile.on", { notificationsOn: onCount });
+}
+
+// ---------------------------------------------------------------- Rest over
+
+/** The one end-of-rest alert: a new rest replaces the one still to come, so Rest over never shows twice. */
+export const REST_ALERT_ID = "rest-end";
+/** Its Android channel: high importance, so it sounds and shows over the screen, named so a member can find it. */
+export const REST_ALERT_CHANNEL = "rest-timer";
+
+export type RestAlertPlan = { identifier: string; date: number; channelId: string | null };
+
+/**
+ * The Rest over alert to schedule for a rest ending at endsAt, or null: none on the web, and none with under a second
+ * left (the logger is already there). Android gets its own channel; iPhone has none.
+ *
+ * On Android the alert is an AlarmManager alarm. Without the exact alarm permission (none in the manifest, and
+ * Android 14 denies it by default) Android treats it as inexact and may deliver it later than endsAt. The app cannot
+ * post it itself at the end of rest: Android pauses the app's timers while it is in the background.
+ */
+export function restAlertPlan(input: { platform: string; endsAt: number; now: number }): RestAlertPlan | null {
+  const { platform, endsAt, now } = input;
+  if (platform !== "ios" && platform !== "android") return null;
+  if (endsAt - now < 1000) return null;
+  return { identifier: REST_ALERT_ID, date: endsAt, channelId: platform === "android" ? REST_ALERT_CHANNEL : null };
+}
+
+/**
+ * Whether the end of rest is the app's to tell: only while the app is active (in front, the logger buzzes). Then the
+ * alert is cancelled if still to come, and hidden if it arrives. In any other state (iPhone "inactive" with Control
+ * Centre down, "background") the alert is left to arrive and shows, so the member is told exactly once.
+ */
+export const restEndsInApp = (appState: string | null | undefined): boolean => appState === "active";
+
 /** “4:05” or “1:02:09”. */
 export function clock(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));
