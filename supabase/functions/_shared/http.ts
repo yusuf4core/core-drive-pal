@@ -64,8 +64,14 @@ export const USER_TABLES: Array<[table: string, owner: string, order?: string, t
   ["health_connections", "user_id"], ["daily_health", "user_id"],
   ["ai_uses", "user_id"], ["coach_messages", "user_id"],
   ["fuel_waitlist", "user_id"],
+  ["share_links", "user_id"], ["share_link_attempts", "user_id"],
 ];
 /** Server-only rows a member owns: deleted with the account, never exported (tokens, and the pushes sent to them). */
 export const SERVER_ONLY_USER_TABLES: Array<[table: string, owner: string]> = [["health_tokens", "user_id"], ["oauth_states", "user_id"], ["push_messages", "user_id"]];
 /** Buckets with a folder per member (<user id>/...). Progress photos are private and leave with the account. */
 export const USER_BUCKETS = ["avatars", "progress-photos", "post-photos", "bug-screenshots"];
+/**
+ * Public share card pictures, named <link id>.jpg so no member's ID is ever in a public address. Not a folder per
+ * member: found through share_links.image_path, deleted with the account and listed in Export my data.
+ */
+export const SHARE_CARD_BUCKET = "share-cards";

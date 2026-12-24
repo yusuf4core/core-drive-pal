@@ -1,5 +1,6 @@
 import { t } from "@/lib/i18n";
-import { checkTarget, isYouth, series, targetKindOf, targetKinds, type TargetKind } from "@4core/core/body-metrics";
+import { YouthTargetError } from "@4core/api";
+import { checkTarget, isYouth, series, targetKindOf, targetKinds, youthTargetRefusal, type TargetKind } from "@4core/core/body-metrics";
 import { EATING_HELP } from "@4core/core/coach";
 import { localDateKey } from "@4core/core/data";
 import { dayNumber } from "@4core/core/days";
@@ -7,13 +8,14 @@ import { formatDate } from "@4core/core/i18n";
 import { userProfileFromRow } from "@4core/core/game-replay";
 import { formatWeight, weightToKg, weightValue } from "@4core/core/units";
 import { router } from "expo-router";
-import { useState } from "react";
-import { Linking, Pressable, View } from "react-native";
+import { useRef, useState } from "react";
+import { AccessibilityInfo, Linking, Platform, Pressable, View } from "react-native";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
 import { useAge, useBodyEntries, useSaveBodyTarget } from "@/data/body";
 import { useProfile } from "@/data/queries";
+import { useReduceMotion } from "@/lib/motion";
 import { useUnits } from "@/lib/prefs";
-import { Button, Chip, radius, space, Text, TextField, useColours, useToast } from "@/ui";
+import { Button, Chip, radius, space, Text, TextField, useColours, useToast, type KeyboardScrollRef } from "@/ui";
 import { spokenLine } from "@4core/core/spoken-text";
 
 const WEEKS = [8, 12, 16, 24, 36, 52] as const;
@@ -46,13 +48,35 @@ export default function BodyTargetSheet() {
   const targetDate = youth && kind !== "gain" ? null : date;
   const p = profile ? userProfileFromRow(profile) : null;
   const check = p && targetKg !== null ? checkTarget({ goal: p.goal, targetKg, targetDate, currentKg: current, heightCm: p.heightCm || null, age, today }) : null;
-  const refusal = check && !check.ok ? check : null;
+  // The database checks against its newest weigh-in, which can be newer than the phone's. Its refusal of an under
+  // 18's target shows core's refusal box, as checkTarget's would; any change to the answer clears it.
+  const [refusedBySave, setRefusedBySave] = useState<ReturnType<typeof youthTargetRefusal> | null>(null);
+  const refusal = refusedBySave ?? (check && !check.ok ? check : null);
+  const edit = <T,>(set: (v: T) => void) => (v: T) => { setRefusedBySave(null); set(v); };
 
   const done = (msg: string) => { toast(msg); router.back(); };
-  const fail = () => toast(t("screens:body.add.couldNotSave"), "error");
+  // A refused save is told, as the toast it replaces was: read out on iOS, and a polite live region on the box on
+  // Android (announceForAccessibility is deprecated there from Android 16). Only a refused save: the sheet's own check,
+  // which shows the same box as the member types, is never announced. Move to useAnnounce once PR #99 merges.
+  // The box is then scrolled into view: on a small phone it opens under the pinned Save.
+  const reduceMotion = useReduceMotion();
+  const scrollRef = useRef<KeyboardScrollRef | null>(null);
+  const bringIntoView = useRef(false);
+  const fail = (error: unknown) => {
+    if (!(error instanceof YouthTargetError)) return toast(t("screens:body.add.couldNotSave"), "error");
+    const refused = youthTargetRefusal();
+    setRefusedBySave(refused);
+    bringIntoView.current = true;
+    if (Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(refused.message);
+  };
+  const boxShown = () => {
+    if (!bringIntoView.current) return;
+    bringIntoView.current = false;
+    scrollRef.current?.scrollToEnd({ animated: !reduceMotion });
+  };
 
   return (
-    <SheetScreen numberPad
+    <SheetScreen numberPad scrollRef={scrollRef}
       title={t("screens:body.goal.title")}
       subtitle={t(youth ? "screens:body.goal.youthSubtitle" : "screens:body.goal.subtitle")}
       footer={
@@ -60,7 +84,7 @@ export default function BodyTargetSheet() {
           {youth && kind === "none" ? (
             <Button label={t("screens:body.goal.save")} disabled={held === null} loading={save.isPending} onPress={() => save.mutate({ targetKg: null, targetDate: null }, { onSuccess: () => router.back(), onError: fail })} />
           ) : (
-            <Button label={t("screens:body.goal.save")} disabled={!check?.ok} loading={save.isPending} onPress={() => targetKg !== null && save.mutate({ targetKg, targetDate }, { onSuccess: () => done(t("screens:body.goal.saved")), onError: fail })} />
+            <Button label={t("screens:body.goal.save")} disabled={!check?.ok || refusedBySave !== null} loading={save.isPending} onPress={() => targetKg !== null && save.mutate({ targetKg, targetDate }, { onSuccess: () => done(t("screens:body.goal.saved")), onError: fail })} />
           )}
           {held !== null && !youth ? <Button label={t("screens:body.goal.clear")} variant="ghost" onPress={() => save.mutate({ targetKg: null, targetDate: null }, { onSuccess: () => router.back(), onError: fail })} /> : null}
         </>
@@ -71,7 +95,7 @@ export default function BodyTargetSheet() {
           <Text variant="label" tone="muted">{t("screens:body.goal.kind")}</Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
             {targetKinds(age).map((k) => (
-              <Chip key={k} label={t(`screens:body.goal.kind${k === "none" ? "None" : k === "gain" ? "Gain" : "Maintain"}`)} selected={kind === k} onPress={() => setKind(k)} />
+              <Chip key={k} label={t(`screens:body.goal.kind${k === "none" ? "None" : k === "gain" ? "Gain" : "Maintain"}`)} selected={kind === k} onPress={() => edit(setKind)(k)} />
             ))}
           </View>
           {kind === "maintain" ? <Text tone="muted">{current === null ? t("screens:body.goal.maintainNoWeight") : t("screens:body.goal.maintainAt", { weight: formatWeight(current, unit, 1) })}</Text> : null}
@@ -82,7 +106,7 @@ export default function BodyTargetSheet() {
       <TextField
         label={t("screens:body.goal.weight", { unit })}
         value={text}
-        onChangeText={setText}
+        onChangeText={edit(setText)}
         keyboardType="decimal-pad"
         returnKeyType="done"
         maxLength={5}
@@ -90,10 +114,10 @@ export default function BodyTargetSheet() {
       />
       <Text variant="label" tone="muted">{t("screens:body.goal.when")}</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-        <Chip label={t("screens:body.goal.noDate")} selected={date === null} onPress={() => setDate(null)} />
+        <Chip label={t("screens:body.goal.noDate")} selected={date === null} onPress={() => edit(setDate)(null)} />
         {WEEKS.map((w) => {
           const d = addDays(today, w * 7);
-          return <Chip key={w} label={t("screens:body.goal.weeks", { count: w })} selected={date === d} onPress={() => setDate(d)} />;
+          return <Chip key={w} label={t("screens:body.goal.weeks", { count: w })} selected={date === d} onPress={() => edit(setDate)(d)} />;
         })}
       </View>
       {date ? <Text tone="muted">{dateText(date)}</Text> : null}
@@ -107,11 +131,11 @@ export default function BodyTargetSheet() {
         </View>
       ) : null}
       {refusal?.support ? (
-        <View style={{ gap: space.sm, padding: space.md, borderRadius: radius.inner, borderWidth: 1, borderColor: c.borderStrong }}>
+        <View onLayout={boxShown} accessibilityLiveRegion={refusedBySave ? "polite" : "none"} style={{ gap: space.sm, padding: space.md, borderRadius: radius.inner, borderWidth: 1, borderColor: c.borderStrong }}>
           <Text variant="bodyStrong">{refusal.message}</Text>
           <Text tone="muted">{t("screens:body.goal.support")}</Text>
           {EATING_HELP.map((h) => (
-            <Pressable key={h.name} onPress={() => void Linking.openURL(h.url)} accessibilityRole="link" accessibilityLabel={spokenLine(h.name, h.how)} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
+            <Pressable key={h.name} onPress={() => void Linking.openURL(h.url)} accessibilityRole="link" accessibilityLabel={spokenLine(h.name, h.how)} style={({ pressed }) => ({ minHeight: 44, justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>
               <Text variant="label" style={{ color: c.accentText }}>{h.name}</Text>
               <Text variant="caption" tone="muted">{h.how}</Text>
             </Pressable>

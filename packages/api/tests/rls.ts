@@ -86,7 +86,16 @@ const ownedTables: Array<{ table: string; make?: (u: Ids) => Record<string, unkn
   { table: "coach_messages", make: (u) => ({ user_id: u.user, role: "coach", body: "RLS test reply", plan_changes: [] }) },
   // The Fuel waitlist: join and leave, adults only. Checked further below.
   { table: "fuel_waitlist", make: (u) => ({ user_id: u.user }) },
+  // Public share links: made and deleted by the squad function only; the public reads through public_share_link.
+  { table: "share_links", make: (u) => { const id = linkId(); return { id, user_id: u.user, kind: "league", card: "league", title: "Gold league", image_path: `${id}.jpg`, width: 1080, height: 1920 }; } },
+  { table: "share_link_attempts", make: (u) => ({ user_id: u.user }) },
 ];
+
+/** A share link id: 22 letters and digits. */
+function linkId(): string {
+  const abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+  return Array.from(crypto.getRandomValues(new Uint8Array(22)), (b) => abc[b % 62]).join("");
+}
 
 const catalogue = { badge: "", league: "", extraBadge: "", third: "" };
 const results: Array<{ table: string; check: string; pass: boolean; detail?: string }> = [];
@@ -472,6 +481,85 @@ async function main() {
 
   await squad(a, b, c, rowsB);
   await squadPartTwo();
+  await dateOfBirth();
+  await youthBody();
+}
+
+/**
+ * Under 18s on the profile itself, as core's checkTarget and checkEntry have it: no weight target below their current
+ * weight (or with a lose goal), and no body fat. Clearing either is always allowed, and adults are not affected.
+ */
+async function youthBody() {
+  const teen = await createUser("youth-body", `${new Date().getUTCFullYear() - 17}-01-01`);
+  const adult = await createUser("adult-body");
+  users.push(teen.id, adult.id);
+  const profile = async (id: string) => (await admin.from("profiles").select("target_weight_kg, body_fat_pct").eq("id", id).single()).data;
+  for (const m of [teen, adult]) {
+    await m.client.from("profiles").update({ goal: "build", weight_kg: 70 }).eq("id", m.id);
+    await m.client.from("weigh_ins").insert({ user_id: m.id, weighed_on: today, weight_kg: 60 });
+  }
+
+  const down = await teen.client.from("profiles").update({ target_weight_kg: 55 }).eq("id", teen.id).select("id");
+  record("profiles", "under 18s cannot set a target below their weight", down.error !== null && (await profile(teen.id))?.target_weight_kg === null, down.error?.message ?? "saved");
+  const up = await teen.client.from("profiles").update({ target_weight_kg: 63, target_date: "2027-12-01" }).eq("id", teen.id).select("id");
+  record("profiles", "under 18s can aim to gain", !up.error && Number((await profile(teen.id))?.target_weight_kg) === 63, up.error?.message);
+  const steady = await teen.client.from("profiles").update({ target_weight_kg: 60, target_date: null }).eq("id", teen.id).select("id");
+  record("profiles", "under 18s can aim to keep steady", !steady.error && Number((await profile(teen.id))?.target_weight_kg) === 60, steady.error?.message);
+  const lose = await teen.client.from("profiles").update({ goal: "lose", target_weight_kg: 61 }).eq("id", teen.id).select("id");
+  record("profiles", "under 18s cannot hold a target with a lose goal", lose.error !== null && Number((await profile(teen.id))?.target_weight_kg) === 60, lose.error?.message ?? "saved");
+  const clear = await teen.client.from("profiles").update({ target_weight_kg: null, target_date: null }).eq("id", teen.id).select("id");
+  record("profiles", "under 18s can clear a target", !clear.error && (await profile(teen.id))?.target_weight_kg === null, clear.error?.message);
+  const adultDown = await adult.client.from("profiles").update({ goal: "lose", target_weight_kg: 57 }).eq("id", adult.id).select("id");
+  record("profiles", "adults can aim to lose", !adultDown.error && Number((await profile(adult.id))?.target_weight_kg) === 57, adultDown.error?.message);
+
+  const fat = await teen.client.from("profiles").update({ body_fat_pct: 15 }).eq("id", teen.id).select("id");
+  record("profiles", "under 18s cannot write body fat on the profile", fat.error !== null && (await profile(teen.id))?.body_fat_pct === null, fat.error?.message ?? "saved");
+  const muscle = await teen.client.from("body_measurements").insert({ user_id: teen.id, measured_on: today, muscle_pct: 40 }).select("id");
+  record("profiles", "under 18s still save skeletal muscle", !muscle.error, muscle.error?.message);
+  // A support correction can make someone under 18 who has body fat saved: it stays, and clearing it still works.
+  const corrected = await createUser("corrected");
+  users.push(corrected.id);
+  await admin.from("body_measurements").insert({ user_id: corrected.id, measured_on: today, body_fat_pct: 20 });
+  await admin.from("profiles").update({ date_of_birth: `${new Date().getUTCFullYear() - 17}-01-01` }).eq("id", corrected.id);
+  const held = (await profile(corrected.id))?.body_fat_pct;
+  const kept = await corrected.client.from("profiles").update({ first_name: "Kept" }).eq("id", corrected.id).select("id");
+  const stillThere = (await profile(corrected.id))?.body_fat_pct;
+  const cleared = await corrected.client.from("profiles").update({ body_fat_pct: null }).eq("id", corrected.id).select("id");
+  record("profiles", "a saved body fat is left alone, and can be cleared", Number(held) === 20 && !kept.error && Number(stillThere) === 20 && !cleared.error && (await profile(corrected.id))?.body_fat_pct === null, kept.error?.message ?? cleared.error?.message ?? `${held} ${stillThere}`);
+  const fatAgain = await admin.from("profiles").update({ body_fat_pct: 22 }).eq("id", corrected.id).select("id");
+  record("profiles", "nor can an import write it for an under 18", fatAgain.error !== null, fatAgain.error?.message ?? "saved");
+  const adultFat = await adult.client.from("body_measurements").insert({ user_id: adult.id, measured_on: today, body_fat_pct: 18 }).select("id");
+  record("profiles", "adults' body fat still reaches the profile", !adultFat.error && Number((await profile(adult.id))?.body_fat_pct) === 18, adultFat.error?.message);
+}
+
+/**
+ * The date of birth is set once, at sign-up or by start_profile, and every age rule on the server trusts it. A member
+ * cannot change, clear or backdate it, or delete their profile to make it again: only the service role corrects it.
+ */
+async function dateOfBirth() {
+  const born = `${new Date().getUTCFullYear() - 17}-01-01`;
+  const teen = await createUser("dob", born);
+  users.push(teen.id);
+  const dob = async () => (await admin.from("profiles").select("date_of_birth, age_band").eq("id", teen.id).single()).data;
+
+  const older = await teen.client.from("profiles").update({ date_of_birth: "1990-01-01" }).eq("id", teen.id).select("id");
+  record("profiles", "a member cannot change their date of birth", older.error?.hint === "date_of_birth_locked" && (await dob())?.date_of_birth === born, older.error?.message ?? "changed");
+  const join = await teen.client.from("fuel_waitlist").insert({ user_id: teen.id }).select("id");
+  record("profiles", "an under 18 who tried is still treated as under 18", join.error !== null && (await dob())?.age_band === "16-17", join.error?.code ?? "joined the 18+ waitlist");
+  const cleared = await teen.client.from("profiles").update({ date_of_birth: null as unknown as string }).eq("id", teen.id).select("id");
+  record("profiles", "a member cannot clear their date of birth", cleared.error?.hint === "date_of_birth_locked" && (await dob())?.date_of_birth === born, cleared.error?.message ?? "cleared");
+  const younger = await teen.client.from("profiles").update({ date_of_birth: `${new Date().getUTCFullYear() - 10}-01-01` }).eq("id", teen.id).select("id");
+  record("profiles", "a member cannot set one under 16", younger.error !== null && (await dob())?.date_of_birth === born, younger.error?.message ?? "changed");
+  const upsert = await teen.client.from("profiles").upsert({ id: teen.id, date_of_birth: "1990-01-01", age_band: "18+" }).select("id");
+  record("profiles", "nor by an upsert", upsert.error !== null && (await dob())?.date_of_birth === born, upsert.error?.message ?? "changed");
+  const removed = await teen.client.from("profiles").delete().eq("id", teen.id).select("id");
+  const remade = await teen.client.rpc("start_profile", { p_date_of_birth: "1990-01-01", p_first_name: "Again", p_marketing_consent: false });
+  record("profiles", "a member cannot delete their profile to make it again", (removed.error !== null || removed.data?.length === 0) && (await dob())?.date_of_birth === born, `${removed.error?.message ?? `${removed.data?.length} deleted`} / ${remade.error?.message ?? String(remade.data)}`);
+
+  const fixed = await admin.from("profiles").update({ date_of_birth: "2000-01-01" }).eq("id", teen.id).select("date_of_birth, age_band").single();
+  record("profiles", "the service role can correct it", !fixed.error && fixed.data?.date_of_birth === "2000-01-01" && fixed.data?.age_band === "18+", fixed.error?.message);
+  const other = await teen.client.from("profiles").update({ first_name: "Still works" }).eq("id", teen.id).select("first_name");
+  record("profiles", "other profile changes still save", !other.error && other.data?.[0]?.first_name === "Still works", other.error?.message);
 }
 
 type Member = Awaited<ReturnType<typeof createUser>>;
@@ -600,6 +688,57 @@ async function squad(a: Member, b: Member, c: Member, rowsB: Record<string, Row>
   record("profiles", "the profile keeps the latest body fat", Number(fat?.body_fat_pct) === 20, JSON.stringify(fat));
   const empty = await a.client.from("body_measurements").insert({ user_id: a.id, measured_on: "2026-01-01" }).select("id");
   record("body_measurements", "a reading needs at least one value", empty.error !== null, empty.error?.code);
+  // Public share links: a member reads their own, but cannot make, change or delete one by hand (only the squad
+  // function, after its checks). Only the share-page function (service role) reads a live link through
+  // public_share_link, and nothing of a deleted one. The pictures are private: only the owner may read their own.
+  const link = (await admin.from("share_links").select("id").eq("user_id", a.id).single()).data as Row;
+  const forged = linkId();
+  const ownLink = await a.client.from("share_links").insert({ id: forged, user_id: a.id, kind: "league", card: "league", image_path: `${forged}.jpg`, width: 1080, height: 1920 }).select("id");
+  record("share_links", "a member cannot make a link by hand", ownLink.error?.code === "42501", ownLink.error ? ownLink.error.code : "inserted");
+  const retitled = await a.client.from("share_links").update({ title: "Changed", deleted_at: null }).eq("id", link.id).select("id");
+  record("share_links", "a member cannot change a link by hand", retitled.error !== null || (retitled.data ?? []).length === 0, retitled.error?.message);
+  const anon = createClient(url, publishable, { auth: { persistSession: false, autoRefreshToken: false } });
+  const anonTable = await anon.from("share_links").select("id").eq("id", link.id);
+  record("share_links", "the public cannot read the table", anonTable.error !== null || (anonTable.data ?? []).length === 0, anonTable.error?.message);
+  const anonRead = await anon.rpc("public_share_link", { link_id: link.id });
+  record("share_links", "the public cannot call public_share_link itself (only share-page)", anonRead.error !== null || (anonRead.data ?? []).length === 0, anonRead.error?.code ?? JSON.stringify(anonRead.data));
+  const memberRead = await b.client.rpc("public_share_link", { link_id: link.id });
+  record("share_links", "nor can a signed-in member", memberRead.error !== null || (memberRead.data ?? []).length === 0, memberRead.error?.code ?? JSON.stringify(memberRead.data));
+  const anonPicture = await anon.storage.from("share-cards").download(`${link.id}.jpg`);
+  record("share_links", "the public cannot read a picture from storage", anonPicture.error !== null, anonPicture.error?.message ?? "read");
+  const otherPicture = await b.client.storage.from("share-cards").createSignedUrl(`${link.id}.jpg`, 60);
+  record("share_links", "another member cannot sign a link to someone's picture", otherPicture.error !== null || !otherPicture.data?.signedUrl, otherPicture.error?.message ?? "signed");
+  const listed = await a.client.storage.from("share-cards").list("");
+  record("share_links", "nobody can list the bucket's other pictures", (listed.data ?? []).every((f) => f.name === `${link.id}.jpg`), JSON.stringify(listed.data?.map((f) => f.name)));
+  const publicRead = await admin.rpc("public_share_link", { link_id: link.id });
+  const shown = (publicRead.data ?? [])[0] as Record<string, unknown> | undefined;
+  record("share_links", "share-page reads a live link, its public fields only", !publicRead.error && shown?.["title"] === "Gold league" && !("user_id" in (shown ?? {})) && !("id" in (shown ?? {})), publicRead.error?.message ?? JSON.stringify(shown));
+  record("share_links", "the public link carries the friend code for Join 4Core", typeof shown?.["friend_code"] === "string", JSON.stringify(shown));
+  await admin.from("settings").update({ findable: false }).eq("user_id", a.id);
+  const unfindable = ((await admin.rpc("public_share_link", { link_id: link.id })).data ?? [])[0] as Record<string, unknown> | undefined;
+  record("share_links", "no friend code once they cannot be found", unfindable !== undefined && unfindable["friend_code"] === null, JSON.stringify(unfindable));
+  await admin.from("settings").update({ findable: true }).eq("user_id", a.id);
+  // A suspended member's links show nothing while the pause lasts.
+  await admin.from("squad_suspensions").upsert({ user_id: a.id, until: new Date(Date.now() + 3_600_000).toISOString(), reason: "Test" });
+  const paused = await admin.rpc("public_share_link", { link_id: link.id });
+  record("share_links", "a suspended member's link shows nothing", !paused.error && (paused.data ?? []).length === 0, paused.error?.message ?? JSON.stringify(paused.data));
+  await admin.from("squad_suspensions").delete().eq("user_id", a.id);
+  const back = await admin.rpc("public_share_link", { link_id: link.id });
+  record("share_links", "it shows again once the pause ends", (back.data ?? []).length === 1, back.error?.message);
+  // Attempts are counted by claim_share_link only: a member cannot add or clear their own, and cannot call it.
+  const ownTry = await a.client.from("share_link_attempts").insert({ user_id: a.id }).select("id");
+  record("share_link_attempts", "a member cannot add an attempt", ownTry.error !== null, ownTry.error?.message ?? "insert allowed");
+  const clearTries = await a.client.from("share_link_attempts").delete().eq("user_id", a.id).select("id");
+  const triesLeft = await admin.from("share_link_attempts").select("id").eq("user_id", a.id);
+  record("share_link_attempts", "a member cannot clear their attempts", (clearTries.error !== null || (clearTries.data ?? []).length === 0) && (triesLeft.data ?? []).length === 1, clearTries.error?.message);
+  const claimed = await a.client.rpc("claim_share_link", { p_user: a.id, p_per_minute: 99, p_per_day: 99, p_live_max: 999 });
+  record("share_link_attempts", "a member cannot claim an attempt directly", claimed.error !== null, claimed.error?.code ?? "claimed");
+  await admin.from("share_links").update({ deleted_at: new Date().toISOString() }).eq("id", link.id);
+  const gone = await admin.rpc("public_share_link", { link_id: link.id });
+  record("share_links", "a deleted link shows nothing", !gone.error && (gone.data ?? []).length === 0, gone.error?.message);
+  const unknown = await admin.rpc("public_share_link", { link_id: "%" });
+  record("share_links", "a pattern is not a link", !unknown.error && (unknown.data ?? []).length === 0, unknown.error?.message);
+
   const notMonday = await a.client.from("plan_checkins").insert({ user_id: a.id, kind: "fewer-days", week_of: today === monday ? new Date(Date.now() + 86_400_000).toISOString().slice(0, 10) : today, decision: "kept", reason: "Test" }).select("id");
   record("plan_checkins", "a check-in is for a Monday-based week", notMonday.error !== null, notMonday.error?.code);
 }

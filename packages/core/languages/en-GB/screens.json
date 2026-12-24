@@ -53,7 +53,8 @@
       "settings": "Settings",
       "instagramStories": "Instagram Stories",
       "saveImage": "Save image",
-      "share": "Share"
+      "share": "Share",
+      "preparing": "Preparing"
     },
     "id": {
       "shareWorkout": "Share workout",
@@ -2356,9 +2357,27 @@
         "comment": "Comment",
         "group": "Group",
         "photo": "Photo",
-        "member": "Member"
+        "member": "Member",
+        "share_link": "Public page"
       },
-      "nameUsername": "{{name}} @{{username}}"
+      "nameUsername": "{{name}} @{{username}}",
+      "takeDownTitle": "Take down a public page",
+      "takeDownBody": "Paste the link from a Report this page email.",
+      "takeDownLabel": "Link to the page",
+      "takeDownFind": "Find page",
+      "takeDownButton": "Take down",
+      "takeDownConfirmTitle": "Take this page down?",
+      "takeDownConfirmTitleNamed": "Take down {{name}}’s page “{{title}}”?",
+      "takeDownConfirmTitleUntitled": "Take down {{name}}’s page?",
+      "takeDownConfirmTitleNoName": "Take down the page “{{title}}”?",
+      "takeDownConfirmBody": "The page will say the link isn’t working, and its picture will be deleted. This can’t be undone. It goes in the log.",
+      "takeDownFound": "{{name}}’s page",
+      "takeDownFoundNoName": "A page with no name",
+      "takeDownPictureLabel": "The card on the page",
+      "takenDown": "Page taken down",
+      "takenDownNamed": "{{name}}’s page taken down",
+      "takeDownNotFound": "No live page at that link",
+      "takeDownFailed": "Couldn’t take the page down. Try again."
     },
     "training": {
       "cancel": "Cancel",

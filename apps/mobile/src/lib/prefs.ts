@@ -3,7 +3,7 @@
 // (settings and notification_settings) so it follows the member to a new phone. Until the account has the columns
 // (migration 20261227090000) a change stays pending and is sent again later. The rules are packages/core/src/preferences.ts.
 import { getNotificationSettings, getSettings, updateNotificationSettings, updateSettings } from "@4core/api";
-import { barForUnit, defaultPrefs, prefsFromAccount, prefsToNotificationSettings, prefsToSettings, readPrefs, type Prefs } from "@4core/core/preferences";
+import { accountColumns, barForUnit, defaultPrefs, notificationSettingsToSave, prefsFromAccount, prefsToSettings, readPrefs, type Prefs } from "@4core/core/preferences";
 import type { Units } from "@4core/core/units";
 import { localDateKey } from "@4core/core/data";
 import { changeWeekStart, type WeekSetting } from "@4core/core/week-start";
@@ -24,8 +24,12 @@ export function phoneRegion(): string | null {
 }
 
 const DEFAULTS = defaultPrefs(phoneRegion());
-type Saved = { prefs: Prefs; pending: boolean; ready: boolean };
-let saved: Saved = { prefs: DEFAULTS, pending: false, ready: false };
+/**
+ * columns: the notification_settings columns the account has shown, or null before it has. A switch whose column came
+ * later (NEWER_NOTIFICATION_COLUMNS) is sent and shown only once its column is here (core notificationSettingsToSave).
+ */
+type Saved = { prefs: Prefs; pending: boolean; ready: boolean; columns: string[] | null };
+let saved: Saved = { prefs: DEFAULTS, pending: false, ready: false, columns: null };
 const listeners = new Set<() => void>();
 const emit = () => {
   for (const l of listeners) l();
@@ -36,18 +40,27 @@ function applyTheme(p: Prefs) {
   Appearance.setColorScheme(p.theme === "system" ? "unspecified" : p.theme);
 }
 
-const keep = (next: Omit<Saved, "ready">) => {
+const keep = (next: Omit<Saved, "ready" | "columns"> & { columns?: string[] | null }) => {
   const themeChanged = next.prefs.theme !== saved.prefs.theme;
-  saved = { ...next, ready: true };
+  const columns = next.columns === undefined ? saved.columns : next.columns;
+  saved = { ...next, columns, ready: true };
   if (themeChanged) applyTheme(saved.prefs);
   emit();
-  void AsyncStorage.setItem(KEY, JSON.stringify({ prefs: next.prefs, pending: next.pending })).catch(() => undefined);
+  void AsyncStorage.setItem(KEY, JSON.stringify({ prefs: next.prefs, pending: next.pending, columns })).catch(() => undefined);
+};
+/** Learns the account's notification_settings columns from a row read or saved. */
+const learnColumns = (row: unknown) => {
+  if (!row || typeof row !== "object") return;
+  const columns = accountColumns(row as Record<string, unknown>);
+  if (saved.columns && saved.columns.join() === columns.join()) return;
+  keep({ prefs: saved.prefs, pending: saved.pending, columns });
 };
 
 const loaded = AsyncStorage.getItem(KEY)
   .then((raw) => {
-    const v = raw ? (JSON.parse(raw) as { prefs?: unknown; pending?: unknown }) : null;
-    saved = { prefs: readPrefs(v?.prefs ?? null, DEFAULTS), pending: v?.pending === true, ready: true };
+    const v = raw ? (JSON.parse(raw) as { prefs?: unknown; pending?: unknown; columns?: unknown }) : null;
+    const columns = Array.isArray(v?.columns) && v.columns.every((c) => typeof c === "string") ? (v.columns as string[]) : null;
+    saved = { prefs: readPrefs(v?.prefs ?? null, DEFAULTS), pending: v?.pending === true, ready: true, columns };
   })
   .catch(() => {
     saved = { ...saved, ready: true };
@@ -74,6 +87,8 @@ export const useWeekSetting = (): WeekSetting => {
 export const currentWeekSetting = (): WeekSetting => ({ weekStart: saved.prefs.units.weekStart, weekStartSince: saved.prefs.units.weekStartSince });
 /** True once the saved choices are read, so the splash can wait and the theme never flashes. */
 export const usePrefsReady = (): boolean => useSyncExternalStore(subscribe, () => saved.ready);
+/** The notification_settings columns the account has shown, or null before it has (the Notifications screen). */
+export const useAccountColumns = (): readonly string[] | null => useSyncExternalStore(subscribe, () => saved.columns);
 /** For code outside React (haptics). */
 export const currentPrefs = (): Prefs => saved.prefs;
 
@@ -101,7 +116,9 @@ export function PrefsSync(): null {
       void (async () => {
         await loaded;
         try {
-          await Promise.all([updateSettings(db, prefsToSettings(prefs) as never), updateNotificationSettings(db, prefsToNotificationSettings(prefs.notifications))]);
+          // Never a column the account has not shown: the server refuses the whole update for one it does not have.
+          const [, row] = await Promise.all([updateSettings(db, prefsToSettings(prefs) as never), updateNotificationSettings(db, notificationSettingsToSave(prefs.notifications, saved.columns))]);
+          learnColumns(row);
           if (live && saved.prefs === prefs) keep({ prefs, pending: false });
         } catch {
           // Offline, or the account doesn't have the columns yet: sent again on the next launch or change.
@@ -119,9 +136,10 @@ export function PrefsSync(): null {
     let live = true;
     void (async () => {
       await loaded;
-      if (saved.pending) return;
       try {
         const [settings, notif] = await Promise.all([getSettings(db), getNotificationSettings(db)]);
+        // Which switches the account can hold, even while a change of this phone's is still to be sent.
+        if (live) learnColumns(notif);
         // Only an account that has the columns can say anything.
         if (!live || saved.pending || !("theme" in settings)) return;
         const fromAccount = prefsFromAccount(settings as Record<string, unknown>, notif as Record<string, unknown>, { ...DEFAULTS, units: settings.units ? DEFAULTS.units : saved.prefs.units });
