@@ -44,6 +44,7 @@ describe("Strava disconnect: deletes that name rows go in small batches", () => 
 describe("Strava disconnect: the edge function", () => {
   const src = readFileSync(new URL("../../../supabase/functions/_shared/health-import.ts", import.meta.url), "utf8");
   const index = readFileSync(new URL("../../../supabase/functions/connections/index.ts", import.meta.url), "utf8");
+  const sql = readFileSync(new URL("../../../supabase/migrations/20270116090000_strava_sweep.sql", import.meta.url), "utf8");
   const body = (text, name) => {
     const start = text.indexOf(name);
     expect(start).toBeGreaterThan(-1);
@@ -67,17 +68,20 @@ describe("Strava disconnect: the edge function", () => {
     expect(data).toBeGreaterThan(-1);
     expect(data).toBeLessThan(tokens);
     expect(tokens).toBeLessThan(connection);
-    // Strava's deauthorise: the data, then the tokens and the connection together, fenced on the mark, in the database.
+    // Strava's deauthorise: one database function, the data then the tokens then the connection, in one transaction
+    // with the connection row locked, only while it is still marked.
     const remove = body(index, "async function removeStrava(");
-    expect(remove.indexOf("deleteSourceData(")).toBeGreaterThan(-1);
-    expect(remove.indexOf("deleteSourceData(")).toBeLessThan(remove.indexOf(`rpc("strava_finish_removal"`));
+    expect(remove).toContain(`rpc("strava_finish_removal"`);
     expect(remove).not.toContain(".delete()");
-    const sql = readFileSync(new URL("../../../supabase/migrations/20270116090000_strava_sweep.sql", import.meta.url), "utf8");
+    expect(remove).not.toContain("deleteSourceData(");
     const fn = sql.slice(sql.indexOf("create function public.strava_finish_removal"), sql.indexOf("$$;", sql.indexOf("create function public.strava_finish_removal")));
     expect(fn).toContain("c.last_error = 'deauthorised'");
-    expect(fn).toContain("for update");
-    expect(fn.indexOf("for update")).toBeLessThan(fn.indexOf("delete from public.health_tokens"));
-    expect(fn.indexOf("delete from public.health_tokens")).toBeLessThan(fn.indexOf("delete from public.health_connections"));
+    const steps = ["for update", "delete from public.workouts", "delete from public.cardio_sessions", "Strava data still held", "delete from public.health_tokens", "delete from public.health_connections"].map((s) => fn.indexOf(s));
+    for (const at of steps) expect(at).toBeGreaterThan(-1);
+    for (let i = 1; i < steps.length; i++) expect(steps[i - 1]).toBeLessThan(steps[i]);
+    // Strava runs read through Health Connect stay, as in deleteSourceData.
+    expect(fn).toContain("h.external_id like 'hc:%'");
+    expect(fn).toContain("s.external_id not like 'hc:%'");
   });
 
   test("a Strava disconnect checks nothing is left before it returns", () => {
@@ -97,46 +101,73 @@ describe("Strava disconnect: the edge function", () => {
     }
   });
 
-  test("Strava's deauthorise is marked before the webhook answers, and any call for the member finishes it", () => {
-    const hook = index.slice(index.indexOf("if (isDeauthoriseEvent(event))"), index.indexOf("return json({ ok: true });", index.indexOf("if (isDeauthoriseEvent(event))")));
-    expect(hook).toContain("await stravaDeauthorise(admin, event)");
-    expect(hook).toContain("await Promise.race([work");
-    // The check mark is saved (and its error thrown) before the work is handed back to wait for.
+
+  test("Strava's deauthorise is claimed before the webhook answers, and any call for the member finishes a confirmed one", () => {
+    const hook = index.slice(index.indexOf("} else if (isDeauthoriseEvent(event))"), index.indexOf("return failed ?"));
+    expect(hook).toContain("stravaDeauthorise(admin, event)");
+    expect(hook).toContain("const failed = await ready");
+    // The claim is written only over no mark, read back, and only then is the check handed back to run.
     const step = body(index, "async function stravaDeauthorise(");
-    expect(step.indexOf("last_error: DEAUTHORISE_CHECK")).toBeGreaterThan(-1);
-    expect(step.indexOf("last_error: DEAUTHORISE_CHECK")).toBeLessThan(step.indexOf("return { work: confirmDeauthorise("));
+    expect(step).toContain("last_error: DEAUTHORISE_CHECK");
+    expect(step).toContain("last_error.not.in.(${REMOVAL_MARKS.join(\",\")})");
+    expect(step).toContain(".select(CONNECTION)");
+    expect(step.indexOf("if (!claimed) return null;")).toBeLessThan(step.indexOf("confirmDeauthorise(admin, claimed"));
     const signedIn = index.slice(index.indexOf("const me = await caller(req);"), index.indexOf("switch (body.action)"));
     expect(signedIn).toContain("await finishDeauthorise(admin, me.id)");
     const callback = body(index, "async function callback(");
     expect(callback.indexOf("await finishDeauthorise(admin, userId)")).toBeGreaterThan(-1);
     expect(callback.indexOf("await finishDeauthorise(admin, userId)")).toBeLessThan(callback.indexOf("saveTokens("));
+    expect(callback.indexOf("deauthorise_after: null")).toBeLessThan(callback.indexOf("saveTokens("));
   });
 
-  test("the webhook answers within Strava's two seconds with room for a cold start", () => {
-    const wait = Number(index.match(/const WEBHOOK_WAIT_MS = ([\d_]+);/)?.[1]?.replace(/_/g, ""));
-    expect(wait).toBeGreaterThan(0);
-    expect(wait).toBeLessThanOrEqual(1000);
+  test("every webhook POST is answered after the same fixed time, dropped or accepted", () => {
+    const route = index.slice(index.indexOf("if (path === \"/strava/webhook\")"), index.indexOf("if (req.method !== \"POST\") return json({ error: \"Use POST.\" }, 405);\n    const me"));
+    expect(route).toContain("const answerAt = Date.now() + WEBHOOK_ANSWER_MS;");
+    expect(route).toContain("setTimeout(r, Math.max(0, answerAt - Date.now()))");
+    // One answer at the end for every path: no early return after the subscription check.
+    const post = route.slice(route.indexOf("const answerAt"));
+    expect(post.match(/return (json|failed|new Response)/g)?.length).toBe(1);
+    expect(route).toContain("sameText(url.searchParams.get(\"hub.verify_token\")");
   });
 
-  test("nothing is removed until Strava confirms: the removal runs only after the mark moves from check to confirmed", () => {
+  test("nothing is removed until the sweep hears a second refusal, every step is a compare-and-set, and the brake comes first", () => {
     const confirm = body(index, "async function confirmDeauthorise(");
-    expect(confirm.indexOf("probeStravaAccess(")).toBeGreaterThan(-1);
-    expect(confirm.indexOf("probeStravaAccess(")).toBeLessThan(confirm.indexOf("last_error: DEAUTHORISED"));
-    expect(confirm.indexOf(`.eq("last_error", DEAUTHORISE_CHECK).select("id")`)).toBeGreaterThan(confirm.indexOf("last_error: DEAUTHORISED"));
-    expect(confirm.indexOf("last_error: DEAUTHORISED")).toBeLessThan(confirm.indexOf("removeStrava("));
+    const at = (s) => confirm.indexOf(s);
+    expect(at("probeStravaAccess(")).toBeGreaterThan(-1);
+    expect(at("nextStep(mark, verdict, by)")).toBeGreaterThan(at("probeStravaAccess("));
+    expect(at(`allow(admin, pool, "removal"`)).toBeGreaterThan(at("if (step.remove)"));
+    expect(at("last_error: DEAUTHORISED")).toBeGreaterThan(at(`allow(admin, pool, "removal"`));
+    expect(at("removeStrava(")).toBeGreaterThan(at("last_error: DEAUTHORISED"));
+    expect(confirm).not.toMatch(/\.from\("health_connections"\)\.update/);
+    const move = body(index, "async function moveMark(");
+    expect(move).toContain(`.eq("last_error", row.last_error)`);
+    expect(move).toContain(`q.is("deauthorise_after", null) : q.eq("deauthorise_after", row.deauthorise_after)`);
     // removeStrava is reached only from a confirmed mark: the check, finishDeauthorise, the sweep, a replay.
-    for (const m of index.matchAll(/removeStrava\(admin, ([a-zA-Z.{}: ,_]+)\)/g)) expect(["conn", "row", "{ id: data.id, user_id: userId }"]).toContain(m[1]);
+    for (const m of index.matchAll(/removeStrava\(admin, ([a-zA-Z.{}: ,_]+)\)/g)) expect(["conn", "row", "confirmed", "{ id: data.id, user_id: userId }"]).toContain(m[1]);
+    // The sweep claims each pending row before it asks Strava.
+    const sw = body(index, "async function sweep(");
+    expect(sw.indexOf("moveMark(admin, row, { deauthorise_after")).toBeLessThan(sw.indexOf("confirmDeauthorise(admin, claimed, \"sweep\")"));
+    expect(sw).toContain(`log("strava-deauthorise-brake", { held: out.braked })`);
   });
 
-  test("a sync never clears or overwrites a removal mark, and the removal stops if the connection is no longer marked", () => {
+  test("every refresh goes through one place, with a compare-and-set on the stored tokens", () => {
+    expect(index).not.toContain("strava.refresh(");
+    expect(index.match(/google\.refresh\(/g)?.length).toBe(1);
+    expect(body(index, "function tokenStore(")).toContain("google.refresh(");
+    const swap = body(index, "function tokenStore(");
+    expect(swap).toContain(`.eq("access_token", was.accessToken)`);
+    expect(swap).toContain(`q.eq("refresh_token", was.refreshToken)`);
+    expect(body(index, "async function accessToken(")).toContain("liveToken(tokenStore(");
+    expect(body(index, "async function confirmDeauthorise(")).toContain("tokenStore(admin, claimed.user_id");
+  });
+
+  test("a sync never clears or overwrites a removal mark, and says so when its status could not be saved", () => {
     const set = body(index, "async function setStatus(");
     expect(set).toContain("statusPatch(lastError, patch)");
     expect(set).toMatch(/q\.is\("last_error", null\) : q\.eq\("last_error", lastError\)/);
-    const fn = body(src, "export async function deleteSourceData");
-    const strava = fn.slice(fn.indexOf(`if (provider === "strava")`), fn.indexOf("return;"));
-    const deletes = [...strava.matchAll(/await done\(admin\.from\("[a-z_]+"\)\.delete\(\)/g)].map((m) => m.index);
-    expect(deletes.length).toBe(3);
-    for (const at of deletes) expect(strava.slice(Math.max(0, at - 40), at)).toContain("await fence();");
+    expect(set).toContain(`log("connection-status-not-saved"`);
+    expect(set).toContain("return false;");
+    expect(body(index, "async function syncProvider(")).toContain("statusSaved = await setStatus(");
   });
 
   test("the sign-in return never shows JSON: a failure goes back to the app with a plain error", () => {
@@ -145,10 +176,22 @@ describe("Strava disconnect: the edge function", () => {
     expect(route).toContain(`backToApp(cb[1] as Remote, "error")`);
   });
 
-  test("the sweep needs its secret, and comments make no claim that a removal can never be lost", () => {
-    const route = index.slice(index.indexOf(`if (path === "/strava/sweep")`), index.indexOf(`if (path === "/strava/webhook")`));
-    expect(route).toContain(`Deno.env.get("STRAVA_SWEEP_SECRET")`);
-    expect(route).toMatch(/if \(!secret \|\| !same\(/);
+  test("the sweep and the health check need the sweep's secret, and comments make no claim that a removal can never be lost", () => {
+    const allowed = body(index, "const sweepAllowed");
+    expect(allowed).toContain(`Deno.env.get("STRAVA_SWEEP_SECRET")`);
+    expect(allowed).toMatch(/!!secret && sameText\(/);
+    for (const path of ["/strava/sweep", "/strava/health"]) {
+      const route = index.slice(index.indexOf(`if (path === "${path}")`), index.indexOf("}\n", index.indexOf(`if (path === "${path}")`) + 200));
+      expect(route).toContain("if (!sweepAllowed(req)) return json({ error: \"Not allowed.\" }, 401);");
+    }
     for (const text of [index, src]) expect(text).not.toMatch(/never (be )?lost/i);
+  });
+
+  test("the budget and the brake live in the database, counted per pool, server only", () => {
+    expect(sql).toContain("alter table public.strava_deauthorise_budget enable row level security;");
+    expect(sql).toContain("revoke all on public.strava_deauthorise_budget from public, anon, authenticated;");
+    expect(sql).toContain("pg_advisory_xact_lock(");
+    expect(sql).toContain("grant execute on function public.strava_deauthorise_allow(text, text, integer, integer) to service_role;");
+    expect(sql).not.toMatch(/grant [a-z, ]+ on (table )?public\.strava_deauthorise_budget/);
   });
 });

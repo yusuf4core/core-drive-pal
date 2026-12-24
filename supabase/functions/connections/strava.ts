@@ -1,5 +1,6 @@
 // Strava: runs, rides and walks, read-only. Tokens never leave the server. Strava data is shown only to the member it
 // belongs to and never goes to an AI provider (packages/core/src/activity-sources.ts, PRIVATE_SOURCES).
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { stravaKind, type ImportedActivity } from "../../../packages/core/src/activity-sources.ts";
 
 const API = "https://www.strava.com/api/v3";
@@ -50,7 +51,7 @@ async function tokenCall(body: Record<string, string>): Promise<StravaTokens> {
 }
 
 export const exchangeCode = (code: string) => tokenCall({ code, grant_type: "authorization_code" });
-export const refresh = (refreshToken: string) => tokenCall({ refresh_token: refreshToken, grant_type: "refresh_token" });
+// A refresh goes only through refreshAnswer below, read by liveToken in core: one place for every refresh.
 
 /** Removes 4Core's access at Strava. Best effort. */
 export async function deauthorize(accessToken: string): Promise<void> {
@@ -101,7 +102,25 @@ export function toImported(a: StravaActivity): { activity: ImportedActivity; dat
   };
 }
 
-async function get<T>(token: string, path: string): Promise<T> {
+/**
+ * Test accounts' calls go to fakeStrava below when the token is one of its own (FAKE_PREFIXES), never to Strava. Set
+ * only for accounts whose app_metadata carries the test flag (written only with the secret key). A real Strava token
+ * (40 hex characters) never starts with a prefix, so it always goes to Strava, even for a test account.
+ */
+export type Fake = { admin: SupabaseClient; userId: string } | null;
+
+const FAKE_PREFIXES = ["live", "revoked", "down", "limited", "bare", "stale", "rotating"];
+export const isFakeToken = (token: string) => FAKE_PREFIXES.some((p) => token.startsWith(p));
+const faked = (fake: Fake, token: string): fake is NonNullable<Fake> => !!fake && isFakeToken(token);
+
+async function get<T>(token: string, path: string, fake: Fake = null): Promise<T> {
+  if (faked(fake, token)) {
+    const a = await fakeStrava(fake, "read", token);
+    if (a.status === 401) throw new StravaTokenError(401);
+    if (a.status !== 200) throw new Error(`Strava ${path.split("?")[0]}: ${a.status}`);
+    // The fake holds no activities; one asked for by id is a kind 4Core does not import.
+    return (path.startsWith("/athlete/activities") ? [] : { id: Number(path.split("/").pop()), sport_type: "Yoga", start_date: new Date().toISOString() }) as T;
+  }
   const res = await fetch(`${API}${path}`, { headers: { Authorization: `Bearer ${token}` } });
   if (res.status === 401) throw new StravaTokenError(401);
   if (!res.ok) throw new Error(`Strava ${path.split("?")[0]}: ${res.status}`);
@@ -109,39 +128,42 @@ async function get<T>(token: string, path: string): Promise<T> {
 }
 
 /** The member's activities since a time, oldest first. */
-export async function activitiesSince(token: string, afterMs: number): Promise<StravaActivity[]> {
+export async function activitiesSince(token: string, afterMs: number, fake: Fake = null): Promise<StravaActivity[]> {
   const out: StravaActivity[] = [];
   for (let page = 1; page <= 10; page++) {
-    const batch = await get<StravaActivity[]>(token, `/athlete/activities?after=${Math.floor(afterMs / 1000)}&per_page=100&page=${page}`);
+    const batch = await get<StravaActivity[]>(token, `/athlete/activities?after=${Math.floor(afterMs / 1000)}&per_page=100&page=${page}`, fake);
     out.push(...batch);
     if (batch.length < 100) break;
   }
   return out;
 }
 
-export const activity = (token: string, id: string) => get<StravaActivity>(token, `/activities/${encodeURIComponent(id)}`);
+export const activity = (token: string, id: string, fake: Fake = null) => get<StravaActivity>(token, `/activities/${encodeURIComponent(id)}`, fake);
 
-// ---------------------------------------------------------------- Is access still there? (deauthorise check)
+// ---------------------------------------------------------------- Raw answers (token refresh, deauthorise check)
 //
-// Raw answers for probeStravaAccess (packages/core/src/strava-deauthorise.ts), which decides what they mean. Never
-// throws: no answer is status 0. Test accounts (app_metadata test_data, set only by our scripts with the secret key)
-// never reach Strava: their calls go to fakeStrava below, which answers in Strava's own format from the token's prefix.
+// Raw answers for packages/core/src/strava-deauthorise.ts (liveToken, probeStravaAccess), which decides what they
+// mean. Never throw: no answer is status 0. The body is Strava's JSON error (its message and faults only), or
+// undefined when the answer was not JSON.
 
-const PROBE_TIMEOUT_MS = 8_000;
+const CALL_TIMEOUT_MS = 8_000;
+
+type RawTokens = { accessToken: string; refreshToken: string | null; expiresAt: number | null };
+export type RefreshRaw = { status: number; body?: unknown; tokens?: RawTokens };
 
 /** A token refresh, as a raw answer, with the new tokens when it worked. */
-export async function refreshAnswer(refreshToken: string, fake: boolean): Promise<{ status: number; body?: unknown; tokens?: { accessToken: string; refreshToken: string | null; expiresAt: number | null } }> {
-  if (fake) return fakeStrava("refresh", refreshToken);
+export async function refreshAnswer(refreshToken: string, fake: Fake): Promise<RefreshRaw> {
+  if (faked(fake, refreshToken)) return fakeStrava(fake, "refresh", refreshToken);
   if (!configured()) return { status: 0 };
   try {
     const res = await fetch("https://www.strava.com/oauth/token", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ client_id: clientId(), client_secret: Deno.env.get("STRAVA_CLIENT_SECRET") ?? "", refresh_token: refreshToken, grant_type: "refresh_token" }),
-      signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
+      signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
     });
-    const j = await res.json().catch(() => ({}));
-    if (!res.ok || !j.access_token) return { status: res.ok ? 0 : res.status, body: { errors: j.errors } };
+    const j = await res.json().catch(() => undefined);
+    if (!res.ok || !j?.access_token) return { status: res.ok ? 0 : res.status, body: errorBody(j) };
     return { status: res.status, tokens: { accessToken: j.access_token, refreshToken: j.refresh_token ?? null, expiresAt: (Number(j.expires_at) - 60) * 1000 } };
   } catch {
     return { status: 0 };
@@ -149,31 +171,78 @@ export async function refreshAnswer(refreshToken: string, fake: boolean): Promis
 }
 
 /** One call with the access token that any working grant can make: the member's latest activity, not kept. */
-export async function readAnswer(accessToken: string, fake: boolean): Promise<{ status: number; body?: unknown }> {
-  if (fake) return fakeStrava("read", accessToken);
+export async function readAnswer(accessToken: string, fake: Fake): Promise<{ status: number; body?: unknown }> {
+  if (faked(fake, accessToken)) return fakeStrava(fake, "read", accessToken);
   try {
-    const res = await fetch(`${API}/athlete/activities?per_page=1`, { headers: { Authorization: `Bearer ${accessToken}` }, signal: AbortSignal.timeout(PROBE_TIMEOUT_MS) });
-    const j = res.ok ? undefined : await res.json().catch(() => ({}));
-    if (res.ok) await res.body?.cancel();
-    return { status: res.status, body: j ? { errors: (j as { errors?: unknown }).errors } : undefined };
+    const res = await fetch(`${API}/athlete/activities?per_page=1`, { headers: { Authorization: `Bearer ${accessToken}` }, signal: AbortSignal.timeout(CALL_TIMEOUT_MS) });
+    if (res.ok) {
+      await res.body?.cancel();
+      return { status: res.status };
+    }
+    return { status: res.status, body: errorBody(await res.json().catch(() => undefined)) };
   } catch {
     return { status: 0 };
   }
 }
 
+/** Only the parts of an error answer the rule reads (never a token): its message and its list of faults. */
+function errorBody(j: unknown): unknown {
+  if (!j || typeof j !== "object" || Array.isArray(j)) return undefined;
+  const { message, errors } = j as { message?: unknown; errors?: unknown };
+  return { ...(typeof message === "string" ? { message } : {}), ...(Array.isArray(errors) ? { errors } : {}) };
+}
+
+/** The subscriptions Strava holds for our app (for the health check), or null if Strava could not be asked. */
+export async function subscriptions(): Promise<unknown[] | null> {
+  if (!configured()) return null;
+  try {
+    const u = new URL(`${API}/push_subscriptions`);
+    u.searchParams.set("client_id", clientId());
+    u.searchParams.set("client_secret", Deno.env.get("STRAVA_CLIENT_SECRET") ?? "");
+    const res = await fetch(u, { signal: AbortSignal.timeout(CALL_TIMEOUT_MS) });
+    if (!res.ok) return null;
+    const j = await res.json().catch(() => null);
+    return Array.isArray(j) ? j : j && typeof j === "object" ? [j] : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
- * The fake Strava, for test accounts. A token starting "revoked" is refused as Strava refuses a removed grant, "down"
- * gets a 503, "limited" a 429, and anything else works (a refresh gives a new "live-" access token for six hours).
+ * The fake Strava, for test accounts, answering in Strava's own format from the token's prefix:
+ * - "revoked": refused as Strava refuses a removed grant; "bare": a 401 with no body (a proxy, not Strava's answer);
+ * - "down": 503; "limited": 429;
+ * - "stale": a refresh answered after 1.5 s, refused (as if someone else had rotated the token meanwhile);
+ * - "rotating": one-time refresh tokens, as Strava's (once a new refresh token is returned, the older one is invalidated
+ *   at once). The current one is held as a single-use row in oauth_states ("fake-strava:" + token), taken by an atomic
+ *   delete, so of two refreshes at once exactly one works. "rotating-slow" waits 1 s first, so two callers overlap;
+ * - anything else works (a refresh gives a new "live-" access token for six hours and the same refresh token).
  */
-function fakeStrava(kind: "refresh" | "read", token: string): { status: number; body?: unknown; tokens?: { accessToken: string; refreshToken: string | null; expiresAt: number | null } } {
+async function fakeStrava(fake: NonNullable<Fake>, kind: "refresh" | "read", token: string): Promise<RefreshRaw> {
+  const refusal = kind === "refresh"
+    ? { status: 400, body: { message: "Bad Request", errors: [{ resource: "RefreshToken", field: "refresh_token", code: "invalid" }] } }
+    : { status: 401, body: { message: "Authorization Error", errors: [{ resource: "Athlete", field: "access_token", code: "invalid" }] } };
+  const sixHours = () => Date.now() + 6 * 3_600_000;
   if (token.startsWith("down")) return { status: 503 };
   if (token.startsWith("limited")) return { status: 429, body: { message: "Rate Limit Exceeded" } };
-  if (token.startsWith("revoked")) {
-    return kind === "refresh"
-      ? { status: 400, body: { message: "Bad Request", errors: [{ resource: "RefreshToken", field: "refresh_token", code: "invalid" }] } }
-      : { status: 401, body: { message: "Authorization Error", errors: [{ resource: "Athlete", field: "access_token", code: "invalid" }] } };
+  if (token.startsWith("revoked")) return refusal;
+  if (token.startsWith("bare")) return { status: 401 };
+  if (kind === "refresh" && token.startsWith("stale")) {
+    await new Promise((r) => setTimeout(r, 1_500));
+    return refusal;
   }
-  if (kind === "refresh") return { status: 200, tokens: { accessToken: `live-${crypto.randomUUID()}`, refreshToken: token, expiresAt: Date.now() + 6 * 3_600_000 } };
+  if (kind === "refresh" && token.startsWith("rotating")) {
+    const slow = token.startsWith("rotating-slow");
+    if (slow) await new Promise((r) => setTimeout(r, 1_000));
+    const taken = await fake.admin.from("oauth_states").delete().eq("state", `fake-strava:${token}`).eq("user_id", fake.userId).select("state");
+    if (taken.error) return { status: 503 };
+    if (!taken.data?.length) return refusal;
+    const next = `${slow ? "rotating-slow" : "rotating"}-${crypto.randomUUID()}`;
+    const kept = await fake.admin.from("oauth_states").insert({ state: `fake-strava:${next}`, user_id: fake.userId, provider: "strava" });
+    if (kept.error) return { status: 503 };
+    return { status: 200, tokens: { accessToken: `live-${crypto.randomUUID()}`, refreshToken: next, expiresAt: sixHours() } };
+  }
+  if (kind === "refresh") return { status: 200, tokens: { accessToken: `live-${crypto.randomUUID()}`, refreshToken: token, expiresAt: sixHours() } };
   return { status: 200 };
 }
 

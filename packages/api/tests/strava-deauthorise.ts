@@ -1,116 +1,193 @@
 // Strava's deauthorise webhook can be forged (no signature, and athlete ids are public), so the connections function
-// removes nothing until Strava confirms the member's access is gone. Checked here through the function, with the fake
-// Strava that test accounts get (supabase/functions/connections/strava.ts): a token starting "revoked" is refused,
-// "down" gets a 503, "limited" a 429, anything else works. Also the hourly sweep (POST /connections/strava/sweep, with
-// STRAVA_SWEEP_SECRET; skipped where the run has no secret) and the fences against a reconnect. Run by test:functions,
-// with its own members, deleted at the end. The rule itself is packages/core/src/strava-deauthorise.ts.
+// removes nothing until Strava has refused the member's grant twice, at least ten minutes apart, the second time asked
+// by the hourly sweep. Checked here through the function and the database, with the fake Strava that test accounts get
+// (supabase/functions/connections/strava.ts), answering from the token's prefix: "revoked" refused, "bare" a 401 with
+// no body, "down" a 503, "limited" a 429, "stale" a slow refusal, "rotating" one-time refresh tokens as Strava's,
+// anything else works. Also the sweep (POST /connections/strava/sweep, with STRAVA_SWEEP_SECRET; skipped where the run
+// has no secret), the health check, the claim, the check limit, the removal brake and the fences against a reconnect.
+// The ten-minute wait is skipped by moving deauthorise_after back. Run by test:functions, with its own members,
+// deleted at the end. The rule itself is packages/core/src/strava-deauthorise.ts.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { TEST_DATA } from "@4core/core/moderation";
-import { DEAUTHORISE_CHECK, DEAUTHORISED } from "@4core/core/strava-deauthorise";
+import { CHECKS_PER_HOUR, DEAUTHORISE_CHECK, DEAUTHORISE_RECHECK, DEAUTHORISE_REFUSED, DEAUTHORISED, REMOVALS_PER_HOUR, WEBHOOK_ANSWER_MS } from "@4core/core/strava-deauthorise";
 import { functionsFetch } from "./local-functions";
 import { subscription } from "./strava-disconnect";
 
 type Check = (name: string, pass: boolean, detail?: unknown) => void;
+type Tokens = { access: string; refresh: string; expiresAt?: string | null } | null;
 
 export async function stravaDeauthoriseChecks(url: string, admin: SupabaseClient, check: Check): Promise<void> {
   const run = Date.now().toString(36);
   const users: string[] = [];
   const sweepSecret = process.env["STRAVA_SWEEP_SECRET"];
   const ourSubscription = process.env["STRAVA_SUBSCRIPTION_ID"];
+  const hourAgo = () => new Date(Date.now() - 3_600_000).toISOString();
+  const inAnHour = () => new Date(Date.now() + 3_600_000).toISOString();
 
-  const member = async (label: string) => {
-    const { data, error } = await admin.auth.admin.createUser({ email: `fn-deauth-${label}-${run}@example.com`, password: `Fn-${run}-${crypto.randomUUID()}`, email_confirm: true, app_metadata: TEST_DATA, user_metadata: { first_name: label, date_of_birth: "1990-01-01" } });
+  /** A test account. `pool` puts its checks and removals in a rate pool of their own, counted like real members'. */
+  const member = async (label: string, pool?: string) => {
+    const { data, error } = await admin.auth.admin.createUser({ email: `fn-deauth-${label}-${run}@example.com`, password: `Fn-${run}-${crypto.randomUUID()}`, email_confirm: true, app_metadata: { ...TEST_DATA, ...(pool ? { strava_budget_pool: pool } : {}) }, user_metadata: { first_name: label, date_of_birth: "1990-01-01" } });
     if (error) throw error;
     users.push(data.user.id);
     return data.user.id;
   };
   const athlete = () => String(100_000_000 + Math.floor(Math.random() * 899_000_000));
+  const pool = (label: string) => `${label}-${run}`;
 
-  /** Five Strava runs and one of the member's own, a connected Strava connection, and tokens. */
-  const seed = async (userId: string, owner: string, tokens: { access: string; refresh: string; expiresAt?: string | null }) => {
-    const day = (i: number) => new Date(Date.UTC(2021, 0, 1) + i * 86_400_000).toISOString().slice(0, 10);
-    const runs = Array.from({ length: 5 }, (_, i) => ({ id: crypto.randomUUID(), user_id: userId, programme_id: "imported", day_id: "imported", title: `Strava run ${i}`, performed_on: day(i), imported_from: "Strava", finished_at: `${day(i)}T08:00:00Z` }));
-    const own = { id: crypto.randomUUID(), user_id: userId, programme_id: "p", day_id: "d", title: "Own run", performed_on: day(9), imported_from: null, finished_at: `${day(9)}T09:00:00Z` };
-    const w = await admin.from("workouts").insert([...runs, own]);
-    if (w.error) throw new Error(w.error.message);
-    const c = await admin.from("cardio_sessions").insert(runs.map((r, i) => ({ user_id: userId, workout_id: r.id, performed_on: r.performed_on, duration_sec: 1800, tracking_type: "cardio", activity: "run", source: "Strava", external_id: String(7_000_000 + i) })));
-    if (c.error) throw new Error(c.error.message);
-    const conn = await admin.from("health_connections").insert({ user_id: userId, provider: "strava", status: "connected", external_user_id: owner, connected_at: new Date().toISOString() }).select("id").single();
+  /** A rotating refresh token for the fake Strava: held as its one current token, as Strava holds it. */
+  const rotating = async (userId: string) => {
+    const token = `rotating-slow-${crypto.randomUUID()}`;
+    const s = await admin.from("oauth_states").insert({ state: `fake-strava:${token}`, user_id: userId, provider: "strava" });
+    if (s.error) throw new Error(s.error.message);
+    return token;
+  };
+  const isCurrent = async (userId: string, refresh: string | null | undefined) =>
+    !!refresh && !!(await admin.from("oauth_states").select("state").eq("state", `fake-strava:${refresh}`).eq("user_id", userId).maybeSingle()).data;
+
+  /** Strava runs (and one of the member's own), a Strava connection, and tokens (none for null). */
+  const seed = async (userId: string, owner: string, tokens: Tokens, opts: { runs?: number; status?: string } = {}) => {
+    const day = (i: number) => new Date(Date.UTC(2020, 0, 1) + i * 86_400_000).toISOString().slice(0, 10);
+    const runs = Array.from({ length: opts.runs ?? 5 }, (_, i) => ({ id: crypto.randomUUID(), user_id: userId, programme_id: "imported", day_id: "imported", title: `Strava run ${i}`, performed_on: day(i), imported_from: "Strava", finished_at: `${day(i)}T08:00:00Z` }));
+    const own = { id: crypto.randomUUID(), user_id: userId, programme_id: "p", day_id: "d", title: "Own run", performed_on: day(2900), imported_from: null, finished_at: `${day(2900)}T09:00:00Z` };
+    for (let i = 0; i < runs.length; i += 500) {
+      const w = await admin.from("workouts").insert(runs.slice(i, i + 500));
+      if (w.error) throw new Error(w.error.message);
+      const c = await admin.from("cardio_sessions").insert(runs.slice(i, i + 500).map((r, j) => ({ user_id: userId, workout_id: r.id, performed_on: r.performed_on, duration_sec: 1800, tracking_type: "cardio", activity: "run", source: "Strava", external_id: String(7_000_000 + i + j) })));
+      if (c.error) throw new Error(c.error.message);
+    }
+    const o = await admin.from("workouts").insert(own);
+    if (o.error) throw new Error(o.error.message);
+    const conn = await admin.from("health_connections").insert({ user_id: userId, provider: "strava", status: opts.status ?? "connected", external_user_id: owner, connected_at: new Date().toISOString() }).select("id").single();
     if (conn.error) throw new Error(conn.error.message);
-    const t = await admin.from("health_tokens").insert({ user_id: userId, provider: "strava", access_token: `${tokens.access}-${run}`, refresh_token: `${tokens.refresh}-${run}`, expires_at: tokens.expiresAt ?? new Date(Date.now() + 3_600_000).toISOString() });
-    if (t.error) throw new Error(t.error.message);
-    return { connection: conn.data.id as string, own: own.id };
+    if (tokens) await setTokens(userId, tokens);
+    return { connection: conn.data.id as string };
+  };
+  const setTokens = async (userId: string, t: NonNullable<Tokens>) => {
+    const r = await admin.from("health_tokens").upsert({ user_id: userId, provider: "strava", access_token: t.access, refresh_token: t.refresh, expires_at: t.expiresAt === undefined ? inAnHour() : t.expiresAt });
+    if (r.error) throw new Error(r.error.message);
+  };
+  const mark = async (userId: string, lastError: string, extra: Record<string, unknown> = {}) => {
+    const r = await admin.from("health_connections").update({ last_error: lastError, deauthorise_after: hourAgo(), ...extra }).eq("user_id", userId).eq("provider", "strava");
+    if (r.error) throw new Error(r.error.message);
+  };
+  /** Skips the wait: the mark's time moves back, so the sweep may look at it now. */
+  const due = async (userId: string) => {
+    const r = await admin.from("health_connections").update({ deauthorise_after: hourAgo() }).eq("user_id", userId).eq("provider", "strava").not("last_error", "is", null);
+    if (r.error) throw new Error(r.error.message);
+  };
+  /** What the sign-in return does on a reconnect: the connection first (clearing any mark), then new tokens. */
+  const reconnect = async (userId: string, owner: string, access = `live-new-${run}`) => {
+    const re = await admin.from("health_connections").upsert({ user_id: userId, provider: "strava", status: "connected", external_user_id: owner, last_error: null, deauthorise_after: null }, { onConflict: "user_id,provider" });
+    if (re.error) throw new Error(re.error.message);
+    await setTokens(userId, { access, refresh: `live-new-${run}` });
   };
 
   const state = async (userId: string) => {
-    const conn = (await admin.from("health_connections").select("id, status, last_error, last_synced_at").eq("user_id", userId).eq("provider", "strava").maybeSingle()).data as { id: string; status: string; last_error: string | null; last_synced_at: string | null } | null;
-    const tokens = (await admin.from("health_tokens").select("access_token").eq("user_id", userId).eq("provider", "strava").maybeSingle()).data as { access_token: string } | null;
+    const conn = (await admin.from("health_connections").select("id, status, last_error, last_synced_at, deauthorise_after").eq("user_id", userId).eq("provider", "strava").maybeSingle()).data as { id: string; status: string; last_error: string | null; last_synced_at: string | null; deauthorise_after: string | null } | null;
+    const tokens = (await admin.from("health_tokens").select("access_token, refresh_token").eq("user_id", userId).eq("provider", "strava").maybeSingle()).data as { access_token: string; refresh_token: string | null } | null;
     const { count: strava } = await admin.from("workouts").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("imported_from", "Strava");
     const { count: own } = await admin.from("workouts").select("id", { count: "exact", head: true }).eq("user_id", userId).is("imported_from", null);
     return { conn, tokens, strava: strava ?? 0, own: own ?? 0 };
   };
+  type State = Awaited<ReturnType<typeof state>>;
 
-  /** Waits until the check under way has settled: the mark is no longer DEAUTHORISE_CHECK, or the time is up. */
-  const settle = async (userId: string, until: (s: Awaited<ReturnType<typeof state>>) => boolean, ms = 10_000) => {
+  /** Waits until `until` holds, or the time is up. */
+  const settle = async (userId: string, until: (s: State) => boolean, ms = 10_000) => {
     const end = Date.now() + ms;
     for (;;) {
       const s = await state(userId);
       if (until(s) || Date.now() > end) return s;
-      await Bun.sleep(250);
+      await Bun.sleep(200);
     }
+  };
+  const checked = (s: State) => s.conn?.last_error !== DEAUTHORISE_CHECK;
+
+  /** Checks counted for a test pool (the claim and the limits are seen through these). */
+  const checks = async (name: string) => {
+    const { count, error } = await admin.from("strava_deauthorise_budget").select("id", { count: "exact", head: true }).eq("pool", `test:${name}`).like("kind", "check_%");
+    if (error) throw new Error(error.message);
+    return count ?? 0;
   };
 
   const post = (body: Record<string, unknown>) =>
     functionsFetch(`${url}/functions/v1/connections/strava/webhook`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const deauthorise = (owner: string, extra: Record<string, unknown> = {}) =>
     post({ object_type: "athlete", object_id: Number(owner), aspect_type: "update", owner_id: Number(owner), updates: { authorized: "false" }, ...subscription(), ...extra });
-  const sweep = (body: Record<string, unknown>, secret: string | undefined = sweepSecret) =>
-    functionsFetch(`${url}/functions/v1/connections/strava/sweep`, { method: "POST", headers: { "Content-Type": "application/json", ...(secret ? { "x-sweep-secret": secret } : {}) }, body: JSON.stringify(body) });
-  const sweepFor = async (userId: string, minAgeMs = 0) => {
-    const res = await sweep({ users: [userId], minAgeMs });
-    return { status: res.status, out: (await res.json().catch(() => ({}))) as { removed?: number; kept?: number; waiting?: number; fenced?: number; failed?: number } };
+  const activity = (owner: string, objectId: number, aspect: "create" | "delete") =>
+    post({ object_type: "activity", object_id: objectId, aspect_type: aspect, owner_id: Number(owner), ...subscription() });
+  const secretPost = (path: string, body: Record<string, unknown>, secret: string | undefined = sweepSecret) =>
+    functionsFetch(`${url}/functions/v1/connections/strava/${path}`, { method: "POST", headers: { "Content-Type": "application/json", ...(secret ? { "x-sweep-secret": secret } : {}) }, body: JSON.stringify(body) });
+  type SweepOut = { removed?: number; kept?: number; cleared?: number; refused?: number; waiting?: number; capped?: number; braked?: number; fenced?: number; busy?: number; failed?: number };
+  const sweepFor = async (...ids: string[]) => {
+    const res = await secretPost("sweep", { users: ids });
+    return { status: res.status, out: (await res.json().catch(() => ({}))) as SweepOut };
   };
-  const untouched = (s: Awaited<ReturnType<typeof state>>, own = 1) => s.conn?.status === "connected" && s.conn.last_error === null && s.strava === 5 && s.own === own && !!s.tokens;
+  const untouched = (s: State, mark: string | null = null) => s.conn?.status === "connected" && s.conn.last_error === mark && s.strava === 5 && s.own === 1 && !!s.tokens;
 
   try {
-    // 1. A forged event carrying a real member's athlete id: their token still works, so nothing is removed.
+    // 1. A forged event carrying a real member's athlete id: the token works, so nothing is removed. The check is
+    // looked at once more by the sweep before it is cleared, and meanwhile more events do nothing (the cool-down).
     {
       const m = await member("forged");
       const owner = athlete();
-      await seed(m, owner, { access: "live", refresh: "live" });
+      await seed(m, owner, { access: `live-${run}`, refresh: `live-${run}` });
       const res = await deauthorise(owner);
-      const after = await settle(m, (s) => s.conn?.last_error !== DEAUTHORISE_CHECK);
+      const after = await settle(m, checked);
       check("Strava deauthorise, forged with a valid athlete id: the webhook answers", res.status === 200, res.status);
-      check("Strava deauthorise, forged with a valid athlete id: nothing is removed, the connection stays connected", untouched(after), after);
+      check("Strava deauthorise, forged with a valid athlete id: nothing removed, waiting for the sweep to look once more", untouched(after, DEAUTHORISE_RECHECK), after);
+      // The cool-down: with a token Strava would now refuse, another event asks nothing, so the mark stays as it was.
+      await setTokens(m, { access: `revoked-${run}`, refresh: `revoked-${run}` });
+      await deauthorise(owner);
+      await Bun.sleep(500);
+      check("Strava deauthorise, a second event soon after a passed check asks Strava nothing (cool-down)", (await state(m)).conn?.last_error === DEAUTHORISE_RECHECK);
+      if (sweepSecret) {
+        await setTokens(m, { access: `live-${run}`, refresh: `live-${run}` });
+        const early = await sweepFor(m);
+        check("Strava sweep: a passed check is not looked at again before its hour", early.status === 200 && (await state(m)).conn?.last_error === DEAUTHORISE_RECHECK, early);
+        await due(m);
+        const again = await sweepFor(m);
+        check("Strava sweep: looks once more at a passed check, and with the token still working clears it", again.out.cleared === 1 && untouched(await state(m)), again);
+      }
     }
 
-    // 2. A real event: Strava refuses the token and its refresh, so everything goes.
+    // 2. A real event: Strava refuses. The event only marks the first refusal; the sweep, after the wait, hears the second and removes.
     let realOwner = "";
     let realMember = "";
     {
       realMember = await member("real");
       realOwner = athlete();
-      await seed(realMember, realOwner, { access: "revoked", refresh: "revoked" });
+      await seed(realMember, realOwner, { access: `revoked-${run}`, refresh: `revoked-${run}` });
       const res = await deauthorise(realOwner);
-      const after = await settle(realMember, (s) => !s.conn);
+      const after = await settle(realMember, checked);
       check("Strava deauthorise, real: the webhook answers", res.status === 200, res.status);
-      check("Strava deauthorise, real: the Strava data, tokens and connection are gone, the member's own run stays", !after.conn && !after.tokens && after.strava === 0 && after.own === 1, after);
+      check("Strava deauthorise, real: the event alone removes nothing, Strava's first refusal is marked", after.conn?.last_error === DEAUTHORISE_REFUSED && after.strava === 5 && !!after.tokens, after);
+      if (sweepSecret) {
+        const early = await sweepFor(realMember);
+        check("Strava sweep: the second check waits at least ten minutes after the first refusal", early.status === 200 && (early.out.removed ?? 0) === 0 && (await state(realMember)).strava === 5, early);
+        await due(realMember);
+        const done = await sweepFor(realMember);
+        const gone = await state(realMember);
+        check("Strava sweep, refused a second time: the Strava data, tokens and connection are gone, the member's own run stays", done.out.removed === 1 && !gone.conn && !gone.tokens && gone.strava === 0 && gone.own === 1, { done, gone });
+      } else {
+        await mark(realMember, DEAUTHORISED, { status: "needs_reconnect" });
+        await deauthorise(realOwner);
+        await settle(realMember, (s) => !s.conn);
+      }
     }
 
     // 3. A replay of that real event after the removal: nothing to do, and no error.
     {
       const res = await deauthorise(realOwner);
-      await Bun.sleep(300);
       const after = await state(realMember);
       check("Strava deauthorise, replayed after the removal: answers ok and changes nothing", res.status === 200 && !after.conn && after.own === 1, { status: res.status, after });
     }
 
     // 4. The same member connects Strava again; a replay of the old event then finds a working token and keeps it all.
     {
-      await seed(realMember, realOwner, { access: "live", refresh: "live" });
+      await seed(realMember, realOwner, { access: `live-${run}`, refresh: `live-${run}` });
       const res = await deauthorise(realOwner);
-      const after = await settle(realMember, (s) => s.conn?.last_error !== DEAUTHORISE_CHECK);
-      check("Strava deauthorise, replayed after the member reconnected: the new connection and its data stay", res.status === 200 && untouched(after, 2), after);
+      const after = await settle(realMember, checked);
+      check("Strava deauthorise, replayed after the member reconnected: the new connection and its data stay", res.status === 200 && after.conn?.status === "connected" && after.strava === 5 && after.own === 2 && !!after.tokens && after.conn.last_error === DEAUTHORISE_RECHECK, after);
     }
 
     // 5. An event for an athlete nobody has.
@@ -123,106 +200,286 @@ export async function stravaDeauthoriseChecks(url: string, admin: SupabaseClient
     {
       const m = await member("expired");
       const owner = athlete();
-      await seed(m, owner, { access: "revoked-old", refresh: "live", expiresAt: new Date(Date.now() - 3_600_000).toISOString() });
-      const res = await deauthorise(owner);
-      const after = await settle(m, (s) => s.conn?.last_error !== DEAUTHORISE_CHECK);
-      check("Strava deauthorise, token expired but not removed: refreshed, nothing removed", res.status === 200 && untouched(after), after);
+      await seed(m, owner, { access: `revoked-old-${run}`, refresh: `live-${run}`, expiresAt: hourAgo() });
+      await deauthorise(owner);
+      const after = await settle(m, checked);
+      check("Strava deauthorise, token expired but not removed: refreshed, nothing removed", untouched(after, DEAUTHORISE_RECHECK), after);
       check("Strava deauthorise, token expired but not removed: the refreshed token is kept", !!after.tokens?.access_token.startsWith("live-"), after.tokens ? "refreshed" : "no token");
     }
 
-    // 7. From another subscription (where the run knows ours): ignored before anything is read, even with a token
-    // Strava would refuse.
+    // 7. From another subscription, or none (where the run knows ours): dropped before anything is read, even with a
+    // token Strava would refuse, and answered the same way and at the same speed as an accepted event.
     if (ourSubscription) {
       const m = await member("other-sub");
       const owner = athlete();
-      await seed(m, owner, { access: "revoked", refresh: "revoked" });
-      const res = await deauthorise(owner, { subscription_id: Number(ourSubscription) + 1 });
-      await Bun.sleep(1_500);
-      const after = await state(m);
-      check("Strava deauthorise from another subscription: answers ok, nothing marked or removed", res.status === 200 && untouched(after), after);
-      const none = await deauthorise(owner, { subscription_id: undefined });
-      await Bun.sleep(1_000);
-      check("Strava deauthorise with no subscription id: nothing marked or removed", none.status === 200 && untouched(await state(m)));
+      await seed(m, owner, { access: `revoked-${run}`, refresh: `revoked-${run}` });
+      const timed = async (extra: Record<string, unknown>, who = owner) => {
+        const start = performance.now();
+        const res = await deauthorise(who, extra);
+        return { ms: performance.now() - start, status: res.status, body: await res.text() };
+      };
+      const wrong = await timed({ subscription_id: Number(ourSubscription) + 1 });
+      const none = await timed({ subscription_id: undefined });
+      const asText = await timed({ subscription_id: `${ourSubscription}x` });
+      await Bun.sleep(500);
+      check("Strava deauthorise from another subscription, none, or a malformed one: nothing marked or removed", untouched(await state(m)), await state(m));
+      const accepted = await timed({}, athlete());
+      const same = [wrong, none, asText].every((d) => d.status === accepted.status && d.body === accepted.body && Math.abs(d.ms - accepted.ms) < 400);
+      check("Strava webhook: a dropped event is answered as an accepted one, after the same fixed wait", same && [wrong, none, asText, accepted].every((d) => d.ms >= WEBHOOK_ANSWER_MS - 50), { wrong, none, asText, accepted });
     }
 
-    // 8. Strava down, then rate-limited: nothing removed, the check is kept for the sweep, and a sync-style write (an
-    // activity event) does not erase it. The sweep then asks again: still down, then refused, and removes.
+    // 8. Strava down, then rate-limited: nothing removed, the check waits; a second event does nothing; an activity
+    // event writes its change but keeps the mark. The sweep then asks again: still down, then refused once, then again.
     for (const how of ["down", "limited"] as const) {
       const m = await member(how);
       const owner = athlete();
-      await seed(m, owner, { access: how, refresh: how });
+      await seed(m, owner, { access: `${how}-${run}`, refresh: `${how}-${run}` });
       const res = await deauthorise(owner);
-      await Bun.sleep(1_500);
+      await Bun.sleep(400);
       const after = await state(m);
-      check(`Strava deauthorise, Strava ${how === "down" ? "down" : "rate-limited"}: answers ok, nothing removed, the check waits`, res.status === 200 && after.conn?.last_error === DEAUTHORISE_CHECK && after.conn.status === "connected" && after.strava === 5 && !!after.tokens, after);
+      check(`Strava deauthorise, Strava ${how}: answers ok, nothing removed, the check waits`, res.status === 200 && untouched(after, DEAUTHORISE_CHECK), after);
       const again = await deauthorise(owner);
       check(`Strava deauthorise, Strava ${how}: a second event while the check waits answers ok`, again.status === 200, again.status);
-
-      const activity = await post({ object_type: "activity", object_id: 7_000_004, aspect_type: "delete", owner_id: Number(owner), ...subscription() });
+      const act = await activity(owner, 7_000_004, "delete");
       const synced = await settle(m, (s) => !!s.conn?.last_synced_at);
-      check(`Strava deauthorise, Strava ${how}: an activity event meanwhile writes its change but keeps the check mark`, activity.status === 200 && !!synced.conn?.last_synced_at && synced.conn.last_error === DEAUTHORISE_CHECK && synced.strava === 4, synced);
+      check(`Strava deauthorise, Strava ${how}: an activity event meanwhile writes its change but keeps the check mark`, act.status === 200 && !!synced.conn?.last_synced_at && synced.conn.last_error === DEAUTHORISE_CHECK && synced.strava === 4, synced);
 
       if (sweepSecret) {
+        await due(m);
         const first = await sweepFor(m);
         const still = await state(m);
         check(`Strava sweep, Strava still ${how}: removes nothing, the check stays`, first.status === 200 && first.out.waiting === 1 && still.conn?.last_error === DEAUTHORISE_CHECK && still.strava === 4, { first, still });
-        const t = await admin.from("health_tokens").update({ access_token: `revoked-${run}`, refresh_token: `revoked-${run}` }).eq("user_id", m).eq("provider", "strava");
-        if (t.error) throw new Error(t.error.message);
+        await setTokens(m, { access: `revoked-${run}`, refresh: `revoked-${run}` });
+        await due(m);
         const second = await sweepFor(m);
+        const once = await state(m);
+        check(`Strava sweep, Strava back after ${how === "down" ? "an outage" : "a rate limit"} and refusing: the first refusal only marks`, second.out.refused === 1 && once.conn?.last_error === DEAUTHORISE_REFUSED && once.strava === 4, { second, once });
+        await due(m);
+        const third = await sweepFor(m);
         const gone = await state(m);
-        check(`Strava sweep, Strava back after ${how === "down" ? "an outage" : "a rate limit"} and refusing the token: everything goes`, second.status === 200 && second.out.removed === 1 && !gone.conn && !gone.tokens && gone.strava === 0 && gone.own === 1, { second, gone });
+        check(`Strava sweep, refused again after ${how}: everything goes`, third.out.removed === 1 && !gone.conn && !gone.tokens && gone.strava === 0 && gone.own === 1, { third, gone });
       }
     }
 
-    if (sweepSecret) {
-      // 9. The sweep needs its secret.
-      const none = await sweep({}, "");
-      const wrong = await sweep({}, `${sweepSecret}x`);
-      check("Strava sweep: refused without its secret, or with a wrong one", none.status === 401 && wrong.status === 401, [none.status, wrong.status]);
+    // 9. A bare 401 (no body: a proxy or an incident, not Strava's own answer) never counts as a refusal.
+    {
+      const m = await member("bare");
+      const owner = athlete();
+      await seed(m, owner, { access: `bare-${run}`, refresh: `bare-${run}` });
+      await deauthorise(owner);
+      await Bun.sleep(400);
+      let s = await state(m);
+      if (sweepSecret) {
+        for (let i = 0; i < 2; i++) {
+          await due(m);
+          await sweepFor(m);
+        }
+        s = await state(m);
+      }
+      check("Strava deauthorise, a bare 401: nothing removed, the check keeps waiting", untouched(s, DEAUTHORISE_CHECK), s);
+    }
 
-      // 10. A confirmed removal stopped part-way, for a member who never comes back: the sweep finishes it, once the
-      // mark is five minutes old, and a second run finds nothing.
+    // 10. No tokens on a connected connection (the moment in a sign-in between the connection and its tokens, or our own
+    // failure to save them): never a refusal. The check waits, and decides once tokens are there.
+    {
+      const m = await member("no-tokens");
+      const owner = athlete();
+      await seed(m, owner, null);
+      await deauthorise(owner);
+      await Bun.sleep(400);
+      let s = await state(m);
+      check("Strava deauthorise, connected with no tokens yet: nothing removed, the check waits", s.conn?.status === "connected" && s.conn.last_error === DEAUTHORISE_CHECK && s.strava === 5, s);
+      if (sweepSecret) {
+        for (let i = 0; i < 2; i++) {
+          await due(m);
+          await sweepFor(m);
+        }
+        s = await state(m);
+        check("Strava sweep, connected with no tokens: never removed, however often it looks", s.conn?.last_error === DEAUTHORISE_CHECK && s.strava === 5, s);
+        await setTokens(m, { access: `live-${run}`, refresh: `live-${run}` });
+        await due(m);
+        await sweepFor(m);
+        s = await state(m);
+        check("Strava sweep, the tokens saved meanwhile: the check passes", s.conn?.last_error === DEAUTHORISE_RECHECK && s.strava === 5, s);
+      }
+    }
+
+    // 11. No tokens on a connection the member has already been told to reconnect: a refusal, so twice removes.
+    if (sweepSecret) {
+      const m = await member("no-tokens-lost");
+      const owner = athlete();
+      await seed(m, owner, null, { status: "needs_reconnect" });
+      await deauthorise(owner);
+      const first = await settle(m, checked);
+      await due(m);
+      const done = await sweepFor(m);
+      const gone = await state(m);
+      check("Strava deauthorise, no tokens and needing reconnect: removed only at the sweep's second look", first.conn?.last_error === DEAUTHORISE_REFUSED && first.strava === 5 && done.out.removed === 1 && !gone.conn && gone.strava === 0, { first, done, gone });
+    }
+
+    if (sweepSecret) {
+      // 12. The sweep and the health check need the secret.
+      const none = await secretPost("sweep", {}, "");
+      const wrong = await secretPost("sweep", {}, `${sweepSecret}x`);
+      const health0 = await secretPost("health", {}, "");
+      check("Strava sweep and health check: refused without the secret, or with a wrong one", none.status === 401 && wrong.status === 401 && health0.status === 401, [none.status, wrong.status, health0.status]);
+      // A configured subscription id that is not the one Strava holds would drop every genuine event: this fails then.
+      const health = await secretPost("health", {});
+      const answer = (await health.json().catch(() => ({}))) as { subscription?: string };
+      check(`Strava health: the configured subscription id is not wrong (${answer.subscription})`, health.status === 200 && !!answer.subscription && answer.subscription !== "wrong", answer);
+
+      // 13. A confirmed removal stopped part-way, for a member who never comes back: the sweep finishes it once due,
+      // and a second run finds nothing.
       const m = await member("sweep");
-      await seed(m, athlete(), { access: "live", refresh: "live" });
-      const mark = await admin.from("health_connections").update({ status: "needs_reconnect", last_error: DEAUTHORISED }).eq("user_id", m).eq("provider", "strava");
-      if (mark.error) throw new Error(mark.error.message);
-      const young = await sweepFor(m, 5 * 60_000);
-      check("Strava sweep: leaves a mark under five minutes old to the webhook run", young.status === 200 && young.out.removed === 0 && !!(await state(m)).conn, young);
+      await seed(m, athlete(), { access: `live-${run}`, refresh: `live-${run}` });
+      await mark(m, DEAUTHORISED, { status: "needs_reconnect", deauthorise_after: inAnHour() });
+      const early = await sweepFor(m);
+      check("Strava sweep: leaves a mark that is not yet due", early.status === 200 && (early.out.removed ?? 0) === 0 && !!(await state(m)).conn, early);
+      await due(m);
       const done = await sweepFor(m);
       const after = await state(m);
       check("Strava sweep: finishes a confirmed removal for a member who never came back", done.out.removed === 1 && !after.conn && !after.tokens && after.strava === 0 && after.own === 1, { done, after });
       const twice = await sweepFor(m);
-      check("Strava sweep: safe to run again", twice.status === 200 && twice.out.removed === 0 && twice.out.failed === 0, twice);
+      check("Strava sweep: safe to run again", twice.status === 200 && (twice.out.removed ?? 0) === 0 && (twice.out.failed ?? 0) === 0, twice);
 
-      // 11. Two sweeps at once on the same marked member: both fine, one removal.
+      // 14. Two sweeps at once on the same confirmed removal: both fine, one removal.
       const p = await member("sweep-twice");
-      await seed(p, athlete(), { access: "live", refresh: "live" });
-      await admin.from("health_connections").update({ status: "needs_reconnect", last_error: DEAUTHORISED }).eq("user_id", p).eq("provider", "strava");
+      await seed(p, athlete(), { access: `live-${run}`, refresh: `live-${run}` });
+      await mark(p, DEAUTHORISED, { status: "needs_reconnect" });
       const [s1, s2] = await Promise.all([sweepFor(p), sweepFor(p)]);
       const afterP = await state(p);
-      check("Strava sweep twice at once: both answer, everything is gone once", s1.status === 200 && s2.status === 200 && (s1.out.failed ?? 0) + (s2.out.failed ?? 0) === 0 && !afterP.conn && afterP.strava === 0, { s1, s2 });
+      check("Strava sweep twice at once on a removal: both answer, everything is gone once", s1.status === 200 && s2.status === 200 && (s1.out.failed ?? 0) + (s2.out.failed ?? 0) === 0 && (s1.out.removed ?? 0) + (s2.out.removed ?? 0) === 1 && !afterP.conn && afterP.strava === 0, { s1, s2 });
+
+      // 15. Two sweeps at once on a waiting check: only one asks Strava (the claim).
+      const wName = pool("waiting");
+      const w = await member("sweep-waiting", wName);
+      await seed(w, athlete(), { access: `live-${run}`, refresh: await rotating(w), expiresAt: hourAgo() });
+      await mark(w, DEAUTHORISE_CHECK);
+      const [w1, w2] = await Promise.all([sweepFor(w), sweepFor(w)]);
+      const afterW = await state(w);
+      check("Strava sweep twice at once on a waiting check: Strava is asked once, nothing removed", (await checks(wName)) === 1 && afterW.conn?.last_error === DEAUTHORISE_RECHECK && afterW.strava === 5 && (w1.out.failed ?? 0) + (w2.out.failed ?? 0) === 0, { w1, w2, afterW });
     }
 
-    // 12. A slow removal against a reconnect: the member connects again while a removal is still running. The last
-    // step (tokens and connection) finds no mark, so the new connection and tokens stay.
+    // 16. Two deauthorise events at once, on a token that has run out and a refresh token that rotates: one claim, one
+    // check, one refresh; nothing removed and the rotated token kept.
     {
-      const m = await member("reconnect");
+      const name = pool("twice");
+      const m = await member("twice", name);
       const owner = athlete();
-      const seeded = await seed(m, owner, { access: "revoked", refresh: "revoked" });
-      await admin.from("health_connections").update({ status: "needs_reconnect", last_error: DEAUTHORISED }).eq("id", seeded.connection);
-      // What the sign-in return does: the connection first (clearing the mark), then the new tokens.
-      const re = await admin.from("health_connections").upsert({ user_id: m, provider: "strava", status: "connected", external_user_id: owner, last_error: null }, { onConflict: "user_id,provider" });
-      if (re.error) throw new Error(re.error.message);
-      await admin.from("health_tokens").update({ access_token: `live-new-${run}`, refresh_token: `live-new-${run}` }).eq("user_id", m).eq("provider", "strava");
-      const finished = await admin.rpc("strava_finish_removal", { p_user: m, p_connection: seeded.connection });
-      const after = await state(m);
-      check("Strava removal racing a reconnect: the last step does nothing once the mark is gone", !finished.error && finished.data === false, finished.error?.message ?? finished.data);
-      check("Strava removal racing a reconnect: the new connection, its tokens and the data stay", untouched(after) && after.tokens?.access_token === `live-new-${run}`, after);
-      // And while the mark is still there it does its job.
-      await admin.from("health_connections").update({ status: "needs_reconnect", last_error: DEAUTHORISED }).eq("id", seeded.connection);
-      const marked = await admin.rpc("strava_finish_removal", { p_user: m, p_connection: seeded.connection });
-      const gone = await state(m);
-      check("Strava removal's last step: removes the tokens and the connection while still marked", marked.data === true && !gone.conn && !gone.tokens, { data: marked.data, gone });
+      await seed(m, owner, { access: `live-old-${run}`, refresh: await rotating(m), expiresAt: hourAgo() });
+      const [a, b] = await Promise.all([deauthorise(owner), deauthorise(owner)]);
+      const after = await settle(m, checked);
+      check("Strava deauthorise twice at once: both answer ok, Strava is asked once", a.status === 200 && b.status === 200 && (await checks(name)) === 1, { a: a.status, b: b.status, checks: await checks(name) });
+      check("Strava deauthorise twice at once, rotating token: nothing removed, the rotated token kept as the current one", untouched(after, DEAUTHORISE_RECHECK) && (await isCurrent(m, after.tokens?.refresh_token)), after);
+    }
+
+    // 17. A deauthorise event racing an activity event, both refreshing the same rotating refresh token at once: one
+    // refresh wins at Strava, the other is refused, re-reads and uses the winner's. Nothing is removed, nothing is
+    // marked refused, and the member is not told to reconnect.
+    if (ourSubscription) {
+      const m = await member("race-activity");
+      const owner = athlete();
+      await seed(m, owner, { access: `live-old-${run}`, refresh: await rotating(m), expiresAt: hourAgo() });
+      const [d, a] = await Promise.all([deauthorise(owner), activity(owner, 7_999_999, "create")]);
+      const after = await settle(m, (s) => checked(s) && !!s.conn?.last_synced_at, 15_000);
+      check("Strava deauthorise racing an activity event on a rotating token: both answer ok", d.status === 200 && a.status === 200, [d.status, a.status]);
+      check("Strava deauthorise racing an activity event: the loser re-reads, nothing removed or refused, still connected", untouched(after, DEAUTHORISE_RECHECK) && (await isCurrent(m, after.tokens?.refresh_token)), after);
+    }
+
+    // 18. The check's refresh refused because someone else rotated the token while it waited (a "stale" refresh,
+    // answered slowly, while the stored tokens change): it re-reads, and the new token works.
+    {
+      const m = await member("stale");
+      const owner = athlete();
+      await seed(m, owner, { access: `live-old-${run}`, refresh: `stale-${run}`, expiresAt: hourAgo() });
+      await deauthorise(owner);
+      await Bun.sleep(300);
+      await setTokens(m, { access: `live-rotated-${run}`, refresh: `live-rotated-${run}` });
+      const after = await settle(m, checked);
+      check("Strava deauthorise, refresh refused after another refresher rotated the token: re-read, works, nothing removed", untouched(after, DEAUTHORISE_RECHECK) && after.tokens?.access_token === `live-rotated-${run}`, after);
+    }
+
+    // 19. A removal racing a reconnect, at every step. The sign-in return writes the connection first (clearing the
+    // mark and its time), then the tokens.
+    {
+      // a. While the check is asking Strava: its result is never written over the reconnected connection.
+      const a = await member("reconnect-check");
+      const ownerA = athlete();
+      await seed(a, ownerA, { access: `live-old-${run}`, refresh: `stale-${run}`, expiresAt: hourAgo() });
+      await deauthorise(ownerA);
+      await Bun.sleep(300);
+      await reconnect(a, ownerA);
+      await Bun.sleep(2_500);
+      const afterA = await state(a);
+      check("Strava removal racing a reconnect, during the check: the new connection is left as it is", untouched(afterA) && afterA.tokens?.access_token === `live-new-${run}`, afterA);
+
+      // b. Between the first refusal and the sweep: the reconnect clears the mark, so the sweep has nothing to do.
+      const b = await member("reconnect-refused");
+      const ownerB = athlete();
+      await seed(b, ownerB, { access: `revoked-${run}`, refresh: `revoked-${run}` });
+      await mark(b, DEAUTHORISE_REFUSED);
+      await reconnect(b, ownerB);
+      if (sweepSecret) await sweepFor(b);
+      check("Strava removal racing a reconnect, after the first refusal: the sweep leaves the new connection and data", untouched(await state(b)), await state(b));
+
+      // c. After the second refusal, before the removal: the removal finds no mark and deletes nothing, data included.
+      const c = await member("reconnect-confirmed");
+      const ownerC = athlete();
+      const seeded = await seed(c, ownerC, { access: `revoked-${run}`, refresh: `revoked-${run}` });
+      await mark(c, DEAUTHORISED, { status: "needs_reconnect" });
+      await reconnect(c, ownerC);
+      const finished = await admin.rpc("strava_finish_removal", { p_user: c, p_connection: seeded.connection });
+      if (sweepSecret) await sweepFor(c);
+      const afterC = await state(c);
+      check("Strava removal racing a reconnect, before the removal: nothing is deleted, data included", !finished.error && finished.data === false && untouched(afterC), { finished: finished.error?.message ?? finished.data, afterC });
+      await mark(c, DEAUTHORISED, { status: "needs_reconnect" });
+      const marked = await admin.rpc("strava_finish_removal", { p_user: c, p_connection: seeded.connection });
+      const goneC = await state(c);
+      check("Strava removal's one step: removes the data, tokens and connection while still marked", marked.data === true && !goneC.conn && !goneC.tokens && goneC.strava === 0 && goneC.own === 1, { data: marked.data, goneC });
+
+      // d. At the same moment as the removal (2,500 runs, so it takes a while): one wins whole. Either the removal ran
+      // first and the reconnect made a fresh connection, or the reconnect ran first and nothing was deleted. Never half.
+      const d = await member("reconnect-same-time");
+      const ownerD = athlete();
+      const seededD = await seed(d, ownerD, { access: `revoked-${run}`, refresh: `revoked-${run}` }, { runs: 2_500 });
+      await mark(d, DEAUTHORISED, { status: "needs_reconnect" });
+      const [fin] = await Promise.all([admin.rpc("strava_finish_removal", { p_user: d, p_connection: seededD.connection }), Bun.sleep(20).then(() => reconnect(d, ownerD))]);
+      const afterD = await state(d);
+      const whole = fin.data === true ? afterD.strava === 0 : afterD.strava === 2_500;
+      check("Strava removal at the same moment as a reconnect: all or nothing, and the new connection and tokens stay", !fin.error && whole && afterD.conn?.status === "connected" && afterD.conn.last_error === null && afterD.tokens?.access_token === `live-new-${run}` && afterD.own === 1, { removed: fin.data, error: fin.error?.message, strava: afterD.strava });
+    }
+
+    if (sweepSecret) {
+      // 20. The removal brake: past REMOVALS_PER_HOUR confirmed removals in an hour, the rest are held, marks kept,
+      // and while it holds even a later due removal waits.
+      const name = pool("brake");
+      const ids: string[] = [];
+      for (let i = 0; i <= REMOVALS_PER_HOUR; i++) {
+        const m = await member(`brake-${i}`, name);
+        await seed(m, athlete(), { access: `revoked-${run}`, refresh: `revoked-${run}` });
+        await mark(m, DEAUTHORISE_REFUSED);
+        ids.push(m);
+      }
+      const first = await sweepFor(...ids);
+      const left = await Promise.all(ids.map(state));
+      const held = left.filter((s) => s.conn);
+      check(`Strava removal brake: ${REMOVALS_PER_HOUR} removed, the next held with its mark and data`, first.out.removed === REMOVALS_PER_HOUR && first.out.braked === 1 && held.length === 1 && held[0]!.conn?.last_error === DEAUTHORISE_REFUSED && held[0]!.strava === 5, first);
+      const hold = await admin.rpc("strava_deauthorise_allow", { p_pool: `test:${name}`, p_kind: "removal", p_limit: 100, p_hold_seconds: 3_600 });
+      check("Strava removal brake: once tripped, it holds every removal in that pool, whatever the hourly count", hold.data === "braked", hold.error?.message ?? hold.data);
+
+      // 21. The check limit: webhook events get CHECKS_PER_HOUR.webhook checks an hour; the rest wait for the sweep.
+      const capName = pool("cap");
+      const capped: string[] = [];
+      for (let i = 0; i <= CHECKS_PER_HOUR.webhook; i++) {
+        const m = await member(`cap-${i}`, capName);
+        const owner = athlete();
+        await seed(m, owner, { access: `live-${run}`, refresh: `live-${run}` });
+        await deauthorise(owner);
+        await settle(m, checked, 1_500);
+        capped.push(m);
+      }
+      const marks = (await Promise.all(capped.map(state))).map((s) => s.conn?.last_error);
+      check(`Strava check limit: ${CHECKS_PER_HOUR.webhook} events checked, the next left waiting for the sweep`, marks.filter((x) => x === DEAUTHORISE_RECHECK).length === CHECKS_PER_HOUR.webhook && marks.filter((x) => x === DEAUTHORISE_CHECK).length === 1 && (await checks(capName)) === CHECKS_PER_HOUR.webhook, marks);
     }
   } finally {
     for (const id of users) await admin.auth.admin.deleteUser(id).catch(() => {});

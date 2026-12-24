@@ -2,27 +2,76 @@
 // Pure: the connections edge function does the reading and writing, these rules decide.
 //
 // Strava's webhook POST carries no signature, and a member's Strava athlete id is public. So an event on its own
-// proves nothing: anyone could post one. The rule:
+// proves nothing: anyone could post one. The guiding rule: when in doubt, do not delete; look again later. Deleting a
+// healthy member's history is the worst outcome; removing a deauthorised member's data some hours late is acceptable.
 //
-// 1. If we know our subscription id (STRAVA_SUBSCRIPTION_ID), an event from any other subscription is ignored.
+// 1. If we know our subscription id (STRAVA_SUBSCRIPTION_ID), an event from any other subscription, or with none, is
+//    dropped before anything is read.
 // 2. An event for an athlete we do not know is ignored.
-// 3. Otherwise nothing is removed until Strava itself confirms access is gone: the member's stored token (refreshed
-//    first if it has run out) is refused by Strava. A token Strava still accepts means the event is ignored. If Strava
-//    cannot be asked (down, rate-limited, our own settings refused), nothing is removed and the check is kept on the
-//    connection for the hourly sweep to try again.
+// 3. Otherwise the event claims the connection (a mark that only one run can write) and asks Strava once, with the
+//    member's stored token. The event itself never removes anything.
+// 4. Data is removed only after Strava has refused the member's grant twice, at least REFUSAL_GAP_MS apart, the second
+//    time asked by the hourly sweep with freshly read tokens, and only while the removal brake allows it.
+// 5. A check that passes is looked at once more by the sweep before the mark is cleared, and while it waits more events
+//    for that member do nothing (the cool-down).
 //
-// The connection carries the state in last_error: DEAUTHORISE_CHECK while the check is waiting, DEAUTHORISED once
-// Strava has confirmed it and the removal is under way. A sync never clears either (statusPatch).
+// The connection carries the state in last_error, and deauthorise_after says from when the sweep may look at it.
 
-/** Strava has confirmed access is gone: the removal is under way, and is finished by any later run. */
+/** Strava has refused twice: the removal is under way, and is finished by any later run. */
 export const DEAUTHORISED = "deauthorised";
-/** A deauthorise event arrived, not yet confirmed with Strava. Nothing is removed while this is the mark. */
+/** A deauthorise event arrived and claimed the connection; Strava has not refused yet. Nothing is removed. */
 export const DEAUTHORISE_CHECK = "deauthorise_check";
+/** Strava refused once. Nothing is removed until the sweep, at least REFUSAL_GAP_MS later, hears the same. */
+export const DEAUTHORISE_REFUSED = "deauthorise_refused";
+/** Strava accepted the token. The sweep asks once more later, then clears the mark. Events meanwhile do nothing. */
+export const DEAUTHORISE_RECHECK = "deauthorise_recheck";
 
-export type RemovalMark = typeof DEAUTHORISED | typeof DEAUTHORISE_CHECK;
+/** Marks that wait for Strava: nothing is removed while one of these is on the connection. */
+export type PendingMark = typeof DEAUTHORISE_CHECK | typeof DEAUTHORISE_REFUSED | typeof DEAUTHORISE_RECHECK;
+export type RemovalMark = typeof DEAUTHORISED | PendingMark;
+
+export const PENDING_MARKS: readonly PendingMark[] = [DEAUTHORISE_CHECK, DEAUTHORISE_REFUSED, DEAUTHORISE_RECHECK];
+export const REMOVAL_MARKS: readonly RemovalMark[] = [DEAUTHORISED, ...PENDING_MARKS];
 
 export const removalMark = (lastError: string | null | undefined): RemovalMark | null =>
-  lastError === DEAUTHORISED || lastError === DEAUTHORISE_CHECK ? lastError : null;
+  (REMOVAL_MARKS as readonly string[]).includes(lastError ?? "") ? (lastError as RemovalMark) : null;
+
+export const pendingMark = (lastError: string | null | undefined): PendingMark | null =>
+  (PENDING_MARKS as readonly string[]).includes(lastError ?? "") ? (lastError as PendingMark) : null;
+
+// ---------------------------------------------------------------- Timings and limits
+
+/** How long a run holds a claim on a connection while it asks Strava. A stopped run's claim runs out after this. */
+export const CLAIM_LEASE_MS = 15 * 60_000;
+/** The least time between the two refusals that remove a member's data. */
+export const REFUSAL_GAP_MS = 10 * 60_000;
+/** After a check passes: when the sweep looks once more, and how long further events for that member do nothing. */
+export const RECHECK_AFTER_MS = 60 * 60_000;
+/** After an answer that settles nothing (Strava down, rate-limited, an answer we cannot read): look again after this. */
+export const RETRY_AFTER_MS = 10 * 60_000;
+/** A removal the brake held back is tried again no sooner than this. */
+export const BRAKE_RETRY_MS = 60 * 60_000;
+
+/**
+ * Checks with Strava an hour, across all members (each check is one to four Strava calls). Webhook events may use only
+ * their own share, so forged events cannot take the sweep's: genuine checks still move at the sweep's pace. At most
+ * 6 checks an hour is at most 144 a day, under a few hundred Strava calls of the app's 1,000 reads a day.
+ */
+export const CHECKS_PER_HOUR = { webhook: 2, sweep: 4 } as const;
+/**
+ * The removal brake: confirmed removals in any hour. Strava is open to allowlisted testers only, so more than this in
+ * one hour is far more likely to be Strava (or our settings) refusing everyone than members leaving.
+ */
+export const REMOVALS_PER_HOUR = 3;
+/** Once tripped, the brake holds every removal for this long, marks kept, so a person can look first. */
+export const BRAKE_HOLD_MS = 24 * 3_600_000;
+
+/** The hourly sweep: at most this many connections a run, the one waiting longest first. */
+export const SWEEP_BATCH = 25;
+/** Every webhook POST is answered after exactly this long, dropped or accepted, so the timing tells nothing. */
+export const WEBHOOK_ANSWER_MS = 1_000;
+
+// ---------------------------------------------------------------- The event
 
 export type StravaEventShape = { object_type?: unknown; updates?: unknown; subscription_id?: unknown };
 
@@ -32,15 +81,42 @@ export function isDeauthoriseEvent(e: StravaEventShape): boolean {
   return e.object_type === "athlete" && !!updates && (updates["authorized"] === "false" || updates["authorized"] === false);
 }
 
+/** Compares two strings in time that depends only on the longer one's length, never on where they differ. */
+export function sameText(a: string, b: string): boolean {
+  const n = Math.max(a.length, b.length);
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < n; i++) diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  return diff === 0;
+}
+
+const SUBSCRIPTION_ID = /^\d{1,20}$/;
+
+/** A subscription id as Strava sends it (a whole number, or its digits as text), or null for anything else. */
+export function subscriptionText(id: unknown): string | null {
+  if (typeof id === "number") return Number.isSafeInteger(id) && id >= 0 ? String(id) : null;
+  if (typeof id === "string") return SUBSCRIPTION_ID.test(id.trim()) ? id.trim() : null;
+  return null;
+}
+
 /**
  * Whether an event comes from our own subscription. Without our id (the setting is not there yet) every event passes
- * this step, and only Strava's confirmation protects the data.
+ * this step, and only the checks with Strava protect the data. A setting that is not a subscription id lets nothing
+ * through (the health check reports it).
  */
 export function fromOurSubscription(eventSubscriptionId: unknown, ours: string | null | undefined): boolean {
   const mine = (ours ?? "").trim();
   if (!mine) return true;
-  if (typeof eventSubscriptionId !== "number" && typeof eventSubscriptionId !== "string") return false;
-  return String(eventSubscriptionId).trim() === mine;
+  const theirs = subscriptionText(eventSubscriptionId);
+  return SUBSCRIPTION_ID.test(mine) && theirs !== null && sameText(theirs, mine);
+}
+
+/** Whether the configured id is the one Strava holds for our app. `atStrava` is null when Strava could not be asked. */
+export function subscriptionHealth(ours: string | null | undefined, atStrava: unknown[] | null): "not_set" | "unknown" | "matches" | "wrong" {
+  const mine = (ours ?? "").trim();
+  if (!mine) return "not_set";
+  if (!SUBSCRIPTION_ID.test(mine)) return "wrong";
+  if (!atStrava) return "unknown";
+  return atStrava.some((s) => fromOurSubscription((s as { id?: unknown } | null)?.id, mine)) ? "matches" : "wrong";
 }
 
 export type DeauthoriseStep =
@@ -48,11 +124,11 @@ export type DeauthoriseStep =
   | "ignore_subscription"
   /** No connection for that athlete (never connected, or already removed): do nothing. */
   | "ignore_unknown"
-  /** Already confirmed: finish the removal (a replay, or Strava sending again). Safe to run again. */
+  /** Strava has already refused twice: finish the removal (safe to run again). */
   | "finish"
-  /** A check is already waiting: leave it to the run under way or the sweep, so a flood of events asks Strava once. */
+  /** A check is already waiting, or one passed a short while ago: do nothing (the sweep looks again). */
   | "already_checking"
-  /** Mark the connection DEAUTHORISE_CHECK, then ask Strava. */
+  /** Claim the connection (DEAUTHORISE_CHECK), and ask Strava only if this run's claim was the one written. */
   | "check";
 
 /** What a deauthorise event does, before anything is written. */
@@ -61,11 +137,13 @@ export function deauthoriseStep(input: { subscriptionId: unknown; ours: string |
   if (!input.connection) return "ignore_unknown";
   const mark = removalMark(input.connection.lastError);
   if (mark === DEAUTHORISED) return "finish";
-  if (mark === DEAUTHORISE_CHECK) return "already_checking";
+  if (mark) return "already_checking";
   return "check";
 }
 
-/** Strava's answer to one call. status 0 is no answer at all (network error or timeout). */
+// ---------------------------------------------------------------- Strava's answers
+
+/** Strava's answer to one call. status 0 is no answer at all (network error or timeout). `body` is the parsed JSON, if any. */
 export type StravaAnswer = { status: number; body?: unknown };
 
 export type AnswerMeaning = "ok" | "revoked" | "unreachable";
@@ -77,14 +155,21 @@ const faults = (body: unknown): StravaFault[] => {
   return Array.isArray(errors) ? (errors as StravaFault[]) : [];
 };
 
+/** Strava's own error answer: a JSON object with its message or its list of faults. An empty, HTML or other body is not. */
+const stravaErrorBody = (body: unknown): boolean =>
+  !!body && typeof body === "object" && !Array.isArray(body) && (typeof (body as { message?: unknown }).message === "string" || Array.isArray((body as { errors?: unknown }).errors));
+
 /**
  * What one answer from Strava says about the member's access. `refresh` is the token refresh, `read` a call with the
- * access token. Only a refusal of the member's own grant counts as revoked: a refusal that names our app (a wrong
- * client id or secret in our settings) says nothing about the member, so it is treated as Strava being unreachable.
+ * access token. Strava documents only the status (a 401 for an invalidated token), not the error body, so a refusal
+ * counts as revoked only when it carries Strava's own JSON error answer and does not name our app (a wrong client id
+ * or secret in our settings says nothing about the member). A bare, empty or HTML 400 or 401 (a proxy or an incident)
+ * settles nothing. Behind this rule sit the two refusals and the removal brake.
  */
 export function stravaAnswerMeaning(kind: "refresh" | "read", a: StravaAnswer): AnswerMeaning {
   if (a.status >= 200 && a.status < 300) return "ok";
   if (a.status === 0 || a.status === 429 || a.status >= 500) return "unreachable";
+  if (!stravaErrorBody(a.body)) return "unreachable";
   const f = faults(a.body);
   if (f.some((x) => x.resource === "Application" || x.field === "client_id" || x.field === "client_secret")) return "unreachable";
   if (kind === "refresh" && (a.status === 400 || a.status === 401)) return "revoked";
@@ -96,93 +181,151 @@ export function stravaAnswerMeaning(kind: "refresh" | "read", a: StravaAnswer): 
   return "unreachable";
 }
 
-export type HeldTokens = { accessToken: string; refreshToken: string | null; expiresAt: number | null };
-export type FreshTokens = { accessToken: string; refreshToken: string | null; expiresAt: number | null };
+// ---------------------------------------------------------------- Tokens: one place for every refresh
 
-/** Strava calls the check needs. Each may throw: a throw counts as no answer. */
-export type ProbeIo = {
-  refresh(refreshToken: string): Promise<StravaAnswer & { tokens?: FreshTokens }>;
-  read(accessToken: string): Promise<StravaAnswer>;
-  /** Keeps a refreshed token, as any refresh does. */
-  save(tokens: FreshTokens): Promise<void>;
+export type HeldTokens = { accessToken: string; refreshToken: string | null; expiresAt: number | null };
+
+/** The stored tokens for one connection, and the service's refresh. */
+export type TokenStore = {
+  load(): Promise<HeldTokens | null>;
+  refresh(refreshToken: string): Promise<{ meaning: AnswerMeaning; tokens?: HeldTokens }>;
+  /**
+   * Writes `next` only while the stored tokens are still `was` (a compare-and-set on both tokens). False when someone
+   * else changed them meanwhile: theirs are then the newer ones.
+   */
+  swap(was: HeldTokens, next: HeldTokens): Promise<boolean>;
 };
+
+export type LiveToken = { kind: "ok"; accessToken: string } | { kind: "revoked" } | { kind: "unreachable" } | { kind: "no_token" };
+
+/** Re-reads before giving up: enough for a few refreshers of one connection at once. */
+const TOKEN_TRIES = 4;
+
+const sameTokens = (a: HeldTokens, b: HeldTokens) => a.accessToken === b.accessToken && a.refreshToken === b.refreshToken;
+
+/**
+ * A working access token for a connection. Every path that refreshes (syncs, activity events, disconnect and the
+ * deauthorise check) goes through this, so a refresh token the service rotates is never lost and never mistaken for a
+ * revoked grant:
+ * - a token that has run out (or whose expiry is unknown) is refreshed, and the new pair is saved only over the pair
+ *   that was read; if another refresher saved first, theirs is read and used;
+ * - `refused` is an access token the service has just refused: it is refreshed only if it is still the stored one;
+ * - a refused refresh decides "revoked" only if the stored tokens are still the ones refreshed. If they changed, another
+ *   refresher rotated them first, and the new ones are tried.
+ */
+export async function liveToken(store: TokenStore, now: number, refused?: string): Promise<LiveToken> {
+  for (let i = 0; i < TOKEN_TRIES; i++) {
+    const held = await store.load();
+    if (!held) return { kind: "no_token" };
+    const expired = held.expiresAt === null || held.expiresAt <= now;
+    const stale = refused !== undefined && held.accessToken === refused;
+    if (!expired && !stale) return { kind: "ok", accessToken: held.accessToken };
+    if (!held.refreshToken) return { kind: "no_token" };
+    const r = await store.refresh(held.refreshToken);
+    if (r.meaning === "ok") {
+      if (!r.tokens?.accessToken) return { kind: "unreachable" };
+      const next: HeldTokens = { ...r.tokens, refreshToken: r.tokens.refreshToken ?? held.refreshToken };
+      if (await store.swap(held, next)) return { kind: "ok", accessToken: next.accessToken };
+      continue;
+    }
+    if (r.meaning === "unreachable") return { kind: "unreachable" };
+    const after = await store.load();
+    if (after && !sameTokens(after, held)) continue;
+    return { kind: "revoked" };
+  }
+  return { kind: "unreachable" };
+}
+
+// ---------------------------------------------------------------- Asking Strava
 
 export type ProbeResult = "revoked" | "works" | "unreachable" | "no_token";
 
 /**
- * Asks Strava whether the member's access still works. A token that has run out is refreshed first, so a token that
- * simply expired is never read as removed. A token refused before its expiry is also refreshed once and tried again.
+ * Asks Strava whether the member's access still works: a read with the stored token, refreshed first if it has run
+ * out, and refreshed once more if the read is refused. Every refresh goes through liveToken. A refusal counts only if
+ * the stored token is still the one refused. Any throw counts as no answer.
  */
-export async function probeStravaAccess(held: HeldTokens | null, now: number, io: ProbeIo): Promise<ProbeResult> {
-  if (!held) return "no_token";
+export async function probeStravaAccess(store: TokenStore, now: number, read: (accessToken: string) => Promise<StravaAnswer>): Promise<ProbeResult> {
   try {
-    let token = held.accessToken;
-    let refreshed = false;
-    const refresh = async (): Promise<AnswerMeaning> => {
-      if (!held.refreshToken) return "revoked";
-      const r = await io.refresh(held.refreshToken);
-      const meaning = stravaAnswerMeaning("refresh", r);
-      if (meaning !== "ok") return meaning;
-      if (!r.tokens?.accessToken) return "unreachable";
-      await io.save({ ...r.tokens, refreshToken: r.tokens.refreshToken ?? held.refreshToken });
-      token = r.tokens.accessToken;
-      refreshed = true;
-      return "ok";
-    };
-    if (held.expiresAt !== null && held.expiresAt <= now) {
-      const r = await refresh();
-      if (r !== "ok") return r === "revoked" ? "revoked" : "unreachable";
+    let t = await liveToken(store, now);
+    if (t.kind !== "ok") return t.kind;
+    let r = stravaAnswerMeaning("read", await read(t.accessToken));
+    if (r === "revoked") {
+      const refused = t.accessToken;
+      t = await liveToken(store, now, refused);
+      if (t.kind !== "ok") return t.kind;
+      r = stravaAnswerMeaning("read", await read(t.accessToken));
+      if (r === "revoked") {
+        const held = await store.load();
+        if (held?.accessToken !== t.accessToken) return "unreachable";
+      }
     }
-    let read = stravaAnswerMeaning("read", await io.read(token));
-    if (read === "revoked" && !refreshed) {
-      const r = await refresh();
-      if (r !== "ok") return r === "revoked" ? "revoked" : "unreachable";
-      read = stravaAnswerMeaning("read", await io.read(token));
-    }
-    return read === "ok" ? "works" : read;
+    return r === "ok" ? "works" : r;
   } catch {
     return "unreachable";
   }
 }
 
-export type AfterProbe =
-  /** Confirmed: mark DEAUTHORISED and remove everything from the connection. */
-  | "remove"
-  /** Strava still accepts the member's token: the event was not real. Clear the check and keep everything. */
-  | "keep"
-  /** Strava could not be asked: keep the check for the sweep, remove nothing. */
-  | "retry";
+export type Verdict = "refused" | "works" | "unsure";
 
-export function afterProbe(result: ProbeResult): AfterProbe {
-  if (result === "revoked" || result === "no_token") return "remove";
-  if (result === "works") return "keep";
-  return "retry";
+/**
+ * What a check says. No tokens at all counts as a refusal only once the connection is no longer `connected` (the
+ * member has been told access is gone); a connected one with no tokens is a sign-in under way, or our own failure to
+ * save, and is looked at again later.
+ */
+export function probeVerdict(result: ProbeResult, connected: boolean): Verdict {
+  if (result === "works") return "works";
+  if (result === "revoked") return "refused";
+  if (result === "no_token") return connected ? "unsure" : "refused";
+  return "unsure";
+}
+
+export type NextStep = { remove: true } | { remove: false; mark: PendingMark | null; waitMs: number };
+
+/**
+ * After a check, by the webhook or the sweep, on a connection with a pending mark: remove (only on the sweep's refusal
+ * of a mark Strava had already refused at least REFUSAL_GAP_MS before, which sweepStep guarantees), or the next mark
+ * and how long until the sweep may look again. A null mark clears the check.
+ */
+export function nextStep(mark: PendingMark, verdict: Verdict, by: "webhook" | "sweep"): NextStep {
+  if (verdict === "refused") {
+    if (mark === DEAUTHORISE_REFUSED && by === "sweep") return { remove: true };
+    return { remove: false, mark: DEAUTHORISE_REFUSED, waitMs: REFUSAL_GAP_MS };
+  }
+  if (verdict === "works") {
+    if (mark === DEAUTHORISE_RECHECK && by === "sweep") return { remove: false, mark: null, waitMs: 0 };
+    return { remove: false, mark: DEAUTHORISE_RECHECK, waitMs: RECHECK_AFTER_MS };
+  }
+  return { remove: false, mark, waitMs: RETRY_AFTER_MS };
 }
 
 /**
  * The status change a sync or activity event may write on a connection, given its mark. A confirmed removal is never
- * touched (null: write nothing). A waiting check keeps its mark: the rest of the change is written, without last_error.
+ * touched (null: write nothing). A pending mark is kept: the rest of the change is written, without last_error.
  */
 export function statusPatch<T extends Record<string, unknown>>(lastError: string | null | undefined, patch: T): Partial<T> | null {
   const mark = removalMark(lastError);
   if (mark === DEAUTHORISED) return null;
-  if (mark === DEAUTHORISE_CHECK) {
+  if (mark) {
     const { last_error: _drop, ...rest } = patch;
     return Object.keys(rest).length ? (rest as Partial<T>) : null;
   }
   return patch;
 }
 
-/** The hourly sweep: at most this many connections a run, oldest mark first. */
-export const SWEEP_BATCH = 25;
-/** A mark younger than this is left to the webhook run that wrote it. */
-export const SWEEP_MIN_AGE_MS = 5 * 60_000;
-
-/** What the sweep does with one Strava connection. */
-export function sweepStep(row: { lastError: string | null; updatedAt: number }, now: number, minAgeMs = SWEEP_MIN_AGE_MS): "finish" | "check" | null {
-  if (now - row.updatedAt < minAgeMs) return null;
+/**
+ * What the sweep does with one Strava connection: finish a confirmed removal, or check again a pending mark whose wait
+ * is over (deauthorise_after; none counts as over). A mark still waiting, or no mark, is left alone.
+ */
+export function sweepStep(row: { lastError: string | null; after: number | null }, now: number): "finish" | "check" | null {
   const mark = removalMark(row.lastError);
-  if (mark === DEAUTHORISED) return "finish";
-  if (mark === DEAUTHORISE_CHECK) return "check";
-  return null;
+  if (!mark) return null;
+  if (row.after !== null && row.after > now) return null;
+  return mark === DEAUTHORISED ? "finish" : "check";
+}
+
+/** Which rate pool a check or removal counts in: real members share "live"; test accounts on the fake Strava count only in a pool a test names. */
+export function budgetPool(input: { testAccount: boolean; fakeToken: boolean; testPool: unknown }): string | null {
+  if (!input.testAccount || !input.fakeToken) return "live";
+  return typeof input.testPool === "string" && /^[a-z0-9-]{1,60}$/.test(input.testPool) ? `test:${input.testPool}` : null;
 }

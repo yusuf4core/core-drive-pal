@@ -1,7 +1,9 @@
 // Strava disconnect on the back end, through the connections function: a member with more than a year of Strava
 // workouts (600, some read through Health Connect, some with no cardio row) disconnects, and none of the Strava
-// connection's data is left. Once through Strava's deauthorise webhook (the event is posted here, as Strava would, and
-// the function's check with Strava goes to the fake Strava for test accounts, which refuses these "revoked" tokens), once through Disconnect in the app (no tokens are held, so nothing is revoked at Strava). Then the
+// connection's data is left. Once through Strava's deauthorise webhook (the event is posted here, as Strava would; the
+// function's checks with Strava go to the fake Strava for test accounts, which refuses these "revoked" tokens, and the
+// second refusal comes from the sweep, see confirmRemoval), once through Disconnect in the app (no tokens are held, so
+// nothing is revoked at Strava). Then the
 // same for 0, 1, 30, 600 and 2,500 workouts with none, some or all read through Health Connect, two deauthorise events
 // at once, a removal stopped part-way and retried, and a member whose data must not be touched. Run by test:functions,
 // with its own members, deleted at the end. Every id-list read here is a page at a time, and never sends the ids back,
@@ -20,6 +22,7 @@ const VIA_HC = 30;
 const NO_CARDIO = 20;
 /** What the connections function writes on the Strava connection while a removal Strava asked for is under way. */
 const DEAUTHORISED = "deauthorised";
+const DEAUTHORISE_REFUSED = "deauthorise_refused";
 
 async function every<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>): Promise<T[]> {
   const out: T[] = [];
@@ -127,6 +130,29 @@ export async function stravaDisconnectChecks(url: string, publishable: string, a
       body: JSON.stringify({ object_type: "athlete", object_id: Number(owner), aspect_type: "update", owner_id: Number(owner), updates: { authorized: "false" }, ...subscription() }),
     });
 
+  /**
+   * The second refusal that removes the data. The event's check gives the first (the fake Strava refuses these
+   * "revoked" tokens); the hourly sweep, at least ten minutes later, gives the second. Here the wait is skipped by moving
+   * the mark's time back, and the sweep is called for this member. A run without the sweep's secret stands in for the
+   * sweep by marking the removal confirmed, and Strava sending the event again finishes it.
+   */
+  const sweepSecret = process.env["STRAVA_SWEEP_SECRET"];
+  const confirmRemoval = async (userId: string, owner: string) => {
+    for (let i = 0; i < 80; i++) {
+      const { data } = await admin.from("health_connections").select("last_error").eq("user_id", userId).eq("provider", "strava").maybeSingle();
+      if (!data || data.last_error === DEAUTHORISE_REFUSED) break;
+      await Bun.sleep(250);
+    }
+    if (sweepSecret) {
+      const back = await admin.from("health_connections").update({ deauthorise_after: new Date(Date.now() - 1_000).toISOString() }).eq("user_id", userId).eq("provider", "strava").eq("last_error", DEAUTHORISE_REFUSED);
+      if (back.error) throw new Error(back.error.message);
+      await functionsFetch(`${url}/functions/v1/connections/strava/sweep`, { method: "POST", headers: { "Content-Type": "application/json", "x-sweep-secret": sweepSecret }, body: JSON.stringify({ users: [userId] }) });
+    } else {
+      await admin.from("health_connections").update({ status: "needs_reconnect", last_error: DEAUTHORISED }).eq("user_id", userId).eq("provider", "strava").eq("last_error", DEAUTHORISE_REFUSED);
+      await deauthorise(owner);
+    }
+  };
+
   /** What a finished Strava removal leaves: exactly the Health Connect copies, the member's own run and Google's walk. */
   const removed = (label: string, after: Awaited<ReturnType<typeof left>>, kept: Awaited<ReturnType<typeof seed>>, shape: Shape) => {
     const strava = after.workouts.filter((w) => w.imported_from === "Strava");
@@ -154,7 +180,8 @@ export async function stravaDisconnectChecks(url: string, publishable: string, a
     check("Strava disconnect: the member starts with 600 Strava workouts", before.workouts.filter((w) => w.imported_from === "Strava").length === STRAVA_WORKOUTS, before.workouts.length);
 
     const hook = await deauthorise(athleteA);
-    check("Strava disconnect: the webhook answers at once", hook.status === 200, hook.status);
+    check("Strava disconnect: the webhook answers", hook.status === 200, hook.status);
+    await confirmRemoval(a.id, athleteA);
     const after = await settled(a.id);
     const stravaA = after.workouts.filter((w) => w.imported_from === "Strava");
     check("Strava deauthorise: the connection and its tokens are gone", after.conns.length === 0 && after.tokens.length === 0, { conns: after.conns, tokens: after.tokens });
@@ -185,6 +212,7 @@ export async function stravaDisconnectChecks(url: string, publishable: string, a
         const kept = await seed(m.id, owner, shape, true);
         const res = await deauthorise(owner);
         check(`Strava deauthorise, ${n} workouts, ${viaHc} through Health Connect: the webhook answers`, res.status === 200, res.status);
+        await confirmRemoval(m.id, owner);
         removed(`Strava deauthorise, ${n} workouts, ${viaHc} through Health Connect`, await settled(m.id), kept, shape);
       }
     }
@@ -207,6 +235,7 @@ export async function stravaDisconnectChecks(url: string, publishable: string, a
       const kept = await seed(m.id, owner, shape, true);
       const [first, second] = await Promise.all([deauthorise(owner), Bun.sleep(50).then(() => deauthorise(owner))]);
       check("Strava deauthorise twice at once: both answers are ok", first.status === 200 && second.status === 200, [first.status, second.status]);
+      await confirmRemoval(m.id, owner);
       removed("Strava deauthorise twice at once", await settled(m.id), kept, shape);
     }
 

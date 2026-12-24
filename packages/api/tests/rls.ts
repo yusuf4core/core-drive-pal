@@ -220,7 +220,15 @@ async function main() {
   const lease = await a.client.rpc("push_lease", { n: 1 });
   record("push_messages", "a member cannot run the sender's steps", lease.error !== null, lease.error?.message ?? "push_lease allowed");
   const finishRemoval = await a.client.rpc("strava_finish_removal", { p_user: a.id, p_connection: rowsA["health_connections"]!.id });
-  record("health_connections", "a member cannot run the Strava removal's last step", finishRemoval.error !== null, finishRemoval.error?.message ?? "strava_finish_removal allowed");
+  record("health_connections", "a member cannot run the Strava removal", finishRemoval.error !== null, finishRemoval.error?.message ?? "strava_finish_removal allowed");
+  await admin.from("strava_deauthorise_budget").insert({ pool: `rls-${run}`, kind: "check_webhook" });
+  const budgetRead = await a.client.from("strava_deauthorise_budget").select("id");
+  record("strava_deauthorise_budget", "a member cannot read the Strava check budget", budgetRead.error !== null || (budgetRead.data ?? []).length === 0, budgetRead.error?.message);
+  const budgetWrite = await a.client.from("strava_deauthorise_budget").insert({ pool: "live", kind: "brake" }).select("id");
+  record("strava_deauthorise_budget", "a member cannot write to the Strava check budget (or trip the brake)", budgetWrite.error !== null || (budgetWrite.data ?? []).length === 0, budgetWrite.error?.message ?? "insert allowed");
+  const budgetTake = await a.client.rpc("strava_deauthorise_allow", { p_pool: "live", p_kind: "check_webhook", p_limit: 1000, p_hold_seconds: 0 });
+  record("strava_deauthorise_budget", "a member cannot take from the Strava check budget", budgetTake.error !== null, budgetTake.error?.message ?? "strava_deauthorise_allow allowed");
+  await admin.from("strava_deauthorise_budget").delete().eq("pool", `rls-${run}`);
   const stateWrite = await a.client.from("oauth_states").insert({ state: `rls-state-${run}-${"x".repeat(32)}`, user_id: a.id, provider: "strava" }).select("state");
   record("oauth_states", "a member cannot write sign-in states", stateWrite.error !== null || (stateWrite.data ?? []).length === 0, stateWrite.error?.message ?? "insert allowed");
   const fakeStrava = await a.client.from("health_connections").update({ external_user_id: "someone-else" }).eq("id", rowsA["health_connections"]!.id).select("id");

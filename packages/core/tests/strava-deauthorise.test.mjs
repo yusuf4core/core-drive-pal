@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import {
-  afterProbe, DEAUTHORISE_CHECK, DEAUTHORISED, deauthoriseStep, fromOurSubscription, isDeauthoriseEvent, probeStravaAccess, statusPatch,
-  stravaAnswerMeaning, SWEEP_BATCH, SWEEP_MIN_AGE_MS, sweepStep,
+  BRAKE_HOLD_MS, budgetPool, CHECKS_PER_HOUR, CLAIM_LEASE_MS, DEAUTHORISE_CHECK, DEAUTHORISE_RECHECK, DEAUTHORISE_REFUSED, DEAUTHORISED, deauthoriseStep, fromOurSubscription,
+  isDeauthoriseEvent, liveToken, nextStep, pendingMark, probeStravaAccess, probeVerdict, RECHECK_AFTER_MS, REFUSAL_GAP_MS, removalMark, REMOVALS_PER_HOUR, RETRY_AFTER_MS,
+  sameText, statusPatch, stravaAnswerMeaning, subscriptionHealth, SWEEP_BATCH, sweepStep, WEBHOOK_ANSWER_MS,
 } from "../src/strava-deauthorise.ts";
 
 const NOW = Date.UTC(2027, 0, 16, 9, 0, 0);
@@ -12,64 +13,128 @@ const refused = { status: 401, body: { message: "Authorization Error", errors: [
 const refreshRefused = { status: 400, body: { message: "Bad Request", errors: [{ resource: "RefreshToken", field: "refresh_token", code: "invalid" }] } };
 const ourSettingsWrong = { status: 401, body: { message: "Bad Request", errors: [{ resource: "Application", field: "client_secret", code: "invalid" }] } };
 
-/** A fake Strava for the probe: answers in order, and records what was asked and saved. */
-function fakeIo({ refresh = [], read = [] } = {}) {
-  const calls = { refresh: 0, read: [], saved: [] };
+/**
+ * A fake Strava and token table. Refresh tokens rotate as Strava's do: a refresh with the current refresh token gives a
+ * new pair and invalidates the old refresh token at once; any other refresh token is refused. `answers` can override
+ * a call's answer in order. `before` hooks run inside a call, to set up a race at an exact point.
+ */
+function world({ tokens = { accessToken: "a1", refreshToken: "r1", expiresAt: NOW + 3_600_000 }, reads = [], refreshes = [], rotate = true } = {}) {
+  let stored = tokens;
+  let current = tokens?.refreshToken ?? null;
+  let n = 0;
+  const calls = { refresh: [], read: [], swaps: 0, lostSwaps: 0 };
+  const hooks = { beforeRefreshAnswer: [] };
+  const issue = () => {
+    n++;
+    const next = { accessToken: `a-new-${n}`, refreshToken: rotate ? `r-new-${n}` : current, expiresAt: NOW + 6 * 3_600_000 };
+    current = next.refreshToken;
+    return next;
+  };
+  const store = {
+    async load() {
+      return stored ? { ...stored } : null;
+    },
+    async refresh(rt) {
+      calls.refresh.push(rt);
+      const override = refreshes[calls.refresh.length - 1];
+      const hook = hooks.beforeRefreshAnswer.shift();
+      if (hook) await hook();
+      if (override instanceof Error) throw override;
+      if (override) return { meaning: stravaAnswerMeaning("refresh", override), tokens: override.tokens };
+      if (rt !== current) return { meaning: stravaAnswerMeaning("refresh", refreshRefused) };
+      return { meaning: "ok", tokens: issue() };
+    },
+    async swap(was, next) {
+      calls.swaps++;
+      if (!stored || stored.accessToken !== was.accessToken || stored.refreshToken !== was.refreshToken) {
+        calls.lostSwaps++;
+        return false;
+      }
+      stored = next;
+      return true;
+    },
+  };
+  const read = async (token) => {
+    calls.read.push(token);
+    const a = reads[calls.read.length - 1];
+    if (a instanceof Error) throw a;
+    return a ?? { status: 200 };
+  };
   return {
-    calls,
-    io: {
-      async refresh() {
-        const a = refresh[calls.refresh++];
-        if (a instanceof Error) throw a;
-        return a ?? { status: 0 };
-      },
-      async read(token) {
-        calls.read.push(token);
-        const a = read[calls.read.length - 1];
-        if (a instanceof Error) throw a;
-        return a ?? { status: 0 };
-      },
-      async save(t) {
-        calls.saved.push(t);
-      },
+    store, read, calls, hooks,
+    get stored() {
+      return stored;
+    },
+    set stored(t) {
+      stored = t;
+    },
+    /** Another refresher (a sync) rotating the tokens, as Strava would. */
+    rotateElsewhere() {
+      stored = issue();
     },
   };
 }
-const fresh = { accessToken: "a1", refreshToken: "r1", expiresAt: NOW + 3_600_000 };
-const expired = { accessToken: "a0", refreshToken: "r1", expiresAt: NOW - 60_000 };
-const newTokens = { status: 200, tokens: { accessToken: "a2", refreshToken: "r2", expiresAt: NOW + 6 * 3_600_000 } };
 
 describe("Strava deauthorise: which events count", () => {
   test("an athlete update with authorized false is a deauthorise; activity events are not", () => {
     expect(isDeauthoriseEvent(event())).toBe(true);
+    expect(isDeauthoriseEvent(event({ updates: { authorized: false } }))).toBe(true);
     expect(isDeauthoriseEvent(event({ object_type: "activity" }))).toBe(false);
     expect(isDeauthoriseEvent(event({ updates: { title: "x" } }))).toBe(false);
     expect(isDeauthoriseEvent({})).toBe(false);
   });
 
-  test("with our subscription id known, only events carrying it pass", () => {
+  test("with our subscription id known, only events carrying it pass, as a number or its digits", () => {
     expect(fromOurSubscription(123456, OURS)).toBe(true);
     expect(fromOurSubscription("123456", OURS)).toBe(true);
+    expect(fromOurSubscription(" 123456 ", ` ${OURS} `)).toBe(true);
     expect(fromOurSubscription(999, OURS)).toBe(false);
+    expect(fromOurSubscription(1234567, OURS)).toBe(false);
+    expect(fromOurSubscription(12345, OURS)).toBe(false);
     expect(fromOurSubscription(undefined, OURS)).toBe(false);
+    expect(fromOurSubscription(null, OURS)).toBe(false);
     expect(fromOurSubscription({ id: 123456 }, OURS)).toBe(false);
+    expect(fromOurSubscription([123456], OURS)).toBe(false);
+    expect(fromOurSubscription(123456.5, OURS)).toBe(false);
+    expect(fromOurSubscription("123456abc", OURS)).toBe(false);
+    expect(fromOurSubscription(true, OURS)).toBe(false);
   });
 
-  test("without the setting, the subscription step lets every event through to Strava's confirmation", () => {
+  test("a setting that is not a subscription id lets nothing through", () => {
+    expect(fromOurSubscription(123456, "abc")).toBe(false);
+    expect(fromOurSubscription("abc", "abc")).toBe(false);
+  });
+
+  test("without the setting, the subscription step lets every event through to the checks with Strava", () => {
     expect(fromOurSubscription(999, undefined)).toBe(true);
     expect(fromOurSubscription(undefined, "")).toBe(true);
     expect(fromOurSubscription(undefined, "  ")).toBe(true);
+  });
+
+  test("the compare looks at every character, whatever the lengths", () => {
+    expect(sameText("abc", "abc")).toBe(true);
+    expect(sameText("abc", "abd")).toBe(false);
+    expect(sameText("abc", "abcd")).toBe(false);
+    expect(sameText("", "")).toBe(true);
+    expect(sameText("", "a")).toBe(false);
+    expect(sameText("a\u0000", "a")).toBe(false);
+  });
+
+  test("the health check says whether the setting is the id Strava holds for our app", () => {
+    expect(subscriptionHealth(undefined, [{ id: 1 }])).toBe("not_set");
+    expect(subscriptionHealth(OURS, null)).toBe("unknown");
+    expect(subscriptionHealth(OURS, [{ id: 123456, callback_url: "x" }])).toBe("matches");
+    expect(subscriptionHealth(OURS, [{ id: 999 }])).toBe("wrong");
+    expect(subscriptionHealth(OURS, [])).toBe("wrong");
+    expect(subscriptionHealth("not-a-number", null)).toBe("wrong");
   });
 });
 
 describe("Strava deauthorise: the first step, before anything is written", () => {
   const step = (connection, subscriptionId = 123456, ours = OURS) => deauthoriseStep({ subscriptionId, ours, connection });
 
-  test("an event from another subscription does nothing", () => {
+  test("an event from another subscription does nothing; one for an athlete we do not know does nothing", () => {
     expect(step({ lastError: null }, 999)).toBe("ignore_subscription");
-  });
-
-  test("an event for an athlete we do not know does nothing", () => {
     expect(step(null)).toBe("ignore_unknown");
   });
 
@@ -78,23 +143,42 @@ describe("Strava deauthorise: the first step, before anything is written", () =>
     expect(step({ lastError: "Access was removed or ran out." })).toBe("check");
   });
 
-  test("a replay of a confirmed event finishes the removal again (safe), a replay of a waiting one asks Strava no more", () => {
+  test("while any check waits, or just after one passed (the cool-down), more events do nothing", () => {
+    for (const m of [DEAUTHORISE_CHECK, DEAUTHORISE_REFUSED, DEAUTHORISE_RECHECK]) expect(step({ lastError: m })).toBe("already_checking");
+  });
+
+  test("only a removal Strava has already refused twice is finished by an event", () => {
     expect(step({ lastError: DEAUTHORISED })).toBe("finish");
-    expect(step({ lastError: DEAUTHORISE_CHECK })).toBe("already_checking");
+  });
+
+  test("the marks", () => {
+    expect(removalMark(DEAUTHORISED)).toBe(DEAUTHORISED);
+    expect(pendingMark(DEAUTHORISED)).toBeNull();
+    expect(pendingMark(DEAUTHORISE_REFUSED)).toBe(DEAUTHORISE_REFUSED);
+    expect(removalMark("Access was removed or ran out.")).toBeNull();
+    expect(removalMark(null)).toBeNull();
   });
 });
 
 describe("Strava deauthorise: what Strava's answers mean", () => {
-  test("a refused grant is revoked, on a read and on a refresh", () => {
+  test("a refused grant, in Strava's own error answer, is revoked, on a read and on a refresh", () => {
     expect(stravaAnswerMeaning("read", refused)).toBe("revoked");
     expect(stravaAnswerMeaning("refresh", refreshRefused)).toBe("revoked");
-    expect(stravaAnswerMeaning("refresh", { status: 401 })).toBe("revoked");
+    expect(stravaAnswerMeaning("refresh", { status: 401, body: { message: "Authorization Error" } })).toBe("revoked");
+  });
+
+  test("a bare, empty or HTML 400 or 401 (a proxy, an incident) is never revoked", () => {
+    for (const body of [undefined, null, "", "<html>Unauthorized</html>", [], {}, { error: "x" }]) {
+      expect(stravaAnswerMeaning("read", { status: 401, body })).toBe("unreachable");
+      expect(stravaAnswerMeaning("refresh", { status: 401, body })).toBe("unreachable");
+      expect(stravaAnswerMeaning("refresh", { status: 400, body })).toBe("unreachable");
+    }
   });
 
   test("rate limits, server errors and no answer are unreachable, never revoked", () => {
     for (const status of [0, 429, 500, 502, 503]) {
-      expect(stravaAnswerMeaning("read", { status })).toBe("unreachable");
-      expect(stravaAnswerMeaning("refresh", { status })).toBe("unreachable");
+      expect(stravaAnswerMeaning("read", { status, body: refused.body })).toBe("unreachable");
+      expect(stravaAnswerMeaning("refresh", { status, body: refreshRefused.body })).toBe("unreachable");
     }
   });
 
@@ -108,83 +192,231 @@ describe("Strava deauthorise: what Strava's answers mean", () => {
   });
 
   test("anything else unexpected is unreachable, so it is asked again later", () => {
-    expect(stravaAnswerMeaning("read", { status: 403 })).toBe("unreachable");
+    expect(stravaAnswerMeaning("read", { status: 403, body: refused.body })).toBe("unreachable");
     expect(stravaAnswerMeaning("read", { status: 404 })).toBe("unreachable");
+    expect(stravaAnswerMeaning("read", { status: 400, body: refused.body })).toBe("unreachable");
     expect(stravaAnswerMeaning("read", { status: 200 })).toBe("ok");
   });
 });
 
+describe("Strava tokens: one place for every refresh (liveToken)", () => {
+  test("a token still in date is used as it is", async () => {
+    const w = world();
+    expect(await liveToken(w.store, NOW)).toEqual({ kind: "ok", accessToken: "a1" });
+    expect(w.calls.refresh).toEqual([]);
+  });
+
+  test("a token that has run out, or whose expiry is unknown, is refreshed and the new pair saved over the old", async () => {
+    for (const expiresAt of [NOW - 1, null]) {
+      const w = world({ tokens: { accessToken: "a0", refreshToken: "r1", expiresAt } });
+      expect(await liveToken(w.store, NOW)).toEqual({ kind: "ok", accessToken: "a-new-1" });
+      expect(w.stored.refreshToken).toBe("r-new-1");
+    }
+  });
+
+  test("two refreshers at once with the same refresh token: one wins, the other reads the winner's tokens, nothing is lost or refused", async () => {
+    const w = world({ tokens: { accessToken: "a0", refreshToken: "r1", expiresAt: NOW - 1 } });
+    const [x, y] = await Promise.all([liveToken(w.store, NOW), liveToken(w.store, NOW)]);
+    expect(x.kind).toBe("ok");
+    expect(y.kind).toBe("ok");
+    expect(x.accessToken).toBe(y.accessToken);
+    expect(w.stored.accessToken).toBe(x.accessToken);
+    // The stored refresh token is the one Strava holds as current: the next refresh works.
+    w.stored = { ...w.stored, expiresAt: NOW - 1 };
+    expect((await liveToken(w.store, NOW)).kind).toBe("ok");
+  });
+
+  test("a refresh refused because another refresher rotated the token first re-reads and uses the new one", async () => {
+    const w = world({ tokens: { accessToken: "a0", refreshToken: "r1", expiresAt: NOW - 1 } });
+    // While our refresh is in flight, a sync refreshes with r1 first: Strava then refuses ours.
+    w.hooks.beforeRefreshAnswer.push(async () => w.rotateElsewhere());
+    const t = await liveToken(w.store, NOW);
+    expect(t).toEqual({ kind: "ok", accessToken: "a-new-1" });
+    expect(w.calls.refresh).toEqual(["r1"]);
+  });
+
+  test("a refresh that worked but lost the save to another refresher keeps theirs, never overwrites it", async () => {
+    const w = world({ tokens: { accessToken: "a0", refreshToken: "r1", expiresAt: NOW - 1 }, rotate: false });
+    w.hooks.beforeRefreshAnswer.push(async () => {
+      w.stored = { accessToken: "theirs", refreshToken: "r1", expiresAt: NOW + 3_600_000 };
+    });
+    expect(await liveToken(w.store, NOW)).toEqual({ kind: "ok", accessToken: "theirs" });
+    expect(w.calls.lostSwaps).toBe(1);
+    expect(w.stored.accessToken).toBe("theirs");
+  });
+
+  test("a refresh refused while the stored tokens are unchanged is revoked", async () => {
+    const w = world({ tokens: { accessToken: "a0", refreshToken: "r1", expiresAt: NOW - 1 }, refreshes: [refreshRefused] });
+    expect(await liveToken(w.store, NOW)).toEqual({ kind: "revoked" });
+  });
+
+  test("an access token just refused is refreshed only if it is still the stored one", async () => {
+    const w = world();
+    expect(await liveToken(w.store, NOW, "a1")).toEqual({ kind: "ok", accessToken: "a-new-1" });
+    const v = world();
+    expect(await liveToken(v.store, NOW, "some-older-token")).toEqual({ kind: "ok", accessToken: "a1" });
+    expect(v.calls.refresh).toEqual([]);
+  });
+
+  test("no tokens, or no refresh token to renew with, is no_token; no answer is unreachable", async () => {
+    expect(await liveToken(world({ tokens: null }).store, NOW)).toEqual({ kind: "no_token" });
+    expect(await liveToken(world({ tokens: { accessToken: "a0", refreshToken: null, expiresAt: NOW - 1 } }).store, NOW)).toEqual({ kind: "no_token" });
+    expect(await liveToken(world({ tokens: { accessToken: "a0", refreshToken: "r1", expiresAt: NOW - 1 }, refreshes: [{ status: 503 }] }).store, NOW)).toEqual({ kind: "unreachable" });
+    expect(await liveToken(world({ tokens: { accessToken: "a0", refreshToken: "r1", expiresAt: NOW - 1 }, refreshes: [{ status: 200 }] }).store, NOW)).toEqual({ kind: "unreachable" });
+  });
+
+  test("tokens that keep changing under it end as unreachable, never revoked", async () => {
+    const w = world({ tokens: { accessToken: "a0", refreshToken: "r1", expiresAt: NOW - 1 } });
+    for (let i = 0; i < 10; i++) w.hooks.beforeRefreshAnswer.push(async () => {
+      w.rotateElsewhere();
+      w.stored = { ...w.stored, expiresAt: NOW - 1 };
+    });
+    expect(await liveToken(w.store, NOW)).toEqual({ kind: "unreachable" });
+  });
+});
+
 describe("Strava deauthorise: asking Strava (probeStravaAccess)", () => {
-  test("forged event: the member's token still works, so the access works", async () => {
-    const { io, calls } = fakeIo({ read: [{ status: 200 }] });
-    expect(await probeStravaAccess(fresh, NOW, io)).toBe("works");
-    expect(calls.refresh).toBe(0);
-    expect(afterProbe("works")).toBe("keep");
+  test("forged event: the member's token still works", async () => {
+    const w = world();
+    expect(await probeStravaAccess(w.store, NOW, w.read)).toBe("works");
+    expect(w.calls.refresh).toEqual([]);
   });
 
-  test("real event: the token is refused and so is its refresh, so access is gone", async () => {
-    const { io } = fakeIo({ read: [refused], refresh: [refreshRefused] });
-    expect(await probeStravaAccess(fresh, NOW, io)).toBe("revoked");
-    expect(afterProbe("revoked")).toBe("remove");
-  });
-
-  test("real event on a token that had also run out: the refresh is refused, so access is gone", async () => {
-    const { io, calls } = fakeIo({ refresh: [refreshRefused] });
-    expect(await probeStravaAccess(expired, NOW, io)).toBe("revoked");
-    expect(calls.read.length).toBe(0);
+  test("real event: the token is refused and so is its refresh", async () => {
+    const w = world({ reads: [refused], refreshes: [refreshRefused] });
+    expect(await probeStravaAccess(w.store, NOW, w.read)).toBe("revoked");
   });
 
   test("a token that simply expired is refreshed first, kept, and then decides: still works", async () => {
-    const { io, calls } = fakeIo({ refresh: [newTokens], read: [{ status: 200 }] });
-    expect(await probeStravaAccess(expired, NOW, io)).toBe("works");
-    expect(calls.read).toEqual(["a2"]);
-    expect(calls.saved).toEqual([newTokens.tokens]);
+    const w = world({ tokens: { accessToken: "a0", refreshToken: "r1", expiresAt: NOW - 1 } });
+    expect(await probeStravaAccess(w.store, NOW, w.read)).toBe("works");
+    expect(w.calls.read).toEqual(["a-new-1"]);
+    expect(w.stored.accessToken).toBe("a-new-1");
+  });
+
+  test("the review's race: the check refreshes while a sync rotates the token first; the check re-reads and the access works", async () => {
+    const w = world({ tokens: { accessToken: "a0", refreshToken: "r1", expiresAt: NOW - 1 } });
+    w.hooks.beforeRefreshAnswer.push(async () => w.rotateElsewhere());
+    expect(await probeStravaAccess(w.store, NOW, w.read)).toBe("works");
+  });
+
+  test("two checks at once on an expired token whose refresh rotates: neither says revoked", async () => {
+    const w = world({ tokens: { accessToken: "a0", refreshToken: "r1", expiresAt: NOW - 1 } });
+    const results = await Promise.all([probeStravaAccess(w.store, NOW, w.read), probeStravaAccess(w.store, NOW, w.read)]);
+    expect(results).toEqual(["works", "works"]);
   });
 
   test("a token refused before its expiry is refreshed once and tried again: works if the new one does", async () => {
-    const { io, calls } = fakeIo({ read: [refused, { status: 200 }], refresh: [newTokens] });
-    expect(await probeStravaAccess(fresh, NOW, io)).toBe("works");
-    expect(calls.read).toEqual(["a1", "a2"]);
+    const w = world({ reads: [refused, { status: 200 }] });
+    expect(await probeStravaAccess(w.store, NOW, w.read)).toBe("works");
+    expect(w.calls.read).toEqual(["a1", "a-new-1"]);
   });
 
-  test("a fresh token refused even after a working refresh is revoked", async () => {
-    const { io } = fakeIo({ read: [refused, refused], refresh: [newTokens] });
-    expect(await probeStravaAccess(fresh, NOW, io)).toBe("revoked");
+  test("a read refused while someone else stored a newer token uses theirs instead of refreshing", async () => {
+    const w = world({ reads: [refused, { status: 200 }] });
+    const read = async (token) => {
+      const a = await w.read(token);
+      if (token === "a1") w.stored = { accessToken: "theirs", refreshToken: "r1", expiresAt: NOW + 3_600_000 };
+      return a;
+    };
+    expect(await probeStravaAccess(w.store, NOW, read)).toBe("works");
+    expect(w.calls.refresh).toEqual([]);
   });
 
-  test("Strava rate-limited or down: unreachable, never revoked, and the check is kept for the sweep", async () => {
-    for (const io of [
-      fakeIo({ read: [{ status: 429 }] }).io,
-      fakeIo({ read: [{ status: 503 }] }).io,
-      fakeIo({ read: [new Error("network")] }).io,
-      fakeIo({ refresh: [{ status: 429 }] }).io,
-      fakeIo({ read: [refused], refresh: [{ status: 503 }] }).io,
-      fakeIo({ read: [refused], refresh: [ourSettingsWrong] }).io,
-    ]) {
-      const r = await probeStravaAccess(fresh, NOW, io);
-      expect(r).toBe("unreachable");
-      expect(afterProbe(r)).toBe("retry");
-    }
-    expect(await probeStravaAccess(expired, NOW, fakeIo({ refresh: [{ status: 429 }] }).io)).toBe("unreachable");
-    expect(await probeStravaAccess(expired, NOW, fakeIo({ refresh: [new Error("timeout")] }).io)).toBe("unreachable");
+  test("a fresh token refused even after a working refresh is revoked, only while it is still the stored one", async () => {
+    const w = world({ reads: [refused, refused] });
+    expect(await probeStravaAccess(w.store, NOW, w.read)).toBe("revoked");
+    const v = world({ reads: [refused, refused] });
+    const read = async (token) => {
+      const a = await v.read(token);
+      if (v.calls.read.length === 2) v.stored = { accessToken: "reconnected", refreshToken: "rx", expiresAt: NOW + 3_600_000 };
+      return a;
+    };
+    expect(await probeStravaAccess(v.store, NOW, read)).toBe("unreachable");
   });
 
-  test("a refresh whose token cannot be kept is unreachable: nothing is removed on our own failure", async () => {
-    const { io } = fakeIo({ refresh: [newTokens] });
-    io.save = async () => {
+  test("Strava rate-limited, down, our settings refused, or a bare 401: unreachable, never revoked", async () => {
+    const cases = [
+      world({ reads: [{ status: 429 }] }),
+      world({ reads: [{ status: 503 }] }),
+      world({ reads: [new Error("network")] }),
+      world({ reads: [{ status: 401 }] }),
+      world({ reads: [refused], refreshes: [{ status: 503 }] }),
+      world({ reads: [refused], refreshes: [ourSettingsWrong] }),
+      world({ reads: [refused], refreshes: [{ status: 401, body: undefined }] }),
+      world({ tokens: { accessToken: "a0", refreshToken: "r1", expiresAt: NOW - 1 }, refreshes: [{ status: 429 }] }),
+      world({ tokens: { accessToken: "a0", refreshToken: "r1", expiresAt: NOW - 1 }, refreshes: [new Error("timeout")] }),
+    ];
+    for (const w of cases) expect(await probeStravaAccess(w.store, NOW, w.read)).toBe("unreachable");
+  });
+
+  test("a refresh whose tokens cannot be kept is unreachable: nothing is removed on our own failure", async () => {
+    const w = world({ tokens: { accessToken: "a0", refreshToken: "r1", expiresAt: NOW - 1 } });
+    w.store.swap = async () => {
       throw new Error("database down");
     };
-    expect(await probeStravaAccess(expired, NOW, io)).toBe("unreachable");
+    expect(await probeStravaAccess(w.store, NOW, w.read)).toBe("unreachable");
   });
 
-  test("no tokens held: nothing to keep access with, so the removal goes ahead", async () => {
-    expect(await probeStravaAccess(null, NOW, fakeIo().io)).toBe("no_token");
-    expect(afterProbe("no_token")).toBe("remove");
+  test("no tokens held is no_token, never revoked by itself", async () => {
+    const w = world({ tokens: null });
+    expect(await probeStravaAccess(w.store, NOW, w.read)).toBe("no_token");
+  });
+});
+
+describe("Strava deauthorise: when data goes (two refusals, the second from the sweep)", () => {
+  test("what a check says: no tokens on a connected connection (a sign-in under way) settles nothing", () => {
+    expect(probeVerdict("works", true)).toBe("works");
+    expect(probeVerdict("revoked", true)).toBe("refused");
+    expect(probeVerdict("no_token", true)).toBe("unsure");
+    expect(probeVerdict("no_token", false)).toBe("refused");
+    expect(probeVerdict("unreachable", false)).toBe("unsure");
   });
 
-  test("a refused token with no refresh token is revoked", async () => {
-    const { io } = fakeIo({ read: [refused] });
-    expect(await probeStravaAccess({ ...fresh, refreshToken: null }, NOW, io)).toBe("revoked");
+  test("the webhook never removes anything, whatever Strava says", () => {
+    for (const mark of [DEAUTHORISE_CHECK, DEAUTHORISE_REFUSED, DEAUTHORISE_RECHECK]) {
+      for (const v of ["refused", "works", "unsure"]) expect(nextStep(mark, v, "webhook").remove).toBe(false);
+    }
+  });
+
+  test("a first refusal only marks, and the sweep may look again no sooner than ten minutes later", () => {
+    expect(nextStep(DEAUTHORISE_CHECK, "refused", "webhook")).toEqual({ remove: false, mark: DEAUTHORISE_REFUSED, waitMs: REFUSAL_GAP_MS });
+    expect(nextStep(DEAUTHORISE_CHECK, "refused", "sweep")).toEqual({ remove: false, mark: DEAUTHORISE_REFUSED, waitMs: REFUSAL_GAP_MS });
+    expect(nextStep(DEAUTHORISE_RECHECK, "refused", "sweep")).toEqual({ remove: false, mark: DEAUTHORISE_REFUSED, waitMs: REFUSAL_GAP_MS });
+    expect(REFUSAL_GAP_MS).toBeGreaterThanOrEqual(10 * 60_000);
+  });
+
+  test("only the sweep's refusal of a mark already refused removes", () => {
+    expect(nextStep(DEAUTHORISE_REFUSED, "refused", "sweep")).toEqual({ remove: true });
+  });
+
+  test("a passing check is looked at once more by the sweep before the mark is cleared", () => {
+    expect(nextStep(DEAUTHORISE_CHECK, "works", "webhook")).toEqual({ remove: false, mark: DEAUTHORISE_RECHECK, waitMs: RECHECK_AFTER_MS });
+    expect(nextStep(DEAUTHORISE_REFUSED, "works", "sweep")).toEqual({ remove: false, mark: DEAUTHORISE_RECHECK, waitMs: RECHECK_AFTER_MS });
+    expect(nextStep(DEAUTHORISE_RECHECK, "works", "sweep")).toEqual({ remove: false, mark: null, waitMs: 0 });
+  });
+
+  test("an answer that settles nothing keeps the mark as it is, for later", () => {
+    for (const mark of [DEAUTHORISE_CHECK, DEAUTHORISE_REFUSED, DEAUTHORISE_RECHECK]) {
+      expect(nextStep(mark, "unsure", "sweep")).toEqual({ remove: false, mark, waitMs: RETRY_AFTER_MS });
+    }
+  });
+
+  test("the whole life of a genuine deauthorise: event refused, sweep too early does nothing, sweep after the gap removes", () => {
+    let mark = DEAUTHORISE_CHECK;
+    let s = nextStep(mark, "refused", "webhook");
+    mark = s.mark;
+    const after = NOW + s.waitMs;
+    expect(sweepStep({ lastError: mark, after }, NOW + REFUSAL_GAP_MS - 1)).toBeNull();
+    expect(sweepStep({ lastError: mark, after }, NOW + REFUSAL_GAP_MS)).toBe("check");
+    expect(nextStep(mark, "refused", "sweep")).toEqual({ remove: true });
+  });
+
+  test("a forged event while Strava has an incident refusing everyone needs it to last past the gap, and then still meets the brake", () => {
+    expect(nextStep(DEAUTHORISE_CHECK, "refused", "webhook").remove).toBe(false);
+    expect(REMOVALS_PER_HOUR).toBeGreaterThan(0);
+    expect(REMOVALS_PER_HOUR).toBeLessThanOrEqual(5);
+    expect(BRAKE_HOLD_MS).toBeGreaterThanOrEqual(12 * 3_600_000);
   });
 });
 
@@ -194,13 +426,14 @@ describe("Strava deauthorise: a sync never erases a removal mark (statusPatch)",
   test("a confirmed removal is never touched by a sync", () => {
     expect(statusPatch(DEAUTHORISED, ok)).toBeNull();
     expect(statusPatch(DEAUTHORISED, { status: "needs_reconnect", last_error: "Access was removed or ran out." })).toBeNull();
-    expect(statusPatch(DEAUTHORISED, { last_error: "Strava /athlete/activities: 500" })).toBeNull();
   });
 
-  test("a waiting check keeps its mark; the rest of the change is written", () => {
-    expect(statusPatch(DEAUTHORISE_CHECK, ok)).toEqual({ status: "connected", last_synced_at: ok.last_synced_at });
-    expect(statusPatch(DEAUTHORISE_CHECK, { status: "needs_reconnect", last_error: "x" })).toEqual({ status: "needs_reconnect" });
-    expect(statusPatch(DEAUTHORISE_CHECK, { last_error: "x" })).toBeNull();
+  test("a pending mark is kept; the rest of the change is written", () => {
+    for (const m of [DEAUTHORISE_CHECK, DEAUTHORISE_REFUSED, DEAUTHORISE_RECHECK]) {
+      expect(statusPatch(m, ok)).toEqual({ status: "connected", last_synced_at: ok.last_synced_at });
+      expect(statusPatch(m, { status: "needs_reconnect", last_error: "x" })).toEqual({ status: "needs_reconnect" });
+      expect(statusPatch(m, { last_error: "x" })).toBeNull();
+    }
   });
 
   test("with no mark, the change is written as it is", () => {
@@ -210,23 +443,45 @@ describe("Strava deauthorise: a sync never erases a removal mark (statusPatch)",
 });
 
 describe("Strava deauthorise: the hourly sweep", () => {
-  test("finishes confirmed removals and asks again about waiting checks, once the mark is five minutes old", () => {
-    const old = NOW - SWEEP_MIN_AGE_MS - 1;
-    expect(sweepStep({ lastError: DEAUTHORISED, updatedAt: old }, NOW)).toBe("finish");
-    expect(sweepStep({ lastError: DEAUTHORISE_CHECK, updatedAt: old }, NOW)).toBe("check");
-  });
-
-  test("leaves a fresh mark to the webhook run that wrote it", () => {
-    expect(sweepStep({ lastError: DEAUTHORISED, updatedAt: NOW - 60_000 }, NOW)).toBeNull();
+  test("finishes confirmed removals and checks pending marks once their wait is over (no time: due)", () => {
+    expect(sweepStep({ lastError: DEAUTHORISED, after: NOW }, NOW)).toBe("finish");
+    expect(sweepStep({ lastError: DEAUTHORISED, after: null }, NOW)).toBe("finish");
+    for (const m of [DEAUTHORISE_CHECK, DEAUTHORISE_REFUSED, DEAUTHORISE_RECHECK]) {
+      expect(sweepStep({ lastError: m, after: NOW - 1 }, NOW)).toBe("check");
+      expect(sweepStep({ lastError: m, after: NOW + 1 }, NOW)).toBeNull();
+    }
   });
 
   test("never acts on a connection with no mark (one the member has reconnected)", () => {
-    expect(sweepStep({ lastError: null, updatedAt: 0 }, NOW)).toBeNull();
-    expect(sweepStep({ lastError: "Access was removed or ran out.", updatedAt: 0 }, NOW)).toBeNull();
+    expect(sweepStep({ lastError: null, after: null }, NOW)).toBeNull();
+    expect(sweepStep({ lastError: "Access was removed or ran out.", after: 0 }, NOW)).toBeNull();
   });
 
-  test("is bounded per run", () => {
+  test("is bounded per run, and a claim runs out well within an hour", () => {
     expect(SWEEP_BATCH).toBeGreaterThan(0);
     expect(SWEEP_BATCH).toBeLessThanOrEqual(50);
+    expect(CLAIM_LEASE_MS).toBeLessThan(60 * 60_000);
+  });
+});
+
+describe("Strava deauthorise: limits on checks, and who counts", () => {
+  test("checks an hour are few, and the webhook's share is smaller than the sweep's, so forged events cannot starve it", () => {
+    expect(CHECKS_PER_HOUR.webhook).toBeLessThan(CHECKS_PER_HOUR.sweep);
+    // At most four Strava calls a check, a day of the whole allowance stays well under Strava's 1,000 reads a day.
+    expect((CHECKS_PER_HOUR.webhook + CHECKS_PER_HOUR.sweep) * 24 * 4).toBeLessThan(1000);
+  });
+
+  test("real members share one pool; test accounts on the fake Strava count only in a pool a test names", () => {
+    expect(budgetPool({ testAccount: false, fakeToken: false, testPool: undefined })).toBe("live");
+    expect(budgetPool({ testAccount: false, fakeToken: true, testPool: "x" })).toBe("live");
+    expect(budgetPool({ testAccount: true, fakeToken: false, testPool: "x" })).toBe("live");
+    expect(budgetPool({ testAccount: true, fakeToken: true, testPool: undefined })).toBeNull();
+    expect(budgetPool({ testAccount: true, fakeToken: true, testPool: "run-1" })).toBe("test:run-1");
+    expect(budgetPool({ testAccount: true, fakeToken: true, testPool: "Live; drop" })).toBeNull();
+  });
+
+  test("every webhook answer takes the same time, inside Strava's two seconds", () => {
+    expect(WEBHOOK_ANSWER_MS).toBeGreaterThan(0);
+    expect(WEBHOOK_ANSWER_MS).toBeLessThanOrEqual(1000);
   });
 });
