@@ -299,3 +299,67 @@ export const WORKOUT_SCHEMA = {
     },
   },
 } as const;
+
+// ---------------------------------------------------------------- What a coach request may hold
+
+/** The only keys the coach's chat request to OpenAI has (chatCompletion adds model and store). */
+export const COACH_REQUEST_KEYS: readonly string[] = ["model", "store", "messages", "stream", "max_completion_tokens", "tools", "parallel_tool_calls"];
+
+/**
+ * Every line coachContextLines can write, by shape. A line of any other shape is member data nobody allowed. Not a full
+ * proof: the goal, plan name, day titles and workout titles are free text, so any words can sit inside those parts of
+ * an allowed line. Only the forbidden values in coachRequestProblems catch a leak there.
+ */
+export const COACH_CONTEXT_LINE_SHAPES: readonly RegExp[] = [
+  /^Member data:$/,
+  /^Age group: (under 18|adult)\. Goal: .*\.$/,
+  /^Experience: .*\. Equipment: .*\. Training days a week: .*\.$/,
+  /^Daily targets: [\d.]+ kcal, [\d.]+ g protein, [\d.]+ g carbs, [\d.]+ g fat, [\d.]+ ml water\.$/,
+  /^Weight trend: [a-z ]+\. The member has Hide numbers on: never mention weights, body numbers, calories or targets\.$/,
+  /^Weight trend: [a-z ]+\.( Skeletal muscle [\d.]+%\.)? Never suggest losing weight or fat\.$/,
+  /^Body metrics: .*\. Never call any value ideal, healthy or unhealthy, and never suggest a lower target\.$/,
+  /^This week’s nutrition check-in: .*$/,
+  /^Current plan: .*\.$/,
+  /^Day id \S+ \([^)]*\) .*, about \d+ min: (no exercises|\[\d+\] \S+ \d+x.*? rest \d+s(; \[\d+\] \S+ \d+x.*? rest \d+s)*)$/,
+  /^Last \d+ days, oldest first:$/,
+  /^\d{4}-\d{2}-\d{2}: .*$/,
+];
+
+/**
+ * What is wrong with a coach chat request, as it would go to OpenAI: an empty list when it holds only what the coach
+ * rules allow. One system message, exactly the rules for this age group then the member context, every context line
+ * a shape coachContextLines writes; then the recent chat and the question, as role and text only; the plan tool and
+ * nothing else. forbidden: values that must appear nowhere (names, emails, ids, other members’, Strava titles).
+ */
+export function coachRequestProblems(request: unknown, x: { age: number; forbidden?: readonly string[] }): string[] {
+  const problems: string[] = [];
+  if (!request || typeof request !== "object" || Array.isArray(request)) return ["not an object"];
+  const r = request as Record<string, unknown>;
+  for (const key of Object.keys(r)) if (!COACH_REQUEST_KEYS.includes(key)) problems.push(`unexpected key ${key}`);
+  if (r["tools"] !== undefined && JSON.stringify(r["tools"]) !== JSON.stringify([PLAN_TOOL])) problems.push("tools other than the plan tool");
+  const messages = r["messages"];
+  if (!Array.isArray(messages) || messages.length < 2) return [...problems, "no messages"];
+  messages.forEach((m: unknown, i) => {
+    if (!m || typeof m !== "object") {
+      problems.push(`message ${i} is not an object`);
+      return;
+    }
+    const keys = Object.keys(m).sort().join();
+    if (keys !== "content,role") problems.push(`message ${i} has keys ${keys}`);
+    const { role, content } = m as { role?: unknown; content?: unknown };
+    if (typeof content !== "string") problems.push(`message ${i} content is not text`);
+    if (i === 0 ? role !== "system" : role !== "user" && role !== "assistant") problems.push(`message ${i} has role ${String(role)}`);
+  });
+  if ((messages[messages.length - 1] as { role?: unknown } | null)?.role !== "user") problems.push("the last message is not the question");
+  const system = (messages[0] as { content?: unknown } | null)?.content;
+  const rules = `${coachSystemPrompt(x.age)}\n\n`;
+  if (typeof system !== "string" || !system.startsWith(rules)) problems.push("the system message does not start with this age group’s rules");
+  else {
+    for (const line of system.slice(rules.length).split("\n")) {
+      if (!COACH_CONTEXT_LINE_SHAPES.some((shape) => shape.test(line))) problems.push(`context line not allowed: ${line.slice(0, 80)}`);
+    }
+  }
+  const all = JSON.stringify(request).toLowerCase();
+  for (const value of x.forbidden ?? []) if (value.trim().length >= 3 && all.includes(value.trim().toLowerCase())) problems.push(`forbidden value sent: ${value}`);
+  return problems;
+}

@@ -7,6 +7,7 @@ import { TEST_DATA } from "@4core/core/moderation";
 import { promisePlayFair } from "../src/play-fair";
 import { PROGRAMMES } from "@4core/core/programmes";
 import type { CoachEvent } from "@4core/core/coach";
+import { coachRequestProblems } from "@4core/core/coach-prompt";
 import { askCoach, coachStatus, CoachRefused, describeLog, listCoachMessages, photoLog } from "../src/coach";
 import { setConsent } from "../src/account";
 import { joinFuelWaitlist } from "../src/fuel-waitlist";
@@ -289,6 +290,37 @@ async function coachChecks() {
   check("coach: an under 18 is never told to test a 1RM", young.events.some((ev) => ev.type === "replace") && !/1RM/.test(young.text), young.text);
   const youngContext = await ask(y, "fake-echo-context my training please");
   check("coach: an under 18's context says so", /Age group: under 18/.test(youngContext.text), youngContext.text.slice(0, 120));
+
+  // The whole request the coach builds for OpenAI, read back through the fake: only what the coach rules allow
+  // (coachRequestProblems in core). A member with a name, email, username, a friend with their own workout, and a
+  // Strava workout: none of it may be in the request, while their own logged workout is.
+  const p = await user("coachprivate");
+  const friend = await user("coachfriend");
+  const nowIso = new Date().toISOString();
+  const todayUk = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date());
+  const privateUsername = `cp_${run}`.slice(0, 20);
+  await admin.from("profiles").update({ username: privateUsername }).eq("id", p.id);
+  await admin.from("friendships").insert({ requester_id: p.id, addressee_id: friend.id, status: "accepted", accepted_at: nowIso });
+  const finished = (userId: string, title: string, importedFrom: string | null) => ({ user_id: userId, programme_id: "free", day_id: "d", title, performed_on: todayUk, started_at: new Date(Date.now() - 3_600_000).toISOString(), finished_at: nowIso, duration_min: 40, imported_from: importedFrom });
+  const ownTitle = `Leg day ${run}`;
+  const stravaTitle = `Strava ride ${run}`;
+  const friendTitle = `Friend squats ${run}`;
+  const seeded = await admin.from("workouts").insert([finished(p.id, ownTitle, null), finished(p.id, stravaTitle, "Strava"), finished(friend.id, friendTitle, null)]);
+  check("coach request: test workouts saved", seeded.error === null, seeded.error?.message);
+  await setConsent(p.client, "ai_coach", true);
+  const echoedRequest = await ask(p, "fake-echo-request how is my training and food this week?");
+  const digits = echoedRequest.text.startsWith("Request ") ? echoedRequest.text.slice("Request ".length) : "";
+  let sent: unknown = null;
+  try {
+    sent = JSON.parse(new TextDecoder().decode(new Uint8Array((digits.match(/\d{3}/g) ?? []).map(Number))));
+  } catch {
+    sent = null;
+  }
+  const { data: privateUser } = await admin.auth.admin.getUserById(p.id);
+  const forbidden = ["coachprivate", privateUser.user?.email ?? "fn-coachprivate-", privateUsername, p.id, "coachfriend", friend.id, friendTitle, stravaTitle];
+  const problems = coachRequestProblems(sent, { age: 30, forbidden });
+  check("coach request: the message to OpenAI holds only what the coach rules allow", sent !== null && problems.length === 0, problems.length ? problems : echoedRequest.text.slice(0, 120));
+  check("coach request: and it does hold the member's own workout (the check is not empty)", JSON.stringify(sent ?? "").includes(ownTitle), echoedRequest.text.slice(0, 120));
 
   // The real OpenAI: one word, through the admin setup check (members' calls in this test all go to the fake).
   const notAdmin = await y.client.functions.invoke("coach", { body: { action: "setup" } });
