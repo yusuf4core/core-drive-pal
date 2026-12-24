@@ -1,37 +1,37 @@
-// What a sign-out does to sessions (src/lib/session-sign-out.ts), with the recorder, the outside-app surfaces and the
-// rest alert replaced by recorders of what was called, in order.
-import { beforeEach, describe, expect, it, mock } from "bun:test";
+// What a sign-out does to sessions (src/lib/session-sign-out-steps.ts), with the recorder, the outside-app surfaces and
+// the rest alert passed in as recorders of what was called, in order. No module stand-ins (tests/setup-guard.test.ts).
+import { beforeEach, describe, expect, it } from "bun:test";
+import { discardSessions, leaveSessions, showSessions, type SessionSurfaces } from "../src/lib/session-sign-out-steps";
 
 const calls: string[] = [];
-mock.module("../src/lib/gps-recorder", () => ({
+const surfaces: SessionSurfaces = {
   parkGpsSession: async () => void calls.push("park"),
   endGpsSession: async (finished: unknown) => void calls.push(finished === null ? "discard" : "finish"),
-}));
-mock.module("../src/lib/outside-app", () => ({
   hideOutside: () => void calls.push("hide"),
   showOutside: () => void calls.push("show"),
-}));
-mock.module("../src/lib/rest-timer", () => ({
   cancelRestEnd: async () => void calls.push("cancelRest"),
-}));
-
-const { discardSessionsOnSignOut, leaveSessionsOnSignOut, showSessionsOnSignIn } = await import("../src/lib/session-sign-out");
+};
 
 describe("sessions on sign-out", () => {
   beforeEach(() => void (calls.length = 0));
 
   it("hides everything outside the app first, cancels the rest alert and keeps the run, paused", async () => {
-    await leaveSessionsOnSignOut();
+    await leaveSessions(surfaces);
     expect(calls).toEqual(["hide", "cancelRest", "park"]);
   });
 
   it("throws the run away when the account is gone, then does the same", async () => {
-    await discardSessionsOnSignOut();
+    await discardSessions(surfaces);
     expect(calls).toEqual(["discard", "hide", "cancelRest", "park"]);
   });
 
+  it("still parks the run when cancelling the rest alert fails", async () => {
+    await leaveSessions({ ...surfaces, cancelRestEnd: async () => Promise.reject(new Error("no")) });
+    expect(calls).toEqual(["hide", "park"]);
+  });
+
   it("shows them again on sign-in", () => {
-    showSessionsOnSignIn();
+    showSessions(surfaces);
     expect(calls).toEqual(["show"]);
   });
 });
