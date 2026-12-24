@@ -112,6 +112,7 @@ function tokenStore(admin: Admin, userId: string, provider: Remote, fake: strava
       if (error) throw new Error(error.message);
       return !!data?.length;
     },
+    pause: (ms: number) => new Promise((done) => setTimeout(done, ms)),
   };
 }
 

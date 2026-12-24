@@ -194,12 +194,20 @@ export type TokenStore = {
    * else changed them meanwhile: theirs are then the newer ones.
    */
   swap(was: HeldTokens, next: HeldTokens): Promise<boolean>;
+  /**
+   * Waits this long. Given, a refused refresh with unchanged tokens waits REFRESH_SETTLE_MS and reads once more before
+   * it counts: a refresher that won at the service may not have saved its new pair yet.
+   */
+  pause?(ms: number): Promise<void>;
 };
 
 export type LiveToken = { kind: "ok"; accessToken: string } | { kind: "revoked" } | { kind: "unreachable" } | { kind: "no_token" };
 
 /** Re-reads before giving up: enough for a few refreshers of one connection at once. */
 const TOKEN_TRIES = 4;
+
+/** How long a refused refresh waits for another refresher's save before it counts (see TokenStore.pause). */
+export const REFRESH_SETTLE_MS = 3_000;
 
 const sameTokens = (a: HeldTokens, b: HeldTokens) => a.accessToken === b.accessToken && a.refreshToken === b.refreshToken;
 
@@ -210,8 +218,8 @@ const sameTokens = (a: HeldTokens, b: HeldTokens) => a.accessToken === b.accessT
  * - a token that has run out (or whose expiry is unknown) is refreshed, and the new pair is saved only over the pair
  *   that was read; if another refresher saved first, theirs is read and used;
  * - `refused` is an access token the service has just refused: it is refreshed only if it is still the stored one;
- * - a refused refresh decides "revoked" only if the stored tokens are still the ones refreshed. If they changed, another
- *   refresher rotated them first, and the new ones are tried.
+ * - a refused refresh decides "revoked" only if the stored tokens are still the ones refreshed, also after a short wait
+ *   for another refresher's save. If they changed, another refresher rotated them first, and the new ones are tried.
  */
 export async function liveToken(store: TokenStore, now: number, refused?: string): Promise<LiveToken> {
   for (let i = 0; i < TOKEN_TRIES; i++) {
@@ -229,8 +237,13 @@ export async function liveToken(store: TokenStore, now: number, refused?: string
       continue;
     }
     if (r.meaning === "unreachable") return { kind: "unreachable" };
-    const after = await store.load();
+    let after = await store.load();
     if (after && !sameTokens(after, held)) continue;
+    if (store.pause) {
+      await store.pause(REFRESH_SETTLE_MS);
+      after = await store.load();
+      if (after && !sameTokens(after, held)) continue;
+    }
     return { kind: "revoked" };
   }
   return { kind: "unreachable" };

@@ -282,7 +282,7 @@ export async function stravaDeauthoriseChecks(url: string, admin: SupabaseClient
     // 10. No tokens on a connected connection (the moment in a sign-in between the connection and its tokens, or our own
     // failure to save them): never a refusal. The check waits, and decides once tokens are there.
     {
-      const m = await member("no-tokens");
+      const m = await member("no-tokens", pool("no-tokens"));
       const owner = athlete();
       await seed(m, owner, null);
       await deauthorise(owner);
@@ -306,7 +306,7 @@ export async function stravaDeauthoriseChecks(url: string, admin: SupabaseClient
 
     // 11. No tokens on a connection the member has already been told to reconnect: a refusal, so twice removes.
     if (sweepSecret) {
-      const m = await member("no-tokens-lost");
+      const m = await member("no-tokens-lost", pool("no-tokens-lost"));
       const owner = athlete();
       await seed(m, owner, null, { status: "needs_reconnect" });
       await deauthorise(owner);

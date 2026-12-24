@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   BRAKE_HOLD_MS, budgetPool, CHECKS_PER_HOUR, CLAIM_LEASE_MS, DEAUTHORISE_CHECK, DEAUTHORISE_RECHECK, DEAUTHORISE_REFUSED, DEAUTHORISED, deauthoriseStep, fromOurSubscription,
-  isDeauthoriseEvent, liveToken, nextStep, pendingMark, probeStravaAccess, probeVerdict, RECHECK_AFTER_MS, REFUSAL_GAP_MS, removalMark, REMOVALS_PER_HOUR, RETRY_AFTER_MS,
+  isDeauthoriseEvent, liveToken, nextStep, pendingMark, probeStravaAccess, probeVerdict, RECHECK_AFTER_MS, REFRESH_SETTLE_MS, REFUSAL_GAP_MS, removalMark, REMOVALS_PER_HOUR, RETRY_AFTER_MS,
   sameText, statusPatch, stravaAnswerMeaning, subscriptionHealth, SWEEP_BATCH, sweepStep, WEBHOOK_ANSWER_MS,
 } from "../src/strava-deauthorise.ts";
 
@@ -243,6 +243,36 @@ describe("Strava tokens: one place for every refresh (liveToken)", () => {
     expect(await liveToken(w.store, NOW)).toEqual({ kind: "ok", accessToken: "theirs" });
     expect(w.calls.lostSwaps).toBe(1);
     expect(w.stored.accessToken).toBe("theirs");
+  });
+
+  test("a refresh refused before the winner has saved its new pair waits, reads again and uses theirs", async () => {
+    const w = world({ tokens: { accessToken: "a0", refreshToken: "r1", expiresAt: NOW - 1 } });
+    // The winner has its new pair from Strava (r1 is now refused) but has not saved it yet when ours is refused.
+    let winner;
+    w.hooks.beforeRefreshAnswer.push(async () => {
+      const keep = w.stored;
+      w.rotateElsewhere();
+      winner = w.stored;
+      w.stored = keep;
+    });
+    const waits = [];
+    w.store.pause = async (ms) => {
+      waits.push(ms);
+      w.stored = winner;
+    };
+    expect(await liveToken(w.store, NOW)).toEqual({ kind: "ok", accessToken: "a-new-1" });
+    expect(waits).toEqual([REFRESH_SETTLE_MS]);
+    expect(w.calls.refresh).toEqual(["r1"]);
+  });
+
+  test("a refused refresh that is still unchanged after the wait is revoked", async () => {
+    const w = world({ tokens: { accessToken: "a0", refreshToken: "r1", expiresAt: NOW - 1 }, refreshes: [refreshRefused] });
+    let waited = 0;
+    w.store.pause = async () => {
+      waited++;
+    };
+    expect(await liveToken(w.store, NOW)).toEqual({ kind: "revoked" });
+    expect(waited).toBe(1);
   });
 
   test("a refresh refused while the stored tokens are unchanged is revoked", async () => {
