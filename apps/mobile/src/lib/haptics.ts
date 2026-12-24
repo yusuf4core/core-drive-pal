@@ -15,4 +15,6 @@ export const haptic = {
   /** Something was removed. */
   warning: () => on() && safe(Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)),
   selection: () => on() && safe(Haptics.selectionAsync()),
+  /** A timed part changed (the intervals timer: go or rest). Firmer than a tap, so it is felt in a hand or pocket. */
+  change: () => on() && safe(Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)),
 };
