@@ -25,23 +25,32 @@ export function countNoun(count: number, singular: string, plural: string, artic
   return whole === 1 ? `${article} ${singular}` : `${whole.toLocaleString(locale())} ${plural}`;
 }
 
-/** Picks one comparison object for a workout. The share card draws the illustration for `object`, so text and picture always agree. */
-export function describeComparison(workout: Pick<WorkoutEntry, "volumeKg" | "cardio">): WorkoutComparison {
+/**
+ * Picks one comparison object for a workout. The share card draws the illustration for `object`, so text and picture
+ * always agree. The amount is in the member's units, as Volume and Distance beside it are: the object is chosen from
+ * the stored kg and km either way, so only the words change.
+ */
+export function describeComparison(workout: Pick<WorkoutEntry, "volumeKg" | "cardio">, units: Pick<Units, "weight" | "distance"> = METRIC): WorkoutComparison {
   if (workout.cardio) {
     const pitches = Math.round(workout.cardio.distanceKm * PITCHES_PER_KM);
     const what = pitches < 1 ? t("share:share.underAFootballPitch") : countNoun(pitches, t("share:share.footballPitch"), t("share:share.footballPitches"));
-    return { object: "football-pitch", count: pitches, text: t("share:share.youWentKmThatS", { distance: formatDistance(workout.cardio.distanceKm), what }) };
+    return { object: "football-pitch", count: pitches, text: t("share:share.youWentThatS", { distance: shareDistance(workout.cardio.distanceKm, units.distance), what }) };
   }
   const kg = Math.max(0, workout.volumeKg);
   // The largest object the lift covers at least once in whole units, otherwise the smallest.
   const pick = [...LIFT_LADDER].reverse().find((o) => Math.floor(kg / o.kg) >= 1) ?? LIFT_LADDER[0]!;
   const count = Math.floor(kg / pick.kg);
   const what = count < 1 ? t("share:share.partOf", { article: pick.article, singular: pick.singular }) : countNoun(count, pick.singular, pick.plural, pick.article);
-  return { object: pick.object, count, text: t("share:share.youLiftedKgThatS", { kg: Math.round(kg).toLocaleString(locale()), what }) };
+  return { object: pick.object, count, text: t("share:share.youLiftedThatS", { weight: formatTonnage(kg, units.weight), what }) };
 }
 
-export function workoutComparison(workout: Pick<WorkoutEntry, "volumeKg" | "cardio">): string {
-  return describeComparison(workout).text;
+export function workoutComparison(workout: Pick<WorkoutEntry, "volumeKg" | "cardio">, units: Pick<Units, "weight" | "distance"> = METRIC): string {
+  return describeComparison(workout, units).text;
+}
+
+/** A distance in words for sharing: "8 km", "5.2 km", or in miles "4.97 mi". */
+function shareDistance(km: number, unit: Units["distance"]): string {
+  return unit === "mi" ? formatDistanceIn(km, "mi") : t("share:share.km", { distance: formatDistance(km) });
 }
 
 export function formatDistance(distanceKm: number): string {
@@ -49,7 +58,7 @@ export function formatDistance(distanceKm: number): string {
 }
 
 export function workoutShareText(workout: WorkoutEntry, firstName: string, units: Units = METRIC): string {
-  const distance = units.distance === "mi" ? formatDistanceIn(workout.cardio?.distanceKm ?? 0, "mi") : t("share:share.km", { distance: formatDistance(workout.cardio?.distanceKm ?? 0) });
+  const distance = shareDistance(workout.cardio?.distanceKm ?? 0, units.distance);
   const base = workout.cardio
     ? t("share:share.wentInAt", { firstName, distance, duration: formatDuration(workout.cardio.durationSec), pace: formatPace(workout.cardio.avgPaceSecKm, units.distance) })
     : t("share:share.finishedMinMoved", { firstName, title: workout.title, durationMin: workout.durationMin, tonnage: formatTonnage(workout.volumeKg, units.weight) });

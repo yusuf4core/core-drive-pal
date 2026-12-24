@@ -46,7 +46,7 @@ export default function PrivacyScreen() {
     Alert.alert(t("coach:consent.turnOffTitle"), t("coach:consent.turnOffBody"), [
       { text: t("coach:consent.notNow"), style: "cancel" },
       { text: t("coach:consent.turnOff"), style: "destructive", onPress: () => setAi.mutate(false, { onError: notSaved }) },
-    ]);
+    ], { cancelable: true });
   };
   // Usage analytics is for adults only: under 18s never see the switch.
   const profile = useProfile().data;
@@ -61,7 +61,7 @@ export default function PrivacyScreen() {
       [
         { text: t("screens:settings.privacy.cancel"), style: "cancel" },
         { text: t("screens:settings.privacy.goToAccount"), onPress: () => router.push("/settings/account") },
-      ],
+      ], { cancelable: true },
     );
 
   return (
@@ -109,7 +109,7 @@ export default function PrivacyScreen() {
               onPress={() => Alert.alert(t("screens:settings.privacy.unblock2", { firstName: p.firstName }), t("screens:settings.privacy.youCanFindEachOther"), [
                 { text: t("screens:settings.privacy.cancel"), style: "cancel" },
                 { text: t("screens:settings.privacy.unblock"), onPress: () => unblock.mutate(p.id, { onSuccess: () => toast(t("screens:settings.privacy.isUnblocked", { firstName: p.firstName })), onError: () => toast(t("errors:settings.privacy.couldNotUnblockCheckYour"), "error") }) },
-              ])}
+              ], { cancelable: true })}
             />
           ))
         ) : (

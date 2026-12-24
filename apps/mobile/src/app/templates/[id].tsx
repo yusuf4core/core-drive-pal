@@ -92,7 +92,7 @@ export default function TemplateScreen() {
     Alert.alert(tx("screens:templates.id.delete", { name: saved.name }), tx("screens:templates.id.workoutsYouDidFromIt"), [
       { text: tx("screens:templates.id.cancel"), style: "cancel" },
       { text: tx("screens:templates.id.delete2"), style: "destructive", onPress: () => remove.mutate(saved.id, { onSuccess: () => { toast(tx("screens:templates.id.templateDeleted")); router.back(); }, onError: () => toast(tx("errors:templates.id.couldNotDeleteCheckYour"), "error") }) },
-    ]);
+    ], { cancelable: true });
 
   return (
     <KeyboardScroll scrollEnabled={scroll} style={{ backgroundColor: c.bg }} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.xxl + insets.bottom }}>

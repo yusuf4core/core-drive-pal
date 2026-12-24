@@ -298,7 +298,7 @@ function Live({ run, onLeave }: { run: GpsRun; onLeave: () => void }) {
           });
         },
       },
-    ]);
+    ], { cancelable: true });
   };
 
   // The figures are fitted to the room they have, and never larger with the text size (they are already past the

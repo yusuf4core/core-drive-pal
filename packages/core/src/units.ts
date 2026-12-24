@@ -71,6 +71,13 @@ export const kgToLb = (kg: number) => kg / KG_PER_LB;
 export const lbToKg = (lb: number) => lb * KG_PER_LB;
 /** The number shown for a weight, in the member's unit. */
 export const weightValue = (kg: number, unit: WeightUnit, dp = 1) => round(unit === "lb" ? kgToLb(kg) : kg, dp);
+/** Decimal places for a lift's weight: pounds to 0.1, kilos to 0.01 (so a 1.25 kg plate still shows). */
+export const liftDecimals = (unit: WeightUnit) => (unit === "lb" ? 1 : 2);
+/**
+ * A lift's weight as the member sees it, everywhere: set rows, the logger's weight field, cards and recaps. 55 kg in
+ * pounds is 121.25 exactly, and shows as 121.3 wherever it appears. Display only: the stored kg never changes.
+ */
+export const liftWeightValue = (kg: number, unit: WeightUnit) => weightValue(kg, unit, liftDecimals(unit));
 /** What the member typed, in kg. Lifts typed in pounds keep enough precision to show the same pounds again. */
 export const weightToKg = (value: number, unit: WeightUnit) => (unit === "lb" ? round(lbToKg(value), 4) : value);
 export const formatWeight = (kg: number, unit: WeightUnit, dp = 1) => `${num(unit === "lb" ? kgToLb(kg) : kg, dp)} ${unit}`;

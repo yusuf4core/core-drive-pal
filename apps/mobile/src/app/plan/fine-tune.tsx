@@ -60,7 +60,7 @@ export default function FineTuneScreen() {
         Alert.alert(t("screens:plan.fineTune.replaceYourOwnPlan"), t("screens:plan.fineTune.aNewPlanIsMade"), [
           { text: t("screens:plan.fineTune.cancel"), style: "cancel" },
           { text: t("screens:plan.fineTune.replace"), onPress: () => void run(key, change, true) },
-        ]);
+        ], { cancelable: true });
         return;
       }
       haptic.success();

@@ -145,7 +145,7 @@ export function showClosedAlert(day: string, today: string, moveTo?: (to: string
     Alert.alert(words.title, words.body, [
       { text: t("fuelPastDay:closed.notNow"), style: "cancel" },
       { text: words.move, onPress: () => moveTo(words.moveTo) },
-    ]);
+    ], { cancelable: true });
   } else {
     Alert.alert(words.title, words.body, [{ text: t("fuelPastDay:closed.ok") }]);
   }

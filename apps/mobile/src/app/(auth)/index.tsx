@@ -60,7 +60,7 @@ export default function OnboardingScreen() {
     Alert.alert(t("screens:auth.index.stopMakingYourAccount"), t("screens:auth.index.yourNew4coreAccountIs"), [
       { text: t("screens:auth.index.keepGoing"), style: "cancel" },
       { text: t("screens:auth.index.deleteAccount"), style: "destructive", onPress: () => void abandonNewAccount("cancelled").then(() => update({ step: 0 })) },
-    ]);
+    ], { cancelable: true });
   const back = finishing && stepIndex <= ONBOARDING_STEPS.indexOf("birthday") ? cancel : stepIndex > 0 && stepName !== "check-email" ? () => go(previousStep(stepIndex, a)) : null;
 
   // Signed in already: there is no welcome to show, and no email to check.

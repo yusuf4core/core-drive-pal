@@ -35,6 +35,8 @@ export function GpsSessionSync({ uid }: { uid: string }) {
       return;
     }
     const what = gpsKind(run.kind).label.toLowerCase();
+    // Not cancelable on Android on purpose: a recovered session needs a choice (Discard, Save or Resume), so Back does
+    // not close it. Discard's own check can be closed with Back, as Keep it.
     Alert.alert(t("screens:components.gpsSessionSync.unfinished", { what }), t("screens:components.gpsSessionSync.n4coreWasClosedDuringYour", { gpsDistance: formatGpsDistance(run.distanceM, run.unit), unit: run.unit, what }), [
       {
         text: t("screens:components.gpsSessionSync.discard"),
@@ -42,7 +44,7 @@ export function GpsSessionSync({ uid }: { uid: string }) {
         onPress: () => Alert.alert(t("screens:components.gpsSessionSync.discardThis", { what }), t("screens:components.gpsSessionSync.itCanTBeBrought"), [
           { text: t("screens:components.gpsSessionSync.keepIt"), style: "cancel", onPress: () => { asked.current = null; } },
           { text: t("screens:components.gpsSessionSync.discard"), style: "destructive", onPress: () => void endGpsSession(null) },
-        ]),
+        ], { cancelable: true, onDismiss: () => { asked.current = null; } }),
       },
       { text: t("screens:components.gpsSessionSync.save"), onPress: () => void finishRun(run).then((r) => (r === "finished" ? router.push("/run") : Alert.alert(t("screens:components.gpsSessionSync.tooShortToSave"), t("screens:components.gpsSessionSync.sessionsUnderAMinuteOr")))) },
       { text: t("screens:components.gpsSessionSync.resume"), style: "cancel", onPress: () => router.push("/run") },

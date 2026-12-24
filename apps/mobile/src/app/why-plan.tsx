@@ -25,7 +25,7 @@ export default function WhyPlanSheet() {
           Alert.alert(t("screens:app.whyPlan.replaceYourOwnPlan"), t("screens:app.whyPlan.aNewPlanIsMade"), [
             { text: t("screens:app.whyPlan.cancel"), style: "cancel" },
             { text: t("screens:app.whyPlan.replace"), onPress: () => apply(f, true) },
-          ]);
+          ], { cancelable: true });
           return;
         }
         toast(t("screens:app.whyPlan.yourPlanIsUpdated"));

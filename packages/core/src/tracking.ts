@@ -1,6 +1,6 @@
 import { t, locale, translatedLabels } from "./i18n.ts";
 import type { Exercise } from "./exercises.ts";
-import { formatPace as formatPaceIn, METRIC, weightValue, type DistanceUnit, type WeightUnit } from "./units.ts";
+import { formatPace as formatPaceIn, METRIC, liftWeightValue, type DistanceUnit, type WeightUnit } from "./units.ts";
 import type { ProgrammeDay, WorkoutEntry } from "./programmes.ts";
 
 export type TrackingType = "strength" | "weighted-bodyweight" | "bodyweight" | "band" | "loaded-time" | "time" | "cardio" | "intervals";
@@ -56,7 +56,7 @@ export function showsWeightInput(type: TrackingType): boolean {
 }
 
 export function formatTrackedWeight(weightKg: number, type: TrackingType, assistance = false, unit: WeightUnit = METRIC.weight): string {
-  const w = `${weightValue(weightKg, unit, unit === "lb" ? 1 : 2)} ${unit}`;
+  const w = `${liftWeightValue(weightKg, unit)} ${unit}`;
   if (assistance) return t("train:tracking.assistance", { w });
   return `${type === "weighted-bodyweight" ? "+" : ""}${w}`;
 }

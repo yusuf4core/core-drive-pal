@@ -18,7 +18,7 @@ export function useBeginWorkout() {
         Alert.alert(t("screens:train.useBeginWorkout.workoutInProgress"), t("screens:train.useBeginWorkout.finishOrDiscardFirst", { title: live.title }), [
           { text: t("screens:train.useBeginWorkout.cancel"), style: "cancel" },
           { text: t("screens:train.useBeginWorkout.resume"), onPress: () => router.push("/logger") },
-        ]);
+        ], { cancelable: true });
         return;
       }
       haptic.success();
