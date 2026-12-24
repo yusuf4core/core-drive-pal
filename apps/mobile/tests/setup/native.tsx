@@ -294,6 +294,8 @@ const reactNative = {
   processColor: (c: unknown) => c,
   // No keyboard opens in a test.
   Keyboard: { addListener: () => ({ remove: () => undefined }), dismiss: () => undefined },
+  // Nothing opens outside the app in a test (lib/health-connect.ts imports it for the store link).
+  Linking: { openURL: async () => undefined, canOpenURL: async () => false, addEventListener: () => ({ remove: () => undefined }) },
 };
 
 mock.module("react-native", () => ({ ...reactNative, default: reactNative }));
