@@ -12,11 +12,13 @@ Deno.serve(speaks(async (req) => {
   const tables: Record<string, unknown[]> = {};
   for (const [table, owner, order = "created_at", tiebreak = "id"] of USER_TABLES) {
     const rows: unknown[] = [];
-    for (let from = 0; ; from += 1000) {
-      const { data, error } = await db.from(table).select("*").eq(owner, me.id).order(order).order(tiebreak).range(from, from + 999);
+    // The server returns at most its max_rows per request, whatever was asked for: the next page starts after the rows
+    // actually read, and only an empty page ends it.
+    for (;;) {
+      const { data, error } = await db.from(table).select("*").eq(owner, me.id).order(order).order(tiebreak).range(rows.length, rows.length + 999);
       if (error) return json({ error: t("errors:server.exportFailed") }, 500);
+      if (!data.length) break;
       rows.push(...data);
-      if (data.length < 1000) break;
     }
     tables[table] = rows;
   }

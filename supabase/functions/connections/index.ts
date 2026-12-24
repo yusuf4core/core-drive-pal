@@ -187,6 +187,8 @@ async function callback(admin: Admin, provider: Remote, url: URL): Promise<Respo
       // Strava lists the scopes the member actually ticked. Without activity reading there is nothing to import.
       const granted = (url.searchParams.get("scope") ?? "").split(",");
       if (!granted.includes("activity:read_all") && !granted.includes("activity:read")) return backToApp(provider, "denied");
+      // A removal Strava asked for that has not finished is finished first, so a new connection never keeps old data.
+      await finishDeauthorise(admin, userId);
       const t = await strava.exchangeCode(code);
       await saveTokens(admin, userId, "strava", t);
       await admin.from("health_connections").upsert({ user_id: userId, provider: "strava", status: "connected", external_user_id: t.athleteId, scopes: granted, connected_at: new Date().toISOString(), last_error: null }, { onConflict: "user_id,provider" });
@@ -254,18 +256,56 @@ async function disconnect(admin: Admin, userId: string, provider: Remote) {
 
 type StravaEvent = { object_type?: string; object_id?: number; aspect_type?: string; owner_id?: number; updates?: Record<string, string> };
 
+const isDeauthorise = (e: StravaEvent) => e.object_type === "athlete" && e.updates?.authorized === "false";
+
+/**
+ * Kept in the Strava connection's last_error while a removal Strava asked for is under way. It is written before the
+ * webhook answers, so the removal is never lost: if the function is stopped before the removal ends, the member's next
+ * call to this function (status, sync, start, disconnect, or the return from Strava's sign-in) finishes it first. Until
+ * then the status is needs_reconnect, so nothing more is imported.
+ */
+const DEAUTHORISED = "deauthorised";
+/** How long the webhook waits for the removal before it answers: Strava wants an answer within two seconds. */
+const WEBHOOK_WAIT_MS = 1_500;
+
+async function stravaConnection(admin: Admin, e: StravaEvent) {
+  const { data, error } = await admin.from("health_connections").select("user_id, status").eq("provider", "strava").eq("external_user_id", String(e.owner_id ?? "")).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data as { user_id: string; status: string } | null;
+}
+
+/** Marks the member's Strava connection for removal. Throws if it could not be saved, so the webhook does not answer ok. */
+async function markDeauthorised(admin: Admin, userId: string) {
+  const { error } = await admin.from("health_connections").update({ status: "needs_reconnect", last_error: DEAUTHORISED }).eq("user_id", userId).eq("provider", "strava");
+  if (error) throw new Error(error.message);
+}
+
+/**
+ * Removes everything from the Strava connection: the data first (checked, see deleteSourceData), then the tokens, then
+ * the connection, then XP is replayed. A failure part-way leaves the connection, marked, for a retry. Safe to run again,
+ * and to run twice at once.
+ */
+async function removeStrava(admin: Admin, userId: string) {
+  await deleteSourceData(admin, userId, "strava");
+  const tokens = await admin.from("health_tokens").delete().eq("user_id", userId).eq("provider", "strava");
+  if (tokens.error) throw new Error(tokens.error.message);
+  const conn = await admin.from("health_connections").delete().eq("user_id", userId).eq("provider", "strava");
+  if (conn.error) throw new Error(conn.error.message);
+  await runGameSync(admin, userId);
+  log("strava-deauthorised", { userId });
+}
+
+/** Finishes a removal Strava asked for, if one is still marked on the member's Strava connection. */
+async function finishDeauthorise(admin: Admin, userId: string) {
+  const { data, error } = await admin.from("health_connections").select("last_error").eq("user_id", userId).eq("provider", "strava").maybeSingle();
+  if (error) throw new Error(error.message);
+  if (data?.last_error === DEAUTHORISED) await removeStrava(admin, userId);
+}
+
 async function stravaEvent(admin: Admin, e: StravaEvent) {
-  const { data: conn } = await admin.from("health_connections").select("user_id, status").eq("provider", "strava").eq("external_user_id", String(e.owner_id ?? "")).maybeSingle();
+  const conn = await stravaConnection(admin, e);
   if (!conn) return;
-  const userId = conn.user_id as string;
-  if (e.object_type === "athlete" && e.updates?.authorized === "false") {
-    // The member removed 4Core in Strava's settings: forget the data, then the tokens, as a disconnect does.
-    await deleteSourceData(admin, userId, "strava");
-    await admin.from("health_tokens").delete().eq("user_id", userId).eq("provider", "strava");
-    await admin.from("health_connections").delete().eq("user_id", userId).eq("provider", "strava");
-    await runGameSync(admin, userId);
-    return;
-  }
+  const userId = conn.user_id;
   if (e.object_type !== "activity" || !e.object_id || conn.status !== "connected") return;
   const id = String(e.object_id);
   if (e.aspect_type === "delete") {
@@ -312,7 +352,22 @@ Deno.serve(speaks(async (req) => {
       }
       if (req.method === "POST") {
         const event = (await req.json().catch(() => ({}))) as StravaEvent;
-        // Strava wants an answer within two seconds: the work carries on after it.
+        if (isDeauthorise(event)) {
+          // The member removed 4Core in Strava's settings. The mark is saved before the answer (if it cannot be, the
+          // answer is an error and Strava sends the event again). The removal then runs, and the answer waits for it up
+          // to WEBHOOK_WAIT_MS; anything still running after that is finished by the member's next call if it is stopped.
+          const conn = await stravaConnection(admin, event);
+          if (conn) {
+            await markDeauthorised(admin, conn.user_id);
+            const removal = removeStrava(admin, conn.user_id).catch((e) => log("strava-deauthorise-failed", { error: String(e).slice(0, 300) }));
+            // deno-lint-ignore no-explicit-any
+            (globalThis as any).EdgeRuntime?.waitUntil?.(removal);
+            await Promise.race([removal, new Promise((r) => setTimeout(r, WEBHOOK_WAIT_MS))]);
+          }
+          return json({ ok: true });
+        }
+        // Strava wants an answer within two seconds: the work carries on after it. An activity missed here comes in
+        // with the next sync.
         const work = stravaEvent(admin, event).catch((e) => log("strava-event-failed", { error: String(e).slice(0, 300), aspect: event.aspect_type }));
         // deno-lint-ignore no-explicit-any
         (globalThis as any).EdgeRuntime?.waitUntil?.(work);
@@ -324,6 +379,9 @@ Deno.serve(speaks(async (req) => {
     const me = await caller(req);
     if (!me) return json({ error: t("errors:server.signInConnections") }, 401);
     const body = (await req.json().catch(() => ({}))) as { action?: string; provider?: string; force?: boolean };
+    // A removal Strava asked for that was stopped part-way is finished before anything else. If it fails again the mark
+    // stays for the next call, and the member's request still goes ahead.
+    await finishDeauthorise(admin, me.id).catch((e) => log("strava-deauthorise-failed", { error: String(e).slice(0, 300) }));
 
     switch (body.action) {
       case "status":

@@ -7,6 +7,7 @@
 // past Supabase Auth's 10 s request deadline when the database is briefly overloaded. Auth then cancels it.
 import { DELETE_ATTEMPTS, deleteRetryDelayMs, deletionAlertText, deletionCaller, deletionIncompleteMessage, type DeletionStep } from "../../../packages/core/src/account.ts";
 import { isTestData } from "../../../packages/core/src/moderation.ts";
+import { DELETE_BATCH } from "../../../packages/core/src/activity-sources.ts";
 import { appleCredentialFrom, appleSubFromIdentities, type AppleRevokeOutcome } from "../../../packages/core/src/apple-revoke.ts";
 import { revokeApple } from "./apple.ts";
 import { alertTeam } from "../_shared/alerts.ts";
@@ -64,8 +65,10 @@ async function deleteFiles(admin: Admin, userId: string): Promise<number> {
     }
   }
   // Public share card pictures are named by link, not member: found through the member's links (deleted ones too).
+  // DELETE_BATCH at a time: the ids go in the request URL, and the server may return fewer than asked (its max_rows),
+  // so only an empty page ends the loop. Each page is deleted before the next is read.
   for (;;) {
-    const { data: links, error } = await admin.from("share_links").select("id, image_path").eq("user_id", userId).limit(1000);
+    const { data: links, error } = await admin.from("share_links").select("id, image_path").eq("user_id", userId).order("id").limit(DELETE_BATCH);
     if (error) throw new Error(`listing share links: ${error.message}`);
     if (!links.length) break;
     const { error: removeError } = await admin.storage.from(SHARE_CARD_BUCKET).remove(links.map((l) => l.image_path as string));
@@ -74,7 +77,6 @@ async function deleteFiles(admin: Admin, userId: string): Promise<number> {
     const { error: rowError } = await admin.from("share_links").delete().in("id", links.map((l) => l.id as string));
     if (rowError) throw new Error(`deleting share links: ${rowError.message}`);
     deleted += links.length;
-    if (links.length < 1000) break;
   }
   return deleted;
 }

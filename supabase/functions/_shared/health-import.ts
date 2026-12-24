@@ -217,46 +217,75 @@ export async function deleteSourceData(admin: Admin, userId: string, provider: P
   // Strava activities read from Health Connect (external id "hc:...") belong to Health Connect's connection: a Strava
   // disconnect leaves them, a Health Connect disconnect removes them. Deletes go by filter; where rows have to be named,
   // in batches (inBatches), never a whole history in one URL. Callers delete the tokens and connection only after this.
+  // Safe to run again, and to run twice at once: every step deletes by filter or by named rows, and a row already gone
+  // is no error. A Strava disconnect checks that nothing of the connection's is left before it returns.
   const done = async (q: PromiseLike<{ error: { message: string } | null }>) => {
     const { error } = await q;
     if (error) throw new Error(error.message);
   };
-  const viaHc = await everyRow<{ workout_id: string | null }>((from, to) =>
-    admin.from("cardio_sessions").select("workout_id").eq("user_id", userId).eq("source", "Strava").like("external_id", `${VIA_HEALTH_CONNECT}%`).order("id").range(from, to)
-  ).then((rows) => rows.map((r) => r.workout_id).filter((id): id is string => !!id));
+  const viaHc = async () =>
+    (await everyRow<{ id: string; workout_id: string | null }>((after) => {
+      const q = admin.from("cardio_sessions").select("id, workout_id").eq("user_id", userId).eq("source", "Strava").like("external_id", `${VIA_HEALTH_CONNECT}%`);
+      return (after === null ? q : q.gt("id", after)).order("id").limit(PAGE);
+    })).map((r) => r.workout_id).filter((id): id is string => !!id);
+  const stravaWorkouts = async () =>
+    (await everyRow<{ id: string }>((after) => {
+      const q = admin.from("workouts").select("id").eq("user_id", userId).eq("imported_from", "Strava");
+      return (after === null ? q : q.gt("id", after)).order("id").limit(PAGE);
+    })).map((r) => r.id);
+  const notViaHc = `external_id.is.null,external_id.not.like.${VIA_HEALTH_CONNECT}*`;
 
   if (provider === "strava") {
-    if (!viaHc.length) {
-      // Nothing came through Health Connect: one statement, as before.
+    const keep = await viaHc();
+    if (!keep.length) {
+      // Nothing came through Health Connect: one statement.
       await done(admin.from("workouts").delete().eq("user_id", userId).eq("imported_from", source));
     } else {
-      const all = await everyRow<{ id: string }>((from, to) => admin.from("workouts").select("id").eq("user_id", userId).eq("imported_from", source).order("id").range(from, to));
-      for (const batch of inBatches(stravaDisconnectIds(all.map((r) => r.id), viaHc))) {
+      for (const batch of inBatches(stravaDisconnectIds(await stravaWorkouts(), keep))) {
         await done(admin.from("workouts").delete().eq("user_id", userId).eq("imported_from", source).in("id", batch));
       }
     }
     // Any cardio row left without its workout, still leaving those read from Health Connect.
-    await done(admin.from("cardio_sessions").delete().eq("user_id", userId).eq("source", source).or(`external_id.is.null,external_id.not.like.${VIA_HEALTH_CONNECT}*`));
+    await done(admin.from("cardio_sessions").delete().eq("user_id", userId).eq("source", source).or(notViaHc));
+    // Checked, not assumed: the caller deletes the tokens and the connection only once none of the connection's data is
+    // left, so a run that missed anything stops here and the connection stays for a retry.
+    const workoutsLeft = stravaDisconnectIds(await stravaWorkouts(), await viaHc()).length;
+    const { count: cardioLeft, error } = await admin.from("cardio_sessions").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("source", source).or(notViaHc);
+    if (error) throw new Error(error.message);
+    if (workoutsLeft || cardioLeft) throw new Error(`Strava data still held after the delete: ${workoutsLeft} workouts, ${cardioLeft} cardio rows`);
     return;
   }
 
+  // Read before the deletes below: these are Strava workouts, untouched by them.
+  const stravaViaHc = provider === "health_connect" ? await viaHc() : [];
   await done(admin.from("workouts").delete().eq("user_id", userId).eq("imported_from", source));
   await done(admin.from("cardio_sessions").delete().eq("user_id", userId).eq("source", source));
   if (provider === "health_connect") {
-    for (const ids of inBatches(viaHc)) await done(admin.from("workouts").delete().eq("user_id", userId).eq("imported_from", "Strava").in("id", ids));
+    for (const ids of inBatches(stravaViaHc)) await done(admin.from("workouts").delete().eq("user_id", userId).eq("imported_from", "Strava").in("id", ids));
+    // A Strava cardio row read from Health Connect whose workout is already gone.
+    await done(admin.from("cardio_sessions").delete().eq("user_id", userId).eq("source", "Strava").like("external_id", `${VIA_HEALTH_CONNECT}%`));
   }
   for (const table of ["daily_health", "sleep_logs", "weigh_ins", "body_measurements"]) {
     await done(admin.from(table).delete().eq("user_id", userId).eq("source", provider));
   }
 }
 
-/** Every row a query matches, a page at a time: the server returns at most its max_rows per request. */
-async function everyRow<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>): Promise<T[]> {
+const PAGE = 1000;
+
+/**
+ * Every row a query matches, in id order, a page at a time after the last id seen (`page` filters id > after, orders by
+ * id and asks for PAGE rows). The server returns at most its max_rows per request, whatever was asked for, so only an
+ * empty page ends the loop. Pages go by id, not by offset: a row deleted meanwhile (another disconnect running at the
+ * same time) never moves a later row back past the page already read.
+ */
+async function everyRow<T extends { id: string }>(page: (after: string | null) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>): Promise<T[]> {
   const out: T[] = [];
+  let after: string | null = null;
   for (;;) {
-    const { data, error } = await page(out.length, out.length + 999);
+    const { data, error } = await page(after);
     if (error) throw new Error(error.message);
     if (!data?.length) return out;
     out.push(...data);
+    after = data[data.length - 1]!.id;
   }
 }

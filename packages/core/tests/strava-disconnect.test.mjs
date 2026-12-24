@@ -63,11 +63,40 @@ describe("Strava disconnect: the edge function", () => {
 
   test("the data goes before the tokens and the connection, on disconnect and on Strava's deauthorise", () => {
     const order = (fn) => ["deleteSourceData(", `from("health_tokens").delete()`, `from("health_connections").delete()`].map((s) => fn.indexOf(s));
-    for (const fn of [body(index, "async function disconnect("), body(index, "async function stravaEvent(")]) {
+    for (const fn of [body(index, "async function disconnect("), body(index, "async function removeStrava(")]) {
       const [data, tokens, connection] = order(fn);
       expect(data).toBeGreaterThan(-1);
       expect(data).toBeLessThan(tokens);
       expect(tokens).toBeLessThan(connection);
     }
+  });
+
+  test("a Strava disconnect checks nothing is left before it returns", () => {
+    const fn = body(src, "export async function deleteSourceData");
+    const strava = fn.slice(fn.indexOf(`if (provider === "strava")`), fn.indexOf("return;"));
+    expect(strava).toContain("still held");
+    expect(strava.indexOf("throw new Error(`Strava data still held")).toBeGreaterThan(strava.lastIndexOf(".delete()"));
+  });
+
+  test("reads every row by id pages until an empty one, never by offset or a short page", () => {
+    const api = readFileSync(new URL("../../api/src/connections.ts", import.meta.url), "utf8");
+    for (const fn of [body(src, "export async function deleteSourceData") + body(src, "async function everyRow"), body(api, "async function disconnectHealthConnect")]) {
+      expect(fn).not.toMatch(/\.range\(/);
+      expect(fn).not.toMatch(/length < \d/);
+      expect(fn).toMatch(/\.gt\("id", after\)/);
+      expect(fn).toMatch(/if \(!(data\?|page)\.length\) (return out|break)/);
+    }
+  });
+
+  test("Strava's deauthorise is marked before the webhook answers, and any call for the member finishes it", () => {
+    const hook = index.slice(index.indexOf("if (isDeauthorise(event))"), index.indexOf("return json({ ok: true });", index.indexOf("if (isDeauthorise(event))")));
+    expect(hook.indexOf("await markDeauthorised(")).toBeGreaterThan(-1);
+    expect(hook.indexOf("await markDeauthorised(")).toBeLessThan(hook.indexOf("removeStrava("));
+    expect(hook).toContain("await Promise.race([removal");
+    const signedIn = index.slice(index.indexOf("const me = await caller(req);"), index.indexOf("switch (body.action)"));
+    expect(signedIn).toContain("await finishDeauthorise(admin, me.id)");
+    const callback = body(index, "async function callback(");
+    expect(callback.indexOf("await finishDeauthorise(admin, userId)")).toBeGreaterThan(-1);
+    expect(callback.indexOf("await finishDeauthorise(admin, userId)")).toBeLessThan(callback.indexOf("saveTokens("));
   });
 });

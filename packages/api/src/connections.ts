@@ -174,14 +174,19 @@ async function memberAge(db: Db, userId: string): Promise<number> {
 async function disconnectHealthConnect(db: Db): Promise<void> {
   unwrapMaybe(await db.from("workouts").delete().eq("imported_from", "Health Connect"));
   // Strava's activities read from Health Connect go too; those from the Strava connection stay.
-  // A page at a time (the server returns at most its max_rows), and deleted in small batches, never every id in one URL.
+  // A page at a time after the last id read (the server returns at most its max_rows, so only an empty page ends it, and
+  // a row deleted meanwhile never moves another past the page), deleted in small batches, never every id in one URL.
   const viaHc: string[] = [];
-  for (;;) {
-    const page = unwrap(await db.from("cardio_sessions").select("workout_id").eq("source", "Strava").like("external_id", `${VIA_HEALTH_CONNECT}%`).order("id").range(viaHc.length, viaHc.length + 999)) as Array<{ workout_id: string | null }>;
+  for (let after: string | null = null; ;) {
+    const q = db.from("cardio_sessions").select("id, workout_id").eq("source", "Strava").like("external_id", `${VIA_HEALTH_CONNECT}%`);
+    const page = unwrap(await (after === null ? q : q.gt("id", after)).order("id").limit(1000)) as Array<{ id: string; workout_id: string | null }>;
     if (!page.length) break;
     viaHc.push(...page.map((r) => r.workout_id ?? ""));
+    after = page[page.length - 1]!.id;
   }
   for (const ids of inBatches(viaHc.filter(Boolean))) unwrapMaybe(await db.from("workouts").delete().in("id", ids).eq("imported_from", "Strava"));
+  // A Strava cardio row read from Health Connect whose workout is already gone.
+  unwrapMaybe(await db.from("cardio_sessions").delete().eq("source", "Strava").like("external_id", `${VIA_HEALTH_CONNECT}%`));
   unwrapMaybe(await db.from("weigh_ins").delete().eq("source", "health_connect"));
   unwrapMaybe(await db.from("body_measurements").delete().eq("source", "health_connect"));
   unwrapMaybe(await db.from("cardio_sessions").delete().eq("source", "Health Connect"));
