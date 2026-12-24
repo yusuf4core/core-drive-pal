@@ -2,7 +2,7 @@
 // two or more rounds of a walk, no "No rest" under a block of minutes, and the finish screen's Sets figure the same
 // with or without a walk.
 import { describe, expect, it } from "bun:test";
-import { takeBack } from "../src/optimistic.ts";
+import { alreadyTakenBack, savingBefore, takeBack } from "../src/optimistic.ts";
 import { addExercise, addSet, finishLiveWorkout, liveExerciseLine, liveExerciseTitle, restElapsedSec, startWorkout, tickSet } from "../src/workout-session.ts";
 import { entryCredit, workingSetsDone, workoutCredit } from "../src/workout-credit.ts";
 import { countedSets, finishSetsValue } from "../src/train.ts";
@@ -42,6 +42,46 @@ describe("a failed log write takes back exactly what it showed", () => {
     expect(takeBack(undefined, { added: [row("a")] })).toEqual([]);
     expect(takeBack([], {})).toEqual([]);
   });
+
+  it("rows to leave alone are left as they are, the others taken back", () => {
+    const leave = new Set(["b"]);
+    expect(takeBack([row("a"), row("b"), row("c")], { added: [row("b"), row("c")] }, leave)).toEqual([row("a"), row("b")]);
+    expect(takeBack([row("a")], { removed: [row("b"), row("c")] }, leave)).toEqual([row("a"), row("c")]);
+    expect(takeBack([row("b", 500)], { replaced: [row("b", 250)] }, leave)).toEqual([row("b", 500)]);
+  });
+});
+
+describe("a write and its Undo both failing", () => {
+  const add = (at, status = "pending") => ({ at, rowIds: ["g"], status });
+  const remove = (at, status = "pending") => ({ at, rowIds: ["g"], status });
+
+  it("an Undo started while the write is saving keeps that write's start time; a settled or other row's write is not kept", () => {
+    expect(savingBefore([add(1)], ["g"])).toEqual([1]);
+    expect(savingBefore([add(1, "success"), add(2, "error"), { at: 3, rowIds: ["x"], status: "pending" }], ["g"])).toEqual([]);
+    expect(savingBefore([{ at: 4, rowIds: ["x", "g"], status: "pending" }], ["g", "h"])).toEqual([4]);
+  });
+
+  it("write fails first, then its Undo: the Undo leaves the row alone (the write's take-back already put it right)", () => {
+    // Add then Undo: the add's take-back took the glass out, so the Undo must not put it back.
+    expect([...alreadyTakenBack([add(1, "error"), remove(2)], [1], ["g"])]).toEqual(["g"]);
+    // Remove then Undo: the same rule, the other way round.
+    expect([...alreadyTakenBack([remove(1, "error"), add(2)], [1], ["g"])]).toEqual(["g"]);
+  });
+
+  it("the Undo fails first: it is taken back, and so is the write after it", () => {
+    // The Undo's overlap names the add, still saving: nothing to leave.
+    expect(alreadyTakenBack([add(1), remove(2)], [1], ["g"]).size).toBe(0);
+    // The add started with nothing before it, so it takes itself back too.
+    expect(alreadyTakenBack([add(1), remove(2, "error")], [], ["g"]).size).toBe(0);
+  });
+
+  it("a write that failed before this one started does not count", () => {
+    expect(alreadyTakenBack([remove(1, "error"), remove(2)], [], ["g"]).size).toBe(0);
+  });
+
+  it("only the shared rows are left alone", () => {
+    expect([...alreadyTakenBack([{ at: 1, rowIds: ["g", "h"], status: "error" }], [1], ["g", "k"])]).toEqual(["g"]);
+  });
 });
 
 describe("no rest clock after a walk with no rest", () => {
@@ -60,6 +100,15 @@ describe("no rest clock after a walk with no rest", () => {
     const after = tickSet(rested, setId(rested, 0, 0), s(1200));
     expect(after.restFrom?.at).toBe(s(1200));
     expect(after.rest?.totalSec).toBe(60);
+  });
+
+  it("a lift with no planned rest is as on main: its clock starts, so the next set keeps its measured rest", () => {
+    // Only a block of minutes skips the clock. Between lifts the time taken is still a rest worth saving.
+    const noRest = { ...squat, restSec: 0 };
+    const w0 = start([noRest, bench]);
+    const w1 = tickSet(w0, setId(w0, 0, 0), s(0));
+    expect(w1.restFrom).toEqual({ setId: setId(w0, 0, 0), at: s(0) });
+    expect(restElapsedSec(w1, s(45))).toBe(45);
   });
 
   it("unticking the walk is as before", () => {
