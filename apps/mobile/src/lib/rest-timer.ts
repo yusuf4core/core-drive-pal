@@ -42,7 +42,7 @@ function restChannel(): Promise<unknown> {
 let queue: Promise<void> = Promise.resolve();
 const inTurn = (step: () => Promise<void>): Promise<void> => (queue = queue.then(step, step));
 
-/** The identifiers scheduled since launch: Android's rest service posts Rest over under them, with no data to find. */
+/** The identifiers scheduled and not yet dismissed: Android's rest service posts Rest over under them, with no data. */
 const scheduledIds = new Set<string>([REST_ALERT_ID]);
 
 /** Schedules the rest alert for endsAt, replacing any earlier one. `body` is its words (restAlertBody in core). */
@@ -97,8 +97,8 @@ export async function clearRestAlerts(): Promise<void> {
 }
 
 /**
- * Takes every Rest over out of the shade but keep's: each identifier scheduled since launch (the rest service posts
- * under them too, with no data), and each rest alert showing, also one the service posted before 4Core restarted,
+ * Takes every Rest over out of the shade but keep's: each identifier scheduled and not yet dismissed (the rest service
+ * posts under them too, with no data), and each rest alert showing, also one the service posted before 4Core restarted,
  * which expo names in its foreign form (restAlertsToDismiss and isRestAlertId in core).
  */
 async function dismissShown(keep: string | null): Promise<void> {
@@ -108,6 +108,9 @@ async function dismissShown(keep: string | null): Promise<void> {
   const ours = shown.filter((n) => n.request.content.data?.kind === REST_KIND).map((n) => n.request.identifier);
   const ids = restAlertsToDismiss([...scheduledIds, ...ours], showing, keep);
   await Promise.all(ids.map((id) => Notifications.dismissNotificationAsync(id).catch(() => undefined)));
+  // Cancelled (before this, in turn) and now dismissed: forgotten, so each rest dismisses a few, not every one since
+  // launch. One the service posts later is still found in the shade by isRestAlertId.
+  for (const id of ids) scheduledIds.delete(id);
 }
 
 /**

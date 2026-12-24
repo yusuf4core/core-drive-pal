@@ -264,10 +264,15 @@ class RestTimerService : Service() {
       val generation = now.coerceAtLeast(maxOf(current, inForeground) + 1)
       current = generation
       startedAt = now
-      // This start replaces whatever a stop was waiting for.
+      // This start replaces whatever a stop was waiting for. Cleared before it is sent, so the new service never reads
+      // an older stop; put back if it was not sent, so a start still on its way stops as it was asked to.
+      val waiting = stopWanted
       stopWanted = null
       val ok = send(context, spec, generation, foreground = true)
-      if (!ok) forget(generation)
+      if (!ok) {
+        forget(generation)
+        stopWanted = waiting
+      }
       return ok
     }
 

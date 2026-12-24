@@ -81,6 +81,15 @@ describe("Rest over on time on Android", () => {
     expect(service.slice(service.indexOf("internal fun show("), service.indexOf("private fun begin("))).toContain('"restart" -> {');
   });
 
+  it("clears a waiting stop before a new start is sent, and puts it back if the start was not sent", () => {
+    const begin = service.slice(service.indexOf("private fun begin("), service.indexOf("private fun send("));
+    // Cleared before the send, so the new service never reads an older stop.
+    expect(begin.indexOf("val waiting = stopWanted")).toBeLessThan(begin.indexOf("stopWanted = null"));
+    expect(begin.indexOf("stopWanted = null")).toBeLessThan(begin.indexOf("val ok = send(context, spec, generation, foreground = true)"));
+    // Not sent: the start still on its way stops as it was asked to.
+    expect(begin).toContain("if (!ok) {\n        forget(generation)\n        stopWanted = waiting\n      }");
+  });
+
   it("stops whatever runs when asked, also a service whose state was cleared at zero just as a changed rest reached it", () => {
     const stop = service.slice(service.indexOf("internal fun stop("));
     expect(stop).toContain("if (current == 0L && inForeground == 0L) return");
@@ -176,6 +185,11 @@ describe("Rest over on time on Android", () => {
     // form: isRestAlertId in core knows that form, so Finish and sign-out take it too.
     expect(timer).toContain("Notifications.dismissNotificationAsync(id)");
     expect(timer).toContain("await inTurn(() => dismissShown(null));");
+    // Each identifier dismissed is forgotten after the dismiss (keep is never among them), so each rest sends a few.
+    const dismiss = timer.slice(timer.indexOf("async function dismissShown("), timer.indexOf("export const restActivity"));
+    expect(dismiss).toContain("for (const id of ids) scheduledIds.delete(id);");
+    expect(dismiss.indexOf("Notifications.dismissNotificationAsync(id)")).toBeLessThan(dismiss.indexOf("scheduledIds.delete(id)"));
+    expect(schedule.indexOf("await dismissShown(plan.identifier);")).toBeLessThan(schedule.indexOf("scheduledIds.add(plan.identifier);"));
     expect(src("lib/session-sign-out.ts")).toContain('import { clearRestAlerts } from "./rest-timer";');
   });
 
