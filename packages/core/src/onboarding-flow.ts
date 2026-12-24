@@ -7,7 +7,8 @@ import { ageBandDefaults, defaultPendingOnboarding, TRAINING_TIME_SLOTS, type Pe
 import { ACCOUNT_MIN_AGE, ageOn, parseDateOfBirth } from "./signup.ts";
 import { availableSplits, DEFAULT_PLAN_PREFS, type PlanPreferences, type Split } from "./training-plan.ts";
 import { isBodyResponse, type BodyResponse } from "./body-response.ts";
-import { SLEEP_GOAL_HOURS, formatLitres, type CoreId } from "./cores.ts";
+import { SLEEP_GOAL_HOURS, type CoreId } from "./cores.ts";
+import { litresFigure } from "./water-units.ts";
 import { knownLiftsFromForm, ONBOARDING_LIFTS, type KnownLiftForm } from "./muscle-map.ts";
 import { eventDateError } from "./goal-phases.ts";
 import type { Programme } from "./programmes.ts";
@@ -393,7 +394,7 @@ export function buildOnboardingResult(a: OnboardingAnswers, today: Date = new Da
     cores: [
       { id: "energy", name: t("plan:onboardingFlow.energy"), target: t("plan:onboardingFlow.kcal", { kcal: targets.kcal.toLocaleString(locale()) }), detail: t("plan:onboardingFlow.gProteinOnTrainingDays", { protein: targets.protein }) },
       { id: "performance", name: t("plan:onboardingFlow.performance"), target: t("plan:onboardingFlow.sessionsAWeek", { days: plan.days.length }), detail: t("plan:onboardingFlow.aboutMinEach", { sessionMinutes, steps }) },
-      { id: "hydration", name: t("plan:onboardingFlow.hydration"), target: t("plan:onboardingFlow.lADay", { litres: formatLitres(targets.waterMl) }), detail: t("plan:onboardingFlow.waterAndCansBothCount") },
+      { id: "hydration", name: t("plan:onboardingFlow.hydration"), target: t("plan:onboardingFlow.lADay", { litres: litresFigure(targets.waterMl) }), detail: t("plan:onboardingFlow.waterAndCansBothCount") },
       { id: "recovery", name: t("plan:onboardingFlow.recovery"), target: t("plan:onboardingFlow.hSleep", { SLEEP_GOAL_HOURS }), detail: t("plan:onboardingFlow.plusADailyReadinessCheck") },
     ],
   };
@@ -627,6 +628,18 @@ export function nextSignedInStep(s: { recovering: boolean; hasProfile: boolean; 
   if (!s.hasUsername && !s.usernameLater) return "username";
   if (s.pendingInvite) return "join";
   return "home";
+}
+
+/** A read the root layout needs before it chooses a screen (the profile, the plan): did its latest try fail, and is an earlier answer kept on the phone. */
+export type SignedInRead = { failed: boolean; kept: boolean };
+
+/**
+ * Whether the signed-in reads failed with nothing to go on, so the layout shows its error screen with Try again.
+ * A failed refresh with an earlier answer kept (no signal, or the server out of reach) is not a failure: the member
+ * keeps the app as it was, with what was last loaded, and the read tries again on its own.
+ */
+export function signedInLookupFailed(reads: readonly SignedInRead[]): boolean {
+  return reads.some((r) => r.failed && !r.kept);
 }
 
 function restoreBestLifts(raw: unknown): KnownLiftForm {

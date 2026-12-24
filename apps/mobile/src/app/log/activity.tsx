@@ -17,16 +17,17 @@ import { Pressable, View } from "react-native";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
 import { useActivePlan, useProfile, useWeekWorkouts } from "@/data/queries";
 import { useTrainActions } from "@/data/train";
+import { useLoggedWorkoutToast } from "@/data/undo-workout";
 import { haptic } from "@/lib/haptics";
 import { useFormat } from "@/lib/units";
-import { Button, ChevronRight, Chip, ErrorText, firstError, IconButton, space, Text, TextField, useColours, useToast } from "@/ui";
+import { Button, ChevronRight, Chip, ErrorText, firstError, IconButton, space, Text, TextField, useColours } from "@/ui";
 import { useWeekSetting } from "@/lib/prefs";
 import { track } from "@/lib/analytics";
 
 export default function LogActivitySheet() {
   const fmt = useFormat();
   const c = useColours();
-  const toast = useToast();
+  const logged = useLoggedWorkoutToast();
   const plan = useActivePlan();
   const week = useWeekWorkouts();
   const weekSetting = useWeekSetting();
@@ -90,7 +91,7 @@ export default function LogActivitySheet() {
     finish(entry, { planId: match.day && programme ? (plan.data?.plan.id ?? null) : null, planSessionId: null });
     void track("cardio_finished");
     haptic.success();
-    toast(tx("screens:log.activity.logged", { label: act.label }));
+    logged(tx("screens:log.activity.logged", { label: act.label }), [entry]);
     router.back();
   };
 
@@ -145,7 +146,7 @@ export default function LogActivitySheet() {
       <View style={{ gap: space.xs }}>
         <Text variant="body">{tx("screens:log.activity.about", { energy: fmt.energy(kcal) })}</Text>
         <Text variant="caption" tone="muted">
-          {match?.day ? tx("screens:log.activity.yourTrainingDayTargetAlready") : tx("screens:log.activity.addedToThatDayS")} {basis ? tx("screens:log.activity.anEstimateFrom", { activityBasisLine: activityBasisLine(basis) }) : ""}
+          {match?.day ? tx("screens:log.activity.yourTrainingDayTargetAlready") : tx("screens:log.activity.addedToThatDayS")} {basis ? tx("screens:log.activity.anEstimateFrom", { activityBasisLine: activityBasisLine(basis, fmt.units.weight) }) : ""}
         </Text>
         {match ? <Text variant="caption" tone="muted">{match.line}</Text> : null}
         <ErrorText attempt={tried} quiet={first !== 1}>{tried ? errors.minutes : null}</ErrorText>

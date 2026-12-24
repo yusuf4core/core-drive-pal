@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { historyQueryKey, isHistoryQueryKey, canLoadMoreHistory, firstPageOnly, HISTORY_FIRST_PAGE, HISTORY_PAGE, historyFooter, historyKnown, historyPageSize, historyTotal, loadedWorkouts, mergeFreshIntoPages, nearEndAsk, nearListEnd, compareWorkouts, savedWithFirstPageOnly, showNoWorkouts, upsertIntoPages, withUnsaved } from "../src/history-pages.ts";
+import { historyQueryKey, isHistoryQueryKey, canLoadMoreHistory, firstPageOnly, HISTORY_FIRST_PAGE, HISTORY_PAGE, historyFirstRead, historyFooter, historyKnown, singleFlight, historyPageSize, historyTotal, loadedWorkouts, mergeFreshIntoPages, nearEndAsk, nearListEnd, compareWorkouts, savedWithFirstPageOnly, showNoWorkouts, upsertIntoPages, withHeldInPage, withUnsaved } from "../src/history-pages.ts";
 
 const w = (id, date = "2026-12-01") => ({ id, date, week: 1, programmeId: "p", dayId: "d", title: "Upper", durationMin: 40, volumeKg: 0, prs: [], exercises: [] });
 const ids = (list) => list.map((x) => x.id);
@@ -204,6 +204,19 @@ describe("history pages", () => {
     expect(ids(withUnsaved({ ...phone, workouts: [at("old", 2)] }, full, () => true).workouts)).toEqual(["d12", "d11"]);
   });
 
+  test("while its finish is on its way, the phone's copy of a workout wins over the server's, then the server's does", () => {
+    // The server closed the workout at its warm-up; the phone finished it with every set.
+    const server = { ...at("d14", 14), title: "Upper B, warm-up only" };
+    const mine = { ...at("d14", 14), title: "Upper B, every set" };
+    const fresh = page([server, ...run(13, 10)], null, 5);
+    const phone = page([mine, ...run(13, 10)], null, 5);
+    const kept = withUnsaved(phone, fresh, (id) => id === "d14");
+    expect(kept.workouts[0].title).toBe("Upper B, every set");
+    expect(ids(kept.workouts)).toEqual(ids(fresh.workouts));
+    expect(kept.total).toBe(5);
+    expect(withUnsaved(phone, fresh, () => false).workouts[0].title).toBe("Upper B, warm-up only");
+  });
+
   test("one stop near the end asks once; the list growing under a still finger asks only with its end on screen", () => {
     const m = { offsetY: 9000, viewHeight: 800, contentHeight: 11_000 };
     const first = nearEndAsk(null, m, "scroll");
@@ -221,5 +234,94 @@ describe("history pages", () => {
     // Still loading, or a read failed: nothing is known, so nothing is claimed.
     expect(showNoWorkouts({ count: 0, known: false })).toBe(false);
     expect(showNoWorkouts({ count: 3, known: true })).toBe(false);
+  });
+
+  describe("what History shows before and after its first read", () => {
+    const none = { count: 0, known: false, isFetching: false, isError: false };
+    test("loading: the first read is on its way, with nothing saved", () => {
+      expect(historyFirstRead({ ...none, isFetching: true })).toBe("loading");
+      // Not started yet (no account read yet): still loading, never empty.
+      expect(historyFirstRead(none)).toBe("loading");
+      // Try again after a failure: loading again while it runs.
+      expect(historyFirstRead({ ...none, isFetching: true, isError: true })).toBe("loading");
+    });
+
+    test("failed with no rows: the message and Try again, never “No workouts yet”", () => {
+      expect(historyFirstRead({ ...none, isError: true })).toBe("error");
+      // Offline: the read waits for a connection, which is the same message.
+      expect(historyFirstRead({ ...none, isPaused: true })).toBe("error");
+      // Try again while offline: the read waits for the connection, and the message stays, never “Loading”.
+      expect(historyFirstRead({ ...none, isError: true, isFetching: true, isPaused: true })).toBe("error");
+      // Back online, the read runs: loading.
+      expect(historyFirstRead({ ...none, isError: true, isFetching: true, isPaused: false })).toBe("loading");
+      expect(showNoWorkouts({ count: 0, known: false })).toBe(false);
+    });
+
+    test("failed with saved rows: the rows stay", () => {
+      expect(historyFirstRead({ count: 12, known: true, isFetching: false, isError: true })).toBe("list");
+      // A workout just finished on the phone before any read worked.
+      expect(historyFirstRead({ count: 1, known: false, isFetching: false, isError: true })).toBe("list");
+    });
+
+    test("empty: only once the server said there are none, even if a later refresh failed", () => {
+      expect(historyFirstRead({ count: 0, known: true, isFetching: false, isError: false })).toBe("empty");
+      expect(historyFirstRead({ count: 0, known: true, isFetching: false, isError: true })).toBe("empty");
+      expect(historyFirstRead({ count: 0, known: true, isFetching: true, isError: false })).toBe("empty");
+    });
+
+    test("offline never hides saved rows or the server’s empty answer", () => {
+      expect(historyFirstRead({ count: 3, known: true, isFetching: false, isError: false, isPaused: true })).toBe("list");
+      expect(historyFirstRead({ count: 0, known: true, isFetching: false, isError: false, isPaused: true })).toBe("empty");
+    });
+
+    test("Try again runs one read at a time: two taps in the same frame make one read", async () => {
+      let runs = 0;
+      let finish;
+      const retry = singleFlight(() => { runs++; return new Promise((r) => { finish = r; }); });
+      const a = retry();
+      const b = retry();
+      expect(runs).toBe(1);
+      expect(b).toBe(a);
+      finish("done");
+      expect(await a).toBe("done");
+      // Once it has settled, the next tap reads again, and a failure frees it too.
+      void retry();
+      expect(runs).toBe(2);
+      finish("again");
+      const failing = singleFlight(() => { runs++; return Promise.reject(new Error("offline")); });
+      await failing().catch(() => undefined);
+      await failing().catch(() => undefined);
+      expect(runs).toBe(4);
+    });
+
+    test("loaded: the list, while a refresh runs too", () => {
+      expect(historyFirstRead({ count: 200, known: true, isFetching: false, isError: false })).toBe("list");
+      expect(historyFirstRead({ count: 200, known: true, isFetching: true, isError: false })).toBe("list");
+    });
+  });
+});
+
+describe("held workouts in a read of the most recent", () => {
+  const fresh = () => ({ workouts: [w("tue", "2026-12-22"), w("mon", "2026-12-21")], total: 2, next: null });
+  test("a held workout the server does not list yet goes in by date, counted once", () => {
+    const page = withHeldInPage(fresh(), [w("thu", "2026-12-24")]);
+    expect(ids(page.workouts)).toEqual(["thu", "tue", "mon"]);
+    expect(page.total).toBe(3);
+  });
+  test("once the server lists it, the phone's copy replaces the row: never twice", () => {
+    const listed = { workouts: [w("thu", "2026-12-24"), ...fresh().workouts], total: 3, next: null };
+    const held = { ...w("thu", "2026-12-24"), title: "phone" };
+    const page = withHeldInPage(listed, [held]);
+    expect(ids(page.workouts)).toEqual(["thu", "tue", "mon"]);
+    expect(page.workouts[0].title).toBe("phone");
+    expect(page.total).toBe(3);
+  });
+  test("nothing held: the read as it came", () => {
+    const f = fresh();
+    expect(withHeldInPage(f, [])).toBe(f);
+  });
+  test("a held workout older than a page with more after it waits for its own page", () => {
+    const first = { workouts: [w("tue", "2026-12-22")], total: 5, next: { id: "tue" } };
+    expect(ids(withHeldInPage(first, [w("old", "2026-11-01")]).workouts)).toEqual(["tue"]);
   });
 });

@@ -1,7 +1,6 @@
 import { t } from "@/lib/i18n";
-import { formatLitres } from "@4core/core/cores";
 import { localDateKey } from "@4core/core/data";
-import { draftFromEntry, draftFromFood, draftsFromEntries, logSheetSearch, logSheetStart, slotForHour, yesterdaySlots, type LogResult } from "@4core/core/fuel";
+import { draftFromEntry, draftFromFood, draftsFromEntries, logResultLine, logResultSpoken, logSheetSearch, logSheetStart, slotForHour, yesterdaySlots, type LogResult } from "@4core/core/fuel";
 import { fmtInt } from "@4core/core/simple";
 import { logWorkoutTile, nextUpSession } from "@4core/core/next-up";
 import { EMPTY_DAY, FREE_PROGRAMME } from "@4core/core/workout-templates";
@@ -20,6 +19,8 @@ import { FEATURES } from "@/lib/features";
 import { openConfirm } from "@/lib/log-draft";
 import { useFormat } from "@/lib/units";
 import { ChevronRight, fonts, radius, space, Text, useColours } from "@/ui";
+import { useKeepStreakLine } from "@/components/fuel/useKeepStreakLine";
+import { spokenLine } from "@4core/core/spoken-text";
 
 /**
  * What + Log opens. Search across foods, saved meals and exercises, with recents and saved meals at the top.
@@ -56,7 +57,8 @@ export default function LogSheet() {
   const workout = logWorkoutTile(next, live ? { title: live.title } : null, plan.isSuccess && week.isSuccess);
   const startWorkout = () => {
     router.dismissAll();
-    if (workout.kind === "train") router.navigate("/train");
+    // “Opens your plan”: the Plan side of Train, whichever side was last shown.
+    if (workout.kind === "train") router.navigate({ pathname: "/train", params: { show: "plan" } });
     else if (workout.kind === "resume") router.push("/logger");
     else if (workout.kind === "empty") begin(EMPTY_DAY, FREE_PROGRAMME);
     else if (workout.dayId) router.push({ pathname: "/session/[dayId]", params: { dayId: workout.dayId } });
@@ -75,6 +77,8 @@ export default function LogSheet() {
 
   return (
     <SheetScreen title={t("screens:log.index.log")}>
+      {/* In the scrolling content, not the fixed header, so at the largest text sizes it never pushes the tiles away. */}
+      <StreakLine />
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 48, borderRadius: radius.inner, backgroundColor: c.surface2, paddingHorizontal: space.md }}>
         <Search size={18} color={c.textMuted} />
         <TextInput
@@ -105,13 +109,13 @@ export default function LogSheet() {
             <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
               <Droplet size={22} color={c.core.hydration} />
               <View style={{ flex: 1 }}>
-                <Text variant="bodyStrong">{t("screens:log.index.addWater")}</Text>
-                <Text variant="caption" tone="muted">{cores ? t("screens:log.index.ofToday", { total: fmt.liquidTotal(waterMl), target: fmt.liquidTotal(cores.targets.waterMl) }) : t("screens:log.index.today", { total: fmt.liquidTotal(waterMl) })}</Text>
+                <Text variant="bodyStrong" accessibilityRole="header">{t("screens:log.index.addWater")}</Text>
+                <Text variant="caption" tone="muted" accessibilityLabel={cores ? t("screens:log.index.ofToday", { total: fmt.waterTotalOfSpoken(waterMl, cores.targets.waterMl), target: fmt.waterSpoken(cores.targets.waterMl) }) : t("screens:log.index.today", { total: fmt.waterSpoken(waterMl) })}>{cores ? t("screens:log.index.ofToday", { total: fmt.waterTotalOf(waterMl, cores.targets.waterMl), target: fmt.liquidTotal(cores.targets.waterMl) }) : t("screens:log.index.today", { total: fmt.liquidTotal(waterMl) })}</Text>
               </View>
             </View>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-              <Pill label={t("screens:log.index.addAmount", { amount: fmt.liquid(250) })} primary testID="water-250" onPress={() => actions.addWater(250)} />
-              <Pill label={t("screens:log.index.addAmount", { amount: fmt.liquid(500) })} testID="water-500" onPress={() => actions.addWater(500)} />
+              <Pill label={t("screens:log.index.addAmount", { amount: fmt.liquid(250) })} accessibilityLabel={t("screens:log.index.addAmount", { amount: fmt.waterSpoken(250) })} primary testID="water-250" onPress={() => actions.addWater(250)} />
+              <Pill label={t("screens:log.index.addAmount", { amount: fmt.liquid(500) })} accessibilityLabel={t("screens:log.index.addAmount", { amount: fmt.waterSpoken(500) })} testID="water-500" onPress={() => actions.addWater(500)} />
               <Pill label={t("screens:log.index.custom")} testID="water-custom" onPress={() => go("/log/water")} />
             </View>
           </View>
@@ -126,7 +130,7 @@ export default function LogSheet() {
                     onSheet
                     testID={`copy-yesterday-${s.slot}`}
                     label={`${s.label} · ${fmt.energy(s.kcal)}`}
-                    accessibilityLabel={t("screens:log.index.copyYesterdaySItems", { label: s.label.toLowerCase(), entries: s.entries.length, energy: fmt.energy(s.kcal) })}
+                    accessibilityLabel={t("screens:log.index.copyYesterdaySItems", { label: s.label.toLowerCase(), count: s.entries.length, energy: fmt.energy(s.kcal) })}
                     onPress={() => openConfirm({ drafts: draftsFromEntries(s.entries, "copy"), meal: s.slot, date: today })}
                   />
                 ))}
@@ -137,7 +141,7 @@ export default function LogSheet() {
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
             <Tile icon={<ScanBarcode size={22} color={c.accentText} />} title={t("screens:log.index.scanBarcode")} detail={t("screens:log.index.freeAlways")} onPress={() => go({ pathname: "/log/scan", params: { meal } })} />
             <Tile icon={<PenLine size={22} color={c.accentText} />} title={t("screens:log.index.quickAdd")} detail={t("screens:log.index.caloriesAndMacros")} onPress={() => go({ pathname: "/log/food", params: { meal, tab: "quick" } })} />
-            <Tile icon={<Copy size={22} color={c.accentText} />} title={t("screens:log.index.copyAMeal")} detail={t("screens:log.index.yesterdayOrEarlier")} onPress={() => go({ pathname: "/log/copy", params: { slot: meal } })} />
+            <Tile icon={<Copy size={22} color={c.accentText} />} title={t("screens:log.index.copyAMeal")} detail={t("screens:log.index.fromTheLastTwoWeeks")} onPress={() => go({ pathname: "/log/copy", params: { slot: meal } })} />
             <Tile icon={<Utensils size={22} color={c.accentText} />} title={t("screens:log.index.searchFood")} detail={t("screens:log.index.ukFoodsAndBarcodes")} onPress={() => go({ pathname: "/log/food", params: { meal } })} />
             <Tile icon={<Dumbbell size={22} color={c.core.performance} />} title={workout.title} detail={workout.detail} testID="log-start-workout" onPress={startWorkout} />
             <Tile icon={<Footprints size={22} color={c.core.performance} />} title={t("screens:log.index.recordARun")} detail={t("screens:log.index.runWalkOrRideWith")} onPress={() => { router.dismissAll(); router.push("/run"); }} />
@@ -174,6 +178,12 @@ export default function LogSheet() {
   );
 }
 
+/** What keeps today's streak, until it is kept (keepStreakLine in core). */
+function StreakLine() {
+  const line = useKeepStreakLine();
+  return line ? <Text variant="caption" tone="muted">{line}</Text> : null;
+}
+
 function Pill({ label, onPress, primary = false, onSheet = false, testID, accessibilityLabel }: { label: string; onPress: () => void; primary?: boolean; onSheet?: boolean; testID?: string; accessibilityLabel?: string }) {
   const c = useColours();
   return (
@@ -192,7 +202,7 @@ function Pill({ label, onPress, primary = false, onSheet = false, testID, access
 function Tile({ icon, title, detail, onPress, testID }: { icon: ReactNode; title: string; detail: string; onPress: () => void; testID?: string }) {
   const c = useColours();
   return (
-    <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={`${title}. ${detail}`} style={({ pressed }) => [{ flexGrow: 1, flexBasis: "45%", minHeight: 84, borderRadius: radius.inner, backgroundColor: c.surface2, padding: space.md, gap: space.sm, justifyContent: "space-between" }, pressed && { opacity: 0.75 }]}>
+    <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={spokenLine(title, detail)} style={({ pressed }) => [{ flexGrow: 1, flexBasis: "45%", minHeight: 84, borderRadius: radius.inner, backgroundColor: c.surface2, padding: space.md, gap: space.sm, justifyContent: "space-between" }, pressed && { opacity: 0.75 }]}>
       {icon}
       <View>
         <Text variant="bodyStrong">{title}</Text>
@@ -216,15 +226,13 @@ function Row({ icon, title, detail, onPress }: { icon: ReactNode; title: string;
   );
 }
 
-const KIND_LABEL: Record<LogResult["kind"], string> = { get recent() { return t("screens:log.index.recent"); }, get "saved-meal"() { return t("screens:log.index.savedMeal"); }, get food() { return t("screens:log.index.food"); }, get exercise() { return t("screens:log.index.exercise"); } };
-
 function ResultRow({ result, onPress, testID }: { result: LogResult; onPress: () => void; testID?: string }) {
   const c = useColours();
   return (
-    <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={`${result.title}. ${KIND_LABEL[result.kind]}. ${result.detail}`} style={({ pressed }) => [{ minHeight: 56, flexDirection: "row", alignItems: "center", gap: space.md, borderRadius: radius.inner, backgroundColor: c.surface2, paddingHorizontal: space.md, paddingVertical: space.sm }, pressed && { opacity: 0.75 }]}>
+    <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={logResultSpoken(result)} style={({ pressed }) => [{ minHeight: 56, flexDirection: "row", alignItems: "center", gap: space.md, borderRadius: radius.inner, backgroundColor: c.surface2, paddingHorizontal: space.md, paddingVertical: space.sm }, pressed && { opacity: 0.75 }]}>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text variant="bodyStrong" numberOfLines={2}>{result.title}</Text>
-        <Text variant="caption" tone="muted" numberOfLines={2}>{result.kind === "recent" || result.kind === "food" ? result.detail : `${KIND_LABEL[result.kind]} · ${result.detail}`}</Text>
+        <Text variant="caption" tone="muted" numberOfLines={2}>{logResultLine(result)}</Text>
       </View>
       <ChevronRight size={18} color={c.textMuted} />
     </Pressable>

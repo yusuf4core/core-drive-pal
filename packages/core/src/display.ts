@@ -85,14 +85,108 @@ export function logButtonContentPadding(listBottom: number, tabSafeBottom: numbe
   return Math.max(min, Math.ceil(listBottom - tabSafeBottom));
 }
 
+/** The keyboard spacer at the end of a `Screen` list (layout mode) is 1 high while the keyboard is down. */
+export const KEYBOARD_SPACER = 1;
+
+/**
+ * Bottom padding for a `Screen` list whose children are `gap` apart. While the screen is in front, the keyboard
+ * spacer follows the last child and brings one more gap and its own height, so the padding gives that back: the list
+ * ends in the same place, in front or not.
+ */
+export function keyboardSpacerPadding(bottom: number, gap: number, spacer: boolean): number {
+  return spacer ? Math.max(0, bottom - gap - KEYBOARD_SPACER) : bottom;
+}
+
 /**
  * How long a toast stays, in milliseconds. A plain message stays 3 seconds and one with an action (such as Undo)
  * 5. With VoiceOver or TalkBack on, reading and reaching the action takes longer, so a plain message stays 8 seconds
- * and one with an action stays until it is used, dismissed or replaced (null: no timer).
+ * and one with an action stays until it is used, dismissed or replaced (null: no timer). An action shown as a sheet
+ * closes (Undo after a log) stays 8 seconds: the first second or so goes on the sheet sliding away.
  */
-export function toastDuration(opts: { action: boolean; screenReader: boolean; requested?: number }): number | null {
+export function toastDuration(opts: { action: boolean; screenReader: boolean; requested?: number; afterSheet?: boolean }): number | null {
   if (opts.screenReader) return opts.action ? null : Math.max(opts.requested ?? 0, 8000);
+  if (opts.action && opts.afterSheet) return Math.max(opts.requested ?? 0, TOAST_AFTER_SHEET_MS);
   return opts.requested ?? (opts.action ? 5000 : 3000);
+}
+
+/** How long an action toast shown as a sheet closes stays. */
+export const TOAST_AFTER_SHEET_MS = 8000;
+
+/** A toast shown this long before the screen changes belongs to the screen that was left. */
+export const TOAST_SETTLE_MS = 1000;
+
+/**
+ * Whether a toast goes when the member moves to another screen. A plain message that has been up a while is about
+ * the screen they left, and on the next one it would sit over its buttons, so it goes. One shown on the way there
+ * (“Saved” as a sheet closes) stays, and so does one with an action such as Undo, which stays reachable for its time.
+ * An error (“Could not add water”) stays for its full time too: the member may not have read it before moving on.
+ */
+export function toastEndsOnRouteChange(opts: { action: boolean; error?: boolean; shownForMs: number }): boolean {
+  return !opts.action && !opts.error && opts.shownForMs >= TOAST_SETTLE_MS;
+}
+
+/**
+ * Whether a message that comes after a wait (a pull to refresh that failed) still shows: only on the screen where the
+ * wait began. Once the member has moved on it is about a screen they left, and would land on the next one (over a
+ * sheet’s buttons), so it is dropped. Errors included: this one says nothing the next screen needs.
+ */
+export function toastAfterWaitShows(startedOn: string | undefined, now: string | undefined): boolean {
+  return startedOn === now;
+}
+
+/**
+ * After a toast goes, taps where it was are held this long (its fade, and a late reach for its action), so a tap meant
+ * for Undo never lands on the card behind it.
+ */
+export const TOAST_TAP_SHIELD_MS = 600;
+
+/** Keyboards that are number pads: from iOS 26 their Return key floats above the keyboard, not on it. */
+export const NUMBER_PAD_TYPES: readonly string[] = ["number-pad", "decimal-pad", "numeric", "phone-pad"];
+/** The floating Return key's height and the space around it, above the keyboard's top edge. */
+export const FLOATING_RETURN_ROOM = 64;
+
+/**
+ * Whether a keyboard of this type shows the floating Return key (`floatingReturn`: iOS 26 on). The key is there only
+ * when the field asks for one (`returnKeyType`, as Next or Done): `null` is a field known to have none (the sign-up code
+ * boxes), left out is a field not known, which counts as having one.
+ */
+export function hasFloatingReturn(keyboardType: string | null | undefined, floatingReturn: boolean, returnKeyType?: string | null): boolean {
+  return floatingReturn && returnKeyType !== null && NUMBER_PAD_TYPES.includes(keyboardType ?? "");
+}
+
+/** What a keyboard scroll view keeps clear: `gap` under the focused field, `extra` scroll room past the keyboard. */
+export type KeyboardRoom = { gap: number; extra: number };
+
+/**
+ * The room a keyboard scroll view keeps while a field is focused.
+ *
+ * Normally `base`: clear space under the field for the button that usually follows it.
+ *
+ * The floating Return key of a number pad (iOS 26 on) sits in a band just above the keyboard and takes every tap in
+ * that band, across the full width. So while it is up, the end of the form (`toFormEnd`, from the field's bottom to the
+ * bottom of the form's last item, its button) is kept `FLOATING_RETURN_ROOM` above the keyboard: the gap under the
+ * field grows by that distance, and the scroll view gets that much more room so the form can scroll that far. A field
+ * high on the screen is lifted with its button; one already low enough does not move.
+ *
+ * The field itself always stays in view: the gap is never more than `maxGap` (the space between the top of the visible
+ * area and the keyboard, less the field). Where the end of the form cannot be cleared within that (a long form, such as
+ * the workout logger), only the button straight after the field is kept clear (`base` and the key's room). Unknown
+ * distances do the same.
+ */
+export function keyboardRoom(o: { base: number; keyboardType: string | null | undefined; floatingReturn: boolean; returnKeyType?: string | null; toFormEnd?: number | null; maxGap?: number | null }): KeyboardRoom {
+  const { base } = o;
+  if (!hasFloatingReturn(o.keyboardType, o.floatingReturn, o.returnKeyType)) return { gap: base, extra: 0 };
+  const extra = FLOATING_RETURN_ROOM;
+  const fallback = o.maxGap == null ? base + extra : Math.max(base, Math.min(base + extra, o.maxGap));
+  if (o.toFormEnd == null || !Number.isFinite(o.toFormEnd)) return { gap: fallback, extra };
+  const want = Math.max(base, Math.ceil(Math.max(0, o.toFormEnd)) + extra);
+  if (o.maxGap != null && want > o.maxGap) return { gap: fallback, extra };
+  return { gap: want, extra };
+}
+
+/** The most the gap under a field can be with the field still fully below the top of the visible area. */
+export function keyboardMaxGap(o: { windowHeight: number; keyboardHeight: number; fieldHeight: number; visibleTop: number }): number {
+  return Math.floor(o.windowHeight - o.keyboardHeight - o.fieldHeight - o.visibleTop);
 }
 
 /** A font one step heavier, for the phone's Bold Text setting. Families not listed are left as they are. */
@@ -130,3 +224,49 @@ export function stackLabelRows(rows: ReadonlyArray<{ label: number; value: numbe
   if (width <= 0) return false;
   return rows.some((r) => r.value > 0 && r.label + gap + r.value > width);
 }
+
+// ---------------------------------------------------------------- Toasts
+
+/** How far a toast sits above the bottom of the screen's safe area: over the tab bar and clear of + Log. */
+export const TOAST_LIFT = 96;
+/** A one-line toast with Undo: the 44 pt Undo target and the pill's padding above and below it. */
+export const TOAST_HEIGHT = 52;
+/** The most characters of a food's name a “logged” toast shows. A longer name ends in “…”; the rest never shortens. */
+export const TOAST_NAME_MAX = 24;
+
+/**
+ * A food's name as a toast says it: whole up to TOAST_NAME_MAX characters, then cut with “…”, so a long name never
+ * pushes the action words or Undo out of the pill at large text sizes.
+ */
+export function toastName(name: string, max = TOAST_NAME_MAX): string {
+  const chars = [...name.trim()];
+  if (chars.length <= max) return chars.join("");
+  return `${chars.slice(0, Math.max(1, max - 1)).join("").trimEnd()}…`;
+}
+
+/**
+ * Whether a toast's action (Undo) goes under its words rather than beside them: from the accessibility text sizes,
+ * where beside them the words would wrap to a narrow column of many lines.
+ */
+export function toastStacked(fontScale: number): boolean {
+  return fontScale >= ACCESSIBILITY_TEXT_SCALE;
+}
+
+/**
+ * Bottom padding for a tab's list whose last item is a button that shows a toast (Fuel's 4Core Fuel card), so at the
+ * end of the list that button sits above the toast, not under it. `screenSafeBottom` is the screen's own bottom safe
+ * area (where the toast measures from), `tabSafeBottom` the tab's, which counts the tab bar. Never less than `padding`.
+ */
+export function toastClearPadding(padding: number, screenSafeBottom: number, tabSafeBottom: number, gap = 8): number {
+  return Math.max(padding, Math.ceil(screenSafeBottom + TOAST_LIFT + TOAST_HEIGHT + gap - tabSafeBottom));
+}
+
+// ---------------------------------------------------------------- Macro boxes
+
+/** How many macro boxes (calories, protein, carbs, fat) share a row at this text size: 4, then 2, then 1. */
+export function macroBoxColumns(fontScale: number): 1 | 2 | 4 {
+  if (fontScale >= MACRO_ONE_COLUMN_FROM) return 1;
+  return fontScale >= MINIMAL_BACK_FROM ? 2 : 4;
+}
+/** From this text size each macro box takes a row of its own, so a four-figure number always shows whole. */
+export const MACRO_ONE_COLUMN_FROM = 2;

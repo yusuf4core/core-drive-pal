@@ -69,15 +69,29 @@ export function compareWorkouts(a: WorkoutEntry, b: WorkoutEntry): 1 | -1 | 0 | 
 export function withUnsaved<P extends HistoryPageLike & { next: unknown }>(old: P | undefined, fresh: P, unsaved: (id: string) => boolean): P {
   if (!old) return fresh;
   const ids = new Set(fresh.workouts.map((w) => w.id));
+  // The phone's copy wins over the server's while its finish is still on its way: the server may have the workout
+  // closed at an earlier set.
+  const mine = new Map(old.workouts.filter((w) => ids.has(w.id) && unsaved(w.id)).map((w) => [w.id, w]));
   const oldest = fresh.workouts.at(-1);
   const keep = old.workouts.filter((w) => !ids.has(w.id) && unsaved(w.id) && (fresh.next == null || !oldest || compareWorkouts(w, oldest) !== -1));
-  if (!keep.length) return fresh;
-  const workouts = [...fresh.workouts];
+  if (!keep.length && !mine.size) return fresh;
+  const workouts = fresh.workouts.map((w) => mine.get(w.id) ?? w);
+  if (!keep.length) return { ...fresh, workouts };
   for (const w of keep) {
     const at = workouts.findIndex((x) => compareWorkouts(w, x) === 1);
     workouts.splice(at === -1 ? workouts.length : at, 0, w);
   }
   return { ...fresh, workouts, total: fresh.total === null ? null : fresh.total + keep.length };
+}
+
+/**
+ * A read of the most recent workouts with the member's finished workouts still held on the phone laid in, as withHeld
+ * does for a week: a held copy replaces the server's row by id, and one the server does not list yet goes in its place
+ * by date (only within what this page covers). `held` must be this member's only. Each counts once.
+ */
+export function withHeldInPage<P extends HistoryPageLike & { next: unknown }>(fresh: P, held: readonly WorkoutEntry[]): P {
+  if (!held.length) return fresh;
+  return withUnsaved({ ...fresh, workouts: [...held] }, fresh, () => true);
 }
 
 /**
@@ -152,6 +166,59 @@ export function historyKnown(pages: readonly HistoryPageLike[] | undefined): boo
  */
 export function showNoWorkouts(s: { count: number; known: boolean }): boolean {
   return s.count === 0 && s.known;
+}
+
+/**
+ * What History shows before it has any rows, and once it has them:
+ * - "list": at least one workout to show (saved on the phone or read), whatever any read since has done. A failed
+ *   refresh over saved rows keeps the rows; the row under the list and pull to refresh say what failed.
+ * - "empty": the server said there are none (“No workouts yet”). Only then.
+ * - "loading": the first read is on its way, or about to start.
+ * - "error": the first read failed, or the phone is offline (`isPaused`), and nothing is saved: a message and Try
+ *   again. Offline wins over a read on its way: Try again while offline keeps the message, not “Loading”, until the
+ *   connection is back and the read can run.
+ * Never “No workouts yet” or a count of 0 unless the server said so.
+ * A first read that has been loading for HISTORY_FIRST_READ_WAIT_MS (`waitedTooLong`) is an error too, so a read that
+ * never finishes ends in Try again, not a spinner with no way out.
+ */
+export type HistoryFirstRead = "list" | "empty" | "loading" | "error";
+
+/** How long History's first read may load before it says it could not load, with Try again. */
+export const HISTORY_FIRST_READ_WAIT_MS = 15_000;
+
+export function historyFirstRead(s: { count: number; known: boolean; isFetching: boolean; isError: boolean; isPaused?: boolean; waitedTooLong?: boolean }): HistoryFirstRead {
+  if (s.count > 0) return "list";
+  if (showNoWorkouts(s)) return "empty";
+  if (s.isPaused) return "error";
+  if (s.waitedTooLong) return "error";
+  if (s.isFetching) return "loading";
+  if (s.isError) return "error";
+  return "loading";
+}
+
+/**
+ * Why the first read shows could-not-load: "slow" when it is only the wait running out (the read may still be on its
+ * way, so “Check your connection.” might be untrue), "offline" when the phone is offline or the read failed.
+ */
+export function historyFirstReadError(s: { isError: boolean; isPaused?: boolean; waitedTooLong?: boolean }): "slow" | "offline" {
+  if (s.isPaused || s.isError) return "offline";
+  return s.waitedTooLong ? "slow" : "offline";
+}
+
+/**
+ * One run at a time: while `run`’s promise is on its way, calling again returns that same promise and starts nothing.
+ * For Try again, so two taps in the same frame make one read, never two where the second cancels the first.
+ */
+export function singleFlight<T>(run: () => Promise<T>): () => Promise<T> {
+  let current: Promise<T> | null = null;
+  return () => {
+    if (current) return current;
+    const p = run().finally(() => {
+      if (current === p) current = null;
+    });
+    current = p;
+    return p;
+  };
 }
 
 /**

@@ -1,7 +1,8 @@
 import { t, locale } from "./i18n.ts";
 import type { LogEntry } from "./log.ts";
 import { recoveryStatus } from "./simple.ts";
-import { energyValue, type EnergyUnit } from "./units.ts";
+import { energyValue, type EnergyUnit, type LiquidUnit } from "./units.ts";
+import { formatWater, formatWaterProgress } from "./water-units.ts";
 
 export const SLEEP_GOAL_HOURS = 8;
 export const CAN_FLUID_ML = 330;
@@ -42,6 +43,8 @@ export type CoreInputs = {
   readinessScore: number;
   forceClosed?: boolean;
   simpleMode?: boolean;
+  /** The member's Units setting for water, so the Hydration line reads as every other water amount (water-units.ts). */
+  liquidUnit?: LiquidUnit;
 };
 
 const cap = (value: number) => Math.min(100, Math.max(0, Number.isFinite(value) ? value : 0));
@@ -167,8 +170,8 @@ export function buildCores(input: CoreInputs): CoreDatum[] {
       name: t("fuel:cores.hydration"),
       value: hydration,
       closed: hydrationClosed,
-      detail: input.forceClosed ? t("fuel:cores.waterTargetClosed") : t("fuel:cores.ofL", { litres: formatLitres(hydrationMl), litres2: formatLitres(input.waterTargetMl) }),
-      shortStatus: hydrationClosed ? t("fuel:cores.status.done") : `${formatLitres(hydrationMl)} L`,
+      detail: input.forceClosed ? t("fuel:cores.waterTargetClosed") : formatWaterProgress(hydrationMl, input.waterTargetMl, input.liquidUnit),
+      shortStatus: hydrationClosed ? t("fuel:cores.status.done") : formatWater(hydrationMl, input.liquidUnit),
     },
     {
       id: "recovery",
