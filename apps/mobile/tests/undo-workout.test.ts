@@ -43,6 +43,19 @@ describe("workout Undo", () => {
     expect(account).toMatch(/await deleteMyAccount\(db, \{ apple \}\);[\s\S]*await heldWorkouts\.clearUndone\(\);[\s\S]*await db\.auth\.signOut\(\{ scope: "local" \}\);/);
   });
 
+  test("account deletion signs out on the phone exactly once, after the undone list is cleared", () => {
+    // A sign-out before clearUndone would leave the list behind; the regex above alone matches any later sign-out.
+    const account = src("app/settings/account.tsx");
+    const now = account.slice(account.indexOf("const deleteNow = async ("), account.indexOf("const confirm = () => {"));
+    expect(now.length).toBeGreaterThan(0);
+    // signOutOfProviders (Google) is not a Supabase sign-out; every other signOut( is.
+    const signOuts = [...now.matchAll(/\bsignOut\s*\(/g)];
+    expect(signOuts.length).toBe(1);
+    expect(now.match(/clearUndone\s*\(/g)?.length).toBe(1);
+    expect(signOuts[0]!.index).toBeGreaterThan(now.indexOf("await heldWorkouts.clearUndone();"));
+    expect(now.slice(signOuts[0]!.index)).toStartWith('signOut({ scope: "local" });');
+  });
+
   test("offered only when the rule allows, with the longer window and no haptic", () => {
     expect(undo).toMatch(/!offersUndo\(\{ kind: "workout", \.\.\.log \}\)/);
     expect(undo).toMatch(/afterSheet: true,/);

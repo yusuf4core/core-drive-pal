@@ -153,6 +153,29 @@ describe("Apple on Android: Apple's own page, returned by apple-return", () => {
       }
     }
   });
+  it("apple-return's answer is the same with or without any extra field, whatever its name or value", () => {
+    // Any field outside state, code, id_token, user and error, named like a redirect or not, holding another scheme or
+    // host, changes nothing: the answer is exactly the one for Apple's own fields.
+    const fields = ["redirect", "Redirect", "REDIRECT", "redirect_url", "location", "return_to", "returnUrl", "url", "uri", "to", "dest", "destination", "continue", "goto", "forward", "app", "scheme", "host", "x"];
+    const values = ["https://evil.example/steal", "http://evil.example", "//evil.example/x", "intent://auth/apple#Intent;scheme=other;end", "javascript:alert(1)", "otherapp://auth/apple", "fourcore://evil", "fourcore://auth/apple.evil.example/", "fourcore://auth/applex", "data:text/html,x", " https://evil.example", "evil.example"];
+    const bases = [
+      { state: STATE, code: "c", id_token: "t", user: JSON.stringify({ name: { firstName: "Sam" } }) },
+      { state: STATE, code: "c", id_token: "t" },
+      { state: STATE, error: "user_cancelled_authorize" },
+      { state: STATE, code: "c" },
+      { code: "c", id_token: "t" },
+    ];
+    for (const base of bases) {
+      const expected = appleAppReturn(base);
+      expect(expected.startsWith(`${APPLE_APP_RETURN}?`)).toBe(true);
+      for (const field of fields) {
+        for (const value of values) {
+          expect(appleAppReturn({ ...base, [field]: value })).toBe(expected);
+          expect(appleAppReturn({ [field]: value, ...base })).toBe(expected);
+        }
+      }
+    }
+  });
   it("needs the Services ID to show on Android", () => {
     expect(socialButtons({ platform: "android", appleFlag: true, ...ids }).providers).toEqual(["google"]);
     expect(socialButtons({ platform: "android", appleFlag: true, ...ids, appleServicesId: "s" }).providers).toEqual(["google", "apple"]);
