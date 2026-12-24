@@ -3,14 +3,15 @@
 // the units switches write through the `units` they are given. steps-plain.tsx exports them with the rest. Onboarding in
 // plain words (FEATURES.onboardingPlainWords) only: main's own steps are in steps.tsx.
 import { t as tx } from "@/lib/i18n";
-import { ACTIVITY_OPTIONS, activityNote, bestLiftMinReps, bodyStatsOnUnitsChange, continueHint, continueNote, DOB_DIGITS, dobDropped, dobFromEvent, dobKeyIgnored, dobOldText, dobProblem, dobReadBack, dobText, EQUIPMENT_OPTIONS_PLAIN, stepQuestions, EXPERIENCE_OPTIONS_PLAIN, SEX_OPTIONS, type BodyStatsUnits, type OnboardingAnswers } from "@4core/core/onboarding-flow";
+import { ACTIVITY_OPTIONS, activityNote, bodyStatsOnUnitsChange, continueHint, continueNote, DOB_DIGITS, dobDropped, dobFromEvent, dobKeyIgnored, dobOldText, dobProblem, dobReadBack, dobText, EQUIPMENT_OPTIONS_PLAIN, stepQuestions, EXPERIENCE_OPTIONS_PLAIN, SEX_OPTIONS, type BodyStatsUnits, type OnboardingAnswers } from "@4core/core/onboarding-flow";
 import { INJURIES, INJURY_LABELS } from "@4core/core/plan-engine";
 import { BODY_RESPONSE_QUESTION, BODY_RESPONSES_PLAIN } from "@4core/core/body-response";
 import { BodyResponseHeading } from "@/components/BodyResponseInfo";
 import { useRef, useState, type ComponentRef } from "react";
 import { AccessibilityInfo, Platform, useWindowDimensions, View, type TextInput } from "react-native";
 import { BestLiftsForm } from "@/components/progress/BestLiftsForm";
-import { knownLiftsFromForm, MAX_REPS_FOR_1RM } from "@4core/core/muscle-map";
+import { knownLiftsFromForm } from "@4core/core/muscle-map";
+import { bestLiftMinRepsForAge, bestLiftsYouthNote, checkBestLiftsForAge, onboardingLiftsAge } from "@4core/core/under-18-rules";
 import { Button, Chip, firstError, isAccessibilityTextSize, SegmentedControl, space, Text, useFieldChain, type Chained } from "@/ui";
 import { cmToFtIn, ftInToCm, weightToKg, weightValue, type Units } from "@4core/core/units";
 import { BigField, CheckRow, ContinueFooter, ErrorStrip, FieldError, StepFrame, type Frame, InfoNote, LinkButton, OptionCard, PillRow, SectionLabel, Sub, Title } from "./parts";
@@ -313,6 +314,7 @@ export function BodyStep({ frame, a, update, errors, attempt, onNext, canGo, uni
 /** Optional: best lifts fill the muscle map on day one. They never earn XP. */
 export function LiftsStep({ frame, a, update, onNext }: { frame: Frame; a: OnboardingAnswers; update: Update; onNext: () => void }) {
   const [errors, setErrors] = useState<ReturnType<typeof knownLiftsFromForm>["errors"]>({});
+  const [repsErrors, setRepsErrors] = useState<ReturnType<typeof knownLiftsFromForm>["errors"]>({});
   const filled = Object.values(a.bestLifts).some((r) => r && (r.weight || r.reps));
   // New to it: one plain line and Continue, which is the same as Skip. The form is a tap away for anyone who knows.
   const [formOpen, setFormOpen] = useState(() => stepQuestions("lifts", a).includes("bestLifts"));
@@ -339,12 +341,15 @@ export function LiftsStep({ frame, a, update, onNext }: { frame: Frame; a: Onboa
       </StepFrame>
     );
   }
-  // Under 18s type a best of 6 reps or more: never a one-rep or near-max lift (bestLiftMinReps in core).
-  const minReps = bestLiftMinReps(a.dob);
+  // Under 18s give a set of 6 to 10 reps, never their heaviest lift, as in main’s onboarding, Progress and Fine-tune
+  // (under-18-rules in core, with the age from the birthday).
+  const age = onboardingLiftsAge(a);
+  const youthNote = bestLiftsYouthNote(age);
   const next = () => {
-    const checked = knownLiftsFromForm(a.bestLifts, { minReps });
+    const checked = checkBestLiftsForAge(a.bestLifts, age);
     setErrors(checked.errors);
-    if (Object.keys(checked.errors).length === 0) onNext();
+    setRepsErrors(checked.repsErrors);
+    if (Object.keys(checked.errors).length === 0 && Object.keys(checked.repsErrors).length === 0) onNext();
   };
   return (
     <StepFrame
@@ -366,8 +371,8 @@ export function LiftsStep({ frame, a, update, onNext }: { frame: Frame; a: Onboa
           <Sub>{tx("screens:onboarding.steps.optionalARecentBestFillsPlain")}</Sub>
         </View>
         {/* Under 18s: why the reps start at 6, kindly. */}
-        {minReps > 1 ? <InfoNote>{tx("screens:onboarding.steps.youthRepsNote", { min: minReps, max: MAX_REPS_FOR_1RM })}</InfoNote> : null}
-        <BestLiftsForm value={a.bestLifts} onChange={(bestLifts) => { setErrors({}); update({ bestLifts }); }} errors={errors} bodyweightKg={Number(a.weightKg) || 0} minReps={minReps} />
+        {youthNote ? <InfoNote>{youthNote}</InfoNote> : null}
+        <BestLiftsForm value={a.bestLifts} onChange={(bestLifts) => { setErrors({}); setRepsErrors({}); update({ bestLifts }); }} errors={errors} repsErrors={repsErrors} minReps={bestLiftMinRepsForAge(age)} bodyweightKg={Number(a.weightKg) || 0} />
       </>
     </StepFrame>
   );
