@@ -11,7 +11,7 @@ describe("follow-ups 10", () => {
   test("the logger's exercise menu comes from core and opens the exercise page over the workout", () => {
     const src = read("app/logger/index.tsx");
     expect(src).toContain("const menu = liveExerciseMenu(e.exerciseId, e.name, !!e.note);");
-    expect(src).toContain('if (pick.action === "how-to" && pick.pageId) router.push({ pathname: "/library/[id]", params: { id: pick.pageId } });');
+    expect(src).toContain('if (pick.action === "how-to" && pick.pageId) router.push({ pathname: "/library/[id]", params: { id: pick.pageId, from: PAGE_FROM_LOGGER } });');
     // The old fixed list of options is gone, so the indices can never drift from the labels.
     expect(src).not.toContain('options: [tx("screens:logger.index.swapExercise")');
     // The red row is found in the list, so it follows How to do it being there or not.
@@ -23,7 +23,7 @@ describe("follow-ups 10", () => {
 
   test("a logged walk is not a set", () => {
     const src = read("app/workout/[id].tsx");
-    expect(src).toContain("loggedSetLabel(e.exerciseId, s.setType, n + 1, done.length)");
+    expect(src).toContain("pastSetLabels(e.exerciseId, done.map((d) => d.setType))[n]");
     expect(src).toContain("w.exercises.every((e) => isMinutesCardio(e.exerciseId))");
   });
 

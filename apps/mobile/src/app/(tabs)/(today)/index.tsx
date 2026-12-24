@@ -1,7 +1,6 @@
 import { t } from "@/lib/i18n";
 import { nextUpSession } from "@4core/core/next-up";
 import { router, useIsFocused } from "expo-router";
-import { useState } from "react";
 import { tileColumns } from "@4core/core/display";
 import { Pressable, useWindowDimensions, View } from "react-native";
 import { CoreIcon } from "@/components/CoreIcon";
@@ -10,7 +9,7 @@ import { NextUpCard } from "@/components/NextUpCard";
 import { useSyncConnectedAppsOnOpen } from "@/data/connections";
 import { useTodayCores } from "@/data/fuel";
 import { useActivePlan, useGameState, useProfile, useWeekWorkouts } from "@/data/queries";
-import { Bone, Card, CountUp, PressableScale, radius, Screen, space, Text, useToast, type CoreKey } from "@/ui";
+import { Bone, Card, CountUp, PressableScale, radius, Screen, space, Text, type CoreKey } from "@/ui";
 import { NextUpSkeleton } from "@/components/Skeletons";
 import { GettingStartedCard } from "@/components/today/GettingStartedCard";
 import { GreetingTitle } from "@/components/today/GreetingTitle";
@@ -20,14 +19,13 @@ import { useGettingStarted } from "@/data/getting-started";
 import { usePlayFairOnToday } from "@/data/play-fair";
 import { useWeekSetting } from "@/lib/prefs";
 import { locale } from "@4core/core/i18n";
+import { usePullRefresh } from "@/lib/pull-refresh";
 
 function todayLabel(now = new Date()) {
   return now.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" });
 }
 
 export default function TodayScreen() {
-  const toast = useToast();
-  const [refreshing, setRefreshing] = useState(false);
   const profile = useProfile();
   // Worked out from today's logs, so the Cores move the moment food, water or sleep is logged.
   const today = useTodayCores();
@@ -52,12 +50,8 @@ export default function TodayScreen() {
   const empty = !today.loading && values.energy + values.performance + values.hydration + values.recovery === 0;
   const next = plan.data ? nextUpSession(plan.data.programme, workouts.data ?? [], new Date(), plan.data.plan.created_at, weekSetting) : null;
 
-  const refresh = async () => {
-    setRefreshing(true);
-    const results = await Promise.allSettled([today.refetch(), game.refetch(), plan.refetch(), workouts.refetch(), profile.refetch()]);
-    setRefreshing(false);
-    if (results.some((r) => r.status === "rejected" || ("isError" in r.value && r.value.isError))) toast(t("errors:tabs.today.couldNotRefreshCheckYour"), "error");
-  };
+  // Pull to refresh: the spinner, its time limit and the one message if it fails (lib/pull-refresh.ts).
+  const { refreshing, refresh } = usePullRefresh(() => [today.refetch(), game.refetch(), plan.refetch(), workouts.refetch(), profile.refetch()], () => t("errors:tabs.today.couldNotRefreshCheckYour"));
 
   // At accessibility text sizes the tiles go one to a row, so no label is cut off. Screen keeps the button's lane clear.
   const columns = tileColumns(fontScale);

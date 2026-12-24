@@ -73,8 +73,13 @@ export default function NutritionSettingsScreen() {
       ) : null}
       <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>
         {t("screens:settings.nutrition.sessionsYouLogIn4core", { energy: fmt.energy(ACTIVITY_DAY_KCAL_CAP) })}
-        {adult ? t("screens:settings.nutrition.sessionsFromStravaGoogleHealth", { energy: fmt.energy(BURN_BACK_CAP_KCAL) }) : ""}
       </Text>
+      {/* A paragraph of its own, so it never runs on from the one above. */}
+      {adult ? (
+        <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>
+          {t("screens:settings.nutrition.sessionsFromStravaGoogleHealth", { energy: fmt.energy(BURN_BACK_CAP_KCAL) })}
+        </Text>
+      ) : null}
 
       <ListGroup title={t("screens:settings.nutrition.waterReminders")}>
         <ListRow label={t("screens:settings.nutrition.remindMeToDrink")} detail={t("screens:settings.nutrition.whenYouReBehindOn")} toggle={{ value: prefs.notifications.water, onChange: (v) => setPrefs({ notifications: { water: v } }) }} />

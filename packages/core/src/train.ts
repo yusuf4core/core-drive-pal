@@ -1,13 +1,13 @@
 // The Train tab, as pure rules: this week's sessions, the plan's reasoning and the workout history.
 import { t, locale, translatedLabels, weekdayName } from "./i18n.ts";
 import { weekSchedule, type ScheduledSession, type ScheduleStatus } from "./week-schedule.ts";
-import { cardioActivityName, isCardioDay } from "./cardio-entry.ts";
+import { cardioActivityName, isCardioDay, isMinutesCardio } from "./cardio-entry.ts";
 import { isOwnDay } from "./own-sessions.ts";
 import { MONDAY_WEEK, weekPosition, type WeekSetting } from "./week-start.ts";
 import { dayLabelToWeekday, weekdayNumber, type Programme, type ProgrammeDay, type WorkoutEntry } from "./programmes.ts";
-import { exerciseById, type EquipmentType } from "./exercises.ts";
+import type { EquipmentType } from "./exercises.ts";
 import { formatTonnage, type WeightUnit } from "./units.ts";
-import { averageSessionMinutes, sessionLengthNote } from "./session-length.ts";
+import { sessionLengthNote, sessionMinutesExact } from "./session-length.ts";
 import { PLAN_EVIDENCE, PLAN_MUSCLES, SPLITS, weightedSets, type PlanMuscle, type Split } from "./training-plan.ts";
 
 function localKey(d: Date): string {
@@ -94,7 +94,7 @@ export function planReasoning(plan: Pick<Programme, "name" | "daysPerWeek" | "de
   const strength = plan.days.filter((d) => !isCardioDay(d));
   const computed = weightedSets(strength.flatMap((d) => d.exercises.map((e) => ({ id: e.id, sets: e.sets }))));
   const sets = { ...computed, ...(opts.details?.muscleSets ?? {}) };
-  const avgMinutes = averageSessionMinutes(strength);
+  const avgMinutes = sessionMinutesExact(strength);
   const chosen = opts.chosenMinutes ? (opts.age > 0 && opts.age < 18 ? Math.min(60, opts.chosenMinutes) : opts.chosenMinutes) : null;
   const band = opts.band ?? opts.details?.targetBand ?? [opts.age < 18 ? 10 : 12, 24];
   const deload = plan.deloadEvery > 0 ? t("train:train.everyWeekIsADeload", { ordinal: ordinal(plan.deloadEvery) }) : null;
@@ -102,7 +102,7 @@ export function planReasoning(plan: Pick<Programme, "name" | "daysPerWeek" | "de
     splitName: split && split.id !== "auto" ? split.label : plan.name,
     splitWhy: split?.explanation ?? t("train:train.balancesYourAvailableDaysAnd"),
     days: (avgMinutes ? t("train:train.dayAWeekAboutMinA", { count: plan.daysPerWeek, avgMinutes }) : t("train:train.dayAWeekNone", { count: plan.daysPerWeek })),
-    lengthNote: sessionLengthNote(plan.days, chosen, plan.summary === "Lighter week: fewer sets, same weights"),
+    lengthNote: sessionLengthNote(plan.days, chosen, plan.summary === "Lighter week: fewer sets, same weights", true),
     muscles: PLAN_MUSCLES.filter((m) => (sets[m] ?? 0) > 0).map((m) => ({ muscle: m, label: MUSCLE_LABEL[m], sets: Math.round((sets[m] ?? 0) * 10) / 10 })),
     targetBand: band,
     rules: [
@@ -160,13 +160,42 @@ export function historyRows(workouts: WorkoutEntry[], now = new Date(), unit: We
 }
 
 /**
- * "12 sets", or nothing. A session logged in minutes (a class, a club run, an activity from Log activity) is saved as
- * one set of minutes: it has no sets to count, so it never reads "1 set".
+ * The sets a past workout counts, the same in History and on the workout's own page: done working sets, without warm-ups and without blocks of minutes (a walk, a class, a club run is time,
+ * not sets). Shown only, never scored.
  */
-function setsCountText(w: WorkoutEntry): string | null {
-  const n = w.exercises
-    .filter((e) => exerciseById(e.exerciseId)?.unit !== "minutes")
+export function countedSets(w: { exercises: ReadonlyArray<{ exerciseId: string; sets: ReadonlyArray<{ done?: boolean; setType?: string }> }> }): number {
+  return w.exercises
+    .filter((e) => !isMinutesCardio(e.exerciseId))
     .reduce((sum, e) => sum + e.sets.filter((s) => s.done && s.setType !== "warmup").length, 0);
+}
+
+/**
+ * The finish screen’s Sets figure. Wording only: the credit (what Performance and XP go by) is passed in and never
+ * changed here. Sets are counted as History and the workout’s page count them (countedSets: no warm-ups, no blocks
+ * of minutes), out of the plan’s sets less its rounds of minutes: “1 of 15” with or without a walk added. With no
+ * plan, just the count. Null (no Sets figure) when there are no sets at all, only minutes. A summary from an older
+ * build, which does not know the plan’s rounds, keeps the plain count once a block is done.
+ */
+export function finishSetsValue(entry: Parameters<typeof countedSets>[0], credit: { done: number; planned: number | null; plannedBlocks?: number | undefined }): string | null {
+  const hasBlocks = entry.exercises.some((e) => isMinutesCardio(e.exerciseId) && e.sets.some((s) => s.done && s.setType !== "warmup"));
+  if (!hasBlocks && !credit.plannedBlocks) return credit.planned ? t("screens:logger.index.of", { sets: credit.done, planned: credit.planned }) : String(credit.done);
+  const n = countedSets(entry);
+  if (n <= 0) return null;
+  const planned = credit.planned && credit.plannedBlocks !== undefined ? credit.planned - credit.plannedBlocks : 0;
+  return planned > 0 ? t("screens:logger.index.of", { sets: n, planned }) : String(n);
+}
+
+/**
+ * The toast after a plan is rebuilt from answers. A new goal also changes the food targets (they are worked out from
+ * the goal), so it says so; anything else changes the plan only.
+ */
+export function planRebuiltToast(goalChanged: boolean): string {
+  return goalChanged ? t("plan:rebuilt.planAndFoodTargets") : t("plan:rebuilt.plan");
+}
+
+/** "12 sets", or nothing: a workout that is only minutes never reads "1 set". */
+function setsCountText(w: WorkoutEntry): string | null {
+  const n = countedSets(w);
   return n > 0 ? t("train:train.set", { count: n }) : null;
 }
 

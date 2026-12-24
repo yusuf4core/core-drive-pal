@@ -7,26 +7,29 @@ import { Platform, type AccessibilityRole, type AccessibilityState } from "react
 // - a row of tabs is a tab bar, and each tab a button with the selected trait, as in a native tab bar.
 // Android keeps its own checkbox, radio, tab list and tab, which TalkBack reads as such.
 
-const ios = Platform.OS === "ios";
+// Read when called, not when loaded, so a test can set the platform (tests/roles-platform.test.ts).
+const isIos = () => Platform.OS === "ios";
 
 type Role = { accessibilityRole: AccessibilityRole; accessibilityState: AccessibilityState };
 
 /** A box that is ticked or not: a set's tick, an item to include, a consent. */
 export function checkboxRole(checked: boolean, state: AccessibilityState = {}): Role {
-  return { accessibilityRole: ios ? "switch" : "checkbox", accessibilityState: { ...state, checked } };
+  return { accessibilityRole: isIos() ? "switch" : "checkbox", accessibilityState: { ...state, checked } };
 }
 
 /** One choice of several: a colour, an answer, a unit. */
 export function radioRole(selected: boolean, state: AccessibilityState = {}): Role {
-  return ios
+  return isIos()
     ? { accessibilityRole: "button", accessibilityState: { ...state, selected } }
     : { accessibilityRole: "radio", accessibilityState: { ...state, checked: selected } };
 }
 
 /** The row that holds tabs, such as Plan and History. Each segment in it is a tab. */
-export const TAB_LIST_ROLE: AccessibilityRole = ios ? "tabbar" : "tablist";
+export function tabListRole(): AccessibilityRole {
+  return isIos() ? "tabbar" : "tablist";
+}
 
 /** One tab in a tab row. On iOS a button, as the segments of a native tab bar are, inside the tab bar row. */
 export function tabRole(selected: boolean): Role {
-  return { accessibilityRole: ios ? "button" : "tab", accessibilityState: { selected } };
+  return { accessibilityRole: isIos() ? "button" : "tab", accessibilityState: { selected } };
 }

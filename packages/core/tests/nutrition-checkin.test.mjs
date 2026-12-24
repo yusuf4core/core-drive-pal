@@ -34,7 +34,7 @@ describe("weekly check-in: enough data", () => {
     const counts = checkInNeedsCounts(r);
     expect(counts).toEqual({ a: 3, b: 5, c: 1, d: 2, days: 5, weighIns: 2 });
     expect(checkInNotReadyLine(r)).toBe(
-      "Your check-in needs 2 weeks with at least 5 logged days and 2 weigh-ins in each.\nLogged days: 5 of 5 in the 7 days before today, and 3 of 5 in the 7 days before that.\nWeigh-ins: 2 of 2 today and in the 7 days before, and 1 of 2 in the 7 days before that.",
+      "Your check-in needs 2 weeks with at least 5 logged days and 2 weigh-ins in each. \nLogged days: 5 of 5 in the 7 days before today, and 3 of 5 in the 7 days before that. \nWeigh-ins: 2 of 2 today and in the 7 days before, and 1 of 2 in the 7 days before that.",
     );
     // The weigh-in windows the words name: today and the 7 days before (days 0 to 7) is recent; days 8 to 14 the 7 days
     // before that; day 15 is in neither. Food logged today does not count yet.

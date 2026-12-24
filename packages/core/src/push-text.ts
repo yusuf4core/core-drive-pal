@@ -6,7 +6,7 @@ import { translate, translatorFor, type LanguageCode } from "./i18n.ts";
 import { pushText as oneOnOnePushText, type OneOnOnePush, type OneOnOneMetric, type OneOnOneOutcome } from "./one-on-one.ts";
 
 export type PushKind =
-  | "friend_request" | "friend_accepted" | "nudge" | "comment" | "league_result" | "group_invite" | "group_joined" | "group_leader" | "message" | "challenge" | "warning" | "offer" | "test";
+  | "friend_request" | "friend_accepted" | "nudge" | "comment" | "league_result" | "group_invite" | "group_joined" | "group_leader" | "message" | "challenge" | "warning" | "offer" | "test" | "recap";
 
 /** What the sender looked up for the payload's ids. */
 export type PushNames = { from?: string | null; group?: string | null };
@@ -40,6 +40,32 @@ export function pushText(kind: PushKind, payload: Record<string, unknown>, names
     return both(`leagueResult.${outcome}`, { tier, count: Number(payload["rank"]) || 0 });
   }
   if (kind === "message" && payload["kind"] === "photo") return both("messagePhoto");
+  // Recap and Wrapped (recap-push.ts): fixed words, never a figure, a name or anything from the period itself.
+  if (kind === "recap") return both(payload["type"] === "month" ? "recapMonth" : "recapWeek");
   const key = kind.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
   return both(key);
+}
+
+/**
+ * A coach push's words (coach-push.ts), from its payload only: never a name, food, weight, body or health figure, as
+ * it shows on a lock screen. The numbers are a session's length (left out for an under 18 when over 60 minutes, by
+ * coachPushDue) and the streak's days.
+ */
+export function coachPushText(payload: Record<string, unknown>, lang: LanguageCode): PushText {
+  const say = (key: string, params: Record<string, unknown> = {}) => translate(lang, `notifications:coach.${key}`, params);
+  const minutes = typeof payload["minutes"] === "number" && payload["minutes"] > 0 ? payload["minutes"] : null;
+  switch (payload["type"]) {
+    case "session":
+      return { title: say("session.title"), body: minutes ? say("session.body", { minutes }) : say("session.bodyNoLength") };
+    case "streak":
+      return { title: say("streak.title"), body: say("streak.body", { count: Math.max(2, Number(payload["streak"]) || 2) }) };
+    default:
+      if (payload["rest"] === true) return { title: say("digest.title"), body: say("digest.rest") };
+      return { title: say("digest.title"), body: minutes ? say("digest.session", { minutes }) : say("digest.sessionNoLength") };
+  }
+}
+
+/** The words for anything in the queue: coach pushes by coachPushText, the rest by pushText. */
+export function queuedPushText(kind: PushKind | "coach", payload: Record<string, unknown>, names: PushNames, lang: LanguageCode): PushText {
+  return kind === "coach" ? coachPushText(payload, lang) : pushText(kind, payload, names, lang);
 }

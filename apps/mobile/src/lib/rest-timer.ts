@@ -42,15 +42,15 @@ export async function declineRestAlerts(): Promise<void> {
   await AsyncStorage.setItem(ASKED_KEY, "1").catch(() => undefined);
 }
 
-/** Schedules the rest alert for endsAt, replacing any earlier one. */
-export async function scheduleRestEnd(endsAt: number, nextUp: string | null): Promise<void> {
+/** Schedules the rest alert for endsAt, replacing any earlier one. `body` is its words (restAlertBody in core). */
+export async function scheduleRestEnd(endsAt: number, body: string): Promise<void> {
   await cancelRestEnd();
   if (Platform.OS === "web" || endsAt - Date.now() < 1000) return;
   try {
     scheduledId = await Notifications.scheduleNotificationAsync({
       content: {
         title: t("screens:lib.restTimer.restOver"),
-        body: nextUp ? t("screens:lib.restTimer.nextTapStartSetWhen", { nextUp }) : t("screens:lib.restTimer.timeForYourNextSet"),
+        body,
         sound: "default",
         data: { kind: REST_KIND },
         interruptionLevel: "timeSensitive",

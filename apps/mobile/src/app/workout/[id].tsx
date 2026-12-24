@@ -1,8 +1,8 @@
 import { listParts, t } from "@/lib/i18n";
 import { isImported, sharedWithOthers } from "@4core/core/activity-sources";
-import { isMinutesCardio, loggedSetLabel } from "@4core/core/cardio-entry";
+import { isMinutesCardio, pastSetLabels } from "@4core/core/cardio-entry";
 import { describeComparison } from "@4core/core/share";
-import { workoutDateLabel } from "@4core/core/train";
+import { countedSets, workoutDateLabel } from "@4core/core/train";
 import { formatClock, setText, timingSummary } from "@4core/core/workout-session";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Share2, Trophy, Users } from "lucide-react-native";
@@ -38,7 +38,8 @@ export default function WorkoutScreen() {
   }
 
   const timing = timingSummary(w);
-  const sets = w.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done && s.setType !== "warmup").length, 0);
+  // The same count as History (countedSets): blocks of minutes are time, not sets.
+  const sets = countedSets(w);
   const share = () => router.push({ pathname: "/share/[id]", params: { id: w.id } });
   const source = w.cardio?.source ?? null;
   const imported = source !== null && isImported(source);
@@ -80,7 +81,8 @@ export default function WorkoutScreen() {
                 const secs = s.startedAt !== undefined && s.completedAt !== undefined ? Math.round((s.completedAt - s.startedAt) / 1000) : null;
                 return (
                   <View key={n} style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
-                    <Text variant="caption" tone="muted" style={{ width: 44 }}>{loggedSetLabel(e.exerciseId, s.setType, n + 1, done.length)}</Text>
+                    {/* At least 44 wide, and as wide as the word needs: “Time” and “Set 1” never break mid-word at large text. */}
+                    <Text variant="caption" tone="muted" style={{ minWidth: 44, flexShrink: 0 }}>{pastSetLabels(e.exerciseId, done.map((d) => d.setType))[n]}</Text>
                     <Text variant="data" style={{ fontSize: 14, flex: 1 }}>{setText(s, e.exerciseId, e.name, unit)}</Text>
                     {secs !== null ? <Text variant="caption" tone="muted">{formatClock(secs)}</Text> : null}
                   </View>

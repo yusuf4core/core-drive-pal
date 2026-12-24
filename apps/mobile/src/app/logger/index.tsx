@@ -7,14 +7,16 @@ import {
   addWarmupSet,
   adjustRest,
   doneSets,
+  isMinutesOnly,
+  liveSetsDone,
   elapsedSec,
-  exerciseTitle,
+  liveExerciseTitle,
   focusExercise,
   focusSet,
   focused,
   formatClock,
   formatSetsDone,
-  liveTargetHint,
+  liveExerciseLine,
   pickWeightPrompt,
   needsWeight,
   removeExercise,
@@ -22,7 +24,6 @@ import {
   repStep,
   restElapsedSec,
   restRemainingSec,
-  restText,
   setInputLabels,
   setNote,
   setText,
@@ -40,10 +41,12 @@ import {
   type LiveWorkout,
 } from "@4core/core/workout-session";
 import type { SessionFeeling } from "@4core/core/session-feedback";
-import { liveExerciseMenu } from "@4core/core/exercise-library";
+import { liveExerciseMenu, PAGE_FROM_LOGGER } from "@4core/core/exercise-library";
+import { liveSetHeading, liveSetName, upNextLine, upNextSpoken } from "@4core/core/cardio-entry";
 import { focusAfterCue, keepPending, restClockLabel, restCue, restDurationWords, restSnapshot, scheduleCue, settleCue, type PendingCue, type RestCue, type RestSnapshot } from "@4core/core/rest-announcements";
-import { finishAnywayTitle, performanceLine, workingSetsDone, workoutCredit } from "@4core/core/workout-credit";
-import { restChips, startLabel, tickLabel, tickPress } from "@4core/core/set-row-labels";
+import { finishAnywayTitle, finishSaveState, performanceLine, workingSetsDone, workoutCredit } from "@4core/core/workout-credit";
+import { addSetButton, allDoneHeading, completeWithoutTimingLabel, restChips, setTimeCaption, setTimerLabel, startButtonLabel, startLabel, tickLabel, tickPress } from "@4core/core/set-row-labels";
+import { finishSetsValue } from "@4core/core/train";
 import { LoggerTogether } from "@/components/together/TogetherStrip";
 import { useFormat } from "@/lib/units";
 import { useKeepAwake } from "expo-keep-awake";
@@ -67,7 +70,7 @@ import { haptic } from "@/lib/haptics";
 import { currentPrefs, usePrefs, useUnits } from "@/lib/prefs";
 import { formatTonnage, platesPerSide, weightToKg, weightValue } from "@4core/core/units";
 import { clearFinished, updateFinished, updateLive, useLiveState, type Finished } from "@/lib/live-workout";
-import { Button, Card, checkboxRole, fixed, TAB_LIST_ROLE, tabRole, IconButton, immersive, ListItem, ListItems, touch, radius, space, useColours, Text, KeyboardScroll, NumberPadToolbar, useFieldChain, type Chained } from "@/ui";
+import { Button, Card, checkboxRole, fixed, tabListRole, tabRole, IconButton, immersive, ListItem, ListItems, touch, radius, space, useColours, Text, KeyboardScroll, NumberPadToolbar, useFieldChain, type Chained } from "@/ui";
 
 const DARK = { bg: immersive.bg, surface: immersive.surface, text: immersive.text, muted: immersive.muted, accent: immersive.accent };
 
@@ -123,6 +126,8 @@ function Logger({ w }: { w: LiveWorkout }) {
   const finish = useFinishWorkout();
   const discard = useDiscardWorkout();
   const done = doneSets(w);
+  // What the header shows: doneSets as before, warm-ups included, less any block of minutes (time, not a set).
+  const shown = liveSetsDone(w);
   const left = setsLeft(w);
   // Open from the start for anyone who has picked a music app: it is only a slim bar until tapped.
   const { active: musicApp } = useMusic();
@@ -133,7 +138,9 @@ function Logger({ w }: { w: LiveWorkout }) {
   // For the training-together strip: the last weight lifted on the exercise in focus (shown only if the member says so).
   const fmt = useFormat();
   const lastWeight = [...(focused(w).exercise?.sets ?? [])].reverse().find((s) => s.done && s.weightKg > 0)?.weightKg ?? null;
-  const clock = tx("screens:logger.index.set", { count: done, clock: formatClock(elapsedSec(w, now)) });
+  // Only blocks of minutes (a walk): just the time, never “0 sets”.
+  const timeOnly = isMinutesOnly(w);
+  const clock = timeOnly ? formatClock(elapsedSec(w, now)) : tx("screens:logger.index.set", { count: shown, clock: formatClock(elapsedSec(w, now)) });
   // The rest bar grows with the text size, so the list leaves room for its real height.
   const [restHeight, setRestHeight] = useState(0);
 
@@ -175,7 +182,7 @@ function Logger({ w }: { w: LiveWorkout }) {
     );
 
   const time = (
-    <Text variant="data" numberOfLines={1} adjustsFontSizeToFit style={{ color: DARK.muted, fontSize: 14 }} accessibilityRole="timer" accessibilityLabel={tx("screens:logger.index.elapsed", { clock: restDurationWords(elapsedSec(w, now)), setsDone: formatSetsDone(done) })}>
+    <Text variant="data" numberOfLines={1} adjustsFontSizeToFit style={{ color: DARK.muted, fontSize: 14 }} accessibilityRole="timer" accessibilityLabel={timeOnly ? tx("screens:logger.index.elapsedOnly", { clock: restDurationWords(elapsedSec(w, now)) }) : tx("screens:logger.index.elapsed", { clock: restDurationWords(elapsedSec(w, now)), setsDone: formatSetsDone(shown) })}>
       {clock}
     </Text>
   );
@@ -199,7 +206,7 @@ function Logger({ w }: { w: LiveWorkout }) {
 
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.md }}>
         {/* A tab row, read as “tab, 1 of 2” (ui/roles.ts). The same layout: it takes the room the two tabs took. */}
-        <View accessibilityRole={TAB_LIST_ROLE} style={{ flex: 1, minWidth: 0, flexDirection: "row", gap: space.sm }}>
+        <View accessibilityRole={tabListRole()} style={{ flex: 1, minWidth: 0, flexDirection: "row", gap: space.sm }}>
         {(["focus", "list"] as const).map((v) => (
           <Pressable
             key={v}
@@ -262,7 +269,7 @@ function FocusView({ w, now, onFinish }: { w: LiveWorkout; now: number; onFinish
         <ExerciseHeader w={w} e={ex} />
         {allDone ? (
           <View style={{ gap: space.sm }}>
-            <Text variant="heading">{tx("screens:logger.index.everySetIsDone")}</Text>
+            <Text variant="heading">{allDoneHeading(w)}</Text>
             <Button label={tx("screens:logger.index.finishWorkout")} icon={<Check size={18} color={c.onAccent} />} onPress={onFinish} />
           </View>
         ) : set && !set.done ? (
@@ -278,10 +285,10 @@ function FocusView({ w, now, onFinish }: { w: LiveWorkout; now: number; onFinish
           {upNext.map((e) => {
             const d = e.sets.filter((s) => s.done).length;
             return (
-              <Pressable key={e.key} onPress={() => apply((x) => focusExercise(x, e.key))} accessibilityRole="button" accessibilityLabel={tx("screens:logger.index.ofSetDoneOpensIt", { count: e.sets.length, name: e.name, d })} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface, opacity: pressed ? 0.75 : 1 })}>
+              <Pressable key={e.key} onPress={() => apply((x) => focusExercise(x, e.key))} accessibilityRole="button" accessibilityLabel={upNextSpoken(e.exerciseId, e.name, d, e.sets.length, targetText(e.targetReps, e.exerciseId, e.name))} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface, opacity: pressed ? 0.75 : 1 })}>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text variant="bodyStrong">{e.name}</Text>
-                  <Text variant="caption" tone="muted">{tx("screens:logger.index.setsTarget", { count: e.sets.length, target: targetText(e.targetReps, e.exerciseId, e.name) })}</Text>
+                  <Text variant="caption" tone="muted">{upNextLine(e.exerciseId, e.sets.length, targetText(e.targetReps, e.exerciseId, e.name))}</Text>
                 </View>
                 <Text variant="caption" tone="muted">{d}/{e.sets.length}</Text>
               </Pressable>
@@ -300,10 +307,12 @@ function ExerciseHeader({ w, e }: { w: LiveWorkout; e: LiveExercise }) {
     <View style={{ gap: space.xs }}>
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space.sm }}>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text variant="heading">{exerciseTitle(e.exerciseId, e.name, e.targetReps)}</Text>
-          <Text variant="caption" tone="muted">
-            {[exerciseTitle(e.exerciseId, e.name, e.targetReps) === e.name ? targetText(e.targetReps, e.exerciseId, e.name) : null, liveTargetHint(e, view), restText(e.restSec)].filter(Boolean).join(" · ")}
-          </Text>
+          <Text variant="heading">{liveExerciseTitle(e)}</Text>
+          {liveExerciseLine(e, view) ? (
+            <Text variant="caption" tone="muted">
+              {liveExerciseLine(e, view)}
+            </Text>
+          ) : null}
         </View>
         <IconButton icon={<MoreHorizontal size={20} color={c.text} />} label={tx("screens:logger.index.optionsFor", { name: e.name })} size={36} onPress={() => exerciseOptions(w, e)} />
       </View>
@@ -326,7 +335,7 @@ function exerciseOptions(w: LiveWorkout, e: LiveExercise) {
       const pick = menu[i];
       if (!pick) return;
       // The exercise page opens over the logger: the workout and its rest clock keep running underneath.
-      if (pick.action === "how-to" && pick.pageId) router.push({ pathname: "/library/[id]", params: { id: pick.pageId } });
+      if (pick.action === "how-to" && pick.pageId) router.push({ pathname: "/library/[id]", params: { id: pick.pageId, from: PAGE_FROM_LOGGER } });
       if (pick.action === "swap") router.push({ pathname: "/logger/swap", params: { key: e.key } });
       if (pick.action === "add-set") apply((x) => addSet(x, e.key));
       if (pick.action === "add-warm-up") apply((x) => addWarmupSet(x, e.key));
@@ -391,7 +400,7 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
     <View style={{ gap: space.md }}>
       <Text variant="label" tone="accent">
         {listParts([
-          s.setType === "warmup" ? tx("screens:logger.index.warmUpSet") : tx("screens:logger.index.setOf", { setLabel: setLabel(e, index), working }),
+          liveSetHeading(e.exerciseId, s.setType, Number(setLabel(e, index)) || 1, working),
           resting !== null && tx(w.restFrom?.endedAt !== undefined ? "screens:logger.index.restedFor" : "screens:logger.index.restingFor", { clock: formatClock(resting) }),
         ])}
       </Text>
@@ -413,18 +422,18 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
       ) : null}
       {active ? (
         <View style={{ gap: space.sm }}>
-          <Text variant="display" align="center" accessibilityRole="timer" accessibilityLabel={tx("screens:logger.index.setTime", { clock: restDurationWords(activeSetElapsedSec(w, now)) })}>{formatClock(activeSetElapsedSec(w, now))}</Text>
+          <Text variant="display" align="center" accessibilityRole="timer" accessibilityLabel={setTimerLabel(e.exerciseId, restDurationWords(activeSetElapsedSec(w, now)))}>{formatClock(activeSetElapsedSec(w, now))}</Text>
           <Button label={tx("screens:logger.index.done")} icon={<Check size={18} color={c.onAccent} />} onPress={() => tick(w, s.id)} />
         </View>
       ) : (
         <View style={{ flexDirection: "row", gap: space.md }}>
           <View style={{ flex: 1 }}>
-            <Button label={tx("screens:logger.index.startSet")} icon={<Play size={18} color={c.onAccent} />} onPress={() => { haptic.tap(); apply((x) => startSet(x, s.id, Date.now())); }} />
+            <Button label={startButtonLabel(e.exerciseId)} icon={<Play size={18} color={c.onAccent} />} onPress={() => { haptic.tap(); apply((x) => startSet(x, s.id, Date.now())); }} />
           </View>
           <Pressable
             onPress={() => tick(w, s.id)}
             accessibilityRole="button"
-            accessibilityLabel={tx("screens:logger.index.completeSetWithoutTiming")}
+            accessibilityLabel={completeWithoutTimingLabel(e.exerciseId)}
             style={({ pressed }) => ({ width: 56, minHeight: touch, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: c.surface2, opacity: pressed ? 0.75 : 1 })}
           >
             <Check size={22} color={c.text} />
@@ -506,7 +515,7 @@ function SetRow({ w, e, s, index, now }: { w: LiveWorkout; e: LiveExercise; s: L
         onPress={() => apply((x) => setView(focusSet(x, s.id), "focus"))}
         onLongPress={() => setOptions(e, s)}
         accessibilityRole="button"
-        accessibilityLabel={tx(s.done ? "screens:logger.index.setSpokenDone" : "screens:logger.index.setSpoken", { set: warm ? tx("screens:logger.index.warmUpSet") : tx("screens:logger.index.set2", { label }), detail: setText(s, e.exerciseId, e.name, unit) })}
+        accessibilityLabel={tx(s.done ? "screens:logger.index.setSpokenDone" : "screens:logger.index.setSpoken", { set: liveSetName(e.exerciseId, s.setType, Number(label) || 1, e.sets.filter((x) => x.setType !== "warmup").length), detail: setText(s, e.exerciseId, e.name, unit) })}
         accessibilityHint={tx("screens:logger.index.opensTheSetLongPress")}
         style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: SET_ROW_MIN, alignSelf: "stretch", flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.sm, paddingStart: space.md, opacity: pressed ? 0.75 : 1 })}
       >
@@ -514,7 +523,7 @@ function SetRow({ w, e, s, index, now }: { w: LiveWorkout; e: LiveExercise; s: L
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text variant="bodyStrong" style={{ opacity: s.done ? 0.75 : 1 }}>{e.pickWeight && s.weightKg <= 0 && !s.done ? tx("screens:logger.index.pickAWeight", { targetText: targetText(String(s.reps), e.exerciseId, e.name) }) : setText(s, e.exerciseId, e.name, unit)}</Text>
           {warm ? <Text variant="caption" tone="muted">{tx("screens:logger.index.warmUpNotCounted")}</Text> : null}
-          {secs !== null ? <Text variant="caption" tone="muted">{s.restSeconds !== undefined ? tx("screens:logger.index.setRestTime", { clock: formatClock(secs), rest: formatClock(s.restSeconds) }) : tx("screens:logger.index.setClock", { clock: formatClock(secs) })}</Text> : null}
+          {secs !== null ? <Text variant="caption" tone="muted">{setTimeCaption(e.exerciseId, formatClock(secs), s.restSeconds !== undefined ? formatClock(s.restSeconds) : undefined)}</Text> : null}
           {active ? <Text variant="caption" tone="accent">{tx("screens:logger.index.inProgress", { clock: formatClock(activeSetElapsedSec(w, now)) })}</Text> : null}
         </View>
       </Pressable>
@@ -550,9 +559,9 @@ function ExerciseBlock({ w, e, now }: { w: LiveWorkout; e: LiveExercise; now: nu
           </ListItem>
         ))}
       </ListItems>
-      <Pressable onPress={() => apply((x) => addSet(x, e.key))} accessibilityRole="button" accessibilityLabel={tx("screens:logger.index.addASetTo", { name: e.name })} style={{ flexDirection: "row", alignItems: "center", gap: space.xs, alignSelf: "flex-start", minHeight: 44, paddingEnd: space.md }}>
+      <Pressable onPress={() => apply((x) => addSet(x, e.key))} accessibilityRole="button" accessibilityLabel={addSetButton(e.exerciseId, e.name).spoken} style={{ flexDirection: "row", alignItems: "center", gap: space.xs, alignSelf: "flex-start", minHeight: 44, paddingEnd: space.md }}>
         <Plus size={16} color={c.accentText} />
-        <Text variant="label" tone="accent">{tx("screens:logger.index.addSet")}</Text>
+        <Text variant="label" tone="accent">{addSetButton(e.exerciseId, e.name).label}</Text>
       </Pressable>
     </Card>
   );
@@ -578,7 +587,7 @@ function RestBar({ w, now, onHeight }: { w: LiveWorkout; now: number; onHeight: 
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, flexWrap: "wrap" }}>
         <View style={{ flex: 1, minWidth: 90 }}>
-          <Text variant="caption" style={{ color: DARK.muted }}>{tx("screens:logger.index.rest2")}</Text>
+          <Text variant="caption" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ color: DARK.muted }}>{tx("screens:logger.index.rest2")}</Text>
           <Text variant="title" style={{ color: DARK.text, fontVariant: ["tabular-nums"] }} accessibilityRole="timer" accessibilityLabel={restClockLabel(left)}>{formatClock(left)}</Text>
         </View>
         {restChips().map((r) => chip(r.label, r.spoken, () => apply((x) => adjustRest(x, r.deltaSec, Date.now()))))}
@@ -660,7 +669,10 @@ function FinishSummary({ f }: { f: Finished }) {
   const { entry, summary } = f;
   // Summaries saved before credit existed work it out from the entry.
   const credit = summary.credit ?? workoutCredit(entry.plannedSets, workingSetsDone(entry.exercises));
-  const line = performanceLine(credit);
+  const saveState = finishSaveState(f);
+  const line = performanceLine(credit, saveState);
+  // Sets as History counts them (a block of minutes is not a set). Wording only: credit is untouched.
+  const setsValue = finishSetsValue(entry, { done: summary.sets, planned: credit.planned, plannedBlocks: summary.plannedBlocks });
   const xp = useCountUp(f.xpEarned);
   useSummaryPlays(f.xpEarned !== null);
   const leave = (to: "/" | "/train") => {
@@ -674,7 +686,8 @@ function FinishSummary({ f }: { f: Finished }) {
     // One element each, so a stat is read as a pair and not across the row (“Duration, Sets, 3 min, 1”).
     <View accessible accessibilityLabel={spoken ?? tx("screens:logger.index.statSpoken", { label, value })} style={{ flexGrow: 1, flexBasis: "40%", backgroundColor: DARK.surface, borderRadius: radius.inner, padding: space.md, gap: 2 }}>
       <Text variant="caption" style={{ color: DARK.muted }}>{label}</Text>
-      <Text variant="title" style={{ color: accent ? DARK.accent : DARK.text }}>{value}</Text>
+      {/* One line that shrinks to fit, so a tile keeps its height as “Saving” becomes “+60 XP”, at every text size. */}
+      <Text variant="title" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: accent ? DARK.accent : DARK.text }}>{value}</Text>
     </View>
   );
   return (
@@ -690,17 +703,17 @@ function FinishSummary({ f }: { f: Finished }) {
       <Text variant="display" accessibilityRole="header" style={{ color: DARK.text }}>{tx("screens:logger.index.done2", { title: entry.title })}</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.md }}>
         {stat(tx("screens:logger.index.duration"), tx("screens:logger.index.min", { durationMin: summary.durationMin }))}
-        {stat(tx("screens:logger.index.sets"), credit.planned ? tx("screens:logger.index.of", { sets: summary.sets, planned: credit.planned }) : String(summary.sets))}
+        {setsValue !== null ? stat(tx("screens:logger.index.sets"), setsValue) : null}
         {summary.volumeKg > 0 && stat(tx("screens:logger.index.volume"), formatTonnage(summary.volumeKg, units.weight))}
-        {stat(tx("screens:logger.index.xpEarned"), xp === null ? tx("screens:logger.index.syncing") : tx("screens:logger.index.xp", { xp }), true, f.xpEarned === null ? undefined : tx("screens:logger.index.xpEarned2", { xpEarned: f.xpEarned }))}
+        {stat(tx("screens:logger.index.xpEarned"), saveState === "notSaved" ? tx("screens:logger.index.notSaved") : saveState === "saving" ? tx("screens:logger.index.saving") : xp === null ? tx("screens:logger.index.syncing") : tx("screens:logger.index.xp", { xp }), true, f.xpEarned === null ? undefined : tx("screens:logger.index.xpEarned2", { xpEarned: f.xpEarned }))}
       </View>
-      {summary.warmups > 0 ? <Text variant="caption" style={{ color: DARK.muted }}>{tx("screens:logger.index.n1WarmUpSet", { count: summary.warmups })} {" "}{tx("screens:logger.index.notCounted")}</Text> : null}
+      {summary.warmups > 0 ? <Text variant="caption" style={{ color: DARK.muted }}>{tx("screens:logger.index.warmUpsNotCounted", { count: summary.warmups })}</Text> : null}
 
       {summary.prs.length > 0 ? (
         <View style={{ backgroundColor: immersive.accentGround, borderRadius: radius.card, padding: space.lg, gap: space.xs }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
             <Trophy size={18} color={immersive.accentSoft} />
-            <Text variant="label" style={{ color: immersive.accentSoft }}>{tx("screens:logger.index.newPersonalBest")}</Text>
+            <Text variant="label" accessibilityRole="header" style={{ color: immersive.accentSoft }}>{tx("screens:logger.index.newPersonalBest")}</Text>
           </View>
           {summary.prs.map((p) => <Text key={p} variant="bodyStrong" style={{ color: DARK.text }}>{p}</Text>)}
         </View>

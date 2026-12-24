@@ -5,6 +5,7 @@
 //
 // Usage: bun packages/api/tests/workouts.ts
 // Env: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY.
+import "../scripts/not-live";
 import { createClient } from "@supabase/supabase-js";
 import type { WorkoutEntry } from "@4core/core/programmes";
 import type { CardioSummary } from "@4core/core/tracking";
@@ -104,7 +105,7 @@ try {
   const builtInIds = Object.keys(expected);
   const drift = builtInIds.filter((id) => JSON.stringify(muscles[id]) !== JSON.stringify(exerciseMuscleWeights(exerciseById(id)!)));
   const extra = Object.keys(muscles).filter((id) => !id.startsWith("custom-") && !expected[id]);
-  check("built-in muscle weights in the database match packages/core", drift.length === 0 && extra.length === 0, { drift: drift.slice(0, 5), extra: extra.slice(0, 5) });
+  check("built-in muscle weights in the database match packages/core", drift.length === 0 && extra.length === 0, { drift: drift.length, extra: extra.length, ids: [...drift, ...extra].slice(0, 20) });
   const standards = await listStrengthStandards(db);
   const key = (r: { lift: string; sex: string; age_band: string; bodyweight_band: number }) => `${r.lift}/${r.sex}/${r.age_band}/${r.bodyweight_band}`;
   const dbStandards = new Map(standards.map((r) => [key(r), [Number(r.intermediate), Number(r.advanced), Number(r.elite)].join()]));
