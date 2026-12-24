@@ -3,12 +3,13 @@
 //
 // Usage: bun packages/api/scripts/auth-config.ts
 import { EMAIL_CODE_LENGTH } from "@4core/core/email-code";
-import { APP_ORIGIN, authEmailHtml, authEmailSubject } from "../src/email-templates";
+import { AUTH_REDIRECT_URLS } from "@4core/core/social-sign-in";
+import { APP_ORIGIN, authEmailSettings } from "../src/email-templates";
 import { management } from "./management";
 
-// Auth emails carry only the code, so nothing redirects back to the app: the allow list is empty.
-// The site URL is the website, for any Supabase email this repo does not template.
-export const APP_REDIRECT_URLS: string[] = [];
+// Every auth email carries only a code (all six kinds, authEmailSettings), so nothing redirects back to the app, and
+// the allow list is empty, with Apple on or off: Apple on Android returns through 4Core's apple-return function, not
+// through Supabase Auth (packages/core/src/apple-web.ts). The site URL is the website.
 
 await management("/config/auth", {
   method: "PATCH",
@@ -20,14 +21,11 @@ await management("/config/auth", {
     // Google and Apple are switched on in the Supabase dashboard, where their secrets are entered, so this script
     // leaves them as they are (apps/mobile/GOOGLE_SIGN_IN.md).
     site_url: APP_ORIGIN,
-    uri_allow_list: APP_REDIRECT_URLS.join(","),
-    // Sign-up and password reset send a 6-digit code that lasts an hour, in branded emails.
+    uri_allow_list: AUTH_REDIRECT_URLS.join(","),
+    // Every auth email sends a 6-digit code that lasts an hour, in branded emails, with nothing to click.
     mailer_otp_length: EMAIL_CODE_LENGTH,
     mailer_otp_exp: 3600,
-    mailer_subjects_confirmation: authEmailSubject("signup"),
-    mailer_templates_confirmation_content: authEmailHtml("signup"),
-    mailer_subjects_recovery: authEmailSubject("recovery"),
-    mailer_templates_recovery_content: authEmailHtml("recovery"),
+    ...authEmailSettings(),
   }),
 });
 
@@ -44,5 +42,5 @@ console.log({
   mailer_otp_exp: after["mailer_otp_exp"],
   mailer_subjects_confirmation: after["mailer_subjects_confirmation"],
   mailer_subjects_recovery: after["mailer_subjects_recovery"],
-  templates_have_code: [after["mailer_templates_confirmation_content"], after["mailer_templates_recovery_content"]].every((t) => String(t).includes("{{ .Token }}")),
+  templates_have_code_and_no_link: Object.keys(authEmailSettings()).filter((k) => k.endsWith("_content")).every((k) => String(after[k]).includes("{{ .Token }}") && !/href=|ConfirmationURL|TokenHash|RedirectTo|SiteURL/.test(String(after[k]))),
 });

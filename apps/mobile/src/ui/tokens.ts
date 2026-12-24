@@ -247,6 +247,9 @@ export const brandMarks = {
     green: "#34A853",
     button: { light: { border: "#747775", fill: "#ffffff", text: "#1f1f1f" }, dark: { border: "#8e918f", fill: "#131314", text: "#e3e3e3" } },
   },
+  // Sign in with Apple, drawn where Apple's own button is not available (Android): black on light, white on dark, as
+  // Apple's guidelines ask.
+  apple: { button: { light: { fill: "#000000", text: "#ffffff" }, dark: { fill: "#ffffff", text: "#000000" } } },
   // Simple Icons (CC0). Amazon Music is not in the set, so it gets a plain note on this blue.
   music: { "spotify": "#1ed760", "apple-music": "#fa243c", "audible": "#f8991c", "youtube-music": "#ff0000", "other": "#4a5cff" },
 } as const;

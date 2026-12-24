@@ -5,7 +5,8 @@ import { currentUserId, unwrapMaybe, unwrapRpc, type Db } from "./client";
 
 /**
  * Signs in with a provider's ID token. An email that already has a 4Core account signs in to it: Supabase links the
- * identity to the existing user (same verified email). Returns the user id and email.
+ * identity to the existing user (same verified email). Returns the user id and email. Apple (iPhone sheet and Android
+ * sign-in page alike) passes the raw nonce whose hash Apple signed.
  */
 export async function signInWithIdToken(db: Db, provider: SocialProvider, token: string, nonce?: string): Promise<{ id: string; email: string | null }> {
   const { data, error } = await db.auth.signInWithIdToken({ provider, token, ...(nonce ? { nonce } : {}) });

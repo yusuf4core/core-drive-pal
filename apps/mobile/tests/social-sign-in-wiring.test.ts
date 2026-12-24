@@ -29,9 +29,10 @@ describe("Google sign-up refused as under 16 by the server", () => {
   });
 
   test("abandonNewAccount is the one deletion: delete-account, then sign out, then forget the provider", () => {
-    const del = abandon.indexOf("await deleteMyAccount(db)");
+    // With Apple's fresh credential from this sign-in, if there is one, so delete-account revokes it.
+    const del = abandon.indexOf("await deleteMyAccount(db, { apple: keptAppleCredential() })");
     const out = abandon.indexOf('await db.auth.signOut({ scope: "local" })');
-    const provider = abandon.indexOf("await signOutOfProviders()");
+    const provider = abandon.indexOf("await signOutOfProviders({ revoke: true })");
     expect(del).toBeGreaterThan(-1);
     expect(out).toBeGreaterThan(del);
     expect(provider).toBeGreaterThan(out);
