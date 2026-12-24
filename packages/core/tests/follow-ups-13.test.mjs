@@ -2,7 +2,7 @@
 // two or more rounds of a walk, no "No rest" under a block of minutes, and the finish screen's Sets figure the same
 // with or without a walk.
 import { describe, expect, it } from "bun:test";
-import { alreadyTakenBack, savingBefore, takeBack } from "../src/optimistic.ts";
+import { savingBefore, takeBack } from "../src/optimistic.ts";
 import { addExercise, addSet, finishLiveWorkout, liveExerciseLine, liveExerciseTitle, restElapsedSec, startWorkout, tickSet } from "../src/workout-session.ts";
 import { entryCredit, workingSetsDone, workoutCredit } from "../src/workout-credit.ts";
 import { countedSets, finishSetsValue } from "../src/train.ts";
@@ -43,44 +43,16 @@ describe("a failed log write takes back exactly what it showed", () => {
     expect(takeBack([], {})).toEqual([]);
   });
 
-  it("rows to leave alone are left as they are, the others taken back", () => {
-    const leave = new Set(["b"]);
-    expect(takeBack([row("a"), row("b"), row("c")], { added: [row("b"), row("c")] }, leave)).toEqual([row("a"), row("b")]);
-    expect(takeBack([row("a")], { removed: [row("b"), row("c")] }, leave)).toEqual([row("a"), row("c")]);
-    expect(takeBack([row("b", 500)], { replaced: [row("b", 250)] }, leave)).toEqual([row("b", 500)]);
-  });
 });
 
+// The rule for two writes on one row failing is rowAfterFailure since Follow-ups 14 (follow-ups-14.test.mjs).
 describe("a write and its Undo both failing", () => {
   const add = (at, status = "pending") => ({ at, rowIds: ["g"], status });
-  const remove = (at, status = "pending") => ({ at, rowIds: ["g"], status });
 
   it("an Undo started while the write is saving keeps that write's start time; a settled or other row's write is not kept", () => {
     expect(savingBefore([add(1)], ["g"])).toEqual([1]);
     expect(savingBefore([add(1, "success"), add(2, "error"), { at: 3, rowIds: ["x"], status: "pending" }], ["g"])).toEqual([]);
     expect(savingBefore([{ at: 4, rowIds: ["x", "g"], status: "pending" }], ["g", "h"])).toEqual([4]);
-  });
-
-  it("write fails first, then its Undo: the Undo leaves the row alone (the write's take-back already put it right)", () => {
-    // Add then Undo: the add's take-back took the glass out, so the Undo must not put it back.
-    expect([...alreadyTakenBack([add(1, "error"), remove(2)], [1], ["g"])]).toEqual(["g"]);
-    // Remove then Undo: the same rule, the other way round.
-    expect([...alreadyTakenBack([remove(1, "error"), add(2)], [1], ["g"])]).toEqual(["g"]);
-  });
-
-  it("the Undo fails first: it is taken back, and so is the write after it", () => {
-    // The Undo's overlap names the add, still saving: nothing to leave.
-    expect(alreadyTakenBack([add(1), remove(2)], [1], ["g"]).size).toBe(0);
-    // The add started with nothing before it, so it takes itself back too.
-    expect(alreadyTakenBack([add(1), remove(2, "error")], [], ["g"]).size).toBe(0);
-  });
-
-  it("a write that failed before this one started does not count", () => {
-    expect(alreadyTakenBack([remove(1, "error"), remove(2)], [], ["g"]).size).toBe(0);
-  });
-
-  it("only the shared rows are left alone", () => {
-    expect([...alreadyTakenBack([{ at: 1, rowIds: ["g", "h"], status: "error" }], [1], ["g", "k"])]).toEqual(["g"]);
   });
 });
 
@@ -123,10 +95,10 @@ describe("no rest clock after a walk with no rest", () => {
 describe("the heading and the line under two or more rounds of a walk", () => {
   it("one block reads as before; two or more say how many rounds", () => {
     const one = start([walk(1, 0)]);
-    expect(liveExerciseTitle(one.exercises[0])).toBe("Brisk walk · 20 min");
+    expect(liveExerciseTitle(one.exercises[0])).toBe("Brisk walk · 20\u00a0min");
     const two = addSet(one, one.exercises[0].key);
-    expect(liveExerciseTitle(two.exercises[0])).toBe("Brisk walk · 2 rounds of 20 min");
-    expect(liveExerciseTitle(start([walk(3, 0)]).exercises[0])).toBe("Brisk walk · 3 rounds of 20 min");
+    expect(liveExerciseTitle(two.exercises[0])).toBe("Brisk walk · 2\u00a0rounds of 20\u00a0min");
+    expect(liveExerciseTitle(start([walk(3, 0)]).exercises[0])).toBe("Brisk walk · 3\u00a0rounds of 20\u00a0min");
   });
 
   it("a lift's heading is its name, as before", () => {

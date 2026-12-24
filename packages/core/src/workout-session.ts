@@ -285,9 +285,17 @@ export function liveExerciseLine(e: Pick<LiveExercise, "exerciseId" | "name" | "
 export function liveExerciseTitle(e: Pick<LiveExercise, "exerciseId" | "name" | "targetReps" | "sets">): string {
   const working = e.sets.filter((s) => s.setType !== "warmup").length;
   if (isMinutesCardio(e.exerciseId) && working >= 2) {
-    return tx("train:workoutSession.roundsOf", { name: e.name, count: working, amount: targetText(e.targetReps, e.exerciseId, e.name) });
+    return tx("train:workoutSession.roundsOf", { name: e.name, count: working, amount: keepNumberWithUnit(targetText(e.targetReps, e.exerciseId, e.name)) });
   }
-  return exerciseTitle(e.exerciseId, e.name, e.targetReps);
+  return keepNumberWithUnit(exerciseTitle(e.exerciseId, e.name, e.targetReps));
+}
+
+/**
+ * A number and the word after it kept on one line with a no-break space: “20 min” never wraps to leave “min” alone on
+ * the next line. Only the space between a digit and a letter changes.
+ */
+export function keepNumberWithUnit(text: string): string {
+  return text.replace(/(\d) (?=\p{L})/gu, "$1 ");
 }
 
 /** An exercise with its amount beside it: "Run · 800 m", "Ski erg · 1,000 m". Lifts are just their name. */

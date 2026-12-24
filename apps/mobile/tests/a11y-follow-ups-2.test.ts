@@ -114,8 +114,8 @@ describe("left over from follow-ups 1", () => {
   });
 
   test("rings and macro bars are progress; badge art with no name is hidden", () => {
-    expect(read("components/HexRing.tsx")).toContain('accessibilityRole={label ? "progressbar" : undefined}');
-    expect(read("components/fuel/Visuals.tsx")).toContain('accessibilityRole="progressbar"');
+    expect(read("components/HexRing.tsx")).toContain('accessibilityRole={saysHowFar(label) ? "progressbar" : undefined}');
+    expect(read("components/fuel/Visuals.tsx")).toContain('accessibilityRole={saysHowFar(spoken) ? "progressbar" : undefined}');
     const badge = read("components/league/LeagueBadge.tsx");
     expect(badge).toContain("accessibilityElementsHidden={!label}");
     expect(badge).toContain('importantForAccessibility={label ? "yes" : "no-hide-descendants"}');
