@@ -1,13 +1,14 @@
 import { t } from "@/lib/i18n";
-import { canFluidMl, ENERGY_FILLS, formatLitres } from "@4core/core/cores";
+import { canFluidMl, ENERGY_FILLS } from "@4core/core/cores";
 import { caffeineState, localDateKey, longDate } from "@4core/core/data";
-import { draftFromEntry, draftsFromEntries, fuelDay, slotEntries, previousDay, type SlotSummary } from "@4core/core/fuel";
+import { draftFromEntry, draftsFromEntries, fuelDay, slotEntries, previousDay, waterTargetLine, type SlotSummary } from "@4core/core/fuel";
 import { goalLabel, type GoalType } from "@4core/core/goals";
+import { actionSheetOptions, alertPicks, mealMenu, pickedKey, type MealMenuKey } from "@4core/core/meal-menu";
 import type { LogEntry } from "@4core/core/log";
 import { fmtGrams, fmtInt } from "@4core/core/simple";
 import { router } from "expo-router";
 import { Droplet, Ellipsis, Plus } from "lucide-react-native";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { ActionSheetIOS, Alert, Platform, Pressable, useWindowDimensions, View } from "react-native";
 import { FoodRow } from "@/components/fuel/FoodRow";
 import { FuelCard } from "@/components/fuel/FuelCard";
@@ -18,19 +19,19 @@ import { useFoodLog, useFuelActions, useTodayCores, useWater } from "@/data/fuel
 import { useCalorieChanges } from "@/data/weight";
 import { useProfile } from "@/data/queries";
 import { openConfirm } from "@/lib/log-draft";
-import { Card, Chip, ListItem, ListItems, radius, Screen, space, Text, useColours, useToast } from "@/ui";
+import { Card, Chip, ListItem, ListItems, radius, Screen, space, Text, touch, useColours, useToast } from "@/ui";
 import { useFormat } from "@/lib/units";
 
 const itemsText = (n: number) => t("screens:tabs.fuel.itemLogged", { count: n });
 import { MealsSkeleton } from "@/components/Skeletons";
 import { locale } from "@4core/core/i18n";
+import { usePullRefresh } from "@/lib/pull-refresh";
 
 export default function FuelScreen() {
   const fmt = useFormat();
   const c = useColours();
   const toast = useToast();
   const today = localDateKey();
-  const [refreshing, setRefreshing] = useState(false);
   const profile = useProfile();
   const food = useFoodLog();
   const water = useWater();
@@ -47,6 +48,8 @@ export default function FuelScreen() {
   const canMl = canFluidMl(todayEntries);
   const targets = cores?.targets;
   const hydrationTotal = waterMl + canMl;
+  // Why today’s target is above the rest-day one, so a moving target is never a surprise.
+  const waterReason = cores ? waterTargetLine(cores.waterTrainingMl, fmt.liquid(cores.waterTrainingMl)) : null;
   const waterPct = targets ? Math.min(100, (hydrationTotal / targets.waterMl) * 100) : 0;
   const drinks = todayEntries.filter((e) => e.kind === "4core" || e.nutrients.caffeine > 0 || e.unit === "ml");
   const caffeine = todayEntries.reduce((n, e) => n + e.nutrients.caffeine, 0);
@@ -60,12 +63,8 @@ export default function FuelScreen() {
   // The three rows share one layout: if one figure would wrap, every figure goes under its label.
   const macroRows = useLabelRows(macros.map((m) => ({ label: m.label, value: fmt.hidden ? null : macroFigure(m.value, m.target) })));
 
-  const refresh = async () => {
-    setRefreshing(true);
-    const results = await refetch();
-    setRefreshing(false);
-    if (results.some((r) => r.status === "rejected")) toast(t("errors:tabs.fuel.couldNotRefreshCheckYour"), "error");
-  };
+  // Pull to refresh: the spinner, its time limit and the one message if it fails (lib/pull-refresh.ts).
+  const { refreshing, refresh } = usePullRefresh(() => [refetch()], () => t("errors:tabs.fuel.couldNotRefreshCheckYour"));
 
   const mealSummary = (s: SlotSummary) => (s.entries.length ? (fmt.hidden ? itemsText(s.entries.length) : t("screens:tabs.fuel.protein2", { energy: fmt.energy(s.kcal), grams: fmtGrams(s.protein) })) : t("screens:tabs.fuel.nothingLogged"));
   const edit = (e: LogEntry) => openConfirm({ drafts: [draftFromEntry(e, e.source)], meal: e.meal, date: e.date, editing: e });
@@ -75,18 +74,24 @@ export default function FuelScreen() {
     openConfirm({ drafts: draftsFromEntries(entries, "copy"), meal: s.slot, date: today });
   };
   const menu = (s: SlotSummary) => {
-    const options = [t("screens:tabs.fuel.copyFromYesterday"), t("screens:tabs.fuel.copyAPastMeal"), ...(s.entries.length ? [t("screens:tabs.fuel.saveAsAMeal")] : []), "Cancel"];
-    const choose = (i: number) => {
-      if (options[i] === "Copy from yesterday") copyYesterday(s);
-      else if (options[i] === "Copy a past meal") router.push({ pathname: "/log/copy", params: { slot: s.slot } });
-      else if (options[i] === "Save as a meal") router.push({ pathname: "/log/save-meal", params: { slot: s.slot, date: today } });
+    // Each pick is found by its key, so a label is always paired with its own action (meal-menu.ts in core).
+    const picks = mealMenu(s.entries.length);
+    const run: Record<MealMenuKey, () => void> = {
+      copyYesterday: () => copyYesterday(s),
+      copyPast: () => router.push({ pathname: "/log/copy", params: { slot: s.slot } }),
+      saveMeal: () => router.push({ pathname: "/log/save-meal", params: { slot: s.slot, date: today } }),
     };
-    if (Platform.OS === "ios") ActionSheetIOS.showActionSheetWithOptions({ title: s.label, options, cancelButtonIndex: options.length - 1 }, choose);
-    else Alert.alert(s.label, undefined, options.slice(0, -1).map((text, i) => ({ text, onPress: () => choose(i) })).concat({ text: t("screens:tabs.fuel.cancel"), onPress: () => undefined }));
+    const choose = (i: number) => {
+      const key = pickedKey(picks, i);
+      if (key) run[key]();
+    };
+    if (Platform.OS === "ios") ActionSheetIOS.showActionSheetWithOptions({ title: s.label, ...actionSheetOptions(picks, t("screens:lib.choose.cancel")) }, choose);
+    // Android shows at most 3 buttons, so no Cancel button: Back or a tap outside closes it.
+    else Alert.alert(s.label, undefined, alertPicks(picks).map((p, i) => ({ text: p.label, onPress: () => choose(i) })), { cancelable: true });
   };
 
   return (
-    <Screen nativeHeader logButton refreshing={refreshing} onRefresh={refresh}>
+    <Screen nativeHeader logButton clearToast refreshing={refreshing} onRefresh={refresh}>
       <Text variant="label" tone="muted" style={{ marginTop: -space.sm }}>
         {longDate()}{profile.data?.goal ? ` · ${goalLabel(profile.data.goal as GoalType)}` : ""}
       </Text>
@@ -94,7 +99,7 @@ export default function FuelScreen() {
       <Card style={{ gap: space.lg }}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md }}>
           <Text variant="heading" style={{ flexShrink: 1 }}>{t("screens:tabs.fuel.dailyTargets")}</Text>
-          <Pressable onPress={() => router.push("/targets")} accessibilityRole="link" accessibilityLabel={t("screens:tabs.fuel.editDailyTargets")} hitSlop={10} style={({ pressed }) => [{ minHeight: 32, justifyContent: "center" }, pressed && { opacity: 0.6 }]}>
+          <Pressable onPress={() => router.push("/targets")} accessibilityRole="button" accessibilityLabel={t("screens:tabs.fuel.editDailyTargets")} hitSlop={10} style={({ pressed }) => [{ minHeight: 32, justifyContent: "center" }, pressed && { opacity: 0.6 }]}>
             <Text variant="label" tone="accent">{t("screens:tabs.fuel.edit")}</Text>
           </Pressable>
         </View>
@@ -128,17 +133,18 @@ export default function FuelScreen() {
               title={s.label}
               summary={mealSummary(s)}
               heading={
-                <Pressable onPress={() => router.push({ pathname: "/log/food", params: { meal: s.slot } })} accessibilityRole="button" accessibilityLabel={t("screens:tabs.fuel.addFood", { label: s.label, value: s.entries.length ? (fmt.hidden ? itemsText(s.entries.length) : t("screens:tabs.fuel.energyProtein", { energy: fmt.energy(s.kcal), protein: fmtGrams(s.protein) })) : t("screens:tabs.fuel.nothingLogged") })} style={{ flexGrow: 1, flexShrink: 1, minWidth: 0 }}>
+                // A heading, not a second Add button: Add beside it opens food search. Its label carries the summary.
+                <View accessible accessibilityRole="header" accessibilityLabel={t("screens:tabs.fuel.mealHeading", { label: s.label, value: s.entries.length ? (fmt.hidden ? itemsText(s.entries.length) : t("screens:tabs.fuel.energyProtein", { energy: fmt.energy(s.kcal), protein: fmtGrams(s.protein) })) : t("screens:tabs.fuel.nothingLogged") })} style={{ flexGrow: 1, flexShrink: 1, minWidth: 0 }}>
                   <Text variant="heading">{s.label}</Text>
                   <Text variant="caption" tone="muted">{mealSummary(s)}</Text>
-                </Pressable>
+                </View>
               }
               buttons={
                 <>
                   <Pressable onPress={() => menu(s)} accessibilityRole="button" accessibilityLabel={t("screens:tabs.fuel.options", { label: s.label })} hitSlop={6} style={({ pressed }) => [{ width: 44, height: 44, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" }, pressed && { backgroundColor: c.pressed }]}>
                     <Ellipsis size={22} color={c.textMuted} />
                   </Pressable>
-                  <Pressable onPress={() => router.push({ pathname: "/log/food", params: { meal: s.slot } })} accessibilityRole="button" accessibilityLabel={t("screens:tabs.fuel.addTo", { label: s.label })} style={({ pressed }) => [{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
+                  <Pressable onPress={() => router.push({ pathname: "/log/food", params: { meal: s.slot } })} accessibilityRole="button" accessibilityLabel={t("screens:tabs.fuel.addTo", { label: s.label })} style={({ pressed }) => [{ minHeight: touch, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
                     <Plus size={16} color={c.text} />
                     <Text variant="label">{t("screens:tabs.fuel.add")}</Text>
                   </Pressable>
@@ -153,7 +159,7 @@ export default function FuelScreen() {
               ))}
             </ListItems>
             {hadYesterday ? (
-              <Pressable onPress={() => copyYesterday(s)} accessibilityRole="button" style={({ pressed }) => [{ alignSelf: "flex-start", minHeight: 40, justifyContent: "center", paddingHorizontal: space.xs }, pressed && { opacity: 0.6 }]}>
+              <Pressable onPress={() => copyYesterday(s)} accessibilityRole="button" style={({ pressed }) => [{ alignSelf: "flex-start", minHeight: touch, justifyContent: "center", paddingHorizontal: space.xs }, pressed && { opacity: 0.6 }]}>
                 <Text variant="label" tone="accent">{t("screens:tabs.fuel.copyFromYesterday")}</Text>
               </Pressable>
             ) : null}
@@ -169,14 +175,15 @@ export default function FuelScreen() {
           </View>
           <Text variant="label" tone="accent">{t("screens:tabs.fuel.ofTarget", { waterPct: Math.floor(waterPct) })}</Text>
         </View>
-        <Text variant="title">{fmt.liquidTotal(hydrationTotal)} <Text variant="caption" tone="muted">/ {fmt.liquidTotal(targets?.waterMl ?? 0)}</Text></Text>
+        <Text variant="title" accessibilityLabel={fmt.waterOfSpoken(hydrationTotal, targets?.waterMl ?? 0)}>{fmt.waterTotalOf(hydrationTotal, targets?.waterMl ?? 0)} <Text variant="caption" tone="muted">/ {fmt.liquidTotal(targets?.waterMl ?? 0)}</Text></Text>
+        {waterReason ? <Text variant="caption" tone="muted">{waterReason}</Text> : null}
         <Bar pct={waterPct} colour={c.core.hydration} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-          <WaterButton label={t("screens:tabs.fuel.n250Ml")} onPress={() => actions.addWater(250)} />
-          <WaterButton label={t("screens:tabs.fuel.n500Ml")} onPress={() => actions.addWater(500)} />
-          <WaterButton label={t("screens:tabs.fuel.custom")} onPress={() => router.push("/log/water")} />
+          <WaterButton label={t("screens:tabs.fuel.addAmount", { amount: fmt.liquid(250) })} a11y={t("screens:tabs.fuel.addWater", { label: fmt.waterSpoken(250) })} onPress={() => actions.addWater(250)} />
+          <WaterButton label={t("screens:tabs.fuel.addAmount", { amount: fmt.liquid(500) })} a11y={t("screens:tabs.fuel.addWater", { label: fmt.waterSpoken(500) })} onPress={() => actions.addWater(500)} />
+          <WaterButton label={t("screens:tabs.fuel.custom")} a11y={t("screens:tabs.fuel.customWaterAmount")} onPress={() => router.push("/log/water")} />
         </View>
-        {canMl > 0 ? <Text variant="caption" tone="muted">{t("screens:tabs.fuel.includesMlFrom4coreCans", { canMl })}</Text> : null}
+        {canMl > 0 ? <Text variant="caption" tone="muted" accessibilityLabel={t("screens:tabs.fuel.includesFrom4coreCans", { amount: fmt.waterSpoken(canMl) })}>{t("screens:tabs.fuel.includesFrom4coreCans", { amount: fmt.water(canMl) })}</Text> : null}
         {drinks.length ? (
           <View style={{ gap: space.sm }}>
             <SectionLabel right={<Text variant="caption" tone={caffeine >= 300 ? "danger" : "muted"}>{t("screens:tabs.fuel.n400MgCaffeine", { caffeine: fmtInt(caffeine) })}</Text>}>{t("screens:tabs.fuel.drinks")}</SectionLabel>
@@ -195,7 +202,7 @@ export default function FuelScreen() {
             <Text variant="caption" tone="muted">{t("screens:tabs.fuel.tapAGlassToRemove")}</Text>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
               {(water.data ?? []).map((w) => (
-                <Chip key={w.id} label={t("screens:tabs.fuel.ml", { amount_ml: w.amount_ml, localeTimeString: new Date(w.logged_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) })} onPress={() => actions.removeWater(w)} />
+                <Chip key={w.id} label={t("screens:tabs.fuel.glass", { amount: fmt.water(w.amount_ml), time: new Date(w.logged_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) })} accessibilityLabel={t("screens:tabs.fuel.glass", { amount: fmt.waterSpoken(w.amount_ml), time: new Date(w.logged_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) })} accessibilityHint={t("screens:tabs.fuel.removesThisGlass")} onPress={() => actions.removeWater(w)} />
               ))}
             </View>
           </View>
@@ -207,10 +214,10 @@ export default function FuelScreen() {
   );
 }
 
-function WaterButton({ label, onPress }: { label: string; onPress: () => void }) {
+function WaterButton({ label, a11y, onPress }: { label: string; a11y: string; onPress: () => void }) {
   const c = useColours();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label === "Custom" ? t("screens:tabs.fuel.customWaterAmount") : t("screens:tabs.fuel.addWater", { label: label.slice(1) })} style={({ pressed }) => [{ minHeight: 44, paddingHorizontal: space.lg, borderRadius: radius.pill, justifyContent: "center", backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={a11y} style={({ pressed }) => [{ minHeight: 44, paddingHorizontal: space.lg, borderRadius: radius.pill, justifyContent: "center", backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
       <Text variant="label">{label}</Text>
     </Pressable>
   );

@@ -38,6 +38,8 @@ describe("conversions", () => {
     expect(U.formatLiquid(500, "ml")).toBe("500 ml");
     expect(U.formatLiquid(2500, "ml")).toBe("2.5 L");
     expect(U.formatLiquid(500, "fl-oz")).toBe("17 fl oz");
+    expect(U.formatWaterAmount(250, "fl-oz")).toBe("8 fl oz");
+    expect(U.formatWaterAmount(1000, "fl-oz")).toBe(U.formatLiquid(1000, "fl-oz"));
     expect(U.formatEnergy(2000, "kcal")).toBe("2,000 kcal");
     expect(U.formatEnergy(2000, "kj")).toBe("8,368 kJ");
   });
@@ -174,4 +176,38 @@ test("nutrition prefs: hide numbers and water reminders default off, odd values 
   expect(d.hideNumbers).toBe(false);
   expect(readPrefs({ waterEveryHours: 9, hideNumbers: "yes" }, d)).toMatchObject({ waterEveryHours: 2, hideNumbers: false });
   expect(readPrefs({ waterEveryHours: 3, hideNumbers: true }, d)).toMatchObject({ waterEveryHours: 3, hideNumbers: true });
+});
+
+describe("water amounts on the Fuel card and in its toasts", async () => {
+  const { t } = await import("../src/i18n.ts");
+  // The words at d8c8edd, before amounts followed the member's unit. With ml nothing may change.
+  const before = {
+    added: (ml) => `Added ${ml} ml water`,
+    removed: (ml) => `Removed ${ml} ml water`,
+    cans: (ml) => `Includes ${ml} ml from 4Core cans.`,
+    glass: (ml, time) => `${ml} ml · ${time}`,
+  };
+  const amounts = [50, 250, 330, 500, 660, 750, 999, 1000, 1500, 2000];
+
+  test("reads exactly as before for a member on ml, litres included", () => {
+    for (const ml of amounts) {
+      const amount = U.formatWaterAmount(ml, "ml");
+      expect(t("screens:data.fuel.addedWater", { amount })).toBe(before.added(ml));
+      expect(t("screens:data.fuel.removedWater", { amount })).toBe(before.removed(ml));
+      expect(t("screens:tabs.fuel.includesFrom4coreCans", { amount })).toBe(before.cans(ml));
+      expect(t("screens:tabs.fuel.glass", { amount, time: "22:45" })).toBe(before.glass(ml, "22:45"));
+    }
+  });
+
+  test("says fl oz, and only fl oz, for a member on fl oz", () => {
+    expect(t("screens:data.fuel.addedWater", { amount: U.formatWaterAmount(250, "fl-oz") })).toBe("Added 8 fl oz water");
+    expect(t("screens:data.fuel.removedWater", { amount: U.formatWaterAmount(500, "fl-oz") })).toBe("Removed 17 fl oz water");
+    expect(t("screens:tabs.fuel.glass", { amount: U.formatWaterAmount(250, "fl-oz"), time: "22:45" })).toBe("8 fl oz · 22:45");
+    expect(t("screens:tabs.fuel.includesFrom4coreCans", { amount: U.formatWaterAmount(660, "fl-oz") })).toBe("Includes 22 fl oz from 4Core cans.");
+    for (const ml of amounts) expect(U.formatWaterAmount(ml, "fl-oz")).not.toContain("ml");
+  });
+
+  test("shows a typed fl oz amount as the same number after it is stored in ml", () => {
+    for (let oz = 2; oz <= 67; oz++) expect(U.formatWaterAmount(U.liquidToMl(oz, "fl-oz"), "fl-oz")).toBe(`${oz} fl oz`);
+  });
 });

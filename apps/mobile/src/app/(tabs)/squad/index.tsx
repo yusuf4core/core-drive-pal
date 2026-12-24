@@ -1,7 +1,7 @@
 import { t } from "@/lib/i18n";
 import { SUSPENDED_NOTE, WARNING_NOTE } from "@4core/core/moderation";
 import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { MessageCircle } from "lucide-react-native";
+import { MessagesSquare } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { HeaderActions } from "@/components/TabStack";
@@ -18,20 +18,19 @@ import { FeedTab } from "@/components/squad/FeedTab";
 import { FriendsTab } from "@/components/squad/FriendsTab";
 import { LeagueTab } from "@/components/squad/LeagueTab";
 import { SquadOff } from "@/components/squad/SquadOff";
-import { Button, Card, radius, Screen, SegmentedControl, space, useColours, useToast, Text } from "@/ui";
+import { Button, Card, radius, Screen, SegmentedControl, space, useColours, Text } from "@/ui";
 import { locale } from "@4core/core/i18n";
+import { usePullRefresh } from "@/lib/pull-refresh";
 
 type Segment = "feed" | "league" | "friends" | "groups";
 
 export default function SquadScreen() {
-  const toast = useToast();
   const [segment, setSegment] = useState<Segment>("feed");
   // A tapped push opens a section (friend requests, the league, groups and challenges).
   const opened = useLocalSearchParams<{ segment?: string }>().segment;
   useEffect(() => {
     if (opened === "feed" || opened === "league" || opened === "friends" || opened === "groups") setSegment(opened);
   }, [opened]);
-  const [refreshing, setRefreshing] = useState(false);
   const settings = useSettings();
   const on = useSquadOn();
   const feed = useFeed();
@@ -64,12 +63,8 @@ export default function SquadScreen() {
     }, [loadFeed, loadLeague, loadLast, loadPeople, loadGame, loadGroups, loadChallenges, loadDuels, loadNotices]),
   );
 
-  const refresh = async () => {
-    setRefreshing(true);
-    const results = await Promise.all(Object.values(load).map((f) => f()));
-    setRefreshing(false);
-    if (results.some((r) => r.isError)) toast(t("errors:tabs.squad.couldNotRefreshCheckYour"), "error");
-  };
+  // Pull to refresh: the spinner, its time limit and the one message if it fails (lib/pull-refresh.ts).
+  const { refreshing, refresh } = usePullRefresh(() => Object.values(load).map((f) => f()), () => t("errors:tabs.squad.couldNotRefreshCheckYour"));
 
   return (
     <Screen nativeHeader logButton refreshing={refreshing} onRefresh={refresh}>
@@ -95,7 +90,8 @@ function ChatsButton() {
   const badge = useUnreadBadge();
   return (
     <Pressable onPress={() => router.push("/squad/chats")} accessibilityRole="button" accessibilityLabel={badge ? t("screens:tabs.squad.chatsUnread", { badge }) : t("screens:tabs.squad.chats")} hitSlop={6} style={({ pressed }) => ({ width: 36, height: 36, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>
-      <MessageCircle size={22} color={c.text} />
+      {/* Two bubbles: conversations. The coach button beside it is one bubble with a question mark. */}
+      <MessagesSquare size={22} color={c.text} />
       {badge ? (
         // White on dangerSolid reads in both modes. 12 pt at least, growing a little with the text size, and the badge
         // grows with it.

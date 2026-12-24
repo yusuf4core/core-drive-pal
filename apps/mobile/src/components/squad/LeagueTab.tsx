@@ -132,11 +132,11 @@ function Row({ m, place, zone, ground, colour, last }: { m: LeagueMember; place:
   return (
     <Pressable
       onPress={open ? () => router.push({ pathname: "/squad/member/[id]", params: { id: open } }) : undefined}
-      disabled={!open}
+      // No disabled prop: a row that opens nothing is plain text, not a dimmed button.
       accessible
-      accessibilityRole={open ? "button" : undefined}
+      accessibilityRole={open ? "button" : "text"}
       accessibilityLabel={(zone === "up" ? t("screens:squad.leagueTab.xp2MovingUp", { spokenPlace: spokenPlace(place), name, weeklyXp: m.weeklyXp }) : zone === "down" ? t("screens:squad.leagueTab.xp2MovingDown", { spokenPlace: spokenPlace(place), name, weeklyXp: m.weeklyXp }) : t("screens:squad.leagueTab.xp2None", { spokenPlace: spokenPlace(place), name, weeklyXp: m.weeklyXp }))}
-      style={({ pressed }) => ({ backgroundColor: ground ?? c.surface, borderBottomWidth: last && colour ? 2 : 0, borderBottomColor: colour ?? "transparent", paddingHorizontal: space.sm, paddingVertical: space.xxs, opacity: pressed ? 0.7 : 1 })}
+      style={({ pressed }) => ({ backgroundColor: ground ?? c.surface, borderBottomWidth: last && colour ? 2 : 0, borderBottomColor: colour ?? "transparent", paddingHorizontal: space.sm, paddingVertical: space.xxs, opacity: pressed && open ? 0.7 : 1 })}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 52, paddingHorizontal: space.sm, paddingVertical: space.xs, borderRadius: radius.inner, borderWidth: 2, borderColor: m.isMe ? c.accentText : "transparent", backgroundColor: m.isMe ? c.surface : "transparent" }}>
         <Text variant="data" align="center" numberOfLines={1} style={{ minWidth: large ? 52 : 34, color: colour ?? c.textMuted }}>{placeText(place)}</Text>

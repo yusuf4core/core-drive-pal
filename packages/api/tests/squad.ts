@@ -388,11 +388,20 @@ async function oneOnOnes(a: Member, b: Member) {
   const young = await user("Tam", `${new Date().getUTCFullYear() - 17}-01-01`);
   await admin.from("settings").update({ squad_on: false }).eq("user_id", young.id);
   await admin.from("friendships").insert({ requester_id: b.id, addressee_id: young.id, status: "pending" });
+  // The same refusals for an adult friend: what a member reads never says the friend is under 18.
+  const grown = await user("Ivy");
+  await admin.from("settings").update({ squad_on: false }).eq("user_id", grown.id);
+  await admin.from("friendships").insert({ requester_id: b.id, addressee_id: grown.id, status: "pending" });
   const pending = await startOneOnOne(b.db, young.id, "cores");
-  check("1v1: under 18s need Squad on first", !pending.ok && pending.reason === "They need to turn Squad on first.", pending);
+  const grownPending = await startOneOnOne(b.db, grown.id, "cores");
+  check("1v1: under 18s need Squad on first", !pending.ok && pending.reason === "They don’t have Squad on.", pending);
+  check("1v1: Squad off reads the same for an adult and an under 18", !grownPending.ok && !pending.ok && grownPending.reason === pending.reason, [grownPending, pending]);
   await admin.from("settings").update({ squad_on: true }).eq("user_id", young.id);
+  await admin.from("settings").update({ squad_on: true }).eq("user_id", grown.id);
   const asked = await startOneOnOne(b.db, young.id, "cores");
-  check("1v1: under 18s only with friends who have accepted", !asked.ok && asked.reason === "Under 18s can only challenge friends who have accepted.", asked);
+  const grownAsked = await startOneOnOne(b.db, grown.id, "cores");
+  check("1v1: under 18s only with friends who have accepted", !asked.ok && asked.reason === "You can only challenge friends.", asked);
+  check("1v1: not yet friends reads the same for an adult and an under 18", !grownAsked.ok && !asked.ok && grownAsked.reason === asked.reason, [grownAsked, asked]);
   await admin.from("friendships").update({ status: "accepted", accepted_at: new Date().toISOString() }).eq("requester_id", b.id).eq("addressee_id", young.id);
   const youngOne = await startOneOnOne(b.db, young.id, "cores");
   check("1v1: and then they can", youngOne.ok, youngOne);

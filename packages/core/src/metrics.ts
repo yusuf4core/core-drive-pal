@@ -293,13 +293,18 @@ export function lostRowDetail(sources: ReadonlyArray<string>, apps: ReadonlyArra
   return t("metrics:source.lostRow", { name: names.length === 2 ? t("metrics:source.andTwo", { a: names[0], b: names[1] }) : names[0] });
 }
 
-/** The apps that can bring in Metrics’ figures on this phone: Google Health, and Health Connect on Android once it is live. */
+/**
+ * The apps Metrics names on this phone: on Android, Google Health, and Health Connect once it is live. An iPhone names
+ * none until Apple Health is built (the prompt then offers logging sleep only).
+ */
 export function metricsAppNames(opts: { android: boolean; healthConnect: boolean }): string[] {
-  return PROVIDERS.filter((p) => p.id === "google_health" || (p.id === "health_connect" && opts.android && opts.healthConnect)).map((p) => p.name);
+  if (!opts.android) return [];
+  return PROVIDERS.filter((p) => p.id === "google_health" || (p.id === "health_connect" && opts.healthConnect)).map((p) => p.name);
 }
 
 /** The Today row and empty screen name the apps there are to connect, never a watch. */
 export function connectPrompt(key: "row.none" | "empty.body", names: ReadonlyArray<string>): string {
+  if (names.length === 0) return t(key === "row.none" ? "metrics:row.noneNoApps" : "metrics:empty.bodyNoApps");
   const apps = names.length === 2 ? t("metrics:source.orTwo", { a: names[0], b: names[1] }) : (names[0] ?? "");
   return t(`metrics:${key}`, { apps });
 }
@@ -405,6 +410,34 @@ export function metricsStatus(input: { pending: boolean; failed: boolean; hasDat
   if (input.hasData) return { show: "figures", syncFailed: input.syncFailed };
   if (input.failed) return { show: "error", syncFailed: false };
   return { show: input.pending ? "loading" : "figures", syncFailed: !input.pending && input.syncFailed };
+}
+
+/**
+ * A failed pull to refresh, kept as when each app had last synced at that moment. Compared by the server’s own times,
+ * so the phone’s clock plays no part.
+ */
+export type SyncFailure = { synced: Readonly<Record<string, string | null>> };
+
+/** The failure to keep when a pull to refresh fails, from the connected apps as they stood. */
+export function syncFailureFrom(apps: ReadonlyArray<SourceApp> = []): SyncFailure {
+  return { synced: Object.fromEntries(apps.map((a) => [a.provider, a.lastSyncedAt])) };
+}
+
+/**
+ * Whether “Couldn’t sync just now” still holds: until any connected app has synced since the failure, whether from a
+ * later pull or the sync when the app opens. Then the figures are fresh and the line goes.
+ */
+export function syncFailedStill(failure: SyncFailure | null, apps: ReadonlyArray<SourceApp> = []): boolean {
+  if (!failure) return false;
+  const syncedSince = apps.some((a) => {
+    if (a.status !== "connected" || !a.lastSyncedAt) return false;
+    const before = failure.synced[a.provider];
+    if (!before) return true;
+    const now = Date.parse(a.lastSyncedAt);
+    const then = Date.parse(before);
+    return Number.isFinite(now) && (!Number.isFinite(then) || now > then);
+  });
+  return !syncedSince;
 }
 
 /** Whether the chart has a day with no reading, so the note about gaps is worth showing. */

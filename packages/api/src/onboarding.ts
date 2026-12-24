@@ -13,9 +13,10 @@ import {
   replacingNeedsAsk,
   showMarketingConsent,
   type OnboardingAnswers,
+  type ProfileGoal,
   type SkippableStep,
 } from "@4core/core/onboarding-flow";
-import { unwrapMaybe, type Db } from "./client";
+import { unwrapRpcMaybe, type Db } from "./client";
 import type { Json } from "./database.types";
 import { addWater } from "./logs";
 import { getActivePlan, getPlan, savePlan, type SavedPlan } from "./plans";
@@ -65,16 +66,25 @@ async function savedAnswers(db: Db, preferences: unknown): Promise<OnboardingAns
  * part way), or when they ask for one. Consents are not touched. Workouts, XP and levels are history, so they stay.
  */
 export async function regeneratePlanFromProfile(db: Db, opts: { today?: Date; change?: Partial<OnboardingAnswers> } = {}): Promise<SavedPlan> {
+  return (await rebuildFromSavedAnswers(db, opts)).plan;
+}
+
+/**
+ * The plan made again, with the goal as the profile keeps it. That is not the plan's own goal: a Lose fat plan lifts
+ * like More energy, so its plan row says More energy while the profile, Fuel and its targets say Lose fat.
+ */
+async function rebuildFromSavedAnswers(db: Db, opts: { today?: Date; change?: Partial<OnboardingAnswers> }): Promise<{ plan: SavedPlan; goal: ProfileGoal }> {
   const active = await getActivePlan(db);
   const saved = await savedAnswers(db, active?.plan.preferences ?? null);
   const answers = saved ? { ...saved, ...opts.change } : null;
   const today = opts.today ?? new Date();
   const result = answers ? buildOnboardingResult(answers, today) : null;
   if (!result || !answers) throw new Error("The profile is missing what a plan needs.");
-  return savePlan(db, result.plan, { source: "generated", active: true, preferences: enginePreferences(result, answers, dayKey(today)) as unknown as Json, details: { engineWeek: engineWeekStamp(today) } });
+  const plan = await savePlan(db, result.plan, { source: "generated", active: true, preferences: enginePreferences(result, answers, dayKey(today)) as unknown as Json, details: { engineWeek: engineWeekStamp(today) } });
+  return { plan, goal: result.goal };
 }
 
-export type RegenerateOutcome = { kind: "saved"; plan: SavedPlan } | { kind: "ask"; source: "edited" | "custom" };
+export type RegenerateOutcome = { kind: "saved"; plan: SavedPlan; goal: ProfileGoal } | { kind: "ask"; source: "edited" | "custom" };
 
 /**
  * A new plan from the saved answers for an existing member. A plan they built or edited is never replaced without a
@@ -84,7 +94,7 @@ export async function regenerateEnginePlan(db: Db, opts: { today?: Date; replace
   const active = await getActivePlan(db);
   const source = active?.plan.source;
   if (!opts.replaceOwn && (source === "edited" || source === "custom") && replacingNeedsAsk(source)) return { kind: "ask", source };
-  return { kind: "saved", plan: await regeneratePlanFromProfile(db, opts) };
+  return { kind: "saved", ...(await rebuildFromSavedAnswers(db, opts)) };
 }
 
 /**
@@ -116,7 +126,8 @@ export async function rebuildPlanWithAnswers(
     const height = change.heightCm?.trim() ? Number(change.heightCm) : null;
     const weight = change.weightKg?.trim() ? Number(change.weightKg) : null;
     const profile = {
-      ...(change.goal ? { goal: outcome.plan.plan.goal } : {}),
+      // The profile's goal, never the plan row's: Lose fat saved as the plan's More energy put Fuel back on More energy.
+      ...(change.goal ? { goal: outcome.goal } : {}),
       ...(change.trainingDays ? { training_days: change.trainingDays } : {}),
       ...(change.equipment ? { equipment: change.equipment } : {}),
       ...(change.experience ? { experience: change.experience } : {}),
@@ -215,6 +226,6 @@ export async function refreshEnginePlan(db: Db, saved: SavedPlan, opts: { today?
   const result = answers ? buildOnboardingResult(answers, today, setup.startDate ? { startDate: setup.startDate } : {}) : null;
   if (!result) return null;
   const details = { ...((saved.plan.details as Record<string, Json> | null) ?? {}), engineWeek: week, phase: result.engine.phase };
-  unwrapMaybe(await db.rpc("apply_plan_week", { target_plan: saved.plan.id, new_summary: result.plan.summary, new_details: details as Json, new_sessions: result.plan.days as unknown as Json }));
+  unwrapRpcMaybe(await db.rpc("apply_plan_week", { target_plan: saved.plan.id, new_summary: result.plan.summary, new_details: details as Json, new_sessions: result.plan.days as unknown as Json }));
   return getPlan(db, saved.plan.id);
 }

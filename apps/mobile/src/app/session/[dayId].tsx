@@ -1,4 +1,5 @@
 import { t as tx } from "@/lib/i18n";
+import { exercisePageFor, showsOneRepMax } from "@4core/core/exercise-library";
 import { e1rmLine, e1rmTrend, failureGuidance, isDeloadWeek, pct1rmFor, weeklySetsByMuscle, weeklySetsText } from "@4core/core/advanced-training";
 import { isCardioDay } from "@4core/core/cardio-entry";
 import { localDateKey } from "@4core/core/data";
@@ -12,11 +13,13 @@ import { exerciseTitle, restText, sessionDetail, setText, targetHint, targetHint
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Play } from "lucide-react-native";
 import { useMemo, useState } from "react";
-import { Alert, ScrollView, View } from "react-native";
+import { Alert, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
+import { SafetyNote } from "@/components/train/SafetyNote";
 import { TermInfo } from "@/components/train/TermInfo";
 import { MusicButton, MusicPanel } from "@/components/music/MusicPlayer";
+import { useAge } from "@/data/body";
 import { useWeekWorkouts } from "@/data/queries";
 import { usePrefill, useStartWorkout } from "@/data/train";
 import { haptic } from "@/lib/haptics";
@@ -24,7 +27,7 @@ import { useTrainingView } from "@/lib/advanced-mode";
 import { useLive } from "@/lib/live-workout";
 import { useWeekSetting, useUnits } from "@/lib/prefs";
 import { formatWeight } from "@4core/core/units";
-import { Button, Card, EmptyState, radius, space, Text, useColours } from "@/ui";
+import { Button, Card, ChevronRight, EmptyState, radius, space, Text, useColours } from "@/ui";
 import { dayLabelName } from "@4core/core/i18n";
 
 /** A planned session: every exercise with its sets, reps, rest and target RIR, and Start workout. */
@@ -90,7 +93,8 @@ export default function SessionScreen() {
         <View style={{ gap: space.xs }}>
           <Text variant="label" tone={isToday ? "accent" : "muted"}>{when ?? dayLabelName(day.dayLabel, "long")}</Text>
           <Text variant="caption" tone="muted">
-            {detail && !isOwnDay(day) ? (detail.totalSets === 1 ? tx("screens:session.dayId.aboutMinExerciseSet", { count: detail.exercises.length, estMinutes: detail.estMinutes, totalSets: detail.totalSets, loadLabel: loadLabel(day.load, true) }) : tx("screens:session.dayId.aboutMinExerciseSets", { count: detail.exercises.length, estMinutes: detail.estMinutes, totalSets: detail.totalSets, loadLabel: loadLabel(day.load, true) })) : weekItemDetail(day)}
+            {/* A walk or a ride is timed, not counted in sets or exercises. */}
+            {detail && !isOwnDay(day) && cardio ? tx("screens:session.dayId.aboutMinLoad", { estMinutes: detail.estMinutes, loadLabel: loadLabel(day.load, true) }) : detail && !isOwnDay(day) ? (detail.totalSets === 1 ? tx("screens:session.dayId.aboutMinExerciseSet", { count: detail.exercises.length, estMinutes: detail.estMinutes, totalSets: detail.totalSets, loadLabel: loadLabel(day.load, true) }) : tx("screens:session.dayId.aboutMinExerciseSets", { count: detail.exercises.length, estMinutes: detail.estMinutes, totalSets: detail.totalSets, loadLabel: loadLabel(day.load, true) })) : weekItemDetail(day)}
           </Text>
         </View>
 
@@ -120,38 +124,51 @@ export default function SessionScreen() {
         {cardio ? (
           <Card>
             <Text variant="heading">{day.title}</Text>
-            <Text tone="muted">{weekItemDetail(day)}</Text>
+            {isOwnDay(day) ? <Text tone="muted">{weekItemDetail(day)}</Text> : null}
             {isOwnDay(day) ? <Text tone="muted">{tx("screens:session.dayId.trainWithYourClubOr")}</Text> : day.exercises.map((e, i) => (
               <Text key={i} variant="bodyStrong">{e.name} · {e.sets > 1 ? `${e.sets} × ` : ""}{targetText(e.reps, e.id, e.name)} · {targetHint(e, view)}{e.sets > 1 && e.restSec > 0 ? ` · ${restText(e.restSec)}` : ""}</Text>
             ))}
           </Card>
         ) : (
-          detail?.exercises.map((e, i) => (
-            <Card key={`${e.exerciseId}-${i}`} style={{ gap: space.sm }} accessibilityLabel={tx("screens:session.dayId.setOf", { count: e.sets, name: e.name, targetText: targetText(e.reps, e.exerciseId, e.name), restText: restText(e.restSec), targetHintSpoken: targetHintSpoken({ id: e.exerciseId, name: e.name, targetRpe: e.targetRpe }, view) })}>
+          detail?.exercises.map((e, i) => {
+            const spoken = tx("screens:session.dayId.setOf", { count: e.sets, name: e.name, targetText: targetText(e.reps, e.exerciseId, e.name), restText: restText(e.restSec), targetHintSpoken: targetHintSpoken({ id: e.exerciseId, name: e.name, targetRpe: e.targetRpe }, view) });
+            // The name opens the exercise page (how to do it), and a move with a note shows it before the targets.
+            const page = exercisePageFor(e.exerciseId, e.name);
+            return (
+            <Card key={`${e.exerciseId}-${i}`} style={{ gap: space.sm }} accessibilityLabel={spoken}>
               <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space.md }}>
-                <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: c.accentSoft, alignItems: "center", justifyContent: "center" }}>
-                  <Text variant="label" tone="accent">{i + 1}</Text>
-                </View>
-                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                  <Text variant="subheading">{exerciseTitle(e.exerciseId, e.name, e.reps)}</Text>
-                  <Text variant="caption" tone="muted">{targetSummary({ id: e.exerciseId, name: e.name, reps: e.reps, sets: e.sets, restSec: e.restSec, targetRpe: e.targetRpe }, view)}</Text>
-                </View>
+                <Pressable onPress={() => page && router.push({ pathname: "/library/[id]", params: { id: page.id } })} accessibilityRole={page ? "button" : "text"} accessibilityLabel={spoken} accessibilityHint={page ? tx("screens:session.dayId.opensHowToDoIt") : undefined} style={({ pressed }) => [{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "flex-start", gap: space.md }, pressed && page && { opacity: 0.7 }]}>
+                  <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: c.accentSoft, alignItems: "center", justifyContent: "center" }}>
+                    <Text variant="label" tone="accent">{i + 1}</Text>
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                    <Text variant="subheading">{exerciseTitle(e.exerciseId, e.name, e.reps)}</Text>
+                    <Text variant="caption" tone="muted">{targetSummary({ id: e.exerciseId, name: e.name, reps: e.reps, sets: e.sets, restSec: e.restSec, targetRpe: e.targetRpe }, view)}</Text>
+                  </View>
+                  {page ? <ChevronRight size={18} color={c.textMuted} /> : null}
+                </Pressable>
                 {advanced && e.targetRir !== null ? <TermInfo term="rir" /> : null}
               </View>
+              {page?.safety ? <SafetyNote note={page.safety} /> : null}
               {advanced ? <AdvancedLines e={e} history={ctx.history} today={today} /> : null}
               {!advanced && failureGuidance({ id: e.exerciseId, name: e.name, targetRpe: e.targetRpe }, "plain") ? <Text variant="caption">{failureGuidance({ id: e.exerciseId, name: e.name, targetRpe: e.targetRpe }, "plain")}</Text> : null}
               <View style={{ gap: space.xxs, backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.md }}>
-                <SectionLabel>{isToday ? tx("screens:session.dayId.today") : tx("screens:session.dayId.targets")}</SectionLabel>
-                {e.plannedSets.map((s, n) => (
-                  <View key={n} style={{ flexDirection: "row", gap: space.md }}>
-                    <Text variant="caption" tone="muted" style={{ width: 44 }}>{tx("screens:session.dayId.setN", { n: n + 1 })}</Text>
-                    <Text variant="data" style={{ fontSize: 14 }}>{e.pickWeight ? targetText(String(s.reps), e.exerciseId, e.name) : setText(s, e.exerciseId, e.name, unit)}</Text>
-                  </View>
-                ))}
+                <SectionLabel spoken={isToday ? tx("screens:session.dayId.todayFor", { name: exerciseTitle(e.exerciseId, e.name, e.reps) }) : tx("screens:session.dayId.targetsFor", { name: exerciseTitle(e.exerciseId, e.name, e.reps) })}>{isToday ? tx("screens:session.dayId.today") : tx("screens:session.dayId.targets")}</SectionLabel>
+                {e.plannedSets.map((s, n) => {
+                  const target = e.pickWeight ? targetText(String(s.reps), e.exerciseId, e.name) : setText(s, e.exerciseId, e.name, unit);
+                  // One element a set, so the number and its target are read together.
+                  return (
+                    <View key={n} accessible accessibilityLabel={tx("screens:session.dayId.setRow", { n: n + 1, target })} style={{ flexDirection: "row", gap: space.md }}>
+                      <Text variant="caption" tone="muted" style={{ width: 44 }}>{tx("screens:session.dayId.setN", { n: n + 1 })}</Text>
+                      <Text variant="data" style={{ fontSize: 14 }}>{target}</Text>
+                    </View>
+                  );
+                })}
               </View>
               {e.suggestion ? <Text variant="caption" tone="accent">{e.suggestion}</Text> : null}
             </Card>
-          ))
+            );
+          })
         )}
       </ScrollView>
         <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: Math.max(insets.bottom, space.lg), backgroundColor: c.bg, borderTopWidth: 1, borderTopColor: c.border }}>
@@ -175,8 +192,10 @@ export default function SessionScreen() {
 /** Advanced mode, under an exercise: %1RM, the e1RM trend and failure guidance, each with its (i). */
 function AdvancedLines({ e, history, today }: { e: { exerciseId: string; name: string; reps: string; targetRpe: number }; history: Parameters<typeof e1rmTrend>[0]; today: string }) {
   const unit = useUnits().weight;
+  const age = useAge();
   const t = { id: e.exerciseId, name: e.name, reps: e.reps, targetRpe: e.targetRpe };
-  const pct = pct1rmFor(t);
+  // Under 18s get no max lifts: no % of 1RM and no e1RM, only the failure guidance.
+  const pct = showsOneRepMax(age) ? pct1rmFor(t) : null;
   const trend = pct === null ? null : e1rmTrend(history, e.exerciseId, today);
   const failure = failureGuidance(t, "advanced");
   if (pct === null && !failure) return null;
