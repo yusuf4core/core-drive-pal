@@ -9,7 +9,7 @@ import { t } from "@/lib/i18n";
 import * as Notifications from "expo-notifications";
 import { AppState, Platform } from "react-native";
 import { endRest, showRest } from "./outside-app";
-import { isRestAlertId, REST_ALERT_CHANNEL, REST_ALERT_ID, restAlertPlan, restEndsInApp } from "@4core/core/outside-app";
+import { isRestAlertId, REST_ALERT_CHANNEL, REST_ALERT_ID, restAlertPlan, restAlertsToDismiss, restEndsInApp } from "@4core/core/outside-app";
 import type { LiveWorkout } from "@4core/core/workout-session";
 
 const REST_KIND = "rest-end";
@@ -58,8 +58,12 @@ export async function cancelRestEnd(): Promise<void> {
 async function schedule(endsAt: number, body: string): Promise<void> {
   const plan = restAlertPlan({ platform: Platform.OS, endsAt, now: Date.now() });
   if (!plan) return cancel();
-  // Android: each rest has its own identifier, so the one still to come is cancelled here, in turn.
-  if (plan.identifier !== REST_ALERT_ID) await cancel();
+  // Android: each rest has its own identifier, so the one still to come is cancelled here, in turn, and an earlier
+  // Rest over already in the shade goes too: never more than one (restAlertsToDismiss in core).
+  if (plan.identifier !== REST_ALERT_ID) {
+    await cancel();
+    await dismissShown(plan.identifier);
+  }
   if (plan.channelId) await restChannel();
   scheduledIds.add(plan.identifier);
   await Notifications.scheduleNotificationAsync({
@@ -89,11 +93,21 @@ async function cancel(): Promise<void> {
  */
 export async function clearRestAlerts(): Promise<void> {
   await cancelRestEnd();
+  await inTurn(() => dismissShown(null));
+}
+
+/**
+ * Takes every Rest over out of the shade but keep's: each identifier scheduled since launch (the rest service posts
+ * under them too, with no data), and each rest alert showing, also one the service posted before 4Core restarted,
+ * which expo names in its foreign form (restAlertsToDismiss and isRestAlertId in core).
+ */
+async function dismissShown(keep: string | null): Promise<void> {
   if (Platform.OS === "web") return;
   const shown = await Notifications.getPresentedNotificationsAsync().catch(() => []);
-  // scheduledIds also take the Rest over that Android's rest service posted itself, which carries no data.
-  const ids = new Set([...scheduledIds, ...shown.filter((n) => n.request.content.data?.kind === REST_KIND || isRestAlertId(n.request.identifier)).map((n) => n.request.identifier)]);
-  await Promise.all([...ids].map((id) => Notifications.dismissNotificationAsync(id).catch(() => undefined)));
+  const showing = shown.map((n) => n.request.identifier);
+  const ours = shown.filter((n) => n.request.content.data?.kind === REST_KIND).map((n) => n.request.identifier);
+  const ids = restAlertsToDismiss([...scheduledIds, ...ours], showing, keep);
+  await Promise.all(ids.map((id) => Notifications.dismissNotificationAsync(id).catch(() => undefined)));
 }
 
 /**

@@ -233,8 +233,44 @@ export function restAlertId(platform: string, endsAt: number): string {
   return platform === "android" ? `${REST_ALERT_ID}-${Math.round(endsAt)}` : REST_ALERT_ID;
 }
 
-/** Whether an identifier is a rest alert's, from either platform: what the app cancels and clears. */
-export const isRestAlertId = (id: string): boolean => id === REST_ALERT_ID || /^rest-end-\d+$/.test(id);
+const isPlainRestAlertId = (id: string): boolean => id === REST_ALERT_ID || /^rest-end-\d+$/.test(id);
+
+/**
+ * The tag inside expo-notifications' identifier for a notification it did not post itself
+ * (“expo-notifications://foreign_notifications?tag=…&id=…”), or null. A Rest over that Android's rest service posted
+ * before 4Core was closed and opened again comes back from getPresentedNotificationsAsync in that form.
+ */
+export function foreignNotificationTag(id: string): string | null {
+  const m = /^expo-notifications:\/\/foreign_notifications\?(?:[^#]*&)?tag=([^&#]*)/.exec(id);
+  if (!m) return null;
+  try {
+    return decodeURIComponent(m[1].replace(/\+/g, " "));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Whether an identifier is a rest alert's, from either platform: what the app cancels and clears. Also the form
+ * expo-notifications gives a Rest over the rest service posted before a restart (foreignNotificationTag).
+ */
+export const isRestAlertId = (id: string): boolean => {
+  if (isPlainRestAlertId(id)) return true;
+  const tag = foreignNotificationTag(id);
+  return tag !== null && isPlainRestAlertId(tag);
+};
+
+/**
+ * The rest alerts to take out of the shade: every identifier scheduled since launch (the rest service posts under
+ * them too, with no data to find) and every rest alert showing, except keep (the new rest's own, still to come, or
+ * null when the workout is over). On Android each rest has its own identifier, so without this a Rest over would stay
+ * for every set; with it the shade never holds more than one.
+ */
+export function restAlertsToDismiss(scheduled: Iterable<string>, showing: readonly string[], keep: string | null): string[] {
+  const ids = new Set([...scheduled, ...showing.filter(isRestAlertId)]);
+  if (keep !== null) ids.delete(keep);
+  return [...ids];
+}
 /** Its Android channel: high importance, so it sounds and shows over the screen, named so a member can find it. */
 export const REST_ALERT_CHANNEL = "rest-over";
 
@@ -297,27 +333,23 @@ export type RestServiceStep = "none" | "start" | "keep" | "restart";
 
 /**
  * The rest service for a rest ending at endsAt, asked about now, with the service running since startedAt (null when
- * none runs). Android allows a short service 3 minutes from when it starts, so each rest gets its own window:
+ * none runs) and whether it has reached the foreground (inForeground: its startForeground has returned). Android
+ * allows a short service 3 minutes from when it starts, so each rest gets its own window:
  * - none: the rest is too long (or too short) for the service; one running stops, and the alarm carries Rest over.
  * - start: none runs, and the rest fits from now.
  * - keep: the running service can carry the changed rest within its own window (+15 s, or a new label).
- * - restart: the running service cannot (a new rest after part of a window is spent), but a fresh one can, from now
- *   (only once the running one is 10 seconds old: REST_SERVICE_RESTART_AFTER_MS).
+ * - restart: the running service cannot (a new rest after part of a window is spent), but a fresh one can, from now.
+ *   Only once the running one is in the foreground: stopping a service before its startForeground ends the app.
+ *   Before that, the new rest gets the alarm (“none”).
  */
-export function restServiceStep(input: { endsAt: number; now: number; startedAt: number | null }): RestServiceStep {
-  const { endsAt, now, startedAt } = input;
+export function restServiceStep(input: { endsAt: number; now: number; startedAt: number | null; inForeground: boolean }): RestServiceStep {
+  const { endsAt, now, startedAt, inForeground } = input;
   const left = endsAt - now;
   if (left < 1000 || left > REST_SERVICE_MAX_MS) return "none";
   if (startedAt === null) return "start";
   if (endsAt - startedAt <= REST_SERVICE_MAX_MS) return "keep";
-  return now - startedAt >= REST_SERVICE_RESTART_AFTER_MS ? "restart" : "none";
+  return inForeground ? "restart" : "none";
 }
-
-/**
- * A running service is stopped for a fresh one only once it has surely reached the foreground: Android gives a service
- * 10 seconds for that, and stopping one before ends the app. Sooner, the new rest gets the alarm (“none”).
- */
-export const REST_SERVICE_RESTART_AFTER_MS = 10_000;
 
 /**
  * Whether the service, at the end of rest, posts Rest over: only when the app is not in front, and not when the

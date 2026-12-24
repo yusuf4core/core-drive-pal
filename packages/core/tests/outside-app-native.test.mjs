@@ -3,14 +3,15 @@
 import { describe, expect, it } from "bun:test";
 import { pauseRun, startRun } from "../src/gps-run.ts";
 import {
+  foreignNotificationTag,
   isRestAlertId,
   OUTSIDE_LINKS,
   REST_ALERT_CHANNEL,
   REST_ALERT_ID,
   REST_SERVICE_LIMIT_MS,
   REST_SERVICE_MAX_MS,
-  REST_SERVICE_RESTART_AFTER_MS,
   restAlertId,
+  restAlertsToDismiss,
   restOverDelivery,
   restServicePosts,
   restServiceStep,
@@ -71,10 +72,45 @@ describe("one alert per rest on Android", () => {
     for (const id of [REST_ALERT_ID, "rest-end-151000"]) expect(isRestAlertId(id)).toBe(true);
     for (const id of ["rest-end-", "rest-end-x", "rest-endless", "push-1", ""]) expect(isRestAlertId(id)).toBe(false);
   });
+
+  it("knows a Rest over the service posted before 4Core restarted, in expo's form for notifications it did not post", () => {
+    const foreign = "expo-notifications://foreign_notifications?tag=rest-end-151000&id=0";
+    expect(foreignNotificationTag(foreign)).toBe("rest-end-151000");
+    expect(isRestAlertId(foreign)).toBe(true);
+    expect(isRestAlertId("expo-notifications://foreign_notifications?id=0&tag=rest-end")).toBe(true);
+    expect(foreignNotificationTag("expo-notifications://foreign_notifications?tag=a%20b&id=0")).toBe("a b");
+    // Someone else's notification, a tag that is not a rest alert's, or no tag at all: left alone.
+    for (const id of [
+      "expo-notifications://foreign_notifications?tag=push-1&id=0",
+      "expo-notifications://foreign_notifications?id=4101",
+      "expo-notifications://foreign_notifications?xtag=rest-end&id=0",
+      "other://foreign_notifications?tag=rest-end&id=0",
+      "rest-end-1?tag=rest-end",
+    ]) expect(isRestAlertId(id)).toBe(false);
+    expect(foreignNotificationTag("expo-notifications://foreign_notifications?tag=%E0%A4%A&id=0")).toBeNull();
+    expect(foreignNotificationTag("rest-end")).toBeNull();
+  });
+});
+
+describe("never more than one Rest over in the shade", () => {
+  it("takes every earlier rest's alert away when a new rest is scheduled, but not the new one's", () => {
+    const scheduled = new Set([REST_ALERT_ID, "rest-end-1000", "rest-end-2000", "rest-end-3000"]);
+    expect(restAlertsToDismiss(scheduled, [], "rest-end-3000")).toEqual([REST_ALERT_ID, "rest-end-1000", "rest-end-2000"]);
+  });
+
+  it("also takes rest alerts showing that were not scheduled in this launch, from before a restart", () => {
+    const foreign = "expo-notifications://foreign_notifications?tag=rest-end-500&id=0";
+    const out = restAlertsToDismiss([REST_ALERT_ID], [foreign, "push-1", "rest-end-500", "expo-notifications://foreign_notifications?tag=push-1&id=0"], "rest-end-9000");
+    expect(out).toEqual([REST_ALERT_ID, foreign, "rest-end-500"]);
+  });
+
+  it("takes them all when the workout is over", () => {
+    expect(restAlertsToDismiss(["rest-end-1000"], ["rest-end-1000", "rest-end-2000"], null)).toEqual(["rest-end-1000", "rest-end-2000"]);
+  });
 });
 
 describe("a fresh rest service for each rest that needs one", () => {
-  const step = (endsAt, now, startedAt) => restServiceStep({ endsAt, now, startedAt });
+  const step = (endsAt, now, startedAt, inForeground = true) => restServiceStep({ endsAt, now, startedAt, inForeground });
 
   it("starts one when none runs and the rest fits from now", () => {
     expect(step(100_000, 10_000, null)).toBe("start");
@@ -90,12 +126,17 @@ describe("a fresh rest service for each rest that needs one", () => {
     expect(step(70_000 + 120_000, 70_000, 10_000)).toBe("restart");
   });
 
-  it("never stops a service before it has surely reached the foreground: the alarm carries that rest", () => {
-    expect(REST_SERVICE_RESTART_AFTER_MS).toBe(10_000);
-    const started = 10_000;
-    const now = started + REST_SERVICE_RESTART_AFTER_MS - 1;
-    expect(step(now + REST_SERVICE_MAX_MS, now, started)).toBe("none");
-    expect(step(now + 1 + REST_SERVICE_MAX_MS, now + 1, started)).toBe("restart");
+  it("never stops a service before it has reached the foreground, however old: the alarm carries that rest", () => {
+    expect(step(70_000 + 120_000, 70_000, 10_000, false)).toBe("none");
+    expect(step(70_000 + 120_000, 70_000, 69_999, false)).toBe("keep");
+    // The age of the running service no longer matters, only whether its startForeground has returned.
+    expect(step(10_001 + REST_SERVICE_MAX_MS, 10_001, 10_000, true)).toBe("restart");
+  });
+
+  it("asks whether it is in the foreground only for a restart", () => {
+    expect(step(100_000, 10_000, null, false)).toBe("start");
+    expect(step(100_000 + 15_000, 20_000, 10_000, false)).toBe("keep");
+    expect(step(10_000 + REST_SERVICE_MAX_MS + 1, 10_000, 5000, true)).toBe("none");
   });
 
   it("uses none for rests too long or too short, which stops any running one", () => {

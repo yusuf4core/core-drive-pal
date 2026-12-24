@@ -9,7 +9,7 @@ const surfaces: SessionSurfaces = {
   endGpsSession: async (finished: unknown) => void calls.push(finished === null ? "discard" : "finish"),
   hideOutside: () => void calls.push("hide"),
   showOutside: () => void calls.push("show"),
-  cancelRestEnd: async () => void calls.push("cancelRest"),
+  clearRestAlerts: async () => void calls.push("clearRest"),
 };
 
 describe("sessions on sign-out", () => {
@@ -17,16 +17,16 @@ describe("sessions on sign-out", () => {
 
   it("hides everything outside the app first, cancels the rest alert and keeps the run, paused", async () => {
     await leaveSessions(surfaces);
-    expect(calls).toEqual(["hide", "cancelRest", "park"]);
+    expect(calls).toEqual(["hide", "clearRest", "park"]);
   });
 
   it("throws the run away when the account is gone, then does the same", async () => {
     await discardSessions(surfaces);
-    expect(calls).toEqual(["discard", "hide", "cancelRest", "park"]);
+    expect(calls).toEqual(["discard", "hide", "clearRest", "park"]);
   });
 
   it("still parks the run when cancelling the rest alert fails", async () => {
-    await leaveSessions({ ...surfaces, cancelRestEnd: async () => Promise.reject(new Error("no")) });
+    await leaveSessions({ ...surfaces, clearRestAlerts: async () => Promise.reject(new Error("no")) });
     expect(calls).toEqual(["hide", "park"]);
   });
 

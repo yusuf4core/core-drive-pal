@@ -5,7 +5,7 @@
 import { describe, expect, it } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { REST_ALERT_CHANNEL, REST_ALERT_ID, REST_SERVICE_LIMIT_MS, REST_SERVICE_MAX_MS, REST_SERVICE_RESTART_AFTER_MS } from "@4core/core/outside-app";
+import { REST_ALERT_CHANNEL, REST_ALERT_ID, REST_SERVICE_LIMIT_MS, REST_SERVICE_MAX_MS, restServiceStep } from "@4core/core/outside-app";
 
 const root = join(import.meta.dir, "..");
 const read = (path: string) => readFileSync(join(root, path), "utf8");
@@ -52,13 +52,53 @@ describe("Rest over on time on Android", () => {
   it("keeps the Kotlin limits and steps in step with core", () => {
     expect(service).toContain(`const val LIMIT_MS = ${REST_SERVICE_LIMIT_MS / 60_000} * 60_000L`);
     expect(service).toContain(`const val MAX_MS = LIMIT_MS - ${(REST_SERVICE_LIMIT_MS - REST_SERVICE_MAX_MS).toLocaleString("en-GB").replace(",", "_")}L`);
-    expect(service).toContain(`const val RESTART_AFTER_MS = ${REST_SERVICE_RESTART_AFTER_MS.toLocaleString("en-GB").replace(",", "_")}L`);
+    // No age rule any more: whether the running service is in the foreground decides a restart.
+    expect(service).not.toContain("RESTART_AFTER_MS");
     // restServiceStep, line for line.
     const step = service.slice(service.indexOf("internal fun step("), service.indexOf("internal fun show("));
     expect(step).toContain('if (left < 1_000 || left > MAX_MS) return "none"');
     expect(step).toContain('if (current == 0L || startedAt == 0L) return "start"');
     expect(step).toContain('if (endsAt - startedAt <= MAX_MS) return "keep"');
-    expect(step).toContain('return if (now - startedAt >= RESTART_AFTER_MS) "restart" else "none"');
+    expect(step).toContain('return if (inForeground == current) "restart" else "none"');
+    const core = restServiceStep.toString();
+    expect(core).toContain('return inForeground ? "restart" : "none";');
+    expect(core).not.toContain("now - startedAt");
+  });
+
+  it("stops only a service that is in the foreground, and one asked to stop before that stops once it is", () => {
+    // Marked right after startForeground returns, cleared in onDestroy (only its own mark).
+    const start = service.slice(service.indexOf("override fun onStartCommand("), service.indexOf("private fun foreground("));
+    expect(start).toContain("if (!foreground(next)) return START_NOT_STICKY\n    // In the foreground");
+    expect(start.indexOf("inForeground = generation")).toBeGreaterThan(start.indexOf("if (!foreground(next))"));
+    // Marked before the wanted stop is read; stop records it before reading the mark: one of the two always acts.
+    expect(start.indexOf("inForeground = generation")).toBeLessThan(start.indexOf("val wanted = stopWanted"));
+    expect(start).toContain("finish(keepNotification = wanted)");
+    expect(service).toContain("if (inForeground == foregroundGeneration) inForeground = 0L");
+    const stop = service.slice(service.indexOf("internal fun stop("));
+    expect(stop.indexOf("stopWanted = keepNotification")).toBeLessThan(stop.indexOf("if (inForeground == 0L) return"));
+    expect(stop.indexOf("if (inForeground == 0L) return")).toBeLessThan(stop.indexOf("context.startService(intent)"));
+    // Restart stops the old one directly, so only when step found it in the foreground.
+    expect(service.slice(service.indexOf("internal fun show("), service.indexOf("private fun begin("))).toContain('"restart" -> {');
+  });
+
+  it("stops whatever runs when asked, also a service whose state was cleared at zero just as a changed rest reached it", () => {
+    const stop = service.slice(service.indexOf("internal fun stop("));
+    expect(stop).toContain("if (current == 0L && inForeground == 0L) return");
+    expect(stop).not.toContain("if (current == 0L) return");
+  });
+
+  it("always stops at zero, after posting, whatever posting did", () => {
+    const atZero = service.slice(service.indexOf("private fun restOver()"), service.indexOf("private fun appInFront()"));
+    expect(atZero).not.toContain("?: return");
+    // The function's last line, outside the null check and after the guarded post.
+    expect(atZero).toContain("    }\n    // Zero always ends here, whatever happened above.\n    finish(keepNotification = false)\n  }\n");
+    expect(atZero.indexOf("} catch (e: Exception) {")).toBeLessThan(atZero.indexOf("// Zero always ends here"));
+  });
+
+  it("sets a start's generation before going to the foreground, so a failed start forgets its own state", () => {
+    const start = service.slice(service.indexOf("override fun onStartCommand("), service.indexOf("private fun foreground("));
+    expect(start.indexOf("generation = intent?.getLongExtra(EXTRA_GENERATION, 0L) ?: 0L")).toBeGreaterThan(-1);
+    expect(start.indexOf("generation = intent?.getLongExtra(EXTRA_GENERATION, 0L) ?: 0L")).toBeLessThan(start.indexOf("if (!foreground(next))"));
   });
 
   it("gives each rest that needs it a fresh service, so back-to-back rests keep their full window", () => {
@@ -118,8 +158,25 @@ describe("Rest over on time on Android", () => {
     expect(notifications.slice(notifications.indexOf("fun postRestOver("))).toContain(".setOnlyAlertOnce(true)");
     // Android: an identifier per rest, the earlier ones cancelled in turn first; cleared by every identifier used.
     const timer = src("lib/rest-timer.ts");
-    expect(timer).toContain("if (plan.identifier !== REST_ALERT_ID) await cancel();");
-    expect(timer).toContain("const ids = new Set([...scheduledIds, ...shown.filter");
+    expect(timer).toContain("if (plan.identifier !== REST_ALERT_ID) {\n    await cancel();\n    await dismissShown(plan.identifier);\n  }");
+    expect(timer).toContain("const ids = restAlertsToDismiss([...scheduledIds, ...ours], showing, keep);");
+  });
+
+  it("keeps no more than one Rest over in the shade: a new rest takes the earlier ones away, in the same step", () => {
+    const timer = src("lib/rest-timer.ts");
+    const schedule = timer.slice(timer.indexOf("async function schedule("), timer.indexOf("async function cancel("));
+    // In turn (schedule runs only through inTurn), after the cancel, and before the new alert is scheduled.
+    expect(timer).toContain("return inTurn(() => schedule(endsAt, body));");
+    expect(schedule.indexOf("await dismissShown(plan.identifier);")).toBeGreaterThan(schedule.indexOf("await cancel();"));
+    expect(schedule.indexOf("await dismissShown(plan.identifier);")).toBeLessThan(schedule.indexOf("Notifications.scheduleNotificationAsync("));
+    // The no-rest guard and the app-active check are unchanged.
+    expect(schedule).toContain("if (!plan) return cancel();");
+    expect(timer).toContain("const show = n.request.content.data?.kind !== REST_KIND || !restEndsInApp(AppState.currentState);");
+    // The shade is read through expo, which names a Rest over the service posted before a restart in its foreign
+    // form: isRestAlertId in core knows that form, so Finish and sign-out take it too.
+    expect(timer).toContain("Notifications.dismissNotificationAsync(id)");
+    expect(timer).toContain("await inTurn(() => dismissShown(null));");
+    expect(src("lib/session-sign-out.ts")).toContain('import { clearRestAlerts } from "./rest-timer";');
   });
 
   it("stops on Android's timeout and leaves the alert as the backup", () => {

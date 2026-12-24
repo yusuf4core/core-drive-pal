@@ -34,6 +34,8 @@ class RestTimerService : Service() {
   private var wakeLock: PowerManager.WakeLock? = null
   private var spec: RestSpec? = null
   private var generation = 0L
+  /** The start this service marked as in the foreground (inForeground), so onDestroy clears only its own mark. */
+  private var foregroundGeneration = 0L
   private var lastStartId = 0
   private val atZero = Runnable { restOver() }
 
@@ -47,14 +49,26 @@ class RestTimerService : Service() {
       return START_NOT_STICKY
     }
     val next = RestSpec.from(intent?.extras)
+    // Set first, so a start that fails below forgets its own state, not an older start's.
+    generation = intent?.getLongExtra(EXTRA_GENERATION, 0L) ?: 0L
     // Android's rule for a service started with startForegroundService: startForeground first, before anything that
     // can fail, and never stopSelf before it. A failure then falls back to the scheduled alert.
     if (!foreground(next)) return START_NOT_STICKY
+    // In the foreground: from here on it may be stopped. Marked before stopWanted is read (stop does the reverse), so
+    // a stop asked for at this moment is never missed by both.
+    foregroundGeneration = generation
+    inForeground = generation
+    val wanted = stopWanted
+    if (wanted != null) {
+      // A stop asked for while it was on its way to the foreground: done now that startForeground has returned.
+      stopWanted = null
+      finish(keepNotification = wanted)
+      return START_NOT_STICKY
+    }
     if (next == null) {
       finish(keepNotification = false)
       return START_NOT_STICKY
     }
-    generation = intent?.getLongExtra(EXTRA_GENERATION, 0L) ?: 0L
     val left = next.endsAt - System.currentTimeMillis()
     if (left <= 0) {
       finish(keepNotification = false)
@@ -101,11 +115,18 @@ class RestTimerService : Service() {
     }
 
   private fun restOver() {
-    val s = spec ?: return finish(keepNotification = false)
-    // Told now, so the scheduled alert of this rest would be a second, late Rest over. Only this rest's identifier.
-    runCatching { NotificationsService.removeScheduledNotification(applicationContext, s.overId) }
-    val showing = SessionNotifications.isShowing(applicationContext, s.overId)
-    if (!appInFront() && !showing) SessionNotifications.postRestOver(applicationContext, s)
+    val s = spec
+    if (s != null) {
+      // Told now, so the scheduled alert of this rest would be a second, late Rest over. Only this rest's identifier.
+      runCatching { NotificationsService.removeScheduledNotification(applicationContext, s.overId) }
+      try {
+        val showing = SessionNotifications.isShowing(applicationContext, s.overId)
+        if (!appInFront() && !showing) SessionNotifications.postRestOver(applicationContext, s)
+      } catch (e: Exception) {
+        // Could not post: the service still stops below.
+      }
+    }
+    // Zero always ends here, whatever happened above.
     finish(keepNotification = false)
   }
 
@@ -162,6 +183,7 @@ class RestTimerService : Service() {
   override fun onDestroy() {
     release()
     forget(generation)
+    if (inForeground == foregroundGeneration) inForeground = 0L
     super.onDestroy()
   }
 
@@ -174,11 +196,6 @@ class RestTimerService : Service() {
     private const val ACTION_STOP = "com.fourcorenutrition.sessionnotification.REST_STOP"
     private const val EXTRA_KEEP = "keep"
     private const val EXTRA_GENERATION = "generation"
-    /**
-     * REST_SERVICE_RESTART_AFTER_MS in core: a service is stopped for a fresh one only once it has surely reached the
-     * foreground (Android allows 10 seconds), since stopping one before that ends the app.
-     */
-    const val RESTART_AFTER_MS = 10_000L
 
     /** When the current service was started, or 0 when none runs. Set by start, so it counts from the request. */
     @Volatile
@@ -187,6 +204,20 @@ class RestTimerService : Service() {
     /** Which start the current service is: an old service stopping late never clears a newer one's state. */
     @Volatile
     private var current: Long = 0L
+
+    /**
+     * The start whose service has reached the foreground, or 0: set right after startForeground returns, cleared in
+     * onDestroy. Only such a service is ever stopped, since stopping one before its startForeground ends the app.
+     */
+    @Volatile
+    private var inForeground: Long = 0L
+
+    /**
+     * A stop asked for before the service reached the foreground (its keepNotification), or null. The service stops as
+     * soon as startForeground has returned.
+     */
+    @Volatile
+    private var stopWanted: Boolean? = null
 
     private fun forget(generation: Long) {
       if (generation != 0L && generation == current) {
@@ -197,14 +228,14 @@ class RestTimerService : Service() {
 
     /**
      * restServiceStep in core: “none”, “start”, “keep” or “restart” for a rest ending at endsAt, with the running
-     * service's window counted from when it started.
+     * service's window counted from when it started, and a restart only once that service is in the foreground.
      */
     internal fun step(endsAt: Long, now: Long = System.currentTimeMillis()): String {
       val left = endsAt - now
       if (left < 1_000 || left > MAX_MS) return "none"
       if (current == 0L || startedAt == 0L) return "start"
       if (endsAt - startedAt <= MAX_MS) return "keep"
-      return if (now - startedAt >= RESTART_AFTER_MS) "restart" else "none"
+      return if (inForeground == current) "restart" else "none"
     }
 
     /**
@@ -219,6 +250,7 @@ class RestTimerService : Service() {
         "keep" -> send(context, spec, current, foreground = false)
         "restart" -> {
           // A fresh window: Android counts 3 minutes from each start, and a new startForeground does not extend it.
+          // The running service is in the foreground (step), so stopping it here is safe.
           context.stopService(Intent(context, RestTimerService::class.java))
           begin(context, spec, now)
         }
@@ -228,9 +260,12 @@ class RestTimerService : Service() {
     }
 
     private fun begin(context: Context, spec: RestSpec, now: Long): Boolean {
-      val generation = now.coerceAtLeast(current + 1)
+      // Always newer than any earlier start, so an old service's foreground mark never matches this one.
+      val generation = now.coerceAtLeast(maxOf(current, inForeground) + 1)
       current = generation
       startedAt = now
+      // This start replaces whatever a stop was waiting for.
+      stopWanted = null
       val ok = send(context, spec, generation, foreground = true)
       if (!ok) forget(generation)
       return ok
@@ -247,10 +282,18 @@ class RestTimerService : Service() {
       }
     }
 
-    /** Stops the service if it is running. With keepNotification, the countdown the app has just posted stays. */
+    /**
+     * Stops whatever runs: a start on its way, or a service in the foreground, also one whose state was cleared at zero
+     * just as a changed rest reached it. With keepNotification, the countdown the app has just posted stays.
+     */
     internal fun stop(context: Context, keepNotification: Boolean = false) {
-      if (current == 0L) return
-      forget(current)
+      if (current == 0L && inForeground == 0L) return
+      current = 0L
+      startedAt = 0L
+      // Recorded before inForeground is read (the service does the reverse), so one of the two always acts on it.
+      stopWanted = keepNotification
+      // Not in the foreground yet: the service stops itself as soon as startForeground has returned.
+      if (inForeground == 0L) return
       val intent = Intent(context, RestTimerService::class.java).setAction(ACTION_STOP).putExtra(EXTRA_KEEP, keepNotification)
       try {
         // Allowed while the service runs, which keeps the app out of Android's background limits.
