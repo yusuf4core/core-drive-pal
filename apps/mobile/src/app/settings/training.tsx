@@ -1,10 +1,11 @@
 // Training: Advanced mode, rest and warm-ups, plate maths, the music app, and the plan with its answers.
 import { t } from "@/lib/i18n";
-import { ADVANCED_TERMS, type TermId } from "@4core/core/advanced-training";
+import { ADVANCED_TERMS, termsShown } from "@4core/core/advanced-training";
 import { AUDIO_APPS } from "@4core/core/music-player";
 import { BAR_CHOICES, REST_CHOICES, restLengthText } from "@4core/core/preferences";
 import { router } from "expo-router";
 import { ActionSheetIOS, Alert, Platform } from "react-native";
+import { useAge } from "@/data/body";
 import { useActivePlan } from "@/data/queries";
 import { setAdvancedMode, useAdvancedMode } from "@/lib/advanced-mode";
 import { haptic } from "@/lib/haptics";
@@ -12,7 +13,6 @@ import { chooseApp, useMusic } from "@/lib/music";
 import { setPrefs, usePrefs } from "@/lib/prefs";
 import { ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours } from "@/ui";
 
-const SHOWN: TermId[] = ["rir", "rpe", "pct1rm", "e1rm", "weekly-sets", "deload", "failure"];
 
 /** A short list to pick from: the iOS action sheet, or an alert with buttons elsewhere. */
 export function pickFrom<T extends string | number>(title: string, options: readonly T[], label: (o: T) => string, onPick: (o: T) => void) {
@@ -28,6 +28,8 @@ export function pickFrom<T extends string | number>(title: string, options: read
 export default function TrainingSettingsScreen() {
   const c = useColours();
   const advanced = useAdvancedMode();
+  // Under 18s see no one-rep max, so the 1RM terms are not explained to them.
+  const age = useAge();
   const prefs = usePrefs();
   const music = useMusic();
   const plan = useActivePlan().data;
@@ -66,7 +68,7 @@ export default function TrainingSettingsScreen() {
       </Text>
       {advanced ? (
         <ListGroup title={t("screens:settings.training.whatItShows")}>
-          {SHOWN.map((id) => (
+          {termsShown(age).map((id) => (
             <ListRow key={id} label={ADVANCED_TERMS[id].title} onPress={() => Alert.alert(ADVANCED_TERMS[id].title, ADVANCED_TERMS[id].body)} />
           ))}
         </ListGroup>

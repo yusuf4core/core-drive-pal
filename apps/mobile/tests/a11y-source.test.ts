@@ -28,8 +28,9 @@ describe("fills and marks under white use accent or accentMark", () => {
 });
 
 describe("roles", () => {
-  test("ListRow radios say checked, not selected", () => {
-    expect(read("ui/ListGroup.tsx")).toContain("choice ? { checked: selected, disabled }");
+  test("ListRow choices use the shared radio role: selected on iOS, checked (not both) on Android", () => {
+    expect(read("ui/ListGroup.tsx")).toContain("radioRole(selected === true, { disabled })");
+    expect(read("ui/roles.ts")).toContain('{ accessibilityRole: "radio", accessibilityState: { ...state, checked: selected } }');
   });
 
   test("the share sheets' size and style are labelled choices", () => {

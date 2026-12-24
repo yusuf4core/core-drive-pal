@@ -1,6 +1,6 @@
 // Accessibility fix PR 2 of 5 (docs/ux-audit.md): the workout logger, the GPS run screens and Fuel. Source scans,
 // one per finding, so a later change cannot quietly undo the fix. Which words go with which action is decided in core
-// (set-row-labels.ts, meal-menu.ts, own-words.ts, run-figures.ts, each with its own tests); these check that each
+// (set-row-labels.ts, meal-menu.ts, member-error.ts, run-figures.ts, each with its own tests); these check that each
 // control here passes its own words to its own action.
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -106,7 +106,8 @@ describe("A-022: the set row's Start and tick can be reached on their own", () =
   test("the tick completes a set that is not done and unticks one that is, through tickPress in core", () => {
     const tickEl = elementAt(row, row.indexOf("accessibilityLabel={tickLabel("));
     expect(prop(tickEl, "onPress")).toBe('() => (tickPress(s.done) === "complete" ? tick(w, s.id) : apply((x) => tickSet(x, s.id, Date.now())))');
-    expect(prop(tickEl, "accessibilityState")).toBe("{ checked: s.done }");
+    // Ticked or not, through the shared role (ui/roles.ts).
+    expect(tickEl).toContain("{...checkboxRole(s.done)}");
   });
 
   test("Start starts the set, and does nothing else", () => {
@@ -170,7 +171,9 @@ describe("A-025 and the run figures' spoken labels", () => {
     expect(panel).toContain("textCap={1.3}");
     expect(panel).toContain("held={giveWay.barHeld}");
     expect(panel).toContain("onShape={setPanel}");
-    expect(live).toContain("setGiveWay((state) => runGiveWay({ budget: room, fontScale, state, notesReserve, panel: panelNow }));");
+    // Through runGiveWayWithGuide (route suggestions), which folds the route guide first and then applies runGiveWay.
+    expect(live).toContain("setGiveWay((state) => runGiveWayWithGuide({ budget: room, fontScale, state, notesReserve, panel: panelNow, guideHeld: state.guideHeld, guide: guideNow }));");
+    expect(live).toContain("<RouteGuide held={giveWay.guideHeld} onShape={setGuide} />");
     // Nothing gives way until an open panel has been measured; closed, its height is forgotten.
     expect(live).toContain("const settled = area !== null && (!music || panel !== null);");
     expect(live).toContain("if (!settled) return;");
@@ -298,9 +301,10 @@ describe("the run start screen: Start is always on screen", () => {
       expect(scroll).not.toContain(pinned);
       expect(start.indexOf(pinned)).toBeGreaterThan(start.indexOf(scroll) + scroll.length);
     }
-    // Everything else stays in the scroll: the activities, the location card, spoken splits and an error.
+    // Everything else stays in the scroll: the activities, the route entry (route suggestions), the location card,
+    // spoken splits and an error.
     // (With route suggestions merged, its entry goes here too, straight after the choices.)
-    for (const inside of ["GPS_KINDS.map(", "<CuesRow />", "<MapPin", 'accessibilityRole="alert"']) expect(scroll).toContain(inside);
+    for (const inside of ["GPS_KINDS.map(", "<SuggestRouteEntry kind={kind} />", "<CuesRow />", "<MapPin", 'accessibilityRole="alert"']) expect(scroll).toContain(inside);
   });
 
   test("Start keeps its size from core, and its word is capped so it fits inside it", () => {
@@ -436,7 +440,7 @@ describe("A-010: the profile photo never shows a raw error", () => {
   test("only our own words reach the toast", () => {
     const photo = read("src/lib/profile-photo.ts");
     const caught = photo.slice(photo.indexOf("} catch (e) {"), photo.indexOf("} finally {"));
-    expect(caught).toContain("const words = ownErrorWords(e, ours, fallback);");
+    expect(caught).toContain("const words = memberMessage(e, fallback);");
     const toasts = caught.match(/toast\([^;]*\);/g) ?? [];
     expect(toasts).toEqual(['toast(words, "error");']);
     expect(caught).not.toMatch(/\.message|String\(e\)/);

@@ -4,6 +4,7 @@ import Animated, { type CSSStyle } from "react-native-reanimated";
 import { haptic } from "@/lib/haptics";
 import { useReduceMotion } from "@/lib/motion";
 import { duration, EASE_OUT_CSS } from "./motion";
+import { radioRole, tabListRole, tabRole } from "./roles";
 import { Text } from "./Text";
 import { useColours } from "./theme";
 import { radius, space, touch } from "./tokens";
@@ -14,7 +15,7 @@ type Props<T extends string> = {
   onChange: (value: T) => void;
   /**
    * "tabs" when the control switches what the screen shows (Squad, Train, progress); "choice" when it answers a
-   * question or sets a value (sex, units, story or post). Screen readers say "tab, 1 of 3" or "radio button, selected".
+   * question or sets a value (sex, units, story or post). Screen readers say “tab, 1 of 3” or “selected” (ui/roles.ts).
    */
   role?: "tabs" | "choice";
   /** The question a choice answers, read before the options. Pass the visible label above the control. */
@@ -23,7 +24,8 @@ type Props<T extends string> = {
 
 /**
  * Segments with one selection pill that slides to the chosen segment (180 ms, on the UI thread). With Reduce Motion
- * the pill moves at once. A selection tick on each change.
+ * the pill moves at once. A selection tick on each change. A choice’s pill uses the selected-chip tokens (accentSoft,
+ * an accentMark edge and accentText), so the chosen value stands out in dark mode too; tabs keep the plain surface.
  */
 export function SegmentedControl<T extends string>({ options, value, onChange, role = "tabs", accessibilityLabel }: Props<T>) {
   const c = useColours();
@@ -35,9 +37,11 @@ export function SegmentedControl<T extends string>({ options, value, onChange, r
   const index = options.findIndex((o) => o.value === value);
   const segment = width > 0 ? (width - pad * 2 - gap * (count - 1)) / count : 0;
   const choice = role === "choice";
+  const pill = choice ? { backgroundColor: c.accentSoft, borderWidth: 1, borderColor: c.accentMark } : { backgroundColor: c.surface };
+  const chosenText = choice ? c.accentText : c.text;
   return (
     <View
-      accessibilityRole={choice ? "radiogroup" : "tablist"}
+      accessibilityRole={choice ? "radiogroup" : tabListRole()}
       accessibilityLabel={accessibilityLabel}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       style={{
@@ -59,7 +63,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, r
               start: pad,
               width: segment,
               borderRadius: radius.pill,
-              backgroundColor: c.surface,
+              ...pill,
               // translateX does not follow the layout direction: right to left, the highlight moves the other way.
               transform: [{ translateX: (I18nManager.isRTL ? -1 : 1) * index * (segment + gap) }],
               transitionProperty: "transform",
@@ -78,9 +82,8 @@ export function SegmentedControl<T extends string>({ options, value, onChange, r
               if (!selected) haptic.selection();
               onChange(o.value);
             }}
-            accessibilityRole={choice ? "radio" : "tab"}
-            // A radio says “checked” only: with selected as well, VoiceOver says both.
-            accessibilityState={choice ? { checked: selected } : { selected }}
+            // Tabs read as “tab, 1 of 3”, a choice as selected or not (ui/roles.ts).
+            {...(choice ? radioRole(selected) : tabRole(selected))}
             style={{
               flex: 1,
               minHeight: touch - space.sm,
@@ -88,7 +91,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, r
               alignItems: "center",
               justifyContent: "center",
               // Until the control is measured, the chosen segment draws its own pill.
-              backgroundColor: selected && segment === 0 && i === index ? c.surface : "transparent",
+              ...(selected && segment === 0 && i === index ? pill : { backgroundColor: "transparent" }),
             }}
           >
             {/* One line at every text size: a long label shrinks to fit rather than breaking mid-word. */}
@@ -98,7 +101,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, r
               adjustsFontSizeToFit
               minimumFontScale={0.6}
               maxFontSizeMultiplier={1.6}
-              style={{ color: selected ? c.text : c.textMuted, paddingHorizontal: space.xxs }}
+              style={{ color: selected ? chosenText : c.textMuted, paddingHorizontal: space.xxs }}
             >
               {o.label}
             </Text>

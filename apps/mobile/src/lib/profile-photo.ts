@@ -1,9 +1,8 @@
 // The profile photo: take, choose or remove it. Used by Profile (tap the photo) and Edit profile.
 import { t } from "@/lib/i18n";
-import { removeProfilePhoto, setProfilePhoto } from "@4core/api";
+import { memberMessage, removeProfilePhoto, setProfilePhoto } from "@4core/api";
 import { ageOn } from "@4core/core/game-replay";
 import { PHOTOS_MIN_AGE } from "@4core/core/moderation";
-import { ownErrorWords } from "@4core/core/own-words";
 import { useQueryClient } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
 import { File } from "expo-file-system";
@@ -48,11 +47,10 @@ export function useProfilePhoto() {
       toast(t("screens:lib.profilePhoto.photoSaved"));
       await refresh();
     } catch (e) {
-      // Only our own words reach the member, never a raw network or storage message (A-010): a MemberError's words,
-      // or the plain Error words setProfilePhoto throws today (profile.ts). memberMessage(e) once those are MemberErrors.
-      const ours = [t("errors:api.photoNotUploaded"), t("errors:api.tryAgain")];
+      // Only our own words reach the member, never a raw network or storage message (A-010): a MemberError's words
+      // (setProfilePhoto throws only those), our offline words, or the fallback.
       const fallback = t("errors:lib.profilePhoto.thatDidnTWorkTry");
-      const words = ownErrorWords(e, ours, fallback);
+      const words = memberMessage(e, fallback);
       // Anything not ours is unexpected: reported without personal data (the error only, never the photo).
       if (words === fallback) reportError(e);
       toast(words, "error");

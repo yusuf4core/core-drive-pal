@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { Alert } from "react-native";
 import { useFinishRun } from "@/data/run";
 import { endGpsSession, loadGpsSession, useGpsSession } from "@/lib/gps-recorder";
+import { useCoachPauseWhileRunning } from "@/lib/coach-pause";
 
 /**
  * Loads the GPS session kept on the phone. One still recording (the app was in the background) reopens its screen.
@@ -18,6 +19,8 @@ export function GpsSessionSync({ uid }: { uid: string }) {
   // Until the sign-in guard has moved off (auth), a push here would be replaced by its redirect.
   const settled = segments.length > 0 && segments[0] !== "(auth)";
   const asked = useRef<string | null>(null);
+  // No coach pushes while a session records (the server cannot see it).
+  useCoachPauseWhileRunning(ready, run?.id ?? null);
 
   useEffect(() => {
     void loadGpsSession(uid);
