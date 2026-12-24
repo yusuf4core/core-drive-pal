@@ -39,6 +39,9 @@ export const FEATURES = {
   /** Collections in Fuel and Train (“Ideas from your coach”): a strip on each tab and a screen per collection. A big
    * design change, off until the owner approves it. Preview: fourcore://dev/collections. */
   collections: false,
+  /** Plan editor extras: Copy to another day under each session and the live Sets a week bars. A big design change,
+   * off until the owner approves it. Preview: fourcore://dev/plan-editor-extras. */
+  planEditorExtras: false,
 } as const;
 
 /**
