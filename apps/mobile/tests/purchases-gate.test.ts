@@ -101,7 +101,7 @@ describe("with Plus off, the app is as it was", () => {
     // The paywall redirects them; the store is never set up for them; the server refuses their record.
     expect(read("src/app/plus.tsx")).toMatch(/adult === false\) return <Redirect/);
     expect(read(GATE)).toMatch(/if \(!mayUseStore\(age\)\) \{\n\s*await stopPurchases\(\);/);
-    const migration = readFileSync(join(root, "../../supabase/migrations/20270113091000_plus_records.sql"), "utf8");
+    const migration = readFileSync(join(root, "../../supabase/migrations/20270115091000_plus_records.sql"), "utf8");
     expect(migration).toMatch(/raise exception 'not offered'/);
   });
   test("until the member is known to be an adult, nothing of Plus renders on the paywall", () => {
