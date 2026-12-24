@@ -6,6 +6,7 @@ import "../scripts/not-live";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { TEST_DATA } from "@4core/core/moderation";
 import { drain } from "../../../supabase/functions/push-send/drain";
+import { recapPushChecks } from "./recap-push";
 
 type Check = (name: string, pass: boolean, detail?: unknown) => void;
 type Sent = { to: string; title: string; body: string; data: { url: string; kind: string } };
@@ -159,6 +160,7 @@ if (import.meta.main) {
   const admin = createClient(url, process.env["SUPABASE_SECRET_KEY"]!, { auth: { persistSession: false, autoRefreshToken: false } });
   const results: Array<[string, boolean, string | undefined]> = [];
   await pushSendChecks(url, process.env["SUPABASE_PUBLISHABLE_KEY"]!, admin, (n, p, d) => results.push([n, p, d === undefined ? undefined : JSON.stringify(d)]));
+  await recapPushChecks(url, process.env["SUPABASE_PUBLISHABLE_KEY"]!, admin, (n, p, d) => results.push([n, p, d === undefined ? undefined : JSON.stringify(d)]));
   for (const [n, p, d] of results) console.log(`${p ? "PASS" : "FAIL"}  ${n}${p || !d ? "" : `  ${d}`}`);
   if (results.some(([, p]) => !p)) process.exit(1);
 }
