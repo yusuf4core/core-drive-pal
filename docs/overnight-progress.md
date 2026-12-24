@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 03:36 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 03:48 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,31 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 03:48 UTC: #165 code PASS; #166 UX PASS by reading and code CHANGES NEEDED. A test on main leaks: #140 and #142 would go red on Update branch.**
+  - **Found by the #166 code review (8019550375), and not caused by #166:** on main, #163's
+    `apps/mobile/tests/roles-platform.test.ts` replaces `react-native` for the whole test run with a module holding
+    only `Platform`. Main is green by luck of what else runs. Merged with main `cc3b222`, #140 (`8754edf`) fails
+    `collections-flag.test.ts` (no `ScrollView`) and #142 (`ee94ba6`) fails `roles-platform.test.ts` (no
+    `Platform`): both are on the owner list as ready or waiting, and both would go red if the owner pressed Update
+    branch. This is the same clash that turned #161 red; #161's fix is on its own branch, which is the owner's.
+    **The fix for main is added to #166's fix round** (tests only): the file must leave no trace on any other test
+    file in any order, proven by trial merges with #140 and #142. Until it merges, the owner should not press
+    Update branch on #140 or #142: goes on the next owner-list update.
+  - **#166:** “UX review: PASS at d9f0fa7” by reading (8019301559; nothing on screen changes; the three pinned rules
+    are right for VoiceOver and TalkBack). “Code review: CHANGES NEEDED at d9f0fa7” (8019550375): the Pressable guard
+    calls any object spread anywhere in the tag a props spread, so an honest style spread goes red; also too tight
+    in four shapes and silently skips three. All 15 breaks do go red; #165, #161, #146 and #158 pass merged with
+    it. Fix round with its builder.
+  - **#165:** “Code review: PASS at 5e130b4” (8019347000): no score, XP, core or badge can move (no scoring file and
+    nothing game-sync replays changed; of the changed core files functions reach only `workout-session.ts`, which
+    only gains `isMinutesOnly`); celebrations are delayed, not lost (kept on the phone; shown on Today, Train or
+    Profile); Undo toasts, toasts shown on the way to a screen and toasts landing after it stay, a plain toast goes
+    only after 1 s on screen; the goal toast is true at 30 and at 16. Two behaviour changes beyond wording, both
+    judged small by the reviewer: celebrations wait until the finish screen is left, and plain toasts go on a
+    screen change. A question for the owner: Connected apps still offers Google Health on an iPhone while Metrics no
+    longer names it. 10 of 12 breaks caught (missed: the toast's route effect removed; a single minutes block
+    spoken as “Set 1 done”). On-screen UX review still running; the lead waits for it before any merge, and for its
+    view on whether moving celebrations off the finish screen is more than a small change.
 - **24 Dec 03:36 UTC: Test gaps 1 is [#166](https://github.com/yusuf4core/core-drive-pal/pull/166) at `d9f0fa7` (CI green, CLEAN); code review and a UX check by reading started.**
   Two new test files, no source file touched (the lead's file check agrees). By the builder: 15 breaks put back one
   at a time, each red (9 from #163, 2 from #160, 4 from #152); already guarded on main: #152's preview row role,
@@ -3634,8 +3659,8 @@ they stood are in this branch’s history at commit `25eb23f`.
 | Screens read as their parts for VoiceOver (small, on main) | builder | [#155](https://github.com/yusuf4core/core-drive-pal/pull/155) `claude/accessibility-tree` | MERGED 23 Dec 23:55 UTC (`7bfbc8a`). |
 | Accessibility follow-ups 1 (small, on main) | builder | [#160](https://github.com/yusuf4core/core-drive-pal/pull/160) `claude/accessibility-follow-ups-1` | **MERGED** `76f9461` (24 Dec 02:00 UTC). |
 | P2 Component tests (for the owner: adds dev packages) | builder | [#161](https://github.com/yusuf4core/core-drive-pal/pull/161) `claude/component-tests` | **Ready for the owner** at `c569c96`: code confirmation PASS after the fix round, CI green (24 Dec 03:34 UTC). |
-| Test gaps 1 (tests only, on main) | builder | [#166](https://github.com/yusuf4core/core-drive-pal/pull/166) `claude/test-gaps-1` | Open at `d9f0fa7`, CI green. Code review and UX check by reading started (24 Dec 03:36 UTC). |
-| Follow-ups 12 (small, on main) | builder | [#165](https://github.com/yusuf4core/core-drive-pal/pull/165) `claude/follow-ups-12` | Open at `5e130b4`, CI pending when written. Code review and on-screen UX review started (24 Dec 03:29 UTC). |
+| Test gaps 1 (tests only, on main) | builder | [#166](https://github.com/yusuf4core/core-drive-pal/pull/166) `claude/test-gaps-1` | UX PASS by reading; code CHANGES NEEDED at `d9f0fa7`. Fix round, which now also stops `roles-platform.test.ts` leaking into other test files on main (24 Dec 03:48 UTC). |
+| Follow-ups 12 (small, on main) | builder | [#165](https://github.com/yusuf4core/core-drive-pal/pull/165) `claude/follow-ups-12` | Code PASS at `5e130b4`. On-screen UX review running (24 Dec 03:48 UTC). |
 | Accessibility follow-ups 2 (small, on main) | builder | [#163](https://github.com/yusuf4core/core-drive-pal/pull/163) `claude/accessibility-follow-ups-2` | **MERGED** `1463c36` (24 Dec 03:17 UTC). |
 
 Next when a lane frees (22 Dec 08:44 UTC): the last two accessibility fix PRs (4: A-033, A-009, A-035; 5: the stricter
