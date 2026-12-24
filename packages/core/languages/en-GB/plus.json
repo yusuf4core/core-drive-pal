@@ -47,7 +47,6 @@
     "annual": "Yearly",
     "perMonth": "{{price}} a month",
     "perYear": "{{price}} a year",
-    "saving": "{{percent}}% less than paying monthly for a year",
     "subscribe": "Subscribe",
     "subscribeMonthly": "Subscribe for {{price}} a month",
     "subscribeAnnual": "Subscribe for {{price}} a year",

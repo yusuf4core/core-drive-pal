@@ -55,7 +55,12 @@ describe("every entry point goes through the gate", () => {
     for (const card of ["CoachPlusCard", "StoryPlusCard", "StreakPlusCard", "ProfilePlusCard", "PlusFeaturePreview", "PlusOfferCard"]) {
       const users = sources.filter((f) => new RegExp(`<${card}\\b`).test(read(f)));
       const allowed = Object.values(WIRED).flatMap((w) => ("file" in w ? [w.file] : []));
-      for (const f of users) expect([...allowed, "src/components/plus/PlusOffers.tsx", "src/app/plus-feature.tsx"]).toContain(f);
+      for (const f of users) expect([...allowed, "src/components/plus/PlusOffers.tsx", "src/app/plus-feature.tsx", "src/components/plus/PlusOffersPreview.tsx"]).toContain(f);
+    }
+    // The preview file draws them with made-up members, and only a development route reaches it.
+    const importers = files("src").filter((f) => /\.(ts|tsx)$/.test(f) && /components\/plus\/PlusOffersPreview/.test(read(f)));
+    expect(importers).toEqual(["src/app/dev/plus.tsx"]);
+    {
     }
   });
 

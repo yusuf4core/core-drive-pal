@@ -7,13 +7,15 @@
 // Privacy and Restore. Prices are only ever the store's own strings: skeletons until it answers, and a plan it does not
 // offer is left out. Nothing is chosen for the member, there is one primary action, and no countdowns, trials or
 // pressure.
-import { keyInformation, missingPlanLine, paywallCopy, paywallStateLine, planLines, planName, plusBenefits, type PaywallState, type PlusFeature, type PlusPeriod, type Store, type StorePrice } from "@4core/core/plus";
+import { comparisonRows } from "@4core/core/plus-offers";
+import { keyInformation, missingPlanLine, paywallCopy, paywallStateLine, planLines, planName, type PaywallState, type PlusFeature, type PlusPeriod, type Store, type StorePrice } from "@4core/core/plus";
 import { Check } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
 import { t } from "@/lib/i18n";
-import { Bone, Button, coreColours, radioRole, radius, Skeleton, space, Text, useColours, useScheme } from "@/ui";
+import { Bone, Button, radioRole, radius, Skeleton, space, Text, useColours } from "@/ui";
+import { PlusMark } from "./PlusMark";
 
 export type PaywallProps = {
   store: Store;
@@ -31,24 +33,11 @@ export type PaywallProps = {
   onClose: () => void;
   onTerms: () => void;
   onPrivacy: () => void;
-  /** Development preview only: list every benefit, built or not. */
-  allBenefits?: boolean;
+  /** The store's price for one style pack, once packs are on sale: the free side of that row says it. Never written here. */
+  packPrice?: string | null;
   /** On the done screen: the plan, its price and the next payment (doneSummary in core), when the store has said. */
   summary?: string | null;
 };
-
-/** Four short strokes in the 4 Cores' colours: the paywall's only colour, beside the name. */
-function CoresMark() {
-  const scheme = useScheme();
-  const cores = coreColours[scheme];
-  return (
-    <View accessible={false} importantForAccessibility="no-hide-descendants" style={{ flexDirection: "row", gap: space.xs }}>
-      {[cores.energy, cores.performance, cores.hydration, cores.recovery].map((colour) => (
-        <View key={colour} style={{ width: 20, height: 4, borderRadius: 2, backgroundColor: colour }} />
-      ))}
-    </View>
-  );
-}
 
 /** A plan's card while the store's price is on its way: its name, and a skeleton where the price goes. */
 function PlanSkeleton({ period }: { period: PlusPeriod }) {
@@ -157,10 +146,39 @@ function KeyInformation({ store, prices }: { store: PaywallProps["store"]; price
   );
 }
 
+/**
+ * Free against Plus: the owner's six rows from core (PLUS_COMPARISON), in order. Two columns under each row's name,
+ * which stack at large text sizes; a screen reader hears each row as one sentence.
+ */
+function Comparison({ packPrice }: { packPrice?: string | null }) {
+  const c = useColours();
+  const rows = comparisonRows({ packPrice });
+  const column = { flexGrow: 1, flexShrink: 1, flexBasis: 120, gap: space.xxs } as const;
+  return (
+    <View style={{ borderRadius: radius.inner, borderCurve: "continuous", borderWidth: 1, borderColor: c.border, backgroundColor: c.surface, overflow: "hidden" }}>
+      {rows.map((r, i) => (
+        <View key={r.id} accessible accessibilityLabel={r.spoken} style={{ padding: space.lg, gap: space.sm, borderTopWidth: i ? 1 : 0, borderTopColor: c.border }}>
+          <Text variant="bodyStrong">{r.title}</Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: space.lg, rowGap: space.sm }}>
+            <View style={column}>
+              <Text variant="caption" tone="muted">{t("plus:paywall.compareFree")}</Text>
+              <Text tone="muted">{r.free}</Text>
+            </View>
+            <View style={column}>
+              <Text variant="caption" style={{ color: c.accentText }}>{t("plus:paywall.comparePlus")}</Text>
+              <Text variant="bodyStrong">{r.plus}</Text>
+            </View>
+          </View>
+          {r.note ? <Text variant="caption" tone="muted">{r.note}</Text> : null}
+        </View>
+      ))}
+    </View>
+  );
+}
+
 export function PaywallView(p: PaywallProps) {
   const c = useColours();
-  const copy = paywallCopy(p.store, p.feature, { includeUnbuilt: p.allBenefits });
-  const benefits = plusBenefits({ includeUnbuilt: p.allBenefits });
+  const copy = paywallCopy(p.store, p.feature);
   const line = paywallStateLine(p.state, p.store);
   const loading = p.state === "loading";
   const showPlans = p.state === "ready" || p.state === "cancelled" || p.state === "failed" || p.state === "notSaved" || loading;
@@ -211,22 +229,15 @@ export function PaywallView(p: PaywallProps) {
   return (
     <SheetScreen title={copy.title}>
       <View style={{ gap: space.md }}>
-        <CoresMark />
+        {/* The 4Core Plus mark; the sheet's title already says 4Core Plus, so it is not read twice. */}
+        <PlusMark height={40} />
         {copy.fromFeature ? <Text variant="bodyStrong">{copy.fromFeature}</Text> : null}
         <Text>{copy.intro}</Text>
       </View>
 
       <View style={{ gap: space.md }}>
-        <SectionLabel>{copy.includes}</SectionLabel>
-        {benefits.map((b) => (
-          <View key={b.id} accessible style={{ flexDirection: "row", gap: space.md }}>
-            <Check size={18} strokeWidth={2} color={c.accentText} style={{ marginTop: 2 }} />
-            <View style={{ flex: 1, gap: space.xxs }}>
-              <Text variant="bodyStrong">{b.title}</Text>
-              <Text variant="caption" tone="muted">{b.body}</Text>
-            </View>
-          </View>
-        ))}
+        <SectionLabel>{t("plus:paywall.compareTitle")}</SectionLabel>
+        <Comparison packPrice={p.packPrice} />
       </View>
 
       {line ? (

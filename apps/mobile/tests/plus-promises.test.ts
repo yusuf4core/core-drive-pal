@@ -48,6 +48,7 @@ describe("the Plus flag and the free versus Plus list", () => {
   test("the paywall shows the whole list from core, so what it says and what the test checks are the same rows", () => {
     expect(PLUS_COMPARISON.length).toBe(6);
     const paywall = readFileSync(join(import.meta.dir, "../src/components/plus/PaywallView.tsx"), "utf8");
-    expect(paywall).toMatch(/comparisonRows\(|plusBenefits\(/);
+    expect(paywall).toMatch(/comparisonRows\(\{ packPrice \}\)/);
+    expect(paywall).not.toMatch(/plusBenefits\(/);
   });
 });

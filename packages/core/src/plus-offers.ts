@@ -14,7 +14,7 @@
 // - An entry tied to a Plus feature shows only once that feature is built (PLUS_BENEFITS in plus.ts): nothing offers
 //   what a member cannot use yet.
 import { t } from "./i18n.ts";
-import { FREE_AI_USES_A_DAY, PLUS_AI_USES_A_DAY, PLUS_BENEFITS, PLUS_CATALOGUE, PLUS_STREAK_FREEZES_A_MONTH, type PlusFeature, type StorePrice } from "./plus.ts";
+import { FREE_AI_USES_A_DAY, PLUS_AI_USES_A_DAY, PLUS_BENEFITS, PLUS_CATALOGUE, PLUS_STREAK_FREEZES_A_MONTH, type PlusFeature } from "./plus.ts";
 import { addDays } from "./time-zones.ts";
 
 // ---------------------------------------------------------------- Every place Plus is offered
@@ -153,57 +153,11 @@ export const mayShowPlus = (entry: PlusEntry, x: PlusOfferInput): boolean => plu
 
 // ---------------------------------------------------------------- The yearly saving, exactly
 
-/** A price in the currency's smallest unit (pence for pounds). */
-export type Money = { minor: number; currency: string };
-
-/** The decimals a currency uses (2 for pounds, 0 for yen). Null for an unknown currency. */
-function currencyDigits(currency: string): number | null {
-  try {
-    return new Intl.NumberFormat("en-GB", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2;
-  } catch {
-    return null;
-  }
-}
-
-/** A store price as whole minor units, or null when the store has not said, or in a currency nobody knows. */
-export function storeMoney(p?: StorePrice | null): Money | null {
-  if (p?.price == null || !(p.price > 0) || !p.currencyCode) return null;
-  const digits = currencyDigits(p.currencyCode);
-  if (digits === null) return null;
-  return { minor: Math.round(p.price * 10 ** digits), currency: p.currencyCode };
-}
+// The sums live in plus.ts, where the paywall's plan lines use them (one import direction, no cycle).
+export { formatMoney, storeMoney, yearlySaving, yearlySavingLine, type Money } from "./plus.ts";
 
 /** The catalogue's own prices, in pence: £4.99 and £37.99. Only for the sums and tests, never shown as a price. */
 export const CATALOGUE_MONEY = { monthly: { minor: PLUS_CATALOGUE.monthly.pence, currency: "GBP" }, annual: { minor: PLUS_CATALOGUE.annual.pence, currency: "GBP" } } as const;
-
-/**
- * How much less a year costs on the yearly plan than 12 monthly payments, exactly (not rounded), in minor units, and
- * the same as a whole percent rounded DOWN. Null if either price is missing, the currencies differ, or it saves nothing.
- * £4.99 × 12 = £59.88; £59.88 − £37.99 = £21.89 (36%).
- */
-export function yearlySaving(monthly: Money | null, annual: Money | null): { minor: number; currency: string; percent: number } | null {
-  if (!monthly || !annual || monthly.currency !== annual.currency) return null;
-  if (!(Number.isInteger(monthly.minor) && Number.isInteger(annual.minor) && monthly.minor > 0 && annual.minor > 0)) return null;
-  const twelve = monthly.minor * 12;
-  const minor = twelve - annual.minor;
-  if (minor <= 0) return null;
-  return { minor, currency: monthly.currency, percent: Math.floor((minor * 100) / twelve) };
-}
-
-/** An amount in minor units, formatted for the member (£21.89). */
-export function formatMoney(m: Money, localeTag = "en-GB"): string | null {
-  const digits = currencyDigits(m.currency);
-  if (digits === null) return null;
-  return new Intl.NumberFormat(localeTag, { style: "currency", currency: m.currency, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(m.minor / 10 ** digits);
-}
-
-/** The saving line for the yearly plan, from the store's own two prices: “Save £21.89 a year compared with monthly”. */
-export function yearlySavingLine(prices: { monthly?: StorePrice | null; annual?: StorePrice | null }, localeTag = "en-GB"): string | null {
-  const s = yearlySaving(storeMoney(prices.monthly), storeMoney(prices.annual));
-  if (!s) return null;
-  const amount = formatMoney(s, localeTag);
-  return amount ? t("plus:paywall.savingAmount", { amount }) : null;
-}
 
 // ---------------------------------------------------------------- Free versus Plus, one list
 

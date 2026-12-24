@@ -238,7 +238,8 @@ describe("Plus: prices and the yearly saving", () => {
     const a = planLines("annual", prices);
     expect(a.price).toBe("£37.99 a year");
     expect(a.perMonth).toBe("That’s £3.17 a month.");
-    expect(a.saving).toBe("36% less than paying monthly for a year");
+    // The exact amount, worked out from the two store prices (owner, 24 December 2026): £59.88 − £37.99.
+    expect(a.saving).toBe("Save £21.89 a year compared with monthly");
     // Only the yearly price from the store: no saving claimed.
     expect(planLines("annual", { annual: prices.annual }).saving).toBeNull();
   });
@@ -328,7 +329,7 @@ describe("Plus: prices and the yearly saving", () => {
     const words = JSON.stringify([file.paywall, file.key, file.state, file.benefits, file.store, file.compare]);
     const fingerprint = createHash("sha256").update(words).digest("hex").slice(0, 12);
     // Change a paywall word? Bump PAYWALL_COPY_VERSION in plus.ts and put the new fingerprint here.
-    expect({ version: PAYWALL_COPY_VERSION, fingerprint }).toEqual({ version: "2026-12-24.2", fingerprint: "b0f0455545d9" });
+    expect({ version: PAYWALL_COPY_VERSION, fingerprint }).toEqual({ version: "2026-12-24.3", fingerprint: "f621c1cb0198" });
   });
 
   it("a failed purchase says nothing was charged, and names the store only when its sheet opened", () => {
@@ -507,9 +508,9 @@ describe("Plus: ended, done and the membership words", () => {
     expect(doneSummary({ kind: "free" }, fmt)).toBeNull();
     expect(doneSummary({ ...annual, periodEnd: null }, fmt)).toBeNull();
   });
-  it("the intro is true for the list under it: exact for stage 1, general for more", () => {
+  it("the intro is true for the list under it: the paywall now shows the whole free versus Plus list", () => {
     expect(paywallIntro(["aiUses"])).toBe("Everything you use now stays free. Plus gives you more AI uses each day.");
-    expect(paywallCopy("play").intro).toBe(paywallIntro(["aiUses"]));
+    expect(paywallCopy("play").intro).toBe("Everything you use now stays free. Plus adds everything listed below.");
     expect(paywallCopy("play", null, { includeUnbuilt: true }).intro).toBe("Everything you use now stays free. Plus adds everything listed below.");
   });
 });

@@ -232,6 +232,59 @@ export function yearlySavingPercent(monthly?: StorePrice | null, annual?: StoreP
   return percent > 0 ? percent : null;
 }
 
+/** A price in the currency's smallest unit (pence for pounds). */
+export type Money = { minor: number; currency: string };
+
+/** The decimals a currency uses (2 for pounds, 0 for yen). Null for an unknown currency. */
+function currencyDigits(currency: string): number | null {
+  try {
+    return new Intl.NumberFormat("en-GB", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2;
+  } catch {
+    return null;
+  }
+}
+
+/** A store price as whole minor units, or null when the store has not said, or in a currency nobody knows. */
+export function storeMoney(p?: StorePrice | null): Money | null {
+  if (p?.price == null || !(p.price > 0) || !p.currencyCode) return null;
+  const digits = currencyDigits(p.currencyCode);
+  if (digits === null) return null;
+  return { minor: Math.round(p.price * 10 ** digits), currency: p.currencyCode };
+}
+
+/**
+ * How much less a year costs on the yearly plan than 12 monthly payments, exactly (never rounded), in minor units, and
+ * the same as a whole percent rounded DOWN. Null if either price is missing, the currencies differ, or it saves nothing.
+ * £4.99 × 12 = £59.88; £59.88 − £37.99 = £21.89 (36%). Worked in whole pence, so no floating point drift.
+ */
+export function yearlySaving(monthly: Money | null, annual: Money | null): { minor: number; currency: string; percent: number } | null {
+  if (!monthly || !annual || monthly.currency !== annual.currency) return null;
+  if (!(Number.isInteger(monthly.minor) && Number.isInteger(annual.minor) && monthly.minor > 0 && annual.minor > 0)) return null;
+  const twelve = monthly.minor * 12;
+  const minor = twelve - annual.minor;
+  if (minor <= 0) return null;
+  return { minor, currency: monthly.currency, percent: Math.floor((minor * 100) / twelve) };
+}
+
+/** An amount in minor units, formatted for the member (£21.89). */
+export function formatMoney(m: Money, localeTag: string = locale()): string | null {
+  const digits = currencyDigits(m.currency);
+  if (digits === null) return null;
+  try {
+    return new Intl.NumberFormat(localeTag, { style: "currency", currency: m.currency, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(m.minor / 10 ** digits);
+  } catch {
+    return null;
+  }
+}
+
+/** The yearly plan's saving line, from the store's own two prices only: “Save £21.89 a year compared with monthly”. */
+export function yearlySavingLine(prices: { monthly?: StorePrice | null; annual?: StorePrice | null }, localeTag?: string): string | null {
+  const s = yearlySaving(storeMoney(prices.monthly), storeMoney(prices.annual));
+  if (!s) return null;
+  const amount = formatMoney(s, localeTag);
+  return amount ? t("plus:paywall.savingAmount", { amount }) : null;
+}
+
 /**
  * The yearly plan's price per month, for the key information (the law asks for the monthly equivalent of a plan that is
  * not monthly). Worked out only from the store's own yearly price and currency: null until the store answers. Rounded
@@ -292,13 +345,14 @@ export const storeName = (store: Store): string => t(store === "play" ? "plus:st
 export function planLines(period: PlusPeriod, prices: { monthly?: StorePrice | null; annual?: StorePrice | null }) {
   const price = plusPrice(period, prices[period]);
   if (price === null) return null;
-  const saving = period === "annual" ? yearlySavingPercent(prices.monthly, prices.annual) : null;
+  // The exact saving from the store's own two prices (yearlySavingLine): none if not positive or the currencies differ.
+  const saving = period === "annual" ? yearlySavingLine(prices) : null;
   const equivalent = period === "annual" ? monthlyEquivalent(prices.annual) : null;
   return {
     name: t(period === "monthly" ? "plus:paywall.monthly" : "plus:paywall.annual"),
     price: t(period === "monthly" ? "plus:paywall.perMonth" : "plus:paywall.perYear", { price }),
     perMonth: equivalent ? t("plus:paywall.equivalent", { price: equivalent }) : null,
-    saving: saving ? t("plus:paywall.saving", { percent: saving }) : null,
+    saving,
     button: t(period === "monthly" ? "plus:paywall.subscribeMonthly" : "plus:paywall.subscribeAnnual", { price }),
   };
 }
@@ -316,11 +370,12 @@ export function paywallIntro(benefits: readonly PlusFeature[]): string {
   return t("plus:paywall.introMany");
 }
 
-export function paywallCopy(_store: Store, feature?: PlusFeature | null, opts: { includeUnbuilt?: boolean } = {}) {
+export function paywallCopy(_store: Store, feature?: PlusFeature | null, _opts: { includeUnbuilt?: boolean } = {}) {
   return {
     title: t("plus:paywall.title"),
     fromFeature: feature ? t("plus:paywall.fromFeature", { feature: t(`plus:benefits.${feature}.title`, BENEFIT_PARAMS) }) : null,
-    intro: paywallIntro(plusBenefits(opts).map((b) => b.id)),
+    // The paywall lists every row of the free versus Plus list (plus-offers.ts), so the intro points at the list.
+    intro: t("plus:paywall.introMany"),
     includes: t("plus:paywall.includes"),
     choose: t("plus:paywall.choose"),
     chooseFirst: t("plus:paywall.chooseFirst"),
@@ -422,7 +477,7 @@ export function keyInformationLines(k: NonNullable<ReturnType<typeof keyInformat
  * member was told. Bump it whenever a paywall, key information or plan line changes: plus.test.mjs holds a fingerprint
  * of those words and fails until both are updated together.
  */
-export const PAYWALL_COPY_VERSION = "2026-12-24.2";
+export const PAYWALL_COPY_VERSION = "2026-12-24.3";
 
 // ---------------------------------------------------------------- Profile > Subscription
 
