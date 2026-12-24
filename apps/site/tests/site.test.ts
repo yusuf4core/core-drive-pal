@@ -358,6 +358,14 @@ describe("music and Spotify on the site", () => {
     expect(sentence).toMatch(/^Test versions of the app from before 24 December 2026 could connect a Spotify account/);
   });
 
+  test("crash reports record the screens before an error, never taps, in both places privacy says so", () => {
+    const html = source("privacy.html");
+    expect(html.match(/the screens just before it/g)?.length).toBe(2);
+    expect(html).not.toMatch(/taps/);
+    expect(html).toContain("<tr><td>Device and usage: crash reports (the error, the screens just before it,");
+    expect(html).toContain("<tr><td>Sentry</td><td>Crash reports</td><td>The error and where in the app it happened, the screens just before it,");
+  });
+
   test("the terms do not mention Spotify Premium", () => {
     expect(source("terms.html")).not.toMatch(/Premium/);
   });
