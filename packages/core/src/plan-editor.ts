@@ -284,12 +284,16 @@ function sortDays(p: Programme): Programme {
   return { ...p, days: [...p.days].sort((a, b) => weekdayOf(a) - weekdayOf(b)), daysPerWeek: p.days.length };
 }
 
-/** Sensible starting targets for an exercise added to a plan. */
+/**
+ * Sensible starting targets for an exercise added to a plan (and for a coach swap to an exercise measured another
+ * way). A block of minutes or of rounds is done once, as the plan engine writes it (1 x 30 min, not 3 x 30 min).
+ */
 export function defaultTemplate(ex: Exercise): ExerciseTemplate {
   const timed = ex.trackingType === "time" || ex.trackingType === "loaded-time" || ex.trackingType === "intervals";
   const reps = ex.unit ? { metres: "500", minutes: "30", rounds: "5", calories: "15" }[ex.unit] : timed ? "30-45" : ex.equipment === "barbell" && (ex.movementPattern === "squat" || ex.movementPattern === "hinge") ? "5-8" : ex.equipment === "barbell" ? "6-10" : "8-12";
   const restSec = ex.equipment === "barbell" ? 150 : ex.equipment === "machine" || ex.equipment === "cable" ? 90 : 75;
-  return { id: ex.id, name: ex.name, sets: 3, reps, targetRpe: 8, restSec, isLower: ex.isLower, alternatives: [] };
+  const sets = ex.unit === "minutes" || ex.unit === "rounds" ? 1 : 3;
+  return { id: ex.id, name: ex.name, sets, reps, targetRpe: 8, restSec, isLower: ex.isLower, alternatives: [] };
 }
 
 export function addPlanExercise(p: Programme, dayId: string, ex: Exercise): Programme {

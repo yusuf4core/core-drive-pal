@@ -347,9 +347,7 @@ async function ask(admin: Admin, me: Me, who: Who, body: Body): Promise<Response
     }
     let changes: ReturnType<typeof usablePlanChanges> = [];
     let suggested: unknown[] = [];
-    if (replaced) {
-      send({ type: "replace", text: replaced, support: eating ? "eating" : null });
-    } else if (toolArgs) {
+    if (!replaced && toolArgs) {
       try {
         const raw = (JSON.parse(toolArgs) as { changes?: unknown }).changes;
         suggested = Array.isArray(raw) ? raw : [];
@@ -360,10 +358,21 @@ async function ask(admin: Admin, me: Me, who: Who, body: Body): Promise<Response
       // A change's reason is shown too: it passes the same checks as the reply.
       const whys = changes.map((c) => c.why).join(" ");
       if (changes.length && (replyBreaks(whys, { age: who.age, eating }).length || !(await replyPiecePasses(whys)))) changes = [];
-      if (changes.length) send({ type: "plan", changes });
     }
-    // Suggested changes that were all dropped: the reply does not promise one (replyWithNoChanges).
-    const noChanges = replaced ? null : replyWithNoChanges(shown, plan, suggested, changes.length, who.age);
+    // Suggested changes that were all dropped: the reply does not promise one (replyWithNoChanges). The rewritten
+    // text is checked as every reply is, the safety rules and then moderation, before anything of it is sent.
+    let noChanges: string | null = null;
+    if (!replaced) {
+      const rewritten = replyWithNoChanges(shown, plan, suggested, changes.length, who.age, { eating });
+      if (rewritten !== null) {
+        const broken = replyBreaks(rewritten, { age: who.age, eating });
+        if (broken.length) replaced = safeReplacement(broken);
+        else if (!(await replyPiecePasses(rewritten))) replaced = t("coach:safety.held");
+        else noChanges = rewritten;
+      }
+    }
+    if (replaced) send({ type: "replace", text: replaced, support: eating ? "eating" : null });
+    else if (changes.length) send({ type: "plan", changes });
     if (noChanges) send({ type: "replace", text: noChanges });
     const reply = replaced ?? noChanges ?? (shown.trim() || t("coach:plan.nothingChanges"));
     if (!replaced && !noChanges && !shown.trim()) send({ type: "delta", text: reply });

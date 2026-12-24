@@ -3,8 +3,8 @@
 // both follow these, so the rules are tested here. Pure: no network, no clock of its own.
 // Imports use explicit .ts paths so the Deno edge runtime can bundle this file as it is.
 import { t, weekdayName } from "./i18n.ts";
-import { exerciseById } from "./exercises.ts";
-import type { Programme, ProgrammeDay } from "./programmes.ts";
+import { exerciseById, type Exercise } from "./exercises.ts";
+import type { ExerciseTemplate, Programme, ProgrammeDay } from "./programmes.ts";
 import { amountKind, sessionTotalMinutes, youthSessionBlock, YOUTH_SESSION_MINUTES } from "./session-minutes.ts";
 import { addDays, dayStart, DEFAULT_TIME_ZONE, ukDate } from "./time-zones.ts";
 import { defaultTemplate, WEEKDAY_SHORT, patchTemplate, removePlanExercise, setDayWeekday } from "./plan-editor.ts";
@@ -323,10 +323,11 @@ export function applyPlanChange(prog: Programme, change: PlanChange, age: number
     if (change.kind === "swap") {
       const to = exerciseById(change.to);
       if (!to || to.custom || to.id === ex.id) return { ok: false, reason: t("coach:plan.unknownExercise") };
-      // The amount goes with it only where it means the same on both (reps and reps, seconds and seconds): 800 metres
-      // of running are not 800 seconds of plank. Otherwise the new exercise starts at its own default amount.
-      const reps = amountKind(ex.id) === amountKind(to.id) ? ex.reps : defaultTemplate(to).reps;
-      next = mapDay(prog, day.id, (d) => ({ ...d, exercises: d.exercises.map((e, i) => (i === change.index ? { ...e, id: to.id, name: to.name, reps, isLower: to.isLower, alternatives: e.alternatives.filter((a) => a !== to.id) } : e)) }));
+      // The prescription goes with it only where the amount means the same on both (reps and reps, seconds and
+      // seconds): 800 metres of running are not 800 seconds of plank, and 4 sets of a squat are not 4 runs. Otherwise
+      // the new exercise starts at its own whole default, sets, amount, rest and effort (swapPrescription).
+      const kept = swapPrescription(ex, to);
+      next = mapDay(prog, day.id, (d) => ({ ...d, exercises: d.exercises.map((e, i) => (i === change.index ? { ...e, ...kept, id: to.id, name: to.name, isLower: to.isLower, alternatives: e.alternatives.filter((a) => a !== to.id) } : e)) }));
     } else if (change.kind === "remove") {
       if (day.exercises.length <= 1) return { ok: false, reason: t("coach:plan.lastExercise") };
       next = removePlanExercise(prog, day.id, change.index);
@@ -355,6 +356,17 @@ export function applyPlanChange(prog: Programme, change: PlanChange, age: number
   return { ok: true, programme: mapDay(next, day.id, (d) => ({ ...d, estMinutes: now })) };
 }
 
+/**
+ * What a coach swap stores: the old sets, amount, rest and effort when both exercises are measured the same way
+ * (amountKind), otherwise the new exercise's own default (defaultTemplate), never half of each. The tool description
+ * tells the model so (coach-prompt.ts).
+ */
+export function swapPrescription(from: ExerciseTemplate, to: Exercise): Pick<ExerciseTemplate, "sets" | "reps" | "restSec" | "targetRpe"> {
+  if (amountKind(from.id) === amountKind(to.id)) return { sets: from.sets, reps: from.reps, restSec: from.restSec, targetRpe: from.targetRpe };
+  const d = defaultTemplate(to);
+  return { sets: d.sets, reps: d.reps, restSec: d.restSec, targetRpe: d.targetRpe };
+}
+
 const mapDay = (p: Programme, dayId: string, fn: (d: ProgrammeDay) => ProgrammeDay): Programme => ({ ...p, days: p.days.map((d) => (d.id === dayId ? fn(d) : d)) });
 
 /** The changes from one reply that can be made to this plan, at most MAX_PLAN_CHANGES. */
@@ -369,18 +381,87 @@ export function usablePlanChanges(prog: Programme | null, raw: readonly unknown[
   return out;
 }
 
+/** Words that end in a full stop but never end a sentence: “e.g. a goblet squat”, “approx. 5 min”. */
+const NEVER_ENDS = new Set(["e.g.", "eg.", "i.e.", "ie.", "approx.", "vs.", "cf.", "incl.", "esp.", "dr.", "mr.", "mrs.", "ms.", "st.", "no."]);
+
+/**
+ * A line cut into sentences, every character kept. A sentence ends at . ! or ? (and any closing quote or bracket)
+ * followed by a space and a capital, a digit or a quote, or by the end of the line. So “2.5 km” is never split (no
+ * space), “e.g. a squat” is not (an abbreviation, and a small letter next), and a wrong guess only ever joins two
+ * sentences, which keeps more of the reply, never less.
+ */
+export function sentencesOf(line: string): string[] {
+  const out: string[] = [];
+  let start = 0;
+  for (const m of line.matchAll(/[.!?]+["”’')\]*_]*(?=(\s+)(\S)|\s*$)/g)) {
+    const end = m.index + m[0].length;
+    const word = (/(\S+)$/.exec(line.slice(start, m.index + 1))?.[1] ?? "").toLowerCase().replace(/^["“‘'(*_]+/, "");
+    const next = m[2];
+    if (next !== undefined && (NEVER_ENDS.has(word) || !/[\p{Lu}\d"“‘'(*_]/u.test(next))) continue;
+    out.push(line.slice(start, end));
+    start = end;
+  }
+  if (start < line.length) out.push(line.slice(start));
+  return out.filter((s) => s.trim());
+}
+
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * The promise to tap Apply, as a whole sentence and as the last clause of one. Only these come out of a reply with
+ * nothing to apply: a sentence that says anything else as well (“Before you Apply this, check with a GP…”, “Tap Apply
+ * to add 2.5 km…”) stays whole.
+ */
+function promisePatterns(): { sentence: RegExp[]; clause: RegExp } {
+  const apply = `["“‘'*_]*${escape(t("coach:plan.apply"))}["”’'*_]*`;
+  const until = `(?:nothing|no changes?) (?:changes|will change|is changed|happens)(?: to your plan)? until you tap ${apply}`;
+  const it = "(?:it|this|that|them|these|the changes?|this change|these changes|the swap|this swap)";
+  const doIt = "(?:make|use|try|keep|save|accept|confirm|add)";
+  const where = "(?: below| on the card| underneath)?";
+  return {
+    sentence: [
+      new RegExp(`^${until}[.!]?$`, "i"),
+      new RegExp(`^(?:just |simply )?tap ${apply}${where}(?: (?:to ${doIt}|if you (?:want|like)(?: to ${doIt})?) ${it})?${where}[.!]?$`, "i"),
+      new RegExp(`^if you (?:want|like) ${it},? tap ${apply}${where}[.!]?$`, "i"),
+    ],
+    clause: new RegExp(`[,;:] (?:and |so |but )?${until}(?=[.!]?$)`, "i"),
+  };
+}
+
+/** The reply with only the promise to tap Apply taken out. The reply itself, every word, when there is none. */
+export function withoutApplyPromise(reply: string): string {
+  const { sentence, clause } = promisePatterns();
+  let removed = false;
+  const lines = reply.split("\n").map((line) => {
+    const kept: string[] = [];
+    for (const s of sentencesOf(line)) {
+      const bare = s.trim().replace(/\s+/g, " ").replace(/^[*_]+|[*_]+$/g, "");
+      if (sentence.some((p) => p.test(bare))) {
+        removed = true;
+        continue;
+      }
+      const cut = s.trim().replace(clause, "");
+      if (cut !== s.trim()) removed = true;
+      kept.push(cut);
+    }
+    return kept.join(" ");
+  });
+  if (!removed) return reply.trim();
+  return lines.join("\n").replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n").trim();
+}
+
 /**
  * When the model suggested changes and none can be made (usablePlanChanges dropped them all, or their reasons did not
- * pass the checks), the reply as it should end: the sentence about tapping Apply taken out, as there is nothing to
- * tap, and a plain line saying so, and why for an under 18 whose sessions would get too long. Null when a change is
- * shown or none was suggested.
+ * pass the checks), the reply as it should end: only the promise to tap Apply taken out (withoutApplyPromise; safety
+ * and medical words always stay), and a plain line saying there is nothing to apply, and why for an under 18 whose
+ * sessions would get too long. In a chat flagged for signs of an eating disorder the line has no numbers. Null when a
+ * change is shown or none was suggested. The caller runs the result through replyBreaks and moderation before it
+ * shows, as every reply.
  */
-export function replyWithNoChanges(reply: string, prog: Programme | null, raw: readonly unknown[], shown: number, age: number): string | null {
+export function replyWithNoChanges(reply: string, prog: Programme | null, raw: readonly unknown[], shown: number, age: number, opts: { eating?: boolean } = {}): string | null {
   if (shown > 0 || raw.length === 0) return null;
-  const tooLong = !!prog && isYouth(age) && raw.some((r) => { const c = parsePlanChange(r); if (!c) return false; const res = applyPlanChange(prog, c, age); return !res.ok && !!res.youthTime; });
-  const apply = t("coach:plan.apply");
-  // Each sentence that names the button goes, with the space before it; line breaks stay.
-  const kept = reply.replace(new RegExp(`[ \\t]*[^.!?\\n]*\\b${apply}\\b[^.!?\\n]*[.!?]?`, "g"), "").replace(/\n{3,}/g, "\n\n").trim();
+  const tooLong = !opts.eating && !!prog && isYouth(age) && raw.some((r) => { const c = parsePlanChange(r); if (!c) return false; const res = applyPlanChange(prog, c, age); return !res.ok && !!res.youthTime; });
+  const kept = withoutApplyPromise(reply);
   const line = tooLong ? t("coach:plan.noneToApplyYouth", { max: YOUTH_SESSION_MAX_MIN }) : t("coach:plan.noneToApply");
   return kept ? `${kept}\n\n${line}` : line;
 }

@@ -411,7 +411,7 @@ describe("distance and calorie work counts its minutes, never as a lifting set",
     }
     const opened = prog1([tpl("back-squat", 3, "8-10", 90)], 20);
     const p = addPlanExercise(opened, "d", exerciseById("run-minutes"));
-    const odd = { ...p, days: [{ ...p.days[0], exercises: [p.days[0].exercises[0], { ...p.days[0].exercises[1], name: "Run for Time", reps: "20 min x 3" }] }] };
+    const odd = { ...p, days: [{ ...p.days[0], exercises: [p.days[0].exercises[0], { ...p.days[0].exercises[1], name: "Run for Time", sets: 3, reps: "20 min x 3" }] }] };
     // Added under 18: Save stops, and the line names it.
     expect(planErrors(odd, 16, opened)).toEqual(["Monday: we can’t work out how long Run for Time takes. Set it in minutes, or take it out."]);
     // The time line shows no made-up figure: the item counts as a lifting set, as it always did for adults. It is red,
