@@ -347,7 +347,7 @@ paywall pictures the title sits under the status bar.
 
 Main’s picture is from 13 December; the branch’s are its preview route with made-up data.
 
-**Recommendation:** Wait until the rebuilt screens are reviewed; the list merges #118 after that, flag off ([list](https://github.com/yusuf4core/core-drive-pal/blob/main/WAITING_FOR_YUSUF.md#your-instructions-of-24-december-where-each-stands-1338-utc)). Already open in the list: approve the paywall and Subscription screens or not; build the four emails next on the Plus branch (recommended); the small design calls in the list entry.
+**Recommendation:** Wait until the rebuilt screens are reviewed; the list merges #118 after that, flag off (the table of the owner’s instructions of 24 December, at the top of the [list](https://github.com/yusuf4core/core-drive-pal/blob/main/WAITING_FOR_YUSUF.md)). Already open in the list: approve the paywall and Subscription screens or not; build the four emails next on the Plus branch (recommended); the small design calls in the list entry.
 
 **Not seen yet:** a real or test purchase, the real webhook, restore on a second phone, any Android phone, iPhone purchases, VoiceOver live on the paywall.
 
@@ -370,7 +370,7 @@ Not like for like: “before” is main’s Sign in screen on 15 December; “af
 combination (Apple and Google, each alone, neither). With the Apple flag off, Sign in shows Google and no Apple button,
 as on main ([comment](https://github.com/yusuf4core/core-drive-pal/pull/116#issuecomment-7992016677)).
 
-**Recommendation:** By the owner’s instruction of 24 December the lead merges it with Sign in with Apple off (`FEATURES.appleSignIn`) ([list](https://github.com/yusuf4core/core-drive-pal/blob/main/WAITING_FOR_YUSUF.md#your-instructions-of-24-december-where-each-stands-1338-utc)). Code and on-screen checks passed. Four decisions stay yours: (1) Secure email change on or off (on is recommended); (2) how Android comes back from Apple; (3) when to switch Apple on; (4) whether the email-change email shows the current address to the new inbox.
+**Recommendation:** By the owner’s instruction of 24 December the lead merges it with Sign in with Apple off (`FEATURES.appleSignIn`) (the table of the owner’s instructions of 24 December, at the top of the [list](https://github.com/yusuf4core/core-drive-pal/blob/main/WAITING_FOR_YUSUF.md)). Code and on-screen checks passed. Four decisions stay yours: (1) Secure email change on or off (on is recommended); (2) how Android comes back from Apple; (3) when to switch Apple on; (4) whether the email-change email shows the current address to the new inbox.
 
 **Not seen yet:** a live VoiceOver read, Apple’s native button (it needs a build with Apple on), a real Apple sheet and token, any Android phone.
 
