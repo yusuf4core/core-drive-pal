@@ -3,6 +3,7 @@
 import coach from "../languages/en-GB/coach.json" with { type: "json" };
 import common from "../languages/en-GB/common.json" with { type: "json" };
 import cues from "../languages/en-GB/cues.json" with { type: "json" };
+import diet from "../languages/en-GB/diet.json" with { type: "json" };
 import emails from "../languages/en-GB/emails.json" with { type: "json" };
 import errors from "../languages/en-GB/errors.json" with { type: "json" };
 import exercises from "../languages/en-GB/exercises.json" with { type: "json" };
@@ -27,5 +28,5 @@ import train from "../languages/en-GB/train.json" with { type: "json" };
 type Strings = { [key: string]: string | string[] | Strings };
 
 export const RESOURCES: Record<string, Record<string, Strings>> = {
-  "en-GB": { coach, common, cues, emails, errors, exercises, export: exportStrings, fuel, fuelPastDay, game, inbox, intervals, links, metrics, notifications, plan, recap, routes, screens, share, squad, todayBrief, train },
+  "en-GB": { coach, common, cues, diet, emails, errors, exercises, export: exportStrings, fuel, fuelPastDay, game, inbox, intervals, links, metrics, notifications, plan, recap, routes, screens, share, squad, todayBrief, train },
 };

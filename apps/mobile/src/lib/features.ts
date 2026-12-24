@@ -33,6 +33,9 @@ export const FEATURES = {
   /** "Suggest a route" on the run start screen: loops from OpenStreetMap through the routes edge function. On once the
    * function is deployed with OVERPASS_URL set to an endpoint the team has agreed to use. */
   routeSuggestions: false,
+  /** X10 stage 1: the Diet row in Nutrition settings and its picker (settings/diet). A big design change: on only
+   * with the owner's go-ahead. Off, the app is as it was: no row, and the route goes back to Nutrition. */
+  dietSetting: false,
 } as const;
 
 /**

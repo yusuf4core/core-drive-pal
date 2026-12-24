@@ -4,21 +4,31 @@ import type { BodyResponse } from "./body-response.ts";
 import { nutrientsForItem, ukFoodById, type FoodItem } from "./foods.ts";
 import type { DietType } from "./goals.ts";
 
-// Who each idea suits. Halal leaves out meat, as we cannot say how it was prepared.
-const ALL: DietType[] = ["omnivore", "pescatarian", "vegetarian", "vegan", "halal"];
-const NOT_VEGAN = ALL.filter((d) => d !== "vegan");
-const FISH: DietType[] = ["omnivore", "pescatarian", "halal"];
-const MEAT: DietType[] = ["omnivore"];
+/** What an idea has in it from animals, as far as the diet goes. */
+export type IdeaHas = "meat" | "fish" | "egg-or-dairy" | "plants";
 
-const IDEAS: ReadonlyArray<[id: string, diets: DietType[]]> = [
-  ["uk-chicken-rice-bowl", MEAT], ["uk-beef-mince", MEAT], ["uk-sirloin", MEAT], ["uk-tesco-chick-bacon", MEAT], ["uk-pret-baguette", MEAT],
-  ["uk-salmon", FISH], ["uk-tuna", FISH], ["uk-pret-salmon-bowl", FISH],
-  ["uk-eggs", NOT_VEGAN], ["uk-greek-yogurt", NOT_VEGAN], ["uk-cottage-cheese", NOT_VEGAN], ["uk-pret-egg-pot", NOT_VEGAN], ["uk-pret-porridge", NOT_VEGAN],
-  ["uk-white-potato", ALL], ["uk-sweet-potato", ALL], ["uk-pasta", ALL], ["uk-sourdough", ALL], ["uk-almonds", ALL], ["uk-quinoa", ALL],
-  ["uk-lentils", ALL], ["uk-tofu", ALL], ["uk-heinz-beans", ALL], ["uk-huel-rtd", ALL],
+/**
+ * Which of those each diet takes. Halal leaves out meat, as we cannot say how it was prepared. This is about which
+ * ideas to show, never a claim that a food is suitable: the food database has no ingredient or certification tags.
+ */
+export const DIET_TAKES: Record<DietType, readonly IdeaHas[]> = {
+  omnivore: ["meat", "fish", "egg-or-dairy", "plants"],
+  pescatarian: ["fish", "egg-or-dairy", "plants"],
+  vegetarian: ["egg-or-dairy", "plants"],
+  vegan: ["plants"],
+  halal: ["fish", "egg-or-dairy", "plants"],
+};
+
+export const IDEAS: ReadonlyArray<readonly [id: string, has: IdeaHas]> = [
+  ["uk-chicken-rice-bowl", "meat"], ["uk-beef-mince", "meat"], ["uk-sirloin", "meat"], ["uk-tesco-chick-bacon", "meat"], ["uk-pret-baguette", "meat"],
+  ["uk-salmon", "fish"], ["uk-tuna", "fish"], ["uk-pret-salmon-bowl", "fish"],
+  ["uk-eggs", "egg-or-dairy"], ["uk-greek-yogurt", "egg-or-dairy"], ["uk-cottage-cheese", "egg-or-dairy"], ["uk-pret-egg-pot", "egg-or-dairy"], ["uk-pret-porridge", "egg-or-dairy"],
+  ["uk-white-potato", "plants"], ["uk-sweet-potato", "plants"], ["uk-pasta", "plants"], ["uk-sourdough", "plants"], ["uk-almonds", "plants"], ["uk-quinoa", "plants"],
+  ["uk-lentils", "plants"], ["uk-tofu", "plants"], ["uk-heinz-beans", "plants"], ["uk-huel-rtd", "plants"],
 ];
 
-export type MealIdeas = { title: string; foods: FoodItem[] };
+/** `empty` is set only when no idea fits: a line that says so and what to do instead. */
+export type MealIdeas = { title: string; foods: FoodItem[]; empty?: string };
 
 const per = (f: FoodItem) => nutrientsForItem(f, "serving", 1);
 /** Protein and fibre for the calories: what keeps you full. */
@@ -29,10 +39,12 @@ const filling = (f: FoodItem) => {
 
 /** Four to eight ideas. Higher in calories if gaining is hard, high in protein and filling if it comes easily. */
 export function mealIdeas(response: BodyResponse | null | undefined, diet: DietType, count = 6): MealIdeas {
-  const foods = IDEAS.flatMap(([id, diets]) => {
-    const f = diets.includes(diet) ? ukFoodById(id) : undefined;
+  const takes = DIET_TAKES[diet] ?? DIET_TAKES.omnivore;
+  const foods = IDEAS.flatMap(([id, has]) => {
+    const f = takes.includes(has) ? ukFoodById(id) : undefined;
     return f ? [f] : [];
   });
+  if (foods.length === 0) return { title: t("fuel:mealIdeas.ideas"), foods, empty: t("diet:noIdeas") };
   if (response === "hard-gain") return { title: t("fuel:mealIdeas.ideasHigherInCalories"), foods: foods.sort((a, b) => per(b).kcal - per(a).kcal).slice(0, count) };
   if (response === "easy-gain") return { title: t("fuel:mealIdeas.ideasHighInProteinAnd"), foods: foods.sort((a, b) => filling(b) - filling(a)).slice(0, count) };
   return { title: t("fuel:mealIdeas.ideas"), foods: foods.slice(0, count) };

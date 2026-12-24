@@ -249,6 +249,8 @@ function RootStack() {
           <Stack.Screen name="log/water" options={sheet(c, [0.6, 1])} />
           <Stack.Screen name="log/sleep" options={sheet(c, [0.55, 1])} />
           <Stack.Screen name="log/weight" options={sheet(c, [0.5, 1])} />
+          {/* X10: the Diet picker over Log food. Only reachable while FEATURES.dietSetting is on. */}
+          <Stack.Screen name="log/diet" options={sheet(c, [1])} />
           <Stack.Screen name="body/index" />
           <Stack.Screen name="body/add" options={sheet(c, [1])} />
           <Stack.Screen name="body/target" options={sheet(c, [1])} />
@@ -352,6 +354,7 @@ function RootStack() {
         {__DEV__ && <Stack.Screen name="dev/onboarding" />}
         {__DEV__ && <Stack.Screen name="dev/fuel-past-day" />}
         {__DEV__ && <Stack.Screen name="dev/fuel-past-day-sheet" options={sheet(c, [0.75, 1])} />}
+        {__DEV__ && <Stack.Screen name="dev/diet" />}
         <Stack.Screen name="invite/[code]" />
         <Stack.Screen name="group/[code]" />
         <Stack.Screen name="post/[id]" />
