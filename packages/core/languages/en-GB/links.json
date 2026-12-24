@@ -25,7 +25,7 @@
   },
   "row": {
     "shareLink": "Share link",
-    "making": "Making link…",
+    "making": "Making link",
     "failed": "Couldn’t make a link. Check your connection and try again.",
     "hint": "Makes a public page anyone with the link can see."
   },
