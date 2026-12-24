@@ -151,6 +151,8 @@ export function ToastProvider({ children, logButtonSide = "right" }: { children:
  * is drawn. It draws nothing and takes no touches, so a sighted member sees and taps the toast itself. The root stack
  * adds it to every screen it presents (screenLayout in app/_layout.tsx).
  */
+const IGNORE_ACTIVATION = () => {};
+
 export function ToastInSheet() {
   const { toast, act, dismiss } = useContext(ShownContext);
   const insets = useSafeAreaInsets();
@@ -161,7 +163,11 @@ export function ToastInSheet() {
       onAccessibilityEscape={dismiss}
       style={{ position: "absolute", left: space.lg, right: space.lg, bottom: insets.bottom + TOAST_LIFT, minHeight: 44, flexDirection: "row", alignItems: "center", gap: space.lg }}
     >
-      <View accessible accessibilityRole="alert" accessibilityLabel={spokenVolumes(toast.message)} onAccessibilityEscape={dismiss} style={{ flex: 1, minHeight: 44 }} />
+      {/* A double tap on the words does nothing. UIKit's accessibilityActivate returns YES when the element handled
+          the activation (UIAccessibility.h); React Native's view returns YES only with onAccessibilityTap set, and NO
+          otherwise, which leaves the double tap to be sent as a touch that could reach the control under this copy.
+          Unproven on a phone: part of the owner's VoiceOver pass. */}
+      <View accessible accessibilityRole="alert" accessibilityLabel={spokenVolumes(toast.message)} onAccessibilityTap={IGNORE_ACTIVATION} onAccessibilityEscape={dismiss} style={{ flex: 1, minHeight: 44 }} />
       {toast.action ? (
         // Its touches are off (pointerEvents), so VoiceOver's double tap must come here, not land on what is under it.
         <View accessible accessibilityRole="button" accessibilityLabel={toast.action.label} onAccessibilityTap={act} onAccessibilityEscape={dismiss} style={{ minWidth: 44, minHeight: 44 }} />

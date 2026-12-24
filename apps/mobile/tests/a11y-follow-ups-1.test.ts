@@ -6,7 +6,8 @@ import { join, resolve } from "node:path";
 
 const src = resolve(import.meta.dir, "../src");
 const read = (path: string) => readFileSync(join(src, path), "utf8");
-const screens = JSON.parse(readFileSync(resolve(import.meta.dir, "../../../packages/core/languages/en-GB/screens.json"), "utf8"));
+const langs = resolve(import.meta.dir, "../../../packages/core/languages/en-GB");
+const screens = JSON.parse(readFileSync(join(langs, "screens.json"), "utf8"));
 
 function files(path: string): string[] {
   const full = join(src, path);
@@ -46,8 +47,17 @@ describe("roles iOS can read", () => {
     expect(parts).toContain("{...checkboxRole(checked)}");
   });
 
+  // Catches accessibilityRole= and role=, in double or single quotes, written in or as a braced expression.
+  // Known limit: a role passed through a spread ({...props}) or a variable (accessibilityRole={kind}) is not seen.
+  const OWN_ROLE = /\b(?:accessibilityRole|role)=(?:\{[^}]*)?["'](?:checkbox|radio|tab|tablist)["']/;
+
+  test("the guard sees each way of writing the role it can", () => {
+    for (const s of ['accessibilityRole="radio"', "accessibilityRole='checkbox'", 'accessibilityRole={on ? "tab" : "button"}', 'role="tablist"', "role={'radio'}"]) expect(OWN_ROLE.test(s)).toBe(true);
+    for (const s of ['accessibilityRole="button"', 'role="tabs"', 'accessibilityRole="radiogroup"', 'accessibilityRole={TAB_LIST_ROLE}']) expect(OWN_ROLE.test(s)).toBe(false);
+  });
+
   test("no screen sets a checkbox, radio or tab role itself", () => {
-    const bad = files(".").filter((f) => f !== "ui/roles.ts" && /accessibilityRole=(\{[^}]*)?"(checkbox|radio|tab|tablist)"/.test(read(f)));
+    const bad = files(".").filter((f) => f !== "ui/roles.ts" && OWN_ROLE.test(read(f)));
     expect(bad).toEqual([]);
   });
 });
@@ -61,10 +71,25 @@ describe("the toast over a sheet", () => {
     expect(toast).toContain("accessibilityLabel={toast.action.label}");
   });
 
-  test("the root stack adds it to every presented screen", () => {
+  test("a double tap on the copy's words is handled there, so it cannot fall through to what is under it", () => {
+    const toast = read("ui/Toast.tsx");
+    expect(toast).toContain("const IGNORE_ACTIVATION = () => {};");
+    expect(toast).toContain('<View accessible accessibilityRole="alert" accessibilityLabel={spokenVolumes(toast.message)} onAccessibilityTap={IGNORE_ACTIVATION}');
+  });
+
+  test("the copy is iOS only: Android does not hide the toast behind a sheet, so it would be read twice", () => {
+    const toast = read("ui/Toast.tsx");
+    const body = toast.slice(toast.indexOf("export function ToastInSheet()"));
+    const firstReturn = body.slice(0, body.indexOf("return ("));
+    expect(firstReturn).toContain('if (Platform.OS !== "ios" || !toast) return null;');
+  });
+
+  test("the root stack adds it to every presented screen, sheets included", () => {
     const layout = read("app/_layout.tsx");
     expect(layout).toContain("options.presentation && PRESENTED.has(options.presentation) ? <ToastInSheet /> : null");
-    for (const p of ["modal", "fullScreenModal", "formSheet", "pageSheet"]) expect(layout).toContain(`"${p}"`);
+    const set = layout.match(/const PRESENTED = new Set\(\[([^\]]*)\]\)/)?.[1] ?? "";
+    const presented = [...set.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+    expect(presented.sort()).toEqual(["containedModal", "containedTransparentModal", "formSheet", "fullScreenModal", "modal", "pageSheet", "transparentModal"]);
   });
 });
 
@@ -84,6 +109,38 @@ describe("labels", () => {
     expect(screens.log.food.items_other).toContain("{{count}} items,");
     expect(read("app/log/index.tsx")).toContain("count: s.entries.length");
     expect(read("app/log/food.tsx")).toContain("count: m.items.length");
+  });
+
+  test("every call to a plural key passes count, which picks _one or _other (items: or entries: would not)", () => {
+    const plurals = new Set<string>();
+    const walk = (ns: string, node: unknown, path: string[]) => {
+      if (typeof node === "string") {
+        const key = path.join(".");
+        const base = key.replace(/_(one|other)$/, "");
+        if (base !== key) plurals.add(`${ns}:${base}`);
+      } else if (node && typeof node === "object") for (const [k, v] of Object.entries(node)) walk(ns, v, [...path, k]);
+    };
+    for (const f of readdirSync(langs).filter((n) => n.endsWith(".json"))) walk(f.replace(/\.json$/, ""), JSON.parse(readFileSync(join(langs, f), "utf8")), []);
+    expect(plurals.has("screens:log.food.items")).toBe(true);
+    expect(plurals.has("screens:log.index.copyYesterdaySItems")).toBe(true);
+
+    const missing: string[] = [];
+    for (const f of files(".")) {
+      const text = read(f);
+      for (const m of text.matchAll(/\btx?\(\s*["'`]([a-z]+:[A-Za-z0-9_.]+)["'`]/g)) {
+        if (!plurals.has(m[1])) continue;
+        // The call's arguments, up to its closing bracket.
+        let depth = 1;
+        let i = (m.index ?? 0) + m[0].length;
+        const start = i;
+        for (; i < text.length && depth > 0; i++) {
+          if ("({[".includes(text[i])) depth++;
+          else if (")}]".includes(text[i])) depth--;
+        }
+        if (!/\bcount\b/.test(text.slice(start, i))) missing.push(`${f}: ${m[1]}`);
+      }
+    }
+    expect(missing).toEqual([]);
   });
 
   test("Edit daily targets opens a sheet, so it is a button", () => {
