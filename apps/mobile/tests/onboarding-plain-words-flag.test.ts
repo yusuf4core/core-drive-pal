@@ -23,12 +23,25 @@ describe("onboardingPlainWords", () => {
   });
 
   test("main’s steps are byte for byte main’s", () => {
-    // SHA-256 of apps/mobile/src/components/onboarding/steps.tsx at main f237fc4 (unchanged on main since, to 5655756),
-    // when the flag was added. It changes only when main’s own onboarding screens change on purpose: then pin the new
-    // hash in the same change.
-    const MAIN_STEPS_SHA256 = "b4b28e82d6ebdccdc98d0a77847e487dfa6b30a79e02c72a6120d1a1393200e1";
+    // SHA-256 of apps/mobile/src/components/onboarding/steps.tsx on main at 5074dca (onboarding best lifts for under
+    // 18s), the latest main change to it. Pinned first at f237fc4, when the flag was added. It changes only when main’s
+    // own onboarding screens change on purpose: then pin the new hash, and carry main’s change into the plain-words
+    // steps (question-steps.tsx) too, so the flag-on path keeps it.
+    const MAIN_STEPS_SHA256 = "19882aaf740371589d966500e18dba972498bc6367276a52b5a5bb70dc0fdf49";
     const bytes = readFileSync(join(root, "src/components/onboarding/steps.tsx"));
-    expect(createHash("sha256").update(bytes).digest("hex")).toBe(MAIN_STEPS_SHA256);
+    const actual = createHash("sha256").update(bytes).digest("hex");
+    if (actual !== MAIN_STEPS_SHA256) {
+      throw new Error(
+        [
+          "apps/mobile/src/components/onboarding/steps.tsx is not the file this test pinned.",
+          "If this branch changed it: put it back to main’s (git checkout origin/main -- apps/mobile/src/components/onboarding/steps.tsx). The proposal lives in question-steps.tsx and steps-plain.tsx.",
+          "If main changed it (git log origin/main -- apps/mobile/src/components/onboarding/steps.tsx), and this file is byte for byte main’s",
+          "(git diff origin/main -- apps/mobile/src/components/onboarding/steps.tsx shows nothing): read main’s change, carry it into the",
+          `plain-words steps if it applies there, then set MAIN_STEPS_SHA256 to ${actual}.`,
+        ].join("\n"),
+      );
+    }
+    expect(actual).toBe(MAIN_STEPS_SHA256);
   });
 
   test("main’s About you checks the answers as main did, with no units and no plain words", () => {
