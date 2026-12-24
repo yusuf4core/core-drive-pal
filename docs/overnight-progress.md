@@ -126,7 +126,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 18:40 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 19:05 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -304,6 +304,21 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 19:05 UTC: #193 merged (main `f76e1f2`); the native batch (#198) passes code confirmation, but the Android look finds "Rest over" never arrives; #200 needs changes.**
+  - #193 (the plan engine's under-18 cap): code PASS (comment 8041790110), merged 18:46 UTC. Update-branch tree was git's own merge; main's tree equals the tested head. Of 2,520 onboarding plans only 4 change, all under 18 (one day 64 to 59 minutes); no adult plan changes. The functions that bundle the plan engine go out with the next deploy.
+  - #198 code confirmation at `c32a7df`: PASS (comment 8042997715), no must-fix. Root 7,402 and mobile 3,149 pass; nothing native changed since the builds.
+    - For the owner's list: allowing notifications at the rest or walk primer also lets an adult's social pushes arrive (those switches are on by default) and the primer does not say so. iPhone rest alerts already did this.
+    - Should-fix: a "Don't allow" at the friends or switch prompt does not mark the rest ask as done, so Android asks once more at the first rest.
+  - The lead added the two new asks to CLAUDE.md's push line on the branch (`da2caa0`, docs only).
+  - #198 Android look, permission never granted by hand: CHANGES NEEDED (comment 8043471565). 23 cloud minutes: about 181 today, which is high for one day, so the next look is kept short.
+    - Seen working: the "Rest alerts" primer with Not now and Allow the same size, Android's own prompt, the tick kept, the rest countdown in the shade, the walk ask and the walk in the shade, no second ask after Not now, and the Profile > Notifications row.
+    - Stopper: "Rest over" never arrives on Android, even with the shade open through the end of the rest.
+    - Small: Profile says "Notifications, 6 on" while the phone has them off; the primer is a white dialog in dark mode; switch colours; a warm-up set starts the full rest.
+    - A builder is finding the cause, JavaScript only. Anything that needs native code is queued for the next build batch.
+  - #200 (editor and coach cap): CHANGES NEEDED (comment 8042905617), three must-fixes: eight library exercises with no unit block every save at 16; plans saved by the current editor are counted wrong both ways; a copied session loses its warm-up. With plans as the engine saved them, no path gave a day over 60 and longer than before. A builder is on it; an on-screen look is needed before merge.
+  - A tests-only PR for the four test gaps left by #116's review is being built.
+  - A workout may be left open on test member 2 on the test project.
+  - No EAS build (count stays 31), no EAS update, Meshy 0 used.
 - **24 Dec 18:40 UTC: the native batch (#198) passes its UX re-check on the cloud simulators; the Android notification stopper is fixed at `c32a7df` and is in confirmation.**
   - UX re-check: PASS (comment 8042618713). Both earlier must-fixes seen fixed on screen. 31 minutes Android, 23 minutes iPhone: cloud simulator minutes today are about 158.
   - The reviewer's judgement on the Android 4 x 2 widget remainder (old colours and rings about three-quarters full after a light or dark switch with 4Core closed, until 4Core is next opened): merge now, and fix it natively in the next build batch. It must not reach a store build as it is.
