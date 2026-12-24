@@ -35,6 +35,17 @@ export async function renderPng(svg: Svg, size: { width: number; height: number 
   return file.uri;
 }
 
+/**
+ * A card made ready for a public link: a JPEG at exactly the card's size (the server refuses anything else), as base64.
+ * The server strips it and checks it before anyone can see it.
+ */
+export async function cardJpegBase64(pngUri: string, size: { width: number; height: number }): Promise<string> {
+  const exact = await ImageManipulator.manipulate(pngUri).resize({ width: size.width, height: size.height }).renderAsync();
+  const saved = await exact.saveAsync({ compress: 0.85, format: SaveFormat.JPEG, base64: true });
+  if (!saved.base64) throw new Error("The card could not be saved");
+  return saved.base64;
+}
+
 /** Saves to Photos, asking only to add pictures. False when the member says no. */
 export async function saveToPhotos(uri: string): Promise<boolean> {
   const { granted } = await requestPermissionsAsync(true, ["photo"]);

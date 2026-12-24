@@ -14,4 +14,19 @@ export const FEATURES = {
   /** The intervals timer (go hard, rest, repeat) from + Log and planned intervals sessions, and heart rate zones on a
    * finished session. A proposal for the owner: off until approved. Off, the app is exactly as without it. */
   cardioIntervals: false,
+  /** Today as the coach's daily brief (a proposal for the owner): the day's plan across Train and Fuel first, then the 4 Cores. */
+  todayBrief: false,
+  /** Public share links: Share link on share cards, and Privacy and safety > Shared links. On once Yusuf has decided the
+   * open questions in PR #95 and turned on the server switch (PUBLIC_SHARE_LINKS=on on the squad function), which
+   * refuses to make links until then whatever this says. */
+  publicShareLinks: false,
+  /** "Suggest a route" on the run start screen: loops from OpenStreetMap through the routes edge function. On once the
+   * function is deployed with OVERPASS_URL set to an endpoint the team has agreed to use. */
+  routeSuggestions: false,
 } as const;
+
+/**
+ * Whether public share links show. In a development build, Metro started with EXPO_PUBLIC_SHARE_LINKS_PREVIEW=1 shows
+ * them before the flag is on, for screenshots against the local stack. Never in a store build.
+ */
+export const publicShareLinksOn = () => FEATURES.publicShareLinks || (__DEV__ && process.env.EXPO_PUBLIC_SHARE_LINKS_PREVIEW === "1");

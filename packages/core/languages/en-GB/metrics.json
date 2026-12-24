@@ -5,6 +5,7 @@
   "row": {
     "label": "Metrics",
     "none": "Connect {{apps}} or log your sleep",
+    "noneNoApps": "Log your sleep",
     "waiting": "Waiting for the first sync"
   },
   "area": {
@@ -84,6 +85,7 @@
   "empty": {
     "title": "No readings yet",
     "body": "Connect {{apps}} to see your sleep, heart rate and steps here. You can also log your sleep in 4Core.",
+    "bodyNoApps": "Log your sleep in 4Core to see it here.",
     "button": "Connected apps"
   },
   "waiting": {

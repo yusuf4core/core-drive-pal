@@ -1,5 +1,5 @@
 import { describe, expect, it, test } from "bun:test";
-import { DEFAULT_LOG_BUTTON_SIDE, LOG_BUTTON, LOG_BUTTON_SIDE_LABEL, LOG_BUTTON_SIDES, logButtonClearance, logButtonContentPadding, logButtonListBottom, logButtonSide, LOG_BUTTON_LIFT, ACCESSIBILITY_TEXT_SCALE, tileColumns, stackBesideFigure, MINIMAL_BACK_FROM, minimalBackButton, logButtonRowInset, toastDuration, TOAST_AFTER_SHEET_MS, TOAST_TAP_SHIELD_MS, BOLDER_FONT, fitSheetDetents, stackLabelRows, LIST_END_GAP } from "../src/display.ts";
+import { DEFAULT_LOG_BUTTON_SIDE, LOG_BUTTON, LOG_BUTTON_SIDE_LABEL, LOG_BUTTON_SIDES, logButtonClearance, logButtonContentPadding, logButtonListBottom, logButtonSide, LOG_BUTTON_LIFT, ACCESSIBILITY_TEXT_SCALE, tileColumns, stackBesideFigure, MINIMAL_BACK_FROM, minimalBackButton, logButtonRowInset, toastDuration, TOAST_AFTER_SHEET_MS, TOAST_TAP_SHIELD_MS, BOLDER_FONT, fitSheetDetents, stackLabelRows, LIST_END_GAP, keyboardSpacerPadding, KEYBOARD_SPACER } from "../src/display.ts";
 
 describe("log button side", () => {
   it("defaults to the right", () => {
@@ -180,5 +180,18 @@ describe("minimalBackButton", () => {
 
   it("starts before the accessibility sizes, where the figure beside the coach's line also stacks", () => {
     expect(MINIMAL_BACK_FROM).toBeLessThan(ACCESSIBILITY_TEXT_SCALE);
+  });
+});
+
+describe("keyboard spacer padding", () => {
+  it("gives back the spacer and its gap while the screen is in front, so the list ends in the same place", () => {
+    expect(KEYBOARD_SPACER).toBe(1);
+    expect(keyboardSpacerPadding(120, 16, true)).toBe(103);
+    // Padding plus gap plus spacer is the same as the padding alone.
+    expect(keyboardSpacerPadding(120, 16, true) + 16 + KEYBOARD_SPACER).toBe(keyboardSpacerPadding(120, 16, false));
+  });
+  it("leaves the padding alone without the spacer, and never goes below 0", () => {
+    expect(keyboardSpacerPadding(120, 16, false)).toBe(120);
+    expect(keyboardSpacerPadding(10, 16, true)).toBe(0);
   });
 });

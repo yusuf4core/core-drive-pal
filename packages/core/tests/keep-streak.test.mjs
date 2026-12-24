@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { JAKE_PROFILE } from "../src/goals.ts";
 import { replayGame } from "../src/game-replay.ts";
 import { KEEPS_A_DAY, keepStreakLine, offersUndo } from "../src/keep-streak.ts";
+import { TOAST_AFTER_SHEET_MS, toastDuration } from "../src/display.ts";
 import { RESOURCES } from "../src/language-files.ts";
 
 const LONDON = "Europe/London";
@@ -111,7 +112,19 @@ describe("Undo after a log", () => {
     expect(offersUndo({ kind: "water" })).toBe(true);
   });
 
-  test("workouts, body readings, sleep and posts do not", () => {
-    for (const kind of ["workout", "body", "sleep", "post"]) expect(offersUndo({ kind })).toBe(false);
+  test("a workout logged from + Log does, when nothing else points at it", () => {
+    const plain = { kind: "workout", feedback: false, shared: false, imported: false, together: false };
+    expect(offersUndo(plain)).toBe(true);
+    for (const k of ["feedback", "shared", "imported", "together"]) expect(offersUndo({ ...plain, [k]: true })).toBe(false);
+  });
+
+  test("body readings, sleep and posts do not", () => {
+    for (const kind of ["body", "sleep", "post"]) expect(offersUndo({ kind })).toBe(false);
+  });
+
+  test("for the toast's own window: 8 seconds as a sheet closes, until used or dismissed with a screen reader", () => {
+    expect(toastDuration({ action: true, screenReader: false, afterSheet: true })).toBe(TOAST_AFTER_SHEET_MS);
+    expect(TOAST_AFTER_SHEET_MS).toBe(8000);
+    expect(toastDuration({ action: true, screenReader: true, afterSheet: true })).toBeNull();
   });
 });

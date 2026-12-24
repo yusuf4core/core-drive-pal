@@ -62,10 +62,16 @@ export const USER_TABLES: Array<[table: string, owner: string, order?: string, t
   ["challenge_members", "user_id", "joined_at", "challenge_id"], ["one_on_ones", "challenger_id"], ["one_on_one_scores", "user_id", "updated_at", "one_on_one_id"], ["together_sessions", "host_id"], ["together_members", "user_id", "joined_at", "session_id"], ["together_invites", "user_id", "created_at", "session_id"], ["member_warnings", "user_id"], ["squad_suspensions", "user_id", "created_at", "user_id"],
   ["feedback", "user_id"], ["error_logs", "user_id"], ["bug_reports", "user_id"],
   ["health_connections", "user_id"], ["daily_health", "user_id"],
-  ["ai_uses", "user_id"], ["coach_messages", "user_id"],
+  ["ai_uses", "user_id"], ["coach_messages", "user_id"], ["route_uses", "user_id"],
   ["fuel_waitlist", "user_id"],
+  ["share_links", "user_id"], ["share_link_attempts", "user_id"],
 ];
 /** Server-only rows a member owns: deleted with the account, never exported (tokens, and the pushes sent to them). */
 export const SERVER_ONLY_USER_TABLES: Array<[table: string, owner: string]> = [["health_tokens", "user_id"], ["oauth_states", "user_id"], ["push_messages", "user_id"]];
 /** Buckets with a folder per member (<user id>/...). Progress photos are private and leave with the account. */
 export const USER_BUCKETS = ["avatars", "progress-photos", "post-photos", "bug-screenshots"];
+/**
+ * Public share card pictures, named <link id>.jpg so no member's ID is ever in a public address. Not a folder per
+ * member: found through share_links.image_path, deleted with the account and listed in Export my data.
+ */
+export const SHARE_CARD_BUCKET = "share-cards";

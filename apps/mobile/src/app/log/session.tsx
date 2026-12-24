@@ -1,6 +1,6 @@
 import { t as tx } from "@/lib/i18n";
 import { localDateKey } from "@4core/core/data";
-import { cardioLogExercise, EFFORTS, isOwnDay, matchOwnSession, matchText, OWN_KINDS, OWN_MINUTES, ownSessionEntry, sessionPrefill, timedSessionMinutes, type Effort, type OwnKind } from "@4core/core/own-sessions";
+import { cardioLogExercise, EFFORTS, plannedEffort, isOwnDay, matchOwnSession, matchText, OWN_KINDS, OWN_MINUTES, ownSessionEntry, sessionPrefill, timedSessionMinutes, type Effort, type OwnKind } from "@4core/core/own-sessions";
 import { planWeek } from "@4core/core/train";
 import { randomUUID } from "expo-crypto";
 import { router, useLocalSearchParams } from "expo-router";
@@ -11,8 +11,9 @@ import { SheetScreen } from "@/components/fuel/SheetScreen";
 import { FEATURES } from "@/lib/features";
 import { useActivePlan, useWeekWorkouts } from "@/data/queries";
 import { useTrainActions } from "@/data/train";
+import { useLoggedWorkoutToast } from "@/data/undo-workout";
 import { haptic } from "@/lib/haptics";
-import { Button, Chip, IconButton, space, Text, TextField, useColours, useToast } from "@/ui";
+import { Button, Chip, IconButton, space, Text, TextField, useColours } from "@/ui";
 import { useWeekSetting } from "@/lib/prefs";
 
 const WITH_DISTANCE = new Set<string>(["run", "ride", "swim"]);
@@ -20,7 +21,7 @@ const WITH_DISTANCE = new Set<string>(["run", "ride", "swim"]);
 /** Logs a session done away from the logger: a class, a club run, or a planned run. It counts like any workout. */
 export default function LogSessionSheet() {
   const c = useColours();
-  const toast = useToast();
+  const logged = useLoggedWorkoutToast();
   // From the session timer, the minutes it counted. The intervals timer also fills in what it was (sessionPrefill in
   // core, a title by key only), read only with FEATURES.cardioIntervals on; off, the sheet starts as it always has.
   const { dayId, minutes: timed, kind: askedKind, effort: askedEffort, title: askedTitle, from: askedFrom } = useLocalSearchParams<{ dayId?: string; minutes?: string; kind?: string; effort?: string; title?: string; from?: string }>();
@@ -35,7 +36,10 @@ export default function LogSessionSheet() {
   const planned = programme?.days.find((d) => d.id === dayId) ?? null;
   const [kind, setKind] = useState<OwnKind>(prefill.kind ?? (plan.data?.plan.goal_type === "boxing-camp" ? "boxing" : "run"));
   const [minutes, setMinutes] = useState(timedAs?.minutes ?? (Number(timed) > 0 ? Math.round(Number(timed)) : (planned?.estMinutes ?? 60)));
-  const [effort, setEffort] = useState<Effort>(prefill.effort ?? "steady");
+  // Starts at the plan's effort for a planned session (the plan may load after the sheet opens), Steady otherwise.
+  // With intervals on, the timer's effort comes first.
+  const [picked, setEffort] = useState<Effort | null>(prefill.effort);
+  const effort: Effort = picked ?? plannedEffort(planned);
   const [km, setKm] = useState("");
   const [yesterday, setYesterday] = useState(false);
 
@@ -70,7 +74,7 @@ export default function LogSessionSheet() {
     });
     finish(entry, { planId: programme ? (plan.data?.plan.id ?? null) : null, planSessionId: null });
     haptic.success();
-    toast(prefill.fromIntervals ? tx("intervals:log.logged", { title: entry.title, minutes: entry.durationMin }) : tx("screens:log.session.logged", { title: entry.title }));
+    logged(prefill.fromIntervals ? tx("intervals:log.logged", { title: entry.title, minutes: entry.durationMin }) : tx("screens:log.session.logged", { title: entry.title }), [entry]);
     router.back();
   };
 

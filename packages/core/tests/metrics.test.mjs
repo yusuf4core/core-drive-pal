@@ -347,7 +347,11 @@ describe("metrics: the connection behind a card", () => {
 
 describe("metrics: what to connect", () => {
   test("names only the apps there are to connect, never a watch", () => {
-    expect(metricsAppNames({ android: false, healthConnect: true })).toEqual(["Google Health"]);
+    // An iPhone names no app until Apple Health is built: never Google Health.
+    expect(metricsAppNames({ android: false, healthConnect: true })).toEqual([]);
+    expect(metricsAppNames({ android: false, healthConnect: false })).toEqual([]);
+    expect(connectPrompt("row.none", [])).toBe("Log your sleep");
+    expect(connectPrompt("empty.body", [])).toBe("Log your sleep in 4Core to see it here.");
     expect(metricsAppNames({ android: true, healthConnect: false })).toEqual(["Google Health"]);
     expect(metricsAppNames({ android: true, healthConnect: true })).toEqual(["Google Health", "Health Connect"]);
     expect(connectPrompt("row.none", ["Google Health"])).toBe("Connect Google Health or log your sleep");
