@@ -10,7 +10,7 @@ import {
   isMinutesOnly,
   liveSetsDone,
   elapsedSec,
-  exerciseTitle,
+  liveExerciseTitle,
   focusExercise,
   focusSet,
   focused,
@@ -307,7 +307,7 @@ function ExerciseHeader({ w, e }: { w: LiveWorkout; e: LiveExercise }) {
     <View style={{ gap: space.xs }}>
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space.sm }}>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text variant="heading">{exerciseTitle(e.exerciseId, e.name, e.targetReps)}</Text>
+          <Text variant="heading">{liveExerciseTitle(e)}</Text>
           {liveExerciseLine(e, view) ? (
             <Text variant="caption" tone="muted">
               {liveExerciseLine(e, view)}
@@ -671,7 +671,7 @@ function FinishSummary({ f }: { f: Finished }) {
   const credit = summary.credit ?? workoutCredit(entry.plannedSets, workingSetsDone(entry.exercises));
   const line = performanceLine(credit);
   // Sets as History counts them (a block of minutes is not a set). Wording only: credit is untouched.
-  const setsValue = finishSetsValue(entry, { done: summary.sets, planned: credit.planned });
+  const setsValue = finishSetsValue(entry, { done: summary.sets, planned: credit.planned, plannedBlocks: summary.plannedBlocks });
   const xp = useCountUp(f.xpEarned);
   useSummaryPlays(f.xpEarned !== null);
   const leave = (to: "/" | "/train") => {

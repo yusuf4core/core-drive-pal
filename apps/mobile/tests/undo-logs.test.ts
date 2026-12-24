@@ -18,7 +18,7 @@ describe("Undo after a log", () => {
   test("food logs say what went where, with Undo that removes exactly those entries through deleteFoodLog", () => {
     const logFood = action("logFood");
     expect(logFood).toMatch(/offersUndo\(\{ kind: "food" \}\)/);
-    expect(logFood).toMatch(/for \(const entry of entries\) deleteFood\.mutate\(\{ uid, entry \}/);
+    expect(logFood).toMatch(/for \(const entry of entries\) saveOrSay\(deleteFood\.mutateAsync, \{ uid, entry \}/);
     expect(src("app/log/confirm.tsx")).toMatch(/actions\.logFood\(entries, ownFoods, loggedToast\(\{ names: entries\.map\(\(e\) => e\.name\), kinds: entries\.map\(\(e\) => e\.kind\), label, /);
     expect(src("app/log/food.tsx")).toMatch(/actions\.logFood\(\[entry\], \[\], loggedToast\(\{ names: \[entry\.name\], kinds: \[entry\.kind\], label, loggedOn: entry\.date, ids: \[entry\.id\] \}\)\)/);
   });
@@ -30,7 +30,7 @@ describe("Undo after a log", () => {
 
   test("no haptic on any Undo: food as water", () => {
     // Water's Undo (whatever its toast words are called) runs deleteWaterM and nothing else.
-    expect(action("addWater")).toMatch(/onPress: \(\) => deleteWaterM\.mutate\(\{ uid, row \}, failed\(t\("[^"]*"\)\)\) \}/);
+    expect(action("addWater")).toMatch(/onPress: \(\) => saveOrSay\(deleteWaterM\.mutateAsync, \{ uid, row \}, say\(t\("[^"]*"\)\)\) \}/);
     const undo = action("logFood").slice(action("logFood").indexOf("onPress"));
     expect(undo).not.toMatch(/haptic/);
   });

@@ -90,13 +90,13 @@ describe("a block of minutes in the live logger is never a set", () => {
     expect(liveExerciseLine(start().exercises[0])).toBe(mainLine(start().exercises[0]));
   });
 
-  it("drops “No rest” only under a single block of minutes with no rest", () => {
+  it("drops “No rest” under a block of minutes with no rest, one block or rounds (follow-ups 13)", () => {
     const walk = added("walk-minutes");
     expect(liveExerciseLine(walk)).not.toContain("No rest");
-    // Rest the member set is still said, and so is “No rest” once there are rounds to rest between.
+    // Rest the member set is still said. Rounds with no rest say nothing about rest: “No rest” read as a warning.
     expect(liveExerciseLine({ ...walk, restSec: 60 })).toBe("1 min rest");
     const rounds = { ...walk, sets: [walk.sets[0], { ...walk.sets[0] }] };
-    expect(liveExerciseLine(rounds)).toBe("No rest");
+    expect(liveExerciseLine(rounds)).not.toContain("No rest");
     // A warm-up block does not make it rounds.
     expect(liveExerciseLine({ ...walk, sets: [{ ...walk.sets[0], setType: "warmup" }, walk.sets[0]] })).not.toContain("No rest");
     // A lift with no rest still says so, as on main.

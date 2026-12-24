@@ -171,15 +171,18 @@ export function countedSets(w: { exercises: ReadonlyArray<{ exerciseId: string; 
 
 /**
  * The finish screen’s Sets figure. Wording only: the credit (what Performance and XP go by) is passed in and never
- * changed here. With no block of minutes it is as before: “22 of 23”, or “22” with no plan. With one, it is the
- * count History and the workout’s page show (countedSets), without “of”, because the plan’s figure counts the
- * blocks; and null (no Sets figure) when there are no sets at all, only minutes.
+ * changed here. Sets are counted as History and the workout’s page count them (countedSets: no warm-ups, no blocks
+ * of minutes), out of the plan’s sets less its rounds of minutes: “1 of 15” with or without a walk added. With no
+ * plan, just the count. Null (no Sets figure) when there are no sets at all, only minutes. A summary from an older
+ * build, which does not know the plan’s rounds, keeps the plain count once a block is done.
  */
-export function finishSetsValue(entry: Parameters<typeof countedSets>[0], credit: { done: number; planned: number | null }): string | null {
+export function finishSetsValue(entry: Parameters<typeof countedSets>[0], credit: { done: number; planned: number | null; plannedBlocks?: number | undefined }): string | null {
   const hasBlocks = entry.exercises.some((e) => isMinutesCardio(e.exerciseId) && e.sets.some((s) => s.done && s.setType !== "warmup"));
-  if (!hasBlocks) return credit.planned ? t("screens:logger.index.of", { sets: credit.done, planned: credit.planned }) : String(credit.done);
+  if (!hasBlocks && !credit.plannedBlocks) return credit.planned ? t("screens:logger.index.of", { sets: credit.done, planned: credit.planned }) : String(credit.done);
   const n = countedSets(entry);
-  return n > 0 ? String(n) : null;
+  if (n <= 0) return null;
+  const planned = credit.planned && credit.plannedBlocks !== undefined ? credit.planned - credit.plannedBlocks : 0;
+  return planned > 0 ? t("screens:logger.index.of", { sets: n, planned }) : String(n);
 }
 
 /**

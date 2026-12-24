@@ -21,7 +21,7 @@ describe("follow-ups 12", () => {
 
   test("the finish screen's Sets figure comes from core, and its credit is untouched", () => {
     const src = read("app/logger/index.tsx");
-    expect(src).toContain("const setsValue = finishSetsValue(entry, { done: summary.sets, planned: credit.planned });");
+    expect(src).toContain("const setsValue = finishSetsValue(entry, { done: summary.sets, planned: credit.planned, plannedBlocks: summary.plannedBlocks });");
     expect(src).toContain("const credit = summary.credit ?? workoutCredit(entry.plannedSets, workingSetsDone(entry.exercises));");
   });
 
