@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 01:50 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 01:58 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,31 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 01:58 UTC: #157 merged; #160 passed on screen and is being confirmed at its updated head.**
+  - **#157 merged by me → `9d4cf44`** (01:56 UTC). Checks: OPEN, base main, CI SUCCESS, CLEAN, no restricted file
+    (api source, tests, screenshots), “Code confirmation: PASS at 5af37ec” (8016438410), “UX review: PASS at 5af37ec”
+    (8016486572; ran `b9a6c7f`, which differs only by the owner list). On screen: an adult's More energy → Lose fat
+    moves Fuel to “Lose fat” at 1,540 kcal (was 1,860), Train, Today and the targets sheet agree, kept after a restart;
+    a 16 year old is not offered Lose fat and never goes below her More energy figure; main reproduced the fault.
+    No first-time-member run: it is the fix for one of its findings. Follow-ups: the rebuilt toast could mention food
+    targets; the toast sits over the caption under the button; leaving without Rebuild drops the choice (on the
+    owner's list). Not seen: Today's cores with real logs, Android, VoiceOver, largest text.
+  - **#160:** “UX review: PASS at f40d02d” (8016797542): nothing a sighted member sees changes; onboarding compared
+    with main pixel by pixel on every step reachable signed out, light and dark, identical; roles and states right in
+    the tree and working by tap; the toast's message and Undo are in the tree over the + Log sheet and the hidden copy
+    takes no taps. Not seen: a sighted tap on Undo over a sheet (an error toast replaces it locally, see below), the
+    league row and “1 item”, VoiceOver speech, Android. After #157 merged I pressed Update branch: `f40d02d` →
+    `ceb172b` (tree checked). Code and UX confirmations asked for (UX by reading: main's delta is one api file and
+    tests).
+  - **#156:** Update branch after the merge: `d14ccde` → `b91dec3` (tree checked). Code confirmation asked for; the UX
+    reviewer stamps `b91dec3` when it gets the simulator.
+  - **Simulator:** the first-time-member re-check of #142 holds it since 01:56 UTC; #158's and #156's UX reviews queue.
+  - **Why local saves end in an error toast:** a deno process started on 21 December by another session (the #84
+    session's worktree) still holds the local edge-function ports, so no later session can serve this branch's
+    functions and every water or food save on the local stack ends in “Could not add…”. It is not mine and that
+    session is not running, so I leave it alone: for the owner's list (may the lead stop it).
+  - The novice simulator's app data folders went missing a fourth time; the reviewer recreated them empty.
+  - Things changed that I did not create: merged #157 into main; Update branch on #160 and #156.
 - **24 Dec 01:50 UTC: code verdicts in for #156, #157, #160 and #161; all four wait on the simulator or the owner.**
   - **#157:** “Code confirmation: PASS at 5af37ec” (8016438410). Needs only the on-screen UX verdict (running since
     01:32 UTC).
@@ -3415,11 +3440,11 @@ they stood are in this branch’s history at commit `25eb23f`.
 | Follow-ups 8 (small, on main) | builder | [#151](https://github.com/yusuf4core/core-drive-pal/pull/151) `claude/follow-ups-8` | MERGED by the lead 23 Dec 21:26 UTC (`a978630`). |
 | Follow-ups 9 (small, on main) | builder | [#152](https://github.com/yusuf4core/core-drive-pal/pull/152) `claude/follow-ups-9` | MERGED by the lead 23 Dec 22:17 UTC (`624d924`). |
 | Follow-ups 10 (small, on main) | builder | [#153](https://github.com/yusuf4core/core-drive-pal/pull/153) `claude/follow-ups-10` | MERGED 23 Dec 23:10 UTC (`1dcbc6d`). |
-| Follow-ups 11 (small, on main) | builder | [#156](https://github.com/yusuf4core/core-drive-pal/pull/156) `claude/follow-ups-11` | Code re-stamp PASS at `d14ccde` (24 Dec 01:50 UTC) after fix round 2. On-screen UX review queued. |
-| Changing the goal shows on Fuel (small, on main) | builder | [#157](https://github.com/yusuf4core/core-drive-pal/pull/157) `claude/goal-change-shows` | Head `5af37ec`, code confirmed there. UX review on the simulator since 01:32 UTC. |
+| Follow-ups 11 (small, on main) | builder | [#156](https://github.com/yusuf4core/core-drive-pal/pull/156) `claude/follow-ups-11` | Head `b91dec3` (Update branch on the re-stamped `d14ccde`). Code confirmation asked for; on-screen UX review queued. |
+| Changing the goal shows on Fuel (small, on main) | builder | [#157](https://github.com/yusuf4core/core-drive-pal/pull/157) `claude/goal-change-shows` | **MERGED** `9d4cf44` (24 Dec 01:56 UTC). |
 | Onboarding best lifts: no 1-rep best for under 18s (for the owner) | builder | [#158](https://github.com/yusuf4core/core-drive-pal/pull/158) `claude/onboarding-best-lifts-u18` | Code PASS at `c0ad441`. UX review queued for the simulator; waits for the owner. |
 | Screens read as their parts for VoiceOver (small, on main) | builder | [#155](https://github.com/yusuf4core/core-drive-pal/pull/155) `claude/accessibility-tree` | MERGED 23 Dec 23:55 UTC (`7bfbc8a`). |
-| Accessibility follow-ups 1 (small, on main) | builder | [#160](https://github.com/yusuf4core/core-drive-pal/pull/160) `claude/accessibility-follow-ups-1` | Head `f40d02d`, code PASS and confirmed (24 Dec 01:50 UTC). On-screen UX review queued behind #157's. |
+| Accessibility follow-ups 1 (small, on main) | builder | [#160](https://github.com/yusuf4core/core-drive-pal/pull/160) `claude/accessibility-follow-ups-1` | Head `ceb172b` (Update branch on `f40d02d`, where code and UX on screen both passed). Confirmations asked for (24 Dec 01:58 UTC). |
 | P2 Component tests (for the owner: adds dev packages) | builder | [#161](https://github.com/yusuf4core/core-drive-pal/pull/161) `claude/component-tests` | Open at `bc9750b`, code PASS (24 Dec 01:50 UTC). Waits for the owner. |
 
 Next when a lane frees (22 Dec 08:44 UTC): the last two accessibility fix PRs (4: A-033, A-009, A-035; 5: the stricter
