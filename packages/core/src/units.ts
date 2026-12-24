@@ -122,7 +122,15 @@ export const formatWaterAmount = (ml: number, unit: LiquidUnit) => (unit === "fl
 export const kcalToKj = (kcal: number) => kcal * KJ_PER_KCAL;
 export const kjToKcal = (kj: number) => kj / KJ_PER_KCAL;
 export const energyValue = (kcal: number, unit: EnergyUnit) => Math.round(unit === "kj" ? kcalToKj(kcal) : kcal);
-export const energyToKcal = (value: number, unit: EnergyUnit) => (unit === "kj" ? round(kjToKcal(value), 1) : value);
+/**
+ * The figure Fuel's calorie ring shows, in the member's unit: what is left, or once the target is reached, what was
+ * eaten. Converted before rounding, so kJ is never a rounded kcal figure times 4.184. Fuel and Today both read it.
+ */
+export function energyLeft(eatenKcal: number, targetKcal: number, unit: EnergyUnit): { reached: boolean; value: number } {
+  const reached = targetKcal > 0 && eatenKcal >= targetKcal;
+  return { reached, value: energyValue(reached ? eatenKcal : targetKcal - eatenKcal, unit) };
+}
+export const energyToKcal =(value: number, unit: EnergyUnit) => (unit === "kj" ? round(kjToKcal(value), 1) : value);
 export const formatEnergy = (kcal: number, unit: EnergyUnit) => `${energyValue(kcal, unit).toLocaleString(locale())} ${unit === "kj" ? "kJ" : "kcal"}`;
 export const energyLabel = (unit: EnergyUnit) => (unit === "kj" ? "kJ" : "kcal");
 

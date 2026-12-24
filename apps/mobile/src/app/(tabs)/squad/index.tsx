@@ -18,20 +18,19 @@ import { FeedTab } from "@/components/squad/FeedTab";
 import { FriendsTab } from "@/components/squad/FriendsTab";
 import { LeagueTab } from "@/components/squad/LeagueTab";
 import { SquadOff } from "@/components/squad/SquadOff";
-import { Button, Card, radius, Screen, SegmentedControl, space, useColours, useToast, Text } from "@/ui";
+import { Button, Card, radius, Screen, SegmentedControl, space, useColours, Text } from "@/ui";
 import { locale } from "@4core/core/i18n";
+import { usePullRefresh } from "@/lib/pull-refresh";
 
 type Segment = "feed" | "league" | "friends" | "groups";
 
 export default function SquadScreen() {
-  const toast = useToast();
   const [segment, setSegment] = useState<Segment>("feed");
   // A tapped push opens a section (friend requests, the league, groups and challenges).
   const opened = useLocalSearchParams<{ segment?: string }>().segment;
   useEffect(() => {
     if (opened === "feed" || opened === "league" || opened === "friends" || opened === "groups") setSegment(opened);
   }, [opened]);
-  const [refreshing, setRefreshing] = useState(false);
   const settings = useSettings();
   const on = useSquadOn();
   const feed = useFeed();
@@ -64,12 +63,8 @@ export default function SquadScreen() {
     }, [loadFeed, loadLeague, loadLast, loadPeople, loadGame, loadGroups, loadChallenges, loadDuels, loadNotices]),
   );
 
-  const refresh = async () => {
-    setRefreshing(true);
-    const results = await Promise.all(Object.values(load).map((f) => f()));
-    setRefreshing(false);
-    if (results.some((r) => r.isError)) toast(t("errors:tabs.squad.couldNotRefreshCheckYour"), "error");
-  };
+  // Pull to refresh: the spinner, its time limit and the one message if it fails (lib/pull-refresh.ts).
+  const { refreshing, refresh } = usePullRefresh(() => Object.values(load).map((f) => f()), () => t("errors:tabs.squad.couldNotRefreshCheckYour"));
 
   return (
     <Screen nativeHeader logButton refreshing={refreshing} onRefresh={refresh}>

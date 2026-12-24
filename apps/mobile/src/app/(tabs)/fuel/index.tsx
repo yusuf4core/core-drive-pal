@@ -8,7 +8,7 @@ import type { LogEntry } from "@4core/core/log";
 import { fmtGrams, fmtInt } from "@4core/core/simple";
 import { router } from "expo-router";
 import { Droplet, Ellipsis, Plus } from "lucide-react-native";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { ActionSheetIOS, Alert, Platform, Pressable, useWindowDimensions, View } from "react-native";
 import { FoodRow } from "@/components/fuel/FoodRow";
 import { FuelCard } from "@/components/fuel/FuelCard";
@@ -25,6 +25,7 @@ import { useFormat } from "@/lib/units";
 const itemsText = (n: number) => t("screens:tabs.fuel.itemLogged", { count: n });
 import { MealsSkeleton } from "@/components/Skeletons";
 import { locale } from "@4core/core/i18n";
+import { usePullRefresh } from "@/lib/pull-refresh";
 import { FuelDayScreen } from "@/components/fuel/FuelDayScreen";
 import { FEATURES } from "@/lib/features";
 
@@ -39,7 +40,6 @@ function ClassicFuelScreen() {
   const c = useColours();
   const toast = useToast();
   const today = localDateKey();
-  const [refreshing, setRefreshing] = useState(false);
   const profile = useProfile();
   const food = useFoodLog();
   const water = useWater();
@@ -71,12 +71,8 @@ function ClassicFuelScreen() {
   // The three rows share one layout: if one figure would wrap, every figure goes under its label.
   const macroRows = useLabelRows(macros.map((m) => ({ label: m.label, value: fmt.hidden ? null : macroFigure(m.value, m.target) })));
 
-  const refresh = async () => {
-    setRefreshing(true);
-    const results = await refetch();
-    setRefreshing(false);
-    if (results.some((r) => r.status === "rejected")) toast(t("errors:tabs.fuel.couldNotRefreshCheckYour"), "error");
-  };
+  // Pull to refresh: the spinner, its time limit and the one message if it fails (lib/pull-refresh.ts).
+  const { refreshing, refresh } = usePullRefresh(() => [refetch()], () => t("errors:tabs.fuel.couldNotRefreshCheckYour"));
 
   const mealSummary = (s: SlotSummary) => (s.entries.length ? (fmt.hidden ? itemsText(s.entries.length) : t("screens:tabs.fuel.protein2", { energy: fmt.energy(s.kcal), grams: fmtGrams(s.protein) })) : t("screens:tabs.fuel.nothingLogged"));
   const edit = (e: LogEntry) => openConfirm({ drafts: [draftFromEntry(e, e.source)], meal: e.meal, date: e.date, editing: e });
@@ -111,7 +107,7 @@ function ClassicFuelScreen() {
       <Card style={{ gap: space.lg }}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md }}>
           <Text variant="heading" style={{ flexShrink: 1 }}>{t("screens:tabs.fuel.dailyTargets")}</Text>
-          <Pressable onPress={() => router.push("/targets")} accessibilityRole="link" accessibilityLabel={t("screens:tabs.fuel.editDailyTargets")} hitSlop={10} style={({ pressed }) => [{ minHeight: 32, justifyContent: "center" }, pressed && { opacity: 0.6 }]}>
+          <Pressable onPress={() => router.push("/targets")} accessibilityRole="button" accessibilityLabel={t("screens:tabs.fuel.editDailyTargets")} hitSlop={10} style={({ pressed }) => [{ minHeight: 32, justifyContent: "center" }, pressed && { opacity: 0.6 }]}>
             <Text variant="label" tone="accent">{t("screens:tabs.fuel.edit")}</Text>
           </Pressable>
         </View>

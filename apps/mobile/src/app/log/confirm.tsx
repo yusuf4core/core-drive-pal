@@ -18,7 +18,7 @@ import { useFuelActions } from "@/data/fuel";
 import { useLoggedTo, writeAllowed } from "@/lib/fuel-day";
 import { usePendingLog } from "@/lib/log-draft";
 import { useFormat } from "@/lib/units";
-import { Button, radius, space, Text, useColours, useToast } from "@/ui";
+import { Button, checkboxRole, radius, space, Text, useColours, useToast } from "@/ui";
 
 /**
  * Edit before saving. Every food (search, barcode, saved, recent, copied) opens here, so the portion, unit, name
@@ -111,7 +111,7 @@ export default function ConfirmScreen() {
           return (
             <View key={d.key} style={{ borderRadius: radius.inner, backgroundColor: c.surface2, padding: space.md, gap: space.md, opacity: on ? 1 : 0.55 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
-                <Pressable onPress={() => toggle(d.key)} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={t("screens:log.confirm.include", { name: d.name })} hitSlop={8} style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: on ? c.accentMark : c.borderStrong, backgroundColor: on ? c.accent : "transparent", alignItems: "center", justifyContent: "center" }}>
+                <Pressable onPress={() => toggle(d.key)} {...checkboxRole(on)} accessibilityLabel={t("screens:log.confirm.include", { name: d.name })} hitSlop={8} style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: on ? c.accentMark : c.borderStrong, backgroundColor: on ? c.accent : "transparent", alignItems: "center", justifyContent: "center" }}>
                   {on ? <Check size={16} color={c.onAccent} strokeWidth={3} /> : null}
                 </Pressable>
                 <Pressable onPress={() => setOpen(expanded ? null : d.key)} accessibilityRole="button" accessibilityLabel={`${d.name}, ${portionLabel(d)}, ${fmt.energy(draftNutrients(d).kcal)}`} accessibilityHint={expanded ? t("screens:log.confirm.closesTheEditor") : t("screens:log.confirm.opensItToEdit")} style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: space.md }}>
