@@ -253,6 +253,11 @@ const TOKEN_TRIES = 4;
 
 /** How long a refused refresh waits for another refresher's save before it counts (see TokenStore.pause). */
 export const REFRESH_SETTLE_MS = 3_000;
+/**
+ * How long, in all, a refusal that would be "refused_unsure" waits for another refresher's save first: longer than a
+ * refresh call may take (8 s in the connections function), so a refresh of ours that is only slow has saved by then.
+ */
+export const UNSURE_SETTLE_MS = 10_000;
 
 const sameTokens = (a: HeldTokens, b: HeldTokens) => a.accessToken === b.accessToken && a.refreshToken === b.refreshToken;
 
@@ -299,6 +304,12 @@ export async function liveToken(store: TokenStore, now: number, refused?: string
       if (after && !sameTokens(after, held)) continue;
     }
     if (sent.kind === "first" && (await store.refusedFirst(held, sent.attempt))) return { kind: "revoked" };
+    // Another send of ours may still be in flight: wait past its timeout for its save before calling this unsure.
+    if (store.pause) {
+      await store.pause(UNSURE_SETTLE_MS - REFRESH_SETTLE_MS);
+      after = await store.load();
+      if (after && !sameTokens(after, held)) continue;
+    }
     return { kind: "refused_unsure" };
   }
   return { kind: "unreachable" };

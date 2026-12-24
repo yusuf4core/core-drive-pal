@@ -516,7 +516,7 @@ export async function stravaDeauthoriseChecks(url: string, publishable: string, 
     const checkedOnce = (s: State) => !!s.conn && (s.conn.last_error !== DEAUTHORISE_CHECK || (!!s.conn.deauthorise_after && Date.parse(s.conn.deauthorise_after) < Date.now() + 11 * 60_000));
     const forgedAfterLoss = async (m: string, owner: string, label: string) => {
       await deauthorise(owner);
-      let s = await settle(m, (x) => x.conn?.status === "needs_reconnect" && x.conn.last_error !== DEAUTHORISE_CHECK, 12_000);
+      let s = await settle(m, (x) => x.conn?.status === "needs_reconnect" && x.conn.last_error !== DEAUTHORISE_CHECK, 20_000);
       if (sweepSecret) {
         for (let i = 0; i < 2; i++) {
           await due(m);
@@ -552,7 +552,7 @@ export async function stravaDeauthoriseChecks(url: string, publishable: string, 
       await seed(m, owner, { access: `live-old-${run}`, refresh: `rotating-${crypto.randomUUID()}`, expiresAt: hourAgo() });
       await markSent(m);
       await deauthorise(owner);
-      const after = await settle(m, (s) => s.conn?.status === "needs_reconnect", 12_000);
+      const after = await settle(m, (s) => s.conn?.status === "needs_reconnect", 20_000);
       check("Strava lost token, a run stopped before the save: the event's refusal is unsure, asked to reconnect, nothing removed", keptForReconnect(after), after);
       await forgedAfterLoss(m, owner, "a run stopped before the save");
     }
@@ -577,7 +577,7 @@ export async function stravaDeauthoriseChecks(url: string, publishable: string, 
       await seed(m, owner, { access: `revoked-${run}`, refresh: `revoked-${run}` });
       await markSent(m);
       await deauthorise(owner);
-      const after = await settle(m, (s) => s.conn?.status === "needs_reconnect", 12_000);
+      const after = await settle(m, (s) => s.conn?.status === "needs_reconnect", 20_000);
       check("Strava genuine revoke while the token is marked: never removed by the checks, asked to reconnect", keptForReconnect(after), after);
       const { data, error } = await (await signedIn(m)).functions.invoke("connections", { body: { action: "disconnect", provider: "strava" } });
       const gone = await state(m);

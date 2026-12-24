@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
-  ACTIVITY_EVENTS_PER_HOUR, BRAKE_HOLD_MS, budgetPool, CALLS_PER_CHECK, CHECKS_PER_HOUR, REFRESHES_PER_CALL, SWEEP_ORDER, CLAIM_LEASE_MS, DEAUTHORISE_CHECK, DEAUTHORISE_RECHECK, DEAUTHORISE_REFUSED, DEAUTHORISED, deauthoriseStep, fromOurSubscription,
+  ACTIVITY_EVENTS_PER_HOUR, BRAKE_HOLD_MS, budgetPool, CALLS_PER_CHECK, CHECKS_PER_HOUR, REFRESHES_PER_CALL, SWEEP_ORDER, UNSURE_SETTLE_MS, CLAIM_LEASE_MS, DEAUTHORISE_CHECK, DEAUTHORISE_RECHECK, DEAUTHORISE_REFUSED, DEAUTHORISED, deauthoriseStep, fromOurSubscription,
   isDeauthoriseEvent, liveToken, nextStep, pendingMark, probeStravaAccess, probeVerdict, RECHECK_AFTER_MS, REFRESH_SETTLE_MS, REFUSAL_GAP_MS, removalMark, REMOVALS_PER_HOUR, RETRY_AFTER_MS,
   sameText, statusPatch, stravaAnswerMeaning, subscriptionHealth, SWEEP_BATCH, sweepStep, WEBHOOK_ANSWER_MS,
 } from "../src/strava-deauthorise.ts";
@@ -399,6 +399,22 @@ describe("Strava tokens: a refresh token we may have used up ourselves is never 
     });
     expect(await liveToken(w.store, NOW)).toEqual({ kind: "refused_unsure" });
     expect(w.mark).not.toBeNull();
+  });
+
+  test("the second of two refreshers, refused while the first is only slow: waits past the first's timeout and uses its save", async () => {
+    const w = world({ tokens: expired });
+    expect((await w.store.sending(await w.store.load())).kind).toBe("first");
+    // The first sender won at Strava and is slow to save: its pair lands during our longer wait.
+    w.rotateAtStravaOnly();
+    const winner = { accessToken: "a-new-1", refreshToken: "r-new-1", expiresAt: NOW + 6 * 3_600_000 };
+    const waits = [];
+    w.store.pause = async (ms) => {
+      waits.push(ms);
+      if (waits.length === 2) w.stored = winner;
+    };
+    expect(await liveToken(w.store, NOW)).toEqual({ kind: "ok", accessToken: "a-new-1" });
+    expect(waits).toEqual([REFRESH_SETTLE_MS, UNSURE_SETTLE_MS - REFRESH_SETTLE_MS]);
+    expect(UNSURE_SETTLE_MS).toBeGreaterThan(8_000);
   });
 
   test("the second of two refreshers, refused after the first stopped without saving: refused_unsure", async () => {
