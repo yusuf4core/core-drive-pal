@@ -85,6 +85,18 @@ export function logButtonContentPadding(listBottom: number, tabSafeBottom: numbe
   return Math.max(min, Math.ceil(listBottom - tabSafeBottom));
 }
 
+/** The keyboard spacer at the end of a `Screen` list (layout mode) is 1 high while the keyboard is down. */
+export const KEYBOARD_SPACER = 1;
+
+/**
+ * Bottom padding for a `Screen` list whose children are `gap` apart. While the screen is in front, the keyboard
+ * spacer follows the last child and brings one more gap and its own height, so the padding gives that back: the list
+ * ends in the same place, in front or not.
+ */
+export function keyboardSpacerPadding(bottom: number, gap: number, spacer: boolean): number {
+  return spacer ? Math.max(0, bottom - gap - KEYBOARD_SPACER) : bottom;
+}
+
 /**
  * How long a toast stays, in milliseconds. A plain message stays 3 seconds and one with an action (such as Undo)
  * 5. With VoiceOver or TalkBack on, reading and reaching the action takes longer, so a plain message stays 8 seconds

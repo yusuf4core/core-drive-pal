@@ -10,7 +10,7 @@ import { ActivityIndicator, LogBox, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { NoProfileError } from "@4core/api";
-import { nextSignedInStep } from "@4core/core/onboarding-flow";
+import { nextSignedInStep, signedInLookupFailed } from "@4core/core/onboarding-flow";
 import { deepLinkRoute } from "@4core/core/deep-links";
 import { ErrorScreen } from "@/components/ErrorScreen";
 import { LaunchCover } from "@/components/LaunchCover";
@@ -24,6 +24,7 @@ import { PhotoReminderSync } from "@/components/PhotoReminderSync";
 import { TimeZoneSync } from "@/components/TimeZoneSync";
 import { useGettingStartedState } from "@/data/getting-started";
 import { useActivePlan, useProfile } from "@/data/queries";
+import { signedInReads } from "@/lib/offline-reads";
 import { loadMusic } from "@/lib/music";
 import { useAnalyticsConsentSync } from "@/lib/analytics-sync";
 import { withMonitoring } from "@/lib/monitoring";
@@ -97,7 +98,9 @@ function RootStack() {
   // account with no profile: there is nothing to rebuild from until onboarding finishes it.
   const planChecked = plan.isSuccess && plan.isFetchedAfterMount && !plan.isFetching && profile.isSuccess;
   const save = useSaveOnboarding(session, { hasPlan: planChecked ? plan.data !== null : undefined });
-  const lookupFailed = signedIn && !noProfile && (profile.isError || plan.isError);
+  // A failed refresh with the last answer kept (no signal) keeps the app as it was: only a read with nothing to go on
+  // shows the error screen (signedInLookupFailed in core). No plan kept is nothing to go on: it would rebuild one.
+  const lookupFailed = signedIn && !noProfile && signedInLookupFailed(signedInReads(profile, plan));
   // Hold a loading cover until we know where the member belongs, so the wrong screen never flashes.
   const prefsReady = usePrefsReady();
   const reduceAnimations = usePrefs().reduceAnimations;

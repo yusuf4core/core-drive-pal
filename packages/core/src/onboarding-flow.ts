@@ -715,6 +715,18 @@ export function nextSignedInStep(s: { recovering: boolean; hasProfile: boolean; 
   return "home";
 }
 
+/** A read the root layout needs before it chooses a screen (the profile, the plan): did its latest try fail, and is an earlier answer kept on the phone. */
+export type SignedInRead = { failed: boolean; kept: boolean };
+
+/**
+ * Whether the signed-in reads failed with nothing to go on, so the layout shows its error screen with Try again.
+ * A failed refresh with an earlier answer kept (no signal, or the server out of reach) is not a failure: the member
+ * keeps the app as it was, with what was last loaded, and the read tries again on its own.
+ */
+export function signedInLookupFailed(reads: readonly SignedInRead[]): boolean {
+  return reads.some((r) => r.failed && !r.kept);
+}
+
 function restoreBestLifts(raw: unknown): KnownLiftForm {
   if (!raw || typeof raw !== "object") return {};
   const out: KnownLiftForm = {};

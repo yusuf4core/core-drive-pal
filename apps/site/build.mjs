@@ -36,12 +36,28 @@ export function assetLinks(config) {
   ];
 }
 
+/**
+ * Every table with two or more columns stacks as cards on a phone: each cell gets its column heading as data-label (shown
+ * above the value by styles.css) and the table gets class="stack". Two columns cannot both fit at 200% text on a phone, so they stack too.
+ */
+export function labelTables(html) {
+  return html.replace(/<table>([\s\S]*?)<\/table>/g, (whole, inner) => {
+    const heads = [...inner.matchAll(/<th[^>]*>([\s\S]*?)<\/th>/g)].map((m) => m[1].replace(/<[^>]+>/g, "").trim());
+    if (heads.length < 2) return whole;
+    const rows = inner.replace(/<tr>([\s\S]*?)<\/tr>/g, (row, cells) => {
+      let i = 0;
+      return `<tr>${cells.replace(/<td>/g, () => `<td data-label="${heads[i++] ?? ""}">`)}</tr>`;
+    });
+    return `<table class="stack">${rows}</table>`;
+  });
+}
+
 export function build({ outDir = join(here, "dist"), config = readConfig(), log = console.log } = {}) {
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(join(outDir, ".well-known"), { recursive: true });
   cpSync(join(here, "public"), outDir, { recursive: true });
   const pages = readdirSync(join(here, "pages")).filter((f) => f.endsWith(".html"));
-  for (const file of pages) writeFileSync(join(outDir, file), renderPage(readFileSync(join(here, "pages", file), "utf8"), config));
+  for (const file of pages) writeFileSync(join(outDir, file), renderPage(labelTables(readFileSync(join(here, "pages", file), "utf8")), config));
   writeFileSync(join(outDir, ".well-known", "apple-app-site-association"), `${JSON.stringify(appleAppSiteAssociation(config), null, 2)}\n`);
   writeFileSync(join(outDir, ".well-known", "assetlinks.json"), `${JSON.stringify(assetLinks(config), null, 2)}\n`);
   if (!config.appleTeamId) log("Warning: appleTeamId is not set in site.config.json, so links will not open the iOS app.");

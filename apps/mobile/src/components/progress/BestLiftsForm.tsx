@@ -16,7 +16,7 @@ type Props = {
   errors?: Partial<Record<StandardLift, string>>;
   /** For the pull-up estimates, which need a bodyweight. 0 when unknown. */
   bodyweightKg?: number;
-  /** The fewest reps allowed: 1, or 6 for under 18s in onboarding (bestLiftMinReps in core). Shown in the reps box. */
+  /** The fewest reps allowed: 1, or 6 for under 18s (bestLiftMinRepsForAge in core). Shown in the reps box. */
   minReps?: number;
   /** Reps mistakes, shown under the reps box and read with it. Under 18s only (checkBestLiftsForAge in core). */
   repsErrors?: Partial<Record<StandardLift, string>>;
