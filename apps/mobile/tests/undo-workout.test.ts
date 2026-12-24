@@ -39,7 +39,8 @@ describe("workout Undo", () => {
     expect(src("lib/query-client.ts")).toMatch(/heldWorkouts\.clear\(\)/);
     expect(src("lib/query-client.ts")).not.toMatch(/clearUndone/);
     const account = src("app/settings/account.tsx");
-    expect(account).toMatch(/await deleteMyAccount\(db\);[\s\S]*await heldWorkouts\.clearUndone\(\);[\s\S]*await db\.auth\.signOut\(\{ scope: "local" \}\);/);
+    // deleteMyAccount carries Apple's fresh code, or null, since #116 (Sign in with Apple).
+    expect(account).toMatch(/await deleteMyAccount\(db, \{ apple \}\);[\s\S]*await heldWorkouts\.clearUndone\(\);[\s\S]*await db\.auth\.signOut\(\{ scope: "local" \}\);/);
   });
 
   test("offered only when the rule allows, with the longer window and no haptic", () => {

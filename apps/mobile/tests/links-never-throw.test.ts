@@ -23,6 +23,12 @@ describe("links never throw", () => {
       expect(redirectSystemPath({ path, initial: false })).toBe(path);
       expect(takePendingLink()).toBeNull();
     }
+    // A malformed Apple return still never reaches the router: open, it stays where it was; from closed, home.
+    for (const path of ["fourcore://auth/apple?state=%E0%A4%A&id_token=%", "/auth/apple?code=%zz"]) {
+      expect(redirectSystemPath({ path, initial: false })).toBeNull();
+      expect(redirectSystemPath({ path, initial: true })).toBe("/");
+      expect(takePendingLink()).toBeNull();
+    }
   });
 
   test("a good link on a cold start is kept and the app starts as usual, as on main", () => {
@@ -37,7 +43,9 @@ describe("links never throw", () => {
   test("redirectSystemPath guards its whole body", () => {
     const src = readFileSync(join(SRC, "app/+native-intent.tsx"), "utf8");
     const body = src.slice(src.indexOf("export function redirectSystemPath"));
-    expect(body).toMatch(/^export function redirectSystemPath\([^)]*\): string \{\n  try \{/);
+    // `string | null`: Apple's return link (Sign in with Apple on Android, #116) answers null while the app is open, so
+    // the router does nothing. It is checked inside the same try.
+    expect(body).toMatch(/^export function redirectSystemPath\([^)]*\): string \| null \{\n  try \{\n    const apple = routeForAppleReturn\(path, initial\);/);
     expect(body).toContain("} catch {\n    return path;\n  }\n}");
   });
 
