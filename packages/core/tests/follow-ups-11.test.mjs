@@ -4,7 +4,7 @@ import { describe, expect, it } from "bun:test";
 import { createHash } from "node:crypto";
 import { EXERCISES, exerciseById } from "../src/exercises.ts";
 import { exercisePageCloses, PAGE_FROM_LOGGER } from "../src/exercise-library.ts";
-import { isMinutesCardio, liveSetHeading, liveSetName, upNextLine, upNextSpoken } from "../src/cardio-entry.ts";
+import { isCardioDay, isMinutesCardio, liveSetHeading, liveSetName, upNextLine, upNextSpoken } from "../src/cardio-entry.ts";
 import { addExercise, defaultRestSec, doneSets, exerciseTitle, liveExerciseLine, liveSetsDone, liveTargetHint, restText, startWorkout, targetHint, targetText } from "../src/workout-session.ts";
 import { countedSets, historyRows, planReasoning } from "../src/train.ts";
 import { averageSessionMinutes, plannedStrengthMinutes, sessionMinutesExact } from "../src/session-length.ts";
@@ -161,6 +161,22 @@ describe("one figure for how long the plan’s sessions are", () => {
     expect(lines).toContain(`lean|beginner|3|90|gym|16|Your plan needs about 40 min a session, not the 60 you chose. ${why}`);
     expect(lines.filter((l) => !l.endsWith("|")).length).toBe(1171);
     expect(createHash("sha256").update(lines.join("\n")).digest("hex")).toBe("d00cc7c1978bb6d2fb46f1c7b3931b87dd4b732a701d788d3014b16784e1052c");
+  }, 60_000);
+
+  it("in the app, the length note under the plan line uses the same figure, in every engine plan", () => {
+    const minutes = (line) => line?.match(/about (\d+) min a session/)?.[1] ?? null;
+    let together = 0;
+    for (const goal of ["build", "lean", "perform", "maintain", "lose"]) for (const experience of ["beginner", "intermediate", "advanced"]) for (const days of [1, 2, 3, 4, 5, 6]) for (const sessionMinutes of [30, 45, 60, 75, 90]) for (const equipment of ["gym", "dumbbells", "bodyweight"]) for (const age of [16, 30]) {
+      const p = buildEnginePlan({ ...defaultPlanAnswers(), goal, experience, days, sessionMinutes, equipment, age, sessionMinutesChosen: true }, { today: "2026-12-14" });
+      // Train’s plan card and Why this plan show why.days with why.lengthNote under it.
+      const why = planReasoning(p.programme, { age, chosenMinutes: sessionMinutes });
+      if (!why.lengthNote) continue;
+      together += 1;
+      expect(minutes(why.lengthNote)).not.toBeNull();
+      expect(minutes(why.lengthNote)).toBe(minutes(why.days));
+      expect(Number(minutes(why.days))).toBe(sessionMinutesExact(p.programme.days.filter((d) => !isCardioDay(d))));
+    }
+    expect(together).toBeGreaterThan(1000);
   }, 60_000);
 
   it("shows the same figure on Getting started as on Train’s plan card", () => {

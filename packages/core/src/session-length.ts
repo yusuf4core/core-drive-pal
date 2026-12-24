@@ -27,11 +27,14 @@ export function sessionMinutesExact(days: readonly Pick<ProgrammeDay, "estMinute
 
 /**
  * "Your plan needs about 45 min a session, not the 60 you chose. ..." Null when sessions are near the chosen length.
- * Strength sessions only: runs and rides are set by the plan, not by the length.
+ * Strength sessions only: runs and rides are set by the plan, not by the length. The onboarding plan (the engine)
+ * uses main's figure, to the nearest 5. In the app (`exact`), the note uses the same to-the-minute figure as the line
+ * above it (planReasoning's days), so the two never disagree.
  */
-export function sessionLengthNote(days: readonly ProgrammeDay[], chosenMinutes: number | null | undefined, deload = false): string | null {
+export function sessionLengthNote(days: readonly ProgrammeDay[], chosenMinutes: number | null | undefined, deload = false, exact = false): string | null {
   if (!chosenMinutes) return null;
-  const avg = averageSessionMinutes(days.filter((d) => !isCardioDay(d)));
+  const strength = days.filter((d) => !isCardioDay(d));
+  const avg = exact ? sessionMinutesExact(strength) : averageSessionMinutes(strength);
   if (avg === null || avg > chosenMinutes - SHORT_BY_MINUTES) return null;
   const why = deload
     ? t("plan:sessionLength.thisIsALighterWeek")

@@ -102,7 +102,7 @@ export function planReasoning(plan: Pick<Programme, "name" | "daysPerWeek" | "de
     splitName: split && split.id !== "auto" ? split.label : plan.name,
     splitWhy: split?.explanation ?? t("train:train.balancesYourAvailableDaysAnd"),
     days: (avgMinutes ? t("train:train.dayAWeekAboutMinA", { count: plan.daysPerWeek, avgMinutes }) : t("train:train.dayAWeekNone", { count: plan.daysPerWeek })),
-    lengthNote: sessionLengthNote(plan.days, chosen, plan.summary === "Lighter week: fewer sets, same weights"),
+    lengthNote: sessionLengthNote(plan.days, chosen, plan.summary === "Lighter week: fewer sets, same weights", true),
     muscles: PLAN_MUSCLES.filter((m) => (sets[m] ?? 0) > 0).map((m) => ({ muscle: m, label: MUSCLE_LABEL[m], sets: Math.round((sets[m] ?? 0) * 10) / 10 })),
     targetBand: band,
     rules: [
