@@ -126,7 +126,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 18:22 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 18:40 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -304,6 +304,18 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 18:40 UTC: the native batch (#198) passes its UX re-check on the cloud simulators; the Android notification stopper is fixed at `c32a7df` and is in confirmation.**
+  - UX re-check: PASS (comment 8042618713). Both earlier must-fixes seen fixed on screen. 31 minutes Android, 23 minutes iPhone: cloud simulator minutes today are about 158.
+  - The reviewer's judgement on the Android 4 x 2 widget remainder (old colours and rings about three-quarters full after a light or dark switch with 4Core closed, until 4Core is next opened): merge now, and fix it natively in the next build batch. It must not reach a store build as it is.
+  - Builder's fix round (comment 8042789058), JavaScript and text only, nothing native changed since the builds at `ff0d5c8`: root 7,402 pass, mobile 3,149 pass, typechecks pass, site builds, CI green.
+    - Cause of the stopper: on Android 13 and later a never-asked notification permission reads "denied" with "can ask again", and the rest timer asked only on "undetermined", which only iPhone reports. A GPS session never asked at all.
+    - Fix: the rule is `asksForOutsideAlerts` in core `outside-app.ts`. A one-line primer, then the system prompt, once in total, at the first rest or the first walk. An iPhone run never asks. Profile > Notifications gets a first row whenever the phone has notifications off.
+    - iPhone "Auto-paused 00:00": a real bug, a stale first GPS fix about 2 km away. Fixed in core with tests; a one-point segment is left off the saved route.
+    - Also: music chooser wording, "Rest over" cleared at Finish, the Live Activity says "Average", a widget tap on a finished summary goes to Today, two Android music captions.
+  - Not done, each needs native work or a decision: "Resting 03:27" counting up comes from main; the Android widget's weekday label; moving Connected apps into the main settings group (owner's decision); the Connected apps entry naming two apps that both say "Coming soon".
+  - Running now: a code confirmation of `c4f2da0..c32a7df` and one look on the Android cloud emulator with the permission never granted by hand. CLAUDE.md's push line needs the two new asks added before the merge.
+  - The under-18 confirmation (#193, then #200) is still running.
+  - No EAS build (count stays 31), no EAS update, Meshy 0 used.
 - **24 Dec 18:22 UTC: the native batch (#198) passes code review at `c4f2da0`; the first-time-member run found an Android stopper, being fixed; under-18 fixes are in confirmation.**
   - **#198 fix round** (builder’s note 8041134870, head `5e1eab2`, then `c4f2da0`): Health Connect named only where it
     can be connected; “Average pace”; music captions; sign-out clears our delivered notifications; the privacy page’s
