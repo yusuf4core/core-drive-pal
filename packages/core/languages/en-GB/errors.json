@@ -153,8 +153,7 @@
   },
   "today": {
     "gettingStartedCard": {
-      "couldNotSaveThatCheck": "Could not save that. Check your connection.",
-      "couldNotLogThatCheck": "Could not log that. Check your connection."
+      "couldNotSaveThatCheck": "Could not save that. Check your connection."
     }
   },
   "tabs": {
@@ -391,6 +390,8 @@
     "noSquadThem": "They don’t have Squad on.",
     "friendsOnly": "You can only challenge friends.",
     "general": "That didn’t work. Try again in a moment.",
-    "offline": "You’re offline or the signal dropped. Try again when you’re connected."
+    "offline": "You’re offline or the signal dropped. Try again when you’re connected.",
+    "workoutNotSavedTitle": "Workout not saved",
+    "workoutNotSaved": "“{{title}}” couldn’t be saved, so it isn’t in your history. Everything else you logged is safe."
   }
 }

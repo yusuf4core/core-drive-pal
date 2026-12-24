@@ -27,8 +27,8 @@ describe("follow-ups 12", () => {
 
   test("a past workout's labels are never squeezed mid-word", () => {
     const src = read("app/workout/[id].tsx");
-    expect(src).toContain("style={{ minWidth: 44, flexShrink: 0 }}>{loggedSetLabel(");
-    expect(src).not.toContain("style={{ width: 44 }}>{loggedSetLabel(");
+    expect(src).toContain("style={{ minWidth: 44, flexShrink: 0 }}>{pastSetLabels(");
+    expect(src).not.toContain("style={{ width: 44 }}>{pastSetLabels(");
   });
 
   test("the rest alert's words come from core", () => {

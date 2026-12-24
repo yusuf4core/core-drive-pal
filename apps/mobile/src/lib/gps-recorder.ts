@@ -19,7 +19,7 @@ export const GPS_TASK = "fourcore-gps-session";
 const KEY = "fourcore-gps-session";
 
 /** A finished session waiting on its summary screen. */
-export type RunFinished = { entry: WorkoutEntry; xpEarned: number | null; elevation: { gainM: number } | null };
+export type RunFinished = { entry: WorkoutEntry; xpEarned: number | null; elevation: { gainM: number } | null; notSaved?: boolean };
 
 type State = {
   ready: boolean;

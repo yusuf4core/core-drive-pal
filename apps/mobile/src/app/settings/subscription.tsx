@@ -34,7 +34,7 @@ export default function SubscriptionScreen() {
         <ListRow label={busy ? t("screens:settings.subscription.restoring") : t("screens:settings.subscription.restorePurchases")} onPress={busy ? undefined : () => void restore()} accessibilityHint={t("screens:settings.subscription.checksTheStoreForAnything")} />
         <ListRow label={t("screens:settings.subscription.manageSubscriptions")} onPress={() => void Linking.openURL(MANAGE_URL)} />
       </ListGroup>
-      <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>{t("screens:settings.subscription.subscriptionsAreBilledAndCancelled")}{" "}{Platform.OS === "ios" ? t("screens:settings.subscription.appStore") : t("screens:settings.subscription.googlePlay")} {" "}{t("screens:settings.subscription.account")}</Text>
+      <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>{Platform.OS === "ios" ? t("screens:settings.subscription.billedThroughAppStore") : t("screens:settings.subscription.billedThroughGooglePlay")}</Text>
     </Screen>
   );
 }

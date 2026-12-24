@@ -53,6 +53,12 @@ import { track } from "@/lib/analytics";
 /** Recents and copy menus look back this far. */
 export const FOOD_DAYS = 15;
 
+/**
+ * The one line for a glass of water that did not save, wherever it was added: + Log, Fuel's water card, Today's Getting
+ * started card. True whatever the cause, which is not always the connection.
+ */
+export const waterNotAdded = () => t("errors:data.fuel.couldNotTryAgain", { what: t("screens:data.fuel.addWater") });
+
 type WaterRow = Tables<"water_logs">;
 type SleepRow = Tables<"sleep_logs">;
 type OwnFood = { id: string; food: FoodItem & { basedOn?: string } };
@@ -328,7 +334,7 @@ export function useFuelActions() {
       crumbSave("water");
       const now = new Date().toISOString();
       const row: WaterRow = { id: randomUUID(), user_id: uid, logged_on: localDateKey(), logged_at: now, amount_ml: Math.round(ml), created_at: now, updated_at: now };
-      saveOrSay(addWaterM.mutateAsync, { uid, row }, say(t("screens:data.fuel.addWater")));
+      saveOrSay(addWaterM.mutateAsync, { uid, row }, () => toast(waterNotAdded(), "error"));
       void track("log_water");
       haptic.tap();
       toast(t("screens:data.fuel.addedWater", { amount: fmt.water(row.amount_ml) }), "default", { action: { label: t("screens:data.fuel.undo"), onPress: () => saveOrSay(deleteWaterM.mutateAsync, { uid, row }, say(t("screens:data.fuel.undoThat"))) } });

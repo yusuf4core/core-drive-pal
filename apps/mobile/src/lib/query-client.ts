@@ -4,6 +4,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import { NoProfileError, writeRetryDelay } from "@4core/api";
 import { QueryClient } from "@tanstack/react-query";
+import { heldWorkouts } from "./held-workouts";
 import { serializeSavedCache } from "./offline-reads";
 
 export const DAY = 24 * 60 * 60 * 1000;
@@ -34,8 +35,11 @@ export const persister = createAsyncStoragePersister({
 
 export { dehydrateOptions } from "./offline-reads";
 
-/** Called on sign-out so the next member never sees the last one's data. */
+/**
+ * Called on sign-out so the next member never sees the last one's data. Writes waiting on the phone go with it: the
+ * saved ones in the cache, and finished workouts held for the server (lib/held-workouts.ts).
+ */
 export async function clearQueryCache() {
   queryClient.clear();
-  await persister.removeClient();
+  await Promise.all([persister.removeClient(), heldWorkouts.clear()]);
 }

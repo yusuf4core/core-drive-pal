@@ -140,6 +140,93 @@ describe("a write and its Undo both failing", () => {
   });
 });
 
+// Writes queued offline by an earlier build can replay on this one after an update. Their saved context is the shape
+// that build kept, so the same writes are queued here and their context turned into it before the replay.
+describe("writes queued by an earlier build, replayed on this one with every save failing", () => {
+  type Saved = { mutations: { mutationKey?: readonly string[]; state: { context?: Record<string, unknown> } }[] };
+  /** #168 (177e20c) kept `{ overlap }`, and an edit also its row as it was in `before`. 5691b5f kept only `before`. */
+  const asBuild = (saved: Saved, build: "168" | "5691b5f") => {
+    for (const m of saved.mutations) {
+      const ctx = m.state.context as { overlap?: number[]; rows?: Record<string, { before: unknown }>; before?: unknown } | undefined;
+      if (!ctx?.rows) continue;
+      const edit = m.mutationKey?.[1] === "update-food";
+      const before = edit ? Object.values(ctx.rows)[0]?.before : undefined;
+      m.state.context = build === "168" ? { overlap: ctx.overlap, ...(edit ? { before } : {}) } : edit ? { before } : undefined;
+    }
+    return saved;
+  };
+  async function replay(build: "168" | "5691b5f", queue: (s: ReturnType<typeof setUp>) => Promise<void>, start: (s: ReturnType<typeof setUp>) => void) {
+    onlineManager.setOnline(false);
+    const before = setUp();
+    start(before);
+    await queue(before);
+    expect(before.calls).toHaveLength(0);
+    const saved = asBuild(JSON.parse(JSON.stringify(dehydrate(before.client))), build);
+    expect(saved.mutations.every((m) => !(m.state.context as { rows?: unknown } | undefined)?.rows)).toBe(true);
+    const after = setUp();
+    hydrate(after.client, saved);
+    // The lists come back as saved, with the queued writes already shown on them, as the app restores its cache.
+    onlineManager.setOnline(true);
+    void after.client.resumePausedMutations();
+    for (let n = 0; n < saved.mutations.length; n++) await after.answer(n, false);
+    return after;
+  }
+
+  test("#168's shape: add a glass, Undo, both fail: no glass, as that build gave", async () => {
+    const s = await replay(
+      "168",
+      async (b) => {
+        await b.run("addWater", { uid: UID, row: glass("w2") });
+        await b.run("deleteWater", { uid: UID, row: glass("w2") });
+      },
+      (b) => b.client.setQueryData(fuelKeys.water(UID, DAY), [glass("w1")]),
+    );
+    expect(s.water()).toEqual(["w1"]);
+  });
+
+  test("#168's shape: remove food, Undo, both fail: the entry stays, as that build gave", async () => {
+    const s = await replay(
+      "168",
+      async (b) => {
+        await b.run("deleteFood", { uid: UID, entry: food("f2", 300) });
+        await b.run("addFood", { uid: UID, entries: [food("f2", 300)] });
+      },
+      (b) => b.client.setQueryData(fuelKeys.food(UID), [food("f1", 100), food("f2", 300)]),
+    );
+    expect(s.foods().map((f) => `${f.id}:${f.kcal}`).sort()).toEqual(["f1:100", "f2:300"]);
+  });
+
+  test("#168's shape: edit 300 to 450, then remove, both fail: never the unsaved 450", async () => {
+    const s = await replay(
+      "168",
+      async (b) => {
+        await b.run("updateFood", { uid: UID, entry: food("f2", 450) });
+        await b.run("deleteFood", { uid: UID, entry: food("f2", 450) });
+      },
+      (b) => b.client.setQueryData(fuelKeys.food(UID), [food("f1", 100), food("f2", 300)]),
+    );
+    // That build's own answer for its own writes: the entry hidden (one of the six cases this PR fixes for new
+    // writes). Never the edit the server did not save; the next refetch shows the entry.
+    expect(s.foods().map((f) => `${f.id}:${f.kcal}`).sort()).toEqual(["f1:100"]);
+  });
+
+  test("5691b5f's shape (no overlap): each write takes back its own change, as that build did", async () => {
+    const s = await replay(
+      "5691b5f",
+      async (b) => {
+        await b.run("updateFood", { uid: UID, entry: food("f2", 450) });
+        await b.run("addWater", { uid: UID, row: glass("w2") });
+      },
+      (b) => {
+        b.client.setQueryData(fuelKeys.food(UID), [food("f1", 100), food("f2", 300)]);
+        b.client.setQueryData(fuelKeys.water(UID, DAY), [glass("w1")]);
+      },
+    );
+    expect(s.foods().map((f) => `${f.id}:${f.kcal}`).sort()).toEqual(["f1:100", "f2:300"]);
+    expect(s.water()).toEqual(["w1"]);
+  });
+});
+
 describe("one failed write on its own", () => {
   test("a failed edit puts the old value back", async () => {
     const s = setUp();
@@ -185,4 +272,98 @@ describe("one failed write on its own", () => {
     await s.answer(1, false);
     expect(s.water()).toEqual(["w1"]);
   });
+});
+
+// Follow-ups 14: the six food cases with an edit in them that the code re-stamp of #168 found still wrong when every
+// save fails (main was wrong the same way). The edit is not in the food scope, so it saves side by side with the rest.
+describe("an edit with a remove or an Undo, every save failing: what the server has", () => {
+  const kcal = (s: ReturnType<typeof setUp>) => s.foods().map((f) => `${f.id}:${f.kcal}`).sort();
+
+  for (const order of [[0, 1], [1, 0]]) {
+    test(`edit an entry, then remove it, both fail (answered ${order.join(", ")}): the entry is back, unedited`, async () => {
+      const s = setUp();
+      s.client.setQueryData(fuelKeys.food(UID), [food("f1", 100), food("f2", 300)]);
+      await s.run("updateFood", { uid: UID, entry: food("f2", 450) });
+      await s.run("deleteFood", { uid: UID, entry: food("f2", 450) });
+      expect(kcal(s)).toEqual(["f1:100"]);
+      for (const n of order) await s.answer(n, false);
+      expect(kcal(s)).toEqual(["f1:100", "f2:300"]);
+    });
+  }
+
+  // Calls reach the server as: the remove (0), the edit (1, no scope), then the Undo once the remove has answered (2).
+  for (const order of [[0, 1, 2], [1, 0, 2], [0, 2, 1]]) {
+    test(`remove an entry, Undo, edit it, all fail (answered ${order.join(", ")}): the entry as the server has it`, async () => {
+      const s = setUp();
+      s.client.setQueryData(fuelKeys.food(UID), [food("f1", 100), food("f2", 300)]);
+      await s.run("deleteFood", { uid: UID, entry: food("f2", 300) });
+      await s.run("addFood", { uid: UID, entries: [food("f2", 300)] });
+      await s.run("updateFood", { uid: UID, entry: food("f2", 450) });
+      expect(kcal(s)).toEqual(["f1:100", "f2:450"]);
+      for (const n of order) await s.answer(n, false);
+      expect(s.calls.map((c) => c.name)).toEqual(["deleteFood", "updateFood", "addFood"]);
+      expect(kcal(s)).toEqual(["f1:100", "f2:300"]);
+    });
+  }
+});
+
+// Every short run of writes on one row that the screens allow, every order the saves can answer in, every save
+// failing: the screen ends as the server has it. Writes start straight after each other, so each starts while the
+// ones before it are still saving.
+describe("every save failing, in every order: what the server has", () => {
+  type Op = "add" | "remove" | "edit";
+  type Row = { shown: boolean; kcal: number };
+  const allowed = (r: Row, ops: Op[]) => ops.filter((op) => (op === "add" ? !r.shown : r.shown));
+  const step = (r: Row, op: Op): Row => (op === "add" ? { shown: true, kcal: r.kcal } : op === "remove" ? { shown: false, kcal: r.kcal } : { shown: true, kcal: r.kcal + 1 });
+  function sequences(start: Row, ops: Op[], most: number): Op[][] {
+    const out: Op[][] = [];
+    const walk = (r: Row, seq: Op[]) => {
+      if (seq.length) out.push(seq);
+      if (seq.length < most) for (const op of allowed(r, ops)) walk(step(r, op), [...seq, op]);
+    };
+    walk(start, []);
+    return out;
+  }
+  const orders = (n: number): number[][] => (n <= 1 ? [[0]] : orders(n - 1).flatMap((o) => Array.from({ length: n }, (_, i) => [...o.slice(0, i), n - 1, ...o.slice(i)])));
+
+  /** Runs the writes, answers them in `order` (false if that order cannot happen) and returns what the screen ends on. */
+  async function play(kind: "food" | "water", start: Row, seq: Op[], order: number[]): Promise<Row | false> {
+    const s = setUp();
+    const item = (kcalNow: number) => (kind === "food" ? food("f2", kcalNow) : ({ ...(glass("f2") as object), amount_ml: kcalNow } as never));
+    const key = kind === "food" ? fuelKeys.food(UID) : fuelKeys.water(UID, DAY);
+    s.client.setQueryData(key, start.shown ? [item(start.kcal)] : []);
+    let r = start;
+    for (const op of seq) {
+      r = step(r, op);
+      if (kind === "food") await s.run(op === "add" ? "addFood" : op === "remove" ? "deleteFood" : "updateFood", op === "add" ? { uid: UID, entries: [item(r.kcal)] } : { uid: UID, entry: item(r.kcal) });
+      else await s.run(op === "add" ? "addWater" : "deleteWater", { uid: UID, row: item(r.kcal) });
+    }
+    for (const n of order) {
+      for (let i = 0; i < 10 && !s.calls[n]; i++) await tick();
+      if (!s.calls[n]) return false;
+      await s.answer(n, false);
+    }
+    const rows = s.client.getQueryData<{ id: string; kcal?: number; amount_ml?: number }[]>(key) ?? [];
+    const f2 = rows.find((x) => x.id === "f2");
+    return f2 ? { shown: true, kcal: (kind === "food" ? f2.kcal : f2.amount_ml)! } : { shown: false, kcal: start.kcal };
+  }
+
+  for (const [kind, ops, most] of [["food", ["add", "remove", "edit"], 4], ["water", ["add", "remove"], 4]] as const) {
+    test(`${kind}: every run of up to ${most} writes on one row ends as the server has it`, async () => {
+      let runs = 0;
+      const wrong: string[] = [];
+      for (const start of [{ shown: true, kcal: 300 }, { shown: false, kcal: 300 }]) {
+        for (const seq of sequences(start, [...ops], most)) {
+          for (const order of orders(seq.length)) {
+            const end = await play(kind, start, seq, order);
+            if (end === false) continue;
+            runs++;
+            if (end.shown !== start.shown || (end.shown && end.kcal !== start.kcal)) wrong.push(`${start.shown ? "shown" : "not shown"}: ${seq.join(", ")} answered ${order.join(", ")}`);
+          }
+        }
+      }
+      expect(wrong).toEqual([]);
+      expect(runs).toBeGreaterThan(kind === "food" ? 100 : 40);
+    }, 60_000);
+  }
 });
