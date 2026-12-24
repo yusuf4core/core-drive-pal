@@ -126,7 +126,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 20:08 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 20:16 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -304,6 +304,17 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 20:16 UTC: 4CORE PLUS (#118) IS MERGED WITH ITS FLAG OFF (main `6b42269`, 20:15 UTC). Nothing of it is deployed: live deploys are still held for the Strava fix.**
+  - Reviews on the PR: code PASS at `5fc4092` (8040677951), copy PASS (8040599893), UX confirmation PASS (8038136948), first-time-member test PASS (8039238312), and the join with main PASS at `194a724` (8045111343; root 7,758, mobile 3,288, typechecks clean).
+  - The join (builder's comment 8044999801): one test file conflicted, both sides kept; `plus` added to the crash-report route names. Local stack after the join: rls 647/647 across 91 tables, functions 260/260, delete-account 6/6. The merge was already up to date with main; checks green; private-text scan clean; main's tree equals the tested head.
+  - With the flag forced on in a scratch copy only the four flag-pin tests fail; every under-18 and "never during a workout or run" test passes.
+  - **Deploy list for #118, when the hold lifts, from an up-to-date main:** migrations `20270115090000_plus.sql` then `20270115091000_plus_records.sql`, BEFORE the functions (`revenuecat` new; `coach`, `export-data`, `delete-account` changed; a full functions deploy is simplest). Owner: set the `REVENUECAT_WEBHOOK_AUTH` function secret (and optionally `REVENUECAT_SECRET_KEY`, `REVENUECAT_SANDBOX`).
+  - Native: `react-native-purchases` 12.4.0 is now on main, so the existing development builds no longer match main. The next build batch (one per platform, after the native fixes merge) carries it. Build count stays 31.
+  - Should-fix for the follow-up round: extend the "Plus never in a push or an email" test to the native batch's widget and notification text and `apps/mobile/modules`.
+  - #200 at `276bfbb` (builder's comment 8044995657): both code must-fixes and the UX points fixed; the builder's grid is 0 on every row; root 7,472 and mobile 3,153 pass. Not run on a simulator by the builder. A code review and an on-screen UX re-look are running; the UX re-look is queued for the local stack behind the Strava fix.
+  - Eight functions are listening on local ports 54401 to 54408 from an earlier run that did not stop cleanly. They are not in the way (agents use the offset ports) and were left alone.
+  - Running: the Strava deauthorise fix (`claude/strava-deauthorise-leftovers`), the native fixes for the next build (`claude/native-fixes-batch-2`), the two #200 reviews.
+  - No EAS build, no EAS update, Meshy 0 used. Cloud simulator minutes today: about 212.
 - **24 Dec 20:08 UTC: DEPLOY STOPPED BEFORE LIVE. Three Strava deauthorise checks fail on the test project at main `027e390`. Live is unchanged (functions from `fa770c6`, 17:28 UTC). The owner has been told in chat.**
   - Main's own CI for `027e390` is green. No migration in the batch.
   - Test project (4core-test) at `027e390`: settings proof OK; database up to date; 12 functions deployed 19:58 UTC. `rls` 613/613 (88 tables); `delete-account` 6/6; `social-sign-in` 14 pass with the same 4 skips; `onboarding` 17; `fuel` 14; `workouts` 42; `squad` 148/148; `game-sync` 15/15; `push` 28.
