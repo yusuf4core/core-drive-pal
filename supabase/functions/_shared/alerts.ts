@@ -7,10 +7,14 @@
 // Real emails go out only from the live back end, and never for test data (accounts that tests and simulator runs
 // make, marked in app_metadata): those alerts are logged instead (alertDelivery in packages/core).
 
-import { alertDelivery } from "../../../packages/core/src/moderation.ts";
+import { alertDelivery, minorsAlertLine, type UrgentFoundBy } from "../../../packages/core/src/moderation.ts";
 
 // Also: an account deletion that stopped part way (kind "deletion"), so none is left half done without anyone knowing.
-export type Alert = { kind: "minors" | "self-harm" | "eating" | "test" | "deletion"; itemId: string; what: string };
+// A minors alert must say which check found it (foundBy), so the email says truly where the item went. There is no
+// default: a missing or unknown source gets the neutral line, which claims nothing about where the item went.
+export type Alert =
+  | { kind: "minors"; itemId: string; what: string; foundBy: UrgentFoundBy }
+  | { kind: "self-harm" | "eating" | "test" | "deletion"; itemId: string; what: string };
 
 /** Which alert secrets this function can see. Only whether each is set, never its value. */
 export const alertSetup = () => ({ resendKey: Boolean(Deno.env.get("RESEND_API_KEY")), alertEmail: Boolean(Deno.env.get("MODERATION_ALERT_EMAIL")) });
@@ -33,7 +37,7 @@ export async function alertTeam(alert: Alert, opts: { testData: boolean }): Prom
     alert.kind === "test"
       ? `A test alert, sent by ${alert.what} from Settings. Nothing is waiting in the queue.`
       : alert.kind === "minors"
-      ? `A ${alert.what} was held because it may involve sexual content and a child. It was not shown to anyone and was not sent to any other service.`
+      ? minorsAlertLine(alert.what, alert.foundBy)
       : alert.kind === "eating"
         ? `A ${alert.what} suggested someone may be struggling with eating. They were shown Beat and Samaritans.`
         : `A ${alert.what} suggested someone may hurt themself. They were shown UK helplines.`,

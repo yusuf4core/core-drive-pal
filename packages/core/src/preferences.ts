@@ -12,6 +12,7 @@ export const NOTIFICATION_TYPES = [
   { id: "workoutReminders", get label() { return tx("plan:preferences.workoutReminders"); }, get detail() { return tx("plan:preferences.onYourTrainingDays"); } },
   { id: "water", get label() { return tx("plan:preferences.water"); }, get detail() { return tx("plan:preferences.aNudgeWhenYouRe"); } },
   { id: "streakAtRisk", get label() { return tx("plan:preferences.streakAtRisk"); }, get detail() { return tx("plan:preferences.beforeYourStreakEnds"); } },
+  { id: "recaps", get label() { return tx("plan:preferences.recaps"); }, get detail() { return tx("plan:preferences.recapsDetail"); } },
   { id: "squadMessages", get label() { return tx("plan:preferences.squadMessages"); }, get detail() { return tx("plan:preferences.chatsWithFriendsAndGroups"); } },
   { id: "likesComments", get label() { return tx("plan:preferences.likesAndComments"); }, get detail() { return tx("plan:preferences.onYourPosts"); } },
   { id: "friendRequests", get label() { return tx("plan:preferences.friendRequests"); }, get detail() { return tx("plan:preferences.whenSomeoneAddsYou"); } },
@@ -68,6 +69,8 @@ export const DEFAULT_NOTIFICATIONS: NotificationPrefs = {
   friendRequests: true,
   leagueResults: true,
   challenges: true,
+  /** Off until the member turns it on: the phone asks for permission only then. */
+  recaps: false,
   newsOffers: false,
   quietHours: true,
   quietStart: "22:00",
@@ -181,6 +184,7 @@ export function prefsToNotificationSettings(n: NotificationPrefs) {
     friend_requests: n.friendRequests,
     league_results: n.leagueResults,
     challenges: n.challenges,
+    recaps: n.recaps,
     offers: n.newsOffers,
     quiet_hours_enabled: n.quietHours,
     quiet_hours_start: n.quietStart,
@@ -188,6 +192,32 @@ export function prefsToNotificationSettings(n: NotificationPrefs) {
     social_chosen: n.socialChosen,
   };
 }
+/**
+ * Switches whose column came after app builds that may already be out, by column. Until the account has shown the
+ * column (the server may not have the migration yet), the app neither sends it nor shows the row: one update carries
+ * every switch, and the server refuses the whole update for a column it does not have.
+ */
+export const NEWER_NOTIFICATION_COLUMNS: Partial<Record<NotificationType, string>> = { recaps: "recaps" };
+
+/** The columns an account row has shown, from a notification_settings row as read or saved. */
+export const accountColumns = (row: Record<string, unknown> | null | undefined): string[] => (row ? Object.keys(row).sort() : []);
+
+/** Whether the account can hold a switch: always for the original ones, and for a newer one once its column is seen. */
+export function accountHasSwitch(type: NotificationType, columns: readonly string[] | null): boolean {
+  const column = NEWER_NOTIFICATION_COLUMNS[type];
+  return !column || (columns ?? []).includes(column);
+}
+
+/**
+ * The notification_settings update to send: every switch, less any newer column the account has not shown. So a
+ * server without that column still saves every other switch and quiet hours.
+ */
+export function notificationSettingsToSave(n: NotificationPrefs, columns: readonly string[] | null): Partial<ReturnType<typeof prefsToNotificationSettings>> {
+  const all: Record<string, unknown> = prefsToNotificationSettings(n);
+  for (const [type, column] of Object.entries(NEWER_NOTIFICATION_COLUMNS)) if (!accountHasSwitch(type as NotificationType, columns)) delete all[column!];
+  return all as Partial<ReturnType<typeof prefsToNotificationSettings>>;
+}
+
 /** Reads the account's rows back into preferences. */
 export function prefsFromAccount(settings: Record<string, unknown> | null, notif: Record<string, unknown> | null, defaults: Prefs): Prefs {
   const s = settings ?? {};
@@ -219,6 +249,7 @@ export function prefsFromAccount(settings: Record<string, unknown> | null, notif
         friendRequests: n["friend_requests"],
         leagueResults: n["league_results"],
         challenges: n["challenges"],
+        recaps: n["recaps"],
         newsOffers: n["offers"],
         quietHours: n["quiet_hours_enabled"],
         quietStart: hm(n["quiet_hours_start"]),
