@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 04:44 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 04:49 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 04:49 UTC: #169 docs review says CHANGES NEEDED at `0372345`** (comment 8020906958 on the PR). Three points: the record does not say which settings pages under Profile were opened (checklist step 2 asks for every one), the description of the double-space lines fits only the logger line, and “light and dark” overstates what dark covered. Sent back to the builder, who opens the missing pages on the simulator when it is free (a UX reviewer has it for #168) or records them as not opened. The docs reviewer confirms after. #168 is still with its code reviewer and its on-screen UX reviewer at `5691b5f`; no verdict yet. Builds 29, Meshy 0.
 - **24 Dec 04:44 UTC: the release checklist run is [#169](https://github.com/yusuf4core/core-drive-pal/pull/169) at `0372345` (docs only, CI green); docs review started.**
   A second run (the first was #112 on 22 December; the lead's brief wrongly treated L4 as not yet done). Branch
   `claude/release-checklist-run-2026-12-24`. Result: nothing in our code produced a warning, so no code changes;
@@ -3818,7 +3819,7 @@ they stood are in this branch’s history at commit `25eb23f`.
 | Screens read as their parts for VoiceOver (small, on main) | builder | [#155](https://github.com/yusuf4core/core-drive-pal/pull/155) `claude/accessibility-tree` | MERGED 23 Dec 23:55 UTC (`7bfbc8a`). |
 | Accessibility follow-ups 1 (small, on main) | builder | [#160](https://github.com/yusuf4core/core-drive-pal/pull/160) `claude/accessibility-follow-ups-1` | **MERGED** `76f9461` (24 Dec 02:00 UTC). |
 | P2 Component tests (for the owner: adds dev packages) | builder | [#161](https://github.com/yusuf4core/core-drive-pal/pull/161) `claude/component-tests` | **Ready for the owner** at `112166e`: joined with main after #166, code confirmation PASS, CI green (24 Dec 04:10 UTC). |
-| L4 Release checklist run, second run (docs only) | builder | [#169](https://github.com/yusuf4core/core-drive-pal/pull/169) `claude/release-checklist-run-2026-12-24` | Open at `0372345`, no code change. Docs review started (24 Dec 04:44 UTC). |
+| L4 Release checklist run, second run (docs only) | builder | [#169](https://github.com/yusuf4core/core-drive-pal/pull/169) `claude/release-checklist-run-2026-12-24` | Docs review CHANGES NEEDED at `0372345` (24 Dec 04:49 UTC); record being corrected |
 | Follow-ups 13 (small, on main) | builder | [#168](https://github.com/yusuf4core/core-drive-pal/pull/168) `claude/follow-ups-13` | At `5691b5f`, CI green. Code review and on-screen UX review started (24 Dec 04:43 UTC). |
 | Test gaps 1 (tests only, on main) | builder | [#166](https://github.com/yusuf4core/core-drive-pal/pull/166) `claude/test-gaps-1` | **MERGED** `476dcd4` (24 Dec 04:00 UTC). |
 | Follow-ups 12 (small, on main) | builder | [#165](https://github.com/yusuf4core/core-drive-pal/pull/165) `claude/follow-ups-12` | **MERGED** `0aeeeb2` (24 Dec 04:13 UTC). |
