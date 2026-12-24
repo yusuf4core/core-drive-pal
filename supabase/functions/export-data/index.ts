@@ -1,5 +1,5 @@
 // POST with the user's access token. Returns all of the user's data as JSON. Reads run as the user, so RLS applies.
-import { adminClient, caller, corsHeaders, json, USER_BUCKETS, USER_TABLES, userClient } from "../_shared/http.ts";
+import { adminClient, caller, corsHeaders, json, SHARE_CARD_BUCKET, USER_BUCKETS, USER_TABLES, userClient } from "../_shared/http.ts";
 import { t, speaks } from "../_shared/i18n.ts";
 
 Deno.serve(speaks(async (req) => {
@@ -31,6 +31,13 @@ Deno.serve(speaks(async (req) => {
       const { data: signed } = await admin.storage.from(bucket).createSignedUrl(path, 3600);
       files.push({ bucket, path, url: signed?.signedUrl ?? null });
     }
+  }
+
+  // Share card pictures (share_links) while the link is live, with links that work for one hour (the bucket is private).
+  for (const link of (tables["share_links"] ?? []) as Array<{ image_path: string; deleted_at: string | null }>) {
+    if (link.deleted_at) continue;
+    const { data: signed } = await admin.storage.from(SHARE_CARD_BUCKET).createSignedUrl(link.image_path, 3600);
+    files.push({ bucket: SHARE_CARD_BUCKET, path: link.image_path, url: signed?.signedUrl ?? null });
   }
 
   const { data: user } = await admin.auth.admin.getUserById(me.id);

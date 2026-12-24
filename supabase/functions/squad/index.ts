@@ -1,5 +1,5 @@
 // POST with the user's access token: { action, ... }. Everything a member writes or uploads for others to see comes
-// through here: posts, comments, group names and descriptions, and chat messages. Each is checked before anyone sees
+// through here: posts, comments, group names and descriptions, chat messages, and public share links (share-links.ts). Each is checked before anyone sees
 // it: the UK word filter first (packages/core/src/moderation.ts), then AI moderation (_shared/ai-moderation.ts).
 // Anything flagged is held in the moderation queue, not posted, and the sender reads a kind line instead.
 // A refusal the member should read is { ok: false, reason, support? }. support: show them where to find help.
@@ -13,6 +13,7 @@ import { alertSetup, alertTeam } from "../_shared/alerts.ts";
 import { adminClient, caller, corsHeaders, json, userClient } from "../_shared/http.ts";
 import { checkWords, hold, isUuid, member, no, PAUSED, raiseSupport, refuseWords, text, type Admin, type Body, type Checked, type Me, type Who } from "./common.ts";
 import { sendMessage } from "./messages.ts";
+import { deleteShareLink, lookUpShareLink, makeShareLink, takeDownShareLink } from "./share-links.ts";
 import { t, speaks } from "../_shared/i18n.ts";
 
 const BUCKET = "post-photos";
@@ -331,6 +332,10 @@ Deno.serve(speaks(async (req) => {
       case "avatar": return await setAvatar(admin, me, body);
       case "bio": return await setBio(admin, me, body);
       case "moderation-setup": return await moderationSetup(admin, me, body);
+      case "share-link": return await makeShareLink(admin, me, body);
+      case "delete-share-link": return await deleteShareLink(admin, me, body);
+      case "take-down-share-link": return await takeDownShareLink(admin, me, body);
+      case "look-up-share-link": return await lookUpShareLink(admin, me, body);
       default: return json({ error: "Unknown action." }, 400);
     }
   } catch (error) {
