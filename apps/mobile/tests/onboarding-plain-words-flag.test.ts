@@ -2,6 +2,7 @@
 // the proposal touched draws main's steps and calls core the way main did; with it on, it draws the proposal.
 // The words and rules themselves are checked in packages/core/tests/onboarding-flag-off.test.mjs.
 import { describe, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { FEATURES } from "../src/lib/features";
@@ -18,6 +19,25 @@ describe("onboardingPlainWords", () => {
     const steps = code("src/components/onboarding/steps.tsx");
     for (const plain of [/question-steps/, /steps-plain/, /continueHint/, /ContinueFooter/, /_PLAIN\b/, /Plain"/, /plain: true/, /cardioPicked/, /notTrainingYet/]) {
       expect(steps).not.toMatch(plain);
+    }
+  });
+
+  test("main’s steps are byte for byte main’s", () => {
+    // SHA-256 of apps/mobile/src/components/onboarding/steps.tsx at main f237fc4 (unchanged on main since, to 5655756),
+    // when the flag was added. It changes only when main’s own onboarding screens change on purpose: then pin the new
+    // hash in the same change.
+    const MAIN_STEPS_SHA256 = "b4b28e82d6ebdccdc98d0a77847e487dfa6b30a79e02c72a6120d1a1393200e1";
+    const bytes = readFileSync(join(root, "src/components/onboarding/steps.tsx"));
+    expect(createHash("sha256").update(bytes).digest("hex")).toBe(MAIN_STEPS_SHA256);
+  });
+
+  test("main’s About you checks the answers as main did, with no units and no plain words", () => {
+    for (const path of ["src/app/(auth)/index.tsx", "src/app/plan/answer.tsx"]) {
+      const s = code(path);
+      const off = s.match(/if \(!PLAIN\) \{\s*return \(\s*<MainSteps\.BodyStep[\s\S]*?\n {6}\}\n/)?.[0] ?? "";
+      expect(off).toMatch(/<MainSteps\.BodyStep/);
+      const calls = off.match(/checkBodyStats\([^)]*\)/g) ?? [];
+      expect(calls).toEqual(["checkBodyStats(a)"]);
     }
   });
 
