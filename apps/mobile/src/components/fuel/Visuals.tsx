@@ -105,6 +105,8 @@ export function MacroBar({
     <View
       style={{ gap: space.sm }}
       accessible
+      // Progress, as the rings. The label already says how far, so no value is added (iOS would read it again).
+      accessibilityRole="progressbar"
       accessibilityLabel={hidden ? t("screens:fuel.visuals.ofYourTarget", { label, value: Math.round(target > 0 ? (value / target) * 100 : 0) }) : t("screens:fuel.visuals.ofGrams", { label, value: Math.round(value), target })}
     >
       <LabelRowLine stacked={stacked}>

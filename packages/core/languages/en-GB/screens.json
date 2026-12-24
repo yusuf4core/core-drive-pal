@@ -2102,6 +2102,8 @@
       "setOf_other": "{{name}}. {{count}} sets of {{targetText}}. {{restText}}. {{targetHintSpoken}}",
       "today": "Today",
       "targets": "Targets",
+      "todayFor": "Today: {{name}}",
+      "targetsFor": "Targets: {{name}}",
       "recordRide": "Record ride",
       "recordWalk": "Record walk",
       "recordRun": "Record run",

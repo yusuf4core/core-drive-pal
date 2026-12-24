@@ -19,21 +19,22 @@ describe("roles iOS can read", () => {
   const roles = read("ui/roles.ts");
 
   test("on iOS a tick is a toggle, a choice a selected button, and a tab row a tab bar", () => {
-    expect(roles).toContain('accessibilityRole: ios ? "switch" : "checkbox", accessibilityState: { ...state, checked }');
+    // Run on both platforms in roles-platform.test.ts.
+    expect(roles).toContain('accessibilityRole: isIos() ? "switch" : "checkbox", accessibilityState: { ...state, checked }');
     expect(roles).toContain('? { accessibilityRole: "button", accessibilityState: { ...state, selected } }');
-    expect(roles).toContain('export const TAB_LIST_ROLE: AccessibilityRole = ios ? "tabbar" : "tablist";');
-    expect(roles).toContain('return { accessibilityRole: ios ? "button" : "tab", accessibilityState: { selected } };');
+    expect(roles).toContain('return isIos() ? "tabbar" : "tablist";');
+    expect(roles).toContain('return { accessibilityRole: isIos() ? "button" : "tab", accessibilityState: { selected } };');
   });
 
   test("the shared segmented control gives every use its row role and each segment its state", () => {
     const seg = read("ui/SegmentedControl.tsx");
-    expect(seg).toContain('accessibilityRole={choice ? "radiogroup" : TAB_LIST_ROLE}');
+    expect(seg).toContain('accessibilityRole={choice ? "radiogroup" : tabListRole()}');
     expect(seg).toContain("{...(choice ? radioRole(selected) : tabRole(selected))}");
   });
 
   test("the logger's Focus view and List view are a tab row", () => {
     const logger = read("app/logger/index.tsx");
-    expect(logger).toContain("<View accessibilityRole={TAB_LIST_ROLE}");
+    expect(logger).toContain("<View accessibilityRole={tabListRole()}");
     expect(logger).toContain("{...tabRole(w.view === v)}");
   });
 
@@ -53,7 +54,7 @@ describe("roles iOS can read", () => {
 
   test("the guard sees each way of writing the role it can", () => {
     for (const s of ['accessibilityRole="radio"', "accessibilityRole='checkbox'", 'accessibilityRole={on ? "tab" : "button"}', 'role="tablist"', "role={'radio'}"]) expect(OWN_ROLE.test(s)).toBe(true);
-    for (const s of ['accessibilityRole="button"', 'role="tabs"', 'accessibilityRole="radiogroup"', 'accessibilityRole={TAB_LIST_ROLE}']) expect(OWN_ROLE.test(s)).toBe(false);
+    for (const s of ['accessibilityRole="button"', 'role="tabs"', 'accessibilityRole="radiogroup"', 'accessibilityRole={tabListRole()}']) expect(OWN_ROLE.test(s)).toBe(false);
   });
 
   test("no screen sets a checkbox, radio or tab role itself", () => {
