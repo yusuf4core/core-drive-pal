@@ -90,6 +90,20 @@ export function ownSessionEntry(input: OwnSessionInput): WorkoutEntry {
   };
 }
 
+/**
+ * The effort a logged session starts at: the plan's own for a planned session (its hardest part, so a brick or an
+ * interval day reads as planned), Steady otherwise. The member can still change it before saving.
+ */
+export function plannedEffort(day: Pick<ProgrammeDay, "exercises"> | null | undefined): Effort {
+  const rpes = (day?.exercises ?? []).map((e) => e.targetRpe).filter((r): r is number => typeof r === "number" && Number.isFinite(r));
+  if (!rpes.length) return "steady";
+  const top = Math.max(...rpes);
+  // The nearest of Easy 4, Steady 6, Hard 8 and All out 10; a tie goes to the easier word.
+  let best: (typeof EFFORTS)[number] = EFFORTS[0];
+  for (const e of EFFORTS) if (Math.abs(e.rpe - top) < Math.abs(best.rpe - top)) best = e;
+  return best.id;
+}
+
 /** The exercise a planned cardio day logs as, when it is done without the logger. */
 export function cardioLogExercise(day: ProgrammeDay): string {
   const first = day.exercises[0]?.id ?? "";

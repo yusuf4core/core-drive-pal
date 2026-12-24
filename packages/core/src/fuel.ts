@@ -9,6 +9,7 @@ import { UK_FOODS, emptyNutrients, nutrientsForItem, scaleNutrients, sumNutrient
 import type { LogEntry, LogSource, MealType, PortionUnit, SavedMeal, SavedMealItem } from "./log.ts";
 import { fmtPortion, massUnitOf, parseServingLabel, servingsCount, servingsText, spaceUnits } from "./portion.ts";
 import { mlToFlOz, type LiquidUnit } from "./units.ts";
+import { spokenLine } from "./spoken-text.ts";
 
 // ---------------------------------------------------------------- Slots and days
 
@@ -303,14 +304,15 @@ export type PastMeal = { date: string; slot: Slot; label: string; entries: LogEn
 /**
  * Every meal logged today and in the two weeks before, newest first, for the "copy a meal" menu. Today is in it, so a
  * day that already has food never reads "Nothing logged", and today's breakfast can go to lunch. With `into`, the slot
- * being copied to, today's meal in that slot is left out: copying it onto itself would log it twice.
+ * being copied to, today's meal in that slot is left out: copying it onto itself would log it twice. `intoDay` is the
+ * day it is copied to (today, unless Fuel past day copies to yesterday): that day's meal in `into` is the one left out.
  */
-export function pastMeals(log: LogEntry[], today: string, days = 14, into?: Slot): PastMeal[] {
+export function pastMeals(log: LogEntry[], today: string, days = 14, into?: Slot, intoDay = today): PastMeal[] {
   const out: PastMeal[] = [];
   for (let i = 0; i <= days; i++) {
     const date = previousDay(today, i);
     for (const s of fuelDay(log, date).slots) {
-      if (!s.entries.length || (date === today && s.slot === into)) continue;
+      if (!s.entries.length || (date === intoDay && s.slot === into)) continue;
       out.push({ date, slot: s.slot, label: s.label, entries: s.entries, kcal: s.kcal, protein: s.protein });
     }
   }
@@ -319,10 +321,11 @@ export function pastMeals(log: LogEntry[], today: string, days = 14, into?: Slot
 
 /**
  * The copy a meal menu for one slot: the meals to pick from, and, when there are none, why. "only-this-meal" when
- * the one meal in two weeks is today's meal in that same slot (so "Nothing logged" would be untrue).
+ * the one meal in two weeks is the meal it is copied into (so "Nothing logged" would be untrue). `intoDay` as in
+ * pastMeals.
  */
-export function copyMenu(log: LogEntry[], today: string, into: Slot, days = 14): { meals: PastMeal[]; empty: null | "nothing" | "only-this-meal" } {
-  const meals = pastMeals(log, today, days, into);
+export function copyMenu(log: LogEntry[], today: string, into: Slot, days = 14, intoDay = today): { meals: PastMeal[]; empty: null | "nothing" | "only-this-meal" } {
+  const meals = pastMeals(log, today, days, into, intoDay);
   if (meals.length) return { meals, empty: null };
   return { meals, empty: pastMeals(log, today, days).length ? "only-this-meal" : "nothing" };
 }
@@ -392,6 +395,24 @@ export type LogResult =
   | { kind: "saved-meal"; id: string; title: string; detail: string; meal: SavedMeal }
   | { kind: "food"; id: string; title: string; detail: string; food: FoodItem; shared: boolean }
   | { kind: "exercise"; id: string; title: string; detail: string; exerciseId: string };
+
+/** The kind of a result in words: “Recent”, “Saved meal”, “Food”, “Exercise”. */
+export function logResultKind(kind: LogResult["kind"]): string {
+  return { recent: tx("screens:log.index.recent"), "saved-meal": tx("screens:log.index.savedMeal"), food: tx("screens:log.index.food"), exercise: tx("screens:log.index.exercise") }[kind];
+}
+
+/**
+ * The line under a result’s name. A saved meal says what it is first; an exercise’s detail already does
+ * (“Exercise · bodyweight”), so it is said once. Recent foods and foods show their detail alone.
+ */
+export function logResultLine(r: Pick<LogResult, "kind" | "detail">): string {
+  return r.kind === "saved-meal" ? tx("fuel:fuel.savedMealLine", { detail: r.detail }) : r.detail;
+}
+
+/** What a screen reader says for a result: its name, its kind once, then its detail. */
+export function logResultSpoken(r: Pick<LogResult, "kind" | "title" | "detail">): string {
+  return r.kind === "exercise" ? spokenLine(r.title, r.detail) : spokenLine(r.title, logResultKind(r.kind), r.detail);
+}
 
 const matches = (hay: string, terms: string[]) => {
   const h = hay.toLowerCase();

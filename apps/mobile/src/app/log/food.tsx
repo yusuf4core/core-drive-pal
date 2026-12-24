@@ -14,11 +14,13 @@ import { Search, Trash2 } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
+import { LogDayTag, PastDayMealHint } from "@/components/fuel/DaySelector";
 import { MealChips } from "@/components/fuel/MealChips";
 import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
 import { useFoodLoggedToast } from "@/components/fuel/useKeepStreakLine";
 import { useFoodLog, useFuelActions, useSavedFoods, useSavedMeals } from "@/data/fuel";
 import { useProfile } from "@/data/queries";
+import { useLogDay, useLoggedTo, useWriteDay, writeAllowed } from "@/lib/fuel-day";
 import { openConfirm } from "@/lib/log-draft";
 import { db } from "@/lib/supabase";
 import { useFormat } from "@/lib/units";
@@ -33,18 +35,22 @@ export default function FoodSheet() {
   const [tab, setTab] = useState<Tab>(params.tab ?? "search");
   const [meal, setMeal] = useState<MealType>(params.meal ?? "snacks");
   const label = slotLabel(slotOf(meal));
+  // The day it logs to: today, or yesterday when opened from Fuel on yesterday (FEATURES.fuelPastDay).
+  const day = useLogDay();
   return (
     <SheetScreen title={tx("screens:log.food.addTo", { label })}>
+      <LogDayTag day={day} today={localDateKey()} />
       <SegmentedControl options={[{ value: "search", label: tx("screens:log.food.search") }, { value: "quick", label: tx("screens:log.food.quickAdd") }, { value: "saved", label: tx("screens:log.food.saved") }]} value={tab} onChange={setTab} />
       <MealChips value={meal} onChange={setMeal} />
-      {tab === "search" ? <SearchTab meal={meal} initial={params.q ?? ""} /> : tab === "quick" ? <QuickAddTab meal={meal} /> : <SavedTab meal={meal} />}
+      <PastDayMealHint day={day} today={localDateKey()} />
+      {tab === "search" ? <SearchTab meal={meal} initial={params.q ?? ""} day={day} /> : tab === "quick" ? <QuickAddTab meal={meal} /> : <SavedTab meal={meal} day={day} />}
     </SheetScreen>
   );
 }
 
 // ---------------------------------------------------------------- Search: our saved and recent foods first, then our catalogue, then Open Food Facts
 
-function SearchTab({ meal, initial }: { meal: MealType; initial: string }) {
+function SearchTab({ meal, initial, day }: { meal: MealType; initial: string; day: string }) {
   const c = useColours();
   const [query, setQuery] = useState(initial);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
@@ -104,8 +110,7 @@ function SearchTab({ meal, initial }: { meal: MealType; initial: string }) {
     };
   }, [q, local]);
 
-  const today = localDateKey();
-  const open = (h: Hit) => openConfirm({ drafts: [h.entry ? draftFromEntry(h.entry, "search") : draftFromFood(h.food, "search", { shared: h.shared })], meal, date: today });
+  const open = (h: Hit) => openConfirm({ drafts: [h.entry ? draftFromEntry(h.entry, "search") : draftFromFood(h.food, "search", { shared: h.shared })], meal, date: day });
   const { data: profile } = useProfile();
   const response = isBodyResponse(profile?.body_response) ? profile.body_response : null;
   const ideas = useMemo(() => (response && response !== "not-sure" && profile ? mealIdeas(response, userProfileFromRow(profile).diet) : null), [response, profile]);
@@ -163,6 +168,8 @@ function FoodHit({ hit, onPress }: { hit: Hit; onPress: () => void }) {
 // ---------------------------------------------------------------- Quick add: calories, optional macros and name, no food needed
 
 function QuickAddTab({ meal }: { meal: MealType }) {
+  const writeDay = useWriteDay();
+  const loggedTo = useLoggedTo();
   const actions = useFuelActions();
   const loggedToast = useFoodLoggedToast();
   const [form, setForm] = useState({ name: "", kcal: "", protein: "", carbs: "", fat: "" });
@@ -175,14 +182,23 @@ function QuickAddTab({ meal }: { meal: MealType }) {
   // Energy first, then the macros line: only the first error is said on Add.
   const first = firstError([errors.kcal, errors.macros]);
   const set = (k: keyof typeof form) => (t: string) => setForm((f) => ({ ...f, [k]: t }));
-  const label = slotLabel(slotOf(meal));
+  const mealLabel = slotLabel(slotOf(meal));
   const add = () => {
     setTried((n) => n + 1);
     const draft = quickAddDraft(inKcal);
     if (!draft) return;
-    const entry = draftToEntry(draft, { id: randomUUID(), date: localDateKey(), time: clockTime(new Date()), meal });
-    actions.logFood([entry], [], loggedToast({ names: [entry.name], kinds: [entry.kind], label, loggedOn: entry.date, ids: [entry.id] }));
-    router.dismissAll();
+    const log = (date: string) => {
+      const entry = draftToEntry(draft, { id: randomUUID(), date, time: clockTime(new Date()), meal });
+      // Fuel past day: “today’s Snacks” from + Log opened while Fuel shows an earlier day; else the meal, as on main.
+      // The toast and streak line as on main (useFoodLoggedToast), told the day really written.
+      const label = loggedTo(mealLabel, date);
+      actions.logFood([entry], [], loggedToast({ names: [entry.name], kinds: [entry.kind], label, loggedOn: entry.date, ids: [entry.id] }));
+      router.dismissAll();
+    };
+    // Fuel past day: a sheet opened for yesterday keeps that day, and if midnight closed it while the sheet was open,
+    // it offers the new yesterday instead. A sheet opened for today writes today as read now, as on main.
+    const date = writeDay();
+    if (writeAllowed(date, log)) log(date);
   };
   const numeric = { keyboardType: "decimal-pad" as const, returnKeyType: "next" as const };
   return (
@@ -195,21 +211,20 @@ function QuickAddTab({ meal }: { meal: MealType }) {
       </View>
       <ErrorText attempt={tried} quiet={first !== 1}>{tried ? errors.macros : null}</ErrorText>
       <TextField label={tx("screens:log.food.nameOptional")} value={form.name} onChangeText={set("name")} placeholder={tx("screens:log.food.postRunShake")} returnKeyType="done" onSubmitEditing={add} />
-      <Button label={tx("screens:log.food.addTo", { label })} onPress={add} disabled={!form.kcal.trim()} />
+      <Button label={tx("screens:log.food.addTo", { label: mealLabel })} onPress={add} disabled={!form.kcal.trim()} />
     </View>
   );
 }
 
 // ---------------------------------------------------------------- Saved meals
 
-function SavedTab({ meal }: { meal: MealType }) {
+function SavedTab({ meal, day }: { meal: MealType; day: string }) {
   const fmt = useFormat();
   const c = useColours();
   const saved = useSavedMeals();
   const actions = useFuelActions();
-  const today = localDateKey();
   const meals = saved.data ?? [];
-  const open = (m: SavedMeal) => openConfirm({ drafts: draftsFromEntries(m.items, "saved-meal"), meal, date: today });
+  const open = (m: SavedMeal) => openConfirm({ drafts: draftsFromEntries(m.items, "saved-meal"), meal, date: day });
   if (!meals.length) return <Text tone="muted">{tx("screens:log.food.noSavedMealsYetIn")}</Text>;
   return (
     <View style={{ gap: space.sm }}>
@@ -223,7 +238,7 @@ function SavedTab({ meal }: { meal: MealType }) {
               <Text variant="caption" style={{ color: fixed.white }}>{tx("screens:log.food.delete2")}</Text>
             </Pressable>
           )}>
-            <Pressable onPress={() => open(m)} accessibilityRole="button" accessibilityLabel={tx("screens:log.food.items", { name: m.name, items: m.items.length, energy: fmt.energy(t.kcal) })} accessibilityActions={[{ name: "delete", label: tx("screens:log.food.delete2") }]} onAccessibilityAction={() => actions.deleteMeal(m)} style={({ pressed }) => [{ minHeight: 64, flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
+            <Pressable onPress={() => open(m)} accessibilityRole="button" accessibilityLabel={tx("screens:log.food.items", { name: m.name, count: m.items.length, energy: fmt.energy(t.kcal) })} accessibilityActions={[{ name: "delete", label: tx("screens:log.food.delete2") }]} onAccessibilityAction={() => actions.deleteMeal(m)} style={({ pressed }) => [{ minHeight: 64, flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text variant="bodyStrong">{m.name}</Text>
                 <Text variant="caption" tone="muted">{tx("screens:log.food.mealSummary", { count: m.items.length, energy: fmt.energy(t.kcal), protein: t.protein })}</Text>

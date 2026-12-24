@@ -4,6 +4,7 @@
 //
 // Usage: bun packages/api/tests/fuel.ts
 // Env: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY.
+import "../scripts/not-live";
 import { createClient } from "@supabase/supabase-js";
 import { draftFromEntry, draftFromFood, draftToEntry, ownVersionOf, previousDay, setMacro, setName } from "@4core/core/fuel";
 import { ukFoodById } from "@4core/core/foods";

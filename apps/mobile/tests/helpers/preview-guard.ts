@@ -74,6 +74,8 @@ const REACT_NATIVE_NAMES = new Set([
   "InteractionManager", "Keyboard", "LayoutAnimation", "Modal", "PixelRatio", "Platform", "Pressable", "RefreshControl", "ScrollView", "SectionList",
   "StyleSheet", "Switch", "Text", "TextInput", "TouchableOpacity", "TouchableWithoutFeedback", "View", "VirtualizedList", "processColor", "useAnimatedValue",
   "useColorScheme", "useWindowDimensions",
+  // findNodeHandle only reads a view's tag to compare it (ui/keyboard.tsx); it cannot navigate, write, share or open anything.
+  "findNodeHandle",
   // Types imported without `type`: erased, but named here so they pass.
   "ColorValue", "GestureResponderEvent", "ImageSourcePropType", "ImageStyle", "LayoutChangeEvent", "NativeScrollEvent", "NativeSyntheticEvent", "StyleProp", "TextStyle", "ViewStyle",
 ]);
@@ -96,8 +98,12 @@ export const MIXED: Record<string, readonly string[]> = {
   "apps/mobile/src/lib/play-fair.ts": ["usePlayFairAsk"],
 };
 
-/** The names expo-router may give anything a preview reaches. router, useNavigation and Redirect only in the narrow uses below. */
-const ROUTER_NAMES = new Set(["router", "useNavigation", "Stack", "useLocalSearchParams", "useGlobalSearchParams", "usePathname", "useSegments", "useFocusEffect", "Redirect"]);
+/**
+ * The names expo-router may give anything a preview reaches. router, useNavigation and Redirect only in the narrow uses
+ * below. useIsFocused only returns whether this screen is in front (ui/Screen.tsx follows the keyboard only then): it
+ * cannot navigate, write, share or open anything, and it takes no callback.
+ */
+const ROUTER_NAMES = new Set(["router", "useNavigation", "Stack", "useLocalSearchParams", "useGlobalSearchParams", "usePathname", "useSegments", "useFocusEffect", "useIsFocused", "Redirect"]);
 /** From expo-router/react-navigation, only the header height, to place a banner under the header. */
 const HEADER_NAMES = new Set(["useHeaderHeight"]);
 
