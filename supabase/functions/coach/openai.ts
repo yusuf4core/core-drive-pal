@@ -135,6 +135,16 @@ export function fakeOpenAi(request: Record<string, unknown>): Response {
     return streamOf([{ content: `Request ${digits}` }]);
   }
   if (last.includes("fake-echo-context")) return streamOf([{ content: `Context: ${system.split("Member data:")[1] ?? "none"}` }]);
+  if (last.includes("fake-plan-gone")) {
+    // A change on an exercise that is not in the plan: it is dropped, so the reply must not promise one.
+    const m = system.match(/Day id (\S+) \([A-Za-z]+\)/);
+    const change = m ? { kind: "sets", dayId: m[1], index: 0, from: "not-in-this-plan", to: null, sets: 4, low: null, high: null, restSec: null, weekday: null, why: "One more set adds volume." } : null;
+    return streamOf([
+      { content: "Before you Apply this, check with a GP if your knee still hurts. " },
+      { content: "Nothing changes until you tap Apply." },
+      ...(change ? [{ tool_calls: [{ index: 0, function: { name: "suggest_plan_changes", arguments: JSON.stringify({ changes: [change] }) } }] }] : []),
+    ]);
+  }
   if (last.includes("fake-plan")) {
     const m = system.match(/Day id (\S+) \([A-Za-z]+\)[^:]*: \[0\] (\S+) (\d+)x/);
     const change = m ? { kind: "sets", dayId: m[1], index: 0, from: m[2], to: null, sets: Math.min(10, Number(m[3]) + 1), low: null, high: null, restSec: null, weekday: null, why: "One more set adds volume where you are strongest." } : null;
