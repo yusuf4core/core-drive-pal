@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 03:51 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 04:01 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,27 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 04:01 UTC: #166 merged (main `476dcd4`, 04:00 UTC): the leaking test on main is fixed. #165 fix round in review; #161 being joined with main.**
+  - **#166 Test gaps 1:** fix round `ae0bc39` (8019726686): the Pressable guard reads only the props written on the
+    tag, the loosened shapes pass, a role it cannot read fails loudly, and `roles-platform.test.ts` no longer uses
+    `mock.module` (it runs the real `ui/roles.ts` with a stand-in `Platform`). “Code re-stamp: PASS at ae0bc39”
+    (8019827344): trial merges with main, #140, #142, #146, #158, #165 and #161 (its side of the one conflicting
+    file kept) all 0 fail in the default order and 4 random orders each, where #140 and #142 failed one test each
+    against main alone; all 15 breaks still red; no way found to fool the rewritten test. Follow-up, not blocking:
+    the `role={…}` prop is not matched, and `accessibilityState={{ disabled }}` and `aria-disabled` are no longer
+    flagged on a new tag. “UX confirmation: PASS at ae0bc39” by reading (8019743150). Merge checks: OPEN, base main,
+    CI SUCCESS, CLEAN, both verdicts at the head, three test files only. Merged by the lead.
+    **So Update branch on #140 and #142 is safe again** (by those trial merges; the owner list never said otherwise,
+    so nothing there needs taking back, but the next update records the episode).
+  - **Trial merges with main `476dcd4`:** #165, #158, #146, #142, #140 clean; **#161 conflicts** in
+    `roles-platform.test.ts`, as expected. Its builder is joining it, keeping #161's version; a code confirmation follows.
+  - **#165 fix round** `8ef8b34` (8019802049), then Update branch → `74622cb` (tree equal to a plain merge of main
+    `476dcd4`): under a block of minutes List view says “+ Add another” (spoken “Add another Brisk walk”), the
+    walk's menu has “Add another” and no warm-up item, the heading over Finish is “All done” whenever a block of
+    minutes is in the workout; lifts unchanged; error toasts stay for their full time on a screen change; tests for
+    the two uncaught breaks; the comment moved. 5,055 root and 2,132 mobile tests (builder's counts). Seen on the
+    simulator by the builder in light and dark; not seen: an error toast, Android. Code confirmation and an
+    on-screen UX re-stamp started.
 - **24 Dec 03:51 UTC: #165 “UX review: CHANGES NEEDED at 5e130b4” (8019608640): copy only; fix round with its builder. Saves did work on the local stack in this run.**
   - **Blocking, copy only, all three also on main:** a minutes block is still called a set in List view (“+ Add
     set”, spoken “Add a set to Brisk walk”), in the walk's options menu (“Add set”, “Add warm-up set”) and in a
@@ -3685,9 +3706,9 @@ they stood are in this branch’s history at commit `25eb23f`.
 | Onboarding best lifts: no 1-rep best for under 18s (for the owner) | builder | [#158](https://github.com/yusuf4core/core-drive-pal/pull/158) `claude/onboarding-best-lifts-u18` | **Ready for the owner** at `2b2ecb3`: code PASS and confirmation, UX PASS on screen (24 Dec 02:53 UTC). |
 | Screens read as their parts for VoiceOver (small, on main) | builder | [#155](https://github.com/yusuf4core/core-drive-pal/pull/155) `claude/accessibility-tree` | MERGED 23 Dec 23:55 UTC (`7bfbc8a`). |
 | Accessibility follow-ups 1 (small, on main) | builder | [#160](https://github.com/yusuf4core/core-drive-pal/pull/160) `claude/accessibility-follow-ups-1` | **MERGED** `76f9461` (24 Dec 02:00 UTC). |
-| P2 Component tests (for the owner: adds dev packages) | builder | [#161](https://github.com/yusuf4core/core-drive-pal/pull/161) `claude/component-tests` | **Ready for the owner** at `c569c96`: code confirmation PASS after the fix round, CI green (24 Dec 03:34 UTC). |
-| Test gaps 1 (tests only, on main) | builder | [#166](https://github.com/yusuf4core/core-drive-pal/pull/166) `claude/test-gaps-1` | UX PASS by reading; code CHANGES NEEDED at `d9f0fa7`. Fix round, which now also stops `roles-platform.test.ts` leaking into other test files on main (24 Dec 03:48 UTC). |
-| Follow-ups 12 (small, on main) | builder | [#165](https://github.com/yusuf4core/core-drive-pal/pull/165) `claude/follow-ups-12` | Code PASS, UX CHANGES NEEDED (copy only) at `5e130b4`. Fix round with its builder (24 Dec 03:51 UTC). |
+| P2 Component tests (for the owner: adds dev packages) | builder | [#161](https://github.com/yusuf4core/core-drive-pal/pull/161) `claude/component-tests` | Conflicts with main after #166 (one test file). Its builder is joining it; code confirmation after (24 Dec 04:01 UTC). For the owner. |
+| Test gaps 1 (tests only, on main) | builder | [#166](https://github.com/yusuf4core/core-drive-pal/pull/166) `claude/test-gaps-1` | **MERGED** `476dcd4` (24 Dec 04:00 UTC). |
+| Follow-ups 12 (small, on main) | builder | [#165](https://github.com/yusuf4core/core-drive-pal/pull/165) `claude/follow-ups-12` | Fix round at `74622cb`. Code confirmation and on-screen UX re-stamp started (24 Dec 04:01 UTC). |
 | Accessibility follow-ups 2 (small, on main) | builder | [#163](https://github.com/yusuf4core/core-drive-pal/pull/163) `claude/accessibility-follow-ups-2` | **MERGED** `1463c36` (24 Dec 03:17 UTC). |
 
 Next when a lane frees (22 Dec 08:44 UTC): the last two accessibility fix PRs (4: A-033, A-009, A-035; 5: the stricter
