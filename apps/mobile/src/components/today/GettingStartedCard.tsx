@@ -9,6 +9,7 @@ import { Droplet, X } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { useDismissGettingStarted, useLogFirstWater, type GettingStartedView } from "@/data/getting-started";
+import { waterNotAdded } from "@/data/fuel";
 import { haptic } from "@/lib/haptics";
 import { Button, Card, ChevronRight, space, Text, useColours, useToast } from "@/ui";
 
@@ -36,7 +37,7 @@ export function GettingStartedCard({ view }: { view: NonNullable<GettingStartedV
       haptic.success();
       toast(firstGlassToast(fmt.water(FIRST_GLASS_ML)));
     } catch {
-      toast(t("errors:today.gettingStartedCard.couldNotLogThatCheck"), "error");
+      toast(waterNotAdded(), "error");
     } finally {
       setBusy(false);
     }

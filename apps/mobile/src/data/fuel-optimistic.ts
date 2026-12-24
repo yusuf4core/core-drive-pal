@@ -1,9 +1,9 @@
 // What a Fuel log write shows before the server answers, and how a failed one takes it back. registerFuelMutations
 // (fuel.ts) adds the save itself and the refresh after it. Kept apart from fuel.ts, which needs the phone, so the tests
-// run these on a real query client. The rule for two writes on one row is alreadyTakenBack in core.
+// run these on a real query client. The rule for writes on one row failing is rowAfterFailure in core.
 import type { Tables } from "@4core/api";
 import type { LogEntry } from "@4core/core/log";
-import { alreadyTakenBack, savingBefore, takeBack, type RowWrite } from "@4core/core/optimistic";
+import { putRow, rowAfterFailure, savingBefore, takeBack, type OptimisticChange, type RowStep, type RowWrite } from "@4core/core/optimistic";
 import type { QueryClient } from "@tanstack/react-query";
 
 type WaterRow = Tables<"water_logs">;
@@ -21,8 +21,14 @@ export type AddFoodVars = { uid: string; entries: LogEntry[]; ownFoods?: unknown
 export type EntryVars = { uid: string; entry: LogEntry };
 export type WaterVars = { uid: string; row: WaterRow };
 
-/** What a write keeps from its start: the earlier writes on its rows still saving then, and an edited row as it was. */
-export type TakeBackContext = { overlap?: number[]; before?: LogEntry };
+/** A row as a write found it and as it left it (null: not on show). */
+type RowChange = { before: unknown; after: unknown };
+
+/**
+ * What a write keeps from its start: the earlier writes on its rows still saving then, and each of its rows before and
+ * after it. `before` (an edited row as it was) is from older builds, read only by a write they queued.
+ */
+export type TakeBackContext = { overlap?: number[]; rows?: Record<string, RowChange>; before?: LogEntry };
 
 const upsertById = <T extends { id: string }>(list: T[] | undefined, items: T[]) => [...(list ?? []).filter((x) => !items.some((i) => i.id === x.id)), ...items];
 const withoutId = <T extends { id: string }>(list: T[] | undefined, id: string) => (list ?? []).filter((x) => x.id !== id);
@@ -48,68 +54,74 @@ function overlapAtStart(client: QueryClient, vars: unknown): number[] {
   return self < 0 ? [] : savingBefore(writes.slice(0, self), rowIdsOf(vars));
 }
 
-/** On failure: the rows an earlier failed write has already taken back. */
-function leaveAlone(client: QueryClient, vars: unknown, ctx?: TakeBackContext): Set<string> {
-  return alreadyTakenBack(writesAround(client, vars).writes, ctx?.overlap ?? [], rowIdsOf(vars));
+/** Each of the write's rows as the list shows it now, and as the write leaves it. */
+function rowsAround<T extends { id: string }>(list: T[] | undefined, after: Record<string, T | null>): Record<string, RowChange> {
+  return Object.fromEntries(Object.entries(after).map(([id, row]) => [id, { before: list?.find((x) => x.id === id) ?? null, after: row }]));
+}
+
+/**
+ * On failure: the list with each of this write's rows as the run of writes on it leaves it (rowAfterFailure in core).
+ * A write queued by an older build kept no rows, so it takes back only its own change, as those builds did.
+ */
+function afterFailure<T extends { id: string }>(client: QueryClient, list: T[] | undefined, vars: unknown, ctx: TakeBackContext | undefined, own: OptimisticChange<T>): T[] {
+  const all = client.getMutationCache().findAll({ mutationKey: ["fuel"] });
+  const self = all.find((m) => m.state.variables === vars);
+  if (!ctx?.rows || !self) return takeBack(list, own);
+  let out = list ?? [];
+  for (const id of rowIdsOf(vars)) {
+    const steps: RowStep<T>[] = [];
+    for (const m of all) {
+      const kept = m === self ? ctx : (m.state.context as TakeBackContext | undefined);
+      const row = kept?.rows?.[id];
+      if (row) steps.push({ at: m.state.submittedAt, status: m.state.status, before: row.before as T | null, after: row.after as T | null, overlap: kept.overlap ?? [] });
+    }
+    out = putRow(out, id, rowAfterFailure(steps, self.state.submittedAt));
+  }
+  return out;
 }
 
 /** onMutate and onError for each Fuel log write that changes a list on screen. */
 export function fuelTakeBacks(client: QueryClient) {
+  /** Moves the list at once, and keeps what the take-back needs: the overlap, and each row before and after. */
+  async function show<T extends { id: string }>(key: readonly unknown[], vars: unknown, after: Record<string, T | null>): Promise<TakeBackContext> {
+    const overlap = overlapAtStart(client, vars);
+    await client.cancelQueries({ queryKey: key });
+    const rows = rowsAround(client.getQueryData<T[]>(key), after);
+    // Added and edited rows go last, as they always have (Fuel sorts by time); removed ones come out.
+    client.setQueryData<T[]>(key, (old) => Object.entries(after).reduce((list, [id, row]) => (row ? upsertById(list, [row]) : withoutId(list, id)), old ?? []));
+    return { overlap, rows };
+  }
+  const only = <T extends { id: string }>(rows: T[], gone = false) => Object.fromEntries(rows.map((r) => [r.id, gone ? null : r]));
+  const food = (uid: string) => fuelKeys.food(uid);
+  const water = (vars: WaterVars) => fuelKeys.water(vars.uid, vars.row.logged_on);
+
   return {
     addFood: {
-      onMutate: async (vars: AddFoodVars): Promise<TakeBackContext> => {
-        const overlap = overlapAtStart(client, vars);
-        await client.cancelQueries({ queryKey: fuelKeys.food(vars.uid) });
-        client.setQueryData<LogEntry[]>(fuelKeys.food(vars.uid), (old) => upsertById(old, vars.entries));
-        return { overlap };
-      },
+      onMutate: (vars: AddFoodVars) => show<LogEntry>(food(vars.uid), vars, only(vars.entries)),
       // A failed save takes back what it showed: the refetch after it can fail too, and would leave the entries up.
       onError: (_e: unknown, vars: AddFoodVars, ctx?: TakeBackContext) =>
-        void client.setQueryData<LogEntry[]>(fuelKeys.food(vars.uid), (old) => takeBack(old, { added: vars.entries }, leaveAlone(client, vars, ctx))),
+        void client.setQueryData<LogEntry[]>(food(vars.uid), (old) => afterFailure(client, old, vars, ctx, { added: vars.entries })),
     },
     updateFood: {
-      onMutate: async (vars: EntryVars): Promise<TakeBackContext> => {
-        const overlap = overlapAtStart(client, vars);
-        await client.cancelQueries({ queryKey: fuelKeys.food(vars.uid) });
-        const before = client.getQueryData<LogEntry[]>(fuelKeys.food(vars.uid))?.find((x) => x.id === vars.entry.id);
-        client.setQueryData<LogEntry[]>(fuelKeys.food(vars.uid), (old) => upsertById(old, [vars.entry]));
-        return { before, overlap };
-      },
-      onError: (_e: unknown, vars: EntryVars, ctx?: TakeBackContext) => {
-        const before = ctx?.before;
-        if (before) client.setQueryData<LogEntry[]>(fuelKeys.food(vars.uid), (old) => takeBack(old, { replaced: [before] }, leaveAlone(client, vars, ctx)));
-      },
+      onMutate: (vars: EntryVars) => show<LogEntry>(food(vars.uid), vars, only([vars.entry])),
+      onError: (_e: unknown, vars: EntryVars, ctx?: TakeBackContext) =>
+        void client.setQueryData<LogEntry[]>(food(vars.uid), (old) => afterFailure(client, old, vars, ctx, { replaced: ctx?.before ? [ctx.before] : [] })),
     },
     deleteFood: {
-      onMutate: async (vars: EntryVars): Promise<TakeBackContext> => {
-        const overlap = overlapAtStart(client, vars);
-        await client.cancelQueries({ queryKey: fuelKeys.food(vars.uid) });
-        client.setQueryData<LogEntry[]>(fuelKeys.food(vars.uid), (old) => withoutId(old, vars.entry.id));
-        return { overlap };
-      },
+      onMutate: (vars: EntryVars) => show<LogEntry>(food(vars.uid), vars, only([vars.entry], true)),
       onError: (_e: unknown, vars: EntryVars, ctx?: TakeBackContext) =>
-        void client.setQueryData<LogEntry[]>(fuelKeys.food(vars.uid), (old) => takeBack(old, { removed: [vars.entry] }, leaveAlone(client, vars, ctx))),
+        void client.setQueryData<LogEntry[]>(food(vars.uid), (old) => afterFailure(client, old, vars, ctx, { removed: [vars.entry] })),
     },
     addWater: {
-      onMutate: async (vars: WaterVars): Promise<TakeBackContext> => {
-        const overlap = overlapAtStart(client, vars);
-        await client.cancelQueries({ queryKey: fuelKeys.water(vars.uid, vars.row.logged_on) });
-        client.setQueryData<WaterRow[]>(fuelKeys.water(vars.uid, vars.row.logged_on), (old) => upsertById(old, [vars.row]));
-        return { overlap };
-      },
+      onMutate: (vars: WaterVars) => show<WaterRow>(water(vars), vars, only([vars.row])),
       // A failed save takes the glass back at once, on the sheet, Today, Fuel and Getting started (all read this list).
       onError: (_e: unknown, vars: WaterVars, ctx?: TakeBackContext) =>
-        void client.setQueryData<WaterRow[]>(fuelKeys.water(vars.uid, vars.row.logged_on), (old) => takeBack(old, { added: [vars.row] }, leaveAlone(client, vars, ctx))),
+        void client.setQueryData<WaterRow[]>(water(vars), (old) => afterFailure(client, old, vars, ctx, { added: [vars.row] })),
     },
     deleteWater: {
-      onMutate: async (vars: WaterVars): Promise<TakeBackContext> => {
-        const overlap = overlapAtStart(client, vars);
-        await client.cancelQueries({ queryKey: fuelKeys.water(vars.uid, vars.row.logged_on) });
-        client.setQueryData<WaterRow[]>(fuelKeys.water(vars.uid, vars.row.logged_on), (old) => withoutId(old, vars.row.id));
-        return { overlap };
-      },
+      onMutate: (vars: WaterVars) => show<WaterRow>(water(vars), vars, only([vars.row], true)),
       onError: (_e: unknown, vars: WaterVars, ctx?: TakeBackContext) =>
-        void client.setQueryData<WaterRow[]>(fuelKeys.water(vars.uid, vars.row.logged_on), (old) => takeBack(old, { removed: [vars.row] }, leaveAlone(client, vars, ctx))),
+        void client.setQueryData<WaterRow[]>(water(vars), (old) => afterFailure(client, old, vars, ctx, { removed: [vars.row] })),
     },
   };
 }
