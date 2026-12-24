@@ -179,7 +179,7 @@ function PlanChanges({ row }: { row: Row }) {
     if (goalConfigOf(plan.data.plan)) return toast(t("coach:plan.eventPlan"), "error");
     const result = applyPlanChange(prog, change, age);
     if (!result.ok) return toast(result.reason, "error");
-    save.mutate({ programme: result.programme, preferences: plan.data.plan.preferences ?? null }, {
+    save.mutate({ programme: result.programme, opened: prog, preferences: plan.data.plan.preferences ?? null }, {
       onSuccess: () => {
         haptic.success();
         const next = [...applied, i];

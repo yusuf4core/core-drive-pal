@@ -5,7 +5,7 @@
 import { t } from "./i18n.ts";
 import { exerciseById } from "./exercises.ts";
 import type { Programme, ProgrammeDay } from "./programmes.ts";
-import { estimateSessionMinutes } from "./training-plan.ts";
+import { sessionTotalMinutes } from "./session-minutes.ts";
 import { addDays, dayStart, DEFAULT_TIME_ZONE, ukDate } from "./time-zones.ts";
 import { WEEKDAY_SHORT, patchTemplate, removePlanExercise, setDayWeekday } from "./plan-editor.ts";
 import { repRange } from "./workout-session.ts";
@@ -318,12 +318,16 @@ export function applyPlanChange(prog: Programme, change: PlanChange, age: number
       next = mapDay(prog, day.id, (d) => ({ ...d, exercises: d.exercises.map((e, i) => (i === change.index ? patchTemplate(e, patch) : e)) }));
     }
   }
+  // The whole session, lifting and timed work added up (sessionTotalMinutes, as the editor counts it).
+  const now = sessionTotalMinutes(next.days.find((d) => d.id === day.id)!, day);
   if (isYouth(age)) {
-    const after = next.days.find((d) => d.id === day.id)!;
     if (change.kind === "reps" && change.low < YOUTH_MIN_REPS && exerciseById(change.from)?.type === "strength") return { ok: false, reason: t("coach:plan.youthReps", { min: YOUTH_MIN_REPS }) };
-    if (estimateSessionMinutes(after.exercises) > YOUTH_SESSION_MAX_MIN && estimateSessionMinutes(after.exercises) > estimateSessionMinutes(day.exercises)) return { ok: false, reason: t("coach:plan.youthLong", { max: YOUTH_SESSION_MAX_MIN }) };
+    // A change that takes it over 60 is refused; one that leaves a session already over 60 no longer, or shortens it,
+    // is not.
+    if (now > YOUTH_SESSION_MAX_MIN && now > sessionTotalMinutes(day, day)) return { ok: false, reason: t("coach:plan.youthLong", { max: YOUTH_SESSION_MAX_MIN }) };
   }
-  return { ok: true, programme: next };
+  // The changed session keeps its real minutes, so the next change is checked from them.
+  return { ok: true, programme: mapDay(next, day.id, (d) => ({ ...d, estMinutes: now })) };
 }
 
 const mapDay = (p: Programme, dayId: string, fn: (d: ProgrammeDay) => ProgrammeDay): Programme => ({ ...p, days: p.days.map((d) => (d.id === dayId ? fn(d) : d)) });

@@ -76,7 +76,7 @@ export default function PlanEditorScreen() {
       return toast(tx("plan:planEditor.oneMomentTryAgain"));
     }
     save.mutate(
-      { programme: prog, preferences: active.data?.plan.preferences ?? null },
+      { programme: prog, opened, preferences: active.data?.plan.preferences ?? null },
       {
         onSuccess: () => {
           haptic.success();

@@ -104,13 +104,17 @@ export function usePlan(planId: string | null) {
   return useQuery({ queryKey: libraryKeys.plan(uid ?? "-", planId ?? "-"), queryFn: () => getPlan(db, planId!), enabled: uid !== null && planId !== null });
 }
 
-/** Saves a custom plan as a new version and makes it the active one. Keeps the member's setup from the plan it replaces. */
+/**
+ * Saves a custom plan as a new version and makes it the active one. Keeps the member's setup from the plan it replaces.
+ * `opened` is the plan before the change (the editor's opened plan, the plan the coach saw): each session keeps the
+ * minutes it was saved with, moved by the change (finalisePlan).
+ */
 export function useSaveCustomPlan() {
   const uid = useUid() ?? "-";
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ programme, preferences }: { programme: Programme; preferences: SavedPlan["plan"]["preferences"] }) =>
-      savePlan(db, finalisePlan(programme), { source: "custom", active: true, preferences }),
+    mutationFn: ({ programme, opened, preferences }: { programme: Programme; opened: Programme | null; preferences: SavedPlan["plan"]["preferences"] }) =>
+      savePlan(db, finalisePlan(programme, opened), { source: "custom", active: true, preferences }),
     onSuccess: (saved: SavedPlan) => {
       client.setQueryData(queryKeys.activePlan(uid), saved);
       void client.invalidateQueries({ queryKey: libraryKeys.plans(uid) });

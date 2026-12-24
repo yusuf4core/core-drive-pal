@@ -2,7 +2,7 @@
 // model must answer in. This is text for the model, never shown to members, so it is English and not in the language
 // files (hard-coded-text.allow.ts). The rules here are also checked in code (replyBreaks and applyPlanChange in
 // coach.ts): the prompt asks, the code makes sure. Pure. Explicit .ts imports so Deno can bundle it.
-import { estimateSessionMinutes } from "./training-plan.ts";
+import { sessionTotalMinutes } from "./session-minutes.ts";
 import type { Programme } from "./programmes.ts";
 import { isYouth, MAX_PLAN_CHANGES, YOUTH_SESSION_MAX_MIN, type CoachField, type ContextNeeds } from "./coach.ts";
 
@@ -144,7 +144,7 @@ export function coachContextLines(input: CoachContextInput, needs: ContextNeeds)
     lines.push({ text: `Current plan: ${input.plan.name}.`, fields: ["plan"] });
     for (const d of input.plan.days) {
       const ex = d.exercises.map((e, i) => `[${i}] ${e.id} ${e.sets}x${e.reps} rest ${e.restSec}s`).join("; ");
-      lines.push({ text: `Day id ${d.id} (${d.dayLabel}) ${d.title}, about ${estimateSessionMinutes(d.exercises)} min: ${ex || "no exercises"}`, fields: ["plan"] });
+      lines.push({ text: `Day id ${d.id} (${d.dayLabel}) ${d.title}, about ${sessionTotalMinutes(d, d)} min: ${ex || "no exercises"}`, fields: ["plan"] });
     }
   }
   const days = input.days.slice(-CONTEXT_DAYS);
