@@ -154,12 +154,16 @@ export default function SessionScreen() {
               {!advanced && failureGuidance({ id: e.exerciseId, name: e.name, targetRpe: e.targetRpe }, "plain") ? <Text variant="caption">{failureGuidance({ id: e.exerciseId, name: e.name, targetRpe: e.targetRpe }, "plain")}</Text> : null}
               <View style={{ gap: space.xxs, backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.md }}>
                 <SectionLabel>{isToday ? tx("screens:session.dayId.today") : tx("screens:session.dayId.targets")}</SectionLabel>
-                {e.plannedSets.map((s, n) => (
-                  <View key={n} style={{ flexDirection: "row", gap: space.md }}>
-                    <Text variant="caption" tone="muted" style={{ width: 44 }}>{tx("screens:session.dayId.setN", { n: n + 1 })}</Text>
-                    <Text variant="data" style={{ fontSize: 14 }}>{e.pickWeight ? targetText(String(s.reps), e.exerciseId, e.name) : setText(s, e.exerciseId, e.name, unit)}</Text>
-                  </View>
-                ))}
+                {e.plannedSets.map((s, n) => {
+                  const target = e.pickWeight ? targetText(String(s.reps), e.exerciseId, e.name) : setText(s, e.exerciseId, e.name, unit);
+                  // One element a set, so the number and its target are read together.
+                  return (
+                    <View key={n} accessible accessibilityLabel={tx("screens:session.dayId.setRow", { n: n + 1, target })} style={{ flexDirection: "row", gap: space.md }}>
+                      <Text variant="caption" tone="muted" style={{ width: 44 }}>{tx("screens:session.dayId.setN", { n: n + 1 })}</Text>
+                      <Text variant="data" style={{ fontSize: 14 }}>{target}</Text>
+                    </View>
+                  );
+                })}
               </View>
               {e.suggestion ? <Text variant="caption" tone="accent">{e.suggestion}</Text> : null}
             </Card>

@@ -48,7 +48,8 @@ export function TextField({ label, hint, error, attempt, quiet, style, secureTex
   const guarded = password && Platform.OS === "ios" && !shown;
   return (
     <View style={{ gap: space.xs }}>
-      <Text variant="label">{label}</Text>
+      {/* The field says its own name, so a swipe does not read the label and then the field with the same word. */}
+      <Text variant="label" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{label}</Text>
       <View style={{ justifyContent: "center" }}>
         <TextInput
           ref={setRef}

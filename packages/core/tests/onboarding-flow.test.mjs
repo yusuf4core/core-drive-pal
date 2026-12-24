@@ -37,6 +37,42 @@ import { goalsForAge } from "../src/plan-engine.ts";
 const today = new Date(2026, 11, 9);
 const answers = (over = {}) => ({ ...defaultOnboardingAnswers(), dob: { d: "14", m: "03", y: "2000" }, goal: "build", experience: "intermediate", equipment: "gym", sex: "male", heightCm: "182", weightKg: "84", ...over });
 
+describe("Lose fat: the profile’s goal is not the plan’s", () => {
+  it("an adult’s Lose fat plan lifts like More energy, but the profile keeps Lose fat", () => {
+    const r = buildOnboardingResult(answers({ goal: "lose" }), today);
+    expect(r.plan.goal).toBe("maintain");
+    expect(r.goal).toBe("lose");
+    expect(r.plan.name).toBe("Lose fat");
+  });
+  // A rebuild now saves `result.goal` on the profile, as sign-up always has; before, it saved `result.plan.goal`.
+  // This table is every goal a member can pick, by age: where the two differ, a rebuild on main saved the wrong goal.
+  const pick = (goal, y) => answers({ goal, dob: { d: "14", m: "03", y }, ...(goal === "event" ? { event: { id: "marathon", date: { d: "18", m: "04", y: "2027" }, level: {} } } : {}) });
+  const table = (age, y) => goalsForAge(age).map((goal) => {
+    const r = buildOnboardingResult(pick(goal, y), today);
+    return [goal, r.goal, r.plan.goal];
+  });
+  it("an adult: every goal is saved at sign-up as by a rebuild, and only Lose fat differed from the plan’s goal", () => {
+    expect(table(26, "2000")).toEqual([
+      ["build", "build", "build"],
+      ["perform", "perform", "perform"],
+      ["maintain", "maintain", "maintain"],
+      ["lean", "lean", "lean"],
+      ["lose", "lose", "maintain"],
+      ["event", "perform", "perform"],
+    ]);
+  });
+  it("an under 18: every goal they can pick is saved as before, the plan’s goal and the profile’s the same", () => {
+    const rows = table(16, "2010");
+    expect(rows.map(([goal]) => goal)).not.toContain("lose");
+    for (const [, profile, plan] of rows) expect(profile).toBe(plan);
+  });
+  it("an under 18 is never given Lose fat, even if it reaches the answers", () => {
+    const r = buildOnboardingResult(answers({ goal: "lose", dob: { d: "14", m: "03", y: "2010" } }), today);
+    expect(r.goal).toBe("maintain");
+    expect(r.plan.name).not.toBe("Lose fat");
+  });
+});
+
 describe("checkBirthday", () => {
   it("accepts 16 and over", () => {
     expect(checkBirthday({ d: "9", m: "12", y: "2010" }, today)).toEqual({ ok: true, dateOfBirth: "2010-12-09", age: 16 });

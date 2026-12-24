@@ -379,11 +379,18 @@ function WeekRow({ item, onPress }: { item: WeekItem; onPress: () => void }) {
   const today = item.status === "today";
   // "before" sessions are left out of the week (trainWeek), so this is only a fallback.
   const status = { done: t("screens:tabs.train.done"), today: t("screens:tabs.train.statusToday"), upcoming: item.weekdayName, missed: t("screens:tabs.train.statusMissed"), before: item.weekdayName }[item.status];
+  // Spoken: the day leads, so an upcoming day is not said twice as its status.
+  const spokenStatus = item.status === "done" || item.status === "today" || item.status === "missed" ? status : null;
+  const words = { day: item.weekdayName, title: item.day.title, detail: weekItemDetail(item.day) };
+  const spoken = [
+    spokenStatus ? t("screens:tabs.train.weekRowStatus", { ...words, status: spokenStatus }) : t("screens:tabs.train.weekRow", words),
+    item.moved ? t("screens:tabs.train.weekRowMoved", { value: weekdayName(item.plannedWeekday) }) : null,
+  ].filter(Boolean).join(" ");
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${item.weekdayName}: ${item.day.title}, ${weekItemDetail(item.day)}. ${status}`}
+      accessibilityLabel={spoken}
       accessibilityHint={item.workoutId ? t("screens:tabs.train.opensTheWorkout") : t("screens:tabs.train.opensTheSession")}
       style={({ pressed }) => [
         { flexDirection: stacked ? "column" : "row", alignItems: stacked ? "flex-start" : "center", gap: stacked ? space.xs : space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: today ? c.accentSoft : c.surface2 },
