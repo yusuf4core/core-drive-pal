@@ -2,7 +2,7 @@
 // the connections function for Strava and Google Health. Health Connect is written from the phone through
 // packages/api (importActivities), with the same rules.
 import {
-  VIA_HEALTH_CONNECT, duplicatesToDrop, importedEntry, resolveImport, shouldWriteSleep, type HeldActivity, type ImportedActivity, type Provider, type SleepSource,
+  VIA_HEALTH_CONNECT, duplicatesToDrop, inBatches, stravaDisconnectIds, importedEntry, resolveImport, shouldWriteSleep, type HeldActivity, type ImportedActivity, type Provider, type SleepSource,
 } from "../../../packages/core/src/activity-sources.ts";
 import type { adminClient } from "./http.ts";
 import { shouldWriteBodyReading, type BodyEntry } from "../../../packages/core/src/body-metrics.ts";
@@ -215,28 +215,48 @@ export async function writeDaily(admin: Admin, userId: string, source: Exclude<P
 export async function deleteSourceData(admin: Admin, userId: string, provider: Provider): Promise<void> {
   const source = provider === "strava" ? "Strava" : provider === "google_health" ? "Google Health" : "Health Connect";
   // Strava activities read from Health Connect (external id "hc:...") belong to Health Connect's connection: a Strava
-  // disconnect leaves them, a Health Connect disconnect removes them.
-  const viaHc = `external_id.like.${VIA_HEALTH_CONNECT}*`;
-  const notViaHc = `external_id.is.null,external_id.not.like.${VIA_HEALTH_CONNECT}*`;
-  const ids = async (src: string, filter: string) => {
-    const { data, error } = await admin.from("cardio_sessions").select("workout_id").eq("user_id", userId).eq("source", src).or(filter);
+  // disconnect leaves them, a Health Connect disconnect removes them. Deletes go by filter; where rows have to be named,
+  // in batches (inBatches), never a whole history in one URL. Callers delete the tokens and connection only after this.
+  const done = async (q: PromiseLike<{ error: { message: string } | null }>) => {
+    const { error } = await q;
     if (error) throw new Error(error.message);
-    return (data ?? []).map((r) => r.workout_id as string).filter(Boolean);
   };
-  const extra = provider === "health_connect" ? await ids("Strava", viaHc) : [];
-  const stravaOwn = provider === "strava" ? await ids("Strava", notViaHc) : [];
-  const steps = [
-    provider === "strava"
-      ? admin.from("workouts").delete().eq("user_id", userId).eq("imported_from", source).in("id", stravaOwn)
-      : admin.from("workouts").delete().eq("user_id", userId).eq("imported_from", source),
-    provider === "strava"
-      ? admin.from("cardio_sessions").delete().eq("user_id", userId).eq("source", source).or(notViaHc)
-      : admin.from("cardio_sessions").delete().eq("user_id", userId).eq("source", source),
-    ...(extra.length ? [admin.from("workouts").delete().eq("user_id", userId).eq("imported_from", "Strava").in("id", extra)] : []),
-    ...(provider === "strava" ? [] : [admin.from("daily_health").delete().eq("user_id", userId).eq("source", provider), admin.from("sleep_logs").delete().eq("user_id", userId).eq("source", provider), admin.from("weigh_ins").delete().eq("user_id", userId).eq("source", provider), admin.from("body_measurements").delete().eq("user_id", userId).eq("source", provider)]),
-  ];
-  for (const s of steps) {
-    const { error } = await s;
+  const viaHc = await everyRow<{ workout_id: string | null }>((from, to) =>
+    admin.from("cardio_sessions").select("workout_id").eq("user_id", userId).eq("source", "Strava").like("external_id", `${VIA_HEALTH_CONNECT}%`).order("id").range(from, to)
+  ).then((rows) => rows.map((r) => r.workout_id).filter((id): id is string => !!id));
+
+  if (provider === "strava") {
+    if (!viaHc.length) {
+      // Nothing came through Health Connect: one statement, as before.
+      await done(admin.from("workouts").delete().eq("user_id", userId).eq("imported_from", source));
+    } else {
+      const all = await everyRow<{ id: string }>((from, to) => admin.from("workouts").select("id").eq("user_id", userId).eq("imported_from", source).order("id").range(from, to));
+      for (const batch of inBatches(stravaDisconnectIds(all.map((r) => r.id), viaHc))) {
+        await done(admin.from("workouts").delete().eq("user_id", userId).eq("imported_from", source).in("id", batch));
+      }
+    }
+    // Any cardio row left without its workout, still leaving those read from Health Connect.
+    await done(admin.from("cardio_sessions").delete().eq("user_id", userId).eq("source", source).or(`external_id.is.null,external_id.not.like.${VIA_HEALTH_CONNECT}*`));
+    return;
+  }
+
+  await done(admin.from("workouts").delete().eq("user_id", userId).eq("imported_from", source));
+  await done(admin.from("cardio_sessions").delete().eq("user_id", userId).eq("source", source));
+  if (provider === "health_connect") {
+    for (const ids of inBatches(viaHc)) await done(admin.from("workouts").delete().eq("user_id", userId).eq("imported_from", "Strava").in("id", ids));
+  }
+  for (const table of ["daily_health", "sleep_logs", "weigh_ins", "body_measurements"]) {
+    await done(admin.from(table).delete().eq("user_id", userId).eq("source", provider));
+  }
+}
+
+/** Every row a query matches, a page at a time: the server returns at most its max_rows per request. */
+async function everyRow<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>): Promise<T[]> {
+  const out: T[] = [];
+  for (;;) {
+    const { data, error } = await page(out.length, out.length + 999);
     if (error) throw new Error(error.message);
+    if (!data?.length) return out;
+    out.push(...data);
   }
 }

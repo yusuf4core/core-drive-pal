@@ -45,6 +45,30 @@ export const writtenByStrava = (origin: string | null | undefined): boolean => !
 /** The external id prefix of a Strava activity read from Health Connect. */
 export const VIA_HEALTH_CONNECT = "hc:";
 export const stravaViaHealthConnect = (a: { source: ActivitySource | string; externalId?: string | null }): boolean => isStrava(a.source) && !!a.externalId?.startsWith(VIA_HEALTH_CONNECT);
+
+/**
+ * A delete that has to name its rows names at most this many ids at a time. Each id is 36 characters in the request
+ * URL, so a batch stays near 4 KB, well under the 8 KB a gateway allows. Naming a year of daily activities in one
+ * request (15 KB or more) can be refused, and a disconnect must never leave Strava data behind.
+ */
+export const DELETE_BATCH = 100;
+
+/** The items in order, in batches of at most `size`. */
+export function inBatches<T>(items: ReadonlyArray<T>, size = DELETE_BATCH): T[][] {
+  const n = Math.max(1, Math.floor(size));
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += n) out.push(items.slice(i, i + n));
+  return out;
+}
+
+/**
+ * The Strava workouts a Strava disconnect deletes: every one, except those read from Health Connect, which belong to
+ * that connection. A workout with no cardio row is still deleted. Each id once.
+ */
+export function stravaDisconnectIds(stravaWorkouts: ReadonlyArray<string>, viaHealthConnect: ReadonlyArray<string>): string[] {
+  const keep = new Set(viaHealthConnect);
+  return [...new Set(stravaWorkouts)].filter((id) => !keep.has(id));
+}
 /**
  * Where a copy sits in SOURCE_RANK. A Strava activity read from Health Connect sits just under the same activity from
  * the Strava connection, so the connection's copy replaces it, and above everything else, as Strava does.

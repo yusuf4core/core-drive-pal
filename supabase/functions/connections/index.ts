@@ -230,7 +230,11 @@ async function sync(admin: Admin, userId: string, only: Remote | null, force: bo
   return out;
 }
 
-/** Revokes access at the service, then deletes the tokens, the connection and everything imported from it. */
+/**
+ * Revokes access at the service, then deletes everything imported from it, then the tokens and the connection. The data
+ * goes first: if a delete fails, the connection is still there and the member can disconnect again, so Strava data is
+ * never left behind with the connection gone.
+ */
 async function disconnect(admin: Admin, userId: string, provider: Remote) {
   const { data: t } = await admin.from("health_tokens").select("access_token, refresh_token").eq("user_id", userId).eq("provider", provider).maybeSingle();
   if (t) {
@@ -239,8 +243,8 @@ async function disconnect(admin: Admin, userId: string, provider: Remote) {
       await strava.deauthorize(live);
     } else await google.revoke(t.refresh_token ?? t.access_token);
   }
-  await admin.from("health_tokens").delete().eq("user_id", userId).eq("provider", provider);
   await deleteSourceData(admin, userId, provider);
+  await admin.from("health_tokens").delete().eq("user_id", userId).eq("provider", provider);
   await admin.from("health_connections").delete().eq("user_id", userId).eq("provider", provider);
   await runGameSync(admin, userId);
   log("health-disconnected", { userId, provider });
@@ -255,9 +259,9 @@ async function stravaEvent(admin: Admin, e: StravaEvent) {
   if (!conn) return;
   const userId = conn.user_id as string;
   if (e.object_type === "athlete" && e.updates?.authorized === "false") {
-    // The member removed 4Core in Strava's settings: forget the tokens and the data, as a disconnect does.
-    await admin.from("health_tokens").delete().eq("user_id", userId).eq("provider", "strava");
+    // The member removed 4Core in Strava's settings: forget the data, then the tokens, as a disconnect does.
     await deleteSourceData(admin, userId, "strava");
+    await admin.from("health_tokens").delete().eq("user_id", userId).eq("provider", "strava");
     await admin.from("health_connections").delete().eq("user_id", userId).eq("provider", "strava");
     await runGameSync(admin, userId);
     return;
