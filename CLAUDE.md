@@ -179,6 +179,16 @@ bunx expo install <package>
 - Celebrations: what counts, the order and where they may show are `packages/core/src/celebrations.ts`. `lib/celebrations.ts`
   keeps the queue on the phone and `components/celebrate` shows it, one at a time, never in a live workout. Anything
   animated has a still version for Reduce Motion (`useReduceMotion`). Sound is off until turned on in Display and sound.
+- Celebrations never show on the logger route, its finish screen included (`mayCelebrate`): they wait until the member
+  is back on a tab or Profile.
+- Failed water and food saves take back what they showed: each row goes back to the latest write on it still standing,
+  or to what the server has (`rowAfterFailure`, `packages/core/src/optimistic.ts`; wiring in `data/fuel-optimistic.ts`).
+- Workout saves never give up while the server cannot answer: rules in `packages/core/src/workout-outbox.ts`, the outbox
+  in `src/lib/workout-outbox.ts`, the held list in `src/lib/held-workouts.ts`. A finish is held on the phone until
+  `finishWorkout` returns, and sent again on launch, return to the app and reconnect (only for the member signed in).
+  Meanwhile Today and History count it, and the finish summary says “Saving”. Only `isRefusalCode` refusals are
+  reported (“Not saved”), after 3 refused tries counted apart from the waits. Sign-out clears the held list with the
+  saved cache (`clearQueryCache`).
 - Event plans (Hybrid race, Functional fitness, Boxing fight camp): phases and missed weeks are
   `packages/core/src/goal-phases.ts`, the plans are `goal-plans.ts`. `useGoalPlanSync` rebuilds the week through the
   `apply_goal_week` database function. Generic names only, no technique coaching and no weight-cut advice.
@@ -209,7 +219,11 @@ bunx expo install <package>
 - Body metrics (`packages/core/src/body-metrics.ts`, screens `src/app/body`, preview `fourcore://dev/body?view=body`,
   `today`, `target`, `add` or `train`, `&age=16` for under 18): weight, body fat, skeletal muscle and waist, one
   reading a day in `body_measurements` (manual beats imported). BMI is worked out, never asked. Under 18s get no body
-  fat, waist, BMI or weight-loss target (a database trigger refuses them too). Nothing is ever called ideal. Targets
+  fat, waist, BMI or weight-loss target. The database refuses them too: `body_measurements_youth` for readings, and
+  `profiles_youth_body` for a profile target below the newest weigh-in (the profile weight when there are none) or with
+  a lose goal, checked only when a target is saved or the goal turns to lose, and for profile body fat
+  (as `checkTarget` and `metricsFor`). The target sheet shows that refusal as `youthTargetRefusal()` (`YouthTargetError`
+  from api). Nothing is ever called ideal. Targets
   below BMI 18.5, 40 kg or faster than 1% a week are refused with the `EATING_HELP` lines. Body fat feeds lean-mass
   targets from scoring version 7.
 - Weekly check-in (`nutrition-checkin.ts`): weight trend against logged calories, only with 2 weeks of 5 logged days
@@ -287,6 +301,9 @@ Stop it (the data is kept until the next `local:start`, which resets it):
 ```bash
 bun run local:stop
 ```
+
+The stack's edge functions gateway serves the folder of the worktree that last ran `supabase start`. After switching
+worktrees, run `bun run local:stop` then `bun run local:start`, or `db.functions.invoke` reaches another worktree's code.
 
 Studio for the local stack is at http://127.0.0.1:54323 and caught auth emails at http://127.0.0.1:54324.
 
@@ -409,6 +426,9 @@ bun run auth:smtp -- --domain-verified
 - Code in `packages/core` must stay pure: no React, no `window`, `document`, `localStorage` or other
   browser APIs, and no imports from the app. Anything that needs the browser stays in the app.
 - Every change to `packages/core` comes with tests.
+- The date of birth is set once (sign-up or `start_profile`). A member cannot change, clear or delete it
+  (`profiles_a_date_of_birth_lock`, no profile delete policy); `updateProfile` throws `DateOfBirthLockedError`. Support
+  corrects it with the service role.
 - Every schema change is a new migration in `supabase/migrations`. Never edit the database by hand,
   in the dashboard or with ad hoc SQL. Never edit a migration that has been applied: add a new one.
 - Every new table has row level security, own-row policies, and a case in `packages/api/tests/rls.ts`.

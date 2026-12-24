@@ -1,6 +1,6 @@
 import { t as tx } from "@/lib/i18n";
 import { localDateKey } from "@4core/core/data";
-import { cardioLogExercise, EFFORTS, isOwnDay, matchOwnSession, matchText, OWN_KINDS, OWN_MINUTES, ownSessionEntry, type Effort, type OwnKind } from "@4core/core/own-sessions";
+import { cardioLogExercise, EFFORTS, plannedEffort, isOwnDay, matchOwnSession, matchText, OWN_KINDS, OWN_MINUTES, ownSessionEntry, type Effort, type OwnKind } from "@4core/core/own-sessions";
 import { planWeek } from "@4core/core/train";
 import { randomUUID } from "expo-crypto";
 import { router, useLocalSearchParams } from "expo-router";
@@ -31,7 +31,9 @@ export default function LogSessionSheet() {
   const planned = programme?.days.find((d) => d.id === dayId) ?? null;
   const [kind, setKind] = useState<OwnKind>(plan.data?.plan.goal_type === "boxing-camp" ? "boxing" : "run");
   const [minutes, setMinutes] = useState(Number(timed) > 0 ? Math.round(Number(timed)) : (planned?.estMinutes ?? 60));
-  const [effort, setEffort] = useState<Effort>("steady");
+  // Starts at the plan's effort for a planned session (the plan may load after the sheet opens), Steady otherwise.
+  const [picked, setEffort] = useState<Effort | null>(null);
+  const effort: Effort = picked ?? plannedEffort(planned);
   const [km, setKm] = useState("");
   const [yesterday, setYesterday] = useState(false);
 

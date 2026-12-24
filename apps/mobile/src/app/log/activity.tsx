@@ -146,7 +146,7 @@ export default function LogActivitySheet() {
       <View style={{ gap: space.xs }}>
         <Text variant="body">{tx("screens:log.activity.about", { energy: fmt.energy(kcal) })}</Text>
         <Text variant="caption" tone="muted">
-          {match?.day ? tx("screens:log.activity.yourTrainingDayTargetAlready") : tx("screens:log.activity.addedToThatDayS")} {basis ? tx("screens:log.activity.anEstimateFrom", { activityBasisLine: activityBasisLine(basis) }) : ""}
+          {match?.day ? tx("screens:log.activity.yourTrainingDayTargetAlready") : tx("screens:log.activity.addedToThatDayS")} {basis ? tx("screens:log.activity.anEstimateFrom", { activityBasisLine: activityBasisLine(basis, fmt.units.weight) }) : ""}
         </Text>
         {match ? <Text variant="caption" tone="muted">{match.line}</Text> : null}
         <ErrorText attempt={tried} quiet={first !== 1}>{tried ? errors.minutes : null}</ErrorText>

@@ -101,6 +101,14 @@ describe("forward-only changes", () => {
     expect(sync(before, input)).toMatchObject({ xp: before.xp, badges: before.badges, level: before.level });
   });
 
+  test("a goal changed later (Plan answers, More energy to Lose fat) keeps every saved event", () => {
+    const before = replayGame({ ...base, profile: { ...JAKE_PROFILE, goal: "maintain" }, foods: fullDay(D1), nowMs: at(D1, "21:00") });
+    const after = sync(before, { ...base, profile: { ...JAKE_PROFILE, goal: "lose" }, foods: fullDay(D1), nowMs: at(D1, "22:00") });
+    expect(before.ledger.length).toBeGreaterThan(0);
+    for (const e of before.ledger) expect(after.ledger).toContainEqual(e);
+    expect(after).toMatchObject({ xp: before.xp, badges: before.badges, level: before.level });
+  });
+
   test("syncing again and again changes nothing, and daily limits still hold", () => {
     const foods = [...fullDay(D1), meal("fourth", D1, 5, "20:00"), meal("fifth", D1, 5, "20:30")];
     const input = { ...base, foods, nowMs: at(D1, "21:00") };

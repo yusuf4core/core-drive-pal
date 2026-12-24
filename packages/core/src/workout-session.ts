@@ -14,6 +14,8 @@ import { allExercises, canonicalExerciseId, exerciseById, findExerciseByName, sm
 import { canRecordLiftPr } from "./exercise-progress.ts";
 import { est1RM, type ExerciseTemplate, type LoggedExercise, type LoggedSet, type Programme, type ProgrammeDay, type WorkoutEntry } from "./programmes.ts";
 import { estimateFromRelated, firstTimeReps, firstTimeText } from "./lift-estimates.ts";
+import { historyKind, isCarried } from "./exercise-library.ts";
+import { isMinutesCardio } from "./cardio-entry.ts";
 import { feedbackAdjustment, type SessionFeedback } from "./session-feedback.ts";
 import { missedStreak, muscleMapTrim, REDUCE_AFTER_MISSES, REDUCE_SHARE, type Lighter } from "./adaptive-training.ts";
 import { estimateSessionMinutes, doubleProgression, exerciseTier } from "./training-plan.ts";
@@ -78,6 +80,8 @@ export type LiveWorkout = {
   seq: number;
   /** Working sets in the plan or template when the workout started. Performance and XP are measured against it. */
   plannedSets?: number | undefined;
+  /** Of plannedSets, the rounds of minutes (a walk). The finish screen's Sets figure leaves them out; credit does not. */
+  plannedBlocks?: number | undefined;
 };
 
 export type PrefillContext = {
@@ -101,6 +105,8 @@ export type TrainingDefaults = { restCompoundSec: number; restIsolationSec: numb
 /** The default rest for an exercise added in a workout: compound or isolation. */
 export function defaultRestSec(exercise: Exercise, d: TrainingDefaults | undefined): number {
   if (!d) return DEFAULT_REST_SEC;
+  // A stretch is never a compound lift: it takes the shorter rest.
+  if (historyKind(exercise) === "stretch") return d.restIsolationSec;
   return exerciseTier(exercise) <= 2 ? d.restCompoundSec : d.restIsolationSec;
 }
 
@@ -145,7 +151,11 @@ export function targetText(reps: string, exerciseId: string, name: string): stri
     if (/^\d+$/.test(bare)) return unitAmount(Number(bare), meta.unit);
     return /\p{L}$/u.test(bare) ? bare : `${bare} ${word}`;
   }
-  return `${reps} ${showsRepsInput(meta?.trackingType ?? "strength") ? (reps === "1" ? "rep" : "reps") : "sec"}`;
+  const own = reps.trim();
+  // An amount the plan wrote with its unit (“30 min”, “45 sec”, “4 x 3 min”) or as a clock (“1:30”) is said as written.
+  if (/\p{L}$/u.test(own) || /^\d+:\d{2}$/.test(own)) return own;
+  if (!showsRepsInput(meta?.trackingType ?? "strength")) return tx("train:workoutSession.sec", { reps: own });
+  return tx(own === "1" ? "train:workoutSession.targetRep" : "train:workoutSession.targetReps", { reps: own });
 }
 
 /** How much one step of the weight buttons adds: 2.5 kg, or 5 kg on heavy lower-body barbell work. */
@@ -215,7 +225,10 @@ export function effortFor(targetRpe: number): TargetEffort {
 
 /** The effort for a planned exercise that is not counted in reps. Null for one that is. */
 export function targetEffortOf(t: Target): TargetEffort | null {
-  return countsReps(t.id, t.name) ? null : effortFor(t.targetRpe);
+  if (countsReps(t.id, t.name)) return null;
+  // A stretch is held gently, so it gets no effort word: never "Hard".
+  const meta = exerciseMeta(t.id, t.name);
+  return meta && historyKind(meta) === "stretch" ? null : effortFor(t.targetRpe);
 }
 
 /**
@@ -247,12 +260,46 @@ export function targetHintSpoken(t: Target, view: TrainingView = "plain"): strin
 }
 
 /** The hint for an exercise in a workout under way. Its sets hold the plan's RPE, so a swap keeps the target. */
-export function liveTargetHint(e: Pick<LiveExercise, "exerciseId" | "name" | "targetRir" | "sets">, view: TrainingView = "plain"): string | null {
+export function liveTargetHint(e: Pick<LiveExercise, "exerciseId" | "name" | "targetRir" | "sets"> & Partial<Pick<LiveExercise, "slotIndex">>, view: TrainingView = "plain"): string | null {
+  // A walk or ride added during the workout has no plan behind it, so no effort word ("Hard" was only a default).
+  if (e.slotIndex === undefined && isMinutesCardio(e.exerciseId)) return null;
   return targetHint({ id: e.exerciseId, name: e.name, targetRpe: liveRpe(e) }, view);
 }
 
 function liveRpe(e: Pick<LiveExercise, "targetRir" | "sets">): number {
   return e.targetRir !== null ? 10 - e.targetRir : (e.sets.find((s) => s.setType !== "warmup")?.rpe ?? 8);
+}
+
+/**
+ * The line under an exercise in a workout under way: "6-10 reps · Stop with 2 reps left · 150 s rest". A single block
+ * of minutes with no rest after it says nothing about rest (it would only say "No rest").
+ */
+export function liveExerciseLine(e: Pick<LiveExercise, "exerciseId" | "name" | "targetReps" | "targetRir" | "sets" | "restSec"> & Partial<Pick<LiveExercise, "slotIndex">>, view: TrainingView = "plain"): string {
+  const titled = exerciseTitle(e.exerciseId, e.name, e.targetReps) !== e.name;
+  const working = e.sets.filter((s) => s.setType !== "warmup").length;
+  // A block of minutes with no rest between rounds says nothing about rest: "No rest" under a walk read as a warning.
+  const rest = isMinutesCardio(e.exerciseId) && e.restSec <= 0 ? null : restText(e.restSec);
+  return [titled ? null : targetText(e.targetReps, e.exerciseId, e.name), liveTargetHint(e, view), rest].filter(Boolean).join(" · ");
+}
+
+/**
+ * The logger's heading for an exercise: exerciseTitle, except that two or more rounds of a block of minutes say so,
+ * "Brisk walk · 2 rounds of 20 min", where one block reads "Brisk walk · 20 min".
+ */
+export function liveExerciseTitle(e: Pick<LiveExercise, "exerciseId" | "name" | "targetReps" | "sets">): string {
+  const working = e.sets.filter((s) => s.setType !== "warmup").length;
+  if (isMinutesCardio(e.exerciseId) && working >= 2) {
+    return tx("train:workoutSession.roundsOf", { name: e.name, count: working, amount: keepNumberWithUnit(targetText(e.targetReps, e.exerciseId, e.name)) });
+  }
+  return keepNumberWithUnit(exerciseTitle(e.exerciseId, e.name, e.targetReps));
+}
+
+/**
+ * A number and the word after it kept on one line with a no-break space: “20 min” never wraps to leave “min” alone on
+ * the next line. Only the space between a digit and a letter changes.
+ */
+export function keepNumberWithUnit(text: string): string {
+  return text.replace(/(\d) (?=\p{L})/gu, "$1 ");
 }
 
 /** An exercise with its amount beside it: "Run · 800 m", "Ski erg · 1,000 m". Lifts are just their name. */
@@ -301,7 +348,13 @@ export function firstWeights(exerciseId: string, name: string, history: WorkoutE
   const type = meta?.trackingType ?? "strength";
   if (!showsWeightInput(type) || isAssistedExercise(meta)) return { weightKg: 0, suggestion: null, pickWeight: false };
   const estimate = estimateFromRelated(exerciseId, history, { reps: opts.reps, rir: opts.rir ?? 2, step: weightStep(exerciseId, name) });
-  return estimate ? { weightKg: estimate.weightKg, suggestion: estimate.text, pickWeight: false } : { weightKg: 0, suggestion: firstTimeText(opts.reps, opts.rir), pickWeight: true };
+  return estimate ? { weightKg: estimate.weightKg, suggestion: estimate.text, pickWeight: false } : { weightKg: 0, suggestion: firstTimeWords(meta, opts.reps, opts.rir), pickWeight: true };
+}
+
+/** "First time? Pick a weight you could lift about 8 times.", or for a carry, a weight to carry for the full time or distance. */
+function firstTimeWords(meta: Exercise | undefined, reps: number, rir: number | null | undefined): string {
+  if (meta && isCarried(meta)) return tx(meta.unit ? "train:liftEstimates.firstTimeCarryDistance" : "train:liftEstimates.firstTimeCarryTime");
+  return firstTimeText(reps, rir);
 }
 
 /**
@@ -530,6 +583,7 @@ export function startWorkout(input: {
     activeSetId: null,
     seq,
     plannedSets: plannedWorkingSets(input.day),
+    plannedBlocks: plannedWorkingSets({ exercises: input.day.exercises.filter((e) => isMinutesCardio(e.id)) }),
   };
 }
 
@@ -639,10 +693,12 @@ export function tickSet(w: LiveWorkout, setId: string, now: number, opts: { auto
     }));
   }
   const restSec = Math.max(0, found.exercise.restSec);
+  // A block of minutes with no rest (a walk between lifts) starts no rest clock: the next lift showed "Resting 00:00".
+  const noRest = restSec === 0 && isMinutesCardio(found.exercise.exerciseId);
   return {
     ...next,
     activeSetId: timed ? null : w.activeSetId === setId ? null : w.activeSetId,
-    restFrom: { setId, at: now },
+    restFrom: noRest ? null : { setId, at: now },
     rest: restSec > 0 && opts.autoRest !== false ? { afterSetId: setId, startedAt: now, endsAt: now + restSec * 1000, totalSec: restSec } : null,
     focus: nextIncompleteFocus(next.exercises, found.exIdx, found.setIdx),
   };
@@ -667,8 +723,16 @@ export function endRestCountdown(w: LiveWorkout): LiveWorkout {
   return w.rest ? { ...w, rest: null } : w;
 }
 
+/**
+ * Whole seconds left, never more than the rest's length. The screen's clock ticks once a second, so the `now` it
+ * passes can be up to a second older than the tick that started the rest: without the cap a 150 s rest showed 2:31.
+ * The end time itself (and the alert scheduled for it) is unchanged.
+ */
 export function restRemainingSec(w: Pick<LiveWorkout, "rest">, now: number): number {
-  return w.rest ? Math.max(0, Math.ceil((w.rest.endsAt - now) / 1000)) : 0;
+  if (!w.rest) return 0;
+  const left = Math.max(0, Math.ceil((w.rest.endsAt - now) / 1000));
+  // A rest saved on the phone by an older build may have no length: it keeps the plain count.
+  return Number.isFinite(w.rest.totalSec) && w.rest.totalSec > 0 ? Math.min(w.rest.totalSec, left) : left;
 }
 
 /** Seconds since the last tick, for the rest clock once the countdown is over. */
@@ -785,9 +849,13 @@ export function removeExercise(w: LiveWorkout, key: string): LiveWorkout {
 
 const ADDED_AMOUNT: Record<SetUnit, string> = { metres: "200", minutes: "20", rounds: "5", calories: "15" };
 
-/** Adds an exercise from the library at the end: 3 sets, prefilled from history. */
+/**
+ * Adds an exercise from the library at the end: 3 sets, prefilled from history. A walk, ride or swim in minutes is
+ * one block with no rest after it (another block is Add set away).
+ */
 export function addExercise(w: LiveWorkout, exercise: Exercise, ctx: PrefillContext): LiveWorkout {
-  const template: ExerciseTemplate = { id: exercise.id, name: exercise.name, sets: 3, reps: exercise.unit ? ADDED_AMOUNT[exercise.unit] : exercise.trackingType === "time" ? "30" : "8-12", targetRpe: 8, restSec: defaultRestSec(exercise, ctx.defaults), isLower: exercise.isLower, alternatives: [] };
+  const block = isMinutesCardio(exercise.id);
+  const template: ExerciseTemplate = { id: exercise.id, name: exercise.name, sets: block ? 1 : 3, reps: exercise.unit ? ADDED_AMOUNT[exercise.unit] : exercise.trackingType === "time" ? "30" : "8-12", targetRpe: 8, restSec: block ? 0 : defaultRestSec(exercise, ctx.defaults), isLower: exercise.isLower, alternatives: [] };
   const made = exerciseFrom(w.seq, template, { ...ctx, feedback: [] });
   return { ...w, exercises: [...w.exercises, made.exercise], seq: made.seq, focus: { exIdx: w.exercises.length, setIdx: 0 } };
 }
@@ -825,7 +893,7 @@ function swappedExercise(ex: LiveExercise, replacement: Exercise, history: Worko
     name: replacement.name,
     isLower: replacement.isLower,
     hasHistory: first.reps !== null,
-    ...(first.pickWeight ? { pickWeight: true, suggestion: firstTimeText(targetReps, ex.targetRir) } : est ? { suggestion: est } : {}),
+    ...(first.pickWeight ? { pickWeight: true, suggestion: firstTimeWords(replacement, targetReps, ex.targetRir) } : est ? { suggestion: est } : {}),
     sets: ex.sets.map((s, i) => ({ ...untimed(s), done: false, weightKg: at(first.weights, i) ?? 0, reps: (first.reps ? at(first.reps, i) : undefined) ?? s.reps })),
   };
 }
@@ -852,6 +920,19 @@ export function doneSets(w: LiveWorkout): number {
   return w.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0);
 }
 
+/** Only blocks of minutes (a walk, a ride): the logger header and Train’s card then show no set count, just time. */
+export function isMinutesOnly(w: { exercises: ReadonlyArray<{ exerciseId: string }> }): boolean {
+  return w.exercises.length > 0 && w.exercises.every((e) => isMinutesCardio(e.exerciseId));
+}
+
+/**
+ * The set count a workout under way shows (the logger's header, Train's “Workout in progress”): doneSets, warm-ups
+ * included as before, leaving out only blocks of minutes, which are time, not sets. Strength-only reads as it did.
+ */
+export function liveSetsDone(w: { exercises: ReadonlyArray<{ exerciseId: string; sets: ReadonlyArray<{ done?: boolean }> }> }): number {
+  return w.exercises.filter((e) => !isMinutesCardio(e.exerciseId)).reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0);
+}
+
 /** Working sets not yet done: what "19 sets left" counts. */
 export function setsLeft(w: LiveWorkout): number {
   return w.exercises.reduce((n, e) => n + e.sets.filter((s) => !s.done && s.setType !== "warmup").length, 0);
@@ -861,6 +942,8 @@ export function setsLeft(w: LiveWorkout): number {
 /** "Choose a weight you could lift about 8 times, then tick the set.": the set's reps plus the target RIR. */
 export function pickWeightPrompt(w: LiveWorkout, setId: string): string {
   const found = findSet(w, setId);
+  const meta = found ? exerciseMeta(found.exercise.exerciseId, found.exercise.name) : undefined;
+  if (meta && isCarried(meta)) return tx(meta.unit ? "train:workoutSession.chooseACarryWeightDistance" : "train:workoutSession.chooseACarryWeightTime");
   const times = firstTimeReps(found?.set.reps ?? 8, found?.exercise.targetRir);
   return tx("train:workoutSession.chooseAWeightYouCould", { times });
 }
@@ -960,7 +1043,11 @@ export function liveEntry(w: LiveWorkout, history: WorkoutEntry[] = [], age = 0)
   };
 }
 
-export type FinishSummary = { durationMin: number; sets: number; warmups: number; volumeKg: number; prs: string[]; endedAt: number; autoFinished: boolean; credit: WorkoutCredit };
+export type FinishSummary = {
+  durationMin: number; sets: number; warmups: number; volumeKg: number; prs: string[]; endedAt: number; autoFinished: boolean; credit: WorkoutCredit;
+  /** Rounds of minutes in the plan, for the Sets figure only (finishSetsValue). Missing on summaries from older builds. */
+  plannedBlocks?: number | undefined;
+};
 
 /**
  * The finished workout and its summary. Done sets only; warm-ups are kept but not counted. An automatic finish ends
@@ -984,6 +1071,7 @@ export function finishLiveWorkout(w: LiveWorkout, input: { history: WorkoutEntry
       endedAt,
       autoFinished: auto,
       credit: workoutCredit(w.plannedSets, workingSetsDone(base.exercises)),
+      ...(w.plannedBlocks !== undefined ? { plannedBlocks: w.plannedBlocks } : {}),
     },
   };
 }

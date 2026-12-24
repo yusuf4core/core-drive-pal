@@ -13,8 +13,12 @@ const none = { dismissed: [], usernameLater: false };
 
 describe("session length shows what the plan does", () => {
   it("the planned length with the most it may take", () => {
-    expect(sessionLengthLabel(43, 60)).toBe("About 45 min (up to 60)");
-    expect(sessionLengthLabel(57, 60)).toBe("About 60 min");
+    // The plan's own figure, to the minute, as Train and each session show it: never rounded up to the cap.
+    expect(sessionLengthLabel(43, 60)).toBe("About 43 min (up to 60)");
+    expect(sessionLengthLabel(57, 60)).toBe("About 57 min (up to 60)");
+    expect(sessionLengthLabel(43, 45)).toBe("About 43 min (up to 45)");
+    expect(sessionLengthLabel(60, 60)).toBe("About 60 min");
+    expect(sessionLengthLabel(62, 60)).toBe("About 60 min");
     expect(sessionLengthLabel(null, 60)).toBe("Up to 60 min");
     expect(sessionLengthLabel(30, 45)).toBe("About 30 min (up to 45)");
   });
@@ -25,13 +29,13 @@ describe("Getting started", () => {
     const g = gettingStarted({ answers: saved(skipAll()), age: 26, plannedMinutes: 43, waterLogged: false, state: none });
     expect(g.show).toBe(true);
     expect(g.items.map((i) => i.id)).toEqual(["water", "goal", "training", "experience", "cardio", "body", "lifts", "session-length"]);
-    expect(g.items.find((i) => i.id === "session-length").value).toBe("About 45 min");
+    expect(g.items.find((i) => i.id === "session-length").value).toBe("About 43 min (up to 45)");
     expect(g.items.filter((i) => !i.plan).map((i) => i.id)).toEqual(["water"]);
   });
   it("nothing skipped: water and session length only", () => {
     const g = gettingStarted({ answers: saved(base()), age: 26, plannedMinutes: 43, waterLogged: false, state: none });
     expect(g.items.map((i) => i.id)).toEqual(["water", "session-length"]);
-    expect(g.items[1].value).toBe("About 45 min (up to 60)");
+    expect(g.items[1].value).toBe("About 43 min (up to 60)");
   });
   it("a skipped username is the second item, until one is picked", () => {
     const g = gettingStarted({ answers: saved(base()), age: 26, plannedMinutes: 50, waterLogged: false, hasUsername: false, state: { dismissed: [], usernameLater: true } });

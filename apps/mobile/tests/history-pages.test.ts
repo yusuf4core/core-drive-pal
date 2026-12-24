@@ -10,8 +10,8 @@ const data = read("src/data/train.ts");
 describe("history readers", () => {
   test("useWorkoutHistory is its own query of the most recent 200; the list hook is the pages", () => {
     expect(data).toContain("const selectRecent = (d: WorkoutHistoryPage) => d.workouts;");
-    expect(data).toMatch(/export function useWorkoutHistory\(\) \{\n\s+const client = useQueryClient\(\);\n\s+return useQuery\(\{ \.\.\.recentHistoryOptions\(client, useUid\(\), readPage, /);
-    expect(data).toMatch(/export function useWorkoutHistoryList\(\) \{\n\s+useWorkoutHistory\(\);\n\s+return useInfiniteQuery\(\{ \.\.\.historyListOptions\(useUid\(\), readPage\), select: selectLoaded \}\);/);
+    expect(data).toMatch(/export function useWorkoutHistory\(\) \{\n\s+const client = useQueryClient\(\);\n\s+const uid = useUid\(\);\n\s+return useQuery\(\{ \.\.\.recentHistoryOptions\(client, uid, readPage, /);
+    expect(data).toMatch(/export function useWorkoutHistoryList\(\) \{\n\s+useWorkoutHistory\(\);\n\s+const uid = useUid\(\);\n\s+return useInfiniteQuery\(\{ \.\.\.historyListOptions\(uid, readPage, undefined, heldFor\(uid\)\), select: selectLoaded \}\);/);
     // The first page is the 200 the rules always read.
     expect(data).toContain("listWorkoutHistoryPage(db, { after, limit: historyPageSize(after) })");
     // Refreshed the normal way: no refetch options of its own.
@@ -58,13 +58,15 @@ describe("history readers", () => {
     expect(train).toContain("known: history.data?.known ?? false, isFetching: history.isFetching");
     expect(train).not.toContain("history.refetch()");
     // Before any rows: the first read's state from core. Offline counts as paused, so Try again keeps the failure.
-    expect(train).toContain("const firstRead = historyFirstRead({ count: rows.length, known: history.data?.known ?? false, isFetching: history.isFetching || retrying, isError: history.isError, isPaused: history.isPaused || !online });");
+    expect(train).toContain("const readState = { count: rows.length, known: history.data?.known ?? false, isFetching: history.isFetching || retrying, isError: history.isError, isPaused: history.isPaused || !online };");
+    // A first read that never finishes ends in the failure with Try again (HISTORY_FIRST_READ_WAIT_MS).
+    expect(train).toContain("const firstRead = historyFirstRead({ ...readState, waitedTooLong });");
     // The quiet loading row only while loading, never under “No workouts yet” or the failure.
     expect(train).toContain('const firstLoading = segment === "history" && firstRead === "loading";');
     expect(train).toContain('<HistoryStatusRow key="first" first state="loading" onRetry={() => undefined} />');
     // “No workouts yet” and the failure, each from firstRead.
     expect(train).toContain('firstRead === "empty" ? (\n        <HistoryNoWorkouts onViewPlan={() => setSegment("plan")} />');
-    expect(train).toContain('firstRead === "error" ? (\n        <HistoryCouldNotLoad onRetry={() => void retryFirst()} />');
+    expect(train).toContain('firstRead === "error" ? (\n        <HistoryCouldNotLoad reason={historyFirstReadError({ ...readState, waitedTooLong })} onRetry={() => { setAttempt((n) => n + 1); void retryFirst(); }} />');
     // Try again reads the most recent 200, one read at a time.
     expect(train).toContain("singleFlight(async () => {");
     expect(train).toContain("await refreshHistory().catch(() => undefined);");
@@ -76,7 +78,8 @@ describe("history readers", () => {
     const states = read("src/components/train/HistoryStates.tsx");
     expect(states).toContain("<SpokenCue cue={cue} />");
     expect(states).toContain("{still ? null : <ActivityIndicator");
-    expect(states).toContain('title={t("train:historyList.couldNotLoadFirst")} body={t("train:historyList.checkConnection")} action={{ label: t("train:historyList.tryAgain"), onPress: onRetry }}');
+    expect(states).toContain('title={t("train:historyList.couldNotLoadFirst")} body={body} action={{ label: t("train:historyList.tryAgain"), onPress: onRetry }}');
+    expect(states).toContain('const body = reason === "slow" ? t("train:historyList.takingLonger") : t("train:historyList.checkConnection");');
   });
 
   test("refreshes read the most recent 200 again, never the list's pages, and the saved list keeps its first page", () => {
