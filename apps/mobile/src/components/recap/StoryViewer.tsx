@@ -31,7 +31,7 @@ type Props = {
   onClose: () => void;
   /** Called once the last card is on screen. */
   onReachEnd?: () => void;
-  /** Drawn in the last card's footer, above Done: the 4Core Plus mention, when the gate allows. */
+  /** Drawn first in the last card's footer, above Share: the 4Core Plus mention, when the gate allows. */
   lastCardOffer?: ReactNode;
 };
 
@@ -338,6 +338,9 @@ function Page({ ref, card, width, height, bottomInset, current, place, lastCard,
       </View>
       {/* The card's own footer (storyFooter): Done comes in with the last card, so nothing moves when it appears. */}
       <View style={{ paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: bottomInset + space.lg, gap: space.sm }}>
+        {/* The 4Core Plus mention goes first, above Share, so Share and Done keep their places. It is drawn from the
+            moment the last card is drawn (usePlusOffer draws it before it is reached), so nothing moves when it lands. */}
+        {lastCard && offer ? offer : null}
         {footer.share ? (
           <Button label={t("recap:screen.shareCard")} icon={<Share2 size={18} color={c.onAccent} />} onPress={onShare} />
         ) : (
@@ -345,7 +348,6 @@ function Page({ ref, card, width, height, bottomInset, current, place, lastCard,
             {t("recap:screen.notShared")}
           </Text>
         )}
-        {lastCard && offer ? offer : null}
         {footer.done ? <Button label={t("recap:screen.done")} variant={footer.donePrimary ? "primary" : "secondary"} onPress={onDone} /> : null}
       </View>
     </View>

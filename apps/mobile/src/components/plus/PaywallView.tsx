@@ -11,7 +11,7 @@ import { comparisonRows } from "@4core/core/plus-offers";
 import { keyInformation, missingPlanLine, paywallCopy, paywallStateLine, planLines, planName, type PaywallState, type PlusFeature, type PlusPeriod, type Store, type StorePrice } from "@4core/core/plus";
 import { Check } from "lucide-react-native";
 import type { ReactNode } from "react";
-import { ActivityIndicator, Pressable, View } from "react-native";
+import { ActivityIndicator, Pressable, useWindowDimensions, View } from "react-native";
 import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
 import { t } from "@/lib/i18n";
 import { Bone, Button, radioRole, radius, Skeleton, space, Text, useColours } from "@/ui";
@@ -147,27 +147,20 @@ function KeyInformation({ store, prices }: { store: PaywallProps["store"]; price
 }
 
 /**
- * Free against Plus: the owner's six rows from core (PLUS_COMPARISON), in order. Two columns under each row's name,
- * which stack at large text sizes; a screen reader hears each row as one sentence.
+ * Free against Plus: the owner's rows from core (PLUS_COMPARISON), in order: what the price buys. Two columns under each
+ * row's name; at a text size of 1.35 and up (as ListGroup) they stack, each value under its own Free or Plus label. A
+ * screen reader hears each row as one sentence. Rows planned for later are not here: see LaterRows.
  */
-function Comparison({ packPrice }: { packPrice?: string | null }) {
+function Comparison({ rows }: { rows: ReturnType<typeof comparisonRows> }) {
   const c = useColours();
-  const rows = comparisonRows({ packPrice });
-  const column = { flexGrow: 1, flexShrink: 1, flexBasis: 120, gap: space.xxs } as const;
+  const stacked = useWindowDimensions().fontScale >= 1.35;
+  const column = stacked ? ({ alignSelf: "stretch", gap: space.xxs } as const) : ({ flexGrow: 1, flexShrink: 1, flexBasis: 120, gap: space.xxs } as const);
   return (
     <View style={{ borderRadius: radius.inner, borderCurve: "continuous", borderWidth: 1, borderColor: c.border, backgroundColor: c.surface, overflow: "hidden" }}>
       {rows.map((r, i) => (
         <View key={r.id} accessible accessibilityLabel={r.spoken} style={{ padding: space.lg, gap: space.sm, borderTopWidth: i ? 1 : 0, borderTopColor: c.border }}>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space.sm, rowGap: space.xxs }}>
-            <Text variant="bodyStrong">{r.title}</Text>
-            {/* Planned, not built: the tag says so, so the row never reads as something to use today. */}
-            {r.tag ? (
-              <View style={{ paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: c.surface2 }}>
-                <Text variant="caption" tone="muted">{r.tag}</Text>
-              </View>
-            ) : null}
-          </View>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: space.lg, rowGap: space.sm }}>
+          <Text variant="bodyStrong">{r.title}</Text>
+          <View style={{ flexDirection: stacked ? "column" : "row", flexWrap: stacked ? "nowrap" : "wrap", columnGap: space.lg, rowGap: space.sm }}>
             <View style={column}>
               <Text variant="caption" tone="muted">{t("plus:paywall.compareFree")}</Text>
               <Text tone="muted">{r.free}</Text>
@@ -184,9 +177,29 @@ function Comparison({ packPrice }: { packPrice?: string | null }) {
   );
 }
 
+/**
+ * Planned, not built and not promised (the rows core marks `later`): under their own small heading below the list, never among what
+ * the price buys today. Each is read as one sentence that says it is coming later.
+ */
+function LaterRows({ rows }: { rows: ReturnType<typeof comparisonRows> }) {
+  if (!rows.length) return null;
+  return (
+    <View style={{ gap: space.sm }}>
+      <Text variant="label" tone="muted" accessibilityRole="header">{t("plus:compare.laterTitle")}</Text>
+      {rows.map((r) => (
+        <View key={r.id} accessible accessibilityLabel={r.spoken} style={{ gap: space.xxs }}>
+          <Text>{r.title}</Text>
+          <Text variant="caption" tone="muted">{r.plus}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 export function PaywallView(p: PaywallProps) {
   const c = useColours();
   const copy = paywallCopy(p.store, p.feature);
+  const rows = comparisonRows({ packPrice: p.packPrice });
   const line = paywallStateLine(p.state, p.store);
   const loading = p.state === "loading";
   const showPlans = p.state === "ready" || p.state === "cancelled" || p.state === "failed" || p.state === "notSaved" || loading;
@@ -245,8 +258,9 @@ export function PaywallView(p: PaywallProps) {
 
       <View style={{ gap: space.md }}>
         <SectionLabel>{t("plus:paywall.compareTitle")}</SectionLabel>
-        <Comparison packPrice={p.packPrice} />
+        <Comparison rows={rows.filter((r) => !r.tag)} />
       </View>
+      <LaterRows rows={rows.filter((r) => r.tag)} />
 
       {line ? (
         <View accessibilityLiveRegion="polite" style={{ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.lg, borderRadius: radius.inner, borderCurve: "continuous", backgroundColor: problem ? c.dangerBg : c.surface2 }}>

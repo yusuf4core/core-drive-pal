@@ -115,8 +115,10 @@ export type PlusOfferInput = {
   hasPlus: boolean | null;
   where: PlusWhere;
   history: PromptHistory;
-  /** The UK date (YYYY-MM-DD). */
+  /** The UK date (YYYY-MM-DD), taken at the moment of deciding. */
   today: string;
+  /** Tests only: whether a Plus feature counts as built. Defaults to PLUS_BENEFITS. */
+  isBuilt?: (feature: PlusFeature) => boolean;
 };
 
 export type PlusOfferReason =
@@ -130,8 +132,8 @@ export function plusOfferDecision(entry: PlusEntry, x: PlusOfferInput): { show: 
   if (!x.flagOn) return no("flag-off");
   if (x.adult !== true) return no("not-adult");
   const w = x.where;
-  if (w.workout || w.gps || w.onboarding || w.logging || w.together) return no("busy");
-  if (!builtFeature(e.feature)) return no("not-built");
+  if (plusBusy(w)) return no("busy");
+  if (!(e.feature === null || (x.isBuilt ?? builtFeature)(e.feature))) return no("not-built");
   // The paywall and Subscription are where Plus members manage Plus.
   if (e.kind === "screen") return { show: true, reason: "show" };
   if (x.hasPlus !== false) return no("has-plus");
@@ -139,9 +141,11 @@ export function plusOfferDecision(entry: PlusEntry, x: PlusOfferInput): { show: 
   const today = x.history.filter((r) => r.day === x.today && isUnrequested(r.entry));
   const mine = today.find((r) => r.entry === entry);
   if (mine?.dismissed) return no("dismissed-today");
-  // Already showing today (the coach opened again, the recap read twice): the same prompt, not a second one.
-  if (mine) return { show: true, reason: "show" };
-  if (new Set(today.map((r) => r.entry)).size >= UNREQUESTED_A_DAY) return no("daily-limit");
+  // Already showing today (the coach opened again, the recap read twice): the same prompt, not a second one. Only the
+  // entry holding the day's first record may: if two records were ever written, the second never shows.
+  const holders = [...new Set(today.map((r) => r.entry))].slice(0, UNREQUESTED_A_DAY);
+  if (mine) return holders.includes(entry) ? { show: true, reason: "show" } : no("daily-limit");
+  if (holders.length >= UNREQUESTED_A_DAY) return no("daily-limit");
   if (entry === "streakFreeze") {
     const since = addDays(x.today, -(STREAK_FREEZE_LINE_EVERY_DAYS - 1));
     if (x.history.some((r) => r.entry === "streakFreeze" && r.day >= since && r.day < x.today)) return no("streak-weekly");
@@ -150,6 +154,42 @@ export function plusOfferDecision(entry: PlusEntry, x: PlusOfferInput): { show: 
 }
 
 export const mayShowPlus = (entry: PlusEntry, x: PlusOfferInput): boolean => plusOfferDecision(entry, x).show;
+
+/**
+ * Decide and record in one step, against the history as it is now: what the phone calls the moment an entry point is
+ * on screen. An unrequested entry that may show is recorded at once, so whatever the timing, on any day only the entry
+ * holding the day's record ever shows. The app shows an unrequested entry only once this has recorded it.
+ */
+export function decideAndRecord(entry: PlusEntry, x: PlusOfferInput): { show: boolean; reason: PlusOfferReason; history: PromptRecord[] } {
+  const d = plusOfferDecision(entry, x);
+  const history = d.show && isUnrequested(entry) ? recordPlusPrompt(x.history, entry, x.today) : [...x.history];
+  return { ...d, history };
+}
+
+/** Whether an unrequested entry holds today's record, so it may be drawn (decided and recorded already). */
+export function holdsTodaysPrompt(entry: PlusEntry, x: PlusOfferInput): boolean {
+  return isUnrequested(entry) && x.history.some((r) => r.entry === entry && r.day === x.today) && plusOfferDecision(entry, x).show;
+}
+
+// ---------------------------------------------------------------- Whether they have Plus, only once it is known
+
+/** A query's state, as the phone sees it. */
+export type Answer = "pending" | "error" | "success";
+
+/**
+ * Whether the member has Plus, or null while that is not known. Known only once the server row has loaded AND the
+ * store has answered (`storeAnswered`: the store gave a result, not nothing). Pending, an error or offline: null, so
+ * nothing is offered and nothing recorded. A store or age that cannot be offered (unavailable, youth) is null too.
+ */
+export function plusKnown(x: { row: Answer; store: Answer; storeAnswered: boolean; kind: string | null }): boolean | null {
+  if (x.row !== "success" || x.store !== "success" || !x.storeAnswered || x.kind === null) return null;
+  if (x.kind === "plus") return true;
+  if (x.kind === "free" || x.kind === "ended") return false;
+  return null;
+}
+
+/** Whether the member is busy in a way that means no Plus anywhere, the paywall included. */
+export const plusBusy = (w: PlusWhere): boolean => w.workout || w.gps || w.onboarding || w.logging || w.together;
 
 // ---------------------------------------------------------------- The yearly saving, exactly
 
@@ -201,7 +241,7 @@ export function comparisonRows(opts: { packPrice?: string | null } = {}): Array<
     const free = r.id === "cosmetics" && opts.packPrice ? t("plus:compare.cosmetics.freePriced", p) : t(`plus:compare.${r.id}.free`, p);
     const plus = t(`plus:compare.${r.id}.plus`, p);
     const title = t(`plus:compare.${r.id}.title`, p);
-    const note = r.id === "streakFreezes" ? t("plus:compare.streakFreezes.note") : null;
+    const note = r.id === "streakFreezes" ? t("plus:compare.streakFreezes.note") : r.id === "coach" ? t("plus:compare.coach.note") : null;
     const tag = isLater(r) ? t("plus:compare.later") : null;
     const spoken = t("plus:compare.spoken", { title: tag ? `${title}, ${tag.toLowerCase()}` : title, free, plus }) + (note ? ` ${note}` : "");
     return { id: r.id, title, free, plus, note, tag, spoken, built: comparisonBuilt(r) };
@@ -214,13 +254,13 @@ export function comparisonRows(opts: { packPrice?: string | null } = {}): Array<
 export const coachLimitOffer = () => ({ line: t("plus:offers.coach.line", { uses: PLUS_AI_USES_A_DAY }), seePlus: t("plus:offers.seePlus"), notNow: t("plus:offers.notNow") });
 
 /** The last card of the weekly recap and Wrapped: one quiet line. */
-export const storyOffer = () => ({ line: t("plus:offers.story.line"), seePlus: t("plus:offers.seePlus"), notNow: t("plus:offers.notNow") });
+export const storyOffer = () => ({ line: t("plus:offers.story.line", { uses: PLUS_AI_USES_A_DAY }), seePlus: t("plus:offers.seePlus"), notNow: t("plus:offers.notNow") });
 
 /** The streak line about Plus streak freezes, where the app already says the streak needs today. */
 export const streakFreezeOffer = () => ({ line: t("plus:offers.streak.line", { freezes: PLUS_STREAK_FREEZES_A_MONTH }), seePlus: t("plus:offers.seePlus"), notNow: t("plus:offers.notNow") });
 
 /** The Profile card. */
-export const profileOffer = () => ({ title: t("plus:offers.profile.title"), line: t("plus:offers.profile.line"), seePlus: t("plus:offers.seePlus") });
+export const profileOffer = () => ({ title: t("plus:offers.profile.title"), line: t("plus:offers.profile.line", { uses: PLUS_AI_USES_A_DAY, free: FREE_AI_USES_A_DAY }), seePlus: t("plus:offers.seePlus") });
 
 /** A Plus feature's preview: what it is in a line or two, and the way to the paywall or back. */
 export function featurePreview(id: PlusPreviewId) {

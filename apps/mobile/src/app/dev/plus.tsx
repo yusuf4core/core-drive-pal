@@ -5,19 +5,20 @@
 //   free, ended, subscribed, ending, billing, other-store, other-store-ending, store-unavailable, youth            (Profile > Subscription)
 //   help, delete                                                   (the Help row and the Delete account line, with Plus)
 //   marks, mark-a, mark-b, mark-c                                         (the 4Core Plus mark options, for the owner)
-//   coach-card, coach-plus, profile-card, recap-last, wrapped-last, streak, feature&feature=<id>     (the offers)
+//   coach-card, coach-plus, profile-card, recap-last, wrapped-last, streak, preview&feature=<id>     (the offers)
 // Add &age=16 to any view for what an under 18 sees (nothing of Plus), &used=1 for a day whose one unrequested prompt
 // is already used, &plus=1 for a member who has Plus. The style pack price is a stand-in for the store's own.
 import { doneSummary, type PaywallState, type PlusPeriod, type PlusStanding } from "@4core/core/plus";
 import { formatDate } from "@4core/core/i18n";
 import { Redirect, useLocalSearchParams } from "expo-router";
-import { Platform } from "react-native";
+import { Platform, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PaywallView } from "@/components/plus/PaywallView";
 import { OFFER_VIEWS, PlusOffersPreview, type OfferView } from "@/components/plus/PlusOffersPreview";
 import { PlusDeleteNoteView } from "@/components/plus/PlusDeleteNoteView";
 import { SubscriptionView } from "@/components/plus/SubscriptionView";
 import { t } from "@/lib/i18n";
-import { Header, ListGroup, ListRow, Screen, space, Text } from "@/ui";
+import { Header, ListGroup, ListRow, Screen, space, Text, useColours } from "@/ui";
 
 const PRICES = { monthly: { priceString: "£4.99", price: 4.99, currencyCode: "GBP" }, annual: { priceString: "£37.99", price: 37.99, currencyCode: "GBP" } };
 const store = Platform.OS === "ios" ? "app_store" : "play";
@@ -57,6 +58,8 @@ const STANDING: Record<string, PlusStanding> = {
 
 export default function PlusPreview() {
   const { view = "paywall", age: ageParam, used, plus, feature } = useLocalSearchParams<{ view?: string; age?: string; used?: string; plus?: string; feature?: string }>();
+  const insets = useSafeAreaInsets();
+  const c = useColours();
   if (!__DEV__) return <Redirect href="/" />;
   const age = Number(ageParam) || 30;
   if ((OFFER_VIEWS as readonly string[]).includes(view)) return <PlusOffersPreview view={view as OfferView} age={age} plus={plus === "1"} used={used === "1"} feature={feature} />;
@@ -64,7 +67,9 @@ export default function PlusPreview() {
   if (age < 18 && view !== "youth") return <Screen header={<Header title={t("screens:settings.subscription.subscription")} />}>{null}</Screen>;
   const p = PAYWALL[view];
   if (p) {
+    // The real paywall is a sheet below the status bar; drawn here as a full screen, it starts below it too.
     return (
+      <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: c.surface }}>
       <PaywallView
         key={view}
         store={store}
@@ -84,6 +89,7 @@ export default function PlusPreview() {
         onPrivacy={noop}
         summary={p.state === "done" ? doneSummary(STANDING["subscribed"]!, longDate) : null}
       />
+      </View>
     );
   }
   if (view === "help") {

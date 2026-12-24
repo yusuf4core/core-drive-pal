@@ -1,5 +1,8 @@
-// The 4Core Plus paywall, as a sheet. Reached only from Profile > Subscription or from a tapped Plus feature
-// (`?feature=<id>` adds the one-line note). Never for an under 18, never with Plus off, never in onboarding.
+// The 4Core Plus paywall, as a sheet. Reached from Profile, Profile > Subscription, an offer card or a tapped Plus
+// feature (`?feature=<id>` adds the one-line note). Never for an under 18, never with Plus off. Never in onboarding:
+// the route exists only once onboarding is finished (the root layout's `home` step). Never during a live workout, a
+// GPS session or a training together session (plusBusy in core): opened then, by a link or otherwise, it goes back to
+// where the member was.
 // The drawing is components/plus/PaywallView.tsx; the store is lib/purchases.ts.
 import { doneSummary, isAdultOn, PAYWALL_COPY_VERSION, PLUS_CATALOGUE, PLUS_FEATURES, plusPrice, type PaywallState, type PlusFeature, type PlusPeriod } from "@4core/core/plus";
 import { ActivityIndicator, View } from "react-native";
@@ -9,7 +12,9 @@ import { useEffect, useState } from "react";
 import { formatDate } from "@4core/core/i18n";
 import { Linking } from "react-native";
 import { PaywallView } from "@/components/plus/PaywallView";
-import { usePlusOffer, usePlusStanding } from "@/data/plus";
+import { usePlusStoreOffer, usePlusStanding } from "@/data/plus";
+import { usePlusWhere } from "@/lib/plus-offers";
+import { plusBusy } from "@4core/core/plus-offers";
 import { useProfile } from "@/data/queries";
 import { track } from "@/lib/analytics";
 import { FEATURES } from "@/lib/features";
@@ -22,10 +27,19 @@ import { useColours, useToast } from "@/ui";
 export default function PlusPaywall() {
   const profile = useProfile().data;
   const adult = profile ? isAdultOn(profile.date_of_birth, Date.now()) : null;
+  const { where, known } = usePlusWhere();
+  const busy = plusBusy(where);
+  useEffect(() => {
+    if (FEATURES.plus && busy) {
+      if (router.canGoBack()) router.back();
+      else router.replace("/");
+    }
+  }, [busy]);
   if (!FEATURES.plus || adult === false) return <Redirect href="/profile" />;
   // Until the member is KNOWN to be an adult (profile loading, or offline with none), nothing of Plus renders: no
   // title, no benefits, no prices. An unknown age is treated as under 18 (tests/purchases-gate.test.ts checks).
-  if (adult !== true) return <AgeUnknown />;
+  // The same while a workout, GPS or training together session is on, or not yet known: it goes back.
+  if (adult !== true || busy || !known) return <AgeUnknown />;
   return <Paywall />;
 }
 
@@ -45,7 +59,7 @@ function Paywall() {
   const params = useLocalSearchParams<{ feature?: string }>();
   const feature = (PLUS_FEATURES as readonly string[]).includes(params.feature ?? "") ? (params.feature as PlusFeature) : null;
   const { standing, refresh } = usePlusStanding();
-  const offer = usePlusOffer(true);
+  const offer = usePlusStoreOffer(true);
   const [selected, setSelected] = useState<PlusPeriod | null>(null);
   const [outcome, setOutcome] = useState<PaywallState | null>(null);
   const [buying, setBuying] = useState(false);

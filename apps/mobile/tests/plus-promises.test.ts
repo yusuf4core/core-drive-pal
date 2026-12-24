@@ -50,10 +50,13 @@ describe("the Plus flag and the free versus Plus list", () => {
   test("the paywall shows the whole list from core, so what it says and what the test checks are the same rows", () => {
     expect(PLUS_COMPARISON.length).toBe(7);
     const paywall = readFileSync(join(import.meta.dir, "../src/components/plus/PaywallView.tsx"), "utf8");
-    expect(paywall).toMatch(/comparisonRows\(\{ packPrice \}\)/);
+    expect(paywall).toMatch(/const rows = comparisonRows\(\{ packPrice: p\.packPrice \}\);/);
+    // Every row is drawn: what the price buys in the list, later rows under their own heading below it.
+    expect(paywall).toMatch(/<Comparison rows=\{rows\.filter\(\(r\) => !r\.tag\)\} \/>/);
+    expect(paywall).toMatch(/<LaterRows rows=\{rows\.filter\(\(r\) => r\.tag\)\} \/>/);
     expect(paywall).not.toMatch(/plusBenefits\(/);
-    // A later row's tag is drawn, so it never reads as something a member gets today.
-    expect(paywall).toMatch(/r\.tag \?/);
+    // Later rows sit under the “Coming later” heading, so they never read as something a member gets today.
+    expect(paywall).toMatch(/t\("plus:compare\.laterTitle"\)/);
   });
   test("a row that is not promised today carries the Coming later tag, and is the only kind that may stay unbuilt with Plus on", () => {
     for (const r of comparisonRows()) {

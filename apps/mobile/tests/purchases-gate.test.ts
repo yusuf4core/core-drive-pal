@@ -83,7 +83,7 @@ describe("with Plus off, the app is as it was", () => {
   test("Help and Delete account show nothing about Plus with the flag off, or to an under 18", () => {
     const data = read("src/data/plus.ts");
     // With the flag off, or before the profile loads, there is no standing at all; under 18 is always "youth".
-    expect(data).toMatch(/if \(!FEATURES\.plus \|\| adult === null\) return \{ standing: null, refresh \};\n\s*if \(!adult\) return \{ standing: \{ kind: "youth" \}, refresh \};/);
+    expect(data).toMatch(/if \(!FEATURES\.plus \|\| adult === null\) return \{ known, standing: null, refresh \};\n\s*if \(!adult\) return \{ known, standing: \{ kind: "youth" \}, refresh \};/);
     const manage = read("src/components/plus/PlusManage.tsx");
     expect(manage).toMatch(/if \(!standing \|\| standing\.kind === "youth"\) return null;/);
     expect(manage).toMatch(/if \(standing\?\.kind !== "plus"\) return null;/);
@@ -100,7 +100,7 @@ describe("with Plus off, the app is as it was", () => {
   test("until the member is known to be an adult, nothing of Plus renders on the paywall", () => {
     const screen = read("src/app/plus.tsx");
     // adult === null (profile loading, or offline with none) shows a spinner with no words, never the paywall.
-    expect(screen).toMatch(/if \(adult !== true\) return <AgeUnknown \/>;\n\s*return <Paywall \/>;/);
+    expect(screen).toMatch(/if \(adult !== true \|\| busy \|\| !known\) return <AgeUnknown \/>;\n\s*return <Paywall \/>;/);
     const unknown = screen.slice(screen.indexOf("function AgeUnknown"), screen.indexOf("function Paywall"));
     expect(unknown).toMatch(/<ActivityIndicator/);
     expect(unknown).not.toMatch(/t\(|<Text|PaywallView|Plus/);

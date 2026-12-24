@@ -373,7 +373,7 @@ export function paywallIntro(benefits: readonly PlusFeature[]): string {
 export function paywallCopy(_store: Store, feature?: PlusFeature | null, _opts: { includeUnbuilt?: boolean } = {}) {
   return {
     title: t("plus:paywall.title"),
-    fromFeature: feature ? t("plus:paywall.fromFeature", { feature: t(`plus:benefits.${feature}.title`, BENEFIT_PARAMS) }) : null,
+    fromFeature: feature ? t(`plus:paywall.fromFeature.${feature}`, BENEFIT_PARAMS) : null,
     // The paywall lists every row of the free versus Plus list (plus-offers.ts), so the intro points at the list.
     intro: t("plus:paywall.introMany"),
     includes: t("plus:paywall.includes"),
@@ -477,7 +477,7 @@ export function keyInformationLines(k: NonNullable<ReturnType<typeof keyInformat
  * member was told. Bump it whenever a paywall, key information or plan line changes: plus.test.mjs holds a fingerprint
  * of those words and fails until both are updated together.
  */
-export const PAYWALL_COPY_VERSION = "2026-12-24.4";
+export const PAYWALL_COPY_VERSION = "2026-12-24.5";
 
 // ---------------------------------------------------------------- Profile > Subscription
 

@@ -208,17 +208,22 @@ bunx expo install <package>
   Test accounts get a fake OpenAI (`supabase/functions/coach/openai.ts`). Speak is `src/lib/speech.ts`
   (expo-speech-recognition, a native module). Wording for legal review: `docs/legal-review.md`.
 - 4Core Plus (behind `FEATURES.plus`, off): tiers, prices, paywall and Subscription words in `packages/core/src/plus.ts`;
-  where and when it is offered in `plus-offers.ts` (`plusOfferDecision`, the one gate every entry point asks, through
-  `usePlusOffer` in `src/lib/plus-offers.ts`). Entry points: the coach limit card, Profile card, last card of the weekly
-  recap and Wrapped, streak freeze line, a Plus feature's preview, the paywall and Subscription. Adults only: under 18s
-  never see Plus anywhere (a test walks every entry point). Hidden for Plus members, and never during a workout or GPS
-  session, onboarding, logging or training together, in a push or an email. At most one unrequested prompt a day (UK
-  date), the streak line at most once in 7 days, Not now as easy as See Plus and closes it for the day; the history is
-  kept on the phone. An entry tied to a Plus feature shows only once that feature is built (`PLUS_BENEFITS`). The
-  paywall shows the free versus Plus list (`PLUS_COMPARISON`) and the exact yearly saving; the flag cannot go on while
-  a row is unbuilt or a promise unbacked (`tests/plus-promises.test.ts`). A row planned for later (Whoop and Oura) is
-  tagged “Coming later” and has no entry point. Training-day targets stay free (tests). The mark is `components/plus/mark.ts`
-  (`PLUS_MARK_OPTION`). Previews `fourcore://dev/plus?view=…` (add `&age=16`). The store only in `src/lib/purchases.ts`.
+  where and when it is offered in `plus-offers.ts` (`plusOfferDecision`, the one gate every offer asks, through
+  `usePlusOffer` in `src/lib/plus-offers.ts`). Offers: the coach limit card, Profile card, last card of the weekly recap
+  and Wrapped, streak freeze line, a Plus feature's preview; `tests/plus-offers.test.ts` fails on any other file that
+  shows the mark, opens the paywall or uses offer words. The paywall route (`app/plus.tsx`) and Subscription do not ask
+  the gate: each checks the flag and the age itself, and the paywall goes back while a workout, GPS or training together
+  session is on (`plusBusy`) and exists only after onboarding. Adults only: under 18s never see Plus anywhere. Offers are
+  hidden for Plus members and while it is not yet known (the server row and the store must both answer, `plusKnown`),
+  and never during a workout or GPS session, onboarding, logging or training together, in a push or an email. At most one
+  unrequested prompt a day (UK date at the moment of deciding; `decideAndRecord` decides and records in one step), the
+  streak line at most once in 7 days, Not now as easy as See Plus and closes it for the day; the history (entry names
+  and dates only) is kept on the phone and removed on sign-out. An entry tied to a Plus feature shows only once that
+  feature is built (`PLUS_BENEFITS`). The paywall shows the free versus Plus list (`PLUS_COMPARISON`) and the exact yearly
+  saving; the flag cannot go on while a row is unbuilt or a promise unbacked (`tests/plus-promises.test.ts`). A row
+  planned for later (Whoop and Oura) sits below the list under “Coming later” and has no entry point. Training-day
+  targets stay free (tests). The mark is `components/plus/mark.ts` (`PLUS_MARK_OPTION`). Previews
+  `fourcore://dev/plus?view=…` (add `&age=16` or `&plus=1`). The store only in `src/lib/purchases.ts`.
 - 4Core Fuel card (Fuel tab, 18+ only): rule and words `packages/core/src/fuel-waitlist.ts`, calls `packages/api/src/fuel-waitlist.ts`,
   table `fuel_waitlist` (no email kept: read from the account), preview `fourcore://dev/fuel-card`. Described only as a
   ready-to-drink sports drink in development: no health claims and nothing about ingredients (the tests check). No money.

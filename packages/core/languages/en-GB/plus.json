@@ -32,13 +32,21 @@
       "body": "Ideas that fit what’s left of your day’s targets, your diet and your allergies."
     },
     "cosmetics": {
-      "title": "Every look pack",
+      "title": "Style packs",
       "body": "Extra colours, app icons and share card styles. Looks only: they change nothing else."
     }
   },
   "paywall": {
     "title": "4Core Plus",
-    "fromFeature": "{{feature}} is part of 4Core Plus.",
+    "fromFeature": {
+      "aiUses": "4Core Plus gives you {{uses}} AI uses a day.",
+      "streakFreezes": "4Core Plus gives you {{freezes}} streak freezes a month.",
+      "advancedMetrics": "4Core Plus gives you longer trends.",
+      "longerHistory": "4Core Plus gives you 90‑day and 1‑year views.",
+      "sessionInsights": "4Core Plus gives you session insights.",
+      "mealIdeas": "4Core Plus gives you meal ideas that fit your day.",
+      "cosmetics": "4Core Plus gives you every style pack."
+    },
     "intro": "Everything you use now stays free. Plus gives you more AI uses each day.",
     "includes": "What you get",
     "choose": "Choose a plan",
@@ -68,7 +76,8 @@
     "coach": {
       "title": "AI coach",
       "free": "{{free}} a day",
-      "plus": "{{uses}} a day"
+      "plus": "{{uses}} a day",
+      "note": "Describing a meal or workout and meal photos share the same daily AI uses."
     },
     "streakFreezes": {
       "title": "Streak freezes",
@@ -90,7 +99,7 @@
     "history": {
       "title": "History views",
       "free": "Everything you log, always kept",
-      "plus": "90-day and 1-year views"
+      "plus": "90‑day and 1‑year views"
     },
     "mealIdeas": {
       "title": "Meal ideas",
@@ -102,7 +111,8 @@
       "free": "Not included",
       "plus": "Connect them to 4Core"
     },
-    "later": "Coming later"
+    "later": "Coming later",
+    "laterTitle": "Coming later"
   },
   "offers": {
     "seePlus": "See Plus",
@@ -111,14 +121,14 @@
       "line": "Get {{uses}} a day with 4Core Plus"
     },
     "story": {
-      "line": "Want a bit more? 4Core Plus adds extras. Everything here stays free."
+      "line": "4Core Plus gives you {{uses}} AI uses a day. Everything here stays free."
     },
     "streak": {
       "line": "4Core Plus gives you {{freezes}} streak freezes a month for days like this."
     },
     "profile": {
       "title": "4Core Plus",
-      "line": "More coach messages a day, and extras. Everything you use now stays free."
+      "line": "{{uses}} AI uses a day instead of {{free}}. Everything you use now stays free."
     }
   },
   "preview": {
@@ -133,11 +143,11 @@
       "body": "A few plain notes after each workout or run, worked out from your own logs."
     },
     "history90": {
-      "title": "90-day view",
+      "title": "90‑day view",
       "body": "Look back over 90 days in one view. Everything you log is kept, Plus or not."
     },
     "history365": {
-      "title": "1-year view",
+      "title": "1‑year view",
       "body": "Look back over a whole year in one view. Everything you log is kept, Plus or not."
     },
     "mealIdeas": {

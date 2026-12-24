@@ -107,9 +107,11 @@ export default function CoachScreen() {
         onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}
         contentContainerStyle={{ padding: space.lg, gap: space.md, flexGrow: 1 }}
         renderItem={({ item }) => <Bubble row={item} />}
+        // At the limit, the coach's line and the Plus card are the conversation's last items: they scroll with it.
+        ListFooterComponent={capped && resetsAt ? <CapNote resetsAt={resetsAt} cap={status.data?.cap} offer={plus.show ? <CoachPlusCard onNotNow={plus.notNow} /> : null} /> : undefined}
         ListEmptyComponent={messages.isPending ? <ActivityIndicator color={c.accentText} /> : <Starters onPick={(q) => void coach.ask(q)} disabled={capped || coach.busy} />}
       />
-      {capped && resetsAt ? <CapNote resetsAt={resetsAt} cap={status.data?.cap} bottom={insets.bottom} offer={plus.show ? <CoachPlusCard onNotNow={plus.notNow} /> : null} /> : <Composer bottom={insets.bottom} busy={coach.busy} onSend={(q) => void coach.ask(q)} onStop={coach.stop} />}
+      {capped && resetsAt ? <View style={{ height: insets.bottom }} /> : <Composer bottom={insets.bottom} busy={coach.busy} onSend={(q) => void coach.ask(q)} onStop={coach.stop} />}
       {spoken}
     </KeyboardAvoidingView>
   );

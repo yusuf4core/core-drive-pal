@@ -15,10 +15,10 @@ export function CoachPlusCard({ onNotNow }: { onNotNow: () => void }) {
   return <PlusOfferCard line={o.line} seePlus={o.seePlus} notNow={o.notNow} mark={<PlusMark height={18} />} onSeePlus={() => openPaywall("aiUses")} onNotNow={onNotNow} />;
 }
 
-/** On the last card of the weekly recap and Wrapped: one quiet line. */
+/** On the last card of the weekly recap and Wrapped: one quiet line and two small buttons, no card. */
 export function StoryPlusCard({ onNotNow }: { onNotNow: () => void }) {
   const o = storyOffer();
-  return <PlusOfferCard line={o.line} seePlus={o.seePlus} notNow={o.notNow} mark={<PlusMark height={18} />} onSeePlus={() => openPaywall()} onNotNow={onNotNow} />;
+  return <PlusOfferCard quiet line={o.line} seePlus={o.seePlus} notNow={o.notNow} mark={<PlusMark height={14} />} onSeePlus={() => openPaywall()} onNotNow={onNotNow} />;
 }
 
 /** Where the streak sheet says today still needs doing, once streak freezes are built. */
