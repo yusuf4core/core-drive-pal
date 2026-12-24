@@ -14,9 +14,9 @@ import { deleteActivity, deleteSourceData, dropDuplicates, writeActivity, writeB
 import { importedReading } from "../../../packages/core/src/body-metrics.ts";
 import { isTestData } from "../../../packages/core/src/moderation.ts";
 import {
-  BRAKE_HOLD_MS, BRAKE_RETRY_MS, budgetPool, CHECKS_PER_HOUR, CLAIM_LEASE_MS, DEAUTHORISE_CHECK, DEAUTHORISED, deauthoriseStep, fromOurSubscription,
+  ACTIVITY_EVENTS_PER_HOUR, BRAKE_HOLD_MS, BRAKE_RETRY_MS, budgetPool, CHECKS_PER_HOUR, CLAIM_LEASE_MS, DEAUTHORISE_CHECK, DEAUTHORISED, deauthoriseStep, fromOurSubscription,
   type HeldTokens, isDeauthoriseEvent, liveToken, nextStep, pendingMark, probeStravaAccess, probeVerdict, REMOVAL_MARKS, REMOVALS_PER_HOUR, RETRY_AFTER_MS, sameText,
-  statusPatch, stravaAnswerMeaning, subscriptionHealth, SWEEP_BATCH, sweepStep, type TokenStore, WEBHOOK_ANSWER_MS,
+  statusPatch, stravaAnswerMeaning, subscriptionHealth, SWEEP_BATCH, SWEEP_ORDER, sweepStep, type TokenStore, WEBHOOK_ANSWER_MS,
 } from "../../../packages/core/src/strava-deauthorise.ts";
 import { ageOn } from "../../../packages/core/src/game-replay.ts";
 import { adminClient, caller, corsHeaders, json } from "../_shared/http.ts";
@@ -62,10 +62,14 @@ function backToApp(provider: Remote, result: "ok" | "not_linked" | "denied" | "e
 
 const log = (event: string, data: Record<string, unknown>) => console.log(JSON.stringify({ event, ...data }));
 
+/** Written on a connection whose access is gone or cannot be renewed: the member is asked to reconnect. */
+const ACCESS_GONE = "Access was removed or ran out.";
+
 // ---------------------------------------------------------------- Tokens
 
+/** A sign-in's new tokens: a fresh grant, so any refresh mark on the old ones goes (liveToken in core). */
 async function saveTokens(admin: Admin, userId: string, provider: Remote, t: { accessToken: string; refreshToken: string | null; expiresAt: string | null }) {
-  const { error } = await admin.from("health_tokens").upsert({ user_id: userId, provider, access_token: t.accessToken, refresh_token: t.refreshToken, expires_at: t.expiresAt, updated_at: new Date().toISOString() });
+  const { error } = await admin.from("health_tokens").upsert({ user_id: userId, provider, access_token: t.accessToken, refresh_token: t.refreshToken, expires_at: t.expiresAt, updated_at: new Date().toISOString(), refresh_unsure_at: null, refresh_attempt: null });
   if (error) throw new Error(error.message);
 }
 
@@ -83,9 +87,21 @@ const iso = (ms: number | null) => (ms === null ? null : new Date(ms).toISOStrin
 /**
  * The member's stored tokens for one service, for liveToken in core: the one place every refresh goes through (syncs,
  * activity events, disconnect, the deauthorise check). A new pair is written only over the pair that was read, so a
- * refresh token rotated by another refresher is never overwritten with an older one.
+ * refresh token rotated by another refresher is never overwritten with an older one. Before a refresh is sent, the
+ * row is marked (refresh_unsure_at, and refresh_attempt for the latest send); only a saved new pair, a sign-in, or the
+ * service's refusal of a token's first send clears it. Every write is conditional on both tokens still being the ones
+ * read, and a change of refresh token clears the mark in the database too (health_tokens_refresh_changed).
  */
 function tokenStore(admin: Admin, userId: string, provider: Remote, fake: strava.Fake): TokenStore {
+  const held = (was: HeldTokens, patch: Record<string, unknown>) => {
+    const q = admin.from("health_tokens").update(patch).eq("user_id", userId).eq("provider", provider).eq("access_token", was.accessToken);
+    return was.refreshToken === null ? q.is("refresh_token", null) : q.eq("refresh_token", was.refreshToken);
+  };
+  const wrote = async (q: PromiseLike<{ data: unknown[] | null; error: { message: string } | null }>) => {
+    const { data, error } = await q;
+    if (error) throw new Error(error.message);
+    return !!data?.length;
+  };
   return {
     async load() {
       const { data, error } = await admin.from("health_tokens").select("access_token, refresh_token, expires_at").eq("user_id", userId).eq("provider", provider).maybeSingle();
@@ -105,12 +121,18 @@ function tokenStore(admin: Admin, userId: string, provider: Remote, fake: strava
       }
     },
     async swap(was: HeldTokens, next: HeldTokens) {
-      const q = admin.from("health_tokens")
-        .update({ access_token: next.accessToken, refresh_token: next.refreshToken, expires_at: iso(next.expiresAt), updated_at: new Date().toISOString() })
-        .eq("user_id", userId).eq("provider", provider).eq("access_token", was.accessToken);
-      const { data, error } = await (was.refreshToken === null ? q.is("refresh_token", null) : q.eq("refresh_token", was.refreshToken)).select("user_id");
-      if (error) throw new Error(error.message);
-      return !!data?.length;
+      if (next.expiresAt !== null && !Number.isFinite(next.expiresAt)) throw new Error("token expiry cannot be saved");
+      const patch = { access_token: next.accessToken, refresh_token: next.refreshToken, expires_at: iso(next.expiresAt), updated_at: new Date().toISOString(), refresh_unsure_at: null, refresh_attempt: null };
+      return await wrote(held(was, patch).select("user_id"));
+    },
+    async sending(was: HeldTokens) {
+      const attempt = crypto.randomUUID();
+      if (await wrote(held(was, { refresh_unsure_at: new Date().toISOString(), refresh_attempt: attempt }).is("refresh_unsure_at", null).select("user_id"))) return { kind: "first", attempt };
+      if (await wrote(held(was, { refresh_attempt: attempt }).not("refresh_unsure_at", "is", null).select("user_id"))) return { kind: "again", attempt };
+      return { kind: "changed" };
+    },
+    async refusedFirst(was: HeldTokens, attempt: string) {
+      return await wrote(held(was, { refresh_unsure_at: null, refresh_attempt: null }).eq("refresh_attempt", attempt).select("user_id"));
     },
     pause: (ms: number) => new Promise((done) => setTimeout(done, ms)),
   };
@@ -121,6 +143,8 @@ async function accessToken(admin: Admin, userId: string, provider: Remote, fake:
   const t = await liveToken(tokenStore(admin, userId, provider, fake), Date.now());
   if (t.kind === "ok") return t.accessToken;
   if (t.kind === "unreachable") throw new Error(`${provider} token refresh: no answer`);
+  // Refused, but we may have used the token up ourselves: the member reconnects, and nothing is removed.
+  if (t.kind === "refused_unsure") log("token-refresh-refused-unsure", { provider });
   throw new LostError(t.kind === "no_token" ? "No token" : "Refresh refused");
 }
 
@@ -198,7 +222,7 @@ async function syncProvider(admin: Admin, userId: string, provider: Remote, last
     statusSaved = await setStatus(admin, userId, provider, { status: "connected", last_synced_at: new Date(now).toISOString(), last_error: null });
   } catch (e) {
     if (e instanceof LostError) {
-      await setStatus(admin, userId, provider, { status: "needs_reconnect", last_error: "Access was removed or ran out." });
+      await setStatus(admin, userId, provider, { status: "needs_reconnect", last_error: ACCESS_GONE });
       return counts;
     }
     if (e instanceof google.NotLinkedError) {
@@ -363,13 +387,13 @@ async function moveMark(admin: Admin, row: StravaConnection, patch: Record<strin
 }
 
 /** Takes one check or removal from a rate pool's hourly allowance (strava_deauthorise_allow). */
-async function allow(admin: Admin, pool: string, kind: "check_webhook" | "check_sweep" | "removal", limit: number, holdMs = 0): Promise<string> {
+async function allow(admin: Admin, pool: string, kind: "check_webhook" | "check_sweep" | "activity_event" | "removal", limit: number, holdMs = 0): Promise<string> {
   const { data, error } = await admin.rpc("strava_deauthorise_allow", { p_pool: pool, p_kind: kind, p_limit: limit, p_hold_seconds: Math.round(holdMs / 1000) });
   if (error) throw new Error(error.message);
   return String(data);
 }
 
-type CheckOutcome = "removed" | "fenced" | "kept" | "cleared" | "refused" | "waiting" | "capped" | "braked";
+type CheckOutcome = "removed" | "fenced" | "kept" | "cleared" | "refused" | "unsure" | "waiting" | "capped" | "braked";
 
 /**
  * Asks Strava about a connection this run has claimed, by the webhook or the sweep, and moves the mark on (nextStep in
@@ -405,6 +429,17 @@ async function confirmDeauthorise(admin: Admin, claimed: StravaConnection, by: "
       return "fenced";
     }
     return (await removeStrava(admin, confirmed)) ? "removed" : "fenced";
+  }
+  if (step.reconnect) {
+    // Refused, but the stored refresh token may be one we used up ourselves: never a removal. The check ends and the
+    // member is asked to reconnect; the data stays until they reconnect, disconnect or delete their account.
+    const ended = await moveMark(admin, claimed, { status: "needs_reconnect", last_error: ACCESS_GONE, deauthorise_after: null });
+    if (!ended) {
+      log("strava-deauthorise-fenced", { step: "unsure" });
+      return "fenced";
+    }
+    log("strava-deauthorise-unsure", { by });
+    return "unsure";
   }
   const moved = await moveMark(admin, claimed, { last_error: step.mark, deauthorise_after: step.mark ? iso(Date.now() + step.waitMs) : null });
   if (!moved) {
@@ -469,19 +504,25 @@ async function stravaDeauthorise(admin: Admin, e: StravaEvent): Promise<{ work: 
 /**
  * The hourly sweep: finishes confirmed removals, and asks Strava again about pending marks whose wait is over (the
  * second refusal that removes data, a recheck before a mark is cleared, a check that could not be answered). At most
- * SWEEP_BATCH connections a run, the one waiting longest first. Each pending one is claimed first (compare-and-set on
+ * SWEEP_BATCH connections a run, in SWEEP_ORDER and then the one waiting longest first. Each pending one is claimed first (compare-and-set on
  * its mark and time), so two sweeps, or a sweep and an event, never ask about it at once. `users` narrows a run to some
  * members, for the tests (the caller holds the sweep secret either way).
  */
 async function sweep(admin: Admin, opts: { users?: string[] }) {
   const now = Date.now();
-  let q = admin.from("health_connections").select(CONNECTION).eq("provider", "strava").in("last_error", [...REMOVAL_MARKS])
-    .or(`deauthorise_after.is.null,deauthorise_after.lte.${iso(now)}`);
-  if (opts.users?.length) q = q.in("user_id", opts.users.slice(0, SWEEP_BATCH));
-  const { data, error } = await q.order("deauthorise_after", { ascending: true, nullsFirst: true }).limit(SWEEP_BATCH);
-  if (error) throw new Error(error.message);
-  const out = { removed: 0, kept: 0, cleared: 0, refused: 0, waiting: 0, capped: 0, braked: 0, fenced: 0, busy: 0, failed: 0 };
-  for (const row of (data ?? []) as StravaConnection[]) {
+  // By mark in SWEEP_ORDER (second refusals before first checks and rechecks), then the one waiting longest first.
+  const rows: StravaConnection[] = [];
+  for (const mark of SWEEP_ORDER) {
+    if (rows.length >= SWEEP_BATCH) break;
+    let q = admin.from("health_connections").select(CONNECTION).eq("provider", "strava").eq("last_error", mark)
+      .or(`deauthorise_after.is.null,deauthorise_after.lte.${iso(now)}`);
+    if (opts.users?.length) q = q.in("user_id", opts.users.slice(0, SWEEP_BATCH));
+    const { data, error } = await q.order("deauthorise_after", { ascending: true, nullsFirst: true }).limit(SWEEP_BATCH - rows.length);
+    if (error) throw new Error(error.message);
+    rows.push(...((data ?? []) as StravaConnection[]));
+  }
+  const out = { removed: 0, kept: 0, cleared: 0, refused: 0, unsure: 0, waiting: 0, capped: 0, braked: 0, fenced: 0, busy: 0, failed: 0 };
+  for (const row of rows) {
     const step = sweepStep({ lastError: row.last_error, after: row.deauthorise_after ? Date.parse(row.deauthorise_after) : null }, now);
     if (!step) continue;
     try {
@@ -518,7 +559,16 @@ async function stravaEvent(admin: Admin, e: StravaEvent) {
     await deleteActivity(admin, userId, "Strava", id);
   } else {
     try {
-      const fake = await stravaFake(admin, userId);
+      const ctx = await testContext(admin, userId);
+      const fake: strava.Fake = ctx.test ? { admin, userId } : null;
+      // Anyone can post an activity event: past the hourly limit it reads nothing from Strava, and the member's next
+      // sync brings the activity in. With no tokens there is nothing to read with, so nothing to count.
+      const held = await tokenStore(admin, userId, "strava", fake).load();
+      const pool = held ? budgetPool({ testAccount: ctx.test, fakeToken: strava.isFakeToken(held.accessToken), testPool: ctx.pool }) : null;
+      if (pool && (await allow(admin, pool, "activity_event", ACTIVITY_EVENTS_PER_HOUR)) !== "yes") {
+        log("strava-event-capped", { aspect: e.aspect_type });
+        return;
+      }
       const token = await accessToken(admin, userId, "strava", fake);
       const a = strava.toImported(await strava.activity(token, id, fake));
       if (!a || !worthImporting(a.activity)) {

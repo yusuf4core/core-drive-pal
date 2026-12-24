@@ -178,7 +178,7 @@ async function main() {
   await stravaDisconnectChecks(url, publishable, admin, check);
   // connections: a forged deauthorise removes nothing, Strava's confirmation, the hourly sweep and the reconnect fence
   // (strava-deauthorise.ts).
-  await stravaDeauthoriseChecks(url, admin, check);
+  await stravaDeauthoriseChecks(url, publishable, admin, check);
 }
 
 type Member = Awaited<ReturnType<typeof user>>;

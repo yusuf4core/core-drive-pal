@@ -187,6 +187,28 @@ describe("Strava disconnect: the edge function", () => {
     for (const text of [index, src]) expect(text).not.toMatch(/never (be )?lost/i);
   });
 
+  test("a refresh token we may have used up ourselves: marked before the send, cleared only by a save, a sign-in or a first refusal", () => {
+    const store = body(index, "function tokenStore(");
+    expect(store).toContain(`.is("refresh_unsure_at", null)`);
+    expect(store).toContain(`.eq("refresh_attempt", attempt)`);
+    expect(store.slice(store.indexOf("async swap(")).slice(0, 600)).toContain("refresh_unsure_at: null, refresh_attempt: null");
+    expect(body(index, "async function saveTokens(")).toContain("refresh_unsure_at: null, refresh_attempt: null");
+    // A refusal while marked ends the check and asks the member to reconnect: never a removal.
+    const confirm = body(index, "async function confirmDeauthorise(");
+    expect(confirm.indexOf("if (step.reconnect)")).toBeGreaterThan(confirm.indexOf("if (step.remove)"));
+    expect(confirm.slice(confirm.indexOf("if (step.reconnect)"), confirm.indexOf("return \"unsure\"")).match(/removeStrava|DEAUTHORISED/)).toBeNull();
+    // The columns, the trigger that clears the mark on a new refresh token, and the existing Strava tokens marked once.
+    expect(sql).toContain("alter table public.health_tokens add column refresh_unsure_at timestamptz;");
+    expect(sql).toContain("if new.refresh_token is distinct from old.refresh_token then");
+    expect(sql).toContain("update public.health_tokens set refresh_unsure_at = now() where provider = 'strava';");
+    // Activity events count against their own hourly limit before any Strava read.
+    const ev = body(index, "async function stravaEvent(");
+    expect(ev.indexOf(`allow(admin, pool, "activity_event"`)).toBeGreaterThan(-1);
+    expect(ev.indexOf(`allow(admin, pool, "activity_event"`)).toBeLessThan(ev.indexOf("accessToken(admin, userId"));
+    // The sweep takes marks in SWEEP_ORDER.
+    expect(body(index, "async function sweep(")).toContain("for (const mark of SWEEP_ORDER)");
+  });
+
   test("the budget and the brake live in the database, counted per pool, server only", () => {
     expect(sql).toContain("alter table public.strava_deauthorise_budget enable row level security;");
     expect(sql).toContain("revoke all on public.strava_deauthorise_budget from public, anon, authenticated;");

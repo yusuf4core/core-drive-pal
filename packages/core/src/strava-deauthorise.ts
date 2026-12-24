@@ -14,6 +14,12 @@
 //    time asked by the hourly sweep with freshly read tokens, and only while the removal brake allows it.
 // 5. A check that passes is looked at once more by the sweep before the mark is cleared, and while it waits more events
 //    for that member do nothing (the cool-down).
+// 6. A refusal counts only if we cannot have used the refresh token up ourselves. Strava invalidates a refresh token
+//    once it has handed out a new one; if that answer never reaches us, or our save of it fails, or the run stops
+//    first, the stored token is dead at Strava exactly as a revoked grant's is. So every refresh marks the token as
+//    sent before it goes (the token row's refresh_unsure_at), and only a save of a new pair, or Strava's refusal of
+//    the token's first send since it was saved, clears it. A refusal while it is marked is "refused_unsure": never a
+//    removal; the member is asked to reconnect, and the sweep stops asking.
 //
 // The connection carries the state in last_error, and deauthorise_after says from when the sweep may look at it.
 
@@ -39,6 +45,12 @@ export const removalMark = (lastError: string | null | undefined): RemovalMark |
 export const pendingMark = (lastError: string | null | undefined): PendingMark | null =>
   (PENDING_MARKS as readonly string[]).includes(lastError ?? "") ? (lastError as PendingMark) : null;
 
+/**
+ * The order the sweep takes due marks in: confirmed removals, then second refusals (a forged event on a healthy member
+ * never reaches DEAUTHORISE_REFUSED, so a flood of them cannot hold these up), then first checks, then rechecks.
+ */
+export const SWEEP_ORDER: readonly RemovalMark[] = [DEAUTHORISED, DEAUTHORISE_REFUSED, DEAUTHORISE_CHECK, DEAUTHORISE_RECHECK];
+
 // ---------------------------------------------------------------- Timings and limits
 
 /** How long a run holds a claim on a connection while it asks Strava. A stopped run's claim runs out after this. */
@@ -53,11 +65,21 @@ export const RETRY_AFTER_MS = 10 * 60_000;
 export const BRAKE_RETRY_MS = 60 * 60_000;
 
 /**
- * Checks with Strava an hour, across all members (each check is one to four Strava calls). Webhook events may use only
- * their own share, so forged events cannot take the sweep's: genuine checks still move at the sweep's pace. At most
- * 6 checks an hour is at most 144 a day, under a few hundred Strava calls of the app's 1,000 reads a day.
+ * Checks with Strava an hour, across all members. A check makes at most CALLS_PER_CHECK Strava calls (usually one or
+ * two). Webhook events may use only their own share, so forged events cannot take the sweep's: genuine checks still
+ * move at the sweep's pace. 6 checks an hour is at most 24 calls an hour, 576 a day.
  */
 export const CHECKS_PER_HOUR = { webhook: 2, sweep: 4 } as const;
+/** Refreshes one liveToken call may make (a check shares one allowance across its two calls). */
+export const REFRESHES_PER_CALL = 2;
+/** Strava calls one check can make at most: REFRESHES_PER_CALL refreshes and two reads. */
+export const CALLS_PER_CHECK = REFRESHES_PER_CALL + 2;
+/**
+ * Activity events (create or update) that may read from Strava an hour, across all members. Anyone can post one, so
+ * without this a flood could use up the app's Strava allowance and stop every member's sync. One past the limit is
+ * dropped: the member's next sync brings the activity in. Each is at most 1 read and REFRESHES_PER_CALL refreshes.
+ */
+export const ACTIVITY_EVENTS_PER_HOUR = 6;
 /**
  * The removal brake: confirmed removals in any hour. Strava is open to allowlisted testers only, so more than this in
  * one hour is far more likely to be Strava (or our settings) refusing everyone than members leaving.
@@ -66,9 +88,9 @@ export const REMOVALS_PER_HOUR = 3;
 /** Once tripped, the brake holds every removal for this long, marks kept, so a person can look first. */
 export const BRAKE_HOLD_MS = 24 * 3_600_000;
 
-/** The hourly sweep: at most this many connections a run, the one waiting longest first. */
+/** The hourly sweep: at most this many connections a run (in SWEEP_ORDER, then the one waiting longest first). */
 export const SWEEP_BATCH = 25;
-/** Every webhook POST is answered after exactly this long, dropped or accepted, so the timing tells nothing. */
+/** Every webhook POST is answered no sooner than this, dropped or accepted, so the timing tells nothing. */
 export const WEBHOOK_ANSWER_MS = 1_000;
 
 // ---------------------------------------------------------------- The event
@@ -185,15 +207,33 @@ export function stravaAnswerMeaning(kind: "refresh" | "read", a: StravaAnswer): 
 
 export type HeldTokens = { accessToken: string; refreshToken: string | null; expiresAt: number | null };
 
+/**
+ * Before a refresh is sent: "first" when no send of this refresh token was outstanding (the token row's mark was clear
+ * and is now set), "again" when one was (the mark stays, with this attempt as the latest), "changed" when the stored
+ * tokens are no longer the ones read (nothing is sent; read again).
+ */
+export type Sending = { kind: "first" | "again"; attempt: string } | { kind: "changed" };
+
 /** The stored tokens for one connection, and the service's refresh. */
 export type TokenStore = {
   load(): Promise<HeldTokens | null>;
   refresh(refreshToken: string): Promise<{ meaning: AnswerMeaning; tokens?: HeldTokens }>;
   /**
-   * Writes `next` only while the stored tokens are still `was` (a compare-and-set on both tokens). False when someone
-   * else changed them meanwhile: theirs are then the newer ones.
+   * Writes `next` only while the stored tokens are still `was` (a compare-and-set on both tokens), and clears the
+   * refresh mark. False when someone else changed them meanwhile: theirs are then the newer ones.
    */
   swap(was: HeldTokens, next: HeldTokens): Promise<boolean>;
+  /**
+   * Marks the stored refresh token as sent, before the request goes, so that a run which stops mid-request (or loses
+   * the answer, or fails to save it) leaves the mark set. Written only while the stored tokens are still `held`.
+   */
+  sending(held: HeldTokens): Promise<Sending>;
+  /**
+   * After a refusal of the token's first send: clears the mark, but only while the tokens are still `held` and no other
+   * refresher has marked a send since (`attempt` is still the latest). True when it cleared it: the refusal is then of
+   * a token none of our own refreshes had used, so it is the service's answer about the grant.
+   */
+  refusedFirst(held: HeldTokens, attempt: string): Promise<boolean>;
   /**
    * Waits this long. Given, a refused refresh with unchanged tokens waits REFRESH_SETTLE_MS and reads once more before
    * it counts: a refresher that won at the service may not have saved its new pair yet.
@@ -201,7 +241,12 @@ export type TokenStore = {
   pause?(ms: number): Promise<void>;
 };
 
-export type LiveToken = { kind: "ok"; accessToken: string } | { kind: "revoked" } | { kind: "unreachable" } | { kind: "no_token" };
+/**
+ * "revoked": the service refused the first send of the stored refresh token. "refused_unsure": it refused a refresh
+ * token one of our own refreshes may already have used up (an answer we lost, a save that failed, a run that stopped,
+ * or another refresher at the same time). A lost token cannot be told from a revoked grant, so it is never a removal.
+ */
+export type LiveToken = { kind: "ok"; accessToken: string } | { kind: "revoked" } | { kind: "refused_unsure" } | { kind: "unreachable" } | { kind: "no_token" };
 
 /** Re-reads before giving up: enough for a few refreshers of one connection at once. */
 const TOKEN_TRIES = 4;
@@ -213,15 +258,18 @@ const sameTokens = (a: HeldTokens, b: HeldTokens) => a.accessToken === b.accessT
 
 /**
  * A working access token for a connection. Every path that refreshes (syncs, activity events, disconnect and the
- * deauthorise check) goes through this, so a refresh token the service rotates is never lost and never mistaken for a
- * revoked grant:
+ * deauthorise check) goes through this, so a refresh token the service rotates is not overwritten by another of our
+ * refreshers, and a refusal of a token we may have used up ourselves is never taken for a revoked grant:
  * - a token that has run out (or whose expiry is unknown) is refreshed, and the new pair is saved only over the pair
  *   that was read; if another refresher saved first, theirs is read and used;
  * - `refused` is an access token the service has just refused: it is refreshed only if it is still the stored one;
- * - a refused refresh decides "revoked" only if the stored tokens are still the ones refreshed, also after a short wait
- *   for another refresher's save. If they changed, another refresher rotated them first, and the new ones are tried.
+ * - before each refresh is sent the token is marked as sent (TokenStore.sending); only the save of a new pair clears it;
+ * - a refused refresh re-reads the stored tokens, also after a short wait for another refresher's save, and if they
+ *   changed tries the new ones. Unchanged, it is "revoked" only if this was the first send of that token since it was
+ *   saved and nobody else has sent it since (TokenStore.refusedFirst); otherwise "refused_unsure".
+ * `refreshes` is the allowance of refresh calls, shared when one caller makes several liveToken calls.
  */
-export async function liveToken(store: TokenStore, now: number, refused?: string): Promise<LiveToken> {
+export async function liveToken(store: TokenStore, now: number, refused?: string, refreshes: { left: number } = { left: REFRESHES_PER_CALL }): Promise<LiveToken> {
   for (let i = 0; i < TOKEN_TRIES; i++) {
     const held = await store.load();
     if (!held) return { kind: "no_token" };
@@ -229,13 +277,19 @@ export async function liveToken(store: TokenStore, now: number, refused?: string
     const stale = refused !== undefined && held.accessToken === refused;
     if (!expired && !stale) return { kind: "ok", accessToken: held.accessToken };
     if (!held.refreshToken) return { kind: "no_token" };
+    if (refreshes.left <= 0) return { kind: "unreachable" };
+    const sent = await store.sending(held);
+    if (sent.kind === "changed") continue;
+    refreshes.left--;
     const r = await store.refresh(held.refreshToken);
     if (r.meaning === "ok") {
+      // A working answer with no usable pair: the service may have rotated the token all the same, so the mark stays.
       if (!r.tokens?.accessToken) return { kind: "unreachable" };
       const next: HeldTokens = { ...r.tokens, refreshToken: r.tokens.refreshToken ?? held.refreshToken };
       if (await store.swap(held, next)) return { kind: "ok", accessToken: next.accessToken };
       continue;
     }
+    // No answer, or one that settles nothing: the service may have rotated the token, so the mark stays.
     if (r.meaning === "unreachable") return { kind: "unreachable" };
     let after = await store.load();
     if (after && !sameTokens(after, held)) continue;
@@ -244,28 +298,31 @@ export async function liveToken(store: TokenStore, now: number, refused?: string
       after = await store.load();
       if (after && !sameTokens(after, held)) continue;
     }
-    return { kind: "revoked" };
+    if (sent.kind === "first" && (await store.refusedFirst(held, sent.attempt))) return { kind: "revoked" };
+    return { kind: "refused_unsure" };
   }
   return { kind: "unreachable" };
 }
 
 // ---------------------------------------------------------------- Asking Strava
 
-export type ProbeResult = "revoked" | "works" | "unreachable" | "no_token";
+export type ProbeResult = "revoked" | "refused_unsure" | "works" | "unreachable" | "no_token";
 
 /**
  * Asks Strava whether the member's access still works: a read with the stored token, refreshed first if it has run
- * out, and refreshed once more if the read is refused. Every refresh goes through liveToken. A refusal counts only if
- * the stored token is still the one refused. Any throw counts as no answer.
+ * out, and refreshed once more if the read is refused. Every refresh goes through liveToken, and the whole check makes
+ * at most CALLS_PER_CHECK calls. A refusal counts only if the stored token is still the one refused. Any throw counts
+ * as no answer.
  */
 export async function probeStravaAccess(store: TokenStore, now: number, read: (accessToken: string) => Promise<StravaAnswer>): Promise<ProbeResult> {
   try {
-    let t = await liveToken(store, now);
+    const refreshes = { left: REFRESHES_PER_CALL };
+    let t = await liveToken(store, now, undefined, refreshes);
     if (t.kind !== "ok") return t.kind;
     let r = stravaAnswerMeaning("read", await read(t.accessToken));
     if (r === "revoked") {
       const refused = t.accessToken;
-      t = await liveToken(store, now, refused);
+      t = await liveToken(store, now, refused, refreshes);
       if (t.kind !== "ok") return t.kind;
       r = stravaAnswerMeaning("read", await read(t.accessToken));
       if (r === "revoked") {
@@ -279,28 +336,32 @@ export async function probeStravaAccess(store: TokenStore, now: number, read: (a
   }
 }
 
-export type Verdict = "refused" | "works" | "unsure";
+export type Verdict = "refused" | "works" | "unsure" | "refused_unsure";
 
 /**
  * What a check says. No tokens at all counts as a refusal only once the connection is no longer `connected` (the
  * member has been told access is gone); a connected one with no tokens is a sign-in under way, or our own failure to
- * save, and is looked at again later.
+ * save, and is looked at again later. A refusal of a token we may have used up ourselves is never a refusal.
  */
 export function probeVerdict(result: ProbeResult, connected: boolean): Verdict {
   if (result === "works") return "works";
   if (result === "revoked") return "refused";
+  if (result === "refused_unsure") return "refused_unsure";
   if (result === "no_token") return connected ? "unsure" : "refused";
   return "unsure";
 }
 
-export type NextStep = { remove: true } | { remove: false; mark: PendingMark | null; waitMs: number };
+export type NextStep = { remove: true } | { remove: false; mark: PendingMark | null; waitMs: number; reconnect?: true };
 
 /**
  * After a check, by the webhook or the sweep, on a connection with a pending mark: remove (only on the sweep's refusal
  * of a mark Strava had already refused at least REFUSAL_GAP_MS before, which sweepStep guarantees), or the next mark
- * and how long until the sweep may look again. A null mark clears the check.
+ * and how long until the sweep may look again. A null mark clears the check. A refusal of a token we may have used up
+ * ourselves clears the check and asks the member to reconnect (`reconnect`): asking Strava again cannot tell a lost
+ * token from a revoked grant, so the sweep stops, and the data stays until the member reconnects or disconnects.
  */
 export function nextStep(mark: PendingMark, verdict: Verdict, by: "webhook" | "sweep"): NextStep {
+  if (verdict === "refused_unsure") return { remove: false, mark: null, waitMs: 0, reconnect: true };
   if (verdict === "refused") {
     if (mark === DEAUTHORISE_REFUSED && by === "sweep") return { remove: true };
     return { remove: false, mark: DEAUTHORISE_REFUSED, waitMs: REFUSAL_GAP_MS };
@@ -337,7 +398,10 @@ export function sweepStep(row: { lastError: string | null; after: number | null 
   return mark === DEAUTHORISED ? "finish" : "check";
 }
 
-/** Which rate pool a check or removal counts in: real members share "live"; test accounts on the fake Strava count only in a pool a test names. */
+/**
+ * Which rate pool a check, an activity event's read or a removal counts in: real members share "live"; test accounts on
+ * the fake Strava count only in a pool a test names, or, without one, in none (null: no limit).
+ */
 export function budgetPool(input: { testAccount: boolean; fakeToken: boolean; testPool: unknown }): string | null {
   if (!input.testAccount || !input.fakeToken) return "live";
   return typeof input.testPool === "string" && /^[a-z0-9-]{1,60}$/.test(input.testPool) ? `test:${input.testPool}` : null;

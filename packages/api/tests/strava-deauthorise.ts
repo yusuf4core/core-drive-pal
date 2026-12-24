@@ -7,18 +7,19 @@
 // has no secret), the health check, the claim, the check limit, the removal brake and the fences against a reconnect.
 // The ten-minute wait is skipped by moving deauthorise_after back. Run by test:functions, with its own members,
 // deleted at the end. The rule itself is packages/core/src/strava-deauthorise.ts.
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { TEST_DATA } from "@4core/core/moderation";
-import { CHECKS_PER_HOUR, DEAUTHORISE_CHECK, DEAUTHORISE_RECHECK, DEAUTHORISE_REFUSED, DEAUTHORISED, REMOVALS_PER_HOUR, WEBHOOK_ANSWER_MS } from "@4core/core/strava-deauthorise";
+import { ACTIVITY_EVENTS_PER_HOUR, CHECKS_PER_HOUR, DEAUTHORISE_CHECK, DEAUTHORISE_RECHECK, DEAUTHORISE_REFUSED, DEAUTHORISED, REMOVALS_PER_HOUR, WEBHOOK_ANSWER_MS } from "@4core/core/strava-deauthorise";
 import { functionsFetch } from "./local-functions";
 import { subscription } from "./strava-disconnect";
 
 type Check = (name: string, pass: boolean, detail?: unknown) => void;
 type Tokens = { access: string; refresh: string; expiresAt?: string | null } | null;
 
-export async function stravaDeauthoriseChecks(url: string, admin: SupabaseClient, check: Check): Promise<void> {
+export async function stravaDeauthoriseChecks(url: string, publishable: string, admin: SupabaseClient, check: Check): Promise<void> {
   const run = Date.now().toString(36);
   const users: string[] = [];
+  const passwords = new Map<string, { email: string; password: string }>();
   const sweepSecret = process.env["STRAVA_SWEEP_SECRET"];
   const ourSubscription = process.env["STRAVA_SUBSCRIPTION_ID"];
   const hourAgo = () => new Date(Date.now() - 3_600_000).toISOString();
@@ -26,17 +27,31 @@ export async function stravaDeauthoriseChecks(url: string, admin: SupabaseClient
 
   /** A test account. `pool` puts its checks and removals in a rate pool of their own, counted like real members'. */
   const member = async (label: string, pool?: string) => {
-    const { data, error } = await admin.auth.admin.createUser({ email: `fn-deauth-${label}-${run}@example.com`, password: `Fn-${run}-${crypto.randomUUID()}`, email_confirm: true, app_metadata: { ...TEST_DATA, ...(pool ? { strava_budget_pool: pool } : {}) }, user_metadata: { first_name: label, date_of_birth: "1990-01-01" } });
+    const email = `fn-deauth-${label}-${run}@example.com`;
+    const password = `Fn-${run}-${crypto.randomUUID()}`;
+    const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: { ...TEST_DATA, ...(pool ? { strava_budget_pool: pool } : {}) }, user_metadata: { first_name: label, date_of_birth: "1990-01-01" } });
     if (error) throw error;
     users.push(data.user.id);
+    passwords.set(data.user.id, { email, password });
     return data.user.id;
+  };
+  /** The member, signed in, as the app is. */
+  const signedIn = async (userId: string) => {
+    const who = passwords.get(userId)!;
+    const client = createClient(url, publishable, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: functionsFetch } });
+    const { error } = await client.auth.signInWithPassword(who);
+    if (error) throw error;
+    return client;
   };
   const athlete = () => String(100_000_000 + Math.floor(Math.random() * 899_000_000));
   const pool = (label: string) => `${label}-${run}`;
 
-  /** A rotating refresh token for the fake Strava: held as its one current token, as Strava holds it. */
-  const rotating = async (userId: string) => {
-    const token = `rotating-slow-${crypto.randomUUID()}`;
+  /**
+   * A rotating refresh token for the fake Strava: held as its one current token, as Strava holds it. "lost": Strava
+   * rotates it and the answer never arrives; "unsaved": Strava rotates it and our save of the new pair throws.
+   */
+  const rotating = async (userId: string, how: "slow" | "lost" | "unsaved" = "slow") => {
+    const token = `rotating-${how}-${crypto.randomUUID()}`;
     const s = await admin.from("oauth_states").insert({ state: `fake-strava:${token}`, user_id: userId, provider: "strava" });
     if (s.error) throw new Error(s.error.message);
     return token;
@@ -89,6 +104,17 @@ export async function stravaDeauthoriseChecks(url: string, admin: SupabaseClient
     const { count: own } = await admin.from("workouts").select("id", { count: "exact", head: true }).eq("user_id", userId).is("imported_from", null);
     return { conn, tokens, strava: strava ?? 0, own: own ?? 0 };
   };
+  /** Whether the stored refresh token is marked as sent and not yet saved over (refresh_unsure_at). */
+  const unsure = async (userId: string) =>
+    !!((await admin.from("health_tokens").select("refresh_unsure_at").eq("user_id", userId).eq("provider", "strava").maybeSingle()).data as { refresh_unsure_at: string | null } | null)?.refresh_unsure_at;
+  /** What a run that stopped after sending a refresh, before saving the answer, leaves on the token row. */
+  const markSent = async (userId: string) => {
+    const r = await admin.from("health_tokens").update({ refresh_unsure_at: new Date().toISOString(), refresh_attempt: crypto.randomUUID() }).eq("user_id", userId).eq("provider", "strava");
+    if (r.error) throw new Error(r.error.message);
+  };
+  /** Kept: still there, Strava data and the member's own run, asked to reconnect, with no removal mark. */
+  const keptForReconnect = (s: { conn: { status: string; last_error: string | null } | null; tokens: unknown; strava: number; own: number }) =>
+    s.conn?.status === "needs_reconnect" && s.conn.last_error !== DEAUTHORISED && s.conn.last_error !== DEAUTHORISE_REFUSED && s.strava === 5 && s.own === 1 && !!s.tokens;
   type State = Awaited<ReturnType<typeof state>>;
 
   /** Waits until `until` holds, or the time is up. */
@@ -117,7 +143,7 @@ export async function stravaDeauthoriseChecks(url: string, admin: SupabaseClient
     post({ object_type: "activity", object_id: objectId, aspect_type: aspect, owner_id: Number(owner), ...subscription() });
   const secretPost = (path: string, body: Record<string, unknown>, secret: string | undefined = sweepSecret) =>
     functionsFetch(`${url}/functions/v1/connections/strava/${path}`, { method: "POST", headers: { "Content-Type": "application/json", ...(secret ? { "x-sweep-secret": secret } : {}) }, body: JSON.stringify(body) });
-  type SweepOut = { removed?: number; kept?: number; cleared?: number; refused?: number; waiting?: number; capped?: number; braked?: number; fenced?: number; busy?: number; failed?: number };
+  type SweepOut = { removed?: number; kept?: number; cleared?: number; refused?: number; unsure?: number; waiting?: number; capped?: number; braked?: number; fenced?: number; busy?: number; failed?: number };
   const sweepFor = async (...ids: string[]) => {
     const res = await secretPost("sweep", { users: ids });
     return { status: res.status, out: (await res.json().catch(() => ({}))) as SweepOut };
@@ -480,6 +506,95 @@ export async function stravaDeauthoriseChecks(url: string, admin: SupabaseClient
       }
       const marks = (await Promise.all(capped.map(state))).map((s) => s.conn?.last_error);
       check(`Strava check limit: ${CHECKS_PER_HOUR.webhook} events checked, the next left waiting for the sweep`, marks.filter((x) => x === DEAUTHORISE_RECHECK).length === CHECKS_PER_HOUR.webhook && marks.filter((x) => x === DEAUTHORISE_CHECK).length === 1 && (await checks(capName)) === CHECKS_PER_HOUR.webhook, marks);
+    }
+
+    // 22 to 25. A refresh token we lost ourselves is never read as a revoked grant. Strava rotates a refresh token on a
+    // refresh and the old one stops working; if the new one never reaches our store, every later refresh is refused
+    // exactly as a revoked grant's is. The token row is marked before every refresh is sent, so such a refusal is
+    // "unsure": nothing is removed, the check ends, and the member is asked to reconnect. Forged events and sweeps
+    // after that remove nothing.
+    const checkedOnce = (s: State) => !!s.conn && (s.conn.last_error !== DEAUTHORISE_CHECK || (!!s.conn.deauthorise_after && Date.parse(s.conn.deauthorise_after) < Date.now() + 11 * 60_000));
+    const forgedAfterLoss = async (m: string, owner: string, label: string) => {
+      await deauthorise(owner);
+      let s = await settle(m, (x) => x.conn?.status === "needs_reconnect" && x.conn.last_error !== DEAUTHORISE_CHECK, 12_000);
+      if (sweepSecret) {
+        for (let i = 0; i < 2; i++) {
+          await due(m);
+          await sweepFor(m);
+        }
+        s = await state(m);
+      }
+      check(`Strava lost token, ${label}: a forged event and two sweeps after it remove nothing`, keptForReconnect(s), s);
+    };
+
+    // 22. The review's R8, made real: Strava rotates the token and its answer never reaches us (a timeout).
+    for (const how of ["lost", "unsaved"] as const) {
+      const label = how === "lost" ? "answer lost after Strava rotated" : "our save of the new pair threw";
+      const m = await member(`lost-${how}`);
+      const owner = athlete();
+      await seed(m, owner, { access: `live-old-${run}`, refresh: await rotating(m, how), expiresAt: hourAgo() });
+      await deauthorise(owner);
+      const first = await settle(m, checkedOnce);
+      check(`Strava lost token, ${label}: nothing removed, the check waits, the token is marked as sent`, untouched(first, DEAUTHORISE_CHECK) && (await unsure(m)), first);
+      if (sweepSecret) {
+        await due(m);
+        const swept = await sweepFor(m);
+        const after = await state(m);
+        check(`Strava lost token, ${label}: the sweep's refusal is unsure, the member is asked to reconnect, nothing removed`, swept.out.unsure === 1 && keptForReconnect(after) && (await unsure(m)), { swept, after });
+        await forgedAfterLoss(m, owner, label);
+      }
+    }
+
+    // 23. A run that stopped after sending a refresh and before saving its answer (the mark set, the token dead at Strava).
+    {
+      const m = await member("lost-stopped");
+      const owner = athlete();
+      await seed(m, owner, { access: `live-old-${run}`, refresh: `rotating-${crypto.randomUUID()}`, expiresAt: hourAgo() });
+      await markSent(m);
+      await deauthorise(owner);
+      const after = await settle(m, (s) => s.conn?.status === "needs_reconnect", 12_000);
+      check("Strava lost token, a run stopped before the save: the event's refusal is unsure, asked to reconnect, nothing removed", keptForReconnect(after), after);
+      await forgedAfterLoss(m, owner, "a run stopped before the save");
+    }
+
+    // 24. The same stop, but before the refresh reached Strava (the token still good): the next refresh works and clears the mark.
+    {
+      const m = await member("stopped-early");
+      const owner = athlete();
+      await seed(m, owner, { access: `live-old-${run}`, refresh: await rotating(m), expiresAt: hourAgo() });
+      await markSent(m);
+      await deauthorise(owner);
+      const after = await settle(m, checked);
+      check("Strava token marked by a run that stopped before Strava saw it: the next refresh works, is saved and clears the mark", untouched(after, DEAUTHORISE_RECHECK) && !(await unsure(m)) && (await isCurrent(m, after.tokens?.refresh_token)), after);
+    }
+
+    // 25. A genuine revoke. With the token not marked, Strava's refusal of its first send counts (case 2 removes it after
+    // two). With the token marked (a refresh of ours outstanding), it cannot be told from a lost token: nothing is
+    // removed, the member is asked to reconnect, and the data goes when they disconnect.
+    {
+      const m = await member("revoked-unsure");
+      const owner = athlete();
+      await seed(m, owner, { access: `revoked-${run}`, refresh: `revoked-${run}` });
+      await markSent(m);
+      await deauthorise(owner);
+      const after = await settle(m, (s) => s.conn?.status === "needs_reconnect", 12_000);
+      check("Strava genuine revoke while the token is marked: never removed by the checks, asked to reconnect", keptForReconnect(after), after);
+      const { data, error } = await (await signedIn(m)).functions.invoke("connections", { body: { action: "disconnect", provider: "strava" } });
+      const gone = await state(m);
+      check("Strava genuine revoke while the token is marked: the member's disconnect removes the data, tokens and connection", !error && (data as { disconnected?: boolean } | null)?.disconnected === true && !gone.conn && !gone.tokens && gone.strava === 0 && gone.own === 1, { error: error?.message, gone });
+    }
+
+    // 26. Activity events read from Strava at most ACTIVITY_EVENTS_PER_HOUR an hour; past that they read nothing.
+    {
+      const name = pool("activity");
+      const m = await member("activity-cap", name);
+      const owner = athlete();
+      await seed(m, owner, { access: `live-${run}`, refresh: `live-${run}` });
+      const answers = [];
+      for (let i = 0; i <= ACTIVITY_EVENTS_PER_HOUR; i++) answers.push((await activity(owner, 8_100_000 + i, "create")).status);
+      await Bun.sleep(1_500);
+      const { count } = await admin.from("strava_deauthorise_budget").select("id", { count: "exact", head: true }).eq("pool", `test:${name}`).eq("kind", "activity_event");
+      check(`Strava activity events: ${ACTIVITY_EVENTS_PER_HOUR} an hour read from Strava, the next reads nothing, all answered`, answers.every((s) => s === 200) && count === ACTIVITY_EVENTS_PER_HOUR, { answers, count });
     }
   } finally {
     for (const id of users) await admin.auth.admin.deleteUser(id).catch(() => {});

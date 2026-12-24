@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
-  BRAKE_HOLD_MS, budgetPool, CHECKS_PER_HOUR, CLAIM_LEASE_MS, DEAUTHORISE_CHECK, DEAUTHORISE_RECHECK, DEAUTHORISE_REFUSED, DEAUTHORISED, deauthoriseStep, fromOurSubscription,
+  ACTIVITY_EVENTS_PER_HOUR, BRAKE_HOLD_MS, budgetPool, CALLS_PER_CHECK, CHECKS_PER_HOUR, REFRESHES_PER_CALL, SWEEP_ORDER, CLAIM_LEASE_MS, DEAUTHORISE_CHECK, DEAUTHORISE_RECHECK, DEAUTHORISE_REFUSED, DEAUTHORISED, deauthoriseStep, fromOurSubscription,
   isDeauthoriseEvent, liveToken, nextStep, pendingMark, probeStravaAccess, probeVerdict, RECHECK_AFTER_MS, REFRESH_SETTLE_MS, REFUSAL_GAP_MS, removalMark, REMOVALS_PER_HOUR, RETRY_AFTER_MS,
   sameText, statusPatch, stravaAnswerMeaning, subscriptionHealth, SWEEP_BATCH, sweepStep, WEBHOOK_ANSWER_MS,
 } from "../src/strava-deauthorise.ts";
@@ -21,6 +21,14 @@ const ourSettingsWrong = { status: 401, body: { message: "Bad Request", errors: 
 function world({ tokens = { accessToken: "a1", refreshToken: "r1", expiresAt: NOW + 3_600_000 }, reads = [], refreshes = [], rotate = true } = {}) {
   let stored = tokens;
   let current = tokens?.refreshToken ?? null;
+  // The token row's refresh mark (refresh_unsure_at and the latest attempt). Cleared whenever the refresh token
+  // changes, as the database trigger does.
+  let mark = null;
+  let attempts = 0;
+  const store_ = (t) => {
+    if (!t || !stored || t.refreshToken !== stored.refreshToken) mark = null;
+    stored = t;
+  };
   let n = 0;
   const calls = { refresh: [], read: [], swaps: 0, lostSwaps: 0 };
   const hooks = { beforeRefreshAnswer: [] };
@@ -30,9 +38,22 @@ function world({ tokens = { accessToken: "a1", refreshToken: "r1", expiresAt: NO
     current = next.refreshToken;
     return next;
   };
+  const same = (a, b) => !!a && !!b && a.accessToken === b.accessToken && a.refreshToken === b.refreshToken;
   const store = {
     async load() {
       return stored ? { ...stored } : null;
+    },
+    async sending(held) {
+      if (!same(stored, held)) return { kind: "changed" };
+      const attempt = `send-${++attempts}`;
+      const kind = mark ? "again" : "first";
+      mark = { latest: attempt };
+      return { kind, attempt };
+    },
+    async refusedFirst(held, attempt) {
+      if (!same(stored, held) || mark?.latest !== attempt) return false;
+      mark = null;
+      return true;
     },
     async refresh(rt) {
       calls.refresh.push(rt);
@@ -51,6 +72,7 @@ function world({ tokens = { accessToken: "a1", refreshToken: "r1", expiresAt: NO
         return false;
       }
       stored = next;
+      mark = null;
       return true;
     },
   };
@@ -66,11 +88,21 @@ function world({ tokens = { accessToken: "a1", refreshToken: "r1", expiresAt: NO
       return stored;
     },
     set stored(t) {
-      stored = t;
+      store_(t);
+    },
+    get mark() {
+      return mark;
+    },
+    set mark(m) {
+      mark = m;
     },
     /** Another refresher (a sync) rotating the tokens, as Strava would. */
     rotateElsewhere() {
-      stored = issue();
+      store_(issue());
+    },
+    /** Strava rotates the token, but the new pair never reaches our store (a lost answer, a failed save, a stopped run). */
+    rotateAtStravaOnly() {
+      issue();
     },
   };
 }
@@ -305,6 +337,114 @@ describe("Strava tokens: one place for every refresh (liveToken)", () => {
   });
 });
 
+describe("Strava tokens: a refresh token we may have used up ourselves is never read as a revoked grant", () => {
+  const expired = { accessToken: "a0", refreshToken: "r1", expiresAt: NOW - 1 };
+
+  test("the token is marked as sent before the refresh goes, and a saved new pair clears the mark", async () => {
+    const w = world({ tokens: expired });
+    let markedWhileSending = null;
+    w.hooks.beforeRefreshAnswer.push(async () => {
+      markedWhileSending = w.mark;
+    });
+    expect((await liveToken(w.store, NOW)).kind).toBe("ok");
+    expect(markedWhileSending).not.toBeNull();
+    expect(w.mark).toBeNull();
+  });
+
+  test("Strava rotated but its answer never reached us (a timeout, a body we cannot read): the mark stays, and every later refusal is refused_unsure", async () => {
+    for (const lost of [{ status: 0 }, { status: 200 }, new Error("timeout")]) {
+      const w = world({ tokens: expired, refreshes: [lost] });
+      w.hooks.beforeRefreshAnswer.push(async () => w.rotateAtStravaOnly());
+      const first = await liveToken(w.store, NOW).catch(() => ({ kind: "threw" }));
+      expect(["unreachable", "threw"]).toContain(first.kind);
+      expect(w.mark).not.toBeNull();
+      expect(await liveToken(w.store, NOW)).toEqual({ kind: "refused_unsure" });
+      expect(await probeStravaAccess(w.store, NOW, w.read)).toBe("refused_unsure");
+      expect(w.mark).not.toBeNull();
+    }
+  });
+
+  test("Strava rotated and our save of the new pair threw: the mark stays, and the next refusal is refused_unsure", async () => {
+    const w = world({ tokens: expired });
+    const swap = w.store.swap;
+    w.store.swap = async () => {
+      throw new Error("database down");
+    };
+    expect(await probeStravaAccess(w.store, NOW, w.read)).toBe("unreachable");
+    expect(w.mark).not.toBeNull();
+    w.store.swap = swap;
+    expect(await liveToken(w.store, NOW)).toEqual({ kind: "refused_unsure" });
+  });
+
+  test("a run that stopped after marking: if Strava never saw the token, the next refresh works and clears the mark", async () => {
+    const w = world({ tokens: expired });
+    w.mark = { latest: "stopped-run" };
+    expect((await liveToken(w.store, NOW)).kind).toBe("ok");
+    expect(w.mark).toBeNull();
+  });
+
+  test("a run that stopped after Strava rotated the token, before the save: refused_unsure, never revoked", async () => {
+    const w = world({ tokens: expired });
+    w.mark = { latest: "stopped-run" };
+    w.rotateAtStravaOnly();
+    expect(await liveToken(w.store, NOW)).toEqual({ kind: "refused_unsure" });
+  });
+
+  test("two refreshers at once where the winner at Strava stops before saving: the first sender's refusal is refused_unsure", async () => {
+    const w = world({ tokens: expired });
+    // While ours is in flight, another refresher marks its own send, wins at Strava, and stops before saving.
+    w.hooks.beforeRefreshAnswer.push(async () => {
+      expect((await w.store.sending(await w.store.load())).kind).toBe("again");
+      w.rotateAtStravaOnly();
+    });
+    expect(await liveToken(w.store, NOW)).toEqual({ kind: "refused_unsure" });
+    expect(w.mark).not.toBeNull();
+  });
+
+  test("the second of two refreshers, refused after the first stopped without saving: refused_unsure", async () => {
+    const w = world({ tokens: expired });
+    expect((await w.store.sending(await w.store.load())).kind).toBe("first");
+    w.rotateAtStravaOnly();
+    expect(await liveToken(w.store, NOW)).toEqual({ kind: "refused_unsure" });
+  });
+
+  test("a genuine revoke: the first send of a saved token refused is revoked, and the mark is cleared so the sweep can hear it again", async () => {
+    const w = world({ tokens: expired, refreshes: [refreshRefused, refreshRefused] });
+    expect(await liveToken(w.store, NOW)).toEqual({ kind: "revoked" });
+    expect(w.mark).toBeNull();
+    expect(await liveToken(w.store, NOW)).toEqual({ kind: "revoked" });
+  });
+
+  test("a genuine revoke while the token is marked (a send of ours outstanding) cannot be told from a lost token: refused_unsure", async () => {
+    const w = world({ tokens: expired, refreshes: [refreshRefused] });
+    w.mark = { latest: "earlier" };
+    expect(await liveToken(w.store, NOW)).toEqual({ kind: "refused_unsure" });
+    expect(probeVerdict("refused_unsure", true)).toBe("refused_unsure");
+    expect(probeVerdict("refused_unsure", false)).toBe("refused_unsure");
+  });
+
+  test("a refusal of an unsure token never removes: the check is cleared and the member asked to reconnect, by the webhook or the sweep", () => {
+    for (const mark of [DEAUTHORISE_CHECK, DEAUTHORISE_REFUSED, DEAUTHORISE_RECHECK]) {
+      for (const by of ["webhook", "sweep"]) expect(nextStep(mark, "refused_unsure", by)).toEqual({ remove: false, mark: null, waitMs: 0, reconnect: true });
+    }
+  });
+
+  test("a check makes at most CALLS_PER_CHECK Strava calls, however the tokens change under it", async () => {
+    const w = world({ tokens: expired, reads: [refused, refused, refused, refused] });
+    for (let i = 0; i < 10; i++) w.hooks.beforeRefreshAnswer.push(async () => {
+      w.rotateElsewhere();
+      w.stored = { ...w.stored, expiresAt: NOW - 1 };
+    });
+    expect(await probeStravaAccess(w.store, NOW, w.read)).toBe("unreachable");
+    expect(w.calls.refresh.length).toBeLessThanOrEqual(REFRESHES_PER_CALL);
+    expect(w.calls.refresh.length + w.calls.read.length).toBeLessThanOrEqual(CALLS_PER_CHECK);
+    const v = world({ reads: [refused, refused] });
+    await probeStravaAccess(v.store, NOW, v.read);
+    expect(v.calls.refresh.length + v.calls.read.length).toBeLessThanOrEqual(CALLS_PER_CHECK);
+    expect(CALLS_PER_CHECK).toBe(4);
+  });
+});
+
 describe("Strava deauthorise: asking Strava (probeStravaAccess)", () => {
   test("forged event: the member's token still works", async () => {
     const w = world();
@@ -497,11 +637,23 @@ describe("Strava deauthorise: the hourly sweep", () => {
 describe("Strava deauthorise: limits on checks, and who counts", () => {
   test("checks an hour are few, and the webhook's share is smaller than the sweep's, so forged events cannot starve it", () => {
     expect(CHECKS_PER_HOUR.webhook).toBeLessThan(CHECKS_PER_HOUR.sweep);
-    // At most four Strava calls a check, a day of the whole allowance stays well under Strava's 1,000 reads a day.
-    expect((CHECKS_PER_HOUR.webhook + CHECKS_PER_HOUR.sweep) * 24 * 4).toBeLessThan(1000);
+    // At most CALLS_PER_CHECK Strava calls a check: 576 a day at most.
+    expect((CHECKS_PER_HOUR.webhook + CHECKS_PER_HOUR.sweep) * 24 * CALLS_PER_CHECK).toBe(576);
   });
 
-  test("real members share one pool; test accounts on the fake Strava count only in a pool a test names", () => {
+  test("forged events can reach at most about a thousand Strava calls a day, and fewer than 450 reads", () => {
+    const checkCalls = (CHECKS_PER_HOUR.webhook + CHECKS_PER_HOUR.sweep) * CALLS_PER_CHECK;
+    const activityCalls = ACTIVITY_EVENTS_PER_HOUR * (1 + REFRESHES_PER_CALL);
+    expect((checkCalls + activityCalls) * 24).toBe(1008);
+    const reads = (CHECKS_PER_HOUR.webhook + CHECKS_PER_HOUR.sweep) * 2 + ACTIVITY_EVENTS_PER_HOUR;
+    expect(reads * 24).toBe(432);
+  });
+
+  test("the sweep takes second refusals before first checks and rechecks, so a flood of forged marks cannot hold them up", () => {
+    expect(SWEEP_ORDER).toEqual([DEAUTHORISED, DEAUTHORISE_REFUSED, DEAUTHORISE_CHECK, DEAUTHORISE_RECHECK]);
+  });
+
+  test("real members share one pool; test accounts on the fake Strava count only in a pool a test names, or in none", () => {
     expect(budgetPool({ testAccount: false, fakeToken: false, testPool: undefined })).toBe("live");
     expect(budgetPool({ testAccount: false, fakeToken: true, testPool: "x" })).toBe("live");
     expect(budgetPool({ testAccount: true, fakeToken: false, testPool: "x" })).toBe("live");

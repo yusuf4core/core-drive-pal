@@ -164,7 +164,9 @@ export async function refreshAnswer(refreshToken: string, fake: Fake): Promise<R
     });
     const j = await res.json().catch(() => undefined);
     if (!res.ok || !j?.access_token) return { status: res.ok ? 0 : res.status, body: errorBody(j) };
-    return { status: res.status, tokens: { accessToken: j.access_token, refreshToken: j.refresh_token ?? null, expiresAt: (Number(j.expires_at) - 60) * 1000 } };
+    // No usable expiry: kept as unknown, so the next call refreshes again, rather than failing the save.
+    const expires = Number(j.expires_at);
+    return { status: res.status, tokens: { accessToken: j.access_token, refreshToken: j.refresh_token ?? null, expiresAt: Number.isFinite(expires) && expires > 0 ? (expires - 60) * 1000 : null } };
   } catch {
     return { status: 0 };
   }
@@ -216,6 +218,8 @@ export async function subscriptions(): Promise<unknown[] | null> {
  * - "rotating": one-time refresh tokens, as Strava's (once a new refresh token is returned, the older one is invalidated
  *   at once). The current one is held as a single-use row in oauth_states ("fake-strava:" + token), taken by an atomic
  *   delete, so of two refreshes at once exactly one works. "rotating-slow" waits 1 s first, so two callers overlap;
+ *   "rotating-lost" rotates and then gives no answer (a timeout after Strava acted); "rotating-unsaved" rotates and
+ *   answers with an expiry our save cannot write, so the save throws. Either way the new token never reaches us;
  * - anything else works (a refresh gives a new "live-" access token for six hours and the same refresh token).
  */
 async function fakeStrava(fake: NonNullable<Fake>, kind: "refresh" | "read", token: string): Promise<RefreshRaw> {
@@ -240,7 +244,9 @@ async function fakeStrava(fake: NonNullable<Fake>, kind: "refresh" | "read", tok
     const next = `${slow ? "rotating-slow" : "rotating"}-${crypto.randomUUID()}`;
     const kept = await fake.admin.from("oauth_states").insert({ state: `fake-strava:${next}`, user_id: fake.userId, provider: "strava" });
     if (kept.error) return { status: 503 };
-    return { status: 200, tokens: { accessToken: `live-${crypto.randomUUID()}`, refreshToken: next, expiresAt: sixHours() } };
+    if (token.startsWith("rotating-lost")) return { status: 0 };
+    const expiresAt = token.startsWith("rotating-unsaved") ? Number.NaN : sixHours();
+    return { status: 200, tokens: { accessToken: `live-${crypto.randomUUID()}`, refreshToken: next, expiresAt } };
   }
   if (kind === "refresh") return { status: 200, tokens: { accessToken: `live-${crypto.randomUUID()}`, refreshToken: token, expiresAt: sixHours() } };
   return { status: 200 };
