@@ -4,8 +4,8 @@
 // never lands before the sets it follows.
 import { t } from "@/lib/i18n";
 import { discardLiveWorkout, finishWorkout, getWorkoutXp, getWorkout, goalConfigOf, listSessionFeedback, listWorkoutHistoryPage, saveLiveWorkout, saveSessionFeedback, syncGame, type GameSyncResult, type HistoryCursor, type SavedPlan, type WorkoutHistoryPage } from "@4core/api";
-import { firstPageOnly, historyKnown, historyPageSize, historyQueryKey, historyTotal, loadedWorkouts, upsertIntoPages } from "@4core/core/history-pages";
-import { finishOnItsWay, historyListOptions, olderReadRetry, pickHistoryWorkout, recentHistoryKey, recentHistoryOptions, withTimeLimit, workoutLookupState } from "@/lib/history-refresh";
+import { firstPageOnly, historyKnown, historyPageSize, historyQueryKey, historyTotal, loadedWorkouts } from "@4core/core/history-pages";
+import { finishOnItsWay, historyListOptions, olderReadRetry, pickHistoryWorkout, recentHistoryKey, recentHistoryOptions, showFinishedInCache, withTimeLimit, workoutLookupState } from "@/lib/history-refresh";
 import { localDateKey } from "@4core/core/data";
 import { ageOn } from "@4core/core/game-replay";
 import { goalPlanState } from "@4core/core/goal-plans";
@@ -202,7 +202,6 @@ export const signedIn = async (): Promise<SignedInNow> => {
   return error ? "unreadable" : { uid: data.session?.user.id ?? null };
 };
 
-const upsertWorkout = (list: WorkoutEntry[] | undefined, entry: WorkoutEntry) => [entry, ...(list ?? []).filter((w) => w.id !== entry.id)];
 
 /** Registers the Train writes by key, before the saved cache is restored, so queued writes know how to run. */
 export function registerTrainMutations(client: QueryClient, onFinished?: (id: string, xpEarned: number | null) => void, onNotSaved?: (entry: WorkoutEntry) => void) {
@@ -235,12 +234,9 @@ export function registerTrainMutations(client: QueryClient, onFinished?: (id: st
       ),
     ),
     onMutate: async ({ uid, entry }: LiveVars) => {
-      // Today and Train count the workout straight away, offline too.
-      await client.cancelQueries({ queryKey: [uid, "workouts"] });
-      for (const [key] of client.getQueriesData<WorkoutEntry[]>({ queryKey: [uid, "workouts"] })) client.setQueryData<WorkoutEntry[]>(key, (old) => upsertWorkout(old, entry));
-      await client.cancelQueries({ queryKey: trainKeys.recent(uid), exact: true });
-      client.setQueryData<WorkoutHistoryPage>(trainKeys.recent(uid), (old) => (old ? { ...old, workouts: upsertWorkout(old.workouts, entry), total: old.total === null ? null : old.total + (old.workouts.some((w) => w.id === entry.id) ? 0 : 1) } : { workouts: [entry], next: null, total: null }));
-      client.setQueryData<HistoryCache>(trainKeys.history(uid), (old) => ({ pages: upsertIntoPages(old?.pages, entry), pageParams: old?.pageParams ?? [null] }));
+      // Today and Train count the workout straight away, offline too, in the reads already loaded: a read not loaded
+      // yet is never made from this one workout (lib/history-refresh.ts).
+      await showFinishedInCache(client, uid, entry);
     },
     onSuccess: (result: { sync: GameSyncResult | null; xp: number | null }, { uid, entry }: LiveVars) => {
       if (result.sync) client.setQueryData(queryKeys.gameState(uid), result.sync.gameState);

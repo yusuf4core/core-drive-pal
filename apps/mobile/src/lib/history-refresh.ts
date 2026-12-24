@@ -7,7 +7,7 @@
 //   the member. Each read of Recent becomes the list's first page (mergeFreshIntoPages): while the list is open its
 //   later pages stay when the server's count proves them whole; otherwise the list is that one page.
 import type { MutationKey, QueryClient } from "@tanstack/react-query";
-import { historyQueryKey, mergeFreshIntoPages, withUnsaved } from "@4core/core/history-pages";
+import { historyQueryKey, mergeFreshIntoPages, upsertIntoPages, withUnsaved } from "@4core/core/history-pages";
 import type { WorkoutEntry } from "@4core/core/programmes";
 
 export type HistoryPage<C> = { workouts: WorkoutEntry[]; next: C | null; total: number | null };
@@ -26,6 +26,27 @@ export async function mergeIntoList<C>(client: QueryClient, uid: string, fresh: 
   if (query?.promise) await query.promise.catch(() => undefined);
   const open = (query?.getObserversCount() ?? 0) > 0;
   client.setQueryData<ListData<C>>(key, (d) => mergeFreshIntoPages(d?.pages ?? [], d?.pageParams ?? [], fresh, open));
+}
+
+const upsert = (list: WorkoutEntry[], entry: WorkoutEntry) => [entry, ...list.filter((w) => w.id !== entry.id)];
+
+/**
+ * A finish's optimistic step: Today's week reads, Recent and the History list show the workout straight away, offline
+ * too. Only reads that already have data are changed. A read not loaded yet is left alone, never made from the one
+ * workout: at launch the saved cache may not be restored yet, and TanStack's hydrate keeps a newer read over the saved
+ * one, so a read made here would hide the restored list. A read loaded later lays the workout over the server's
+ * (withHeld, withUnsaved), so nothing is lost by waiting. Only a read about to be changed has its fetch cancelled, so a
+ * first load still in flight carries on.
+ */
+export async function showFinishedInCache(client: QueryClient, uid: string, entry: WorkoutEntry): Promise<void> {
+  const loaded = (key: readonly unknown[]) => client.getQueryData(key) !== undefined;
+  const weeks = client.getQueriesData<WorkoutEntry[]>({ queryKey: [uid, "workouts"] }).filter(([, data]) => data !== undefined).map(([key]) => key);
+  await Promise.all([...weeks, ...[recentHistoryKey(uid)].filter(loaded)].map((key) => client.cancelQueries({ queryKey: key, exact: true })));
+  for (const key of weeks) client.setQueryData<WorkoutEntry[]>(key, (old) => (old ? upsert(old, entry) : old));
+  client.setQueryData<HistoryPage<unknown>>(recentHistoryKey(uid), (old) =>
+    old ? { ...old, workouts: upsert(old.workouts, entry), total: old.total === null ? null : old.total + (old.workouts.some((w) => w.id === entry.id) ? 0 : 1) } : old,
+  );
+  client.setQueryData<ListData<unknown>>(historyQueryKey(uid), (old) => (old ? { pages: upsertIntoPages(old.pages, entry), pageParams: old.pageParams } : old));
 }
 
 /**
