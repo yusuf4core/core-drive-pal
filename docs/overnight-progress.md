@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 04:01 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 04:10 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,18 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 04:10 UTC: #161 joined with main and confirmed at `112166e`: ready for the owner. #165 code confirmation PASS at `74622cb`; its UX re-stamp is on the simulator.**
+  - **#161:** the builder merged main `476dcd4` into `c569c96` (head `112166e`, CI green), keeping #161's version of
+    `roles-platform.test.ts`, the only conflict. Code confirmation PASS at `112166e` (8020067378): the reviewer's
+    own merge is byte-identical; nothing changed in the lockfile, `package.json`, either `bunfig.toml` or the
+    preload since `c569c96`; both versions of the test make the same iOS and Android calls, and a break that reads
+    the platform once at load fails both; 5,130 root and 2,221 mobile tests, default order and random seeds.
+    Still the owner's (two development packages).
+  - **#165:** “Code confirmation: PASS at 74622cb” (8020045564): the head's tree is git's own merge of `8ef8b34`
+    and main; “Add another” runs the same action as “Add set” did, so the data is unchanged; removing the warm-up
+    item hides only the menu entry; functions import `exercise-library.ts` but none uses `liveExerciseMenu`, the
+    only function changed; no score can move; error toasts stay on a screen change; both earlier uncaught breaks
+    and all 6 new ones are caught; 5,068 root and 2,140 mobile tests; #166's guards green on this head.
 - **24 Dec 04:01 UTC: #166 merged (main `476dcd4`, 04:00 UTC): the leaking test on main is fixed. #165 fix round in review; #161 being joined with main.**
   - **#166 Test gaps 1:** fix round `ae0bc39` (8019726686): the Pressable guard reads only the props written on the
     tag, the loosened shapes pass, a role it cannot read fails loudly, and `roles-platform.test.ts` no longer uses
@@ -3706,9 +3718,9 @@ they stood are in this branch’s history at commit `25eb23f`.
 | Onboarding best lifts: no 1-rep best for under 18s (for the owner) | builder | [#158](https://github.com/yusuf4core/core-drive-pal/pull/158) `claude/onboarding-best-lifts-u18` | **Ready for the owner** at `2b2ecb3`: code PASS and confirmation, UX PASS on screen (24 Dec 02:53 UTC). |
 | Screens read as their parts for VoiceOver (small, on main) | builder | [#155](https://github.com/yusuf4core/core-drive-pal/pull/155) `claude/accessibility-tree` | MERGED 23 Dec 23:55 UTC (`7bfbc8a`). |
 | Accessibility follow-ups 1 (small, on main) | builder | [#160](https://github.com/yusuf4core/core-drive-pal/pull/160) `claude/accessibility-follow-ups-1` | **MERGED** `76f9461` (24 Dec 02:00 UTC). |
-| P2 Component tests (for the owner: adds dev packages) | builder | [#161](https://github.com/yusuf4core/core-drive-pal/pull/161) `claude/component-tests` | Conflicts with main after #166 (one test file). Its builder is joining it; code confirmation after (24 Dec 04:01 UTC). For the owner. |
+| P2 Component tests (for the owner: adds dev packages) | builder | [#161](https://github.com/yusuf4core/core-drive-pal/pull/161) `claude/component-tests` | **Ready for the owner** at `112166e`: joined with main after #166, code confirmation PASS, CI green (24 Dec 04:10 UTC). |
 | Test gaps 1 (tests only, on main) | builder | [#166](https://github.com/yusuf4core/core-drive-pal/pull/166) `claude/test-gaps-1` | **MERGED** `476dcd4` (24 Dec 04:00 UTC). |
-| Follow-ups 12 (small, on main) | builder | [#165](https://github.com/yusuf4core/core-drive-pal/pull/165) `claude/follow-ups-12` | Fix round at `74622cb`. Code confirmation and on-screen UX re-stamp started (24 Dec 04:01 UTC). |
+| Follow-ups 12 (small, on main) | builder | [#165](https://github.com/yusuf4core/core-drive-pal/pull/165) `claude/follow-ups-12` | Code confirmation PASS at `74622cb`. On-screen UX re-stamp running (24 Dec 04:10 UTC). |
 | Accessibility follow-ups 2 (small, on main) | builder | [#163](https://github.com/yusuf4core/core-drive-pal/pull/163) `claude/accessibility-follow-ups-2` | **MERGED** `1463c36` (24 Dec 03:17 UTC). |
 
 Next when a lane frees (22 Dec 08:44 UTC): the last two accessibility fix PRs (4: A-033, A-009, A-035; 5: the stricter
