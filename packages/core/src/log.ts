@@ -49,6 +49,9 @@ export type LogEntry = {
   amount?: number;
   /** Grams or millilitres in one serving, when known. Older entries only have it in the label, if at all. */
   servingGrams?: number;
+  /** When it was saved (the row's created_at), read only: never written back. Fuel past day shows no clock time for
+   *  something added after its day ended (addedLater in fuel-past-day.ts). */
+  addedAt?: string;
 };
 
 export type SavedMealItem = {
