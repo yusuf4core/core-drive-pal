@@ -3,7 +3,7 @@
 import { t } from "@/lib/i18n";
 import type { SessionType } from "@4core/core/music";
 import { musicBarA11y, musicBarTap } from "@4core/core/run-figures";
-import { audioApp, problemText, spotifyLinkLabel, type MusicProblemKind, type PlayerControl } from "@4core/core/music-player";
+import { audioApp, chooseAppLabel, problemText, spotifyLinkLabel, type MusicProblemKind, type PlayerControl } from "@4core/core/music-player";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { ChevronDown, ChevronUp, Music, Pause, Play, SkipBack, SkipForward } from "lucide-react-native";
@@ -239,7 +239,7 @@ function FullPanel({ sessionType, onCollapse, cap }: { sessionType: SessionType;
         ) : app ? (
           <Pill cap={cap} label={t("screens:music.musicPlayer.open", { label: app.label })} onPress={() => void open()} />
         ) : null}
-        <Pill cap={cap} label={t("screens:music.musicPlayer.audioApps")} onPress={() => router.push("/music/apps")} />
+        <Pill cap={cap} label={chooseAppLabel(app !== null)} onPress={() => router.push("/music/apps")} />
         {app ? <Pill cap={cap} label={t("screens:music.musicPlayer.showLess")} icon={<ChevronUp size={16} color={D.text} />} onPress={onCollapse} /> : null}
         {FEATURES.musicPlaylists ? <Pill cap={cap} label={t("screens:music.musicPlayer.showList")} onPress={() => router.push({ pathname: "/music/list", params: { type: sessionType } })} /> : null}
       </View>

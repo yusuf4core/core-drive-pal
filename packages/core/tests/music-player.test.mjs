@@ -111,9 +111,35 @@ describe("Spotify", () => {
 });
 
 describe("what the music screens say 4Core can do", () => {
-  test("Audio apps says 4Core shows what is playing only where an app can be controlled", () => {
-    expect(player.audioAppsNote(true)).toBe("4Core shows what is playing. It never saves what you listen to.");
-    expect(player.audioAppsNote(false)).toBe("4Core opens the app you choose. It never sees what you listen to.");
+  test("the chooser says 4Core shows what is playing only where an app can be controlled now", () => {
+    expect(player.audioAppsNote("control")).toBe("4Core shows what is playing. It never saves what you listen to.");
+    expect(player.audioAppsNote("needs-access")).toBe("4Core can show what is playing once you allow notification access. It never saves what you listen to.");
+    expect(player.audioAppsNote("open")).toBe("4Core opens the app you choose. It never sees what you listen to.");
+  });
+
+  test("Android with notification access off is not told 4Core shows what is playing", () => {
+    expect(player.musicReach({ anyControl: true, mediaControls: true, hasAccess: false })).toBe("needs-access");
+    expect(player.musicReach({ anyControl: true, mediaControls: true, hasAccess: true })).toBe("control");
+    // iPhone with MusicKit: no access step.
+    expect(player.musicReach({ anyControl: true, mediaControls: false, hasAccess: false })).toBe("control");
+    expect(player.musicReach({ anyControl: false, mediaControls: false, hasAccess: false })).toBe("open");
+  });
+
+  test("Training > Music app on Android claims the controls only as far as they go", () => {
+    expect(player.androidControlsLine(false)).toBe("On Android, 4Core can also play, pause and skip in these apps once you allow notification access.");
+    expect(player.androidControlsLine(true)).toBe("On Android, 4Core can also play, pause and skip in these apps.");
+  });
+
+  test("the chooser says so when none of its apps is on this phone, and only then", () => {
+    expect(player.noAudioAppLine([])).toBe("None of these apps is on this phone. Music from any other app still plays while you train.");
+    expect(player.noAudioAppLine(["some-other-app"])).not.toBeNull();
+    expect(player.noAudioAppLine(["audible"])).toBeNull();
+    expect(player.noAudioAppLine(null)).toBeNull();
+  });
+
+  test("the music card names its button for what it does: choose an app, or change the one chosen", () => {
+    expect(player.chooseAppLabel(false)).toBe("Choose app");
+    expect(player.chooseAppLabel(true)).toBe("Change app");
   });
 
   test("Training > Music app marks an app that is not on this phone, as Audio apps does", () => {

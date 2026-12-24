@@ -28,8 +28,8 @@ describe("a widget tap while another screen is open", () => {
   it("goes back to the Today tab, closing what is above it, instead of adding a second Today", () => {
     expect(src("app/+native-intent.tsx")).toContain('if (!initial) return isHomeLink(path) && goHomeFromLink() !== "router" ? null : path;');
     const home = src("lib/home-link.ts");
-    expect(home).toContain("const action = homeLinkAction(state, router.canDismiss());");
-    expect(home).toContain('if (action === "home") router.dismissTo("/");');
+    expect(home).toContain("const action = homeLinkAction(state, router.canDismiss(), shown);");
+    expect(home).toContain('if (action === "home") {\n    router.dismissTo("/");');
     // Live screens stay open: home-link-live-screens.test.ts.
   });
 
@@ -41,14 +41,16 @@ describe("a widget tap while another screen is open", () => {
 });
 
 describe("words outside the app and in music", () => {
-  it("the run Live Activity calls the average pace what it is, as the run screen does", () => {
-    expect(t("train:outsideApp.pace")).toBe("Average pace");
+  it("the run Live Activity calls the average pace what the live run screen calls it", () => {
+    expect(t("train:outsideApp.pace")).toBe("Average");
+    // The run screen puts the unit in its label; the Activity puts it beside the figure.
+    expect(t("screens:run.index.average", { paceUnit: "/mi" })).toBe(`${t("train:outsideApp.pace")} /mi`);
     expect(src("lib/outside-app.ts")).toContain('pace: t("train:outsideApp.pace")');
   });
 
   it("Audio apps says what 4Core sees on this phone, and the access line only to a member who gave access", () => {
     const apps = src("app/music/apps.tsx");
-    expect(apps).toContain('audioAppsNote(AUDIO_APPS.some((a) => capability(a.id) === "control"))');
+    expect(apps).toContain('audioAppsNote(musicReach({ anyControl: AUDIO_APPS.some((a) => capability(a.id) === "control"), mediaControls: hasMediaControls, hasAccess: hasNotificationAccess() }))');
     expect(apps).toContain("showTurnOffAccess({ mediaControls: hasMediaControls, hasAccess: hasNotificationAccess() })");
     expect(apps).not.toContain('{hasMediaControls ? <Text variant="caption" tone="muted">{t("screens:music.apps.turnOffAccess")}');
   });

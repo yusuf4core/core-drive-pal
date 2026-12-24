@@ -53,11 +53,34 @@ export function capabilityLine(id: AudioAppId, o: { capability: Capability; inst
 }
 
 /**
- * The Audio apps footnote: what 4Core sees of the music. Where no app can be controlled (an iPhone without MusicKit),
- * 4Core only opens the app and never sees what is playing, so it must not say it shows it.
+ * The music chooser's footnote: what 4Core sees of the music. "control": an app can be controlled now, so 4Core shows
+ * what is playing. "needs-access": Android could control them, but notification access is off, so 4Core sees nothing
+ * yet. "open": 4Core only opens the app (an iPhone without MusicKit) and never sees what is playing.
  */
-export const audioAppsNote = (anyControl: boolean): string =>
-  anyControl ? tx("screens:music.apps.n4coreShowsWhatIsPlaying") : tx("screens:music.apps.n4coreOpensTheApp");
+export type MusicReach = "control" | "needs-access" | "open";
+export const audioAppsNote = (reach: MusicReach): string =>
+  reach === "control" ? tx("screens:music.apps.n4coreShowsWhatIsPlaying") : reach === "needs-access" ? tx("screens:music.apps.showsOnceAccess") : tx("screens:music.apps.n4coreOpensTheApp");
+
+/**
+ * How far 4Core reaches into the music apps on this phone: `anyControl` (one can be controlled), `mediaControls`
+ * (Android's controls are in this build), `hasAccess` (the member allowed notification access).
+ */
+export const musicReach = (o: { anyControl: boolean; mediaControls: boolean; hasAccess: boolean }): MusicReach =>
+  !o.anyControl ? "open" : o.mediaControls && !o.hasAccess ? "needs-access" : "control";
+
+/** Training > Music app, on Android: the controls, only as far as they go (the listed apps, once access is allowed). */
+export const androidControlsLine = (hasAccess: boolean): string =>
+  hasAccess ? tx("screens:settings.training.androidControlsOn") : tx("screens:settings.training.androidControls");
+
+/**
+ * The chooser's line when none of the listed apps is on this phone: every row is then dimmed, and this says why and
+ * that music from any other app still plays. Null while the phone has not said, or when one of them is there.
+ */
+export const noAudioAppLine = (installed: readonly string[] | null): string | null =>
+  installed !== null && !AUDIO_APPS.some((a) => installed.includes(a.id)) ? tx("screens:music.apps.noneOnThisPhone") : null;
+
+/** The music card's way into the chooser: “Choose app” until one is chosen, then “Change app”. */
+export const chooseAppLabel = (chosen: boolean): string => (chosen ? tx("screens:music.musicPlayer.changeApp") : tx("screens:music.musicPlayer.chooseApp"));
 
 /** Training > Music app: a row whose app is not on this phone says so, as Audio apps does. Null when it is, or not known yet. */
 export const musicAppRowNote = (installed: boolean | null): string | null => (installed === false ? tx("train:musicPlayer.notOnThisPhone") : null);

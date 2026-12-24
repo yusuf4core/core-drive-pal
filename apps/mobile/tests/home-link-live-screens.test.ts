@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { LIVE_SCREENS, type NavState } from "@4core/core/home-link";
 import { redirectSystemPath } from "../src/app/+native-intent";
-import { setRootStateReader } from "../src/lib/home-link";
+import { setRootStateReader, setSummaryReader } from "../src/lib/home-link";
 import { routerCalls, setCanDismiss } from "./setup/native";
 
 const rootWith = (top: string): NavState => ({
@@ -44,6 +44,49 @@ describe("a widget tap while a live screen is open", () => {
   });
 });
 
+describe("a widget tap on a finished summary", () => {
+  const withSummaries = (shown: { workout: boolean; run: boolean }, top: string) => {
+    const closed: Array<{ workout: boolean; run: boolean }> = [];
+    const undo = setSummaryReader(() => shown, (s) => closed.push(s));
+    try {
+      return { result: tap(top), closed };
+    } finally {
+      undo();
+    }
+  };
+
+  it("the workout summary on the logger goes back to Today and is cleared", () => {
+    const { result, closed } = withSummaries({ workout: true, run: false }, "logger/index");
+    expect(result).toBeNull();
+    expect(routerCalls).toEqual([{ dismissTo: "/" }]);
+    expect(closed).toEqual([{ workout: true, run: false }]);
+  });
+
+  it("the run summary goes back to Today", () => {
+    withSummaries({ workout: false, run: true }, "run/index");
+    expect(routerCalls).toEqual([{ dismissTo: "/" }]);
+  });
+
+  it("a workout or a session in progress stays where it is", () => {
+    const a = withSummaries({ workout: false, run: false }, "logger/index");
+    const b = withSummaries({ workout: false, run: false }, "run/index");
+    expect(routerCalls).toEqual([]);
+    expect([...a.closed, ...b.closed]).toEqual([]);
+  });
+
+  it("a reader that throws counts as not knowing: nothing closes", () => {
+    const undo = setSummaryReader(() => {
+      throw new Error("not ready");
+    }, () => undefined);
+    try {
+      expect(tap("logger/index")).toBeNull();
+      expect(routerCalls).toEqual([]);
+    } finally {
+      undo();
+    }
+  });
+});
+
 describe("the live screens are the ones that refuse the back swipe", () => {
   const layout = readFileSync(join(import.meta.dir, "../src/app/_layout.tsx"), "utf8");
   const noSwipe = [...layout.matchAll(/<Stack\.Screen name="([^"]+)" options=\{[^\n]*gestureEnabled: false/g)].map((m) => m[1]!);
@@ -55,5 +98,9 @@ describe("the live screens are the ones that refuse the back swipe", () => {
 
   it("the root layout hands the navigation state to the home link", () => {
     expect(layout).toContain("useEffect(() => setRootStateReader(() => (navRef.isReady() ? (navRef.getRootState() as NavState | undefined) : undefined)), [navRef]);");
+  });
+
+  it("and which summaries are showing: only a finished session with none in progress", () => {
+    expect(layout).toContain("() => ({ workout: getLive() === null && getFinished() !== null, run: getGpsRun() === null && getRunFinished() !== null }),");
   });
 });

@@ -54,3 +54,32 @@ describe("a link to the start while the app is open", () => {
     expect(isLiveScreen("workout/[id]")).toBe(false);
   });
 });
+
+describe("a finished summary on the logger or the run screen", () => {
+  const NONE = { workout: false, run: false };
+  test("the workout summary goes back to Today; a workout in progress stays", () => {
+    expect(homeLinkAction(rootWith("logger/index"), true, { workout: true, run: false })).toBe("home");
+    expect(homeLinkAction(rootWith("logger/index"), true, NONE)).toBe("stay");
+  });
+
+  test("the run summary goes back to Today; a session in progress stays", () => {
+    expect(homeLinkAction(rootWith("run/index"), true, { workout: false, run: true })).toBe("home");
+    expect(homeLinkAction(rootWith("run/index"), true, NONE)).toBe("stay");
+  });
+
+  test("one session's summary never frees the other's screen", () => {
+    expect(homeLinkAction(rootWith("logger/index"), true, { workout: false, run: true })).toBe("stay");
+    expect(homeLinkAction(rootWith("run/index"), true, { workout: true, run: false })).toBe("stay");
+  });
+
+  test("when the app cannot say, both count as live", () => {
+    expect(homeLinkAction(rootWith("logger/index"), true)).toBe("stay");
+    expect(homeLinkAction(rootWith("run/index"), true, null)).toBe("stay");
+  });
+
+  test("the other live screens hold the link whatever the summaries say", () => {
+    for (const screen of ["timer/[dayId]", "together/indoor", "progress/photos/add"]) {
+      expect(homeLinkAction(rootWith(screen), true, { workout: true, run: true })).toBe("stay");
+    }
+  });
+});

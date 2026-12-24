@@ -625,7 +625,7 @@
       "nothingPlaying": "Nothing playing",
       "chooseAMusicApp": "Choose a music app",
       "opensTheMusicPlayer": "Opens the music player",
-      "opensAudioApps": "Opens your audio apps",
+      "opensAudioApps": "Opens the list of music apps",
       "pause": "Pause",
       "play": "Play",
       "musicWhileYouTrain": "Music while you train",
@@ -639,7 +639,8 @@
       "playPauseAndSkipIn": "Play, pause and skip in {{label}}.",
       "connect": "Control {{label}} here",
       "open": "Open {{label}}",
-      "audioApps": "Audio apps",
+      "chooseApp": "Choose app",
+      "changeApp": "Change app",
       "showLess": "Show less",
       "showList": "Show list",
       "music": "Music",
@@ -650,11 +651,12 @@
       "accessNotNow": "Not now"
     },
     "apps": {
-      "audioApps": "Audio apps",
-      "chooseTheAppYouListen": "Choose the app you listen with.",
+      "title": "Music app",
+      "noneOnThisPhone": "None of these apps is on this phone. Music from any other app still plays while you train.",
       "n4coreShowsWhatIsPlaying": "4Core shows what is playing. It never saves what you listen to.",
       "n4coreOpensTheApp": "4Core opens the app you choose. It never sees what you listen to.",
-      "turnOffAccess": "To stop 4Core controlling your music, turn off notification access for 4Core in your phone’s settings."
+      "turnOffAccess": "To stop 4Core controlling your music, turn off notification access for 4Core in your phone’s settings.",
+      "showsOnceAccess": "4Core can show what is playing once you allow notification access. It never saves what you listen to."
     },
     "list": {
       "openIn": "Open in {{value}}",
@@ -673,8 +675,6 @@
     "liveWorkoutSync": {
       "restAlerts": "Rest alerts",
       "soWeCanTellYou": "So we can tell you when your rest is up.",
-      "notNow": "Not now",
-      "allow": "Allow",
       "finishThisWorkout": "Finish this workout?",
       "noSetFor30Minutes": "No set for 30 minutes. We will end it at your last set.",
       "keepGoing": "Keep going",
@@ -2416,7 +2416,8 @@
       "barbellWeight": "Barbell weight",
       "musicApp": "Music app",
       "opensFromTheMusicButton": "Tap the music button in a workout to open this app.",
-      "androidControls": "On Android, 4Core can play, pause and skip in any music app.",
+      "androidControls": "On Android, 4Core can also play, pause and skip in these apps once you allow notification access.",
+      "androidControlsOn": "On Android, 4Core can also play, pause and skip in these apps.",
       "advancedMode": "Advanced mode",
       "theNumbersBehindYourPlan": "The numbers behind your plan",
       "sessionsShowTheseTapOne": "Sessions show these. Tap one to see what it means.",
