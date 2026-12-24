@@ -223,7 +223,7 @@ function SavedTab({ meal }: { meal: MealType }) {
               <Text variant="caption" style={{ color: fixed.white }}>{tx("screens:log.food.delete2")}</Text>
             </Pressable>
           )}>
-            <Pressable onPress={() => open(m)} accessibilityRole="button" accessibilityLabel={tx("screens:log.food.items", { name: m.name, items: m.items.length, energy: fmt.energy(t.kcal) })} accessibilityActions={[{ name: "delete", label: tx("screens:log.food.delete2") }]} onAccessibilityAction={() => actions.deleteMeal(m)} style={({ pressed }) => [{ minHeight: 64, flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
+            <Pressable onPress={() => open(m)} accessibilityRole="button" accessibilityLabel={tx("screens:log.food.items", { name: m.name, count: m.items.length, energy: fmt.energy(t.kcal) })} accessibilityActions={[{ name: "delete", label: tx("screens:log.food.delete2") }]} onAccessibilityAction={() => actions.deleteMeal(m)} style={({ pressed }) => [{ minHeight: 64, flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text variant="bodyStrong">{m.name}</Text>
                 <Text variant="caption" tone="muted">{tx("screens:log.food.mealSummary", { count: m.items.length, energy: fmt.energy(t.kcal), protein: t.protein })}</Text>
