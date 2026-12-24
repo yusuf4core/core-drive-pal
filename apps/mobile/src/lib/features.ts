@@ -14,6 +14,10 @@ export const FEATURES = {
   /** 4Core Plus: the paywall, Plus in Profile > Subscription and the store (RevenueCat, src/lib/purchases.ts). Off until
    * the owner approves Plus and the store products exist. With it off the app behaves exactly as before Plus. */
   plus: false,
+  /** Today as the coach's daily brief (a proposal for the owner): the day's plan across Train and Fuel first, then the 4 Cores. */
+  todayBrief: false,
+  /** Fuel on an earlier day (a proposal for the owner): a day selector to see the last 30 days and correct yesterday. */
+  fuelPastDay: false,
   /** Public share links: Share link on share cards, and Privacy and safety > Shared links. On once Yusuf has decided the
    * open questions in PR #95 and turned on the server switch (PUBLIC_SHARE_LINKS=on on the squad function), which
    * refuses to make links until then whatever this says. */

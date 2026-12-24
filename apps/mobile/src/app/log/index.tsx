@@ -4,7 +4,7 @@ import { draftFromEntry, draftFromFood, draftsFromEntries, logResultLine, logRes
 import { fmtInt } from "@4core/core/simple";
 import { logWorkoutTile, nextUpSession } from "@4core/core/next-up";
 import { EMPTY_DAY, FREE_PROGRAMME } from "@4core/core/workout-templates";
-import { router, type Href } from "expo-router";
+import { router, useLocalSearchParams, type Href } from "expo-router";
 import { BedDouble, Camera, Copy, Droplet, Dumbbell, Footprints, MessageSquareText, PenLine, ScanBarcode, Scale, Search, Sparkles, Timer, Utensils } from "lucide-react-native";
 import { useMemo, useState, type ReactNode } from "react";
 import { Pressable, TextInput, View } from "react-native";
@@ -16,6 +16,10 @@ import { useLive } from "@/lib/live-workout";
 import { useWeekSetting } from "@/lib/prefs";
 import { useFoodLog, useFuelActions, useSavedFoods, useSavedMeals, useTodayCores, useWater } from "@/data/fuel";
 import { FEATURES } from "@/lib/features";
+import { useFuelPickedDay } from "@/lib/fuel-day";
+import { useHoldPlusLogToday } from "@/lib/plus-log-today";
+import { forgottenMeal, plusLogPill } from "@4core/core/fuel-past-day";
+import { PlusLogDayLine } from "@/components/fuel/DaySelector";
 import { openConfirm } from "@/lib/log-draft";
 import { useFormat } from "@/lib/units";
 import { ChevronRight, fonts, radius, space, Text, useColours } from "@/ui";
@@ -44,6 +48,13 @@ export default function LogSheet() {
   const weekSetting = useWeekSetting();
   const live = useLive();
   const begin = useBeginWorkout();
+
+  // + Log always adds to today. Opened from Fuel while Fuel shows yesterday (FEATURES.fuelPastDay) it says so at the top,
+  // with one tap to Fuel's own Add for yesterday instead: food only.
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  const pill = plusLogPill(useFuelPickedDay(), from === "fuel", today);
+  // The sheets opened from here say “Adding to today” too, and so does the toast after logging.
+  useHoldPlusLogToday(pill !== null);
 
   const log = food.data ?? [];
   const start = useMemo(() => logSheetStart({ log, savedMeals: savedMeals.data ?? [] }), [log, savedMeals.data]);
@@ -77,7 +88,7 @@ export default function LogSheet() {
 
   return (
     <SheetScreen title={t("screens:log.index.log")}>
-      {/* In the scrolling content, not the fixed header, so at the largest text sizes it never pushes the tiles away. */}
+      {pill ? <PlusLogDayLine text={pill.text} action={pill.action} onPress={() => router.replace({ pathname: "/log/food", params: { meal: forgottenMeal(food.data ?? [], pill.day), date: pill.day } })} /> : null}
       <StreakLine />
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 48, borderRadius: radius.inner, backgroundColor: c.surface2, paddingHorizontal: space.md }}>
         <Search size={18} color={c.textMuted} />
@@ -178,7 +189,11 @@ export default function LogSheet() {
   );
 }
 
-/** What keeps today's streak, until it is kept (keepStreakLine in core). */
+/**
+ * What keeps today's streak, until it is kept (keepStreakLine in core). In the scrolling content, not the fixed header,
+ * so at the largest text sizes it never pushes the tiles away. Fuel past day: + Log always adds to today, so the line is
+ * true here even under “Adding to today”; no sheet that adds to an earlier day shows it (afterLog in core).
+ */
 function StreakLine() {
   const line = useKeepStreakLine();
   return line ? <Text variant="caption" tone="muted">{line}</Text> : null;

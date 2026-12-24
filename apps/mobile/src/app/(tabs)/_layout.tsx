@@ -1,6 +1,6 @@
 import { t } from "@/lib/i18n";
 import { LOG_BUTTON, LOG_BUTTON_LIFT, logButtonListBottom } from "@4core/core/display";
-import { router } from "expo-router";
+import { router, usePathname } from "expo-router";
 import { NativeTabs } from "expo-router/native-tabs";
 import { I18nManager, Platform, StyleSheet, View, type ImageSourcePropType } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -12,6 +12,8 @@ import { haptic } from "@/lib/haptics";
 import { LogButtonRoom } from "@/ui/log-button-room";
 import { useCustomExerciseSync } from "@/data/library";
 import { useUnreadBadge } from "@/data/chats";
+import { fuelTabTap, plusLogHref } from "@/lib/fuel-day";
+import { FEATURES } from "@/lib/features";
 
 type Icon = { outline: ImageSourcePropType; light: ImageSourcePropType; dark: ImageSourcePropType };
 
@@ -41,7 +43,7 @@ export default function TabsLayout() {
   return (
     <LogButtonRoom.Provider value={room}>
       {/* Keyed by theme: the glass bar keeps its old light or dark look when only the app's theme changes. */}
-      <NativeTabs key={scheme} tintColor={c.accentText} minimizeBehavior="never" screenListeners={({ route }) => ({ tabPress: () => crumbTabPress(route.name) })}>
+      <NativeTabs key={scheme} tintColor={c.accentText} minimizeBehavior="never" screenListeners={FEATURES.fuelPastDay ? pastDayTabListeners : ({ route }) => ({ tabPress: () => crumbTabPress(route.name) })}>
         <NativeTabs.Trigger name="(today)">
           <NativeTabs.Trigger.Icon src={src(ICONS.today)} renderingMode={RENDERING} />
           <NativeTabs.Trigger.Label>{t("screens:tabs.layout.today")}</NativeTabs.Trigger.Label>
@@ -60,9 +62,27 @@ export default function TabsLayout() {
           {unread ? <NativeTabs.Trigger.Badge>{unread}</NativeTabs.Trigger.Badge> : null}
         </NativeTabs.Trigger>
       </NativeTabs>
-      <LogButton onPress={() => router.push("/log")} />
+      {/* Fuel past day: + Log says when it was opened from Fuel. With the feature off, exactly main's button. */}
+      {FEATURES.fuelPastDay ? <PastDayLogButton /> : <LogButton onPress={() => router.push("/log")} />}
     </LogButtonRoom.Provider>
   );
+}
+
+/**
+ * Tab taps with Fuel past day on: main's breadcrumb, and a second tap on Fuel (it was already in front) while it shows
+ * an earlier day goes back to today (fuelTabTap). Off, the tabs use main's listener as it was.
+ */
+const pastDayTabListeners = ({ route, navigation }: { route: { name: string }; navigation: { isFocused: () => boolean } }) => ({
+  tabPress: () => {
+    crumbTabPress(route.name);
+    if (route.name === "fuel") fuelTabTap(navigation.isFocused());
+  },
+});
+
+/** + Log with Fuel past day on: reads the path only here, so the tabs layout does no more work than main with it off. */
+function PastDayLogButton() {
+  const pathname = usePathname();
+  return <LogButton onPress={() => router.push(plusLogHref(pathname))} />;
 }
 
 // Native Tabs only separates the search tab, which carries a system Search title. So + Log is its own button
