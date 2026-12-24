@@ -1,5 +1,5 @@
 // When Plus starts or ends on the phone, the coach's daily limit is asked again (40 with Plus, 10 without), so the
-// coach never says “your 10 AI uses” just after the paywall said 40. How these tests run: tests/README.md.
+// coach never says “today’s 10 coach messages” just after the paywall said 40. How these tests run: tests/README.md.
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

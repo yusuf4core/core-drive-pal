@@ -1,6 +1,6 @@
 // Where and when 4Core Plus may be offered (plus-offers.ts): the owner's rules of 24 December 2026.
 import { describe, expect, it } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   CATALOGUE_MONEY, decideAndRecord, entryKind, holdsTodaysPrompt, plusKnown, STREAK_FREEZE_LINE_EVERY_DAYS, coachLimitOffer, comparisonRows, dismissPlusPrompt, featurePreview, formatMoney, isUnrequested, mayShowPlus, parsePromptHistory,
@@ -9,7 +9,7 @@ import {
 } from "../src/plus-offers.ts";
 import { PLUS_BANNED_WORDS, PLUS_BENEFITS, sellsPlus } from "../src/plus.ts";
 import { RESOURCES } from "../src/language-files.ts";
-import { capReachedText } from "../src/coach.ts";
+import { capReachedText, usesLeftText } from "../src/coach.ts";
 import { profileDayTargets, trainingAndRestTargets } from "../src/plan-nutrition.ts";
 import { JAKE_PROFILE } from "../src/goals.ts";
 import { coachSystemPrompt } from "../src/coach-prompt.ts";
@@ -362,6 +362,12 @@ describe("free versus Plus: one list", () => {
     // One plain name for the daily count on every Plus surface: coach messages, never “AI uses”, which means nothing to
     // someone who has not used the coach yet. (The coach's own limit line is the coach's, and keeps its words.)
     expect(JSON.stringify(comparisonRows()) + profileOffer().line + storyOffer().line).not.toMatch(/AI uses|look pack/i);
+    // The coach's own limit line and counter use the same name, so a member at the limit meets one word.
+    expect(capReachedText("00:00")).toBe("You’ve used today’s 10 coach messages. Back tomorrow: they reset at 00:00.");
+    expect(usesLeftText(1)).toBe("1 message left today");
+    // No member-facing string in any language file says “AI uses” any more (the coach file included).
+    const dir = join(import.meta.dir, "..", "languages", "en-GB");
+    for (const f of readdirSync(dir)) expect({ f, aiUses: /\bAI uses?\b/i.test(readFileSync(join(dir, f), "utf8")) }).toEqual({ f, aiUses: false });
     expect(profileOffer().line).toBe("40 coach messages a day instead of 10. Everything you use now stays free.");
     expect(storyOffer().line).toBe("4Core Plus gives you 40 coach messages a day. Everything here stays free.");
     // The hyphenated periods never break at the hyphen.

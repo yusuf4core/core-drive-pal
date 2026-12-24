@@ -1,6 +1,6 @@
 // When 4Core Plus starts or ends on this phone (bought, restored, expired), things that depend on it are asked again.
 // The coach's daily limit is one: the server gives 40 a day with Plus and 10 without, and the phone keeps the coach
-// status for 30 seconds, so without this the coach could still say “your 10 AI uses” just after the paywall said 40.
+// status for 30 seconds, so without this the coach could still say “today’s 10 coach messages” just after the paywall said 40.
 import { useEffect, useRef } from "react";
 
 /** The coach status query key (data/coach.ts reads it from here, so Plus can refresh it without importing the coach). */

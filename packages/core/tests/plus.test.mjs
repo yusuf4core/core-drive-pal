@@ -534,8 +534,8 @@ describe("The coach never sells Plus", () => {
   it("the limit words are the same for free and Plus, say done for today, and name no Plus, price or upgrade", () => {
     const free = capReachedText("00:00");
     const plus = capReachedText("00:00", 40);
-    expect(free).toBe("That’s your 10 AI uses for today. Back tomorrow: they reset at 00:00.");
-    expect(plus).toBe("That’s your 40 AI uses for today. Back tomorrow: they reset at 00:00.");
+    expect(free).toBe("You’ve used today’s 10 coach messages. Back tomorrow: they reset at 00:00.");
+    expect(plus).toBe("You’ve used today’s 40 coach messages. Back tomorrow: they reset at 00:00.");
     for (const line of [free, plus, usesLeftText(0), usesLeftText(1), usesLeftText(39)]) {
       expect({ line, sells: sellsPlus(line) }).toEqual({ line, sells: false });
       expect(line).not.toMatch(/plus|£|price|subscri|upgrad|premium/i);

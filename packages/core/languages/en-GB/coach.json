@@ -1,9 +1,9 @@
 {
   "cap": {
-    "backTomorrow_one": "That’s your {{count}} AI use for today. Back tomorrow: it resets at {{time}}.",
-    "backTomorrow_other": "That’s your {{count}} AI uses for today. Back tomorrow: they reset at {{time}}.",
-    "usesLeft_one": "{{count}} use left today",
-    "usesLeft_other": "{{count}} uses left today",
+    "backTomorrow_one": "You’ve used today’s {{count}} coach message. Back tomorrow: it resets at {{time}}.",
+    "backTomorrow_other": "You’ve used today’s {{count}} coach messages. Back tomorrow: they reset at {{time}}.",
+    "usesLeft_one": "{{count}} message left today",
+    "usesLeft_other": "{{count}} messages left today",
     "slowDown": "One moment. Try again in a few seconds."
   },
   "consent": {

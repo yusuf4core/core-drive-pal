@@ -45,13 +45,13 @@ describe("the daily cap", () => {
   it("counts what is left, never below 0", () => {
     expect(usesLeft(3)).toBe(7);
     expect(usesLeft(12)).toBe(0);
-    expect(usesLeftText(1)).toBe("1 use left today");
-    expect(usesLeftText(7)).toBe("7 uses left today");
+    expect(usesLeftText(1)).toBe("1 message left today");
+    expect(usesLeftText(7)).toBe("7 messages left today");
   });
 
   it("the cap line is friendly, with no upgrade, and gives the time", () => {
     const line = capReachedText("00:00");
-    expect(line).toBe("That’s your 10 AI uses for today. Back tomorrow: they reset at 00:00.");
+    expect(line).toBe("You’ve used today’s 10 coach messages. Back tomorrow: they reset at 00:00.");
     expect(line).not.toMatch(/upgrade|premium|subscribe|pay/i);
   });
 });
