@@ -1,7 +1,7 @@
 // Strava disconnect on the back end, through the connections function: a member with more than a year of Strava
 // workouts (600, some read through Health Connect, some with no cardio row) disconnects, and none of the Strava
-// connection's data is left. Once through Strava's deauthorise webhook (no call to Strava: the event is posted here,
-// as Strava would), once through Disconnect in the app (no tokens are held, so nothing is revoked at Strava). Then the
+// connection's data is left. Once through Strava's deauthorise webhook (the event is posted here, as Strava would, and
+// the function's check with Strava goes to the fake Strava for test accounts, which refuses these "revoked" tokens), once through Disconnect in the app (no tokens are held, so nothing is revoked at Strava). Then the
 // same for 0, 1, 30, 600 and 2,500 workouts with none, some or all read through Health Connect, two deauthorise events
 // at once, a removal stopped part-way and retried, and a member whose data must not be touched. Run by test:functions,
 // with its own members, deleted at the end. Every id-list read here is a page at a time, and never sends the ids back,
@@ -32,6 +32,12 @@ async function every<T>(page: (from: number, to: number) => PromiseLike<{ data: 
 }
 
 type Shape = { workouts: number; viaHc: number; noCardio: number; orphans: boolean };
+
+/** Our Strava subscription id where the run has one (the local stack makes one up), as Strava sends it. */
+export const subscription = (): { subscription_id?: number } => {
+  const id = process.env["STRAVA_SUBSCRIPTION_ID"];
+  return id ? { subscription_id: Number(id) } : {};
+};
 
 export async function stravaDisconnectChecks(url: string, publishable: string, admin: SupabaseClient, check: Check): Promise<void> {
   const run = Date.now().toString(36);
@@ -82,7 +88,9 @@ export async function stravaDisconnectChecks(url: string, publishable: string, a
     const conn = await admin.from("health_connections").insert({ user_id: userId, provider: "strava", status: "connected", external_user_id: athlete, connected_at: new Date().toISOString() });
     if (conn.error) throw new Error(conn.error.message);
     if (tokens) {
-      const t = await admin.from("health_tokens").insert({ user_id: userId, provider: "strava", access_token: `fake-${run}`, refresh_token: `fake-${run}` });
+      // The fake Strava (test accounts) refuses "revoked" tokens as Strava refuses a removed grant, so the webhook's
+      // check with Strava confirms these removals (strava-deauthorise.ts covers tokens that still work).
+      const t = await admin.from("health_tokens").insert({ user_id: userId, provider: "strava", access_token: `revoked-${run}`, refresh_token: `revoked-${run}` });
       if (t.error) throw new Error(t.error.message);
     }
     return { own: own.id, google: google.id, viaHc: new Set<string>(workouts.slice(0, shape.viaHc).map((w) => w.id)), strava: workouts.map((w): string => w.id) };
@@ -116,7 +124,7 @@ export async function stravaDisconnectChecks(url: string, publishable: string, a
   const deauthorise = (owner: string) =>
     functionsFetch(`${url}/functions/v1/connections/strava/webhook`, {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ object_type: "athlete", object_id: Number(owner), aspect_type: "update", owner_id: Number(owner), updates: { authorized: "false" } }),
+      body: JSON.stringify({ object_type: "athlete", object_id: Number(owner), aspect_type: "update", owner_id: Number(owner), updates: { authorized: "false" }, ...subscription() }),
     });
 
   /** What a finished Strava removal leaves: exactly the Health Connect copies, the member's own run and Google's walk. */

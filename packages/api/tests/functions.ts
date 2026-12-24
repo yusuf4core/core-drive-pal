@@ -20,6 +20,7 @@ import { pushSendChecks } from "./push-send";
 import { recapPushChecks } from "./recap-push";
 import { routesChecks } from "./routes";
 import { stravaDisconnectChecks } from "./strava-disconnect";
+import { stravaDeauthoriseChecks } from "./strava-deauthorise";
 
 const url = process.env["SUPABASE_URL"]!;
 const publishable = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
@@ -175,6 +176,9 @@ async function main() {
 
   // connections: a Strava disconnect and deauthorise with 600 Strava workouts leave none behind (strava-disconnect.ts).
   await stravaDisconnectChecks(url, publishable, admin, check);
+  // connections: a forged deauthorise removes nothing, Strava's confirmation, the hourly sweep and the reconnect fence
+  // (strava-deauthorise.ts).
+  await stravaDeauthoriseChecks(url, admin, check);
 }
 
 type Member = Awaited<ReturnType<typeof user>>;

@@ -121,6 +121,62 @@ export async function activitiesSince(token: string, afterMs: number): Promise<S
 
 export const activity = (token: string, id: string) => get<StravaActivity>(token, `/activities/${encodeURIComponent(id)}`);
 
+// ---------------------------------------------------------------- Is access still there? (deauthorise check)
+//
+// Raw answers for probeStravaAccess (packages/core/src/strava-deauthorise.ts), which decides what they mean. Never
+// throws: no answer is status 0. Test accounts (app_metadata test_data, set only by our scripts with the secret key)
+// never reach Strava: their calls go to fakeStrava below, which answers in Strava's own format from the token's prefix.
+
+const PROBE_TIMEOUT_MS = 8_000;
+
+/** A token refresh, as a raw answer, with the new tokens when it worked. */
+export async function refreshAnswer(refreshToken: string, fake: boolean): Promise<{ status: number; body?: unknown; tokens?: { accessToken: string; refreshToken: string | null; expiresAt: number | null } }> {
+  if (fake) return fakeStrava("refresh", refreshToken);
+  if (!configured()) return { status: 0 };
+  try {
+    const res = await fetch("https://www.strava.com/oauth/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ client_id: clientId(), client_secret: Deno.env.get("STRAVA_CLIENT_SECRET") ?? "", refresh_token: refreshToken, grant_type: "refresh_token" }),
+      signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
+    });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j.access_token) return { status: res.ok ? 0 : res.status, body: { errors: j.errors } };
+    return { status: res.status, tokens: { accessToken: j.access_token, refreshToken: j.refresh_token ?? null, expiresAt: (Number(j.expires_at) - 60) * 1000 } };
+  } catch {
+    return { status: 0 };
+  }
+}
+
+/** One call with the access token that any working grant can make: the member's latest activity, not kept. */
+export async function readAnswer(accessToken: string, fake: boolean): Promise<{ status: number; body?: unknown }> {
+  if (fake) return fakeStrava("read", accessToken);
+  try {
+    const res = await fetch(`${API}/athlete/activities?per_page=1`, { headers: { Authorization: `Bearer ${accessToken}` }, signal: AbortSignal.timeout(PROBE_TIMEOUT_MS) });
+    const j = res.ok ? undefined : await res.json().catch(() => ({}));
+    if (res.ok) await res.body?.cancel();
+    return { status: res.status, body: j ? { errors: (j as { errors?: unknown }).errors } : undefined };
+  } catch {
+    return { status: 0 };
+  }
+}
+
+/**
+ * The fake Strava, for test accounts. A token starting "revoked" is refused as Strava refuses a removed grant, "down"
+ * gets a 503, "limited" a 429, and anything else works (a refresh gives a new "live-" access token for six hours).
+ */
+function fakeStrava(kind: "refresh" | "read", token: string): { status: number; body?: unknown; tokens?: { accessToken: string; refreshToken: string | null; expiresAt: number | null } } {
+  if (token.startsWith("down")) return { status: 503 };
+  if (token.startsWith("limited")) return { status: 429, body: { message: "Rate Limit Exceeded" } };
+  if (token.startsWith("revoked")) {
+    return kind === "refresh"
+      ? { status: 400, body: { message: "Bad Request", errors: [{ resource: "RefreshToken", field: "refresh_token", code: "invalid" }] } }
+      : { status: 401, body: { message: "Authorization Error", errors: [{ resource: "Athlete", field: "access_token", code: "invalid" }] } };
+  }
+  if (kind === "refresh") return { status: 200, tokens: { accessToken: `live-${crypto.randomUUID()}`, refreshToken: token, expiresAt: Date.now() + 6 * 3_600_000 } };
+  return { status: 200 };
+}
+
 /** Starts Strava's webhook for the app. Uses the client secret from the function's own settings. */
 export async function subscribe(callbackUrl: string, verifyToken: string): Promise<{ id?: number; error?: string }> {
   const res = await fetch(`${API}/push_subscriptions`, {

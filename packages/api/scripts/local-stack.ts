@@ -52,6 +52,9 @@ async function writeLocal() {
     REVENUECAT_WEBHOOK_AUTH: `local-${crypto.randomUUID()}`,
     // The webhook applies store test purchases (SANDBOX) only with this; the local tests send them.
     REVENUECAT_SANDBOX: "allow",
+    // The Strava sweep's own check, and a made-up subscription id for the webhook's subscription check: local only.
+    STRAVA_SWEEP_SECRET: `local-${crypto.randomUUID()}`,
+    STRAVA_SUBSCRIPTION_ID: String(900_000_000 + Math.floor(Math.random() * 99_999_999)),
   };
   const problem = localStackProblem(local, live);
   if (problem) throw new Error(problem);

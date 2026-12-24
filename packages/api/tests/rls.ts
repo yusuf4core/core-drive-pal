@@ -219,6 +219,8 @@ async function main() {
   record("push_messages", "a member cannot write pushes", pushWrite.error !== null || (pushWrite.data ?? []).length === 0, pushWrite.error?.message ?? "insert allowed");
   const lease = await a.client.rpc("push_lease", { n: 1 });
   record("push_messages", "a member cannot run the sender's steps", lease.error !== null, lease.error?.message ?? "push_lease allowed");
+  const finishRemoval = await a.client.rpc("strava_finish_removal", { p_user: a.id, p_connection: rowsA["health_connections"]!.id });
+  record("health_connections", "a member cannot run the Strava removal's last step", finishRemoval.error !== null, finishRemoval.error?.message ?? "strava_finish_removal allowed");
   const stateWrite = await a.client.from("oauth_states").insert({ state: `rls-state-${run}-${"x".repeat(32)}`, user_id: a.id, provider: "strava" }).select("state");
   record("oauth_states", "a member cannot write sign-in states", stateWrite.error !== null || (stateWrite.data ?? []).length === 0, stateWrite.error?.message ?? "insert allowed");
   const fakeStrava = await a.client.from("health_connections").update({ external_user_id: "someone-else" }).eq("id", rowsA["health_connections"]!.id).select("id");

@@ -212,13 +212,18 @@ export async function writeDaily(admin: Admin, userId: string, source: Exclude<P
 }
 
 /** Everything held from a source, for a disconnect: its activities, nights and daily figures. */
-export async function deleteSourceData(admin: Admin, userId: string, provider: Provider): Promise<void> {
+export async function deleteSourceData(admin: Admin, userId: string, provider: Provider, opts: { stillMarked?: () => Promise<boolean> } = {}): Promise<void> {
   const source = provider === "strava" ? "Strava" : provider === "google_health" ? "Google Health" : "Health Connect";
   // Strava activities read from Health Connect (external id "hc:...") belong to Health Connect's connection: a Strava
   // disconnect leaves them, a Health Connect disconnect removes them. Deletes go by filter; where rows have to be named,
   // in batches (inBatches), never a whole history in one URL. Callers delete the tokens and connection only after this.
   // Safe to run again, and to run twice at once: every step deletes by filter or by named rows, and a row already gone
   // is no error. A Strava disconnect checks that nothing of the connection's is left before it returns.
+  // A removal Strava asked for passes stillMarked: it is asked before every delete, and the removal stops as soon as the
+  // connection is no longer marked (the member connected again), so it never deletes what a new connection imports.
+  const fence = async () => {
+    if (opts.stillMarked && !(await opts.stillMarked())) throw new Error("Strava removal stopped: the connection is no longer marked");
+  };
   const done = async (q: PromiseLike<{ error: { message: string } | null }>) => {
     const { error } = await q;
     if (error) throw new Error(error.message);
@@ -239,13 +244,16 @@ export async function deleteSourceData(admin: Admin, userId: string, provider: P
     const keep = await viaHc();
     if (!keep.length) {
       // Nothing came through Health Connect: one statement.
+      await fence();
       await done(admin.from("workouts").delete().eq("user_id", userId).eq("imported_from", source));
     } else {
       for (const batch of inBatches(stravaDisconnectIds(await stravaWorkouts(), keep))) {
+        await fence();
         await done(admin.from("workouts").delete().eq("user_id", userId).eq("imported_from", source).in("id", batch));
       }
     }
     // Any cardio row left without its workout, still leaving those read from Health Connect.
+    await fence();
     await done(admin.from("cardio_sessions").delete().eq("user_id", userId).eq("source", source).or(notViaHc));
     // Checked, not assumed: the caller deletes the tokens and the connection only once none of the connection's data is
     // left, so a run that missed anything stops here and the connection stays for a retry.
