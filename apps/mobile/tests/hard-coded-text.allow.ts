@@ -10,6 +10,7 @@ export const ALLOWED_FILES: Record<string, string> = {
   "packages/core/src/music-playlists.ts": "Names of real playlists on Spotify and Apple Music, which stay as their owners named them.",
   "packages/api/src/database.types.ts": "Generated from the database: enum values are codes.",
   "packages/core/src/coach-prompt.ts": "Instructions to the AI model, never shown to members.",
+  "packages/core/src/crash-report.ts": "Breadcrumb lines in crash reports, read by the team in Sentry, never shown to members.",
   "packages/api/src/email-templates.ts": "Font stacks in the email’s CSS. The words are in emails.json.",
   "apps/mobile/src/components/music/AppIcon.tsx": "SVG paths.",
   "apps/mobile/src/components/plus/mark.ts": "The 4Core Plus logo: “Plus” is drawn type in the mark, as the 4 is, never translated. The option notes are for the owner's brand sheet (a development preview), never shown to members.",
@@ -26,7 +27,6 @@ export const ALLOWED_TEXT: { file: string; text: string; why: string }[] = [
   { file: "packages/core/src/game.ts", text: "Callum, Priya, Theo", why: "First names of the league’s practice members, which are names." },
   { file: "packages/core/src/cardio-entry.ts", text: "Run, Walk, Cycle, Row, Intervals, Other", why: "Activity codes, used in ids." },
   { file: "packages/core/src/exercise-names.ts", text: "Arnold, Bulgarian, Copenhagen", why: "Proper nouns kept in capitals when exercise names are put in sentence case." },
-  { file: "apps/mobile/src/lib/health-connect.ts", text: "ExerciseSession, Distance, TotalCaloriesBurned", why: "Health Connect record types." },
   { file: "packages/core/src/coach.ts", text: "(?:boost|boosts|improve", why: "Words the coach's health-claims check looks for in a reply, never shown." },
   { file: "packages/api/src/coach.ts", text: "Bearer", why: "The HTTP Authorization scheme." },
   { file: "packages/core/src/plus.ts", text: "4Core Plus", why: "The App Store subscription group's name, an ID in the store catalogue." },
@@ -37,7 +37,7 @@ export const ALLOWED_TEXT: { file: string; text: string; why: string }[] = [
   ...["Run for Distance", "Run for Time", "Row for Distance", "Row for Calories", "Ski Erg for Distance", "Air Bike for Calories", "Farmer’s Carry for Distance", "Walking Lunge for Distance"].map((text) => ({
     file: "packages/core/src/exercises.ts", text, why: "Old English names that saved plans may hold, matched to find the exercise.",
   })),
-  ...[["packages/core/src/tracking.ts", "Apple Health"], ["packages/core/src/share.ts", "Apple Health"], ["packages/core/src/activity-sources.ts", "Google Health"], ["packages/core/src/activity-sources.ts", "Health Connect"], ["packages/core/src/activity-sources.ts", "Apple Health"], ["packages/api/src/connections.ts", "Health Connect"], ["packages/core/src/activity-sources.ts", "Strava, Google Health, Health Connect"], ["packages/core/src/social-sign-in.ts", "Google, Apple"], ["apps/mobile/src/app/settings/connected.tsx", "Strava"], ["apps/mobile/src/app/settings/account.tsx", "Google"], ["apps/mobile/src/app/settings/account.tsx", "Apple"], ["packages/core/src/glossary.ts", "Nitrosigine"], ["packages/core/src/music.ts", "Spotify"]].map(([file, text]) => ({
+  ...[["packages/core/src/tracking.ts", "Apple Health"], ["packages/core/src/share.ts", "Apple Health"], ["packages/core/src/activity-sources.ts", "Google Health"], ["packages/core/src/activity-sources.ts", "Health Connect"], ["packages/core/src/activity-sources.ts", "Apple Health"], ["packages/core/src/activity-sources.ts", "Strava, Health Connect"], ["packages/core/src/activity-sources.ts", "Strava, Google Health, Health Connect"], ["packages/core/src/social-sign-in.ts", "Google, Apple"], ["apps/mobile/src/app/settings/connected.tsx", "Strava"], ["apps/mobile/src/app/settings/account.tsx", "Google"], ["apps/mobile/src/app/settings/account.tsx", "Apple"], ["packages/core/src/glossary.ts", "Nitrosigine"], ["packages/core/src/music.ts", "Spotify"]].map(([file, text]) => ({
     file: file!, text: text!, why: "Product and brand names, the same in every language.",
   })),
   ...["Bug report", "Feedback or idea", "(build 0)", "Bug, Idea"].map((text) => ({ file: "packages/core/src/bug-report.ts", text, why: "The email to the team, which is in English." })),

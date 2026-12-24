@@ -123,6 +123,8 @@ describe("cancel and error paths", () => {
   test("apple-return is public and only redirects to the app", () => {
     const fn = readFileSync(join(import.meta.dir, "..", "..", "..", "supabase", "functions", "apple-return", "index.ts"), "utf8");
     expect(fn).toContain("Location: appleAppReturn(form)");
+    // The one Location, so no other answer can carry one chosen by the form.
+    expect(fn.match(/Location/g)?.length).toBe(1);
     expect(fn).not.toMatch(/console\.|Deno\.env|fetch\(|createClient/);
     expect(readFileSync(join(import.meta.dir, "..", "..", "..", "supabase", "config.jsonc"), "utf8")).toContain('"apple-return": { "verify_jwt": false }');
   });
@@ -158,6 +160,29 @@ describe("deleting an account", () => {
     expect(lib).toContain('if (!got) return { kind: "cancelled" };');
     expect(lib).toContain('if (!sameAppleId(accountAppleSub, appleSubOf(idToken))) return { kind: "other-apple-id" };');
   });
+  test("the Account screen's Apple row shows only when Apple is on or the account already has Apple", () => {
+    // With Apple off (the flag test above), appleAvailable is false (core's socialButtons, tested in core), so only an
+    // account with an Apple identity sees the row.
+    expect(account).toContain("const has = (p: string) => linked.find((i) => i.provider === p);");
+    expect(account.match(/label=\{t\("screens:settings\.account\.apple"\)\}/g)?.length).toBe(1);
+    const row = account.split("\n").find((l) => l.includes('label={t("screens:settings.account.apple")}')) ?? "";
+    expect(row.trim()).toStartWith('{appleAvailable || has("apple") ? <ListRow label={t("screens:settings.account.apple")}');
+    expect(row.trim()).toEndWith(": null}");
+    expect(lib).toContain('export const appleAvailable = socialProviders.includes("apple");');
+  });
+  test("with Apple off nothing kept from a sign-in is sent to Apple", () => {
+    // keptApple is only ever read through keptAppleCredential, which gives nothing while appleFlow is null (Apple off).
+    const fn = lib.slice(lib.indexOf("function keptAppleCredential("), lib.indexOf("\n}\n", lib.indexOf("function keptAppleCredential(")));
+    expect(fn).toStartWith("function keptAppleCredential(): AppleRevokeCredential | null {\n  if (!keptApple || !appleFlow) return null;\n");
+    expect(lib).toContain("export const appleFlow = buttons.appleFlow;");
+    const rest = lib.replace(fn, "");
+    const uses = [...rest.matchAll(/\bkeptApple\b[^\n]*/g)].map((m) => m[0]);
+    expect(uses).toEqual([
+      'keptApple: { code: string; at: number; client: AppleRevokeCredential["client"] } | null = null;',
+      "keptApple = { code: cred.apple.authorizationCode, at: Date.now(), client: cred.apple.client };",
+      "keptApple = null;",
+    ]);
+  });
   test("withdraws Google's grant too", () => {
     expect(now.indexOf("await signOutOfProviders({ revoke: true });")).toBeGreaterThan(now.indexOf("await deleteMyAccount("));
   });
@@ -175,7 +200,9 @@ describe("Apple's return link on Android", () => {
     const body = intent.slice(intent.indexOf("export function redirectSystemPath("));
     expect(body).toContain("const apple = routeForAppleReturn(path, initial);");
     expect(body).toContain("if (apple !== undefined) return apple;");
-    expect(body.indexOf("routeForAppleReturn(")).toBeLessThan(body.indexOf("if (!initial) return path;"));
+    // The open-app line also sends the home-screen widget's link back to Today (native batch); Apple still comes first.
+    expect(body.indexOf("if (!initial) return ")).toBeGreaterThan(-1);
+    expect(body.indexOf("routeForAppleReturn(")).toBeLessThan(body.indexOf("if (!initial) return "));
     expect(body.indexOf("routeForAppleReturn(")).toBeLessThan(body.indexOf("parseDeepLink("));
   });
   test("the fallback screen reads nothing from the link and goes straight back", () => {

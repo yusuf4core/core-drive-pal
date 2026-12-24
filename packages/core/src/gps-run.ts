@@ -170,7 +170,14 @@ export function fixProblem(r: GpsRun, fix: Fix): "inaccurate" | "old" | "jump" |
 
 /** Adds a location fix. Rough fixes and jumps are left out; nothing is added while paused. */
 export function addFix(r: GpsRun, fix: Fix): GpsRun {
-  if (r.status === "paused" || fixProblem(r, fix)) return r;
+  if (r.status === "paused") return r;
+  const problem = fixProblem(r, fix);
+  // A segment's only fix that the next one could not have come from at this activity's top speed was out of date: a
+  // cached or simulated place from before the real one. Every later fix would be a jump from it, so the session sat
+  // auto-paused (the clock at 00:00) until enough time had passed. The segment starts again from the new fix, with
+  // nothing counted, and the old point is never drawn.
+  if (problem === "jump" && currentSegment(r).length === 1) return restartSegment(r, fix);
+  if (problem) return r;
   const seg = currentSegment(r);
   const prev = seg.length ? seg[seg.length - 1]! : null;
   const seen = r.lastSeen;
@@ -209,6 +216,12 @@ function withStep(r: GpsRun, prev: Fix, fix: Fix, step: number): GpsRun {
   const toMs = movingMsAt(r, fix.t);
   const seg = currentSegment(r);
   return { ...r, distanceM: toM, segments: [...r.segments.slice(0, -1), [...seg, fix]], ...addSplits(r, r.distanceM, toM, fromMs, toMs) };
+}
+
+function restartSegment(r: GpsRun, fix: Fix): GpsRun {
+  // The session's very first point also set where climbing is measured from.
+  const elevation = r.segments.length === 1 ? addElevation(null, fix.altitude) : r.elevation;
+  return { ...r, segments: [...r.segments.slice(0, -1), [fix]], lastFixAt: fix.t, lastSeen: fix, slowSince: null, elevation, updatedAt: Math.max(r.updatedAt, fix.t) };
 }
 
 function autoPause(r: GpsRun, at: number): GpsRun {
@@ -318,8 +331,9 @@ export function thinRoute(route: ReadonlyArray<[number, number]>, minGapM = 8, m
 export function runCardio(r: GpsRun, now: number): CardioSummary {
   const sec = Math.max(1, movingSec(r, now));
   const km = r.distanceM / 1000;
-  // Pauses split the route: the gaps are joined with no point between, which the map draws as one line.
-  const route = thinRoute(r.segments.flatMap((s) => s.map((f): [number, number] => [Math.round(f.lat * 1e6) / 1e6, Math.round(f.lng * 1e6) / 1e6])));
+  // Pauses split the route: the gaps are joined with no point between, which the map draws as one line. A segment of
+  // one point added no distance, so it is left off: the line would run to a place the distance never counted.
+  const route = thinRoute(r.segments.filter((s) => s.length > 1).flatMap((s) => s.map((f): [number, number] => [Math.round(f.lat * 1e6) / 1e6, Math.round(f.lng * 1e6) / 1e6])));
   const splits: CardioSplit[] = r.splits.map((s) => ({ km: s.n, timeSec: s.timeSec, paceSecKm: r.unit === "km" ? s.paceSec : Math.round(s.paceSec / (METRES_PER.mi / 1000)), unit: r.unit }));
   return {
     trackingType: "cardio",

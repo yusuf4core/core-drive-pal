@@ -8,6 +8,7 @@ import { useConnectedApps } from "@/data/connections";
 import { shareCsv, ShareFailedError } from "@/lib/csv-export";
 import { clearExportFiles } from "@/lib/export-files";
 import { haptic } from "@/lib/haptics";
+import { healthConnectReady } from "@/lib/health-connect";
 import { useUnits } from "@/lib/prefs";
 
 export default function ExportScreen() {
@@ -49,6 +50,6 @@ export default function ExportScreen() {
   };
 
   // Null until the connected apps load, so the notes are decided once and never pop in.
-  const notes = apps.data ? importNotes(apps.data) : apps.isError ? importNotes([]) : null;
+  const notes = apps.data ? importNotes(apps.data, { healthConnect: healthConnectReady() }) : apps.isError ? importNotes([]) : null;
   return <ExportView kind={kind} range={range} status={status} notes={notes} onKind={pick(setKind)} onRange={pick(setRange)} onExport={() => void run()} />;
 }

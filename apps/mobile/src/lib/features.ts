@@ -6,7 +6,7 @@ export const FEATURES = {
   appleMusicKit: false,
   /** Sign in with Apple. On once the Apple developer account is approved and the capability is on (APPLE_SIGN_IN=1 at build). */
   appleSignIn: false,
-  /** Health Connect on Android. On once react-native-health-connect is added and an Android build is made. */
+  /** Health Connect on Android, read only (src/lib/health-connect.ts). Needs a build with react-native-health-connect. */
   healthConnect: false,
   /** The 4Core playlist list (Show list on the music card). On once every playlist has a real Spotify and Apple Music link
    * in `packages/core/src/music-playlists.ts`, so nobody can open a placeholder. */

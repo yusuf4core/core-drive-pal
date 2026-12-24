@@ -241,21 +241,9 @@ export const COACH_ACTIVE_UNTIL = "23:00";
 /** The earlier Notifications rows these replace (preferences.ts NOTIFICATION_TYPES ids), once the account has the columns. */
 export const COACH_REPLACES: readonly string[] = ["workoutReminders", "streakAtRisk"];
 
-// What the Notifications screen says about the coach rows.
-
-/** The phone's push permission as the app reads it, or null when unknown (not read yet, or not a phone). */
+/** The phone's push permission as the app reads it, or null when unknown (not read yet, or not a phone). What the
+ * Notifications screen says while it is off is notificationsOffNote (outside-app.ts). */
 export type PushPermission = { granted: boolean; canAskAgain: boolean } | null;
-
-/**
- * Whether a coach switch is on while nothing can arrive, and what the member can do about it: "ask" (the phone has not
- * said no for good: the primer and the phone's prompt again, on their tap) or "settings" (only the phone's Settings can
- * turn it on). Null: nothing to say (no switch on, permission allowed or not known).
- */
-export function coachPermissionNote(permission: PushPermission, switches: Pick<CoachSwitches, "digest" | "session" | "streak">): "ask" | "settings" | null {
-  if (!permission || permission.granted) return null;
-  if (!switches.digest && !switches.session && !switches.streak) return null;
-  return permission.canAskAgain ? "ask" : "settings";
-}
 
 export type QuietHoursSetting = { quietHours: boolean; quietStart: string; quietEnd: string };
 

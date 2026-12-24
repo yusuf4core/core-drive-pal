@@ -1,6 +1,6 @@
 import { Check } from "lucide-react-native";
 import { Children, Fragment, type ReactNode } from "react";
-import { Pressable, Switch, useWindowDimensions, View } from "react-native";
+import { Platform, Pressable, Switch, useWindowDimensions, View } from "react-native";
 import { radioRole } from "./roles";
 import { Text } from "./Text";
 import { useColours } from "./theme";
@@ -85,7 +85,8 @@ export function ListRow({ label, detail, detailWhole = false, value, icon, onPre
       {/* Long languages: the label and value wrap to two lines rather than cutting each other short. */}
       {value && !stacked ? <Text variant="body" tone="muted" numberOfLines={2} style={{ maxWidth: "45%", flexShrink: 1 }}>{value}</Text> : null}
       {choice ? (selected ? <Check size={20} color={c.accentText} /> : <View style={{ width: 20 }} />) : null}
-      {toggle ? <Switch value={toggle.value} onValueChange={toggle.onChange} trackColor={{ true: c.accentMark }} importantForAccessibility="no" accessibilityElementsHidden /> : null}
+      {/* Android tints the thumb with the system accent unless told: on, it is the white the accentMark track is made for. */}
+      {toggle ? <Switch value={toggle.value} onValueChange={toggle.onChange} trackColor={{ true: c.accentMark }} thumbColor={Platform.OS === "android" && toggle.value ? c.onAccent : undefined} importantForAccessibility="no" accessibilityElementsHidden /> : null}
       {onPress && !destructive && !choice && !toggle ? <ChevronRight size={18} color={c.textMuted} /> : null}
     </Pressable>
   );

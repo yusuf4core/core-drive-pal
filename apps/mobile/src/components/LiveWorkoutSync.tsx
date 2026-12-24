@@ -1,10 +1,11 @@
 // Keeps the live workout in step with everything outside the logger: loads it from the phone, saves it to the
-// server as sets change, schedules the end-of-rest alert, buzzes when rest ends in the app, asks
-// "Finish this workout?" after 30 minutes without a set, and reopens the logger after the app was closed.
+// server as sets change, schedules the end-of-rest alert (and clears it when the workout ends), buzzes when rest ends
+// in the app, asks "Finish this workout?" after 30 minutes without a set, and reopens the logger after the app was closed.
 import { t as tx } from "@/lib/i18n";
 import { ageOn } from "@4core/core/game-replay";
 import { restAlertBody } from "@4core/core/rest-announcements";
 import { focused, isIdle, lastActivityAt, liveEntry, restRemainingSec, endRestCountdown } from "@4core/core/workout-session";
+import { nextSetLine, restEndsInApp } from "@4core/core/outside-app";
 import { router, useSegments } from "expo-router";
 import { useEffect, useRef } from "react";
 import { Alert, AppState } from "react-native";
@@ -12,7 +13,8 @@ import { useProfile } from "@/data/queries";
 import { useFinishWorkout, useTrainActions, useWorkoutHistory } from "@/data/train";
 import { haptic } from "@/lib/haptics";
 import { getLive, loadLiveWorkout, updateLive, useLiveState } from "@/lib/live-workout";
-import { askForRestAlerts, cancelRestEnd, declineRestAlerts, restActivity, scheduleRestEnd, shouldAskForRestAlerts } from "@/lib/rest-timer";
+import { offerOutsideAlerts } from "@/lib/outside-alerts";
+import { cancelRestEnd, clearRestAlerts, restActivity, scheduleRestEnd } from "@/lib/rest-timer";
 
 const SAVE_AFTER_MS = 600;
 const IDLE_CHECK_MS = 30_000;
@@ -61,37 +63,60 @@ export function LiveWorkoutSync({ uid }: { uid: string }) {
     return () => clearTimeout(t);
   }, [exercises]);
 
-  // The end-of-rest alert for when the phone is in a pocket, and the Live Activity hook for Step 11.
+  // The end-of-rest alert for when the phone is in a pocket, and the countdown on the lock screen (lib/outside-app.ts).
   const endsAt = live?.rest?.endsAt ?? null;
   const title = live?.title ?? "";
   useEffect(() => {
     if (endsAt === null) {
-      void cancelRestEnd();
+      // Skipped or ended in the app: the alert still to come goes. Ended while the app is not active: it is left to
+      // arrive, and goes when the app is active again (below).
+      if (restEndsInApp(AppState.currentState)) void cancelRestEnd();
       restActivity.end();
       return;
     }
     const w = getLive();
     const ex = w ? focused(w).exercise : undefined;
-    const next = ex?.name ?? null;
     const body = restAlertBody(ex ? { name: ex.name, exerciseId: ex.exerciseId } : null);
     void scheduleRestEnd(endsAt, body);
-    restActivity.start({ workoutTitle: title, endsAt, nextUp: next });
-    // The first rest timer is the moment the alert makes sense, so that is when we ask.
-    void shouldAskForRestAlerts().then((ask) => {
-      if (!ask) return;
-      Alert.alert(tx("screens:components.liveWorkoutSync.restAlerts"), tx("screens:components.liveWorkoutSync.soWeCanTellYou"), [
-        { text: tx("screens:components.liveWorkoutSync.notNow"), style: "cancel", onPress: () => void declineRestAlerts() },
-        {
-          text: tx("screens:components.liveWorkoutSync.allow"),
-          onPress: () =>
-            void askForRestAlerts().then((granted) => {
-              const latest = getLive()?.rest;
-              if (granted && latest) void scheduleRestEnd(latest.endsAt, body);
-            }),
-        },
-      ]);
-    }).catch(() => undefined);
+    if (w) restActivity.show(w);
+    // The first rest timer is the moment the alert makes sense, so that is when we ask (once, whatever the answer).
+    // Allowed: the alert and, on Android, the countdown in the shade go up for the rest already running.
+    void offerOutsideAlerts("rest", { title: tx("screens:components.liveWorkoutSync.restAlerts"), body: tx("screens:components.liveWorkoutSync.soWeCanTellYou") }, () => {
+      const current = getLive();
+      const latest = current?.rest;
+      if (!current || !latest) return;
+      void scheduleRestEnd(latest.endsAt, body);
+      restActivity.show(current);
+    });
   }, [endsAt, title]);
+
+  // The workout is over (finished, thrown away, or ended on another phone): a Rest over still in the shade or on the
+  // lock screen goes with it.
+  const hadLive = useRef(false);
+  const hasWorkout = live !== null;
+  useEffect(() => {
+    if (!ready) return;
+    if (hasWorkout) hadLive.current = true;
+    else if (hadLive.current) {
+      hadLive.current = false;
+      void clearRestAlerts();
+    }
+  }, [ready, hasWorkout]);
+
+  // Back in the app with no rest running: a Rest over still to come is late and no longer needed.
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (state) => {
+      if (restEndsInApp(state) && !getLive()?.rest) void cancelRestEnd();
+    });
+    return () => sub.remove();
+  }, []);
+
+  // A change of focus or exercise during a rest changes the next set outside the app too.
+  const nextLine = live?.rest ? nextSetLine(live) : null;
+  useEffect(() => {
+    const w = getLive();
+    if (w?.rest) restActivity.show(w);
+  }, [nextLine]);
 
   // In the app, the logger shows the countdown; here the phone buzzes when it reaches zero.
   useEffect(() => {
@@ -99,7 +124,7 @@ export function LiveWorkoutSync({ uid }: { uid: string }) {
     const t = setTimeout(() => {
       const w = getLive();
       if (!w?.rest || restRemainingSec(w, Date.now()) > 0) return;
-      if (AppState.currentState === "active") haptic.success();
+      if (restEndsInApp(AppState.currentState)) haptic.success();
       updateLive(endRestCountdown);
     }, Math.max(0, endsAt - Date.now()));
     return () => clearTimeout(t);

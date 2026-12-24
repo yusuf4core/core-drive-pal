@@ -1,7 +1,7 @@
 // Connected apps. Strava and Google Health go through the connections edge function, which keeps their tokens.
 // Health Connect is read on the phone and written here, with the member's own rights and the same rules from core.
 import {
-  bestDaily, duplicatesToDrop, importedEntry, readinessFromVitals, resolveImport, shouldWriteSleep, vitalsBaseline,
+  VIA_HEALTH_CONNECT, bestDaily, duplicatesToDrop, importedEntry, inBatches, readinessFromVitals, resolveImport, shouldWriteSleep, vitalsBaseline,
   type ConnectionStatus, type DailyFigures, type HeldActivity, type ImportBatch, type Provider,
 } from "@4core/core/activity-sources";
 import { currentUserId, MemberError, unwrap, unwrapMaybe, type Db } from "./client";
@@ -9,6 +9,7 @@ import { afterGameWrite } from "./game";
 import { workoutToRows } from "./mappers";
 import { t } from "@4core/core/i18n";
 import { importedReading, shouldWriteBodyReading } from "@4core/core/body-metrics";
+import { ageOn } from "@4core/core/game-replay";
 
 export type ConnectedApp = {
   provider: Provider;
@@ -92,9 +93,11 @@ export type HealthConnectBatch = ImportBatch & { days: Array<ImportBatch["days"]
 export async function importHealthConnect(db: Db, batch: HealthConnectBatch, opts: { age?: number } = {}): Promise<{ inserted: number; updated: number; skipped: number; nights: number; readings: number }> {
   const userId = await currentUserId(db);
   const counts = { inserted: 0, updated: 0, skipped: 0, nights: 0, readings: 0 };
-  // Smart scale readings, never over one entered by hand. Body fat only for adults; an unknown age counts as under 18.
+  // Smart scale readings, never over one entered by hand or one from Google Health. Body fat only for adults: the age
+  // comes from the profile, and an unknown age counts as under 18.
+  const age = opts.age ?? (await memberAge(db, userId));
   for (const raw of batch.readings ?? []) {
-    const r = importedReading(raw, "health_connect", opts.age ?? 0);
+    const r = importedReading(raw, "health_connect", age);
     if (!r) continue;
     if (r.weightKg != null) {
       const held = unwrapMaybe(await db.from("weigh_ins").select("source").eq("weighed_on", r.date).maybeSingle()) as { source: string } | null;
@@ -125,7 +128,8 @@ export async function importHealthConnect(db: Db, batch: HealthConnectBatch, opt
       unwrapMaybe(await db.from("cardio_sessions").delete().eq("workout_id", id));
       unwrapMaybe(await db.from("workout_sets").delete().eq("workout_id", id));
     }
-    unwrap(await db.from("workouts").upsert({ ...rows.workout, imported_from: "Health Connect" }, { onConflict: "id" }).select("id").single());
+    // What Strava wrote into Health Connect is saved as Strava, so every Strava rule holds (activity.source).
+    unwrap(await db.from("workouts").upsert({ ...rows.workout, imported_from: activity.source }, { onConflict: "id" }).select("id").single());
     unwrapMaybe(await db.from("workout_sets").insert(rows.sets));
     unwrapMaybe(await db.from("cardio_sessions").insert(cardio));
     counts[decision.action === "update" ? "updated" : "inserted"]++;
@@ -162,8 +166,24 @@ export async function connectHealthConnect(db: Db): Promise<void> {
   unwrap(await db.from("health_connections").upsert({ user_id: userId, provider: "health_connect", status: "connected", connected_at: new Date().toISOString() }, { onConflict: "user_id,provider" }).select("id"));
 }
 
+async function memberAge(db: Db, userId: string): Promise<number> {
+  const p = unwrapMaybe(await db.from("profiles").select("date_of_birth").eq("id", userId).maybeSingle()) as { date_of_birth: string | null } | null;
+  return ageOn(p?.date_of_birth, Date.now());
+}
+
 async function disconnectHealthConnect(db: Db): Promise<void> {
   unwrapMaybe(await db.from("workouts").delete().eq("imported_from", "Health Connect"));
+  // Strava's activities read from Health Connect go too; those from the Strava connection stay.
+  // A page at a time (the server returns at most its max_rows), and deleted in small batches, never every id in one URL.
+  const viaHc: string[] = [];
+  for (;;) {
+    const page = unwrap(await db.from("cardio_sessions").select("workout_id").eq("source", "Strava").like("external_id", `${VIA_HEALTH_CONNECT}%`).order("id").range(viaHc.length, viaHc.length + 999)) as Array<{ workout_id: string | null }>;
+    if (!page.length) break;
+    viaHc.push(...page.map((r) => r.workout_id ?? ""));
+  }
+  for (const ids of inBatches(viaHc.filter(Boolean))) unwrapMaybe(await db.from("workouts").delete().in("id", ids).eq("imported_from", "Strava"));
+  unwrapMaybe(await db.from("weigh_ins").delete().eq("source", "health_connect"));
+  unwrapMaybe(await db.from("body_measurements").delete().eq("source", "health_connect"));
   unwrapMaybe(await db.from("cardio_sessions").delete().eq("source", "Health Connect"));
   unwrapMaybe(await db.from("sleep_logs").delete().eq("source", "health_connect"));
   unwrapMaybe(await db.from("daily_health").delete().eq("source", "health_connect"));

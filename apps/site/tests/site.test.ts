@@ -158,7 +158,7 @@ describe("legal pages", () => {
 
   test("the privacy anchors the docs link to exist, and On this page lists every section by its heading", () => {
     const html = read("privacy.html");
-    for (const id of ["ai", "spotify", "others", "moderation", "notifications", "location", "rights", "under-18"]) expect(html).toContain(`id="${id}"`);
+    for (const id of ["ai", "music", "others", "moderation", "notifications", "location", "rights", "under-18"]) expect(html).toContain(`id="${id}"`);
     const sections = [...html.matchAll(/<h2 id="([^"]+)">([^<]+)<\/h2>/g)].filter((m) => m[1] !== "contents").map((m) => `<li><a href="#${m[1]}">${m[2]}</a></li>`);
     const nav = html.slice(html.indexOf("<nav"), html.indexOf("</nav>"));
     expect(sections.length).toBeGreaterThan(10);
@@ -319,6 +319,57 @@ describe("copy", () => {
 
   test("both themes are styled", () => {
     expect(read("styles.css")).toContain("@media (prefers-color-scheme: dark)");
+  });
+});
+
+describe("legal pages are dated", () => {
+  const legal = ["privacy.html", "terms.html", "delete-account.html"];
+  const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const dated = (file: string) => readFileSync(join(site, "pages", file), "utf8").match(/<p class="updated">Last updated (\d{1,2}) ([A-Z][a-z]+) (\d{4})<\/p>/);
+
+  test("each has a “Last updated” line with a real date, written as the pages write it (24 December 2026)", () => {
+    for (const file of legal) {
+      const m = dated(file);
+      expect(m, file).not.toBeNull();
+      const [, day, month, year] = m!;
+      const monthIndex = MONTHS.indexOf(month!);
+      expect(monthIndex, file).toBeGreaterThanOrEqual(0);
+      const date = new Date(Date.UTC(Number(year), monthIndex, Number(day)));
+      expect(date.getUTCDate(), file).toBe(Number(day));
+      expect(Number(year), file).toBeGreaterThanOrEqual(2026);
+    }
+  });
+
+  test("the three pages, changed together, carry the same date", () => {
+    expect(new Set(legal.map((f) => dated(f)?.slice(1).join(" "))).size).toBe(1);
+  });
+});
+
+describe("music and Spotify on the site", () => {
+  const source = (file: string) => readFileSync(join(site, "pages", file), "utf8");
+
+  test("no page says “forever” (the language files' rule)", () => {
+    expect(pages.filter((f) => /forever/i.test(source(f)))).toEqual([]);
+  });
+
+  test("Spotify is named once, in the privacy page's sentence on older test builds", () => {
+    const named = pages.flatMap((f) => [...source(f).matchAll(/Spotify/g)].map(() => f));
+    expect(named).toEqual(["privacy.html"]);
+    const sentence = source("privacy.html").match(/<p id="older-builds">([^<]*)<\/p>/)?.[1] ?? "";
+    expect(sentence).toContain("Spotify");
+    expect(sentence).toMatch(/^Test versions of the app from before 24 December 2026 could connect a Spotify account/);
+  });
+
+  test("crash reports record the screens before an error, never taps, in both places privacy says so", () => {
+    const html = source("privacy.html");
+    expect(html.match(/the screens just before it/g)?.length).toBe(2);
+    expect(html).not.toMatch(/taps/);
+    expect(html).toContain("<tr><td>Device and usage: crash reports (the error, the screens just before it,");
+    expect(html).toContain("<tr><td>Sentry</td><td>Crash reports</td><td>The error and where in the app it happened, the screens just before it,");
+  });
+
+  test("the terms do not mention Spotify Premium", () => {
+    expect(source("terms.html")).not.toMatch(/Premium/);
   });
 });
 

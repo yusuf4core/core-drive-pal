@@ -43,6 +43,8 @@ describe("a store's name stays on one line", () => {
       "en-GB/plus/subscription.otherStoreAppStoreEnding",
       "en-GB/plus/key.cancelPlay",
       "en-GB/plus/key.cancelAppStore",
+      "en-GB/screens/settings.healthConnect.needsInstall",
+      "en-GB/screens/settings.healthConnect.needsUpdate",
     ].sort());
   });
 });

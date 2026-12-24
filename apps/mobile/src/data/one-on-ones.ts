@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { useConnectedApps } from "@/data/connections";
 import { queryKeys } from "@/data/queries";
 import { useAuth } from "@/lib/auth";
+import { healthConnectReady } from "@/lib/health-connect";
 import { db } from "@/lib/supabase";
 
 const useUid = () => useAuth().session?.user.id ?? null;
@@ -32,7 +33,8 @@ export function useOneOnOnes() {
 /** Whether this member has a health app connected, for steps. */
 export function useHealthConnected(): boolean {
   const apps = useConnectedApps().data ?? [];
-  return apps.some((a) => (a.provider === "google_health" || a.provider === "health_connect") && a.status === "connected");
+  // A Health Connect link from a build with the feature on counts only while it is on.
+  return apps.some((a) => (a.provider === "google_health" || (a.provider === "health_connect" && healthConnectReady())) && a.status === "connected");
 }
 
 export function useOneOnOneActions() {

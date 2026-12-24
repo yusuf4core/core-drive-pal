@@ -22,7 +22,8 @@ import { useActivePlan, useProfile } from "@/data/queries";
 import { useFinishRun } from "@/data/run";
 import { useOffersPostToSquad } from "@/data/squad";
 import { useAuth } from "@/lib/auth";
-import { askLocation, beginGpsSession, clearRunFinished, locationAccess, pauseGpsSession, resumeGpsSession, tickRun, useGpsSession, type LocationAccess, type RunFinished } from "@/lib/gps-recorder";
+import { askLocation, beginGpsSession, clearRunFinished, locationAccess, pauseGpsSession, repostRun, resumeGpsSession, tickRun, useGpsSession, type LocationAccess, type RunFinished } from "@/lib/gps-recorder";
+import { offerOutsideAlerts } from "@/lib/outside-alerts";
 import { haptic } from "@/lib/haptics";
 import { useMusic } from "@/lib/music";
 import { useUnits } from "@/lib/prefs";
@@ -125,6 +126,9 @@ function Start() {
       }
       haptic.success();
       await beginGpsSession({ uid, id: randomUUID(), kind, unit: units.distance, dayId: day?.id ?? null, title: day?.title ?? null });
+      // Android shows the session in the shade only with notifications allowed: asked now, at the first session, once.
+      // Recording has already started and carries on whatever the answer.
+      void offerOutsideAlerts("run", { title: tx("train:outsideApp.askRunTitle"), body: tx("train:outsideApp.askRunBody", { what: gpsKind(kind).label.toLowerCase() }) }, repostRun);
     } catch {
       setError(tx("errors:run.couldntStart"));
     } finally {

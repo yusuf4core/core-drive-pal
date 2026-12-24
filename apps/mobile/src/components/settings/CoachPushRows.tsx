@@ -2,13 +2,12 @@
 // Each is off until the member turns it on, which is the moment the phone asks for permission (after the one-line
 // primer). They take the place of the earlier Workout reminders and Streak at risk rows, which sent nothing, once the
 // account has the columns. Under 18s get the same rows on the same opt-in: none of these is social, messaging or an offer.
-// With a switch on and push permission off, one row says nothing will arrive and how to fix it; a time inside quiet
-// hours says so too. The rules are packages/core/src/coach-push.ts.
+// A time inside quiet hours says so. With push permission off, the screen's first row says so for every switch
+// (notificationsOffNote in core). The rules are packages/core/src/coach-push.ts.
 import { t as tx } from "@/lib/i18n";
-import { COACH_REPLACES, coachPermissionNote, reminderInQuiet, reminderTime, SESSION_TIME_CHOICES, streakInQuiet, usualReminder, type CoachSwitches } from "@4core/core/coach-push";
+import { COACH_REPLACES, reminderInQuiet, reminderTime, SESSION_TIME_CHOICES, streakInQuiet, usualReminder, type CoachSwitches } from "@4core/core/coach-push";
 import type { NotificationType } from "@4core/core/preferences";
 import type { ReactNode } from "react";
-import { Linking } from "react-native";
 import { pickFrom } from "@/app/settings/training";
 import { useCoachPushes, useSaveCoachPushes, useTrainingTimeSlot } from "@/data/coach-pushes";
 import { haptic } from "@/lib/haptics";
@@ -24,7 +23,7 @@ export function useCoachPushRows(): { rows: ReactNode[]; replaces: (type: Notifi
   const slot = useTrainingTimeSlot().data ?? null;
   const save = useSaveCoachPushes();
   const quiet = usePrefs().notifications;
-  const { permission, recheck } = usePushPermission();
+  const { recheck } = usePushPermission();
   if (!coach?.available) return { rows: [], replaces: () => false, caption: null };
 
   const set = (change: Partial<CoachSwitches>) => {
@@ -62,17 +61,5 @@ export function useCoachPushRows(): { rows: ReactNode[]; replaces: (type: Notifi
   const quietStreak = coach.streak && streakInQuiet(quiet);
   rows.push(<ListRow key="coach-streak" label={tx("notifications:coach.settings.streak")} detail={quietStreak ? inQuiet : tx("notifications:coach.settings.streakDetail")} toggle={{ value: coach.streak, onChange: (v) => toggle("streak", v) }} />);
 
-  // A switch on while the phone will not show pushes: say so, and offer the way to turn them on.
-  const note = coachPermissionNote(permission, coach);
-  if (note) {
-    rows.push(
-      <ListRow
-        key="coach-permission"
-        label={tx(note === "settings" ? "notifications:coach.settings.openSettings" : "notifications:coach.settings.turnOn")}
-        detail={tx("notifications:coach.settings.permissionOff")}
-        onPress={() => (note === "settings" ? void Linking.openSettings() : void askForCoachPush().finally(recheck))}
-      />,
-    );
-  }
   return { rows, replaces: (type) => COACH_REPLACES.includes(type), caption: tx("notifications:coach.settings.atMost") };
 }

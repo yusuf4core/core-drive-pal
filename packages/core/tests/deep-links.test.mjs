@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { COLLECTIONS } from "../src/collections.ts";
-import { COLLECTION_ID_MAX, deepLinkBase, deepLinkRoute, parseDeepLink, postLink, safeDecode } from "../src/deep-links.ts";
+import { COLLECTION_ID_MAX, deepLinkBase, deepLinkRoute, isHomeLink, parseDeepLink, postLink, safeDecode } from "../src/deep-links.ts";
 import { parseGroupCode } from "../src/groups.ts";
 import { parseFriendCode } from "../src/squad.ts";
 
@@ -140,6 +140,15 @@ describe("deep links", () => {
     const src = readFileSync(new URL("../src/deep-links.ts", import.meta.url), "utf8");
     expect(src.match(/decodeURIComponent\(/g)?.length).toBe(1);
     expect(src).toContain("return decodeURIComponent(part);");
+  });
+});
+
+describe("a link to the app's start", () => {
+  test("is the widget's link, or a bare /", () => {
+    for (const raw of ["fourcore:///", "fourcore://", "FOURCORE:///", "/", "fourcore:///?from=widget", " fourcore:/// "]) expect(isHomeLink(raw)).toBe(true);
+  });
+  test("is nothing else, and never throws", () => {
+    for (const raw of ["fourcore:///logger", "fourcore://group/abcd-2345", "/run", "https://example.com/", "spotify://", "", null, undefined, 42, {}]) expect(isHomeLink(raw)).toBe(false);
   });
 });
 

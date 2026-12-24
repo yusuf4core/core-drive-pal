@@ -2,6 +2,8 @@
 import { t } from "@/lib/i18n";
 import { ANALYTICS_CONSENT, analyticsAllowed, analyticsOffered, type AgeBand } from "@4core/core/account";
 import { FIND_ME_OPTIONS } from "@4core/core/squad";
+import { connectedAppsSummary } from "@4core/core/health-app-names";
+import { healthAppPhone } from "@/lib/health-connect";
 import { router } from "expo-router";
 import { Alert, Linking } from "react-native";
 import { AI_CONSENT_COPY } from "@4core/core/coach";
@@ -116,7 +118,7 @@ export default function PrivacyScreen() {
       </ListGroup>
 
       <ListGroup title={t("screens:settings.privacy.appsAndPhotos")}>
-        <ListRow label={t("screens:settings.privacy.connectedApps")} detail={t("screens:settings.privacy.stravaGoogleHealthHealthConnect")} onPress={() => router.push("/settings/connected")} />
+        <ListRow label={t("screens:settings.privacy.connectedApps")} detail={connectedAppsSummary(healthAppPhone())} onPress={() => router.push("/settings/connected")} />
         <ListRow label={t("screens:settings.privacy.progressPhotosAndBodyDiagram")} onPress={() => router.push("/settings/progress")} />
         {linksShown ? <ListRow label={t("links:list.title")} detail={t("links:list.rowDetail")} onPress={() => router.push("/settings/shared-links")} /> : null}
       </ListGroup>
