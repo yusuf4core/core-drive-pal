@@ -2,6 +2,7 @@
 // delete-account, runs the push sender against a fake Expo, and removes everything it made.
 // Usage: bun packages/api/tests/functions.ts
 // FUNCTIONS=local tests this branch's functions served on this machine (bun run functions:local) instead.
+import "../scripts/not-live";
 import { createClient } from "@supabase/supabase-js";
 import { TEST_DATA } from "@4core/core/moderation";
 import { promisePlayFair } from "../src/play-fair";

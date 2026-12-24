@@ -320,17 +320,49 @@ Regenerate database types after a schema change:
 bun run db:types
 ```
 
+Deploy the edge functions:
+
+```bash
+bun run functions:deploy
+```
+
+Apply auth settings and seed the demo member:
+
+```bash
+bun run auth:config
+```
+
+```bash
+bun run db:seed
+```
+
+Send auth emails through Resend (only once app.4corefuel.com is verified in Resend; needs `RESEND_API_KEY`):
+
+```bash
+bun run auth:smtp -- --domain-verified
+```
+
+### Test project
+
+Hosted tests run on the test project `4core-test`, never on live. Its settings are in `.env.test` (git-ignored). Every
+`test:*` script below goes through `packages/api/scripts/test-project.ts`, which refuses to start unless the settings
+name a project called `4core-test` and share no value with the live `.env` (the account’s access token aside). Each
+suite also stops by itself if it is started with live settings (`scripts/not-live.ts`). The rules are in
+`packages/api/scripts/test-project-guard.ts` (`test-project-guard.test.ts`).
+
+Bring the test project up to this checkout (`db-push`, `functions-deploy`, `auth-config`, `push-cron` or `seed`):
+
+```bash
+bun run test-project -- db-push
+```
+
 Prove row level security on every table (creates and deletes two test users):
 
 ```bash
 bun run test:rls
 ```
 
-Deploy and check the edge functions:
-
-```bash
-bun run functions:deploy
-```
+Check the deployed edge functions:
 
 ```bash
 bun run test:functions
@@ -383,27 +415,12 @@ Check the push sender against a fake Expo on this machine (also part of `test:fu
 bun run test:push
 ```
 
-Make a throwaway seeded member for a simulator run (sign-in details go to `apps/mobile/.env.sim-user`, git-ignored;
-`-- --two` makes two, Jake and Sam, for Squad; `-- --three` adds Alex, all friends; `-- --delete` removes them):
+Make a throwaway seeded member on the test project for a simulator run (sign-in details go to
+`apps/mobile/.env.sim-user-test`, git-ignored; `-- --two` makes two, Jake and Sam, for Squad; `-- --three` adds Alex,
+all friends; `-- --delete` removes them):
 
 ```bash
 bun run test:sim-user
-```
-
-Apply auth settings and seed the demo member:
-
-```bash
-bun run auth:config
-```
-
-```bash
-bun run db:seed
-```
-
-Send auth emails through Resend (only once app.4corefuel.com is verified in Resend; needs `RESEND_API_KEY`):
-
-```bash
-bun run auth:smtp -- --domain-verified
 ```
 
 ## Rules

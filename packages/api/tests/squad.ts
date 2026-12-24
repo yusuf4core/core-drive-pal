@@ -1,6 +1,7 @@
 // Live check of Squad: posting, comments and the words filter through the squad edge function, and the Monday league
 // reset for a test week, against the rules in packages/core. Makes its own members and deletes them.
 // Usage: bun run test:squad
+import "../scripts/not-live";
 import { createClient } from "@supabase/supabase-js";
 import { type LeagueTier } from "@4core/core/game";
 import { rankLeague, tierAfter } from "@4core/core/league-week";
