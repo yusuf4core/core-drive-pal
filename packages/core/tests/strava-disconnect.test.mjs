@@ -187,24 +187,46 @@ describe("Strava disconnect: the edge function", () => {
     for (const text of [index, src]) expect(text).not.toMatch(/never (be )?lost/i);
   });
 
-  test("a refresh token we may have used up ourselves: marked before the send, cleared only by a save, a sign-in or a first refusal", () => {
+  test("a refresh token we may have used up ourselves: marked before the send, cleared only by a save that may clear it or a first refusal", () => {
     const store = body(index, "function tokenStore(");
     expect(store).toContain(`.is("refresh_unsure_at", null)`);
     expect(store).toContain(`.eq("refresh_attempt", attempt)`);
-    expect(store.slice(store.indexOf("async swap(")).slice(0, 600)).toContain("refresh_unsure_at: null, refresh_attempt: null");
-    expect(body(index, "async function saveTokens(")).toContain("refresh_unsure_at: null, refresh_attempt: null");
+    // The two places that clear the mark, each only while the send is still the latest marked; nothing else here does.
+    expect(store.match(/refresh_unsure_at: null/g)?.length).toBe(2);
+    const swap = store.slice(store.indexOf("async swap("), store.indexOf("async replaceSpent("));
+    expect(swap).toContain(`if (clear) await wrote(held(next, { refresh_unsure_at: null`);
+    expect(swap).toContain(`.eq("refresh_attempt", clear)`);
+    expect(store.slice(store.indexOf("async refusedFirst("))).toContain(`.eq("refresh_attempt", attempt)`);
+    // A sign-in never touches the mark (a reconnect may hand back the refresh token a refresh of ours is sending).
+    expect(body(index, "async function saveTokens(")).not.toContain("refresh_unsure_at");
+    expect(body(index, "async function saveTokens(")).not.toContain("refresh_attempt");
+    // No other code writes the token row's mark.
+    const code = (text) => text.split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*\*)/.test(l)).join("\n");
+    expect(code(index).split("refresh_unsure_at").length - 1).toBe(code(store).split("refresh_unsure_at").length - 1);
     // A refusal while marked ends the check and asks the member to reconnect: never a removal.
     const confirm = body(index, "async function confirmDeauthorise(");
     expect(confirm.indexOf("if (step.reconnect)")).toBeGreaterThan(confirm.indexOf("if (step.remove)"));
     expect(confirm.slice(confirm.indexOf("if (step.reconnect)"), confirm.indexOf("return \"unsure\"")).match(/removeStrava|DEAUTHORISED/)).toBeNull();
-    // The columns, the trigger that clears the mark on a new refresh token, and the existing Strava tokens marked once.
+    // The columns, no trigger that clears the mark (code that does not know it must never leave a token unmarked), and
+    // the existing Strava tokens marked once.
     expect(sql).toContain("alter table public.health_tokens add column refresh_unsure_at timestamptz;");
-    expect(sql).toContain("if new.refresh_token is distinct from old.refresh_token then");
+    expect(sql).toContain("alter table public.health_tokens add column refresh_sent_at timestamptz;");
+    expect(sql).not.toMatch(/create (or replace )?trigger/i);
+    expect(sql).not.toContain("refresh_unsure_at := null");
     expect(sql).toContain("update public.health_tokens set refresh_unsure_at = now() where provider = 'strava';");
-    // Activity events count against their own hourly limit before any Strava read.
+    // Activity events count against their limits (per member, an hour, a day) before any Strava read, and one past a
+    // limit is queued for the sweep instead.
     const ev = body(index, "async function stravaEvent(");
     expect(ev.indexOf(`allow(admin, pool, "activity_event"`)).toBeGreaterThan(-1);
-    expect(ev.indexOf(`allow(admin, pool, "activity_event"`)).toBeLessThan(ev.indexOf("accessToken(admin, userId"));
+    expect(ev.indexOf(`allow(admin, pool, "activity_event"`)).toBeLessThan(ev.indexOf("importActivity(admin, userId"));
+    expect(ev).toContain("perConnection: ACTIVITY.perMemberHour");
+    expect(ev).toContain("day: ACTIVITY.day");
+    expect(ev).toContain("queueMissed(admin, conn.id, id)");
+    expect(ev.indexOf("if (!conn) return;")).toBeLessThan(ev.indexOf("stravaReader("));
+    const cu = body(index, "async function catchUp(");
+    expect(cu.indexOf(`allow(admin, pool, "activity_catchup"`)).toBeLessThan(cu.indexOf("importActivity(admin, userId"));
+    expect(cu).toContain(`.eq("health_connections.status", "connected")`);
+    expect(body(index, "async function sweep(")).toContain("await catchUp(admin, { users: opts.users, until })");
     // The sweep takes marks in SWEEP_ORDER.
     expect(body(index, "async function sweep(")).toContain("for (const mark of SWEEP_ORDER)");
   });
@@ -213,7 +235,12 @@ describe("Strava disconnect: the edge function", () => {
     expect(sql).toContain("alter table public.strava_deauthorise_budget enable row level security;");
     expect(sql).toContain("revoke all on public.strava_deauthorise_budget from public, anon, authenticated;");
     expect(sql).toContain("pg_advisory_xact_lock(");
-    expect(sql).toContain("grant execute on function public.strava_deauthorise_allow(text, text, integer, integer) to service_role;");
+    expect(sql).toContain("grant execute on function public.strava_deauthorise_allow(text, text, integer, integer, integer, uuid, integer) to service_role;");
     expect(sql).not.toMatch(/grant [a-z, ]+ on (table )?public\.strava_deauthorise_budget/);
+    // The queue of activity events past a limit: server only too.
+    expect(sql).toContain("alter table public.strava_missed_activities enable row level security;");
+    expect(sql).toContain("revoke all on public.strava_missed_activities from public, anon, authenticated;");
+    expect(sql).not.toMatch(/grant [a-z, ]+ on (table )?public\.strava_missed_activities/);
+    expect(sql).not.toMatch(/create policy [^;]* on public\.strava_(missed_activities|deauthorise_budget)/);
   });
 });

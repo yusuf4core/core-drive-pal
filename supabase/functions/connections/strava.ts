@@ -58,6 +58,13 @@ export async function deauthorize(accessToken: string): Promise<void> {
   await fetch("https://www.strava.com/oauth/deauthorize", { method: "POST", headers: { Authorization: `Bearer ${accessToken}` } }).catch(() => undefined);
 }
 
+/** Strava has no such activity for this member (deleted, or never theirs): a 404 or 403 on a read. */
+export class StravaMissingError extends Error {
+  constructor() {
+    super("Strava: no such activity");
+  }
+}
+
 type StravaActivity = {
   id: number;
   name?: string;
@@ -123,6 +130,7 @@ async function get<T>(token: string, path: string, fake: Fake = null): Promise<T
   }
   const res = await fetch(`${API}${path}`, { headers: { Authorization: `Bearer ${token}` } });
   if (res.status === 401) throw new StravaTokenError(401);
+  if (res.status === 404 || res.status === 403) throw new StravaMissingError();
   if (!res.ok) throw new Error(`Strava ${path.split("?")[0]}: ${res.status}`);
   return (await res.json()) as T;
 }

@@ -217,10 +217,11 @@ async function main() {
   const markClear = await a.client.from("health_tokens").update({ refresh_unsure_at: null, refresh_attempt: null }).eq("user_id", a.id).select("user_id");
   const markKept = (await admin.from("health_tokens").select("refresh_unsure_at").eq("user_id", a.id).eq("provider", "strava").maybeSingle()).data as { refresh_unsure_at: string | null } | null;
   record("health_tokens", "a member cannot clear or set the refresh mark on their tokens", (markClear.error !== null || (markClear.data ?? []).length === 0) && !!markKept?.refresh_unsure_at, markClear.error?.message ?? "update allowed");
-  // A new refresh token clears the mark (the trigger): it belonged to the old token.
+  // A write that changes the refresh token without clearing the mark keeps it: nothing in the database clears it (code
+  // that does not know the mark, or a reconnect, must never leave a token unmarked).
   await admin.from("health_tokens").update({ refresh_token: `rls-new-${run}` }).eq("user_id", a.id).eq("provider", "strava");
-  const markGone = (await admin.from("health_tokens").select("refresh_unsure_at").eq("user_id", a.id).eq("provider", "strava").maybeSingle()).data as { refresh_unsure_at: string | null } | null;
-  record("health_tokens", "a new refresh token clears the refresh mark", markGone !== null && markGone.refresh_unsure_at === null, JSON.stringify(markGone));
+  const markStays = (await admin.from("health_tokens").select("refresh_unsure_at").eq("user_id", a.id).eq("provider", "strava").maybeSingle()).data as { refresh_unsure_at: string | null } | null;
+  record("health_tokens", "a new refresh token written without clearing the refresh mark keeps it", !!markStays?.refresh_unsure_at, JSON.stringify(markStays));
   // push_messages: server only. A member can't read the pushes sent to them, or write any.
   const pushRead = await a.client.from("push_messages").select("id");
   record("push_messages", "a member cannot read pushes, even their own", pushRead.error !== null || (pushRead.data ?? []).length === 0, pushRead.error?.message);
@@ -238,6 +239,17 @@ async function main() {
   const budgetTake = await a.client.rpc("strava_deauthorise_allow", { p_pool: "live", p_kind: "check_webhook", p_limit: 1000, p_hold_seconds: 0 });
   record("strava_deauthorise_budget", "a member cannot take from the Strava check budget", budgetTake.error !== null, budgetTake.error?.message ?? "strava_deauthorise_allow allowed");
   await admin.from("strava_deauthorise_budget").delete().eq("pool", `rls-${run}`);
+  // Activity events past a limit, queued for the sweep: server only, even the member's own.
+  const missedConn = rowsA["health_connections"]!.id;
+  const queued = await admin.from("strava_missed_activities").insert({ connection_id: missedConn, activity_id: "123456789" });
+  const missedRead = await a.client.from("strava_missed_activities").select("activity_id");
+  record("strava_missed_activities", "a member cannot read the queue of missed Strava events, even their own", !queued.error && (missedRead.error !== null || (missedRead.data ?? []).length === 0), queued.error?.message ?? missedRead.error?.message);
+  const missedWrite = await a.client.from("strava_missed_activities").insert({ connection_id: missedConn, activity_id: "987654321" }).select("activity_id");
+  record("strava_missed_activities", "a member cannot add to the queue", missedWrite.error !== null || (missedWrite.data ?? []).length === 0, missedWrite.error?.message ?? "insert allowed");
+  const missedDelete = await a.client.from("strava_missed_activities").delete().eq("connection_id", missedConn).select("activity_id");
+  const missedKept = (await admin.from("strava_missed_activities").select("activity_id").eq("connection_id", missedConn)).data ?? [];
+  record("strava_missed_activities", "a member cannot take from the queue", (missedDelete.error !== null || (missedDelete.data ?? []).length === 0) && missedKept.length === 1, missedDelete.error?.message ?? "delete allowed");
+  await admin.from("strava_missed_activities").delete().eq("connection_id", missedConn);
   const stateWrite = await a.client.from("oauth_states").insert({ state: `rls-state-${run}-${"x".repeat(32)}`, user_id: a.id, provider: "strava" }).select("state");
   record("oauth_states", "a member cannot write sign-in states", stateWrite.error !== null || (stateWrite.data ?? []).length === 0, stateWrite.error?.message ?? "insert allowed");
   const fakeStrava = await a.client.from("health_connections").update({ external_user_id: "someone-else" }).eq("id", rowsA["health_connections"]!.id).select("id");

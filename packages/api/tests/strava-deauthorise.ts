@@ -9,7 +9,7 @@
 // deleted at the end. The rule itself is packages/core/src/strava-deauthorise.ts.
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { TEST_DATA } from "@4core/core/moderation";
-import { ACTIVITY_EVENTS_PER_HOUR, CHECKS_PER_HOUR, DEAUTHORISE_CHECK, DEAUTHORISE_RECHECK, DEAUTHORISE_REFUSED, DEAUTHORISED, REMOVALS_PER_HOUR, WEBHOOK_ANSWER_MS } from "@4core/core/strava-deauthorise";
+import { ACTIVITY, CHECKS_PER_HOUR, DEAUTHORISE_CHECK, DEAUTHORISE_RECHECK, DEAUTHORISE_REFUSED, DEAUTHORISED, REMOVALS_PER_HOUR, WEBHOOK_ANSWER_MS } from "@4core/core/strava-deauthorise";
 import { functionsFetch } from "./local-functions";
 import { subscription } from "./strava-disconnect";
 
@@ -584,17 +584,90 @@ export async function stravaDeauthoriseChecks(url: string, publishable: string, 
       check("Strava genuine revoke while the token is marked: the member's disconnect removes the data, tokens and connection", !error && (data as { disconnected?: boolean } | null)?.disconnected === true && !gone.conn && !gone.tokens && gone.strava === 0 && gone.own === 1, { error: error?.message, gone });
     }
 
-    // 26. Activity events read from Strava at most ACTIVITY_EVENTS_PER_HOUR an hour; past that they read nothing.
+    // 26. Activity events: at most ACTIVITY.perMemberHour reads an hour for one member; one past it reads nothing and is
+    // queued, and the sweep reads it later (within its own catch-up allowance). An event for an athlete we do not know
+    // reads and counts nothing.
     {
       const name = pool("activity");
       const m = await member("activity-cap", name);
       const owner = athlete();
-      await seed(m, owner, { access: `live-${run}`, refresh: `live-${run}` });
+      const seeded = await seed(m, owner, { access: `live-${run}`, refresh: `live-${run}` });
+      const counted = async (kind: string) =>
+        (await admin.from("strava_deauthorise_budget").select("id", { count: "exact", head: true }).eq("pool", `test:${name}`).eq("kind", kind)).count ?? 0;
+      const queue = async () => ((await admin.from("strava_missed_activities").select("activity_id").eq("connection_id", seeded.connection)).data ?? []).map((r) => r.activity_id as string);
       const answers = [];
-      for (let i = 0; i <= ACTIVITY_EVENTS_PER_HOUR; i++) answers.push((await activity(owner, 8_100_000 + i, "create")).status);
+      for (let i = 0; i <= ACTIVITY.perMemberHour; i++) answers.push((await activity(owner, 8_100_000 + i, "create")).status);
+      // A repeat of the queued one takes no more room.
+      answers.push((await activity(owner, 8_100_000 + ACTIVITY.perMemberHour, "create")).status);
+      answers.push((await activity(athlete(), 8_200_000, "create")).status);
       await Bun.sleep(1_500);
-      const { count } = await admin.from("strava_deauthorise_budget").select("id", { count: "exact", head: true }).eq("pool", `test:${name}`).eq("kind", "activity_event");
-      check(`Strava activity events: ${ACTIVITY_EVENTS_PER_HOUR} an hour read from Strava, the next reads nothing, all answered`, answers.every((s) => s === 200) && count === ACTIVITY_EVENTS_PER_HOUR, { answers, count });
+      const read = await counted("activity_event");
+      const waiting = await queue();
+      check(`Strava activity events: ${ACTIVITY.perMemberHour} an hour read for one member, the next queued once, an unknown athlete counts nothing, all answered`,
+        answers.every((s) => s === 200) && read === ACTIVITY.perMemberHour && waiting.length === 1 && waiting[0] === String(8_100_000 + ACTIVITY.perMemberHour), { answers, read, waiting });
+      if (sweepSecret) {
+        const swept = await secretPost("sweep", { users: [m] });
+        const out = (await swept.json().catch(() => ({}))) as { activities?: { read?: number } | null };
+        const after = await queue();
+        check("Strava activity events: the sweep reads the queued one within its catch-up allowance, and the queue is empty", out.activities?.read === 1 && after.length === 0 && (await counted("activity_catchup")) === 1, { out, after });
+      }
+    }
+
+    // 27. The review's R10. A reconnect that saves the SAME refresh token while one of our refreshes of it is in flight,
+    // and Strava then rotates it. The mark is kept (the sign-in never clears it), and the working pair from the
+    // in-flight refresh replaces the stored one, which holds the token it spent. A forged event and two sweeps later
+    // remove nothing, and the stored refresh token is the one Strava holds.
+    {
+      const m = await member("reconnect-same-token");
+      const owner = athlete();
+      const r0 = await rotating(m, "slow");
+      await seed(m, owner, { access: `live-old-${run}`, refresh: r0, expiresAt: hourAgo() });
+      const ev = deauthorise(owner); // its check refreshes r0; the fake waits 1 s, then rotates it
+      await Bun.sleep(450);
+      // The sign-in return, as callback() does it: the connection, then the tokens, with the refresh token Strava held.
+      const re = await admin.from("health_connections").upsert({ user_id: m, provider: "strava", status: "connected", external_user_id: owner, last_error: null, deauthorise_after: null }, { onConflict: "user_id,provider" });
+      if (re.error) throw new Error(re.error.message);
+      const saved = await admin.from("health_tokens").upsert({ user_id: m, provider: "strava", access_token: `live-reconnect-${run}`, refresh_token: r0, expires_at: inAnHour(), updated_at: new Date().toISOString() });
+      if (saved.error) throw new Error(saved.error.message);
+      await ev;
+      const afterRace = await settle(m, (s) => s.tokens?.refresh_token !== r0, 15_000);
+      const current = await isCurrent(m, afterRace.tokens?.refresh_token);
+      check("Strava reconnect with the same refresh token during our refresh of it: the working pair is kept, not thrown away", current && (await unsure(m)), { afterRace, current });
+      // Later the access token runs out; a forged event and two sweeps.
+      await admin.from("health_tokens").update({ expires_at: hourAgo() }).eq("user_id", m).eq("provider", "strava");
+      await admin.from("health_connections").update({ last_error: null, deauthorise_after: null }).eq("user_id", m).eq("provider", "strava");
+      await deauthorise(owner);
+      await settle(m, checked, 20_000);
+      if (sweepSecret) {
+        for (let i = 0; i < 2; i++) {
+          await due(m);
+          await sweepFor(m);
+        }
+      }
+      const s = await state(m);
+      check("Strava reconnect with the same refresh token during our refresh of it: a forged event and two sweeps remove nothing, still connected", !!s.conn && s.conn.status === "connected" && s.strava === 5 && s.own === 1 && (await isCurrent(m, s.tokens?.refresh_token)), s);
+    }
+
+    // 28. The review's R9. A refresh-token change written by code that does not know the mark (main's function between
+    // `db:push` and `functions:deploy`) keeps the mark, so if that token is dead, a forged event and two sweeps
+    // remove nothing.
+    {
+      const m = await member("old-code-write");
+      const owner = athlete();
+      await seed(m, owner, { access: `live-old-${run}`, refresh: await rotating(m), expiresAt: hourAgo() });
+      await markSent(m); // the migration's mark
+      await admin.from("health_tokens").update({ access_token: `live-old2-${run}`, refresh_token: `rotating-${crypto.randomUUID()}`, expires_at: hourAgo() }).eq("user_id", m).eq("provider", "strava");
+      const kept = await unsure(m);
+      await deauthorise(owner);
+      await settle(m, (s) => s.conn?.status === "needs_reconnect" || checked(s), 20_000);
+      if (sweepSecret) {
+        for (let i = 0; i < 2; i++) {
+          await due(m);
+          await sweepFor(m);
+        }
+      }
+      const s = await state(m);
+      check("Strava refresh token changed by code that does not mark: the mark is kept, and nothing is removed", kept && !!s.conn && s.strava === 5 && s.own === 1 && !!s.tokens, { kept, s });
     }
   } finally {
     for (const id of users) await admin.auth.admin.deleteUser(id).catch(() => {});

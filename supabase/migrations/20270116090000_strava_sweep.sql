@@ -1,6 +1,7 @@
 -- Strava deauthorise: when the sweep may look at a mark, a refresh mark on the tokens, the removal in one fenced
--- transaction, a budget for checks, activity reads and removals, and an hourly sweep. Additive: three columns, one
--- server-only table, one trigger, four functions and one cron job, and existing Strava tokens marked as unsure once.
+-- transaction, a budget for checks, activity reads and removals, a queue of activity events past those limits, and an
+-- hourly sweep. Additive: four columns, two server-only tables, three functions and one cron job, and existing Strava
+-- tokens marked as unsure once.
 --
 -- The connections edge function marks a member's Strava connection (last_error) when a deauthorise event arrives:
 -- 'deauthorise_check' (claimed, not yet answered), 'deauthorise_refused' (Strava refused once), 'deauthorise_recheck'
@@ -14,29 +15,20 @@ alter table public.health_connections add column deauthorise_after timestamptz;
 -- 1b. The refresh mark. Strava invalidates a refresh token once it has handed out a new one, so if that answer never
 --     reaches us (a timeout, a body we cannot read), our save of it fails, or the run stops first, the stored token is
 --     dead at Strava exactly as a revoked grant's is. Before every refresh the connections function sets
---     refresh_unsure_at (if clear) and refresh_attempt (this send), and only a saved new pair, a sign-in, or a refusal of
---     the token's first send clears them. While it is set, a refusal never counts towards a removal (liveToken in
---     packages/core/src/strava-deauthorise.ts). Server only, like the rest of the table.
+--     refresh_unsure_at (if clear), refresh_attempt (this send) and refresh_sent_at (when). The mark is unset only if
+--     every refresh of ours that sent the stored token has finished with its answer acted on, so only the function
+--     clears it, and only on a saved pair no other send can undo or on a refusal of the token's first send. Nothing
+--     else clears it: no trigger, and no sign-in, so code that does not know the mark (the function on main before
+--     its deploy) can never leave a token unmarked. While it is set, a refusal never counts towards a removal
+--     (liveToken in packages/core/src/strava-deauthorise.ts). Server only, like the rest of the table.
 alter table public.health_tokens add column refresh_unsure_at timestamptz;
 alter table public.health_tokens add column refresh_attempt uuid;
-
--- Any write that changes the refresh token (a saved refresh, a sign-in) clears the mark: it belonged to the old token.
-create function private.health_tokens_refresh_changed() returns trigger
-language plpgsql set search_path = '' as $$
-begin
-  if new.refresh_token is distinct from old.refresh_token then
-    new.refresh_unsure_at := null;
-    new.refresh_attempt := null;
-  end if;
-  return new;
-end;
-$$;
-revoke all on function private.health_tokens_refresh_changed() from public, anon, authenticated;
-create trigger health_tokens_refresh_changed before update on public.health_tokens
-  for each row execute function private.health_tokens_refresh_changed();
+alter table public.health_tokens add column refresh_sent_at timestamptz;
 
 -- Strava tokens stored before this migration were refreshed with no mark, so one of them could already be a token we
--- lost. Each is marked once: its next refresh either works (and clears it) or is refused as unsure, never a removal.
+-- lost. Each is marked once, with no send time (unknown): its next refresh either works and rotates the token (and
+-- clears it), works with the same token (cleared at a later refresh at least 15 minutes after this one), or is refused
+-- as unsure, never a removal.
 update public.health_tokens set refresh_unsure_at = now() where provider = 'strava';
 
 -- 2. The removal: the connection's Strava data, then its tokens, then the connection, in one transaction, and only
@@ -75,35 +67,46 @@ $$;
 revoke all on function public.strava_finish_removal(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.strava_finish_removal(uuid, uuid) to service_role;
 
--- 3. The budget: checks with Strava and activity events' reads an hour (so forged events cannot use up the app's
---    Strava rate limit), and
---    confirmed removals an hour (the brake: past the limit, every removal is held for p_hold_seconds, marks kept, so a
---    Strava incident refusing everyone cannot empty the database). Server only: no policies and no grants to members.
---    Holds no personal data: a pool name ('live', or a test run's), a kind and a time.
+-- 3. The budget: checks with Strava, and activity reads (live events and the sweep's catch-up), an hour, a day and per
+--    member (so forged events cannot use up the app's Strava rate limit), and confirmed removals an hour (the brake:
+--    past the limit, every removal is held for p_hold_seconds, marks kept, so a Strava incident refusing everyone
+--    cannot empty the database). Server only: no policies and no grants to members. Holds a pool name ('live', or a
+--    test run's), a kind, a time and, for activity reads, the connection's id; rows go after 2 days, or with the
+--    connection.
 create table public.strava_deauthorise_budget (
   id bigint generated always as identity primary key,
   pool text not null check (length(pool) between 1 and 80),
-  kind text not null check (kind in ('check_webhook', 'check_sweep', 'activity_event', 'removal', 'brake')),
+  kind text not null check (kind in ('check_webhook', 'check_sweep', 'activity_event', 'activity_catchup', 'removal', 'brake')),
+  connection_id uuid references public.health_connections (id) on delete cascade,
   at timestamptz not null default now()
 );
 create index strava_deauthorise_budget_recent on public.strava_deauthorise_budget (pool, kind, at);
+create index strava_deauthorise_budget_connection on public.strava_deauthorise_budget (connection_id, kind, at) where connection_id is not null;
 alter table public.strava_deauthorise_budget enable row level security;
 revoke all on public.strava_deauthorise_budget from public, anon, authenticated;
 
--- Takes one from the pool's hourly allowance. 'yes' (taken), 'capped' (none left this hour), 'braked' (the brake is
--- holding removals) or 'tripped' (this removal was one too many: the brake now holds). One caller at a time per pool.
-create function public.strava_deauthorise_allow(p_pool text, p_kind text, p_limit integer, p_hold_seconds integer default 0)
+-- Takes one from the pool's allowance: p_limit an hour, and if given p_day_limit in any 24 hours and
+-- p_connection_limit an hour for one connection. 'yes' (taken), 'capped' (none left), 'capped_member' (none left for
+-- this connection), 'braked' (the brake is holding removals) or 'tripped' (this removal was one too many: the brake
+-- now holds). One caller at a time per pool.
+create function public.strava_deauthorise_allow(p_pool text, p_kind text, p_limit integer, p_hold_seconds integer default 0,
+  p_day_limit integer default null, p_connection uuid default null, p_connection_limit integer default null)
 returns text
 language plpgsql security definer set search_path = '' as $$
 declare
   used integer;
 begin
-  if p_kind not in ('check_webhook', 'check_sweep', 'activity_event', 'removal') then raise exception 'Unknown kind'; end if;
+  if p_kind not in ('check_webhook', 'check_sweep', 'activity_event', 'activity_catchup', 'removal') then raise exception 'Unknown kind'; end if;
   perform pg_advisory_xact_lock(hashtextextended('strava_deauthorise:' || p_pool, 0));
   delete from public.strava_deauthorise_budget b where b.at < now() - interval '2 days';
   if p_kind = 'removal' and exists (select 1 from public.strava_deauthorise_budget b
       where b.pool = p_pool and b.kind = 'brake' and b.at > now() - make_interval(secs => p_hold_seconds)) then
     return 'braked';
+  end if;
+  if p_connection is not null and p_connection_limit is not null then
+    select count(*) into used from public.strava_deauthorise_budget b
+      where b.connection_id = p_connection and b.pool = p_pool and b.kind = p_kind and b.at > now() - interval '1 hour';
+    if used >= p_connection_limit then return 'capped_member'; end if;
   end if;
   select count(*) into used from public.strava_deauthorise_budget b
     where b.pool = p_pool and b.kind = p_kind and b.at > now() - interval '1 hour';
@@ -114,12 +117,32 @@ begin
     end if;
     return 'capped';
   end if;
-  insert into public.strava_deauthorise_budget (pool, kind) values (p_pool, p_kind);
+  if p_day_limit is not null then
+    select count(*) into used from public.strava_deauthorise_budget b
+      where b.pool = p_pool and b.kind = p_kind and b.at > now() - interval '1 day';
+    if used >= p_day_limit then return 'capped'; end if;
+  end if;
+  insert into public.strava_deauthorise_budget (pool, kind, connection_id) values (p_pool, p_kind, p_connection);
   return 'yes';
 end;
 $$;
-revoke all on function public.strava_deauthorise_allow(text, text, integer, integer) from public, anon, authenticated;
-grant execute on function public.strava_deauthorise_allow(text, text, integer, integer) to service_role;
+revoke all on function public.strava_deauthorise_allow(text, text, integer, integer, integer, uuid, integer) from public, anon, authenticated;
+grant execute on function public.strava_deauthorise_allow(text, text, integer, integer, integer, uuid, integer) to service_role;
+
+-- 3b. Activity events that read nothing because a limit was reached, kept to be read later by the hourly sweep (or
+--     taken off by the member's own sync when it brings the activity in). One row per activity, so repeats of one id
+--     take no more room; the function keeps at most 30 for a member. Server only: no policies, no grants to members.
+--     Holds only Strava's activity id, the connection's id, a time and a count of tries; goes with the connection.
+create table public.strava_missed_activities (
+  connection_id uuid not null references public.health_connections (id) on delete cascade,
+  activity_id text not null check (activity_id ~ '^[0-9]{1,20}$'),
+  at timestamptz not null default now(),
+  tries smallint not null default 0,
+  primary key (connection_id, activity_id)
+);
+create index strava_missed_activities_at on public.strava_missed_activities (at);
+alter table public.strava_missed_activities enable row level security;
+revoke all on public.strava_missed_activities from public, anon, authenticated;
 
 -- 4. Every hour, pg_cron asks the connections function to sweep marked Strava connections, but only when one is due
 --    (deauthorise_after passed, or none). The address and the shared secret are in Vault, put there by
@@ -138,7 +161,10 @@ begin
   if not exists (select 1 from public.health_connections c
     where c.provider = 'strava'
       and c.last_error in ('deauthorised', 'deauthorise_check', 'deauthorise_refused', 'deauthorise_recheck')
-      and (c.deauthorise_after is null or c.deauthorise_after <= now())) then
+      and (c.deauthorise_after is null or c.deauthorise_after <= now()))
+    and not exists (select 1 from public.strava_missed_activities m
+      join public.health_connections c on c.id = m.connection_id
+      where c.status = 'connected') then
     return;
   end if;
   perform net.http_post(url := target, body := '{}'::jsonb,

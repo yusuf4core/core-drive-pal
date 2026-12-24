@@ -17,9 +17,11 @@
 // 6. A refusal counts only if we cannot have used the refresh token up ourselves. Strava invalidates a refresh token
 //    once it has handed out a new one; if that answer never reaches us, or our save of it fails, or the run stops
 //    first, the stored token is dead at Strava exactly as a revoked grant's is. So every refresh marks the token as
-//    sent before it goes (the token row's refresh_unsure_at), and only a save of a new pair, or Strava's refusal of
-//    the token's first send since it was saved, clears it. A refusal while it is marked is "refused_unsure": never a
-//    removal; the member is asked to reconnect, and the sweep stops asking.
+//    sent before it goes (the token row's refresh_unsure_at). The invariant: the stored refresh token is unmarked only
+//    if every refresh of ours that sent it has finished with its answer read and acted on. So only a saved new pair
+//    that no other send of ours can still undo (mayClear), or Strava's refusal of the token's first send since the mark
+//    was last cleared, clears it; nothing else does, not a sign-in and not a database trigger. A refusal while it is
+//    marked is "refused_unsure": never a removal; the member is asked to reconnect, and the sweep stops asking.
 //
 // The connection carries the state in last_error, and deauthorise_after says from when the sweep may look at it.
 
@@ -75,11 +77,52 @@ export const REFRESHES_PER_CALL = 2;
 /** Strava calls one check can make at most: REFRESHES_PER_CALL refreshes and two reads. */
 export const CALLS_PER_CHECK = REFRESHES_PER_CALL + 2;
 /**
- * Activity events (create or update) that may read from Strava an hour, across all members. Anyone can post one, so
- * without this a flood could use up the app's Strava allowance and stop every member's sync. One past the limit is
- * dropped: the member's next sync brings the activity in. Each is at most 1 read and REFRESHES_PER_CALL refreshes.
+ * Activity events (create or update). Anyone can post one, so each read from Strava is counted, and an event past a
+ * limit reads nothing and is queued instead (strava_missed_activities), to be read later by the hourly sweep
+ * (CATCH_UP). An event for an athlete with no connected connection here reads nothing and counts nothing. Each read is
+ * at most 1 read call and REFRESHES_PER_CALL refreshes.
+ *
+ * Strava's published default limits for an app are 200 calls every 15 minutes and 2,000 a day overall, of which 100
+ * every 15 minutes and 1,000 a day for everything but uploads (token refreshes included, by its wording). These limits
+ * keep every call that forged events can cause, at the worst, under the second pair (limitsWorstCase), leaving the rest
+ * for members' own syncs. Genuine load is far below them: a new Strava app is allowed 1 athlete, 10 once upgraded, so
+ * raise these when Strava raises the app's limits.
  */
-export const ACTIVITY_EVENTS_PER_HOUR = 6;
+export const ACTIVITY = {
+  /** Reads an hour for one member's connection: a genuine athlete uploads or edits a handful of activities an hour. */
+  perMemberHour: 6,
+  /** Reads an hour, across all members. */
+  hour: 15,
+  /** Reads a day (any 24 hours), across all members. */
+  day: 80,
+} as const;
+/** Queued activities the sweep reads, across all members: an hour, a day, and per member in one sweep. */
+export const CATCH_UP = { hour: 10, day: 40, perMemberRun: 3 } as const;
+/** Activities queued for one member at most (one row per activity, so repeats of one id take no more room). */
+export const MISSED_PER_MEMBER = 30;
+/** A queued activity Strava could not answer for (down, rate-limited) is tried this many times, then dropped. */
+export const CATCH_UP_TRIES = 5;
+
+/**
+ * What a queued activity becomes after one try by the sweep: "done" (read and written, or gone at Strava: removed from
+ * the queue), "later" (no answer: kept, tried again next hour, dropped after CATCH_UP_TRIES), or "wait" (the member must
+ * reconnect first: kept, untried).
+ */
+export function catchUpAfter(result: "read" | "missing" | "unreachable" | "lost", tries: number): "done" | "later" | "drop" | "wait" {
+  if (result === "read" || result === "missing") return "done";
+  if (result === "lost") return "wait";
+  return tries + 1 >= CATCH_UP_TRIES ? "drop" : "later";
+}
+
+/** Strava calls forged events can cause at the worst, an hour and a day: checks, live activity reads and catch-up. */
+export function limitsWorstCase(): { hour: number; day: number } {
+  const perRead = 1 + REFRESHES_PER_CALL;
+  const checksHour = (CHECKS_PER_HOUR.webhook + CHECKS_PER_HOUR.sweep) * CALLS_PER_CHECK;
+  return {
+    hour: checksHour + (ACTIVITY.hour + CATCH_UP.hour) * perRead,
+    day: checksHour * 24 + (ACTIVITY.day + CATCH_UP.day) * perRead,
+  };
+}
 /**
  * The removal brake: confirmed removals in any hour. Strava is open to allowlisted testers only, so more than this in
  * one hour is far more likely to be Strava (or our settings) refusing everyone than members leaving.
@@ -90,6 +133,12 @@ export const BRAKE_HOLD_MS = 24 * 3_600_000;
 
 /** The hourly sweep: at most this many connections a run (in SWEEP_ORDER, then the one waiting longest first). */
 export const SWEEP_BATCH = 25;
+/**
+ * The sweep starts no new check or catch-up read after this long, leaving the rest for the next hour, so a slow run
+ * (each check can take about 50 s at the worst) ends well inside pg_net's 120 s and the edge function's time limit.
+ * A run stopped anyway is safe: the claim's lease and the token's refresh mark both hold.
+ */
+export const SWEEP_TIME_MS = 45_000;
 /** Every webhook POST is answered no sooner than this, dropped or accepted, so the timing tells nothing. */
 export const WEBHOOK_ANSWER_MS = 1_000;
 
@@ -208,21 +257,39 @@ export function stravaAnswerMeaning(kind: "refresh" | "read", a: StravaAnswer): 
 export type HeldTokens = { accessToken: string; refreshToken: string | null; expiresAt: number | null };
 
 /**
- * Before a refresh is sent: "first" when no send of this refresh token was outstanding (the token row's mark was clear
- * and is now set), "again" when one was (the mark stays, with this attempt as the latest), "changed" when the stored
- * tokens are no longer the ones read (nothing is sent; read again).
+ * Before a refresh is sent: "first" when no send of the stored refresh token was outstanding (the token row's mark was
+ * clear and is now set), "again" when one may be (the mark stays, with this attempt as the latest, and `previousAt` is
+ * when the latest earlier send was marked, null when unknown), "changed" when the stored tokens are no longer the ones
+ * read, or another send was marked in between (nothing is sent; read again).
  */
-export type Sending = { kind: "first" | "again"; attempt: string } | { kind: "changed" };
+export type Sending = { kind: "first"; attempt: string } | { kind: "again"; attempt: string; previousAt: number | null } | { kind: "changed" };
+export type Sent = Exclude<Sending, { kind: "changed" }>;
 
-/** The stored tokens for one connection, and the service's refresh. */
+/**
+ * The stored tokens for one connection, and the service's refresh.
+ *
+ * The refresh mark keeps one invariant: the stored refresh token is unmarked only if every refresh of ours that sent it
+ * has finished with its answer read and acted on, so that if the service stops accepting it, that is not because of
+ * anything we sent. Only swap (with `clear`) and refusedFirst clear it, each under that condition; every other write
+ * to the token row sets the mark or leaves it as it is.
+ */
 export type TokenStore = {
   load(): Promise<HeldTokens | null>;
   refresh(refreshToken: string): Promise<{ meaning: AnswerMeaning; tokens?: HeldTokens }>;
   /**
-   * Writes `next` only while the stored tokens are still `was` (a compare-and-set on both tokens), and clears the
-   * refresh mark. False when someone else changed them meanwhile: theirs are then the newer ones.
+   * Writes `next` only while the stored tokens are still `was` (a compare-and-set on both tokens). Then, with `clear`
+   * given, clears the refresh mark, but only while `clear` is still the latest attempt marked (no send of ours since).
+   * Without `clear` the mark is left as it is. False when someone else changed the tokens first: nothing is written.
    */
-  swap(was: HeldTokens, next: HeldTokens): Promise<boolean>;
+  swap(was: HeldTokens, next: HeldTokens, clear: string | null): Promise<boolean>;
+  /**
+   * After a refresh that rotated `spent` (so the service no longer accepts it) and whose pair lost its save: writes
+   * `next`, marked, only while the stored refresh token is still `spent`, whatever access token is with it (a reconnect
+   * that kept the same refresh token). True when written; otherwise the stored pair is someone else's.
+   */
+  replaceSpent(spent: string, next: HeldTokens): Promise<boolean>;
+  /** Marks the stored row, whatever it holds: a send of ours ended in a state we cannot vouch for. */
+  taint(): Promise<void>;
   /**
    * Marks the stored refresh token as sent, before the request goes, so that a run which stops mid-request (or loses
    * the answer, or fails to save it) leaves the mark set. Written only while the stored tokens are still `held`.
@@ -258,8 +325,31 @@ export const REFRESH_SETTLE_MS = 3_000;
  * refresh call may take (8 s in the connections function), so a refresh of ours that is only slow has saved by then.
  */
 export const UNSURE_SETTLE_MS = 10_000;
+/**
+ * A send of ours marked at least this long ago has finished at the service, whatever became of its answer: far longer
+ * than a refresh call (8 s) or a whole function run may last. Used only to clear the mark after a working refresh that
+ * kept the same refresh token: earlier sends that old cannot still be on their way to rotate it.
+ */
+export const SEND_SETTLED_MS = 15 * 60_000;
 
 const sameTokens = (a: HeldTokens, b: HeldTokens) => a.accessToken === b.accessToken && a.refreshToken === b.refreshToken;
+
+/**
+ * Whether no send of ours before this one can still be outstanding: true for the first send (the mark was clear), or
+ * when the latest earlier send was marked at least SEND_SETTLED_MS before `now`. An earlier send of unknown time (the
+ * migration's mark, or one left by code that does not record it) never counts as settled.
+ */
+export function sendSettled(sent: Sent, now: number): boolean {
+  return sent.kind === "first" || (sent.previousAt !== null && sent.previousAt <= now - SEND_SETTLED_MS);
+}
+
+/**
+ * Whether a working refresh may clear the mark as its new pair is saved (swap then also needs this send to be the
+ * latest marked). A rotated refresh token was issued in answer to this send, and the service invalidates the old one at
+ * once (Strava's documented rule), so an earlier send of the old token can only be refused. A refresh token that stayed
+ * the same could still be rotated by an earlier send on its way, so it is cleared only once those have settled.
+ */
+export const mayClear = (sent: Sent, rotated: boolean, now: number): boolean => rotated || sendSettled(sent, now);
 
 /**
  * A working access token for a connection. Every path that refreshes (syncs, activity events, disconnect and the
@@ -268,10 +358,13 @@ const sameTokens = (a: HeldTokens, b: HeldTokens) => a.accessToken === b.accessT
  * - a token that has run out (or whose expiry is unknown) is refreshed, and the new pair is saved only over the pair
  *   that was read; if another refresher saved first, theirs is read and used;
  * - `refused` is an access token the service has just refused: it is refreshed only if it is still the stored one;
- * - before each refresh is sent the token is marked as sent (TokenStore.sending); only the save of a new pair clears it;
+ * - before each refresh is sent the token is marked as sent (TokenStore.sending); a saved pair clears it only as
+ *   mayClear allows;
+ * - a working pair that rotated the token and lost its save is never thrown away while the stored refresh token is the
+ *   one it spent (a reconnect that kept it): it replaces it. In every other lost save the stored row is marked;
  * - a refused refresh re-reads the stored tokens, also after a short wait for another refresher's save, and if they
- *   changed tries the new ones. Unchanged, it is "revoked" only if this was the first send of that token since it was
- *   saved and nobody else has sent it since (TokenStore.refusedFirst); otherwise "refused_unsure".
+ *   changed tries the new ones. Unchanged, it is "revoked" only if this was the first send of that token since the
+ *   mark was last cleared and nobody else has sent it since (TokenStore.refusedFirst); otherwise "refused_unsure".
  * `refreshes` is the allowance of refresh calls, shared when one caller makes several liveToken calls.
  */
 export async function liveToken(store: TokenStore, now: number, refused?: string, refreshes: { left: number } = { left: REFRESHES_PER_CALL }): Promise<LiveToken> {
@@ -291,7 +384,13 @@ export async function liveToken(store: TokenStore, now: number, refused?: string
       // A working answer with no usable pair: the service may have rotated the token all the same, so the mark stays.
       if (!r.tokens?.accessToken) return { kind: "unreachable" };
       const next: HeldTokens = { ...r.tokens, refreshToken: r.tokens.refreshToken ?? held.refreshToken };
-      if (await store.swap(held, next)) return { kind: "ok", accessToken: next.accessToken };
+      const rotated = next.refreshToken !== held.refreshToken;
+      if (await store.swap(held, next, mayClear(sent, rotated, now) ? sent.attempt : null)) return { kind: "ok", accessToken: next.accessToken };
+      // Someone else wrote the row meanwhile (another refresher, or a reconnect). If this send rotated the token and
+      // the row still holds the spent one, ours is the only working pair: it replaces it.
+      if (rotated && (await store.replaceSpent(held.refreshToken, next))) return { kind: "ok", accessToken: next.accessToken };
+      // Otherwise theirs is kept, and marked: what this send did at the service no longer matches what is stored.
+      await store.taint();
       continue;
     }
     // No answer, or one that settles nothing: the service may have rotated the token, so the mark stays.
