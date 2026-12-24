@@ -176,13 +176,22 @@ const EXCEPTIONS: Record<string, Exception> = {
     problems: [
       "components/LanguageList.tsx: setPrefs (a setting write)",
       "components/LanguageList.tsx: setPrefs from lib/prefs.ts (not a read)",
+      // Three lines added by #116 (Sign in with Apple), reached only because onboarding/steps.tsx imports SocialSignIn
+      // for its account step, which this preview does not draw. SocialSignIn checks that the build has Apple's native
+      // button (`expo`, requireOptionalNativeModule), and the sign-in module opens Apple's own page on Android
+      // (expo-web-browser). Neither runs unless a sign-in button is tapped. Keeping them out of reach would mean moving
+      // the sign-in buttons out of steps.tsx, so they are pinned here instead. The drawing itself is SocialButtons,
+      // which reaches none of this (dev/sign-in-buttons.tsx draws it and is clean).
+      "components/SocialSignIn.tsx: package expo (not on the allow list)",
       "components/SocialSignIn.tsx: package expo-apple-authentication (not on the allow list)",
+      "components/SocialSignIn.tsx: requireOptionalNativeModule (native code)",
       "lib/social-sign-in.ts: imports lib/auth.tsx (the account, the cache or storage)",
       "lib/social-sign-in.ts: imports lib/supabase.ts (the account, the cache or storage)",
       "lib/social-sign-in.ts: package @4core/api (not on the allow list)",
       "lib/social-sign-in.ts: package @react-native-google-signin/google-signin (not on the allow list)",
       "lib/social-sign-in.ts: package expo-apple-authentication (not on the allow list)",
       "lib/social-sign-in.ts: package expo-crypto (not on the allow list)",
+      "lib/social-sign-in.ts: package expo-web-browser (not on the allow list)",
     ],
   },
 };
