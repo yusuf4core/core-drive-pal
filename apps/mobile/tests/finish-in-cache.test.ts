@@ -7,7 +7,8 @@ import { join } from "node:path";
 import { dehydrate, hydrate, QueryClient } from "@tanstack/react-query";
 import { historyQueryKey } from "@4core/core/history-pages";
 import type { WorkoutEntry } from "@4core/core/programmes";
-import { recentHistoryKey, showFinishedInCache } from "../src/lib/history-refresh";
+import { historyListOptions, recentHistoryKey, recentHistoryOptions, showFinishedInCache } from "../src/lib/history-refresh";
+import { workoutOutbox } from "../src/lib/workout-outbox";
 
 const UID = "casey";
 const WEEK = [UID, "workouts", "2026-12-21", "2026-12-27"];
@@ -77,6 +78,75 @@ describe("the launch resend and the saved cache", () => {
   });
 });
 
+describe("a read that never had the waiting workout", () => {
+  const store = () => {
+    const data = new Map<string, string>();
+    return { getItem: async (k: string) => data.get(k) ?? null, setItem: async (k: string, v: string) => void data.set(k, v), removeItem: async (k: string) => void data.delete(k) };
+  };
+  const serverList = (list: WorkoutEntry[]): Page => ({ workouts: list, next: null, total: list.length });
+  const thu = { ...w("thu"), date: "2026-12-24" } as WorkoutEntry;
+
+  async function phone(listed: WorkoutEntry[]) {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const outbox = workoutOutbox<{ uid: string; entry: WorkoutEntry }>(store());
+    await outbox.hold({ uid: UID, entry: thu });
+    await outbox.hold({ uid: "jake", entry: { ...w("jakes"), date: "2026-12-24" } as WorkoutEntry });
+    const held = async () => outbox.entries(UID);
+    const recent = recentHistoryOptions<null>(client, UID, async () => serverList(listed), outbox.isHeld, held);
+    const list = historyListOptions<null>(UID, async () => serverList(listed), undefined, held);
+    return { client, outbox, recent, list };
+  }
+
+  test("no saved cache: a fresh read of Recent and the History list shows the held workout once, never another member's", async () => {
+    const { client, recent, list } = await phone([w("tue"), w("mon")]);
+    const page = await client.fetchQuery(recent);
+    expect(ids(page.workouts)).toEqual(["thu", "tue", "mon"]);
+    expect(page.total).toBe(3);
+    // Recent also freshened the list's first page.
+    expect(ids(client.getQueryData<List>(historyQueryKey(UID))?.pages[0]?.workouts)).toEqual(["thu", "tue", "mon"]);
+    // The list read on its own lays it in too.
+    client.removeQueries({ queryKey: historyQueryKey(UID) });
+    const pages = await client.fetchInfiniteQuery(list);
+    expect(ids(pages.pages[0]?.workouts ?? [])).toEqual(["thu", "tue", "mon"]);
+    client.clear();
+  });
+
+  test("once the server lists it, it shows once, the phone's copy", async () => {
+    const { client, recent } = await phone([thu, w("tue"), w("mon")]);
+    const page = await client.fetchQuery(recent);
+    expect(ids(page.workouts)).toEqual(["thu", "tue", "mon"]);
+    expect(page.total).toBe(3);
+    client.clear();
+  });
+
+  test("restored from a saved cache from before the finish, offline: laid in after the restore", async () => {
+    const { client, outbox } = await phone([]);
+    hydrate(client, savedCache());
+    expect(await outbox.showHeld(client, async () => ({ uid: UID }))).toBe(1);
+    expect(read(client)).toEqual({ recent: ["thu", "mon", "tue", "wed"], list: ["thu", "mon", "tue", "wed"], week: ["thu", "mon", "tue", "wed"] });
+    // Never for another member, and nothing while who is signed in cannot be read.
+    expect(await outbox.showHeld(client, async () => "unreadable")).toBe(0);
+    expect(await outbox.showHeld(client, async () => ({ uid: null }))).toBe(0);
+    expect(read(client).recent).not.toContain("jakes");
+    client.clear();
+  });
+
+  test("the launch fault stays fixed: the resend before the restore never replaces the restored list", async () => {
+    const { client } = await phone([]);
+    await showFinishedInCache(client, UID, thu);
+    hydrate(client, savedCache());
+    expect(read(client).recent).toEqual(["mon", "tue", "wed"]);
+    client.clear();
+  });
+
+  test("Recent and the History list are wired with this member's held workouts", () => {
+    const train = readFileSync(join(import.meta.dir, "..", "src/data/train.ts"), "utf8");
+    expect(train).toContain("recentHistoryOptions(client, uid, readPage, notOnServerYet(client), heldFor(uid))");
+    expect(train).toContain("historyListOptions(uid, readPage, undefined, heldFor(uid))");
+    expect(train).toContain("return heldWorkouts.entries(uid);");
+  });
+});
+
 describe("the first send", () => {
   test("reads already loaded show the workout straight away, offline too", async () => {
     const client = new QueryClient();
@@ -93,6 +163,16 @@ describe("the first send", () => {
     await showFinishedInCache(client, UID, w("thu"));
     land({ workouts: [w("mon")], next: null, total: 1 });
     expect(ids((await loading).workouts)).toEqual(["mon"]);
+    client.clear();
+  });
+
+  test("a week read's first load still in flight is not cancelled either", async () => {
+    const client = new QueryClient();
+    let land: (v: WorkoutEntry[]) => void = () => undefined;
+    const loading = client.fetchQuery({ queryKey: WEEK, queryFn: () => new Promise<WorkoutEntry[]>((r) => (land = r)) });
+    await showFinishedInCache(client, UID, w("thu"));
+    land([w("mon")]);
+    expect(ids(await loading)).toEqual(["mon"]);
     client.clear();
   });
 

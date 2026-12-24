@@ -57,8 +57,17 @@ const selectLoaded = (d: HistoryCache) => ({ workouts: loadedWorkouts(d.pages), 
  */
 export function useWorkoutHistory() {
   const client = useQueryClient();
-  return useQuery({ ...recentHistoryOptions(client, useUid(), readPage, notOnServerYet(client)), select: selectRecent });
+  const uid = useUid();
+  return useQuery({ ...recentHistoryOptions(client, uid, readPage, notOnServerYet(client), heldFor(uid)), select: selectRecent });
 }
+
+/** This member's finished workouts held on the phone until the server confirms them: laid into each read of History. */
+const heldFor = (uid: string | null) => async () => {
+  if (!uid) return [];
+  // Read from the phone at launch: a read that lands first waits for it, so it is never missed.
+  await heldWorkouts.load();
+  return heldWorkouts.entries(uid);
+};
 
 /** A finish still on its way, or held on the phone until the server confirms it: History keeps the phone's copy. */
 function notOnServerYet(client: QueryClient) {
@@ -73,7 +82,8 @@ function notOnServerYet(client: QueryClient) {
  */
 export function useWorkoutHistoryList() {
   useWorkoutHistory();
-  return useInfiniteQuery({ ...historyListOptions(useUid(), readPage), select: selectLoaded });
+  const uid = useUid();
+  return useInfiniteQuery({ ...historyListOptions(uid, readPage, undefined, heldFor(uid)), select: selectLoaded });
 }
 
 /**

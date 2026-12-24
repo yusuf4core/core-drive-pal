@@ -9,7 +9,7 @@
 import type { MutationKey, QueryClient } from "@tanstack/react-query";
 import { afterFailure, HeldForAnotherMember, holdIn, isRefusal, REFUSED_TRIES, RefusedTry, releaseFrom, retryWorkoutWrite, sendFor, SessionUnreadable, toResend, workoutRetryWait, type Held, type SignedInNow } from "@4core/core/workout-outbox";
 import type { WorkoutEntry } from "@4core/core/programmes";
-import { finishOnItsWay } from "./history-refresh";
+import { finishOnItsWay, showFinishedInCache } from "./history-refresh";
 
 export type KeyValueStore = { getItem(key: string): Promise<string | null>; setItem(key: string, value: string): Promise<void>; removeItem(key: string): Promise<void> };
 
@@ -146,6 +146,19 @@ export function workoutOutbox<V extends FinishVars>(store: KeyValueStore, key: s
       } finally {
         firstResend();
       }
+    },
+    /**
+     * Lays the signed-in member's held workouts into the reads already loaded (showFinishedInCache): after the saved
+     * cache is restored, whose reads may be from before a finish, and stay so while the phone is offline. Oldest first,
+     * so the newest ends on top. Nothing when who is signed in cannot be read, or nobody is.
+     */
+    async showHeld(client: QueryClient, who: () => Promise<SignedInNow>): Promise<number> {
+      const now = await who().catch((): SignedInNow => "unreadable");
+      if (now === "unreadable" || !now.uid) return 0;
+      await load();
+      const mine = [...list].filter((h) => h.uid === now.uid).sort((a, b) => a.heldAt - b.heldAt);
+      for (const h of mine) await showFinishedInCache(client, now.uid, h.vars.entry);
+      return mine.length;
     },
     /**
      * Runs `queue` once the launch resend has queued the member's held finishes, so a live save (which closes any other

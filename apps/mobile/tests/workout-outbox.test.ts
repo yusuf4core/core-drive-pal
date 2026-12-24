@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { QueryClient } from "@tanstack/react-query";
 import { MemberError } from "@4core/core/member-error";
 import type { WorkoutEntry } from "@4core/core/programmes";
-import { withHeld, type SignedInNow } from "@4core/core/workout-outbox";
+import { withHeld, type RefusedTry, type SignedInNow } from "@4core/core/workout-outbox";
 import { confirmedFinish, forItsMember, onFinishFailed, workoutOutbox, workoutWriteRetry, type KeyValueStore } from "../src/lib/workout-outbox";
 
 const read = (path: string) => readFileSync(join(import.meta.dir, "..", path), "utf8");
@@ -333,6 +333,43 @@ describe("refusals are counted on their own", () => {
     expect(p.outbox.isHeld("upper")).toBe(true);
   });
 
+  test("a sign-out during the third refused try still holds: the member is never told on a signed-out phone", async () => {
+    const srv = server();
+    const p = open(srv, memoryStore());
+    srv.finish = async () => {
+      srv.finishes += 1;
+      // Two refusals with the member signed in, then a sign-out during the third.
+      if (srv.finishes === 3) signed.uid = null;
+      throw new MemberError("That didn’t work. Try again in a moment.", "23514");
+    };
+    await p.finish(vars("casey", entry("upper", 3)));
+    expect(srv.finishes).toBe(3);
+    expect(p.refused).toEqual([]);
+    expect(p.outbox.isHeld("upper")).toBe(true);
+  });
+
+  test("the count is per write and starts again after a success", async () => {
+    let refuse = 2;
+    const write = forItsMember(as("casey"), async () => {
+      if (refuse > 0) {
+        refuse -= 1;
+        throw new MemberError("That didn’t work. Try again in a moment.", "23514");
+      }
+      return "ok";
+    });
+    const v = vars("casey", entry("upper", 3));
+    const tries: number[] = [];
+    for (let n = 0; n < 2; n += 1) await write(v).catch((e: RefusedTry) => tries.push(e.tries));
+    expect(await write(v)).toBe("ok");
+    refuse = 1;
+    await write(v).catch((e: RefusedTry) => tries.push(e.tries));
+    expect(tries).toEqual([1, 2, 1]);
+    // Another write's count is its own.
+    refuse = 1;
+    await write(vars("casey", entry("lower", 1))).catch((e: RefusedTry) => tries.push(e.tries));
+    expect(tries.at(-1)).toBe(1);
+  });
+
   test("the same for another member signed in by then", async () => {
     const srv = server();
     const p = open(srv, memoryStore());
@@ -607,7 +644,7 @@ describe("wiring", () => {
     // Live saves queue only once the launch resend has queued the held finishes.
     expect(train).toContain("void heldWorkouts.afterFirstResend(() => live(vars));");
     expect(train).toContain("mutationFn: forItsMember(\n      signedIn,\n      confirmedFinish(");
-    expect(train).toContain("readPage, notOnServerYet(client)), select: selectRecent });");
+    expect(train).toContain("readPage, notOnServerYet(client), heldFor(uid)), select: selectRecent });");
     expect(train).toContain("return (id: string) => onItsWay(id) || heldWorkouts.isHeld(id);");
   });
   test("held finishes are sent on launch, on coming back to the app and on reconnect; Today counts them", () => {
@@ -618,7 +655,11 @@ describe("wiring", () => {
     expect(query).toContain("await heldWorkouts.resend(queryClient, FINISH_KEY, signedIn);");
     expect(query).toContain("if (online) void resendHeldWorkouts();");
     expect(query).toContain("if (s === \"active\") void queryClient.resumePausedMutations().then(resendHeldWorkouts);");
-    expect(query).toContain("onSuccess={() => void queryClient.resumePausedMutations().then(resendHeldWorkouts).then(() => queryClient.invalidateQueries())}");
+    expect(query).toContain("onSuccess={() => void afterRestore()}");
+    // After the restore: paused writes, then the resend (not waited for) and the held workouts laid into the restored
+    // reads, then everything read again.
+    expect(query).toContain(".resumePausedMutations()\n    .then(() => {\n      void resendHeldWorkouts();\n      return showHeldWorkouts();\n    })\n    .then(() => queryClient.invalidateQueries());");
+    expect(query).toContain("await heldWorkouts.showHeld(queryClient, signedIn);");
     expect(read("src/data/queries.ts")).toContain("withHeld(await listWorkouts(db, from, to), heldWorkouts.entries(uid), { from, to })");
   });
   test("the summaries say Not saved when the database refused the workout", () => {

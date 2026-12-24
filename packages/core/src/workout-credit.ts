@@ -65,6 +65,8 @@ const SAVE_DETAIL = {
  */
 export function performanceLine(credit: Pick<WorkoutCredit, "closes" | "share" | "shortOfPlan">, state: FinishSaveState = "saved"): { title: string; detail: string } {
   const saving = state === "saving";
+  // Not saved: it counts for nothing, so the line never claims credit for it.
+  if (state === "notSaved") return { title: t("train:workoutCredit.performanceNotClosed"), detail: t("train:workoutCredit.notSavedToYourTraining") };
   if (credit.shortOfPlan) return { title: t("train:workoutCredit.performance", { value: Math.round(credit.share * 100) }), detail: t(saving ? "train:workoutCredit.savingShortOfThePlannedSession" : "train:workoutCredit.shortOfThePlannedSession") };
   return credit.closes
     ? { title: t("train:workoutCredit.performanceCoreClosed"), detail: t(SAVE_DETAIL[state]) }

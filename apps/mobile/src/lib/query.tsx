@@ -41,6 +41,24 @@ async function resendHeldWorkouts() {
 // At launch, straight away: live saves are queued only after this (afterFirstResend), so a workout restored on the
 // phone never closes a held one on the server first.
 void resendHeldWorkouts();
+/** After the saved cache is restored: its reads may be from before a finish, so the held workouts are laid in. */
+async function showHeldWorkouts() {
+  await heldWorkouts.showHeld(queryClient, signedIn);
+}
+/**
+ * Once the saved cache is restored: paused writes resume, held finishes are queued again and laid into the restored
+ * reads, then everything is read again. The resend is not waited for: while the session cannot be read it waits, and
+ * the reads must not wait with it.
+ */
+function afterRestore() {
+  return queryClient
+    .resumePausedMutations()
+    .then(() => {
+      void resendHeldWorkouts();
+      return showHeldWorkouts();
+    })
+    .then(() => queryClient.invalidateQueries());
+}
 onlineManager.subscribe((online) => {
   if (online) void resendHeldWorkouts();
 });
@@ -73,7 +91,7 @@ export function QueryProvider({ children }: { children: ReactNode }) {
     <PersistQueryClientProvider
       client={queryClient}
       persistOptions={{ persister, maxAge: DAY, buster: CACHE_VERSION }}
-      onSuccess={() => void queryClient.resumePausedMutations().then(resendHeldWorkouts).then(() => queryClient.invalidateQueries())}
+      onSuccess={() => void afterRestore()}
     >
       {children}
     </PersistQueryClientProvider>

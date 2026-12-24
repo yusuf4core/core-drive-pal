@@ -50,7 +50,10 @@ describe("workout credit", () => {
     expect(performanceLine({ closes: true }, "saving").detail).toBe("Saving to your training.");
     expect(performanceLine({ closes: true }, "saved").detail).toBe("Saved to your training.");
     expect(performanceLine({ closes: true }).detail).toBe("Saved to your training.");
-    expect(performanceLine({ closes: true }, "notSaved").detail).toBe("Not saved to your training.");
+    // Not saved: never claims credit, whatever the workout would have earned.
+    for (const credit of [{ closes: true }, { closes: false }, { closes: true, shortOfPlan: true, share: 0.2 }]) {
+      expect(performanceLine(credit, "notSaved")).toEqual({ title: "Performance not closed", detail: "Not saved to your training." });
+    }
     // Not closed, or short of the plan: while saving, the line says so too, so the XP tile is never the only sign.
     expect(performanceLine({ closes: false }, "saving").detail).toBe("Saving to your training. Log at least half your sets to close it.");
     expect(performanceLine({ closes: false }, "saved").detail).toBe("Log at least half your sets to close it.");
