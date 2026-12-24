@@ -68,7 +68,13 @@ describe("Health Connect, when it is on", () => {
   });
 
   it("says when nothing came in on connecting", () => {
-    expect(src("data/connections.ts")).toContain('return { result: nothing ? "empty" : "ok" };');
+    expect(src("data/connections.ts")).toContain("return healthConnectReadResult(batch);");
+    expect(src("data/connections.ts")).toContain("return { result: read };");
     expect(src("app/settings/health-connect.tsx")).toContain('t("screens:settings.healthConnect.nothingYet")');
+  });
+
+  it("says it could not read when the read failed, never that there was nothing to bring in", () => {
+    expect(src("app/settings/health-connect.tsx")).toMatch(/: result === "unread"\s+\? t\("screens:settings\.healthConnect\.couldNotRead"\)/);
+    expect(t("screens:settings.healthConnect.couldNotRead")).toBe("Connected, but 4Core couldn’t read Health Connect just now. Try Sync now in Connected apps.");
   });
 });

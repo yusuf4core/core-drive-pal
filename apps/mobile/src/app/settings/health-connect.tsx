@@ -37,11 +37,13 @@ export default function HealthConnectScreen() {
           ? t("screens:settings.connected.connectedYourRecentActivityIs")
           : result === "empty"
             ? t("screens:settings.healthConnect.nothingYet")
-            : result === "denied"
-              ? t("screens:settings.connected.notConnected4coreNeedsTo")
-              : t("screens:settings.connected.thatDidnTWorkTry"),
+            : result === "unread"
+              ? t("screens:settings.healthConnect.couldNotRead")
+              : result === "denied"
+                ? t("screens:settings.connected.notConnected4coreNeedsTo")
+                : t("screens:settings.connected.thatDidnTWorkTry"),
       );
-      if (result === "ok" || result === "empty") router.back();
+      if (result === "ok" || result === "empty" || result === "unread") router.back();
     } catch {
       toast(t("screens:settings.connected.thatDidnTWorkTry"));
     } finally {

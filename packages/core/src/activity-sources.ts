@@ -512,11 +512,11 @@ export type ImportBatch = {
 };
 
 /**
- * Whether a first read brought nothing in: no workout, night, steps, heart reading, weight or body fat. Connected apps
- * then says so, rather than “Synced just now” over an empty history.
+ * Whether a read brought nothing in: no workout, night, steps, heart reading, weight or body fat. Connected apps then
+ * says so, rather than “Synced just now” over an empty history. No batch at all is a read that failed, not an empty one.
  */
 export function importBatchEmpty(b: ImportBatch | null): boolean {
-  if (!b) return true;
+  if (!b) return false;
   const some = (n: number | null | undefined) => typeof n === "number" && Number.isFinite(n) && n > 0;
   return (
     b.activities.length === 0 &&
@@ -524,6 +524,15 @@ export function importBatchEmpty(b: ImportBatch | null): boolean {
     !b.days.some((d) => some(d.steps) || some(d.restingHr) || some(d.hrvMs)) &&
     !b.readings.some((r) => some(r.weightKg) || some(r.bodyFatPct))
   );
+}
+
+/**
+ * What a read of Health Connect brought: unread when it could not be read at all (no batch: the app missing or not
+ * starting), empty when it read but found nothing, ok otherwise. Unread is never shown as “nothing to bring in”.
+ */
+export function healthConnectReadResult(b: ImportBatch | null): "ok" | "empty" | "unread" {
+  if (!b) return "unread";
+  return importBatchEmpty(b) ? "empty" : "ok";
 }
 
 /** A night needs at least this long asleep: anything shorter is a nap and is left out. */

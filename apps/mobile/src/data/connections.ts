@@ -2,7 +2,7 @@
 // the server. After anything comes in, the Cores, workouts and XP are read again.
 import { connectHealthConnect, disconnectApp, importHealthConnect, listConnections, startConnection, syncConnections, type ConnectedApp } from "@4core/api";
 import type { Provider } from "@4core/core/activity-sources";
-import { importBatchEmpty, syncWindow } from "@4core/core/activity-sources";
+import { healthConnectReadResult, syncWindow } from "@4core/core/activity-sources";
 import { readConnectReturn } from "@4core/core/connect-return";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import * as WebBrowser from "expo-web-browser";
@@ -31,7 +31,7 @@ function refreshAfterImport(client: QueryClient, uid: string) {
 }
 
 /** `empty`: Health Connect connected with nothing in it yet. */
-export type ConnectResult = "ok" | "empty" | "not_linked" | "denied" | "error" | "full" | "cancelled";
+export type ConnectResult = "ok" | "empty" | "unread" | "not_linked" | "denied" | "error" | "full" | "cancelled";
 
 /** The member's age, for what Health Connect may read: an age not known yet counts as under 18 (no body fat). */
 function useAge() {
@@ -41,14 +41,14 @@ function useAge() {
   return ref;
 }
 
-/** Reads and saves what is new. True when nothing came in (importBatchEmpty in core). */
-async function importFromHealthConnect(lastSyncedAt: string | null, age: number): Promise<boolean> {
+/** Reads and saves what is new: ok, empty (read, nothing new) or unread (could not read at all). healthConnectReadResult in core. */
+async function importFromHealthConnect(lastSyncedAt: string | null, age: number): Promise<"ok" | "empty" | "unread"> {
   const now = Date.now();
   const window = syncWindow(lastSyncedAt ? Date.parse(lastSyncedAt) : null, now);
   const batch = await readHealthConnect(age, window.from, window.to);
   // The server side works the age out again from the profile, and never saves body fat under 18.
   if (batch) await importHealthConnect(db, batch);
-  return importBatchEmpty(batch);
+  return healthConnectReadResult(batch);
 }
 
 export function useConnectionActions() {
@@ -62,10 +62,11 @@ export function useConnectionActions() {
       if (provider === "health_connect") {
         if (!(await requestHealthConnect(age.current))) return { result: "denied" };
         await connectHealthConnect(db);
-        const nothing = await importFromHealthConnect(null, age.current);
+        const read = await importFromHealthConnect(null, age.current);
         await refreshAfterImport(client, uid);
-        // Connected, but nothing to bring in: the screen says so rather than leave “Synced just now” over nothing.
-        return { result: nothing ? "empty" : "ok" };
+        // Connected, but nothing to bring in: the screen says so rather than leave “Synced just now” over nothing. A read
+        // that failed says that instead, never “nothing to bring in”.
+        return { result: read };
       }
       const { url, returnUrl } = await startConnection(db, provider);
       const answer = await WebBrowser.openAuthSessionAsync(url, returnUrl);

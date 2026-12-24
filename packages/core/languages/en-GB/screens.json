@@ -2660,6 +2660,7 @@
       "unavailable": "Health Connect isn’t available on this phone.",
       "notNow": "Not now",
       "nothingYet": "Connected. Nothing to bring in yet. Readings from apps that save to Health Connect come in by themselves.",
+      "couldNotRead": "Connected, but 4Core couldn’t read Health Connect just now. Try Sync now in Connected apps.",
       "disconnectTitle": "Disconnect Health Connect?",
       "disconnectBody": "Readings imported from it will be removed. Readings you added yourself stay."
     }

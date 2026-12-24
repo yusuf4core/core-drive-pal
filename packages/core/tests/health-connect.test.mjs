@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { collapseSameSessions, duplicatesToDrop, earnsXp, healthConnectBatch, importBatchEmpty, healthConnectReads, healthConnectReasons, healthConnectStepOrigins, mayGoToAi, resolveImport, sharedWithOthers, stravaViaHealthConnect, writtenByStrava } from "../src/activity-sources.ts";
+import { collapseSameSessions, duplicatesToDrop, earnsXp, healthConnectBatch, healthConnectReadResult, importBatchEmpty, healthConnectReads, healthConnectReasons, healthConnectStepOrigins, mayGoToAi, resolveImport, sharedWithOthers, stravaViaHealthConnect, writtenByStrava } from "../src/activity-sources.ts";
 import { coachMaySee } from "../src/coach.ts";
 import { BODY_SOURCE_RANK, importedReading, shouldWriteBodyReading } from "../src/body-metrics.ts";
 
@@ -214,8 +214,13 @@ describe("The same run from the Strava connection and from Health Connect: one c
 
 describe("Health Connect: a first read with nothing in it", () => {
   const none = { activities: [], nights: [], days: [], readings: [] };
+  test("a read that failed (no batch) is not empty: it is unread", () => {
+    expect(importBatchEmpty(null)).toBe(false);
+    expect(healthConnectReadResult(null)).toBe("unread");
+    expect(healthConnectReadResult(none)).toBe("empty");
+    expect(healthConnectReadResult({ ...none, days: [{ day: "2026-12-20", steps: 4200 }] })).toBe("ok");
+  });
   test("is empty when nothing came, or only days and readings with nothing in them", () => {
-    expect(importBatchEmpty(null)).toBe(true);
     expect(importBatchEmpty(none)).toBe(true);
     expect(importBatchEmpty({ ...none, days: [{ day: "2026-12-20", steps: 0, restingHr: null }], readings: [{ date: "2026-12-20", weightKg: null, bodyFatPct: null }] })).toBe(true);
     expect(importBatchEmpty(healthConnectBatch({ ...empty, weights: [], bodyFat: [] }, 0))).toBe(true);
