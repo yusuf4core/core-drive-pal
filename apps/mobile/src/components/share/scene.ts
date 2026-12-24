@@ -4,8 +4,9 @@ import { t as tx } from "@/lib/i18n";
 import { routeOutline } from "@4core/core/gps-run";
 import { hexDashOffset, hexPath, hexPerimeter } from "@4core/core/hex";
 import type { MuscleRegion } from "@4core/core/muscle-regions";
-import { SHARE_SIGN_OFF, SHARE_SIZES, STICKER_SIZE, streakText, type ShareCardId, type LeagueShare, type OneOnOneShare, type TogetherShare, type ShareCards, type ShareSize, type ShareStatId, type ShareStyle } from "@4core/core/share-cards";
+import { SHARE_SIGN_OFF, SHARE_SIZES, STICKER_SIZE, streakText, type ShareCardId, type LeagueShare, type OneOnOneShare, type TogetherShare, type ShareCards, type ShareSize, type ShareStatId, type ShareStyle, summaryStats } from "@4core/core/share-cards";
 import type { LeagueTier } from "@4core/core/game";
+import type { StoryShare } from "@4core/core/recap";
 import { coreColours, shareColours } from "../../ui/tokens";
 import { LEAGUE_COLOURS } from "../league/art";
 import { comparisonArt } from "./art";
@@ -170,7 +171,7 @@ function prBlock(prs: readonly string[], t: Theme, max: number): Block[] {
 
 function summary(c: ShareCards, t: Theme, room: number, size: ShareSize): Block[] {
   // Personal bests have their own box, and the streak its own card.
-  const stats = c.stats.filter((s) => s.id !== "prs" && s.id !== "streak").slice(0, 4);
+  const stats = summaryStats(c.stats);
   if (c.route) return routeSummary(c, c.route, stats, t, room, size);
   const base = size === "story" ? 206 : 188;
   const rows = Math.ceil(stats.length / 2);
@@ -406,11 +407,20 @@ function signOff(t: Theme, size: ShareSize): Node[] {
   ];
 }
 
-export type SceneOptions = { style: ShareStyle; size: ShareSize; picked?: readonly ShareStatId[]; hasPhoto?: boolean };
+export type SceneOptions = {
+  style: ShareStyle;
+  size: ShareSize;
+  picked?: readonly ShareStatId[];
+  hasPhoto?: boolean;
+  /** For a public link's picture: never a route, so a GPS session's Summary is drawn as stats only. */
+  forLink?: boolean;
+};
 
 /** Lays one card out. The photo card needs a photo: without one it has the stats on a plain ground. */
-export function shareScene(id: ShareCardId, c: ShareCards, o: SceneOptions): Scene {
+export function shareScene(id: ShareCardId, cards: ShareCards, o: SceneOptions): Scene {
   const t = THEMES[o.style];
+  // A public link's picture never carries a route, not even with its ends trimmed.
+  const c = o.forLink ? { ...cards, route: null } : cards;
   const picked = (o.picked ?? []).flatMap((p) => c.stats.find((s) => s.id === p) ?? []);
 
   if (id === "sticker") {
@@ -590,6 +600,58 @@ export function togetherScene(r: TogetherShare, o: { style: ShareStyle; size: Sh
     nodes: [
       { kind: "rect", x: 0, y: 0, w: width, h: height, fill: t.bg },
       { kind: "fade", x: 0, y: 0, w: width, h: height * 0.6, colour: t.accent, from: o.style === "dark" ? 0.28 : 0.18, to: 0 },
+      ...topRow(r.firstName, r.date, t, safe.top),
+      ...stack(blocks, top + Math.max(0, (room - heightOf(blocks)) / 2)),
+      ...signOff(t, o.size),
+    ],
+  };
+}
+
+// ---------------------------------------------------------------- Weekly recap and Wrapped
+
+/**
+ * One story card from the weekly recap or Wrapped: what it is, the big figure, what the figure is, and a line under it.
+ * A comparison card draws its object between them, as the perspective card does. Only the member is named.
+ */
+export function storyScene(r: StoryShare, o: { style: ShareStyle; size: ShareSize }): Scene {
+  const t = THEMES[o.style];
+  const { width, height } = SHARE_SIZES[o.size];
+  const safe = SAFE[o.size];
+  const top = safe.top + TOP_H + (o.size === "story" ? 64 : 52);
+  const room = contentBottom(o.size) - top;
+  const story = o.size === "story";
+  const words = [
+    textBlock(r.eyebrow, { font: "Geist_600SemiBold", size: 48, min: 40, fill: t.accent }),
+    gap(story ? 28 : 20),
+    textBlock(r.value, { font: "Saira_700Bold", size: story ? 200 : 160, min: 72, lines: 2, fill: t.text, leading: 1.02 }),
+    gap(story ? 20 : 12),
+    textBlock(r.title, { font: "Saira_700Bold", size: story ? 64 : 54, min: 40, lines: 2, fill: t.text, leading: 1.1 }),
+  ];
+  const detail = textBlock(r.detail, { font: "Geist_500Medium", size: 44, min: 34, lines: 3, fill: t.muted, leading: 1.3 });
+  const art = r.art;
+  // The comparison takes whatever room the words leave, and is left out when that is too little to read.
+  const panelH = art ? Math.min(story ? 520 : 340, room - heightOf([...words, detail]) - 120) : 0;
+  const scale = (panelH * 0.8) / 150;
+  const panel: Block[] =
+    art && panelH > 160
+      ? [
+          gap(story ? 56 : 36),
+          {
+            h: panelH,
+            draw: (y) => [
+              { kind: "rect", x: MARGIN, y, w: INNER, h: panelH, r: 60, fill: t.panel },
+              { kind: "group", x: (W - 320 * scale) / 2, y: y + (panelH - 150 * scale) / 2, scale, nodes: comparisonArt(art, { main: t.accent, shade: t.soft, cut: t.panel, dark: t.art }) },
+            ],
+          },
+        ]
+      : [];
+  const blocks = [...words, ...panel, gap(story ? 48 : 32), detail];
+  return {
+    width,
+    height,
+    nodes: [
+      { kind: "rect", x: 0, y: 0, w: width, h: height, fill: t.bg },
+      { kind: "fade", x: 0, y: 0, w: width, h: height * 0.6, colour: t.glow, from: 0.55, to: 0 },
       ...topRow(r.firstName, r.date, t, safe.top),
       ...stack(blocks, top + Math.max(0, (room - heightOf(blocks)) / 2)),
       ...signOff(t, o.size),

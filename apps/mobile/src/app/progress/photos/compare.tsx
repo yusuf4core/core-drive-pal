@@ -126,8 +126,8 @@ function Slider({ before, after, labels }: { before: string | undefined; after: 
       <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: `${at * 100}%`, width: 3, marginLeft: -1.5, backgroundColor: fixed.white }} />
       <View pointerEvents="none" style={{ position: "absolute", top: "50%", left: `${at * 100}%`, width: 36, height: 36, marginLeft: -18, marginTop: -18, borderRadius: 18, backgroundColor: fixed.white, borderWidth: 2, borderColor: c.accent }} />
       <View pointerEvents="none" style={{ position: "absolute", bottom: space.sm, left: space.sm, right: space.sm, flexDirection: "row", justifyContent: "space-between" }}>
-        <Text variant="caption" style={{ color: fixed.white, backgroundColor: "rgba(0,0,0,0.5)", paddingHorizontal: 6, borderRadius: 4 }}>{labels[1]}</Text>
-        <Text variant="caption" style={{ color: fixed.white, backgroundColor: "rgba(0,0,0,0.5)", paddingHorizontal: 6, borderRadius: 4 }}>{labels[0]}</Text>
+        <Text variant="caption" style={{ color: fixed.white, backgroundColor: fixed.scrim, paddingHorizontal: 6, borderRadius: 4 }}>{labels[1]}</Text>
+        <Text variant="caption" style={{ color: fixed.white, backgroundColor: fixed.scrim, paddingHorizontal: 6, borderRadius: 4 }}>{labels[0]}</Text>
       </View>
     </View>
   );

@@ -1,5 +1,5 @@
 import { t } from "@/lib/i18n";
-import type { ChallengeSummary } from "@4core/api";
+import { memberMessage, type ChallengeSummary } from "@4core/api";
 import { challengeById, challengeStatus, challengeTable, challengeTimeLeft, progressLabel } from "@4core/core/challenges";
 import { ukDate } from "@4core/core/time-zones";
 import { Check } from "lucide-react-native";
@@ -14,7 +14,7 @@ export function ProgressBar({ value, max, label }: { value: number; max: number;
   const share = max > 0 ? Math.min(1, value / max) : 0;
   return (
     <View accessible accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max, now: value }} style={{ height: 10, borderRadius: radius.pill, backgroundColor: c.surface2, overflow: "hidden" }}>
-      <View style={{ width: `${share * 100}%`, height: "100%", borderRadius: radius.pill, backgroundColor: share >= 1 ? c.success : c.accent }} />
+      <View style={{ width: `${share * 100}%`, height: "100%", borderRadius: radius.pill, backgroundColor: share >= 1 ? c.success : c.accentMark }} />
     </View>
   );
 }
@@ -29,7 +29,7 @@ export function ChallengeCard({ challenge: x, compact = false }: { challenge: Ch
   const today = ukDate(Date.now());
   const ended = challengeStatus(x.startsOn, today) === "ended";
   const people = challengeTable(x.people);
-  const failed = (e: Error) => toast(e.message, "error");
+  const failed = (e: Error) => toast(memberMessage(e), "error");
   const done = (r: { ok: boolean; reason?: string }, ok: string) => (r.ok ? toast(ok) : toast(r.reason ?? t("errors:squad.challengeCard.thatDidnTWork"), "error"));
   return (
     <Card style={{ padding: space.lg, gap: space.md }}>

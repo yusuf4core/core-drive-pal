@@ -2,7 +2,7 @@
 import { t, useLanguage } from "@/lib/i18n";
 import { LanguageSync } from "@/lib/language";
 import { parseFriendCode } from "@4core/core/squad";
-import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, useSegments } from "expo-router";
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, usePathname, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { type ReactNode, useEffect, useRef } from "react";
@@ -29,6 +29,7 @@ import { useAnalyticsConsentSync } from "@/lib/analytics-sync";
 import { withMonitoring } from "@/lib/monitoring";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { AdvancedModeSync } from "@/lib/advanced-mode";
+import { clearExportFiles } from "@/lib/export-files";
 import { DisplayProvider, useDisplay } from "@/lib/display";
 import { PrefsSync, usePrefs, usePrefsReady } from "@/lib/prefs";
 import { ScreenTracker, ShakeToReport } from "@/lib/shake";
@@ -36,7 +37,7 @@ import { ReducedMotionConfig, ReduceMotion } from "react-native-reanimated";
 import { OnboardingProvider, useOnboarding } from "@/lib/onboarding";
 import { QueryProvider } from "@/lib/query";
 import { useSaveOnboarding } from "@/lib/use-save-onboarding";
-import { space, Text, ToastProvider, useAppFonts, useColours, useScheme, type Colours } from "@/ui";
+import { space, Text, ToastInSheet, ToastProvider, useAppFonts, useColours, useScheme, type Colours } from "@/ui";
 import { crumb, crumbRoute } from "@/lib/breadcrumbs";
 import { takePendingLink, usePendingLink } from "@/lib/pending-link";
 import { usePush } from "@/lib/push";
@@ -72,6 +73,9 @@ function sheet(c: Colours, detents: number[]) {
 function pushed(c: Colours, back = "Train") {
   return { headerShown: true, headerBackTitle: back, headerTintColor: c.text, headerStyle: { backgroundColor: c.bg }, headerTitleStyle: { color: c.text, fontFamily: "Saira_600SemiBold" }, headerShadowVisible: false };
 }
+
+// Presentations that cover the app: iOS reads only what is inside them.
+const PRESENTED = new Set(["modal", "fullScreenModal", "formSheet", "pageSheet", "transparentModal", "containedModal", "containedTransparentModal"]);
 
 // Screens that finish their own work and then hand back to the layout.
 const PASS_THROUGH = new Set(["auth", "invite", "group"]);
@@ -194,7 +198,16 @@ function RootStack() {
 
   return (
     <>
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, statusBarStyle: scheme === "dark" ? "light" : "dark" }}>
+      <Stack
+        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, statusBarStyle: scheme === "dark" ? "light" : "dark" }}
+        // A sheet or modal hides the toast from VoiceOver, so it holds its own copy (ToastInSheet).
+        screenLayout={({ children, options }) => (
+          <>
+            {children}
+            {options.presentation && PRESENTED.has(options.presentation) ? <ToastInSheet /> : null}
+          </>
+        )}
+      >
         <Stack.Protected guard={!signedIn || step === "profile"}>
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
@@ -235,6 +248,8 @@ function RootStack() {
           <Stack.Screen name="body/index" />
           <Stack.Screen name="body/add" options={sheet(c, [1])} />
           <Stack.Screen name="body/target" options={sheet(c, [1])} />
+          <Stack.Screen name="metrics/index" />
+          <Stack.Screen name="metrics/[area]" />
           <Stack.Screen name="log/session" options={sheet(c, [0.75, 1])} />
           <Stack.Screen name="log/activity" options={sheet(c, [1])} />
           <Stack.Screen name="log/save-meal" options={sheet(c, [0.5, 1])} />
@@ -245,7 +260,8 @@ function RootStack() {
           <Stack.Screen name="targets" options={sheet(c, [0.6, 1])} />
           <Stack.Screen name="streak" options={sheet(c, [0.6, 1])} />
           {/* Train: the session and past workouts push with a native header; the logger covers the tabs. */}
-          <Stack.Screen name="session/[dayId]" options={pushed(c)} />
+          {/* Opened from Train, Today and + Log, so the back button shows no title rather than the wrong one. */}
+          <Stack.Screen name="session/[dayId]" options={{ ...pushed(c), headerBackTitle: undefined, headerBackButtonDisplayMode: "minimal" }} />
           <Stack.Screen name="timer/[dayId]" options={{ ...pushed(c), gestureEnabled: false }} />
           <Stack.Screen name="workout/[id]" options={pushed(c)} />
           <Stack.Screen name="why-plan" options={sheet(c, [0.75, 1])} />
@@ -282,6 +298,7 @@ function RootStack() {
           <Stack.Screen name="settings/body" />
           <Stack.Screen name="settings/squad" />
           <Stack.Screen name="settings/privacy" />
+          <Stack.Screen name="settings/shared-links" />
           <Stack.Screen name="settings/account" />
           <Stack.Screen name="settings/email" />
           <Stack.Screen name="settings/password" />
@@ -305,6 +322,8 @@ function RootStack() {
           <Stack.Screen name="together/indoor" options={{ ...sheet(c, [1]), gestureEnabled: false }} />
           <Stack.Screen name="together/summary" options={sheet(c, [1])} />
           <Stack.Screen name="settings/moderation" />
+          <Stack.Screen name="recap/index" options={{ presentation: "fullScreenModal" }} />
+          <Stack.Screen name="wrapped/index" options={{ presentation: "fullScreenModal" }} />
           {__DEV__ && <Stack.Screen name="dev/icons" />}
         </Stack.Protected>
         <Stack.Protected guard={signedIn}>
@@ -315,6 +334,11 @@ function RootStack() {
         {__DEV__ && <Stack.Screen name="dev/play-fair" />}
         {__DEV__ && <Stack.Screen name="dev/together" />}
         {__DEV__ && <Stack.Screen name="dev/body" />}
+        {__DEV__ && <Stack.Screen name="dev/shared-links" />}
+        {__DEV__ && <Stack.Screen name="dev/history" />}
+        {__DEV__ && <Stack.Screen name="dev/metrics" />}
+        {__DEV__ && <Stack.Screen name="dev/recap" />}
+        {__DEV__ && <Stack.Screen name="dev/wrapped" />}
         {__DEV__ && <Stack.Screen name="dev/language" />}
         <Stack.Screen name="invite/[code]" />
         <Stack.Screen name="group/[code]" />
@@ -343,7 +367,8 @@ export { RouteErrorBoundary as ErrorBoundary } from "@/components/ErrorScreen";
 /** Toasts sit clear of the + Log button, on whichever side it is. */
 function SideAwareToasts({ children }: { children: ReactNode }) {
   const { logButtonSide } = useDisplay();
-  return <ToastProvider logButtonSide={logButtonSide}>{children}</ToastProvider>;
+  const route = usePathname();
+  return <ToastProvider logButtonSide={logButtonSide} route={route}>{children}</ToastProvider>;
 }
 
 /** Native headers take their light or dark glass from this theme, not from the phone, so it follows the phone here. */
@@ -362,6 +387,11 @@ function RootLayout() {
   const scheme = useScheme();
   // A new language redraws every screen in it.
   const language = useLanguage();
+  // Export files left from an earlier visit go at start, apart from one made in the last few minutes, which an app it
+  // was shared to (Android) may still be reading.
+  useEffect(() => {
+    clearExportFiles(false);
+  }, []);
   if (!fontsReady) return null;
 
   return (

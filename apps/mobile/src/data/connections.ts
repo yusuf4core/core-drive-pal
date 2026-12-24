@@ -3,6 +3,7 @@
 import { connectHealthConnect, disconnectApp, importHealthConnect, listConnections, startConnection, syncConnections, type ConnectedApp } from "@4core/api";
 import type { Provider } from "@4core/core/activity-sources";
 import { syncWindow } from "@4core/core/activity-sources";
+import { readConnectReturn } from "@4core/core/connect-return";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import * as WebBrowser from "expo-web-browser";
 import { useCallback, useEffect, useRef } from "react";
@@ -21,15 +22,12 @@ export function useConnectedApps() {
   return useQuery({ queryKey: connectionKeys.list(uid ?? "-"), queryFn: () => listConnections(db), enabled: uid !== null });
 }
 
+/** The sync now running from Sync now or pull to refresh, shared by every screen. */
+let syncing: Promise<void> | null = null;
+
 /** Everything an import can change: workouts, sleep, the Cores, XP. */
 function refreshAfterImport(client: QueryClient, uid: string) {
   return Promise.allSettled([client.invalidateQueries({ queryKey: [uid] })]);
-}
-
-/** The query of the link the sign-in page sends back to (fourcore://connected?provider=...&result=...). */
-function queryOf(url: string): Record<string, string> {
-  const q = url.split("?")[1]?.split("#")[0] ?? "";
-  return Object.fromEntries(q.split("&").filter(Boolean).map((p) => p.split("=").map((x) => decodeURIComponent(x.replace(/\+/g, " "))) as [string, string]));
 }
 
 export type ConnectResult = "ok" | "not_linked" | "denied" | "error" | "full" | "cancelled";
@@ -69,8 +67,9 @@ export function useConnectionActions() {
       const answer = await WebBrowser.openAuthSessionAsync(url, returnUrl);
       await refreshAfterImport(client, uid);
       if (answer.type !== "success") return { result: "cancelled" };
-      const back = queryOf(answer.url);
-      return { result: (back["result"] as ConnectResult | undefined) ?? "error", setupUrl: back["setup"] };
+      // The connect page's answer (not sign-in). A bad or empty setup link is undefined, so the screen's fallback applies.
+      const back = readConnectReturn(answer.url);
+      return { result: back.result as ConnectResult, setupUrl: back.setupUrl };
     },
     [uid, client, age],
   );
@@ -84,12 +83,18 @@ export function useConnectionActions() {
     [uid, client],
   );
 
+  // One sync at a time: a second pull while one runs waits for the same sync rather than starting another.
   const syncNow = useCallback(async () => {
     if (!uid) return;
-    const apps = await syncConnections(db, { force: true });
-    const hc = apps.find((a) => a.provider === "health_connect");
-    if (hc?.status === "connected" && healthConnectReady()) await importFromHealthConnect(hc.lastSyncedAt, age.current);
-    await refreshAfterImport(client, uid);
+    syncing ??= (async () => {
+      const apps = await syncConnections(db, { force: true });
+      const hc = apps.find((a) => a.provider === "health_connect");
+      if (hc?.status === "connected" && healthConnectReady()) await importFromHealthConnect(hc.lastSyncedAt, age.current);
+      await refreshAfterImport(client, uid);
+    })().finally(() => {
+      syncing = null;
+    });
+    return syncing;
   }, [uid, client, age]);
 
   return { connect, disconnect, syncNow };

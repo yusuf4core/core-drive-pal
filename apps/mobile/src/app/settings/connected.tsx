@@ -2,7 +2,9 @@
 // sign-in page. Disconnecting removes access and deletes what came from it. Spotify is here too, for the music card:
 // its sign-in stays on this phone, so disconnecting forgets it here.
 import { t } from "@/lib/i18n";
+import { memberMessage } from "@4core/api";
 import { connectionLine, type Provider } from "@4core/core/activity-sources";
+import { stackLines } from "@4core/core/spoken-text";
 import { router } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Alert, Linking, Platform, View } from "react-native";
@@ -74,7 +76,7 @@ export default function ConnectedAppsScreen() {
         ]);
       } else if (RESULT_COPY[result]) toast(RESULT_COPY[result]!);
     } catch (e) {
-      toast(e instanceof Error ? e.message : RESULT_COPY.error!);
+      toast(memberMessage(e, RESULT_COPY.error), "error");
     } finally {
       setBusy(null);
     }
@@ -135,8 +137,9 @@ export default function ConnectedAppsScreen() {
                 <ListRow
                   key={a.provider}
                   label={a.name}
-                  detail={`${a.what}\n${line}`}
-                  value={busy === a.provider ? "..." : connected ? t("screens:settings.connected.disconnect") : a.available && !stravaButton ? t("screens:settings.connected.connect") : undefined}
+                  detail={stackLines([a.what, line])}
+                  detailWhole
+                  value={busy === a.provider ? t("screens:settings.connected.busy") : connected ? t("screens:settings.connected.disconnect") : a.available && !stravaButton ? t("screens:settings.connected.connect") : undefined}
                   onPress={busy ? undefined : connected ? () => onDisconnect(a.provider) : a.available && !stravaButton ? () => void onConnect(a.provider) : undefined}
                 />
               );
@@ -149,7 +152,7 @@ export default function ConnectedAppsScreen() {
                   label={t("screens:settings.connected.spotify")}
                   icon={<AppIcon id="spotify" size={24} />}
                   detail={t("screens:settings.connected.musicInYourWorkouts", { value: spotifyOn ? t("screens:settings.connected.connected") : music.unavailable ? t("screens:settings.connected.notAvailableYet") : t("screens:settings.connected.notConnected") })}
-                  value={busy === "spotify" ? "..." : spotifyOn ? t("screens:settings.connected.disconnect") : t("screens:settings.connected.connect")}
+                  value={busy === "spotify" ? t("screens:settings.connected.busy") : spotifyOn ? t("screens:settings.connected.disconnect") : t("screens:settings.connected.connect")}
                   onPress={busy ? undefined : spotifyOn ? onDisconnectSpotify : () => void onConnectSpotify()}
                 />
               </ListGroup>

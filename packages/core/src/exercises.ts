@@ -391,6 +391,9 @@ const SAFETY_IDS = Object.keys(OWN_TEXT).filter((id) => OWN_TEXT[id]?.safety !==
 export const HOME_SAFETY: Record<string, string> = {};
 for (const id of SAFETY_IDS) Object.defineProperty(HOME_SAFETY, id, { enumerable: true, get: () => t(`cues:exercises.${id}.safety`) });
 
+/** Whether a library exercise has its own cues in cues.json. Without them it shows the general cues for its movement. */
+export const hasOwnCues = (id: string): boolean => Boolean(OWN_TEXT[id]?.cues);
+
 const eventTracking = new Map(EVENT_ROWS.map(([row, tracking, unit]) => [row[0], { tracking, unit }]));
 
 /** An exercise’s name in English (UK), for rules that read the name. Never shown: members see `name`. */

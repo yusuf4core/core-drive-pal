@@ -3,6 +3,7 @@
 // Supabase Realtime (data/together.ts).
 import { t as tx } from "@/lib/i18n";
 import { sharedRestLeft, stripLine, togetherActivity, type LiveMember } from "@4core/core/together";
+import { restClockLabel } from "@4core/core/rest-announcements";
 import { router } from "expo-router";
 import { SlidersHorizontal, Users } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
@@ -59,8 +60,8 @@ export function StripView({ members, restUntil, onDark = false, onPress, setting
     return () => clearInterval(t);
   }, [restUntil]);
   const tone = onDark
-    ? { bg: immersive.surface, tile: immersive.ground, text: immersive.text, muted: immersive.muted, accent: immersive.accent, line: immersive.raised }
-    : { bg: c.surface, tile: c.surface2, text: c.text, muted: c.textMuted, accent: c.accentText, line: c.border };
+    ? { bg: immersive.surface, tile: immersive.ground, text: immersive.text, muted: immersive.muted, accent: immersive.accent, mark: immersive.accentMark, line: immersive.raised }
+    : { bg: c.surface, tile: c.surface2, text: c.text, muted: c.textMuted, accent: c.accentText, mark: c.accentMark, line: c.border };
   const me = members.find((m) => m.me) ?? null;
   const others = members.filter((m) => !m.me);
   const twoUp = fontScale <= 1.3 && boxWidth >= TWO_UP_MIN_WIDTH;
@@ -68,12 +69,12 @@ export function StripView({ members, restUntil, onDark = false, onPress, setting
   return (
     <View onLayout={(e) => setBoxWidth(e.nativeEvent.layout.width)} style={{ gap: space.sm, padding: space.md, borderRadius: radius.inner, backgroundColor: tone.bg }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-        <Pressable onPress={onPress} disabled={!onPress} accessibilityRole="button" accessibilityLabel={tx("screens:together.togetherStrip.trainingTogetherPeopleOpenThe", { length: members.filter((m) => !m.left).length })}
+        <Pressable onPress={onPress} accessibilityRole={onPress ? "button" : "text"} accessibilityLabel={tx("screens:together.togetherStrip.trainingTogetherPeopleOpenThe", { length: members.filter((m) => !m.left).length })}
           hitSlop={6} style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: space.xs, minHeight: 32 }}>
           <Users size={16} color={tone.accent} />
           <Text variant="label" style={{ color: tone.text, flexShrink: 1 }}>{tx("screens:together.togetherStrip.trainingTogether", { length: members.filter((m) => !m.left).length })}</Text>
         </Pressable>
-        {rest != null ? <Text variant="label" style={{ color: tone.accent }} accessibilityLiveRegion="polite">{tx("screens:together.togetherStrip.rest", { value: Math.floor(rest / 60), padStart: String(rest % 60).padStart(2, "0") })}</Text> : null}
+        {rest != null ? <Text variant="label" style={{ color: tone.accent }} accessibilityRole="timer" accessibilityLabel={restClockLabel(rest)}>{tx("screens:together.togetherStrip.rest", { value: Math.floor(rest / 60), padStart: String(rest % 60).padStart(2, "0") })}</Text> : null}
         {settings ? (
           <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityLabel={tx("screens:together.togetherStrip.stripSettings")} accessibilityState={{ expanded: open }} hitSlop={8}
             style={{ width: 36, height: 36, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: open ? tone.tile : "transparent" }}>
@@ -87,7 +88,7 @@ export function StripView({ members, restUntil, onDark = false, onPress, setting
             <Text variant="bodyStrong" style={{ color: tone.text }}>{tx("screens:together.togetherStrip.showMyWeights")}</Text>
             <Text variant="caption" style={{ color: tone.muted }}>{tx("screens:together.togetherStrip.friendsHereSeeTheLast")}</Text>
           </View>
-          <Switch value={settings.showWeights} onValueChange={settings.onShowWeights} trackColor={{ true: c.accent }} accessibilityLabel={tx("screens:together.togetherStrip.showMyWeights")} />
+          <Switch value={settings.showWeights} onValueChange={settings.onShowWeights} trackColor={{ true: tone.mark }} accessibilityLabel={tx("screens:together.togetherStrip.showMyWeights")} />
         </View>
       ) : null}
       {me ? (

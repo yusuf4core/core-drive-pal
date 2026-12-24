@@ -1,6 +1,7 @@
 import { t as tx } from "@/lib/i18n";
 import { pauseTimer, resumeTimer, startTimer, timerMinutes, timerSeconds, timerShare, type SessionTimer } from "@4core/core/session-timer";
 import { formatClock, targetHint, targetText } from "@4core/core/workout-session";
+import { restDurationWords } from "@4core/core/rest-announcements";
 import { useKeepAwake } from "expo-keep-awake";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Pause, Play } from "lucide-react-native";
@@ -46,7 +47,8 @@ export default function SessionTimerScreen() {
         ))}
       </Card>
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: space.md }}>
-        <View accessible accessibilityLiveRegion="polite" accessibilityLabel={tx("screens:timer.dayId.minutesSecondsOfAboutMinutes", { value: Math.floor(seconds / 60), value2: seconds % 60, estMinutes: day.estMinutes })}>
+        {/* A clock, read in words when focused. Never a live region: that would read it out every second. */}
+        <View accessible accessibilityRole="timer" accessibilityLabel={tx("screens:timer.dayId.elapsedOfAbout", { elapsed: restDurationWords(seconds), count: day.estMinutes })}>
           <HexRing
             colour={c.core.performance}
             value={timerShare(seconds, day.estMinutes)}

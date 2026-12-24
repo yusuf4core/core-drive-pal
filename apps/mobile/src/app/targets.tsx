@@ -1,5 +1,4 @@
 import { t as tx } from "@/lib/i18n";
-import { formatLitres } from "@4core/core/cores";
 import { fmtInt } from "@4core/core/simple";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
 import { useCalorieChanges } from "@/data/weight";

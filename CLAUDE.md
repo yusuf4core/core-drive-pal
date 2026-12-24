@@ -179,6 +179,16 @@ bunx expo install <package>
 - Celebrations: what counts, the order and where they may show are `packages/core/src/celebrations.ts`. `lib/celebrations.ts`
   keeps the queue on the phone and `components/celebrate` shows it, one at a time, never in a live workout. Anything
   animated has a still version for Reduce Motion (`useReduceMotion`). Sound is off until turned on in Display and sound.
+- Celebrations never show on the logger route, its finish screen included (`mayCelebrate`): they wait until the member
+  is back on a tab or Profile.
+- Failed water and food saves take back what they showed: each row goes back to the latest write on it still standing,
+  or to what the server has (`rowAfterFailure`, `packages/core/src/optimistic.ts`; wiring in `data/fuel-optimistic.ts`).
+- Workout saves never give up while the server cannot answer: rules in `packages/core/src/workout-outbox.ts`, the outbox
+  in `src/lib/workout-outbox.ts`, the held list in `src/lib/held-workouts.ts`. A finish is held on the phone until
+  `finishWorkout` returns, and sent again on launch, return to the app and reconnect (only for the member signed in).
+  Meanwhile Today and History count it, and the finish summary says “Saving”. Only `isRefusalCode` refusals are
+  reported (“Not saved”), after 3 refused tries counted apart from the waits. Sign-out clears the held list with the
+  saved cache (`clearQueryCache`).
 - Event plans (Hybrid race, Functional fitness, Boxing fight camp): phases and missed weeks are
   `packages/core/src/goal-phases.ts`, the plans are `goal-plans.ts`. `useGoalPlanSync` rebuilds the week through the
   `apply_goal_week` database function. Generic names only, no technique coaching and no weight-cut advice.
@@ -209,7 +219,11 @@ bunx expo install <package>
 - Body metrics (`packages/core/src/body-metrics.ts`, screens `src/app/body`, preview `fourcore://dev/body?view=body`,
   `today`, `target`, `add` or `train`, `&age=16` for under 18): weight, body fat, skeletal muscle and waist, one
   reading a day in `body_measurements` (manual beats imported). BMI is worked out, never asked. Under 18s get no body
-  fat, waist, BMI or weight-loss target (a database trigger refuses them too). Nothing is ever called ideal. Targets
+  fat, waist, BMI or weight-loss target. The database refuses them too: `body_measurements_youth` for readings, and
+  `profiles_youth_body` for a profile target below the newest weigh-in (the profile weight when there are none) or with
+  a lose goal, checked only when a target is saved or the goal turns to lose, and for profile body fat
+  (as `checkTarget` and `metricsFor`). The target sheet shows that refusal as `youthTargetRefusal()` (`YouthTargetError`
+  from api). Nothing is ever called ideal. Targets
   below BMI 18.5, 40 kg or faster than 1% a week are refused with the `EATING_HELP` lines. Body fat feeds lean-mass
   targets from scoring version 7.
 - Health Connect (Android, read only): `src/lib/health-connect.ts` reads with `react-native-health-connect` (5.x until the
@@ -295,6 +309,9 @@ Stop it (the data is kept until the next `local:start`, which resets it):
 bun run local:stop
 ```
 
+The stack's edge functions gateway serves the folder of the worktree that last ran `supabase start`. After switching
+worktrees, run `bun run local:stop` then `bun run local:start`, or `db.functions.invoke` reaches another worktree's code.
+
 Studio for the local stack is at http://127.0.0.1:54323 and caught auth emails at http://127.0.0.1:54324.
 
 ### Live project
@@ -317,17 +334,54 @@ Regenerate database types after a schema change:
 bun run db:types
 ```
 
+Deploy the edge functions:
+
+```bash
+bun run functions:deploy
+```
+
+Apply auth settings and seed the demo member:
+
+```bash
+bun run auth:config
+```
+
+```bash
+bun run db:seed
+```
+
+Send auth emails through Resend (only once app.4corefuel.com is verified in Resend; needs `RESEND_API_KEY`):
+
+```bash
+bun run auth:smtp -- --domain-verified
+```
+
+### Test project
+
+Hosted tests run on the test project `4core-test`, never on live. Its settings are in `.env.test` (git-ignored). Every
+`test:*` script below goes through `packages/api/scripts/test-project.ts`, which refuses to start unless the settings
+name a project called `4core-test` and share no value with the live `.env` (the account’s access token aside). Each
+suite also stops by itself if it is started with live settings (`scripts/not-live.ts`). The rules are in
+`packages/api/scripts/test-project-guard.ts` (`test-project-guard.test.ts`).
+
+It was made after the platform stopped granting the API roles on new tables, so it is given live’s privileges:
+`bootstrap` sets live’s default privileges (run it before the first `db-push` on a new project), `match-grants` sets
+them on tables that already exist, and `compare-grants` proves the two match (live is only read, for privileges).
+
+Bring the test project up to main, from an up-to-date main (`db-push`, `functions-deploy`, `auth-config`, `push-cron` or
+`seed`; a generated seed password goes to `apps/mobile/.env.seed-user`, never to the screen):
+
+```bash
+bun run test-project -- db-push
+```
+
 Prove row level security on every table (creates and deletes two test users):
 
 ```bash
 bun run test:rls
 ```
 
-Deploy and check the edge functions:
-
-```bash
-bun run functions:deploy
-```
+Check the deployed edge functions:
 
 ```bash
 bun run test:functions
@@ -380,27 +434,12 @@ Check the push sender against a fake Expo on this machine (also part of `test:fu
 bun run test:push
 ```
 
-Make a throwaway seeded member for a simulator run (sign-in details go to `apps/mobile/.env.sim-user`, git-ignored;
-`-- --two` makes two, Jake and Sam, for Squad; `-- --three` adds Alex, all friends; `-- --delete` removes them):
+Make a throwaway seeded member on the test project for a simulator run (sign-in details go to
+`apps/mobile/.env.sim-user-test`, git-ignored; `-- --two` makes two, Jake and Sam, for Squad; `-- --three` adds Alex,
+all friends; `-- --delete` removes them, and the plan engine members `bun run test:sim-engine` makes):
 
 ```bash
 bun run test:sim-user
-```
-
-Apply auth settings and seed the demo member:
-
-```bash
-bun run auth:config
-```
-
-```bash
-bun run db:seed
-```
-
-Send auth emails through Resend (only once app.4corefuel.com is verified in Resend; needs `RESEND_API_KEY`):
-
-```bash
-bun run auth:smtp -- --domain-verified
 ```
 
 ## Rules
@@ -410,12 +449,18 @@ bun run auth:smtp -- --domain-verified
   branch: a deploy from one branch overwrites what another put live. Branches test against the local stack
   (`bun run local:start`, `bun run functions:local-stack`, `bun run local:test -- rls`; see Local stack under Back end),
   never with the live `.env`.
+- The test project `4core-test` is shared too, and follows main. Its migrations and functions
+  (`bun run test-project -- db-push`, then `functions-deploy`) go only from an up-to-date main after a merge, one
+  session at a time, as for live. Never from a branch: branches still test on the local stack.
 - All calculations live in `packages/core`. That covers 4 Cores, nutrition targets, training plans
   and sessions, XP, streaks, social rules, tracking maths and share copy. UI code only renders
   results and dispatches events.
 - Code in `packages/core` must stay pure: no React, no `window`, `document`, `localStorage` or other
   browser APIs, and no imports from the app. Anything that needs the browser stays in the app.
 - Every change to `packages/core` comes with tests.
+- The date of birth is set once (sign-up or `start_profile`). A member cannot change, clear or delete it
+  (`profiles_a_date_of_birth_lock`, no profile delete policy); `updateProfile` throws `DateOfBirthLockedError`. Support
+  corrects it with the service role.
 - Every schema change is a new migration in `supabase/migrations`. Never edit the database by hand,
   in the dashboard or with ad hoc SQL. Never edit a migration that has been applied: add a new one.
 - Every new table has row level security, own-row policies, and a case in `packages/api/tests/rls.ts`.

@@ -3,7 +3,7 @@ import { ActivityIndicator, View, type ViewStyle } from "react-native";
 import { PressableScale } from "./PressableScale";
 import { Text } from "./Text";
 import { useColours } from "./theme";
-import { radius, space } from "./tokens";
+import { control, disabledOpacity, radius, space } from "./tokens";
 
 type Props = {
   label: string;
@@ -16,10 +16,12 @@ type Props = {
   /** Cannot be pressed yet, and its label says why ("Preparing..."). It keeps its full colour. */
   waiting?: boolean;
   style?: ViewStyle;
+  /** What VoiceOver says when it differs from the label, such as "Add 8 fluid ounces" for "Add 8 fl oz". */
+  accessibilityLabel?: string;
 };
 
 /** A pill button, 52pt high like the web app's .fc-btn. */
-export function Button({ label, onPress, variant = "primary", icon, loading = false, disabled = false, waiting = false, style }: Props) {
+export function Button({ label, onPress, variant = "primary", icon, loading = false, disabled = false, waiting = false, style, accessibilityLabel }: Props) {
   const c = useColours();
   const bg = { primary: c.accent, secondary: c.surface2, ghost: "transparent", danger: c.dangerSolid }[variant];
   const fg = variant === "primary" ? c.onAccent : variant === "danger" ? c.onDanger : c.text;
@@ -29,11 +31,11 @@ export function Button({ label, onPress, variant = "primary", icon, loading = fa
       onPress={onPress}
       disabled={inactive}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: inactive, busy: loading || waiting }}
       style={[
-        { minHeight: 52, paddingVertical: space.md, borderRadius: radius.pill, backgroundColor: bg, paddingHorizontal: space.xxl, alignItems: "center", justifyContent: "center" },
-        disabled && { opacity: 0.45 },
+        { minHeight: control, paddingVertical: space.md, borderRadius: radius.pill, backgroundColor: bg, paddingHorizontal: space.xxl, alignItems: "center", justifyContent: "center" },
+        disabled && { opacity: disabledOpacity },
         style,
       ]}
     >

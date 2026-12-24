@@ -1,10 +1,14 @@
-import { Sparkles } from "lucide-react-native";
+import { MessageCircleQuestionMark } from "lucide-react-native";
 import { Pressable } from "react-native";
 import { useAiGate } from "@/data/coach";
 import { t } from "@/lib/i18n";
 import { radius, useColours } from "@/ui";
 
-/** The round coach button at the start of the Today, Fuel, Train and Squad headers. Asks for consent the first time. */
+/**
+ * The round coach button at the start of the Today, Fuel, Train and Squad headers. Asks for consent the first time.
+ * A question in a speech bubble says what it does (ask the coach), not a stock AI sparkle; text colour, like the other
+ * header buttons.
+ */
 export function CoachButton() {
   const c = useColours();
   const open = useAiGate();
@@ -18,7 +22,7 @@ export function CoachButton() {
       hitSlop={2}
       style={({ pressed }) => [{ width: 44, height: 44, borderRadius: radius.pill, backgroundColor: c.surface2, alignItems: "center", justifyContent: "center" }, pressed && { opacity: 0.7 }]}
     >
-      <Sparkles size={20} color={c.accentText} />
+      <MessageCircleQuestionMark size={20} color={c.text} />
     </Pressable>
   );
 }

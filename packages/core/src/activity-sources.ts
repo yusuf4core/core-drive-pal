@@ -25,7 +25,14 @@ export const PROVIDERS: ReadonlyArray<{ id: Provider; name: string; what: string
   { id: "strava", get name() { return tx("train:activitySources.strava"); }, get what() { return tx("train:activitySources.runsRidesAndWalks"); }, platform: "all" },
 ];
 
-export const isImported = (source: ActivitySource | string) => source === "Strava" || source === "Google Health" || source === "Health Connect";
+/**
+ * Whether a source (a workout's imported_from, or a cardio session's source) is Strava, whatever its case or spacing.
+ * The one Strava check in core: every rule that keeps Strava data private goes through it (a test in
+ * strava-one-check.test.mjs fails on any other comparison with a Strava string).
+ */
+export const isStrava = (source: string | null | undefined): boolean => (source ?? "").trim().toLowerCase() === "strava";
+
+export const isImported = (source: ActivitySource | string) => isStrava(source) || source === "Google Health" || source === "Health Connect";
 
 /**
  * Strava can write its activities into Health Connect. Those records are Strava data under Strava's terms: they are
@@ -332,13 +339,17 @@ export function activityDate(startedAt: number, utcOffsetMin: number): string {
  * else marked here.
  */
 export const PRIVATE_SOURCES: ReadonlyArray<ActivitySource> = ["Strava"];
-export const sharedWithOthers = (source: ActivitySource | string | null | undefined) => !PRIVATE_SOURCES.includes(source as ActivitySource);
-export const mayGoToAi = (source: ActivitySource | string | null | undefined) => !PRIVATE_SOURCES.includes(source as ActivitySource);
+
+/** A source kept to its owner (PRIVATE_SOURCES, which is only Strava: a test pins it, so a new one is added here too). */
+const isPrivate = (source: string | null | undefined) => isStrava(source);
+
+export const sharedWithOthers = (source: ActivitySource | string | null | undefined) => !isPrivate(source);
+export const mayGoToAi = (source: ActivitySource | string | null | undefined) => !isPrivate(source);
 /**
  * Strava activities count for the member's own Performance core, plan and history, but earn no XP: XP drives level,
  * streak, league and challenge numbers that friends see. Other imports and 4Core's own sessions earn XP as usual.
  */
-export const earnsXp = (source: ActivitySource | string | null | undefined) => !PRIVATE_SOURCES.includes(source as ActivitySource);
+export const earnsXp = (source: ActivitySource | string | null | undefined) => !isPrivate(source);
 
 // ---------------------------------------------------------------- Connecting
 
@@ -373,6 +384,12 @@ export function syncWindow(lastSyncedAt: number | null, now: number): { from: nu
 
 export type ConnectionStatus = "connected" | "not_linked" | "needs_reconnect" | "off";
 
+/** The local calendar day of a moment, as a day count, so two moments can be compared by date. */
+const calendarDay = (ms: number) => {
+  const d = new Date(ms);
+  return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000);
+};
+
 /** The words on Connected apps for each state. Short. */
 export function connectionLine(provider: Provider, status: ConnectionStatus | null, lastSyncedAt: number | null, now: number): string {
   if (status === "not_linked") return provider === "google_health" ? tx("train:activitySources.setUpTheGoogleHealth") : tx("train:activitySources.notLinkedYet");
@@ -382,8 +399,15 @@ export function connectionLine(provider: Provider, status: ConnectionStatus | nu
   const mins = Math.max(0, Math.round((now - lastSyncedAt) / 60_000));
   if (mins < 2) return tx("train:activitySources.syncedJustNow");
   if (mins < 60) return tx("train:activitySources.syncedMinAgo", { mins });
+  // Calendar days on the phone’s clock, checked first: a sync at 00:10 read at 23:50 is today, not “yesterday”, and a
+  // sync at 23:00 two nights ago is not “yesterday” at 09:00.
+  const days = calendarDay(now) - calendarDay(lastSyncedAt);
   const hours = Math.round(mins / 60);
-  return hours < 24 ? tx("train:activitySources.syncedHAgo", { hours }) : tx("train:activitySources.syncedDAgo", { value: Math.round(hours / 24) });
+  // The same day never rounds up to a full day's hours. It can still say 24 h on the UK's 25-hour day in October, once
+  // 24 hours have really passed: that is true, and "yesterday" would not be.
+  if (days <= 0) return tx("train:activitySources.syncedHAgo", { hours: hours >= 24 ? Math.floor(mins / 60) : hours });
+  if (hours < 24) return tx("train:activitySources.syncedHAgo", { hours });
+  return days === 1 ? tx("train:activitySources.syncedYesterday") : tx("train:activitySources.syncedDAgo", { value: days });
 }
 
 // ---------------------------------------------------------------- Health Connect records

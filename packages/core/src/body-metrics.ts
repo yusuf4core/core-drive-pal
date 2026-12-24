@@ -38,6 +38,19 @@ export function metricsFor(age: number): MetricId[] {
 
 export const metricAllowed = (m: MetricId, age: number) => metricsFor(age).includes(m);
 
+/** The whole-sentence key naming each set of metrics metricsFor can give. */
+const ROW_DETAIL: Record<string, string> = {
+  "weight,bodyFat,muscle,waist": "screens:body.profileRowDetail",
+  "weight,muscle": "screens:body.profileRowDetailWeightAndMuscle",
+};
+
+/** The Body metrics row’s subtitle on Profile: only what this member can log (metricsFor). */
+export function bodyRowDetail(age: number): string {
+  const key = ROW_DETAIL[metricsFor(age).join(",")];
+  if (!key) throw new Error(`No Body metrics subtitle for ${metricsFor(age).join(", ")}`);
+  return t(key);
+}
+
 export type EntryCheck = { ok: true; entry: BodyEntry } | { ok: false; errors: Partial<Record<MetricId, string>> };
 
 /** Checks a reading before it is saved: in range, allowed for the age, and at least one value. Rounded to 0.1. */
@@ -181,6 +194,13 @@ export function targetKindOf(targetKg: number | null, currentKg: number | null):
   return targetKg > currentKg ? "gain" : "lose";
 }
 
+/**
+ * The refusal of an under 18's target below their weight: the line and the support box (the coach’s EATING_HELP).
+ * checkTarget gives it, and so does the target sheet when the database refuses a save (its newest weigh-in can be
+ * newer than the one on the phone).
+ */
+export const youthTargetRefusal = (): Extract<TargetCheck, { ok: false }> => ({ ok: false, reason: "youth-loss", message: t("plan:bodyMetrics.youthNoLoss"), support: true });
+
 /** Whether a goal may have a target below the current weight. Under 18s never aim down. */
 export const goalAllowedFor = (goal: ProfileGoalType, age: number) => !(goal === "lose" && isYouth(age));
 
@@ -193,7 +213,7 @@ export function checkTarget(i: TargetInput): TargetCheck {
   const [lo, hi] = METRIC_RANGES.weight;
   if (!Number.isFinite(i.targetKg) || i.targetKg < lo || i.targetKg > hi) return { ok: false, reason: "out-of-range", message: t("plan:bodyMetrics.between", { lo, hi }), support: false };
   const down = i.currentKg !== null && i.targetKg < i.currentKg;
-  if (isYouth(i.age) && (down || i.goal === "lose")) return { ok: false, reason: "youth-loss", message: t("plan:bodyMetrics.youthNoLoss"), support: true };
+  if (isYouth(i.age) && (down || i.goal === "lose")) return youthTargetRefusal();
   const tooLow = i.heightCm && i.heightCm >= 100 ? i.targetKg / (i.heightCm / 100) ** 2 < MIN_TARGET_BMI : i.targetKg < MIN_TARGET_KG;
   if (tooLow) return { ok: false, reason: "too-low", message: t("plan:bodyMetrics.tooLow"), support: true };
   if (i.currentKg !== null && ((i.goal === "lose" && !down && i.targetKg !== i.currentKg) || (i.goal === "build" && down))) {

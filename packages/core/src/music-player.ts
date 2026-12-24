@@ -17,6 +17,19 @@ export const isAudioAppId = (x: unknown): x is AudioAppId => AUDIO_APPS.some((a)
 /** Only these two have 4Core playlists. */
 export const playlistProvider = (id: AudioAppId | null): MusicProvider | null => (id === "spotify" || id === "apple-music" ? id : null);
 
+/**
+ * How long the Audio apps sheet ignores taps on its app rows after it opens, in ms. A fast second tap on the music bar
+ * (a double tap is two taps under about 300 ms apart) can land on a row while the sheet is still rising, and choose an
+ * app the member never meant to. Longer than that, and about as long as the sheet takes to open.
+ */
+export const AUDIO_APPS_SETTLE_MS = 500;
+
+/** Whether a tap on an app row counts: the sheet opened at `openedAt` and has settled. A clock set back never locks it. */
+export function acceptsAppChoice(openedAt: number, now: number): boolean {
+  const since = now - openedAt;
+  return since < 0 || since >= AUDIO_APPS_SETTLE_MS;
+}
+
 /** "control" plays, pauses and skips from 4Core. "open" only opens the app. */
 export type Capability = "control" | "open";
 export type CapabilityInput = { spotifyClientId: string; appleMusicKit: boolean; /** Android media sessions, for the apps they can reach. */ mediaSessions?: readonly AudioAppId[] };
