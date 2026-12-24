@@ -988,6 +988,7 @@ export type Database = {
           milestone_days: number
           streak_days: number
           streak_last_secured_on: string | null
+          synced_at: string | null
           updated_at: string
           user_id: string
           week_key: string | null
@@ -1007,6 +1008,7 @@ export type Database = {
           milestone_days?: number
           streak_days?: number
           streak_last_secured_on?: string | null
+          synced_at?: string | null
           updated_at?: string
           user_id: string
           week_key?: string | null
@@ -1025,6 +1027,7 @@ export type Database = {
           milestone_days?: number
           streak_days?: number
           streak_last_secured_on?: string | null
+          synced_at?: string | null
           updated_at?: string
           user_id?: string
           week_key?: string | null
@@ -1701,6 +1704,11 @@ export type Database = {
         Row: {
           challenges: boolean
           coach: boolean
+          coach_digest: boolean
+          coach_paused_until: string | null
+          coach_session: boolean
+          coach_session_time: string | null
+          coach_streak: boolean
           created_at: string
           friend_requests: boolean
           fuel: boolean
@@ -1713,6 +1721,7 @@ export type Database = {
           quiet_hours_enabled: boolean
           quiet_hours_end: string
           quiet_hours_start: string
+          recaps: boolean
           rewards: boolean
           session_reminders: boolean
           social: boolean
@@ -1729,6 +1738,11 @@ export type Database = {
         Insert: {
           challenges?: boolean
           coach?: boolean
+          coach_digest?: boolean
+          coach_paused_until?: string | null
+          coach_session?: boolean
+          coach_session_time?: string | null
+          coach_streak?: boolean
           created_at?: string
           friend_requests?: boolean
           fuel?: boolean
@@ -1741,6 +1755,7 @@ export type Database = {
           quiet_hours_enabled?: boolean
           quiet_hours_end?: string
           quiet_hours_start?: string
+          recaps?: boolean
           rewards?: boolean
           session_reminders?: boolean
           social?: boolean
@@ -1756,6 +1771,11 @@ export type Database = {
         Update: {
           challenges?: boolean
           coach?: boolean
+          coach_digest?: boolean
+          coach_paused_until?: string | null
+          coach_session?: boolean
+          coach_session_time?: string | null
+          coach_streak?: boolean
           created_at?: string
           friend_requests?: boolean
           fuel?: boolean
@@ -1768,6 +1788,7 @@ export type Database = {
           quiet_hours_enabled?: boolean
           quiet_hours_end?: string
           quiet_hours_start?: string
+          recaps?: boolean
           rewards?: boolean
           session_reminders?: boolean
           social?: boolean
@@ -3553,6 +3574,7 @@ export type Database = {
           milestone_days: number
           streak_days: number
           streak_last_secured_on: string | null
+          synced_at: string | null
           updated_at: string
           user_id: string
           week_key: string | null
@@ -3636,6 +3658,21 @@ export type Database = {
           p_per_day: number
           p_per_minute: number
           p_user: string
+        }
+        Returns: Json
+      }
+      coach_push_facts: { Args: { at: string; member: string }; Returns: Json }
+      coach_push_plan: { Args: { facts: Json }; Returns: Json }
+      coach_week_session: {
+        Args: {
+          at: string
+          custom_cardio: string[]
+          days: Json
+          programme: string
+          time_zone: string
+          week_start: string
+          week_start_since: string
+          workouts: Json
         }
         Returns: Json
       }
@@ -3945,6 +3982,15 @@ export type Database = {
         Args: { give?: boolean; message: string; reaction: string }
         Returns: undefined
       }
+      recap_push_plan: {
+        Args: { at: string; units?: Json }
+        Returns: {
+          from_day: string
+          period: string
+          to_day: string
+          type: string
+        }[]
+      }
       register_device: {
         Args: {
           device_platform: Database["public"]["Enums"]["device_platform"]
@@ -3962,8 +4008,10 @@ export type Database = {
         Args: { details?: string; subject: string; what: string; why: string }
         Returns: undefined
       }
+      run_coach_pushes: { Args: { at?: string }; Returns: number }
       run_league_week: { Args: Record<PropertyKey, never>; Returns: number }
       run_one_on_ones: { Args: Record<PropertyKey, never>; Returns: number }
+      run_recap_pushes: { Args: { at?: string }; Returns: number }
       search_members: {
         Args: { term: string }
         Returns: {

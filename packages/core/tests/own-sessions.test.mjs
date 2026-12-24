@@ -3,7 +3,7 @@ import { benchmarkCards, benchmarkDay, BENCHMARKS } from "../src/benchmarks.ts";
 import { isCardioDay } from "../src/cardio-entry.ts";
 import { currentExerciseName, EXERCISES, exerciseById } from "../src/exercises.ts";
 import { layOutWeeks } from "../src/goal-phases.ts";
-import { exerciseStats } from "../src/exercise-library.ts";
+import { exerciseStats, historyKind } from "../src/exercise-library.ts";
 import { goalPlanId, goalWeek, KIT } from "../src/goal-plans.ts";
 import { countsReps, exerciseTitle, liveTargetHint, targetEffortOf, targetHint, targetRirOf, targetSummary } from "../src/workout-session.ts";
 import { exerciseMuscleWeights } from "../src/muscle-regions.ts";
@@ -117,13 +117,14 @@ describe("benchmarks", () => {
 });
 
 describe("how hard to go", () => {
-  it("is reps in reserve only where reps are counted, and an effort everywhere else", () => {
+  it("is reps in reserve only where reps are counted, and an effort everywhere else but a stretch", () => {
     expect(targetHint({ id: "bench-press", name: "Barbell bench press", targetRpe: 8 })).toBe("Stop with 2 reps left");
     expect(targetHint({ id: "bench-press", name: "Barbell bench press", targetRpe: 8 }, "advanced")).toBe("2 RIR · RPE 8");
     for (const ex of EXERCISES) {
       const t = { id: ex.id, name: ex.name, targetRpe: 8 };
       const reps = !ex.unit && ["strength", "bodyweight", "weighted-bodyweight", "band"].includes(ex.trackingType);
-      expect([ex.id, targetRirOf(t) !== null, targetEffortOf(t) !== null]).toEqual([ex.id, reps, !reps]);
+      const stretch = historyKind(ex) === "stretch";
+      expect([ex.id, targetRirOf(t) !== null, targetEffortOf(t) !== null]).toEqual([ex.id, reps, !reps && !stretch]);
     }
   });
   it("turns the plan’s effort into Easy, Steady or Hard", () => {

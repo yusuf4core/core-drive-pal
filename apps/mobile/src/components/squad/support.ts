@@ -1,5 +1,6 @@
 import { t } from "@/lib/i18n";
 import { SUPPORT_NOTES, type SupportKind } from "@4core/core/moderation";
+import { stackLines } from "@4core/core/spoken-text";
 import { Alert, Linking } from "react-native";
 
 const call = (number: string) => () => void Linking.openURL(`tel:${number}`).catch(() => undefined);
@@ -12,5 +13,5 @@ export function showSupport(kind: SupportKind | boolean | null | undefined = "se
     which === "eating"
       ? [{ text: t("screens:squad.support.callBeat"), onPress: call("08088010677") }, { text: t("screens:squad.support.callSamaritans"), onPress: call("116123") }]
       : [{ text: t("screens:squad.support.callSamaritans"), onPress: call("116123") }, { text: t("screens:squad.support.textShout"), onPress: () => void Linking.openURL("sms:85258").catch(() => undefined) }];
-  Alert.alert(note.title, `${note.body}\n\n${note.lines.map((l) => `${l.name}: ${l.how}`).join("\n")}`, [...buttons, { text: t("screens:squad.support.close"), style: "cancel" }]);
+  Alert.alert(note.title, stackLines([note.body, stackLines(note.lines.map((l) => `${l.name}: ${l.how}`))], true), [...buttons, { text: t("screens:squad.support.close"), style: "cancel" }]);
 }

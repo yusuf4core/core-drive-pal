@@ -3,9 +3,9 @@
 // it: the UK word filter first (packages/core/src/moderation.ts), then AI moderation (_shared/ai-moderation.ts).
 // Anything flagged is held in the moderation queue, not posted, and the sender reads a kind line instead.
 // A refusal the member should read is { ok: false, reason, support? }. support: show them where to find help.
-import { BIO_MAX, CAPTION_MAX, COMMENT_MAX, HELD_COPY, NO_PHOTOS_UNDER_16, PHOTOS_MIN_AGE, TITLE_MAX } from "../../../packages/core/src/moderation.ts";
+import { BIO_MAX, CAPTION_MAX, COMMENT_MAX, HELD_COPY, NO_PHOTOS_UNDER_16, PHOTOS_MIN_AGE, stravaPostSupport, TITLE_MAX } from "../../../packages/core/src/moderation.ts";
 import { stripJpeg } from "../../../packages/core/src/jpeg.ts";
-import { sharedWithOthers } from "../../../packages/core/src/activity-sources.ts";
+import { isStrava } from "../../../packages/core/src/activity-sources.ts";
 import { MAX_POST_PHOTOS, sharedWorkoutFromRows, type SharedWorkoutRows } from "../../../packages/core/src/squad.ts";
 import { GROUP_DESCRIPTION_MAX, GROUP_NAME_MAX, GROUPS_A_DAY, GROUPS_PER_MEMBER, isGroupColour, tidyGroupDescription, tidyGroupName } from "../../../packages/core/src/groups.ts";
 import { aiConfigured, checkImageWithAi } from "../_shared/ai-moderation.ts";
@@ -47,6 +47,21 @@ async function addPost(admin: Admin, me: Me, body: Body): Promise<Response> {
   const { count } = await admin.from("posts").select("id", { count: "exact", head: true }).eq("user_id", me.id).gt("created_at", new Date(Date.now() - 86_400_000).toISOString());
   if ((count ?? 0) >= POSTS_A_DAY) return refuse(t("errors:server.tooManyPosts"));
 
+  const [workout, muscles] = await Promise.all([
+    admin.from("workouts").select("title, imported_from, duration_min, volume_kg, prs, workout_sets(exercise_position, set_position, exercise_id, exercise_name, weight_kg, reps, done, set_type), cardio_sessions(distance_km)").eq("id", workoutId).eq("user_id", me.id).not("finished_at", "is", null).maybeSingle(),
+    admin.from("exercise_muscles").select("exercise_id, region, weight").eq("user_id", me.id),
+  ]);
+  if (workout.error || muscles.error) throw new Error(workout.error?.message ?? muscles.error?.message);
+  // Strava's terms: its data is shown only to the member it belongs to. Refused before the moderation service, the
+  // queue or any photo check sees anything, so nothing about a Strava workout goes anywhere or is kept. Only the
+  // member's own caption is read, in this function by the local word filter, so someone who may need help still
+  // sees where to find it (stravaPostSupport). Nothing is held, reported or sent for it.
+  if (workout.data && isStrava((workout.data as { imported_from: string | null }).imported_from)) {
+    await clearUploads();
+    const support = stravaPostSupport(text(body["caption"]), who.age);
+    return no(t("errors:server.stravaPrivate"), support ? { support } : {});
+  }
+
   const rawTitle = text(body["title"]);
   const rawCaption = text(body["caption"]);
   const title = await checkWords(rawTitle, TITLE_MAX, who.age, "post");
@@ -57,17 +72,7 @@ async function addPost(admin: Admin, me: Me, body: Body): Promise<Response> {
     return refuseWords(admin, me, (!title.ok ? title : caption) as Extract<Checked, { ok: false }>, "post", workoutId, { title: rawTitle, caption: rawCaption, photos: files.length });
   }
 
-  const [workout, muscles] = await Promise.all([
-    admin.from("workouts").select("title, imported_from, duration_min, volume_kg, prs, workout_sets(exercise_position, set_position, exercise_id, exercise_name, weight_kg, reps, done, set_type), cardio_sessions(distance_km)").eq("id", workoutId).eq("user_id", me.id).not("finished_at", "is", null).maybeSingle(),
-    admin.from("exercise_muscles").select("exercise_id, region, weight").eq("user_id", me.id),
-  ]);
-  if (workout.error || muscles.error) throw new Error(workout.error?.message ?? muscles.error?.message);
   if (!workout.data) return refuse(t("errors:server.workoutNotSaved"));
-  // Strava's terms: its data is shown only to the member it belongs to.
-  if (!sharedWithOthers((workout.data as { imported_from: string | null }).imported_from)) {
-    await clearUploads();
-    return no(t("errors:server.stravaPrivate"));
-  }
   const row = workout.data as unknown as SharedWorkoutRows;
   // A workout or exercise name is the member's own words too, and friends would see it.
   const named = await checkWords([row.title, ...new Set(row.workout_sets.map((s) => s.exercise_name))].join("\n"), 4000, who.age, "post");

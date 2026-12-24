@@ -5,6 +5,7 @@ import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persi
 import { NoProfileError, writeRetryDelay } from "@4core/api";
 import { QueryClient } from "@tanstack/react-query";
 import { isHistoryQueryKey, savedWithFirstPageOnly } from "@4core/core/history-pages";
+import { heldWorkouts } from "./held-workouts";
 
 export const DAY = 24 * 60 * 60 * 1000;
 /** How long a read stays fresh before a focus, reconnect or new screen reads it again. */
@@ -32,8 +33,11 @@ export const persister = createAsyncStoragePersister({
   serialize: (client) => JSON.stringify({ ...client, clientState: { ...client.clientState, queries: savedWithFirstPageOnly(client.clientState.queries, isHistoryQueryKey) } }),
 });
 
-/** Called on sign-out so the next member never sees the last one's data. */
+/**
+ * Called on sign-out so the next member never sees the last one's data. Writes waiting on the phone go with it: the
+ * saved ones in the cache, and finished workouts held for the server (lib/held-workouts.ts).
+ */
 export async function clearQueryCache() {
   queryClient.clear();
-  await persister.removeClient();
+  await Promise.all([persister.removeClient(), heldWorkouts.clear()]);
 }

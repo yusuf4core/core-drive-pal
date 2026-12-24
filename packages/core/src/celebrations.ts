@@ -100,10 +100,14 @@ export function queueUp(queue: readonly Celebration[], items: readonly Celebrati
 /** Screens where a celebration may come up: nowhere that the member is in the middle of something. */
 const CALM = new Set(["(tabs)", "profile"]);
 
-/** Whether one may show now. Never in a live workout: those wait until the finish summary has played. */
+/**
+ * Whether one may show now. Never in a live workout, and never over the finish screen: a badge that came in a few
+ * seconds after Finish landed under a finger reaching for Share or Back to Today, and took the tap. It waits until
+ * the member has left the finish screen for Today or Train. `summary` is kept for callers; it no longer changes this.
+ */
 export function mayCelebrate(x: { route: string; liveWorkout: boolean; summary: "none" | "playing" | "done" }): boolean {
   if (x.liveWorkout) return false;
-  if (x.route === "logger") return x.summary === "done";
+  if (x.route === "logger") return false;
   return CALM.has(x.route);
 }
 

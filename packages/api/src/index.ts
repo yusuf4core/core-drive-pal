@@ -23,6 +23,7 @@ export * from "./challenges";
 export * from "./one-on-ones";
 export * from "./together";
 export * from "./push";
+export * from "./coach-pushes";
 export * from "./moderation";
 export * from "./account";
 export * from "./csv-export";
