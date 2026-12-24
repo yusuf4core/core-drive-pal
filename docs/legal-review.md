@@ -311,9 +311,12 @@ tapped and from Profile”. What the app now does, behind `FEATURES.plus` (off):
   notification or an email.
 - **Who**: adults only. Under 18s see none of it, and no Plus mark, price or line anywhere (a test walks every entry
   point). Members who have Plus are never offered it.
-- **The paywall** now lists, free against Plus: coach 10 a day against 40; 2 streak freezes a month (a frozen day earns
-  no XP or league points); all style packs included (otherwise sold one at a time, at the store’s price); advanced
-  metrics and session insights; 90-day and 1-year history views; meal ideas; and Whoop and Oura, tagged “Coming later”
+- **The paywall** now lists, free against Plus: coach messages 10 a day against 40 (“Describing a meal or workout, or
+  a meal photo, counts as one message.”); 2 streak freezes a month (a frozen day earns no XP or league points); all
+  style packs included (otherwise sold one at a time, at the store’s price; noted “Extra colours, app icons and share
+  card styles. Looks only.”); advanced metrics and session insights; 90-day and 1-year history views; meal ideas
+  (“Ideas that fit what’s left of your day’s targets.”: free ideas already follow the member’s diet, and nothing
+  handles allergies); and Whoop and Oura, tagged “Coming later”
   (planned, not built, no way in from anywhere). Then the plans with the exact yearly
   saving, the key information and Restore, as before. Plus cannot be switched on while any of those rows is not built.
 

@@ -246,7 +246,7 @@ export function comparisonRows(opts: { packPrice?: string | null } = {}): Array<
     const free = r.id === "cosmetics" && opts.packPrice ? t("plus:compare.cosmetics.freePriced", p) : t(`plus:compare.${r.id}.free`, p);
     const plus = t(`plus:compare.${r.id}.plus`, p);
     const title = t(`plus:compare.${r.id}.title`, p);
-    const note = r.id === "streakFreezes" ? t("plus:compare.streakFreezes.note") : r.id === "coach" ? t("plus:compare.coach.note") : null;
+    const note = r.id === "streakFreezes" ? t("plus:compare.streakFreezes.note") : r.id === "coach" ? t("plus:compare.coach.note") : r.id === "cosmetics" ? t("plus:compare.cosmetics.note") : null;
     const tag = isLater(r) ? t("plus:compare.later") : null;
     const spoken = t("plus:compare.spoken", { title: tag ? `${title}, ${tag.toLowerCase()}` : title, free, plus }) + (note ? ` ${note}` : "");
     return { id: r.id, title, free, plus, note, tag, spoken, built: comparisonBuilt(r) };

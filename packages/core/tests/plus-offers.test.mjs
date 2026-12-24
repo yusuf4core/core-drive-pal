@@ -354,11 +354,28 @@ describe("free versus Plus: one list", () => {
     expect(priced.free.startsWith(plain.free)).toBe(true);
     expect(priced.free).toBe(`${plain.free}, £1.99 each`);
     expect(priced.plus).toBe(plain.plus);
-    expect(plain.spoken).toBe("Style packs. Free: Buy the ones you want. With Plus: All packs included.");
+    expect(plain.note).toBe("Extra colours, app icons and share card styles. Looks only.");
+    expect(plain.spoken).toBe("Style packs. Free: Buy the ones you want. With Plus: All packs included. Extra colours, app icons and share card styles. Looks only.");
+  });
+
+  it("Plus meal ideas promise only what is not free: ideas that fit what's left of the day's targets", () => {
+    // Free meal ideas in Log food already follow the member's diet (Diet setting), and nothing handles allergies.
+    const words = RESOURCES["en-GB"].plus;
+    expect(words.benefits.mealIdeas.body).toBe("Ideas that fit what’s left of your day’s targets.");
+    expect(words.preview.mealIdeas.body).toBe("Ideas that fit what’s left of your day’s targets.");
+    for (const line of [words.benefits.mealIdeas.body, words.preview.mealIdeas.body, words.compare.mealIdeas.plus, words.paywall.fromFeature.mealIdeas]) {
+      expect(line).not.toMatch(/diet|allerg/i);
+    }
+  });
+
+  it("the coach row and the benefit say how describing and photos count", () => {
+    const words = RESOURCES["en-GB"].plus;
+    expect(words.compare.coach.note).toBe("Describing a meal or workout, or a meal photo, counts as one message.");
+    expect(words.benefits.aiUses.body).toBe("Instead of {{free}}. Describing a meal or workout, or a meal photo, counts as one message.");
   });
 
   it("each row reads as one sentence", () => {
-    expect(comparisonRows()[0].spoken).toBe("Coach messages. Free: 10 a day. With Plus: 40 a day. Describing a meal or workout, and meal photos, count as messages too.");
+    expect(comparisonRows()[0].spoken).toBe("Coach messages. Free: 10 a day. With Plus: 40 a day. Describing a meal or workout, or a meal photo, counts as one message.");
     // One plain name for the daily count on every Plus surface: coach messages, never “AI uses”, which means nothing to
     // someone who has not used the coach yet. (The coach's own limit line is the coach's, and keeps its words.)
     expect(JSON.stringify(comparisonRows()) + profileOffer().line + storyOffer().line).not.toMatch(/AI uses|look pack/i);

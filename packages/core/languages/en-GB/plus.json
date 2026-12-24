@@ -9,7 +9,7 @@
   "benefits": {
     "aiUses": {
       "title": "{{uses}} coach messages a day",
-      "body": "Instead of {{free}}. Describing a meal or workout, and meal photos, count as messages too."
+      "body": "Instead of {{free}}. Describing a meal or workout, or a meal photo, counts as one message."
     },
     "streakFreezes": {
       "title": "{{freezes}} streak freezes a month",
@@ -29,7 +29,7 @@
     },
     "mealIdeas": {
       "title": "Meal ideas",
-      "body": "Ideas that fit what’s left of your day’s targets, your diet and your allergies."
+      "body": "Ideas that fit what’s left of your day’s targets."
     },
     "cosmetics": {
       "title": "Style packs",
@@ -77,7 +77,7 @@
       "title": "Coach messages",
       "free": "{{free}} a day",
       "plus": "{{uses}} a day",
-      "note": "Describing a meal or workout, and meal photos, count as messages too."
+      "note": "Describing a meal or workout, or a meal photo, counts as one message."
     },
     "streakFreezes": {
       "title": "Streak freezes",
@@ -89,7 +89,8 @@
       "title": "Style packs",
       "free": "Buy the ones you want",
       "freePriced": "Buy the ones you want, {{price}} each",
-      "plus": "All packs included"
+      "plus": "All packs included",
+      "note": "Extra colours, app icons and share card styles. Looks only."
     },
     "insights": {
       "title": "Advanced metrics and session insights",
@@ -152,7 +153,7 @@
     },
     "mealIdeas": {
       "title": "Meal ideas",
-      "body": "Ideas that fit what’s left of your day’s targets and your diet."
+      "body": "Ideas that fit what’s left of your day’s targets."
     },
     "cosmetics": {
       "title": "Style packs",
