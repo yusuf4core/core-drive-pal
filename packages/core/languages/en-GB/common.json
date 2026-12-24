@@ -1,4 +1,7 @@
 {
+  "spoken": {
+    "sentence": "{{text}}."
+  },
   "account": {
     "couldNotReach4coreTo": "Could not reach 4Core to delete your account. Check your connection and try again.",
     "yourAccountIsNotFully": "Your account is not fully deleted yet. Try again to finish. We have been told and will finish it if it keeps failing.",

@@ -20,6 +20,7 @@ import { openConfirm } from "@/lib/log-draft";
 import { useFormat } from "@/lib/units";
 import { ChevronRight, fonts, radius, space, Text, useColours } from "@/ui";
 import { useKeepStreakLine } from "@/components/fuel/useKeepStreakLine";
+import { spokenLine } from "@4core/core/spoken-text";
 
 /**
  * What + Log opens. Search across foods, saved meals and exercises, with recents and saved meals at the top.
@@ -200,7 +201,7 @@ function Pill({ label, onPress, primary = false, onSheet = false, testID, access
 function Tile({ icon, title, detail, onPress, testID }: { icon: ReactNode; title: string; detail: string; onPress: () => void; testID?: string }) {
   const c = useColours();
   return (
-    <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={`${title}. ${detail}`} style={({ pressed }) => [{ flexGrow: 1, flexBasis: "45%", minHeight: 84, borderRadius: radius.inner, backgroundColor: c.surface2, padding: space.md, gap: space.sm, justifyContent: "space-between" }, pressed && { opacity: 0.75 }]}>
+    <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={spokenLine(title, detail)} style={({ pressed }) => [{ flexGrow: 1, flexBasis: "45%", minHeight: 84, borderRadius: radius.inner, backgroundColor: c.surface2, padding: space.md, gap: space.sm, justifyContent: "space-between" }, pressed && { opacity: 0.75 }]}>
       {icon}
       <View>
         <Text variant="bodyStrong">{title}</Text>
@@ -229,7 +230,7 @@ const KIND_LABEL: Record<LogResult["kind"], string> = { get recent() { return t(
 function ResultRow({ result, onPress, testID }: { result: LogResult; onPress: () => void; testID?: string }) {
   const c = useColours();
   return (
-    <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={`${result.title}. ${KIND_LABEL[result.kind]}. ${result.detail}`} style={({ pressed }) => [{ minHeight: 56, flexDirection: "row", alignItems: "center", gap: space.md, borderRadius: radius.inner, backgroundColor: c.surface2, paddingHorizontal: space.md, paddingVertical: space.sm }, pressed && { opacity: 0.75 }]}>
+    <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={spokenLine(result.title, KIND_LABEL[result.kind], result.detail)} style={({ pressed }) => [{ minHeight: 56, flexDirection: "row", alignItems: "center", gap: space.md, borderRadius: radius.inner, backgroundColor: c.surface2, paddingHorizontal: space.md, paddingVertical: space.sm }, pressed && { opacity: 0.75 }]}>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text variant="bodyStrong" numberOfLines={2}>{result.title}</Text>
         <Text variant="caption" tone="muted" numberOfLines={2}>{result.kind === "recent" || result.kind === "food" ? result.detail : `${KIND_LABEL[result.kind]} · ${result.detail}`}</Text>

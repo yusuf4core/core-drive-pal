@@ -16,7 +16,7 @@ import { useMyTogether } from "@/data/together";
 import { codeFromMessage, trainMessage } from "@4core/core/together";
 import { useAuth } from "@/lib/auth";
 import { choose, type Choice } from "@/lib/choose";
-import { Bone, EmptyState, fonts, IconButton, KeyboardAvoidingView, listReflow, radius, Send, Skeleton, space, Text, useAnnounce, useColours, useKeyboardOpen, useToast } from "@/ui";
+import { BODY_MAX_FONT_SCALE, Bone, EmptyState, fonts, IconButton, KeyboardAvoidingView, listReflow, radius, Send, Skeleton, space, Text, useAnnounce, useColours, useKeyboardOpen, useToast } from "@/ui";
 import Animated from "react-native-reanimated";
 import { useReduceMotion } from "@/lib/motion";
 
@@ -245,7 +245,7 @@ function Composer({ chat, bottom, send }: { chat: ChatInfo; bottom: number; send
           placeholderTextColor={c.textMuted}
           maxLength={MESSAGE_MAX}
           multiline
-          maxFontSizeMultiplier={2}
+          maxFontSizeMultiplier={BODY_MAX_FONT_SCALE}
           style={{ flex: 1, minHeight: 48, maxHeight: 140, borderRadius: radius.inner, backgroundColor: c.surface2, color: c.text, paddingHorizontal: space.lg, paddingTop: 13, paddingBottom: 13, fontFamily: fonts.body, fontSize: 16 }}
         />
         <IconButton icon={send.isPending ? <ActivityIndicator color={c.onAccent} /> : <Send size={20} color={c.onAccent} />} label={t("screens:squad.chatId.send2")} variant="accent" disabled={!body.trim()} onPress={() => body.trim() && go("text", body.trim())} />

@@ -334,6 +334,8 @@
   "workoutSession": {
     "assist": "Assist {{unit}}",
     "sec": "{{reps}} sec",
+    "targetRep": "{{reps}} rep",
+    "targetReps": "{{reps}} reps",
     "repsBodyweight": "{{reps}} reps · bodyweight",
     "repsBand": "{{reps}} reps · band",
     "easy": "Easy",
