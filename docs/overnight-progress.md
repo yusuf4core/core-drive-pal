@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 03:23 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 03:26 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,15 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 03:26 UTC: #164 docs review CHANGES NEEDED at `49684ce` (8019010723); fixed at `1fb1491`; the Follow-ups 12 brief corrected.**
+  The reviewer caught a mistake in the lead's brief, not only in the list: the brief asked for the 2:31 rest timer
+  and two awkward lines that #153 had already fixed, and for “Build muscle. Built for building muscle”, which is on
+  the onboarding plan screen and is the owner's. At about 03:24 UTC the lead told the Follow-ups 12 builder to leave
+  all three and to change no onboarding file or wording. The list now names only the open items and “Start one”,
+  and says the first brief was wrong. Also fixed: the sheets “should” close with the escape gesture (not proven);
+  #140 is behind main by #162 and #163; #163's largest-text comparison was in dark only. Confirmation asked for.
+  Hourly check at 03:23 UTC: the Meshy session idle, no render process, animation-lead still held; no new PRs from
+  other sessions; no free lane that does not need the one simulator.
 - **24 Dec 03:23 UTC: #161 is red after Update branch (a fix round is with its builder); the owner-list update is [#164](https://github.com/yusuf4core/core-drive-pal/pull/164).**
   - **#161:** the lead pressed Update branch at 03:20 UTC (`3d0db23` → `30e0620`, tree equal to a plain merge of
     main `1463c36`). CI failed (run 51499416831), 3 tests: the two that pinned the dimmed Chip and ListRow as
