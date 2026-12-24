@@ -8,7 +8,6 @@ import { registerFuelMutations } from "@/data/fuel";
 import { FINISH_KEY, registerTrainMutations } from "@/data/train";
 import { heldWorkouts } from "@/lib/held-workouts";
 import { t } from "@/lib/i18n";
-import { db } from "@/lib/supabase";
 import { watchWorkoutWrites } from "@/lib/breadcrumbs";
 import { getRunFinished, updateRunFinished } from "@/lib/gps-recorder";
 import { getFinished, updateFinished } from "@/lib/live-workout";
@@ -32,11 +31,16 @@ registerTrainMutations(
   },
 );
 
-/** Sends again any finished workout the server has not confirmed, for the member signed in on the phone. */
+/**
+ * Queues again any finished workout the server has not confirmed. Every held one: each runs only for its own member
+ * (forItsMember), so no session read is needed first and nothing waits on one.
+ */
 async function resendHeldWorkouts() {
-  const uid = (await db.auth.getSession().catch(() => null))?.data.session?.user.id ?? null;
-  await heldWorkouts.resend(queryClient, FINISH_KEY, uid);
+  await heldWorkouts.resend(queryClient, FINISH_KEY);
 }
+// At launch, straight away: live saves are queued only after this (afterFirstResend), so a workout restored on the
+// phone never closes a held one on the server first.
+void resendHeldWorkouts();
 onlineManager.subscribe((online) => {
   if (online) void resendHeldWorkouts();
 });

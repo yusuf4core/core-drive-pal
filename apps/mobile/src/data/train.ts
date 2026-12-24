@@ -21,6 +21,7 @@ import { useAuth } from "@/lib/auth";
 import { crumbSave } from "@/lib/breadcrumbs";
 import { liveSaves } from "@/lib/live-saves";
 import { heldWorkouts } from "@/lib/held-workouts";
+import type { SignedInNow } from "@4core/core/workout-outbox";
 import { confirmedFinish, forItsMember, onFinishFailed, workoutWriteRetry } from "@/lib/workout-outbox";
 import { beginLive, endLive, getLive } from "@/lib/live-workout";
 import { cancelRestEnd, restActivity } from "@/lib/rest-timer";
@@ -192,8 +193,14 @@ const WORKOUT_SCOPE = { id: "workout" };
 /** The finish's key, for sending held finishes again (lib/held-workouts.ts). */
 export const FINISH_KEY = K.finish;
 
-/** The member signed in on the phone, from its own session: no request. */
-const signedIn = async () => (await db.auth.getSession()).data.session?.user.id ?? null;
+/**
+ * Who is signed in on the phone (rules in core sendFor). auth-js answers an expired token whose refresh failed with no
+ * session and an error: that is "unreadable", and the write keeps trying. No session and no error: nobody.
+ */
+const signedIn = async (): Promise<SignedInNow> => {
+  const { data, error } = await db.auth.getSession();
+  return error ? "unreadable" : { uid: data.session?.user.id ?? null };
+};
 
 const upsertWorkout = (list: WorkoutEntry[] | undefined, entry: WorkoutEntry) => [entry, ...(list ?? []).filter((w) => w.id !== entry.id)];
 
@@ -277,7 +284,15 @@ export function useTrainActions() {
   const { mutate: discard } = useMutation<void, Error, DiscardVars>({ mutationKey: K.discard });
   const { mutate: feedback } = useMutation<unknown, Error, FeedbackVars>({ mutationKey: K.feedback });
 
-  const saveLive = useCallback((entry: WorkoutEntry, links: Links) => live({ uid, entry, seq: liveSaves.stamp(entry.id), ...links }), [live, uid]);
+  // A live save closes any other open workout on the server, so it is queued only once the launch resend has queued
+  // every held finish ahead of it (lib/workout-outbox.ts). Stamped now, so the order of saves is kept.
+  const saveLive = useCallback(
+    (entry: WorkoutEntry, links: Links) => {
+      const vars = { uid, entry, seq: liveSaves.stamp(entry.id), ...links };
+      void heldWorkouts.afterFirstResend(() => live(vars));
+    },
+    [live, uid],
+  );
   return {
     saveLive,
     finish: (entry: WorkoutEntry, links: Links) => {

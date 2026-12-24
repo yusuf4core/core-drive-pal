@@ -1,12 +1,14 @@
 // A finished workout stays on the phone until the server has confirmed it. The rules are here; the phone keeps the
 // list in apps/mobile/src/lib/workout-outbox.ts and the writes are in apps/mobile/src/data/train.ts.
 //
-// - A workout write is tried again for as long as the server cannot be reached or did not answer: no connection, a
-//   gateway that is down, a session that could not be checked. The wait grows to LONGEST_WAIT_MS and stays there.
-// - A write the database itself refused (it answered with a SQLSTATE) is tried REFUSED_TRIES times in all, then the
-//   member is told it was not saved.
-// - A write queued for one member runs only while that member is signed in on the phone: never for another member,
-//   and never after a sign-out, which clears held workouts with every other write waiting on the phone.
+// - A workout write is tried again for as long as the server cannot answer it yet: no connection, a timeout, a gateway
+//   or database that is down, busy or restarting, a session that cannot be read right now, or any error not known to
+//   be a refusal. The wait grows to LONGEST_WAIT_MS and stays there. When in doubt, it waits.
+// - Only a refusal, an answer that will be the same next time (isRefusalCode), is tried REFUSED_TRIES times in all,
+//   then the member is told it was not saved.
+// - Who may send it (sendFor): the member it was queued for, signed in now, sends it. Another member signed in, or
+//   nobody at all, never sends or sees it: it is held (a sign-out clears the held list with every other write waiting
+//   on the phone). A session that cannot be read right now is neither: the write keeps its place and keeps trying.
 // - Until it is confirmed, the phone's copy of a finished workout is the one Today and History show.
 import { MemberError, OfflineError } from "./member-error.ts";
 import type { WorkoutEntry } from "./programmes.ts";
@@ -25,10 +27,49 @@ export class HeldForAnotherMember extends Error {
   }
 }
 
-/** The database answered and said no: a MemberError carrying its SQLSTATE. Anything else may still go through. */
+/** Thrown by a write when the phone cannot read who is signed in right now (an expired token whose refresh failed). */
+export class SessionUnreadable extends Error {
+  constructor() {
+    super("session unreadable");
+    this.name = "SessionUnreadable";
+  }
+}
+
+/** Who is signed in on the phone now: a member, nobody, or not readable right now. */
+export type SignedInNow = { uid: string | null } | "unreadable";
+
+/** What a write queued for `owner` does now: send it, hold it (never for another member), or wait and try again. */
+export function sendFor(owner: string, now: SignedInNow): "send" | "hold" | "wait" {
+  if (now === "unreadable") return "wait";
+  return now.uid === owner ? "send" : "hold";
+}
+
+/** Postgres answers for a schema that is still arriving (a migration not yet applied): worth waiting for. */
+const SCHEMA_ARRIVING = new Set(["42P01", "42703", "42883"]);
+
+/**
+ * An answer that will be the same next time, so trying for ever is pointless. Only these refuse a write:
+ * - PostgREST PGRST1xx: the request itself is wrong (400-class).
+ * - Postgres classes 22 (bad data), 23 (constraints) and 42 (permission and statement errors, row level security
+ *   included), except the codes for a table, column or function that is not there yet.
+ * - P0001: our own database functions and triggers saying no.
+ * Everything else waits: PGRST0xx (connection), PGRST2xx (schema cache), PGRST3xx (JWT), Postgres classes 08
+ * (connection), 40 (serialisation, deadlock), 53 (resources), 57 (operator intervention), 58, XX, and any code not
+ * listed.
+ */
+export function isRefusalCode(code: string): boolean {
+  if (/^PGRST1\d\d$/.test(code)) return true;
+  if (code === "P0001") return true;
+  const kind = code.slice(0, 2);
+  if (kind === "22" || kind === "23") return true;
+  if (kind === "42") return !SCHEMA_ARRIVING.has(code);
+  return false;
+}
+
+/** The server answered and truly said no to this write. No answer, or any error not known to be a refusal, waits. */
 export function isRefusal(e: unknown): boolean {
   if (e instanceof OfflineError) return false;
-  return e instanceof MemberError && typeof e.code === "string" && e.code.length > 0;
+  return e instanceof MemberError && typeof e.code === "string" && isRefusalCode(e.code);
 }
 
 /** What happens after a workout write fails: try again, keep it for its member, or tell the member it was refused. */
@@ -67,8 +108,10 @@ export function releaseFrom<V>(list: readonly Held<V>[], id: string): Held<V>[] 
 }
 
 /** The finishes to send again for this member, oldest first, leaving out any already on its way. */
-export function toResend<V>(list: readonly Held<V>[], uid: string, onItsWay: (id: string) => boolean): Held<V>[] {
-  return list.filter((h) => h.uid === uid && !onItsWay(h.id)).sort((a, b) => a.heldAt - b.heldAt);
+export function toResend<V>(list: readonly Held<V>[], uid: string | undefined, onItsWay: (id: string) => boolean): Held<V>[] {
+  // With no member given (who is signed in cannot be read yet), every held finish is queued: each still runs only for
+  // its own member (sendFor), so none is ever sent for another.
+  return list.filter((h) => (uid === undefined || h.uid === uid) && !onItsWay(h.id)).sort((a, b) => a.heldAt - b.heldAt);
 }
 
 /**

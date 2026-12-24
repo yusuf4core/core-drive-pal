@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { MemberError, OfflineError } from "../src/member-error.ts";
-import { afterFailure, HeldForAnotherMember, holdIn, isRefusal, LONGEST_WAIT_MS, REFUSED_TRIES, releaseFrom, retryWorkoutWrite, toResend, withHeld, workoutRetryWait } from "../src/workout-outbox.ts";
+import { afterFailure, HeldForAnotherMember, holdIn, isRefusal, isRefusalCode, sendFor, SessionUnreadable, LONGEST_WAIT_MS, REFUSED_TRIES, releaseFrom, retryWorkoutWrite, toResend, withHeld, workoutRetryWait } from "../src/workout-outbox.ts";
 
 const w = (id, date = "2026-12-24", title = id) => ({ id, date, week: 1, programmeId: "p", dayId: "d", title, durationMin: 40, volumeKg: 0, prs: [], exercises: [] });
 const held = (id, uid = "me", heldAt = 1) => ({ uid, id, heldAt, vars: { uid, entry: w(id) } });
@@ -23,9 +23,73 @@ describe("workout writes: when to try again", () => {
     expect(afterFailure(40, refused)).toBe("refused");
   });
 
+  test("only an answer that will be the same next time is a refusal; anything that can pass waits", () => {
+    // [code, refusal?, what it is]
+    const cases = [
+      // The request itself is wrong, or the database truly says no.
+      ["PGRST100", true, "PostgREST: query could not be parsed"],
+      ["PGRST102", true, "PostgREST: invalid body"],
+      ["PGRST116", true, "PostgREST: not exactly one row"],
+      ["22001", true, "value too long"],
+      ["22P02", true, "invalid text representation"],
+      ["23505", true, "unique violation"],
+      ["23503", true, "foreign key violation"],
+      ["23514", true, "check violation"],
+      ["42501", true, "permission denied, row level security"],
+      ["42601", true, "syntax error"],
+      ["P0001", true, "our own function or trigger said no"],
+      // The server cannot answer yet.
+      ["PGRST000", false, "PostgREST: could not connect to the database"],
+      ["PGRST001", false, "PostgREST: connection error"],
+      ["PGRST002", false, "PostgREST: schema cache still loading"],
+      ["PGRST003", false, "PostgREST: pool timeout"],
+      ["PGRST200", false, "PostgREST: schema cache, relationship"],
+      ["PGRST204", false, "PostgREST: schema cache, column"],
+      ["PGRST205", false, "PostgREST: schema cache, table"],
+      ["PGRST301", false, "PostgREST: JWT"],
+      ["PGRST303", false, "PostgREST: JWT expired"],
+      ["08006", false, "connection failure"],
+      ["40001", false, "serialisation failure"],
+      ["40P01", false, "deadlock"],
+      ["53300", false, "too many connections"],
+      ["53100", false, "disk full"],
+      ["57P01", false, "admin shutdown"],
+      ["57014", false, "statement cancelled"],
+      ["58030", false, "I/O error"],
+      ["XX000", false, "internal error"],
+      ["42P01", false, "table not there yet"],
+      ["42703", false, "column not there yet"],
+      ["42883", false, "function not there yet"],
+      ["P0002", false, "not listed: waits"],
+      ["ZZ999", false, "unknown: waits"],
+    ];
+    for (const [code, refusal, what] of cases) {
+      expect({ code, what, refusal: isRefusalCode(code) }).toEqual({ code, what, refusal });
+      const e = new MemberError("That didn’t work. Try again in a moment.", code);
+      expect({ code, refusal: isRefusal(e) }).toEqual({ code, refusal });
+      expect({ code, after: afterFailure(5, e) }).toEqual({ code, after: refusal ? "refused" : "retry" });
+    }
+  });
+
+  test("the outages the reviewer named keep waiting, never retry, retry, refused", () => {
+    for (const code of ["PGRST001", "PGRST002", "53300", "40001", "40P01", "57P01"]) {
+      const e = new MemberError("That didn’t work. Try again in a moment.", code);
+      expect([0, 1, 2, 3, 50].map((n) => afterFailure(n, e))).toEqual(["retry", "retry", "retry", "retry", "retry"]);
+    }
+  });
+
   test("a write for another member is held for them, never run and never reported", () => {
     expect(afterFailure(0, new HeldForAnotherMember())).toBe("hold");
     expect(retryWorkoutWrite(0, new HeldForAnotherMember())).toBe(false);
+  });
+
+  test("who may send: its own member sends; another member or nobody holds; an unreadable session waits", () => {
+    expect(sendFor("casey", { uid: "casey" })).toBe("send");
+    expect(sendFor("casey", { uid: "jake" })).toBe("hold");
+    expect(sendFor("casey", { uid: null })).toBe("hold");
+    expect(sendFor("casey", "unreadable")).toBe("wait");
+    // Waiting is a retry on the growing wait, never a hold or a refusal.
+    for (const n of [0, 2, 3, 100]) expect(afterFailure(n, new SessionUnreadable())).toBe("retry");
   });
 
   test("the wait grows to 30 seconds and stays there", () => {
@@ -51,6 +115,8 @@ describe("workout writes: the held list", () => {
     expect(toResend(list, "me", (id) => id === "going").map((h) => h.id)).toEqual(["early", "late"]);
     expect(toResend(list, "them", () => false).map((h) => h.id)).toEqual(["theirs"]);
     expect(toResend(list, "nobody", () => false)).toEqual([]);
+    // No member given: every held finish, oldest first (each still runs only for its own member).
+    expect(toResend(list, undefined, (id) => id === "going").map((h) => h.id)).toEqual(["theirs", "early", "late"]);
   });
 });
 

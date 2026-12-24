@@ -4,9 +4,10 @@
 //
 // The finish is held before it is queued and let go only once finishWorkout has returned. It is sent again on launch,
 // when the app comes back to the front and when the phone reconnects, unless a finish for it is already on its way.
-// It is kept apart from the saved query cache, which a day without the app, a sign-out or a new cache version drops.
+// It is kept apart from the saved query cache, which a day without the app or a new cache version drops. A sign-out
+// clears it, with the saved cache and every write waiting in it (clearQueryCache).
 import type { MutationKey, QueryClient } from "@tanstack/react-query";
-import { afterFailure, HeldForAnotherMember, holdIn, REFUSED_TRIES, releaseFrom, retryWorkoutWrite, toResend, workoutRetryWait, type Held } from "@4core/core/workout-outbox";
+import { afterFailure, HeldForAnotherMember, holdIn, REFUSED_TRIES, releaseFrom, retryWorkoutWrite, sendFor, SessionUnreadable, toResend, workoutRetryWait, type Held, type SignedInNow } from "@4core/core/workout-outbox";
 import type { WorkoutEntry } from "@4core/core/programmes";
 import { finishOnItsWay } from "./history-refresh";
 
@@ -17,44 +18,86 @@ export const OUTBOX_KEY = "fourcore-workout-outbox";
 
 export function workoutOutbox<V extends FinishVars>(store: KeyValueStore, key: string = OUTBOX_KEY) {
   let list: Held<V>[] = [];
+  // Released since the start, so a saved list read late never brings back a workout the server already has.
+  const gone = new Set<string>();
   let loading: Promise<void> | null = null;
+  // True once the saved list has been read (or cleared). Until then nothing is written over it.
+  let loaded = false;
   // Writes go to storage one after another, so an older list never lands on top of a newer one.
   let writing: Promise<void> = Promise.resolve();
   let cleared = 0;
+  // The first resend: until it has queued every held finish, no live save is queued (afterFirstResend).
+  let firstResend: () => void = () => undefined;
+  const firstResent = new Promise<void>((done) => (firstResend = done));
 
-  const save = () => {
-    const text = JSON.stringify(list);
-    writing = writing.then(() => store.setItem(key, text)).catch(() => undefined);
-    return writing;
+  /** The saved list; null when it cannot be read right now. Unreadable text is kept under its own key first. */
+  const readSaved = async (): Promise<Held<V>[] | null> => {
+    let text: string | null;
+    try {
+      text = await store.getItem(key);
+    } catch {
+      return null;
+    }
+    if (!text) return [];
+    try {
+      const parsed: unknown = JSON.parse(text);
+      if (Array.isArray(parsed)) return parsed as Held<V>[];
+    } catch {
+      // Falls through: kept below.
+    }
+    try {
+      await store.setItem(`${key}:unreadable`, text);
+      return [];
+    } catch {
+      return null;
+    }
   };
 
-  /** Reads the saved list once. Anything held before it was read is kept too. */
+  /** Reads the saved list until a read succeeds. Anything held before it was read is kept too. */
   const load = () => {
-    const at = cleared;
-    loading ??= store
-      .getItem(key)
-      .then((text) => {
-        // Cleared while it was being read: what was read is gone.
-        if (at !== cleared) return;
-        const saved = text ? (JSON.parse(text) as Held<V>[]) : [];
-        let merged = saved;
-        for (const h of list) merged = holdIn(merged, h);
-        list = merged;
+    if (loaded) return Promise.resolve();
+    loading ??= (async () => {
+      const at = cleared;
+      const saved = await readSaved();
+      // Cleared while it was being read: what was read is gone.
+      if (at !== cleared) return;
+      if (saved === null) {
+        // Not readable now: read again next time, and write nothing over it meanwhile.
+        loading = null;
+        return;
+      }
+      let merged = saved.filter((h) => !gone.has(h.id));
+      for (const h of list) merged = holdIn(merged, h);
+      list = merged;
+      loaded = true;
+    })();
+    return loading;
+  };
+
+  /** Writes the list, only once the saved one has been read, so a failed read never leads to a write that loses one. */
+  const save = () => {
+    writing = writing
+      .then(async () => {
+        if (!loaded) await load();
+        if (!loaded) return;
+        await store.setItem(key, JSON.stringify(list));
       })
       .catch(() => undefined);
-    return loading;
+    return writing;
   };
 
   return {
     load,
     /** Keeps a finish until the server confirms it. Call before the finish is queued. */
     hold(vars: V, now: number = Date.now()): Promise<void> {
+      gone.delete(vars.entry.id);
       list = holdIn(list, { uid: vars.uid, id: vars.entry.id, heldAt: now, vars });
       return save();
     },
     /** The server has the workout: forget it. */
     release(id: string): Promise<void> {
-      if (!list.some((h) => h.id === id)) return Promise.resolve();
+      gone.add(id);
+      if (!list.some((h) => h.id === id)) return loaded ? Promise.resolve() : save();
       list = releaseFrom(list, id);
       return save();
     },
@@ -66,19 +109,31 @@ export function workoutOutbox<V extends FinishVars>(store: KeyValueStore, key: s
       list = [];
       cleared += 1;
       loading = Promise.resolve();
+      loaded = true;
       return save();
     },
     isHeld: (id: string) => list.some((h) => h.id === id),
     /** This member's held workouts, as the phone has them. */
     entries: (uid: string | null) => list.filter((h) => h.uid === uid).map((h) => h.vars.entry),
-    /** Sends this member's held finishes again, oldest first, each through the finish's own defaults and queue. */
-    async resend(client: QueryClient, mutationKey: MutationKey, uid: string | null): Promise<number> {
-      await load();
-      if (!uid) return 0;
-      const due = toResend(list, uid, finishOnItsWay(client, mutationKey));
-      for (const h of due) void client.getMutationCache().build(client, { mutationKey }).execute(h.vars).catch(() => undefined);
-      return due.length;
+    /**
+     * Queues held finishes again, oldest first, each through the finish's own defaults and queue. `uid` undefined: every
+     * held finish (each still runs only for its own member). The first call, at launch, also opens afterFirstResend.
+     */
+    async resend(client: QueryClient, mutationKey: MutationKey, uid?: string): Promise<number> {
+      try {
+        await load();
+        const due = toResend(list, uid, finishOnItsWay(client, mutationKey));
+        for (const h of due) void client.getMutationCache().build(client, { mutationKey }).execute(h.vars).catch(() => undefined);
+        return due.length;
+      } finally {
+        firstResend();
+      }
     },
+    /**
+     * Runs `queue` once the launch resend has queued every held finish, so a live save (which closes any other open
+     * workout on the server) always queues behind them.
+     */
+    afterFirstResend: <T>(queue: () => T): Promise<T> => firstResent.then(queue),
   };
 }
 
@@ -88,14 +143,17 @@ export type WorkoutOutbox<V extends FinishVars> = ReturnType<typeof workoutOutbo
 export const workoutWriteRetry = { retry: retryWorkoutWrite, retryDelay: workoutRetryWait } as const;
 
 /**
- * Wraps a write queued for one member so it runs only while that member is signed in: never for another member, and
- * never after a sign-out (which clears it, as clearQueryCache clears every other waiting write). `signedIn` reads the
- * phone's own session (no request). A write stopped here stays held, if it was, and is sent again on the next resend.
+ * Wraps a write queued for one member (rules in core sendFor). Its own member signed in: it runs. Another member, or
+ * nobody: it stops for good (HeldForAnotherMember), never sent or shown for them; a held copy stays held, and a sign-out
+ * has already cleared it. Who is signed in cannot be read right now (an expired token whose refresh failed): it keeps
+ * its place in the queue and tries again on the growing wait (SessionUnreadable).
  */
-export function forItsMember<V extends { uid: string }, R>(signedIn: () => Promise<string | null>, write: (vars: V) => Promise<R>) {
+export function forItsMember<V extends { uid: string }, R>(signedIn: () => Promise<SignedInNow>, write: (vars: V) => Promise<R>) {
   return async (vars: V): Promise<R> => {
-    const now = await signedIn().catch(() => null);
-    if (now !== vars.uid) throw new HeldForAnotherMember();
+    const now = await signedIn().catch((): SignedInNow => "unreadable");
+    const step = sendFor(vars.uid, now);
+    if (step === "wait") throw new SessionUnreadable();
+    if (step === "hold") throw new HeldForAnotherMember();
     return write(vars);
   };
 }

@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { QueryClient } from "@tanstack/react-query";
 import { MemberError } from "@4core/core/member-error";
 import type { WorkoutEntry } from "@4core/core/programmes";
-import { withHeld } from "@4core/core/workout-outbox";
+import { withHeld, type SignedInNow } from "@4core/core/workout-outbox";
 import { confirmedFinish, forItsMember, onFinishFailed, workoutOutbox, workoutWriteRetry, type KeyValueStore } from "../src/lib/workout-outbox";
 
 const read = (path: string) => readFileSync(join(import.meta.dir, "..", path), "utf8");
@@ -63,11 +63,16 @@ function server() {
 }
 
 /** A phone: its own QueryClient, the workout writes registered as data/train.ts registers them, and the outbox. */
-function phone(srv: ReturnType<typeof server>, store: KeyValueStore, signedIn: { uid: string | null }) {
+type Session = { uid: string | null; unreadable?: boolean; throws?: boolean };
+function phone(srv: ReturnType<typeof server>, store: KeyValueStore, signedIn: Session) {
   const client = new QueryClient();
   const outbox = workoutOutbox<Vars>(store);
   const refused: WorkoutEntry[] = [];
-  const who = async () => signedIn.uid;
+  // As train.ts reads it: an error from getSession is "unreadable"; no session and no error is nobody.
+  const who = async (): Promise<SignedInNow> => {
+    if (signedIn.throws) throw new Error("storage failed");
+    return signedIn.unreadable ? "unreadable" : { uid: signedIn.uid };
+  };
   // Short waits for the test; the real ones are core's workoutRetryWait.
   const retry = { retry: workoutWriteRetry.retry, retryDelay: 3 };
   client.setMutationDefaults(LIVE, { scope: SCOPE, mutationFn: forItsMember(who, (v: Vars) => srv.live(v.entry)), ...retry });
@@ -83,6 +88,8 @@ function phone(srv: ReturnType<typeof server>, store: KeyValueStore, signedIn: {
     outbox,
     refused,
     live: (v: Vars) => mutate(LIVE, v),
+    // As useTrainActions().saveLive: queued only once the launch resend has queued every held finish.
+    saveLive: (v: Vars) => outbox.afterFirstResend(() => mutate(LIVE, v)),
     // As useTrainActions().finish: held first, then queued.
     finish: (v: Vars) => {
       void outbox.hold(v);
@@ -93,9 +100,11 @@ function phone(srv: ReturnType<typeof server>, store: KeyValueStore, signedIn: {
 }
 
 const phones: Array<{ client: QueryClient }> = [];
-const signed = { uid: "casey" as string | null };
+const signed: Session = { uid: "casey" };
 afterEach(() => {
   signed.uid = "casey";
+  signed.unreadable = false;
+  signed.throws = false;
   for (const p of phones.splice(0)) p.client.clear();
 });
 function open(srv: ReturnType<typeof server>, store: KeyValueStore, who = signed) {
@@ -233,10 +242,147 @@ describe("a finish that can never be saved, and one for another member", () => {
     expect(p.refused).toEqual([]);
     expect(p.outbox.isHeld("upper")).toBe(true);
     expect(await p.outbox.resend(p.client, FINISH, "jake")).toBe(0);
+    // A resend for everyone (as the app sends it) queues it, but it never runs as Jake.
+    expect(await p.outbox.resend(p.client, FINISH)).toBe(1);
+    await until(() => p.pending() === 0);
+    expect(srv.finishes).toBe(0);
+    expect(p.outbox.isHeld("upper")).toBe(true);
     signed.uid = "casey";
     expect(await p.outbox.resend(p.client, FINISH, "casey")).toBe(1);
     await until(() => p.pending() === 0);
     expect(srv.rows.get("upper")).toEqual({ sets: 3, finished: true, auto: false });
+  });
+});
+
+describe("who is signed in cannot be read right now (an expired token whose refresh failed)", () => {
+  test("the finish keeps its place and keeps trying, then lands once the session can be read", async () => {
+    const srv = server();
+    const p = open(srv, memoryStore());
+    await p.live(vars("casey", entry("upper", 1)));
+    signed.unreadable = true;
+    void p.finish(vars("casey", entry("upper", 3)));
+    await new Promise((r) => setTimeout(r, 60));
+    // Not held for another member, not given up: still on its way.
+    expect(p.pending()).toBe(1);
+    expect(srv.finishes).toBe(0);
+    expect(p.outbox.isHeld("upper")).toBe(true);
+    signed.unreadable = false;
+    await until(() => p.pending() === 0);
+    expect(srv.rows.get("upper")).toEqual({ sets: 3, finished: true, auto: false });
+    expect(p.outbox.isHeld("upper")).toBe(false);
+    expect(p.refused).toEqual([]);
+  });
+
+  test("a session read that throws is treated the same: wait, never hold", async () => {
+    const srv = server();
+    const p = open(srv, memoryStore());
+    signed.throws = true;
+    void p.finish(vars("casey", entry("upper", 3)));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(p.pending()).toBe(1);
+    signed.throws = false;
+    await until(() => p.pending() === 0);
+    expect(srv.rows.get("upper")).toEqual({ sets: 3, finished: true, auto: false });
+  });
+
+  test("a new workout started meanwhile waits behind it, so it never closes the held one early", async () => {
+    const srv = server();
+    const p = open(srv, memoryStore());
+    await p.live(vars("casey", entry("upper", 1)));
+    // A long outage: the server is out of reach and the token expires with it.
+    srv.reachable = false;
+    signed.unreadable = true;
+    void p.finish(vars("casey", entry("upper", 3)));
+    void p.live(vars("casey", entry("lower", 2, "Lower A")));
+    await new Promise((r) => setTimeout(r, 40));
+    // The server comes back first, the phone never counting as offline: the session is still unreadable.
+    srv.reachable = true;
+    await new Promise((r) => setTimeout(r, 40));
+    expect(srv.lives).toBe(1);
+    expect(srv.rows.get("upper")).toEqual({ sets: 1, finished: false, auto: false });
+    signed.unreadable = false;
+    await until(() => p.pending() === 0);
+    expect(srv.rows.get("upper")).toEqual({ sets: 3, finished: true, auto: false });
+    expect(srv.rows.get("lower")).toEqual({ sets: 2, finished: false, auto: false });
+  });
+});
+
+describe("relaunch order", () => {
+  test("a live save for a workout restored on the phone queues only after the held finish", async () => {
+    const srv = server();
+    const store = memoryStore();
+    srv.rows.set("upper", { sets: 1, finished: false, auto: false });
+    await workoutOutbox<Vars>(store).hold(vars("casey", entry("upper", 3)), 1);
+    const p = open(srv, store);
+    const order: string[] = [];
+    const [live, finish] = [srv.live, srv.finish];
+    srv.live = async (e) => (order.push(`live ${e.id}`), live(e));
+    srv.finish = async (e) => (order.push(`finish ${e.id}`), finish(e));
+    // The restored workout saves live before the launch resend has run.
+    const saving = p.saveLive(vars("casey", entry("lower", 1)));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(order).toEqual([]);
+    expect(await p.outbox.resend(p.client, FINISH)).toBe(1);
+    await saving;
+    await until(() => p.pending() === 0);
+    expect(order).toEqual(["finish upper", "live lower"]);
+    expect(srv.rows.get("upper")).toEqual({ sets: 3, finished: true, auto: false });
+  });
+
+  test("the launch resend opens the way even when nothing is held, or the list cannot be read", async () => {
+    const srv = server();
+    const store = memoryStore();
+    store.getItem = async () => {
+      throw new Error("storage busy");
+    };
+    const p = open(srv, store);
+    const saving = p.saveLive(vars("casey", entry("lower", 1)));
+    expect(await p.outbox.resend(p.client, FINISH)).toBe(0);
+    await saving;
+    await until(() => srv.lives === 1);
+  });
+});
+
+describe("a held list that cannot be read", () => {
+  const saved = (id: string) => ({ uid: "casey", id, heldAt: 1, vars: vars("casey", entry(id, 2)) });
+
+  test("a failed read is tried again, and nothing is written over the saved list until it has been read", async () => {
+    const store = memoryStore();
+    store.data.set("fourcore-workout-outbox", JSON.stringify([saved("monday")]));
+    const real = store.getItem;
+    let fail = true;
+    store.getItem = async (k) => {
+      if (fail) throw new Error("storage busy");
+      return real(k);
+    };
+    const outbox = workoutOutbox<Vars>(store);
+    await outbox.load();
+    // Held while the saved list could not be read: kept in memory, not written over Monday.
+    await outbox.hold(vars("casey", entry("tuesday", 3)), 2);
+    expect(JSON.parse(store.data.get("fourcore-workout-outbox") ?? "[]").map((h: { id: string }) => h.id)).toEqual(["monday"]);
+    fail = false;
+    await outbox.release("nothing");
+    expect(JSON.parse(store.data.get("fourcore-workout-outbox") ?? "[]").map((h: { id: string }) => h.id).sort()).toEqual(["monday", "tuesday"]);
+    expect(outbox.entries("casey").map((e) => e.id).sort()).toEqual(["monday", "tuesday"]);
+  });
+
+  test("a workout released before the saved list was read does not come back from it", async () => {
+    const store = memoryStore();
+    store.data.set("fourcore-workout-outbox", JSON.stringify([saved("monday")]));
+    const outbox = workoutOutbox<Vars>(store);
+    await outbox.release("monday");
+    await outbox.load();
+    expect(outbox.isHeld("monday")).toBe(false);
+    expect(store.data.get("fourcore-workout-outbox")).toBe("[]");
+  });
+
+  test("text that is not a list is kept under its own key, never lost by the next write", async () => {
+    const store = memoryStore();
+    store.data.set("fourcore-workout-outbox", "{not json");
+    const outbox = workoutOutbox<Vars>(store);
+    await outbox.hold(vars("casey", entry("tuesday", 3)), 2);
+    expect(store.data.get("fourcore-workout-outbox:unreadable")).toBe("{not json");
+    expect(JSON.parse(store.data.get("fourcore-workout-outbox") ?? "[]").map((h: { id: string }) => h.id)).toEqual(["tuesday"]);
   });
 });
 
@@ -308,15 +454,23 @@ describe("wiring", () => {
     expect(train).not.toContain("retry: 3");
     expect(train).toContain("confirmedFinish(\n        heldWorkouts,");
     expect(train).toContain("onError: onFinishFailed(heldWorkouts, (entry) => onNotSaved?.(entry)),");
-    expect(train.indexOf("void heldWorkouts.hold(vars);")).toBeLessThan(train.indexOf("finish(vars);"));
+    // Held, then queued, in that order and next to each other: fails if either line goes.
+    expect(train).toContain("void heldWorkouts.hold(vars);\n      finish(vars);");
     expect(train.match(/forItsMember\(signedIn,/g)?.length).toBe(3);
+    // An error reading the session is "unreadable" (wait), never nobody (hold).
+    expect(train).toContain("return error ? \"unreadable\" : { uid: data.session?.user.id ?? null };");
+    // Live saves queue only once the launch resend has queued the held finishes.
+    expect(train).toContain("void heldWorkouts.afterFirstResend(() => live(vars));");
     expect(train).toContain("mutationFn: forItsMember(\n      signedIn,\n      confirmedFinish(");
     expect(train).toContain("readPage, notOnServerYet(client)), select: selectRecent });");
     expect(train).toContain("return (id: string) => onItsWay(id) || heldWorkouts.isHeld(id);");
   });
   test("held finishes are sent on launch, on coming back to the app and on reconnect; Today counts them", () => {
     const query = read("src/lib/query.tsx");
-    expect(query.match(/resendHeldWorkouts/g)?.length).toBe(4);
+    expect(query.match(/resendHeldWorkouts/g)?.length).toBe(5);
+    // At launch, at the top level: before any screen can queue a live save.
+    expect(query).toMatch(/^void resendHeldWorkouts\(\);$/m);
+    expect(query).toContain("await heldWorkouts.resend(queryClient, FINISH_KEY);");
     expect(query).toContain("if (online) void resendHeldWorkouts();");
     expect(query).toContain("if (s === \"active\") void queryClient.resumePausedMutations().then(resendHeldWorkouts);");
     expect(query).toContain("onSuccess={() => void queryClient.resumePausedMutations().then(resendHeldWorkouts).then(() => queryClient.invalidateQueries())}");
