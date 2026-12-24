@@ -37,6 +37,68 @@ describe("follow-ups 13", () => {
     expect(read("app/log/food.tsx")).toContain("actions.logFood([entry], [],");
   });
 
+  test("every Fuel write says its own error through saveOrSay, never through mutate's own onError", () => {
+    const src = read("data/fuel.ts");
+    const actions = src.slice(src.indexOf("export function useFuelActions"));
+    expect(actions).not.toContain(".mutate(");
+    expect(actions).not.toContain("failed(");
+    // add, edit and remove food (quick add is add food), add and remove water, each with its Undo.
+    for (const call of [
+      "saveOrSay(addFood.mutateAsync, { uid, entries, ownFoods }, say(",
+      "saveOrSay(updateFood.mutateAsync, { uid, entry }, say(",
+      "saveOrSay(deleteFood.mutateAsync, { uid, entry }, say(",
+      "saveOrSay(addWaterM.mutateAsync, { uid, row }, say(",
+      "saveOrSay(deleteWaterM.mutateAsync, { uid, row }, say(",
+    ])
+      expect(actions).toContain(call);
+    // The write starts before its "logged" or "added" toast, so a failure (always later) replaces that toast.
+    for (const [save, said] of [
+      ["saveOrSay(addFood.mutateAsync, { uid, entries, ownFoods }", "toast(logged,"],
+      ["saveOrSay(addWaterM.mutateAsync, { uid, row }, say(t(\"screens:data.fuel.addWater\"", "screens:data.fuel.addedWater"],
+      ["saveOrSay(deleteFood.mutateAsync, { uid, entry }, say(t(\"screens:data.fuel.removeThat\"", "screens:data.fuel.removedFromFuel"],
+      ["saveOrSay(deleteWaterM.mutateAsync, { uid, row }, say(t(\"screens:data.fuel.removeThat\"", "screens:data.fuel.removedWater"],
+    ])
+      expect(actions.indexOf(save)).toBeLessThan(actions.indexOf(said));
+    // Quick add closes its sheet straight after saving.
+    expect(read("app/log/food.tsx")).toMatch(/actions\.logFood\(\[entry\], \[\],[^\n]*\n\s*router\.dismissAll\(\);/);
+  });
+
+  test("a failed save is said after its screen has gone, and the error replaces the logged toast", async () => {
+    const { MutationObserver, QueryClient } = await import("@tanstack/react-query");
+    const { saveOrSay } = await import("../src/lib/save-or-say");
+    const client = new QueryClient();
+    client.setMutationDefaults(["fuel", "add-food"], { mutationFn: () => Promise.reject(new Error("gateway down")) });
+    const toasts: string[] = [];
+    const toast = (m: string) => toasts.push(m);
+
+    // What main did: onError passed to mutate() on the sheet's observer, then the sheet closed.
+    const before = new MutationObserver(client, { mutationKey: ["fuel", "add-food"] });
+    const unsubscribeBefore = before.subscribe(() => {});
+    void before.mutate({ entry: 1 }, { onError: () => toast("Could not save that. Try again.") }).catch(() => {});
+    toast("Quick add logged to Breakfast");
+    unsubscribeBefore();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(toasts.at(-1)).toBe("Quick add logged to Breakfast");
+
+    // Now: saveOrSay on the same kind of observer, closed the same way.
+    toasts.length = 0;
+    const after = new MutationObserver(client, { mutationKey: ["fuel", "add-food"] });
+    const unsubscribeAfter = after.subscribe(() => {});
+    saveOrSay((v: { entry: number }) => after.mutate(v), { entry: 1 }, () => toast("Could not save that. Try again."));
+    toast("Quick add logged to Breakfast");
+    unsubscribeAfter();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(toasts).toEqual(["Quick add logged to Breakfast", "Could not save that. Try again."]);
+  });
+
+  test("a save that works says nothing more", async () => {
+    const { saveOrSay } = await import("../src/lib/save-or-say");
+    let said = 0;
+    saveOrSay(() => Promise.resolve("saved"), {}, () => said++);
+    await new Promise((r) => setTimeout(r, 5));
+    expect(said).toBe(0);
+  });
+
   test("the logger's heading and the finish screen's Sets figure come from core", () => {
     const src = read("app/logger/index.tsx");
     expect(src).toContain('<Text variant="heading">{liveExerciseTitle(e)}</Text>');
