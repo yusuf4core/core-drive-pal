@@ -14,13 +14,13 @@ export type RestInfo = {
   service: boolean;
   overTitle: string;
   overBody: string;
-  /** REST_ALERT_ID: the scheduled alert the service takes away, and the tag Rest over is posted with. */
+  /** restAlertId: this rest's scheduled alert, which the service takes away, and the tag Rest over is posted with. */
   overId: string;
   overChannelId: string;
   overChannelName: string;
   overChannelDescription: string;
 };
-export type RunActionInfo = { id: "pause" | "resume" | "finish"; label: string; url: string | null };
+export type RunActionInfo = { id: "pause" | "resume" | "finish"; label: string; inPlace: boolean; url: string };
 export type RunInfo = {
   title: string;
   running: boolean;

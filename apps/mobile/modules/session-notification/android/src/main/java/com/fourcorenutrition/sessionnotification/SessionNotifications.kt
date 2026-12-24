@@ -23,8 +23,11 @@ internal const val RUN_ID = 4102
 /** expo-notifications posts with the request's identifier as the tag and 0 as the id: Rest over uses the same pair. */
 internal const val REST_OVER_NOTIFY_ID = 0
 
-/** The rest countdown and its Rest over, as plain values that travel in an Intent to the service. */
-internal data class RestSpec(
+/**
+ * The rest countdown and its Rest over, as plain values that travel in an Intent to the service. Public: RestInfo (a
+ * public Expo record) returns it, and Kotlin refuses a public function that exposes an internal type.
+ */
+data class RestSpec(
   val title: String,
   val label: String,
   val next: String?,
@@ -35,7 +38,7 @@ internal data class RestSpec(
   val colour: String,
   val overTitle: String,
   val overBody: String,
-  /** REST_ALERT_ID in core (“rest-end”): the scheduled alert's identifier, and the tag Rest over is posted with. */
+  /** restAlertId in core (“rest-end-<endsAt>”): this rest's scheduled alert, and the tag Rest over is posted with. */
   val overId: String,
   /** REST_ALERT_CHANNEL in core (“rest-over”). */
   val overChannelId: String,
@@ -124,6 +127,30 @@ internal object SessionNotifications {
 
   private fun colourOf(hex: String): Int? = runCatching { Color.parseColor(hex) }.getOrNull()
 
+  /**
+   * The rest service's notification when the countdown cannot be built: the 4Core mark and the app's name, on the
+   * session channel. Built from nothing that can fail, so the service always reaches the foreground (Android's rule).
+   */
+  fun plain(context: Context, spec: RestSpec?): Notification {
+    val label = context.applicationInfo.loadLabel(context.packageManager).toString()
+    sessionChannel(context, spec?.channelName?.takeIf { it.isNotEmpty() } ?: label, spec?.channelDescription ?: "")
+    return NotificationCompat.Builder(context, SESSION_CHANNEL_ID)
+      .setSmallIcon(R.drawable.fourcore_session_icon)
+      .setContentTitle(spec?.title?.takeIf { it.isNotEmpty() } ?: label)
+      .setOngoing(true)
+      .setOnlyAlertOnce(true)
+      .setSilent(true)
+      .setCategory(NotificationCompat.CATEGORY_WORKOUT)
+      .build()
+  }
+
+  /** Whether a notification with this tag (a rest's scheduled alert, already delivered) is in the shade. */
+  fun isShowing(context: Context, tag: String): Boolean {
+    if (tag.isEmpty()) return false
+    val system = context.getSystemService(NotificationManager::class.java) ?: return false
+    return runCatching { system.activeNotifications.any { it.tag == tag } }.getOrDefault(false)
+  }
+
   /** The 4Core mark (fourcore_session_icon), the app's notification icon: the same for every 4Core notification. */
   fun base(context: Context, channelId: String, title: String, url: String, requestCode: Int, colour: String): NotificationCompat.Builder {
     val builder = NotificationCompat.Builder(context, channelId)
@@ -170,6 +197,8 @@ internal object SessionNotifications {
       .setStyle(NotificationCompat.BigTextStyle().bigText(spec.overBody))
       .setContentIntent(open(context, spec.url, REST_ID + 1))
       .setAutoCancel(true)
+      // If the scheduled alert lands at the same moment (same tag and id), this replaces it without a second sound.
+      .setOnlyAlertOnce(true)
       .setPriority(NotificationCompat.PRIORITY_HIGH)
       .setDefaults(NotificationCompat.DEFAULT_ALL)
       .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)

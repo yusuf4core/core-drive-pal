@@ -1,6 +1,7 @@
 import { t as tx } from "@/lib/i18n";
 import { averagePace, currentPace, distanceUnitFor, formatGpsDistance, formatGpsPace, GPS_KINDS, GPS_STATUS_TEXT, gpsKind, gpsMusicSession, movingSec, paceUnit, runStats, runSummaryTitle, splitRows, type GpsKind, type GpsRun } from "@4core/core/gps-run";
-import { runActionFromLink } from "@4core/core/outside-app";
+import { runLinkAction } from "@4core/core/outside-app";
+import { runLinkToken } from "@/lib/outside-app";
 import { sessionTypeFor } from "@4core/core/music";
 import { cuesForKind } from "@4core/core/run-cues";
 import { runFigureSizes, runFiguresRoom, runNotesHeight, runStatusLine, RUN_FIXED, RUN_START, RUN_NOTE, RUN_PANEL_GAP, spokenRunDistance, spokenRunPace, spokenRunTime, type RunGiveWay } from "@4core/core/run-figures";
@@ -283,12 +284,23 @@ function Live({ run, onLeave }: { run: GpsRun; onLeave: () => void }) {
   const sec = movingSec(run, now);
   const status = runStatusLine({ status: run.status, words: GPS_STATUS_TEXT[run.status], recovered });
 
+  // One Finish? at a time, and one save: Finish from the notification while the question is open does nothing more.
+  const asking = useRef(false);
+  const saving = useRef(false);
   const finish = () => {
+    if (asking.current || saving.current) return;
+    asking.current = true;
+    const answered = () => {
+      asking.current = false;
+    };
     Alert.alert(tx("screens:run.index.finish", { label: gpsKind(run.kind).label.toLowerCase() }), undefined, [
-      { text: tx("screens:run.index.keepGoing"), style: "cancel" },
+      { text: tx("screens:run.index.keepGoing"), style: "cancel", onPress: answered },
       {
         text: tx("screens:run.index.finish2"),
         onPress: () => {
+          answered();
+          if (saving.current) return;
+          saving.current = true;
           onLeave();
           void finishRun(run).then((r) => {
             if (r === "discarded") {
@@ -299,20 +311,22 @@ function Live({ run, onLeave }: { run: GpsRun; onLeave: () => void }) {
           });
         },
       },
-    ]);
+    ], { cancelable: true, onDismiss: answered });
   };
 
-  // Resume or Finish from the Android notification (fourcore://run?action=…): exactly the buttons below, Finish with
-  // its question, so a finish from there saves as one from here (runActions in core).
-  const { action } = useLocalSearchParams<{ action?: string }>();
-  const fromNotification = runActionFromLink(action);
+  // Pause, Resume or Finish from the Android notification (fourcore://run?action=…&token=…): exactly the buttons
+  // below, Finish with its question, so a finish from there saves as one from here (runActions in core). Only with
+  // this launch's token: any other link just opens this screen (runLinkAction in core).
+  const { action, token } = useLocalSearchParams<{ action?: string; token?: string }>();
+  const fromNotification = runLinkAction({ action, token }, runLinkToken());
   useEffect(() => {
-    if (!fromNotification) return;
-    router.setParams({ action: undefined });
+    if (action === undefined && token === undefined) return;
+    router.setParams({ action: undefined, token: undefined });
+    if (fromNotification === "pause" && run.status !== "paused") void pauseGpsSession();
     if (fromNotification === "resume" && run.status === "paused") void resumeGpsSession();
     if (fromNotification === "finish") finish();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fromNotification]);
+  }, [action, token]);
 
   // The figures are fitted to the room they have, and never larger with the text size (they are already past the
   // largest), so Pause and Finish are never covered. The live screen never scrolls. Labels follow the text size, never

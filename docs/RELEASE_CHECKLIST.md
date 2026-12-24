@@ -40,8 +40,10 @@ Work through this before every App Store or Google Play build.
      `adb shell dumpsys activity services com.fourcorenutrition.app`).
    - A rest longer than 2 minutes 45 seconds: the countdown shows, and “Rest over” comes from the scheduled alert,
      which may be late. It never comes twice.
-   - Run notification: Pause works from the shade with 4Core closed; Resume and Finish open the run screen; Finish
-     asks “Finish?” and saves as the run screen's Finish does.
+   - Run notification: Pause works from the shade with 4Core in the background; Resume and Finish open the run
+     screen; Finish asks “Finish?” once (also when tapped with the question already open) and saves once, as the run
+     screen's Finish does. `fourcore://run?action=resume` opened from a browser only opens the run screen.
+   - Two rests in a row, the second ticked before the first ends: each “Rest over” on time, once.
    - Home-screen widget (4 x 2 and 2 x 2): switch light or dark with 4Core in the background: the widget follows,
      rings filled right, in both themes. Set the clock past midnight: within 10 minutes it shows “Today” with the
      Cores at 0 and the streak kept. The widget picker shows a preview of each size (Android 12 and later).

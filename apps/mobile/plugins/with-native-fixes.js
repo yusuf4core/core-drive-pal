@@ -7,9 +7,9 @@
 //   before, a white dialog with the system's teal buttons in dark mode.
 // - Crash reports: the Sentry Android SDK records no touch breadcrumbs (packages/core/src/crash-report.ts: no
 //   breadcrumbs of what was tapped, from JavaScript or the native layer).
-// - The Android home-screen widgets: a preview in the widget picker (Android 12 and later), and an update every 30
-//   minutes, which puts the widget right after a light or dark switch made while 4Core was not running at all
-//   (modules/widget-refresh redraws it straight away while 4Core runs, and at midnight).
+// - The Android home-screen widgets: a preview in the widget picker (Android 12 and later). No periodic update (as
+//   expo-widgets writes it, 0): it would wake the phone all day. modules/widget-refresh redraws the widget at
+//   midnight, on time and language changes, after a restart, and on a light or dark switch while 4Core runs.
 const { AndroidConfig, withAndroidManifest, withAndroidStyles, withFinalizedMod } = require("expo/config-plugins");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -26,8 +26,6 @@ const SENTRY_TOUCH = "io.sentry.breadcrumbs.user-interaction";
 const ALERT_STYLE = "FourCore.AlertDialog";
 /** The widgets expo-widgets writes (res/xml/<name>_info.xml), and the preview each gets. */
 const WIDGETS = { today_cores_info: "fourcore_widget_preview", today_cores_small_info: "fourcore_widget_preview_small" };
-/** Android's shortest update period for a widget: 30 minutes. */
-const UPDATE_MS = 30 * 60 * 1000;
 const CORES = ["energy", "performance", "hydration", "recovery"];
 /** The preview's sample figures: a day under way, as the iPhone gallery shows one. */
 const SAMPLE = { energy: 71, performance: 40, hydration: 67, recovery: 77, streak: 12 };
@@ -238,9 +236,9 @@ function write(file, text) {
   fs.writeFileSync(file, text);
 }
 
-/** Adds the preview and the update period to the widget info expo-widgets wrote. */
+/** Adds the preview to the widget info expo-widgets wrote. Its update period stays as written (0: no wake-ups). */
 function patchWidgetInfo(text, layout) {
-  const out = text.replace(/\s*android:previewLayout="[^"]*"/, "").replace(/android:updatePeriodMillis="\d+"/, `android:updatePeriodMillis="${UPDATE_MS}"`);
+  const out = text.replace(/\s*android:previewLayout="[^"]*"/, "");
   return out.replace(/(<appwidget-provider[^>]*?xmlns:android="[^"]*")/, `$1\n  android:previewLayout="@layout/${layout}"`);
 }
 

@@ -15,8 +15,8 @@ import java.util.Calendar
  * - at midnight, from an inexact alarm (setWindow: no exact alarm permission), so “Today” is never yesterday's Cores;
  * - when the time, time zone or language changes, after a restart and after an update (WidgetRefreshReceiver);
  * - when the phone switches between light and dark while 4Core is running, even in the background (the module).
- * With 4Core not running at all, a light or dark switch is put right by the widget's 30-minute update or the next
- * midnight, whichever is first (plugins/with-native-fixes.js sets the update period).
+ * With 4Core not running at all, a light or dark switch is put right at the next of these, or when 4Core next opens.
+ * There is no periodic update: it would wake the phone all day for a rare case.
  * It asks with the standard widget update broadcast, sent to each of 4Core's widget providers: nothing else changes.
  */
 object WidgetRefresh {

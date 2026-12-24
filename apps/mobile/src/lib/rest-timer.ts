@@ -1,14 +1,15 @@
 // The rest timer outside the app: a local notification when rest ends, so the phone buzzes in a pocket or with the
 // app in the background. In the app the logger shows the countdown and buzzes itself, so the notification stays quiet
-// while the app is active (restEndsInApp in core). One identifier, so a new rest replaces the alert and it never
-// shows twice. On Android it has its own high-importance channel, and Android delivers it late (an inexact alarm), so
+// while the app is active (restEndsInApp in core). One alert to come: a new rest replaces it (iPhone: the same
+// identifier; Android: one per rest, the earlier ones cancelled first, restAlertId in core). On Android it has its own
+// high-importance channel, and Android delivers it late (an inexact alarm), so
 // for rests up to 2 minutes 45 seconds the rest countdown's short foreground service posts Rest over on time itself and
 // takes this alert away (restOverDelivery in core, modules/session-notification). The alert stays as its backup.
 import { t } from "@/lib/i18n";
 import * as Notifications from "expo-notifications";
 import { AppState, Platform } from "react-native";
 import { endRest, showRest } from "./outside-app";
-import { REST_ALERT_CHANNEL, REST_ALERT_ID, restAlertPlan, restEndsInApp } from "@4core/core/outside-app";
+import { isRestAlertId, REST_ALERT_CHANNEL, REST_ALERT_ID, restAlertPlan, restEndsInApp } from "@4core/core/outside-app";
 import type { LiveWorkout } from "@4core/core/workout-session";
 
 const REST_KIND = "rest-end";
@@ -41,6 +42,9 @@ function restChannel(): Promise<unknown> {
 let queue: Promise<void> = Promise.resolve();
 const inTurn = (step: () => Promise<void>): Promise<void> => (queue = queue.then(step, step));
 
+/** The identifiers scheduled since launch: Android's rest service posts Rest over under them, with no data to find. */
+const scheduledIds = new Set<string>([REST_ALERT_ID]);
+
 /** Schedules the rest alert for endsAt, replacing any earlier one. `body` is its words (restAlertBody in core). */
 export async function scheduleRestEnd(endsAt: number, body: string): Promise<void> {
   return inTurn(() => schedule(endsAt, body));
@@ -54,7 +58,10 @@ export async function cancelRestEnd(): Promise<void> {
 async function schedule(endsAt: number, body: string): Promise<void> {
   const plan = restAlertPlan({ platform: Platform.OS, endsAt, now: Date.now() });
   if (!plan) return cancel();
+  // Android: each rest has its own identifier, so the one still to come is cancelled here, in turn.
+  if (plan.identifier !== REST_ALERT_ID) await cancel();
   if (plan.channelId) await restChannel();
+  scheduledIds.add(plan.identifier);
   await Notifications.scheduleNotificationAsync({
     identifier: plan.identifier,
     content: {
@@ -72,7 +79,7 @@ async function cancel(): Promise<void> {
   if (Platform.OS === "web") return;
   // Also any rest alert scheduled under another identifier by an earlier version of the app.
   const pending = await Notifications.getAllScheduledNotificationsAsync().catch(() => []);
-  const ids = new Set([REST_ALERT_ID, ...pending.filter((n) => n.content.data?.kind === REST_KIND).map((n) => n.identifier)]);
+  const ids = new Set([REST_ALERT_ID, ...pending.filter((n) => n.content.data?.kind === REST_KIND || isRestAlertId(n.identifier)).map((n) => n.identifier)]);
   await Promise.all([...ids].map((id) => Notifications.cancelScheduledNotificationAsync(id).catch(() => undefined)));
 }
 
@@ -84,8 +91,8 @@ export async function clearRestAlerts(): Promise<void> {
   await cancelRestEnd();
   if (Platform.OS === "web") return;
   const shown = await Notifications.getPresentedNotificationsAsync().catch(() => []);
-  // REST_ALERT_ID also takes the Rest over that Android's rest service posted itself, which carries no data.
-  const ids = new Set([REST_ALERT_ID, ...shown.filter((n) => n.request.content.data?.kind === REST_KIND).map((n) => n.request.identifier)]);
+  // scheduledIds also take the Rest over that Android's rest service posted itself, which carries no data.
+  const ids = new Set([...scheduledIds, ...shown.filter((n) => n.request.content.data?.kind === REST_KIND || isRestAlertId(n.request.identifier)).map((n) => n.request.identifier)]);
   await Promise.all([...ids].map((id) => Notifications.dismissNotificationAsync(id).catch(() => undefined)));
 }
 

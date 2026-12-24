@@ -242,8 +242,8 @@ bunx expo install <package>
   numbers. Props never hold null (App Group storage cannot keep it). Android says “Today” too: each drawing shows the
   Cores at 0 on a later day than the figures' (`homeWidgetForDay`), and `modules/widget-refresh` redraws it without the
   app at midnight (an inexact alarm, within 10 minutes), on a time, time zone or language change, after a restart, and
-  on a light or dark switch while 4Core runs; not running, the widget's 30-minute update puts that right.
-  `plugins/with-native-fixes.js` adds the picker previews and the update period.
+  on a light or dark switch while 4Core runs. Not running, a switch shows at the next of those or when 4Core opens:
+  no periodic update, which would wake the phone all day. `plugins/with-native-fixes.js` adds the picker previews.
 - Spoken splits on GPS sessions: words in `packages/core/src/run-cues.ts`, voice and switch in `src/lib/run-cues.ts`
   (expo-speech, a native module), spoken from the background location task. iOS needs the `audio` background mode
   (`app.config.ts`). The switch is on the run screen and in Appearance, kept on the phone, on by default.
@@ -255,10 +255,13 @@ bunx expo install <package>
   notification while recording, and is posted again after every start, pause and resume (`refreshRun`). A run posts at
   once on pause or resume, otherwise at most every 20 s (`runOutsideChanged`). The run notification has Pause (done in
   place by the recorder) or Resume, and Finish; Resume and Finish open the run screen, Finish with its question
-  (`runActions`). Rest over on Android: rests up to 2 minutes 45 seconds run as a short foreground service
-  (`RestTimerService`, `shortService`: no permission or Play declaration) that posts Rest over at zero with the app
-  away and takes the scheduled alert (`rest-end`) away; longer rests, or a service Android stopped, get the scheduled
-  alert, which may be late (`restOverDelivery`). Both go when the rest or the session ends. On any sign-out (`src/lib/session-sign-out.ts`, from the auth SIGNED_OUT event) nothing shows outside the app,
+  (`runActions`). A run link acts only with this launch's token (`runLinkAction`): any other `fourcore://run?action=`
+  only opens the screen. Pause is done in place only on the location service's notification while the app listens,
+  else it opens the screen. Rest over on Android: rests up to 2 minutes 45 seconds run as a short foreground service
+  (`RestTimerService`, `shortService`: no permission or Play declaration), a fresh one per rest that would not fit the
+  running one's window (`restServiceStep`). It posts Rest over at zero with the app away and takes that rest's own
+  scheduled alert away (`rest-end-<endsAt>` on Android, `restAlertId`); longer rests, or a service Android stopped,
+  get the scheduled alert, which may be late (`restOverDelivery`). Both go when the rest or the session ends. On any sign-out (`src/lib/session-sign-out.ts`, from the auth SIGNED_OUT event) nothing shows outside the app,
   location stops and a run is kept on the phone, paused; deleting the account throws it away. Never weights, routes or food.
 - A class or club run is logged from Log a session (`packages/core/src/own-sessions.ts`) and counts for the plan's day.
 - Body metrics (`packages/core/src/body-metrics.ts`, screens `src/app/body`, preview `fourcore://dev/body?view=body`,

@@ -5,7 +5,7 @@
 import { describe, expect, it } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { REST_ALERT_CHANNEL, REST_ALERT_ID, REST_SERVICE_LIMIT_MS, REST_SERVICE_MAX_MS } from "@4core/core/outside-app";
+import { REST_ALERT_CHANNEL, REST_ALERT_ID, REST_SERVICE_LIMIT_MS, REST_SERVICE_MAX_MS, REST_SERVICE_RESTART_AFTER_MS } from "@4core/core/outside-app";
 
 const root = join(import.meta.dir, "..");
 const read = (path: string) => readFileSync(join(root, path), "utf8");
@@ -42,15 +42,58 @@ describe("Rest over on time on Android", () => {
   it("asks the core rule whether the service carries the rest, and passes the alert's identifier and channel", () => {
     const lib = src("lib/outside-app.ts");
     expect(lib).toContain("restOverDelivery({ platform: Platform.OS, endsAt: o.endsAt, now: Date.now() })");
-    expect(lib).toContain("overId: REST_ALERT_ID,");
+    // This rest's own alert: the identifier lib/rest-timer.ts schedules for the same end (restAlertId in core).
+    expect(lib).toContain("overId: restAlertId(Platform.OS, o.endsAt),");
     expect(lib).toContain("overChannelId: REST_ALERT_CHANNEL,");
     expect(REST_ALERT_ID).toBe("rest-end");
     expect(REST_ALERT_CHANNEL).toBe("rest-over");
   });
 
-  it("keeps the Kotlin limits in step with core", () => {
+  it("keeps the Kotlin limits and steps in step with core", () => {
     expect(service).toContain(`const val LIMIT_MS = ${REST_SERVICE_LIMIT_MS / 60_000} * 60_000L`);
     expect(service).toContain(`const val MAX_MS = LIMIT_MS - ${(REST_SERVICE_LIMIT_MS - REST_SERVICE_MAX_MS).toLocaleString("en-GB").replace(",", "_")}L`);
+    expect(service).toContain(`const val RESTART_AFTER_MS = ${REST_SERVICE_RESTART_AFTER_MS.toLocaleString("en-GB").replace(",", "_")}L`);
+    // restServiceStep, line for line.
+    const step = service.slice(service.indexOf("internal fun step("), service.indexOf("internal fun show("));
+    expect(step).toContain('if (left < 1_000 || left > MAX_MS) return "none"');
+    expect(step).toContain('if (current == 0L || startedAt == 0L) return "start"');
+    expect(step).toContain('if (endsAt - startedAt <= MAX_MS) return "keep"');
+    expect(step).toContain('return if (now - startedAt >= RESTART_AFTER_MS) "restart" else "none"');
+  });
+
+  it("gives each rest that needs it a fresh service, so back-to-back rests keep their full window", () => {
+    const show = service.slice(service.indexOf("internal fun show("));
+    expect(show).toContain('"restart" -> {');
+    expect(show).toContain("context.stopService(Intent(context, RestTimerService::class.java))");
+    // An old service stopping late never clears the new one's state.
+    expect(service).toContain("if (generation != 0L && generation == current) {");
+    expect(module).toContain("if (info.service && RestTimerService.show(context, spec)) return true");
+  });
+
+  it("goes to the foreground before anything that can fail, and never stops before it unless Android refused", () => {
+    const start = service.slice(service.indexOf("override fun onStartCommand("), service.indexOf("private fun restOver()"));
+    expect(start.indexOf("if (!foreground(next)) return START_NOT_STICKY")).toBeGreaterThan(-1);
+    expect(start.indexOf("if (!foreground(next))")).toBeLessThan(start.indexOf("if (next == null)"));
+    expect(start).toContain("?: SessionNotifications.plain(this, s)");
+    expect(start).toContain("e is ForegroundServiceStartNotAllowedException");
+  });
+
+  it("has no public function that exposes an internal type (Kotlin refuses to compile it)", () => {
+    const sources = files("modules").filter((f) => f.endsWith(".kt")).map(read);
+    const internalTypes = sources.flatMap((t) => [...t.matchAll(/^internal (?:data )?(?:class|object) (\w+)/gm)].map((m) => m[1]));
+    for (const text of sources) {
+      for (const line of text.split("\n")) {
+        const fn = line.match(/^\s*(?:override )?fun [^(]*\(([^)]*)\)\s*(?::\s*([\w<>?, ]+))?/);
+        if (!fn || /^\s*(?:private|internal|protected)/.test(line)) continue;
+        const inClassScope = !/^\s{6,}/.test(line);
+        if (!inClassScope) continue;
+        // The parameters, the declared return type, and an expression body's type (fun spec() = RestSpec(...)).
+        const signature = line.slice(line.indexOf("fun "));
+        for (const name of internalTypes) expect({ line: line.trim(), exposes: new RegExp(`\\b${name}\\b`).test(signature) }).toEqual({ line: line.trim(), exposes: false });
+      }
+    }
+    // RestSpec is public, since RestInfo (a public record) returns it.
+    expect(read(`${KT}/SessionNotifications.kt`)).toContain("\ndata class RestSpec(");
   });
 
   it("is a short foreground service: no exact alarm, no special use, no new permission screen", () => {
@@ -65,13 +108,18 @@ describe("Rest over on time on Android", () => {
     }
   });
 
-  it("at zero takes the scheduled alert away and posts Rest over only with the app away, so it is told once", () => {
+  it("at zero takes this rest's scheduled alert away and posts Rest over only with the app away, so it is told once", () => {
     const atZero = service.slice(service.indexOf("private fun restOver()"), service.indexOf("private fun appInFront()"));
     expect(atZero).toContain("NotificationsService.removeScheduledNotification(applicationContext, s.overId)");
-    expect(atZero).toContain("if (!appInFront()) SessionNotifications.postRestOver(applicationContext, s)");
-    // Posted with the scheduled alert's tag and id, so it can only ever replace it, and lib/rest-timer.ts clears it.
-    expect(read(`${KT}/SessionNotifications.kt`)).toContain("return post(context, spec.overId, REST_OVER_NOTIFY_ID, builder.build())");
-    expect(src("lib/rest-timer.ts")).toContain("const ids = new Set([REST_ALERT_ID, ...shown.filter");
+    expect(atZero).toContain("if (!appInFront() && !showing) SessionNotifications.postRestOver(applicationContext, s)");
+    const notifications = read(`${KT}/SessionNotifications.kt`);
+    // Posted with the scheduled alert's tag and id, so it can only ever replace it, without a second sound.
+    expect(notifications).toContain("return post(context, spec.overId, REST_OVER_NOTIFY_ID, builder.build())");
+    expect(notifications.slice(notifications.indexOf("fun postRestOver("))).toContain(".setOnlyAlertOnce(true)");
+    // Android: an identifier per rest, the earlier ones cancelled in turn first; cleared by every identifier used.
+    const timer = src("lib/rest-timer.ts");
+    expect(timer).toContain("if (plan.identifier !== REST_ALERT_ID) await cancel();");
+    expect(timer).toContain("const ids = new Set([...scheduledIds, ...shown.filter");
   });
 
   it("stops on Android's timeout and leaves the alert as the backup", () => {
@@ -96,12 +144,24 @@ describe("Rest over on time on Android", () => {
 });
 
 describe("the run notification's actions", () => {
-  it("posts the core's actions: Pause in place, Resume and Finish through the run screen", () => {
-    expect(src("lib/outside-app.ts")).toContain("actions: o.actions,");
-    const module = read(`${KT}/SessionNotificationModule.kt`);
+  const module = read(`${KT}/SessionNotificationModule.kt`);
+
+  it("posts the core's actions with this launch's token: Pause in place, Resume and Finish through the run screen", () => {
+    const lib = src("lib/outside-app.ts");
+    expect(lib).toContain("actions: o.actions,");
+    expect(lib).toContain('const o = runOutside(r, now, Platform.OS === "android" ? runLinkToken() : "");');
+    expect(lib).toContain("token ??= safe(() => randomUUID()) ?? \"\";");
     expect(module).toContain("builder.addAction(0, action.label, it)");
     expect(module).toContain("RunActionReceiver.ACTION_PAUSE");
     expect(read("modules/session-notification/android/src/main/AndroidManifest.xml")).toContain("RunActionReceiver");
+  });
+
+  it("never shows a Pause that does nothing: in place only on the location service's notification while the app listens", () => {
+    expect(module).toContain("val inPlace = service != null && observing");
+    expect(module).toContain('OnStartObserving(RUN_ACTION_EVENT) { observing = true }');
+    expect(module).toContain('OnStopObserving(RUN_ACTION_EVENT) { observing = false }');
+    // Otherwise the button opens the run screen with the token, which pauses there.
+    expect(module).toContain("return if (action.url.isEmpty()) null else SessionNotifications.open(context, action.url, code)");
   });
 
   it("pauses with the recorder's own pause", () => {
@@ -110,13 +170,24 @@ describe("the run notification's actions", () => {
     expect(sync).toContain('if (r && r.status !== "paused") void pauseGpsSession();');
   });
 
-  it("resumes and finishes on the run screen, with the same Finish and its question", () => {
+  it("acts on a link only with this launch's token: any other link just opens the run screen", () => {
     const run = src("app/run/index.tsx");
-    expect(run).toContain("const fromNotification = runActionFromLink(action);");
+    expect(run).toContain("const fromNotification = runLinkAction({ action, token }, runLinkToken());");
+    expect(run).toContain('if (fromNotification === "pause" && run.status !== "paused") void pauseGpsSession();');
     expect(run).toContain('if (fromNotification === "resume" && run.status === "paused") void resumeGpsSession();');
     expect(run).toContain('if (fromNotification === "finish") finish();');
+    expect(run).not.toContain("runActionFromLink(");
     // The same finish the run screen's button calls.
     expect(run).toContain('onPress={finish} wide />');
+  });
+
+  it("asks Finish? once and saves once, however often Finish is tapped", () => {
+    const run = src("app/run/index.tsx");
+    expect(run).toContain("if (asking.current || saving.current) return;");
+    expect(run).toContain("{ cancelable: true, onDismiss: answered }");
+    const data = src("data/run.ts");
+    expect(data).toContain("const running = finishing.get(run.id);");
+    expect(data).toContain("if (running) return running;");
   });
 });
 
@@ -161,7 +232,7 @@ describe("the config plugin", () => {
     expect(read("plugins/with-native-fixes.js")).toContain('addMetaDataItemToMainApplication(app, SENTRY_TOUCH, "false")');
   });
 
-  it("adds the picker preview and the 30-minute update to the widget info expo-widgets writes", () => {
+  it("adds the picker preview to the widget info expo-widgets writes, and no periodic update", () => {
     const info = `<?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
   android:minWidth="250dp"
@@ -170,7 +241,8 @@ describe("the config plugin", () => {
 `;
     const out = plugin.patchWidgetInfo(info, "fourcore_widget_preview");
     expect(out).toContain('xmlns:android="http://schemas.android.com/apk/res/android"\n  android:previewLayout="@layout/fourcore_widget_preview"');
-    expect(out).toContain('android:updatePeriodMillis="1800000"');
+    // No wake-ups all day: the period stays as expo-widgets wrote it.
+    expect(out).toContain('android:updatePeriodMillis="0"');
     // Run twice (a second prebuild), still one preview.
     expect(plugin.patchWidgetInfo(out, "fourcore_widget_preview").match(/previewLayout/g)).toHaveLength(1);
   });

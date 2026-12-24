@@ -3,7 +3,8 @@
 // packages/core/src/outside-app.ts; both count the clock themselves, so this posts only when the words change.
 // Removed when the rest or the session ends, and anything left from a closed app is cleared on the next launch.
 import { t } from "@/lib/i18n";
-import { REST_ALERT_CHANNEL, REST_ALERT_ID, restOutside, restOverDelivery, RUN_OUTSIDE_STALE_MS, runOutside, runOutsideChanged, type RunOutside } from "@4core/core/outside-app";
+import { REST_ALERT_CHANNEL, restAlertId, restOutside, restOverDelivery, RUN_OUTSIDE_STALE_MS, runOutside, runOutsideChanged, type RunOutside } from "@4core/core/outside-app";
+import { randomUUID } from "expo-crypto";
 import { restAlertBody } from "@4core/core/rest-announcements";
 import type { GpsRun } from "@4core/core/gps-run";
 import { focused, type LiveWorkout } from "@4core/core/workout-session";
@@ -64,7 +65,8 @@ export function showRest(w: LiveWorkout): void {
   if (!o) return endRest();
   if (Platform.OS === "android") {
     // Rest over on time: from 1 second to 2 minutes 45 seconds left, a short foreground service shows the countdown and
-    // posts Rest over at zero, taking the scheduled alert away (restOverDelivery in core). Longer, the alert alone.
+    // posts Rest over at zero, taking this rest's scheduled alert away (restOverDelivery, restServiceStep and
+    // restAlertId in core: the same identifier lib/rest-timer.ts schedules). Longer, the alert alone.
     const { service } = restOverDelivery({ platform: Platform.OS, endsAt: o.endsAt, now: Date.now() });
     const ex = focused(w).exercise;
     safe(() =>
@@ -79,7 +81,7 @@ export function showRest(w: LiveWorkout): void {
         service,
         overTitle: t("screens:lib.restTimer.restOver"),
         overBody: restAlertBody(ex ? { name: ex.name, exerciseId: ex.exerciseId } : null),
-        overId: REST_ALERT_ID,
+        overId: restAlertId(Platform.OS, o.endsAt),
         overChannelId: REST_ALERT_CHANNEL,
         overChannelName: t("train:outsideApp.restChannelName"),
         overChannelDescription: t("train:outsideApp.restChannelDescription"),
@@ -117,6 +119,16 @@ export function endRest(): void {
 
 let run: LiveActivity<RunActivityProps> | null = null;
 let shown: RunOutside | null = null;
+
+let token: string | null = null;
+/**
+ * This launch's token for the run notification's buttons (runLinkAction in core). Made once per launch and kept in
+ * memory only, so a link from anywhere else, or from before 4Core started again, only opens the run screen.
+ */
+export function runLinkToken(): string {
+  token ??= safe(() => randomUUID()) ?? "";
+  return token;
+}
 let postedAt = 0;
 
 /**
@@ -126,7 +138,7 @@ let postedAt = 0;
 export function syncRun(r: GpsRun | null, now = Date.now(), force = false): void {
   if (!r) return endRun();
   if (hidden) return;
-  const o = runOutside(r, now);
+  const o = runOutside(r, now, Platform.OS === "android" ? runLinkToken() : "");
   if (!force && !runOutsideChanged(shown, o, postedAt, now)) return;
   shown = o;
   postedAt = now;
@@ -178,7 +190,8 @@ export function syncRun(r: GpsRun | null, now = Date.now(), force = false): void
 
 /**
  * Pause from the Android run notification, done by the recorder exactly as the run screen's Pause. Resume and Finish
- * open the run screen instead (runActions in core). Returns the unsubscribe.
+ * open the run screen instead (runActions in core). While this listens, the module offers Pause in place; otherwise
+ * the button opens the run screen with this launch's token. Returns the unsubscribe.
  */
 export function onRunNotificationPause(pause: () => void): () => void {
   const native = SessionNotification;

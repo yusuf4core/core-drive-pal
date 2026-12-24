@@ -55,8 +55,10 @@ class RunActionInfo : Record {
   /** “pause”, “resume” or “finish” (runActions in core). */
   @Field var id: String = ""
   @Field var label: String = ""
-  /** Null: done in place (Pause). Otherwise the run screen's link, which opens 4Core to do it there. */
-  @Field var url: String? = null
+  /** Done in place by a broadcast (Pause), when the app's recorder is there to do it. Otherwise the link is opened. */
+  @Field var inPlace: Boolean = false
+  /** The run screen's link, with this launch's token (runLinkAction in core). */
+  @Field var url: String = ""
 }
 
 class RunInfo : Record {
@@ -88,7 +90,13 @@ class SessionNotificationModule : Module() {
     Events(RUN_ACTION_EVENT)
 
     OnCreate { current = WeakReference(this@SessionNotificationModule) }
-    OnDestroy { if (current?.get() === this@SessionNotificationModule) current = null }
+    OnDestroy {
+      observing = false
+      if (current?.get() === this@SessionNotificationModule) current = null
+    }
+    // Pause is offered in place only while the app listens for it (components/GpsSessionSync.tsx).
+    OnStartObserving(RUN_ACTION_EVENT) { observing = true }
+    OnStopObserving(RUN_ACTION_EVENT) { observing = false }
 
     Function("showRest") { info: RestInfo -> showRest(info) }
     Function("clearRest") { clearRest() }
@@ -104,8 +112,9 @@ class SessionNotificationModule : Module() {
       clearRest()
       return false
     }
-    // Rest over on time: the short foreground service shows the countdown and posts Rest over at zero.
-    if (info.service && RestTimerService.canCarry(spec.endsAt) && RestTimerService.start(context, spec)) return true
+    // Rest over on time: the short foreground service shows the countdown and posts Rest over at zero, a fresh service
+    // for a rest that would not fit the running one's window (restServiceStep in core).
+    if (info.service && RestTimerService.show(context, spec)) return true
     // Otherwise the countdown alone, which goes by itself at zero; the scheduled alert brings Rest over. A service
     // already running hands its notification over to this one and stops.
     val posted = SessionNotifications.post(context, null, REST_ID, SessionNotifications.restCountdown(context, spec, left))
@@ -133,8 +142,11 @@ class SessionNotificationModule : Module() {
     } else {
       builder.setShowWhen(false).setSubText(info.time)
     }
-    // Pause or Resume, then Finish: the run screen's own buttons (runActions in core).
-    info.actions.forEachIndexed { i, action -> actionIntent(action, i)?.let { builder.addAction(0, action.label, it) } }
+    // Pause or Resume, then Finish: the run screen's own buttons (runActions in core). Pause is done in place only on
+    // the location service's notification, which goes with the app, and while the app listens; otherwise it opens the
+    // run screen, so it is never a button that does nothing.
+    val inPlace = service != null && observing
+    info.actions.forEachIndexed { i, action -> actionIntent(action, i, inPlace)?.let { builder.addAction(0, action.label, it) } }
     if (service != null) {
       SessionNotifications.cancel(context, RUN_ID)
       return SessionNotifications.post(context, null, service.first, builder.build())
@@ -142,13 +154,14 @@ class SessionNotificationModule : Module() {
     return SessionNotifications.post(context, null, RUN_ID, builder.build())
   }
 
-  private fun actionIntent(action: RunActionInfo, index: Int): PendingIntent? {
+  private fun actionIntent(action: RunActionInfo, index: Int, inPlace: Boolean): PendingIntent? {
     val code = RUN_ID * 10 + index
-    val url = action.url
-    if (url != null) return SessionNotifications.open(context, url, code)
-    if (action.id != "pause") return null
-    val intent = Intent(context, RunActionReceiver::class.java).setAction(RunActionReceiver.ACTION_PAUSE)
-    return PendingIntent.getBroadcast(context, code, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    if (action.inPlace && inPlace && action.id == "pause") {
+      // Explicit, to our own receiver, which is not exported: nothing else can send it.
+      val intent = Intent(context, RunActionReceiver::class.java).setAction(RunActionReceiver.ACTION_PAUSE)
+      return PendingIntent.getBroadcast(context, code, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    }
+    return if (action.url.isEmpty()) null else SessionNotifications.open(context, action.url, code)
   }
 
   /** The id and channel of the location task's foreground notification, when it is showing. */
@@ -171,8 +184,13 @@ class SessionNotificationModule : Module() {
     @Volatile
     private var current: WeakReference<SessionNotificationModule>? = null
 
+    /** The app listens for run actions (GpsSessionSync is mounted). */
+    @Volatile
+    private var observing = false
+
     /** Hands an action from the notification to the app's recorder. False when the app's JavaScript is not running. */
     internal fun runAction(action: String): Boolean {
+      if (!observing) return false
       val module = current?.get() ?: return false
       return runCatching { module.emitRunAction(action) }.isSuccess
     }

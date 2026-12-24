@@ -177,7 +177,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     // Android: the 4Core mark as every notification's icon, dialogs in light and dark with purple buttons, no touch
-    // breadcrumbs in native crash reports, and the widget picker's previews and 30-minute update. After expo-widgets,
+    // breadcrumbs in native crash reports, and the widget picker's previews. After expo-widgets,
     // whose widget files it adds to.
     ["./plugins/with-native-fixes", { light: nativeColours("light"), dark: nativeColours("dark") }],
     [
