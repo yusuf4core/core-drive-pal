@@ -21,23 +21,29 @@ export type SignedOutSteps = {
   clearArtwork: () => void;
   leaveSessions: () => Promise<void>;
   forgetOldSpotify: () => Promise<void>;
-  /** Notifications of ours already delivered (a “Rest over” alert names the exercise). Last, after the sessions end. */
+  /** Notifications of ours already delivered (a “Rest over” alert names the exercise). Last, once leaveSessions has settled. */
   clearDelivered: () => Promise<void>;
 };
 
 /**
  * Every step runs, in this order, whatever another does: a native call that throws (the music cover picture) or a
  * promise that rejects never skips the rest, and nothing throws to the caller, which clears the cache and the session
- * after it.
+ * after it without waiting. Clearing delivered notifications waits for the sessions to end (the rest alert cancelled),
+ * whether that worked or not, so nothing of the session is left in the shade.
  */
 export function clearOnSignOut(s: SignedOutSteps): void {
-  const steps: Array<() => unknown> = [s.clearExportFiles, s.clearArtwork, s.leaveSessions, s.forgetOldSpotify, s.clearDelivered];
-  for (const step of steps) {
+  const run = (step: () => unknown): Promise<unknown> => {
     try {
       const done = step();
-      if (done instanceof Promise) done.catch(() => undefined);
+      return done instanceof Promise ? done.catch(() => undefined) : Promise.resolve();
     } catch {
       // One step failing leaves the others to run.
+      return Promise.resolve();
     }
-  }
+  };
+  void run(s.clearExportFiles);
+  void run(s.clearArtwork);
+  const sessions = run(s.leaveSessions);
+  void run(s.forgetOldSpotify);
+  void sessions.then(() => run(s.clearDelivered));
 }
