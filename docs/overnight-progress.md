@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 04:14 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 04:19 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,16 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 04:19 UTC: the five waiting PRs pass their tests merged with main `0aeeeb2`; the owner-list update is [#167](https://github.com/yusuf4core/core-drive-pal/pull/167).**
+  - A code reviewer merged #161 (`112166e`), #140 (`8754edf`), #142 (`ee94ba6`), #146 (`ab40a81`) and #158
+    (`2b2ecb3`) locally with main after #165: mobile tests 0 fail in the default order and two random orders, root
+    tests 0 fail, tsc clean, for all five (table on #165, comment 8020256647; nothing pushed). #161's render tests
+    pass with #165's toast changes.
+  - **#167 (owner list, docs only, `80cdec3`, stamped 04:19 UTC):** #166 and #165 merged, with the celebration
+    change said plainly and the 03:17 to 04:00 UTC window in which “Update branch is safe” was wrong for #140 and
+    #142; #161 ready again; the trial merges; Follow-ups 13 started; two more small questions (health apps on an
+    iPhone; where the celebration's button sits); a correction to the leftover-process entry (it blocks serving a
+    branch's own functions, not every save). Docs review asked for.
 - **24 Dec 04:14 UTC: Follow-ups 13 started (branch `claude/follow-ups-13`, the builder of #165).** Small, on main, no
   onboarding file: a failed water save takes back the count it showed (sheet, Today, Fuel, Getting started), with
   the same path checked for food and quick add; no “Resting 00:00” on the lift after a walk; a walk's heading true
