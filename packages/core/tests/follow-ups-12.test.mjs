@@ -2,7 +2,8 @@
 // workout), the finish screen's Sets figure as History counts it, celebrations never over the finish screen, toasts
 // that do not follow the member, Metrics on an iPhone, and the toast after a new goal.
 import { describe, expect, it } from "bun:test";
-import { completeWithoutTimingLabel, setTimeCaption, setTimerLabel } from "../src/set-row-labels.ts";
+import { addSetButton, allDoneHeading, completeWithoutTimingLabel, setTimeCaption, setTimerLabel } from "../src/set-row-labels.ts";
+import { liveExerciseMenu } from "../src/exercise-library.ts";
 import { restAlertBody, restAnnouncement, restSnapshot } from "../src/rest-announcements.ts";
 import { addExercise, finishLiveWorkout, isMinutesOnly, startWorkout, tickSet } from "../src/workout-session.ts";
 import { entryCredit, workingSetsDone, workoutCredit } from "../src/workout-credit.ts";
@@ -134,6 +135,63 @@ describe("a toast does not follow the member to the next screen", () => {
     expect(toastEndsOnRouteChange({ action: false, shownForMs: TOAST_SETTLE_MS - 1 })).toBe(false);
     expect(toastEndsOnRouteChange({ action: false, shownForMs: 0 })).toBe(false);
     expect(toastEndsOnRouteChange({ action: true, shownForMs: 4000 })).toBe(false);
+  });
+
+  it("an error stays for its full time, like Undo, however long it has been up", () => {
+    for (const shownForMs of [0, TOAST_SETTLE_MS, 2500, 6000]) {
+      expect(toastEndsOnRouteChange({ action: false, error: true, shownForMs })).toBe(false);
+      expect(toastEndsOnRouteChange({ action: true, error: true, shownForMs })).toBe(false);
+    }
+    expect(toastEndsOnRouteChange({ action: false, error: false, shownForMs: 2500 })).toBe(true);
+  });
+});
+
+describe("a walk is never called a set: adding one, its menu, and the heading when all is done", () => {
+  it("List view’s add button gives another block of minutes, in plain words", () => {
+    expect(addSetButton("walk-minutes", "Brisk walk")).toEqual({ label: "Add another", spoken: "Add another Brisk walk" });
+    for (const ex of EXERCISES.filter((e) => isMinutesCardio(e.id))) {
+      const b = addSetButton(ex.id, ex.name);
+      expect(b.label).not.toMatch(SET_WORD);
+      expect(b.spoken).not.toMatch(SET_WORD);
+    }
+  });
+
+  it("every lifting move keeps “Add set” exactly", () => {
+    for (const ex of EXERCISES.filter((e) => !isMinutesCardio(e.id))) {
+      expect(addSetButton(ex.id, ex.name)).toEqual({ label: "Add set", spoken: `Add a set to ${ex.name}` });
+    }
+    expect(addSetButton("custom-abc123", "Own lift")).toEqual({ label: "Add set", spoken: "Add a set to Own lift" });
+  });
+
+  it("a walk’s menu offers “Add another” and no warm-up; a lift’s menu is as before", () => {
+    const walk = liveExerciseMenu("walk-minutes", "Brisk walk", false);
+    expect(walk.map((m) => m.label)).toEqual(["How to do it", "Swap exercise", "Add another", "Add note", "Remove exercise"]);
+    expect(walk.some((m) => m.action === "add-warm-up")).toBe(false);
+    for (const ex of EXERCISES.filter((e) => isMinutesCardio(e.id))) {
+      for (const m of liveExerciseMenu(ex.id, ex.name, true)) expect(m.label).not.toMatch(SET_WORD);
+    }
+    for (const ex of EXERCISES.filter((e) => !isMinutesCardio(e.id))) {
+      const labels = liveExerciseMenu(ex.id, ex.name, false).map((m) => m.label);
+      expect(labels).toContain("Add set");
+      expect(labels).toContain("Add warm-up set");
+    }
+  });
+
+  it("the heading over Finish is “All done” once a walk is in it, and as before for lifting only", () => {
+    expect(allDoneHeading({ exercises: [{ exerciseId: "walk-minutes" }] })).toBe("All done");
+    expect(allDoneHeading({ exercises: [{ exerciseId: "back-squat" }, { exerciseId: "walk-minutes" }] })).toBe("All done");
+    expect(allDoneHeading({ exercises: [{ exerciseId: "back-squat" }, { exerciseId: "bench-press" }] })).toBe("Every set is done");
+  });
+});
+
+describe("a single block of minutes with a rest is spoken by name, never as a set", () => {
+  it("“Brisk walk done. Rest 1 minute.”, then the next lift", () => {
+    const w0 = start([{ ...rounds, sets: 1, restSec: 60 }, squat]);
+    const w1 = tickSet(w0, setId(w0, 0, 0), s(0));
+    expect(w1.rest?.totalSec).toBe(60);
+    const lines = spoken([[w0, s(0)], [w1, s(0)]]);
+    expect(lines).toEqual(["Brisk walk done. Rest 1 minute."]);
+    for (const l of lines) expect(l).not.toMatch(SET_WORD);
   });
 });
 

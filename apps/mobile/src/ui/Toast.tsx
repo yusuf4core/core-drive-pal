@@ -88,12 +88,12 @@ export function ToastProvider({ children, logButtonSide = "right", route }: { ch
     if (Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(options.action ? t("screens:ui.toast.isAvailable", { message: spoken, label: options.action.label }) : spoken);
   }, [hide]);
 
-  // The member moved to another screen: a plain message about the last one goes, with no tap hold (it is a new screen).
+  // The member moved to another screen: a plain message about the last one goes (never an error or one with an action), with no tap hold (it is a new screen).
   const showing = useRef<ToastState>(null);
   showing.current = toast;
   useEffect(() => {
     const now = showing.current;
-    if (!now || !toastEndsOnRouteChange({ action: !!now.action, shownForMs: Date.now() - now.id })) return;
+    if (!now || !toastEndsOnRouteChange({ action: !!now.action, error: now.tone === "error", shownForMs: Date.now() - now.id })) return;
     if (timer.current) clearTimeout(timer.current);
     setToast(null);
   }, [route]);

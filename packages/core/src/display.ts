@@ -107,9 +107,10 @@ export const TOAST_SETTLE_MS = 1000;
  * Whether a toast goes when the member moves to another screen. A plain message that has been up a while is about
  * the screen they left, and on the next one it would sit over its buttons, so it goes. One shown on the way there
  * (“Saved” as a sheet closes) stays, and so does one with an action such as Undo, which stays reachable for its time.
+ * An error (“Could not add water”) stays for its full time too: the member may not have read it before moving on.
  */
-export function toastEndsOnRouteChange(opts: { action: boolean; shownForMs: number }): boolean {
-  return !opts.action && opts.shownForMs >= TOAST_SETTLE_MS;
+export function toastEndsOnRouteChange(opts: { action: boolean; error?: boolean; shownForMs: number }): boolean {
+  return !opts.action && !opts.error && opts.shownForMs >= TOAST_SETTLE_MS;
 }
 
 /**

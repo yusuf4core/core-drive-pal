@@ -38,7 +38,24 @@ describe("follow-ups 12", () => {
 
   test("toasts hear about the screen changing", () => {
     expect(read("app/_layout.tsx")).toContain("<ToastProvider logButtonSide={logButtonSide} route={route}>");
-    expect(read("ui/Toast.tsx")).toContain("toastEndsOnRouteChange({ action: !!now.action, shownForMs: Date.now() - now.id })");
+    const toast = read("ui/Toast.tsx");
+    // The whole effect: on every route change, ask core, and clear the toast when it says so. Removing the effect,
+    // its route dependency or the clear fails here.
+    expect(toast).toMatch(
+      /useEffect\(\(\) => \{\s*const now = showing\.current;\s*if \(!now \|\| !toastEndsOnRouteChange\(\{ action: !!now\.action, error: now\.tone === "error", shownForMs: Date\.now\(\) - now\.id \}\)\) return;\s*if \(timer\.current\) clearTimeout\(timer\.current\);\s*setToast\(null\);\s*\}, \[route\]\);/,
+    );
+    expect(toast).toMatch(/export function ToastProvider\(\{[^}]*\broute\b/);
+    expect(read("app/_layout.tsx")).toContain("const route = usePathname();");
+  });
+
+  test("a walk is never called a set: List view's add button, its menu and the heading over Finish come from core", () => {
+    const src = read("app/logger/index.tsx");
+    expect(src).toContain("accessibilityLabel={addSetButton(e.exerciseId, e.name).spoken}");
+    expect(src).toContain("{addSetButton(e.exerciseId, e.name).label}</Text>");
+    expect(src).toContain('<Text variant="heading">{allDoneHeading(w)}</Text>');
+    expect(src).not.toContain('"screens:logger.index.addASetTo"');
+    expect(src).not.toContain('"screens:logger.index.everySetIsDone"');
+    expect(src).toContain("const menu = liveExerciseMenu(e.exerciseId, e.name, !!e.note);");
   });
 
   test("a new goal's toast names food targets", () => {

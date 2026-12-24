@@ -45,7 +45,7 @@ import { liveExerciseMenu, PAGE_FROM_LOGGER } from "@4core/core/exercise-library
 import { liveSetHeading, liveSetName, upNextLine, upNextSpoken } from "@4core/core/cardio-entry";
 import { focusAfterCue, keepPending, restClockLabel, restCue, restDurationWords, restSnapshot, scheduleCue, settleCue, type PendingCue, type RestCue, type RestSnapshot } from "@4core/core/rest-announcements";
 import { finishAnywayTitle, performanceLine, workingSetsDone, workoutCredit } from "@4core/core/workout-credit";
-import { completeWithoutTimingLabel, restChips, setTimeCaption, setTimerLabel, startButtonLabel, startLabel, tickLabel, tickPress } from "@4core/core/set-row-labels";
+import { addSetButton, allDoneHeading, completeWithoutTimingLabel, restChips, setTimeCaption, setTimerLabel, startButtonLabel, startLabel, tickLabel, tickPress } from "@4core/core/set-row-labels";
 import { finishSetsValue } from "@4core/core/train";
 import { LoggerTogether } from "@/components/together/TogetherStrip";
 import { useFormat } from "@/lib/units";
@@ -269,7 +269,7 @@ function FocusView({ w, now, onFinish }: { w: LiveWorkout; now: number; onFinish
         <ExerciseHeader w={w} e={ex} />
         {allDone ? (
           <View style={{ gap: space.sm }}>
-            <Text variant="heading">{tx("screens:logger.index.everySetIsDone")}</Text>
+            <Text variant="heading">{allDoneHeading(w)}</Text>
             <Button label={tx("screens:logger.index.finishWorkout")} icon={<Check size={18} color={c.onAccent} />} onPress={onFinish} />
           </View>
         ) : set && !set.done ? (
@@ -559,9 +559,9 @@ function ExerciseBlock({ w, e, now }: { w: LiveWorkout; e: LiveExercise; now: nu
           </ListItem>
         ))}
       </ListItems>
-      <Pressable onPress={() => apply((x) => addSet(x, e.key))} accessibilityRole="button" accessibilityLabel={tx("screens:logger.index.addASetTo", { name: e.name })} style={{ flexDirection: "row", alignItems: "center", gap: space.xs, alignSelf: "flex-start", minHeight: 44, paddingEnd: space.md }}>
+      <Pressable onPress={() => apply((x) => addSet(x, e.key))} accessibilityRole="button" accessibilityLabel={addSetButton(e.exerciseId, e.name).spoken} style={{ flexDirection: "row", alignItems: "center", gap: space.xs, alignSelf: "flex-start", minHeight: 44, paddingEnd: space.md }}>
         <Plus size={16} color={c.accentText} />
-        <Text variant="label" tone="accent">{tx("screens:logger.index.addSet")}</Text>
+        <Text variant="label" tone="accent">{addSetButton(e.exerciseId, e.name).label}</Text>
       </Pressable>
     </Card>
   );
