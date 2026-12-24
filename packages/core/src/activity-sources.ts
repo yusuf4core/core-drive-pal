@@ -44,7 +44,7 @@ export const STRAVA_PACKAGES: ReadonlyArray<string> = ["com.strava"];
 export const writtenByStrava = (origin: string | null | undefined): boolean => !!origin && STRAVA_PACKAGES.some((p) => origin === p || origin.startsWith(`${p}.`));
 /** The external id prefix of a Strava activity read from Health Connect. */
 export const VIA_HEALTH_CONNECT = "hc:";
-export const stravaViaHealthConnect = (a: { source: ActivitySource | string; externalId?: string | null }): boolean => a.source === "Strava" && !!a.externalId?.startsWith(VIA_HEALTH_CONNECT);
+export const stravaViaHealthConnect = (a: { source: ActivitySource | string; externalId?: string | null }): boolean => isStrava(a.source) && !!a.externalId?.startsWith(VIA_HEALTH_CONNECT);
 /**
  * Where a copy sits in SOURCE_RANK. A Strava activity read from Health Connect sits just under the same activity from
  * the Strava connection, so the connection's copy replaces it, and above everything else, as Strava does.

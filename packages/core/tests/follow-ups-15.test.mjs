@@ -32,6 +32,8 @@ describe("a store's name stays on one line", () => {
       "en-GB/screens/settings.account.thisDeletesYourWorkoutsFood",
       "en-GB/screens/settings.subscription.billedThroughAppStore",
       "en-GB/screens/settings.subscription.billedThroughGooglePlay",
+      "en-GB/screens/settings.healthConnect.needsInstall",
+      "en-GB/screens/settings.healthConnect.needsUpdate",
     ].sort());
   });
 });

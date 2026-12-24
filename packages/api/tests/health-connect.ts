@@ -4,6 +4,7 @@
 //
 // Usage: bun packages/api/tests/health-connect.ts (or bun run local:test -- health-connect)
 // Env: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY.
+import "../scripts/not-live";
 import { createClient } from "@supabase/supabase-js";
 import { healthConnectBatch, importedEntry } from "@4core/core/activity-sources";
 import { TEST_DATA } from "@4core/core/moderation";
