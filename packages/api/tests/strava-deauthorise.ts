@@ -170,13 +170,13 @@ export async function stravaDeauthoriseChecks(url: string, admin: SupabaseClient
         if (t.error) throw new Error(t.error.message);
         const second = await sweepFor(m);
         const gone = await state(m);
-        check(`Strava sweep, Strava back and refusing the token: everything goes`, second.status === 200 && second.out.removed === 1 && !gone.conn && !gone.tokens && gone.strava === 0 && gone.own === 1, { second, gone });
+        check(`Strava sweep, Strava back after ${how === "down" ? "an outage" : "a rate limit"} and refusing the token: everything goes`, second.status === 200 && second.out.removed === 1 && !gone.conn && !gone.tokens && gone.strava === 0 && gone.own === 1, { second, gone });
       }
     }
 
     if (sweepSecret) {
       // 9. The sweep needs its secret.
-      const none = await sweep({}, undefined);
+      const none = await sweep({}, "");
       const wrong = await sweep({}, `${sweepSecret}x`);
       check("Strava sweep: refused without its secret, or with a wrong one", none.status === 401 && wrong.status === 401, [none.status, wrong.status]);
 
