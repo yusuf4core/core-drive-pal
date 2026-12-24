@@ -42,7 +42,7 @@ Short version. The full log, newest first in each block, is under “Latest summ
 - **Most useful from you:** the answers under “Waiting for Yusuf”, then #102 and #107 from the Ready list (#118’s
   under-18 rules need #102, and #123 needs #107 merged first).
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 02:33 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 02:43 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -220,6 +220,25 @@ Short version. The full log, newest first in each block, is under “Latest summ
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **24 Dec 02:43 UTC: #140 joined with main; #163 (Accessibility follow-ups 2) open.**
+  - **#140:** joined at `8754edf` (8017729378; CI green; 5,111 root and 2,142 mobile tests). One file resolved by
+    hand, the exercise page: main's close X kept, the branch's back arrow beside it (flag on, from a collection only).
+    Not seen on screen: the app on the novice simulator stopped on a red screen (“The folder ReactNativeDevBundle.js
+    doesn't exist”), most likely the tester's app-data clear-out; the builder did not rebuild the shared app. Code
+    confirmation asked for; the #158 UX reviewer looks at the exercise page, flag off and on, in its simulator turn
+    (told the known fix: recreate the two empty folders).
+  - **#163 “Accessibility follow-ups 2 (small)”** opened at `f1aa54d` (5,029 root and 2,125 mobile tests, up to date
+    with main `d1d111f`): things that cannot be pressed are text, not dimmed buttons (Chip, ListRow, a post's comment
+    count, a move with no exercise page); the shared Sheet closes on VoiceOver's escape gesture (no visible control
+    added; unproven on a phone); “Start one” gets a 44 pt touch area by hit slop (it is about 18 pt tall; the “33 pt”
+    in #160 was the tool's units); progress role on the calorie ring, 4 Cores rings and macro bars; session preview
+    headings name the move; `roles.ts` reads the platform when called. No onboarding file. Checked and left: Profile
+    rows under Back are only in the tree (for the owner's VoiceOver pass); “0 of 1 done” under + Log at the largest
+    text is a layout decision for the owner. Seen by the builder twice, cause unknown: the logger stopped drawing
+    after a relaunch with a live workout resting. Code review started (asked to check Hide numbers against the new
+    progress role and that the escape gesture cannot close a sheet that must stay); on-screen UX review queued
+    (asked to reproduce the freeze on main and on the branch).
+  - Simulator: the #158 UX reviewer holds it; #163's UX review is behind it.
 - **24 Dec 02:33 UTC: owner list update #162 merged.** Checks: OPEN, base main, one file, CI SUCCESS, CLEAN, “Docs
   confirmation: PASS at c84d54f” (8017698742) after CHANGES NEEDED twice (8017647215: six points, among them #157's
   merge time is 01:57 UTC, not 01:56 as written two bullets down, and #160's onboarding comparison covered six
@@ -3494,7 +3513,7 @@ they stood are in this branch’s history at commit `25eb23f`.
 | M3a What free members see in history views (proposal) | read-only agent, done 22 Dec 13:08 UTC | no PR; `docs/history-views-proposal.md` | **Done: Ready for Yusuf, item 8.** 27 views listed. Only the body metrics chart shows more than 30 days today (up to a year). Three findings beyond the tier question are in item 8. |
 | M0 RevenueCat set-up | the lead, in Chrome; done 22 Dec 13:10 UTC | RevenueCat | **Done as far as it goes without Yusuf.** In the existing project “4Core Nutrition Ltd” (made by Yusuf today, with entitlement `4core_plus`, offering `default`, packages `$rc_monthly` and `$rc_annual`, Test Store products `monthly` and `yearly`). **Made by the lead:** the Play Store app (`com.fourcorenutrition.app`); products `plus:monthly` (“4Core Plus monthly”) and `plus:annual` (“4Core Plus annual”); both attached to `4core_plus`; both set as the Play product of their package in `default`. **Tried and not made:** an App Store app (refused without the in-app purchase key) and a `plus` entitlement (refused: the display name “4Core Plus” exists, so the existing `4core_plus` is used). **Read:** the Android public SDK key only (sent to the Plus builder for app config). **Not opened:** the API keys page, Project settings, billing. **Not made:** a RevenueCat paywall (the app draws its own, your call), a webhook, anything in Play Console or App Store Connect. Store status of the two products shows “Could not check” until the Play products and the service account file exist. |
 | A1 Exercise images | animation-lead held; UX review of the stills done | #65, #74 | **UX review of the stills on the exercise screen: changes needed** ([comment](https://github.com/yusuf4core/core-drive-pal/pull/74#issuecomment-7929148405)). Of 62 bundled exercises: 29 good, 23 acceptable for launch, 10 not good enough. Redraw priority list below. The Meshy session is still waiting on Yusuf (Waiting for Yusuf, 1a), so nothing has been redrawn. |
-| X11a Collections in Fuel and Train (proposal, BIG, flag off) | builder | [#140](https://github.com/yusuf4core/core-drive-pal/pull/140) `claude/collections` | Conflicts with main since #156 merged (24 Dec 02:25 UTC): builder joining it with main; code and UX checks follow. Before that: `8afe1c7`, waiting for the owner. |
+| X11a Collections in Fuel and Train (proposal, BIG, flag off) | builder | [#140](https://github.com/yusuf4core/core-drive-pal/pull/140) `claude/collections` | Joined with main at `8754edf` (24 Dec 02:28 UTC) after #156 changed the exercise page. Code confirmation asked for; on-screen look queued with the #158 UX reviewer. Then back to waiting for the owner. |
 | A malformed link never throws (small, on main) | builder | [#149](https://github.com/yusuf4core/core-drive-pal/pull/149) `claude/links-never-throw` | MERGED by the lead 23 Dec 21:00 UTC (`9fe897b`). |
 | X11b Plan editor extras (proposal, BIG, flag off) | builder | [#142](https://github.com/yusuf4core/core-drive-pal/pull/142) `claude/plan-editor-extras` | **Ready for the owner** at `ee94ba6`: code and UX re-stamps PASS, first-time-member re-check PASS (24 Dec 02:11 UTC). |
 | Plan editor keeps the under-18 rules (small, on main) | builder | [#143](https://github.com/yusuf4core/core-drive-pal/pull/143) `claude/under-18-plan-editor` | **MERGED 23 Dec 17:28 UTC (`4ae597d`)** at `e57e4ea`; code and UX re-stamps PASS at that head; CI green. |
@@ -3511,7 +3530,7 @@ they stood are in this branch’s history at commit `25eb23f`.
 | Screens read as their parts for VoiceOver (small, on main) | builder | [#155](https://github.com/yusuf4core/core-drive-pal/pull/155) `claude/accessibility-tree` | MERGED 23 Dec 23:55 UTC (`7bfbc8a`). |
 | Accessibility follow-ups 1 (small, on main) | builder | [#160](https://github.com/yusuf4core/core-drive-pal/pull/160) `claude/accessibility-follow-ups-1` | **MERGED** `76f9461` (24 Dec 02:00 UTC). |
 | P2 Component tests (for the owner: adds dev packages) | builder | [#161](https://github.com/yusuf4core/core-drive-pal/pull/161) `claude/component-tests` | Head `3d0db23`, code PASS and confirmed. Waits for the owner. |
-| Accessibility follow-ups 2 (small, on main) | builder | `claude/accessibility-follow-ups-2` | Started 24 Dec 02:11 UTC. Code first, then the simulator queue. |
+| Accessibility follow-ups 2 (small, on main) | builder | [#163](https://github.com/yusuf4core/core-drive-pal/pull/163) `claude/accessibility-follow-ups-2` | Open at `f1aa54d` (24 Dec 02:43 UTC). Code review started; on-screen UX review queued. |
 
 Next when a lane frees (22 Dec 08:44 UTC): the last two accessibility fix PRs (4: A-033, A-009, A-035; 5: the stricter
 hard-coded text test) wait for #95 to merge, because #95 owns the files they change. **Back end lanes are held**
