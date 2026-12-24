@@ -1,5 +1,6 @@
 import { t as tx } from "@/lib/i18n";
 import { averagePace, currentPace, distanceUnitFor, formatGpsDistance, formatGpsPace, GPS_KINDS, GPS_STATUS_TEXT, gpsKind, gpsMusicSession, movingSec, paceUnit, runStats, runSummaryTitle, splitRows, type GpsKind, type GpsRun } from "@4core/core/gps-run";
+import { runActionFromLink } from "@4core/core/outside-app";
 import { sessionTypeFor } from "@4core/core/music";
 import { cuesForKind } from "@4core/core/run-cues";
 import { runFigureSizes, runFiguresRoom, runNotesHeight, runStatusLine, RUN_FIXED, RUN_START, RUN_NOTE, RUN_PANEL_GAP, spokenRunDistance, spokenRunPace, spokenRunTime, type RunGiveWay } from "@4core/core/run-figures";
@@ -31,7 +32,7 @@ import { setRunCues, useRunCues } from "@/lib/run-cues";
 import { TogetherStrip } from "@/components/together/TogetherStrip";
 import { RUN_KIND_TEXT, runKindsFitOneRow } from "@/lib/label-rows";
 import { useBoldText } from "@/ui/system-settings";
-import { fixed, immersive, KeyboardScroll, touch, radius, space, textGap, useColours, Text, type KeyboardScrollRef } from "@/ui";
+import { fixed, immersive, KeyboardScroll, switchColours, touch, radius, space, textGap, useColours, Text, type KeyboardScrollRef } from "@/ui";
 
 const DARK = { bg: immersive.bg, surface: immersive.surface, text: immersive.text, muted: immersive.muted, accent: immersive.accent, line: immersive.hairlineStrong };
 
@@ -217,7 +218,7 @@ function CuesRow() {
         <Text variant="label" style={{ color: DARK.text }}>{tx("train:runCues.setting")}</Text>
         <Text variant="caption" style={{ color: DARK.muted }}>{tx(miles ? "train:runCues.settingHintMiles" : "train:runCues.settingHint")}</Text>
       </View>
-      <Switch value={on} onValueChange={(v) => { haptic.selection(); setRunCues(v); }} trackColor={{ true: immersive.accentMark }} accessibilityLabel={tx("train:runCues.setting")} />
+      <Switch value={on} onValueChange={(v) => { haptic.selection(); setRunCues(v); }} {...switchColours(immersive.accentMark, on)} accessibilityLabel={tx("train:runCues.setting")} />
     </View>
   );
 }
@@ -300,6 +301,18 @@ function Live({ run, onLeave }: { run: GpsRun; onLeave: () => void }) {
       },
     ]);
   };
+
+  // Resume or Finish from the Android notification (fourcore://run?action=…): exactly the buttons below, Finish with
+  // its question, so a finish from there saves as one from here (runActions in core).
+  const { action } = useLocalSearchParams<{ action?: string }>();
+  const fromNotification = runActionFromLink(action);
+  useEffect(() => {
+    if (!fromNotification) return;
+    router.setParams({ action: undefined });
+    if (fromNotification === "resume" && run.status === "paused") void resumeGpsSession();
+    if (fromNotification === "finish") finish();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fromNotification]);
 
   // The figures are fitted to the room they have, and never larger with the text size (they are already past the
   // largest), so Pause and Finish are never covered. The live screen never scrolls. Labels follow the text size, never

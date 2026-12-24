@@ -3,9 +3,10 @@
 // packages/core/src/outside-app.ts; both count the clock themselves, so this posts only when the words change.
 // Removed when the rest or the session ends, and anything left from a closed app is cleared on the next launch.
 import { t } from "@/lib/i18n";
-import { restOutside, RUN_OUTSIDE_STALE_MS, runOutside, runOutsideChanged, type RunOutside } from "@4core/core/outside-app";
+import { REST_ALERT_CHANNEL, REST_ALERT_ID, restOutside, restOverDelivery, RUN_OUTSIDE_STALE_MS, runOutside, runOutsideChanged, type RunOutside } from "@4core/core/outside-app";
+import { restAlertBody } from "@4core/core/rest-announcements";
 import type { GpsRun } from "@4core/core/gps-run";
-import type { LiveWorkout } from "@4core/core/workout-session";
+import { focused, type LiveWorkout } from "@4core/core/workout-session";
 import { Platform } from "react-native";
 import { SessionNotification } from "../../modules/session-notification";
 import { palette } from "@/ui/tokens";
@@ -62,7 +63,28 @@ export function showRest(w: LiveWorkout): void {
   const o = restOutside(w);
   if (!o) return endRest();
   if (Platform.OS === "android") {
-    safe(() => SessionNotification?.showRest({ title: o.title, label: o.label, next: o.next, endsAt: o.endsAt, url: o.url, ...channel() }));
+    // Rest over on time: from 1 second to 2 minutes 45 seconds left, a short foreground service shows the countdown and
+    // posts Rest over at zero, taking the scheduled alert away (restOverDelivery in core). Longer, the alert alone.
+    const { service } = restOverDelivery({ platform: Platform.OS, endsAt: o.endsAt, now: Date.now() });
+    const ex = focused(w).exercise;
+    safe(() =>
+      SessionNotification?.showRest({
+        title: o.title,
+        label: o.label,
+        next: o.next,
+        endsAt: o.endsAt,
+        url: o.url,
+        ...channel(),
+        colour: palette.light.accent,
+        service,
+        overTitle: t("screens:lib.restTimer.restOver"),
+        overBody: restAlertBody(ex ? { name: ex.name, exerciseId: ex.exerciseId } : null),
+        overId: REST_ALERT_ID,
+        overChannelId: REST_ALERT_CHANNEL,
+        overChannelName: t("train:outsideApp.restChannelName"),
+        overChannelDescription: t("train:outsideApp.restChannelDescription"),
+      }),
+    );
     return;
   }
   const kinds = activities();
@@ -109,7 +131,22 @@ export function syncRun(r: GpsRun | null, now = Date.now(), force = false): void
   shown = o;
   postedAt = now;
   if (Platform.OS === "android") {
-    safe(() => SessionNotification?.showRun({ title: o.title, running: o.running, movingMs: o.movingMs, time: o.time, line: o.line, status: o.status, url: o.url, taskName: GPS_TASK, ...channel() }));
+    safe(() =>
+      SessionNotification?.showRun({
+        title: o.title,
+        running: o.running,
+        paused: o.paused,
+        movingMs: o.movingMs,
+        time: o.time,
+        line: o.line,
+        status: o.status,
+        url: o.url,
+        colour: palette.light.accent,
+        actions: o.actions,
+        taskName: GPS_TASK,
+        ...channel(),
+      }),
+    );
     return;
   }
   const kinds = activities();
@@ -137,6 +174,17 @@ export function syncRun(r: GpsRun | null, now = Date.now(), force = false): void
     run = safe(() => kinds.run.start(props, o.url, stale));
     endAll(kinds.run, run);
   }
+}
+
+/**
+ * Pause from the Android run notification, done by the recorder exactly as the run screen's Pause. Resume and Finish
+ * open the run screen instead (runActions in core). Returns the unsubscribe.
+ */
+export function onRunNotificationPause(pause: () => void): () => void {
+  const native = SessionNotification;
+  if (Platform.OS !== "android" || !native) return () => undefined;
+  const sub = safe(() => native.addListener("onRunAction", (e) => e.action === "pause" && pause()));
+  return () => sub?.remove();
 }
 
 /**

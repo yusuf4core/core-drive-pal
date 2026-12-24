@@ -16,4 +16,7 @@ android {
 
 dependencies {
   implementation "androidx.core:core-ktx:1.13.1"
+  // RestTimerService takes away the scheduled Rest over (NotificationsService.removeScheduledNotification) once it has
+  // told the member itself.
+  implementation project(':expo-notifications')
 }

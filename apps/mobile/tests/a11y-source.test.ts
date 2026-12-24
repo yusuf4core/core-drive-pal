@@ -12,7 +12,8 @@ describe("fills and marks under white use accent or accentMark", () => {
   });
 
   test("ui/ListGroup.tsx: the switch track is accentMark", () => {
-    expect(read("ui/ListGroup.tsx")).toMatch(/<Switch[^>]*trackColor=\{\{ true: c\.accentMark \}\}/);
+    expect(read("ui/ListGroup.tsx")).toMatch(/<Switch[^>]*\{\.\.\.switchColours\(c\.accentMark, toggle\.value\)\}/);
+    expect(read("ui/switch-colours.ts")).toContain("trackColor: { true: mark }");
   });
 
   test("selection borders are accentMark: Chip, OptionCard, PillRow and NumberPills", () => {

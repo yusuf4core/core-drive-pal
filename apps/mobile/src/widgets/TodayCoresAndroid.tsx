@@ -1,9 +1,11 @@
 // The Android home-screen widgets: today's 4 Cores and the streak, drawn by Glance through expo-widgets. Android does
 // not tell a widget its size, so there are two: TodayCores (4 x 2) and TodayCoresSmall (2 x 2). Same rules as the
 // iPhone widget (TodayCores.tsx): only the Cores and the streak, a tap opens Today, colours come in through props.
-// Android cannot clear the Cores at midnight, so the 4 x 2 is titled with the day the figures are for, not “Today”.
-// The 2 x 2 has the short weekday beside the streak for the same reason. TalkBack reads the text: each Core's name
-// beside its percentage, and the streak.
+// Titled “Today”, as on iPhone: each drawing compares the day the figures are for with the phone's date and, on a later
+// day, shows the Cores at 0 (homeWidgetForDay in core, written out here because a widget function can use nothing but
+// its props). Android draws it again at midnight, after a light or dark switch and on a time or time zone change
+// without the app (modules/widget-refresh). TalkBack reads the text: each Core's name beside its percentage, and the
+// streak.
 import { Box, CircularProgressIndicator, Column, Row, Text } from "@expo/ui/jetpack-compose";
 import { background, cornerRadius, fillMaxSize, padding, paddingAll, size, wrapContentWidth } from "@expo/ui/jetpack-compose/modifiers";
 import type { HomeWidgetCore } from "@4core/core/home-widget";
@@ -15,6 +17,10 @@ const TodayCoresAndroid = (props: TodayCoresProps, env: WidgetEnvironment) => {
   const c = env.colorScheme === "dark" ? props.colours.dark : props.colours.light;
   // expo-widgets turns this into a tap that opens the link; @expo/ui has no helper for it on Android yet.
   const open = { $type: "openURL", url: props.url };
+  // The phone's date, written as props.day is (“2026-12-22”).
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const cores = props.day === today ? props.cores : props.newDayCores;
   // Glance draws the ring at its own size whatever size() asks for, from the top start of the space it is given, so the
   // ring gets no size and the number goes under it, not inside it.
   const ring = (core: HomeWidgetCore) => (
@@ -31,14 +37,14 @@ const TodayCoresAndroid = (props: TodayCoresProps, env: WidgetEnvironment) => {
   return (
     <Column verticalAlignment="center" horizontalAlignment="center" modifiers={[fillMaxSize(), background(c.bg), cornerRadius(20), paddingAll(8), open]}>
       <Row verticalAlignment="center">
-        <Text color={c.text} style={{ fontSize: 15, fontWeight: "bold" }}>{`${props.dayTitle}   `}</Text>
+        <Text color={c.text} style={{ fontSize: 15, fontWeight: "bold" }}>{`${props.title}   `}</Text>
         <Text color={props.streakDays > 0 ? c.streakText : c.muted} maxLines={1} style={{ fontSize: 13, fontWeight: "bold" }}>{props.streakLine}</Text>
       </Row>
       {/* Each column is as wide as its own name or ring, so a name is never cut to fit a width guessed for it, and
           the columns grow with the phone's font size. Glance through expo-widgets has no weight to share the width
           evenly, so the group is centred instead. */}
       <Row verticalAlignment="top" modifiers={[paddingAll(2)]}>
-        {props.cores.map((core) => (
+        {cores.map((core) => (
           <Column key={core.id} horizontalAlignment="center" modifiers={[wrapContentWidth(), padding(5, 1, 5, 1)]}>
             {ring(core)}
             <Text color={c.text} maxLines={1} modifiers={[padding(0, 2, 0, 0)]} style={{ fontSize: 14, fontWeight: "bold" }}>{core.text}</Text>
@@ -54,6 +60,9 @@ const TodayCoresSmallAndroid = (props: TodayCoresProps, env: WidgetEnvironment) 
   "widget";
   const c = env.colorScheme === "dark" ? props.colours.dark : props.colours.light;
   const open = { $type: "openURL", url: props.url };
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const cores = props.day === today ? props.cores : props.newDayCores;
   // One row per Core: a dot in the Core's colour, the number, then the full name. Glance will not draw a ring smaller
   // than its own size (it cuts it to a quarter), so the dot stands in for it. The number takes its own width, which grows with
   // the phone's font size, so it is never cut; the name takes what is left and is the part cut short on a narrow
@@ -76,11 +85,10 @@ const TodayCoresSmallAndroid = (props: TodayCoresProps, env: WidgetEnvironment) 
   }
   return (
     <Column verticalAlignment="center" modifiers={[fillMaxSize(), background(c.bg), cornerRadius(20), paddingAll(5), open]}>
-      {props.cores.map((core) => (
+      {cores.map((core) => (
         <Box key={core.id}>{row(core)}</Box>
       ))}
       <Row verticalAlignment="center" modifiers={[paddingAll(2)]}>
-        <Text color={c.muted} maxLines={1} style={{ fontSize: 12, fontWeight: "bold" }}>{`${props.dayShort}  `}</Text>
         <Text color={props.streakDays > 0 ? c.streakText : c.muted} maxLines={1} style={{ fontSize: 12, fontWeight: "bold" }}>{props.streakLine}</Text>
       </Row>
     </Column>

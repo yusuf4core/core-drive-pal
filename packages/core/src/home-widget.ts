@@ -3,7 +3,8 @@
 // day count. The app passes these to the widget (iPhone through the App Group, Android through Glance), which draws
 // them with no network and no account.
 import type { CoreId } from "./cores.ts";
-import { formatNumber, t as tx, weekdayName } from "./i18n.ts";
+import { localDateKey } from "./data.ts";
+import { formatNumber, t as tx } from "./i18n.ts";
 
 /** A tap anywhere on the widget opens Today. */
 export const HOME_WIDGET_URL = "fourcore:///";
@@ -25,13 +26,16 @@ export type HomeWidgetData = {
   signedIn: boolean;
   /** “Today”, or “4Core” when signed out. */
   title: string;
-  /** “Monday”: the Android title, since Android cannot clear the Cores at midnight. Empty when signed out. */
-  dayTitle: string;
-  /** “Tue”, beside the streak on the Android 2 x 2, so yesterday's rings are never taken for today's. */
-  dayShort: string;
   /** The local date the figures are for, “2026-12-22”. Empty when signed out. */
   day: string;
   cores: HomeWidgetCore[];
+  /**
+   * The Cores once the next day has started: all at 0. The Android widget draws these instead of `cores` when it is
+   * drawn on a later day than `day` (homeWidgetForDay), so after midnight it never shows yesterday's Cores as today's.
+   */
+  newDayCores: HomeWidgetCore[];
+  /** What a screen reader says for the widget on a later day. */
+  newDaySpoken: string;
   streakDays: number;
   /** “12-day streak”, or “No streak yet”. */
   streakLine: string;
@@ -48,8 +52,6 @@ export type HomeWidgetInput = {
   streakDays: number;
   /** The local date, “2026-12-22”. */
   day: string;
-  /** The local day of the week, 0 for Sunday. */
-  weekday: number;
 };
 
 const pct = (n: number) => (Number.isFinite(n) ? Math.min(100, Math.max(0, Math.round(n))) : 0);
@@ -66,15 +68,15 @@ const spoken = (cores: HomeWidgetCore[], streakLine: string) =>
 export function homeWidget(input: HomeWidgetInput): HomeWidgetData {
   const days = Math.max(0, Math.floor(Number.isFinite(input.streakDays) ? input.streakDays : 0));
   const cores = HOME_WIDGET_CORES.map((id) => core(id, input.cores?.[id] ?? 0));
-  const weekday = ((input.weekday % 7) + 7) % 7;
+  const newDayCores = HOME_WIDGET_CORES.map((id) => core(id, 0));
   const streakLine = days > 0 ? tx("game:celebrations.dayStreak", { days: formatNumber(days) }) : tx("game:homeWidget.noStreak");
   return {
     signedIn: true,
     title: tx("game:homeWidget.today"),
-    dayTitle: weekdayName(weekday),
-    dayShort: weekdayName(weekday, "short"),
     day: input.day,
     cores,
+    newDayCores,
+    newDaySpoken: spoken(newDayCores, streakLine),
     streakDays: days,
     streakLine,
     spoken: spoken(cores, streakLine),
@@ -87,13 +89,14 @@ export function homeWidget(input: HomeWidgetInput): HomeWidgetData {
 export function signedOutHomeWidget(): HomeWidgetData {
   const title = tx("game:homeWidget.openApp");
   const message = tx("game:homeWidget.signIn");
+  const cores = HOME_WIDGET_CORES.map((id) => core(id, 0));
   return {
     signedIn: false,
     title,
-    dayTitle: "",
-    dayShort: "",
     day: "",
-    cores: HOME_WIDGET_CORES.map((id) => core(id, 0)),
+    cores,
+    newDayCores: cores,
+    newDaySpoken: `${title}. ${message}`,
     streakDays: 0,
     streakLine: "",
     spoken: `${title}. ${message}`,
@@ -102,16 +105,30 @@ export function signedOutHomeWidget(): HomeWidgetData {
   };
 }
 
+/** The local date of a moment, “2026-12-22”, written as `day` is. */
+export const localDayKey = (d: Date): string => localDateKey(d);
+
+/**
+ * What the widget shows when drawn on a given local day: the figures as given on their own day, and the Cores back at
+ * 0 on any later day (the streak is kept: the app corrects it on next open). Signed out, always as given.
+ *
+ * The Android widget (TodayCoresAndroid.tsx) does the same when it is drawn, by comparing `day` with the phone's date,
+ * since a widget function can use nothing but its props. Android redraws it at midnight without the app
+ * (modules/widget-refresh), so it can say “Today” as the iPhone does.
+ */
+export function homeWidgetForDay(data: HomeWidgetData, day: string): HomeWidgetData {
+  if (!data.signedIn || data.day === day) return data;
+  return { ...data, cores: data.newDayCores, spoken: data.newDaySpoken };
+}
+
 /**
  * The iPhone timeline: today's figures now, then the Cores back at 0 when the next day starts, so the widget never
- * shows yesterday's Cores as today's if the app is not opened. The streak is kept: the app corrects it on next open.
- * Android has no timelines: its title names the day instead, and the app refreshes it when opened and after every log.
+ * shows yesterday's Cores as today's if the app is not opened (homeWidgetForDay).
  */
 export function homeWidgetTimeline(data: HomeWidgetData, nowMs: number, nextDayStartMs: number): { date: Date; props: HomeWidgetData }[] {
   const now = { date: new Date(nowMs), props: data };
   if (!data.signedIn || !(nextDayStartMs > nowMs)) return [now];
-  const cores = data.cores.map((c) => core(c.id, 0));
-  return [now, { date: new Date(nextDayStartMs), props: { ...data, cores, spoken: spoken(cores, data.streakLine) } }];
+  return [now, { date: new Date(nextDayStartMs), props: homeWidgetForDay(data, localDayKey(new Date(nextDayStartMs))) }];
 }
 
 /**

@@ -15,6 +15,7 @@ import { Alert, AppState, Platform } from "react-native";
 import { trackPrompt } from "./analytics";
 import { crumb } from "./breadcrumbs";
 import { t } from "./i18n";
+import { markOutsideAlertsAsked } from "./outside-alerts";
 import { pushTokenGate } from "./push-token-gate";
 import { openSquadPush } from "./squad-section";
 import { appVersion } from "./support";
@@ -79,6 +80,8 @@ export async function askForPush(reason: PushAskReason = "friends", type?: Notif
     return true;
   }
   if (!current.canAskAgain) return false;
+  // This phone's one ask, for the rest timer and sessions too: whatever the answer, they never ask again.
+  await markOutsideAlertsAsked();
   const go = await new Promise<boolean>((resolve) =>
     Alert.alert(t("notifications:primer.title"), t(primerKey(reason, type)), [
       { text: t("notifications:primer.notNow"), style: "cancel", onPress: () => resolve(false) },
@@ -116,6 +119,8 @@ export async function askForCoachPush(): Promise<boolean> {
     return true;
   }
   if (!current.canAskAgain) return false;
+  // This phone's one ask, for the rest timer and sessions too: whatever the answer, they never ask again.
+  await markOutsideAlertsAsked();
   const go = await new Promise<boolean>((resolve) =>
     Alert.alert(t("notifications:primer.title"), t("notifications:coach.primer"), [
       { text: t("notifications:primer.notNow"), style: "cancel", onPress: () => resolve(false) },

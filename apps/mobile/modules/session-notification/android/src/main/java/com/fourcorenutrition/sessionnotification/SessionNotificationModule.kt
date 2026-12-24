@@ -1,27 +1,19 @@
 package com.fourcorenutrition.sessionnotification
 
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
-import android.os.SystemClock
-import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import expo.modules.kotlin.records.Field
 import expo.modules.kotlin.records.Record
+import java.lang.ref.WeakReference
 
 // The rest timer and a GPS session in the notification shade and on the lock screen. The clock is the notification's
 // own chronometer, so it counts with the app asleep: the app posts only when the words change. Words come from
 // packages/core/src/outside-app.ts. Never weights, food or anything about anyone else.
-
-private const val CHANNEL_ID = "fourcore-session"
-private const val REST_ID = 4101
-private const val RUN_ID = 4102
 
 class RestInfo : Record {
   @Field var title: String = ""
@@ -31,11 +23,47 @@ class RestInfo : Record {
   @Field var url: String = ""
   @Field var channelName: String = ""
   @Field var channelDescription: String = ""
+  @Field var colour: String = ""
+  /** Rest over from the service at zero (restOverDelivery in core). False: the countdown alone, as before. */
+  @Field var service: Boolean = false
+  @Field var overTitle: String = ""
+  @Field var overBody: String = ""
+  @Field var overId: String = ""
+  @Field var overChannelId: String = ""
+  @Field var overChannelName: String = ""
+  @Field var overChannelDescription: String = ""
+
+  fun spec() = RestSpec(
+    title = title,
+    label = label,
+    next = next,
+    endsAt = endsAt.toLong(),
+    url = url,
+    channelName = channelName,
+    channelDescription = channelDescription,
+    colour = colour,
+    overTitle = overTitle,
+    overBody = overBody,
+    overId = overId,
+    overChannelId = overChannelId,
+    overChannelName = overChannelName,
+    overChannelDescription = overChannelDescription
+  )
+}
+
+class RunActionInfo : Record {
+  /** “pause”, “resume” or “finish” (runActions in core). */
+  @Field var id: String = ""
+  @Field var label: String = ""
+  /** Null: done in place (Pause). Otherwise the run screen's link, which opens 4Core to do it there. */
+  @Field var url: String? = null
 }
 
 class RunInfo : Record {
   @Field var title: String = ""
   @Field var running: Boolean = false
+  /** Paused by the member: location is off, so the location service's notification is not taken over. */
+  @Field var paused: Boolean = false
   @Field var movingMs: Double = 0.0
   @Field var time: String = ""
   @Field var line: String = ""
@@ -43,6 +71,8 @@ class RunInfo : Record {
   @Field var url: String = ""
   @Field var channelName: String = ""
   @Field var channelDescription: String = ""
+  @Field var colour: String = ""
+  @Field var actions: List<RunActionInfo> = emptyList()
   /** The location task, whose foreground service notification this one takes over while recording. */
   @Field var taskName: String = ""
 }
@@ -54,87 +84,71 @@ class SessionNotificationModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("FourCoreSessionNotification")
 
+    // Pause from the run notification, done by the app's recorder (src/lib/gps-recorder.ts) while it runs.
+    Events(RUN_ACTION_EVENT)
+
+    OnCreate { current = WeakReference(this@SessionNotificationModule) }
+    OnDestroy { if (current?.get() === this@SessionNotificationModule) current = null }
+
     Function("showRest") { info: RestInfo -> showRest(info) }
-    Function("clearRest") { cancel(REST_ID) }
+    Function("clearRest") { clearRest() }
     Function("showRun") { info: RunInfo -> showRun(info) }
-    Function("clearRun") { cancel(RUN_ID) }
+    Function("clearRun") { SessionNotifications.cancel(context, RUN_ID) }
   }
-
-  private fun manager() = NotificationManagerCompat.from(context)
-
-  private fun channel(name: String, description: String) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-    val system = context.getSystemService(NotificationManager::class.java)
-    // Low: no sound and no heads-up. The end of rest has its own alert (lib/rest-timer.ts).
-    val channel = NotificationChannel(CHANNEL_ID, name, NotificationManager.IMPORTANCE_LOW).apply {
-      this.description = description
-      setShowBadge(false)
-      lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
-    }
-    system.createNotificationChannel(channel)
-  }
-
-  private fun tap(url: String, requestCode: Int): PendingIntent {
-    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
-      setPackage(context.packageName)
-      addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-    }
-    return PendingIntent.getActivity(context, requestCode, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-  }
-
-  private fun base(channelId: String, title: String, url: String, requestCode: Int) =
-    NotificationCompat.Builder(context, channelId)
-      .setSmallIcon(R.drawable.fourcore_session_icon)
-      .setContentTitle(title)
-      .setContentIntent(tap(url, requestCode))
-      .setOngoing(true)
-      .setOnlyAlertOnce(true)
-      .setSilent(true)
-      .setShowWhen(true)
-      .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-      .setCategory(NotificationCompat.CATEGORY_WORKOUT)
 
   private fun showRest(info: RestInfo): Boolean {
-    if (!manager().areNotificationsEnabled()) return false
-    channel(info.channelName, info.channelDescription)
-    val left = info.endsAt.toLong() - System.currentTimeMillis()
+    if (!SessionNotifications.enabled(context)) return false
+    val spec = info.spec()
+    val left = spec.endsAt - System.currentTimeMillis()
     if (left <= 0) {
-      cancel(REST_ID)
+      clearRest()
       return false
     }
-    val builder = base(CHANNEL_ID, info.title, info.url, REST_ID)
-      // “Rest” is already the header (sub text): the line under the title says what comes next.
-      .setContentText(info.next ?: info.label)
-      .setSubText(info.label)
-      // Counts down to the end of rest by itself, then goes: the end-of-rest alert takes over.
-      .setWhen(info.endsAt.toLong())
-      .setUsesChronometer(true)
-      .setChronometerCountDown(true)
-      .setTimeoutAfter(left)
-    builder.setStyle(NotificationCompat.BigTextStyle().bigText(info.next ?: info.label))
-    return post(REST_ID, builder)
+    // Rest over on time: the short foreground service shows the countdown and posts Rest over at zero.
+    if (info.service && RestTimerService.canCarry(spec.endsAt) && RestTimerService.start(context, spec)) return true
+    // Otherwise the countdown alone, which goes by itself at zero; the scheduled alert brings Rest over. A service
+    // already running hands its notification over to this one and stops.
+    val posted = SessionNotifications.post(context, null, REST_ID, SessionNotifications.restCountdown(context, spec, left))
+    RestTimerService.stop(context, keepNotification = true)
+    return posted
+  }
+
+  private fun clearRest() {
+    RestTimerService.stop(context)
+    SessionNotifications.cancel(context, REST_ID)
   }
 
   private fun showRun(info: RunInfo): Boolean {
-    if (!manager().areNotificationsEnabled()) return false
-    channel(info.channelName, info.channelDescription)
+    if (!SessionNotifications.enabled(context)) return false
+    SessionNotifications.sessionChannel(context, info.channelName, info.channelDescription)
     val text = listOfNotNull(info.status, info.line).joinToString(" · ")
     // While location is on (recording or auto-paused), take over the location service's notification, so the shade
-    // shows one for the session. It goes when the service stops. Paused, the service is stopped, so ours stands alone
-    // until the session goes on or ends.
-    val service = serviceNotification(info.taskName)
-    val channelId = service?.second ?: CHANNEL_ID
-    val builder = base(channelId, info.title, info.url, RUN_ID).setContentText(text)
+    // shows one for the session. It goes when the service stops. Paused, location is off and the service is stopping,
+    // so ours stands alone until the session goes on or ends.
+    val service = if (info.paused) null else serviceNotification(info.taskName)
+    val channelId = service?.second ?: SESSION_CHANNEL_ID
+    val builder = SessionNotifications.base(context, channelId, info.title, info.url, RUN_ID, info.colour).setContentText(text)
     if (info.running) {
       builder.setWhen(System.currentTimeMillis() - info.movingMs.toLong()).setUsesChronometer(true)
     } else {
       builder.setShowWhen(false).setSubText(info.time)
     }
+    // Pause or Resume, then Finish: the run screen's own buttons (runActions in core).
+    info.actions.forEachIndexed { i, action -> actionIntent(action, i)?.let { builder.addAction(0, action.label, it) } }
     if (service != null) {
-      cancel(RUN_ID)
-      return post(service.first, builder)
+      SessionNotifications.cancel(context, RUN_ID)
+      return SessionNotifications.post(context, null, service.first, builder.build())
     }
-    return post(RUN_ID, builder)
+    return SessionNotifications.post(context, null, RUN_ID, builder.build())
+  }
+
+  private fun actionIntent(action: RunActionInfo, index: Int): PendingIntent? {
+    val code = RUN_ID * 10 + index
+    val url = action.url
+    if (url != null) return SessionNotifications.open(context, url, code)
+    if (action.id != "pause") return null
+    val intent = Intent(context, RunActionReceiver::class.java).setAction(RunActionReceiver.ACTION_PAUSE)
+    return PendingIntent.getBroadcast(context, code, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
   }
 
   /** The id and channel of the location task's foreground notification, when it is showing. */
@@ -147,16 +161,20 @@ class SessionNotificationModule : Module() {
       ?.let { it.id to it.notification.channelId }
   }
 
-  private fun post(id: Int, builder: NotificationCompat.Builder): Boolean =
-    try {
-      manager().notify(id, builder.build())
-      true
-    } catch (e: SecurityException) {
-      // No notification permission: the session goes on without it.
-      false
-    }
+  internal fun emitRunAction(action: String) {
+    sendEvent(RUN_ACTION_EVENT, mapOf("action" to action))
+  }
 
-  private fun cancel(id: Int) {
-    manager().cancel(id)
+  companion object {
+    const val RUN_ACTION_EVENT = "onRunAction"
+
+    @Volatile
+    private var current: WeakReference<SessionNotificationModule>? = null
+
+    /** Hands an action from the notification to the app's recorder. False when the app's JavaScript is not running. */
+    internal fun runAction(action: String): Boolean {
+      val module = current?.get() ?: return false
+      return runCatching { module.emitRunAction(action) }.isSuccess
+    }
   }
 }

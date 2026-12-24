@@ -10,7 +10,8 @@
 // Two limits. scrubText cannot recognise a member's words with nothing around them (see there). And crashes the native
 // layer catches itself (native crashes, ANRs, app hangs) never pass through these functions: they carry the native
 // exception message unscrubbed, the native user (a random install id) and the native contexts. JavaScript breadcrumbs
-// synced to native are already filtered, and on Android the native tap breadcrumbs name view classes, not text.
+// synced to native are already filtered, and the Android native SDK records no tap breadcrumbs at all
+// (io.sentry.breadcrumbs.user-interaction is false in the manifest: apps/mobile/plugins/with-native-fixes.js).
 // Nothing is recorded before the options in monitoring.ts apply: the native SDK is started from JavaScript with them.
 
 /** Breadcrumb categories a report keeps. Everything else (touch, ui.*, http, xhr, fetch, console, deeplink, device.*,

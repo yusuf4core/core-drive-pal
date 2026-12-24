@@ -1,8 +1,9 @@
 // The rest timer outside the app: a local notification when rest ends, so the phone buzzes in a pocket or with the
 // app in the background. In the app the logger shows the countdown and buzzes itself, so the notification stays quiet
 // while the app is active (restEndsInApp in core). One identifier, so a new rest replaces the alert and it never
-// shows twice. On Android it has its own high-importance channel. Without the exact alarm permission (a native change)
-// Android may deliver it late: see restAlertPlan in core.
+// shows twice. On Android it has its own high-importance channel, and Android delivers it late (an inexact alarm), so
+// for rests up to 2 minutes 45 seconds the rest countdown's short foreground service posts Rest over on time itself and
+// takes this alert away (restOverDelivery in core, modules/session-notification). The alert stays as its backup.
 import { t } from "@/lib/i18n";
 import * as Notifications from "expo-notifications";
 import { AppState, Platform } from "react-native";
@@ -83,7 +84,9 @@ export async function clearRestAlerts(): Promise<void> {
   await cancelRestEnd();
   if (Platform.OS === "web") return;
   const shown = await Notifications.getPresentedNotificationsAsync().catch(() => []);
-  await Promise.all(shown.filter((n) => n.request.content.data?.kind === REST_KIND).map((n) => Notifications.dismissNotificationAsync(n.request.identifier).catch(() => undefined)));
+  // REST_ALERT_ID also takes the Rest over that Android's rest service posted itself, which carries no data.
+  const ids = new Set([REST_ALERT_ID, ...shown.filter((n) => n.request.content.data?.kind === REST_KIND).map((n) => n.request.identifier)]);
+  await Promise.all([...ids].map((id) => Notifications.dismissNotificationAsync(id).catch(() => undefined)));
 }
 
 /**

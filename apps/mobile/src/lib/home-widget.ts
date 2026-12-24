@@ -1,12 +1,14 @@
 // The home-screen widget's glue: today's 4 Cores and the streak to the iPhone widget (through the App Group) and the
 // Android widgets (Glance). What it shows comes from packages/core/src/home-widget.ts. On iPhone redrawn only when
 // something on it changes, since iOS budgets widget reloads; on Android also after a light or dark switch and whenever
-// the app comes to the front (watchHomeWidget).
+// the app comes to the front (watchHomeWidget). Without the app, Android redraws it at midnight and after a light or
+// dark switch through modules/widget-refresh.
 import { homeWidgetNeedsRedraw, homeWidgetTimeline, signedOutHomeWidget, type HomeWidgetData, type HomeWidgetScheme } from "@4core/core/home-widget";
 import { Appearance, AppState, Platform } from "react-native";
 import { coreColours, coreTextColours, palette } from "@/ui/tokens";
 import type { TodayCoresProps, WidgetColours } from "@/widgets/TodayCores";
 import type { Widget } from "expo-widgets";
+import { WidgetRefresh } from "../../modules/widget-refresh";
 
 const colours = (mode: "light" | "dark"): WidgetColours => {
   const core = coreColours[mode];
@@ -63,6 +65,8 @@ export function showOnHomeWidget(data: HomeWidgetData, nowMs = Date.now(), o: { 
       kinds.ios.updateTimeline(homeWidgetTimeline(data, nowMs, nextDay).map((e) => ({ date: e.date, props: { ...e.props, colours: COLOURS } })));
     } else {
       for (const w of kinds.android) w.updateSnapshot(props);
+      // Drawn again at midnight without the app, when it shows the Cores at 0 under “Today” (modules/widget-refresh).
+      WidgetRefresh?.armMidnight();
     }
     last = data;
     lastScheme = scheme;

@@ -59,7 +59,40 @@ export type RunOutside = {
   /** “5 minutes 20 seconds per kilometre”, for VoiceOver. Empty before there is a pace. */
   paceSpoken: string;
   url: string;
+  /** Paused by the member: location is off. Auto-paused is not paused: location stays on to notice moving again. */
+  paused: boolean;
+  /** The buttons on the Android notification, in order (runActions). */
+  actions: RunAction[];
 };
+
+export type RunActionId = "pause" | "resume" | "finish";
+export type RunAction = {
+  id: RunActionId;
+  /** “Pause”, “Resume” or “Finish”, as on the run screen. */
+  label: string;
+  /**
+   * Null: done where the member is, without opening 4Core (Pause, which only stops location). Otherwise the link that
+   * opens the run screen to do it there: Resume starts location, which Android allows only with 4Core in front, and
+   * Finish asks “Finish?” and saves exactly as the run screen's own Finish does.
+   */
+  url: string | null;
+};
+
+/** The run screen's link for an action from the notification, such as “fourcore://run?action=finish”. */
+export const runActionLink = (id: Exclude<RunActionId, "pause">): string => `${OUTSIDE_LINKS.run}?action=${id}`;
+
+/** The action a run screen link asks for, or null for anything else (a plain open, or a value that is not ours). */
+export function runActionFromLink(param: unknown): Exclude<RunActionId, "pause"> | null {
+  const value = Array.isArray(param) ? param[0] : param;
+  return value === "resume" || value === "finish" ? value : null;
+}
+
+/** Recording or auto-paused: Pause and Finish. Paused: Resume and Finish. The same as the run screen's own buttons. */
+export function runActions(status: GpsRun["status"]): RunAction[] {
+  const finish: RunAction = { id: "finish", label: tx("screens:run.index.finish2"), url: runActionLink("finish") };
+  if (status === "paused") return [{ id: "resume", label: tx("screens:run.index.resume"), url: runActionLink("resume") }, finish];
+  return [{ id: "pause", label: tx("screens:run.index.pause"), url: null }, finish];
+}
 
 /** A GPS session's time, distance and average pace. */
 export function runOutside(r: GpsRun, now: number): RunOutside {
@@ -82,6 +115,8 @@ export function runOutside(r: GpsRun, now: number): RunOutside {
     paceUnit: paceUnit(r.unit),
     paceSpoken: pace ? spokenPace(paceSec, r.unit) : "",
     url: OUTSIDE_LINKS.run,
+    paused: r.status === "paused",
+    actions: runActions(r.status),
   };
 }
 
@@ -167,8 +202,9 @@ export type RestAlertPlan = { identifier: string; date: number; channelId: strin
  * left (the logger is already there). Android gets its own channel; iPhone has none.
  *
  * On Android the alert is an AlarmManager alarm. Without the exact alarm permission (none in the manifest, and
- * Android 14 denies it by default) Android treats it as inexact and may deliver it later than endsAt. The app cannot
- * post it itself at the end of rest: Android pauses the app's timers while it is in the background.
+ * Android 14 denies it by default) Android treats it as inexact and may deliver it later than endsAt. The app's own
+ * timers pause in the background, so the on-time Rest over comes from a short foreground service instead
+ * (restOverDelivery); this alarm stays as its backup.
  */
 export function restAlertPlan(input: { platform: string; endsAt: number; now: number }): RestAlertPlan | null {
   const { platform, endsAt, now } = input;
@@ -176,6 +212,48 @@ export function restAlertPlan(input: { platform: string; endsAt: number; now: nu
   if (endsAt - now < 1000) return null;
   return { identifier: REST_ALERT_ID, date: endsAt, channelId: platform === "android" ? REST_ALERT_CHANNEL : null };
 }
+
+/**
+ * Android posts Rest over itself, on time, from a short foreground service (modules/session-notification) that shows
+ * the rest countdown. Android stops such a service 3 minutes after it starts. It needs no permission and no Play
+ * declaration, which a longer-running kind would.
+ */
+export const REST_SERVICE_LIMIT_MS = 3 * 60_000;
+/** Room before that limit, so the service has posted Rest over and stopped well before Android would stop it. */
+export const REST_SERVICE_MARGIN_MS = 15_000;
+/** The longest rest the service may carry, counted from now: 2 minutes 45 seconds. */
+export const REST_SERVICE_MAX_MS = REST_SERVICE_LIMIT_MS - REST_SERVICE_MARGIN_MS;
+
+export type RestOverDelivery = {
+  /** Android: the service posts Rest over at zero and takes the alarm away, so it is told once and on time. */
+  service: boolean;
+  /**
+   * The scheduled alert (restAlertPlan). Always kept: on iPhone it is the alert; on Android it is the backup for
+   * rests longer than the service may run and for a service Android stopped, and late (inexact) when it is used.
+   */
+  alarm: RestAlertPlan | null;
+};
+
+/**
+ * How Rest over reaches a member who is not in the app, for a rest ending at endsAt and asked about now (the app is
+ * in front: a rest starts or changes only there, and Android lets the service start only then).
+ * - Android, with 1 second to 2 minutes 45 seconds left: the service, with the alarm as its backup.
+ * - Android, with more left: the alarm alone, which may be late. +15 s that takes a rest past the limit ends the
+ *   service the same way.
+ * - iPhone: the alarm alone, which iOS delivers on time.
+ * - Web, or under a second left: nothing (the logger is already there).
+ */
+export function restOverDelivery(input: { platform: string; endsAt: number; now: number }): RestOverDelivery {
+  const alarm = restAlertPlan(input);
+  const left = input.endsAt - input.now;
+  return { service: alarm !== null && input.platform === "android" && left <= REST_SERVICE_MAX_MS, alarm };
+}
+
+/**
+ * Whether the service, at the end of rest, posts Rest over: only when the app is not in front. In front, the logger
+ * buzzes instead (restEndsInApp). Either way it takes the alarm away, so Rest over is never told twice.
+ */
+export const restServicePosts = (appInFront: boolean): boolean => !appInFront;
 
 /**
  * Whether the end of rest is the app's to tell: only while the app is active (in front, the logger buzzes). Then the

@@ -32,7 +32,7 @@ export function HomeWidgetSync() {
   useEffect(() => {
     if (!ready) return;
     const c = cores ? { energy: cores.energy, performance: cores.performance, hydration: cores.hydration, recovery: cores.recovery } : null;
-    showOnHomeWidget(homeWidget({ cores: c, streakDays: streak, day, weekday: new Date().getDay() }));
+    showOnHomeWidget(homeWidget({ cores: c, streakDays: streak, day }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, e, p, h, r, streak, day]);
   return null;

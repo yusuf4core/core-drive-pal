@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import { HOME_WIDGET_URL, homeWidget, homeWidgetChanged, homeWidgetNeedsRedraw, homeWidgetTimeline, signedOutHomeWidget } from "../src/home-widget.ts";
+import { HOME_WIDGET_URL, homeWidget, homeWidgetChanged, homeWidgetForDay, homeWidgetNeedsRedraw, homeWidgetTimeline, localDayKey, signedOutHomeWidget } from "../src/home-widget.ts";
 
 const cores = { energy: 62.4, performance: 100, hydration: 130, recovery: -5 };
-const at = { day: "2026-12-22", weekday: 2 };
+const at = { day: "2026-12-22" };
 const w8 = (o) => homeWidget({ ...at, ...o });
 
 describe("home widget", () => {
@@ -14,10 +14,7 @@ describe("home widget", () => {
       ["hydration", "Hydration", 100, "100%"],
       ["recovery", "Recovery", 0, "0%"],
     ]);
-    // The short day, beside the streak on the Android 2 x 2, so yesterday's rings are never taken for today's.
-    expect(w.dayShort).toBe("Tue");
     expect(w.title).toBe("Today");
-    expect(w.dayTitle).toBe("Tuesday");
     expect(w.day).toBe("2026-12-22");
     expect(w.url).toBe(HOME_WIDGET_URL);
   });
@@ -42,12 +39,34 @@ describe("home widget", () => {
     expect(signedOutHomeWidget().spoken).toBe("4Core. Sign in to see today’s 4\u00a0Cores");
   });
 
-  it("names the day for Android, which cannot clear the Cores at midnight", () => {
-    expect(w8({ cores, streakDays: 1, weekday: 0 }).dayTitle).toBe("Sunday");
-    expect(w8({ cores, streakDays: 1, weekday: 6 }).dayTitle).toBe("Saturday");
-    expect(signedOutHomeWidget().dayTitle).toBe("");
-    expect(signedOutHomeWidget().dayShort).toBe("");
-    expect(w8({ cores, streakDays: 1, weekday: -1 }).dayShort).toBe("Sat");
+  it("carries the next day's Cores, all at 0, for a widget drawn after midnight without the app", () => {
+    const w = w8({ cores, streakDays: 5 });
+    expect(w.newDayCores.map((c) => [c.id, c.label, c.pct, c.text])).toEqual([
+      ["energy", "Energy", 0, "0%"],
+      ["performance", "Performance", 0, "0%"],
+      ["hydration", "Hydration", 0, "0%"],
+      ["recovery", "Recovery", 0, "0%"],
+    ]);
+    expect(w.newDaySpoken).toBe("4 Cores. Energy 0%, Performance 0%, Hydration 0%, Recovery 0%. 5-day streak.");
+  });
+
+  it("shows the figures on their own day, and the Cores at 0 on any later day, keeping the streak and “Today”", () => {
+    const w = w8({ cores, streakDays: 5 });
+    expect(homeWidgetForDay(w, "2026-12-22")).toBe(w);
+    for (const later of ["2026-12-23", "2027-01-04"]) {
+      const next = homeWidgetForDay(w, later);
+      expect(next.cores.every((c) => c.pct === 0)).toBe(true);
+      expect(next.spoken).toBe(w.newDaySpoken);
+      expect(next.streakLine).toBe("5-day streak");
+      expect(next.title).toBe("Today");
+    }
+    const out = signedOutHomeWidget();
+    expect(homeWidgetForDay(out, "2026-12-23")).toBe(out);
+  });
+
+  it("writes the local date as the app does", () => {
+    expect(localDayKey(new Date(2026, 11, 22, 23, 59))).toBe("2026-12-22");
+    expect(localDayKey(new Date(2027, 0, 4, 0, 0))).toBe("2027-01-04");
   });
 
   it("counts Cores still loading as 0", () => {
@@ -57,8 +76,8 @@ describe("home widget", () => {
 
   it("carries only the Cores and the streak: nothing anyone looking at a home screen should see", () => {
     const w = w8({ cores, streakDays: 4 });
-    expect(Object.keys(w).sort()).toEqual(["cores", "day", "dayShort", "dayTitle", "message", "signedIn", "spoken", "streakDays", "streakLine", "title", "url"]);
-    for (const c of w.cores) expect(Object.keys(c).sort()).toEqual(["id", "label", "pct", "text"]);
+    expect(Object.keys(w).sort()).toEqual(["cores", "day", "message", "newDayCores", "newDaySpoken", "signedIn", "spoken", "streakDays", "streakLine", "title", "url"]);
+    for (const c of [...w.cores, ...w.newDayCores]) expect(Object.keys(c).sort()).toEqual(["id", "label", "pct", "text"]);
     expect(w.message).toBe("");
     expect(JSON.stringify(w)).not.toMatch(/kcal|kg|lb|weight|body|protein/i);
     // Nothing null: the iPhone's App Group storage cannot hold it.
@@ -98,7 +117,7 @@ describe("home widget", () => {
     expect(homeWidgetChanged(a, w8({ cores, streakDays: 6 }))).toBe(true);
     expect(homeWidgetChanged(a, signedOutHomeWidget())).toBe(true);
     // The morning after, with the same figures as last night: the iPhone timeline cleared them, so it redraws.
-    expect(homeWidgetChanged(a, w8({ cores, streakDays: 5, day: "2026-12-23", weekday: 3 }))).toBe(true);
+    expect(homeWidgetChanged(a, w8({ cores, streakDays: 5, day: "2026-12-23" }))).toBe(true);
   });
 
   it("never breaks “4 Cores” across two lines on the signed-out widget", () => {
