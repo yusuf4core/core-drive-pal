@@ -3,6 +3,7 @@
 // posts. Members in the same league see a username and weekly XP.
 // Food, body and health data never appear: sharedWorkout copies only what is listed, so nothing new can slip through.
 import { t, locale } from "./i18n.ts";
+import { isYouth } from "./body-metrics.ts";
 import { canonicalExerciseId, currentExerciseName } from "./exercises.ts";
 import { sentenceCase } from "./exercise-names.ts";
 import { sharedPlaces, type Place } from "./league-week.ts";
@@ -29,6 +30,16 @@ export type SocialDefaults = { squad_on: boolean; posts_on: boolean; messages_on
 export const SOCIAL_DEFAULTS_ADULT: SocialDefaults = { squad_on: true, posts_on: true, messages_on: true, findable: true, hide_in_leagues: false };
 export const SOCIAL_DEFAULTS_UNDER_18: SocialDefaults = { squad_on: false, posts_on: false, messages_on: false, findable: false, hide_in_leagues: true };
 export const socialDefaults = (age: number | null | undefined): SocialDefaults => (typeof age === "number" && age >= 18 ? SOCIAL_DEFAULTS_ADULT : SOCIAL_DEFAULTS_UNDER_18);
+
+/**
+ * Whether a finish screen (a workout, a run, a past workout) offers Post to Squad. Adults always: one with Squad off
+ * still gets the button and the Turn on Squad screen. Under 18s, and anyone whose age is not known, only once they
+ * have turned Squad and posting on themselves: until then the app does not nudge them towards social. Settings that
+ * have not loaded count as off.
+ */
+export type PostToSquadInput = { age: number | null | undefined; squadOn: boolean | null | undefined; postsOn: boolean | null | undefined };
+export const offersPostToSquad = ({ age, squadOn, postsOn }: PostToSquadInput): boolean =>
+  !isYouth(age ?? 0) || (squadOn === true && postsOn === true);
 
 /** Who can find me: by username search, or nobody. Friends and an invite link the member shares still work. */
 export const FIND_ME_OPTIONS: ReadonlyArray<{ findable: boolean; label: string; detail: string }> = [
