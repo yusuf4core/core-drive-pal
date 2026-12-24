@@ -2,16 +2,17 @@
 // redraws. With FEATURES.notificationsInbox off it must be main's, every time; with it on, the latest tap, row or push
 // wins and an old `segment` on the route never pulls the screen back (squadSectionStep in packages/core).
 //
-// The router is faked. It keeps the Squad route's parameters the way Expo Router does: a navigate or dismissTo to Squad
+// The router is the set-up's stand-in (tests/setup/native.tsx), which records every call; this file follows it. It keeps the Squad route's parameters the way Expo Router does: a navigate or dismissTo to Squad
 // replaces them (plain "/squad" leaves none), and a screen pushed on top leaves them alone. The Squad screen is modelled
 // two ways: main's own state (an effect that applies `segment` whenever it changes), and the store in
 // lib/squad-section.ts, which the real screen uses only with the flag on.
-import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { routerCalls, setRouteFollower } from "./setup/native";
 
 type To = string | { pathname: string; params?: Record<string, string> };
-const calls: unknown[] = [];
+const calls = routerCalls;
 let route: Record<string, string> = {};
 let screen: Screen | null = null;
 const onSquad = (to: To) => (typeof to === "string" ? to.split("?")[0] === "/squad" : to.pathname === "/squad");
@@ -21,22 +22,12 @@ function go(to: To) {
   route = paramsOf(to);
   screen?.sees(route["segment"]);
 }
-mock.module("expo-router", () => ({
-  router: {
-    navigate: (to: To) => {
-      calls.push({ navigate: to });
-      go(to);
-    },
-    dismissTo: (to: To) => {
-      calls.push({ dismissTo: to });
-      go(to);
-      // dismissTo can settle on the Squad route that still holds an earlier `segment` (seen on the device).
-      if (onSquad(to)) screen?.sees(staleOnDismiss);
-    },
-    push: (to: unknown) => calls.push({ push: to }),
-  },
-}));
-mock.module("../src/lib/push", () => ({ openTogether: async () => undefined }));
+function follow(call: "navigate" | "dismissTo" | "push", to: unknown) {
+  if (call === "push") return;
+  go(to as To);
+  // dismissTo can settle on the Squad route that still holds an earlier `segment` (seen on the device).
+  if (call === "dismissTo" && onSquad(to as To)) screen?.sees(staleOnDismiss);
+}
 
 const { openInboxLink } = await import("../src/lib/inbox-open");
 const store = await import("../src/lib/squad-section");
@@ -140,6 +131,7 @@ const SEQUENCES: Record<string, Step[]> = {
 
 beforeEach(() => {
   calls.length = 0;
+  setRouteFollower(follow);
   staleOnDismiss = undefined;
   store.resetSquadSections();
 });
@@ -196,6 +188,11 @@ describe("with the inbox off, Squad is main's", () => {
         '    const params = Object.fromEntries(new URLSearchParams(query ?? ""));',
         '    if (pathname === "/" || pathname === "/squad") {',
         '      router.navigate({ pathname: pathname === "/" ? "/" : "/squad", params });',
+        "      return;",
+        "    }",
+        "    // The weekly recap and Wrapped open over the tabs; closing them goes back to where the member was.",
+        '    if (pathname === "/recap" || pathname === "/wrapped") {',
+        "      router.push(pathname);",
         "      return;",
         "    }",
         "    // Squad beneath it, so closing the screen leaves somewhere to be.",

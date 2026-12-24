@@ -83,7 +83,9 @@ describe("notifications inbox and header level flags", () => {
     // The one other line: a Squad push asks for its section only with the flag on (openSquadPush returns false when off).
     expect(push.match(/openSquadPush/g)?.length).toBe(2);
     expect(push).toContain("    if (openSquadPush(path)) return;\n    const [pathname, query] = path.split(\"?\");");
-    expect(push).not.toMatch(/inbox|FEATURES|addNotificationReceivedListener|AppState|invalidateQueries/);
+    // AppState is main's own (it checks the push permission on return to the app); nothing of the inbox listens here.
+    expect(push).not.toMatch(/inbox|FEATURES|addNotificationReceivedListener|invalidateQueries/);
+    expect(push.match(/AppState/g)?.length).toBe(2);
     const header = read("components/inbox/TodayHeader.tsx");
     expect(header.match(/useInboxLive\(\)/g)?.length).toBe(1);
     expect(header).toMatch(/function WithBell\(\{ showLevel \}: \{ showLevel: boolean \}\) \{\n  useInboxLive\(\);/);
