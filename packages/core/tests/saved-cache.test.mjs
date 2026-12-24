@@ -22,4 +22,16 @@ describe("the saved copy of the app's reads", () => {
     // The read in the app itself is left as it was.
     expect(failed.state.status).toBe("error");
   });
+  it("leaves out a read the server answered with a failure of its own, such as no profile", () => {
+    class NoProfile extends Error {}
+    const isServerAnswer = (e) => e instanceof NoProfile;
+    const gone = { queryKey: ["u", "profile"], state: { status: "error", data: { id: "old" }, error: new NoProfile() } };
+    const unreachable = { queryKey: ["u", "plan"], state: { status: "error", data: { id: "plan" }, error: new Error("Network request failed") } };
+    const ok = { queryKey: ["u", "game"], state: { status: "success", data: { xp: 1 }, error: null } };
+    const saved = savedAsLastAnswer([gone, unreachable, ok], isServerAnswer);
+    expect(saved.map((q) => q.queryKey[1])).toEqual(["plan", "game"]);
+    expect(saved[0].state.status).toBe("success");
+    // Without the check, only a lost connection is assumed.
+    expect(savedAsLastAnswer([gone]).length).toBe(1);
+  });
 });

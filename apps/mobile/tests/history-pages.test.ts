@@ -95,7 +95,9 @@ describe("history readers", () => {
     const lib = read("src/lib/history-refresh.ts");
     const list = lib.slice(lib.indexOf("export function historyListOptions"), lib.indexOf("export function pickHistoryWorkout"));
     for (const line of ["staleTime: Infinity,", "refetchOnMount: false,", "refetchOnWindowFocus: false,", "refetchOnReconnect: false,"]) expect(list).toContain(line);
-    expect(read("src/lib/query-client.ts")).toContain("savedWithFirstPageOnly(client.clientState.queries, isHistoryQueryKey)");
+    // The saved copy's serializer lives in offline-reads.ts; query-client.ts's persister uses it (offline-reads.test.ts).
+    expect(read("src/lib/offline-reads.ts")).toContain("savedWithFirstPageOnly(client.clientState.queries, isHistoryQueryKey)");
+    expect(read("src/lib/query-client.ts")).toContain("serialize: serializeSavedCache,");
   });
 
   test("trained-with captions stay while a longer list of ids is read", () => {

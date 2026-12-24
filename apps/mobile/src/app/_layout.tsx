@@ -24,6 +24,7 @@ import { PhotoReminderSync } from "@/components/PhotoReminderSync";
 import { TimeZoneSync } from "@/components/TimeZoneSync";
 import { useGettingStartedState } from "@/data/getting-started";
 import { useActivePlan, useProfile } from "@/data/queries";
+import { signedInReads } from "@/lib/offline-reads";
 import { loadMusic } from "@/lib/music";
 import { useAnalyticsConsentSync } from "@/lib/analytics-sync";
 import { withMonitoring } from "@/lib/monitoring";
@@ -99,13 +100,7 @@ function RootStack() {
   const save = useSaveOnboarding(session, { hasPlan: planChecked ? plan.data !== null : undefined });
   // A failed refresh with the last answer kept (no signal) keeps the app as it was: only a read with nothing to go on
   // shows the error screen (signedInLookupFailed in core). No plan kept is nothing to go on: it would rebuild one.
-  const lookupFailed =
-    signedIn &&
-    !noProfile &&
-    signedInLookupFailed([
-      { failed: profile.isError, kept: profile.data != null },
-      { failed: plan.isError, kept: plan.data != null },
-    ]);
+  const lookupFailed = signedIn && !noProfile && signedInLookupFailed(signedInReads(profile, plan));
   // Hold a loading cover until we know where the member belongs, so the wrong screen never flashes.
   const prefsReady = usePrefsReady();
   const reduceAnimations = usePrefs().reduceAnimations;
@@ -148,7 +143,8 @@ function RootStack() {
   }, [path]);
   useEffect(() => {
     crumb("guard", { booting, signedIn, step });
-  }, [booting, signedIn, step]);  useEffect(() => {
+  }, [booting, signedIn, step]);
+  useEffect(() => {
     if (!step || step === "plan" || PASS_THROUGH.has(here)) {
       asked.current = null;
       return;
