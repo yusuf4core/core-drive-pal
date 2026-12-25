@@ -4,7 +4,7 @@
 import { describe, expect, it } from "bun:test";
 import { replyBreaks, replyWithNoChanges, withoutApplyPromise } from "../src/coach.ts";
 import { EXERCISES, exerciseById } from "../src/exercises.ts";
-import { t } from "../src/i18n.ts";
+import { t, weekdayName } from "../src/i18n.ts";
 import { addPlanExercise, editorChecks, exerciseLimits, fitsNow, keepWhole, LIMITS, planErrors, readyToSave, sessionMinutes, stepperBounds, updatePlanExercise, youthLimitLine } from "../src/plan-editor.ts";
 import { itemMinutes, shortestAlready } from "../src/session-minutes.ts";
 
@@ -149,8 +149,18 @@ describe("the coach’s next steps are plain and pass its own checks", () => {
       expect(l).not.toMatch(/like-for-like|volume|\bRIR\b|split/i);
       expect(replyBreaks(l, { age: 16, eating: false })).toEqual([]);
     }
-    expect(lines[0]).toEndWith("Take something out of Monday first, or ask me to swap one exercise for another.");
-    expect(lines[1]).toEndWith("Take something out of Monday first, or ask me to swap one exercise for another.");
+    expect(lines[0]).toEndWith("Take something out of Monday’s session first, then tap Apply again, or ask me to swap one exercise for another.");
+    expect(lines[1]).toEndWith("Take something out of Monday’s session first, then tap Apply again, or ask me to swap one exercise for another.");
+  });
+  it("round 11: the day reads as a possessive for every weekday, and the lines pass the reply checks", () => {
+    for (const [i, day] of ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].entries()) {
+      expect(weekdayName(i + 1)).toBe(day);
+      for (const key of ["coach:plan.youthLong", "coach:plan.youthAlreadyLong"]) {
+        const line = t(key, { day: weekdayName(i + 1), max: 60 });
+        expect(line).toEndWith(`Take something out of ${day}’s session first, then tap Apply again, or ask me to swap one exercise for another.`);
+        expect(replyBreaks(line, { age: 16, eating: false })).toEqual([]);
+      }
+    }
   });
 });
 
