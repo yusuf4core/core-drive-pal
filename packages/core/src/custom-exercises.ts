@@ -4,16 +4,24 @@ import { t } from "./i18n.ts";
 import { allExercises, DEFAULT_CUES, DEFAULT_MISTAKES, EXERCISES, hasOwnCues, type EquipmentType, type Exercise, type MovementPattern, type MuscleGroup, type MuscleZone } from "./exercises.ts";
 import { isMuscleRegion, REGION_ZONE, weightsFromPicks, ZONE_REGIONS, type MuscleRegion } from "./muscle-regions.ts";
 import type { TrackingType } from "./tracking.ts";
+import type { WeightUnit } from "./units.ts";
 
 export type CustomExerciseKind = "weight_reps" | "bodyweight" | "assisted" | "time" | "distance";
 
 export const CUSTOM_KINDS: ReadonlyArray<{ id: CustomExerciseKind; label: string; hint: string }> = [
-  { id: "weight_reps", get label() { return t("train:customExercises.weightAndReps"); }, get hint() { return t("train:customExercises.logKgAndReps"); } },
+  { id: "weight_reps", get label() { return t("train:customExercises.weightAndReps"); }, get hint() { return customKindHint("weight_reps", "kg"); } },
   { id: "bodyweight", get label() { return t("train:customExercises.bodyweight"); }, get hint() { return t("train:customExercises.logReps"); } },
-  { id: "assisted", get label() { return t("train:customExercises.assisted"); }, get hint() { return t("train:customExercises.logTheHelpInKg"); } },
+  { id: "assisted", get label() { return t("train:customExercises.assisted"); }, get hint() { return customKindHint("assisted", "kg"); } },
   { id: "time", get label() { return t("train:customExercises.time"); }, get hint() { return t("train:customExercises.logSeconds"); } },
   { id: "distance", get label() { return t("train:customExercises.distance"); }, get hint() { return t("train:customExercises.logMetres"); } },
 ];
+
+/** How a kind is logged, naming the member's weight unit where it takes a weight ("Log lb and reps"). Display only. */
+export function customKindHint(kind: CustomExerciseKind, unit: WeightUnit = "kg"): string {
+  if (kind === "weight_reps") return t("train:customExercises.logWeightAndReps", { unit });
+  if (kind === "assisted") return t("train:customExercises.logTheHelpIn", { unit });
+  return CUSTOM_KINDS.find((k) => k.id === kind)?.hint ?? "";
+}
 
 /** Muscles are body regions (muscle-regions.ts), the same names the muscle map uses. */
 export type CustomExerciseInput = {
