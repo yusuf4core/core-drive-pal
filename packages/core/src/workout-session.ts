@@ -709,6 +709,15 @@ const untimed = (s: LiveSet): LiveSet => {
  * Start set: ends any rest, records the rest since the last tick on this set, and starts timing it.
  * Starting another set while one is being timed moves the timing to the new one.
  */
+/**
+ * What the set's one button does now: Start set, or Done once the set is under way. Asked of the workout as it is at
+ * the tap, not as the screen last drew it, so a quick second tap is Done even before Done is drawn (a done set has
+ * neither: the button is not shown).
+ */
+export function startOrDone(w: Pick<LiveWorkout, "activeSetId">, setId: string): "start" | "done" {
+  return w.activeSetId === setId ? "done" : "start";
+}
+
 export function startSet(w: LiveWorkout, setId: string, now: number): LiveWorkout {
   const found = findSet(w, setId);
   if (!found || found.set.done) return w;

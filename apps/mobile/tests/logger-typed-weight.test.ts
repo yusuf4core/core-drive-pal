@@ -215,6 +215,24 @@ describe("logger follow-ups 3", () => {
     expect(logger).toMatch(/const dropNote = \(\) => \{[\s\S]*?setNote\(null\);[\s\S]*?setPlace\(null\);\n  \};/);
   });
 
+  test("round 4: a tap on Done at any pace lands on Done, never on the set row behind it", () => {
+    const controls = logger.slice(logger.indexOf("function SetControls("), logger.indexOf("function Stepper("));
+    // Before: Start set's row was swapped for the clock and then Done, which sat lower, where the first set row (the
+    // warm-up) had been; a tap before the redraw focused that row and hid the controls. Now one button stays put.
+    expect(controls).not.toContain(`<View style={{ gap: space.sm }}>\n          <Text variant="display"`);
+    expect(controls.match(/label=\{tx\("screens:logger\.index\.done"\)\}/g)).toBeNull();
+    expect(controls).toContain(`label={active ? tx("screens:logger.index.done") : startButtonLabel(e.exerciseId)}`);
+    // The press asks the workout as it is now, not the render it came from.
+    expect(controls).toContain(`const live = getLive();\n              if (!live) return;\n              if (startOrDone(live, s.id) === "done") return tick(live, s.id);`);
+    // The clock is drawn after the button row, so the button does not move down when the set starts.
+    const button = controls.indexOf("label={active ? ");
+    const clock = controls.indexOf(`<Text variant="display" align="center" accessibilityRole="timer"`);
+    expect(button).toBeGreaterThan(0);
+    expect(clock).toBeGreaterThan(button);
+    // Only the tick beside it goes, so Done keeps Start set's top and start edge.
+    expect(controls).toContain("{active ? null : (\n          <Pressable\n            onPress={() => tick(w, s.id)}");
+  });
+
   test("the note goes as soon as + or − changes the figure it names", () => {
     // Stepper calls onMoved after its own + or − change; both fields pass dropNote.
     expect(logger).toContain("hold(next.commit);\n        // A note about the figure before this one would now be out of date.\n        onMoved?.();");

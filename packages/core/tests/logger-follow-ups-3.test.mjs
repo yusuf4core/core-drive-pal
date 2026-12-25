@@ -9,7 +9,7 @@ import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { noteFigure, refusedFigureText, refusedLimitText, refusedText, report } from "../src/typed-field.ts";
 import { liftWeightValue } from "../src/units.ts";
-import { keepDotWithNext, liveExerciseLine, SET_MAX_KG, SET_MAX_REPS, targetSummary, targetText, targetWithAim, upNextCounts } from "../src/workout-session.ts";
+import { keepDotWithNext, liveExerciseLine, SET_MAX_KG, SET_MAX_REPS, startOrDone, startSet, tickSet, targetSummary, targetText, targetWithAim, upNextCounts } from "../src/workout-session.ts";
 import { upNextLine } from "../src/cardio-entry.ts";
 import { NOTE_GAP, noteArea, notePlace } from "../src/logger-note.ts";
 
@@ -326,5 +326,35 @@ describe("one voice: the logger's line and Up next word the range as the preview
     expect(upNextLine(warmOnly.exerciseId, upNextCounts(warmOnly).total, "")).not.toContain("0 sets");
     // No sets at all is still 0 of 0.
     expect(upNextCounts({ ...squat, sets: [] })).toEqual({ done: 0, total: 0 });
+  });
+});
+
+describe("round 4: the set's one button is Start set, then Done, whatever the screen last drew", () => {
+  const set = (id, setType, done = false) => ({ id, setType, done, reps: 5, weightKg: 100 });
+  const workout = () => ({
+    activeSetId: null,
+    rest: { afterSetId: "w", endsAt: 0, length: 150 },
+    restFrom: null,
+    focus: { exIdx: 0, setIdx: 1 },
+    exercises: [{ exerciseId: "deadlift", name: "Conventional deadlift", sets: [set("w", "warmup", true), set("s1", "working"), set("s2", "working")] }],
+  });
+
+  it("starts a set that is not under way", () => {
+    expect(startOrDone(workout(), "s1")).toBe("start");
+  });
+
+  it("is Done for the set under way, read from the workout as it is now", () => {
+    const started = startSet(workout(), "s1", 1000);
+    expect(startOrDone(started, "s1")).toBe("done");
+    // Start set then a quick second tap, before any redraw: the second asks the started workout, so it ticks the set.
+    const ticked = tickSet(started, "s1", 2000);
+    expect(ticked.exercises[0].sets[1].done).toBe(true);
+    // The warm-up is untouched and the focus moves on, not back to the warm-up.
+    expect(ticked.exercises[0].sets[0].done).toBe(true);
+    expect(ticked.focus).toEqual({ exIdx: 0, setIdx: 2 });
+  });
+
+  it("another set under way does not make this one Done", () => {
+    expect(startOrDone(startSet(workout(), "s2", 1000), "s1")).toBe("start");
   });
 });

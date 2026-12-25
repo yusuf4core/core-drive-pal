@@ -34,6 +34,7 @@ import {
   setView,
   setsLeft,
   skipRest,
+  startOrDone,
   startSet,
   targetText,
   targetWithAim,
@@ -618,16 +619,25 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
         <Text variant="caption" align="center" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{" "}</Text>
       ) : null}
       <SpokenCue cue={noteCue} />
-      {active ? (
-        <View style={{ gap: space.sm }}>
-          <Text variant="display" align="center" accessibilityRole="timer" accessibilityLabel={setTimerLabel(e.exerciseId, restDurationWords(activeSetElapsedSec(w, now)))}>{formatClock(activeSetElapsedSec(w, now))}</Text>
-          <Button label={tx("screens:logger.index.done")} icon={<Check size={18} color={c.onAccent} />} onPress={() => tick(w, s.id)} />
+      {/* Start set and Done are one button in one place: Done takes Start set's place (and the tick's beside it), and
+          the set's clock goes under it, so nothing under the finger moves between the two taps. The press reads the set
+          as it is now (startOrDone in core), so a tap on Done that lands before the screen redraws is still Done, never
+          the set row that used to sit where Done appears. */}
+      <View style={{ flexDirection: "row", gap: space.md }}>
+        <View style={{ flex: 1 }}>
+          <Button
+            label={active ? tx("screens:logger.index.done") : startButtonLabel(e.exerciseId)}
+            icon={active ? <Check size={18} color={c.onAccent} /> : <Play size={18} color={c.onAccent} />}
+            onPress={() => {
+              const live = getLive();
+              if (!live) return;
+              if (startOrDone(live, s.id) === "done") return tick(live, s.id);
+              haptic.tap();
+              apply((x) => startSet(x, s.id, Date.now()));
+            }}
+          />
         </View>
-      ) : (
-        <View style={{ flexDirection: "row", gap: space.md }}>
-          <View style={{ flex: 1 }}>
-            <Button label={startButtonLabel(e.exerciseId)} icon={<Play size={18} color={c.onAccent} />} onPress={() => { haptic.tap(); apply((x) => startSet(x, s.id, Date.now())); }} />
-          </View>
+        {active ? null : (
           <Pressable
             onPress={() => tick(w, s.id)}
             accessibilityRole="button"
@@ -636,8 +646,11 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
           >
             <Check size={22} color={c.text} />
           </Pressable>
-        </View>
-      )}
+        )}
+      </View>
+      {active ? (
+        <Text variant="display" align="center" accessibilityRole="timer" accessibilityLabel={setTimerLabel(e.exerciseId, restDurationWords(activeSetElapsedSec(w, now)))}>{formatClock(activeSetElapsedSec(w, now))}</Text>
+      ) : null}
       {/* The note takes no layout space and lets every tap through: nothing in the flow changes height or moves when it
           comes or goes, on any set at any text size, so the tick is never pushed. It never covers the fields, the plate
           line, Start set, the tick or the clock. Where it goes is measured when it shows (notePlace in core): above the
