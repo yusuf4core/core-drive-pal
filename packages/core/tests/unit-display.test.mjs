@@ -1,7 +1,7 @@
 // One unit and one rounding for every weight a member sees: the set rows, the logger's weight field, the summary's
 // Volume and its "You lifted" line, personal bests and the share cards. Display only: nothing here changes what is saved.
 import { describe, expect, test } from "bun:test";
-import { formatTonnage, liftDecimals, liftWeightValue, METRIC, weightToKg, weightValue } from "../src/units.ts";
+import { formatTonnage, liftDecimals, liftWeightValue, METRIC, plateLeftoverText, platesPerSide, weightToKg, weightValue } from "../src/units.ts";
 import { setText } from "../src/workout-session.ts";
 import { formatTrackedWeight } from "../src/tracking.ts";
 import { describeComparison, workoutComparison } from "../src/share.ts";
@@ -34,6 +34,26 @@ describe("a lift's weight", () => {
   test("a saved personal best is shown in the member's unit, at the same rounding", () => {
     expect(prInUnit("Back squat 55 kg × 8", "lb")).toBe("Back squat 121.3 lb × 8");
     expect(prInUnit("Back squat 55 kg × 8", "kg")).toBe("Back squat 55 kg × 8");
+  });
+});
+
+describe("what the plates leave short", () => {
+  test("pounds at the field's rounding, and nothing under a tenth", () => {
+    expect(plateLeftoverText(3.53, "lb")).toBe("3.5");
+    expect(plateLeftoverText(0.23, "lb")).toBe("0.2");
+    expect(plateLeftoverText(0.04, "lb")).toBeNull();
+    expect(plateLeftoverText(0, "lb")).toBeNull();
+    // From a real set: 55 kg on a 45 lb bar.
+    const { leftover } = platesPerSide(weightValue(55, "lb", 2), 45, "lb");
+    expect(plateLeftoverText(leftover, "lb")).toBe(String(Math.round(leftover * 10) / 10));
+  });
+
+  test("kilos read exactly as before (the raw number)", () => {
+    for (let kg = 20; kg <= 300; kg += 0.25) {
+      const { leftover } = platesPerSide(kg, 20, "kg");
+      expect(plateLeftoverText(leftover, "kg")).toBe(leftover > 0 ? String(leftover) : null);
+    }
+    expect(plateLeftoverText(1.25, "kg")).toBe("1.25");
   });
 });
 

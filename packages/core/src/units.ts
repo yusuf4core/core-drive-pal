@@ -171,3 +171,12 @@ export function platesPerSide(target: number, bar: number, unit: WeightUnit): { 
   }
   return { plates, leftover: round(side * 2, 3) };
 }
+
+/**
+ * What the plates leave short, as the member reads it beside the weight field: pounds at the lift rounding (0.1), and
+ * nothing under that, so 3.53 lb reads "3.5" and 0.04 lb is not mentioned. Kilos read exactly as before.
+ */
+export function plateLeftoverText(leftover: number, unit: WeightUnit): string | null {
+  const shown = unit === "lb" ? round(leftover, liftDecimals(unit)) : leftover;
+  return shown > 0 ? num(shown, unit === "lb" ? liftDecimals(unit) : 3) : null;
+}

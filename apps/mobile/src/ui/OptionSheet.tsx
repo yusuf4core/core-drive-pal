@@ -12,6 +12,7 @@ import { Sheet } from "./Sheet";
 import { useScreenReader } from "./system-settings";
 import { Text } from "./Text";
 import { TextField } from "./TextField";
+import { optionRequests, type Numbered } from "./option-requests";
 import { useColours } from "./theme";
 import { radius, space, touch } from "./tokens";
 
@@ -26,8 +27,15 @@ export type Option = {
 export type OptionsRequest = { title?: string; options: Option[]; onCancel?: () => void };
 export type TextRequest = { title: string; message?: string; value?: string; saveLabel: string; onSave: (text: string) => void };
 
-type Shown = ({ kind: "options" } & OptionsRequest) | ({ kind: "text" } & TextRequest);
-let present: ((r: Shown) => void) | null = null;
+type Request = ({ kind: "options" } & OptionsRequest) | ({ kind: "text" } & TextRequest);
+type Shown = Numbered<Request>;
+// What the host shows (option-requests.ts): one request at a time, each settled once. Only while the host is mounted.
+let listener: ((shown: Shown | null) => void) | null = null;
+// The next frame: the sheet's window has gone, so an alert or another sheet opens on top of the screen.
+const requests = optionRequests<Request>((shown) => listener?.(shown), (run) => setTimeout(run, 0));
+const present = (r: Request) => {
+  if (listener) requests.present(r);
+};
 
 const cancelLabel = () => t("screens:lib.choose.cancel");
 
@@ -41,7 +49,7 @@ export function showOptions({ title, options, onCancel }: OptionsRequest): void 
     );
     return;
   }
-  present?.({ kind: "options", title, options, onCancel });
+  present({ kind: "options", title, options, onCancel });
 }
 
 /** Asks for one line of text, starting from `value`. Save passes what was typed; Cancel, Back or a tap outside does nothing. */
@@ -50,7 +58,7 @@ export function askText({ title, message, value = "", saveLabel, onSave }: TextR
     Alert.prompt(title, message, [{ text: cancelLabel(), style: "cancel" }, { text: saveLabel, onPress: (text?: string) => onSave(text ?? "") }], "plain-text", value);
     return;
   }
-  present?.({ kind: "text", title, message, value, saveLabel, onSave });
+  present({ kind: "text", title, message, value, saveLabel, onSave });
 }
 
 /**
@@ -58,25 +66,22 @@ export function askText({ title, message, value = "", saveLabel, onSave }: TextR
  * Increase Contrast and Reduce Motion (it fades in place instead of sliding). Back and a tap outside close it as Cancel.
  * It is its own window, so TalkBack stays inside it until it closes and then returns to where it was; focus starts on
  * the first choice. A choice closes the sheet first and then runs, so what it opens (an alert, a screen, the next
- * sheet) is never under it.
+ * sheet) is never under it. Each request is settled once: a double tap runs one choice, and a request that replaces an
+ * open one cancels it and starts fresh (its own key, so no typed text carries over).
  */
 export function OptionSheetHost() {
-  const [shown, setShown] = useState<Shown | null>(null);
+  const [shown, setShown] = useState<Shown | null>(requests.shown);
   useEffect(() => {
     if (Platform.OS === "ios") return;
-    present = setShown;
+    listener = setShown;
     return () => {
-      if (present === setShown) present = null;
+      if (listener === setShown) listener = null;
     };
   }, []);
-  const close = (then?: () => void) => {
-    setShown(null);
-    // The next frame: the sheet's window has gone, so an alert or another sheet opens on top of the screen.
-    if (then) setTimeout(then, 0);
-  };
   if (!shown) return null;
-  if (shown.kind === "text") return <TextSheet key="text" request={shown} close={close} />;
-  return <OptionsSheet key="options" request={shown} close={close} />;
+  const close = (then?: () => void) => void requests.settle(shown.id, then);
+  if (shown.kind === "text") return <TextSheet key={shown.id} request={shown} close={close} />;
+  return <OptionsSheet key={shown.id} request={shown} close={close} />;
 }
 
 function OptionsSheet({ request, close }: { request: OptionsRequest; close: (then?: () => void) => void }) {

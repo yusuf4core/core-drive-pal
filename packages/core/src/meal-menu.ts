@@ -19,14 +19,19 @@ export function mealMenu(entries: number): Array<MenuPick<MealMenuKey>> {
   return picks;
 }
 
-/** The options for an iOS action sheet: the picks, then Cancel last. */
+// The app no longer calls actionSheetOptions or alertPicks: both Fuel meal menus go through the shared option sheet
+// (apps/mobile/src/ui/OptionSheet.tsx), which lists every pick, then Cancel, on iOS and Android. They are kept, with
+// their tests, for the index mapping they describe (pickedKey is still used); ANDROID_ALERT_MAX_BUTTONS is the limit
+// the app's alert test checks.
+
+/** The options for an iOS action sheet: the picks, then Cancel last. Not used by the app now (see above). */
 export function actionSheetOptions<K extends string>(picks: Array<MenuPick<K>>, cancel: string): { options: string[]; cancelButtonIndex: number } {
   return { options: [...picks.map((p) => p.label), cancel], cancelButtonIndex: picks.length };
 }
 
 /**
- * The buttons for an Android Alert: the picks only, never more than ANDROID_ALERT_MAX_BUTTONS. There is no Cancel
- * button: the alert is cancelable, so Back or a tap outside it closes it. That keeps three picks and nothing dropped.
+ * The picks cut to what an Android Alert can show (ANDROID_ALERT_MAX_BUTTONS). Not used by the app now: Android shows
+ * the meal menu in the shared option sheet instead, with every pick and a Cancel button.
  */
 export function alertPicks<K extends string>(picks: Array<MenuPick<K>>): Array<MenuPick<K>> {
   return picks.slice(0, ANDROID_ALERT_MAX_BUTTONS);

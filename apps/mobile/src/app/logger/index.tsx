@@ -70,10 +70,11 @@ import { useCelebrations } from "@/lib/celebrations";
 import { useTrainingView } from "@/lib/advanced-mode";
 import { haptic } from "@/lib/haptics";
 import { currentPrefs, usePrefs, useUnits } from "@/lib/prefs";
-import { formatTonnage, liftWeightValue, platesPerSide, weightToKg, weightValue } from "@4core/core/units";
+import { formatTonnage, liftWeightValue, plateLeftoverText, platesPerSide, weightToKg, weightValue } from "@4core/core/units";
 import { clearFinished, updateFinished, updateLive, useLiveState, type Finished } from "@/lib/live-workout";
 import { Button, Card, checkboxRole, fixed, tabListRole, tabRole, IconButton, immersive, ListItem, ListItems, touch, radius, space, useColours, Text, KeyboardScroll, NumberPadToolbar, useFieldChain, type Chained } from "@/ui";
 import { askText, showOptions } from "@/ui/OptionSheet";
+import { fitDigitsSize } from "@/ui/fit-digits";
 
 const DARK = { bg: immersive.bg, surface: immersive.surface, text: immersive.text, muted: immersive.muted, accent: immersive.accent };
 
@@ -389,6 +390,8 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
   const shownWeight = weightValue(s.weightKg, unit, 2);
   const plates = barbell && s.weightKg > 0 && s.setType !== "warmup" ? platesPerSide(weightValue(s.weightKg, unit, 2), prefs.barWeight, unit) : null;
   const platesText = plates ? (plates.plates.length ? tx("screens:logger.index.eachSide", { plates: plates.plates.join(" + "), unit }) : tx("screens:logger.index.justTheBar", { barWeight: prefs.barWeight, unit })) : "";
+  // At the lift rounding, as the field above it (plateLeftoverText in core).
+  const leftover = plates ? plateLeftoverText(plates.leftover, unit) : null;
   const rStep = repStep(e.exerciseId, e.name);
   const active = w.activeSetId === s.id;
   const index = e.sets.findIndex((x) => x.id === s.id);
@@ -415,7 +418,7 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
       </View>
       {plates ? (
         <Text variant="caption" tone="muted" align="center">
-          {plates.leftover > 0 ? tx("screens:logger.index.short", { plates: platesText, leftover: plates.leftover, unit }) : platesText}
+          {leftover ? tx("screens:logger.index.short", { plates: platesText, leftover, unit }) : platesText}
         </Text>
       ) : null}
       {active ? (
@@ -448,6 +451,10 @@ function Stepper({ label, value, shownText, step, decimals = false, placeholder,
   const [text, setText] = useState<string | null>(null);
   // An empty weight shows the placeholder, never a made-up number.
   const shown = text ?? (placeholder ? "" : (shownText ?? String(value)));
+  // An iOS field does not grow with its text, so a long number (1102.3) gets a smaller size to show in full (fit-digits.ts).
+  const [room, setRoom] = useState(0);
+  const { fontScale } = useWindowDimensions();
+  const fontSize = fitDigitsSize(shown || placeholder || "", room, 24, fontScale, 1.5);
   const commit = (raw: string) => {
     // Left as shown: the exact value stays, so a rounded figure (121.3 for 121.25 lb) never changes what is saved.
     if (raw === (shownText ?? String(value))) return setText(null);
@@ -469,7 +476,7 @@ function Stepper({ label, value, shownText, step, decimals = false, placeholder,
   return (
     <View style={{ flex: 1, backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.sm, gap: space.xs, alignItems: "center" }}>
       <Text variant="caption" tone="muted" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{label}</Text>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs, alignSelf: "stretch", justifyContent: "center" }}>
         {btn(-1)}
         <TextInput
           value={shown}
@@ -483,7 +490,9 @@ function Stepper({ label, value, shownText, step, decimals = false, placeholder,
           placeholderTextColor={c.textMuted}
           accessibilityLabel={placeholder ? tx("screens:logger.index.notPickedYet", { label }) : label}
           maxFontSizeMultiplier={1.5}
-          style={{ minWidth: 56, textAlign: "center", fontFamily: "Geist_700Bold", fontSize: 24, color: c.text, paddingVertical: 4 }}
+          onLayout={(e) => setRoom(e.nativeEvent.layout.width)}
+          // The room between − and +, whatever the number: the buttons stay where they are.
+          style={{ flex: 1, minWidth: 0, textAlign: "center", fontFamily: "Geist_700Bold", fontSize, color: c.text, paddingVertical: 4, paddingHorizontal: 0 }}
         />
         {btn(1)}
       </View>

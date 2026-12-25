@@ -57,10 +57,10 @@ describe("iOS-only calls stay in the shared helper", () => {
     const helper = readFileSync(join(SRC, HELPER), "utf8");
     const sheet = helper.slice(helper.indexOf("export function showOptions"), helper.indexOf("export function askText"));
     expect(sheet.indexOf('if (Platform.OS === "ios")')).toBeLessThan(sheet.indexOf("ActionSheetIOS.showActionSheetWithOptions"));
-    expect(sheet).toContain('present?.({ kind: "options"');
+    expect(sheet).toContain('present({ kind: "options"');
     const ask = helper.slice(helper.indexOf("export function askText"), helper.indexOf("export function OptionSheetHost"));
     expect(ask.indexOf('if (Platform.OS === "ios")')).toBeLessThan(ask.indexOf("Alert.prompt("));
-    expect(ask).toContain('present?.({ kind: "text"');
+    expect(ask).toContain('present({ kind: "text"');
   });
 
   test("the host is mounted once, at the root", () => {
@@ -90,6 +90,13 @@ describe("Android's sheet", () => {
     expect(helper).toContain("accessibilityLabel={o.label}");
     expect(helper).toContain('{ accessibilityRole: "button" as const } : radioRole(o.selected)');
     expect(helper).toContain('AccessibilityInfo.sendAccessibilityEvent(ref.current as never, "focus")');
+  });
+
+  test("each request is its own sheet, settled once through option-requests.ts", () => {
+    expect(helper).toContain("<TextSheet key={shown.id}");
+    expect(helper).toContain("<OptionsSheet key={shown.id}");
+    expect(helper).toContain("requests.settle(shown.id, then)");
+    expect(helper).not.toContain("setShown(null)");
   });
 
   test("uses theme colours only", () => {
