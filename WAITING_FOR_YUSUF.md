@@ -6,7 +6,7 @@ keeps a list of its own; it points here. Entries below keep the date they were w
 the latest. Things already done have been taken out (the coach’s OpenAI key, Firebase and the FCM key, the Sentry
 token, the EAS project and its settings, the applied migrations).
 
-## Yusuf: 10 minutes (18:23 UTC, 25 December)
+## Yusuf: 10 minutes (18:27 UTC, 25 December)
 
 Things only you can do or decide. Each is one step. Read the summary first; the rest of this section is detail.
 
@@ -410,7 +410,7 @@ Times and main heads from GitHub.
   (“split”, “Upper / lower”, “Hybrid”, “small surplus”), and a 17 year old who chose home dumbbells was still asked
   for barbell lifts.
 - **Small fixes from it:** Describe a meal and food search merged as #220, the logger follow-ups as #219; #225 and a
-  logger leftovers batch are in progress (below).
+  logger leftovers batch (#227) are in progress (below).
 - **Design questions from the run** are (t) to (w) in item 5; its evidence for the Today brief, the Goal row and
   onboarding is added there to the decisions already asked.
 
@@ -476,15 +476,18 @@ Times and main heads from GitHub.
 - **In progress now (JavaScript only, the lead merges each if every gate passes):** #225 (the water “Removed” message
   clear of the chips, Describe a meal and best lifts keeping the member’s work, true badge lines). Both reviews
   found defects before merge: the best-lifts change as first written could save one exercise’s weight as another’s,
-  and a leave question acted before asking. It is back with its builder. A logger leftovers batch is being built:
-  one way to say a rep range on the Train tab, the cardio preview line and the timer screen; an exercise opened from
-  Up next showing its fields; no “·” starting a wrapped line; set rows that stay put when a set starts (if that adds
-  no empty-looking space); a light haptic on a swallowed Done press; what a done set’s tick does while another set
-  runs; the note clear of the coach’s line at the first accessibility size, and staying while the field shows the
-  rejected figure (if that needs no change to the field).
+  and a leave question acted before asking. Round 2 is pushed (`bb9f394`, CI passes): each chip remembers what was
+  typed for it, Describe asks before Search changes anything, the Removed message keeps clear of the chips on screen
+  and the water total, and every badge has a done line. It goes back to its reviewers; it has passed no review yet.
+  The logger leftovers batch is open as #227, in review (code and UX reviews started): one way to say a rep range on
+  the Train tab, the cardio preview line and the timer screen; an exercise opened from Up next showing its fields;
+  no “·” starting a wrapped line; set rows that stay put when a set starts; a light haptic on a swallowed Done
+  press; the note clear of the coach’s line at the first accessibility size, and staying while the field shows the
+  rejected figure. It also changes how the running set looks (the clock beside Done) and what unticking a done set
+  does while another runs, both being judged by the reviewers.
 - **#209, #212, #214, #215, #218, #219, #220, #221 and #223 have merged** (see “Merged since 24 December, 16:51
-  UTC”). Every fix PR opened on 25 December before #225 is merged: #217, #218, #220, #221, #223, #219. Their
-  leftovers are below; what #218, #219, #220 and #223 fixed has come out.
+  UTC”). Every fix PR opened on 25 December before #225 is merged. Their leftovers are below; what #218, #219,
+  #220 and #223 fixed has come out.
 - **From #209 and #215 (the logger):** the set options hint (design question (j)); plan screens that still write
   “150 s rest”; the field shows 132.555 while the note says 132.55 (the row and the summary are right); keys typed on a
   hardware keyboard straight after moving from another field are added to the old number (the platform; the note
