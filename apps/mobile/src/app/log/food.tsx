@@ -5,7 +5,7 @@ import { isBodyResponse } from "@4core/core/body-response";
 import { mealIdeasShown } from "@4core/core/diet";
 import { userProfileFromRow } from "@4core/core/game-replay";
 import { mealIdeas } from "@4core/core/meal-ideas";
-import { describeFromSearch, openedFrom } from "@4core/core/ai-logging";
+import { describeFromSearch, openedFrom, quickAddStartName } from "@4core/core/ai-logging";
 import { stackBesideFigure } from "@4core/core/display";
 import { UK_FOODS, addLateResults, nutrientsForItem, rankFoodsByName, searchLocalFoods, type FoodItem } from "@4core/core/foods";
 import { spaceUnits } from "@4core/core/portion";
@@ -63,6 +63,8 @@ export default function FoodSheet() {
 function SearchTab({ meal, initial, day, from, onQuickAdd }: { meal: MealType; initial: string; day: string; from: "describe" | null; onQuickAdd: (name: string) => void }) {
   const c = useColours();
   const [query, setQuery] = useState(initial);
+  // Back from Describe a meal, the search becomes one for the food it could not find (describedSearchParams).
+  useEffect(() => setQuery(initial), [initial]);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const navigation = useNavigation();
   // iOS drops a focus request while a form sheet is still sliding in, so autoFocus alone never shows the
@@ -171,7 +173,7 @@ function SearchTab({ meal, initial, day, from, onQuickAdd }: { meal: MealType; i
             // Opened from Describe a meal for a food it could not find: said plainly, with the way to add it yourself.
             <View style={{ gap: space.sm }}>
               <Text tone="muted">{tx("fuel:foodSearch.notInDatabase")}</Text>
-              <Button label={tx("screens:log.food.quickAdd")} variant="secondary" onPress={() => onQuickAdd(query.trim())} />
+              <Button label={tx("screens:log.food.quickAdd")} variant="secondary" onPress={() => onQuickAdd(quickAddStartName(query))} />
             </View>
           ) : <Text tone="muted">{tx("screens:log.food.noMatchesTryABroader")}</Text>
         ) : null}

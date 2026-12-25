@@ -19,13 +19,17 @@ describe("Describe a meal and food search", () => {
 
   test("going back to the search that opened it, Describe first marks that search as described", () => {
     // The search below then shows the Quick add line, not Describe a meal for the same words (round 3).
-    const mark = 'if (below?.name === "log/food") navigation.dispatch({ ...CommonActions.setParams({ from: "describe" }), source: below.key });';
+    // It also sets the search to the food it could not find (round 4), so Quick add carries that food's name, not the meal.
+    const mark = 'if (below?.name === "log/food") navigation.dispatch({ ...CommonActions.setParams(describedSearchParams(said)), source: below.key });';
     expect(describeSrc).toContain("const below = state ? state.routes[state.index - 1] : undefined;");
     expect(describeSrc).toContain(mark);
     expect(describeSrc.indexOf(mark)).toBeLessThan(describeSrc.indexOf("router.back();", describeSrc.indexOf(mark)));
     expect(describeSrc.match(/router\.back\(\)/g)?.length).toBe(1);
     // The search sheet reads `from` from its params on every render, so the mark takes effect on return.
     expect(foodSrc).toContain('from={openedFrom(params.from) === "describe" ? "describe" : null}');
+    // And it takes the new query when `q` changes, not only the first one.
+    expect(foodSrc).toContain('initial={params.q ?? ""}');
+    expect(foodSrc).toContain("useEffect(() => setQuery(initial), [initial]);");
     // The only push to food search is the one above.
     expect(describeSrc.match(/pathname: "\/log\/food"/g)?.length).toBe(1);
   });
@@ -39,7 +43,7 @@ describe("Describe a meal and food search", () => {
 
   test("opened from Describe, an empty search says it is not in the database and offers Quick add", () => {
     expect(foodSrc).toContain('tx("fuel:foodSearch.notInDatabase")');
-    expect(foodSrc).toContain('<Button label={tx("screens:log.food.quickAdd")} variant="secondary" onPress={() => onQuickAdd(query.trim())} />');
+    expect(foodSrc).toContain('<Button label={tx("screens:log.food.quickAdd")} variant="secondary" onPress={() => onQuickAdd(quickAddStartName(query))} />');
     // The words searched for become Quick add's starting name.
     expect(foodSrc).toContain("<QuickAddTab meal={meal} initialName={quickName} />");
     expect(foodSrc).toContain('useState({ name: initialName, kcal: "", protein: "", carbs: "", fat: "" })');

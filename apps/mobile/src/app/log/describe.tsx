@@ -2,7 +2,7 @@
 // server matches every food to our database, so calories and macros come from the database, never the model. Each
 // item shows how sure the match is. Foods go on to the confirm sheet to check portions before saving; anything not
 // found goes to search. A photo is shrunk, sent once and never stored.
-import { describedStrengthEntry, describeRefusalText, describeSearchStep, describeSubtitle, confidenceLabel, draftFromMatch, openedFrom, readDescribeReply, type Confidence, type DescribeSupport, type FoodMatch } from "@4core/core/ai-logging";
+import { describedStrengthEntry, describeRefusalText, describeSearchStep, describedSearchParams, describeSubtitle, confidenceLabel, draftFromMatch, openedFrom, readDescribeReply, type Confidence, type DescribeSupport, type FoodMatch } from "@4core/core/ai-logging";
 import { activityEntry, activityKcal } from "@4core/core/activities";
 import { DESCRIBE_MAX } from "@4core/core/coach";
 import { localDateKey } from "@4core/core/data";
@@ -197,10 +197,11 @@ function FoodResults({ title, subtitle, items, meal, source, note, from, onAgain
   const navigation = useNavigation();
   const search = (said: string) => {
     if (describeSearchStep(from) !== "back") return router.push({ pathname: "/log/food", params: { meal, q: said, from: "describe" } });
-    // Mark the search below as described first: it then offers Quick add, not Describe a meal for the same words.
+    // Mark the search below as described first, searching for this food, not the whole meal: it then offers Quick add
+    // with this food's name, not Describe a meal again.
     const state = navigation.getState();
     const below = state ? state.routes[state.index - 1] : undefined;
-    if (below?.name === "log/food") navigation.dispatch({ ...CommonActions.setParams({ from: "describe" }), source: below.key });
+    if (below?.name === "log/food") navigation.dispatch({ ...CommonActions.setParams(describedSearchParams(said)), source: below.key });
     router.back();
   };
   return (

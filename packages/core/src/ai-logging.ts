@@ -135,6 +135,20 @@ export function describeSearchStep(from: "describe" | "search" | null): "back" |
   return from === "search" ? "back" : "open";
 }
 
+/**
+ * The search below Describe, as it is left on going back: marked as described, and searching for the one food Describe
+ * could not find ("zoblax stew"), not the whole meal first typed, so Quick add starts with that food's name.
+ */
+export function describedSearchParams(said: string): { from: "describe"; q: string } {
+  return { from: "describe", q: said.trim() };
+}
+
+/** Quick add's starting name from the words searched for: "zoblax stew" starts as "Zoblax stew". The rest is kept. */
+export function quickAddStartName(query: string): string {
+  const name = query.trim();
+  return name.charAt(0).toLocaleUpperCase() + name.slice(1);
+}
+
 export type DescribeKind = "meal" | "photo" | "workout";
 
 /**

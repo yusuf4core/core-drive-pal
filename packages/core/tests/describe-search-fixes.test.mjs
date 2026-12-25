@@ -3,7 +3,7 @@
 // a meal of several words to Describe a meal, and a body chart waits for a second reading.
 import { describe, expect, it } from "bun:test";
 import { addLateResults, foodNameRank, headWord, rankFoodsByName, sameWord, searchLocalFoods, searchWords, UK_FOODS } from "../src/foods.ts";
-import { aiUsesLeftText, describeFromSearch, describeKeepsRefusal, describeRefusalText, describeSearchStep, describeSubtitle, describeUnavailableText, openedFrom, readDescribeReply } from "../src/ai-logging.ts";
+import { aiUsesLeftText, describeFromSearch, describeKeepsRefusal, describeRefusalText, describeSearchStep, describedSearchParams, describeSubtitle, describeUnavailableText, openedFrom, quickAddStartName, readDescribeReply } from "../src/ai-logging.ts";
 import { t } from "../src/i18n.ts";
 import { TREND_CHART_MIN, trendChartView } from "../src/body-metrics.ts";
 import { AI_DAILY_CAP, capReachedText, usesLeftText } from "../src/coach.ts";
@@ -212,21 +212,24 @@ describe("food search points a meal to Describe a meal", () => {
     expect(describeSearchStep("describe")).toBe("open");
   });
 
-  // Press the offer or Search each time, as the screens do: on "back", the search below is marked as described first.
+  // Press the offer or Search each time, as the screens do. Describe finds what it can of the meal searched for and
+  // leaves one food unmatched ("zoblax stew"); on "back", the search below is left as describedSearchParams says.
+  const UNMATCHED = "zoblax stew";
+  const MEAL = "two eggs on toast and zoblax stew";
   const pressRound = (start, markOnBack) => {
     const stack = [{ ...start }];
     let describes = 0;
     for (let i = 0; i < 12; i++) {
       const top = stack.at(-1);
       if (top.sheet === "food") {
-        if (!describeFromSearch({ ...base, query: "zoblax stew", from: top.from })) break;
+        if (!describeFromSearch({ ...base, query: top.q, from: top.from })) break;
         stack.push({ sheet: "describe", from: "search" });
       } else {
-        describes++; // Find: one use spent, the item not matched.
+        describes++; // Find: one use spent, one food not matched.
         if (describeSearchStep(top.from) === "back") {
           stack.pop();
-          if (markOnBack) stack.at(-1).from = "describe";
-        } else stack.push({ sheet: "food", from: "describe" });
+          if (markOnBack) Object.assign(stack.at(-1), describedSearchParams(UNMATCHED));
+        } else stack.push({ sheet: "food", from: "describe", q: UNMATCHED });
       }
     }
     return { stack, describes };
@@ -234,7 +237,7 @@ describe("food search points a meal to Describe a meal", () => {
 
   it("pressing on round the two sheets never holds more than one of each, and spends at most one use", () => {
     // From either start: + Log's food search, or + Log's Describe a meal.
-    for (const start of [{ sheet: "food", from: null }, { sheet: "describe", from: null }]) {
+    for (const start of [{ sheet: "food", from: null, q: MEAL }, { sheet: "describe", from: null }]) {
       const { stack, describes } = pressRound(start, true);
       expect(stack.filter((x) => x.sheet === "food").length).toBeLessThanOrEqual(1);
       expect(stack.filter((x) => x.sheet === "describe").length).toBeLessThanOrEqual(1);
@@ -242,11 +245,26 @@ describe("food search points a meal to Describe a meal", () => {
     }
   });
 
-  it("going back from Describe to the search that opened it: that search offers Quick add, not Describe again", () => {
-    const { stack } = pressRound({ sheet: "food", from: null }, true);
-    expect(stack).toEqual([{ sheet: "food", from: "describe" }]);
+  it("going back from Describe to the search that opened it: a search for the unmatched food, offering Quick add", () => {
+    const { stack } = pressRound({ sheet: "food", from: null, q: MEAL }, true);
+    // Not the whole meal first typed: the one food Describe could not find, so Quick add starts with its name.
+    expect(stack).toEqual([{ sheet: "food", from: "describe", q: "zoblax stew" }]);
+    expect(describeFromSearch({ ...base, query: stack[0].q, from: stack[0].from })).toBe(false);
     // Without the mark, round 2's gap: every go round spent another use.
-    expect(pressRound({ sheet: "food", from: null }, false).describes).toBeGreaterThan(1);
+    expect(pressRound({ sheet: "food", from: null, q: MEAL }, false).describes).toBeGreaterThan(1);
+  });
+
+  it("leaves the search below marked as described, searching for the food's own name", () => {
+    expect(describedSearchParams("Zoblax stew")).toEqual({ from: "describe", q: "Zoblax stew" });
+    expect(describedSearchParams("  zoblax stew ")).toEqual({ from: "describe", q: "zoblax stew" });
+  });
+
+  it("Quick add then starts with that food's name, not the whole meal", () => {
+    const { stack } = pressRound({ sheet: "food", from: null, q: MEAL }, true);
+    expect(quickAddStartName(stack[0].q)).toBe("Zoblax stew");
+    expect(quickAddStartName("  Half Peri-Peri Chicken ")).toBe("Half Peri-Peri Chicken");
+    expect(quickAddStartName("éclair")).toBe("Éclair");
+    expect(quickAddStartName("   ")).toBe("");
   });
 });
 
