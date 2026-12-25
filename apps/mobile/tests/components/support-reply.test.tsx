@@ -27,6 +27,15 @@ describe("SupportReply", () => {
     expect(ui.getAllByRole("link").length).toBe(CRISIS_HELP.length);
   });
 
+  test("each help line is at least 44 pt tall to tap", async () => {
+    const ui = await render(<SupportReply support={{ kind: "eating", message: MESSAGE }} />);
+    for (const link of ui.getAllByRole("link")) {
+      const style = typeof link.props.style === "function" ? link.props.style({ pressed: false }) : link.props.style;
+      const flat = Array.isArray(style) ? Object.assign({}, ...style) : style;
+      expect(flat.minHeight).toBeGreaterThanOrEqual(44);
+    }
+  });
+
   test("with no message, the lines still show and nothing of our own is added", async () => {
     const ui = await render(<SupportReply support={{ kind: "eating", message: null }} />);
     for (const h of EATING_HELP) expect(ui.getByText(h.name)).toBeOnTheScreen();

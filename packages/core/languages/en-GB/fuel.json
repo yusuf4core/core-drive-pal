@@ -22,8 +22,12 @@
     "afterTraining": "After training"
   },
   "aiLog": {
-    "usesLeft_one": "{{count}} coach message left today",
-    "usesLeft_other": "{{count}} coach messages left today",
+    "usesLeftMeal_one": "{{count}} coach message left today. Each meal you describe uses one.",
+    "usesLeftMeal_other": "{{count}} coach messages left today. Each meal you describe uses one.",
+    "usesLeftPhoto_one": "{{count}} coach message left today. Each photo you add uses one.",
+    "usesLeftPhoto_other": "{{count}} coach messages left today. Each photo you add uses one.",
+    "usesLeftWorkout_one": "{{count}} coach message left today. Each workout you describe uses one.",
+    "usesLeftWorkout_other": "{{count}} coach messages left today. Each workout you describe uses one.",
     "mealUnavailable": "We couldn’t read that meal just now. Try again, or search for it instead.",
     "photoUnavailable": "We couldn’t read that photo just now. Try again, or search for the foods instead.",
     "workoutUnavailable": "We couldn’t read that workout just now. Try again, or log it yourself.",

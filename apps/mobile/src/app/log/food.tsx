@@ -42,6 +42,8 @@ export default function FoodSheet() {
   const params = useLocalSearchParams<{ meal?: MealType; q?: string; tab?: Tab; from?: string }>();
   const [tab, setTab] = useState<Tab>(params.tab ?? "search");
   const [meal, setMeal] = useState<MealType>(params.meal ?? "snacks");
+  // The words searched for, carried into Quick add's name when the search found nothing ("Add it yourself").
+  const [quickName, setQuickName] = useState("");
   const label = slotLabel(slotOf(meal));
   // The day it logs to: today, or yesterday when opened from Fuel on yesterday (FEATURES.fuelPastDay).
   const day = useLogDay();
@@ -51,14 +53,14 @@ export default function FoodSheet() {
       <SegmentedControl options={[{ value: "search", label: tx("screens:log.food.search") }, { value: "quick", label: tx("screens:log.food.quickAdd") }, { value: "saved", label: tx("screens:log.food.saved") }]} value={tab} onChange={setTab} />
       <MealChips value={meal} onChange={setMeal} />
       <PastDayMealHint day={day} today={localDateKey()} />
-      {tab === "search" ? <SearchTab meal={meal} initial={params.q ?? ""} day={day} from={openedFrom(params.from) === "describe" ? "describe" : null} onQuickAdd={() => setTab("quick")} /> : tab === "quick" ? <QuickAddTab meal={meal} /> : <SavedTab meal={meal} day={day} />}
+      {tab === "search" ? <SearchTab meal={meal} initial={params.q ?? ""} day={day} from={openedFrom(params.from) === "describe" ? "describe" : null} onQuickAdd={(name) => { setQuickName(name); setTab("quick"); }} /> : tab === "quick" ? <QuickAddTab meal={meal} initialName={quickName} /> : <SavedTab meal={meal} day={day} />}
     </SheetScreen>
   );
 }
 
 // ---------------------------------------------------------------- Search: our saved and recent foods first, then our catalogue, then Open Food Facts
 
-function SearchTab({ meal, initial, day, from, onQuickAdd }: { meal: MealType; initial: string; day: string; from: "describe" | null; onQuickAdd: () => void }) {
+function SearchTab({ meal, initial, day, from, onQuickAdd }: { meal: MealType; initial: string; day: string; from: "describe" | null; onQuickAdd: (name: string) => void }) {
   const c = useColours();
   const [query, setQuery] = useState(initial);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
@@ -169,7 +171,7 @@ function SearchTab({ meal, initial, day, from, onQuickAdd }: { meal: MealType; i
             // Opened from Describe a meal for a food it could not find: said plainly, with the way to add it yourself.
             <View style={{ gap: space.sm }}>
               <Text tone="muted">{tx("fuel:foodSearch.notInDatabase")}</Text>
-              <Button label={tx("screens:log.food.quickAdd")} variant="secondary" onPress={onQuickAdd} />
+              <Button label={tx("screens:log.food.quickAdd")} variant="secondary" onPress={() => onQuickAdd(query.trim())} />
             </View>
           ) : <Text tone="muted">{tx("screens:log.food.noMatchesTryABroader")}</Text>
         ) : null}
@@ -202,12 +204,12 @@ function FoodHit({ hit, onPress }: { hit: Hit; onPress: () => void }) {
 
 // ---------------------------------------------------------------- Quick add: calories, optional macros and name, no food needed
 
-function QuickAddTab({ meal }: { meal: MealType }) {
+function QuickAddTab({ meal, initialName = "" }: { meal: MealType; initialName?: string }) {
   const writeDay = useWriteDay();
   const loggedTo = useLoggedTo();
   const actions = useFuelActions();
   const loggedToast = useFoodLoggedToast();
-  const [form, setForm] = useState({ name: "", kcal: "", protein: "", carbs: "", fat: "" });
+  const [form, setForm] = useState({ name: initialName, kcal: "", protein: "", carbs: "", fat: "" });
   // The submit count: 0 until the first try, then raised on each, so the same error is said again.
   const [tried, setTried] = useState(0);
   const fmt = useFormat();

@@ -13,8 +13,19 @@ describe("Describe a meal and food search", () => {
 
   test("Describe's Search goes back when food search opened it, else opens search marked as from Describe", () => {
     expect(describeSrc).toContain("const from = openedFrom(params.from);");
-    expect(describeSrc).toContain('describeSearchStep(from) === "back" ? router.back() : router.push({ pathname: "/log/food", params: { meal, q: said, from: "describe" } })');
+    expect(describeSrc).toContain('if (describeSearchStep(from) !== "back") return router.push({ pathname: "/log/food", params: { meal, q: said, from: "describe" } });');
     expect(describeSrc).toContain("onPress={() => search(m.said)}");
+  });
+
+  test("going back to the search that opened it, Describe first marks that search as described", () => {
+    // The search below then shows the Quick add line, not Describe a meal for the same words (round 3).
+    const mark = 'if (below?.name === "log/food") navigation.dispatch({ ...CommonActions.setParams({ from: "describe" }), source: below.key });';
+    expect(describeSrc).toContain("const below = state ? state.routes[state.index - 1] : undefined;");
+    expect(describeSrc).toContain(mark);
+    expect(describeSrc.indexOf(mark)).toBeLessThan(describeSrc.indexOf("router.back();", describeSrc.indexOf(mark)));
+    expect(describeSrc.match(/router\.back\(\)/g)?.length).toBe(1);
+    // The search sheet reads `from` from its params on every render, so the mark takes effect on return.
+    expect(foodSrc).toContain('from={openedFrom(params.from) === "describe" ? "describe" : null}');
     // The only push to food search is the one above.
     expect(describeSrc.match(/pathname: "\/log\/food"/g)?.length).toBe(1);
   });
@@ -28,7 +39,14 @@ describe("Describe a meal and food search", () => {
 
   test("opened from Describe, an empty search says it is not in the database and offers Quick add", () => {
     expect(foodSrc).toContain('tx("fuel:foodSearch.notInDatabase")');
-    expect(foodSrc).toContain('<Button label={tx("screens:log.food.quickAdd")} variant="secondary" onPress={onQuickAdd} />');
+    expect(foodSrc).toContain('<Button label={tx("screens:log.food.quickAdd")} variant="secondary" onPress={() => onQuickAdd(query.trim())} />');
+    // The words searched for become Quick add's starting name.
+    expect(foodSrc).toContain("<QuickAddTab meal={meal} initialName={quickName} />");
+    expect(foodSrc).toContain('useState({ name: initialName, kcal: "", protein: "", carbs: "", fat: "" })');
+  });
+
+  test("while a support reply shows, Find is the secondary button, not the one filled button", () => {
+    expect(describeSrc).toContain('variant={support ? "secondary" : "primary"} loading={busy} onPress={find}');
   });
 
   test("late Open Food Facts rows go under the rows already shown", () => {

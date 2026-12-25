@@ -102,9 +102,11 @@ export const confidenceLabel = (c: Confidence): string => t(`coach:confidence.${
  * Uses left today on Describe a meal, a photo of a meal and Describe a workout. The number is the one shared daily
  * allowance (AI_DAILY_CAP in coach.ts, across the coach, describe and photo), which the app names "coach messages"
  * everywhere (the limit line: "You’ve used today’s 10 coach messages"; plus-offers.test keeps "AI uses" out of every
- * language file). Here it says "coach messages", not a bare "messages", so it is plain that describing a meal uses one.
+ * language file). A second sentence says this step spends one, so "coach messages" is true on a screen with no chat:
+ * "7 coach messages left today. Each meal you describe uses one."
  */
-export const aiUsesLeftText = (left: number): string => t("fuel:aiLog.usesLeft", { count: left });
+export const aiUsesLeftText = (left: number, kind: DescribeKind = "meal"): string =>
+  t(kind === "photo" ? "fuel:aiLog.usesLeftPhoto" : kind === "workout" ? "fuel:aiLog.usesLeftWorkout" : "fuel:aiLog.usesLeftMeal", { count: left });
 
 /**
  * Whether food search, finding nothing, points to Describe a meal: only for a search of several words ("two eggs on
@@ -125,7 +127,9 @@ export function openedFrom(param: unknown): "describe" | "search" | null {
 
 /**
  * What "Search" on a food Describe a meal could not find does: when Describe was opened from food search, it goes back
- * to that search (one of each sheet, never a pile); otherwise it opens food search, marked as from Describe.
+ * to that search (one of each sheet, never a pile), first marking that search as described (its `from` becomes
+ * "describe"), so it offers Quick add, not Describe a meal again; otherwise it opens food search, marked as from Describe.
+ * Either way the search below Describe never offers it again (describeFromSearch).
  */
 export function describeSearchStep(from: "describe" | "search" | null): "back" | "open" {
   return from === "search" ? "back" : "open";
@@ -175,7 +179,7 @@ export function readDescribeReply(r: { left?: unknown; support?: unknown; messag
 
 /** The line under the title: uses left once known, else what this step does. Never a raw key. */
 export function describeSubtitle(kind: DescribeKind, left: number | null): string {
-  if (left !== null) return aiUsesLeftText(left);
+  if (left !== null) return aiUsesLeftText(left, kind);
   return kind === "workout" ? t("coach:describe.workoutSubtitle") : kind === "photo" ? t("coach:photo.subtitle") : t("coach:describe.mealSubtitle");
 }
 

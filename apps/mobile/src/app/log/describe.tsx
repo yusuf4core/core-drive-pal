@@ -17,7 +17,8 @@ import { randomUUID } from "expo-crypto";
 import { File } from "expo-file-system";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams, useNavigation } from "expo-router";
+import { CommonActions } from "expo-router/react-navigation";
 import { Camera, ImageIcon, Mic, Square, X } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
@@ -130,7 +131,7 @@ export default function DescribeSheet() {
     <SheetScreen
       title={title}
       subtitle={subtitle}
-      footer={kind === "photo" ? undefined : <Button label={busy ? t("coach:describe.finding") : kind === "workout" ? t("coach:describe.findWorkout") : t("coach:describe.find")} loading={busy} onPress={find} />}
+      footer={kind === "photo" ? undefined : <Button label={busy ? t("coach:describe.finding") : kind === "workout" ? t("coach:describe.findWorkout") : t("coach:describe.find")} variant={support ? "secondary" : "primary"} loading={busy} onPress={find} />}
     >
       {support ? <SupportReply support={support} /> : null}
       {kind === "photo" ? (
@@ -193,8 +194,15 @@ function FoodResults({ title, subtitle, items, meal, source, note, from, onAgain
   });
   // One of each sheet: opened from food search, Search goes back to it; otherwise it opens search, marked as from here,
   // so that search never offers Describe a meal again (describeFromSearch).
-  const search = (said: string) =>
-    describeSearchStep(from) === "back" ? router.back() : router.push({ pathname: "/log/food", params: { meal, q: said, from: "describe" } });
+  const navigation = useNavigation();
+  const search = (said: string) => {
+    if (describeSearchStep(from) !== "back") return router.push({ pathname: "/log/food", params: { meal, q: said, from: "describe" } });
+    // Mark the search below as described first: it then offers Quick add, not Describe a meal for the same words.
+    const state = navigation.getState();
+    const below = state ? state.routes[state.index - 1] : undefined;
+    if (below?.name === "log/food") navigation.dispatch({ ...CommonActions.setParams({ from: "describe" }), source: below.key });
+    router.back();
+  };
   return (
     <SheetScreen
       title={title}

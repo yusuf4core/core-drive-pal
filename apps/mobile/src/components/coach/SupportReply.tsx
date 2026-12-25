@@ -20,7 +20,7 @@ export function SupportReply({ support }: { support: DescribeSupport }) {
       <View style={{ gap: space.sm, padding: space.md, borderRadius: radius.inner, borderWidth: 1, borderColor: c.borderStrong }}>
         <Text variant="bodyStrong" accessibilityRole="header">{t("coach:help.title")}</Text>
         {list.map((h) => (
-          <Pressable key={h.name} onPress={() => void Linking.openURL(h.url).catch(() => undefined)} accessibilityRole="link" accessibilityLabel={spokenLine(h.name, h.how)} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
+          <Pressable key={h.name} onPress={() => void Linking.openURL(h.url).catch(() => undefined)} accessibilityRole="link" accessibilityLabel={spokenLine(h.name, h.how)} style={({ pressed }) => ({ minHeight: 44, justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>
             <Text variant="label" style={{ color: c.accentText }}>{h.name}</Text>
             <Text variant="caption" tone="muted">{h.how}</Text>
           </Pressable>

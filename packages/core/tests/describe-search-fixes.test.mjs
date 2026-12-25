@@ -103,13 +103,15 @@ describe("food search ranks the food searched for first", () => {
 
 describe("Describe a meal says what it is", () => {
   it("names the shared daily allowance as the coach's limit line does", () => {
-    expect(aiUsesLeftText(9)).toBe("9 coach messages left today");
-    expect(aiUsesLeftText(1)).toBe("1 coach message left today");
-    expect(aiUsesLeftText(0)).toBe("0 coach messages left today");
+    expect(aiUsesLeftText(9)).toBe("9 coach messages left today. Each meal you describe uses one.");
+    expect(aiUsesLeftText(1)).toBe("1 coach message left today. Each meal you describe uses one.");
+    expect(aiUsesLeftText(0, "meal")).toBe("0 coach messages left today. Each meal you describe uses one.");
+    expect(aiUsesLeftText(1, "photo")).toBe("1 coach message left today. Each photo you add uses one.");
+    expect(aiUsesLeftText(5, "workout")).toBe("5 coach messages left today. Each workout you describe uses one.");
     // One allowance across coach, describe and photo, under one name: the coach's own limit line says “coach messages”.
     expect(capReachedText("00:00")).toContain(`${AI_DAILY_CAP} coach messages`);
     expect(usesLeftText(9)).toBe("9 messages left today");
-    for (const n of [0, 1, 9]) expect(aiUsesLeftText(n)).not.toMatch(/\bAI uses?\b|upgrade|plus/i);
+    for (const kind of KINDS) for (const n of [0, 1, 9]) expect(aiUsesLeftText(n, kind)).not.toMatch(/\bAI uses?\b|upgrade|plus/i);
   });
 
   it("says a meal could not be read, in the meal's voice, when the model cannot answer", () => {
@@ -170,7 +172,7 @@ describe("Describe a meal says what it is", () => {
   });
 
   it("words carry no em dash, no straight quote and no upgrade", () => {
-    const lines = [aiUsesLeftText(3), ...KINDS.flatMap((k) => [describeUnavailableText(k), describeUnavailableText(k, true), describeSubtitle(k, null)])];
+    const lines = [...KINDS.map((k) => aiUsesLeftText(3, k)), ...KINDS.flatMap((k) => [describeUnavailableText(k), describeUnavailableText(k, true), describeSubtitle(k, null)])];
     for (const line of lines) expect(line).not.toMatch(/[—'"]|upgrade|plus/i);
   });
 });
@@ -210,21 +212,41 @@ describe("food search points a meal to Describe a meal", () => {
     expect(describeSearchStep("describe")).toBe("open");
   });
 
-  it("pressing on round the two sheets never holds more than one of each", () => {
-    // From either start (+ Log's food search, or + Log's Describe a meal), press the offer or Search each time.
-    for (const start of [{ sheet: "food", from: null }, { sheet: "describe", from: null }]) {
-      const stack = [start];
-      for (let i = 0; i < 8; i++) {
-        const top = stack.at(-1);
-        if (top.sheet === "food") {
-          if (!describeFromSearch({ ...base, query: "zoblax stew", from: top.from })) break;
-          stack.push({ sheet: "describe", from: "search" });
-        } else if (describeSearchStep(top.from) === "back") stack.pop();
-        else stack.push({ sheet: "food", from: "describe" });
+  // Press the offer or Search each time, as the screens do: on "back", the search below is marked as described first.
+  const pressRound = (start, markOnBack) => {
+    const stack = [{ ...start }];
+    let describes = 0;
+    for (let i = 0; i < 12; i++) {
+      const top = stack.at(-1);
+      if (top.sheet === "food") {
+        if (!describeFromSearch({ ...base, query: "zoblax stew", from: top.from })) break;
+        stack.push({ sheet: "describe", from: "search" });
+      } else {
+        describes++; // Find: one use spent, the item not matched.
+        if (describeSearchStep(top.from) === "back") {
+          stack.pop();
+          if (markOnBack) stack.at(-1).from = "describe";
+        } else stack.push({ sheet: "food", from: "describe" });
       }
+    }
+    return { stack, describes };
+  };
+
+  it("pressing on round the two sheets never holds more than one of each, and spends at most one use", () => {
+    // From either start: + Log's food search, or + Log's Describe a meal.
+    for (const start of [{ sheet: "food", from: null }, { sheet: "describe", from: null }]) {
+      const { stack, describes } = pressRound(start, true);
       expect(stack.filter((x) => x.sheet === "food").length).toBeLessThanOrEqual(1);
       expect(stack.filter((x) => x.sheet === "describe").length).toBeLessThanOrEqual(1);
+      expect(describes).toBe(1);
     }
+  });
+
+  it("going back from Describe to the search that opened it: that search offers Quick add, not Describe again", () => {
+    const { stack } = pressRound({ sheet: "food", from: null }, true);
+    expect(stack).toEqual([{ sheet: "food", from: "describe" }]);
+    // Without the mark, round 2's gap: every go round spent another use.
+    expect(pressRound({ sheet: "food", from: null }, false).describes).toBeGreaterThan(1);
   });
 });
 
@@ -278,7 +300,8 @@ describe("a Describe answer, whatever its shape", () => {
         expect([kind, shape, rawKey(line)]).toEqual([kind, shape, false]);
       }
     }
-    expect(describeSubtitle("meal", 4)).toBe("4 coach messages left today");
+    expect(describeSubtitle("meal", 4)).toBe("4 coach messages left today. Each meal you describe uses one.");
+    expect(describeSubtitle("photo", 1)).toBe("1 coach message left today. Each photo you add uses one.");
     expect(describeSubtitle("meal", null)).toBe(t("coach:describe.mealSubtitle"));
     expect(describeSubtitle("photo", null)).toBe(t("coach:photo.subtitle"));
     expect(describeSubtitle("workout", null)).toBe(t("coach:describe.workoutSubtitle"));
