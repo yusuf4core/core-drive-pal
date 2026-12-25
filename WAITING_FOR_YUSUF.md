@@ -6,7 +6,7 @@ keeps a list of its own; it points here. Entries below keep the date they were w
 the latest. Things already done have been taken out (the coach’s OpenAI key, Firebase and the FCM key, the Sentry
 token, the EAS project and its settings, the applied migrations).
 
-## Yusuf: 10 minutes (07:40 UTC, 25 December)
+## Yusuf: 10 minutes (07:35 UTC, 25 December)
 
 Things only you can do or decide. Each is one step. Read the summary first; the rest of this section is detail.
 
@@ -296,8 +296,15 @@ What testers changed on the seeded test members (test project only, never live):
   cursor or rewrites typing, and a number that cannot be saved sends the set back to the weight it held. That version
   (head `64d0b7c`) passed its builder’s on-screen tries
   ([comment](https://github.com/yusuf4core/core-drive-pal/pull/209#issuecomment-8058930657)) and a code review
-  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/209#issuecomment-8059052665)). Still to come: an
-  on-screen look on both phones and a first-time member run; the lead merges it only if both pass. One known
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/209#issuecomment-8059052665)). The on-screen look on
+  both phones has now been done and did not pass yet
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/209#issuecomment-8059739981)). On iPhone every try at
+  a person’s typing speed was clean (12 of 12), and each tick saved what the row showed. It found one bug on Android:
+  after moving between the two fields, a number that could not be saved sent the set back to a weight from an earlier
+  tap, not the one it had. That is being fixed. On iPhone, keys pressed in the first third of a second after the tap,
+  before the keypad is up, were lost or replaced; that is being compared with main at the same timings, to see
+  whether it is the phone or the app. Still to come after the fix: the on-screen look again and the first-time member
+  run; the lead merges it only if both pass. One known
   behaviour: when the weight field is tapped within about 150 ms of another field taking focus, the phone may not
   select the number, so typed keys are added to it; main also adds the keys there, and in one very quick case main
   saved a wrong weight (500 kg) where this version keeps the weight the set held. Its own follow-ups: the set options
