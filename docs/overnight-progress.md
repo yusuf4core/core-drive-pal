@@ -3,22 +3,25 @@
 Kept by the lead planner (Fable 5.2). Updated after every step. If a session stops, the next one resumes from here:
 read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 
-## Morning summary, 25 December 2026 (written 25 Dec 05:23 UTC)
+## Morning summary, 25 December 2026 (written 25 Dec 07:18 UTC)
 
 Short version of the night. The full log, newest first, is under “Latest summary” below. The one list of everything
-that needs the owner is `WAITING_FOR_YUSUF.md` on main (current to 03:30 UTC on 25 December; its top six items are
-the same as “Waiting for the owner” here).
+that needs the owner is `WAITING_FOR_YUSUF.md` on main (current to 03:30 UTC on 25 December; an update with this
+morning’s items is being written).
 
-- **Main is `5e8c148`, healthy** (checked after every merge, last at 06:19 UTC after #211: root tests 7,881, mobile
-  3,355, typechecks clean, site build ok). Nothing was deployed: live deploys have been held since 20:08 UTC on 24 December.
-- **Merged by the lead overnight (#207, #210, #211 and the list #208), all JavaScript only, no deploy needed:**
-  - #207: the Android crash in the logger’s Workout options (an iPhone-only menu), the settings pickers that showed
-    3 of 8 choices on Android, pounds shown as pounds on the summary, and a weight row that no longer cuts the
-    number off on iPhone.
-  - #210: pounds on the screens that still showed kilos (progress photo comparisons, the weekly check-in, the
-    estimated 1RM lines, the library’s best set, body weight range messages, the volume badge, hints).
-  - #208: the owner’s list and `docs/review/DESIGN_PROPOSALS.md` (section 12: the new design questions).
-- **Waiting for the owner, in order (all up to date with main, CI green, mergeable at 05:22 UTC):**
+- **Main is `5e8c148`, healthy** (checked after every merge, last at 06:19 UTC: root tests 7,881, mobile 3,355,
+  typechecks clean, site build ok). Nothing was deployed: live deploys have been held since 20:08 UTC on 24 December.
+- **Merged by the lead overnight, all JavaScript only, no deploy needed:**
+  - #207 (02:52 UTC): the Android crash in the logger’s Workout options (an iPhone-only menu), the settings pickers
+    that showed 3 of 8 choices on Android, pounds shown as pounds on the summary, and a weight row that no longer
+    cuts the number off on iPhone.
+  - #210 (04:34 UTC): pounds on the screens that still showed kilos (progress photo comparisons, the weekly check-in,
+    the estimated 1RM lines, the library’s best set, body weight range messages, the volume badge, hints).
+  - #211 (06:16 UTC): water buttons say Glass and Bottle; Back on Units and formats works first time (a double tap
+    was stacking the same screen twice); Train’s plan line counts the plan’s sessions; the finish-early alert’s
+    words; the Plus-never-in-push test now covers widgets, notification words and native strings.
+  - #208 (03:33 UTC): the owner’s list and `docs/review/DESIGN_PROPOSALS.md` (section 12: the new design questions).
+- **Waiting for the owner, in order (each mergeable, clean and green at 07:17 UTC):**
   1. **Merge #205** (native fixes batch 2). Checked on iPhone and Android cloud simulators. It also mends main’s iPhone
      build, broken since #118 (the purchases package pin): no iPhone build from main works until it merges.
   2. **Merge #206** (Strava deauthorise leftovers), then say “deploy” or “hold” for the held deploy (the test project
@@ -28,27 +31,41 @@ the same as “Waiting for the owner” here).
      genuine revoke that is never acted on; one line for CLAUDE.md.
   4. **Merge #200** (under-18 60-minute limit in the plan editor and the coach’s Apply): passed code review, UX review
      and a first-time member re-run after twelve rounds. Only the `coach` function deploys with it.
-  5. **The design questions** in the list (ten), plus two new this morning: which number “days a week” should mean on
-     the adaptive card when a plan has more sessions than the member chose; and a scoring question: typing last
-     week’s figure into a set that holds a different weight can gain 0.02 kg and count as a personal best (closing
-     it needs a new scoring version that ignores gains under 0.05 kg).
+  5. **Design and product questions:** the ten in the list, plus four from this morning: which number “days a week”
+     means on the adaptive card when a plan has more sessions than the member chose; a scoring question (typing last
+     week’s figure into a set that holds a different weight can gain 0.02 kg and count as a personal best; closing
+     it needs a new scoring version that ignores gains under 0.05 kg); the weight row at the largest font on
+     Android; the blank space under “Ready to save” in the plan editor.
   GitHub only merges a branch that is up to date with main; the lead brings these up to date after every merge. If
   one shows “Update branch”, press it, wait for the check, then merge. They do not conflict with each other.
 - **In review now (the lead merges these if every gate passes; JavaScript only):**
   - #209: a typed weight is the weight saved (on main, typing a weight and ticking with the keyboard up saved the old
-    one). The data bug is fixed and verified on both phones; the last rounds are about how the field feels (tap
-    selects the number, a refused key says why, “Rest over” stands still).
-  - #211: small follow-ups (water buttons say Glass and Bottle, Train’s plan line counts the plan’s sessions, the
-    finish-early alert, and a guard for a double tap that stacked the same screen twice and made Back look dead).
+    one). After five rounds of cursor rules each traded one input bug for another, the lead cut the field back at
+    05:55 UTC: the app no longer controls the cursor or rewrites typing; what is saved is a plain function of the
+    text; text that cannot be saved sends the set back to the weight it held. The simplified version (`64d0b7c`)
+    passed fifty on-screen tries by its builder and a code review (8059052665); an on-screen look on both phones is
+    queued, then the first-time tester.
+  - `claude/taps-during-slide` (being built): the AI consent sheet opening from a Back tap that falls through to
+    Today’s Coach button while Profile slides in; the header avatar stacking two Profiles on a double tap.
+- **Blocked:** Sign in with Apple, Apple Health, iOS store builds and iOS push wait on the Apple developer account;
+  Play test purchases wait for the owner’s Play products; back end lanes are held because nothing may deploy from a
+  branch and live deploys are held; the native lane waits for #205; the Play declaration waits for Health Connect
+  wording on the privacy page (not there yet). Parked and in conflict with main, not the lead’s to merge: #197, #85,
+  #74; #65 (Meshy characters) is behind main.
+- **Meshy credits used by the lead: 0** (balance 935 of 935 at 07:17 UTC, checked; stop at 850 used). The
+  animation-lead is still held on purpose: the Meshy session has been idle since 13:16 UTC on 24 December with no
+  render running, and its next step waits on the owner.
 - **Usage:** EAS builds this December 34 (none overnight). EAS cloud simulator minutes about 295 on 24 December and
-  about 95 so far on 25 December: both high, flagged. Meshy 0 used (935 left); the animation-lead is still held on
-  purpose because the Meshy session’s next step waits on the owner. No EAS update published.
+  about 107 so far on 25 December: both high, flagged. No EAS update published.
 - **What slowed things:** one local simulator and one local stack serve every on-screen check, so reviews queue; two
   PRs (#200, #209) took many small rounds on how one control behaves under the finger; the Strava follow-up took six
   reviews before its rule held.
-- **Corrections to my own reports overnight:** #205 was called ready before it had been brought up to date with main
-  (fixed); “Add a session showing no change” was blamed on #200’s round 11 but has been in that PR since round 6;
-  #207’s merge time was 02:52 UTC, not 03:05.
+- **Corrections to the lead’s own reports overnight:** #205 was called ready before it had been brought up to date
+  with main (fixed); “Add a session showing no change” was blamed on #200’s round 11 but has been in that PR since
+  round 6; #207’s merge time was 02:52 UTC, not 03:05; the lead’s first rule for #209’s simplified field (“keep the
+  last valid figure”) left a typed prefix saved and was replaced before anything was pushed.
+- **New rule for every agent:** an on-screen check must run the code it names. Metro started with `CI=1` does not
+  watch files, so each agent restarts it from the commit it is judging and proves the bundle.
 
 ## Morning summary, 24 December 2026 (written 24 Dec 07:18 UTC)
 
@@ -175,7 +192,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 06:23 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 07:18 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -353,6 +370,16 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 07:18 UTC: MORNING SUMMARY REWRITTEN (top of this file).** State checked: main `5e8c148`; #205 `d6dfb3f`, #206
+  `54756b6`, #200 `cd4c2e9` and #209 `64d0b7c` each mergeable, clean, CI pass; #197, #85 and #74 in conflict with
+  main (parked, not the lead’s); #65 behind main. Meshy balance 935 of 935 (checked). **#209:** the simplified field
+  is pushed at `64d0b7c` after two stops before pushing (a typed prefix saved under the lead’s first rule; then a
+  key lost when a store-driven render handed the field an older text, fixed by reading the field’s text from a ref
+  written first in the change handler); the builder’s tally was clean (the two failing sequences ten of ten each;
+  pounds and kilos; comment 8058930657) and it compared main: main also appends keys when the platform does not
+  select the number on a fast focus move, and on a very quick tap main saved a capped 500 kg and lost a key. Code
+  review PASS (8059052665; 262,347 reports, 0 breaks). The on-screen look is waiting for the simulator, which the
+  taps-during-slide builder holds. A docs writer is updating the owner’s list with this morning’s items.
 - **25 Dec 06:23 UTC: HOURLY CHECK; A BUILDER STARTED ON STRAY TAPS DURING A SCREEN SLIDE.** Meshy session idle, no render;
   animation-lead held. No new PRs without reviews. #205 `d6dfb3f` and #206 `54756b6` mergeable, clean, CI pass; #200
   `cd4c2e9` mergeable, CI still running on the update. The JavaScript lane had one builder free, so a new small PR
