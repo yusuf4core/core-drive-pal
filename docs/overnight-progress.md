@@ -8,7 +8,7 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 Short version of the night. The full log, newest first, is under “Latest summary” below. The one list of everything
 that needs the owner is `WAITING_FOR_YUSUF.md` on main (current to 07:37 UTC on 25 December).
 
-- **Main is `e8be289`, healthy** (checked after every merge, last after #214 at 10:43 UTC: root tests 7,881, mobile 3,355,
+- **Main is `448ed60`, healthy** (checked after every merge, last after #215 at 11:08 UTC: root tests 7,881, mobile 3,355,
   typechecks clean, site build ok). Nothing was deployed: live deploys have been held since 20:08 UTC on 24 December.
 - **Merged by the lead overnight, all JavaScript only, no deploy needed:**
   - #207 (02:52 UTC): the Android crash in the logger’s Workout options (an iPhone-only menu), the settings pickers
@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 10:41 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 11:06 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,26 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 11:06 UTC: #215 MERGED (main is `448ed60`); MAIN CHECKED. EVERY PR THE LEAD HAD OPEN IS MERGED; THREE WAIT FOR THE
+  OWNER.** “Logger note follow-ups” (JavaScript only, no deploy): a note about typing that was not saved as typed is
+  a small rounded card drawn over the top of the set list, out of the layout, so nothing moves and taps pass through;
+  it leads with what the set holds (“Saved 300.2 lb. …”, “Kept 231.5 lb. …”); it holds 4 seconds at large text; the
+  rest line wraps with its dot. At rest the logger is identical to main before it, and while typing it no longer
+  adds main’s empty line.
+  - Gates: CI pass; code confirmation PASS at `0d8f06c` (8063566104); UX confirmation PASS (8063858968); first-time
+    member run PASS on iPhone and Android at `ae83ed2` (8064192380: 14 tries, every tap landed, nothing moved; the
+    stray dot gone; about 8 cloud minutes). Merged by the lead at 11:04 UTC. Not taken (optional): a 4 pt gap above
+    the note and a light shadow. Then #205, #206 and #200 brought up to date (#205’s native files identical to
+    `b062d76`).
+  - From that run, for the follow-up list: on iPhone with the keypad up the note can sit level with the floating Next
+    key, hiding the end of its text; the active field shows 132.555 while the note says 132.55 (row and summary
+    right); on plate exercises the tick moves down between the warm-up and set 1 (the plate line shows only for
+    working sets: on main before); keys typed on a hardware keyboard straight after moving from another field are
+    added to the old number (the platform; the note says what the set holds).
+  - **For the owner’s list, more pressing than first rated:** 999 reps saved with no note (the ceiling is 10,000) and
+    the summary showed “New personal best 105 kg × 999” and a volume of 108,862 kg. Scoring keeps what it awards,
+    so one mistyped rep count can leave a false personal best for good. The ceiling is a rule: not changed.
+  - Cloud simulator minutes on 25 December: about 159 (high, flagged). EAS builds 34. Meshy 0 (935 of 935).
 - **25 Dec 10:41 UTC: #214 MERGED (main is `e8be289`); MAIN CHECKED.** “Follow-ups 22” (JavaScript only, display only, no
   deploy): one water total on + Log and Fuel (one helper in `cores.ts`, the scoring replay pinned to it, not edited);
   Glass, Bottle and Custom drawn alike; one weight-range sentence in both units; one name for the estimated one-rep
