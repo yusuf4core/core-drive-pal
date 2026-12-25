@@ -8,7 +8,7 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 Short version of the night. The full log, newest first, is under “Latest summary” below. The one list of everything
 that needs the owner is `WAITING_FOR_YUSUF.md` on main (current to 07:37 UTC on 25 December).
 
-- **Main is `25c2101`** (#225 at 20:00 UTC; #227 at 19:44 UTC; the owner’s list update at 18:31 UTC; #219 at 17:58 UTC; the owner’s list update at 17:37 UTC; #223 at 17:27 UTC; #221 at 16:46 UTC; the owner’s list update at 14:34 UTC; #220 at 14:13 UTC, #218 at 13:36 UTC; its full check is recorded in the entries below; before it `d8ef5e0`, the owner’s list update) (checked after every merge, last after #217 at 11:30 UTC; GitHub’s check failed once at `448ed60` on a slow test and passed on a rerun at 11:17 UTC; now root 7,991, mobile 3,394; before that: root tests 7,881, mobile 3,355,
+- **Main is `82f83e8`** (the owner’s list update at 20:13 UTC; #225 at 20:00 UTC; #227 at 19:44 UTC; the owner’s list update at 18:31 UTC; #219 at 17:58 UTC; the owner’s list update at 17:37 UTC; #223 at 17:27 UTC; #221 at 16:46 UTC; the owner’s list update at 14:34 UTC; #220 at 14:13 UTC, #218 at 13:36 UTC; its full check is recorded in the entries below; before it `d8ef5e0`, the owner’s list update) (checked after every merge, last after #217 at 11:30 UTC; GitHub’s check failed once at `448ed60` on a slow test and passed on a rerun at 11:17 UTC; now root 7,991, mobile 3,394; before that: root tests 7,881, mobile 3,355,
   typechecks clean, site build ok). Nothing was deployed: live deploys have been held since 20:08 UTC on 24 December.
 - **Merged by the lead overnight, all JavaScript only, no deploy needed:**
   - #207 (02:52 UTC): the Android crash in the logger’s Workout options (an iPhone-only menu), the settings pickers
@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 20:03 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 20:14 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,15 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 20:14 UTC: OWNER’S LIST UPDATED ON MAIN (#228 merged at 20:13 UTC, main is `82f83e8`).** `WAITING_FOR_YUSUF.md`
+  only: #225 and #227 merged and every fix PR opened on 25 December merged (fourteen); the three waiting PRs’ heads;
+  the follow-ups brought up to date (what #225 and #227 fixed came out, each removal checked by the docs reviewer
+  against those PRs; what their runs found went in); the simulator shutting down once by itself; the Android
+  3-button check that could not be run; about 239 cloud minutes. The safety block and the questions unchanged.
+  Docs review: changes needed (8075345096), then pass (8075434370). Merged by the lead.
+  - After the merge: #205 (`c8d9027`), #206 (`bc78359`) and #200 (`f460979`) brought up to date (#205’s
+    native files identical to `b062d76`). The full check of `82f83e8` is running (one document changed).
+  - In progress: the sixth small batch (“Fuel, badges and forms follow-ups”), being built.
 - **25 Dec 20:03 UTC: main `25c2101` checked (root 8,419, mobile 3,487, typechecks clean, site build ok). Owner’s list
   update 7 and a sixth small batch started.**
   - Started: owner’s list update 7 (#225 and #227 merged; every fix PR from today merged; the three waiting PRs’
