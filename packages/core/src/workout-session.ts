@@ -287,11 +287,53 @@ function liveRpe(e: Pick<LiveExercise, "targetRir" | "sets">): number {
  * of minutes with no rest after it says nothing about rest (it would only say "No rest").
  */
 export function liveExerciseLine(e: Pick<LiveExercise, "exerciseId" | "name" | "targetReps" | "targetRir" | "sets" | "restSec"> & Partial<Pick<LiveExercise, "slotIndex">>, view: TrainingView = "plain"): string {
+  return liveExerciseParts(e, view).join(DOT_JOIN);
+}
+
+/**
+ * liveExerciseLine's parts, for a screen that lays each one out as its own wrapping item with the dot in the gap
+ * before it, so a dot never starts or ends a line.
+ */
+export function liveExerciseParts(e: Pick<LiveExercise, "exerciseId" | "name" | "targetReps" | "targetRir" | "sets" | "restSec"> & Partial<Pick<LiveExercise, "slotIndex">>, view: TrainingView = "plain"): string[] {
   const titled = exerciseTitle(e.exerciseId, e.name, e.targetReps) !== e.name;
-  const working = e.sets.filter((s) => s.setType !== "warmup").length;
   // A block of minutes with no rest between rounds says nothing about rest: "No rest" under a walk read as a warning.
   const rest = isMinutesCardio(e.exerciseId) && e.restSec <= 0 ? null : restText(e.restSec);
-  return [titled ? null : targetWithAim(e.targetReps, e.exerciseId, e.name), liveTargetHint(e, view), rest].filter(Boolean).join(" · ");
+  return [titled ? null : targetWithAim(e.targetReps, e.exerciseId, e.name), liveTargetHint(e, view), rest].filter((p): p is string => Boolean(p));
+}
+
+/** The middle dot between the parts of a line, and the same with the spaces either side, as the parts are joined. */
+export const DOT = "·";
+const DOT_JOIN = ` ${DOT} `;
+
+/**
+ * A plan's amount in its short form, after a count of sets (“3 × 6 to 10”): a range of reps as “6 to 10”, the same
+ * words as targetWithAim's “6 to 10 reps” without the unit; an amount with a unit as targetText says it (“800 m”);
+ * anything else as the plan wrote it (“8”, “30”).
+ */
+export function compactAmount(reps: string, exerciseId: string, name: string): string {
+  const meta = exerciseMeta(exerciseId, name);
+  if (meta?.unit) return targetText(reps, exerciseId, name);
+  if (showsRepsInput(meta?.trackingType ?? "strength") && /^\s*\d+\s*-\s*\d+\s*$/.test(reps)) {
+    const [lo, hi] = repRange(reps);
+    if (lo !== hi) return tx("train:workoutSession.rangeCompact", { lo, hi });
+  }
+  return reps.trim();
+}
+
+/** Sets and the amount in their short form, for a tight line: “3 × 6 to 10”, “4 × 800 m”. */
+export function setsByAmount(sets: number, reps: string, exerciseId: string, name: string): string {
+  return tx("train:workoutSession.setsTimes", { sets, amount: compactAmount(reps, exerciseId, name) });
+}
+
+/**
+ * A planned exercise on one line, for a day with no logger (a cardio or circuit day's card, the timer): its name, the
+ * amount in the coach's words (targetWithAim: “6 to 10 reps”, never “6-10”), how hard, and with `sets` the count of
+ * sets before the amount (“3 × 6 to 10 reps”) and the rest between them.
+ */
+export function plannedExerciseLine(e: Pick<ExerciseTemplate, "id" | "name" | "sets" | "reps" | "restSec" | "targetRpe">, view: TrainingView = "plain", opts: { sets?: boolean } = {}): string {
+  const amount = targetWithAim(e.reps, e.id, e.name);
+  const several = opts.sets === true && e.sets > 1;
+  return [e.name, several ? tx("train:workoutSession.setsTimes", { sets: e.sets, amount }) : amount, targetHint(e, view), several && e.restSec > 0 ? restText(e.restSec) : null].filter(Boolean).join(DOT_JOIN);
 }
 
 /**
@@ -362,9 +404,14 @@ export function upNextCounts(e: { sets: ReadonlyArray<{ done?: boolean; setType?
  * reps for each set, words a range with what today aims for (targetWithAim).
  */
 export function targetSummary(t: Target & { reps: string; sets?: number | undefined; restSec: number }, view: TrainingView = "plain", aims: ReadonlyArray<number> = []): string {
+  return targetSummaryParts(t, view, aims).join(DOT_JOIN);
+}
+
+/** targetSummary's parts, for a screen that lays each one out as its own wrapping item (see liveExerciseParts). */
+export function targetSummaryParts(t: Target & { reps: string; sets?: number | undefined; restSec: number }, view: TrainingView = "plain", aims: ReadonlyArray<number> = []): string[] {
   const titled = exerciseTitle(t.id, t.name, t.reps) !== t.name;
   const rest = t.restSec <= 0 && t.sets === 1 ? null : restText(t.restSec);
-  return [t.sets === undefined ? null : tx("train:workoutSession.set", { count: t.sets }), titled ? null : targetWithAim(t.reps, t.id, t.name, aims), rest, targetHint(t, view)].filter(Boolean).join(" · ");
+  return [t.sets === undefined ? null : tx("train:workoutSession.set", { count: t.sets }), titled ? null : targetWithAim(t.reps, t.id, t.name, aims), rest, targetHint(t, view)].filter((p): p is string => Boolean(p));
 }
 
 // ---------------------------------------------------------------- History and progression
@@ -759,12 +806,16 @@ export function tickSet(w: LiveWorkout, setId: string, now: number, opts: { auto
   if (!found) return w;
   if (found.set.done) {
     const next = mapSet(w, setId, (s) => ({ ...untimed(s), done: false }));
+    // While another set runs, it keeps running and the member stays where they are: the focus (and with it the
+    // running set's Done and clock) never moves to the set just unticked, so a press meant for Done never lands on
+    // that set's Start set and moves the timing to it. With no set running, the unticked set is opened, as before.
+    const running = Boolean(w.activeSetId) && w.activeSetId !== setId;
     return {
       ...next,
       rest: w.rest?.afterSetId === setId ? null : w.rest,
       restFrom: w.restFrom?.setId === setId ? null : w.restFrom,
       activeSetId: w.activeSetId === setId ? null : w.activeSetId,
-      focus: { exIdx: found.exIdx, setIdx: found.setIdx },
+      focus: running ? w.focus : { exIdx: found.exIdx, setIdx: found.setIdx },
     };
   }
   const timed = w.activeSetId === setId && found.set.startedAt !== undefined;

@@ -11,7 +11,8 @@ import { isOwnDay } from "@4core/core/own-sessions";
 import { loadLabel } from "@4core/core/simple";
 import { weekItemDetail } from "@4core/core/train";
 import { sessionDayText, weekSchedule } from "@4core/core/week-schedule";
-import { exerciseTitle, keepDotWithNext, restText, sessionDetail, setText, targetHint, targetHintSpoken, targetSummary, targetText, targetWithAim } from "@4core/core/workout-session";
+import { exerciseTitle, plannedExerciseLine, restText, sessionDetail, setText, targetHintSpoken, targetSummaryParts, targetText, targetWithAim } from "@4core/core/workout-session";
+import { DotLine } from "@/ui/DotLine";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Play } from "lucide-react-native";
 import { useMemo, useState } from "react";
@@ -140,7 +141,7 @@ export default function SessionScreen() {
             <Text variant="heading">{day.title}</Text>
             {isOwnDay(day) ? <Text tone="muted">{weekItemDetail(day)}</Text> : null}
             {isOwnDay(day) ? <Text tone="muted">{tx("screens:session.dayId.trainWithYourClubOr")}</Text> : day.exercises.map((e, i) => (
-              <Text key={i} variant="bodyStrong">{e.name} · {e.sets > 1 ? `${e.sets} × ` : ""}{targetText(e.reps, e.id, e.name)} · {targetHint(e, view)}{e.sets > 1 && e.restSec > 0 ? ` · ${restText(e.restSec)}` : ""}</Text>
+              <Text key={i} variant="bodyStrong">{plannedExerciseLine(e, view, { sets: true })}</Text>
             ))}
           </Card>
         ) : (
@@ -157,7 +158,7 @@ export default function SessionScreen() {
                   </View>
                   <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                     <Text variant="subheading">{exerciseTitle(e.exerciseId, e.name, e.reps)}</Text>
-                    <Text variant="caption" tone="muted">{keepDotWithNext(targetSummary({ id: e.exerciseId, name: e.name, reps: e.reps, sets: e.sets, restSec: e.restSec, targetRpe: e.targetRpe }, view, Array.from(e.plannedSets, (s) => s.reps)))}</Text>
+                    <DotLine parts={targetSummaryParts({ id: e.exerciseId, name: e.name, reps: e.reps, sets: e.sets, restSec: e.restSec, targetRpe: e.targetRpe }, view, Array.from(e.plannedSets, (s) => s.reps))} />
                   </View>
                   {page ? <ChevronRight size={18} color={c.textMuted} /> : null}
                 </Pressable>

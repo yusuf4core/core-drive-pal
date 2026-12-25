@@ -17,8 +17,7 @@ import {
   focused,
   formatClock,
   formatSetsDone,
-  liveExerciseLine,
-  keepDotWithNext,
+  liveExerciseParts,
   pickWeightPrompt,
   needsWeight,
   removeExercise,
@@ -85,7 +84,9 @@ import { clearFinished, getLive, updateFinished, updateLive, useLiveState, type 
 import { Button, Card, checkboxRole, fixed, tabListRole, tabRole, IconButton, immersive, ListItem, ListItems, touch, radius, space, useColours, Text, KeyboardScroll, NumberPadToolbar, useFieldChain, useNumberPadCover, type Chained, type KeyboardScrollRef } from "@/ui";
 import { askText, showOptions } from "@/ui/OptionSheet";
 import { fitDigitsSize, STEPPER, stepperFieldHeight } from "@/ui/fit-digits";
-import { noteArea, notePlace, NOTE_GAP, type NoteForm, type NotePlace } from "@4core/core/logger-note";
+import { noteArea, notePlace, noteStays, NOTE_GAP, type NoteForm, type NotePlace } from "@4core/core/logger-note";
+import { openedExerciseScroll } from "@4core/core/logger-scroll";
+import { DotLine } from "@/ui/DotLine";
 
 const DARK = { bg: immersive.bg, surface: immersive.surface, text: immersive.text, muted: immersive.muted, accent: immersive.accent };
 
@@ -299,6 +300,27 @@ function Logger({ w }: { w: LiveWorkout }) {
 function FocusView({ w, now, onFinish }: { w: LiveWorkout; now: number; onFinish: () => void }) {
   const c = useColours();
   const { exercise: ex, set } = focused(w);
+  // An exercise opened from Up next (below its card) is brought into view once, at the tap, with no animation, so its
+  // set and fields show rather than the list staying scrolled down at Up next (openedExerciseScroll in core). Nothing
+  // scrolls after that, so nothing moves once the member starts typing.
+  const bounds = useContext(LoggerScroll);
+  const card = useRef<ComponentRef<typeof View> | null>(null);
+  const cardY = useRef(0);
+  const opened = useRef<string | null>(null);
+  const exKey = ex?.key ?? null;
+  useEffect(() => {
+    if (exKey === null || opened.current !== exKey) return;
+    opened.current = null;
+    const frame = requestAnimationFrame(() => {
+      const scroller = bounds?.scroll.current as unknown as { getNativeScrollRef?: () => unknown } | null;
+      void Promise.all([inWindow(scroller?.getNativeScrollRef?.() ?? scroller), inWindow(card.current)]).then(([area, top]) => {
+        if (!area || !top) return;
+        const y = openedExerciseScroll({ cardTop: top.top, visibleTop: area.top, cardY: cardY.current, gap: space.lg });
+        if (y !== null) bounds?.scroll.current?.scrollTo({ y, animated: false });
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [exKey, bounds]);
   if (!ex) {
     return (
       <Card style={{ alignItems: "center", gap: space.sm }}>
@@ -317,6 +339,7 @@ function FocusView({ w, now, onFinish }: { w: LiveWorkout; now: number; onFinish
   const upNext = w.exercises.filter((e) => e.key !== ex.key && e.sets.some((s) => !s.done));
   return (
     <>
+      <View ref={card} collapsable={false} onLayout={(e) => { cardY.current = e.nativeEvent.layout.y; }}>
       <Card style={{ gap: space.md }}>
         <ExerciseHeader w={w} e={ex} />
         {allDone ? (
@@ -332,6 +355,7 @@ function FocusView({ w, now, onFinish }: { w: LiveWorkout; now: number; onFinish
           {ex.sets.map((s, i) => <SetRow key={s.id} w={w} e={ex} s={s} index={i} now={now} />)}
         </View>
       </Card>
+      </View>
       {upNext.length > 0 ? (
         <View style={{ gap: space.sm }}>
           <Text variant="section" tone="muted" accessibilityRole="header">{tx("screens:logger.index.upNext")}</Text>
@@ -340,7 +364,7 @@ function FocusView({ w, now, onFinish }: { w: LiveWorkout; now: number; onFinish
             const { done: d, total } = upNextCounts(e);
             const target = targetWithAim(e.targetReps, e.exerciseId, e.name);
             return (
-              <Pressable key={e.key} onPress={() => apply((x) => focusExercise(x, e.key))} accessibilityRole="button" accessibilityLabel={upNextSpoken(e.exerciseId, e.name, d, total, target)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface, opacity: pressed ? 0.75 : 1 })}>
+              <Pressable key={e.key} onPress={() => { opened.current = e.key; apply((x) => focusExercise(x, e.key)); }} accessibilityRole="button" accessibilityLabel={upNextSpoken(e.exerciseId, e.name, d, total, target)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface, opacity: pressed ? 0.75 : 1 })}>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text variant="bodyStrong">{e.name}</Text>
                   <Text variant="caption" tone="muted">{upNextLine(e.exerciseId, total, target)}</Text>
@@ -363,11 +387,8 @@ function ExerciseHeader({ w, e }: { w: LiveWorkout; e: LiveExercise }) {
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space.sm }}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text variant="heading">{liveExerciseTitle(e)}</Text>
-          {liveExerciseLine(e, view) ? (
-            <Text variant="caption" tone="muted">
-              {keepDotWithNext(liveExerciseLine(e, view))}
-            </Text>
-          ) : null}
+          {/* Each part wraps whole, with its dot in the gap before it: a dot never starts or ends a line. */}
+          {liveExerciseParts(e, view).length ? <DotLine parts={liveExerciseParts(e, view)} /> : null}
         </View>
         <IconButton icon={<MoreHorizontal size={20} color={c.text} />} label={tx("screens:logger.index.optionsFor", { name: e.name })} size={36} onPress={() => exerciseOptions(w, e)} />
       </View>
@@ -490,6 +511,11 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
   const [noteCue, setNoteCue] = useState<Cue | null>(null);
   const noteShown = useRef<string | null>(null);
   const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // When its time is up, the note stays while the field it is about still shows text the set does not hold (noteStays
+  // in core): `noteOff` asks that field. Held over, it goes at the field's next key that is not refused, when the
+  // member leaves the field, or on + or −. Nothing is said again.
+  const noteOff = useRef<(() => boolean) | null>(null);
+  const heldOver = useRef(false);
   // At a large text size the note wraps, so it stays longer (refusedNoteMs in core).
   const { fontScale } = useWindowDimensions();
   const count = setCountKind(e.exerciseId, e.name);
@@ -501,6 +527,10 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
   const bounds = useContext(LoggerScroll);
   const box = useRef<ComponentRef<typeof View> | null>(null);
   const fieldsRow = useRef<ComponentRef<typeof View> | null>(null);
+  // The set's label's height: the note above may cover the label, but not the line above it (the coach's line), when a
+  // shorter form fits on the label alone (notePlace in core). The label sits this box's gap (space.md) above the
+  // fields, and that line ends the card's gap (space.md) above the label.
+  const labelHeight = useRef(0);
   const [place, setPlace] = useState<NotePlace | null>(null);
   const [boxHeight, setBoxHeight] = useState(0);
   const [fieldsY, setFieldsY] = useState(0);
@@ -538,6 +568,7 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
       fieldsTop: fields.top,
       buttonsBottom: all.bottom,
       area,
+      lineAboveBottom: labelHeight.current > 0 ? fields.top - space.md - labelHeight.current - space.md : null,
     });
     setForm(fit.form);
     setPlace(fit.place);
@@ -546,6 +577,8 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
   const dropNote = () => {
     if (noteTimer.current) clearTimeout(noteTimer.current);
     noteTimer.current = null;
+    noteOff.current = null;
+    heldOver.current = false;
     noteShown.current = null;
     noteSizes.current = { whole: 0, limit: 0, figure: 0 };
     noteLimitNow.current = null;
@@ -562,10 +595,21 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [note, noteLimit, noteShort, cover.keyboard, cover.band, windowHeight, fontScale, restRunning, boxHeight, fieldsY]);
   // The ceiling in the field's own unit, so a note over it can name it (refusedText in core).
-  const refuse = (why: Refused, field: "lb" | "kg" | SetCount, figure: number | null, held: number, max: number) => {
+  const noteTimeUp = () => {
+    noteTimer.current = null;
+    if (noteOff.current?.()) heldOver.current = true;
+    else dropNote();
+  };
+  // The field's own change that is not refused (a key, or leaving it): a note held over past its time goes now.
+  const fieldEdited = () => {
+    if (heldOver.current) dropNote();
+  };
+  const refuse = (why: Refused, field: "lb" | "kg" | SetCount, figure: number | null, held: number, max: number, off: () => boolean) => {
     const text = refusedText(why, field, figure, held, max);
     if (noteTimer.current) clearTimeout(noteTimer.current);
-    noteTimer.current = setTimeout(dropNote, refusedNoteMs(fontScale));
+    noteOff.current = off;
+    heldOver.current = false;
+    noteTimer.current = setTimeout(noteTimeUp, refusedNoteMs(fontScale));
     if (noteShown.current === text) return;
     noteShown.current = text;
     setNote(text);
@@ -583,7 +627,7 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
       {/* While the note sits above, over this line, the line is all but invisible (no edge of it shows beside the
           note); it keeps its place and its words, and shows again when the note goes. 0.01, not 0: at 0 iOS drops it
           from what VoiceOver can reach. */}
-      <Text variant="label" tone="accent" style={{ opacity: note && place === "above" ? 0.01 : 1 }}>
+      <Text variant="label" tone="accent" onLayout={(e) => { labelHeight.current = e.nativeEvent.layout.height; }} style={{ opacity: note && place === "above" ? 0.01 : 1 }}>
         {listParts([
           liveSetHeading(e.exerciseId, s.setType, Number(setLabel(e, index)) || 1, working),
           // After a Skip, how long the rest was; once it has run out, just that, standing still (no clock counting on).
@@ -593,14 +637,14 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
       </Text>
       <View ref={fieldsRow} collapsable={false} onLayout={(e) => setFieldsY(e.nativeEvent.layout.y)} style={{ flexDirection: "row", gap: STEPPER.rowGap }}>
         {labels.weight ? (
-          <Stepper share={STEPPER.weightShare} onSize={setWeightSize} owner={`${s.id}:weight`} label={labels.weight} value={shownWeight} saved={liftWeightValue(s.weightKg, unit)} step={wStep} decimals={liftDecimals(unit)} max={liftWeightValue(SET_MAX_KG, unit)} placeholder={e.pickWeight && s.weightKg <= 0 ? tx("screens:logger.index.pick") : undefined} onChange={typeWeight} onStep={stepWeight} onHold={holdWeight} current={weightNow} onRestore={restoreWeight} onRefuse={(why, figure, held) => refuse(why, unit, figure, held, liftWeightValue(SET_MAX_KG, unit))} onMoved={dropNote} chain={field(0)} />
+          <Stepper share={STEPPER.weightShare} onSize={setWeightSize} owner={`${s.id}:weight`} label={labels.weight} value={shownWeight} saved={liftWeightValue(s.weightKg, unit)} step={wStep} decimals={liftDecimals(unit)} max={liftWeightValue(SET_MAX_KG, unit)} placeholder={e.pickWeight && s.weightKg <= 0 ? tx("screens:logger.index.pick") : undefined} onChange={typeWeight} onStep={stepWeight} onHold={holdWeight} current={weightNow} onRestore={restoreWeight} onRefuse={(why, figure, held, off) => refuse(why, unit, figure, held, liftWeightValue(SET_MAX_KG, unit), off)} onEdited={fieldEdited} onMoved={dropNote} chain={field(0)} />
         ) : labels.bodyweight ? (
           <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.md }}>
             <Text variant="caption" tone="muted">{tx("screens:logger.index.load")}</Text>
             <Text variant="bodyStrong">{labels.bodyweight}</Text>
           </View>
         ) : null}
-        <Stepper share={labels.weight ? STEPPER.repsShare : 1} maxSize={labels.weight ? weightSize : undefined} owner={`${s.id}:reps`} label={labels.reps} value={s.reps} saved={s.reps} step={rStep} decimals={0} max={SET_MAX_REPS} current={repsNow} onChange={(v) => apply((x) => updateSet(x, s.id, { reps: Math.round(v) }))} onRefuse={(why, figure, held) => refuse(why, count, figure, held, SET_MAX_REPS)} onMoved={dropNote} chain={field(labels.weight ? 1 : 0)} />
+        <Stepper share={labels.weight ? STEPPER.repsShare : 1} maxSize={labels.weight ? weightSize : undefined} owner={`${s.id}:reps`} label={labels.reps} value={s.reps} saved={s.reps} step={rStep} decimals={0} max={SET_MAX_REPS} current={repsNow} onChange={(v) => apply((x) => updateSet(x, s.id, { reps: Math.round(v) }))} onRefuse={(why, figure, held, off) => refuse(why, count, figure, held, SET_MAX_REPS, off)} onEdited={fieldEdited} onMoved={dropNote} chain={field(labels.weight ? 1 : 0)} />
       </View>
       {/* A barbell lift keeps the plate line's place on every set, the warm-up and an unpicked weight included, at the
           height of its longest plate line (hidden from screen readers), so Start set and the tick sit at the same height
@@ -619,12 +663,13 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
         <Text variant="caption" align="center" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{" "}</Text>
       ) : null}
       <SpokenCue cue={noteCue} />
-      {/* Start set and Done are one button in one place: Done takes Start set's place (and the tick's beside it), and
-          the set's clock goes under it, so nothing under the finger moves between the two taps. The press reads the set
+      {/* Start set and Done are one button in one place: Done takes Start set's place, and the set's clock
+          takes the tick's place beside it, so nothing under the finger moves between the two taps, and the set rows
+          below stay where they were. The press reads the set
           as it is now (pressStartOrDone in core), so a tap on Done that lands before the screen redraws is still Done,
           never the set row that used to sit where Done appears. For half a second after Start set the same button
           ignores presses (DONE_GUARD_MS), so a double tap never finishes the set; it looks the same throughout. */}
-      <View style={{ flexDirection: "row", gap: space.md }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
         <View style={{ flex: 1 }}>
           <Button
             label={active ? tx("screens:logger.index.done") : startButtonLabel(e.exerciseId)}
@@ -633,14 +678,21 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
               const live = getLive();
               if (!live) return;
               const press = pressStartOrDone(live, s.id, Date.now());
-              if (press === "ignore") return;
+              // A press swallowed by the half-second guard after Start set: the lightest tick, so it does not feel
+              // dead, and nothing else (the set runs on; nothing on screen changes). Off with the member's haptics.
+              if (press === "ignore") return void haptic.selection();
               if (press === "done") return tick(live, s.id);
               haptic.tap();
               apply((x) => startSet(x, s.id, Date.now()));
             }}
           />
         </View>
-        {active ? null : (
+        {active ? (
+          // The set's clock takes the tick's place beside Done, never a line of its own under it: the row keeps its
+          // height (the clock never grows past the button: SET_CLOCK_MAX_SCALE), so the set rows below do not move
+          // when a set starts. Even digits, so Done's edge does not shift as it counts.
+          <Text variant="title" maxFontSizeMultiplier={SET_CLOCK_MAX_SCALE} style={{ minWidth: 56, fontVariant: ["tabular-nums"] }} align="center" accessibilityRole="timer" accessibilityLabel={setTimerLabel(e.exerciseId, restDurationWords(activeSetElapsedSec(w, now)))}>{formatClock(activeSetElapsedSec(w, now))}</Text>
+        ) : (
           <Pressable
             onPress={() => tick(w, s.id)}
             accessibilityRole="button"
@@ -651,9 +703,6 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
           </Pressable>
         )}
       </View>
-      {active ? (
-        <Text variant="display" align="center" accessibilityRole="timer" accessibilityLabel={setTimerLabel(e.exerciseId, restDurationWords(activeSetElapsedSec(w, now)))}>{formatClock(activeSetElapsedSec(w, now))}</Text>
-      ) : null}
       {/* The note takes no layout space and lets every tap through: nothing in the flow changes height or moves when it
           comes or goes, on any set at any text size, so the tick is never pushed. It never covers the fields, the plate
           line, Start set, the tick or the clock. Where it goes is measured when it shows (notePlace in core): above the
@@ -710,7 +759,7 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
  * typing; text that saves nothing puts back the figure held when the field was last tapped (`onRestore` for the exact
  * stored value, `onHold` to note it), read through `current` from the live workout. The app sets the text itself only for the saved value, after + or −, and on blur.
  */
-function Stepper({ owner, label, value, saved, step, decimals, max, placeholder, onChange, onStep, onHold, current, onRestore, onRefuse, onMoved, chain, share = 1, maxSize, onSize }: { owner: string; label: string; value: number; saved: number; step: number; decimals: number; max: number; placeholder?: string | undefined; onChange: (v: number) => void; current: () => number; onStep?: (dir: -1 | 1) => number; onHold?: () => void; onRestore?: () => void; onRefuse?: (why: Refused, figure: number | null, held: number) => void; onMoved?: () => void; chain?: Chained; share?: number; maxSize?: number | undefined; onSize?: (size: number) => void }) {
+function Stepper({ owner, label, value, saved, step, decimals, max, placeholder, onChange, onStep, onHold, current, onRestore, onRefuse, onEdited, onMoved, chain, share = 1, maxSize, onSize }: { owner: string; label: string; value: number; saved: number; step: number; decimals: number; max: number; placeholder?: string | undefined; onChange: (v: number) => void; current: () => number; onStep?: (dir: -1 | 1) => number; onHold?: () => void; onRestore?: () => void; onRefuse?: (why: Refused, figure: number | null, held: number, off: () => boolean) => void; onEdited?: () => void; onMoved?: () => void; chain?: Chained; share?: number; maxSize?: number | undefined; onSize?: (size: number) => void }) {
   const c = useColours();
   // The text the field last reported, while it is being typed into (null: it shows the saved value). A ref, written
   // before anything else in the handler, so any render at any moment (the live workout's own, a parent's, a timer's)
@@ -739,8 +788,12 @@ function Stepper({ owner, label, value, saved, step, decimals, max, placeholder,
     if (next.restored && onRestore) onRestore();
     else onChange(next.commit);
     // The note ends with what the set now holds, and whether that is the held figure (noteFigure, refusedText in core).
-    if (next.why) onRefuse?.(next.why, noteFigure(next, held.current, !!placeholder), held.current);
+    // `stillOff` lets it stay past its time while this field still shows text the set does not hold (noteStays). It
+    // only reads the field's text and the set; it never sets either.
+    if (next.why) onRefuse?.(next.why, noteFigure(next, held.current, !!placeholder), held.current, stillOff);
+    else onEdited?.();
   };
+  const stillOff = () => noteStays({ text: editing.current && typed.current?.owner === owner ? typed.current.text : null, decimals, max, holds: current() });
   // An iOS field does not grow with its text. The row gives the weight room for 5 characters at 24 pt (STEPPER in
   // fit-digits.ts); only a longer number gets a smaller size, so it still shows in full.
   const [room, setRoom] = useState(0);
@@ -787,7 +840,7 @@ function Stepper({ owner, label, value, saved, step, decimals, max, placeholder,
           // losing (Android), and the member means the figure the set had when they tapped.
           onPressIn={() => hold(current())}
           // Already saved key by key: leaving the field shows the saved figure (“110.” shows as 110, 110.25 lb as 110.2).
-          onEndEditing={() => { editing.current = false; keep(null); }}
+          onEndEditing={() => { editing.current = false; keep(null); onEdited?.(); }}
           keyboardType={decimals > 0 ? "decimal-pad" : "number-pad"}
           returnKeyType="done"
           {...chain}
@@ -806,6 +859,12 @@ function Stepper({ owner, label, value, saved, step, decimals, max, placeholder,
     </View>
   );
 }
+
+/**
+ * The most the set's clock beside Done grows with the text size: its 36 pt line at 1.4 times is 50 pt, inside the
+ * button's 52 pt (which only grows), so the row is the button's height whether the set is running or not.
+ */
+const SET_CLOCK_MAX_SCALE = 1.4;
 
 /** A set row's height: the 36 pt tick with space.sm above and below. Never under the 48 pt touch target. */
 const SET_ROW_MIN = 36 + 2 * space.sm;
