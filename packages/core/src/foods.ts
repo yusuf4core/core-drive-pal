@@ -218,8 +218,72 @@ export function searchLocalFoods(query: string): FoodItem[] {
   const q = query.trim().toLowerCase();
   if (!q) return UK_FOODS.slice(0, 16);
   const terms = q.split(/\s+/);
-  return UK_FOODS.filter((f) => {
+  return rankFoodsByName(q, UK_FOODS.filter((f) => {
     const hay = `${f.name} ${f.brand ?? ""} ${f.barcode ?? ""}`.toLowerCase();
     return terms.every((t) => hay.includes(t));
-  });
+  }));
+}
+
+/** A name or a search as plain lower-case words: accents, punctuation and "&" dropped. */
+export function searchWords(text: string): string[] {
+  return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+}
+
+/** The same word, allowing one to be the plural of the other: "egg" and "eggs", "tomato" and "tomatoes". */
+export function sameWord(a: string, b: string): boolean {
+  if (a === b) return true;
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  return long === `${short}s` || long === `${short}es`;
+}
+
+/**
+ * The word a food's name is about: the last word before any comma or bracket ("eggs" in "Free Range Eggs, whole",
+ * "sandwich" in "Egg & Cress Sandwich"). English names put the thing itself last and what it is made with first.
+ */
+export function headWord(name: string): string | undefined {
+  const head = searchWords(name.split(/[,(]/)[0] ?? "");
+  return head.at(-1) ?? searchWords(name).at(-1);
+}
+
+/**
+ * How closely a food's name answers a search, best first:
+ * 0. every word searched for is a whole word in the name, and the name is about the last one ("Free Range Eggs,
+ *    whole" for "egg": the eggs themselves);
+ * 1. as 0, but the name only starts with the first word searched for ("Egg & Cress Sandwich" for "egg");
+ * 2. every word searched for is a whole word somewhere in the name ("Liquid Egg Whites" for "egg");
+ * 3. every word is somewhere in the name ("Eggnog" for "egg");
+ * 4. anything else, such as a match on the brand alone ("Bacon Roll" from Greggs for "egg").
+ */
+export function foodNameRank(query: string, name: string): 0 | 1 | 2 | 3 | 4 {
+  const terms = searchWords(query);
+  if (!terms.length) return 4;
+  const words = searchWords(name);
+  const whole = terms.every((t) => words.some((w) => sameWord(w, t)));
+  const head = headWord(name);
+  if (whole && head !== undefined && sameWord(head, terms.at(-1)!)) return 0;
+  if (whole && words[0] !== undefined && sameWord(words[0], terms[0]!)) return 1;
+  if (whole) return 2;
+  const joined = words.join(" ");
+  return terms.every((t) => joined.includes(t)) ? 3 : 4;
+}
+
+/**
+ * Search results with the names that answer the search first (foodNameRank). Within each rank the order given is kept,
+ * so whatever ordered the list before (the catalogue's A to Z, our foods before Open Food Facts) still breaks ties.
+ */
+export function rankFoodsByName<T extends { name: string }>(query: string, items: readonly T[]): T[] {
+  return items
+    .map((item, i) => ({ item, i, rank: foodNameRank(query, item.name) }))
+    .sort((a, b) => a.rank - b.rank || a.i - b.i)
+    .map((x) => x.item);
+}
+
+/**
+ * Results that come in late (Open Food Facts, up to 6 s after ours) go under the rows already on screen, ranked among
+ * themselves: a row the member is about to tap never moves. Anything already shown is not added twice.
+ */
+export function addLateResults<T extends { name: string }>(query: string, shown: readonly T[], late: readonly T[]): T[] {
+  const seen = new Set(shown.map((f) => f.name.toLowerCase()));
+  const fresh = late.filter((f) => !seen.has(f.name.toLowerCase()) && (seen.add(f.name.toLowerCase()), true));
+  return [...shown, ...rankFoodsByName(query, fresh)];
 }
