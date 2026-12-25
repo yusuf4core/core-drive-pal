@@ -25,7 +25,7 @@ export function BodyCard() {
       </View>
       {change ? <Text tone="muted">{change}</Text> : null}
       {trend.points.length > 1 ? <TrendChart points={trend.points.slice(-30)} height={72} format={(v) => format("weight", v)} accessibilityLabel={t("screens:body.today.hint")} /> : null}
-      <Text variant="caption" tone="muted">{SCALES_VARY()}</Text>
+      {trend.points.length > 1 ? <Text variant="caption" tone="muted">{SCALES_VARY()}</Text> : null}
     </Card>
   );
 }

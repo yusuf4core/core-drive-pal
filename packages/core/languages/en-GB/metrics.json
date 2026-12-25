@@ -2,6 +2,9 @@
   "title": "Metrics",
   "onlyYou": "Only you see this screen. Sleep and heart readings also fill your Recovery core. Steps count in steps challenges you join.",
   "back": "Back",
+  "bodyChart": {
+    "needsTwo": "Add one more reading to see your trend."
+  },
   "row": {
     "label": "Metrics",
     "none": "Connect {{apps}} or log your sleep",
