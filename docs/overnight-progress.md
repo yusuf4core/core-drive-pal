@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 12:12 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 12:23 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,38 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 12:23 UTC: hourly check. #219 and #220 are in their second rounds; a fourth small-fixes builder started.**
+  The Meshy session is idle (last active 13:16 UTC 24 Dec), no render running: the animation work stays held, as
+  recorded. No new PR without reviews. Main `d8ef5e0` green; #205 (`6f935b8`), #206 (`c50b8ad`), #200 (`e764268`)
+  up to date and green.
+  - **#220, round 2 pushed (`0308e30`):** the safety reply now shows on Describe a meal: the server’s message
+    above the member’s words, with a “Help is out there” box and links (Beat, Beat Youthline and the National
+    Alliance for Eating Disorders; or Samaritans and Shout), drawn as the coach screen draws it, with no words of
+    its own; “Nothing matched” never shows with it, and the uses line shows only when the count is a number. A
+    photo that cannot be read keeps the server’s words. Describe and Search can no longer open each other without
+    end (never more than one of each sheet; from Describe, Search offers Quick add, not Describe; no Describe
+    offer offline). Late Open Food Facts rows go under rows already shown. “It didn’t count.” is back where the
+    use was given back. For “egg”, foods whose main word is the search word come first. Builder’s counts: root
+    8,034, mobile 3,406. The UX reviewer has the simulator and was told to judge `0308e30`; the builder’s
+    on-screen pass follows it.
+  - **#219, UX review CHANGES NEEDED (8065938634)**, seen on the on-screen keypad in light and dark, kg and lb:
+    at the largest text the note’s first line hides behind the Focus view / List view row, so the figure is lost;
+    on barbell lifts at the largest text the plate line wraps to two lines while the warm-up’s slot is one, so
+    Start set still jumps about 35 pt. Passed: the ceiling wording, the fixed field height, the preview line and
+    its spoken label, and exercises without plates match main exactly at rest. Round 2 asked for both blockers
+    (the visible area measured below the pinned row and above the rest bar; every set’s plate slot as tall as the
+    exercise’s tallest plate line, with no cutting of text), plus: nothing half-showing beside the note, placing
+    it again when the layout or keyboard changes, no hanging “·”, “aim for 10 or 11”, the same “6 to 10 reps”
+    wording in the logger header and Up next, and why Up next says “4 sets” where the preview says “3 sets”.
+  - **#218:** the builder’s round 2 is still to report (it queued for the simulator at about 12:00 UTC).
+  - **Started: “Squad states, a badge on time, a visible segment in dark, a clearer goal change”** (branch
+    `claude/squad-celebration-dark-fixes`, JavaScript only, from the end-of-day run): the late “First friend”
+    celebration, the Squad feed’s state with a friend who has not posted, the group card’s two “leader” lines, the
+    dark placeholder, whether a group name can lose its last letters, the selected segment in dark, the goal
+    change’s descriptions, reachable button and a confirmation that says what changed, and “1 of 1” in a league.
+    No onboarding, rules or layouts.
+  - The simulator is the bottleneck: one iPhone simulator, taken in turn by two UX reviewers and four builders.
+    Cloud simulator minutes on 25 December stay at about 159 (none since 11:06 UTC).
 - **25 Dec 12:12 UTC: A SAFETY GAP ON MAIN, FOUND BY #220’S CODE REVIEW: Describe a meal drops the support lines.**
   When a member’s words on Describe a meal (or a photo’s) trigger crisis or eating support, the coach function
   answers correctly with the support message (Samaritans, or Beat and Samaritans), but the Describe screen never
