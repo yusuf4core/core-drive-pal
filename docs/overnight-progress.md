@@ -8,7 +8,7 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 Short version of the night. The full log, newest first, is under “Latest summary” below. The one list of everything
 that needs the owner is `WAITING_FOR_YUSUF.md` on main (current to 07:37 UTC on 25 December).
 
-- **Main is `d8ef5e0`, healthy** (the owner’s list update, one document, on top of `d75f3e3`) (checked after every merge, last after #217 at 11:30 UTC; GitHub’s check failed once at `448ed60` on a slow test and passed on a rerun at 11:17 UTC; now root 7,991, mobile 3,394; before that: root tests 7,881, mobile 3,355,
+- **Main is `5412754`** (after #218 at 13:36 UTC; its full check is recorded in the entries below; before it `d8ef5e0`, the owner’s list update) (checked after every merge, last after #217 at 11:30 UTC; GitHub’s check failed once at `448ed60` on a slow test and passed on a rerun at 11:17 UTC; now root 7,991, mobile 3,394; before that: root tests 7,881, mobile 3,355,
   typechecks clean, site build ok). Nothing was deployed: live deploys have been held since 20:08 UTC on 24 December.
 - **Merged by the lead overnight, all JavaScript only, no deploy needed:**
   - #207 (02:52 UTC): the Android crash in the logger’s Workout options (an iPhone-only menu), the settings pickers
@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 13:22 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 13:37 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,47 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 13:37 UTC: #218 MERGED (main is `5412754`): Fuel and body follow-ups.** JavaScript only, no deploy.
+  The water toast sits above Glass and Bottle when it would cover them; one water percentage on Fuel, Today’s
+  Hydration tile and the Hydration core screen, rounded down from the figures shown; the Waist tab’s own tape
+  note; a best lift’s 0 message stays until that lift’s row changes; Assisted moves equipment to Machine unless
+  Machine, Cable or Band is picked, and the hint says “how much the machine or band helps”; the weekly check-in’s
+  trend and goal as one sentence; plans with a cardio day read “about 57 min a strength session”; three
+  unreachable plural keys removed. Onboarding, rules, scoring and the numbers are untouched.
+  - Gates: CI pass; code review PASS (8065061351) and confirmation PASS (8066457972); UX review CHANGES NEEDED
+    (8065190850: two percentages), then confirmation PASS (8066954473); **first-time member run PASS on iPhone and
+    Android at `9892c1a` (8067640770)**: Glass then Bottle, Bottle then Glass and three quick taps each logged once,
+    on iPhone in light and dark and on Android with gesture and 3-button navigation, light and dark (the toast
+    about 8 px clear with gestures, 16 px with 3 buttons); Fuel, the tile and the core screen agreed at every level
+    tried, in ml and fl oz. Merged by the lead at 13:36 UTC. About 15 cloud minutes (one Android session, stopped;
+    the test member’s water put back to what it was).
+  - After the merge: #205 (`2f438a3`), #206 (`f340d7d`), #200 (`823f893`) and #219 (`29d005f`) brought up to date
+    (#205’s native files identical to `b062d76`; #200 merged cleanly with the two language files both edit). #220
+    conflicts in the body metrics files, as the reviews said it would: its builder is merging main with the agreed
+    resolution. The full check of `5412754` is running.
+  - From the first-time run, for the follow-up list (all small, none from this PR unless said):
+    1. Best lifts loses typed numbers when a lift’s chip is changed, and closing the sheet drops them unwarned.
+    2. Best lifts is hard to find (only under Profile > Muscle map); “Fine-tune your plan” promises it but showed
+       “nothing to fine-tune here” for a member with their own plan, with a back button reading “Train”.
+    3. The “Removed … / Undo” message on Fuel covers the remaining water chips: a quick tap on the next chip was
+       lost twice, and Undo sits over a chip.
+    4. The lifted “Added …” message covers the water total and bar for about 5 seconds (accepted by both UX
+       reviews; a shorter hold could be tried).
+    5. fl oz quick-add labels are rounded (“+8” is 8.45, “+17” is 16.9), so 11 + 8 + 17 showed 37: the owner’s
+       question (q) on the glass size.
+    6. Assisted moves Equipment to Machine without saying so, and the rows jump a line as the hint grows.
+    7. Today: the check-in’s trend (about 0.4 kg a week) and the Body card’s (0.5 kg a week) differ.
+    8. Train: the adaptive card’s “4 days a week” beside “2 of 5 done”: the owner’s question (k).
+    9. “Trend: down 0.2 in a week” on Waist can be misread (“in” for inches); with no readings the notes mention a
+       line that is not there (#220 hides the note without a chart).
+    10. Today’s Hydration flickered 67% then 70% just after sign-in.
+    11. Android, dark with 3-button navigation: the system navigation bar stays light grey (native: next batch).
+    12. Android Water log sheet: the Add button sat below the visible area with no keyboard showing (unconfirmed).
+  - #219: code confirmation PASS at `ec17aab` (8067543975): saved figures identical to main, no scroll code left,
+    the note can never cover the fields or buttons. Two small points for the builder after the UX confirmation: Up
+    next reads “0 sets” when only warm-ups are left; the short note relies on English word order (needs its own
+    key before a second language). “6-10” still shows on the Train tab, the cardio preview line, the timer screen
+    and the plan editor (the last is #200’s file): a follow-up.
 - **25 Dec 13:22 UTC: hourly check. #218 has passed code and UX confirmation and is in its first-time run; #220 is at
   round 4; #219’s short-note change waits for the simulator.** The Meshy session is idle (last active 13:16 UTC
   24 Dec), no render running: the animation work stays held. No new PR without reviews. Main `d8ef5e0` green;
