@@ -9,13 +9,20 @@
 //    - a number in range at the unit's precision is saved exactly;
 //    - more decimals than the unit shows are ignored (110.25 lb saves 110.2), and a note says why;
 //    - more than a set holds, or not a number, is not saved: the set goes back to the figure it held when the field
-//      took focus (moved only by the member's own + or −), never to a typed prefix, and a note says why;
+//      was last tapped (moved only by the member's own + or −), never to a typed prefix, and a note says why and what
+//      the set kept;
 //    - an empty field, or a lone point, goes back to that held figure without a note.
+//    The held figure is taken afresh from the set as it is stored now (the live workout, never a render's copy) each
+//    time the field takes focus or is touched, and after + or −. A touch counts as well as a focus: a platform may
+//    move the cursor in a field it never reported losing (Android, a quick tap from one field to the next), and the
+//    member still means “the weight it had when I tapped”. Weight 200, type 1, tap reps, tap the weight, type 1351:
+//    the set goes back to 1, never to 200.
 // 3. The set row shows what is saved at every moment; after blur the field shows it too.
 //
 // The typed text belongs to one set and one field (`owner`), so it never shows on, or saves to, another set.
 
-import { t as tx } from "./i18n.ts";
+import { formatNumber, t as tx } from "./i18n.ts";
+import { unitAmount } from "./tracking.ts";
 import { liftDecimals, liftWeightValue, weightToKg, type WeightUnit } from "./units.ts";
 import type { SetCount } from "./workout-session.ts";
 
@@ -74,12 +81,25 @@ function refusedWhole(field: SetCount): string {
 }
 
 /**
- * The line that says why, for a weight in `unit`, or for the set's second number by what it counts (reps, seconds,
- * metres, minutes, rounds or calories: setCountKind).
+ * A figure the set kept, in the words of its field: “180 lb”, “82.5 kg”, “10 reps”, “45 sec”, “800 m”, “6 rounds”.
+ * A weight is written at the unit's precision (liftDecimals).
  */
-export function refusedText(why: Refused, field: WeightUnit | SetCount): string {
+export function keptText(figure: number, field: WeightUnit | SetCount): string {
+  if (field === "lb" || field === "kg") return tx("screens:logger.index.keptWeight", { figure: formatNumber(figure, { maximumFractionDigits: liftDecimals(field) }), unit: field });
+  if (field === "reps") return tx("screens:logger.index.keptReps", { count: figure, v: formatNumber(figure) });
+  if (field === "seconds") return tx("train:workoutSession.sec", { reps: formatNumber(figure) });
+  return unitAmount(figure, field);
+}
+
+/**
+ * The line that says why, for a weight in `unit`, or for the set's second number by what it counts (reps, seconds,
+ * metres, minutes, rounds or calories: setCountKind). Text that saves nothing (more than a set holds, not a number)
+ * also says what the set kept (`kept`, the held figure in the field's unit; null when the field shows no figure).
+ */
+export function refusedText(why: Refused, field: WeightUnit | SetCount, kept: number | null = null): string {
   if (why === "decimals") return tx(field === "lb" ? "screens:logger.index.refusedLbDecimals" : "screens:logger.index.refusedKgDecimals");
   if (why === "whole") return refusedWhole(field === "lb" || field === "kg" ? "reps" : field);
+  if (kept !== null) return tx(why === "max" ? "screens:logger.index.refusedMaxKept" : "screens:logger.index.refusedNumberKept", { kept: keptText(kept, field) });
   if (why === "max") return tx("screens:logger.index.refusedMax");
   return tx("screens:logger.index.refusedNumber");
 }

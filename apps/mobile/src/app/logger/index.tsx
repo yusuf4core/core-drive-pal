@@ -410,12 +410,21 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
   const [heldKg] = useState(s.weightKg);
   // Each change reads the set's kilos from the live workout itself (never a render's copy).
   const kgNow = (x: LiveWorkout) => findSet(x, s.id)?.set.weightKg ?? 0;
-  // The kilos the set held when the weight field took focus (or after the member's last + or −): text that saves
+  // The kilos the set held when the weight field was last tapped (or after the member's last + or −): text that saves
   // nothing puts exactly these back (report in core), never a typed prefix.
   const focusKg = useRef(s.weightKg);
   const holdWeight = () => {
     const live = getLive();
     focusKg.current = live ? kgNow(live) : s.weightKg;
+  };
+  // What each field's set holds now, read from the live workout at the moment it is asked (never a render's copy).
+  const weightNow = () => {
+    const live = getLive();
+    return liftWeightValue(live ? kgNow(live) : s.weightKg, unit);
+  };
+  const repsNow = () => {
+    const live = getLive();
+    return (live ? findSet(live, s.id)?.set.reps : undefined) ?? s.reps;
   };
   const restoreWeight = () => apply((x) => updateSet(x, s.id, { weightKg: focusKg.current }));
   const typeWeight = (v: number) => apply((x) => updateSet(x, s.id, { weightKg: typedWeightKg(v, unit, kgNow(x), heldKg, focusKg.current) }));
@@ -433,14 +442,19 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
   const noteShown = useRef<string | null>(null);
   const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // While either field is being typed into, the note's line is kept (empty when there is no note or plate line), so
-  // nothing below it (the timer, Start set, the tick) moves when a note comes or goes. Moving from weight to reps is a
-  // blur then a focus: the line is let go a moment after a blur, so it does not flicker between them.
+  // nothing below it (the timer, Start set, the tick) moves when a note comes or goes. Each field says for itself
+  // whether it is being typed into: Android can report the new field's focus before the old field's blur, so one shared
+  // on or off would let the line go while the weight is focused. The line is let go a moment after the last field is
+  // left, so moving from one field to the other does not flicker.
   const [typing, setTyping] = useState(false);
+  const typingIn = useRef(new Set<string>());
   const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const typingNow = (on: boolean) => {
+  const typingNow = (which: string, on: boolean) => {
+    if (on) typingIn.current.add(which);
+    else typingIn.current.delete(which);
     if (typingTimer.current) clearTimeout(typingTimer.current);
     typingTimer.current = null;
-    if (on) setTyping(true);
+    if (typingIn.current.size > 0) setTyping(true);
     else typingTimer.current = setTimeout(() => setTyping(false), 150);
   };
   const count = setCountKind(e.exerciseId, e.name);
@@ -448,8 +462,8 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
     if (noteTimer.current) clearTimeout(noteTimer.current);
     if (typingTimer.current) clearTimeout(typingTimer.current);
   }, []);
-  const refuse = (why: Refused, field: "lb" | "kg" | SetCount) => {
-    const text = refusedText(why, field);
+  const refuse = (why: Refused, field: "lb" | "kg" | SetCount, kept: number | null) => {
+    const text = refusedText(why, field, kept);
     if (noteTimer.current) clearTimeout(noteTimer.current);
     noteTimer.current = setTimeout(() => { noteShown.current = null; setNote(null); }, REFUSED_NOTE_MS);
     if (noteShown.current === text) return;
@@ -469,14 +483,14 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
       </Text>
       <View style={{ flexDirection: "row", gap: STEPPER.rowGap }}>
         {labels.weight ? (
-          <Stepper share={STEPPER.weightShare} onSize={setWeightSize} owner={`${s.id}:weight`} label={labels.weight} value={shownWeight} saved={liftWeightValue(s.weightKg, unit)} step={wStep} decimals={liftDecimals(unit)} max={liftWeightValue(SET_MAX_KG, unit)} placeholder={e.pickWeight && s.weightKg <= 0 ? tx("screens:logger.index.pick") : undefined} onChange={typeWeight} onStep={stepWeight} onHold={holdWeight} onRestore={restoreWeight} onRefuse={(why) => refuse(why, unit)} onTyping={typingNow} chain={field(0)} />
+          <Stepper share={STEPPER.weightShare} onSize={setWeightSize} owner={`${s.id}:weight`} label={labels.weight} value={shownWeight} saved={liftWeightValue(s.weightKg, unit)} step={wStep} decimals={liftDecimals(unit)} max={liftWeightValue(SET_MAX_KG, unit)} placeholder={e.pickWeight && s.weightKg <= 0 ? tx("screens:logger.index.pick") : undefined} onChange={typeWeight} onStep={stepWeight} onHold={holdWeight} current={weightNow} onRestore={restoreWeight} onRefuse={(why, kept) => refuse(why, unit, kept)} onTyping={(on) => typingNow("weight", on)} chain={field(0)} />
         ) : labels.bodyweight ? (
           <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.md }}>
             <Text variant="caption" tone="muted">{tx("screens:logger.index.load")}</Text>
             <Text variant="bodyStrong">{labels.bodyweight}</Text>
           </View>
         ) : null}
-        <Stepper share={labels.weight ? STEPPER.repsShare : 1} maxSize={labels.weight ? weightSize : undefined} owner={`${s.id}:reps`} label={labels.reps} value={s.reps} saved={s.reps} step={rStep} decimals={0} max={SET_MAX_REPS} onChange={(v) => apply((x) => updateSet(x, s.id, { reps: Math.round(v) }))} onRefuse={(why) => refuse(why, count)} onTyping={typingNow} chain={field(labels.weight ? 1 : 0)} />
+        <Stepper share={labels.weight ? STEPPER.repsShare : 1} maxSize={labels.weight ? weightSize : undefined} owner={`${s.id}:reps`} label={labels.reps} value={s.reps} saved={s.reps} step={rStep} decimals={0} max={SET_MAX_REPS} current={repsNow} onChange={(v) => apply((x) => updateSet(x, s.id, { reps: Math.round(v) }))} onRefuse={(why, kept) => refuse(why, count, kept)} onTyping={(on) => typingNow("reps", on)} chain={field(labels.weight ? 1 : 0)} />
       </View>
       {note || plates || typing ? (
         // The note is laid over the plate line (or, with none, an empty caption line kept while typing): the two share
@@ -521,10 +535,10 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
  * (held in a ref, so a render the live workout forces never carries an older text), and the
  * app never reads or sets the cursor (selectTextOnFocus is the platform's own). Each report saves what its text saves
  * (savedFrom), at once, so the tick, Start set, + and −, Finish, Back or the app going away always find the latest
- * typing; text that saves nothing puts back the figure held when the field took focus (`onRestore` for the exact stored
- * value, `onHold` to note it). The app sets the text itself only for the saved value, after + or −, and on blur.
+ * typing; text that saves nothing puts back the figure held when the field was last tapped (`onRestore` for the exact
+ * stored value, `onHold` to note it), read through `current` from the live workout. The app sets the text itself only for the saved value, after + or −, and on blur.
  */
-function Stepper({ owner, label, value, saved, step, decimals, max, placeholder, onChange, onStep, onHold, onRestore, onRefuse, onTyping, chain, share = 1, maxSize, onSize }: { owner: string; label: string; value: number; saved: number; step: number; decimals: number; max: number; placeholder?: string | undefined; onChange: (v: number) => void; onStep?: (dir: -1 | 1) => number; onHold?: () => void; onRestore?: () => void; onRefuse?: (why: Refused) => void; onTyping?: (on: boolean) => void; chain?: Chained; share?: number; maxSize?: number | undefined; onSize?: (size: number) => void }) {
+function Stepper({ owner, label, value, saved, step, decimals, max, placeholder, onChange, onStep, onHold, current, onRestore, onRefuse, onTyping, chain, share = 1, maxSize, onSize }: { owner: string; label: string; value: number; saved: number; step: number; decimals: number; max: number; placeholder?: string | undefined; onChange: (v: number) => void; current: () => number; onStep?: (dir: -1 | 1) => number; onHold?: () => void; onRestore?: () => void; onRefuse?: (why: Refused, kept: number | null) => void; onTyping?: (on: boolean) => void; chain?: Chained; share?: number; maxSize?: number | undefined; onSize?: (size: number) => void }) {
   const c = useColours();
   // The text the field last reported, while it is being typed into (null: it shows the saved value). A ref, written
   // before anything else in the handler, so any render at any moment (the live workout's own, a parent's, a timer's)
@@ -536,7 +550,8 @@ function Stepper({ owner, label, value, saved, step, decimals, max, placeholder,
     typed.current = next;
     rendered((n) => n + 1);
   };
-  // The figure the set held when the field took focus, moved only by + and −.
+  // The figure the set held when the field was last tapped: taken from the live workout (`current`) on every focus and
+  // every touch, and moved by + and −. Text that saves nothing goes back to it (report in core).
   const held = useRef(saved);
   const hold = (figure: number) => {
     held.current = figure;
@@ -551,7 +566,8 @@ function Stepper({ owner, label, value, saved, step, decimals, max, placeholder,
     keep(next.typed);
     if (next.restored && onRestore) onRestore();
     else onChange(next.commit);
-    if (next.why) onRefuse?.(next.why);
+    // What the set kept, when the text saves nothing (none for an empty weight, which shows the placeholder).
+    if (next.why) onRefuse?.(next.why, next.restored && !(placeholder && held.current <= 0) ? held.current : null);
   };
   // An iOS field does not grow with its text. The row gives the weight room for 5 characters at 24 pt (STEPPER in
   // fit-digits.ts); only a longer number gets a smaller size, so it still shows in full.
@@ -592,7 +608,10 @@ function Stepper({ owner, label, value, saved, step, decimals, max, placeholder,
           value={shown}
           onChangeText={type}
           // Selecting the number on focus is the platform's own (selectTextOnFocus): the app never sets the cursor.
-          onFocus={() => { editing.current = true; hold(saved); onTyping?.(true); }}
+          onFocus={() => { editing.current = true; hold(current()); onTyping?.(true); }}
+          // A touch on the field takes the held figure again: a platform may move the cursor in a field it never reported
+          // losing (Android), and the member means the figure the set had when they tapped.
+          onPressIn={() => hold(current())}
           // Already saved key by key: leaving the field shows the saved figure (“110.” shows as 110, 110.25 lb as 110.2).
           onEndEditing={() => { editing.current = false; keep(null); onTyping?.(false); }}
           keyboardType={decimals > 0 ? "decimal-pad" : "number-pad"}

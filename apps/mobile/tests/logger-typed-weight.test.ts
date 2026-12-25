@@ -18,15 +18,23 @@ describe("the logger saves what the member types", () => {
     expect(stepper).toContain("keep(next.typed);");
     expect(stepper).toContain("if (next.restored && onRestore) onRestore();");
     expect(stepper).toContain("else onChange(next.commit);");
-    expect(stepper).toContain("if (next.why) onRefuse?.(next.why);");
+    expect(stepper).toContain("if (next.why) onRefuse?.(next.why, next.restored && !(placeholder && held.current <= 0) ? held.current : null);");
   });
 
-  test("text that saves nothing goes back to the figure held at focus (moved only by + and −), never a typed prefix", () => {
+  test("text that saves nothing goes back to the figure held at the last tap (moved only by + and −), never a typed prefix", () => {
     expect(stepper).toContain("const held = useRef(saved);");
-    expect(input).toContain("onFocus={() => { editing.current = true; hold(saved); onTyping?.(true); }}");
+    // Each field takes the held figure in its own onFocus, every time, and on every touch, from the live workout:
+    // never a render's copy (Android: weight 200, type 1, reps, weight, 1351 went back to 200).
+    expect(input).toContain("onFocus={() => { editing.current = true; hold(current()); onTyping?.(true); }}");
+    expect(input).toContain("onPressIn={() => hold(current())}");
+    expect(stepper).not.toContain("hold(saved)");
+    expect(logger).toContain("current={weightNow}");
+    expect(logger).toContain("current={repsNow}");
+    expect(logger).toContain("return liftWeightValue(live ? kgNow(live) : s.weightKg, unit);");
+    expect(logger).toContain("return (live ? findSet(live, s.id)?.set.reps : undefined) ?? s.reps;");
     expect(stepper).toContain("hold(next.commit);");
     // The weight puts back the exact kilos it held, read from the live workout at focus or after + and −.
-    expect(logger).toContain("onHold={holdWeight} onRestore={restoreWeight}");
+    expect(logger).toContain("onHold={holdWeight} current={weightNow} onRestore={restoreWeight}");
     expect(logger).toContain("focusKg.current = live ? kgNow(live) : s.weightKg;");
     expect(logger).toContain("const restoreWeight = () => apply((x) => updateSet(x, s.id, { weightKg: focusKg.current }));");
   });
@@ -53,12 +61,12 @@ describe("the logger saves what the member types", () => {
   });
 
   test("a text not saved as typed says why, once, in the plate line's place, and once to a screen reader", () => {
-    expect(logger).toContain("const text = refusedText(why, field);");
+    expect(logger).toContain("const text = refusedText(why, field, kept);");
     expect(logger).toContain("if (noteShown.current === text) return;");
     expect(logger).toContain("noteTimer.current = setTimeout(() => { noteShown.current = null; setNote(null); }, REFUSED_NOTE_MS);");
     expect(logger).toContain("<SpokenCue cue={noteCue} />");
-    expect(logger).toContain("onRefuse={(why) => refuse(why, unit)}");
-    expect(logger).toContain("onRefuse={(why) => refuse(why, count)}");
+    expect(logger).toContain("onRefuse={(why, kept) => refuse(why, unit, kept)}");
+    expect(logger).toContain("onRefuse={(why, kept) => refuse(why, count, kept)}");
     expect(logger).toContain("const count = setCountKind(e.exerciseId, e.name);");
     expect(logger).not.toContain(`refuse(why, "reps")`);
   });
@@ -68,7 +76,10 @@ describe("the logger saves what the member types", () => {
     expect(logger).toContain(`style={{ width: "100%", opacity: note ? 0 : 1 }}`);
     expect(logger).toContain(`{plates ? (leftover ? tx("screens:logger.index.short", { plates: platesText, leftover, unit }) : platesText) : " "}`);
     expect(logger).toContain(`{note ? <Text variant="caption" tone="muted" align="center" style={{ width: "100%", marginStart: "-100%" }}>{note}</Text> : null}`);
-    expect(logger.match(/onTyping=\{typingNow\}/g)).toHaveLength(2);
+    // Each field says for itself whether it is typed into: Android may send the new field's focus before the old blur.
+    expect(logger).toContain(`onTyping={(on) => typingNow("weight", on)}`);
+    expect(logger).toContain(`onTyping={(on) => typingNow("reps", on)}`);
+    expect(logger).toContain("if (typingIn.current.size > 0) setTyping(true);");
     expect(logger).toContain("else typingTimer.current = setTimeout(() => setTyping(false), 150);");
     expect(logger).toContain("if (typingTimer.current) clearTimeout(typingTimer.current);");
   });

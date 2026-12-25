@@ -253,6 +253,48 @@ describe("what a text saves (savedFrom)", () => {
     expect(setOf(run.w, s1).weightKg).toBe(setOf(step.w, s1).weightKg);
   });
 
+  it("each focus or touch takes the held figure again from the set as stored: weight, 1, reps, weight, 1351 goes back to 1", () => {
+    const w0 = start();
+    const s1 = id(w0, 0, 0);
+    const first = figure(w0, s1, "lb");
+    // Focus the weight, type 1: the set saves 1 lb.
+    const a = typeWeight(w0, s1, "1", "lb");
+    expect(figure(a.w, s1, "lb")).toBe(1);
+    // Focus reps: the weight is left alone.
+    const b = reportAll(a.w, s1, [], "lb");
+    expect(figure(b.w, s1, "lb")).toBe(1);
+    // Tap the weight again (a focus, or a touch in a field the platform never reported losing): the held figure is
+    // the set's stored figure now, 1. The keys go in before the old 1 (Android placed the cursor at the tap).
+    const c = reportAll(b.w, s1, ["11", "131", "1351"], "lb", null);
+    expect(c.draft.text).toBe("1351");
+    expect(c.notes).toEqual(["max"]);
+    expect(figure(c.w, s1, "lb")).toBe(1);
+    expect(setOf(c.w, s1).weightKg).toBe(setOf(a.w, s1).weightKg);
+    // The figure from the first focus is never the one put back.
+    expect(first).not.toBe(1);
+    // The same on iPhone, where the keys go on the end: 1, then 135 fast, reads 1135 and keeps 1.
+    const d = reportAll(b.w, s1, ["11", "113", "1135"], "lb", null);
+    expect(d.draft.text).toBe("1135");
+    expect(figure(d.w, s1, "lb")).toBe(1);
+  });
+
+  it("text that saves nothing says what the set kept, in the field's own words", () => {
+    expect(refusedText("max", "lb", 180)).toBe("That’s the most one set holds. Kept 180 lb.");
+    expect(refusedText("max", "lb", 1102.3)).toBe("That’s the most one set holds. Kept 1,102.3 lb.");
+    expect(refusedText("max", "kg", 82.37)).toBe("That’s the most one set holds. Kept 82.37 kg.");
+    expect(refusedText("number", "kg", 100.25)).toBe("Numbers only here. Kept 100.25 kg.");
+    expect(refusedText("max", "reps", 10)).toBe("That’s the most one set holds. Kept 10 reps.");
+    expect(refusedText("max", "reps", 1)).toBe("That’s the most one set holds. Kept 1 rep.");
+    expect(refusedText("number", "seconds", 45)).toBe("Numbers only here. Kept 45 sec.");
+    expect(refusedText("max", "metres", 800)).toBe("That’s the most one set holds. Kept 800 m.");
+    expect(refusedText("max", "minutes", 30)).toBe("That’s the most one set holds. Kept 30 min.");
+    expect(refusedText("max", "rounds", 6)).toBe("That’s the most one set holds. Kept 6 rounds.");
+    expect(refusedText("max", "calories", 15)).toBe("That’s the most one set holds. Kept 15 cal.");
+    // Extra decimals and a point in a whole number save what is left: nothing was kept back, so no tail.
+    expect(refusedText("decimals", "lb", 110)).toBe("Pounds go to one decimal place.");
+    expect(refusedText("whole", "reps", 10)).toBe("Reps are whole numbers.");
+  });
+
   it("the words for each reason come from the language file", () => {
     expect(refusedText("decimals", "lb")).toBe("Pounds go to one decimal place.");
     expect(refusedText("decimals", "kg")).toBe("Kilos go to two decimal places.");
