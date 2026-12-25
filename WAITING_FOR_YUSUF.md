@@ -6,7 +6,7 @@ keeps a list of its own; it points here. Entries below keep the date they were w
 the latest. Things already done have been taken out (the coach’s OpenAI key, Firebase and the FCM key, the Sentry
 token, the EAS project and its settings, the applied migrations).
 
-## Yusuf: 10 minutes (11:26 UTC, 25 December)
+## Yusuf: 10 minutes (11:29 UTC, 25 December)
 
 Things only you can do or decide. Each is one step. Read the summary first; the rest of this section is detail.
 
@@ -31,7 +31,7 @@ then merge. They do not conflict with each other.
    to CLAUDE.md under Rules. It has no pull request yet: it opens once #206 is on main.
 4. **#200 (under-18 60-minute limit in the plan editor and the coach’s Apply): reviewed and passed, ready for you.**
    Code, UX and a first-time member re-run all passed at `17d4d27`; every commit since is a merge of main (head
-   `d519f82`). It waits for you because it touches the coach function; only `coach` deploys, no migration.
+   `a0de541`). It waits for you because it touches the coach function; only `coach` deploys, no migration.
 5. **Eighteen design and product questions** (one line each in item 5 below; fuller notes for (a) to (i) in
    [DESIGN_PROPOSALS.md](https://github.com/yusuf4core/core-drive-pal/blob/main/docs/review/DESIGN_PROPOSALS.md),
    section 12). Approve, Change or Drop each. New since 07:37 UTC: (o) a lower ceiling for reps in a set, the most
@@ -55,8 +55,8 @@ then merge. They do not conflict with each other.
   through Swift Package Manager, and this app builds iPhone with CocoaPods. Everything the app’s Plus code uses is
   the same in 11.1.1. Proved by a local iPhone simulator compile and by the cloud iPhone build. `FEATURES.plus` stays
   off, so no member is affected either way.
-- **Now (11:11 UTC):** head `40d1f07`: up to date with main (`448ed60`), mergeable, CI passes. The lead brought it up
-  to date again after each merge to main; its native files are still identical to the checked builds’ (`b062d76`).
+- **Now (11:29 UTC):** head `ee514ec`: up to date with main (`d75f3e3`), check running. The lead brought it up to
+  date again after each merge to main; its native files are still identical to the checked builds’ (`b062d76`).
 - **Earlier (07:30 UTC):** head `d6dfb3f`, up to date with main at the time, mergeable, CI passing.
 - **Earlier (03:20 UTC):** brought up to date with main by a normal merge commit, head `29e8b9f`
   ([comment](https://github.com/yusuf4core/core-drive-pal/pull/205#issuecomment-8054263803)). The one conflicted
@@ -77,8 +77,8 @@ then merge. They do not conflict with each other.
   project. #206 makes the test read only once the connection is gone, and makes the removal safe if the function is
   stopped part-way (a mark first; the member’s next call finishes it). Code review PASS at `82bdfad`
   ([comment](https://github.com/yusuf4core/core-drive-pal/pull/206#issuecomment-8045717063)). No migration, no new
-  secret. Bundles that change: `connections`, `export-data`, `delete-account`. **Now (11:11 UTC):** head `7275872`: up
-  to date with main (normal merge commits), mergeable, CI passes.
+  secret. Bundles that change: `connections`, `export-data`, `delete-account`. **Now (11:29 UTC):** head `d063845`: up
+  to date with main (normal merge commits), check running.
 - **Live now:** the database as of the go-live at 14:53 UTC on 24 December (main `1762845`, 71 migrations), and the
   functions from main `fa770c6`, deployed at 17:28 UTC on 24 December (functions only). Nothing has gone live since.
 - **The test project now:** functions from main `027e390` (deployed there at 19:58 UTC on 24 December), so it and
@@ -146,8 +146,8 @@ then merge. They do not conflict with each other.
   took the fallback for the “Ready to save” card: its slot keeps its height, so nothing moves under the finger, and
   the blank space under the card (about 120 pt) stays for now (design question (d)). A first-time member re-run at
   `17d4d27` passed too ([comment](https://github.com/yusuf4core/core-drive-pal/pull/200#issuecomment-8054674947)),
-  so it is ready for you. **Now (11:11 UTC):** head `d519f82`: up to date with main (normal merge commits),
-  mergeable, CI passes.
+  so it is ready for you. **Now (11:29 UTC):** head `a0de541`: up to date with main (normal merge commits),
+  check running.
 - **Two follow-ups, queued:** the blank space under “Ready to save” (your design question (d)); and “Add a session”:
   when the member is scrolled down, the new session is added above, out of view, with nothing on screen changing, so
   a member is likely to tap again. That second one comes with this PR’s scroll behaviour and affects adults too. The
@@ -227,6 +227,8 @@ No screenshots of the new ones are in the repository: screenshots on request.
   onboarding too, or keep them as they are?
 - **Crashes the native layer catches itself** skip the crash-report filter (they carry the native message and a
   random install id). Open since #203’s review; say whether to fix it.
+- **Give the site build test its own time limit:** one line in a test file under `apps/site` (it takes up to 2.2 s
+  against the default 5 s). Say yes and the lead will do it.
 - Everything else in the 24 December list below.
 
 ### Usage
@@ -279,8 +281,11 @@ Times and main heads from GitHub.
   try: one exhaustive test (a pounds check on progress photo comparisons) ran past its 5-second limit on a slow
   runner; 7,990 of 7,991 passed. Nothing in the code it tests is wrong: the same test took 0.4 s and 3.9 s on the two
   runs before, so it was close to the limit. The lead reran the check and it passed at 11:17 UTC, so main is green
-  at `448ed60` (nothing merged in between). A tests-only change that gives the exhaustive tests their own time
-  limits is open as #217.
+  at `448ed60` (nothing merged in between). The tests-only change that gives the exhaustive tests their own time
+  limits merged as #217 at 11:28 UTC (main `d75f3e3`).
+- #217, explicit time limits for the exhaustive tests (five test files under `packages/core/tests`, limits only),
+  11:28 UTC (`d75f3e3`). Tests only, nothing a member sees, no deploy. The same tests run, with their own limits.
+  GitHub’s check on main at `d75f3e3` was still running at 11:29 UTC.
 
 ### Corrections to what this file said
 
@@ -305,6 +310,10 @@ Times and main heads from GitHub.
 - **On-screen checks now prove which code ran.** Every on-screen check restarts the local dev server from the commit
   it judges and proves which code ran, after a builder found a check that had run older code. The merge gates were
   not affected: reviewers and first-time testers serve a fixed commit.
+- **The author on agent commits.** Commits made by agents on this machine carry the machine’s default git author (a
+  name and a local address), and the repository is public. Most recent commits on main are the same, so this is not
+  new. The lead changed nothing: git settings are yours, and history is never rewritten. Should agent commits use a
+  no-reply address from now on? If yes, set it yourself, or say so and the lead sets it for agent worktrees only.
 - **A computer-use permission prompt** was raised on this Mac by a tester (to switch the simulator keyboard). It was
   left unanswered and nothing was done with it. You can dismiss it.
 - **The local “4Core Novice (iPhone 17)” simulator** has a development build of a branch installed, not of main. A
