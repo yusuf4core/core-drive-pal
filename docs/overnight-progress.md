@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 09:22 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 09:50 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,35 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 09:50 UTC: MISTAKE ON THE TEST PROJECT (NOT LIVE): A REVIEWER DELETED THE THREE SEEDED SIMULATOR MEMBERS; BEING
+  REMADE. #214 PASSED CODE AND ON-SCREEN CONFIRMATION; #215 IS BEING REDONE AS AN OVERLAY.**
+  - **What happened:** during the #214 on-screen confirmation the reviewer ran `bun run test:sim-user -- --two` to make
+    local members. On main that script targets the hosted test project (4core-test). It removed the three seeded
+    simulator members there (the ones cloud simulator checks sign in with), made two, and the reviewer deleted those
+    two at once and then made local members the right way (`bun run local:test -- sim-user --two`). It reported this
+    first in its hand-back. Nothing touched the live project; no real member’s data was involved. Lost for good: the
+    three members’ test history (a changed rest setting, short test workouts, a Play fair pledge, a personal best).
+    The shared sign-in file now points at members that no longer exist, so cloud simulator sign-ins fail until they
+    are remade.
+  - **Done about it:** an ops agent is confirming the state and remaking the three members on the test project only
+    (never loading the live settings, never showing a value), then putting the sign-in file back. The shared brief
+    now has a rule (commit `8114a40`): `bun run test:sim-user` is the hosted one; local checks use
+    `bun run local:test -- sim-user …`; the hosted members are remade only by the ops agent. The lead should have
+    added this when the test suites moved to the test project on 24 December.
+  - **#214 at `c61d03c`:** code confirmation PASS (8062307923: no edge function’s output changes; the Hydration core’s
+    result matches main on 2,304 inputs; the pin tests fail when they should; root 7,982, mobile 3,394; CI pass).
+    On-screen confirmation PASS (8062634766; iPhone, imperial and metric, light and dark; bundle proved): the trend
+    span is true at 13, 27 and 28 days; the caption explains the two rates; onboarding keeps main’s words (seen
+    through the development preview of the real step); water totals agree. One change before the first-time run:
+    on Today the full trend line wrapped to two lines and added about 40 points to the Body card, so Today takes a
+    short form (“Trend: down 0.8 lb a week”) and the Body screen keeps the span. Not added on purpose: the
+    check-in caption on Today (a follow-up). For the owner’s list: make a glass exactly 8 fl oz (237 ml) for
+    members on fl oz, so the rows add up to the total?
+  - **#215:** code review PASS (8062226370) and UX check PASS (8062407979; the tick landed 10 of 10, nothing moved),
+    but the always-drawn line makes every set without plates about 54 pt taller at rest (about 110 pt at the
+    largest text). **Lead’s decision:** not a fair trade; the note becomes an overlay out of the layout (the logger
+    at rest is exactly main’s; taps pass through; the note can wrap at the member’s text size, so nothing is cut),
+    and the figure comes first (“Saved 300.2 lb. Pounds go to one decimal place.”). Being built.
 - **25 Dec 09:22 UTC: HOURLY CHECK. MAIN AFTER #209: ALL PASS. #215 OPEN AND IN REVIEW; #214 IN ITS FIX ROUND.** Main at
   `b5d8561`: root tests 7,931, mobile 3,373, typechecks clean, site build ok. #205 `393b8e7`, #206 `00a9379` and #200
   `ec72496` are mergeable, clean and green. Meshy session idle, no render; animation-lead held. No new PRs without
