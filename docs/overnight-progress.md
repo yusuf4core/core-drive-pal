@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 20:40 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 20:54 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,24 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 20:54 UTC: #229 has passed code and UX review and is in its first-time run.** Main `82f83e8` green; #205, #206
+  and #200 up to date and green.
+  - **#229, round 2 (`5ebcb2a`, code in `a5fa754`):** Glass, Bottle and Custom go through one placement rule (clear of
+    the water buttons, the entries with room for the new one, and the total); the first glass of an empty day keeps
+    the message clear of where the first entry will appear; the best-lifts line reads “Only the selected exercise is
+    saved. Tap another exercise to see its numbers.” Builder’s counts: root 8,450, mobile 3,501.
+  - **UX confirmation PASS (8076182094)**, on screen: with 10 entries at one scroll position Glass, Bottle and Custom
+    each landed in the same gap, clear of every chip, the total and the water buttons (Custom within 1 pt of the
+    others); the first glass of an empty day left the new chip fully visible; the caption plain and true.
+    **Code confirmation PASS (8076182102):** the value Custom passes to the sheet is about 40 characters of window
+    positions, no member data; the 15 pt difference the builder saw is the toast’s entrance animation caught part
+    way (it rises 25 pt into place over 200 ms, on main too), not the placement; the invisible first-entry copy
+    adds no height, touch or spoken element; 50,000 layouts with no cover except where no gap exists.
+  - Notes for the list: the message can sit over the first Drinks row and the “Tap a water entry to remove it.”
+    line; a hand-made link with a huge value could put the message off screen (clamp it); a plain fade for a
+    lifted message would remove the brief overlap during its entrance.
+  - First-time run started (iPhone and Android). The local integrity fix is being built on an unpushed branch and
+    shares the local stack for its back end tests.
 - **25 Dec 20:40 UTC: A SCORING INTEGRITY AUDIT FOUND THINGS THE OWNER MUST DECIDE. Details are deliberately not in
   this public repository.** While reviewing #229 the code reviewer noticed how much of a log a member may write on
   their own rows; the lead had the scoring replay audited, read only, against every kind of log. Result: the rule
