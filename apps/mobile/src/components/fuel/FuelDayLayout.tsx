@@ -26,6 +26,7 @@ import { useReduceMotion } from "@/lib/motion";
 import { useFormat } from "@/lib/units";
 import { Card, Chip, duration, ease, ListItem, ListItems, radius, space, Text, touch, useColours, edgesInWindow } from "@/ui";
 import { chipsAfterRemoval, clearOfRows, type ClearOfRows } from "@4core/core/display";
+import { FirstWaterEntry, waterAddedClearOf } from "@/components/fuel/water-added";
 
 export type DayTargets = { kcal: number; protein: number; carbs: number; fat: number; waterMl: number };
 export type DayWater = { id: string; amount_ml: number; logged_at: string };
@@ -67,7 +68,7 @@ export type FuelDayLayoutProps<W extends DayWater> = {
     /** `clearOf`: the Glass and Bottle row's window edges, which the toast keeps clear of. */
     addWater: (ml: number, clearOf?: { top: number; bottom: number }) => void;
     /** `clearOf`: the Glass and Bottle row, for the toast after the water sheet closes. */
-    customWater: (clearOf?: { top: number; bottom: number }) => void;
+    customWater: (clearOf?: ClearOfRows | { top: number; bottom: number }) => void;
     /** `clearOf`: the water chips on screen and the total, which the Removed message keeps clear of. */
     removeWater: (w: W, clearOf?: ClearOfRows) => void;
     /** A tap on a row or glass on a day that can only be looked at: says why nothing happens. */
@@ -111,6 +112,10 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
   const waterChipsAfter = (id: string) => chipsAfterRemoval([...waterChipViews.current].map(([key, v]) => ({ key, edges: edgesInWindow(v) })), id);
   const waterTotal = useRef<ComponentRef<typeof View> | null>(null);
   const headerHeight = useHeaderHeight();
+  // The Added message keeps clear of the water buttons, the entries (with room for the new one, or the first one's
+  // place on a day with none) and the total, whichever way the water was added (waterAddedClearOf).
+  const firstWaterEntry = useRef<ComponentRef<typeof View> | null>(null);
+  const clearOfAdded = () => waterAddedClearOf({ row: waterRow, chips: waterChipViews.current.values(), firstEntry: firstWaterEntry, total: waterTotal, under: headerHeight });
   const drinks = entries.filter((e) => e.kind === "4core" || e.nutrients.caffeine > 0 || e.unit === "ml");
   const caffeine = entries.reduce((n, e) => n + e.nutrients.caffeine, 0);
   const macros = targets
@@ -231,9 +236,9 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
             </View>
             {editable ? (
               <View ref={waterRow} style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-                <WaterButton label={waterQuickLabel("glass", fmt.liquid(250), fmt.waterSpoken(250)).label} a11y={waterQuickLabel("glass", fmt.liquid(250), fmt.waterSpoken(250)).spoken} onPress={() => on.addWater(250, edgesInWindow(waterRow.current))} />
-                <WaterButton label={waterQuickLabel("bottle", fmt.liquid(500), fmt.waterSpoken(500)).label} a11y={waterQuickLabel("bottle", fmt.liquid(500), fmt.waterSpoken(500)).spoken} onPress={() => on.addWater(500, edgesInWindow(waterRow.current))} />
-                <WaterButton label={t("screens:tabs.fuel.custom")} a11y={t("screens:tabs.fuel.customWaterAmount")} onPress={() => on.customWater(edgesInWindow(waterRow.current))} />
+                <WaterButton label={waterQuickLabel("glass", fmt.liquid(250), fmt.waterSpoken(250)).label} a11y={waterQuickLabel("glass", fmt.liquid(250), fmt.waterSpoken(250)).spoken} onPress={() => on.addWater(250, clearOfAdded())} />
+                <WaterButton label={waterQuickLabel("bottle", fmt.liquid(500), fmt.waterSpoken(500)).label} a11y={waterQuickLabel("bottle", fmt.liquid(500), fmt.waterSpoken(500)).spoken} onPress={() => on.addWater(500, clearOfAdded())} />
+                <WaterButton label={t("screens:tabs.fuel.custom")} a11y={t("screens:tabs.fuel.customWaterAmount")} onPress={() => on.customWater(clearOfAdded())} />
               </View>
             ) : null}
             {canMl > 0 ? <Text variant="caption" tone="muted" accessibilityLabel={t("screens:tabs.fuel.includesFrom4coreCans", { amount: fmt.waterSpoken(canMl) })}>{t("screens:tabs.fuel.includesFrom4coreCans", { amount: fmt.water(canMl) })}</Text> : null}
@@ -251,6 +256,7 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
                 {view.caffeineWarning && caffeine >= 300 ? <Text variant="caption" tone="danger">{caffeineState(caffeine).msg}</Text> : null}
               </View>
             ) : null}
+            {editable && !water.length ? <FirstWaterEntry refTo={firstWaterEntry} label={t("screens:tabs.fuel.glass", { amount: fmt.water(250), time: new Date().toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) })} hint inset={space.xl} /> : null}
             {water.length ? (
               <View style={{ gap: space.sm }}>
                 {editable ? <Text variant="caption" tone="muted">{t("screens:tabs.fuel.tapAnEntryToRemove")}</Text> : null}

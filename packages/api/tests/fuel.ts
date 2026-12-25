@@ -9,7 +9,7 @@ import { createClient } from "@supabase/supabase-js";
 import { draftFromEntry, draftFromFood, draftToEntry, ownVersionOf, previousDay, setMacro, setName } from "@4core/core/fuel";
 import { ukFoodById } from "@4core/core/foods";
 import {
-  addFoodLogs, addWater, catalogueByBarcode, createFourCoreClient, deleteFoodLog, deleteSavedMeal, getGameState, listFoodLogs,
+  addFoodLogs, addWater, catalogueByBarcode, createFourCoreClient, deleteFoodLog, deleteSavedMeal, deleteWater, getGameState, listFoodLogs,
   listSavedFoods, listSavedMeals, listWater, saveFood, savedFoodByBarcode, saveMeal, searchCatalogue, updateFoodLog,
 } from "../src/index";
 import { TEST_DATA } from "@4core/core/moderation";
@@ -83,6 +83,23 @@ try {
   await addWater(db, today, 250, { id: waterId });
   await addWater(db, today, 250, { id: waterId, sync: false });
   check("water with a phone-made id logs once", (await listWater(db, today)).length === 1);
+
+  // Undo on a removed entry puts it back as it was: the same id, amount and logged time, not the time of the Undo.
+  const [firstGlass] = await listWater(db, today);
+  await deleteWater(db, firstGlass!.id, { sync: false });
+  await new Promise((r) => setTimeout(r, 1100));
+  await addWater(db, today, firstGlass!.amount_ml, { id: firstGlass!.id, loggedAt: firstGlass!.logged_at, sync: false });
+  await addWater(db, today, firstGlass!.amount_ml, { id: firstGlass!.id, loggedAt: firstGlass!.logged_at, sync: false });
+  const restored = await listWater(db, today);
+  check(
+    "an Undo puts the water back with its own logged time, once",
+    restored.length === 1 && restored[0]!.id === firstGlass!.id && restored[0]!.amount_ml === firstGlass!.amount_ml && Date.parse(restored[0]!.logged_at) === Date.parse(firstGlass!.logged_at),
+    restored,
+  );
+  const plainId = crypto.randomUUID();
+  const stamped = await addWater(db, today, 330, { id: plainId, sync: false });
+  check("water added without a time is stamped by the server", Date.parse(stamped.logged_at) > Date.parse(firstGlass!.logged_at), stamped.logged_at);
+  await deleteWater(db, plainId, { sync: false });
 
   await deleteFoodLog(db, logged.id);
   check("an entry can be deleted", !(await listFoodLogs(db, today)).some((e) => e.id === logged.id));

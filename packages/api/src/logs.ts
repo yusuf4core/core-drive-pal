@@ -51,10 +51,13 @@ export async function deleteFoodLog(db: Db, id: string, opts: GameWriteOptions =
   await afterGameWrite(db, opts);
 }
 
-/** Pass a phone-made UUID as id so a queued write replays without adding the water twice. */
-export async function addWater(db: Db, day: string, amountMl: number, opts: GameWriteOptions & { id?: string } = {}): Promise<Tables<"water_logs">> {
+/**
+ * Pass a phone-made UUID as id so a queued write replays without adding the water twice. `loggedAt`: the time an entry
+ * was first logged, for an Undo that puts a removed entry back as it was. Left out, the server stamps the time.
+ */
+export async function addWater(db: Db, day: string, amountMl: number, opts: GameWriteOptions & { id?: string; loggedAt?: string } = {}): Promise<Tables<"water_logs">> {
   const userId = await currentUserId(db);
-  const row = { user_id: userId, logged_on: day, amount_ml: Math.round(amountMl), ...(opts.id ? { id: opts.id } : {}) };
+  const row = { user_id: userId, logged_on: day, amount_ml: Math.round(amountMl), ...(opts.id ? { id: opts.id } : {}), ...(opts.loggedAt ? { logged_at: opts.loggedAt } : {}) };
   const saved = unwrap(await db.from("water_logs").upsert(row, { onConflict: "id" }).select("*").single());
   await afterGameWrite(db, opts);
   return saved;

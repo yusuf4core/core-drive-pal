@@ -53,6 +53,15 @@ export function badgeDoneLine(def: Pick<BadgeDef, "id" | "how" | "done">, unit: 
   return def.done ?? badgeHow(def, unit);
 }
 
+/**
+ * A badge as its celebration shows it (celebrationText): its name, and the done line in the member's weight unit, the
+ * same line as its earned row on the Badges list. Undefined for a code not in the catalogue.
+ */
+export function celebratedBadge(code: string, unit: WeightUnit = "kg"): { name: string; how: string; done: string } | undefined {
+  const def = BADGES.find((b) => b.id === code);
+  return def ? { name: def.name, how: badgeHow(def, unit), done: badgeDoneLine(def, unit) } : undefined;
+}
+
 function row(def: BadgeDef, earned: EarnedBadge | undefined, unit: WeightUnit): BadgeRow {
   const count = earned ? Math.max(1, Math.floor(earned.count)) : 0;
   const countLabel = count >= 2 ? t("game:badgeList.count", { count }) : null;

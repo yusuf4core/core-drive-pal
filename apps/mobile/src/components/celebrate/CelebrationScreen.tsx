@@ -1,6 +1,7 @@
 // One full-screen moment: a league result, a level, a streak or new badges.
 import { t as tx } from "@/lib/i18n";
 import { celebrationText, type Celebration } from "@4core/core/celebrations";
+import { celebratedBadge } from "@4core/core/badge-list";
 import { BADGES } from "@4core/core/game";
 import { Compass, Dumbbell, Flame, Salad, Share2, Users } from "lucide-react-native";
 import { useEffect, type ReactNode } from "react";
@@ -13,6 +14,7 @@ import { Badge, LeagueBadge } from "@/components/league/LeagueBadge";
 import { playCelebration } from "@/lib/celebration-sound";
 import { haptic } from "@/lib/haptics";
 import { useReduceMotion } from "@/lib/motion";
+import { useUnits } from "@/lib/prefs";
 import { Button, fixed, space, useColours, useScheme, Text } from "@/ui";
 import { Confetti } from "./Confetti";
 import { FlipBadge } from "./FlipBadge";
@@ -44,7 +46,9 @@ export function CelebrationScreen({ x, onDone, onShare }: Props) {
   const still = useReduceMotion();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const look = celebrationText(x, badgeOf);
+  // The done line in the member's weight unit, as on the Badges list (the volume badge in lb, for one).
+  const unit = useUnits().weight;
+  const look = celebrationText(x, (code) => celebratedBadge(code, unit));
   const size = Math.min(width * 0.56, height * 0.28, 240);
   const glow = look.tier ? CONFETTI[look.tier][0]! : medalColour(medalOf(x));
   const colours = look.tier ? CONFETTI[look.tier] : BRAND_CONFETTI;
