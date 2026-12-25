@@ -15,6 +15,8 @@
 //
 // Pure: positions are in points, in the window.
 
+import { savedFrom } from "./typed-field.ts";
+
 export type NotePlace = "above" | "below";
 
 /** A gap between the note and what it sits next to: the fields above which it ends, the buttons under which it starts. */
@@ -53,6 +55,11 @@ export type NoteForm = "whole" | "limit" | "figure";
  * Where the note goes and how much of it shows, the most that shows whole. In order: the whole note above, else below;
  * the middle form (when the note has one) above, else below; the figure alone above, else below; else the figure alone
  * wherever more of it shows (above on a tie, as it covers no set row).
+ *
+ * Above, the note may cover the set's label, but not the line above it (the coach's line under the exercise name):
+ * when a form would show whole above only by reaching over that line, a shorter form that fits over the label alone is
+ * shown instead (the middle form, else the figure alone). Only when none does is the longer form shown over the line,
+ * as before. `lineAboveBottom` is the bottom of that line; without it, anything above counts as on the label.
  */
 export function notePlace(o: {
   /** The whole note's height, at the member's text size. */
@@ -67,15 +74,39 @@ export function notePlace(o: {
   buttonsBottom: number;
   /** What can be seen (noteArea). */
   area: NoteArea;
+  /** The bottom of the line above the set's label (the coach's line), or null when it is not measured. */
+  lineAboveBottom?: number | null;
 }): { place: NotePlace; form: NoteForm } {
   const roomAbove = o.fieldsTop - NOTE_GAP - o.area.top;
   const roomBelow = o.area.bottom - (o.buttonsBottom + NOTE_GAP);
-  const tries: [NoteForm, number | null | undefined][] = [["whole", o.height], ["limit", o.limitHeight], ["figure", o.shortHeight]];
-  for (const [form, height] of tries) {
-    if (height === null || height === undefined) continue;
-    if (roomAbove >= height) return { place: "above", form };
+  // Above, the room that covers the set's label and nothing over it.
+  const roomOnLabel = o.lineAboveBottom === null || o.lineAboveBottom === undefined ? roomAbove : Math.min(roomAbove, o.fieldsTop - NOTE_GAP - o.lineAboveBottom);
+  const tries = ([["whole", o.height], ["limit", o.limitHeight], ["figure", o.shortHeight]] as const).filter((t): t is readonly [NoteForm, number] => typeof t[1] === "number");
+  for (const [i, [form, height]] of tries.entries()) {
+    if (roomAbove >= height) {
+      if (roomOnLabel >= height) return { place: "above", form };
+      // It would reach over the line above the label: a shorter form that sits on the label alone, if one fits.
+      const onLabel = tries.slice(i + 1).find(([, h]) => roomOnLabel >= h);
+      return { place: "above", form: onLabel ? onLabel[0] : form };
+    }
     if (roomBelow >= height) return { place: "below", form };
   }
   const shown = (room: number) => Math.max(0, Math.min(room, o.shortHeight));
   return { place: shown(roomAbove) >= shown(roomBelow) ? "above" : "below", form: "figure" };
+}
+
+/**
+ * Whether the note stays once its time is up: while the field it is about is still being typed in and shows text that
+ * is not what the set holds (999 typed over the ceiling while the set holds 8, or 110.25 lb while it holds 110.2). The
+ * field echoes typing until the member leaves it, so the note stays to say why the two differ. It then goes at the
+ * member's next key that is not refused, when they leave the field, or on + or −; a key refused for the same reason
+ * keeps it, and it is not said again. `text` is what the field shows while focused (null when it is not); `holds` is
+ * the figure the set holds, in the field's unit; `decimals` and `max` are the field's (savedFrom in typed-field.ts).
+ * An empty field or a lone point shows no figure, so the note goes.
+ */
+export function noteStays(o: { text: string | null; decimals: number; max: number; holds: number }): boolean {
+  if (o.text === null) return false;
+  const saved = savedFrom(o.text, o.decimals, o.max);
+  if (saved.why !== null) return true;
+  return saved.value !== null && saved.value !== o.holds;
 }

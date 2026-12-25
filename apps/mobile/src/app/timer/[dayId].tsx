@@ -1,6 +1,6 @@
 import { t as tx } from "@/lib/i18n";
 import { pauseTimer, resumeTimer, startTimer, timerMinutes, timerSeconds, timerShare, type SessionTimer } from "@4core/core/session-timer";
-import { formatClock, targetHint, targetText } from "@4core/core/workout-session";
+import { formatClock, plannedExerciseLine } from "@4core/core/workout-session";
 import { restDurationWords } from "@4core/core/rest-announcements";
 import { useKeepAwake } from "expo-keep-awake";
 import { router, Stack, useLocalSearchParams } from "expo-router";
@@ -43,7 +43,7 @@ export default function SessionTimerScreen() {
       <Stack.Screen options={{ title: day.title }} />
       <Card style={{ gap: space.xs }}>
         {day.exercises.map((e, i) => (
-          <Text key={i} variant="bodyStrong">{e.name} · {targetText(e.reps, e.id, e.name)}{targetHint(e, view) ? ` · ${targetHint(e, view)}` : ""}</Text>
+          <Text key={i} variant="bodyStrong">{plannedExerciseLine(e, view)}</Text>
         ))}
       </Card>
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: space.md }}>

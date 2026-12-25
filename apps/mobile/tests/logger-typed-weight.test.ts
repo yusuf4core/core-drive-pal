@@ -19,7 +19,11 @@ describe("the logger saves what the member types", () => {
     expect(stepper).toContain("if (next.restored && onRestore) onRestore();");
     expect(stepper).toContain("else onChange(next.commit);");
     // Every note starts with what the set now holds, “Kept” or “Saved” (refusedText in core).
-    expect(stepper).toContain("if (next.why) onRefuse?.(next.why, noteFigure(next, held.current, !!placeholder), held.current);");
+    // Logger leftovers: with a way to ask whether the field still shows text the set does not hold (noteStays), and
+    // any other report tells the note so it can go once held over.
+    expect(stepper).toContain("if (next.why) onRefuse?.(next.why, noteFigure(next, held.current, !!placeholder), held.current, stillOff);\n    else onEdited?.();");
+    // It only reads the field's text and the set: it never sets either.
+    expect(stepper).toContain("const stillOff = () => noteStays({ text: editing.current && typed.current?.owner === owner ? typed.current.text : null, decimals, max, holds: current() });");
   });
 
   test("text that saves nothing goes back to the figure held at the last tap (moved only by + and −), never a typed prefix", () => {
@@ -56,7 +60,7 @@ describe("the logger saves what the member types", () => {
   });
 
   test("on blur the field shows the saved figure; nothing waits for blur to save", () => {
-    expect(input).toContain("onEndEditing={() => { editing.current = false; keep(null); }}");
+    expect(input).toContain("onEndEditing={() => { editing.current = false; keep(null); onEdited?.(); }}");
     expect(logger).not.toMatch(/onEndEditing=\{\(e\)/);
     expect(logger).not.toMatch(/onBlur=/);
   });
@@ -66,15 +70,17 @@ describe("the logger saves what the member types", () => {
     expect(logger).toContain("if (noteShown.current === text) return;");
     // One timer: a new note clears the old one first, unmounting clears it, and how long it holds comes from the
     // phone's text size (refusedNoteMs in core: 4 seconds from 1.35 times the default, where the note wraps).
-    expect(logger).toContain("if (noteTimer.current) clearTimeout(noteTimer.current);\n    noteTimer.current = setTimeout(dropNote, refusedNoteMs(fontScale));");
-    expect(logger).toContain("const dropNote = () => {\n    if (noteTimer.current) clearTimeout(noteTimer.current);\n    noteTimer.current = null;\n    noteShown.current = null;\n    noteSizes.current = { whole: 0, limit: 0, figure: 0 };\n    noteLimitNow.current = null;\n    setNote(null);\n    setNoteLimit(null);\n    setNoteShort(null);\n    setForm(\"whole\");\n    setPlace(null);\n  };");
+    expect(logger).toContain("if (noteTimer.current) clearTimeout(noteTimer.current);\n    noteOff.current = off;\n    heldOver.current = false;\n    noteTimer.current = setTimeout(noteTimeUp, refusedNoteMs(fontScale));");
+    // Logger leftovers: when its time is up it stays only while the field still shows text the set does not hold.
+    expect(logger).toContain("if (noteOff.current?.()) heldOver.current = true;\n    else dropNote();");
+    expect(logger).toContain("const dropNote = () => {\n    if (noteTimer.current) clearTimeout(noteTimer.current);\n    noteTimer.current = null;\n    noteOff.current = null;\n    heldOver.current = false;\n    noteShown.current = null;\n    noteSizes.current = { whole: 0, limit: 0, figure: 0 };\n    noteLimitNow.current = null;\n    setNote(null);\n    setNoteLimit(null);\n    setNoteShort(null);\n    setForm(\"whole\");\n    setPlace(null);\n  };");
     expect(logger).toContain("useEffect(() => () => {\n    if (noteTimer.current) clearTimeout(noteTimer.current);\n  }, []);");
     expect(logger).toContain("const { fontScale } = useWindowDimensions();");
     expect(logger.match(/noteTimer\.current = setTimeout/g)?.length).toBe(1);
     expect(logger).not.toContain("REFUSED_NOTE_MS");
     expect(logger).toContain("<SpokenCue cue={noteCue} />");
-    expect(logger).toContain("onRefuse={(why, figure, held) => refuse(why, unit, figure, held, liftWeightValue(SET_MAX_KG, unit))}");
-    expect(logger).toContain("onRefuse={(why, figure, held) => refuse(why, count, figure, held, SET_MAX_REPS)}");
+    expect(logger).toContain("onRefuse={(why, figure, held, off) => refuse(why, unit, figure, held, liftWeightValue(SET_MAX_KG, unit), off)} onEdited={fieldEdited}");
+    expect(logger).toContain("onRefuse={(why, figure, held, off) => refuse(why, count, figure, held, SET_MAX_REPS, off)} onEdited={fieldEdited}");
     expect(logger).toContain("const count = setCountKind(e.exerciseId, e.name);");
     expect(logger).not.toContain(`refuse(why, "reps")`);
   });
@@ -201,7 +207,7 @@ describe("logger follow-ups 3", () => {
   test("round 3: while the note is above, the set label under it is all but invisible, keeps its place and words, and comes back", () => {
     const controls = logger.slice(logger.indexOf("function SetControls("), logger.indexOf("function Stepper("));
     // 0.01, not 0: at 0 iOS takes the label out of what VoiceOver can reach.
-    const label = `<Text variant="label" tone="accent" style={{ opacity: note && place === "above" ? 0.01 : 1 }}>`;
+    const label = `<Text variant="label" tone="accent" onLayout={(e) => { labelHeight.current = e.nativeEvent.layout.height; }} style={{ opacity: note && place === "above" ? 0.01 : 1 }}>`;
     expect(controls).toContain(label);
     expect(controls).not.toContain(`place === "above" ? 0 : 1`);
     // Only that label: the first Text in the controls, right after the box opens, and the only one with this rule.
@@ -211,7 +217,7 @@ describe("logger follow-ups 3", () => {
     const tag = controls.slice(controls.indexOf(label), controls.indexOf("liveSetHeading("));
     expect(tag).not.toMatch(/accessibilityElementsHidden|importantForAccessibility|display: "none"|height: 0/);
     // It comes back when the note goes: the timer clears both the note and its place (dropNote).
-    expect(logger).toContain("noteTimer.current = setTimeout(dropNote, refusedNoteMs(fontScale));");
+    expect(logger).toContain("noteTimer.current = setTimeout(noteTimeUp, refusedNoteMs(fontScale));");
     expect(logger).toMatch(/const dropNote = \(\) => \{[\s\S]*?setNote\(null\);[\s\S]*?setPlace\(null\);\n  \};/);
   });
 
@@ -224,15 +230,22 @@ describe("logger follow-ups 3", () => {
     expect(controls).toContain(`label={active ? tx("screens:logger.index.done") : startButtonLabel(e.exerciseId)}`);
     // The press asks the workout as it is now, not the render it came from.
     // Round 5: inside half a second of Start set the press is ignored (a double tap), with no change to how it looks.
-    expect(controls).toContain(`const live = getLive();\n              if (!live) return;\n              const press = pressStartOrDone(live, s.id, Date.now());\n              if (press === "ignore") return;\n              if (press === "done") return tick(live, s.id);`);
+    expect(controls).toContain(`const live = getLive();\n              if (!live) return;\n              const press = pressStartOrDone(live, s.id, Date.now());\n`);
+    // Logger leftovers: a swallowed press gives the lightest haptic tick and nothing else (haptic.selection follows the
+    // member's haptics setting), then Done or Start set as before.
+    expect(controls).toMatch(/const press = pressStartOrDone\(live, s\.id, Date\.now\(\)\);\n(\s*\/\/[^\n]*\n)*\s*if \(press === "ignore"\) return void haptic\.selection\(\);\n\s*if \(press === "done"\) return tick\(live, s\.id\);/);
     expect(controls).not.toMatch(/disabled=\{[^}]*(DONE_GUARD|doneReady|ignore)/);
-    // The clock is drawn after the button row, so the button does not move down when the set starts.
+    // Logger leftovers: the clock takes the tick's place beside Done, in the button's row, so neither the button nor
+    // the set rows below move when the set starts; it never grows past the button's height.
     const button = controls.indexOf("label={active ? ");
-    const clock = controls.indexOf(`<Text variant="display" align="center" accessibilityRole="timer"`);
+    const clock = controls.indexOf(`<Text variant="title" maxFontSizeMultiplier={SET_CLOCK_MAX_SCALE}`);
     expect(button).toBeGreaterThan(0);
     expect(clock).toBeGreaterThan(button);
-    // Only the tick beside it goes, so Done keeps Start set's top and start edge.
-    expect(controls).toContain("{active ? null : (\n          <Pressable\n            onPress={() => tick(w, s.id)}");
+    expect(controls).not.toContain(`<Text variant="display" align="center" accessibilityRole="timer"`);
+    expect(controls).toContain(") : (\n          <Pressable\n            onPress={() => tick(w, s.id)}");
+    expect(logger).toContain("const SET_CLOCK_MAX_SCALE = 1.4;");
+    // Its 36 pt line at 1.4 times stays inside the button's 52 pt.
+    expect(36 * 1.4).toBeLessThanOrEqual(52);
   });
 
   test("the note goes as soon as + or − changes the figure it names", () => {
@@ -249,7 +262,11 @@ describe("logger follow-ups 3", () => {
 
   test("round 3: nothing scrolls or moves for the note; when the whole note fits nowhere, its figure sentence shows", () => {
     expect(logger).not.toContain("notePlan");
-    expect(logger).not.toContain("scrollTo(");
+    // Logger leftovers: the one scroll is FocusView's, once, when an exercise is opened from Up next; the note and its
+    // controls never scroll.
+    expect(logger.match(/scrollTo\(/g)?.length).toBe(1);
+    const controls = logger.slice(logger.indexOf("function SetControls("), logger.indexOf("function Stepper("));
+    expect(controls).not.toContain("scrollTo(");
     expect(logger).not.toContain("onScroll=");
     expect(logger).toContain("setNoteShort(refusedFigureText(field, figure, held));");
     // What is spoken is the whole note.

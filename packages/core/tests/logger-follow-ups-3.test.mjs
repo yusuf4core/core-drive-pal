@@ -9,7 +9,7 @@ import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { noteFigure, refusedFigureText, refusedLimitText, refusedText, report } from "../src/typed-field.ts";
 import { liftWeightValue } from "../src/units.ts";
-import { keepDotWithNext, liveExerciseLine, SET_MAX_KG, SET_MAX_REPS, DONE_GUARD_MS, doneReady, pressStartOrDone, startOrDone, startSet, tickSet, targetSummary, targetText, targetWithAim, upNextCounts } from "../src/workout-session.ts";
+import { liveExerciseLine, SET_MAX_KG, SET_MAX_REPS, DONE_GUARD_MS, doneReady, pressStartOrDone, startOrDone, startSet, tickSet, targetSummary, targetText, targetWithAim, upNextCounts } from "../src/workout-session.ts";
 import { upNextLine } from "../src/cardio-entry.ts";
 import { NOTE_GAP, noteArea, notePlace } from "../src/logger-note.ts";
 
@@ -292,13 +292,6 @@ describe("the preview's range says what today aims for", () => {
     const line = targetSummary(t, "plain", [6, 6, 6]);
     expect(line).toContain("6 to 10 reps, aim for 6");
     expect(line.replace("6 to 10 reps, aim for 6", "6 to 10 reps")).toBe(targetSummary(t, "plain"));
-  });
-
-  it("no separator is left hanging at the end of a wrapped line: each stays with the part after it", () => {
-    const t = { id: "back-squat", name: "Back squat", reps: "6-10", sets: 3, restSec: 150, targetRpe: 8 };
-    const line = keepDotWithNext(targetSummary(t, "plain", [6, 6, 6]));
-    expect(line).not.toContain(" · ");
-    expect(line).toContain(" · ");
   });
 });
 
