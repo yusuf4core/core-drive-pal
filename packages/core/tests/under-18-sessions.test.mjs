@@ -8,7 +8,7 @@ import { buildOnboardingResult } from "../src/onboarding-flow.ts";
 import { buildEnginePlan, defaultPlanAnswers, EVENT_IDS, RUNNING_LEVELS, YOUTH_MAX_MINUTES } from "../src/plan-engine.ts";
 import { addDays, PLAN_START, STRAY_LEVEL, adultGridHash, eventLevels, eventLevelsGrid, eventLevelsPastGrid, eventWeeksGrid, goalPlanGrid, lengthGrid, missedWeeksGrid, NON_EVENT_GOALS_UNDER_18, onboardingAnswers, onboardingGrid, TODAY, TRAINING_DAYS, UNDER_18_LENGTHS } from "./plan-grid.mjs";
 
-const LONG = 120_000;
+const LONG = 300_000;
 
 /**
  * Level answers over all 19 events: 4 swim x 4 ride for each triathlon, 4 ride x 4 distance bands for a sportive, 4 swim

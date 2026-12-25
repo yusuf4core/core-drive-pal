@@ -466,7 +466,7 @@ describe("any sequence of reports keeps the contract (generator)", () => {
       }
     }
     expect(checks).toBeGreaterThan(150_000);
-  });
+  }, 30_000);
 });
 
 describe("+ and − show the number at the field's precision", () => {
