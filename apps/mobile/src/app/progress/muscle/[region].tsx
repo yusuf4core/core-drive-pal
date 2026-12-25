@@ -12,14 +12,16 @@ import { HowLink } from "@/components/HowLink";
 import { useMuscleMap } from "@/data/progress";
 import { ChevronRight, radius, space, Text, useColours, useScheme } from "@/ui";
 import { locale } from "@4core/core/i18n";
+import { formatE1rm, type WeightUnit } from "@4core/core/units";
+import { useUnits } from "@/lib/prefs";
 
 const shortDate = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(locale(), { day: "numeric", month: "short" });
 
 type Lift = { e1rmKg: number; ratio: number; estimatedFrom?: string | null; typedIn?: boolean; date: string };
 
-function liftLine(l: Lift, maxes: boolean): string {
+function liftLine(l: Lift, maxes: boolean, unit: WeightUnit): string {
   const source = l.estimatedFrom ? t("screens:progress.muscleRegion.estimateFromYour", { estimatedFrom: l.estimatedFrom.toLowerCase() }) : l.typedIn ? t("screens:progress.muscleRegion.addedByYou") : shortDate(l.date);
-  return maxes ? t("screens:progress.muscleRegion.liftLine", { kg: Math.round(l.e1rmKg), ratio: formatRatio(l.ratio), source }) : t("screens:progress.muscleRegion.liftLineNoMax", { source });
+  return maxes ? t("screens:progress.muscleRegion.liftLine", { weight: formatE1rm(l.e1rmKg, unit), ratio: formatRatio(l.ratio), source }) : t("screens:progress.muscleRegion.liftLineNoMax", { source });
 }
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -29,6 +31,7 @@ export default function MuscleDetail() {
   const { region: raw } = useLocalSearchParams<{ region: string }>();
   const region = (MUSCLE_REGIONS as readonly string[]).includes(raw ?? "") ? (raw as MuscleRegion) : null;
   const map = useMuscleMap();
+  const unit = useUnits().weight;
   const weekColours = MUSCLE_SHADES[useScheme()].week;
   if (!region) return <SheetScreen title={t("screens:progress.muscleRegion.muscle")}><Text tone="muted">{t("screens:progress.muscleRegion.thisMuscleIsNotOn")}</Text></SheetScreen>;
   const r = map.regions?.find((x) => x.region === region);
@@ -57,7 +60,7 @@ export default function MuscleDetail() {
                 <Text variant="bodyStrong" style={{ flex: 1 }}>{l.label}</Text>
                 <Text tone="accent">{LEVEL_LABELS[l.level]}</Text>
               </View>
-              <Text variant="caption" tone="muted">{liftLine(l, maxes)}</Text>
+              <Text variant="caption" tone="muted">{liftLine(l, maxes, unit)}</Text>
             </View>
           ))}
         </View>

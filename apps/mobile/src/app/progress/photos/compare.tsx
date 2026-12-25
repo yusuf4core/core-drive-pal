@@ -8,6 +8,7 @@ import { ScrollView, View, type LayoutChangeEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { useMuscleMap, usePhotos, usePhotoSources } from "@/data/progress";
+import { useUnits } from "@/lib/prefs";
 import { Chip, fixed, radius, SegmentedControl, space, useColours, Text } from "@/ui";
 import { locale } from "@4core/core/i18n";
 
@@ -20,6 +21,7 @@ export default function ComparePhotos() {
   const days = useMemo(() => photoDays(photos.data ?? []), [photos.data]);
   const sources = usePhotoSources(photos.data ?? []);
   const map = useMuscleMap();
+  const unit = useUnits().weight;
   const initial = defaultComparison(days);
   const [before, setBefore] = useState<string | null>(null);
   const [after, setAfter] = useState<string | null>(null);
@@ -30,7 +32,7 @@ export default function ComparePhotos() {
   const pose = a && b ? sharedPose(a, b, wanted) : null;
   const uriA = pose && a?.poses[pose] ? sources[a.poses[pose]!.id] : undefined;
   const uriB = pose && b?.poses[pose] ? sources[b.poses[pose]!.id] : undefined;
-  const rows = a && b && map.input ? compareRows(a, b, map.input.sets, map.input) : [];
+  const rows = a && b && map.input ? compareRows(a, b, map.input.sets, map.input, unit) : [];
 
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.xxl + insets.bottom }}>

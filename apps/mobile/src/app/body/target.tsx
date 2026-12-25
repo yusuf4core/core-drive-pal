@@ -1,6 +1,7 @@
 import { t } from "@/lib/i18n";
 import { YouthTargetError } from "@4core/api";
 import { checkTarget, isYouth, series, targetKindOf, targetKinds, youthTargetRefusal, type TargetKind } from "@4core/core/body-metrics";
+import { targetCheckIn } from "@4core/core/body-units";
 import { EATING_HELP } from "@4core/core/coach";
 import { localDateKey } from "@4core/core/data";
 import { dayNumber } from "@4core/core/days";
@@ -47,7 +48,7 @@ export default function BodyTargetSheet() {
   const targetKg = !youth ? typedKg : kind === "maintain" ? current : kind === "gain" ? typedKg : null;
   const targetDate = youth && kind !== "gain" ? null : date;
   const p = profile ? userProfileFromRow(profile) : null;
-  const check = p && targetKg !== null ? checkTarget({ goal: p.goal, targetKg, targetDate, currentKg: current, heightCm: p.heightCm || null, age, today }) : null;
+  const check = p && targetKg !== null ? targetCheckIn(checkTarget({ goal: p.goal, targetKg, targetDate, currentKg: current, heightCm: p.heightCm || null, age, today }), unit) : null;
   // The database checks against its newest weigh-in, which can be newer than the phone's. Its refusal of an under
   // 18's target shows core's refusal box, as checkTarget's would; any change to the answer clears it.
   const [refusedBySave, setRefusedBySave] = useState<ReturnType<typeof youthTargetRefusal> | null>(null);
