@@ -1,7 +1,7 @@
 // The native onboarding flow: the answers a new member gives before they have an account, and the
 // plan and 4 Cores targets built from them. Pure. The web demo's own steps live in onboarding.ts.
 import { t, locale, formatDate } from "./i18n.ts";
-import type { ActivityLevel, DailyTargets, GoalType, Sex } from "./goals.ts";
+import { goalLabel, type ActivityLevel, type DailyTargets, type GoalType, type Sex } from "./goals.ts";
 import type { Dob } from "./data.ts";
 import { ageBandDefaults, defaultPendingOnboarding, TRAINING_TIME_SLOTS, type PendingOnboarding, type TrainingTimeSlot } from "./onboarding.ts";
 import { ACCOUNT_MIN_AGE, ageOn, parseDateOfBirth } from "./signup.ts";
@@ -608,6 +608,17 @@ export function answerStep(step: OnboardingStep, a: Pick<OnboardingAnswers, "ski
 /** Goal or days a week skipped: More energy, 3 days a week (under 18 rules still apply), named Starter plan. */
 export function isStarterPlan(a: Pick<OnboardingAnswers, "goal" | "skipped">): boolean {
   return a.goal === null || a.skipped.includes("goal") || a.skipped.includes("training");
+}
+
+/**
+ * What a rebuilt plan is for, named as the member chose it (Plan answers' toast, planRebuiltLine): the Starter plan
+ * when a goal or the days were skipped, the event's generic name when they train for one (the profile keeps that as
+ * Get fitter for sport), otherwise the goal the profile kept (an under 18's Lose fat is kept as More energy).
+ */
+export function rebuiltPlanName(a: Pick<OnboardingAnswers, "goal" | "event" | "skipped">, profileGoal: ProfileGoal): string {
+  if (isStarterPlan(a)) return STARTER_NAME();
+  if (a.goal === "event" && a.event) return EVENTS[a.event.id].name;
+  return goalLabel(profileGoal);
 }
 
 /** Saved profile fields, as far as a plan needs them. */

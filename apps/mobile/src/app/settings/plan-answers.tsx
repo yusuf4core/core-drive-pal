@@ -3,7 +3,8 @@
 import { t } from "@/lib/i18n";
 import { currentPlanAnswers, rebuildPlanWithAnswers, YouthTargetError } from "@4core/api";
 import { ageOn } from "@4core/core/game-replay";
-import { effectiveSessionMinutes, EQUIPMENT_OPTIONS, fineTuneSessionLengths, GOAL_OPTIONS, GOAL_OPTIONS_PLAIN, planRuns, type OnboardingAnswers } from "@4core/core/onboarding-flow";
+import { effectiveSessionMinutes, EQUIPMENT_OPTIONS, fineTuneSessionLengths, GOAL_OPTIONS, GOAL_OPTIONS_PLAIN, planRuns, rebuiltPlanName, type OnboardingAnswers } from "@4core/core/onboarding-flow";
+import { goalLabel } from "@4core/core/goals";
 import { INJURIES, INJURY_LABELS, RUNNING_LEVEL_LABELS, RUNNING_LEVELS, type Injury } from "@4core/core/plan-engine";
 import { sessionLengthLabel } from "@4core/core/getting-started";
 import { plannedStrengthMinutes } from "@4core/core/session-length";
@@ -74,7 +75,10 @@ export default function PlanAnswersScreen() {
       setEdit({});
       haptic.success();
       // What the plan is now, from what the rebuild returned (planRebuiltLine in core).
-      toast(planRebuiltLine({ goal: r.goal, days: r.plan.plan.days_per_week, goalChanged: edit.goal !== undefined && edit.goal !== saved.data?.goal }));
+      // Named from the answers the rebuild used: an event by its name, a skipped goal or days as the Starter plan.
+      const used = saved.data ? { ...saved.data, ...edit } : null;
+      const name = used ? rebuiltPlanName(used, r.goal) : goalLabel(r.goal);
+      toast(planRebuiltLine({ name, days: r.plan.plan.days_per_week, goalChanged: edit.goal !== undefined && edit.goal !== saved.data?.goal }));
     } catch (error) {
       // Not reachable today (no answer here writes a target), but if the database ever refuses an under 18's target,
       // say so in core's words rather than blame the connection.
@@ -96,32 +100,34 @@ export default function PlanAnswersScreen() {
   ) : null;
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-    <Screen header={<Header title={t("screens:settings.planAnswers.planAnswers")} left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label={t("screens:settings.planAnswers.back")} onPress={() => router.back()} />} />}>
-      {saved.isError ? <Text tone="muted">{t("screens:settings.planAnswers.couldNotLoadYourAnswers")}</Text> : null}
-      {a ? (
-        <>
-          <PlanAnswerGoals options={FEATURES.onboardingPlainWords ? GOAL_OPTIONS_PLAIN : GOAL_OPTIONS}goal={a.goal} age={age} onPick={(goal) => set({ goal })} />
-          <ListGroup title={t("screens:settings.planAnswers.yourWeek")}>
-            <ListRow label={t("screens:settings.planAnswers.daysAWeek")} value={`${a.trainingDays}`} onPress={() => pickFrom(t("screens:settings.planAnswers.daysAWeek"), DAYS, (d) => t("screens:settings.planAnswers.days", { d }), (d) => set({ trainingDays: d }))} />
-            <ListRow label={t("screens:settings.planAnswers.sessionLength")} value={sessionLengthLabel(planned, minutes)} onPress={() => pickFrom(t("screens:settings.planAnswers.sessionLength"), lengths, (m) => t("screens:settings.planAnswers.min", { m }), (m) => set({ sessionMinutes: m, sessionMinutesChosen: true }))} />
-          </ListGroup>
-          {/* In plain words (PR 121), whenever the plan has running in it, so a goal changed to sport asks it too (planRuns). */}
-          {FEATURES.onboardingPlainWords && planRuns(a) ? (
-            <ListGroup title={t("screens:settings.planAnswers.howMuchDoYouRun")}>
-              {RUNNING_LEVELS.map((o) => <ListRow key={o} label={RUNNING_LEVEL_LABELS[o]} selected={a.runningLevel === o} onPress={() => set({ runningLevel: o })} />)}
+      <Screen header={<Header title={t("screens:settings.planAnswers.planAnswers")} left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label={t("screens:settings.planAnswers.back")} onPress={() => router.back()} />} />}>
+        {saved.isError ? <Text tone="muted">{t("screens:settings.planAnswers.couldNotLoadYourAnswers")}</Text> : null}
+        {a ? (
+          <>
+            <PlanAnswerGoals options={FEATURES.onboardingPlainWords ? GOAL_OPTIONS_PLAIN : GOAL_OPTIONS} goal={a.goal} age={age} onPick={(goal) => set({ goal })} />
+            <ListGroup title={t("screens:settings.planAnswers.yourWeek")}>
+              <ListRow label={t("screens:settings.planAnswers.daysAWeek")} value={`${a.trainingDays}`} onPress={() => pickFrom(t("screens:settings.planAnswers.daysAWeek"), DAYS, (d) => t("screens:settings.planAnswers.days", { d }), (d) => set({ trainingDays: d }))} />
+              <ListRow label={t("screens:settings.planAnswers.sessionLength")} value={sessionLengthLabel(planned, minutes)} onPress={() => pickFrom(t("screens:settings.planAnswers.sessionLength"), lengths, (m) => t("screens:settings.planAnswers.min", { m }), (m) => set({ sessionMinutes: m, sessionMinutesChosen: true }))} />
             </ListGroup>
-          ) : null}
-          <ListGroup title={t("screens:settings.planAnswers.equipment")}>
-            {EQUIPMENT_OPTIONS.map((o) => <ListRow key={o.id} label={o.label} selected={a.equipment === o.id} onPress={() => set({ equipment: o.id })} />)}
-          </ListGroup>
-          <ListGroup title={t("screens:settings.planAnswers.injuriesToWorkAround")}>
-            {INJURIES.map((i) => <ListRow key={i} label={INJURY_LABELS[i]} toggle={{ value: a.injuries.includes(i), onChange: () => toggleInjury(i) }} />)}
-          </ListGroup>
-          {inline ? action : null}
-        </>
+            {/* In plain words (PR 121), whenever the plan has running in it, so a goal changed to sport asks it too (planRuns). */}
+            {FEATURES.onboardingPlainWords && planRuns(a) ? (
+              <ListGroup title={t("screens:settings.planAnswers.howMuchDoYouRun")}>
+                {RUNNING_LEVELS.map((o) => <ListRow key={o} label={RUNNING_LEVEL_LABELS[o]} selected={a.runningLevel === o} onPress={() => set({ runningLevel: o })} />)}
+              </ListGroup>
+            ) : null}
+            <ListGroup title={t("screens:settings.planAnswers.equipment")}>
+              {EQUIPMENT_OPTIONS.map((o) => <ListRow key={o.id} label={o.label} selected={a.equipment === o.id} onPress={() => set({ equipment: o.id })} />)}
+            </ListGroup>
+            <ListGroup title={t("screens:settings.planAnswers.injuriesToWorkAround")}>
+              {INJURIES.map((i) => <ListRow key={i} label={INJURY_LABELS[i]} toggle={{ value: a.injuries.includes(i), onChange: () => toggleInjury(i) }} />)}
+            </ListGroup>
+            {inline ? action : null}
+          </>
+        ) : null}
+      </Screen>
+      {action && !inline ? (
+        <View style={{ gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: Math.max(insets.bottom, space.lg), borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.bg }}>{action}</View>
       ) : null}
-    </Screen>
-    {action && !inline ? <View style={{ gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: Math.max(insets.bottom, space.lg), borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.bg }}>{action}</View> : null}
     </View>
   );
 }

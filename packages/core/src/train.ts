@@ -6,7 +6,6 @@ import { isOwnDay } from "./own-sessions.ts";
 import { MONDAY_WEEK, weekPosition, weekWindow, type WeekSetting } from "./week-start.ts";
 import { dayLabelToWeekday, weekdayNumber, type Programme, type ProgrammeDay, type WorkoutEntry } from "./programmes.ts";
 import type { EquipmentType } from "./exercises.ts";
-import { goalLabel, type ProfileGoalType } from "./goals.ts";
 import { formatTonnage, type WeightUnit } from "./units.ts";
 import { sessionLengthNote, sessionMinutesExact } from "./session-length.ts";
 import { PLAN_EVIDENCE, PLAN_MUSCLES, SPLITS, weightedSets, type PlanMuscle, type Split } from "./training-plan.ts";
@@ -232,11 +231,12 @@ export function planRebuiltToast(goalChanged: boolean): string {
 }
 
 /**
- * Plan answers' toast, in one line: what the plan is now, from what the rebuild returned (the goal it saved and the
- * plan's days a week), so the member sees what changed. A new goal also changes the food targets, so it says so.
+ * Plan answers' toast, in one line: what the plan is now, from what the rebuild returned (what it is for, named by
+ * rebuiltPlanName in onboarding-flow, and the plan's days a week), so the member sees what changed. A new goal also
+ * changes the food targets, so it says so.
  */
-export function planRebuiltLine(x: { goal: ProfileGoalType; days: number; goalChanged: boolean }): string {
-  const values = { goal: goalLabel(x.goal), count: x.days };
+export function planRebuiltLine(x: { name: string; days: number; goalChanged: boolean }): string {
+  const values = { goal: x.name, count: x.days };
   return x.goalChanged ? t("train:planRebuilt.planAndFoodFor", values) : t("train:planRebuilt.planFor", values);
 }
 

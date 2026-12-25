@@ -23,38 +23,48 @@ const lum = (colour: string) => {
 };
 const contrast = (a: string, b: string) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
 
-const modes: Array<[string, "light" | "dark", Colours]> = [
-  ["light", "light", palette.light],
-  ["light, Increase Contrast", "light", { ...palette.light, ...increasedContrast.light }],
-  ["dark", "dark", palette.dark],
-  ["dark, Increase Contrast", "dark", { ...palette.dark, ...increasedContrast.dark }],
+const modes: Array<[string, "light" | "dark", Colours, boolean]> = [
+  ["light", "light", palette.light, false],
+  ["light, Increase Contrast", "light", { ...palette.light, ...increasedContrast.light }, true],
+  ["dark", "dark", palette.dark, false],
+  ["dark, Increase Contrast", "dark", { ...palette.dark, ...increasedContrast.dark }, true],
 ];
 
 describe("the chosen segment", () => {
-  for (const [name, scheme, c] of modes) {
+  for (const [name, scheme, c, more] of modes) {
     test(`${name}: tabs, the chosen word reads at 4.5:1 on its pill and the others on the track`, () => {
-      const { pill, chosenText } = segmentPill(c, scheme, false);
+      const { pill, chosenText } = segmentPill(c, scheme, false, more);
       const ground = blend(pill.backgroundColor, c.surface2);
       expect(contrast(chosenText, ground)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(c.textMuted, c.surface2)).toBeGreaterThanOrEqual(4.5);
     });
     test(`${name}: a choice keeps the selected-chip look`, () => {
-      const { pill, chosenText } = segmentPill(c, scheme, true);
+      const { pill, chosenText } = segmentPill(c, scheme, true, more);
       expect(pill).toEqual({ backgroundColor: c.accentSoft, borderWidth: 1, borderColor: c.accentMark });
       expect(chosenText).toBe(c.accentText);
     });
   }
 
-  test("light: the white pill as before", () => {
-    expect(segmentPill(palette.light, "light", false)).toEqual({ pill: { backgroundColor: palette.light.surface }, chosenText: palette.light.text });
+  test("light: the white pill as main draws it, in both contrast settings", () => {
+    for (const [, scheme, c, more] of modes.filter(([, s]) => s === "light")) {
+      expect(segmentPill(c, scheme, false, more)).toEqual({ pill: { backgroundColor: c.surface }, chosenText: c.text });
+    }
+    expect(segmentPill(palette.light, "light", false)).toEqual({ pill: { backgroundColor: "#ffffff" }, chosenText: palette.light.text });
   });
 
-  test("dark: the pill is lighter than the track, about as far apart as iOS draws its own", () => {
-    for (const c of [palette.dark, { ...palette.dark, ...increasedContrast.dark }]) {
-      const ground = blend(segmentPill(c, "dark", false).pill.backgroundColor, c.surface2);
+  test("dark: the pill is at least 3:1 against the track, with its word at least 4.5:1 on it", () => {
+    for (const [, scheme, c, more] of modes.filter(([, s]) => s === "dark")) {
+      const { pill, chosenText } = segmentPill(c, scheme, false, more);
+      const ground = blend(pill.backgroundColor, c.surface2);
       expect(lum(ground)).toBeGreaterThan(lum(c.surface2));
-      // The old pill (the dark surface) was darker than the track: about 1.1:1 the wrong way.
-      expect(contrast(ground, c.surface2)).toBeGreaterThanOrEqual(2.5);
+      expect(contrast(ground, c.surface2)).toBeGreaterThanOrEqual(3);
+      expect(contrast(chosenText, ground)).toBeGreaterThanOrEqual(4.5);
     }
+  });
+
+  test("dark: Increase Contrast makes the pill stronger than the standard one", () => {
+    const standard = blend(segmentPill(palette.dark, "dark", false, false).pill.backgroundColor, palette.dark.surface2);
+    const strong = blend(segmentPill({ ...palette.dark, ...increasedContrast.dark }, "dark", false, true).pill.backgroundColor, palette.dark.surface2);
+    expect(contrast(strong, palette.dark.surface2)).toBeGreaterThan(contrast(standard, palette.dark.surface2));
   });
 });

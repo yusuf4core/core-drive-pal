@@ -59,8 +59,11 @@ describe("follow-ups 12", () => {
   });
 
   test("a new goal's toast names food targets", () => {
-    // Plan answers now says what the plan is (planRebuiltLine, with the goal and days the rebuild returned).
-    expect(read("app/settings/plan-answers.tsx")).toContain("toast(planRebuiltLine({ goal: r.goal, days: r.plan.plan.days_per_week, goalChanged: edit.goal !== undefined && edit.goal !== saved.data?.goal }));");
+    // Plan answers now says what the plan is (planRebuiltLine, named from the answers the rebuild used, with the
+    // goal and days it returned).
+    const planAnswers = read("app/settings/plan-answers.tsx");
+    expect(planAnswers).toContain("const name = used ? rebuiltPlanName(used, r.goal) : goalLabel(r.goal);");
+    expect(planAnswers).toContain("toast(planRebuiltLine({ name, days: r.plan.plan.days_per_week, goalChanged: edit.goal !== undefined && edit.goal !== saved.data?.goal }));");
     expect(read("app/plan/answer.tsx")).toContain('toast(step === "goal" ? planRebuiltToast(true) : t("screens:plan.answer.yourPlanIsRebuiltWith"));');
   });
 });

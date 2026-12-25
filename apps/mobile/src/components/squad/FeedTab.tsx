@@ -14,12 +14,15 @@ export function FeedTab() {
   const feed = useFeed();
   const posts = feed.data?.pages.flat() ?? [];
   const labels = usePostTogetherLabels(posts.map((p) => p.id)).data;
-  const friends = (useSquadPeople().data ?? []).filter((p) => p.relation === "friend").length;
+  const people = useSquadPeople();
+  // Null until the friends list has loaded, so the empty state is not chosen on a count of 0 that is only pending.
+  const friends = people.isPending ? null : (people.data ?? []).filter((p) => p.relation === "friend").length;
   if (!posts.length) {
     if (feed.isPending) return <FeedSkeleton />;
     if (feed.isError) return <EmptyState title={t("screens:squad.feedTab.couldNotLoadYourFeed")} body={t("screens:squad.feedTab.checkYourConnection")} action={{ label: t("screens:squad.feedTab.tryAgain"), onPress: () => void feed.refetch() }} />;
     // With a friend who has not posted, say so rather than ask for friends again (feedEmpty in core).
     const empty = feedEmpty(friends);
+    if (empty.kind === "loading") return <FeedSkeleton />;
     if (empty.kind === "friendsQuiet") return <EmptyState icon={<Users size={40} color={c.accentText} />} title={empty.title} body={empty.body} />;
     return <EmptyState icon={<Users size={40} color={c.accentText} />} title={t("screens:squad.feedTab.noPostsYet")} body={t("screens:squad.feedTab.workoutsYouAndYourFriends")} action={{ label: t("screens:squad.feedTab.addFriends"), onPress: () => router.push("/squad/add") }} />;
   }

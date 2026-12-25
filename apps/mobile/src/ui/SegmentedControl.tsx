@@ -7,6 +7,7 @@ import { duration, EASE_OUT_CSS } from "./motion";
 import { radioRole, tabListRole, tabRole } from "./roles";
 import { Text } from "./Text";
 import { segmentPill } from "./segment-pill";
+import { useIncreaseContrast } from "./system-settings";
 import { useColours, useScheme } from "./theme";
 import { radius, space, touch } from "./tokens";
 
@@ -40,7 +41,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, r
   const segment = width > 0 ? (width - pad * 2 - gap * (count - 1)) / count : 0;
   const choice = role === "choice";
   // A lighter pill in dark, so the chosen tab stands out from the track (segment-pill.ts).
-  const { pill, chosenText } = segmentPill(c, useScheme(), choice);
+  const { pill, chosenText } = segmentPill(c, useScheme(), choice, useIncreaseContrast());
   return (
     <View
       accessibilityRole={choice ? "radiogroup" : tabListRole()}

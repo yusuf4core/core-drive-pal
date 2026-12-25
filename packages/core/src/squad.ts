@@ -172,9 +172,11 @@ export function avatarColour(username: string): (typeof AVATAR_COLOURS)[number] 
 
 /**
  * The Feed with no posts: with no friends yet, the way to add some (the screen's own words); with friends who have not
- * posted, a line that says so and how to post your own. Names no one.
+ * posted, a line that says so and how to post your own. Names no one. Null friends means the friends list has not
+ * loaded yet: neither state is chosen until it has, so Add friends never flashes up before the quiet line.
  */
-export function feedEmpty(friends: number): { kind: "noFriends" } | { kind: "friendsQuiet"; title: string; body: string } {
+export function feedEmpty(friends: number | null): { kind: "loading" } | { kind: "noFriends" } | { kind: "friendsQuiet"; title: string; body: string } {
+  if (friends === null) return { kind: "loading" };
   if (friends <= 0) return { kind: "noFriends" };
   return { kind: "friendsQuiet", title: t("squad:feedEmpty.nothingPostedYet"), body: t("squad:feedEmpty.friendsHaveNotPosted") };
 }

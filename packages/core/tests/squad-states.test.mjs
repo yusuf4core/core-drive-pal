@@ -4,6 +4,9 @@ import { describe, expect, test } from "bun:test";
 import { feedEmpty, leagueAloneLine } from "../src/squad.ts";
 
 describe("the Feed with no posts", () => {
+  test("the friends list still loading: neither state yet, so Add friends never flashes", () => {
+    expect(feedEmpty(null)).toEqual({ kind: "loading" });
+  });
   test("no friends yet: the screen's Add friends state", () => {
     expect(feedEmpty(0)).toEqual({ kind: "noFriends" });
   });
