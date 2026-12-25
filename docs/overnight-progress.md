@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 15:22 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 16:24 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,28 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 16:24 UTC: AN HOUR LOST. A builder waited on a permission prompt with the simulator locked; stopped by the
+  lead, cleaned up, and the work restarted.** Hourly check: the Meshy session is idle (last active 13:16 UTC 24
+  Dec), no render: the animation work stays held. No new PR without reviews. Main `a5bf8e0` green; #205, #206 and
+  #200 up to date and green; nothing merged since 14:34 UTC.
+  - What happened: #219’s builder pushed its last code at 14:55 UTC (`d1d0af3`: a double tap on Start set never
+    finishes the set), then called a tool that asks the owner for access. Nobody was there to answer, so it sat
+    waiting, holding the simulator and local stack locks it had taken at 14:26 UTC. #223’s UX review and #221’s
+    end-to-end run queued behind it the whole time. The lead cannot answer such a prompt and did not: at 16:22 UTC
+    the lead stopped the builder, stopped the local stack, removed the local env files in that builder’s worktree,
+    put the simulator back to light and the default text size, and released both locks. Nothing was lost from
+    git; a few uncommitted screenshots remain in the stopped builder’s worktree.
+  - **For the owner:** a permission prompt from that agent may still be showing on the Mac; it can be dismissed.
+    (Earlier today two other testers raised screen-control prompts that went unanswered.)
+  - **Rule added to the agents’ shared brief (`b427a68`):** never call a tool that asks the owner for access (screen
+    control, another app); use only the simulator tool, `simctl` and the shell; skip a step that cannot be done
+    that way and say so; release the locks before anything that could block. The two queued agents were told.
+  - **Restarted:** a new builder finishes #219 on screen at `d1d0af3` (the timed-tap tables after the fix, the
+    double-tap guard, the middle form of the note, the note going with its figure, the header count, the new
+    running-set layout in light and dark, screenshots, the PR description). It waits its turn behind the two
+    reviewers.
+  - The lead should have looked sooner: the lock had not changed hands for an hour at the 15:22 UTC check. From now
+    on a lock held more than 40 minutes gets a look at once.
 - **25 Dec 15:22 UTC: hourly check. #221 has passed code and UX review and holds less than nothing: it waits only for
   its end-to-end run. The simulator is the queue.** The Meshy session is idle (last active 13:16 UTC 24 Dec), no
   render: the animation work stays held. No new PR without reviews. Main `a5bf8e0` green on GitHub and here; #205
