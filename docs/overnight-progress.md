@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 18:32 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 18:37 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,31 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 18:37 UTC: main `ff73ef2` checked and green (root 8,335, mobile 3,461, typechecks clean, site build ok;
+  GitHub’s check passed). #227 passed code review; #225’s round 2 is back with both reviewers.**
+  - **#227, code review PASS at `7553f12` (8073548708):** `tickSet` changes only where focus goes: over 20,000
+    generated sequences (197,560 steps) no difference in state other than focus, in done sets, sets left, set
+    times, or the finish entry and summary (Performance core, XP, the finish question, discard); untick with
+    nothing running identical to main. Saved figures identical to main; the half-second guard intact; the rep
+    range rewording changed no number across 23,932 planned exercises; the note’s placement unchanged without the
+    new input and only shorter forms with it; nothing reads the removed “In progress” line. For the UX reviewer on
+    screen (passed on to it): the tick beside Start set is now 48 pt and centred, shorter than the button, which
+    the PR does not say; opening an exercise from Up next with the keypad up; the clock beside Done at the largest
+    text on a narrow phone. The UX review waits for the simulator.
+  - **#225, round 2 (`7f93d57`; brought up to date as `fa9d515`):** best lifts: each chip remembers its own typed
+    numbers, going back restores them, nothing carries between chips, Save sends only the selected chip; Describe’s
+    Search asks first and changes nothing on Stay (and Leave asked twice on screen: fixed); the Removed message
+    counts only chips on screen: its usual place if clear, else the lowest clear place above the chips that does
+    not cover the water total, else the top under the bar; every badge has a done line; “the Gold league”; the feed
+    line; “For example, 450”. Seen on screen by the builder: 7 chips: above the chips, below the total, the same
+    place on the second removal; best lifts back and forth restoring each chip’s numbers and saving the selected
+    one; Describe’s ask once, Stay unchanged, Leave landing on the food’s search; every earned badge in the done
+    form. Not seen: the message’s top-under-the-bar place (tests only). Counts on its base: root 8,303, mobile
+    3,459. Code and UX confirmations started.
+  - Left out of #225, for a follow-up in the api package: Undo brings a removed water entry back with the time of
+    the Undo (18:23 came back as 18:29), because the add does not send the logged time.
+  - #205 (`9de2f1a`), #206 (`6cd40ac`) and #200 (`56cd2df`) are up to date with `ff73ef2`; #205 and #206 green, #200’s
+    check running at this entry.
 - **25 Dec 18:32 UTC: OWNER’S LIST UPDATED ON MAIN (#226 merged at 18:31 UTC, main is `ff73ef2`).** `WAITING_FOR_YUSUF.md`
   only: #219 merged (the logger; Start set becomes Done in place); a new question (x), eight badges in the Badges
   list that nothing in production awards (hide them until they can be earned, or build what awards them?):
