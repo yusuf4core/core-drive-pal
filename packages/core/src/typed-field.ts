@@ -1,88 +1,61 @@
-// A number typed into one of the logger's fields (weight, reps). Two rules:
+// A number typed into one of the logger's fields (weight, reps and the other counts). The contract, kept small:
 //
-// 1. What the field shows is what is saved for that set. Each report from the phone's field that makes a number is
-//    saved at once, from that report's own text (never from a copy kept by an earlier render), so nothing that reads
-//    the set (the tick, Start set, + and −, Finish, Back, the app going to the background) finds an older value, and
-//    keystrokes that arrive faster than the screen redraws are never lost.
-// 2. The text in the field is never replaced under the member's cursor while they type. The field is given back
-//    exactly the text it last reported. The one exception is a refused keystroke (a digit too many, or over the most a
-//    set holds): the field goes back to the text before it, and the cursor is put at the end of that text in the same
-//    update, so one Delete then removes one visible character. The member is told why (`why`), once.
-// 3. A number box selects its whole number when it is tapped into, and again after + or −, so the next key replaces
-//    it (a key typed over the selection is an ordinary report of the new text). A tap inside a field already being
-//    typed into puts the cursor where it lands.
+// 1. The field shows what the member typed. While it is focused it is given back exactly the text it last reported:
+//    nothing is refused, trimmed or rewritten, and the app never reads or sets the cursor (the platform's own
+//    selectTextOnFocus is the only selecting). The app sets the field's text itself only when the set is shown (the
+//    saved value), when the member presses + or − (the stepped figure) and on blur (the saved value, tidied).
+// 2. What is saved is a pure function of that text (savedFrom), applied on every report, so the tick, Start set,
+//    Finish, Back or the app going away always find the latest typing:
+//    - a number in range at the unit's precision is saved exactly;
+//    - more decimals than the unit shows are ignored (110.25 lb saves 110.2), and a note says why;
+//    - more than a set holds, or not a number, is not saved: the set keeps its last valid figure, and a note says why;
+//    - an empty field, or a lone point, keeps the last valid figure without a note.
+// 3. The set row shows what is saved at every moment; after blur the field shows it too.
 //
-// Rules 2 and 3 set the selection with the text (`select`). It holds until the phone has reported it back once
-// (`seen`): any other cursor the phone reports before then is its own placing as the field opens, however slow the
-// phone, and cannot undo it. After that the next different selection is the member's (a tap, an arrow) and lets it
-// go at once, and so does any accepted key. HOLD_CAP_MS is only a safety net for a phone that never reports it back.
-//
-// The typed text belongs to one set and one field (`owner`), so it never shows on another set or exercise.
+// The typed text belongs to one set and one field (`owner`), so it never shows on, or saves to, another set.
 
 import { t as tx } from "./i18n.ts";
 import { liftDecimals, liftWeightValue, weightToKg, type WeightUnit } from "./units.ts";
 import type { SetCount } from "./workout-session.ts";
 
-/** A selection in the field's text: start and end, as React Native's TextInput takes them. */
-export type Selection = { start: number; end: number };
+/** The field while it is being typed into: exactly the text it last reported, for one set's field (`owner`). */
+export type Typed = { owner: string; text: string };
 /**
- * The field while it is being typed into. `select` is the selection set with the text (null: leave it where the
- * member put it), asked for at `at` (ms); `seen` once the phone has reported that selection back.
+ * Why the text is not saved as typed: too many decimals (the extra digits are ignored), a point in a whole number
+ * (ignored the same way), more than a set holds, or not a number (neither of those is saved).
  */
-export type Typed = { owner: string; text: string; value: number | null; select: Selection | null; at: number; seen: boolean };
-/** Why a keystroke was refused: too many decimals, a point in a whole number, more than a set holds, not a number. */
 export type Refused = "decimals" | "whole" | "max" | "number";
-/** How long the line saying why a key was refused stays (from the last refused key). */
+/** How long the line saying why stays (from the last report that needed it). */
 export const REFUSED_NOTE_MS = 2500;
-/**
- * The longest a selection set with the text holds before the phone has reported it back. Only a safety net: the hold
- * normally ends as soon as the phone reports it, whatever the phone's speed.
- */
-export const HOLD_CAP_MS = 1500;
 
 /**
- * The text read as a number, or null to refuse it. `decimals` is the most digits allowed after the point: 1 for
- * pounds, 2 for kilos (liftDecimals), 0 for reps. `max` is the most a set holds in the field's unit, so a set is never
- * capped to a number other than the one typed. A comma counts as a point. `value` is null for "" or a lone point.
+ * What a field's text saves. `decimals` is the most digits the unit shows after the point: 1 for pounds, 2 for kilos
+ * (liftDecimals), 0 for reps and other counts. `max` is the most a set holds in the field's unit. A comma counts as a
+ * point. `value` is the number to save, or null to keep the last valid one; `why` says why the text is not saved as
+ * typed (null when it is, and for an empty field or a lone point, which keep the last figure quietly).
  */
-export function readTyped(raw: string, decimals: number, max: number): { text: string; value: number | null } | null {
-  // Accepted text is exactly what the field reported (a space is refused, never removed), so the field is never given
-  // back a different text without the cursor being set.
-  const text = raw;
-  const normal = text.replace(",", ".");
-  if (normal === "" || normal === ".") return { text, value: null };
-  const pattern = decimals > 0 ? new RegExp(`^\\d{0,6}(\\.\\d{0,${decimals}})?$`) : /^\d{0,6}$/;
-  if (!pattern.test(normal)) return null;
-  const value = Number(normal);
-  if (!Number.isFinite(value) || value > max) return null;
-  return { text, value };
-}
-
-/** Why readTyped refused `raw`: the first rule it breaks (seven digits count as more than a set holds). */
-export function whyRefused(raw: string, decimals: number): Refused {
+export function savedFrom(raw: string, decimals: number, max: number): { value: number | null; why: Refused | null } {
   const normal = raw.replace(",", ".");
+  if (normal === "" || normal === ".") return { value: null, why: null };
   const m = /^(\d*)(?:\.(\d*))?$/.exec(normal);
-  if (!m) return "number";
-  if (decimals === 0 && normal.includes(".")) return "whole";
-  if ((m[2] ?? "").length > decimals) return "decimals";
-  return "max";
+  if (!m) return { value: null, why: "number" };
+  const whole = m[1] ?? "";
+  const fraction = m[2] ?? "";
+  // Extra digits are dropped as text, never rounded: 110.25 saves 110.2, and 110.29 too.
+  const kept = fraction.slice(0, decimals);
+  const value = Number(`${whole || "0"}${kept ? `.${kept}` : ""}`);
+  if (!Number.isFinite(value) || value > max) return { value: null, why: "max" };
+  if (fraction.length > decimals) return { value, why: decimals === 0 ? "whole" : "decimals" };
+  return { value, why: null };
 }
 
 /**
- * A report from the field: the text it now holds. Gives what the field holds next, the number to save (null for none)
- * and why it was refused (null when it was not). Accepted: the field keeps exactly the reported text, and its number
- * is saved, even when it equals the saved one (the save is the same either way, and a render's copy of the saved
- * number may be older than the last report). A key typed over the selected number is accepted the same way: the text
- * is the new number. Refused: the field goes back to the text before (`shownBefore`, what it showed), with the cursor
- * at its end.
+ * A report from the field: the text it now holds. The field keeps exactly that text; the number to save (null: keep
+ * the last valid one) and why it is not saved as typed come from savedFrom.
  */
-export function report(prev: Typed | null, owner: string, raw: string, decimals: number, max: number, shownBefore: string, now = 0): { typed: Typed; commit: number | null; why: Refused | null } {
-  const read = readTyped(raw, decimals, max);
-  if (read) return { typed: { owner, text: read.text, value: read.value, select: null, at: now, seen: false }, commit: read.value, why: null };
-  const mine = prev && prev.owner === owner ? prev : null;
-  const back = mine ? mine.text : shownBefore;
-  const before = readTyped(back, decimals, Number.POSITIVE_INFINITY);
-  return { typed: { owner, text: back, value: before ? before.value : null, select: { start: back.length, end: back.length }, at: now, seen: false }, commit: null, why: whyRefused(raw, decimals) };
+export function report(owner: string, raw: string, decimals: number, max: number): { typed: Typed; commit: number | null; why: Refused | null } {
+  const saved = savedFrom(raw, decimals, max);
+  return { typed: { owner, text: raw }, commit: saved.value, why: saved.why };
 }
 
 /** The line for a point typed into a whole-number field, in the words of the field's own label. */
@@ -96,8 +69,8 @@ function refusedWhole(field: SetCount): string {
 }
 
 /**
- * The line that says why a key was refused, for a weight in `unit`, or for the set's second number by what it counts
- * (reps, seconds, metres, minutes, rounds or calories: setCountKind).
+ * The line that says why, for a weight in `unit`, or for the set's second number by what it counts (reps, seconds,
+ * metres, minutes, rounds or calories: setCountKind).
  */
 export function refusedText(why: Refused, field: WeightUnit | SetCount): string {
   if (why === "decimals") return tx(field === "lb" ? "screens:logger.index.refusedLbDecimals" : "screens:logger.index.refusedKgDecimals");
@@ -106,25 +79,15 @@ export function refusedText(why: Refused, field: WeightUnit | SetCount): string 
   return tx("screens:logger.index.refusedNumber");
 }
 
-/** The field as it is tapped into: its whole number selected, so the next key replaces it. */
-export function tappedInto(owner: string, text: string, decimals: number, now = 0): Typed {
-  const read = readTyped(text, decimals, Number.POSITIVE_INFINITY);
-  return { owner, text, value: read ? read.value : null, select: { start: 0, end: text.length }, at: now, seen: false };
-}
-
 const roundTo = (n: number, decimals: number) => {
   const f = 10 ** decimals;
   return Math.round(n * f) / f;
 };
 
-/**
- * The field after + or −, showing `value` at the field's precision (`decimals`), all of it selected, so the next key
- * replaces it, as when the field is tapped into.
- */
-export function steppedTo(owner: string, value: number, decimals: number, now = 0): { typed: Typed; commit: number } {
+/** The field after + or −: the member's own button sets its text to `value` at the field's precision. */
+export function steppedTo(owner: string, value: number, decimals: number): { typed: Typed; commit: number } {
   const shown = roundTo(value, decimals);
-  const text = String(shown);
-  return { typed: { owner, text, value: shown, select: { start: 0, end: text.length }, at: now, seen: false }, commit: shown };
+  return { typed: { owner, text: String(shown) }, commit: shown };
 }
 
 /**
@@ -132,8 +95,8 @@ export function steppedTo(owner: string, value: number, decimals: number, now = 
  * the field's precision. A weight steps the figure it shows instead (stepWeightKg), so a run of presses stays on the
  * step and + then − gives back the same kilos.
  */
-export function stepBy(owner: string, value: number, dir: -1 | 1, step: number, max: number, decimals: number, now = 0): { typed: Typed; commit: number } {
-  return steppedTo(owner, Math.min(max, Math.max(0, roundTo(value + dir * step, decimals))), decimals, now);
+export function stepBy(owner: string, value: number, dir: -1 | 1, step: number, max: number, decimals: number): { typed: Typed; commit: number } {
+  return steppedTo(owner, Math.min(max, Math.max(0, roundTo(value + dir * step, decimals))), decimals);
 }
 
 /**
@@ -162,27 +125,4 @@ export function typedWeightKg(figure: number, unit: WeightUnit, storedKg: number
 /** What the field shows for `owner`: its typed text while it is being typed into, otherwise the saved value. */
 export function fieldValue(typed: Typed | null, owner: string, savedText: string): string {
   return typed && typed.owner === owner ? typed.text : savedText;
-}
-
-/**
- * The selection to set with the text, or undefined to leave it where the member put it: the whole number as the field
- * is tapped into or after + or −, the end of the text after a refused keystroke.
- */
-export function fieldSelection(typed: Typed | null, owner: string): Selection | undefined {
-  if (!typed || typed.owner !== owner || !typed.select) return undefined;
-  return typed.select;
-}
-
-/**
- * The phone says the selection is now `to` (none given: let go at once). The selection asked for, reported back,
- * marks it `seen`. Anything else before that is the phone placing the cursor itself as the field opens, however long
- * it takes, so the selection is kept and React Native sets it again. Once seen, the next different selection is the
- * member moving the cursor, and the selection is let go at once. HOLD_CAP_MS after asking, a selection the phone never
- * reported back is let go too, so a phone that never reports it cannot hold the cursor for ever.
- */
-export function cursorMoved(typed: Typed | null, to?: Selection, now = 0): Typed | null {
-  if (!typed || !typed.select) return typed;
-  if (to && to.start === typed.select.start && to.end === typed.select.end) return typed.seen ? typed : { ...typed, seen: true };
-  if (to && !typed.seen && now - typed.at < HOLD_CAP_MS) return typed;
-  return { ...typed, select: null };
 }

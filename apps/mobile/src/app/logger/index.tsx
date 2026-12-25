@@ -75,8 +75,8 @@ import { useCelebrations } from "@/lib/celebrations";
 import { useTrainingView } from "@/lib/advanced-mode";
 import { haptic } from "@/lib/haptics";
 import { currentPrefs, usePrefs, useUnits } from "@/lib/prefs";
-import { formatTonnage, liftDecimals, liftWeightValue, plateLeftoverText, platesPerSide, weightValue } from "@4core/core/units";
-import { cursorMoved, fieldSelection, fieldValue, REFUSED_NOTE_MS, refusedText, report, stepBy, steppedTo, stepWeightKg, tappedInto, typedWeightKg, type Refused, type Typed } from "@4core/core/typed-field";
+import { belowTheBar, formatTonnage, liftDecimals, liftWeightValue, plateLeftoverText, platesPerSide, weightValue } from "@4core/core/units";
+import { fieldValue, REFUSED_NOTE_MS, refusedText, report, stepBy, steppedTo, stepWeightKg, typedWeightKg, type Refused, type Typed } from "@4core/core/typed-field";
 import { clearFinished, updateFinished, updateLive, useLiveState, type Finished } from "@/lib/live-workout";
 import { Button, Card, checkboxRole, fixed, tabListRole, tabRole, IconButton, immersive, ListItem, ListItems, touch, radius, space, useColours, Text, KeyboardScroll, NumberPadToolbar, useFieldChain, type Chained } from "@/ui";
 import { askText, showOptions } from "@/ui/OptionSheet";
@@ -396,7 +396,8 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
   const barbell = exerciseMeta(e.exerciseId, e.name)?.equipment === "barbell";
   const shownWeight = weightValue(s.weightKg, unit, 2);
   const plates = barbell && s.weightKg > 0 && s.setType !== "warmup" ? platesPerSide(weightValue(s.weightKg, unit, 2), prefs.barWeight, unit) : null;
-  const platesText = plates ? (plates.plates.length ? tx("screens:logger.index.eachSide", { plates: plates.plates.join(" + "), unit }) : tx("screens:logger.index.justTheBar", { barWeight: prefs.barWeight, unit })) : "";
+  // Under the bar's own weight there are no plates, and it is not the bar alone either (belowTheBar in core).
+  const platesText = plates ? (plates.plates.length ? tx("screens:logger.index.eachSide", { plates: plates.plates.join(" + "), unit }) : belowTheBar(weightValue(s.weightKg, unit, 2), prefs.barWeight) ? tx("screens:logger.index.lessThanBar", { barWeight: prefs.barWeight, unit }) : tx("screens:logger.index.justTheBar", { barWeight: prefs.barWeight, unit })) : "";
   // At the lift rounding, as the field above it (plateLeftoverText in core).
   const leftover = plates ? plateLeftoverText(plates.leftover, unit) : null;
   const rStep = repStep(e.exerciseId, e.name);
@@ -417,8 +418,8 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
   };
   // Reps are never drawn larger than the weight beside them: if the weight has to shrink, they shrink together.
   const [weightSize, setWeightSize] = useState<number | undefined>(undefined);
-  // A refused key says why, once, in the plate line's place for a couple of seconds; a burst of refused keys says it
-  // once, and a screen reader hears it once.
+  // Text that is not saved as typed (extra decimals, over the most a set holds, not a number) says why, once, in the
+  // plate line's place for a couple of seconds; a burst of such keys says it once, and a screen reader hears it once.
   const [note, setNote] = useState<string | null>(null);
   const [noteCue, setNoteCue] = useState<Cue | null>(null);
   const noteShown = useRef<string | null>(null);
@@ -508,29 +509,25 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
 /**
  * One number of a set. `saved` is the value as the set rows show it (liftWeightValue in core for a weight); + and −
  * step from the exact `value`. `owner` names the set and field the typed text belongs to; `max` is the most a set holds.
- * The rules (typed-field.ts in core): each report from the field that makes a number is saved at once, from that
- * report's own text, so the tick, Start set, + and −, Finish, Back or the app going away always find what the field
- * shows. While typing, the field is given back exactly the text it reported, so nothing is replaced under the cursor;
- * only a refused keystroke puts the text before it back, with the cursor set at its end in the same update.
+ * The rules (typed-field.ts in core): while focused, the field is given back exactly the text it last reported, and the
+ * app never reads or sets the cursor (selectTextOnFocus is the platform's own). Each report saves what its text saves
+ * (savedFrom), at once, so the tick, Start set, + and −, Finish, Back or the app going away always find the latest
+ * typing. The app sets the text itself only for the saved value, after + or −, and on blur.
  */
 function Stepper({ owner, label, value, saved, step, decimals, max, placeholder, onChange, onStep, onRefuse, onTyping, chain, share = 1, maxSize, onSize }: { owner: string; label: string; value: number; saved: number; step: number; decimals: number; max: number; placeholder?: string | undefined; onChange: (v: number) => void; onStep?: (dir: -1 | 1) => number; onRefuse?: (why: Refused) => void; onTyping?: (on: boolean) => void; chain?: Chained; share?: number; maxSize?: number | undefined; onSize?: (size: number) => void }) {
   const c = useColours();
+  // The text the field last reported, while it is being typed into (null: it shows the saved value).
   const [typed, setTyped] = useState<Typed | null>(null);
-  // The field as it last reported, ahead of any render: reports can come faster than the screen redraws.
-  const latest = useRef<Typed | null>(null);
   const editing = useRef(false);
-  const keep = (next: Typed | null) => {
-    latest.current = next;
-    setTyped(next);
-  };
+  const keep = (next: Typed | null) => setTyped(next);
   // An empty weight shows the placeholder, never a made-up number.
   const savedText = placeholder ? "" : String(saved);
   const shown = fieldValue(typed, owner, savedText);
   const type = (raw: string) => {
-    const next = report(latest.current, owner, raw, decimals, max, shown, Date.now());
+    const next = report(owner, raw, decimals, max);
     keep(next.typed);
     if (next.commit !== null) onChange(next.commit);
-    else if (next.why) onRefuse?.(next.why);
+    if (next.why) onRefuse?.(next.why);
   };
   // An iOS field does not grow with its text. The row gives the weight room for 5 characters at 24 pt (STEPPER in
   // fit-digits.ts); only a longer number gets a smaller size, so it still shows in full.
@@ -544,8 +541,8 @@ function Stepper({ owner, label, value, saved, step, decimals, max, placeholder,
       onPress={() => {
         haptic.selection();
         // A weight steps the figure it shows and gives back what the set now shows (stepWeightKg); reps step here.
-        const next = onStep ? steppedTo(owner, onStep(dir), decimals, Date.now()) : stepBy(owner, value, dir, step, max, decimals, Date.now());
-        // While typing, the field shows the new number, at its precision, all of it selected; otherwise the set.
+        const next = onStep ? steppedTo(owner, onStep(dir), decimals) : stepBy(owner, value, dir, step, max, decimals);
+        // While typing, the field shows the new number, at its precision; otherwise the set.
         keep(editing.current ? next.typed : null);
         if (!onStep) onChange(next.commit);
       }}
@@ -567,16 +564,10 @@ function Stepper({ owner, label, value, saved, step, decimals, max, placeholder,
         {btn(-1)}
         <TextInput
           value={shown}
-          selection={fieldSelection(typed, owner)}
           onChangeText={type}
-          onSelectionChange={(e) => {
-            const moved = cursorMoved(latest.current, e.nativeEvent.selection, Date.now());
-            if (moved !== latest.current) keep(moved);
-          }}
-          // Tapped into: the whole number is selected, so the next key replaces it (selectTextOnFocus as well, for the
-          // phone's own way). A tap inside a field already being typed into is not a focus, so the cursor goes there.
-          onFocus={() => { editing.current = true; keep(tappedInto(owner, shown, decimals, Date.now())); onTyping?.(true); }}
-          // Already saved key by key: leaving the field only tidies the text (“110.” shows as 110).
+          // Selecting the number on focus is the platform's own (selectTextOnFocus): the app never sets the cursor.
+          onFocus={() => { editing.current = true; onTyping?.(true); }}
+          // Already saved key by key: leaving the field shows the saved figure (“110.” shows as 110, 110.25 lb as 110.2).
           onEndEditing={() => { editing.current = false; keep(null); onTyping?.(false); }}
           keyboardType={decimals > 0 ? "decimal-pad" : "number-pad"}
           returnKeyType="done"

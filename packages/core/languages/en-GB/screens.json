@@ -1860,6 +1860,7 @@
       "load": "Load",
       "eachSide": "Each side: {{plates}} {{unit}}",
       "justTheBar": "Just the {{barWeight}} {{unit}} bar",
+      "lessThanBar": "Less than the {{barWeight}} {{unit}} bar.",
       "short": "{{plates}}, {{leftover}} {{unit}} short",
       "setTime": "Set time, {{clock}}",
       "timeClock": "Time, {{clock}}",
