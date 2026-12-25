@@ -8,7 +8,7 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 Short version of the night. The full log, newest first, is under “Latest summary” below. The one list of everything
 that needs the owner is `WAITING_FOR_YUSUF.md` on main (current to 07:37 UTC on 25 December).
 
-- **Main is `c05a774`** (the owner’s list update at 17:37 UTC; #223 at 17:27 UTC; #221 at 16:46 UTC; the owner’s list update at 14:34 UTC; #220 at 14:13 UTC, #218 at 13:36 UTC; its full check is recorded in the entries below; before it `d8ef5e0`, the owner’s list update) (checked after every merge, last after #217 at 11:30 UTC; GitHub’s check failed once at `448ed60` on a slow test and passed on a rerun at 11:17 UTC; now root 7,991, mobile 3,394; before that: root tests 7,881, mobile 3,355,
+- **Main is `c490b3f`** (#219 at 17:58 UTC; the owner’s list update at 17:37 UTC; #223 at 17:27 UTC; #221 at 16:46 UTC; the owner’s list update at 14:34 UTC; #220 at 14:13 UTC, #218 at 13:36 UTC; its full check is recorded in the entries below; before it `d8ef5e0`, the owner’s list update) (checked after every merge, last after #217 at 11:30 UTC; GitHub’s check failed once at `448ed60` on a slow test and passed on a rerun at 11:17 UTC; now root 7,991, mobile 3,394; before that: root tests 7,881, mobile 3,355,
   typechecks clean, site build ok). Nothing was deployed: live deploys have been held since 20:08 UTC on 24 December.
 - **Merged by the lead overnight, all JavaScript only, no deploy needed:**
   - #207 (02:52 UTC): the Android crash in the logger’s Workout options (an iPhone-only menu), the settings pickers
@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 17:41 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 17:59 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,35 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 17:59 UTC: #219 MERGED (main is `c490b3f`): logger follow-ups 3.** JavaScript only, no deploy. What a member
+  types is saved exactly as on main. Changes: the note names the real ceiling (“Kept 1,000 reps. A set holds up to
+  10,000 reps.”), has a short form and a middle form (“Kept 32.5 kg. Max 500 kg.”) when the whole note does not
+  fit, is placed clear of the fields, buttons, keypad, pinned row and rest bar, and goes at once when + or − changes
+  the figure; nothing moves when it shows. Barbell sets keep the plate line’s place, so Start set and the tick stay
+  put between the warm-up and set 1. The number field keeps one height. The preview, the logger header and Up next
+  say “6 to 10 reps, aim for 6”, and both count working sets. **And a fault that was on main is fixed: Start set
+  becomes Done in the same place** (starting a set used to move Done lower, so a quick tap hit the row behind and
+  the controls vanished); a double tap on Start set never finishes the set (a half-second guard).
+  - Gates: CI pass; code review PASS (8065380467) and four confirmations, the last at `0f9ca0c` (8072447708); UX
+    review CHANGES NEEDED (8065938634), confirmation PASS (8067794768), confirmation 2 PASS on the one-button
+    change (8072285350); first-time member run 1 CHANGES NEEDED for the fast-tap fault (8068529315), **run 2 PASS on
+    iPhone and Android at `0f9ca0c` (8072773384)**: 24 Start set to Done pairs on iPhone and 8 on Android all
+    landed on Done, none stuck, none on another row; a double tap left the set running (56 ms apart on Android).
+    Brought up to date with main, CI green, merged by the lead at 17:58 UTC. About 9 cloud minutes; cloud minutes
+    on 25 December: about 212.
+  - From run 2, for the list (all small): a Done press in the first half-second does nothing and gives no sign (a
+    light haptic was suggested); when a set starts the clock pushes the set rows below it down about 100 points; at
+    the first accessibility text size the whole note wrapped to two lines over the coach’s line above it, and the
+    note goes after a few seconds while the field still shows the rejected figure; pressing a done set’s tick while
+    another set runs unticks it and moves the running clock to it (not checked against main).
+  - **Handling note:** on Android the tester’s first sign-in typed the test member’s password into the Email field
+    (the tool’s element references changed between commands), so it showed in the tester’s own tool output; a
+    test-project member only; in no file, comment or screenshot. The third time this has happened with scripted
+    Android sign-in.
+  - After the merge: #205 (`477ab0d`), #206 (`ce04043`) and #200 (`0ec72dc`) brought up to date (#205’s
+    native files identical to `b062d76`; #200 merged cleanly with `screens.json`, which #219 also edited). The full
+    check of `c490b3f` is running.
+  - Every fix PR opened today is merged: #217, #218, #220, #221, #223, #219. In progress: the fifth small batch.
 - **25 Dec 17:41 UTC: main `c05a774` checked (root 8,264, mobile 3,449, typechecks clean, site build ok). A fifth small
   batch started.** #205 (`89df20a`), #206 (`7fc5322`) and #200 (`8ee9ce1`) are up to date; their checks were running
   at this entry. #219’s second first-time run has the simulator (since 17:32 UTC).
