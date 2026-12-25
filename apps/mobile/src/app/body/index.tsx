@@ -1,5 +1,5 @@
 import { t } from "@/lib/i18n";
-import { bmi, metricNote, metricsFor, MUSCLE_NOTE, series, type MetricId } from "@4core/core/body-metrics";
+import { bmi, metricNote, metricsFor, MUSCLE_NOTE, series, trendChartView, type MetricId } from "@4core/core/body-metrics";
 import { bodyTrendLine, waistUnitFor } from "@4core/core/body-units";
 import { formatDate, formatNumber } from "@4core/core/i18n";
 import { formatWeight } from "@4core/core/units";
@@ -39,6 +39,8 @@ export default function BodyMetricsScreen() {
   const shown = allowed.includes(metric) ? metric : "weight";
   const trend = useMetricTrend(shown);
   const format = useMetricFormat();
+  // One reading is one dot on its own axis: a short line asks for a second instead (trendChartView).
+  const chart = trendChartView(trend.points.length);
   const { checkIn } = useNutritionCheckIn();
   const latest = (m: MetricId) => series(entries.data ?? [], m).at(-1)?.value ?? null;
   const weight = latest("weight");
@@ -61,14 +63,15 @@ export default function BodyMetricsScreen() {
           <Text variant="title">{trend.latest ? format(shown, trend.latest.value) : t("screens:body.noReadings")}</Text>
           {changeText ? <Text tone="muted">{changeText}</Text> : null}
         </View>
-        {trend.points.length ? (
+        {chart.kind === "wait" ? <Text tone="muted">{chart.line}</Text> : null}
+        {chart.kind === "chart" ? (
           <TrendChart
             points={trend.points}
             format={(v) => format(shown, v, 1)}
             accessibilityLabel={[t("screens:body.chartLabel", { metric: LABEL[shown](), value: trend.latest ? format(shown, trend.latest.value) : "" }), changeText ? t("screens:body.chartTrend", { trend: changeText.replace(/\u00a0/g, " ") }) : null].filter(Boolean).join(" ")}
           />
         ) : null}
-        <Text variant="caption" tone="muted">{metricNote(shown)}</Text>
+        {chart.kind === "chart" ? <Text variant="caption" tone="muted">{metricNote(shown)}</Text> : null}
         {shown === "muscle" || shown === "waist" ? <Text variant="caption" tone="muted">{MUSCLE_NOTE()}</Text> : null}
         <Button label={t("screens:body.addReading")} onPress={() => router.push("/body/add")} />
       </Card>

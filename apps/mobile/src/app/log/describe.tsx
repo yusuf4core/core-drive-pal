@@ -2,9 +2,9 @@
 // server matches every food to our database, so calories and macros come from the database, never the model. Each
 // item shows how sure the match is. Foods go on to the confirm sheet to check portions before saving; anything not
 // found goes to search. A photo is shrunk, sent once and never stored.
-import { describedStrengthEntry, confidenceLabel, draftFromMatch, type Confidence, type FoodMatch } from "@4core/core/ai-logging";
+import { describedStrengthEntry, describeRefusalText, describeSearchStep, describedSearchParams, describeSubtitle, confidenceLabel, draftFromMatch, openedFrom, readDescribeReply, type Confidence, type DescribeSupport, type FoodMatch } from "@4core/core/ai-logging";
 import { activityEntry, activityKcal } from "@4core/core/activities";
-import { DESCRIBE_MAX, usesLeftText } from "@4core/core/coach";
+import { DESCRIBE_MAX } from "@4core/core/coach";
 import { localDateKey } from "@4core/core/data";
 import { draftNutrients, portionLabel, slotForHour } from "@4core/core/fuel";
 import type { MealType } from "@4core/core/log";
@@ -12,15 +12,17 @@ import type { WorkoutEntry } from "@4core/core/programmes";
 import { planWeek } from "@4core/core/train";
 import { exampleLift } from "@4core/core/units";
 import type { DescribedWorkout } from "@4core/api";
-import { memberMessage } from "@4core/api";
+import { CoachRefused, memberMessage } from "@4core/api";
 import { randomUUID } from "expo-crypto";
 import { File } from "expo-file-system";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams, useNavigation } from "expo-router";
+import { CommonActions } from "expo-router/react-navigation";
 import { Camera, ImageIcon, Mic, Square, X } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
+import { SupportReply } from "@/components/coach/SupportReply";
 import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
 import { useDescribe, usePhotoLog } from "@/data/coach";
 import { useActivePlan, useProfile } from "@/data/queries";
@@ -49,34 +51,51 @@ async function mealPhoto(uri: string): Promise<string> {
 }
 
 export default function DescribeSheet() {
-  const params = useLocalSearchParams<{ kind?: string; meal?: string }>();
+  // text: words carried over from a food search that found nothing (describeFromSearch), ready to send.
+  // from: "search" when food search opened it, so its own Search goes back there (describeSearchStep).
+  const params = useLocalSearchParams<{ kind?: string; meal?: string; text?: string; from?: string }>();
+  const from = openedFrom(params.from);
   const kind: Kind = params.kind === "workout" ? "workout" : params.kind === "photo" ? "photo" : "meal";
   const meal = (params.meal as MealType | undefined) ?? slotForHour(new Date().getHours());
   const toast = useToast();
   const describe = useDescribe();
   const weightUnit = useFormat().units.weight;
   const photo = usePhotoLog();
-  const [text, setText] = useState("");
+  const [text, setText] = useState(() => (typeof params.text === "string" ? params.text.slice(0, DESCRIBE_MAX) : ""));
   const [foods, setFoods] = useState<FoodMatch[] | null>(null);
   const [workout, setWorkout] = useState<WorkoutItem[] | null>(null);
   const [left, setLeft] = useState<number | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [support, setSupport] = useState<DescribeSupport | null>(null);
   const dictation = useDictation(setText);
   const c = useColours();
   useEffect(() => {
     if (dictation.error) toast(dictation.error, "error");
   }, [dictation.error, toast]);
 
-  // A coach refusal is a MemberError, so its words show; anything else gets the coach's own line.
-  const refused = (e: unknown) => toast(memberMessage(e, t("errors:coach.unavailable")), "error");
+  // A refusal the coach function explains (the day's allowance, too long, a photo it cannot read) shows as it is;
+  // anything else says, in this step's own voice, that it could not be read just now (describeRefusalText).
+  const refused = (e: unknown) => {
+    const code = e instanceof CoachRefused ? e.code : null;
+    toast(describeRefusalText(code, kind, code ? memberMessage(e, "") : null), "error");
+  };
+  // Every answer is read by readDescribeReply: a support reply stays on this view with its message and where to find
+  // help (never "Nothing matched"), and the uses line shows only with a number.
+  const answered = (r: { items: unknown[]; left?: unknown; support?: unknown; message?: unknown }, show: () => void) => {
+    const view = readDescribeReply(r);
+    setLeft(view.left);
+    setSupport(view.support);
+    setNote(view.note);
+    if (!view.support) show();
+  };
   const find = () => {
     const words = text.trim();
     if (!words) return toast(t("errors:coach.writeSomething"), "error");
     if (dictation.listening) dictation.stop();
     if (kind === "workout") {
-      describe.mutate({ kind: "workout", text: words }, { onSuccess: (r) => { if (r.kind === "workout") setWorkout(r.items); setLeft(r.left); setNote(r.message ?? null); }, onError: refused });
+      describe.mutate({ kind: "workout", text: words }, { onSuccess: (r) => answered(r, () => { if (r.kind === "workout") setWorkout(r.items); }), onError: refused });
     } else {
-      describe.mutate({ kind: "meal", text: words }, { onSuccess: (r) => { if (r.kind === "meal") setFoods(r.items); setLeft(r.left); setNote(r.message ?? null); }, onError: refused });
+      describe.mutate({ kind: "meal", text: words }, { onSuccess: (r) => answered(r, () => { if (r.kind === "meal") setFoods(r.items); }), onError: refused });
     }
   };
 
@@ -97,23 +116,24 @@ export default function DescribeSheet() {
     } catch {
       return toast(t("errors:coach.photoUnreadable"), "error");
     }
-    photo.mutate(base64, { onSuccess: (r) => { setFoods(r.items); setLeft(r.left); }, onError: refused });
+    photo.mutate(base64, { onSuccess: (r) => answered(r, () => setFoods(r.items)), onError: refused });
   };
 
-  const again = () => { setFoods(null); setWorkout(null); setNote(null); };
+  const again = () => { setFoods(null); setWorkout(null); setNote(null); setSupport(null); };
   const busy = describe.isPending || photo.isPending;
   const title = kind === "workout" ? t("coach:describe.workoutSheetTitle") : kind === "photo" ? t("coach:photo.title") : t("coach:describe.mealTitle");
-  const subtitle = left !== null ? usesLeftText(left) : kind === "workout" ? t("coach:describe.workoutSubtitle") : kind === "photo" ? t("coach:photo.subtitle") : t("coach:describe.mealSubtitle");
+  const subtitle = describeSubtitle(kind, left);
 
-  if (foods) return <FoodResults title={title} subtitle={subtitle} items={foods} meal={meal} source={kind === "photo" ? "photo" : "describe"} onAgain={again} />;
+  if (foods) return <FoodResults title={title} subtitle={subtitle} items={foods} meal={meal} source={kind === "photo" ? "photo" : "describe"} note={note} from={from} onAgain={again} />;
   if (workout) return <WorkoutResults title={title} subtitle={subtitle} items={workout} note={note} onAgain={again} />;
 
   return (
     <SheetScreen
       title={title}
       subtitle={subtitle}
-      footer={kind === "photo" ? undefined : <Button label={busy ? t("coach:describe.finding") : kind === "workout" ? t("coach:describe.findWorkout") : t("coach:describe.find")} loading={busy} onPress={find} />}
+      footer={kind === "photo" ? undefined : <Button label={busy ? t("coach:describe.finding") : kind === "workout" ? t("coach:describe.findWorkout") : t("coach:describe.find")} variant={support ? "secondary" : "primary"} loading={busy} onPress={find} />}
     >
+      {support ? <SupportReply support={support} /> : null}
       {kind === "photo" ? (
         <View style={{ gap: space.sm }}>
           <Button label={photo.isPending ? t("coach:photo.reading") : t("coach:photo.take")} icon={<Camera size={20} color={c.onAccent} />} loading={photo.isPending} onPress={() => void snap(true)} />
@@ -158,7 +178,7 @@ function ConfidencePill({ level }: { level: Confidence }) {
   );
 }
 
-function FoodResults({ title, subtitle, items, meal, source, onAgain }: { title: string; subtitle: string; items: FoodMatch[]; meal: MealType; source: "describe" | "photo"; onAgain: () => void }) {
+function FoodResults({ title, subtitle, items, meal, source, note, from, onAgain }: { title: string; subtitle: string; items: FoodMatch[]; meal: MealType; source: "describe" | "photo"; note: string | null; from: "describe" | "search" | null; onAgain: () => void }) {
   const c = useColours();
   const fmt = useFormat();
   const found = useMemo(() => items.flatMap((m) => {
@@ -172,14 +192,28 @@ function FoodResults({ title, subtitle, items, meal, source, onAgain }: { title:
     date: localDateKey(),
     labels: Object.fromEntries(found.map((f) => [f.draft.key, confidenceLabel(f.match.confidence)])),
   });
+  // One of each sheet: opened from food search, Search goes back to it; otherwise it opens search, marked as from here,
+  // so that search never offers Describe a meal again (describeFromSearch).
+  const navigation = useNavigation();
+  const search = (said: string) => {
+    if (describeSearchStep(from) !== "back") return router.push({ pathname: "/log/food", params: { meal, q: said, from: "describe" } });
+    // Mark the search below as described first, searching for this food, not the whole meal: it then offers Quick add
+    // with this food's name, not Describe a meal again.
+    const state = navigation.getState();
+    const below = state ? state.routes[state.index - 1] : undefined;
+    if (below?.name === "log/food") navigation.dispatch({ ...CommonActions.setParams(describedSearchParams(said)), source: below.key });
+    router.back();
+  };
   return (
     <SheetScreen
       title={title}
       subtitle={subtitle}
       footer={found.length ? <Button label={t("coach:describe.check")} onPress={check} /> : <Button label={t("coach:describe.tryAgain")} variant="secondary" onPress={onAgain} />}
     >
-      <SectionLabel>{t("coach:describe.found")}</SectionLabel>
-      <Text variant="caption" tone="muted">{t("coach:describe.foundHint")}</Text>
+      {note ? <Text tone="muted">{note}</Text> : null}
+      {/* The heading and its note only over foods it found: with none, "Not in our database" (or "Nothing matched") leads. */}
+      {found.length ? <SectionLabel>{t("coach:describe.found")}</SectionLabel> : null}
+      {found.length ? <Text variant="caption" tone="muted">{t("coach:describe.foundHint")}</Text> : null}
       {found.map(({ match, draft }) => (
         <View key={draft.key} style={{ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface2 }}>
           <View style={{ flex: 1, minWidth: 0 }}>
@@ -194,7 +228,7 @@ function FoodResults({ title, subtitle, items, meal, source, onAgain }: { title:
       {missing.map((m, i) => (
         <View key={`${m.said}-${i}`} style={{ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, borderWidth: 1, borderColor: c.border }}>
           <Text style={{ flex: 1 }}>{m.said}</Text>
-          <Button label={t("coach:describe.search")} variant="secondary" onPress={() => router.push({ pathname: "/log/food", params: { meal, q: m.said } })} />
+          <Button label={t("coach:describe.search")} variant="secondary" onPress={() => search(m.said)} />
         </View>
       ))}
       {!found.length && !missing.length ? <Text tone="muted">{t("coach:describe.nothingMatched")}</Text> : null}
