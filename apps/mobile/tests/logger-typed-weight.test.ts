@@ -223,7 +223,9 @@ describe("logger follow-ups 3", () => {
     expect(controls.match(/label=\{tx\("screens:logger\.index\.done"\)\}/g)).toBeNull();
     expect(controls).toContain(`label={active ? tx("screens:logger.index.done") : startButtonLabel(e.exerciseId)}`);
     // The press asks the workout as it is now, not the render it came from.
-    expect(controls).toContain(`const live = getLive();\n              if (!live) return;\n              if (startOrDone(live, s.id) === "done") return tick(live, s.id);`);
+    // Round 5: inside half a second of Start set the press is ignored (a double tap), with no change to how it looks.
+    expect(controls).toContain(`const live = getLive();\n              if (!live) return;\n              const press = pressStartOrDone(live, s.id, Date.now());\n              if (press === "ignore") return;\n              if (press === "done") return tick(live, s.id);`);
+    expect(controls).not.toMatch(/disabled=\{[^}]*(DONE_GUARD|doneReady|ignore)/);
     // The clock is drawn after the button row, so the button does not move down when the set starts.
     const button = controls.indexOf("label={active ? ");
     const clock = controls.indexOf(`<Text variant="display" align="center" accessibilityRole="timer"`);

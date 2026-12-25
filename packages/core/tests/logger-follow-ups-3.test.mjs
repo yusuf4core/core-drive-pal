@@ -9,7 +9,7 @@ import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { noteFigure, refusedFigureText, refusedLimitText, refusedText, report } from "../src/typed-field.ts";
 import { liftWeightValue } from "../src/units.ts";
-import { keepDotWithNext, liveExerciseLine, SET_MAX_KG, SET_MAX_REPS, startOrDone, startSet, tickSet, targetSummary, targetText, targetWithAim, upNextCounts } from "../src/workout-session.ts";
+import { keepDotWithNext, liveExerciseLine, SET_MAX_KG, SET_MAX_REPS, DONE_GUARD_MS, doneReady, pressStartOrDone, startOrDone, startSet, tickSet, targetSummary, targetText, targetWithAim, upNextCounts } from "../src/workout-session.ts";
 import { upNextLine } from "../src/cardio-entry.ts";
 import { NOTE_GAP, noteArea, notePlace } from "../src/logger-note.ts";
 
@@ -356,5 +356,48 @@ describe("round 4: the set's one button is Start set, then Done, whatever the sc
 
   it("another set under way does not make this one Done", () => {
     expect(startOrDone(startSet(workout(), "s2", 1000), "s1")).toBe("start");
+  });
+});
+
+describe("round 5: a double tap on Start set never finishes the set", () => {
+  const set = (id, setType, done = false) => ({ id, setType, done, reps: 5, weightKg: 100 });
+  const workout = () => ({
+    activeSetId: null,
+    rest: null,
+    restFrom: null,
+    focus: { exIdx: 0, setIdx: 1 },
+    exercises: [{ exerciseId: "deadlift", name: "Conventional deadlift", restSec: 150, sets: [set("w", "warmup", true), set("s1", "working"), set("s2", "working")] }],
+  });
+
+  it("the guard is half a second", () => {
+    expect(DONE_GUARD_MS).toBe(500);
+  });
+
+  it("doneReady: no at 0 and just under the limit, yes at and over it", () => {
+    expect(doneReady(0)).toBe(false);
+    expect(doneReady(DONE_GUARD_MS - 1)).toBe(false);
+    expect(doneReady(DONE_GUARD_MS)).toBe(true);
+    expect(doneReady(DONE_GUARD_MS + 1)).toBe(true);
+    expect(doneReady(60_000)).toBe(true);
+  });
+
+  it("pressStartOrDone: start, then ignored inside the guard, then Done", () => {
+    expect(pressStartOrDone(workout(), "s1", 1000)).toBe("start");
+    const started = startSet(workout(), "s1", 1000);
+    expect(pressStartOrDone(started, "s1", 1000)).toBe("ignore");
+    expect(pressStartOrDone(started, "s1", 1000 + DONE_GUARD_MS - 1)).toBe("ignore");
+    expect(pressStartOrDone(started, "s1", 1000 + DONE_GUARD_MS)).toBe("done");
+    expect(pressStartOrDone(started, "s1", 1000 + DONE_GUARD_MS + 1)).toBe("done");
+    // Another set's button is still Start set.
+    expect(pressStartOrDone(started, "s2", 1100)).toBe("start");
+  });
+
+  it("a set finished by Done keeps its real duration", () => {
+    const started = startSet(workout(), "s1", 1000);
+    expect(pressStartOrDone(started, "s1", 33_000)).toBe("done");
+    const done = tickSet(started, "s1", 33_000).exercises[0].sets[1];
+    expect(done.done).toBe(true);
+    expect(done.startedAt).toBe(1000);
+    expect(done.completedAt).toBe(33_000);
   });
 });

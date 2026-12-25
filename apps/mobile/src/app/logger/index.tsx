@@ -34,7 +34,7 @@ import {
   setView,
   setsLeft,
   skipRest,
-  startOrDone,
+  pressStartOrDone,
   startSet,
   targetText,
   targetWithAim,
@@ -621,8 +621,9 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
       <SpokenCue cue={noteCue} />
       {/* Start set and Done are one button in one place: Done takes Start set's place (and the tick's beside it), and
           the set's clock goes under it, so nothing under the finger moves between the two taps. The press reads the set
-          as it is now (startOrDone in core), so a tap on Done that lands before the screen redraws is still Done, never
-          the set row that used to sit where Done appears. */}
+          as it is now (pressStartOrDone in core), so a tap on Done that lands before the screen redraws is still Done,
+          never the set row that used to sit where Done appears. For half a second after Start set the same button
+          ignores presses (DONE_GUARD_MS), so a double tap never finishes the set; it looks the same throughout. */}
       <View style={{ flexDirection: "row", gap: space.md }}>
         <View style={{ flex: 1 }}>
           <Button
@@ -631,7 +632,9 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
             onPress={() => {
               const live = getLive();
               if (!live) return;
-              if (startOrDone(live, s.id) === "done") return tick(live, s.id);
+              const press = pressStartOrDone(live, s.id, Date.now());
+              if (press === "ignore") return;
+              if (press === "done") return tick(live, s.id);
               haptic.tap();
               apply((x) => startSet(x, s.id, Date.now()));
             }}

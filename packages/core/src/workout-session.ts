@@ -718,6 +718,25 @@ export function startOrDone(w: Pick<LiveWorkout, "activeSetId">, setId: string):
   return w.activeSetId === setId ? "done" : "start";
 }
 
+/** How long after Start set the same button ignores presses as Done, so a double tap never finishes the set. */
+export const DONE_GUARD_MS = 500;
+
+/** Done counts once the set has run for DONE_GUARD_MS. Before that a press is a double tap on Start set, and is ignored. */
+export function doneReady(runningMs: number): boolean {
+  return runningMs >= DONE_GUARD_MS;
+}
+
+/**
+ * What a press on the set's one button does now: start the set, finish it, or nothing (a second press within
+ * DONE_GUARD_MS of Start set). The button looks the same either way.
+ */
+export function pressStartOrDone(w: LiveWorkout, setId: string, now: number): "start" | "done" | "ignore" {
+  if (startOrDone(w, setId) === "start") return "start";
+  const startedAt = findSet(w, setId)?.set.startedAt;
+  if (typeof startedAt !== "number") return "done";
+  return doneReady(now - startedAt) ? "done" : "ignore";
+}
+
 export function startSet(w: LiveWorkout, setId: string, now: number): LiveWorkout {
   const found = findSet(w, setId);
   if (!found || found.set.done) return w;
