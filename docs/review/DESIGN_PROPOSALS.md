@@ -29,6 +29,7 @@ instructions of 24 December) and the comments on each pull request. Every pictur
 | 9 | 4Core Plus | [#118](https://github.com/yusuf4core/core-drive-pal/pull/118) | The paywall and Plus screens | Answer its decisions and choose the mark; the fixes since its reviews are with a code reviewer and a copy check; it merges last, flag off |
 | 10 | Sign-in screens | [#116](https://github.com/yusuf4core/core-drive-pal/pull/116) | Sign in with Apple behind its flag, Google ready for Android, code-only emails | Brought up to date with main and with a code reviewer; the lead merges it with Apple off; four decisions are yours |
 | 11 | Not built: three big changes | none | What the first-time-member run points to | Say which you want built |
+| 12 | Design questions from 24 and 25 December | none | Nine questions found on main by the latest reviews | Answer each (most have no recommendation yet) |
 
 A separate note, not a proposal here: the older `musicPlaylists` flag, still off, needs a line on the privacy page
 about saved playlist picks before it goes on ([comment](https://github.com/yusuf4core/core-drive-pal/pull/198#issuecomment-8039262066)).
@@ -411,3 +412,117 @@ From the list ([entry](https://github.com/yusuf4core/core-drive-pal/blob/main/WA
 **Your call (goal row):** - [ ] Build it  - [ ] Change: ______  - [ ] Drop
 
 **Your call (beginner’s first week):** - [ ] Build it  - [ ] Change: ______  - [ ] Drop
+
+## 12. Design questions from 24 and 25 December
+
+Found by the reviewers and first-time-member runs of #198, #200, #205 and #207. All of them are on main already;
+nothing here is built. No screenshots of these are in the repository: screenshots on request. One line each is also
+in the summary at the top of the [list](https://github.com/yusuf4core/core-drive-pal/blob/main/WAITING_FOR_YUSUF.md)
+(item 5).
+
+### (a) Train after saving a plan
+
+**What:** after a member saves a changed plan, Monday cannot be found in Train, because “This week” shows only from
+today; and a day changed from Hard to Medium with no reason shown.
+
+**Why:** the first-time-member run of #200, at 16 and as an adult. BIG: it changes Train’s layout.
+
+**Recommendation:** none from the lead yet. Say what you want, and it is built as a proposal behind a flag.
+
+**Your call:** - [ ] Approve  - [ ] Change: ______  - [ ] Drop
+
+### (b) The plan’s rest length
+
+**What:** the plan sets its own rest for each exercise (150 s on the plans seen). It can be changed only one rest at
+a time in the logger, with −15 s and +15 s (6 taps to make one rest 60 s). Settings > Training > Rest applies only
+to exercises the member adds.
+
+**Why:** the first-time-member run of #205 on Android looked for a place to make rests shorter and found none.
+Letting members change the plan’s rest is a new option: BIG. The small part (the same rest reads “150 s” in the logger
+and “2 min 30 s” in Settings) is in a follow-up round.
+
+**Recommendation:** none from the lead yet.
+
+**Your call:** - [ ] Approve  - [ ] Change: ______  - [ ] Drop
+
+### (c) The weight and reps row at the largest font size on Android
+
+**What:** since #207, at the largest font size on Android the logger’s weight and reps stay about the size they are
+at the default size while the rest of the screen grows. Never cut off, but a little worse than before for a member
+who uses large text.
+
+**Why:** #207’s UX review. A 360 dp phone cannot fit more in that row; doing better means a different layout of the
+row at large text.
+
+**Recommendation:** none from the lead yet. Approve keeps it as it is.
+
+**Your call:** - [ ] Approve  - [ ] Change: ______  - [ ] Drop
+
+### (d) The “Ready to save” card in the plan editor
+
+**What:** the card keeps its height while the member edits, so blank space is left under it.
+
+**Why:** #200’s reviews. Each fix to the card’s slot made a new side effect, so #200 goes back to the stable slot with
+the gap. A tidy fix means something like a pinned bar for the save state.
+
+**Recommendation:** none from the lead yet; a pinned bar is the reviewers’ example.
+
+**Your call:** - [ ] Approve  - [ ] Change: ______  - [ ] Drop
+
+### (e) Plus on Profile while the flag is off
+
+**What:** Profile shows “Subscription, 4Core Plus”, and Subscription shows “4Core Plus, Coming soon” with Restore
+purchases and Manage subscriptions, while `FEATURES.plus` is off. On main before #118; Restore is there because Apple
+asks for it. Nothing sells or prices Plus.
+
+**Why:** #205’s iPhone check.
+
+**Recommendation:** the reviewer’s: if the rule is “nothing about Plus anywhere while the flag is off”, the row’s
+detail and the Plus line on Subscription get a flag check in their own PR.
+
+**Your call:** - [ ] Approve  - [ ] Change: ______  - [ ] Drop
+
+### (f) The Android widget’s theme after a switch with 4Core closed
+
+**What:** after a light or dark switch with 4Core not running, the Android widget keeps the old theme until 4Core
+opens, the next log, a time or language change, or midnight. On Android 8 to 11 the ring’s track stays grey.
+
+**Why:** the colours are baked into each drawing by the widget library, with no hook for a theme change while the app
+is closed. #205 does what it can without that.
+
+**Recommendation:** #205 does not pick. (1) Patch the widget library: medium to high effort, high risk without device
+builds, redone on every library update. (2) Our own Android widget: a few days with device testing, low risk to
+iPhone, the cleanest long-term result.
+
+**Your call:** - [ ] Patch the library  - [ ] Our own widget  - [ ] Leave it
+
+### (g) The notification primer and social pushes
+
+**What:** allowing notifications at the rest or walk primer also lets an adult’s social pushes arrive (those switches
+are on by default), and the primer does not say so. iPhone rest alerts already did this.
+
+**Why:** #198’s code confirmation.
+
+**Recommendation:** none from the lead yet.
+
+**Your call:** - [ ] Approve  - [ ] Change: ______  - [ ] Drop
+
+### (h) Connected apps placement
+
+**What:** move Connected apps into the main settings group on Profile.
+
+**Why:** #198’s first-time-member run. BIG.
+
+**Recommendation:** none from the lead yet.
+
+**Your call:** - [ ] Approve  - [ ] Change: ______  - [ ] Drop
+
+### (i) A warm-up set starts the full rest
+
+**What:** ticking a warm-up set starts the full rest (150 s on the plans seen).
+
+**Why:** #198’s reviews; a product decision.
+
+**Recommendation:** none from the lead yet.
+
+**Your call:** - [ ] Approve  - [ ] Change: ______  - [ ] Drop
