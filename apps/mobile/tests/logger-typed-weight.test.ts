@@ -117,7 +117,9 @@ describe("the logger saves what the member types", () => {
     expect(row).toContain(`) : barbell ? (`);
     expect(row).not.toMatch(/numberOfLines|adjustsFontSizeToFit/);
     expect(controls).toContain("const tallestPlates = barbell ? e.sets.reduce<string | null>(");
-    expect(controls).not.toMatch(/note \|\| plates|plates \|\| typing|: " "\}|opacity: note|typingNow|setTyping|typingIn|onTyping/);
+    // No slot is shown or hidden by the note. The one rule that reads it (round 3) hides the set label while the note
+    // sits over it; the label is always in the flow, so nothing moves.
+    expect(controls).not.toMatch(/note \|\| plates|plates \|\| typing|: " "\}|opacity: note(?! && place === "above" \? 0 : 1 \}\}>)|typingNow|setTyping|typingIn|onTyping/);
     expect(stepper).not.toContain("onTyping");
   });
 
@@ -192,6 +194,20 @@ describe("logger follow-ups 3", () => {
   test("round 2: placed again when the layout, keyboard or rest bar changes while it shows", () => {
     expect(logger).toContain("if (note && noteSizes.current.whole > 0) void placeNote();");
     expect(logger).toContain("}, [note, noteShort, cover.keyboard, cover.band, windowHeight, fontScale, restRunning, boxHeight, fieldsY]);");
+  });
+
+  test("round 3: while the note is above, the set label under it is not drawn, keeps its place and words, and comes back", () => {
+    const controls = logger.slice(logger.indexOf("function SetControls("), logger.indexOf("function Stepper("));
+    const label = `<Text variant="label" tone="accent" style={{ opacity: note && place === "above" ? 0 : 1 }}>`;
+    expect(controls).toContain(label);
+    // Only that label: the first Text in the controls, right after the box opens, and the only one with this rule.
+    expect(controls.indexOf(label)).toBeLessThan(controls.indexOf("liveSetHeading("));
+    expect(controls.match(/opacity: note && place === "above" \? 0 : 1/g)?.length).toBe(1);
+    // Hidden from sight only: no accessibility change on it, and nothing that takes it out of the layout.
+    const tag = controls.slice(controls.indexOf(label), controls.indexOf("liveSetHeading("));
+    expect(tag).not.toMatch(/accessibilityElementsHidden|importantForAccessibility|display: "none"|height: 0/);
+    // It comes back when the note goes: the timer clears both the note and its place.
+    expect(logger).toContain("setNote(null); setNoteShort(null); setShort(false); setPlace(null); }");
   });
 
   test("round 3: nothing scrolls or moves for the note; when the whole note fits nowhere, its figure sentence shows", () => {
