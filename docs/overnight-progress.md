@@ -8,7 +8,7 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 Short version of the night. The full log, newest first, is under “Latest summary” below. The one list of everything
 that needs the owner is `WAITING_FOR_YUSUF.md` on main (current to 07:37 UTC on 25 December).
 
-- **Main is `cda1603`** (#221 at 16:46 UTC; the owner’s list update at 14:34 UTC; #220 at 14:13 UTC, #218 at 13:36 UTC; its full check is recorded in the entries below; before it `d8ef5e0`, the owner’s list update) (checked after every merge, last after #217 at 11:30 UTC; GitHub’s check failed once at `448ed60` on a slow test and passed on a rerun at 11:17 UTC; now root 7,991, mobile 3,394; before that: root tests 7,881, mobile 3,355,
+- **Main is `4c638ec`** (#223 at 17:27 UTC; #221 at 16:46 UTC; the owner’s list update at 14:34 UTC; #220 at 14:13 UTC, #218 at 13:36 UTC; its full check is recorded in the entries below; before it `d8ef5e0`, the owner’s list update) (checked after every merge, last after #217 at 11:30 UTC; GitHub’s check failed once at `448ed60` on a slow test and passed on a rerun at 11:17 UTC; now root 7,991, mobile 3,394; before that: root tests 7,881, mobile 3,355,
   typechecks clean, site build ok). Nothing was deployed: live deploys have been held since 20:08 UTC on 24 December.
 - **Merged by the lead overnight, all JavaScript only, no deploy needed:**
   - #207 (02:52 UTC): the Android crash in the logger’s Workout options (an iPhone-only menu), the settings pickers
@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 17:22 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 17:27 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,35 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 17:27 UTC: #223 MERGED (main is `4c638ec`): Squad states, a badge on time, a visible segment in dark, a
+  clearer goal change.** JavaScript only, no deploy. The “First friend” celebration shows when the request is
+  accepted or on the next visit to Squad or Today, never on Profile; the Badges list is true whenever it or Profile
+  opens; the Squad feed has its own empty state with a friend who has not posted (and never flashes “Add friends”
+  while friends load); a league of one has its own line; in dark the selected segment is a lighter pill (3.19:1
+  against its track, 3.53:1 with Increase Contrast); Plan answers shows a plain line under each goal, keeps
+  “Rebuild my plan” reachable and confirms with the plan’s true name; a goal or days picked there after being
+  skipped in onboarding now leaves the Starter plan (a fault on main), by the rule Getting started already uses.
+  Onboarding, scoring and badge rules untouched.
+  - Gates: CI pass; code review PASS (8068840966), confirmation PASS (8069040566), confirmation 2 PASS at `a7ef00c`
+    (8071545849); UX review CHANGES NEEDED (8071189926: jargon in the goal lines, a stale Badges list), confirmation
+    PASS (8071512570); **first-time member run PASS (8072185799)** on the local iPhone and a look-only pass on
+    Android: the badge earned on Badges before any Squad visit with no celebration on Profile, one celebration on
+    Squad; the dark segment clear at default and the largest text and with Increase Contrast, on both platforms;
+    the goal changed in 3 taps with plain lines and a toast naming the plan; a Starter member picking a goal got
+    that plan. Not reached: the league-of-one line; the accepting member’s own celebration. Brought up to date
+    with main, CI green, merged by the lead at 17:27 UTC. About 6 cloud minutes (one Android session, stopped).
+    Cloud minutes on 25 December: about 203.
+  - From that run, for the list. From this PR, small: the empty feed says “Finish one”, but a past workout can also
+    be posted from History. There before: picking a goal changes session length (about 57, then 45, then 42 min)
+    with no explanation; Badges shows Gold league as locked while the member is in Gold league, and “Group streak”
+    carries the line “Reach Gold league or higher”; the First friend celebration’s line “Add your first friend.”
+    reads as an instruction; Train shows “0 of 1 done since your plan began” with one day listed on a 4-day plan,
+    crowding the + button at the largest text; “PRs”, “Volume” and “=1” are jargon; on Android at the largest text
+    line spacing is very loose, Today’s greeting cuts off to “Good .” under a pill, and tab labels show only for
+    the selected tab; onboarding’s jargon and the missing Goal row are the owner’s questions already.
+  - After the merge: #205 (`6a724d5`), #206 (`d134714`), #200 (`5a8d395`) and #219 (`de6f031`)
+    brought up to date (#205’s native files identical to `b062d76`). The full check of `4c638ec` is running.
+  - Owner’s list update 5 is open as #224 (`473e95c`): the writer adds this merge, then it goes to the docs reviewer.
 - **25 Dec 17:22 UTC: hourly check. #219 passed code confirmation 3; the simulator queue is moving (no lock held over
   40 minutes).** The Meshy session is idle (last active 13:16 UTC 24 Dec), no render: the animation work stays held.
   No new PR without reviews. Main `cda1603` green on GitHub and here; #205 (`c4d91c6`), #206 (`f84dec1`) and #200
