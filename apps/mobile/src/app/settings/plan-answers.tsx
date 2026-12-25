@@ -3,7 +3,7 @@
 import { t } from "@/lib/i18n";
 import { currentPlanAnswers, rebuildPlanWithAnswers, YouthTargetError } from "@4core/api";
 import { ageOn } from "@4core/core/game-replay";
-import { effectiveSessionMinutes, EQUIPMENT_OPTIONS, fineTuneSessionLengths, GOAL_OPTIONS, GOAL_OPTIONS_PLAIN, planRuns, rebuiltPlanName, type OnboardingAnswers } from "@4core/core/onboarding-flow";
+import { effectiveSessionMinutes, EQUIPMENT_OPTIONS, fineTuneSessionLengths, GOAL_OPTIONS_PLAIN, planAnswersChange, planRuns, rebuiltPlanName, type OnboardingAnswers } from "@4core/core/onboarding-flow";
 import { goalLabel } from "@4core/core/goals";
 import { INJURIES, INJURY_LABELS, RUNNING_LEVEL_LABELS, RUNNING_LEVELS, type Injury } from "@4core/core/plan-engine";
 import { sessionLengthLabel } from "@4core/core/getting-started";
@@ -60,7 +60,10 @@ export default function PlanAnswersScreen() {
   const rebuild = async (replaceOwn = false) => {
     setBusy(true);
     try {
-      const r = await rebuildPlanWithAnswers(db, edit, { replaceOwn });
+      // A goal or days picked here answers a question skipped in onboarding: off the skipped list, as Getting started
+      // does, so the plan is built from it rather than as the Starter plan (planAnswersChange in core).
+      const change = saved.data ? planAnswersChange(saved.data, edit) : edit;
+      const r = await rebuildPlanWithAnswers(db, change, { replaceOwn });
       if (r.kind === "ask") {
         Alert.alert(t("screens:settings.planAnswers.replaceYourOwnPlan"), t("screens:settings.planAnswers.aNewPlanIsMade"), [
           { text: t("screens:settings.planAnswers.cancel"), style: "cancel" },
@@ -76,7 +79,7 @@ export default function PlanAnswersScreen() {
       haptic.success();
       // What the plan is now, from what the rebuild returned (planRebuiltLine in core).
       // Named from the answers the rebuild used: an event by its name, a skipped goal or days as the Starter plan.
-      const used = saved.data ? { ...saved.data, ...edit } : null;
+      const used = saved.data ? { ...saved.data, ...change } : null;
       const name = used ? rebuiltPlanName(used, r.goal) : goalLabel(r.goal);
       toast(planRebuiltLine({ name, days: r.plan.plan.days_per_week, goalChanged: edit.goal !== undefined && edit.goal !== saved.data?.goal }));
     } catch (error) {
@@ -104,7 +107,9 @@ export default function PlanAnswersScreen() {
         {saved.isError ? <Text tone="muted">{t("screens:settings.planAnswers.couldNotLoadYourAnswers")}</Text> : null}
         {a ? (
           <>
-            <PlanAnswerGoals options={FEATURES.onboardingPlainWords ? GOAL_OPTIONS_PLAIN : GOAL_OPTIONS} goal={a.goal} age={age} onPick={(goal) => set({ goal })} />
+            {/* Plain descriptions whatever the onboarding flag says: here there is no onboarding around them to explain
+                a surplus or a deficit. Onboarding keeps following the flag. */}
+            <PlanAnswerGoals options={GOAL_OPTIONS_PLAIN} goal={a.goal} age={age} onPick={(goal) => set({ goal })} />
             <ListGroup title={t("screens:settings.planAnswers.yourWeek")}>
               <ListRow label={t("screens:settings.planAnswers.daysAWeek")} value={`${a.trainingDays}`} onPress={() => pickFrom(t("screens:settings.planAnswers.daysAWeek"), DAYS, (d) => t("screens:settings.planAnswers.days", { d }), (d) => set({ trainingDays: d }))} />
               <ListRow label={t("screens:settings.planAnswers.sessionLength")} value={sessionLengthLabel(planned, minutes)} onPress={() => pickFrom(t("screens:settings.planAnswers.sessionLength"), lengths, (m) => t("screens:settings.planAnswers.min", { m }), (m) => set({ sessionMinutes: m, sessionMinutesChosen: true }))} />

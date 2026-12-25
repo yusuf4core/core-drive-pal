@@ -15,8 +15,9 @@ export function FeedTab() {
   const posts = feed.data?.pages.flat() ?? [];
   const labels = usePostTogetherLabels(posts.map((p) => p.id)).data;
   const people = useSquadPeople();
-  // Null until the friends list has loaded, so the empty state is not chosen on a count of 0 that is only pending.
-  const friends = people.isPending ? null : (people.data ?? []).filter((p) => p.relation === "friend").length;
+  // Null while the friends list is loading, so the empty state is not chosen on a count of 0 that is only pending.
+  // Offline (paused) or failed, it falls back to what main showed: the Add friends state.
+  const friends = people.isPending && people.fetchStatus === "fetching" ? null : (people.data ?? []).filter((p) => p.relation === "friend").length;
   if (!posts.length) {
     if (feed.isPending) return <FeedSkeleton />;
     if (feed.isError) return <EmptyState title={t("screens:squad.feedTab.couldNotLoadYourFeed")} body={t("screens:squad.feedTab.checkYourConnection")} action={{ label: t("screens:squad.feedTab.tryAgain"), onPress: () => void feed.refetch() }} />;

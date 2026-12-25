@@ -605,6 +605,17 @@ export function answerStep(step: OnboardingStep, a: Pick<OnboardingAnswers, "ski
   return { skipped: a.skipped.filter((x) => x !== which) };
 }
 
+/**
+ * Plan answers' change, as the rebuild takes it: a goal or days a week picked there answers that question, so it comes
+ * off the skipped list (answerStep, as Getting started does) and the plan is built from it, not as the Starter plan.
+ */
+export function planAnswersChange(saved: Pick<OnboardingAnswers, "skipped">, edit: Partial<OnboardingAnswers>): Partial<OnboardingAnswers> {
+  let now: Pick<OnboardingAnswers, "skipped"> = saved;
+  if (edit.goal !== undefined) now = { ...now, ...answerStep("goal", now) };
+  if (edit.trainingDays !== undefined) now = { ...now, ...answerStep("training", now) };
+  return now.skipped === saved.skipped ? edit : { ...edit, skipped: now.skipped };
+}
+
 /** Goal or days a week skipped: More energy, 3 days a week (under 18 rules still apply), named Starter plan. */
 export function isStarterPlan(a: Pick<OnboardingAnswers, "goal" | "skipped">): boolean {
   return a.goal === null || a.skipped.includes("goal") || a.skipped.includes("training");
