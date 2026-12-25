@@ -44,10 +44,12 @@ export function badgeHow(def: Pick<BadgeDef, "id" | "how">, unit: WeightUnit = "
 }
 
 /**
- * The line for an earned badge: what the member did (“You added your first friend”) where the catalogue has one,
- * else how it is earned. The celebration and the earned row both use it; a locked row keeps the instruction.
+ * The line for an earned badge: what the member did (“You added your first friend”). Every badge in the catalogue has
+ * one; how it is earned stands in only for a badge without. The volume badge says its weight in the member's unit.
+ * The celebration and the earned row both use it; a locked row keeps the instruction.
  */
 export function badgeDoneLine(def: Pick<BadgeDef, "id" | "how" | "done">, unit: WeightUnit = "kg"): string {
+  if (def.id === VOLUME_BADGE.id && unit !== "kg") return t("game:badgeList.liftedTotalVolume", { weight: weightWithUnit(formatNumber(Math.ceil(inWeightUnit(VOLUME_BADGE.kg, unit) - 1e-9)), unit) });
   return def.done ?? badgeHow(def, unit);
 }
 

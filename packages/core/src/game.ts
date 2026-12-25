@@ -259,41 +259,41 @@ export const STREAK_MILESTONES: Array<{
 ];
 
 export const BADGES: BadgeDef[] = [
-  { id: "group-leader", get name() { return tx("game:game.groupLeader"); }, family: "Social", get how() { return tx("game:game.earnTheMostGroupXp"); } },
+  { id: "group-leader", get name() { return tx("game:game.groupLeader"); }, family: "Social", get how() { return tx("game:game.earnTheMostGroupXp"); }, get done() { return tx("game:game.earnTheMostGroupXpDone"); } },
   // Consistency
   { id: "consistency-7", get name() { return tx("game:game.firstWeek"); }, family: "Consistency", get how() { return tx("game:game.reachA7DayStreak"); }, get done() { return tx("game:game.reachA7DayStreakDone"); } },
-  { id: "consistency-14", get name() { return tx("game:game.twoWeeksStrong"); }, family: "Consistency", get how() { return tx("game:game.reachA14DayStreak"); } },
-  { id: "consistency-30", get name() { return tx("game:game.monthLocked"); }, family: "Consistency", get how() { return tx("game:game.reachA30DayStreak"); } },
-  { id: "consistency-100", get name() { return tx("game:game.n100Club"); }, family: "Consistency", get how() { return tx("game:game.reachA100DayStreak"); } },
-  { id: "consistency-365", get name() { return tx("game:game.yearOf4core"); }, family: "Consistency", get how() { return tx("game:game.reachA365DayStreak"); } },
+  { id: "consistency-14", get name() { return tx("game:game.twoWeeksStrong"); }, family: "Consistency", get how() { return tx("game:game.reachA14DayStreak"); }, get done() { return tx("game:game.reachA14DayStreakDone"); } },
+  { id: "consistency-30", get name() { return tx("game:game.monthLocked"); }, family: "Consistency", get how() { return tx("game:game.reachA30DayStreak"); }, get done() { return tx("game:game.reachA30DayStreakDone"); } },
+  { id: "consistency-100", get name() { return tx("game:game.n100Club"); }, family: "Consistency", get how() { return tx("game:game.reachA100DayStreak"); }, get done() { return tx("game:game.reachA100DayStreakDone"); } },
+  { id: "consistency-365", get name() { return tx("game:game.yearOf4core"); }, family: "Consistency", get how() { return tx("game:game.reachA365DayStreak"); }, get done() { return tx("game:game.reachA365DayStreakDone"); } },
   // Strength
   { id: "strength-first", get name() { return tx("game:game.firstSession"); }, family: "Strength", get how() { return tx("game:game.finishYourFirstLoggedWorkout"); }, get done() { return tx("game:game.finishYourFirstLoggedWorkoutDone"); } },
-  { id: "strength-10", get name() { return tx("game:game.tenInTheBank"); }, family: "Strength", get how() { return tx("game:game.finish10Workouts"); } },
-  { id: "strength-pr", get name() { return tx("game:game.newCeiling"); }, family: "Strength", get how() { return tx("game:game.set3PersonalRecords"); } },
-  { id: "strength-volume", get name() { return tx("game:game.heavyHitter"); }, family: "Strength", get how() { return tx("game:game.lift25000KgTotal"); } },
-  { id: "muscle-intermediate", get name() { return tx("game:game.building"); }, family: "Strength", get how() { return tx("game:game.reachIntermediateOnAnyMuscle"); } },
-  { id: "muscle-advanced", get name() { return tx("game:game.wellBuilt"); }, family: "Strength", get how() { return tx("game:game.reachAdvancedOnAnyMuscle"); } },
-  { id: "muscle-elite", get name() { return tx("game:game.elite"); }, family: "Strength", get how() { return tx("game:game.reachEliteOnAnyMuscle"); } },
+  { id: "strength-10", get name() { return tx("game:game.tenInTheBank"); }, family: "Strength", get how() { return tx("game:game.finish10Workouts"); }, get done() { return tx("game:game.finish10WorkoutsDone"); } },
+  { id: "strength-pr", get name() { return tx("game:game.newCeiling"); }, family: "Strength", get how() { return tx("game:game.set3PersonalRecords"); }, get done() { return tx("game:game.set3PersonalRecordsDone"); } },
+  { id: "strength-volume", get name() { return tx("game:game.heavyHitter"); }, family: "Strength", get how() { return tx("game:game.lift25000KgTotal"); }, get done() { return tx("game:game.lift25000KgTotalDone"); } },
+  { id: "muscle-intermediate", get name() { return tx("game:game.building"); }, family: "Strength", get how() { return tx("game:game.reachIntermediateOnAnyMuscle"); }, get done() { return tx("game:game.reachIntermediateOnAnyMuscleDone"); } },
+  { id: "muscle-advanced", get name() { return tx("game:game.wellBuilt"); }, family: "Strength", get how() { return tx("game:game.reachAdvancedOnAnyMuscle"); }, get done() { return tx("game:game.reachAdvancedOnAnyMuscleDone"); } },
+  { id: "muscle-elite", get name() { return tx("game:game.elite"); }, family: "Strength", get how() { return tx("game:game.reachEliteOnAnyMuscle"); }, get done() { return tx("game:game.reachEliteOnAnyMuscleDone"); } },
   // Fuel
   { id: "fuel-protein-3", get name() { return tx("game:game.proteinRhythm"); }, family: "Fuel", get how() { return tx("game:game.hitYourProteinTarget3"); }, get done() { return tx("game:game.hitYourProteinTarget3Done"); } },
-  { id: "fuel-protein-7", get name() { return tx("game:game.proteinWeek"); }, family: "Fuel", get how() { return tx("game:game.hitYourProteinTarget7"); } },
-  { id: "fuel-water-7", get name() { return tx("game:game.hydratedWeek"); }, family: "Fuel", get how() { return tx("game:game.hitYourWaterTarget7"); } },
-  { id: "fuel-perfect", get name() { return tx("game:game.all4Closed"); }, family: "Fuel", get how() { return tx("game:game.closeAll4CoresIn"); } },
+  { id: "fuel-protein-7", get name() { return tx("game:game.proteinWeek"); }, family: "Fuel", get how() { return tx("game:game.hitYourProteinTarget7"); }, get done() { return tx("game:game.hitYourProteinTarget7Done"); } },
+  { id: "fuel-water-7", get name() { return tx("game:game.hydratedWeek"); }, family: "Fuel", get how() { return tx("game:game.hitYourWaterTarget7"); }, get done() { return tx("game:game.hitYourWaterTarget7Done"); } },
+  { id: "fuel-perfect", get name() { return tx("game:game.all4Closed"); }, family: "Fuel", get how() { return tx("game:game.closeAll4CoresIn"); }, get done() { return tx("game:game.closeAll4CoresInDone"); } },
   // Explorer
-  { id: "explorer-wearable", get name() { return tx("game:game.syncedUp"); }, family: "Explorer", get how() { return tx("game:game.connectAWatchOrApp"); } },
-  { id: "explorer-programmes", get name() { return tx("game:game.programmeSwitcher"); }, family: "Explorer", get how() { return tx("game:game.try2TrainingProgrammes"); } },
-  { id: "explorer-all-prog", get name() { return tx("game:game.fullLibrary"); }, family: "Explorer", get how() { return tx("game:game.tryEveryTrainingProgramme"); } },
-  { id: "explorer-coach", get name() { return tx("game:game.coached"); }, family: "Explorer", get how() { return tx("game:game.actOn3CoachSuggestions"); } },
+  { id: "explorer-wearable", get name() { return tx("game:game.syncedUp"); }, family: "Explorer", get how() { return tx("game:game.connectAWatchOrApp"); }, get done() { return tx("game:game.connectAWatchOrAppDone"); } },
+  { id: "explorer-programmes", get name() { return tx("game:game.programmeSwitcher"); }, family: "Explorer", get how() { return tx("game:game.try2TrainingProgrammes"); }, get done() { return tx("game:game.try2TrainingProgrammesDone"); } },
+  { id: "explorer-all-prog", get name() { return tx("game:game.fullLibrary"); }, family: "Explorer", get how() { return tx("game:game.tryEveryTrainingProgramme"); }, get done() { return tx("game:game.tryEveryTrainingProgrammeDone"); } },
+  { id: "explorer-coach", get name() { return tx("game:game.coached"); }, family: "Explorer", get how() { return tx("game:game.actOn3CoachSuggestions"); }, get done() { return tx("game:game.actOn3CoachSuggestionsDone"); } },
   // Social
   { id: "social-friend", get name() { return tx("game:game.firstFriend"); }, family: "Social", get how() { return tx("game:game.addYourFirstFriend"); }, get done() { return tx("game:game.addYourFirstFriendDone"); } },
-  { id: "social-challenge", get name() { return tx("game:game.challengeWinner"); }, family: "Social", get how() { return tx("game:game.finishAWeeklyChallenge"); } },
+  { id: "social-challenge", get name() { return tx("game:game.challengeWinner"); }, family: "Social", get how() { return tx("game:game.finishAWeeklyChallenge"); }, get done() { return tx("game:game.finishAWeeklyChallengeDone"); } },
   // Given out by the Monday league reset, in the database. The same four are in its migration. Gold and Diamond come
   // only with a move up into that league at a week's close (close_league), never for being placed in it.
-  { id: "league-winner", get name() { return tx("game:game.leagueWinner"); }, family: "Social", get how() { return tx("game:game.finishFirstInYourWeekly"); } },
-  { id: "league-promoted", get name() { return tx("game:game.movingUp"); }, family: "Social", get how() { return tx("game:game.getPromotedToAHigher"); } },
-  { id: "league-gold", get name() { return tx("game:game.goldLeague"); }, family: "Social", get how() { return tx("game:game.moveUpToGoldLeague"); } },
-  { id: "league-diamond", get name() { return tx("game:game.diamondLeague"); }, family: "Social", get how() { return tx("game:game.moveUpToDiamondLeague"); } },
-  { id: "social-crew", get name() { return tx("game:game.groupStreak"); }, family: "Social", get how() { return tx("game:game.keepAGroupStreak"); } },
+  { id: "league-winner", get name() { return tx("game:game.leagueWinner"); }, family: "Social", get how() { return tx("game:game.finishFirstInYourWeekly"); }, get done() { return tx("game:game.finishFirstInYourWeeklyDone"); } },
+  { id: "league-promoted", get name() { return tx("game:game.movingUp"); }, family: "Social", get how() { return tx("game:game.getPromotedToAHigher"); }, get done() { return tx("game:game.getPromotedToAHigherDone"); } },
+  { id: "league-gold", get name() { return tx("game:game.goldLeague"); }, family: "Social", get how() { return tx("game:game.moveUpToGoldLeague"); }, get done() { return tx("game:game.moveUpToGoldLeagueDone"); } },
+  { id: "league-diamond", get name() { return tx("game:game.diamondLeague"); }, family: "Social", get how() { return tx("game:game.moveUpToDiamondLeague"); }, get done() { return tx("game:game.moveUpToDiamondLeagueDone"); } },
+  { id: "social-crew", get name() { return tx("game:game.groupStreak"); }, family: "Social", get how() { return tx("game:game.keepAGroupStreak"); }, get done() { return tx("game:game.keepAGroupStreakDone"); } },
 ];
 
 export function dateKeyFrom(nowMs: number, dayOffset = 0, timeZone?: string): string {

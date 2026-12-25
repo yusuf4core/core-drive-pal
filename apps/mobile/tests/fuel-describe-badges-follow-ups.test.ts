@@ -9,8 +9,12 @@ const read = (path: string) => readFileSync(join(import.meta.dir, "..", "src", p
 describe("1 and 2. water messages keep clear of what was tapped", () => {
   test("Removing an entry keeps the message clear of the entries and Glass and Bottle, on both Fuel screens", () => {
     expect(read("data/fuel.ts")).toContain('"default", { ...(clearOf ? { clearOf } : {}), action: { label: t("screens:data.fuel.undo"), onPress: () => ok(row.logged_on) && saveOrSay(addWaterM.mutateAsync');
-    expect(read("app/(tabs)/fuel/index.tsx")).toContain("actions.removeWater(w, clearOfRows(edgesInWindow(waterRow.current), edgesInWindow(waterChips.current)))");
-    expect(read("components/fuel/FuelDayLayout.tsx")).toContain("on.removeWater(w, clearOfRows(edgesInWindow(waterRow.current), edgesInWindow(waterChips.current)))");
+    const rows = "clearOfRows([edgesInWindow(waterRow.current), edgesInWindow(waterChips.current)], { keep: edgesInWindow(waterTotal.current), under: headerHeight })";
+    expect(read("app/(tabs)/fuel/index.tsx")).toContain(`actions.removeWater(w, ${rows})`);
+    expect(read("components/fuel/FuelDayLayout.tsx")).toContain(`on.removeWater(w, ${rows})`);
+    // The total and its bar are one measured view on both screens.
+    expect(read("app/(tabs)/fuel/index.tsx")).toContain("<View ref={waterTotal} style={{ gap: space.md }}>");
+    expect(read("components/fuel/FuelDayLayout.tsx")).toContain("<View ref={waterTotal} style={{ gap: space.md }}>");
   });
 
   test("Custom carries Glass and Bottle's edges, and the water sheet's toast keeps clear of them", () => {
@@ -32,9 +36,23 @@ describe("3, 4 and 6. Describe a meal", () => {
     expect(src).toContain("numberOfLines={stacked ? undefined : 1}>{t(\"coach:describe.said\"");
   });
   test("leaving results with found foods asks once, with Stay as the cancel", () => {
-    expect(src).toContain("usePreventRemove(!leaving && describeAsksBeforeLeaving({ found: found.length, onTop }), ({ repeat }) => {");
+    expect(src).toContain("const asksFirst = !leaving && describeAsksBeforeLeaving({ found: found.length, onTop });");
+    expect(src).toContain("const allowLeave = usePreventRemove(asksFirst, ({ repeat }) => askToLeave(repeat));");
     expect(src).toContain('{ text: t("fuel:describeLeave.stay"), style: "cancel" }');
     expect(src).toContain("{ cancelable: true }");
+  });
+
+  test("Search back to food search asks first, and nothing is set on the screen below before the answer", () => {
+    const fn = src.slice(src.indexOf("const search = (said: string) => {"), src.indexOf("return (", src.indexOf("const search = (said: string) => {")));
+    // The search below is changed only inside goBack...
+    const body = fn.slice(fn.indexOf("const goBack = () => {"), fn.indexOf("if (!asksFirst)"));
+    expect(body).toContain("CommonActions.setParams(describedSearchParams(said))");
+    expect(fn.split("CommonActions.setParams").length).toBe(2);
+    // ...which runs straight away with no found foods (or none to ask about), and otherwise only on Leave.
+    expect(fn).toContain("if (!asksFirst) return goBack();");
+    expect(fn).toContain("askToLeave(() => { allowLeave(); goBack(); });");
+    // Stay runs nothing: only Leave's onPress calls go.
+    expect(src).toContain('{ text: t("fuel:describeLeave.leave"), style: "destructive", onPress: () => { setLeaving(true); go(); } }');
   });
   test("the support reply's own file is untouched by this", () => {
     expect(read("components/coach/SupportReply.tsx")).not.toContain("describeLeave");
@@ -42,7 +60,7 @@ describe("3, 4 and 6. Describe a meal", () => {
 });
 
 describe("5. Quick add's energy example", () => {
-  test("reads e.g. 450 (or 1900 in kJ) from the fuel namespace", () => {
+  test("reads For example, 450 (or 1900 in kJ) from the fuel namespace", () => {
     expect(read("app/log/food.tsx")).toContain('placeholder={tx("fuel:quickAdd.energyExample", { value: fmt.units.energy === "kj" ? "1900" : "450" })}');
   });
 });
@@ -59,8 +77,15 @@ describe("7. best lifts", () => {
     expect(sheet).not.toContain("Alert");
   });
 
-  test("a chip change keeps the numbers only where revised is passed; onboarding passes nothing new", () => {
-    expect(read("components/progress/BestLiftsForm.tsx")).toContain("liftRowAfterSwap(value[lift], exerciseId, revised)");
+  test("a chip change uses each chip's own memory only where revised is passed; onboarding passes nothing new", () => {
+    const form = read("components/progress/BestLiftsForm.tsx");
+    expect(form).toContain("const next = liftChipSwap(chips, lift, value[lift], exerciseId);");
+    // Onboarding clears the boxes, as on main.
+    expect(form).toContain('return onChange({ ...value, [lift]: { weight: "", reps: "", exerciseId } });');
+    expect(form).not.toContain("liftRowAfterSwap");
+    // Progress and Train settings both pass revised.
+    expect(read("components/progress/BestLiftsSheet.tsx")).toMatch(/<BestLiftsForm [^\n]*revised \/>/);
+    expect(read("app/plan/fine-tune.tsx")).toMatch(/<BestLiftsForm [^\n]*revised \/>/);
     for (const file of ["components/onboarding/steps.tsx", "components/onboarding/question-steps.tsx"]) {
       const line = read(file).split("\n").find((l) => l.includes("<BestLiftsForm"));
       expect(line).toBeDefined();

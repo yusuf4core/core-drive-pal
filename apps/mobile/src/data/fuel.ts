@@ -28,6 +28,7 @@ import { waterTotalMl } from "@4core/core/cores";
 import { localDateKey } from "@4core/core/data";
 import type { FoodItem } from "@4core/core/foods";
 import { liveCores, liveCoresLoading, previousDay, type LiveCores } from "@4core/core/fuel";
+import type { ClearOfRows } from "@4core/core/display";
 import { offersUndo } from "@4core/core/keep-streak";
 import { fuelKeys, fuelTakeBacks } from "./fuel-optimistic";
 import { saveOrSay } from "@/lib/save-or-say";
@@ -497,8 +498,8 @@ export function useFuelActions() {
       toast(t("screens:data.fuel.addedWater", { amount: fmt.water(row.amount_ml) }), "default", { ...(clearOf ? { clearOf } : {}), action: { label: t("screens:data.fuel.undo"), onPress: () => ok(row.logged_on) && saveOrSay(deleteWaterM.mutateAsync, { uid, row }, say(t("screens:data.fuel.undoThat"))) } });
       return true;
     },
-    /** `clearOf`: the window edges of the water entries (and Glass and Bottle), which its toast keeps clear of, so the next entry tapped is removed, never undone. */
-    removeWater: (row: WaterRow, clearOf?: { top: number; bottom: number }) => {
+    /** `clearOf`: the water chips on screen and the total, which its toast keeps clear of (toastBottomAmongRows), so the next entry tapped is removed, never undone. */
+    removeWater: (row: WaterRow, clearOf?: ClearOfRows) => {
       if (!ok(row.logged_on)) return false;
       saveOrSay(deleteWaterM.mutateAsync, { uid, row }, say(t("screens:data.fuel.removeThat")));
       haptic.warning();

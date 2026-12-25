@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { clearOfFromParams, clearOfParams, clearOfRows, TOAST_HEIGHT, toastBottomClearOf } from "../src/display.ts";
 import { describeAsksBeforeLeaving, describeSubtitle } from "../src/ai-logging.ts";
-import { LIFT_SWAPS, liftFormChanged, liftRowAfterSwap } from "../src/muscle-map.ts";
+import { knownLiftsFromForm, LIFT_SWAPS, liftChipSwap, liftFormChanged } from "../src/muscle-map.ts";
 import { badgeDoneLine, badgeSections } from "../src/badge-list.ts";
 import { celebrationText } from "../src/celebrations.ts";
 import { BADGES } from "../src/game.ts";
@@ -22,27 +22,57 @@ describe("1 and 2. the water messages keep clear of what was tapped", () => {
   const usual = 34 + 96;
   const at = (clearOf) => toastBottomClearOf({ containerBottom: H, bottom: usual, toastHeight: TOAST_HEIGHT, clearOf, topLimit: 62, gap: 8 });
 
-  it("one clearOf spans Glass and Bottle and the entries under them", () => {
-    expect(clearOfRows({ top: 600, bottom: 644 }, { top: 680, bottom: 760 })).toEqual({ top: 600, bottom: 760 });
-    // Rows not measured are left out; with none, the toast shows in its usual place.
-    expect(clearOfRows(undefined, { top: 680, bottom: 760 })).toEqual({ top: 680, bottom: 760 });
-    expect(clearOfRows(undefined, null)).toBeUndefined();
-    expect(clearOfRows({ top: 700, bottom: 700 })).toBeUndefined();
+  // The toast's span for a distance from the bottom: [top, bottom] in the window.
+  const span = (bottom) => [H - bottom - TOAST_HEIGHT, H - bottom];
+  const covers = (bottom, e) => { const [t, b] = span(bottom); return e.bottom > t && e.top < b; };
+  const removed = (rows, keep, under = 116) => at(clearOfRows(rows, { keep, under }));
+
+  it("clearOfRows keeps each row, the total and the bar's edge; rows not measured are left out", () => {
+    expect(clearOfRows([{ top: 600, bottom: 644 }, { top: 680, bottom: 760 }], { keep: { top: 480, bottom: 580 }, under: 116 }))
+      .toEqual({ top: 600, bottom: 760, rows: [{ top: 600, bottom: 644 }, { top: 680, bottom: 760 }], keep: { top: 480, bottom: 580 }, under: 116 });
+    expect(clearOfRows([undefined, { top: 680, bottom: 760 }])).toEqual({ top: 680, bottom: 760, rows: [{ top: 680, bottom: 760 }] });
+    expect(clearOfRows([undefined, null])).toBeUndefined();
+    expect(clearOfRows([{ top: 700, bottom: 700 }])).toBeUndefined();
   });
 
-  it("the Removed message sits above every entry and Glass and Bottle, so no chip is under it or under Undo", () => {
-    const span = clearOfRows({ top: 600, bottom: 644 }, { top: 680, bottom: 760 });
-    const bottom = at(span);
-    const toastBottomEdge = H - bottom;
-    // Its bottom edge is above the highest row it keeps clear of: no chip is under the message or its Undo.
-    expect(toastBottomEdge).toBeLessThanOrEqual(600);
-    expect(toastBottomEdge).toBe(600 - 8);
-    // Clear of the entries only, it would sit over Glass and Bottle: why both rows are passed.
-    expect(H - at({ top: 680, bottom: 760 })).toBeGreaterThan(600);
+  it("few chips, clear of the usual place: the usual place", () => {
+    expect(removed([{ top: 560, bottom: 604 }, { top: 640, bottom: 684 }], { top: 420, bottom: 520 })).toBe(usual);
   });
 
-  it("entries well above the toast leave it where it is", () => {
-    expect(at(clearOfRows({ top: 300, bottom: 344 }, { top: 360, bottom: 420 }))).toBe(usual);
+  it("seven chips reaching the usual place: the nearest place clear of every chip and the total, never over the total", () => {
+    const glass = { top: 420, bottom: 464 };
+    const entries = { top: 500, bottom: 760 };
+    const total = { top: 300, bottom: 400 };
+    const bottom = removed([glass, entries], total);
+    for (const e of [glass, entries, total]) expect(covers(bottom, e)).toBe(false);
+    expect(H - bottom).toBe(300 - 8);
+    // The same layout gives the same place, every time.
+    expect(removed([glass, entries], total)).toBe(bottom);
+  });
+
+  it("a gap below the chips, above the usual place, is used before going higher", () => {
+    const bottom = removed([{ top: 300, bottom: 344 }, { top: 380, bottom: 620 }], { top: 200, bottom: 280 }, 116);
+    // Usual covers 692 to 744; the chips end at 620, so this layout keeps the usual place.
+    expect(bottom).toBe(usual);
+    const lower = removed([{ top: 300, bottom: 344 }, { top: 380, bottom: 700 }], { top: 200, bottom: 280 }, 116);
+    expect(lower).not.toBe(usual);
+    for (const e of [{ top: 300, bottom: 344 }, { top: 380, bottom: 700 }, { top: 200, bottom: 280 }]) expect(covers(lower, e)).toBe(false);
+  });
+
+  it("at the largest text, rows taller than the screen: only what is on screen counts, and with no gap it sits at the top under the bar", () => {
+    // Glass and Bottle partly under the bar, the entries running off the bottom, the total scrolled away.
+    const bottom = removed([{ top: 50, bottom: 200 }, { top: 220, bottom: 1400 }], { top: -200, bottom: 40 }, 116);
+    expect(span(bottom)[0]).toBe(116 + 8);
+  });
+
+  it("with no bar edge given it keeps under the top limit", () => {
+    const bottom = at(clearOfRows([{ top: 0, bottom: 2000 }]));
+    expect(span(bottom)[0]).toBe(62 + 8);
+  });
+
+  it("plain edges (Glass and Bottle, Custom) keep their own rule", () => {
+    expect(H - at({ top: 700, bottom: 744 })).toBe(700 - 8);
+    expect(at({ top: 300, bottom: 344 })).toBe(usual);
   });
 
   it("Custom carries Glass and Bottle's edges to the water sheet, and only real numbers come back", () => {
@@ -83,24 +113,55 @@ describe("6. leaving Describe's results asks first only when foods would be lost
 });
 
 describe("5. Quick add's energy example reads as an example", () => {
-  it("says e.g. before the figure", () => {
-    expect(lang("fuel").quickAdd.energyExample).toBe("e.g. {{value}}");
+  it("says For example, as the app's other examples do", () => {
+    expect(lang("fuel").quickAdd.energyExample).toBe("For example, {{value}}");
   });
 });
 
-describe("7. best lifts keep what was typed", () => {
+describe("7. best lifts: each chip remembers its own numbers", () => {
   const dumbbell = LIFT_SWAPS.bench[1].exerciseId;
   const barbell = LIFT_SWAPS.bench[0].exerciseId;
+  // Chip taps in a row, as the form makes them: returns the form row and the memory after each.
+  const tap = (state, exerciseId) => {
+    const next = liftChipSwap(state.memory, "bench", state.row, exerciseId);
+    return { memory: next.memory, row: next.row };
+  };
 
-  it("Progress and Train settings keep the weight and reps when the chip changes", () => {
-    expect(liftRowAfterSwap({ weight: "80", reps: "5" }, dumbbell, true)).toEqual({ weight: "80", reps: "5", exerciseId: dumbbell });
-    // And going back keeps them too.
-    expect(liftRowAfterSwap({ weight: "80", reps: "5", exerciseId: dumbbell }, barbell, true)).toEqual({ weight: "80", reps: "5", exerciseId: barbell });
+  it("nothing typed for one chip is carried to another, and going back restores it", () => {
+    let s = { memory: {}, row: { weight: "80", reps: "5" } };
+    s = tap(s, dumbbell);
+    // Bench 80 x 5 never becomes a dumbbell weight: the dumbbell boxes start empty.
+    expect(s.row).toEqual({ weight: "", reps: "", exerciseId: dumbbell });
+    s = { ...s, row: { ...s.row, weight: "30", reps: "8" } };
+    s = tap(s, barbell);
+    expect(s.row).toEqual({ weight: "80", reps: "5", exerciseId: barbell });
+    s = tap(s, dumbbell);
+    expect(s.row).toEqual({ weight: "30", reps: "8", exerciseId: dumbbell });
   });
 
-  it("onboarding clears them, exactly as on main", () => {
-    expect(liftRowAfterSwap({ weight: "80", reps: "5" }, dumbbell, false)).toEqual({ weight: "", reps: "", exerciseId: dumbbell });
-    expect(liftRowAfterSwap(undefined, dumbbell, false)).toEqual({ weight: "", reps: "", exerciseId: dumbbell });
+  it("Save takes only the chosen chip's numbers", () => {
+    let s = { memory: {}, row: { weight: "80", reps: "5" } };
+    s = tap(s, dumbbell);
+    s = { ...s, row: { ...s.row, weight: "30", reps: "8" } };
+    const { lifts, errors } = knownLiftsFromForm({ bench: s.row });
+    expect(errors).toEqual({});
+    expect(lifts).toEqual([{ lift: "bench", weightKg: 30, reps: 8, exerciseId: dumbbell }]);
+    s = tap(s, barbell);
+    expect(knownLiftsFromForm({ bench: s.row }).lifts).toEqual([{ lift: "bench", weightKg: 80, reps: 5 }]);
+  });
+
+  it("a saved lift, a chip tapped to look, then Save: nothing wrong is stored, the saved lift is kept", () => {
+    const s = tap({ memory: {}, row: { weight: "80", reps: "5" } }, dumbbell);
+    // The empty chosen row is left out, as on main, and saveKnownLifts keeps lifts left out.
+    expect(knownLiftsFromForm({ bench: s.row })).toEqual({ lifts: [], errors: {} });
+  });
+
+  it("each lift has its own memory", () => {
+    const squat = LIFT_SWAPS.squat[1].exerciseId;
+    const a = liftChipSwap({}, "bench", { weight: "80", reps: "5" }, dumbbell);
+    const b = liftChipSwap(a.memory, "squat", { weight: "", reps: "" }, squat);
+    expect(b.row).toEqual({ weight: "", reps: "", exerciseId: squat });
+    expect(liftChipSwap(b.memory, "bench", a.row, barbell).row).toEqual({ weight: "80", reps: "5", exerciseId: barbell });
   });
 
   it("knows when there are changes to lose", () => {
@@ -114,7 +175,8 @@ describe("7. best lifts keep what was typed", () => {
     expect(liftFormChanged({}, { squat: { weight: "", reps: "" } })).toBe(false);
     expect(liftFormChanged(saved, { bench: { weight: "80", reps: "5", exerciseId: barbell } })).toBe(false);
     // A chip tried and put back is no change either.
-    const tried = { bench: liftRowAfterSwap(liftRowAfterSwap(saved.bench, dumbbell, true), barbell, true) };
+    const there = liftChipSwap({}, "bench", saved.bench, dumbbell);
+    const tried = { bench: liftChipSwap(there.memory, "bench", there.row, barbell).row };
     expect(liftFormChanged(saved, tried)).toBe(false);
   });
 
@@ -125,8 +187,9 @@ describe("7. best lifts keep what was typed", () => {
 
 describe("8. every badge line is true to how the badge is earned", () => {
   it("Gold and Diamond come with a move up at a week's end (close_league), not for being placed there", () => {
-    expect(badge("league-gold").how).toBe("Move up to Gold league at the end of a week");
-    expect(badge("league-diamond").how).toBe("Move up to Diamond league at the end of a week");
+    expect(badge("league-gold").how).toBe("Move up to the Gold league at the end of a week");
+    expect(badge("league-diamond").how).toBe("Move up to the Diamond league at the end of a week");
+    expect(badge("league-gold").done).toBe("You moved up to the Gold league");
     // The close gives 'league-' || the tier moved into, only when promoted.
     const close = readFileSync(join(import.meta.dir, "..", "..", "..", "supabase", "migrations", "20261217110000_leagues.sql"), "utf8");
     expect(close).toMatch(/if v_outcome = 'promoted' then\s+insert into public\.user_badges[^;]*'league-' \|\| lower\(v_to::text\)/);
@@ -159,21 +222,36 @@ describe("8. every badge line is true to how the badge is earned", () => {
     expect(locked.find((r) => r.id === "social-friend").accessibilityLabel).toBe("First friend, locked. Add your first friend to earn it.");
   });
 
-  it("an earned badge with no done line keeps how it was earned, in the member's units", () => {
-    expect(badgeDoneLine(badge("league-winner"))).toBe("Finish first in your weekly league");
-    expect(badgeDoneLine(badge("strength-volume"), "lb")).toContain("lb");
+  it("every badge in the catalogue has its own done line, and earned rows all use it", () => {
+    for (const b of BADGES) {
+      expect(typeof b.done).toBe("string");
+      expect(b.done).not.toBe(b.how);
+    }
+    const dones = BADGES.map((b) => b.done);
+    expect(new Set(dones).size).toBe(dones.length);
+    const earned = BADGES.map((b) => ({ code: b.id, count: 1, firstEarnedAt: null }));
+    for (const r of rows(badgeSections(earned))) expect(r.how).toBe(badge(r.id).done);
+    for (const r of rows(badgeSections([]))) expect(r.how).toBe(badge(r.id).how);
+    expect(badgeDoneLine(badge("strength-10"))).toBe("You finished 10 workouts");
+    expect(badgeDoneLine(badge("strength-pr"))).toBe("You set 3 personal records");
+  });
+
+  it("the volume badge's done line is in the member's unit", () => {
+    expect(badgeDoneLine(badge("strength-volume"))).toBe("You lifted 25,000 kg in total");
+    expect(badgeDoneLine(badge("strength-volume"), "lb")).toMatch(/^You lifted [\d,]+ lb in total$/);
   });
 
   it("the celebration uses the done line", () => {
     const look = celebrationText({ id: "badges-social-friend", kind: "badges", codes: ["social-friend"] }, badge);
     expect(look.body).toBe("You added your first friend.");
-    const other = celebrationText({ id: "badges-league-winner", kind: "badges", codes: ["league-winner"] }, badge);
-    expect(other.body).toBe("Finish first in your weekly league.");
+    for (const b of BADGES) {
+      const one = celebrationText({ id: `badges-${b.id}`, kind: "badges", codes: [b.id] }, badge);
+      expect(one.body).toBe(`${b.done}.`);
+    }
   });
 
   it("done lines are plain copy: no em dash, straight quote or emoji", () => {
     for (const b of BADGES) {
-      if (!b.done) continue;
       expect(b.done).not.toMatch(/[—'"]|\p{Extended_Pictographic}/u);
       expect(b.done.startsWith("You ")).toBe(true);
     }

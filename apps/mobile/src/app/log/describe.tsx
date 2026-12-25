@@ -195,12 +195,13 @@ function FoodResults({ title, subtitle, items, meal, source, note, from, onAgain
   // the confirm sheet above, which closes every sheet as it saves, so it never asks then (describeAsksBeforeLeaving).
   const onTop = useIsFocused();
   const [leaving, setLeaving] = useState(false);
-  usePreventRemove(!leaving && describeAsksBeforeLeaving({ found: found.length, onTop }), ({ repeat }) => {
-    Alert.alert(t("fuel:describeLeave.title"), undefined, [
-      { text: t("fuel:describeLeave.stay"), style: "cancel" },
-      { text: t("fuel:describeLeave.leave"), style: "destructive", onPress: () => { setLeaving(true); repeat(); } },
-    ], { cancelable: true });
-  });
+  const asksFirst = !leaving && describeAsksBeforeLeaving({ found: found.length, onTop });
+  // Stay changes nothing; Leave runs `go`.
+  const askToLeave = (go: () => void) => Alert.alert(t("fuel:describeLeave.title"), undefined, [
+    { text: t("fuel:describeLeave.stay"), style: "cancel" },
+    { text: t("fuel:describeLeave.leave"), style: "destructive", onPress: () => { setLeaving(true); go(); } },
+  ], { cancelable: true });
+  const allowLeave = usePreventRemove(asksFirst, ({ repeat }) => askToLeave(repeat));
   const check = () => openConfirm({
     drafts: found.map((f) => f.draft),
     meal,
@@ -212,11 +213,16 @@ function FoodResults({ title, subtitle, items, meal, source, note, from, onAgain
   const search = (said: string) => {
     if (describeSearchStep(from) !== "back") return router.push({ pathname: "/log/food", params: { meal, q: said, from: "describe" } });
     // Mark the search below as described first, searching for this food, not the whole meal: it then offers Quick add
-    // with this food's name, not Describe a meal again.
-    const state = navigation.getState();
-    const below = state ? state.routes[state.index - 1] : undefined;
-    if (below?.name === "log/food") navigation.dispatch({ ...CommonActions.setParams(describedSearchParams(said)), source: below.key });
-    router.back();
+    // with this food's name, not Describe a meal again. With found foods not logged it asks first, and the search below
+    // changes only on Leave: Stay leaves it as it was.
+    const goBack = () => {
+      const state = navigation.getState();
+      const below = state ? state.routes[state.index - 1] : undefined;
+      if (below?.name === "log/food") navigation.dispatch({ ...CommonActions.setParams(describedSearchParams(said)), source: below.key });
+      router.back();
+    };
+    if (!asksFirst) return goBack();
+    askToLeave(() => { allowLeave(); goBack(); });
   };
   return (
     <SheetScreen

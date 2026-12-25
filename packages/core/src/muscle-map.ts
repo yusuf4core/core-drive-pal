@@ -566,19 +566,23 @@ export function liftErrorIn(error: string | undefined, unit: WeightUnit = "kg", 
   return unit !== "kg" ? tx("train:muscleMap.enterAWeightIn", { unit }) : error;
 }
 
+/** What was typed for each exercise chip while the best lifts form is open, by lift and exercise (liftChipSwap). */
+export type LiftChipMemory = Readonly<Record<string, { weight: string; reps: string }>>;
+
 /**
- * The best-lifts mistakes still shown after the form changes (Progress and Train settings; onboarding keeps main's
- * clear-all). A lift's mistake goes once that lift's own row changes (its weight, reps or exercise), as a field's error
- * goes when it is edited. Every other lift's mistake stays, so a tap on another lift's chip never hides a 0 that is
- * still in its box. Save checks the whole form again.
+ * A lift's row after its exercise chip changes, in Progress and Train settings. The number in the box means something
+ * different on each chip (the barbell total, one dumbbell, the stack, the sled's plates, added weight, the machine's
+ * help), so nothing typed for one chip is ever carried to another. Instead each chip remembers its own: the row being
+ * left is kept in `memory`, and the chip chosen shows what was typed for it earlier while the form is open, or empty
+ * boxes the first time, as on main. Save takes only the chosen chip's row (knownLiftsFromForm); an empty one is left
+ * out, so the lift saved before is kept. Onboarding does not use this: it clears the boxes, as on main.
  */
-/**
- * A lift's row after its exercise chip changes. In Progress and Train settings (`keepTyped`) the weight and reps stay:
- * they are the member's numbers for that lift, so trying another chip, or going back, loses nothing, and Save checks
- * them as for any other row. Onboarding (`keepTyped` false) clears them, as it always has.
- */
-export function liftRowAfterSwap(row: KnownLiftForm[StandardLift], exerciseId: string, keepTyped: boolean): { weight: string; reps: string; exerciseId: string } {
-  return keepTyped ? { weight: row?.weight ?? "", reps: row?.reps ?? "", exerciseId } : { weight: "", reps: "", exerciseId };
+export function liftChipSwap(memory: LiftChipMemory, lift: StandardLift, row: KnownLiftForm[StandardLift], exerciseId: string): { memory: LiftChipMemory; row: { weight: string; reps: string; exerciseId: string } } {
+  const first = (LIFT_SWAPS as Partial<Record<StandardLift, readonly LiftSwap[]>>)[lift]?.[0]?.exerciseId ?? "";
+  const leaving = row?.exerciseId ?? first;
+  const kept: LiftChipMemory = { ...memory, [`${lift}:${leaving}`]: { weight: row?.weight ?? "", reps: row?.reps ?? "" } };
+  const back = kept[`${lift}:${exerciseId}`];
+  return { memory: kept, row: { weight: back?.weight ?? "", reps: back?.reps ?? "", exerciseId } };
 }
 
 /**
@@ -597,6 +601,12 @@ export function liftFormChanged(saved: KnownLiftForm, now: KnownLiftForm): boole
   return false;
 }
 
+/**
+ * The best-lifts mistakes still shown after the form changes (Progress and Train settings; onboarding keeps main's
+ * clear-all). A lift's mistake goes once that lift's own row changes (its weight, reps or exercise), as a field's error
+ * goes when it is edited. Every other lift's mistake stays, so a tap on another lift's chip never hides a 0 that is
+ * still in its box. Save checks the whole form again.
+ */
 export function liftErrorsAfterChange<E extends string>(before: KnownLiftForm, after: KnownLiftForm, errors: Partial<Record<StandardLift, E>>): Partial<Record<StandardLift, E>> {
   const same = (a: KnownLiftForm[StandardLift], b: KnownLiftForm[StandardLift]) =>
     (a?.weight ?? "") === (b?.weight ?? "") && (a?.reps ?? "") === (b?.reps ?? "") && (a?.exerciseId ?? "") === (b?.exerciseId ?? "");

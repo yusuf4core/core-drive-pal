@@ -240,7 +240,7 @@ function QuickAddTab({ meal, initialName = "" }: { meal: MealType; initialName?:
     if (writeAllowed(date, log)) log(date);
   };
   const numeric = { keyboardType: "decimal-pad" as const, returnKeyType: "next" as const };
-  // Energy's example reads as an example (“e.g. 450”), so an empty box never looks filled in while Add is off.
+  // Energy's example reads as an example (“For example, 450”, as the app’s other examples), so an empty box never looks filled in while Add is off.
   return (
     <View style={{ gap: space.md }}>
       <TextField label={tx("screens:log.food.energy", { energyUnit: fmt.energyUnit })} value={form.kcal} onChangeText={set("kcal")} {...numeric} error={tried ? errors.kcal : null} attempt={tried} quiet={first !== 0} autoFocus placeholder={tx("fuel:quickAdd.energyExample", { value: fmt.units.energy === "kj" ? "1900" : "450" })} />

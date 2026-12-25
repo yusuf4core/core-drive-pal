@@ -182,6 +182,6 @@
     "leave": "Leave"
   },
   "quickAdd": {
-    "energyExample": "e.g. {{value}}"
+    "energyExample": "For example, {{value}}"
   }
 }

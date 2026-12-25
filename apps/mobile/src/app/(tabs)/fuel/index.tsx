@@ -7,6 +7,7 @@ import { mealMenu, pickedKey, type MealMenuKey } from "@4core/core/meal-menu";
 import type { LogEntry } from "@4core/core/log";
 import { fmtGrams, fmtInt } from "@4core/core/simple";
 import { router } from "expo-router";
+import { useHeaderHeight } from "expo-router/react-navigation";
 import { Droplet, Ellipsis, Plus } from "lucide-react-native";
 import { useMemo, useRef, type ComponentRef } from "react";
 import { Pressable, useWindowDimensions, View } from "react-native";
@@ -64,9 +65,12 @@ function ClassicFuelScreen() {
   // Glass and Bottle: their toast goes above them, so a quick second tap lands on a button, not the toast.
   const waterRow = useRef<ComponentRef<typeof View> | null>(null);
   const addWater = (ml: number) => actions.addWater(ml, undefined, edgesInWindow(waterRow.current));
-  // The water entries: the Removed message goes above them and Glass and Bottle, so the next tap removes, never undoes.
+  // The water entries: the Removed message keeps clear of every chip on screen and of the total and its bar, so the next
+  // tap removes, never undoes, and the new total shows (toastBottomAmongRows).
   const waterChips = useRef<ComponentRef<typeof View> | null>(null);
-  const removeWater = (w: Parameters<typeof actions.removeWater>[0]) => actions.removeWater(w, clearOfRows(edgesInWindow(waterRow.current), edgesInWindow(waterChips.current)));
+  const waterTotal = useRef<ComponentRef<typeof View> | null>(null);
+  const headerHeight = useHeaderHeight();
+  const removeWater = (w: Parameters<typeof actions.removeWater>[0]) => actions.removeWater(w, clearOfRows([edgesInWindow(waterRow.current), edgesInWindow(waterChips.current)], { keep: edgesInWindow(waterTotal.current), under: headerHeight }));
   const drinks = todayEntries.filter((e) => e.kind === "4core" || e.nutrients.caffeine > 0 || e.unit === "ml");
   const caffeine = todayEntries.reduce((n, e) => n + e.nutrients.caffeine, 0);
   const macros = targets
@@ -192,9 +196,11 @@ function ClassicFuelScreen() {
           </View>
           <Text variant="label" tone="accent">{t("screens:tabs.fuel.ofTarget", { waterPct: fmt.waterPercent(hydrationTotal, targets?.waterMl ?? 0) })}</Text>
         </View>
-        <Text variant="title" accessibilityLabel={fmt.waterOfSpoken(hydrationTotal, targets?.waterMl ?? 0)}>{fmt.waterTotalOf(hydrationTotal, targets?.waterMl ?? 0)} <Text variant="caption" tone="muted">/ {fmt.liquidTotal(targets?.waterMl ?? 0)}</Text></Text>
-        {waterReason ? <Text variant="caption" tone="muted">{waterReason}</Text> : null}
-        <Bar pct={waterPct} colour={c.core.hydration} />
+        <View ref={waterTotal} style={{ gap: space.md }}>
+          <Text variant="title" accessibilityLabel={fmt.waterOfSpoken(hydrationTotal, targets?.waterMl ?? 0)}>{fmt.waterTotalOf(hydrationTotal, targets?.waterMl ?? 0)} <Text variant="caption" tone="muted">/ {fmt.liquidTotal(targets?.waterMl ?? 0)}</Text></Text>
+          {waterReason ? <Text variant="caption" tone="muted">{waterReason}</Text> : null}
+          <Bar pct={waterPct} colour={c.core.hydration} />
+        </View>
         <View ref={waterRow} style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
           {/* A glass and a bottle, said on the button, so the amounts read the same in ml and fl oz. */}
           <WaterButton label={waterQuickLabel("glass", fmt.liquid(250), fmt.waterSpoken(250)).label} a11y={waterQuickLabel("glass", fmt.liquid(250), fmt.waterSpoken(250)).spoken} onPress={() => addWater(250)} />

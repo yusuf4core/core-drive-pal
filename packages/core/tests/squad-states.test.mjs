@@ -15,7 +15,7 @@ describe("the Feed with no posts", () => {
     expect(x).toEqual({
       kind: "friendsQuiet",
       title: "Nothing posted yet",
-      body: "Your friends haven’t posted a workout yet. Tap Post to Squad when you finish one, or on a past one in History.",
+      body: "Your friends haven’t posted a workout yet. Tap Post to Squad after a workout, or open a past one in History.",
     });
     expect(feedEmpty(5)).toEqual(x);
     expect(x.body).not.toMatch(/Add friends/);
