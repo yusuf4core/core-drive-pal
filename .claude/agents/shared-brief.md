@@ -188,3 +188,11 @@ Metro started with `CI=1` does not watch files. A checkout changed after Metro s
 emulator runs. Before any on-screen check: start Metro fresh from the commit you are judging, reload the app, and
 confirm one behaviour only that commit has. Say in your report which commit the bundle was and how you know. A look
 that may have run an older bundle does not count as a check: say so plainly and look again.
+
+## Seeding members: local against hosted (25 December 2026)
+
+`bun run test:sim-user` targets the HOSTED test project and first removes the simulator members already there (the
+ones cloud simulator checks sign in with). Never run it for a local check. For the local stack use only
+`bun run local:test -- sim-user …` after `bun run local:start`. The hosted test members are made and remade only by
+the lead’s ops agent. If you run the hosted one by mistake, stop, say so at once in your report, and do not try to
+repair it yourself.
