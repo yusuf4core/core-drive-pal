@@ -14,5 +14,9 @@ export function useBadgeSections() {
     queryKey: [uid ?? "-", "badges", "list", unit],
     queryFn: async () => badgeSections(await listEarnedBadges(db), undefined, unit),
     enabled: uid !== null,
+    // Read again each time Profile or Badges opens: a badge the database gave meanwhile (First friend, when a friend
+    // accepts on their own phone) is in the list at once. One own-row read, no write and no game-sync. Its
+    // celebration still waits for a tab where celebrations may show (recheckBadgesAt in core).
+    refetchOnMount: "always",
   });
 }

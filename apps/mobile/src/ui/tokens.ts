@@ -175,6 +175,13 @@ export const increasedContrast = {
   dark: { textMuted: "#e2e2e2", border: "rgba(255,255,255,0.3)", borderStrong: "rgba(255,255,255,0.5)", track: "#3d3d3d" },
 } as const;
 
+/**
+ * The chosen tab's pill in a dark SegmentedControl, laid over its surface2 track. Standard: about 3.2:1 against the
+ * track with white words about 5.2:1. Increase Contrast: a step stronger, about 3.5:1 with white words about 4.7:1.
+ * Light keeps the plain surface. Checked in tests/segment-pill.test.ts.
+ */
+export const segmentPillDark = { standard: "rgba(255,255,255,0.35)", increased: "rgba(255,255,255,0.38)" } as const;
+
 // Colours outside the light and dark palettes. Every colour in the app is written down in this file, grouped by what
 // it is for; tests/raw-hex.test.ts fails on a colour written anywhere else.
 
