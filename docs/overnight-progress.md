@@ -6,10 +6,9 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 ## Morning summary, 25 December 2026 (written 25 Dec 07:18 UTC)
 
 Short version of the night. The full log, newest first, is under “Latest summary” below. The one list of everything
-that needs the owner is `WAITING_FOR_YUSUF.md` on main (current to 03:30 UTC on 25 December; an update with this
-morning’s items is being written).
+that needs the owner is `WAITING_FOR_YUSUF.md` on main (current to 07:37 UTC on 25 December).
 
-- **Main is `5e8c148`, healthy** (checked after every merge, last at 06:19 UTC: root tests 7,881, mobile 3,355,
+- **Main is `aeb82fa`, healthy** (checked after every merge, last at 07:44 UTC after the list update #213: root tests 7,881, mobile 3,355,
   typechecks clean, site build ok). Nothing was deployed: live deploys have been held since 20:08 UTC on 24 December.
 - **Merged by the lead overnight, all JavaScript only, no deploy needed:**
   - #207 (02:52 UTC): the Android crash in the logger’s Workout options (an iPhone-only menu), the settings pickers
@@ -192,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 07:18 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 07:45 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -370,6 +369,37 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 07:45 UTC: THE OWNER’S LIST IS UP TO DATE ON MAIN (#213 MERGED, main is `aeb82fa`); MAIN CHECKED: ALL PASS. #212
+  HAS PASSED CODE AND UX REVIEW. #209: ONE ANDROID BUG, ONE COMPARISON WITH MAIN, BEING DONE.**
+  - **#213 merged by the lead at 07:41 UTC** (docs only: `WAITING_FOR_YUSUF.md`, `docs/review/DESIGN_PROPOSALS.md`): docs
+    review CHANGES NEEDED at `becd287` (8059689651), fixed; confirmation CHANGES NEEDED at `f8587e4` (8059877551: two
+    wording fixes with exact words), applied at `6a84664`; the lead checked that last diff word by word against the
+    reviewer’s text and scanned the whole PR for private details; CI pass. **Main at `aeb82fa`: root tests 7,881,
+    mobile 3,355, typechecks clean, site build ok.** The list’s top: merge #205; merge #206 then “deploy” or “hold”;
+    the Strava follow-up’s three decisions; #200 ready; fourteen design and product questions ((k) days a week on
+    the adaptive card, (l) tiny personal bests, (m) stray taps during a slide, (n) pound steps are new); questions
+    still open. Then #205 `c7713d9`, #206 `78e5fe5`, #200 `ce3834a` and #212 `e9fdad2` were brought up to date (CI
+    rerunning; #205’s native files still identical to `b062d76`). #209 left alone (its builder has local work).
+  - **#212 “taps during a screen slide”** (`claude/taps-during-slide`, JavaScript only): the tab header’s Coach, avatar,
+    streak, Chats and + Log ignore a press when their screen is not in front and run once per push. Cause of the
+    stray consent sheet: while Profile slides in, the header’s left side is uncovered and still takes touches. The
+    builder’s tally on a proved bundle: 20 of 20 stray tries with no consent sheet; avatar single and double taps
+    10 of 10 on each tab; each item 10 of 10 normal taps; and a measured answer to the tester’s “tap just after
+    coming back is ignored”: both `38dbd88` and `5e8c148` lose a tap in about the first 300 ms of the pop, before it
+    reaches JavaScript: the platform; on main the guard refused nothing. Code review PASS at `ab8eab9` (8059621790:
+    every item opens a route, so no gate can stick; consent rule intact; small). UX check PASS (8060014676; bundle
+    proved; 0 consent sheets in 20 stray tries; every item first time, including straight after closing what it
+    opened; small; Android not seen: the scripted sign-in was refused and not gone round). The first-time member run
+    is queued. For the follow-up list: Chats opened by link from Train has a Back labelled “Squad” that goes to Train.
+  - **#209 on-screen look at `64d0b7c`: CHANGES NEEDED** (8059739981; 21 tries, 16 clean; about 8 cloud minutes). iPhone at
+    a person’s typing speed (0.4 s or more after the tap): 12 of 12 clean, every tick saved what the row showed.
+    Must-fix on Android: after reps then weight, an unsavable number sent the set back to a figure from an EARLIER
+    focus (200 lb), not the one it had (1 lb): the held figure is not taken again on a field-to-field move. On
+    iPhone, keys pressed within about 0.3 s of the tap, keypad not yet up: 225 became “5” (0 of 3): the builder is
+    comparing main and the branch at the same timings with every key logged; if main does the same it is the
+    platform and gets written down; if the branch is worse anywhere it is a must-fix. Also in this round: the note
+    says what was kept (“… Kept 180 lb.”); why Android selects the text after the maximum note.
+  - Cloud simulator minutes on 25 December: about 121. EAS builds 34. Meshy 0 (balance 935 checked at 07:17 UTC).
 - **25 Dec 07:18 UTC: MORNING SUMMARY REWRITTEN (top of this file).** State checked: main `5e8c148`; #205 `d6dfb3f`, #206
   `54756b6`, #200 `cd4c2e9` and #209 `64d0b7c` each mergeable, clean, CI pass; #197, #85 and #74 in conflict with
   main (parked, not the lead’s); #65 behind main. Meshy balance 935 of 935 (checked). **#209:** the simplified field
