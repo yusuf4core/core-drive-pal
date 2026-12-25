@@ -91,7 +91,7 @@ import { fitDigitsSize, STEPPER, stepperFieldHeight } from "@/ui/fit-digits";
 import { noteArea, notePlace, noteStays, NOTE_GAP, type NoteForm, type NotePlace } from "@4core/core/logger-note";
 import { clearOfRestBar, movedOnScroll, openedExerciseScroll, openedExerciseScrollWhen, scrollOffsetOf } from "@4core/core/logger-scroll";
 import { useReduceMotion } from "@/lib/motion";
-import { PRESS_FOCUS_WAIT_MS, pressFocusLater, pressFocusWhen, selectOnFocus, type FocusMark } from "@4core/core/press-focus";
+import { selectOnFocus, sendsPressFocus } from "@4core/core/press-focus";
 import { afterKeyboardCloses, keyboardIsUp } from "@/ui/keyboard";
 import { DotLine } from "@/ui/DotLine";
 
@@ -921,10 +921,10 @@ function Stepper({ owner, label, value, saved, step, decimals, max, placeholder,
   // An empty weight shows the placeholder, never a made-up number.
   const savedText = placeholder ? "" : String(saved);
   const shown = fieldValue(typed.current, owner, savedText);
-  // Quick taps from one field to another (iOS): the tap's late request for focus never pulls the keyboard back to a
-  // field the member has left (guardPressFocus, press-focus.ts in core).
+  // Quick taps from one field to another (iOS): a tap's late request for focus is dropped, so it never pulls the
+  // keyboard back to a field the member has left (guardPressFocus, press-focus.ts in core). `requestSent`: a request
+  // of this field's own went out, which selects its figure; otherwise onFocus selects it.
   const input = useRef<NumberFieldRef | null>(null);
-  const pressedSeq = useRef(-1);
   const pending = useRef<PendingPress | null>(null);
   const requestSent = useRef(false);
   // How the typing since that tap began: over the figure, or beside it (typingFrom, afterKey in core).
@@ -994,13 +994,13 @@ function Stepper({ owner, label, value, saved, step, decimals, max, placeholder,
           // Selecting the number on focus is the platform's own (selectTextOnFocus), sent with the tap's request for focus.
           // A focus with no request of its own (a tap the app never saw, or a late request dropped) is selected by the
           // app against the text it last heard, which the phone ignores once the member has typed (press-focus.ts in core).
-          onFocus={() => { editing.current = true; hold(current(), shown); focusChanged(owner, true); if (Platform.OS === "ios" && selectOnFocus(requestSent.current)) input.current?.setSelection(0, shown.length); requestSent.current = false; }}
-          onBlur={() => { focusChanged(owner, false); requestSent.current = false; }}
+          onFocus={() => { editing.current = true; hold(current(), shown); if (Platform.OS === "ios" && selectOnFocus(requestSent.current)) input.current?.setSelection(0, shown.length); requestSent.current = false; }}
+          onBlur={() => { requestSent.current = false; }}
           // A touch on the field takes the held figure again: a platform may move the cursor in a field it never reported
-          // losing (Android), and the member means the figure the set had when they tapped. Its place in the order of taps
-          // and focus changes decides whether the tap's late request for focus still stands (pressFocusLater in core).
-          onPressIn={() => { pressedSeq.current = nextFocusSeq(); hold(current(), shown); }}
-          onPress={(e) => { pending.current = { seq: pressedSeq.current, releasedAt: e.nativeEvent.timestamp }; }}
+          // losing (Android), and the member means the figure the set had when they tapped. When the tap ended decides
+          // whether its request for focus is sent (sendsPressFocus in core): React Native calls onPress just before it.
+          onPressIn={() => hold(current(), shown)}
+          onPress={(e) => { pending.current = { releasedAt: e.nativeEvent.timestamp }; }}
           // Already saved key by key: leaving the field shows the saved figure (“110.” shows as 110, 110.25 lb as 110.2).
           onEndEditing={() => { editing.current = false; keep(null); onEdited?.(); }}
           keyboardType={decimals > 0 ? "decimal-pad" : "number-pad"}
@@ -1008,9 +1008,8 @@ function Stepper({ owner, label, value, saved, step, decimals, max, placeholder,
           {...chain}
           ref={(node: NumberFieldRef | null) => {
             chain?.ref(node);
-            if (!node && input.current) mounted.delete(input.current);
             input.current = node;
-            if (node) guardPressFocus(node, owner, pending, requestSent);
+            if (node) guardPressFocus(node, pending, requestSent);
           }}
           selectTextOnFocus
           placeholder={placeholder}
@@ -1031,42 +1030,29 @@ function Stepper({ owner, label, value, saved, step, decimals, max, placeholder,
 // ---------------------------------------------------------------- Quick taps between number fields
 
 type NumberFieldRef = ComponentRef<typeof TextInput>;
-/** A tap on a field whose request for focus is on its way: its place in the order, and when the phone says it ended. */
-type PendingPress = { seq: number; releasedAt: number };
-/** The order of taps and focus changes the app has handled on the logger's number fields, and the last focus change. */
-const fieldFocus: { seq: number; last: FocusMark | null } = { seq: 0, last: null };
-const nextFocusSeq = () => ++fieldFocus.seq;
-const focusChanged = (owner: string, focused: boolean) => {
-  fieldFocus.last = { owner, seq: nextFocusSeq(), focused };
-};
+/** A tap on a field whose request for focus is on its way: when the phone says the tap ended. */
+type PendingPress = { releasedAt: number };
 const guarded = new WeakSet<object>();
-const mounted = new WeakSet<object>();
 
 /**
  * On iOS a tapped field takes the keyboard at once, and React Native's TextInput then asks for focus from JavaScript as
  * the tap ends, the request that selects the figure. Handled late (JavaScript busy as the keyboard comes up), that
  * request pulled the keyboard back from the field the member had tapped next, and the next digit landed in the first.
- * This wraps the field's own focus request once: a tap's request is sent at once only when it is handled within a moment
- * of the tap (pressFocusWhen in core); otherwise it waits for what the phone has already reported and is dropped if
- * another field took the keyboard, or this one was closed, since the tap began (pressFocusLater). Return (the field
- * chain) and any other request go straight through. Android focuses a field only on request, so it is left as it is.
+ * This wraps the field's own focus request once: a tap's request is sent only when it is handled within a moment of the
+ * tap, and a late one is dropped (sendsPressFocus in core). The tap has focused the field natively already, and the
+ * field selects its figure as it gains focus (selectOnFocus). Return (the field chain) and any other request go
+ * straight through. Android focuses a field only on request, so it is left as it is.
  */
-function guardPressFocus(node: NumberFieldRef, owner: string, pending: RefObject<PendingPress | null>, sent: RefObject<boolean>) {
-  mounted.add(node);
+function guardPressFocus(node: NumberFieldRef, pending: RefObject<PendingPress | null>, sent: RefObject<boolean>) {
   if (Platform.OS !== "ios" || guarded.has(node)) return;
   guarded.add(node);
   const request = node.focus.bind(node);
-  const send = () => {
-    sent.current = true;
-    request();
-  };
   node.focus = () => {
     const press = pending.current;
     pending.current = null;
-    if (!press || pressFocusWhen({ releasedAt: press.releasedAt, now: performance.now() }) === "now") return send();
-    setTimeout(() => {
-      if (mounted.has(node) && pressFocusLater({ owner, pressedSeq: press.seq, last: fieldFocus.last }) === "focus") send();
-    }, PRESS_FOCUS_WAIT_MS);
+    if (!sendsPressFocus(press, performance.now())) return;
+    sent.current = true;
+    request();
   };
 }
 

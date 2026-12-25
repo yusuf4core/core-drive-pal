@@ -8,15 +8,15 @@ const focusView = logger.slice(logger.indexOf("function FocusView("), logger.ind
 const guard = logger.slice(logger.indexOf("function guardPressFocus("), logger.indexOf("const SET_CLOCK_MAX_SCALE"));
 
 describe("1. quick taps between number fields", () => {
-  test("a tap's late request for focus goes through core's rules, iOS only", () => {
+  test("a tap's late request for focus is dropped by core's rule, iOS only, with no waiting", () => {
     expect(guard).toContain('if (Platform.OS !== "ios" || guarded.has(node)) return;');
-    expect(guard).toContain('pressFocusWhen({ releasedAt: press.releasedAt, now: performance.now() }) === "now"');
-    expect(guard).toContain('pressFocusLater({ owner, pressedSeq: press.seq, last: fieldFocus.last }) === "focus"');
-    expect(guard).toContain("}, PRESS_FOCUS_WAIT_MS);");
-    // A field gone from the screen gets no late request.
-    expect(guard).toContain("mounted.has(node)");
-    expect(logger).toContain("onPress={(e) => { pending.current = { seq: pressedSeq.current, releasedAt: e.nativeEvent.timestamp }; }}");
-    expect(logger).toContain("if (node) guardPressFocus(node, owner, pending, requestSent);");
+    expect(guard).toContain("if (!sendsPressFocus(press, performance.now())) return;");
+    // Nothing waits: no timer decides where the keyboard goes.
+    expect(guard).not.toMatch(/setTimeout|requestAnimationFrame/);
+    expect(logger).toContain("onPress={(e) => { pending.current = { releasedAt: e.nativeEvent.timestamp }; }}");
+    expect(logger).toContain("if (node) guardPressFocus(node, pending, requestSent);");
+    // A focus with no request of its own selects the figure.
+    expect(logger).toContain('if (Platform.OS === "ios" && selectOnFocus(requestSent.current)) input.current?.setSelection(0, shown.length);');
     // Return (the field chain) still focuses the next field through its own ref.
     expect(logger).toContain("chain?.ref(node);");
   });

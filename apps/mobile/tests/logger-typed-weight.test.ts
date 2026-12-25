@@ -35,9 +35,9 @@ describe("the logger saves what the member types", () => {
     expect(stepper).toContain("const held = useRef(saved);");
     // Each field takes the held figure in its own onFocus, every time, and on every touch, from the live workout:
     // never a render's copy (Android: weight 200, type 1, reps, weight, 1351 went back to 200).
-    // Batch 8: each also marks its place in the order of taps and focus changes (press-focus.ts in core).
-    expect(input).toContain("onFocus={() => { editing.current = true; hold(current(), shown); focusChanged(owner, true);");
-    expect(input).toContain("onPressIn={() => { pressedSeq.current = nextFocusSeq(); hold(current(), shown); }}");
+    // Batch 8: onFocus also selects the figure when no request of the field's own did (selectOnFocus, below).
+    expect(input).toContain("onFocus={() => { editing.current = true; hold(current(), shown); if (Platform.OS");
+    expect(input).toContain("onPressIn={() => hold(current(), shown)}");
     // Each tap starts the typing afresh from the text the field shows (typingFrom in core).
     expect(stepper).toContain("from.current = typingFrom(text);");
     expect(stepper).not.toContain("hold(saved)");
@@ -64,7 +64,12 @@ describe("the logger saves what the member types", () => {
     // once the member has typed (selectOnFocus in core). Nothing else sets the cursor.
     const select = "if (Platform.OS === \"ios\" && selectOnFocus(requestSent.current)) input.current?.setSelection(0, shown.length);";
     expect(input).toContain(select);
-    expect(logger.replace(select, "")).not.toMatch(/fieldSelection|cursorMoved|tappedInto|HOLD_CAP_MS|setSelection|setNativeProps|\.focus\(\)|\.clear\(\)/);
+    // And one named exception for focus (batch 8): the wrapper around the field's own focus request, which drops a tap's
+    // late request (guardPressFocus, sendsPressFocus in core). It keeps the request it wraps and calls only that.
+    const wrapper = ["const request = node.focus.bind(node);", "node.focus = () => {", "    request();\n"];
+    for (const line of wrapper) expect(logger.split(line)).toHaveLength(2);
+    const rest = wrapper.reduce((text, line) => text.replace(line, ""), logger.replace(select, ""));
+    expect(rest).not.toMatch(/fieldSelection|cursorMoved|tappedInto|HOLD_CAP_MS|setSelection|setNativeProps|\.focus\b|\brequest\(\)|\.clear\(\)/);
     // Selecting the number on focus is the platform's own.
     expect(input).toContain("selectTextOnFocus");
   });
@@ -79,8 +84,8 @@ describe("the logger saves what the member types", () => {
   test("on blur the field shows the saved figure; nothing waits for blur to save", () => {
     expect(input).toContain("onEndEditing={() => { editing.current = false; keep(null); onEdited?.(); }}");
     expect(logger).not.toMatch(/onEndEditing=\{\(e\)/);
-    // Batch 8: blur only marks the order of focus changes (press-focus.ts in core); it saves nothing.
-    const blur = "onBlur={() => { focusChanged(owner, false); requestSent.current = false; }}";
+    // Batch 8: blur only forgets that the field's own focus request went out (press-focus.ts in core); it saves nothing.
+    const blur = "onBlur={() => { requestSent.current = false; }}";
     expect(input).toContain(blur);
     expect(logger.replace(blur, "")).not.toMatch(/onBlur=/);
   });

@@ -1,17 +1,18 @@
 // Logger small batch 8.
 // 1. Tapping one number field and then another quickly (iOS) put the next digits in the first: the first tap's request
-//    for focus, handled late while the keyboard came up, pulled the keyboard back from the field tapped last. A late
-//    request now waits for what the phone has already reported and is dropped if another field took the keyboard since
-//    the tap began (press-focus.ts).
+//    for focus, handled late while the keyboard came up, pulled the keyboard back from the field tapped last. A tap's
+//    late request is now never sent, with no waiting: the tap focused the field natively, and the field selects its
+//    figure as it gains focus (press-focus.ts).
 // 2. List view at the largest text size: the open set's Start and tick sat under the rest bar. The same one move as
 //    Focus view (clearOfRestBar), keyed on each rest.
 // 3. Ticking an exercise's last set at the largest text size moved on with the next exercise's name above the screen.
-//    The rest bar's one move now keeps the name in view too (clearOfRestBar with nameTop, movedOnScroll).
+//    The rest bar's one move now keeps the name in view too where the card fits above the bar; Start set always ends
+//    clear as #231 gives (clearOfRestBar with nameTop, movedOnScroll).
 // 4. Up next showed “0/3” for an exercise with a set running there. The row now says a set is in progress
 //    (upNextRunning, upNextRunningSpoken).
 // 5. The set row and the logger's note both write figures with thousands separators: “8,000 reps”, “1,102.3 lb”.
 import { describe, expect, it } from "bun:test";
-import { PRESS_FOCUS_WAIT_MS, pressFocusLater, pressFocusWhen, RETAP_MIN_MS, selectOnFocus } from "../src/press-focus.ts";
+import { RETAP_MIN_MS, selectOnFocus, sendsPressFocus } from "../src/press-focus.ts";
 import { clearOfRestBar, clearOfRestBarShowingName, movedOnScroll } from "../src/logger-scroll.ts";
 import { SET_MAX_KG, SET_MAX_REPS, setText, startSet, tickSet, upNextCounts, upNextRunning, upNextRunningSpoken } from "../src/workout-session.ts";
 import { keptText, refusedFigureText, refusedText } from "../src/typed-field.ts";
@@ -19,48 +20,30 @@ import { liftFigure, liftWeightValue } from "../src/units.ts";
 import { formatTrackedWeight } from "../src/tracking.ts";
 
 describe("1. a late request for focus never pulls the keyboard back from the field tapped last", () => {
-  it("a tap handled at once sends its request at once, as before (it selects the figure)", () => {
-    expect(pressFocusWhen({ releasedAt: 1000, now: 1000 })).toBe("now");
-    expect(pressFocusWhen({ releasedAt: 1000, now: 1000 + RETAP_MIN_MS - 1 })).toBe("now");
+  it("a tap handled at once sends its request, as before (it selects the figure)", () => {
+    expect(sendsPressFocus({ releasedAt: 1000 }, 1000)).toBe(true);
+    expect(sendsPressFocus({ releasedAt: 1000 }, 1000 + RETAP_MIN_MS - 1)).toBe(true);
   });
 
-  it("a tap handled late (the keyboard coming up) waits; so does a time that cannot be compared", () => {
-    expect(pressFocusWhen({ releasedAt: 1000, now: 1000 + RETAP_MIN_MS })).toBe("later");
-    expect(pressFocusWhen({ releasedAt: 1000, now: 1279 })).toBe("later");
-    expect(pressFocusWhen({ releasedAt: 2000, now: 1000 })).toBe("later");
-    expect(pressFocusWhen({ releasedAt: Number.NaN, now: 1000 })).toBe("later");
-    expect(pressFocusWhen({ releasedAt: undefined, now: 1000 })).toBe("later");
+  it("the tester's case: Reps' tap handled 280 ms late, after kg was tapped: never sent, whatever the phone's speed", () => {
+    expect(sendsPressFocus({ releasedAt: 1000 }, 1280)).toBe(false);
+    expect(sendsPressFocus({ releasedAt: 1000 }, 1000 + RETAP_MIN_MS)).toBe(false);
+    expect(sendsPressFocus({ releasedAt: 1000 }, 10_000)).toBe(false);
   });
 
-  it("the wait is short: under a frame or two", () => {
-    expect(PRESS_FOCUS_WAIT_MS).toBeGreaterThan(0);
-    expect(PRESS_FOCUS_WAIT_MS).toBeLessThanOrEqual(50);
+  it("a time that cannot be compared is not sent: the tap has focused the field natively already", () => {
+    expect(sendsPressFocus({ releasedAt: 2000 }, 1000)).toBe(false);
+    expect(sendsPressFocus({ releasedAt: Number.NaN }, 1000)).toBe(false);
+    expect(sendsPressFocus({ releasedAt: undefined }, 1000)).toBe(false);
   });
 
-  it("nothing changed since the tap began: the request is sent", () => {
-    expect(pressFocusLater({ owner: "s1:reps", pressedSeq: 4, last: null })).toBe("focus");
-    expect(pressFocusLater({ owner: "s1:reps", pressedSeq: 4, last: { owner: "s1:weight", seq: 3, focused: false } })).toBe("focus");
-    expect(pressFocusLater({ owner: "s1:reps", pressedSeq: 4, last: { owner: "s1:weight", seq: 4, focused: true } })).toBe("focus");
+  it("a request from no tap (Return to the next field, a screen reader) is sent, as before", () => {
+    expect(sendsPressFocus(null, 1000)).toBe(true);
   });
 
-  it("the tester's case: Reps tapped, then kg tapped and typed into before Reps' request was handled: dropped", () => {
-    // Reps' tap began (seq 1); kg's tap never reached the app, but kg took the keyboard (seq 4) after Reps had (seq 2, 3).
-    expect(pressFocusLater({ owner: "s1:reps", pressedSeq: 1, last: { owner: "s1:weight", seq: 4, focused: true } })).toBe("skip");
-  });
-
-  it("the field was closed since the tap began (Done): dropped, so the keyboard does not come back", () => {
-    expect(pressFocusLater({ owner: "s1:reps", pressedSeq: 1, last: { owner: "s1:reps", seq: 2, focused: false } })).toBe("skip");
-  });
-
-  it("the field took the keyboard on its own since the tap began: nothing to send, the app selects its figure", () => {
-    expect(pressFocusLater({ owner: "s1:reps", pressedSeq: 1, last: { owner: "s1:reps", seq: 2, focused: true } })).toBe("keep");
-    // Selected by the app only when no request of its own selected it.
+  it("a field that took the keyboard with no request of its own selects its figure; one that sent a request does not", () => {
     expect(selectOnFocus(false)).toBe(true);
     expect(selectOnFocus(true)).toBe(false);
-  });
-
-  it("a field on another set counts as another field", () => {
-    expect(pressFocusLater({ owner: "s1:reps", pressedSeq: 1, last: { owner: "s2:reps", seq: 2, focused: true } })).toBe("skip");
   });
 });
 
@@ -73,27 +56,60 @@ describe("2 and 3. the rest bar's one move, and moving on to the next exercise",
     expect(clearOfRestBar({ ...base, nameTop: undefined })).toBe(clearOfRestBar(base));
   });
 
-  it("with the name in view and room above it, the same lift as before", () => {
+  it("the card fits above the bar and the buttons are under it: #231's lift, which keeps the name in view", () => {
     expect(clearOfRestBar({ ...base, nameTop: 1000 })).toBe(clearOfRestBar(base));
     expect(clearOfRestBarShowingName({ ...base, nameTop: 1000 })).toBe(clearOfRestBar(base));
+    // The name ends exactly at the top of what can be seen (plus the gap).
+    const fitsJust = 410 + 16 + (1380 + 16 - 1180);
+    expect(clearOfRestBarShowingName({ ...base, nameTop: fitsJust })).toBe(clearOfRestBar(base));
   });
 
-  it("the buttons rise only as far as keeps the name in view", () => {
-    // Name 100 below the top of what can be seen (plus the gap): the list moves up 100, not the full 216.
-    expect(clearOfRestBarShowingName({ ...base, nameTop: 410 + 16 + 100 })).toBe(600);
+  it("the card does not fit (the largest text sizes): Start set wins, exactly #231's lift, the name can be above the top", () => {
+    // Name 100 below the top: the buttons need 216, so the name goes 116 above the top.
+    expect(clearOfRestBarShowingName({ ...base, nameTop: 410 + 16 + 100 })).toBe(clearOfRestBar(base));
+    // The name above the top already: no move down that would put Start set back under the bar.
+    expect(clearOfRestBarShowingName({ ...base, nameTop: 210 })).toBe(clearOfRestBar(base));
   });
 
-  it("the name above the top: the list moves back down just far enough to show it, in the same one move", () => {
-    expect(clearOfRestBarShowingName({ ...base, nameTop: 210 })).toBe(500 - (410 + 16 - 210));
-    // Buttons already clear: the name still comes into view.
+  it("buttons clear and the name above the top: the list comes down just far enough to show it, if the card fits", () => {
+    // The card from the name (210) to the buttons' bottom (680) fits: down 216, and Start set stays clear of the bar.
     expect(clearOfRestBarShowingName({ ...base, buttonsTop: 600, buttonsBottom: 680, nameTop: 210 })).toBe(284);
+    // Too tall to fit: no move down, the buttons stay clear where they are.
+    expect(clearOfRestBarShowingName({ ...base, buttonsTop: 1000, buttonsBottom: 1080, nameTop: 210 })).toBeNull();
   });
 
   it("never above the list's start; stays put when nothing needs to change", () => {
-    expect(clearOfRestBarShowingName({ ...base, offset: 50, nameTop: -500 })).toBe(0);
-    expect(clearOfRestBarShowingName({ ...base, offset: 0, nameTop: -500 })).toBeNull();
+    expect(clearOfRestBarShowingName({ ...base, buttonsTop: 600, buttonsBottom: 680, offset: 50, nameTop: 210 })).toBe(0);
+    expect(clearOfRestBarShowingName({ ...base, buttonsTop: 600, buttonsBottom: 680, offset: 0, nameTop: 210 })).toBeNull();
     expect(clearOfRestBarShowingName({ ...base, buttonsTop: 600, buttonsBottom: 680, nameTop: 600 })).toBeNull();
-    expect(clearOfRestBarShowingName({ ...base, nameTop: Number.NaN })).toBeNull();
+    expect(clearOfRestBarShowingName({ ...base, nameTop: Number.NaN })).toBe(clearOfRestBar(base));
+  });
+
+  it("over many layouts: Start set never ends under the bar where #231 cleared it, a clear one is never pushed under, and the name shows whenever the card fits", () => {
+    let seed = 7;
+    const rnd = (k) => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed % k; };
+    let fitsCases = 0;
+    for (let i = 0; i < 100_000; i++) {
+      const visibleTop = 100 + rnd(100), gap = 12, offset = rnd(2000);
+      const nameTop = visibleTop - 400 + rnd(900);
+      const buttonsTop = nameTop + 60 + rnd(700), buttonsBottom = buttonsTop + 44 + rnd(100), restTop = 300 + rnd(600);
+      const o = { buttonsTop, buttonsBottom, restTop, visibleTop, offset, gap };
+      const lift = (y) => (y === null ? 0 : y - offset);
+      const old = lift(clearOfRestBar(o));
+      const now = lift(clearOfRestBarShowingName({ ...o, nameTop }));
+      const clearAfter = (l) => buttonsBottom - l + gap <= restTop + 1e-6;
+      if (clearAfter(old)) expect(clearAfter(now)).toBe(true);
+      if (buttonsBottom + gap <= restTop) expect(clearAfter(now)).toBe(true);
+      // Where #231 could not clear them either, never lower than #231 left them.
+      if (!clearAfter(old)) expect(now).toBeGreaterThanOrEqual(old - 1e-6);
+      const fits = buttonsBottom - nameTop + 2 * gap <= restTop - visibleTop;
+      if (fits && offset + now >= 0 && offset >= visibleTop + gap - nameTop) {
+        fitsCases++;
+        expect(nameTop - now).toBeGreaterThanOrEqual(visibleTop + gap - 1e-6);
+      }
+      if (!fits) expect(now).toBe(old);
+    }
+    expect(fitsCases).toBeGreaterThan(1000);
   });
 
   it("one move, never two: which move shows the new exercise's name", () => {
