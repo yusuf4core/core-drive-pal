@@ -8,7 +8,7 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 Short version of the night. The full log, newest first, is under “Latest summary” below. The one list of everything
 that needs the owner is `WAITING_FOR_YUSUF.md` on main (current to 07:37 UTC on 25 December).
 
-- **Main is `014c1dd`** (after #220 at 14:13 UTC, #218 at 13:36 UTC; its full check is recorded in the entries below; before it `d8ef5e0`, the owner’s list update) (checked after every merge, last after #217 at 11:30 UTC; GitHub’s check failed once at `448ed60` on a slow test and passed on a rerun at 11:17 UTC; now root 7,991, mobile 3,394; before that: root tests 7,881, mobile 3,355,
+- **Main is `a5bf8e0`** (the owner’s list update at 14:34 UTC, one document, on top of `014c1dd`: #220 at 14:13 UTC, #218 at 13:36 UTC; its full check is recorded in the entries below; before it `d8ef5e0`, the owner’s list update) (checked after every merge, last after #217 at 11:30 UTC; GitHub’s check failed once at `448ed60` on a slow test and passed on a rerun at 11:17 UTC; now root 7,991, mobile 3,394; before that: root tests 7,881, mobile 3,355,
   typechecks clean, site build ok). Nothing was deployed: live deploys have been held since 20:08 UTC on 24 December.
 - **Merged by the lead overnight, all JavaScript only, no deploy needed:**
   - #207 (02:52 UTC): the Android crash in the logger’s Workout options (an iPhone-only menu), the settings pickers
@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 14:29 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 14:35 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,35 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 14:35 UTC: OWNER’S LIST UPDATED ON MAIN (#222 merged at 14:34 UTC, main is `a5bf8e0`), two safety gaps at
+  the top; #223 OPEN AND IN REVIEW.**
+  - #222, `WAITING_FOR_YUSUF.md` only. At the top: gap 1 (Describe a meal dropped the support lines; fixed in the
+    code by #220; reaches phones only with a build or an update), gap 2 (the eating-support check missed the
+    spelled-out form; the self-harm check and the threat and name-calling patterns have the same gap; all in #221;
+    reaches members only with a function deploy after #221 merges; the deploy is held and is the owner’s), and the
+    help lines that say Call and Text but open a website (after #200). Then: #218 and #220 merged; twenty-three
+    questions, (s) a round pound ceiling, (t) fewer choices on the + Log sheet, (u) fewer filled buttons on the
+    workout summary, (v) the onboarding weight as a first body reading, (w) where Best lifts lives; the end-of-day
+    run’s evidence attached to decisions already asked (the Today brief, the Goal row, onboarding); usage; the test
+    member’s spent uses. Docs review: changes needed (8068702986), then pass (8068822405). Merged by the lead.
+  - After the merge: #205 (`538e2ab`), #206 (`cbc43ca`) and #200 (`d09a43e`) brought up to date (#205’s
+    native files identical to `b062d76`). The full check of `a5bf8e0` is running (one document changed).
+  - **#223 “Squad states, a badge on time, a visible segment in dark, a clearer goal change”** (`3e3bc6b`, JavaScript
+    only). The “First friend” badge is awarded by the database when a friendship starts, which did not change the
+    game state, so the phone never asked for badges until a later log: now making a friend asks at once, and
+    landing on Today or Squad asks again; Profile, which is also the settings screen, is no longer a place a
+    celebration may show. The Squad feed has its own empty state with a friend who has not posted; a league of one
+    reads “You’re first in this week. Others join as they earn XP.”; in dark the selected segment is a lighter pill
+    (about 2.7:1 against the track, white text over 6:1; light unchanged); Plan answers shows a line under each
+    goal, pins “Rebuild my plan” and confirms with what changed. Left out: the group card’s two “leader” lines
+    (the words are in a file #200 owns); the placeholder colour (already the shared token); the group name losing
+    letters (the test tool tapping before the keys arrive: typed without the early tap, the name saved whole).
+    Builder’s counts: root 8,127, mobile 3,441. Code and UX reviews started; the UX reviewer waits for the
+    simulator. The builder said it rebased onto main: the code reviewer is asked to check no pushed history was
+    rewritten.
+  - #221 has grown to cover `moderation.ts` (head `396047e` when the docs reviewer looked); the builder’s report on
+    the self-harm and threat variants is awaited before its reviews start.
+  - #219: the builder is reproducing the fast Start set then Done fault on main and on the branch.
 - **25 Dec 14:29 UTC: #221 OPEN (the safety filter fix); THE SAME GAP EXISTS IN THE SELF-HARM CHECK, now in #221’s
   scope; owner’s list update 4 (#222) in review.**
   - **#221 “Safety words: catch the spelled-out forms, not only the contractions”** (`3ca6289`, only
