@@ -148,6 +148,19 @@ export function trendChange(points: readonly TrendPoint[], today: string, days =
   return { change: Math.round(change * 10) / 10, perWeek: Math.round((change / span) * 7 * 100) / 100 };
 }
 
+/** A trend needs two readings: one dot on its own axis says nothing. */
+export const TREND_CHART_MIN = 2;
+
+/**
+ * What a metric's chart space shows: nothing with no readings (the figure already says "No readings yet"), a short line
+ * asking for one more with a single reading, and the chart from two readings on.
+ */
+export function trendChartView(readings: number): { kind: "none" } | { kind: "wait"; line: string } | { kind: "chart" } {
+  if (readings >= TREND_CHART_MIN) return { kind: "chart" };
+  if (readings === 1) return { kind: "wait", line: t("metrics:bodyChart.needsTwo") };
+  return { kind: "none" };
+}
+
 /** Shown with the charts of readings that come from scales: weight, body fat and skeletal muscle. */
 export const SCALES_VARY = () => t("plan:bodyMetrics.scalesVary");
 

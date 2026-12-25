@@ -21,6 +21,26 @@
     "beforeTraining": "Before training",
     "afterTraining": "After training"
   },
+  "aiLog": {
+    "usesLeftMeal_one": "{{count}} coach message left today. Each meal you describe uses one.",
+    "usesLeftMeal_other": "{{count}} coach messages left today. Each meal you describe uses one.",
+    "usesLeftPhoto_one": "{{count}} coach message left today. Each photo you add uses one.",
+    "usesLeftPhoto_other": "{{count}} coach messages left today. Each photo you add uses one.",
+    "usesLeftWorkout_one": "{{count}} coach message left today. Each workout you describe uses one.",
+    "usesLeftWorkout_other": "{{count}} coach messages left today. Each workout you describe uses one.",
+    "mealUnavailable": "We couldn’t read that meal just now. Try again, or search for it instead.",
+    "photoUnavailable": "We couldn’t read that photo just now. Try again, or search for the foods instead.",
+    "workoutUnavailable": "We couldn’t read that workout just now. Try again, or log it yourself.",
+    "mealGivenBack": "We couldn’t read that meal just now. It didn’t count. Try again, or search for it instead.",
+    "photoGivenBack": "We couldn’t read that photo just now. It didn’t count. Try again, or search for the foods instead.",
+    "workoutGivenBack": "We couldn’t read that workout just now. It didn’t count. Try again, or log it yourself."
+  },
+  "foodSearch": {
+    "protein": "{{grams}} g protein",
+    "describeInstead": "No single food matches that. Describe the meal and we’ll find each food in it.",
+    "describeButton": "Describe a meal",
+    "notInDatabase": "That’s not in our food database. Add it yourself with Quick add."
+  },
   "cores": {
     "sessionDone": "Session done",
     "ofASession": "{{performance}}% of a session",

@@ -9,6 +9,7 @@ import { massUnitOf, parseServingLabel } from "./portion.ts";
 import { EXERCISES, englishExerciseName, type Exercise } from "./exercises.ts";
 import { ACTIVITIES, type Activity, type ActivityEffort } from "./activities.ts";
 import type { LogSource } from "./log.ts";
+import type { SupportKind } from "./safety-words.ts";
 import type { LoggedExercise, WorkoutEntry } from "./programmes.ts";
 
 export type Confidence = "high" | "medium" | "low";
@@ -96,6 +97,105 @@ export function confidenceOf(model: number, score: number): Confidence {
 }
 
 export const confidenceLabel = (c: Confidence): string => t(`coach:confidence.${c}`);
+
+/**
+ * Uses left today on Describe a meal, a photo of a meal and Describe a workout. The number is the one shared daily
+ * allowance (AI_DAILY_CAP in coach.ts, across the coach, describe and photo), which the app names "coach messages"
+ * everywhere (the limit line: "You’ve used today’s 10 coach messages"; plus-offers.test keeps "AI uses" out of every
+ * language file). A second sentence says this step spends one, so "coach messages" is true on a screen with no chat:
+ * "7 coach messages left today. Each meal you describe uses one."
+ */
+export const aiUsesLeftText = (left: number, kind: DescribeKind = "meal"): string =>
+  t(kind === "photo" ? "fuel:aiLog.usesLeftPhoto" : kind === "workout" ? "fuel:aiLog.usesLeftWorkout" : "fuel:aiLog.usesLeftMeal", { count: left });
+
+/**
+ * Whether food search, finding nothing, points to Describe a meal: only for a search of several words ("two eggs on
+ * toast" is a meal, not a food), only once the search has finished with no results at all, only where Describe a
+ * meal is switched on, and only online (offline it cannot answer). Never when the search was opened from Describe a
+ * meal ("Search" on a food it could not find): that would send the member round the two for ever, a use each time.
+ * Consent and the daily allowance are asked about on the way, as from + Log.
+ */
+export function describeFromSearch(i: { query: string; results: number; searching: boolean; describeOn: boolean; online: boolean; from: "describe" | null }): boolean {
+  if (i.from === "describe" || !i.online) return false;
+  return i.describeOn && !i.searching && i.results === 0 && i.query.trim().split(/\s+/).filter(Boolean).length >= 2;
+}
+
+/** Where a sheet was opened from, read from its `from` parameter: only the two values the screens send count. */
+export function openedFrom(param: unknown): "describe" | "search" | null {
+  return param === "describe" || param === "search" ? param : null;
+}
+
+/**
+ * What "Search" on a food Describe a meal could not find does: when Describe was opened from food search, it goes back
+ * to that search (one of each sheet, never a pile), first marking that search as described (its `from` becomes
+ * "describe"), so it offers Quick add, not Describe a meal again; otherwise it opens food search, marked as from Describe.
+ * Either way the search below Describe never offers it again (describeFromSearch).
+ */
+export function describeSearchStep(from: "describe" | "search" | null): "back" | "open" {
+  return from === "search" ? "back" : "open";
+}
+
+/**
+ * The search below Describe, as it is left on going back: marked as described, and searching for the one food Describe
+ * could not find ("zoblax stew"), not the whole meal first typed, so Quick add starts with that food's name.
+ */
+export function describedSearchParams(said: string): { from: "describe"; q: string } {
+  return { from: "describe", q: said.trim() };
+}
+
+/** Quick add's starting name from the words searched for: "zoblax stew" starts as "Zoblax stew". The rest is kept. */
+export function quickAddStartName(query: string): string {
+  const name = query.trim();
+  return name.charAt(0).toLocaleUpperCase() + name.slice(1);
+}
+
+export type DescribeKind = "meal" | "photo" | "workout";
+
+/**
+ * In this step's own voice: it could not be read just now, and the way on (try again, or search or log it yourself).
+ * `givenBack`: the coach function gave the use back ("unavailable"), so the line says it did not count.
+ */
+export const describeUnavailableText = (kind: DescribeKind, givenBack = false): string =>
+  t(givenBack ? `fuel:aiLog.${kind}GivenBack` : `fuel:aiLog.${kind}Unavailable`);
+
+/**
+ * Whether a refusal from the coach function is shown in its own words on Describe or a photo: yes for one it chose to
+ * explain (the daily allowance, too long, words it will not read, consent), and for "empty" on a photo ("That photo
+ * couldn’t be read. Try another.": the same photo would fail again). No for "unavailable" (the coach's voice), for no
+ * code at all (a network failure) and for "empty" on words: the screen only sends words it has, so it means the server
+ * could not read them, and "Write something first." would be untrue. Those get describeUnavailableText.
+ */
+export function describeKeepsRefusal(code: string | null | undefined, kind: DescribeKind): boolean {
+  if (code === "empty") return kind === "photo";
+  return !!code && code !== "unavailable";
+}
+
+/** The line a refusal shows on Describe or a photo: the server's own words when kept, else this step's own line. */
+export function describeRefusalText(code: string | null | undefined, kind: DescribeKind, serverMessage: string | null): string {
+  if (describeKeepsRefusal(code, kind) && serverMessage?.trim()) return serverMessage;
+  return describeUnavailableText(kind, code === "unavailable");
+}
+
+export type DescribeSupport = { kind: SupportKind; message: string | null };
+export type DescribeReplyView = { left: number | null; support: DescribeSupport | null; note: string | null };
+
+/**
+ * A Describe or photo answer, read safely whatever its shape. When the member's words suggest they may be struggling,
+ * the coach function answers with no items, a `support` kind and its own kind `message` (and no `left`): that message
+ * is shown as it came, with where to find help, never "Nothing matched". `left` only when it is a number.
+ */
+export function readDescribeReply(r: { left?: unknown; support?: unknown; message?: unknown }): DescribeReplyView {
+  const left = typeof r.left === "number" && Number.isFinite(r.left) ? Math.max(0, Math.floor(r.left)) : null;
+  const message = typeof r.message === "string" && r.message.trim() ? r.message : null;
+  const kind = r.support === "eating" || r.support === "self-harm" ? r.support : null;
+  return { left, support: kind ? { kind, message } : null, note: kind ? null : message };
+}
+
+/** The line under the title: uses left once known, else what this step does. Never a raw key. */
+export function describeSubtitle(kind: DescribeKind, left: number | null): string {
+  if (left !== null) return aiUsesLeftText(left, kind);
+  return kind === "workout" ? t("coach:describe.workoutSubtitle") : kind === "photo" ? t("coach:photo.subtitle") : t("coach:describe.mealSubtitle");
+}
 
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null);
 
