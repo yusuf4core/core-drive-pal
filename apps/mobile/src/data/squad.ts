@@ -79,11 +79,14 @@ export function useFriendActions() {
   const uid = useUid() ?? "-";
   const client = useQueryClient();
   const refresh = () => client.invalidateQueries({ queryKey: keys.all(uid) });
+  // The database gives the First friend badge as the friendship starts: ask for badges at once, so it shows now.
+  const newFriend = () => void client.invalidateQueries({ queryKey: [uid, "earned", "badges"] });
   return {
-    ask: useMutation({ mutationFn: (id: string) => sendFriendRequest(db, id), onSettled: refresh }),
+    ask: useMutation({ mutationFn: (id: string) => sendFriendRequest(db, id), onSuccess: (status) => (status === "accepted" ? newFriend() : undefined), onSettled: refresh }),
     accept: useMutation({
       mutationFn: (id: string) => acceptFriendRequest(db, id),
       onSuccess: () => {
+        newFriend();
         track("invite_accepted");
         // A new friend is when pushes start to matter: ask, after the primer, if the phone has not been asked yet.
         void askForPush();

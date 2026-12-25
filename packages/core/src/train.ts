@@ -230,6 +230,16 @@ export function planRebuiltToast(goalChanged: boolean): string {
   return goalChanged ? t("plan:rebuilt.planAndFoodTargets") : t("plan:rebuilt.plan");
 }
 
+/**
+ * Plan answers' toast, in one line: what the plan is now, from what the rebuild returned (what it is for, named by
+ * rebuiltPlanName in onboarding-flow, and the plan's days a week), so the member sees what changed. A new goal also
+ * changes the food targets, so it says so.
+ */
+export function planRebuiltLine(x: { name: string; days: number; goalChanged: boolean }): string {
+  const values = { goal: x.name, count: x.days };
+  return x.goalChanged ? t("train:planRebuilt.planAndFoodFor", values) : t("train:planRebuilt.planFor", values);
+}
+
 /** "12 sets", or nothing: a workout that is only minutes never reads "1 set". */
 function setsCountText(w: WorkoutEntry): string | null {
   const n = countedSets(w);
