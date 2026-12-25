@@ -128,7 +128,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 03:36 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 03:59 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -306,6 +306,36 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 03:59 UTC: #209 UX CHECK FOUND A WRONG-WEIGHT BUG IN THE NEW FIELD, FIX PUSHED (`8317ed4`), CONFIRMATIONS RUNNING;
+  #210 (UNITS LEFTOVERS) OPEN, CODE PASS AT `2d2cc48`, UX CHECK RUNNING; THE THREE OWNER PRS ARE GREEN AND UP TO DATE.**
+  - **#205 `232a081`, #206 `74b7fa0`, #200 `da75baf`:** CI pass, mergeable and clean at 03:49 UTC.
+  - **#209 UX check at `496cd4a`: CHANGES NEEDED** (comment 8054845098; Android light, iPhone dark; about 8 cloud minutes).
+    The main fix works on both phones (typed then ticked, Back, 110.2 stays, each set its own weight, no lag). Must-fix
+    on iPhone: after a digit was refused the cursor could jump to the start, so 82.375, Delete, 4 saved 482.37 kg and
+    110.25, Delete, 3 saved 1102.3 lb; a fast “137.4” once saved 137. Copy: “Rested 00:59 so far” read as still
+    going. **Fix round at `8317ed4`** (comment 8055275980): the field is only ever given back the text it last
+    reported; a refused key restores the previous text with the cursor at its end; every reported number is saved;
+    over the maximum is refused, not capped. Reproduced at the old head and gone after, on the hardware keyboard and
+    the on-screen keypad, kilos and pounds. Copy: “Rest over · 00:59”, shown only on its own exercise; a shorter
+    Discard question; “Rest 2 min 30 s”. Builder root 7,841, mobile 3,334. Android unseen. The code reviewer and the
+    UX reviewer (iPhone with the keypad up; Android with key-by-key input, capped at 10 minutes) are confirming.
+    Follow-ups noted: on Android ticking set 3 with sets 1 and 2 unticked moves to the next exercise; on iPhone
+    tapping another set’s row with the field focused does not open it; one Android Back closes the keyboard and
+    leaves the logger; on iPhone, after switching weight units, Back on Units and formats does nothing until restart.
+  - **#210 “units leftovers”** (`claude/units-leftovers`, JavaScript only, display only): pounds on progress photo
+    comparisons, the weekly check-in trend, the e1RM line, the muscle region line, the exercise library’s best set;
+    and found by search: body weight range errors (“Between 67 lb and 661 lb.”; main said “from 66 lb” though 66
+    is refused), the volume badge’s words, best-lifts and custom exercise hints. Code review at `75e6ea5`: CHANGES
+    NEEDED (8055089329: the Compare change did not equal the difference of the figures shown; e1RM precision; the
+    check-in reason saved in pounds would reach the coach’s model beside kilo figures). Fixed at `2d2cc48` (8055169422;
+    the saved reason is main’s kilo text again, the coach function untouched). **Code confirmation PASS** (8055246957;
+    kilos identical over 777,284 comparisons; 218,781 Compare pairs add up; saved check-in byte for byte main’s over
+    115,776 inputs; root 7,843, mobile 3,334; CI pass). The on-screen UX check (iPhone local; Android cloud capped at
+    10 minutes) is waiting its turn. Left out on purpose: the kilo progression hints (a rule decision about pound
+    steps), the training-together weight sent as words, “pack of 5 to 8 kg” saved into plan sessions, distances in
+    km for members on miles, kcal for members on kJ.
+  - On the test project: test member 2 has one more finished workout and a personal best from the #209 check. Cloud
+    simulator minutes on 25 December: about 46. EAS builds 34. Meshy 0. No deploy.
 - **25 Dec 03:36 UTC: THE OWNER’S LIST IS ON MAIN (#208 MERGED, main is `3ca1e09`); #200 IS READY FOR THE OWNER; MAIN CHECKED:
   ALL PASS.**
   - **#208 merged by the lead at 03:33 UTC** (docs only: `WAITING_FOR_YUSUF.md`, `docs/review/DESIGN_PROPOSALS.md`).
