@@ -45,6 +45,7 @@ import { ReducedMotionConfig, ReduceMotion } from "react-native-reanimated";
 import { OnboardingProvider, useOnboarding } from "@/lib/onboarding";
 import { QueryProvider } from "@/lib/query";
 import { useSaveOnboarding } from "@/lib/use-save-onboarding";
+import { OptionSheetHost } from "@/ui/OptionSheet";
 import { space, Text, ToastInSheet, ToastProvider, useAppFonts, useColours, useScheme, type Colours } from "@/ui";
 import { crumb, crumbRoute } from "@/lib/breadcrumbs";
 import { takePendingLink, usePendingLink } from "@/lib/pending-link";
@@ -401,6 +402,8 @@ function RootStack() {
       {step === "home" && uid && !cover ? <Celebrations uid={uid} /> : null}
       {step === "home" && uid && !cover ? <PlayFair /> : null}
       <PrefsSync />
+      {/* Android's action sheets and text prompts (ui/OptionSheet.tsx). iOS uses its own. */}
+      <OptionSheetHost />
       <LanguageSync chosen={language} />
       <ScreenTracker />
       <ShakeToReport enabled={step === "home" && !!uid} />

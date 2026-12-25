@@ -12,6 +12,7 @@ import { useFriendActions, useLike, useLinks, usePostActions } from "@/data/squa
 import { useAuth } from "@/lib/auth";
 import { choose } from "@/lib/choose";
 import { haptic } from "@/lib/haptics";
+import { useUnits } from "@/lib/prefs";
 import { Card, IconButton, radius, space, Text, touch, useColours, useToast } from "@/ui";
 import { Avatar } from "./Avatar";
 
@@ -33,7 +34,7 @@ export function usePostMenu() {
           onPress: () => Alert.alert(t("screens:squad.postCard.deleteThisPost"), t("screens:squad.postCard.itsPhotosLikesAndComments"), [
             { text: t("screens:squad.postCard.keepIt"), style: "cancel" },
             { text: t("screens:squad.postCard.delete"), style: "destructive", onPress: () => remove.mutate(p.id, { onSuccess: () => { toast(t("screens:squad.postCard.postDeleted")); onGone?.(); }, onError: failed }) },
-          ]),
+          ], { cancelable: true }),
         },
       ]);
       return;
@@ -50,7 +51,7 @@ export function confirmBlock(name: string, onBlock: () => void): void {
   Alert.alert(t("screens:squad.postCard.block2", { name }), t("screens:squad.postCard.youWonTSeeEach"), [
     { text: t("screens:squad.postCard.cancel"), style: "cancel" },
     { text: t("screens:squad.postCard.block3"), style: "destructive", onPress: onBlock },
-  ]);
+  ], { cancelable: true });
 }
 
 export function Photos({ post }: { post: SquadPost }) {
@@ -94,9 +95,10 @@ export function Muscles({ muscles }: { muscles: SquadPost["workout"]["muscles"] 
 
 export function PostStats({ workout }: { workout: SquadPost["workout"] }) {
   const c = useColours();
+  const units = useUnits();
   return (
     <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: space.xxl, rowGap: space.sm }}>
-      {postStats(workout).map((s) => (
+      {postStats(workout, units).map((s) => (
         <View key={s.label} accessible accessibilityLabel={`${s.label}: ${s.value}`}>
           <Text variant="caption" tone="muted">{s.label}</Text>
           <Text variant="heading" style={s.label.startsWith("Personal") ? { color: c.accentText } : undefined}>{s.value}</Text>

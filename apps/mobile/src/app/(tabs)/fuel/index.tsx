@@ -3,13 +3,13 @@ import { canFluidMl, ENERGY_FILLS } from "@4core/core/cores";
 import { caffeineState, localDateKey, longDate } from "@4core/core/data";
 import { draftFromEntry, draftsFromEntries, fuelDay, slotEntries, previousDay, waterTargetLine, type SlotSummary } from "@4core/core/fuel";
 import { goalLabel, type GoalType } from "@4core/core/goals";
-import { actionSheetOptions, alertPicks, mealMenu, pickedKey, type MealMenuKey } from "@4core/core/meal-menu";
+import { mealMenu, pickedKey, type MealMenuKey } from "@4core/core/meal-menu";
 import type { LogEntry } from "@4core/core/log";
 import { fmtGrams, fmtInt } from "@4core/core/simple";
 import { router } from "expo-router";
 import { Droplet, Ellipsis, Plus } from "lucide-react-native";
 import { useMemo } from "react";
-import { ActionSheetIOS, Alert, Platform, Pressable, useWindowDimensions, View } from "react-native";
+import { Pressable, useWindowDimensions, View } from "react-native";
 import { FoodRow } from "@/components/fuel/FoodRow";
 import { FuelCard } from "@/components/fuel/FuelCard";
 import { CollectionStrip } from "@/components/collections/CollectionStrip";
@@ -21,6 +21,7 @@ import { useCalorieChanges } from "@/data/weight";
 import { useProfile } from "@/data/queries";
 import { openConfirm } from "@/lib/log-draft";
 import { Card, Chip, ListItem, ListItems, radius, Screen, space, Text, touch, useColours, useToast } from "@/ui";
+import { showOptions } from "@/ui/OptionSheet";
 import { useFormat } from "@/lib/units";
 
 const itemsText = (n: number) => t("screens:tabs.fuel.itemLogged", { count: n });
@@ -94,9 +95,8 @@ function ClassicFuelScreen() {
       const key = pickedKey(picks, i);
       if (key) run[key]();
     };
-    if (Platform.OS === "ios") ActionSheetIOS.showActionSheetWithOptions({ title: s.label, ...actionSheetOptions(picks, t("screens:lib.choose.cancel")) }, choose);
-    // Android shows at most 3 buttons, so no Cancel button: Back or a tap outside closes it.
-    else Alert.alert(s.label, undefined, alertPicks(picks).map((p, i) => ({ text: p.label, onPress: () => choose(i) })), { cancelable: true });
+    // Every pick, then Cancel, on both phones (ui/OptionSheet.tsx).
+    showOptions({ title: s.label, options: picks.map((p, i) => ({ label: p.label, onPress: () => choose(i) })) });
   };
 
   return (

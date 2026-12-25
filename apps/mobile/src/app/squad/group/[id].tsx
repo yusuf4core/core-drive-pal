@@ -48,7 +48,7 @@ export default function GroupScreen() {
     Alert.alert(t("screens:squad.groupId.leave", { name: g.name }), alone ? t("screens:squad.groupId.youReTheLastOne") : g.role === "owner" ? t("screens:squad.groupId.theLongestStandingMemberRuns") : t("screens:squad.groupId.youCanJoinAgainWith"), [
       { text: t("screens:squad.groupId.stay"), style: "cancel" },
       { text: t("screens:squad.groupId.leave2"), style: "destructive", onPress: () => leave.mutate(g.id, { onSuccess: () => { toast(t("screens:squad.groupId.youLeft", { name: g.name })); router.back(); }, onError: failed }) },
-    ]);
+    ], { cancelable: true });
   };
   const menu = () => {
     const choices: Choice[] = [{ label: t("screens:squad.groupId.shareInviteLink"), onPress: share }];
@@ -68,7 +68,7 @@ export default function GroupScreen() {
         onPress: () => Alert.alert(t("screens:squad.groupId.remove2", { firstName: m.firstName }), t("screens:squad.groupId.theyCanJoinAgainIf"), [
           { text: t("screens:squad.groupId.cancel"), style: "cancel" },
           { text: t("screens:squad.groupId.remove3"), style: "destructive", onPress: () => remove.mutate({ groupId: g.id, memberId: m.userId }, { onSuccess: () => toast(t("screens:squad.groupId.isOutOfTheGroup", { firstName: m.firstName })), onError: failed }) },
-        ]),
+        ], { cancelable: true }),
       });
     }
     choices.push({ label: t("screens:squad.groupId.report", { firstName: m.firstName }), destructive: true, onPress: () => router.push({ pathname: "/squad/report", params: { kind: "member", id: m.userId } }) });

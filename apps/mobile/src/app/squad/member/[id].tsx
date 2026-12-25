@@ -70,7 +70,7 @@ export default function FriendCard() {
           onPress={() => Alert.alert(t("screens:squad.memberId.remove", { firstName: p.firstName }), t("screens:squad.memberId.youWonTSeeEach"), [
             { text: t("screens:squad.memberId.cancel"), style: "cancel" },
             { text: t("screens:squad.memberId.remove2"), style: "destructive", onPress: () => remove.mutate(p.id, { onSuccess: () => { toast(t("screens:squad.memberId.friendRemoved")); router.back(); }, onError: failed }) },
-          ])}
+          ], { cancelable: true })}
         />
         <ListRow label={t("screens:squad.memberId.report")} destructive onPress={() => router.push({ pathname: "/squad/report", params: { kind: "member", id: p.id } })} />
         <ListRow label={t("screens:squad.memberId.block")} destructive onPress={() => confirmBlock(p.firstName, () => block.mutate(p.id, { onSuccess: () => { toast(t("screens:squad.memberId.isBlocked", { firstName: p.firstName })); router.back(); }, onError: failed }))} />

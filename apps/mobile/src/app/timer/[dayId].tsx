@@ -37,7 +37,7 @@ export default function SessionTimerScreen() {
     Alert.alert(tx("screens:timer.dayId.finishSession"), tx("screens:timer.dayId.minYouCanCheckIt", { timerMinutes: timerMinutes(seconds) }), [
       { text: tx("screens:timer.dayId.keepGoing"), style: "cancel" },
       { text: tx("screens:timer.dayId.finish"), onPress: () => router.replace({ pathname: "/log/session", params: { dayId: day.id, minutes: String(timerMinutes(seconds)) } }) },
-    ]);
+    ], { cancelable: true });
   return (
     <View style={{ flex: 1, backgroundColor: c.bg, padding: space.lg, paddingBottom: Math.max(insets.bottom, space.lg), gap: space.lg }}>
       <Stack.Screen options={{ title: day.title }} />

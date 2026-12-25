@@ -136,16 +136,13 @@ function IntervalsFlow() {
     setRun(question.run);
     setNow(asked);
     const done = intervalsSummary(setup, question.run, asked).roundsDone;
+    const resume = () => {
+      const at = Date.now();
+      setRun(keepGoing(question, at));
+      setNow(at);
+    };
     Alert.alert(t("intervals:run.finishTitle"), t("intervals:run.finishBody", { count: done }), [
-      {
-        text: t("intervals:run.keepGoing"),
-        style: "cancel",
-        onPress: () => {
-          const at = Date.now();
-          setRun(keepGoing(question, at));
-          setNow(at);
-        },
-      },
+      { text: t("intervals:run.keepGoing"), style: "cancel", onPress: resume },
       {
         text: t("intervals:run.finish"),
         onPress: () => {
@@ -153,7 +150,8 @@ function IntervalsFlow() {
           haptic.success();
         },
       },
-    ]);
+      // Android: Back or a tap outside is Keep going, as the cancel button is.
+    ], { cancelable: true, onDismiss: resume });
   };
 
   const finished = run !== null && (endedAt !== null || isRunDone(setup, run, now));
@@ -171,7 +169,7 @@ function IntervalsFlow() {
     Alert.alert(t("intervals:finish.closeTitle"), t("intervals:finish.closeBody"), [
       { text: t("intervals:finish.closeKeep"), style: "cancel" },
       { text: t("intervals:finish.closeConfirm"), style: "destructive", onPress: () => router.back() },
-    ]);
+    ], { cancelable: true });
 
   const going = run !== null || readyAt !== null;
   return (

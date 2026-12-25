@@ -421,10 +421,10 @@ describe("A-018 and A-019: the Fuel meal cards", () => {
     expect(menu).toContain("const key = pickedKey(picks, i);");
   });
 
-  test("iOS and Android both map a tap back through the same positions, and Android gets at most 3 buttons", () => {
+  test("iOS and Android both map a tap back through the same positions, with every pick and a Cancel", () => {
     const menu = fuel.slice(fuel.indexOf("const menu = (s: SlotSummary) => {"));
-    expect(menu).toContain('ActionSheetIOS.showActionSheetWithOptions({ title: s.label, ...actionSheetOptions(picks, t("screens:lib.choose.cancel")) }, choose);');
-    expect(menu).toContain("Alert.alert(s.label, undefined, alertPicks(picks).map((p, i) => ({ text: p.label, onPress: () => choose(i) })), { cancelable: true });");
+    // ui/OptionSheet.tsx: the iOS action sheet, or our sheet on Android (tests/option-sheet.test.ts).
+    expect(menu).toContain("showOptions({ title: s.label, options: picks.map((p, i) => ({ label: p.label, onPress: () => choose(i) })) });");
   });
 });
 

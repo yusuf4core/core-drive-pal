@@ -19,9 +19,10 @@ const read = (path: string) => readFileSync(join(root, path), "utf8");
 /**
  * SHA-256 of FuelScreen's body on main at 1b83763 (everything between its opening brace and its closing one): main's
  * pull to refresh (usePullRefresh) since 238e8c6. If main changes Fuel again, check ClassicFuelScreen is main's
- * FuelScreen body, carry main's change into FuelDayScreen where it applies, then pin the new hash.
+ * FuelScreen body, carry main's change into FuelDayScreen where it applies, then pin the new hash. Since then: the meal
+ * menu goes through ui/OptionSheet.tsx (every pick and a Cancel on Android), carried into FuelDayScreen too.
  */
-const FUEL_ON_MAIN = "64c92045c7d8a96b55fcabdcf18e03d29d9522e966ed0b5db3518e2c26cd4185";
+const FUEL_ON_MAIN = "ca80bb2ea120bd1c60c46959f6e523c81923e050e6474d6b411a2175182b2f0c";
 
 function body(source: string, opening: string): string {
   const i = source.indexOf(opening);

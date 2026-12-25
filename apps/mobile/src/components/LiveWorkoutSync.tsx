@@ -150,7 +150,7 @@ export function LiveWorkoutSync({ uid }: { uid: string }) {
             if (result === "finished" && !onLoggerRef.current) router.push("/logger");
           },
         },
-      ]);
+      ], { cancelable: true });
     };
     check();
     const t = setInterval(check, IDLE_CHECK_MS);

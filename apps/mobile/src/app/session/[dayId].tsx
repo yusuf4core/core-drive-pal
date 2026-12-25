@@ -73,7 +73,7 @@ export default function SessionScreen() {
       Alert.alert(tx("screens:session.dayId.workoutInProgress"), tx("screens:session.dayId.finishOrDiscardFirst", { title: live.title }), [
         { text: tx("screens:session.dayId.cancel"), style: "cancel" },
         { text: tx("screens:session.dayId.resume"), onPress: () => router.push("/logger") },
-      ]);
+      ], { cancelable: true });
       return;
     }
     haptic.success();
