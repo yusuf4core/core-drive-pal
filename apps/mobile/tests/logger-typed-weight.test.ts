@@ -41,7 +41,7 @@ describe("the logger saves what the member types", () => {
 
   test("the field is given back exactly the text it last reported while focused, otherwise the saved value", () => {
     expect(input).toContain("value={shown}");
-    expect(stepper).toContain("const shown = fieldValue(typed, owner, savedText);");
+    expect(stepper).toContain("const shown = fieldValue(typed.current, owner, savedText);");
     expect(input.match(/\bvalue=/g)).toHaveLength(1);
     expect(input).not.toContain("defaultValue");
   });
@@ -77,10 +77,21 @@ describe("the logger saves what the member types", () => {
     expect(logger).toContain(`belowTheBar(weightValue(s.weightKg, unit, 2), prefs.barWeight) ? tx("screens:logger.index.lessThanBar"`);
   });
 
+  test("no render hands the field an older text: the reported text is written to a ref first, and value reads it", () => {
+    // A render the live workout forces (a restore, a save) can come before a batched state update: it must still
+    // read the latest text, or it overwrites the phone's newer one and the next key lands on the old.
+    const handler = stepper.slice(stepper.indexOf("const type = (raw: string) => {"));
+    expect(handler.split("\n")[1]?.trim()).toBe("typed.current = { owner, text: raw };");
+    expect(stepper).toContain("const typed = useRef<Typed | null>(null);");
+    expect(stepper).toContain("typed.current = next;");
+    expect(stepper).not.toMatch(/useState<Typed/);
+  });
+
   test("one typed value, in the Stepper only, owned by its set", () => {
-    expect(logger.match(/useState<Typed \| null>/g)?.length).toBe(1);
+    expect(logger.match(/useRef<Typed \| null>/g)?.length).toBe(1);
+    expect(logger).not.toMatch(/useState<Typed/);
     expect(stepper.match(/useState<string \| null>/g) ?? []).toHaveLength(0);
-    expect(stepper.match(/setTyped\(/g)).toHaveLength(1);
+    expect(stepper).not.toContain("setTyped(");
     expect(logger).toContain("<SetControls key={set.id}");
     expect(logger).toContain("owner={`${s.id}:weight`}");
     expect(logger).toContain("owner={`${s.id}:reps`}");

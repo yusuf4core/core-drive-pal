@@ -517,7 +517,8 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
 /**
  * One number of a set. `saved` is the value as the set rows show it (liftWeightValue in core for a weight); + and −
  * step from the exact `value`. `owner` names the set and field the typed text belongs to; `max` is the most a set holds.
- * The rules (typed-field.ts in core): while focused, the field is given back exactly the text it last reported, and the
+ * The rules (typed-field.ts in core): while focused, every render gives the field exactly the text it last reported
+ * (held in a ref, so a render the live workout forces never carries an older text), and the
  * app never reads or sets the cursor (selectTextOnFocus is the platform's own). Each report saves what its text saves
  * (savedFrom), at once, so the tick, Start set, + and −, Finish, Back or the app going away always find the latest
  * typing; text that saves nothing puts back the figure held when the field took focus (`onRestore` for the exact stored
@@ -525,10 +526,16 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
  */
 function Stepper({ owner, label, value, saved, step, decimals, max, placeholder, onChange, onStep, onHold, onRestore, onRefuse, onTyping, chain, share = 1, maxSize, onSize }: { owner: string; label: string; value: number; saved: number; step: number; decimals: number; max: number; placeholder?: string | undefined; onChange: (v: number) => void; onStep?: (dir: -1 | 1) => number; onHold?: () => void; onRestore?: () => void; onRefuse?: (why: Refused) => void; onTyping?: (on: boolean) => void; chain?: Chained; share?: number; maxSize?: number | undefined; onSize?: (size: number) => void }) {
   const c = useColours();
-  // The text the field last reported, while it is being typed into (null: it shows the saved value).
-  const [typed, setTyped] = useState<Typed | null>(null);
+  // The text the field last reported, while it is being typed into (null: it shows the saved value). A ref, written
+  // before anything else in the handler, so any render at any moment (the live workout's own, a parent's, a timer's)
+  // hands the field the latest text and never an older one. The counter only asks for a render.
+  const typed = useRef<Typed | null>(null);
+  const [, rendered] = useState(0);
   const editing = useRef(false);
-  const keep = (next: Typed | null) => setTyped(next);
+  const keep = (next: Typed | null) => {
+    typed.current = next;
+    rendered((n) => n + 1);
+  };
   // The figure the set held when the field took focus, moved only by + and −.
   const held = useRef(saved);
   const hold = (figure: number) => {
@@ -537,8 +544,9 @@ function Stepper({ owner, label, value, saved, step, decimals, max, placeholder,
   };
   // An empty weight shows the placeholder, never a made-up number.
   const savedText = placeholder ? "" : String(saved);
-  const shown = fieldValue(typed, owner, savedText);
+  const shown = fieldValue(typed.current, owner, savedText);
   const type = (raw: string) => {
+    typed.current = { owner, text: raw };
     const next = report(owner, raw, decimals, max, held.current);
     keep(next.typed);
     if (next.restored && onRestore) onRestore();
