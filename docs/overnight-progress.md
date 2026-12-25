@@ -128,7 +128,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 00:02 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 00:18 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -306,6 +306,26 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 00:18 UTC: #200 ROUND 9: CODE PASS, UX LOOK CHANGES NEEDED (ONE MUST-FIX); ROUND 10 RUNNING.**
+  - **Code confirmation at `37d7424`: PASS** (comment 8050405826; root 7,933, mobile 3,306, typechecks clean, CI pass;
+    functions suite not run by the reviewer, the local stack was busy; builder 263 of 263). No rule changed: the grid
+    check prints the same counts as at `49e1adf`; adult fixture and snapshots untouched; the coach function changes
+    wording only. Should-fix: timed work at its floor (Bike ride at 1 set, 1 min) is still told “Make … shorter”
+    (104 states, 37 exercises); “That fits now.” is silent for VoiceOver on iPhone before a Save is tried.
+  - **UX look at `37d7424`: CHANGES NEEDED** (comment 8050570201; on screen at 16 and adult, light and dark). Seen
+    working: the benchmark reason, the plural line, the caption (never for the adult), “That fits now.” once, the
+    plank’s “Seconds”, “Fewer sets”, both coach lines. **Must-fix:** after the member takes a set off as told, the
+    card says “Undo your changes to Barbell bench press, …”, naming the cut they just made (items made shorter count
+    as changes). Should-fix: “put it on another day” has no control; “Edit plan” is a screen title, not where the
+    member taps (Train, then Edit or switch plan); “Ask for a shorter version” means nothing after “one more set”;
+    the caption and the card state the rule in two forms; the Ready card’s slot keeps its old height (about 90 pt of
+    blank space). Not seen: Reduce Motion switched on, the singular line, small phone, largest text, VoiceOver.
+  - **Round 10** (the same builder): those eight items, no rule change (same grid counts required), checked on screen
+    first. Then the same two reviewers confirm. Follow-ups noted: the coach reply’s screen reader label runs
+    paragraphs together; the test coach still offers a change and then says there is nothing to apply; one prompt
+    line against jargon for the real model.
+  - Three builders now take turns on the local stack and simulator: #207 fix round, Strava round 5, #200 round 10.
+    EAS builds 34. Meshy 0. Nothing merged or deployed.
 - **25 Dec 00:02 UTC: #207 UX CHECK: CHANGES NEEDED (ONE MUST-FIX ON IPHONE), FIX ROUND RUNNING; STRAVA FOURTH REVIEW:
   CHANGES NEEDED, SMALL FIFTH ROUND RUNNING.**
   - **#207 UX check at `0e343ac`: CHANGES NEEDED** (comment 8050208948; Android cloud emulator light, dark and once with
