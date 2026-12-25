@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 18:22 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 18:27 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,33 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 18:27 UTC: #227 open and in review (logger leftovers); #225’s round 2 pushed; owner’s list update 6 (#226) in
+  review.**
+  - **#227 “Logger leftovers”** (`7553f12`, opened 18:25 UTC, JavaScript only): all eight items. Train shows “3 × 6 to
+    10” and the cardio preview lines and the timer screen use the logger’s wording; an exercise opened from Up next
+    jumps to its card once, with no animation; a dot never starts a wrapped line; a swallowed Done press gives a
+    light haptic; the note prefers a form that covers only the set label, and stays while the field still shows the
+    refused figure (going on the next key, on leaving the field, on + or −; the field untouched). Builder’s counts:
+    root 8,377, mobile 3,476; `typed-field.ts` and its tests identical to main.
+    - **Two changes go beyond leftovers and are put to the reviewers plainly.** (a) To stop the set rows moving when
+      a set starts, the builder did not reserve space (it would read as a gap: about 56 pt at default text, about
+      150 pt at the largest) but moved the set clock beside Done, where the tick was, capped at 1.4 times text, and
+      dropped the running row’s own “In progress” line in Focus view: a different running-set layout from the one
+      the UX reviewer passed in #219. Measured: the button and the rows at the same positions before and while a
+      set runs, at default and the largest text. (b) `tickSet` in core: unticking a done set while another set runs
+      used to move focus to the unticked set, and with Done in Start set’s place the button then became “Start set”
+      for that earlier set and stopped timing the running one; now focus stays on the running set. Judged a fault
+      by the builder; the code reviewer is asked to prove nothing a rule depends on changed.
+    - The builder’s timing check was 10 Start set to Done pairs with no failures (fewer than asked); the UX reviewer
+      reruns it. Left out: “150 s rest” and the plan editor’s range line (#200’s files).
+    - Code and UX reviews started at 18:30 UTC, with the reviewers who know the logger.
+  - **#225, round 2 pushed (`bb9f394`, CI passes):** each best-lifts chip remembers what was typed for it; Describe
+    asks before Search changes anything; the Removed message keeps to the chips on screen and clear of the water
+    total; every badge has a done line. Its builder’s on-screen pass and report are awaited; then back to both
+    reviewers.
+  - **#226, owner’s list update 6:** docs review CHANGES NEEDED (8073410483): the day’s list of merged fix PRs was
+    incomplete (drop the list); #225 and #227 had moved on. Applied by the writer (`0c4b4de`); back with the
+    reviewer. The writer rightly corrected the lead’s brief: not every fix PR opened today is merged (#225 is open).
 - **25 Dec 18:22 UTC: hourly check.** The Meshy session is idle (last active 13:16 UTC 24 Dec), no render: the
   animation work stays held. No new PR without reviews. Main `c490b3f` green; #205 (`477ab0d`), #206 (`ce04043`),
   #200 (`0ec72dc`) up to date and green; #225 passes CI and is with its builder for round 2. The logger leftovers
