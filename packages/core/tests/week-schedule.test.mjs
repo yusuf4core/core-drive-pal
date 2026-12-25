@@ -104,6 +104,6 @@ describe("a plan that began this week", () => {
   it("leaves them out of the week's total", async () => {
     const { trainWeek } = await import("../src/train.ts");
     const week = trainWeek(prog, [], on(10), new Date(2026, 11, 10, 8, 0).toISOString());
-    expect(week.label).toBe("0 of 2 done");
+    expect(week.label).toBe("0 of 2 done since your plan began");
   });
 });
