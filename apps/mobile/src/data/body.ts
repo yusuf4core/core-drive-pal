@@ -8,6 +8,7 @@ import { previousDay } from "@4core/core/fuel";
 import { ageOn, userProfileFromRow } from "@4core/core/game-replay";
 import { checkInDue, checkInToShowAndSave, checkInWeek, type CheckIn } from "@4core/core/nutrition-checkin";
 import { profileDayTargets } from "@4core/core/plan-nutrition";
+import { planDays } from "@4core/core/train";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useAuth } from "@/lib/auth";
@@ -136,10 +137,11 @@ export function usePlanChangeSuggestion() {
   const checkIns = useCheckIns();
   const today = localDateKey();
   const dismissed = (checkIns.data ?? []).filter((c: CheckInAnswer) => c.kind === "fewer-days").map((c) => c.weekOf);
-  const days = plan.data?.programme.daysPerWeek ?? 0;
+  // The plan as built, counted as This week counts it (planDays in core), so the card and “2 of 5 done” agree.
+  const days = plan.data ? planDays(plan.data.programme) : 0;
   // Only weeks on this plan count, so a new member is never told they missed weeks before they joined.
   const since = plan.data?.plan.created_at ? localDateKey(new Date(plan.data.plan.created_at)) : null;
-  const suggestion = plan.data && history.data && checkIns.data ? bigChange({ today, planDays: days, history: history.data, since, dismissed }) : null;
+  const suggestion = plan.data && history.data && checkIns.data ? bigChange({ today, planDays: days, trainingDays: plan.data.programme.daysPerWeek, history: history.data, since, dismissed }) : null;
   const mutation = useMutation({
     mutationFn: async (decision: "applied" | "kept") => {
       if (!suggestion) return;

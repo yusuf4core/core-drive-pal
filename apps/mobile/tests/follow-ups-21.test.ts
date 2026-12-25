@@ -16,3 +16,11 @@ describe("water quick adds say glass and bottle", () => {
     expect(src).not.toContain('"screens:tabs.fuel.addWater"');
   });
 });
+
+describe("the fewer days card counts the plan as This week does", () => {
+  test("planDays for the plan, the chosen days for what Apply sets", () => {
+    const src = read("data/body.ts");
+    expect(src).toContain("const days = plan.data ? planDays(plan.data.programme) : 0;");
+    expect(src).toContain("bigChange({ today, planDays: days, trainingDays: plan.data.programme.daysPerWeek,");
+  });
+});

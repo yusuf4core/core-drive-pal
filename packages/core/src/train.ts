@@ -42,10 +42,14 @@ export function planStartsLine(now: Date, weekday: number, week: WeekSetting = M
  */
 export function trainWeek(prog: Pick<Programme, "id" | "days">, workouts: Array<Pick<WorkoutEntry, "id" | "programmeId" | "dayId" | "date">>, now = new Date(), startedAt: string | null | undefined, week: WeekSetting = MONDAY_WEEK): TrainWeek {
   // Sessions from before the plan began do not count against this week, and are not shown.
-  const items = weekSchedule(prog, workouts, now, startedAt, week).filter((i) => i.status !== "before");
+  const all = weekSchedule(prog, workouts, now, startedAt, week);
+  const items = all.filter((i) => i.status !== "before");
   const done = items.filter((i) => i.status === "done").length;
   const total = items.length;
-  if (total > 0 || prog.days.length === 0) return { items, done, total, label: total > 0 ? t("train:train.ofDone", { done, total }) : null, starts: null };
+  // In the week a plan begins, the count is of what was left, so it says so beside the plan's full days a week. (A
+  // session left out by a change of week start is not the plan beginning: that has no start date here.)
+  const firstWeek = Boolean(startedAt) && items.length < all.length;
+  if (total > 0 || prog.days.length === 0) return { items, done, total, label: total > 0 ? t(firstWeek ? "train:train.ofDoneSinceBegan" : "train:train.ofDone", { done, total }) : null, starts: null };
   const at = (label: string) => weekPosition(dayLabelToWeekday(label), week.weekStart);
   const first = [...prog.days].sort((a, b) => at(a.dayLabel) - at(b.dayLabel))[0]!;
   return { items, done, total, label: null, starts: { line: planStartsLine(now, dayLabelToWeekday(first.dayLabel), week), day: first } };
@@ -103,7 +107,7 @@ export function planReasoning(plan: Pick<Programme, "name" | "daysPerWeek" | "de
     splitWhy: split?.explanation ?? t("train:train.balancesYourAvailableDaysAnd"),
     // Counted from the sessions on the plan, as This week counts them (trainWeek), so “4 days a week” never sits
     // beside “2 of 5 done” when a cardio day was added to a 4-day plan, or a saved plan's day count is out of date.
-    days: (avgMinutes ? t("train:train.dayAWeekAboutMinA", { count: planDays(plan), avgMinutes }) : t("train:train.dayAWeekNone", { count: planDays(plan) })),
+    days: daysLine(planDays(plan), strength.length, avgMinutes),
     lengthNote: sessionLengthNote(plan.days, chosen, plan.summary === "Lighter week: fewer sets, same weights", true),
     muscles: PLAN_MUSCLES.filter((m) => (sets[m] ?? 0) > 0).map((m) => ({ muscle: m, label: MUSCLE_LABEL[m], sets: Math.round((sets[m] ?? 0) * 10) / 10 })),
     targetBand: band,
@@ -120,6 +124,18 @@ export function planReasoning(plan: Pick<Programme, "name" | "daysPerWeek" | "de
     evidence: PLAN_EVIDENCE.map((e) => ({ ...e })),
     disclaimer: t("train:train.researchGuidesThePlanIt"),
   };
+}
+
+/**
+ * The plan's days a week. With cardio days as well as strength ones it says how many of each: the minutes are only the
+ * strength sessions', and the number can differ from the training days the member chose.
+ */
+function daysLine(count: number, strength: number, avgMinutes: number | null): string {
+  const cardio = count - strength;
+  if (cardio > 0 && strength > 0) {
+    return avgMinutes ? t("train:train.daysAWeekStrengthCardioMin", { count, strength, cardio, avgMinutes }) : t("train:train.daysAWeekStrengthCardio", { count, strength, cardio });
+  }
+  return avgMinutes ? t("train:train.dayAWeekAboutMinA", { count, avgMinutes }) : t("train:train.dayAWeekNone", { count });
 }
 
 /**

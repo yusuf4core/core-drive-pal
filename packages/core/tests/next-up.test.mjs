@@ -167,7 +167,7 @@ describe("a plan that began this week", async () => {
     expect(trainWeek(prog, [], sat, at(12)).starts.line).toBe("Your plan starts on Monday");
     const wed = trainWeek(prog, [], new Date(2026, 11, 9, 9, 0), at(9));
     expect(wed.items.every((i) => i.status !== "before")).toBe(true);
-    expect(wed.label).toBe(`0 of ${wed.total} done`);
+    expect(wed.label).toBe(`0 of ${wed.total} done since your plan began`);
     expect(wed.starts).toBe(null);
   });
 

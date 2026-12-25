@@ -194,6 +194,7 @@
     "yourPlanStartsTomorrow_one": "Your plan starts tomorrow",
     "yourPlanStartsTomorrow_other": "Your plan starts on {{value}}",
     "ofDone": "{{done}} of {{total}} done",
+    "ofDoneSinceBegan": "{{done}} of {{total}} done since your plan began",
     "yourSessionMin": "Your session · {{estMinutes}} min",
     "outdoorMin": "Outdoor · {{estMinutes}} min",
     "activityMin": "{{activity}} · {{estMinutes}} min",
@@ -218,6 +219,8 @@
     "dayAWeekAboutMinA_other": "{{count}} days a week, about {{avgMinutes}} min a session.",
     "dayAWeekNone_one": "{{count}} day a week.",
     "dayAWeekNone_other": "{{count}} days a week.",
+    "daysAWeekStrengthCardioMin": "{{count}} days a week, about {{avgMinutes}} min a session. {{strength}} strength, {{cardio}} cardio.",
+    "daysAWeekStrengthCardio": "{{count}} days a week. {{strength}} strength, {{cardio}} cardio.",
     "muscles": {
       "chest": "Chest",
       "back": "Back",
