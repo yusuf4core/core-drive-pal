@@ -7,7 +7,8 @@
 // 2. What is saved is a pure function of that text (savedFrom), applied on every report, so the tick, Start set,
 //    Finish, Back or the app going away always find the latest typing:
 //    - a number in range at the unit's precision is saved exactly;
-//    - more decimals than the unit shows are ignored (110.25 lb saves 110.2), and a note says why;
+//    - more decimals than the unit shows are ignored (110.25 lb saves 110.2), and a note says why and what was saved
+//      (“Kept” when that is the figure the set already had);
 //    - more than a set holds, or not a number, is not saved: the set goes back to the figure it held when the field
 //      was last tapped (moved only by the member's own + or −), never to a typed prefix, and a note says why and what
 //      the set kept;
@@ -91,17 +92,33 @@ export function keptText(figure: number, field: WeightUnit | SetCount): string {
   return unitAmount(figure, field);
 }
 
-/**
- * The line that says why, for a weight in `unit`, or for the set's second number by what it counts (reps, seconds,
- * metres, minutes, rounds or calories: setCountKind). Text that saves nothing (more than a set holds, not a number)
- * also says what the set kept (`kept`, the held figure in the field's unit; null when the field shows no figure).
- */
-export function refusedText(why: Refused, field: WeightUnit | SetCount, kept: number | null = null): string {
+/** Why the text is not saved as typed, on its own: the first sentence of the note. */
+function refusedWhy(why: Refused, field: WeightUnit | SetCount): string {
   if (why === "decimals") return tx(field === "lb" ? "screens:logger.index.refusedLbDecimals" : "screens:logger.index.refusedKgDecimals");
   if (why === "whole") return refusedWhole(field === "lb" || field === "kg" ? "reps" : field);
-  if (kept !== null) return tx(why === "max" ? "screens:logger.index.refusedMaxKept" : "screens:logger.index.refusedNumberKept", { kept: keptText(kept, field) });
   if (why === "max") return tx("screens:logger.index.refusedMax");
   return tx("screens:logger.index.refusedNumber");
+}
+
+/**
+ * The line that says why, for a weight in `unit`, or for the set's second number by what it counts (reps, seconds,
+ * metres, minutes, rounds or calories: setCountKind), ending with the figure the set now holds (`figure`, in the
+ * field's unit; null when the field shows no figure, as an empty weight with its placeholder). Every note means “your
+ * typing was not saved as typed”, so each says what was: “Kept 231.5 lb.” when the set still holds the figure it had
+ * when the field was last tapped (`held`), “Saved 110.2 lb.” when it now holds a new one (extra decimals ignored).
+ */
+export function refusedText(why: Refused, field: WeightUnit | SetCount, figure: number | null = null, held: number | null = figure): string {
+  const first = refusedWhy(why, field);
+  if (figure === null) return first;
+  return tx(figure === held ? "screens:logger.index.refusedKept" : "screens:logger.index.refusedSaved", { why: first, figure: keptText(figure, field) });
+}
+
+/**
+ * The figure a note ends with, from a report that needed one: what the set holds now (the held figure when the text
+ * saves nothing). None when that is an empty weight showing its placeholder.
+ */
+export function noteFigure(next: { commit: number; restored: boolean }, held: number, placeholder: boolean): number | null {
+  return next.restored && placeholder && held <= 0 ? null : next.commit;
 }
 
 const roundTo = (n: number, decimals: number) => {

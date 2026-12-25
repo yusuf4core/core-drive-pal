@@ -18,14 +18,15 @@ describe("the logger saves what the member types", () => {
     expect(stepper).toContain("keep(next.typed);");
     expect(stepper).toContain("if (next.restored && onRestore) onRestore();");
     expect(stepper).toContain("else onChange(next.commit);");
-    expect(stepper).toContain("if (next.why) onRefuse?.(next.why, next.restored && !(placeholder && held.current <= 0) ? held.current : null);");
+    // Every note ends with what the set now holds, “Kept” or “Saved” (refusedText in core).
+    expect(stepper).toContain("if (next.why) onRefuse?.(next.why, noteFigure(next, held.current, !!placeholder), held.current);");
   });
 
   test("text that saves nothing goes back to the figure held at the last tap (moved only by + and −), never a typed prefix", () => {
     expect(stepper).toContain("const held = useRef(saved);");
     // Each field takes the held figure in its own onFocus, every time, and on every touch, from the live workout:
     // never a render's copy (Android: weight 200, type 1, reps, weight, 1351 went back to 200).
-    expect(input).toContain("onFocus={() => { editing.current = true; hold(current()); onTyping?.(true); }}");
+    expect(input).toContain("onFocus={() => { editing.current = true; hold(current()); }}");
     expect(input).toContain("onPressIn={() => hold(current())}");
     expect(stepper).not.toContain("hold(saved)");
     expect(logger).toContain("current={weightNow}");
@@ -55,33 +56,35 @@ describe("the logger saves what the member types", () => {
   });
 
   test("on blur the field shows the saved figure; nothing waits for blur to save", () => {
-    expect(input).toContain("onEndEditing={() => { editing.current = false; keep(null); onTyping?.(false); }}");
+    expect(input).toContain("onEndEditing={() => { editing.current = false; keep(null); }}");
     expect(logger).not.toMatch(/onEndEditing=\{\(e\)/);
     expect(logger).not.toMatch(/onBlur=/);
   });
 
   test("a text not saved as typed says why, once, in the plate line's place, and once to a screen reader", () => {
-    expect(logger).toContain("const text = refusedText(why, field, kept);");
+    expect(logger).toContain("const text = refusedText(why, field, figure, held);");
     expect(logger).toContain("if (noteShown.current === text) return;");
     expect(logger).toContain("noteTimer.current = setTimeout(() => { noteShown.current = null; setNote(null); }, REFUSED_NOTE_MS);");
     expect(logger).toContain("<SpokenCue cue={noteCue} />");
-    expect(logger).toContain("onRefuse={(why, kept) => refuse(why, unit, kept)}");
-    expect(logger).toContain("onRefuse={(why, kept) => refuse(why, count, kept)}");
+    expect(logger).toContain("onRefuse={(why, figure, held) => refuse(why, unit, figure, held)}");
+    expect(logger).toContain("onRefuse={(why, figure, held) => refuse(why, count, figure, held)}");
     expect(logger).toContain("const count = setCountKind(e.exerciseId, e.name);");
     expect(logger).not.toContain(`refuse(why, "reps")`);
   });
 
-  test("the note never moves the row: its line is kept while either field is typed into, on any set", () => {
-    expect(logger).toContain("{note || plates || typing ? (");
+  test("the note never moves what the member is about to tap: its line is always there while a set's controls are", () => {
+    // One rule: the line is drawn on every render of a set's controls, as tall as the taller of the plate line and one
+    // caption line. Nothing about focus, typing, mount order or a timer decides whether it is there (a set ticked
+    // with the field focused mounted the next set's controls without it, and the note then pushed the tick down).
+    const controls = logger.slice(logger.indexOf("function SetControls("), logger.indexOf("function Stepper("));
+    const line = controls.slice(controls.indexOf("<SpokenCue") - 1200, controls.indexOf("<SpokenCue"));
+    expect(line).toContain(`<View style={{ flexDirection: "row", alignItems: "flex-start" }}>`);
+    expect(line).not.toMatch(/\?\s*\(\s*\n?\s*<View style=\{\{ flexDirection: "row", alignItems: "flex-start" \}\}>/);
+    expect(controls).not.toMatch(/note \|\| plates|plates \|\| typing|useState\(false\)|typingNow|setTyping|typingIn|onTyping/);
+    expect(stepper).not.toContain("onTyping");
     expect(logger).toContain(`style={{ width: "100%", opacity: note ? 0 : 1 }}`);
     expect(logger).toContain(`{plates ? (leftover ? tx("screens:logger.index.short", { plates: platesText, leftover, unit }) : platesText) : " "}`);
     expect(logger).toContain(`{note ? <Text variant="caption" tone="muted" align="center" style={{ width: "100%", marginStart: "-100%" }}>{note}</Text> : null}`);
-    // Each field says for itself whether it is typed into: Android may send the new field's focus before the old blur.
-    expect(logger).toContain(`onTyping={(on) => typingNow("weight", on)}`);
-    expect(logger).toContain(`onTyping={(on) => typingNow("reps", on)}`);
-    expect(logger).toContain("if (typingIn.current.size > 0) setTyping(true);");
-    expect(logger).toContain("else typingTimer.current = setTimeout(() => setTyping(false), 150);");
-    expect(logger).toContain("if (typingTimer.current) clearTimeout(typingTimer.current);");
   });
 
   test("a weight under the empty bar says so, never “just the bar”", () => {

@@ -20,7 +20,7 @@ describe("follow-ups 11", () => {
 
   test("the live logger words blocks of minutes through core", () => {
     const src = read("app/logger/index.tsx");
-    expect(src).toContain("{liveExerciseLine(e, view)}");
+    expect(src).toContain("{keepDotWithNext(liveExerciseLine(e, view))}");
     expect(src).toContain("liveSetHeading(e.exerciseId, s.setType,");
     expect(src).toContain("set: liveSetName(e.exerciseId, s.setType,");
     expect(src).toContain("upNextLine(e.exerciseId, e.sets.length,");
