@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 20:22 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 20:28 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,27 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 20:28 UTC: #229 open and in review (the sixth small batch).** “Follow-ups: Undo keeps the time, the Added
+  message clear of the chips, best lifts says what is saved” (`453875e`, code in `e76c881`, JavaScript only).
+  - Done: Undo on a removed water entry brings it back with its own time (the add in the api package takes an
+    optional logged time, sent only by Undo; seen on screen: an entry logged at 20:15, removed and restored at
+    20:23, still read 20:15 after a fresh launch); the “Added” message keeps clear of the entry chips and the water
+    total (it may still cover the “% of target” line); best lifts shows one muted line when another chip of the
+    same lift holds numbers (“Only the selected exercise is saved. Tap Bench press to see its numbers.”), and
+    fine-tune’s “Save and rebuild” is off with nothing typed (tests only: its screen could not be opened); badge
+    spoken labels (“Month locked: not earned yet. …”) and the celebration in the member’s weight unit; the first
+    tap on a best-lifts chip with the keyboard up selects it. Builder’s counts: root 8,440, mobile 3,495; the local
+    fuel suite 16 pass.
+  - Left out: the “Challenge winner” badge (its line matches the rule; the name is the oddity; nothing awards it: with
+    the eight unearnable badges on the owner’s list); Android’s late Hydration (no Android there); Describe’s first
+    tap with the keyboard up (did not reproduce).
+  - **The lead’s question to the code reviewer, as a possible blocker:** the add now accepts a time from the app. If
+    the day water counts for, the Hydration core, streaks or XP read that time, a member could back-date water into
+    a past day. The builder says game-sync reads the server’s creation time; the reviewer is asked to prove it for
+    every use and to say whether the column was already writable by the member before this PR.
+  - For the list, found by the builder on main: if game-sync fails after a water add, the app says “Could not add
+    water. Try again.” though the water was saved, which invites a double add (the reviewer is asked to confirm).
+  - Code and UX reviews started at 20:33 UTC.
 - **25 Dec 20:22 UTC: hourly check.** The Meshy session was active until 20:03 UTC (it pushed to its own PR #65 then) and
   now waits for an answer from the owner in that session: left alone; the animation-lead is not started. No new PR
   without reviews. Main `82f83e8` checked and green (root 8,419, mobile 3,487, typechecks clean, site build ok;
