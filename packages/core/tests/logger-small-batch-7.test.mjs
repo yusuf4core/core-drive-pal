@@ -1,103 +1,125 @@
 // Logger small batch 7.
 // 1. At the largest text size the rest bar came up over Start set: a quick press after Done changed the rest instead.
-//    The list now scrolls up just enough, once, as the bar arrives (clearOfRestBar).
-// 2. A figure the logger had accepted was lost when a refused one followed: 105, then 110 typed over it, then 1100
-//    went back to 105. It now keeps 110 (refusedKeeps), while keys added beside the old figure still never keep a
-//    figure only passed through on the way.
-// 3. Finishing left sets that were filled in or started, but never ticked, out without saying so when the workout fell
-//    short of Performance. The finish confirmation now says how many sets are not ticked and that they won't be saved.
+//    The list now scrolls up just enough, once, as each rest's bar arrives (clearOfRestBar).
+// 2. A figure the member meant was lost when a refused one followed: 52.5, then 110 typed over it, a look, then one
+//    more 0 went back to 52.5. A figure typed over the old one now counts once it has stood for a second before the next
+//    key (SETTLED_MS, afterKey, refusedKeeps). Fast digits on the way to a refused figure go back to the held figure,
+//    exactly as before: 80000 typed over 6 in one go keeps 6.
+// 3. Finishing left sets the member had started or changed, but never ticked, out without saying so. The finish
+//    confirmation now names that set, or counts those sets, and says nothing new when there are none.
 import { describe, expect, it } from "bun:test";
-import { afterKey, noteFigure, noteHeld, refusedKeeps, refusedText, report, typingFrom } from "../src/typed-field.ts";
+import { afterKey, noteFigure, noteHeld, refusedFigureText, refusedKeeps, refusedText, report, SETTLED_MS, typingFrom } from "../src/typed-field.ts";
 import { clearOfRestBar, scrollOffsetOf } from "../src/logger-scroll.ts";
-import { SET_MAX_KG, SET_MAX_REPS, setsLeft, setsNotSaved, startSet, tickSet, finishLiveWorkout } from "../src/workout-session.ts";
-import { finishAnywayTitle, finishUntickedLine, workoutCredit } from "../src/workout-credit.ts";
+import { addSet, finishLiveWorkout, finishUntickedLine, liveEntry, SET_MAX_KG, SET_MAX_REPS, setText, setsLeft, setsStartedNotTicked, startSet, tickSet, updateSet } from "../src/workout-session.ts";
+import { finishAlertMessage, finishAnywayTitle } from "../src/workout-credit.ts";
 import { liftWeightValue } from "../src/units.ts";
 
 const LB_MAX = liftWeightValue(SET_MAX_KG, "lb");
 
-/** The field as the logger runs it: a tap, then each text the field reports, with the set saving each report. */
-function typeInto(shownText, heldFigure, texts, decimals, max) {
+/**
+ * The field as the logger runs it: a tap, then each text the field reports, each `gap` ms after the one before, with
+ * the set saving each report. `gaps` is one number for every key, or one per key.
+ */
+function typeInto(shownText, heldFigure, texts, decimals, max, gaps = 250) {
   let from = typingFrom(shownText);
   let holds = heldFigure;
+  let at = 10_000;
   const out = [];
-  for (const raw of texts) {
-    from = afterKey(from, raw);
-    const next = report("s:f", raw, decimals, max, heldFigure, refusedKeeps(from, heldFigure, holds));
+  texts.forEach((raw, i) => {
+    at += Array.isArray(gaps) ? gaps[i] : gaps;
+    from = afterKey(from, raw, at, decimals, max);
+    const next = report("s:f", raw, decimals, max, heldFigure, refusedKeeps(from, heldFigure));
     holds = next.commit;
     out.push({ raw, holds, why: next.why, note: next.why ? refusedText(next.why, decimals === 0 ? "reps" : decimals === 1 ? "lb" : "kg", noteFigure(next, heldFigure, false), noteHeld(next, heldFigure), max) : null });
-  }
+  });
   return { holds, out, from };
 }
 
-describe("2. a refused figure keeps the last one the member typed over the old figure", () => {
-  it("the tester's case: 105 kg selected, 110 typed, then a fourth digit: keeps 110 with the existing note", () => {
-    const run = typeInto("105", 105, ["1", "11", "110", "1100"], 2, SET_MAX_KG);
+describe("2. a refused figure keeps a figure typed over the old one only when it stood", () => {
+  it("the pause is a second: longer than the keys of one figure, shorter than a look at the screen", () => {
+    expect(SETTLED_MS).toBe(1000);
+  });
+
+  it("the tester's case: 52.5 kg, 110 typed over it, a pause, then one more 0: keeps 110 with the existing note", () => {
+    const run = typeInto("52.5", 52.5, ["1", "11", "110", "1100"], 2, SET_MAX_KG, [0, 250, 250, 1200]);
     expect(run.from.replaced).toBe(true);
     expect(run.holds).toBe(110);
     expect(run.out.at(-1).why).toBe("max");
     expect(run.out.at(-1).note).toBe("Kept 110 kg. A set holds up to 500 kg.");
   });
 
-  it("not to empty and not to the plan's figure: keys after the refusal keep it too", () => {
-    const run = typeInto("105", 105, ["1", "11", "110", "1100", "11000"], 2, SET_MAX_KG);
-    expect(run.holds).toBe(110);
+  it("at the boundary: 999 ms is still typing, 1000 ms has stood", () => {
+    expect(typeInto("52.5", 52.5, ["1", "11", "110", "1100"], 2, SET_MAX_KG, [0, 250, 250, SETTLED_MS - 1]).holds).toBe(52.5);
+    expect(typeInto("52.5", 52.5, ["1", "11", "110", "1100"], 2, SET_MAX_KG, [0, 250, 250, SETTLED_MS]).holds).toBe(110);
+  });
+
+  it("refused text never keeps a figure only passed through: fast digits go back to the held figure, as before", () => {
+    // The code review's cases: each typed over the old figure in one go.
+    expect(typeInto("6", 6, ["8", "80", "800", "8000", "80000"], 0, SET_MAX_REPS).holds).toBe(6);
+    expect(typeInto("12", 12, ["1", "12", "120", "1200", "12000"], 0, SET_MAX_REPS).holds).toBe(12);
+    expect(typeInto("60", 60, ["5", "50", "500", "5000"], 2, SET_MAX_KG).holds).toBe(60);
+    expect(typeInto("47.5", 47.5, ["2", "22", "225", "2250"], 2, SET_MAX_KG).holds).toBe(47.5);
+    expect(typeInto("60", 60, ["2", "2.", "2..", "2..5"], 2, SET_MAX_KG).holds).toBe(60);
+    const reps = typeInto("6", 6, ["8", "80", "800", "8000", "80000"], 0, SET_MAX_REPS);
+    expect(reps.out.at(-1).note).toBe("Kept 6 reps. A set holds up to 10000 reps.");
+    // Every key under a second apart, however uneven.
+    expect(typeInto("6", 6, ["8", "80", "800", "8000", "80000"], 0, SET_MAX_REPS, [0, 999, 10, 999, 500]).holds).toBe(6);
+  });
+
+  it("a pause on an earlier figure counts only for that figure: 110, a look, then 1100 and 11000 fast keeps 110", () => {
+    const run = typeInto("52.5", 52.5, ["1", "11", "110", "1100", "11000"], 2, SET_MAX_KG, [0, 250, 250, 1500, 200]);
     expect(run.out.map((o) => o.holds)).toEqual([1, 11, 110, 110, 110]);
   });
 
-  it("reps: 8 typed over 6, then 80000: keeps 8,000, the last figure accepted", () => {
-    const run = typeInto("6", 6, ["8", "80", "800", "8000", "80000"], 0, SET_MAX_REPS);
-    expect(run.holds).toBe(8000);
-    expect(run.out.at(-1).note).toBe("Kept 8,000 reps. A set holds up to 10,000 reps.");
+  it("a pause on a figure that was then passed by keeps the latest that stood: 11, a look, then 110, 1100 fast keeps 11", () => {
+    const run = typeInto("52.5", 52.5, ["1", "11", "110", "1100"], 2, SET_MAX_KG, [0, 250, 1500, 250]);
+    expect(run.holds).toBe(11);
   });
 
-  it("an empty weight (the placeholder) typed into: never back to empty after a figure was accepted", () => {
-    const run = typeInto("", 0, ["9", "90", "900"], 2, SET_MAX_KG);
-    expect(run.holds).toBe(90);
-    expect(run.out.at(-1).note).toBe("Kept 90 kg. A set holds up to 500 kg.");
+  it("a pause on a refused figure counts for nothing", () => {
+    const run = typeInto("6", 6, ["8", "80", "800", "8000", "80000", "800000"], 0, SET_MAX_REPS, [0, 200, 200, 200, 200, 3000]);
+    expect(run.holds).toBe(6);
   });
 
-  it("deleting into the figure counts as typing over it: 105, back to 10, then 100, then 1000 keeps 100", () => {
-    const run = typeInto("105", 105, ["10", "100", "1000"], 2, SET_MAX_KG);
-    expect(run.from.replaced).toBe(true);
-    expect(run.holds).toBe(100);
-  });
-
-  it("an emptied field still goes back to the figure held at the tap, quietly", () => {
-    const run = typeInto("105", 105, ["1", "11", ""], 2, SET_MAX_KG);
+  it("an emptied field goes back to the figure held at the tap, quietly, and forgets any figure that stood", () => {
+    const run = typeInto("105", 105, ["1", "11", "110", "", "9", "9999"], 2, SET_MAX_KG, [0, 250, 250, 1500, 250, 250]);
+    expect(run.out[3]).toMatchObject({ holds: 105, why: null });
     expect(run.holds).toBe(105);
-    expect(run.out.at(-1).why).toBeNull();
-    // Then a refused figure straight after keeps that held figure.
-    const next = report("s:f", "9999", 2, SET_MAX_KG, 105, refusedKeeps(afterKey(typingFrom("105"), "1"), 105, 105));
-    expect(next.commit).toBe(105);
-    expect(next.restored).toBe(true);
   });
 
-  it("keys added beside the old figure (no select-all) still never keep a figure only passed through", () => {
+  it("a figure the field was left with is the held figure at the next tap, so it is kept at once", () => {
+    // The member typed 110 and left the field; tapping it again holds 110 (the app's hold on focus).
+    const run = typeInto("110", 110, ["1", "11", "110", "1100"], 2, SET_MAX_KG, 50);
+    expect(run.holds).toBe(110);
+    expect(run.out.at(-1).note).toBe("Kept 110 kg. A set holds up to 500 kg.");
+  });
+
+  it("keys added beside the old figure (no select-all) still go back to the held figure, however slowly typed", () => {
     // On-screen try 12: 225 added to 110 lb passes 1102 (a set can hold it) and must end at 110.
-    const lb = typeInto("110", 110, ["1102", "11022", "110225"], 1, LB_MAX);
+    const lb = typeInto("110", 110, ["1102", "11022", "110225"], 1, LB_MAX, 2000);
     expect(lb.from.replaced).toBe(false);
     expect(lb.out.map((o) => o.holds)).toEqual([1102, 110, 110]);
-    expect(lb.out.at(-1).note).toBe("Kept 110 lb. A set holds up to 1,102.3 lb.");
-    // Android, the cursor placed before an old 1: 11, 131, 1351 keeps 1.
-    const android = typeInto("1", 1, ["11", "131", "1351"], 1, LB_MAX);
-    expect(android.holds).toBe(1);
+    expect(lb.out.at(-1).note).toBe("Kept 110 lb. A set holds up to 1102.3 lb.");
+    // Android, the cursor placed before an old 1: 11, 131, 1351. Over a pound set's ceiling it keeps 1, and as reps it
+    // is valid and saved, both as on main.
+    expect(typeInto("1", 1, ["11", "131", "1351"], 1, LB_MAX, 2000).holds).toBe(1);
+    expect(typeInto("1", 1, ["11", "131", "1351"], 0, SET_MAX_REPS, 2000).holds).toBe(1351);
   });
 
-  it("the first key decides, and a later one does not change it", () => {
-    let from = afterKey(typingFrom("110"), "1102");
+  it("the first key decides over or beside, and a later one does not change it", () => {
+    let from = afterKey(typingFrom("110"), "1102", 0, 1, LB_MAX);
     expect(from.replaced).toBe(false);
-    from = afterKey(from, "5");
+    from = afterKey(from, "5", 100, 1, LB_MAX);
     expect(from.replaced).toBe(false);
-    const over = afterKey(typingFrom("110"), "5");
-    expect(afterKey(over, "5110").replaced).toBe(true);
+    const over = afterKey(typingFrom("110"), "5", 0, 1, LB_MAX);
+    expect(afterKey(over, "5110", 100, 1, LB_MAX).replaced).toBe(true);
   });
 
-  it("report: accepted and decimal figures are unchanged by the new argument", () => {
+  it("report: accepted and decimal figures are unchanged by `kept`, and without it refused text keeps the held figure", () => {
     expect(report("s", "110.256", 2, SET_MAX_KG, 105, 120)).toMatchObject({ commit: 110.25, restored: false, why: "decimals" });
     expect(report("s", "110", 2, SET_MAX_KG, 105, 120)).toMatchObject({ commit: 110, restored: false, why: null });
     expect(report("s", "abc", 2, SET_MAX_KG, 105, 120)).toMatchObject({ commit: 120, restored: false, why: "number" });
     expect(report("s", "", 2, SET_MAX_KG, 105, 120)).toMatchObject({ commit: 105, restored: true, why: null });
-    // Without it, as before: refused text goes back to the held figure.
     expect(report("s", "9999", 2, SET_MAX_KG, 105)).toMatchObject({ commit: 105, restored: true, why: "max" });
   });
 
@@ -106,6 +128,15 @@ describe("2. a refused figure keeps the last one the member typed over the old f
     expect(noteHeld({ commit: 110, why: "number" }, 105)).toBe(110);
     expect(noteHeld({ commit: 110.25, why: "decimals" }, 105)).toBe(105);
     expect(refusedText("decimals", "kg", 110.25, noteHeld({ commit: 110.25, why: "decimals" }, 105), SET_MAX_KG)).toBe("Saved 110.25 kg. Kilos go to two decimal places.");
+  });
+
+  it("the note writes the figure as the set row does: “8000 reps” in both", () => {
+    const row = setText({ weightKg: 0, reps: 8000 }, "bench-press", "Bench press");
+    expect(row.startsWith("8000 reps")).toBe(true);
+    expect(refusedFigureText("reps", 8000, 6)).toBe("Saved 8000 reps.");
+    expect(refusedText("max", "reps", 8000, 8000, SET_MAX_REPS)).toBe("Kept 8000 reps. A set holds up to 10000 reps.");
+    expect(refusedFigureText("kg", 1250.5, 1250.5)).toBe("Kept 1250.5 kg.");
+    expect(refusedFigureText("seconds", 3600, 3600)).toBe("Kept 3600 sec.");
   });
 });
 
@@ -116,7 +147,6 @@ describe("1. the rest bar never sits over Start set", () => {
   it("scrolls up just far enough for the buttons to sit the gap above the bar", () => {
     const y = clearOfRestBar(largest);
     expect(y).toBe(1307 + 16 - 1180);
-    // After the scroll the buttons' bottom is the gap above the bar.
     expect(largest.buttonsBottom - y).toBe(largest.restTop - largest.gap);
   });
 
@@ -143,6 +173,15 @@ describe("1. the rest bar never sits over Start set", () => {
     expect(scrollOffsetOf({ y: 600, top: 400, listTop: 300 })).toBe(500);
     expect(scrollOffsetOf({ y: 20, top: 400, listTop: 300 })).toBe(0);
   });
+
+  it("a tick during a rest starts a new rest, with its own start, so its bar gets its own move", () => {
+    let w = workout();
+    w = tickSet(w, "a1", 1000);
+    const first = w.rest;
+    w = tickSet(w, "a2", 5000);
+    expect(w.rest).not.toBeNull();
+    expect(`${w.rest.afterSetId}:${w.rest.startedAt}`).not.toBe(`${first.afterSetId}:${first.startedAt}`);
+  });
 });
 
 /** A live workout of two exercises, three working sets each, the first with a warm-up. */
@@ -150,57 +189,109 @@ function workout() {
   const set = (id, setType = "working") => ({ id, weightKg: 100, reps: 6, rpe: 8, done: false, setType });
   return {
     id: "w1", programmeId: "p", planId: null, planSessionId: null, dayId: "d", title: "Lower B", date: "2026-12-25", week: 1, startedAt: 0,
-    plannedSets: 6, view: "focus", focus: { exIdx: 0, setIdx: 0 }, activeSetId: null, rest: null, restFrom: null,
+    plannedSets: 6, view: "focus", focus: { exIdx: 0, setIdx: 0 }, activeSetId: null, rest: null, restFrom: null, seq: 10,
     exercises: [
       { key: "a", exerciseId: "hack-squat", name: "Machine hack squat", isLower: true, restSec: 150, targetReps: "6-10", targetRir: 2, hasHistory: true, sets: [set("a0", "warmup"), set("a1"), set("a2"), set("a3")] },
       { key: "b", exerciseId: "deadlift", name: "Conventional deadlift", isLower: true, restSec: 150, targetReps: "5-8", targetRir: 2, hasHistory: true, sets: [set("b1"), set("b2"), set("b3")] },
     ],
   };
 }
+const names = (w) => setsStartedNotTicked(w).map((s) => `${s.set} of ${s.exercise}`);
 
-describe("3. the finish confirmation says which sets will not be saved", () => {
-  it("on main a filled-in or started set that is not ticked is left out of the saved workout", () => {
+describe("3. the finish confirmation names only sets the member started or changed and did not tick", () => {
+  it("a set only filled in (from the plan or last time) is not one: no new line", () => {
+    let w = workout();
+    w = tickSet(w, "a1", 1000);
+    expect(setsStartedNotTicked(w)).toEqual([]);
+    expect(finishUntickedLine(setsStartedNotTicked(w))).toBeNull();
+  });
+
+  it("the set under way is named, as the set rows name it", () => {
     let w = workout();
     w = tickSet(w, "a1", 1000);
     w = startSet(w, "a2", 2000);
-    const { entry, summary } = finishLiveWorkout(w, { history: [], age: 30, now: 3000 });
-    expect(entry.exercises.flatMap((e) => e.sets)).toHaveLength(1);
-    expect(summary.sets).toBe(1);
+    expect(names(w)).toEqual(["Set 2 of Machine hack squat"]);
+    expect(finishUntickedLine(setsStartedNotTicked(w))).toBe("Set 2 of Machine hack squat isn’t ticked, so it won’t be saved.");
   });
 
-  it("counts every working set not ticked, the one under way included", () => {
+  it("a set whose weight or reps were typed or stepped away from what was filled in", () => {
     let w = workout();
+    w = updateSet(w, "a3", { weightKg: 110 });
+    expect(names(w)).toEqual(["Set 3 of Machine hack squat"]);
+    w = updateSet(w, "b2", { reps: 8 });
+    expect(names(w)).toEqual(["Set 3 of Machine hack squat", "Set 2 of Conventional deadlift"]);
+    expect(finishUntickedLine(setsStartedNotTicked(w))).toBe("2 sets you started aren’t ticked, so they won’t be saved.");
+  });
+
+  it("a set changed and changed back is not one", () => {
+    let w = workout();
+    w = updateSet(w, "a2", { weightKg: 120 });
+    w = updateSet(w, "a2", { weightKg: 110 });
+    w = updateSet(w, "a2", { weightKg: 100 });
+    expect(setsStartedNotTicked(w)).toEqual([]);
+  });
+
+  it("a set changed then ticked is saved, so it is not one", () => {
+    let w = workout();
+    w = updateSet(w, "a1", { weightKg: 120 });
     w = tickSet(w, "a1", 1000);
-    w = startSet(w, "a2", 2000);
-    expect(setsNotSaved(w)).toBe(5);
-    expect(setsNotSaved(w)).toBe(setsLeft(w));
-    expect(finishUntickedLine(setsNotSaved(w))).toBe("5 sets aren’t ticked, so they won’t be saved.");
+    expect(setsStartedNotTicked(w)).toEqual([]);
   });
 
-  it("a warm-up under way is counted; a planned warm-up skipped is not", () => {
+  it("a warm-up under way is named as the warm-up", () => {
     let w = workout();
-    expect(setsNotSaved(w)).toBe(6);
     w = startSet(w, "a0", 1000);
-    expect(setsNotSaved(w)).toBe(7);
+    expect(names(w)).toEqual(["Warm-up set of Machine hack squat"]);
   });
 
-  it("one set, and none", () => {
-    expect(finishUntickedLine(1)).toBe("1 set isn’t ticked, so it won’t be saved.");
-    expect(finishUntickedLine(0)).toBeNull();
-    expect(finishUntickedLine(-2)).toBeNull();
+  it("an added set (a drop set) counts like any other: only when started or changed", () => {
+    let w = workout();
+    w = addSet(w, "a");
+    const added = w.exercises[0].sets.at(-1);
+    expect(setsStartedNotTicked(w)).toEqual([]);
+    w = updateSet(w, added.id, { weightKg: 70 });
+    expect(names(w)).toEqual(["Set 4 of Machine hack squat"]);
   });
 
-  it("changes nothing that counts: the saved sets, the credit and the title are as before", () => {
+  it("a superset: a set changed on one exercise and the other under way are both counted", () => {
+    let w = workout();
+    w = updateSet(w, "a1", { reps: 10 });
+    w = startSet(w, "b1", 1000);
+    expect(names(w)).toEqual(["Set 1 of Machine hack squat", "Set 1 of Conventional deadlift"]);
+  });
+
+  it("the changes are kept on the phone only: the saved workout never carries them", () => {
+    let w = workout();
+    w = updateSet(w, "a1", { weightKg: 120 });
+    w = tickSet(w, "a1", 1000);
+    const entry = liveEntry(w);
+    expect(JSON.stringify(entry)).not.toContain("filled");
+    expect(entry.exercises[0].sets[0]).toEqual({ weightKg: 120, reps: 6, rpe: 8, done: true, setType: "working", completedAt: 1000 });
+  });
+
+  it("the message: main's line, then the new one; a screen reader hears a pause between them", () => {
+    expect(finishAlertMessage(["Sets not done are left out.", null])).toBe("Sets not done are left out.");
+    expect(finishAlertMessage(["That takes half the working sets planned.", "Set 2 of Machine hack squat isn’t ticked, so it won’t be saved."]))
+      .toBe("That takes half the working sets planned. \n\nSet 2 of Machine hack squat isn’t ticked, so it won’t be saved.");
+    // With the line breaks taken out, as the accessibility text does, the sentences stay apart.
+    expect(finishAlertMessage(["planned.", "Set 2"]).replace(/\n/g, "")).toBe("planned. Set 2");
+  });
+
+  it("finishing saves the same entry, XP figures and credit as the pinned values for a fixed session", () => {
     let w = workout();
     w = tickSet(w, "a1", 1000);
     w = tickSet(w, "a2", 2000);
     w = tickSet(w, "a3", 3000);
+    w = updateSet(w, "b1", { weightKg: 140 });
     w = startSet(w, "b1", 4000);
-    const before = finishLiveWorkout(w, { history: [], age: 30, now: 5000 });
-    expect(setsNotSaved(w)).toBe(3);
-    const after = finishLiveWorkout(w, { history: [], age: 30, now: 5000 });
-    expect(after).toEqual(before);
-    expect(before.summary.credit).toEqual(workoutCredit(6, 3));
+    expect(names(w)).toEqual(["Set 1 of Conventional deadlift"]);
+    const { entry, summary } = finishLiveWorkout(w, { history: [], age: 30, now: 5000 });
+    expect(entry.exercises).toEqual([
+      { exerciseId: "hack-squat", name: "Machine hack squat", isLower: true, restSec: 150, sets: [1, 2, 3].map((n) => ({ weightKg: 100, reps: 6, rpe: 8, done: true, setType: "working", completedAt: n * 1000 })) },
+    ]);
+    expect(entry.volumeKg).toBe(1800);
+    expect(summary.sets).toBe(3);
+    expect(summary.credit).toEqual({ closes: true, done: 3, planned: 6, share: 0.5, shortOfPlan: false, xp: 25 });
     expect(finishAnywayTitle(setsLeft(w))).toBe("3 sets left. Finish anyway?");
   });
 });

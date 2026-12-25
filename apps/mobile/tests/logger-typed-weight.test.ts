@@ -14,9 +14,10 @@ const input = stepper.slice(stepper.indexOf("<TextInput"), stepper.indexOf("/>",
 describe("the logger saves what the member types", () => {
   test("each report from the field goes through report() and is saved at once", () => {
     expect(input).toContain("onChangeText={type}");
-    expect(stepper).toContain("const next = report(owner, raw, decimals, max, held.current, refusedKeeps(from.current, held.current, current()));");
-    // How the typing began (over the figure, or beside it) is read at every key (afterKey in core).
-    expect(stepper).toContain("from.current = afterKey(from.current, raw);");
+    expect(stepper).toContain("const next = report(owner, raw, decimals, max, held.current, refusedKeeps(from.current, held.current));");
+    // How the typing began (over the figure, or beside it) and when each key came are read at every key (afterKey in
+    // core): the app passes the time, core reads no clock.
+    expect(stepper).toContain("from.current = afterKey(from.current, raw, Date.now(), decimals, max);");
     expect(stepper).toContain("keep(next.typed);");
     expect(stepper).toContain("if (next.restored && onRestore) onRestore();");
     expect(stepper).toContain("else onChange(next.commit);");
@@ -42,6 +43,10 @@ describe("the logger saves what the member types", () => {
     expect(logger).toContain("return liftWeightValue(live ? kgNow(live) : s.weightKg, unit);");
     expect(logger).toContain("return (live ? findSet(live, s.id)?.set.reps : undefined) ?? s.reps;");
     expect(stepper).toContain("hold(next.commit, next.typed.text);");
+    // Refused text keeps only the held figure or one that stood (refusedKeeps, tested key by key with times in core's
+    // logger-small-batch-7.test.mjs): never what the set holds after a run of fast keys.
+    expect(stepper).toContain("refusedKeeps(from.current, held.current))");
+    expect(stepper).not.toContain("refusedKeeps(from.current, held.current, current())");
     // The weight puts back the exact kilos it held, read from the live workout at focus or after + and −.
     expect(logger).toContain("onHold={holdWeight} current={weightNow} onRestore={restoreWeight}");
     expect(logger).toContain("focusKg.current = live ? kgNow(live) : s.weightKg;");

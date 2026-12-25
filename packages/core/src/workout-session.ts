@@ -15,7 +15,7 @@ import { canRecordLiftPr } from "./exercise-progress.ts";
 import { est1RM, type ExerciseTemplate, type LoggedExercise, type LoggedSet, type Programme, type ProgrammeDay, type WorkoutEntry } from "./programmes.ts";
 import { estimateFromRelated, firstTimeReps, firstTimeText } from "./lift-estimates.ts";
 import { historyKind, isCarried } from "./exercise-library.ts";
-import { isMinutesCardio } from "./cardio-entry.ts";
+import { isMinutesCardio, liveSetName } from "./cardio-entry.ts";
 import { feedbackAdjustment, type SessionFeedback } from "./session-feedback.ts";
 import { missedStreak, muscleMapTrim, REDUCE_AFTER_MISSES, REDUCE_SHARE, type Lighter } from "./adaptive-training.ts";
 import { estimateSessionMinutes, doubleProgression, exerciseTier } from "./training-plan.ts";
@@ -83,6 +83,12 @@ export type LiveWorkout = {
   plannedSets?: number | undefined;
   /** Of plannedSets, the rounds of minutes (a walk). The finish screen's Sets figure leaves them out; credit does not. */
   plannedBlocks?: number | undefined;
+  /**
+   * What each set held before the member first typed or stepped its weight or reps (updateSet), by set id: so a set
+   * they changed can be told from one only filled in (setsStartedNotTicked). Kept on the phone only: the saved workout
+   * is built set by set (liveEntry) and never carries it.
+   */
+  filled?: Record<string, { weightKg: number; reps: number }> | undefined;
 };
 
 export type PrefillContext = {
@@ -897,7 +903,45 @@ export function updateSet(w: LiveWorkout, setId: string, patch: Partial<Pick<Liv
   if (patch.weightKg !== undefined && Number.isFinite(patch.weightKg)) clean.weightKg = Math.min(SET_MAX_KG, Math.max(0, Math.round(patch.weightKg * 100) / 100));
   // Reps, or seconds and metres for timed and distance work.
   if (patch.reps !== undefined && Number.isFinite(patch.reps)) clean.reps = Math.min(SET_MAX_REPS, Math.max(0, Math.round(patch.reps)));
-  return mapSet(w, setId, (s) => ({ ...s, ...clean }));
+  const found = findSet(w, setId);
+  // The figures as filled in, kept the first time the member changes this set, so a change can be told later.
+  const filled = found && !w.filled?.[setId] ? { ...w, filled: { ...w.filled, [setId]: { weightKg: found.set.weightKg, reps: found.set.reps } } } : w;
+  return mapSet(filled, setId, (s) => ({ ...s, ...clean }));
+}
+
+/**
+ * The sets the member started or changed but has not ticked, in order: the one under way (Start set pressed, Done not),
+ * warm-up included, and any whose weight or reps they typed or stepped away from what was filled in (a set changed and
+ * changed back is not one). A set only filled in, from the plan or from last time, is not. Only ticked sets are saved,
+ * so these are the ones a finish now would lose that the member worked on. Each with its exercise and its name in the
+ * list, as the set rows name it (“Set 2”, “Warm-up set”).
+ */
+export function setsStartedNotTicked(w: LiveWorkout): Array<{ setId: string; exercise: string; set: string }> {
+  const out: Array<{ setId: string; exercise: string; set: string }> = [];
+  for (const e of w.exercises) {
+    const working = e.sets.filter((s) => s.setType !== "warmup").length;
+    e.sets.forEach((s, i) => {
+      if (s.done) return;
+      const was = w.filled?.[s.id];
+      const changed = was !== undefined && (was.weightKg !== s.weightKg || was.reps !== s.reps);
+      if (w.activeSetId !== s.id && !changed) return;
+      const n = e.sets.slice(0, i + 1).filter((x) => x.setType !== "warmup").length;
+      out.push({ setId: s.id, exercise: e.name, set: liveSetName(e.exerciseId, s.setType, Math.max(1, n), working) });
+    });
+  }
+  return out;
+}
+
+/**
+ * The finish confirmation's line about sets the member started or changed but did not tick (setsStartedNotTicked):
+ * one is named (“Set 2 of Machine hack squat isn’t ticked, so it won’t be saved.”), more are counted (“2 sets you
+ * started aren’t ticked, so they won’t be saved.”). Null when there are none: sets the member never touched are the
+ * plan's, already counted in the title, and nothing they did is lost.
+ */
+export function finishUntickedLine(sets: ReadonlyArray<{ exercise: string; set: string }>): string | null {
+  if (sets.length === 0) return null;
+  if (sets.length === 1) return tx("train:workoutCredit.setNotTicked", { set: sets[0]!.set, name: sets[0]!.exercise });
+  return tx("train:workoutCredit.setsStartedNotTicked", { count: sets.length });
 }
 
 export function focusSet(w: LiveWorkout, setId: string): LiveWorkout {
@@ -1068,18 +1112,6 @@ export function liveSetsDone(w: { exercises: ReadonlyArray<{ exerciseId: string;
 /** Working sets not yet done: what "19 sets left" counts. */
 export function setsLeft(w: LiveWorkout): number {
   return w.exercises.reduce((n, e) => n + e.sets.filter((s) => !s.done && s.setType !== "warmup").length, 0);
-}
-
-/**
- * The sets a finish now leaves out: only ticked sets are saved (liveEntry), so every working set not ticked, the one
- * under way included (Start set pressed, Done not), whatever figures it holds. A warm-up not ticked is left out too,
- * but counted here only while it is under way: a planned warm-up the member skipped is not news, one they started is.
- * Nothing is saved or counted for any of them: this only says so (finishUntickedLine).
- */
-export function setsNotSaved(w: LiveWorkout): number {
-  const running = w.activeSetId ? findSet(w, w.activeSetId) : null;
-  const warmUpRunning = running && !running.set.done && running.set.setType === "warmup" ? 1 : 0;
-  return setsLeft(w) + warmUpRunning;
 }
 
 /** A set on an exercise with no weight picked yet, about to be ticked at 0 kg. */

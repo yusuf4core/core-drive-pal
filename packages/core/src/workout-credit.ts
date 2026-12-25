@@ -74,14 +74,12 @@ export function performanceLine(credit: Pick<WorkoutCredit, "closes" | "share" |
 }
 
 /**
- * The finish confirmation's plain line about sets not ticked (setsNotSaved): “2 sets aren’t ticked, so they won’t be
- * saved.” Only ticked sets are saved, so a set filled in or started but never ticked is left out; the line says so
- * rather than the member finding it gone. Null when there are none.
+ * The finish confirmation's message from its lines: the usual line, then the line about sets started and not ticked
+ * when there is one. A blank line between them on screen; and a space before it, so a screen reader, which is given the
+ * text without its line breaks, reads “planned. Set 2” with a pause, never “planned.Set 2”.
  */
-export function finishUntickedLine(notSaved: number): string | null {
-  const n = Math.max(0, Math.floor(notSaved));
-  if (n === 0) return null;
-  return t("train:workoutCredit.notTickedNotSaved", { count: n });
+export function finishAlertMessage(lines: ReadonlyArray<string | null | undefined>): string {
+  return lines.filter((l): l is string => typeof l === "string" && l.length > 0).join(" \n\n");
 }
 
 /** Finishing with sets left: "19 sets left. Finish anyway?". Null when nothing is left. */

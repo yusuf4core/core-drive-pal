@@ -32,7 +32,8 @@ import {
   setText,
   setView,
   setsLeft,
-  setsNotSaved,
+  setsStartedNotTicked,
+  finishUntickedLine,
   skipRest,
   pressStartOrDone,
   startSet,
@@ -54,7 +55,7 @@ import type { SessionFeeling } from "@4core/core/session-feedback";
 import { liveExerciseMenu, PAGE_FROM_LOGGER } from "@4core/core/exercise-library";
 import { liveSetHeading, liveSetName, upNextLine, upNextSpoken } from "@4core/core/cardio-entry";
 import { focusAfterCue, keepPending, restClockLabel, restCue, restDurationWords, restSnapshot, scheduleCue, settleCue, type PendingCue, type RestCue, type RestSnapshot } from "@4core/core/rest-announcements";
-import { finishAnywayTitle, finishSaveState, finishUntickedLine, performanceLine, workingSetsDone, workoutCredit } from "@4core/core/workout-credit";
+import { finishAlertMessage, finishAnywayTitle, finishSaveState, performanceLine, workingSetsDone, workoutCredit } from "@4core/core/workout-credit";
 import { addSetButton, allDoneHeading, completeWithoutTimingLabel, restChips, setTimeCaption, setTimerLabel, startButtonLabel, startLabel, tickLabel, tickPress } from "@4core/core/set-row-labels";
 import { finishSetsValue } from "@4core/core/train";
 import { LoggerTogether } from "@/components/together/TogetherStrip";
@@ -218,10 +219,10 @@ function Logger({ w }: { w: LiveWorkout }) {
     const title = finishAnywayTitle(left);
     if (!title) return end();
     const credit = workoutCredit(w.plannedSets, workingSetsDone(w.exercises));
-    // One plain line on what is not saved: sets not ticked, the one under way included (setsNotSaved, finishUntickedLine
-    // in core). Without enough sets for Performance, that line comes after the one about Performance.
-    const unticked = finishUntickedLine(setsNotSaved(w)) ?? tx("screens:logger.index.setsNotDoneAreLeft");
-    Alert.alert(title, credit.closes ? unticked : `${tx("screens:logger.index.performanceClosesAtHalfYour")}\n\n${unticked}`, [
+    // The usual line, then one more only for sets the member started or changed and did not tick (setsStartedNotTicked,
+    // finishUntickedLine, finishAlertMessage in core).
+    const usual = credit.closes ? tx("screens:logger.index.setsNotDoneAreLeft") : tx("screens:logger.index.performanceClosesAtHalfYour");
+    Alert.alert(title, finishAlertMessage([usual, finishUntickedLine(setsStartedNotTicked(w))]), [
       { text: tx("screens:logger.index.keepGoing"), style: "cancel" },
       { text: tx("screens:logger.index.finish"), onPress: end },
     ], { cancelable: true });
@@ -292,7 +293,7 @@ function Logger({ w }: { w: LiveWorkout }) {
       <KeyboardScroll ref={scroll} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: (w.rest ? restHeight + space.lg : 40) + insets.bottom }}>
         {/* Training together: everyone in the session, in the theme's colours, above the sets. */}
         <LoggerTogether workoutId={w.id} exercise={focused(w).exercise?.name ?? null} sets={workingSetsDone(w.exercises)} weight={lastWeight === null ? null : fmt.weight(lastWeight)} restEndsAt={w.rest?.endsAt ?? null} />
-        {w.view === "focus" ? <FocusView w={w} now={now} onFinish={confirmFinish} /> : w.exercises.map((e) => <ExerciseBlock key={e.key} w={w} e={e} now={now} />)}
+        {w.view === "focus" ? <FocusView w={w} now={now} onFinish={confirmFinish} barRoom={restHeight > 0} /> : w.exercises.map((e) => <ExerciseBlock key={e.key} w={w} e={e} now={now} />)}
         <Button label={tx("screens:logger.index.addExercise")} variant="secondary" icon={<Plus size={18} color={c.text} />} onPress={() => router.push("/logger/add")} />
       </KeyboardScroll>
       </LoggerScroll.Provider>
@@ -307,7 +308,7 @@ function Logger({ w }: { w: LiveWorkout }) {
 
 // ---------------------------------------------------------------- Focus view
 
-function FocusView({ w, now, onFinish }: { w: LiveWorkout; now: number; onFinish: () => void }) {
+function FocusView({ w, now, onFinish, barRoom }: { w: LiveWorkout; now: number; onFinish: () => void; barRoom: boolean }) {
   const c = useColours();
   const { exercise: ex, set } = focused(w);
   // An exercise opened from Up next (below its card) is brought into view once, at the tap, with no animation, so its
@@ -344,10 +345,13 @@ function FocusView({ w, now, onFinish }: { w: LiveWorkout; now: number; onFinish
   // When the rest bar comes up over Start set (a large text size makes the bar tall), the list scrolls up just enough
   // for Start set and the tick to sit clear above it, once, as the bar arrives (clearOfRestBar in core). With the
   // keypad up the bar is under the keyboard, so nothing scrolls. Reduce Motion: no animation.
-  const restOn = Boolean(w.rest);
+  // Each rest by its start: a tick during a rest starts a new one, and that one gets its move too. `barRoom`: the bar
+  // has been measured, so the list's room for it at the end is there (the first rest of a workout waits for it), and
+  // the scroll is never clamped short of it.
+  const restKey = w.rest && barRoom ? `${w.rest.afterSetId}:${w.rest.startedAt}` : null;
   const reduceMotion = useReduceMotion();
   useEffect(() => {
-    if (!restOn) return;
+    if (!restKey) return;
     let frame = requestAnimationFrame(() => {
       // A second frame: the bar and the next set's row have been laid out by then.
       frame = requestAnimationFrame(() => {
@@ -368,9 +372,9 @@ function FocusView({ w, now, onFinish }: { w: LiveWorkout; now: number; onFinish
       });
     });
     return () => cancelAnimationFrame(frame);
-    // Only as the bar arrives: never again while it shows, so nothing moves under the member's finger after that.
+    // Only as a rest's bar arrives: never again while it shows, so nothing moves under the member's finger after that.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [restOn, bounds]);
+  }, [restKey, bounds]);
   if (!ex) {
     return (
       <Card style={{ alignItems: "center", gap: space.sm }}>
@@ -807,8 +811,8 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
  * app never reads or sets the cursor (selectTextOnFocus is the platform's own). Each report saves what its text saves
  * (savedFrom), at once, so the tick, Start set, + and −, Finish, Back or the app going away always find the latest
  * typing; an empty field puts back the figure held when the field was last tapped (`onRestore` for the exact stored
- * value, `onHold` to note it), read through `current` from the live workout, and refused text keeps the last figure
- * typed over it, or else that held figure (refusedKeeps). The app sets the text itself only for the saved value, after + or −, and on blur.
+ * value, `onHold` to note it), read through `current` from the live workout, and refused text keeps a figure typed
+ * over it that stood for a second, or else that held figure (refusedKeeps). The app sets the text itself only for the saved value, after + or −, and on blur.
  */
 function Stepper({ owner, label, value, saved, step, decimals, max, placeholder, onChange, onStep, onHold, current, onRestore, onRefuse, onEdited, onMoved, chain, share = 1, maxSize, onSize }: { owner: string; label: string; value: number; saved: number; step: number; decimals: number; max: number; placeholder?: string | undefined; onChange: (v: number) => void; current: () => number; onStep?: (dir: -1 | 1) => number; onHold?: () => void; onRestore?: () => void; onRefuse?: (why: Refused, figure: number | null, held: number, off: () => boolean) => void; onEdited?: () => void; onMoved?: () => void; chain?: Chained; share?: number; maxSize?: number | undefined; onSize?: (size: number) => void }) {
   const c = useColours();
@@ -837,9 +841,10 @@ function Stepper({ owner, label, value, saved, step, decimals, max, placeholder,
   };
   const type = (raw: string) => {
     typed.current = { owner, text: raw };
-    from.current = afterKey(from.current, raw);
-    // Refused text keeps the last figure typed over the old one, or else the held figure (refusedKeeps in core).
-    const next = report(owner, raw, decimals, max, held.current, refusedKeeps(from.current, held.current, current()));
+    // The key's time goes to core with the text: a figure typed over the old one counts once it has stood (afterKey).
+    from.current = afterKey(from.current, raw, Date.now(), decimals, max);
+    // Refused text keeps a figure typed over the old one that stood, or else the held figure (refusedKeeps in core).
+    const next = report(owner, raw, decimals, max, held.current, refusedKeeps(from.current, held.current));
     keep(next.typed);
     if (next.restored && onRestore) onRestore();
     else onChange(next.commit);
