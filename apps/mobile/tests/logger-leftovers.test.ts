@@ -32,6 +32,22 @@ describe("2. an exercise opened from Up next shows its set and fields", () => {
     expect(focusView).toContain("}, [exKey, bounds]);");
   });
 
+  test("with the keypad up, the scroll comes only after the keyboard has finished closing", () => {
+    // Ordering: the rule in core picks the moment; with the keyboard up the jump is handed to afterKeyboardCloses,
+    // which waits for the keyboard's own did-hide (not a timer), and is cancelled if the exercise changes again.
+    expect(focusView).toContain('const stop = openedExerciseScrollWhen(keyboardIsUp()) === "now" ? (jump(), () => {}) : afterKeyboardCloses(jump);');
+    expect(focusView.indexOf("const jump = () => {")).toBeLessThan(focusView.indexOf("const stop = openedExerciseScrollWhen("));
+    expect(focusView).toContain("stop();\n      cancelAnimationFrame(frame);");
+    expect(focusView).not.toMatch(/setTimeout\(jump/);
+    const keyboard = read("ui/keyboard.tsx");
+    const after = keyboard.slice(keyboard.indexOf("export function afterKeyboardCloses("), keyboard.indexOf("/** Whether the keyboard is up (or on its way up). */"));
+    expect(after).toContain("void KeyboardController.dismiss().then(() => {\n    if (live) then();");
+    expect(after).not.toContain("setTimeout");
+    // dismiss() resolves on the keyboard's did-hide event (react-native-keyboard-controller).
+    const lib = readFileSync(join(import.meta.dir, "../node_modules/react-native-keyboard-controller/src/module.ts"), "utf8");
+    expect(lib).toContain('KeyboardEvents.addListener("keyboardDidHide", () => {\n      resolve(undefined);');
+  });
+
   test("the card is measured where it is in the list", () => {
     expect(focusView).toContain("<View ref={card} collapsable={false} onLayout={(e) => { cardY.current = e.nativeEvent.layout.y; }}>");
   });

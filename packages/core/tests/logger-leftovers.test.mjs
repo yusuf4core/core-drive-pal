@@ -11,7 +11,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { compactAmount, DOT, liveExerciseLine, liveExerciseParts, plannedExerciseLine, restText, setsByAmount, startSet, targetSummary, targetSummaryParts, targetWithAim, tickSet } from "../src/workout-session.ts";
 import { NOTE_GAP, notePlace, noteStays } from "../src/logger-note.ts";
-import { openedExerciseScroll } from "../src/logger-scroll.ts";
+import { openedExerciseScroll, openedExerciseScrollWhen } from "../src/logger-scroll.ts";
 import { liftDecimals, liftWeightValue } from "../src/units.ts";
 import { SET_MAX_KG, SET_MAX_REPS } from "../src/workout-session.ts";
 
@@ -204,5 +204,13 @@ describe("2. an exercise opened from Up next", () => {
   it("stays put when the card's top already shows", () => {
     expect(openedExerciseScroll({ cardTop: 140, visibleTop: 140, cardY: 16, gap: 16 })).toBeNull();
     expect(openedExerciseScroll({ cardTop: 300, visibleTop: 140, cardY: 16, gap: 16 })).toBeNull();
+  });
+
+  it("with no keyboard up it scrolls at once", () => {
+    expect(openedExerciseScrollWhen(false)).toBe("now");
+  });
+
+  it("with the keyboard up it scrolls only once the keyboard has closed, so the list's own scroll back cannot undo it", () => {
+    expect(openedExerciseScrollWhen(true)).toBe("keyboardClosed");
   });
 });

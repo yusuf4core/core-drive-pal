@@ -85,7 +85,8 @@ import { Button, Card, checkboxRole, fixed, tabListRole, tabRole, IconButton, im
 import { askText, showOptions } from "@/ui/OptionSheet";
 import { fitDigitsSize, STEPPER, stepperFieldHeight } from "@/ui/fit-digits";
 import { noteArea, notePlace, noteStays, NOTE_GAP, type NoteForm, type NotePlace } from "@4core/core/logger-note";
-import { openedExerciseScroll } from "@4core/core/logger-scroll";
+import { openedExerciseScroll, openedExerciseScrollWhen } from "@4core/core/logger-scroll";
+import { afterKeyboardCloses, keyboardIsUp } from "@/ui/keyboard";
 import { DotLine } from "@/ui/DotLine";
 
 const DARK = { bg: immersive.bg, surface: immersive.surface, text: immersive.text, muted: immersive.muted, accent: immersive.accent };
@@ -308,18 +309,28 @@ function FocusView({ w, now, onFinish }: { w: LiveWorkout; now: number; onFinish
   const cardY = useRef(0);
   const opened = useRef<string | null>(null);
   const exKey = ex?.key ?? null;
+  // With the keypad up (the last exercise's field was focused), the scroll waits until the keyboard has finished
+  // closing: as it closes, the keyboard-aware list scrolls itself back to where it stood before the keyboard opened,
+  // which undid a scroll made at the tap (openedExerciseScrollWhen in core).
   useEffect(() => {
     if (exKey === null || opened.current !== exKey) return;
     opened.current = null;
-    const frame = requestAnimationFrame(() => {
-      const scroller = bounds?.scroll.current as unknown as { getNativeScrollRef?: () => unknown } | null;
-      void Promise.all([inWindow(scroller?.getNativeScrollRef?.() ?? scroller), inWindow(card.current)]).then(([area, top]) => {
-        if (!area || !top) return;
-        const y = openedExerciseScroll({ cardTop: top.top, visibleTop: area.top, cardY: cardY.current, gap: space.lg });
-        if (y !== null) bounds?.scroll.current?.scrollTo({ y, animated: false });
+    let frame = 0;
+    const jump = () => {
+      frame = requestAnimationFrame(() => {
+        const scroller = bounds?.scroll.current as unknown as { getNativeScrollRef?: () => unknown } | null;
+        void Promise.all([inWindow(scroller?.getNativeScrollRef?.() ?? scroller), inWindow(card.current)]).then(([area, top]) => {
+          if (!area || !top) return;
+          const y = openedExerciseScroll({ cardTop: top.top, visibleTop: area.top, cardY: cardY.current, gap: space.lg });
+          if (y !== null) bounds?.scroll.current?.scrollTo({ y, animated: false });
+        });
       });
-    });
-    return () => cancelAnimationFrame(frame);
+    };
+    const stop = openedExerciseScrollWhen(keyboardIsUp()) === "now" ? (jump(), () => {}) : afterKeyboardCloses(jump);
+    return () => {
+      stop();
+      cancelAnimationFrame(frame);
+    };
   }, [exKey, bounds]);
   if (!ex) {
     return (
