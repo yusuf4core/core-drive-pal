@@ -38,6 +38,7 @@ import { languagePickerShown, useLanguageName } from "@/components/LanguageList"
 import { bodyRowDetail } from "@4core/core/body-metrics";
 import { useAge } from "@/data/body";
 import { usePullRefresh } from "@/lib/pull-refresh";
+import { useOnePush } from "@/lib/use-one-push";
 
 export default function ProfileScreen() {
   const c = useColours();
@@ -68,7 +69,9 @@ export default function ProfileScreen() {
   const notificationsOn = notificationsOnCount(prefs.notifications, profile?.age_band === "16-17", coach?.available ? coach : null);
   // While the phone has notifications off for 4Core, the row says so rather than counting switches that cannot deliver.
   const { permission: pushPermission } = usePushPermission();
-  const editProfile = () => router.push("/settings/profile");
+  // Every row pushes through one guard: a second tap while a screen slides in is ignored (lib/push-gate.ts).
+  const go = useOnePush();
+  const editProfile = () => go("/settings/profile");
 
   return (
     <Screen header={<Header title={t("screens:app.profile.profile")} left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label={t("screens:app.profile.back")} onPress={() => router.back()} />} />} refreshing={refreshing} onRefresh={refresh}>
@@ -98,39 +101,39 @@ export default function ProfileScreen() {
       )}
 
       <ListGroup title={t("screens:app.profile.progress")}>
-        <ListRow label={t("screens:app.profile.muscleMap")} detail={t("screens:app.profile.yourLevelForEachMuscle")} onPress={() => router.push({ pathname: "/progress", params: { tab: "map" } })} />
-        <ListRow label={t("screens:app.profile.progressPhotos")} detail={t("screens:app.profile.privateToYou")} onPress={() => router.push({ pathname: "/progress", params: { tab: "photos" } })} />
+        <ListRow label={t("screens:app.profile.muscleMap")} detail={t("screens:app.profile.yourLevelForEachMuscle")} onPress={() => go({ pathname: "/progress", params: { tab: "map" } })} />
+        <ListRow label={t("screens:app.profile.progressPhotos")} detail={t("screens:app.profile.privateToYou")} onPress={() => go({ pathname: "/progress", params: { tab: "photos" } })} />
         <MetricsListRow />
-        {prefs.bodyOnProfile ? <ListRow label={t("screens:body.profileRow")} detail={bodyRowDetail(age)} onPress={() => router.push("/body")} /> : null}
-        {game ? <ListRow label={t("screens:app.profile.level", { level: game.level, levelTitle })} detail={HOW_TITLE()} value={t("screens:app.profile.xp", { xp: game.xp.toLocaleString(locale()) })} onPress={() => router.push({ pathname: "/how/[topic]", params: { topic: "xp" } })} /> : null}
-        <ListRow label={t("game:badgeList.title")} {...(badges.data ? { value: badgeProgress(badges.data).line } : {})} onPress={() => router.push("/badges")} />
-        {game ? <ListRow icon={<LeagueBadge tier={tier} size={40} />} label={t("screens:app.profile.league", { tier: leagueTierName(tier) })} detail={HOW_TITLE()} value={t("screens:app.profile.xpThisWeek", { weekly_xp: game.weekly_xp.toLocaleString(locale()) })} onPress={() => router.push({ pathname: "/how/[topic]", params: { topic: "leagues" } })} /> : null}
-        <ListRow label={t("recap:screen.recapRow")} detail={t("recap:screen.recapRowDetail")} onPress={() => router.push("/recap")} />
-        <ListRow label={t("recap:screen.wrappedRow")} detail={t("recap:screen.wrappedRowDetail")} onPress={() => router.push("/wrapped")} />
+        {prefs.bodyOnProfile ? <ListRow label={t("screens:body.profileRow")} detail={bodyRowDetail(age)} onPress={() => go("/body")} /> : null}
+        {game ? <ListRow label={t("screens:app.profile.level", { level: game.level, levelTitle })} detail={HOW_TITLE()} value={t("screens:app.profile.xp", { xp: game.xp.toLocaleString(locale()) })} onPress={() => go({ pathname: "/how/[topic]", params: { topic: "xp" } })} /> : null}
+        <ListRow label={t("game:badgeList.title")} {...(badges.data ? { value: badgeProgress(badges.data).line } : {})} onPress={() => go("/badges")} />
+        {game ? <ListRow icon={<LeagueBadge tier={tier} size={40} />} label={t("screens:app.profile.league", { tier: leagueTierName(tier) })} detail={HOW_TITLE()} value={t("screens:app.profile.xpThisWeek", { weekly_xp: game.weekly_xp.toLocaleString(locale()) })} onPress={() => go({ pathname: "/how/[topic]", params: { topic: "leagues" } })} /> : null}
+        <ListRow label={t("recap:screen.recapRow")} detail={t("recap:screen.recapRowDetail")} onPress={() => go("/recap")} />
+        <ListRow label={t("recap:screen.wrappedRow")} detail={t("recap:screen.wrappedRowDetail")} onPress={() => go("/wrapped")} />
       </ListGroup>
 
       <ListGroup title={t("screens:app.profile.settings")}>
-        <ListRow icon={<SettingsIcon icon={User} />} label={t("screens:app.profile.account")} detail={email || t("screens:app.profile.emailPasswordAndYourData")} onPress={() => router.push("/settings/account")} />
-        <ListRow icon={<SettingsIcon icon={Palette} />} label={t("screens:app.profile.appearance")} value={THEME_LABEL[prefs.theme]} onPress={() => router.push("/settings/appearance")} />
-        {languagePickerShown() ? <ListRow icon={<SettingsIcon icon={Languages} />} label={t("screens:language.row")} value={languageName} onPress={() => router.push("/settings/language")} /> : null}
-        <ListRow icon={<SettingsIcon icon={Ruler} />} label={t("screens:app.profile.unitsAndFormats")} value={`${u.weight}, ${u.distance}`} onPress={() => router.push("/settings/units")} />
-        <ListRow icon={<SettingsIcon icon={Dumbbell} />} label={t("screens:app.profile.training")} detail={advanced ? t("screens:app.profile.advancedModeOn") : t("screens:app.profile.planRestAndWarmUps")} onPress={() => router.push("/settings/training")} />
-        <ListRow icon={<SettingsIcon icon={Utensils} />} label={t("screens:app.profile.nutrition")} detail={t("screens:app.profile.targetsAndWater")} onPress={() => router.push("/settings/nutrition")} />
-        <ListRow icon={<SettingsIcon icon={Bell} />} label={t("screens:app.profile.notifications")} value={notificationsRowValue(notificationsOn, pushPermission)} onPress={() => router.push("/settings/notifications")} />
-        <ListRow icon={<SettingsIcon icon={ShieldCheck} />} label={t("screens:app.profile.privacyAndSafety")} detail={t("screens:app.profile.squadMessagesBlockedConsent")} onPress={() => router.push("/settings/privacy")} />
+        <ListRow icon={<SettingsIcon icon={User} />} label={t("screens:app.profile.account")} detail={email || t("screens:app.profile.emailPasswordAndYourData")} onPress={() => go("/settings/account")} />
+        <ListRow icon={<SettingsIcon icon={Palette} />} label={t("screens:app.profile.appearance")} value={THEME_LABEL[prefs.theme]} onPress={() => go("/settings/appearance")} />
+        {languagePickerShown() ? <ListRow icon={<SettingsIcon icon={Languages} />} label={t("screens:language.row")} value={languageName} onPress={() => go("/settings/language")} /> : null}
+        <ListRow icon={<SettingsIcon icon={Ruler} />} label={t("screens:app.profile.unitsAndFormats")} value={`${u.weight}, ${u.distance}`} onPress={() => go("/settings/units")} />
+        <ListRow icon={<SettingsIcon icon={Dumbbell} />} label={t("screens:app.profile.training")} detail={advanced ? t("screens:app.profile.advancedModeOn") : t("screens:app.profile.planRestAndWarmUps")} onPress={() => go("/settings/training")} />
+        <ListRow icon={<SettingsIcon icon={Utensils} />} label={t("screens:app.profile.nutrition")} detail={t("screens:app.profile.targetsAndWater")} onPress={() => go("/settings/nutrition")} />
+        <ListRow icon={<SettingsIcon icon={Bell} />} label={t("screens:app.profile.notifications")} value={notificationsRowValue(notificationsOn, pushPermission)} onPress={() => go("/settings/notifications")} />
+        <ListRow icon={<SettingsIcon icon={ShieldCheck} />} label={t("screens:app.profile.privacyAndSafety")} detail={t("screens:app.profile.squadMessagesBlockedConsent")} onPress={() => go("/settings/privacy")} />
       </ListGroup>
 
       {/* 4Core Plus, for a free adult with Plus on (plus-offers.ts). A Plus member manages it from Subscription below. */}
       {plusCard.show ? <ProfilePlusCard onSeePlus={() => openPaywall()} /> : null}
       <ListGroup>
-        <ListRow icon={<SettingsIcon icon={CircleHelp} />} label={t("screens:app.profile.helpAndFeedback")} detail={t("screens:app.profile.reportABugIdeasContact")} onPress={() => router.push("/settings/help")} />
-        <ListRow icon={<SettingsIcon icon={CreditCard} />} label={t("screens:app.profile.subscription")} detail={plusWords ? t("screens:app.profile.n4corePlus") : undefined} onPress={() => router.push("/settings/subscription")} />
-        <ListRow icon={<SettingsIcon icon={Info} />} label={t("screens:app.profile.about")} detail={t("screens:app.profile.versionTermsAndLicences")} onPress={() => router.push("/settings/about")} />
+        <ListRow icon={<SettingsIcon icon={CircleHelp} />} label={t("screens:app.profile.helpAndFeedback")} detail={t("screens:app.profile.reportABugIdeasContact")} onPress={() => go("/settings/help")} />
+        <ListRow icon={<SettingsIcon icon={CreditCard} />} label={t("screens:app.profile.subscription")} detail={plusWords ? t("screens:app.profile.n4corePlus") : undefined} onPress={() => go("/settings/subscription")} />
+        <ListRow icon={<SettingsIcon icon={Info} />} label={t("screens:app.profile.about")} detail={t("screens:app.profile.versionTermsAndLicences")} onPress={() => go("/settings/about")} />
       </ListGroup>
 
       {__DEV__ ? (
         <ListGroup title={t("screens:dev.developer")}>
-          <ListRow icon={<SettingsIcon icon={Languages} />} label={t("screens:dev.languageTools")} detail={t("screens:dev.languageToolsDetail")} onPress={() => router.push("/dev/language")} />
+          <ListRow icon={<SettingsIcon icon={Languages} />} label={t("screens:dev.languageTools")} detail={t("screens:dev.languageToolsDetail")} onPress={() => go("/dev/language")} />
           <ListRow icon={<SettingsIcon icon={Bug} />} label={t("screens:dev.testCrash")} detail={monitoringOn ? t("screens:dev.testCrashDetail") : t("screens:dev.testCrashNoDsn")} destructive onPress={testCrash} />
           <ListRow icon={<SettingsIcon icon={Bell} />} label={t("notifications:testPush.label")} detail={t("notifications:testPush.detail")} onPress={() => void sendMeATestPush().then((ok) => toast(t(ok ? "notifications:testPush.queued" : "notifications:testPush.failed"), ok ? undefined : "error"))} />
         </ListGroup>
