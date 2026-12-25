@@ -128,7 +128,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 24 Dec 23:49 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 00:02 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -306,6 +306,35 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 00:02 UTC: #207 UX CHECK: CHANGES NEEDED (ONE MUST-FIX ON IPHONE), FIX ROUND RUNNING; STRAVA FOURTH REVIEW:
+  CHANGES NEEDED, SMALL FIFTH ROUND RUNNING.**
+  - **#207 UX check at `0e343ac`: CHANGES NEEDED** (comment 8050208948; Android cloud emulator light, dark and once with
+    Remove animations, about 15 cloud minutes; iPhone on the local simulator, light and dark). Android: all three
+    logger menus, Add and Edit note, all 8 rests (over 1:15 now works), the barbell picker, the Fuel and profile photo
+    menus, Back and outside tap, and one unit on the summary all work. iPhone: menus exactly as before; the summary
+    and personal bests are in lb. **Must-fix (iPhone only):** the logger’s weight field cuts the number off (“110.”
+    for 110.2), because the iPhone text field does not grow. Should-fix: the plate line keeps two decimals (“3.53 lb
+    short”). Not seen: the Android on-screen keyboard, TalkBack, largest text on Android, the Squad and coach menus
+    (test members have no posts or conversation). The builder is fixing those two, the code review’s should-fix (a
+    replaced sheet is not settled), and “Up 5 kg after 10 reps” beside a lb field if it is display only; it checks
+    the field on the local simulator before pushing. Then a code confirmation and an iPhone look.
+  - **Strava follow-up, fourth review at `a5d9f48`: CHANGES NEEDED, but narrower.** The reviewer could not break the
+    refresh-race invariant (its races R9 to R13 and R15 pass; functions 428 of 428, rls 657 of 657, delete-account 6
+    of 6, root 7,853, mobile 3,289). One must-fix at the edge: the reconnect (the OAuth code exchange) is the last
+    call to Strava that is not marked first and has no timeout; the second half was reproduced on the local stack (5
+    of 5 workouts removed), the first half depends on Strava and cannot be tested here. Four should-fixes: three
+    false sentences and one missing case in the description, a wider source pin, fetch timeouts on activity reads,
+    an atomic 30-per-member queue cap. The same builder is doing exactly those (round 5), with a table of every
+    outbound call to Strava. Still no PR, nothing deployed; #206 must merge first.
+  - **For the owner’s list (decisions, not built):** (a) genuine revokes with no upper bound: a marked token never
+    refreshed again, an event that never reaches the checks, the sweep never switched on: the member is asked to
+    reconnect and the data stays until they act; nothing in the repo says what Strava’s API Agreement requires, so
+    the owner must confirm; (b) a simpler design the reviewer sketched: an event never refreshes; removal only after
+    two refusals on a fresh access token, otherwise after N days in needs-reconnect with an in-app notice; closes the
+    whole class; most genuine revokes then wait N days.
+  - **Cloud simulator minutes on 24 December: about 295** (flagged). On the test project, test member 2 has one more
+    short saved workout and a note from the #207 check; settings put back. EAS builds 34. Meshy 0. Nothing merged or
+    deployed. Still running: #200 code confirmation and UX look at `37d7424` (waiting their turn on the local stack).
 - **24 Dec 23:49 UTC: #207 CODE REVIEW PASS; #200 ROUND 9 PUSHED AND IN REVIEW; STRAVA FOLLOW-UP ROUND 4 PUSHED, FOURTH
   REVIEW RUNNING.**
   - **#207 code review at `0e343ac`: PASS** (comment 8049644743; root 7,784, mobile 3,304, typechecks clean, CI pass).
