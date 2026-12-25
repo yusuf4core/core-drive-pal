@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { celebrationText, corePopText, countUp, mayCelebrate, NEW_MARK, noticeBadges, noticeCores, noticeGame, noticeLeague, queueUp } from "../src/celebrations.ts";
+import { celebrationText, corePopText, countUp, mayCelebrate, recheckBadgesAt, NEW_MARK, noticeBadges, noticeCores, noticeGame, noticeLeague, queueUp } from "../src/celebrations.ts";
 import { BADGES, levelTitle } from "../src/game.ts";
 
 const MARK = { level: 4, streak: 6, badges: ["strength-first"], pops: { date: "2026-12-11", keys: [] }, leagueWeek: "2026-W49" };
@@ -82,6 +82,16 @@ describe("when it shows", () => {
     // Back to Today or View Training: it shows there.
     expect(at({ route: "(tabs)", summary: "done" })).toBe(true);
     for (const route of ["log", "share", "(auth)", "(onboarding)", "progress", ""]) expect(at({ route })).toBe(false);
+  });
+  test("never on Profile or a settings screen: it waits for a tab", () => {
+    const at = (route) => mayCelebrate({ route, liveWorkout: false, summary: "none" });
+    for (const route of ["profile", "settings", "badges", "together", "run", "squad"]) expect(at(route)).toBe(false);
+    expect(at("(tabs)")).toBe(true);
+  });
+  test("landing on Today or Squad asks again for badges, so a friend badge is not held until the next log", () => {
+    expect(recheckBadgesAt(["(tabs)", "(today)"])).toBe(true);
+    expect(recheckBadgesAt(["(tabs)", "squad"])).toBe(true);
+    for (const segments of [["(tabs)", "train"], ["(tabs)", "fuel"], ["profile"], ["settings", "appearance"], ["squad", "add"], []]) expect(recheckBadgesAt(segments)).toBe(false);
   });
 });
 
