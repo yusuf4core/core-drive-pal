@@ -128,7 +128,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 00:36 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 01:01 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -306,6 +306,31 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 01:01 UTC: #207: CODE CONFIRMATION PASS, UX CONFIRMATION CHANGES NEEDED (THE WEIGHT IS TOO SMALL ON IPHONE),
+  ROUND 3 RUNNING; STRAVA REVIEW 5: ONE MORE RACE, ROUND 6 RUNNING.**
+  - **#207 at `73866ba`:** code confirmation PASS (comment 8051057792; root 7,805, mobile 3,321, CI pass; kilo output
+    identical over 42,007 cases; every sheet request settled exactly once; iPhone path untouched). UX confirmation
+    CHANGES NEEDED (comment 8051563455; iPhone light and dark, default and largest text, one kilo look; Android
+    light, about 11 cloud minutes). Nothing is cut off any more and the plate line reads to one decimal, and every
+    Android queue check passed (outside tap, Back, double tap runs once, notes, switching sheets, the barbell
+    picker). **Must-fix:** on iPhone every 5-character weight (115.7 lb, 132.5 kg) shrinks to about 16 pt beside
+    24 pt reps, and at the largest text size it sits at the 12 pt floor, smaller than its unit label: the weight is
+    no longer the main number. Round 3 (same builder): give the weight more of the row so 5 characters stay at full
+    size, weight never smaller than reps, checked on screen at default and largest text. Follow-up noted: typed
+    pounds snap to a quarter pound (1102.3 shows 1102.2), on main before this PR.
+  - **Strava review 5 at `370844a`: CHANGES NEEDED** (root 7,857, functions 431 of 431, rls 658 of 658, delete-account
+    6 of 6; every review 4 item confirmed; only a member’s own valid callback can mark, and only their own token).
+    One more race, reproduced on the local stack (R16): a refresh that starts during the code exchange becomes the
+    latest attempt and clears the mark on rotation; if the exchange then ends that token and the callback fails, a
+    forged event removes the data. Round 6 (same builder) simplifies: the rotated shortcut goes, so a clear needs a
+    first send or 15 quiet minutes since the last mark of any kind; this also drops one assumption about Strava. The
+    builder must write the general argument for the simplified rule, or stop. **If the next review still finds a
+    hole, the lead stops this mechanism and recommends the simpler design to the owner** (an event never refreshes;
+    removal after two refusals on a fresh token, otherwise after N days in needs-reconnect with a notice).
+  - On the test project: test member 2 now has the Play fair pledge accepted (it covered the app during the #207
+    check; it cannot be unset), plus one short saved workout from the first #207 check. Cloud simulator minutes on
+    25 December: about 11. EAS builds 34. Meshy 0. Nothing merged or deployed. #200 round 10 is still waiting its turn
+    on the local stack and simulator.
 - **25 Dec 00:36 UTC: #207 FIX ROUND PUSHED (`73866ba`), BOTH CONFIRMATIONS RUNNING; STRAVA ROUND 5 PUSHED (`370844a`),
   CONFIRMATION RUNNING.**
   - **#207 fix round at `73866ba`** (comment 8050989319; builder root 7,805, mobile 3,321, typechecks clean; still
