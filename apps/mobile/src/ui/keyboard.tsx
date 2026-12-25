@@ -11,7 +11,7 @@ import { useCallback, useEffect, useRef, useState, type ComponentRef, type React
 import { findNodeHandle, Platform, StyleSheet, TextInput, useWindowDimensions, View, type TextInputProps } from "react-native";
 import { KeyboardAwareScrollView, KeyboardEvents, KeyboardToolbar, useKeyboardState, type KeyboardAwareScrollViewProps, type KeyboardAwareScrollViewRef, type KeyboardEventData } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { hasFloatingReturn, keyboardMaxGap, keyboardRoom, type KeyboardRoom } from "@4core/core/display";
+import { FLOATING_RETURN_ROOM, hasFloatingReturn, keyboardMaxGap, keyboardRoom, type KeyboardRoom } from "@4core/core/display";
 import { palette, space } from "./tokens";
 
 type Input = ComponentRef<typeof TextInput>;
@@ -220,6 +220,19 @@ export function useFieldChain(count: number, onSubmit: () => void, last: TextInp
  * Android, where a number pad has no way to move on or close.
  */
 const numberPadHasReturn = Platform.OS === "ios" && parseInt(String(Platform.Version), 10) >= 26;
+
+/** The toolbar's height (KeyboardToolbar draws it 42 high), with a little room. */
+const NUMBER_PAD_TOOLBAR = 44;
+
+/**
+ * How much of the bottom of the screen a number pad covers while it is up: the keyboard, and above it the floating
+ * Return key's band (iOS 26 on, `FLOATING_RETURN_ROOM` in core) or `NumberPadToolbar` (before that, and Android).
+ * 0 while no keyboard is up. Read for placing an overlay that must stay readable, never to move the layout.
+ */
+export function useNumberPadCover(): { keyboard: number; band: number } {
+  const keyboard = useKeyboardState((s) => (s.isVisible ? s.height : 0));
+  return { keyboard, band: keyboard > 0 ? (numberPadHasReturn ? FLOATING_RETURN_ROOM : NUMBER_PAD_TOOLBAR) : 0 };
+}
 
 /**
  * Previous, next and Done above a number pad where it has no Return key. Render once per screen, as the last child of
