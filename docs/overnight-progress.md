@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 08:58 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 09:22 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,26 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 09:22 UTC: HOURLY CHECK. MAIN AFTER #209: ALL PASS. #215 OPEN AND IN REVIEW; #214 IN ITS FIX ROUND.** Main at
+  `b5d8561`: root tests 7,931, mobile 3,373, typechecks clean, site build ok. #205 `393b8e7`, #206 `00a9379` and #200
+  `ec72496` are mergeable, clean and green. Meshy session idle, no render; animation-lead held. No new PRs without
+  reviews; no lane free (two PRs in review share the one local simulator).
+  - **#215 “logger note follow-ups”** (`claude/logger-note-follow-ups`, head `8fd81aa`, JavaScript only): the line under
+    the weight and reps fields is always drawn while a set’s controls are on screen and the note is laid over it (the
+    cause of the tester’s missed tick: the line was drawn only while a note, a plate line or “typing” was present,
+    and typing came from focus events the app sometimes never saw); every note says what the set holds (“… Saved
+    300.2 lb.” / “… Kept 231.5 lb.”); “· Rest 2 min 30 s” wraps whole. Builder: Start set’s position identical
+    before, during and after the note in ten tries, two kinds of set, two text sizes; root 7,936, mobile 3,373. Two
+    judgement calls put to both reviewers: the note is held to one line and shrinks to fit (down to 60%) where a
+    wrapped note moved the buttons; and a set without a plate line may now sit one caption line taller at rest.
+  - **#214 UX check at `1fc0bf1`: CHANGES NEEDED** (8061830051; iPhone, imperial and metric, light and dark; Android
+    skipped: only a scripted sign-in was possible). Must-fix, the same as the code review’s: “over the last 4
+    weeks” shown with 13 days of data, in four places. Wording taken: one line under the Weekly check-in heading
+    saying why the two rates differ; “Tap a water entry to remove it.”; + Log’s Custom labelled for VoiceOver; the
+    Assisted hints in plainer words. Not taken as written: “you lost about …” (the lead kept the neutral “your
+    weight was down about …”). For the owner’s list: for a member on fl oz the water rows do not add up to the
+    total (a glass is stored as 250 ml and shown as 8 fl oz); the reviewer’s fix makes a glass exactly 8 fl oz
+    (237 ml) for them, which changes what is stored. The builder is on one push with all of it.
 - **25 Dec 08:58 UTC: #209 MERGED (main is `b5d8561`): A TYPED WEIGHT IS THE WEIGHT SAVED. MAIN CHECKED.** JavaScript only,
   no deploy. On main, typing a weight and ticking with the keyboard up saved the old weight; Android Back lost it;
   typed text carried to the next set. What merged: one field per set; every keystroke that forms a savable number is
