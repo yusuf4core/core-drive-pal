@@ -6,7 +6,7 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 ## Morning summary, 24 December 2026 (written 24 Dec 07:18 UTC)
 
 Short version. The full log, newest first, is under “Latest summary” below. The one list of everything that needs
-the owner is `WAITING_FOR_YUSUF.md` on main (current to 06:50 UTC on 24 December).
+the owner is `WAITING_FOR_YUSUF.md` on main (current to 03:30 UTC on 25 December).
 
 - **Merged by me since yesterday morning’s summary (32; main is `882f14e`):**
   - 18 app and test PRs: #135 (one guard test for every development preview), #133 (Follow-ups 7), #143 and #148
@@ -128,7 +128,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 03:22 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 03:36 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -306,6 +306,27 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 03:36 UTC: THE OWNER’S LIST IS ON MAIN (#208 MERGED, main is `3ca1e09`); #200 IS READY FOR THE OWNER; MAIN CHECKED:
+  ALL PASS.**
+  - **#208 merged by the lead at 03:33 UTC** (docs only: `WAITING_FOR_YUSUF.md`, `docs/review/DESIGN_PROPOSALS.md`).
+    Docs review CHANGES NEEDED at `7eb96cf` (8054612020: two must-fixes), fixed at `ec82561`, docs confirmation PASS
+    (8054744260), CI pass. **Main at `3ca1e09`: root tests 7,811, mobile 3,327, typechecks clean, site build ok.**
+  - **Learned from that review: main only merges branches that are up to date with it.** After each merge to main the
+    lead now runs `gh pr update-branch` on every PR waiting for the owner and checks CI. Done at 03:20 and again at
+    03:34 UTC: #205 `232a081`, #206 `74b7fa0`, #200 `da75baf`, #209 `80beb1a` (CI rerunning on the first three, pass
+    on #209). #205’s native files are still identical to `b062d76`. All pairs of #200, #205, #206, #209 trial-merge
+    cleanly (checked by the lead and again by the docs reviewer), so “Update branch” is all the owner ever needs.
+  - **#200: first-time member re-run at `17d4d27`: PASS** (comment 8054674947; every earlier finding fixed; the blank space
+    under Ready to save did not confuse). With code PASS and UX PASS at the same head, #200 is ready for the owner
+    (coach function; only `coach` deploys; no migration). New, small, for the follow-up list: after Save in dark mode
+    the tester was left on “Nothing to edit” with Cancel and Save showing (2 of 2 in dark; back to Your plans in
+    light; the save worked; cause not found, perhaps timing); the nothing-to-apply line does not name the day; “as
+    short as they go” can show while the rest can still be lowered.
+  - Top of the owner’s list now: 1 merge #205; 2 merge #206 then “deploy” or “hold”; 3 the Strava follow-up’s three
+    decisions; 4 #200 ready; 5 ten design questions; 6 questions still open. Also corrected there: Health Connect
+    wording is not on the privacy page yet (the Play declaration still waits).
+  - Still running: the #209 UX check (Android cloud, iPhone dark), the units-leftovers builder. EAS builds 34.
+    Meshy 0. No deploy. No EAS update.
 - **25 Dec 03:22 UTC: HOURLY CHECK; A BUILDER STARTED ON THE UNITS LEFTOVERS (THE JAVASCRIPT LANE WAS FREE).** Meshy
   session idle since 13:16 UTC on 24 December, no render; animation-lead still held on purpose. No new PRs without
   reviews (#208 and #209 are in review). The JavaScript lane was free, so a builder is on a new display-only PR from
