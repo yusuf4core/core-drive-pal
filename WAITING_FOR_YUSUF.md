@@ -291,8 +291,8 @@ New since 20:13 UTC. Nothing was changed for either.
 
 - **(y) A double add when the score update fails.** When the score update fails straight after a water or food add
   has saved, the app says the add failed (“Could not add water. Try again.”). A member may add it again and get it
-  twice. Found by #229’s code review, on main. The lead suggests saying the add worked and retrying the score
-  quietly. It changes behaviour, so it is yours. Yes or no?
+  twice. Found while building #229 and confirmed on main by its code review. The code reviewer suggests treating the
+  add as saved and updating the score later. It changes behaviour, so it is yours. Yes or no?
 - **(z) The name “Challenge winner”.** Its line, “Finish a weekly challenge”, matches the rule: weekly challenges
   are finished, not won. The name is the mismatch (from #229). Nothing awards it yet (`social-challenge`, one of the
   eight in (x)). Renaming a badge is a product call. Rename it, or keep it?
@@ -506,7 +506,8 @@ Times and main heads from GitHub.
 
 ### Follow-up rounds queued (the lead does these without you)
 
-- **In progress now:** nothing of the lead’s is open for review.
+- **In progress now:** nothing of the lead’s is open for review; a seventh small batch (three logger follow-ups, no
+  PR yet) is being built.
 - **Fifteen fix PRs merged on 25 December:** #209, #210, #211, #212, #214, #215, #217, #218, #219, #220, #221, #223,
   #225, #227 and #229 (see “Merged since 24 December, 16:51 UTC”). Every fix PR opened on 25 December is merged.
   Their leftovers are below; what #218, #219, #220, #223, #225, #227 and #229 fixed has come out.
