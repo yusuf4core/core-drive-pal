@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 18:13 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 18:22 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,12 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 18:22 UTC: hourly check.** The Meshy session is idle (last active 13:16 UTC 24 Dec), no render: the
+  animation work stays held. No new PR without reviews. Main `c490b3f` green; #205 (`477ab0d`), #206 (`ce04043`),
+  #200 (`0ec72dc`) up to date and green; #225 passes CI and is with its builder for round 2. The logger leftovers
+  builder took the simulator at 18:14 UTC (no lock held over 40 minutes). Started: owner’s list update 6 (#219
+  merged; the eight badges nobody can earn as a question; the wording the filter still misses; #225 and the logger
+  leftovers in progress).
 - **25 Dec 18:13 UTC: #225’s reviews: two real defects, one from the lead’s own instruction. Not merged; back with the
   builder. A natural phrasing the safety filter still misses, for the owner.**
   - **#225, code review CHANGES NEEDED (8073033463):** (1) the lead asked for best lifts to keep the typed weight when
