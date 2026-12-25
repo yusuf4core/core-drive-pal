@@ -6,7 +6,7 @@ keeps a list of its own; it points here. Entries below keep the date they were w
 the latest. Things already done have been taken out (the coach’s OpenAI key, Firebase and the FCM key, the Sentry
 token, the EAS project and its settings, the applied migrations).
 
-## Yusuf: 10 minutes (14:31 UTC, 25 December)
+## Yusuf: 10 minutes (17:33 UTC, 25 December)
 
 Things only you can do or decide. Each is one step. Read the summary first; the rest of this section is detail.
 
@@ -21,17 +21,40 @@ that a member should see when their words suggest a crisis or an eating problem.
   “nothing matched” instead of the support lines (the coach screen showed them). Found by a code review. Fixed in
   the code on main by #220 (merged 14:13 UTC). **Yours:** it reaches phones only with a new build or an update, and
   publishing those is your call.
-- **Gap 2: the eating-support check missed “have not eaten”.** The word filter matched only the contraction
-  (“haven’t eaten for … days”). The same filter checks the coach, Describe a meal and Squad. The same sentence
-  spelled out got a food result and spent a use. Found by a first-time member run. While fixing it, the builder
-  found the same kind of gap in the word filter’s self-harm check: it matches contractions only, so the spelled-out
-  or apostrophe-less forms get no self-harm support from the word filter, and the functions’ second moderation step
-  is the only backstop for those today. The threat and name-calling patterns have the same gap. The lead has put
-  both into the fix, open as #221 (core and tests only). **Yours:** the filter runs on the server, so the fix
-  reaches members only with a function deploy after #221 merges. The deploy is held and is your call (item 2).
+- **Gap 2: the word filter caught contractions only.** It checks the coach, Describe a meal and Squad. The
+  spelled-out form of a days-without-eating sentence got a food result and spent a use (found by a first-time member
+  run); the self-harm check, the threats and the name-calling had the same gap. **Fixed in the code on main by #221**
+  (merged 16:46 UTC, core and tests only): the spelled-out, apostrophe-less and curly-apostrophe forms (and “wanna”
+  and “gonna”) of the phrases the filter already catches now get the verdict their contraction already has: eating
+  support, self-harm support, and held threats and name-calling. Nothing is held or supported less than before.
+  Proved by a comparison of about 747,000 verdicts against main (3,936 changed, all written variants; nothing no
+  longer held; nothing else changed) and an end-to-end run on the local simulator through the local functions and
+  the app. **Yours:** it reaches members only when the `coach` and `squad` functions are next deployed from main.
+  The deploy is held and is your call (item 2): “deploy” there would now carry this fix. Until then the functions’
+  second moderation step is the only backstop for those forms.
 - **Related, scheduled:** the help lines say “Call …” and “Text …”, but a tap opens the charity’s website (on a
   fresh Android phone, the browser’s first-run screen). The fix (phone and text links, for the coach and Describe)
   waits for #200, which owns the help list, so it comes after #200 (item 4).
+- **For you and the safeguarding lead, from #221.** Its description lists twelve points that are questions of
+  meaning, not spelling, left unchanged. The weightiest:
+  - Wider wording for days without eating (other verbs, more amounts). With it, 93,088 verdicts in the comparison
+    set newly showed eating support, against 2,104 for the written forms alone. A false alarm does this on each
+    surface: on Describe a meal nothing is logged, the member sees the support message and no use is spent; on the
+    coach the eating reply replaces the answer, and for the next day the coach shows no numbers and leaves out body
+    metrics; on a Squad post, comment or chat the words still send, the writer sees the help note and a report goes
+    to the team’s queue; on a group name, nothing.
+  - The weight-cut guard holds advice negated with words other than “don’t”, “dont”, “never” and “not” (1,702
+    verdicts in the reviewer’s comparison set). Loosening it also lets rhetorical pushes through.
+  - Self-harm phrases that are not in the list at all.
+  - False alarms that already existed, two of them now more often: not wanting to live in a place (as before); the
+    gym sense of “going to die”, which “gonna die” now triggers too; and “find you” in the threat list, now also
+    caught in the commoner “I’m going to” form.
+  - How the replies read on a false alarm (the coach’s crisis reply; “Keep it friendly”).
+  - A Squad false alarm sends a report to the team’s queue, and the help note does not say so.
+  - From #221’s end-to-end run: after an eating support reply the coach gives no numbers for a day and does not say
+    why; a chat message stopped by the word filter is not recorded as a held item.
+
+  The full list is in #221’s description.
 
 GitHub only merges a branch that is up to date with main. The lead brings each of these up to date and keeps doing so
 after every merge; if one still shows “Update branch” when you get to it, press that, wait for the check to go green,
@@ -45,12 +68,13 @@ then merge. They do not conflict with each other.
 2. **Merge #206 (Strava deauthorise leftovers; touches `supabase/`), then say “deploy” or “hold”.** “Deploy” means
    the lead runs the held deploy from main: the test project first (all suites), then live, the database before the
    functions, including the two 4Core Plus migrations. Live deploys have been held since 20:08 UTC on 24 December.
+   The word filter fix (#221, gap 2 above) is on main, so that deploy would now carry it.
 3. **Strava follow-up: three decisions.** (a) Ship the rule on its four assumptions, or take the simpler long-stop
    design. (b) Confirm what Strava’s API Agreement requires when a genuine revoke is never acted on. (c) Add one line
    to CLAUDE.md under Rules. It has no pull request yet: it opens once #206 is on main.
 4. **#200 (under-18 60-minute limit in the plan editor and the coach’s Apply): reviewed and passed, ready for you.**
    Code, UX and a first-time member re-run all passed at `17d4d27`; every commit since is a merge of main (head
-   `2e86e96`). It waits for you because it touches the coach function; only `coach` deploys, no migration. Once it
+   `5a8d395`). It waits for you because it touches the coach function; only `coach` deploys, no migration. Once it
    is in, the lead fixes the help lines to call and text (above).
 5. **Twenty-three design and product questions** (one line each in item 5 below; fuller notes for (a) to (i) in
    [DESIGN_PROPOSALS.md](https://github.com/yusuf4core/core-drive-pal/blob/main/docs/review/DESIGN_PROPOSALS.md),
@@ -78,7 +102,7 @@ then merge. They do not conflict with each other.
   through Swift Package Manager, and this app builds iPhone with CocoaPods. Everything the app’s Plus code uses is
   the same in 11.1.1. Proved by a local iPhone simulator compile and by the cloud iPhone build. `FEATURES.plus` stays
   off, so no member is affected either way.
-- **Now (14:23 UTC):** head `c35132e`: up to date with main (`014c1dd`), mergeable, CI passes. The lead brought it up
+- **Now (17:32 UTC):** head `6a724d5`: up to date with main (`4c638ec`), mergeable, CI passes. The lead brought it up
   to date again after each merge to main; its native files are still identical to the checked builds’ (`b062d76`).
 - **Earlier (07:30 UTC):** head `d6dfb3f`, up to date with main at the time, mergeable, CI passing.
 - **Earlier (03:20 UTC):** brought up to date with main by a normal merge commit, head `29e8b9f`
@@ -100,7 +124,7 @@ then merge. They do not conflict with each other.
   project. #206 makes the test read only once the connection is gone, and makes the removal safe if the function is
   stopped part-way (a mark first; the member’s next call finishes it). Code review PASS at `82bdfad`
   ([comment](https://github.com/yusuf4core/core-drive-pal/pull/206#issuecomment-8045717063)). No migration, no new
-  secret. Bundles that change: `connections`, `export-data`, `delete-account`. **Now (14:23 UTC):** head `9b7d648`: up
+  secret. Bundles that change: `connections`, `export-data`, `delete-account`. **Now (17:32 UTC):** head `d134714`: up
   to date with main (normal merge commits), mergeable, CI passes.
 - **Live now:** the database as of the go-live at 14:53 UTC on 24 December (main `1762845`, 71 migrations), and the
   functions from main `fa770c6`, deployed at 17:28 UTC on 24 December (functions only). Nothing has gone live since.
@@ -109,7 +133,8 @@ then merge. They do not conflict with each other.
 - **Waiting for the deploy (all on main or in #206):** the native batch’s back end changes (#198: the connections
   function and the shared health import); the plan engine’s under-18 cap (#193, bundled into functions); 4Core Plus
   (#118): migrations `20270115090000_plus.sql` then `20270115091000_plus_records.sql`, the new `revenuecat` function,
-  and changes to `coach`, `export-data` and `delete-account`; and #206’s three bundles.
+  and changes to `coach`, `export-data` and `delete-account`; #221’s word filter fix (bundled into `coach` and
+  `squad`); and #206’s three bundles.
 - **The order, if you say “deploy”:** from an up-to-date main after #206 merges. Test project first: database, then
   functions, then every hosted suite. Then live: `db:push` before `functions:deploy`. No suite runs on live.
 - **After that deploy, yours by name only:** the `REVENUECAT_WEBHOOK_AUTH` function secret (a value you choose,
@@ -169,7 +194,7 @@ then merge. They do not conflict with each other.
   took the fallback for the “Ready to save” card: its slot keeps its height, so nothing moves under the finger, and
   the blank space under the card (about 120 pt) stays for now (design question (d)). A first-time member re-run at
   `17d4d27` passed too ([comment](https://github.com/yusuf4core/core-drive-pal/pull/200#issuecomment-8054674947)),
-  so it is ready for you. **Now (14:23 UTC):** head `2e86e96`: up to date with main (normal merge commits),
+  so it is ready for you. **Now (17:32 UTC):** head `5a8d395`: up to date with main (normal merge commits),
   mergeable, CI passes.
 - **Two follow-ups, queued:** the blank space under “Ready to save” (your design question (d)); and “Add a session”:
   when the member is scrolled down, the new session is added above, out of view, with nothing on screen changing, so
@@ -287,8 +312,7 @@ New since 11:36 UTC. Each is yours: it changes navigation, a main screen, onboar
 - **EAS builds this December: 34.** One more than planned for the second native batch: its first Android build
   failed at Gradle configuration, and a second was made with the fix.
 - **EAS builds on 25 December:** none.
-- **EAS cloud simulator minutes:** about 295 on 24 December, and about 197 on 25 December (to 14:23 UTC). Both high,
-  flagged.
+- **EAS cloud simulator minutes:** about 295 on 24 December, and about 203 on 25 December. Both high, flagged.
 - **Meshy credits used:** 0 (balance 935 of 935).
 - **EAS update:** none published.
 
@@ -347,6 +371,15 @@ Times and main heads from GitHub.
   happened; “egg” finds eggs first; Describe and Search no longer open each other without end; the body chart only
   from two readings, 14:13 UTC (`014c1dd`). JavaScript only, no deploy. Main checked after it, by the lead: root
   tests 8,103, mobile 3,428, both typechecks clean, site build ok. GitHub’s check on main passed.
+- #222, this list’s previous update, 14:34 UTC (`a5bf8e0`).
+- #221, the word filter catches the written forms of what it already catches (gap 2 at the top), 16:46 UTC
+  (`cda1603`). Core and tests only; it reaches members with the next `coach` and `squad` deploy. Main checked after
+  it, by the lead: root tests 8,223, mobile 3,428, both typechecks clean, site build ok. GitHub’s check on main
+  passed.
+- #223, Squad states, a badge on time, a visible segment in dark, a clearer goal change (and a goal picked after
+  being skipped now leaves the Starter plan), 17:27 UTC (`4c638ec`). JavaScript only, no deploy. Main checked after
+  it, by the lead: root tests 8,264, mobile 3,449, both typechecks clean, site build ok. GitHub’s check on main
+  passed.
 
 ### End-of-day first-time run on main (25 December)
 
@@ -392,6 +425,13 @@ Times and main heads from GitHub.
   no-reply address from now on? If yes, set it yourself, or say so and the lead sets it for agent worktrees only.
 - **A computer-use permission prompt** was raised on this Mac by a tester (to switch the simulator keyboard). It was
   left unanswered and nothing was done with it. You can dismiss it.
+- **An hour lost to a permission prompt (25 December).** At 14:55 UTC a builder called a tool that asks you for
+  access, and waited on the prompt for about 90 minutes while holding the simulator and the local stack. The lead
+  stopped it at 16:22 UTC, cleaned up and restarted the work. A rule was added to the agents’ brief: never call a
+  tool that asks you for access. **A permission prompt from that agent may still be showing on the Mac and can be
+  dismissed.**
+- **The lead’s first brief for #221 asked for wider wording than spelling.** The safety review caught it, and it was
+  cut back to spelling only before the merge.
 - **The local “4Core Novice (iPhone 17)” simulator** has a development build of a branch installed, not of main. A
   reviewer also hid its developer tools button, and left a scratch copy of the code with a generated iOS folder.
 
@@ -414,14 +454,13 @@ Times and main heads from GitHub.
 
 ### Follow-up rounds queued (the lead does these without you)
 
-- **In progress now (JavaScript only, the lead merges each if every gate passes):** #219, logger follow-ups 3, passed
-  code and UX review; its first-time run confirmed that nothing moves and every tap lands while the note shows, and
-  found one fast-tap fault on the deadlift (Skip rest, Start set, then Done about a second apart left set 1 in
-  progress), being settled now (timed taps on #219 and on main, then a fix of the cause). The safety filter fix,
-  #221 (gap 2 at the top). A fourth small batch: Squad states, a late badge celebration, the selected segment in dark, a
-  clearer goal change.
-- **#209, #212, #214, #215, #218 and #220 have merged** (see “Merged since 24 December, 16:51 UTC”). Their leftovers
-  are below; what #218 and #220 fixed has come out.
+- **In progress now (JavaScript only, the lead merges each if every gate passes):** #219, the logger: the fast Start
+  set then Done fault turned out to be on main (starting a set moved Done lower, so a quick tap hit the row behind).
+  It is fixed by keeping one button in one place, with a half-second guard so a double tap does not finish the set:
+  0 failures in 100 timed runs. It passed code and UX confirmation; its four tiny fixes are pushed, and a quick
+  code check and the first-time run are to come.
+- **#209, #212, #214, #215, #218, #220, #221 and #223 have merged** (see “Merged since 24 December, 16:51 UTC”).
+  Their leftovers are below; what #218, #220 and #223 fixed has come out.
 - **From #209 and #215 (the logger; #219 deals with some of these):** the set options hint (design question (j)); plan
   screens that still write “150 s rest”; on iPhone with the keypad up the note can sit level with the floating Next
   key, hiding the end of its text; the field shows 132.555 while the note says 132.55 (the row and the summary are
@@ -431,10 +470,24 @@ Times and main heads from GitHub.
   and − wait for your answers to (o) and (p).
 - **Logger, from #219’s runs (on main before):** “Down 2.5 kg after last session felt hard.” for a member on pounds;
   the plate line’s “2.1 lb short”; the floating Next key over set 1’s tick with the keypad up; at the largest text
-  the rest bar covers Start set while a rest runs; on Android an exercise opened from Up next stays scrolled to the
-  bottom; “6-10” on the Train tab, the cardio preview line, the timer screen and the plan editor (#200’s file);
-  typing “100000” over 8 reps shows “Kept 8 reps”; iOS sometimes puts typed digits before the old figure; the “·”
-  starting a wrapped line.
+  the rest bar covers Start set while a rest runs; on Android and on iPhone an exercise opened from Up next stays
+  scrolled to the bottom; “6-10” on the Train tab, the cardio preview line, the timer screen and the plan editor
+  (#200’s file); typing “100000” over 8 reps shows “Kept 8 reps”; iOS sometimes puts typed digits before the old
+  figure; the “·” starting a wrapped line.
+- **Squad, badges and the goal change, from #223’s reviews and run:** a member who skipped both goal and days and
+  then picks only the days gets that many days under a plan still named Starter (Getting started does the same); the
+  empty feed says “Finish one”, but a past workout can also be posted from History (from #223). There before:
+  picking a goal changes session length (about 57, then 45, then 42 min) with no explanation; Badges shows Gold
+  league as locked while the member is in Gold league, and “Group streak” carries “Reach Gold league or higher”; the
+  First friend celebration’s line “Add your first friend.” reads as an instruction; Train shows “0 of 1 done since
+  your plan began” with one day listed on a 4-day plan, crowding the + button at the largest text; “PRs”, “Volume”
+  and “=1” are jargon; on Android at the largest text the line spacing is very loose, Today’s greeting cuts off to
+  “Good .” under a pill, and tab labels show only for the selected tab. Not reached in that run: the league-of-one
+  line, and the accepting member’s own celebration.
+- **Safety and the coach, from #221’s runs:** iOS autocorrect turns “dont” into “don’t”, so the curly forms are what
+  mostly reach the server from an iPhone; the first tap on a main button straight after typing sometimes did nothing
+  in the simulator (to check on a phone); the two-member test seed does not make the two members friends (only the
+  three-member one does). The weightier points are at the top, “For you and the safeguarding lead”.
 - **Describe a meal and food search, from #220’s runs:** while a support reply shows, the screen still reads as a meal
   logger; Android Back from Describe’s results throws the found foods away, with no warning, after the use is spent;
   Describe is the last item on + Log, two scrolls down; Quick add’s “450” placeholder looks filled in; Close on the
