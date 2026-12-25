@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 17:59 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 18:01 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,34 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 18:01 UTC: main `c490b3f` checked and green (root 8,335, mobile 3,461, typechecks clean, site build ok;
+  GitHub’s check passed). #225 open and in review; a logger leftovers batch started.**
+  - #205 (`477ab0d`), #206 (`ce04043`) and #200 (`0ec72dc`) are up to date with main; their checks were running at
+    this entry.
+  - **#225 “Follow-ups: the Removed message clear of the chips, Describe and best lifts keep your work, true badge
+    lines”** (`2dc7a66`, code in `40d50d5`, JavaScript only): all ten items. The water “Removed … / Undo” message
+    keeps clear of the whole water area; the message after Custom amount lifts clear too; Describe a meal hides its
+    logging subtitle while a support reply shows; the match chip sits under “You said …” at accessibility sizes;
+    Quick add’s Energy placeholder reads “e.g. 450”; leaving Describe’s results with found foods unlogged asks once;
+    best lifts keeps typed numbers when a chip changes and asks before closing unsaved (onboarding unchanged); the
+    Gold and Diamond league badges say “Move up to … league at the end of a week” (they are awarded only on
+    promotion at a week’s close), Group streak has its own line, and earned badges read as done in the row and the
+    celebration; the feed’s empty line mentions History; Today waits for the plan and workouts before showing the
+    Hydration figure (the flicker was not reproduced on screen: the fix rests on reading the code). Builder’s
+    counts: root 8,295, mobile 3,449. Not checked on screen by the builder: the three Describe items (it tried to
+    start the separate functions server, which the stack does not need) and the feed line: the UX reviewer is
+    asked to. Code and UX reviews started.
+  - **For the owner’s list, found by that builder (being verified by the code reviewer):** eight badges in the
+    catalogue are awarded by nothing in production (`consistency-14`, `explorer-programmes`, `explorer-all-prog`,
+    `explorer-coach`, `explorer-wearable`, `fuel-perfect`, `social-challenge`, `social-crew`): the Badges list shows
+    them, and no member can earn them.
+  - **Started: “Logger leftovers”** (branch `claude/logger-leftovers`, JavaScript only): one way to say a rep range
+    on the Train tab, the cardio preview line and the timer screen; an exercise opened from Up next showing its
+    fields; no “·” starting a wrapped line; the set rows not moving when a set starts, if that adds no empty-looking
+    space; a light haptic on a swallowed Done press; what a done set’s tick does while another set runs; the note
+    not covering the coach’s line at the first accessibility size; the note staying while the field still shows the
+    rejected figure, if that needs no touching of the field. The field rule, the nothing-moves rule and the
+    one-button rule are stated as fixed.
 - **25 Dec 17:59 UTC: #219 MERGED (main is `c490b3f`): logger follow-ups 3.** JavaScript only, no deploy. What a member
   types is saved exactly as on main. Changes: the note names the real ceiling (“Kept 1,000 reps. A set holds up to
   10,000 reps.”), has a short form and a middle form (“Kept 32.5 kg. Max 500 kg.”) when the whole note does not
