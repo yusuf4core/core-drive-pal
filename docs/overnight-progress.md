@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 21:17 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 21:18 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 21:18 UTC: seventh small batch started; owner’s list update 8 started.** A builder is on three logger follow-ups (the rest bar over Start set at the largest text size, a valid figure lost when a refused one follows, the unticked set left behind at finish), branch `claude/logger-small-batch-7`, JS and tests only, no PR yet. The docs writer is on update 8 of the owner’s list (#229, new heads, usage). The local review of the integrity fix is still running. All three shared locks were free when read.
 - **25 Dec 21:17 UTC: main `5d44c47` passes its full check.** Root tests 8,450, mobile tests 3,501, both typechecks clean, site build ok; GitHub’s check on main is green too. #205 (`19aa94a`) and #206 (`acb1925`) are green and up to date; #200 (`17f9a5a`) is up to date and its check was still running when read. Nothing deployed, no build, Meshy 0 used.
 - **25 Dec 21:13 UTC: #229 MERGED (main is `5d44c47`): the sixth small batch.** JavaScript only, no deploy. Undo brings a
   removed water entry back with its own time (the add in the api package takes an optional logged time, sent only
