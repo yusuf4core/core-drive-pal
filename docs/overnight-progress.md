@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 16:47 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 16:51 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,28 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 16:51 UTC: main `cda1603` checked (root 8,223, mobile 3,428, typechecks clean, site build ok). #223 has
+  passed code and UX review and is in its first-time run.**
+  - **#223, round 3 (`a7ef00c`, code in `a9d715c`):** Plan answers always shows the plain goal lines (onboarding
+    still follows its flag, no diff); the Badges list reads again whenever Profile or Badges opens; a goal or days
+    picked on Plan answers after being skipped in onboarding now leaves the Starter plan, by the same existing rule
+    Getting started uses (`planAnswersChange` calls `answerStep`), and the toast names the plan from the same
+    answers; offline the feed shows main’s Add friends state. Seen on screen by the builder: a skipped-goal member
+    picked Build muscle and the plan became “Build muscle”, 4 days; a friend accepted while the member was on
+    Profile and Badges showed 11 of 28 with no celebration there, then the celebration on Today. Counts: root 8,144,
+    mobile 3,449.
+  - **UX confirmation PASS (8071512570)**, from the diff, screenshots 07 to 13 and the tests, without the simulator:
+    all five plain lines clear word by word; at the largest text the Rebuild button joins the end of the list, the
+    app’s own pattern. **Code confirmation 2 PASS (8071545849):** `planAnswersChange` gives the same change, skipped
+    list and plan as Getting started for 18 members (adults and 16 year olds, each kind of skip, an event member);
+    nothing changes for a member who skipped nothing; onboarding untouched (187 tests); no edge function’s bundle
+    changes; the badge read is one own-row read and cannot celebrate on Profile.
+  - For the list, from that review, on main too: a member who skipped both goal and days and then picks only the
+    days gets that many days under a plan still named Starter (Getting started does the same).
+  - First-time run started: the local iPhone simulator (two members who become friends, the badge, the feed, dark
+    segments, the goal change, a skipped-goal member), and a 12-minute look on Android that changes nothing on the
+    test members.
+  - #219’s new builder has had the simulator since 16:46 UTC.
 - **25 Dec 16:47 UTC: #221 MERGED (main is `cda1603`): safety words and moderation catch the written variants.** Core
   and tests only (`packages/core/src/safety-words.ts`, `moderation.ts`). It changes no verdict except to give the
   spelled-out, apostrophe-less, curly-apostrophe, “wanna” and “gonna” forms of phrases the filter already catches
