@@ -1,5 +1,5 @@
 import { areaName } from "@4core/core/metrics";
-import { router } from "expo-router";
+import { useOnePush } from "@/lib/use-one-push";
 import { useMetrics } from "@/data/metrics";
 import { listParts, t } from "@/lib/i18n";
 import { ListGroup, ListRow } from "@/ui";
@@ -10,8 +10,9 @@ import { ListGroup, ListRow } from "@/ui";
  */
 export function MetricsListRow() {
   const { view, status, connectText } = useMetrics();
+  const go = useOnePush();
   const detail = status.show === "loading" ? undefined : view.state === "cards" ? listParts(view.cards.map((c) => areaName(c.area))) : view.state === "waiting" ? t("metrics:row.waiting") : connectText("row.none");
-  return <ListRow label={t("metrics:row.label")} {...(detail ? { detail } : {})} onPress={() => router.push("/metrics")} />;
+  return <ListRow label={t("metrics:row.label")} {...(detail ? { detail } : {})} onPress={() => go("/metrics")} />;
 }
 
 /** The Metrics row on Today, in a group of its own. */

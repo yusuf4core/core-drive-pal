@@ -7,6 +7,6 @@ const page = readFileSync(join(import.meta.dir, "..", "src/app/profile.tsx"), "u
 
 test("the Body metrics row subtitle follows the age rule", () => {
   expect(page).toContain("const age = useAge();");
-  expect(page).toContain('detail={bodyRowDetail(age)} onPress={() => router.push("/body")}');
+  expect(page).toContain('detail={bodyRowDetail(age)} onPress={() => go("/body")}');
   expect(page).not.toContain("screens:body.profileRowDetail");
 });
