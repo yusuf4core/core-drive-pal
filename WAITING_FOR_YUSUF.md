@@ -6,7 +6,7 @@ keeps a list of its own; it points here. Entries below keep the date they were w
 the latest. Things already done have been taken out (the coach’s OpenAI key, Firebase and the FCM key, the Sentry
 token, the EAS project and its settings, the applied migrations).
 
-## Yusuf: 10 minutes (14:25 UTC, 25 December)
+## Yusuf: 10 minutes (14:31 UTC, 25 December)
 
 Things only you can do or decide. Each is one step. Read the summary first; the rest of this section is detail.
 
@@ -18,16 +18,20 @@ In order of importance. None of these needs Chrome or a console.
 that a member should see when their words suggest a crisis or an eating problem.
 
 - **Gap 1: Describe a meal dropped the support lines.** The server answered correctly, but the Describe screen showed
-  “nothing matched” instead of the support lines (the coach screen always showed them). Found by a code review.
-  Fixed in the code on main by #220 (merged 14:13 UTC). **Yours:** it reaches phones only with a new build or an
-  update, and publishing those is your call.
+  “nothing matched” instead of the support lines (the coach screen showed them). Found by a code review. Fixed in
+  the code on main by #220 (merged 14:13 UTC). **Yours:** it reaches phones only with a new build or an update, and
+  publishing those is your call.
 - **Gap 2: the eating-support check missed “have not eaten”.** The word filter matched only the contraction
-  (“haven’t eaten for … days”). The same sentence spelled out got a food result and spent a use. Found by a
-  first-time member run. The fix is open as #221 (core and tests only). **Yours:** the filter runs on the
-  server, so the fix reaches members only with a function deploy, which is held and is your call (item 2).
+  (“haven’t eaten for … days”). The same filter checks the coach, Describe a meal and Squad. The same sentence
+  spelled out got a food result and spent a use. Found by a first-time member run. While fixing it, the builder
+  found the same kind of gap in the word filter’s self-harm check: it matches contractions only, so the spelled-out
+  or apostrophe-less forms get no self-harm support from the word filter, and the functions’ second moderation step
+  is the only backstop for those today. The threat and name-calling patterns have the same gap. The lead has put
+  both into the fix, open as #221 (core and tests only). **Yours:** the filter runs on the server, so the fix
+  reaches members only with a function deploy after #221 merges. The deploy is held and is your call (item 2).
 - **Related, scheduled:** the help lines say “Call …” and “Text …”, but a tap opens the charity’s website (on a
   fresh Android phone, the browser’s first-run screen). The fix (phone and text links, for the coach and Describe)
-  waits for #200, which owns the help list: one more reason to merge #200 (item 4).
+  waits for #200, which owns the help list, so it comes after #200 (item 4).
 
 GitHub only merges a branch that is up to date with main. The lead brings each of these up to date and keeps doing so
 after every merge; if one still shows “Update branch” when you get to it, press that, wait for the check to go green,
@@ -47,15 +51,15 @@ then merge. They do not conflict with each other.
 4. **#200 (under-18 60-minute limit in the plan editor and the coach’s Apply): reviewed and passed, ready for you.**
    Code, UX and a first-time member re-run all passed at `17d4d27`; every commit since is a merge of main (head
    `2e86e96`). It waits for you because it touches the coach function; only `coach` deploys, no migration. Once it
-   is in, the help lines can call and text (above).
-5. **Twenty-five design and product questions** (one line each in item 5 below; fuller notes for (a) to (i) in
+   is in, the lead fixes the help lines to call and text (above).
+5. **Twenty-three design and product questions** (one line each in item 5 below; fuller notes for (a) to (i) in
    [DESIGN_PROPOSALS.md](https://github.com/yusuf4core/core-drive-pal/blob/main/docs/review/DESIGN_PROPOSALS.md),
    section 12). Approve, Change or Drop each. Since 07:37 UTC: (o) a lower ceiling for reps in a set, the most
    pressing (one mistyped count can leave a false personal best for good), (p) whether + and − end typing, (q) the
    glass size for members on fluid ounces, (r) whether a personal best far above the usual asks first. New since
-   11:36 UTC, from the end-of-day first-time run: (s) switch on the Today brief, (t) a Goal row, (u) the + Log
-   sheet’s choices, (v) one filled button on the workout summary, (w) three onboarding findings, (x) the onboarding
-   weight as a first body reading, (y) where Best lifts lives.
+   11:36 UTC: (s) a round pound ceiling, and from the end-of-day first-time run (t) fewer choices on the + Log sheet,
+   (u) fewer filled buttons on the workout summary, (v) the onboarding weight as a first body reading, (w) where Best
+   lifts lives. The same run adds evidence to decisions already asked (section 5).
 6. **Questions still open from earlier:** the training-day macros, the five test project secrets, onboarding’s two
    wordings (item 6 below), and the open items of the 24 December list below.
 
@@ -175,7 +179,7 @@ then merge. They do not conflict with each other.
 
 ### 5. Design questions
 
-Twenty-five questions, (a) to (y), one line each; the fuller notes for (a) to (i) are in DESIGN_PROPOSALS.md,
+Twenty-three questions, (a) to (w), one line each; the fuller notes for (a) to (i) are in DESIGN_PROPOSALS.md,
 section 12.
 No screenshots of the new ones are in the repository: screenshots on request.
 
@@ -219,9 +223,7 @@ No screenshots of the new ones are in the repository: screenshots on request.
   999 reps saved with no note, and the summary showed “New personal best 105 kg × 999” and a volume of 108,862 kg.
   Scoring keeps what it awards, so one mistyped rep count can leave a false personal best for good. The ceiling is
   a rule, so it was not changed. The lead suggests 200 reps a set, with the same short note the logger now shows for
-  a weight it cannot save. What should the most reps in a set be? (List only.) Also: for a member on pounds the
-  weight ceiling reads “A set holds up to 1,102.3 lb.” (500 kg), which looks like a mistake. Should the pound
-  ceiling be a round figure?
+  a weight it cannot save. What should the most reps in a set be? (List only.)
 - **(p) Should + or − end typing?** With the weight or reps field open, tapping + or − leaves the keypad up, and
   digits typed after it are added to the stepped number. End typing on + and −, or keep it? (List only.)
 - **(q) The glass for members on fluid ounces.** A glass is stored as 250 ml and shown as 8 fl oz, so the water rows
@@ -231,27 +233,32 @@ No screenshots of the new ones are in the repository: screenshots on request.
   Should a personal best far above the member’s usual ask first, before it is saved? It is a rule, so nothing was
   changed. Yes or no? (List only.)
 
-New since 11:36 UTC, from the end-of-day first-time run on main. Each is yours because it changes navigation, a main
-screen or onboarding.
+New since 11:36 UTC. Each is yours: it changes navigation, a main screen, onboarding or a rule.
 
-- **(s) Switch on the Today brief.** Today does not say what to do today or tie Fuel to Train: the run’s top
-  finding. That is what the Today brief proposal already on main does (#119, flag `todayBrief`, off; section 2 of
-  DESIGN_PROPOSALS.md). This run is the evidence for approving it. One fix first: its Hydration tile must use the
-  same shown percentage as Fuel (it could say 100% where Fuel says 99%). Switch it on once that is fixed, yes or no?
-- **(t) A Goal row.** Changing the goal took 5 taps and 3 scrolls, under three rows that look alike (“Your plans”,
-  “Plan answers”, “Fine-tune your plan”). The small parts (descriptions, a reachable button, a confirmation that says
-  what changed) are being built. Add a Goal row on Train’s plan card, on Profile, or neither? BIG.
-- **(u) The + Log sheet** offers about 15 choices, 6 of them for food. Group the food ways under one row, show the
-  top four and “More”, or keep it? BIG.
-- **(v) The workout summary** has 5 buttons, 2 of them filled. One filled button (Back to Today), yes or no?
-- **(w) Onboarding, three findings.** A required question sits below the fold while Continue stays grey with no
-  hint (step 4 under 18, step 6 adult); jargon (“split”, “Upper / lower”, “Hybrid”, “small surplus”); a 17 year old
-  who chose home dumbbells was still asked for barbell lifts. The plain-words proposal (flag `onboardingPlainWords`,
-  off) covers words, but was not checked against these. Fix these three in onboarding, yes or no?
-- **(x) The onboarding weight in Body metrics.** The weight given in onboarding does not show as a first reading.
+- **(s) The pound ceiling.** For a member on pounds the weight ceiling reads “A set holds up to 1,102.3 lb.”
+  (500 kg). Show a round pound figure, yes or no? (List only.)
+- **(t) The + Log sheet** offers about 15 choices, 6 of them for food (end-of-day first-time run). Fewer choices on
+  the sheet, or keep it? BIG. The lead suggests fewer on first view, with the less used ones one tap further.
+- **(u) The workout summary** has 5 buttons, 2 of them filled (end-of-day first-time run). Fewer filled buttons on the
+  summary, or keep it? The lead suggests one, the way back to Today.
+- **(v) The onboarding weight in Body metrics.** The weight given in onboarding does not show as a first reading.
   Seed it as one, yes or no? (A data rule.)
-- **(y) Where Best lifts lives.** It is only under Profile > Muscle map. “Fine-tune your plan” promises it, but showed
+- **(w) Where Best lifts lives.** It is only under Profile > Muscle map. “Fine-tune your plan” promises it, but showed
   “nothing to fine-tune here” for a member with their own plan. Where should it live?
+
+**The end-of-day first-time run adds to decisions already asked** (no new question):
+
+- **#119, the Today brief** (“#119 Today as the coach’s daily brief” below; section 2 of DESIGN_PROPOSALS.md): Today
+  does not say what to do today or tie Fuel to Train, the run’s top finding. One fix first, before `todayBrief` goes
+  on: its Hydration tile must use the same shown percentage as Fuel (it could say 100% where Fuel says 99%).
+- **The Goal row on Train** (“Three big changes the first-time-member run points to” below): changing the goal took
+  5 taps and 3 scrolls, under three rows that look alike (“Your plans”, “Plan answers”, “Fine-tune your plan”). The
+  small parts (descriptions, a reachable button, a confirmation that says what changed) are being built.
+- **Onboarding** (#121, and the 23 December run’s “Onboarding, so yours” list below): the same findings again, a
+  required question below the fold while Continue stays grey with no hint (step 4 under 18, step 6 adult), and
+  jargon (“split”, “Upper / lower”, “Hybrid”, “small surplus”); plus a 17 year old who chose home dumbbells was still
+  asked for barbell lifts. The plain-words proposal (flag `onboardingPlainWords`, off) covers words, but was not
+  checked against these.
 
 ### 6. Questions still open from earlier (asked once, no need to answer again if you already have)
 
@@ -353,7 +360,8 @@ Times and main heads from GitHub.
   for barbell lifts.
 - **Small fixes from it:** Describe a meal and food search merged as #220; the logger follow-ups (#219) and a fourth
   small batch are in progress (below).
-- **Design questions from the run** are (s) to (y) in item 5, the onboarding findings among them as (w).
+- **Design questions from the run** are (t) to (w) in item 5; its evidence for the Today brief, the Goal row and
+  onboarding is added there to the decisions already asked.
 
 ### Corrections to what this file said
 
