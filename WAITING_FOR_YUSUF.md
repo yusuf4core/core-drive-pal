@@ -6,7 +6,7 @@ keeps a list of its own; it points here. Entries below keep the date they were w
 the latest. Things already done have been taken out (the coach’s OpenAI key, Firebase and the FCM key, the Sentry
 token, the EAS project and its settings, the applied migrations).
 
-## Yusuf: 10 minutes (11:15 UTC, 25 December)
+## Yusuf: 10 minutes (11:20 UTC, 25 December)
 
 Things only you can do or decide. Each is one step. Read the summary first; the rest of this section is detail.
 
@@ -272,9 +272,12 @@ Times and main heads from GitHub.
   1RM; Back on Chats, 10:38 UTC (`e8be289`). JavaScript only, no deploy.
 - #215, the logger’s note drawn over the top of the set list, so nothing moves under the finger, with the figure the
   set holds first, 11:04 UTC (`448ed60`). JavaScript only, no deploy. Main checked after it, by the lead: root tests
-  7,991, mobile 3,394, both typechecks clean, site build ok. GitHub’s own check on main at `448ed60` failed on one
-  test that ran past its 5-second time limit (a pounds check on progress photo comparisons; 7,990 of 7,991 passed).
-  The three waiting PRs include `448ed60`, and their checks pass.
+  7,991, mobile 3,394, both typechecks clean, site build ok. GitHub’s check on main at `448ed60` failed at its first
+  try: one exhaustive test (a pounds check on progress photo comparisons) ran past its 5-second limit on a slow
+  runner; 7,990 of 7,991 passed. Nothing in the code it tests is wrong: the same test took 0.4 s and 3.9 s on the two
+  runs before, so it was close to the limit. The lead reran the check and it passed at 11:17 UTC, so main is green
+  at `448ed60` (nothing merged in between). A tests-only change is being built to give the exhaustive tests their
+  own time limits.
 
 ### Corrections to what this file said
 
