@@ -108,8 +108,31 @@ describe("fitting a number into the logger's fields", () => {
     }
   });
 
-  test("the − and + keep a 44 pt touch area", () => {
+  test("the − and + keep a 44 pt touch area, inside a row at least that tall (Android drops touches outside the parent)", () => {
     expect(STEPPER.button + 2 * STEPPER.hitSlop).toBeGreaterThanOrEqual(44);
+    expect(STEPPER.rowMinHeight).toBe(STEPPER.button + 2 * STEPPER.hitSlop);
+    expect(STEPPER.rowMinHeight).toBeGreaterThanOrEqual(44);
+    // The number at 24 pt fits the row, so the row stays 44 pt while the size steps down as you type.
+    expect(STEPPER.fieldHeight).toBeLessThanOrEqual(STEPPER.rowMinHeight);
+  });
+
+  test("the box keeps its height: the padding gives back what the taller row adds", () => {
+    const file = require.resolve("@expo-google-fonts/geist/700Bold/Geist_700Bold.ttf");
+    const b = readFileSync(file);
+    const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    let head = 0, hhea = 0;
+    for (let i = 0; i < dv.getUint16(4); i++) {
+      const tag = b.toString("latin1", 12 + i * 16, 16 + i * 16);
+      if (tag === "head") head = dv.getUint32(20 + i * 16);
+      if (tag === "hhea") hhea = dv.getUint32(20 + i * 16);
+    }
+    const line = (dv.getInt16(hhea + 4) - dv.getInt16(hhea + 6) + dv.getInt16(hhea + 8)) / dv.getUint16(head + 18);
+    expect(STEPPER.lineEm).toBeCloseTo(line, 6);
+    expect(STEPPER.fieldHeight).toBeCloseTo(24 * line + 2 * STEPPER.inputPadY, 6);
+    const before = 2 * STEPPER.oldPadY + Math.max(STEPPER.button, STEPPER.fieldHeight);
+    const after = 2 * STEPPER.padY + Math.max(STEPPER.rowMinHeight, STEPPER.fieldHeight);
+    expect(after).toBeCloseTo(before, 6);
+    expect(STEPPER.padY).toBeGreaterThan(0);
   });
 
   test("the logger's stepper uses the row shares, caps reps at the weight's size and its label at 1.5x", () => {
@@ -121,7 +144,9 @@ describe("fitting a number into the logger's fields", () => {
     expect(stepper).toContain("width: STEPPER.button, height: STEPPER.button");
     expect(stepper).toContain("hitSlop={STEPPER.hitSlop}");
     expect(stepper).toContain("flex: share,");
-    expect(stepper).toContain("paddingHorizontal: STEPPER.padX");
+    expect(stepper).toContain("paddingVertical: STEPPER.padY, gap: space.xs");
+    expect(stepper).toContain("minHeight: STEPPER.rowMinHeight, paddingHorizontal: STEPPER.padX");
+    expect(stepper).toContain("paddingVertical: STEPPER.inputPadY, paddingHorizontal: 0");
     expect(stepper).toContain('variant="caption" tone="muted" maxFontSizeMultiplier={1.5}');
     expect(logger).toContain("<Stepper share={STEPPER.weightShare} onSize={setWeightSize}");
     expect(logger).toContain("<Stepper share={labels.weight ? STEPPER.repsShare : 1} maxSize={labels.weight ? weightSize : undefined}");

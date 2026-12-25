@@ -480,10 +480,11 @@ function Stepper({ label, value, shownText, step, decimals = false, placeholder,
     </Pressable>
   );
   return (
-    <View style={{ flex: share, backgroundColor: c.surface2, borderRadius: radius.inner, paddingVertical: space.sm, paddingHorizontal: STEPPER.padX, gap: space.xs, alignItems: "center" }}>
+    <View style={{ flex: share, backgroundColor: c.surface2, borderRadius: radius.inner, paddingVertical: STEPPER.padY, gap: space.xs, alignItems: "center" }}>
       {/* Grows with the text size as far as the number below it does (1.5x), so it is never the larger of the two. */}
       <Text variant="caption" tone="muted" maxFontSizeMultiplier={1.5} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{label}</Text>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: STEPPER.gap, alignSelf: "stretch", justifyContent: "center" }}>
+      {/* Android drops touches outside a parent: the row holds the buttons' whole 44 pt touch area (and its side padding most of it across). */}
+      <View style={{ flexDirection: "row", alignItems: "center", gap: STEPPER.gap, alignSelf: "stretch", justifyContent: "center", minHeight: STEPPER.rowMinHeight, paddingHorizontal: STEPPER.padX }}>
         {btn(-1)}
         <TextInput
           value={shown}
@@ -499,7 +500,7 @@ function Stepper({ label, value, shownText, step, decimals = false, placeholder,
           maxFontSizeMultiplier={1.5}
           onLayout={(e) => setRoom(e.nativeEvent.layout.width)}
           // The room between − and +, whatever the number: the buttons stay where they are.
-          style={{ flex: 1, minWidth: 0, textAlign: "center", fontFamily: "Geist_700Bold", fontSize, color: c.text, paddingVertical: 4, paddingHorizontal: 0 }}
+          style={{ flex: 1, minWidth: 0, textAlign: "center", fontFamily: "Geist_700Bold", fontSize, color: c.text, paddingVertical: STEPPER.inputPadY, paddingHorizontal: 0 }}
         />
         {btn(1)}
       </View>
