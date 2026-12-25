@@ -8,7 +8,7 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 Short version of the night. The full log, newest first, is under “Latest summary” below. The one list of everything
 that needs the owner is `WAITING_FOR_YUSUF.md` on main (current to 07:37 UTC on 25 December).
 
-- **Main is `448ed60`, healthy** (checked after every merge, last after #215 at 11:08 UTC; GitHub’s check failed once on a slow test and passed on a rerun at 11:17 UTC: root tests 7,881, mobile 3,355,
+- **Main is `d75f3e3`, healthy** (checked after every merge, last after #217 at 11:30 UTC; GitHub’s check failed once at `448ed60` on a slow test and passed on a rerun at 11:17 UTC; now root 7,991, mobile 3,394; before that: root tests 7,881, mobile 3,355,
   typechecks clean, site build ok). Nothing was deployed: live deploys have been held since 20:08 UTC on 24 December.
 - **Merged by the lead overnight, all JavaScript only, no deploy needed:**
   - #207 (02:52 UTC): the Android crash in the logger’s Workout options (an iPhone-only menu), the settings pickers
@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 11:29 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 11:35 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,59 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 11:35 UTC: main `d75f3e3` checked and green everywhere; END-OF-DAY FIRST-TIME RUN ON MAIN: NO STOPPERS.**
+  - Main at `d75f3e3`: the lead’s check passes (root 7,991, mobile 3,394, both typechecks clean, site build ok) and
+    GitHub’s check on main passed at 11:33 UTC. #205 (`ee514ec`), #206 (`d063845`) and #200 (`a0de541`) are up to
+    date and green; #216 (`e213874`) is green.
+  - **End-of-day first-time run** (main at `448ed60`, local iPhone simulator, local stack; an adult through all ten
+    tasks, a 17 year old through sign-up, Squad and Profile; light throughout, the main screens again in dark).
+    A first-time member finished every task: sign up, change a goal, log a meal by search and by describing it, log
+    water, a workout from the plan, ask the coach, progress and a weight, Squad with a friend, a group and a chat,
+    and settings. Taps: adult sign-up about 30, under 18 about 24, change goal 5 and 3 scrolls, a meal 4 plus
+    typing, water 2, workout about 17, coach 2, progress about 8, Squad about 16, settings about 14.
+  - Findings, all stumbles or smaller, in the tester’s order:
+    1. Today does not say what to do today and does not tie Fuel to Train: no coach line and no food or water
+       summary, only “Energy 10%”. **This is what the Today brief proposal already on main does (flag
+       `todayBrief`, off until the owner approves it).** The run had every proposal off, as main ships.
+    2. Changing the goal is buried: 5 taps and 3 scrolls, under three rows that look alike (“Your plans”, “Plan
+       answers”, “Fine-tune your plan”); the options have no descriptions; “Rebuild my plan” is below the fold;
+       the confirmation does not show the new numbers. Small parts are fixes; a Goal row is a design question.
+    3. The + Log sheet offers about 15 choices, 6 of them for food. A design question.
+    4. Describe a meal: a false “Write something first.” on the first tap, an error in the coach’s voice, an empty
+       “What we found” heading, and “9 messages left today”. Small fixes.
+    5. Food search: “egg” ranks a bacon roll and a chicken bake above eggs; “Two eggs on toast” finds nothing; “P”
+       for protein; “Open Food Facts did not answer”. Small fixes.
+    6. Onboarding: on step 4 (under 18) and step 6 (adult) a required question sits below the fold while Continue
+       stays grey with no hint. Onboarding is the owner’s call.
+    7. Onboarding jargon (“split”, “Upper / lower”, “Hybrid”, “small surplus”), and a 17 year old who chose Home
+       dumbbells was still asked for barbell lifts. Onboarding is the owner’s call; the plain-words proposal (flag
+       `onboardingPlainWords`, off) covers words, and was not checked against these in this run.
+    8. The “First friend” badge celebration arrived about 3 minutes late, on Appearance. A fix.
+    9. The coach’s “Clear chat” dialog survives Back and covers Today. A fix, in a file #200 owns: after #200.
+    10. Logger and summary: “Start set” and the tick look like one action; the summary has 5 buttons, 2 filled;
+        “Post to Squad” shows before Squad is on; “Volume” and “working sets” unexplained; “6-10 reps” beside
+        “6 reps”. Small parts are fixes; the button layout is a design question.
+    11. Smaller: the + button covers the last row on Fuel and text on Today; the Squad feed says “Add friends”
+        with a friend; in dark the selected segment is hard to see; the weight given in onboarding is not in Body
+        metrics, and one reading draws a one-dot chart; a group named “Office gym” saved as “Offic” (probably the
+        tester’s tap timing: to be checked); “Build muscle. Built for building muscle”; the water target moved
+        from 3.15 L to 2.8 L on a goal change with no note; the under 18 username screen says “Your squad will
+        see it” with Squad off; the birthday fields do not move on by themselves.
+  - Known items met: with 1,000 reps in a set, typing more digits shows “Kept 1,000 reps. That’s the most one set
+    holds.”, which reads as if 1,000 were the most (the ceiling is 10,000): the note’s reason is wrong when the
+    kept figure is not the ceiling. The note can overlap set row 1.
+  - Best moments, in the tester’s words: the plan screen at the end of onboarding, the first-session summary and
+    badge, “Your streak starts today.”, the rest timer, the under 18 “Squad is off” state, the Units screen, the
+    Play fair pledge, the coach’s empty state.
+  - Not tested: the weekly check-in (needs 2 weeks of logs; its empty state was fine), the coach as an under 18,
+    dark mode in onboarding and the logger, 1v1, Train together, GPS, push. For a later run.
+  - **Started from it, two builders (JavaScript only, small fixes, no onboarding, no rules):** “Describe a meal and
+    food search” (`claude/describe-search-fixes`: findings 4 and 5, room for the + button, no one-dot chart) and
+    “Logger follow-ups 3” (`claude/logger-follow-ups-3`: the note names the real ceiling, the note clear of the row
+    and the Next key, a steady tick and row, “Post to Squad” only when Squad is on, one rep target). The “Fuel and
+    body follow-ups” builder is next on the simulator. Still to place: the late celebration, the Squad states, the
+    dark segment, the goal change’s small parts (a third batch when a lane frees); the design questions and the
+    onboarding findings go to the owner’s list.
 - **25 Dec 11:29 UTC: #217 MERGED (main is `d75f3e3`): time limits for the exhaustive tests.** Tests only, five files
   under `packages/core/tests`, one line each: three tests get 60 seconds, one 30 seconds, and the under-18 plan
   tests’ shared limit goes from 120 to 300 seconds. What the tests check is unchanged.
