@@ -900,7 +900,9 @@ function SetRow({ w, e, s, index, now }: { w: LiveWorkout; e: LiveExercise; s: L
           <Text variant="bodyStrong" style={{ opacity: s.done ? 0.75 : 1 }}>{e.pickWeight && s.weightKg <= 0 && !s.done ? tx("screens:logger.index.pickAWeight", { targetText: targetText(String(s.reps), e.exerciseId, e.name) }) : setText(s, e.exerciseId, e.name, unit)}</Text>
           {warm ? <Text variant="caption" tone="muted">{tx("screens:logger.index.warmUpNotCounted")}</Text> : null}
           {secs !== null ? <Text variant="caption" tone="muted">{setTimeCaption(e.exerciseId, formatClock(secs), s.restSeconds !== undefined ? formatClock(s.restSeconds) : undefined)}</Text> : null}
-          {active ? <Text variant="caption" tone="accent">{tx("screens:logger.index.inProgress", { clock: formatClock(activeSetElapsedSec(w, now)) })}</Text> : null}
+          {/* Where the set's own clock already shows beside Done (Focus view, this set open), the row adds no line of
+              its own, so the rows below do not move down when the set starts. In List view it is the only clock. */}
+          {active && !(w.view === "focus" && isFocus) ? <Text variant="caption" tone="accent">{tx("screens:logger.index.inProgress", { clock: formatClock(activeSetElapsedSec(w, now)) })}</Text> : null}
         </View>
       </Pressable>
       {w.view === "list" && isFocus && !s.done && !active ? (

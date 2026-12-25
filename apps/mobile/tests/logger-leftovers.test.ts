@@ -66,6 +66,10 @@ describe("4. the set rows stay put when a set starts", () => {
     expect(row).toContain('accessibilityRole="timer"');
     expect(controls).not.toContain('<Text variant="display"');
   });
+
+  test("the running row adds no clock line where the clock already shows beside Done", () => {
+    expect(logger).toContain('{active && !(w.view === "focus" && isFocus) ? <Text variant="caption" tone="accent">{tx("screens:logger.index.inProgress"');
+  });
 });
 
 describe("7. the note's place knows where the set label ends", () => {
