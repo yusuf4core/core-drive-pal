@@ -12,15 +12,17 @@ const src = join(import.meta.dir, "..", "src");
 const read = (path: string) => readFileSync(join(src, path), "utf8");
 const files = (dir: string): string[] => readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? files(join(dir, f)) : [join(dir, f)]));
 
-// Main's HeaderActions, whole. TabStack.tsx is main's file; this pins the part the flagged header draws through.
+// Main's HeaderActions, whole. TabStack.tsx is main's file; this pins the part the flagged header draws through. The
+// streak opens through the one-push guard (push-gate.test.ts), as every tab header item does.
 const MAIN_HEADER_ACTIONS = `export function HeaderActions({ children }: { children?: ReactNode }) {
   const game = useGameState();
   const days = game.data?.streak_days ?? 0;
+  const go = useOnePush();
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
       {children}
       <Pressable
-        onPress={() => router.push("/streak")}
+        onPress={() => go("/streak")}
         accessibilityRole="button"
         accessibilityLabel={t("screens:components.tabStack.dayStreak", { days })}
         accessibilityHint={t("screens:components.tabStack.opensYourStreak")}

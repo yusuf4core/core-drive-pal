@@ -1,9 +1,10 @@
 import { t } from "@/lib/i18n";
 import { isLiquidGlassAvailable } from "expo-glass-effect";
-import { router, Stack } from "expo-router";
+import { Stack } from "expo-router";
 import type { ReactNode } from "react";
 import { Platform, Pressable, View } from "react-native";
 import { useGameState } from "@/data/queries";
+import { useOnePush } from "@/lib/use-one-push";
 import { fonts, space, useColours, useScheme } from "@/ui";
 import { AvatarButton } from "./AvatarButton";
 import { CoachButton } from "./CoachButton";
@@ -50,11 +51,12 @@ export function TabStack({ title, right }: { title: string; right?: () => ReactN
 export function HeaderActions({ children }: { children?: ReactNode }) {
   const game = useGameState();
   const days = game.data?.streak_days ?? 0;
+  const go = useOnePush();
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
       {children}
       <Pressable
-        onPress={() => router.push("/streak")}
+        onPress={() => go("/streak")}
         accessibilityRole="button"
         accessibilityLabel={t("screens:components.tabStack.dayStreak", { days })}
         accessibilityHint={t("screens:components.tabStack.opensYourStreak")}

@@ -14,6 +14,7 @@ import { useCustomExerciseSync } from "@/data/library";
 import { useUnreadBadge } from "@/data/chats";
 import { fuelTabTap, plusLogHref } from "@/lib/fuel-day";
 import { FEATURES } from "@/lib/features";
+import { useOnePress } from "@/lib/use-one-push";
 
 type Icon = { outline: ImageSourcePropType; light: ImageSourcePropType; dark: ImageSourcePropType };
 
@@ -89,6 +90,8 @@ function PastDayLogButton() {
 // that floats just above the bar, on the side the member picked in Display: a brand purple hexagon with a
 // white plus.
 function LogButton({ onPress }: { onPress: () => void }) {
+  // Only while the tabs are in front, once per push: a tap during a screen sliding in over them opens nothing here.
+  const once = useOnePress();
   const insets = useSafeAreaInsets();
   const c = useColours();
   const dark = useScheme() === "dark";
@@ -99,7 +102,7 @@ function LogButton({ onPress }: { onPress: () => void }) {
   return (
     <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { justifyContent: "flex-end", alignItems: left ? "flex-start" : "flex-end" }]}>
       <PressableScale
-        onPress={onPress}
+        onPress={() => once(onPress)}
         onPressIn={haptic.tap}
         accessibilityRole="button"
         accessibilityLabel={t("screens:tabs.layout.log")}
