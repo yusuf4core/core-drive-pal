@@ -1,6 +1,6 @@
 import { t } from "@/lib/i18n";
 import { checkEntry, metricsFor, series, type MetricId } from "@4core/core/body-metrics";
-import { entryErrorsIn } from "@4core/core/body-units";
+import { entryErrorsIn, waistToCm, waistUnitFor, waistValue } from "@4core/core/body-units";
 import { localDateKey } from "@4core/core/data";
 import { weightToKg, weightValue } from "@4core/core/units";
 import { router } from "expo-router";
@@ -14,7 +14,10 @@ import { Button, TextField, useFieldChain, useToast } from "@/ui";
 export default function AddBodyReading() {
   const toast = useToast();
   const age = useAge();
-  const unit = useUnits().weight;
+  const units = useUnits();
+  const unit = units.weight;
+  // Waist follows the height setting: inches with feet and inches, cm otherwise. Always stored in cm.
+  const waistUnit = waistUnitFor(units.height);
   const today = localDateKey();
   const entries = useBodyEntries().data ?? [];
   const held = entries.filter((e) => e.date === today && (e.source ?? "manual") === "manual");
@@ -25,7 +28,7 @@ export default function AddBodyReading() {
     const out = { weight: w === null ? "" : String(weightValue(w, unit, 1)), bodyFat: "", muscle: "", waist: "" };
     for (const m of ["bodyFat", "muscle", "waist"] as const) {
       const v = heldValue(m);
-      if (v !== null) out[m] = String(v);
+      if (v !== null) out[m] = String(m === "waist" ? waistValue(v, waistUnit) : v);
     }
     return out;
   });
@@ -33,15 +36,16 @@ export default function AddBodyReading() {
   const remove = useDeleteBodyEntry();
   const parse = (s: string) => (s.trim() === "" ? null : Number(s.replace(",", ".")));
   const weightText = parse(text.weight);
+  const waistText = parse(text.waist);
   const entry = {
     date: today,
     weightKg: weightText === null ? null : Math.round(weightToKg(weightText, unit) * 10) / 10,
     bodyFatPct: parse(text.bodyFat),
     musclePct: parse(text.muscle),
-    waistCm: parse(text.waist),
+    waistCm: waistText === null ? null : waistToCm(waistText, waistUnit),
   };
   const check = checkEntry(entry, age);
-  const errors = entryErrorsIn(entry, check, unit);
+  const errors = entryErrorsIn(entry, check, unit, waistUnit);
   const anyTyped = allowed.some((m) => text[m].trim() !== "");
   const submit = () => {
     if (!check.ok) return;
@@ -51,7 +55,7 @@ export default function AddBodyReading() {
     });
   };
   const field = useFieldChain(allowed.length, submit, "done");
-  const label = (m: MetricId) => (m === "weight" ? t("screens:body.add.weight", { unit }) : t(`screens:body.add.${m}`));
+  const label = (m: MetricId) => (m === "weight" ? t("screens:body.add.weight", { unit }) : m === "waist" ? t("screens:body.add.waist", { unit: waistUnit }) : t(`screens:body.add.${m}`));
   const set = (m: MetricId) => (v: string) => setText((s) => ({ ...s, [m]: v }));
 
   return (

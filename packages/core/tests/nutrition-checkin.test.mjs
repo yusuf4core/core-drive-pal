@@ -141,7 +141,7 @@ describe("weekly check-in: safe limits", () => {
   test("the reason says why", () => {
     const r = run({ weighIns: scales(0.5) });
     expect(r.reason).toMatch(/lowering your calories by 150 kcal/);
-    expect(r.reason).toMatch(/up 0\.5 kg a week/);
+    expect(r.reason).toMatch(/up about 0\.5 kg a week/);
   });
 });
 
@@ -158,8 +158,8 @@ describe("weekly check-in: the trend against the pace the goal needs", () => {
     expect(r.status).toBe("on-track");
     expect(r.change).toBe(0);
     expect(r.reason).toContain("Eating up to them");
-    expect(r.reason).toContain("down 0.4 kg a week");
-    expect(r.reason).toContain("your goal needs 0.1 kg a week down");
+    expect(r.reason).toContain("down about 0.4 kg a week");
+    expect(r.reason).toContain("Your goal needs a loss of 0.1 kg a week");
   });
 
   test("faster than needed on a target that is too low: raised, within the step", () => {
