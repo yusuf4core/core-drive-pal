@@ -291,7 +291,7 @@ export function liveExerciseLine(e: Pick<LiveExercise, "exerciseId" | "name" | "
   const working = e.sets.filter((s) => s.setType !== "warmup").length;
   // A block of minutes with no rest between rounds says nothing about rest: "No rest" under a walk read as a warning.
   const rest = isMinutesCardio(e.exerciseId) && e.restSec <= 0 ? null : restText(e.restSec);
-  return [titled ? null : targetText(e.targetReps, e.exerciseId, e.name), liveTargetHint(e, view), rest].filter(Boolean).join(" · ");
+  return [titled ? null : targetWithAim(e.targetReps, e.exerciseId, e.name), liveTargetHint(e, view), rest].filter(Boolean).join(" · ");
 }
 
 /**
@@ -329,11 +329,42 @@ export function exerciseTitle(exerciseId: string, name: string, reps: string): s
   return meta?.unit && meta.type === "cardio" ? `${name} · ${targetText(reps, exerciseId, name)}` : name;
 }
 
-/** "4 sets · 800 m · 2 min rest · Hard". The amount is left out when exerciseTitle already shows it. */
-export function targetSummary(t: Target & { reps: string; sets?: number | undefined; restSec: number }, view: TrainingView = "plain"): string {
+/**
+ * A rep amount in the coach's words: a plan's range as “6 to 10 reps” (never “6-10”), with what today's sets aim for
+ * when `aims` are given, so the range and today's targets never read as a contradiction (double progression starts at
+ * the bottom of the range): “6 to 10 reps, aim for 6”; two neighbouring counts “aim for 10 or 11”; a wider spread “aim
+ * for 8 to 10”. The plain amount (targetText) for one number, a range written another way, or anything not counted in
+ * reps (timed, distance). The session preview, the logger's exercise line and Up next all use it, so they agree.
+ */
+export function targetWithAim(reps: string, exerciseId: string, name: string, aims: ReadonlyArray<number> = []): string {
+  const plain = targetText(reps, exerciseId, name);
+  const meta = exerciseMeta(exerciseId, name);
+  if (meta?.unit || !showsRepsInput(meta?.trackingType ?? "strength") || !/^\s*\d+\s*-\s*\d+\s*$/.test(reps)) return plain;
+  const [lo, hi] = repRange(reps);
+  if (lo === hi) return plain;
+  if (!aims.length) return tx("train:workoutSession.rangeReps", { lo, hi });
+  const from = Math.min(...aims);
+  const to = Math.max(...aims);
+  if (from === to) return tx("train:workoutSession.rangeAimFor", { lo, hi, aim: from });
+  return tx(to - from === 1 ? "train:workoutSession.rangeAimForEither" : "train:workoutSession.rangeAimForSpread", { lo, hi, from, to });
+}
+
+/** Up next's count for an exercise: its working sets and how many are done. A warm-up is not a set here, as on the preview. */
+export function upNextCounts(e: { sets: ReadonlyArray<{ done?: boolean; setType?: string }> }): { done: number; total: number } {
+  // With no working sets left (every one turned into a warm-up), every set counts, so it never reads “0 sets”, 0/0.
+  const working = e.sets.filter((s) => s.setType !== "warmup");
+  const counted = working.length > 0 ? working : e.sets;
+  return { done: counted.filter((s) => s.done).length, total: counted.length };
+}
+
+/**
+ * "4 sets · 800 m · 2 min rest · Hard". The amount is left out when exerciseTitle already shows it. `aims`, today's
+ * reps for each set, words a range with what today aims for (targetWithAim).
+ */
+export function targetSummary(t: Target & { reps: string; sets?: number | undefined; restSec: number }, view: TrainingView = "plain", aims: ReadonlyArray<number> = []): string {
   const titled = exerciseTitle(t.id, t.name, t.reps) !== t.name;
   const rest = t.restSec <= 0 && t.sets === 1 ? null : restText(t.restSec);
-  return [t.sets === undefined ? null : tx("train:workoutSession.set", { count: t.sets }), titled ? null : targetText(t.reps, t.id, t.name), rest, targetHint(t, view)].filter(Boolean).join(" · ");
+  return [t.sets === undefined ? null : tx("train:workoutSession.set", { count: t.sets }), titled ? null : targetWithAim(t.reps, t.id, t.name, aims), rest, targetHint(t, view)].filter(Boolean).join(" · ");
 }
 
 // ---------------------------------------------------------------- History and progression
@@ -675,6 +706,37 @@ const untimed = (s: LiveSet): LiveSet => {
 // ---------------------------------------------------------------- Timing events
 
 /**
+ * What the set's one button does now: Start set, or Done once the set is under way. Asked of the workout as it is at
+ * the tap, not as the screen last drew it, so a quick second tap is Done even before Done is drawn (a done set has
+ * neither: the button is not shown).
+ */
+export function startOrDone(w: Pick<LiveWorkout, "activeSetId">, setId: string): "start" | "done" {
+  return w.activeSetId === setId ? "done" : "start";
+}
+
+/** How long after Start set the same button ignores presses as Done, so a double tap never finishes the set. */
+export const DONE_GUARD_MS = 500;
+
+/**
+ * Done counts once the set has run for DONE_GUARD_MS. Before that a press is a double tap on Start set, and is ignored.
+ * A negative time (the phone's clock was set back while the set ran) counts as ready, so Done never goes dead.
+ */
+export function doneReady(runningMs: number): boolean {
+  return runningMs < 0 || runningMs >= DONE_GUARD_MS;
+}
+
+/**
+ * What a press on the set's one button does now: start the set, finish it, or nothing (a second press within
+ * DONE_GUARD_MS of Start set). The button looks the same either way.
+ */
+export function pressStartOrDone(w: LiveWorkout, setId: string, now: number): "start" | "done" | "ignore" {
+  if (startOrDone(w, setId) === "start") return "start";
+  const startedAt = findSet(w, setId)?.set.startedAt;
+  if (typeof startedAt !== "number") return "done";
+  return doneReady(now - startedAt) ? "done" : "ignore";
+}
+
+/**
  * Start set: ends any rest, records the rest since the last tick on this set, and starts timing it.
  * Starting another set while one is being timed moves the timing to the new one.
  */
@@ -953,11 +1015,12 @@ export function isMinutesOnly(w: { exercises: ReadonlyArray<{ exerciseId: string
 }
 
 /**
- * The set count a workout under way shows (the logger's header, Train's “Workout in progress”): doneSets, warm-ups
- * included as before, leaving out only blocks of minutes, which are time, not sets. Strength-only reads as it did.
+ * The set count a workout under way shows (the logger's header, Train's “Workout in progress”): working sets done,
+ * counted as Up next counts them (upNextCounts: warm-ups left out, unless an exercise has only warm-ups), leaving out
+ * blocks of minutes, which are time, not sets. Display only: discarding asks doneSets, which still counts every set.
  */
-export function liveSetsDone(w: { exercises: ReadonlyArray<{ exerciseId: string; sets: ReadonlyArray<{ done?: boolean }> }> }): number {
-  return w.exercises.filter((e) => !isMinutesCardio(e.exerciseId)).reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0);
+export function liveSetsDone(w: { exercises: ReadonlyArray<{ exerciseId: string; sets: ReadonlyArray<{ done?: boolean; setType?: string }> }> }): number {
+  return w.exercises.filter((e) => !isMinutesCardio(e.exerciseId)).reduce((n, e) => n + upNextCounts(e).done, 0);
 }
 
 /** Working sets not yet done: what "19 sets left" counts. */

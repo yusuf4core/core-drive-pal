@@ -3,7 +3,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { digitsWidthEm, fitDigitsSize, GEIST_BOLD_ADVANCE, STEPPER, stepperFieldWidths } from "../src/ui/fit-digits";
+import { digitsWidthEm, fitDigitsSize, GEIST_BOLD_ADVANCE, STEPPER, stepperFieldHeight, stepperFieldWidths } from "../src/ui/fit-digits";
 
 /** Advance widths in em for `chars`, from a TrueType file (cmap format 4 and hmtx). */
 function advances(file: string, chars: string): Record<string, number> {
@@ -140,7 +140,7 @@ describe("fitting a number into the logger's fields", () => {
     const stepper = logger.slice(logger.indexOf("function Stepper("), logger.indexOf("const SET_ROW_MIN"));
     expect(stepper).toContain('fitDigitsSize(shown || placeholder || "", room, 24, fontScale, 1.5)');
     expect(stepper).toContain("Math.min(fitted, maxSize)");
-    expect(stepper).toContain("flex: 1, minWidth: 0, textAlign: \"center\", fontFamily: \"Geist_700Bold\", fontSize,");
+    expect(stepper).toContain("flex: 1, minWidth: 0, height: stepperFieldHeight(fontScale), textAlign: \"center\", textAlignVertical: \"center\", fontFamily: \"Geist_700Bold\", fontSize,");
     expect(stepper).toContain("width: STEPPER.button, height: STEPPER.button");
     expect(stepper).toContain("hitSlop={STEPPER.hitSlop}");
     expect(stepper).toContain("flex: share,");
@@ -151,5 +151,20 @@ describe("fitting a number into the logger's fields", () => {
     expect(logger).toContain("<Stepper share={STEPPER.weightShare} onSize={setWeightSize}");
     expect(logger).toContain("<Stepper share={labels.weight ? STEPPER.repsShare : 1} maxSize={labels.weight ? weightSize : undefined}");
     expect(logger).toContain('flexDirection: "row", gap: STEPPER.rowGap');
+  });
+});
+
+// A long figure drawn smaller to fit moved Start set by about 4 pt: the field's height followed its font. It is now
+// fixed at the full size's height, so the row keeps its height while the font shrinks.
+describe("the field keeps its height while its font shrinks", () => {
+  test("the height is the 24 pt line and its padding, at the phone's text size up to 1.5x", () => {
+    expect(stepperFieldHeight(1)).toBe(Math.ceil(24 * STEPPER.lineEm + 2 * STEPPER.inputPadY));
+    expect(stepperFieldHeight(1.35)).toBe(Math.ceil(24 * 1.35 * STEPPER.lineEm + 2 * STEPPER.inputPadY));
+    expect(stepperFieldHeight(3)).toBe(stepperFieldHeight(1.5));
+  });
+
+  test("the logger's field has that fixed height, whatever size its figure is drawn at", () => {
+    const logger = readFileSync(join(import.meta.dir, "../src/app/logger/index.tsx"), "utf8");
+    expect(logger).toContain("height: stepperFieldHeight(fontScale), textAlign");
   });
 });
