@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 12:52 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 13:22 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,32 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 13:22 UTC: hourly check. #218 has passed code and UX confirmation and is in its first-time run; #220 is at
+  round 4; #219’s short-note change waits for the simulator.** The Meshy session is idle (last active 13:16 UTC
+  24 Dec), no render running: the animation work stays held. No new PR without reviews. Main `d8ef5e0` green;
+  #205, #206, #200 and the three fix PRs all pass CI.
+  - **#218 (`9892c1a`): UX confirmation PASS (8066954473)**, on screen: Fuel, Today’s tile (and its spoken label)
+    and the Hydration core screen agree at 50%, 70%, 99% and 100% in ml, over target, and in fl oz; under target
+    the number tops out at 99%; Glass then Bottle quickly both log; Assisted with Band stays Band. First-time run
+    started: the local iPhone simulator and a cloud Android emulator with 3-button navigation, on the existing
+    Android build (no new build). Carried forward, on main before: the Today brief proposal, the home screen
+    widget and the share card still use the core’s progress, so a fl oz member could see them a point away.
+  - **#220:** round 3 (`045c876`): the loop closed (the Search sheet is marked as described before going back),
+    44 pt help rows, the uses line “… coach messages left today. Each meal you describe uses one.”, Quick add
+    opens with the searched words, the filled button made secondary while support shows, Today’s Body card with
+    one reading. The support replies for eating and self-harm words were seen on screen by the builder in light
+    and dark. Not possible here: “Call …” lines still open the charity’s website, because the help list carries
+    no numbers as data and the list is in a file #200 owns: scheduled after #200, for the coach and Describe.
+    **Code confirmation: CHANGES NEEDED (8066882365)**: the three first blockers are fixed (every refusal the
+    function can send walked; a support reply cannot be dropped or put behind a tap; no raw key; the support path
+    spends no use), but tapping Search on one unmatched food went back to the search for the whole meal. Round 4
+    (`524ea38`) fixes it: the search takes that food’s name and Quick add opens with it. Builder’s counts: root
+    8,040, mobile 3,409. The UX confirmation is queued for the simulator and was pointed at `524ea38`; the
+    builder’s screenshots follow it. Left on purpose: “chicken” ranks a restaurant dish above a plain chicken
+    breast (changing it would undo the egg fix); “It didn’t count.” follows main’s coach line.
+  - **#219:** the builder has made the short-note change (no scroll) and waits for the simulator.
+  - The fourth builder has waited about 50 minutes for the simulator. Six agents share it; each turn is 10 to 25
+    minutes. Cloud minutes on 25 December: about 159 before #218’s Android check, which is the first since 11:06.
 - **25 Dec 12:52 UTC: #218 passed its code confirmation; #220 passed UX review with three small fixes; the lead took
   a scroll out of #219.**
   - **#218, round 2 (`9892c1a`):** one water percentage on Fuel, Today’s Hydration tile and the Hydration core
