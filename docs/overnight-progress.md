@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 12:07 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 12:12 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,25 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 12:12 UTC: A SAFETY GAP ON MAIN, FOUND BY #220’S CODE REVIEW: Describe a meal drops the support lines.**
+  When a member’s words on Describe a meal (or a photo’s) trigger crisis or eating support, the coach function
+  answers correctly with the support message (Samaritans, or Beat and Samaritans), but the Describe screen never
+  shows it: it opens the results with nothing in them, so the member reads that nothing matched. The coach screen
+  shows these lines; Describe does not handle the reply at all (confirmed by the lead in the code on main: the
+  screen has no handling of the support reply). The uses line can also show a raw key in that case. On main since
+  Describe a meal was built; nothing deployed changes it (the function is right, the screen is wrong).
+  - **Fix:** in #220, round 2 (JavaScript only): show the server’s support message, in the server’s words, never
+    behind a tap, with tests that no shape of reply can drop it or render a raw key. It ships to phones only with
+    a build or an update, which are the owner’s to publish. For the owner’s list, at the top.
+  - #220 code review: CHANGES NEEDED (8065660340). The other two blockers: a photo that cannot be read loses the
+    server’s own words (“That photo couldn’t be read. Try another.” became a “try again” line, which is untrue);
+    Describe and Search can open each other without end, each round spending one of the 10 daily uses. Also asked:
+    late Open Food Facts rows must not push rows already on screen; the one-reading line and the scales note must
+    agree; say again that a use was given back when it was. It conflicts textually with #218 in two body metrics
+    files (both add code in the same place): whichever merges second is brought up to date by its builder.
+    Confirmed by the review: nothing new is sent to the model, the cap and its wording are true, no upgrade
+    wording, calories still from the database, ranking never hides a match main showed (40 queries compared).
+  - The UX review of #220 is queued for the simulator; the builder does one on-screen pass for both reviews.
 - **25 Dec 12:07 UTC: #220 OPEN AND IN REVIEW; #219 passed code review; three agents take turns on the simulator.**
   GitHub’s check on main at `d8ef5e0` passed; #205, #206 and #200 are up to date and green.
   - **#219 “Logger follow-ups 3”:** code review PASS at `63009ed` (8065380467): what is saved is identical to main
