@@ -27,7 +27,7 @@ describe("Badges list", () => {
     expect(social.slice(0, 2).map((r) => r.id)).toEqual(["social-friend", "league-winner"]);
     const winner = social.find((r) => r.id === "league-winner");
     expect(winner.countLabel).toBe("× 5");
-    expect(winner.accessibilityLabel).toBe("League winner, earned 5 times. Finish first in your weekly league.");
+    expect(winner.accessibilityLabel).toBe("League winner, earned 5 times. You finished first in your weekly league.");
     expect(social.find((r) => r.id === "social-friend").countLabel).toBeNull();
     expect(social.slice(2).every((r) => !r.earned)).toBe(true);
   });

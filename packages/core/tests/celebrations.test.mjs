@@ -105,7 +105,7 @@ describe("the words", () => {
   test("levels, streaks and badges", () => {
     expect(celebrationText({ id: "x", kind: "level", level: 10, title: "Contender", newTitle: true }, badge)).toMatchObject({ title: "Level 10", body: "New title: Contender." });
     expect(celebrationText({ id: "x", kind: "streak", days: 7 }, badge)).toMatchObject({ title: "7-day streak", body: "A full week of showing up." });
-    expect(celebrationText({ id: "x", kind: "badges", codes: ["fuel-perfect"] }, badge)).toMatchObject({ title: "All 4 closed", body: "Close all 4 Cores in one day." });
+    expect(celebrationText({ id: "x", kind: "badges", codes: ["fuel-perfect"] }, badge)).toMatchObject({ title: "All 4 closed", body: "You closed all 4 Cores in one day." });
     expect(celebrationText({ id: "x", kind: "badges", codes: ["fuel-perfect", "strength-10"] }, badge)).toMatchObject({ title: "2 new badges", body: "All 4 closed\nTen in the bank" });
     expect([corePopText({ core: "hydration" }), corePopText({ core: "all" })]).toEqual(["Hydration closed", "All 4 Cores closed"]);
   });

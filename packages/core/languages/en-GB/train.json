@@ -705,5 +705,10 @@
     "planFor_other": "Plan rebuilt: {{goal}}, {{count}} days a week.",
     "planAndFoodFor_one": "Plan and food targets rebuilt: {{goal}}, {{count}} day a week.",
     "planAndFoodFor_other": "Plan and food targets rebuilt: {{goal}}, {{count}} days a week."
+  },
+  "bestLiftsLeave": {
+    "title": "Leave without saving your lifts?",
+    "stay": "Stay",
+    "leave": "Leave"
   }
 }

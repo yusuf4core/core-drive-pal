@@ -6,7 +6,8 @@ import { localDateKey } from "@4core/core/data";
 import { waterAddDisabled, waterAmountError } from "@4core/core/fuel";
 import { waterSheetLine } from "@4core/core/fuel-past-day";
 import { spokenVolumes, spokenWaterUnit } from "@4core/core/water-units";
-import { router } from "expo-router";
+import { clearOfFromParams } from "@4core/core/display";
+import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import { LogDayTag } from "@/components/fuel/DaySelector";
@@ -22,8 +23,15 @@ export default function WaterSheet() {
   return day === localDateKey() ? <TodayWaterSheet /> : <WaterSheetFor day={day} />;
 }
 
+/** Opened from Fuel's Custom: Glass and Bottle's window edges, so the toast after Add keeps clear of them there. */
+function useClearOf() {
+  const params = useLocalSearchParams<{ clearTop?: string; clearBottom?: string }>();
+  return clearOfFromParams(params.clearTop, params.clearBottom);
+}
+
 function TodayWaterSheet() {
   const actions = useFuelActions();
+  const clearOf = useClearOf();
   const water = useWater();
   const food = useFoodLog();
   const { cores } = useTodayCores();
@@ -46,7 +54,7 @@ function TodayWaterSheet() {
   const add = (amount: number) => {
     setTried((n) => n + 1);
     if (waterAmountError(amount)) return;
-    actions.addWater(amount);
+    actions.addWater(amount, undefined, clearOf);
     router.back();
   };
   return (
@@ -70,6 +78,7 @@ function TodayWaterSheet() {
 /** The same sheet for an earlier day: that day's water and target, and Add writes to that day. */
 function WaterSheetFor({ day }: { day: string }) {
   const actions = useFuelActions();
+  const clearOf = useClearOf();
   const water = useWater(day);
   const food = useFoodLog();
   const { cores } = useDayCores(day, localDateKey());
@@ -91,7 +100,7 @@ function WaterSheetFor({ day }: { day: string }) {
     setTried((n) => n + 1);
     if (waterAmountError(amount)) return;
     const add = (to: string) => {
-      actions.addWater(amount, to);
+      actions.addWater(amount, to, clearOf);
       router.back();
     };
     // If midnight passed while the sheet was open, nothing is written: it offers what is now yesterday instead.

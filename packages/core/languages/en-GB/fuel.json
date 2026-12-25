@@ -175,5 +175,13 @@
     "logged_other": "{{count}} items logged to {{label}}",
     "streakStarts_one": "{{name}} logged to {{label}}. Your streak starts today.",
     "streakStarts_other": "{{count}} items logged to {{label}}. Your streak starts today."
+  },
+  "describeLeave": {
+    "title": "Leave without logging these foods?",
+    "stay": "Stay",
+    "leave": "Leave"
+  },
+  "quickAdd": {
+    "energyExample": "For example, {{value}}"
   }
 }
