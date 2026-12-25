@@ -8,7 +8,7 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 Short version of the night. The full log, newest first, is under “Latest summary” below. The one list of everything
 that needs the owner is `WAITING_FOR_YUSUF.md` on main (current to 07:37 UTC on 25 December).
 
-- **Main is `448ed60`, healthy** (checked after every merge, last after #215 at 11:08 UTC: root tests 7,881, mobile 3,355,
+- **Main is `448ed60`, healthy** (checked after every merge, last after #215 at 11:08 UTC; GitHub’s check failed once on a slow test and passed on a rerun at 11:17 UTC: root tests 7,881, mobile 3,355,
   typechecks clean, site build ok). Nothing was deployed: live deploys have been held since 20:08 UTC on 24 December.
 - **Merged by the lead overnight, all JavaScript only, no deploy needed:**
   - #207 (02:52 UTC): the Android crash in the logger’s Workout options (an iPhone-only menu), the settings pickers
@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 11:11 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 11:21 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,26 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 11:21 UTC: GITHUB’S CHECK ON MAIN FAILED ONCE AT `448ed60`, THEN PASSED ON A RERUN (11:17 UTC). Nothing was
+  merged in between.** Found by the docs writer. One exhaustive test (“progress photo comparisons > pounds: the
+  change is always the difference of the two figures shown”, about 73,000 pairs) ran past Bun’s default 5 second
+  limit on a slow runner; 7,990 of 7,991 passed. Nothing in the code it tests is wrong: the same test took 0.4 s on
+  this machine and on one earlier main run, and 3.9 s on the run before the failure. The lead’s own check of
+  `448ed60` on this machine had passed, and so had the checks of #205, #206 and #200, which contain it.
+  - Fix, #217 “Tests: explicit time limits for the exhaustive tests” (tests only, nothing a member sees): four
+    tests that had only the default limit get 30 or 60 seconds; the lead asked for two more before review (the site
+    build test to 30 seconds, and the under-18 plan tests’ shared limit from 120 to 300 seconds, after one took 46.8
+    seconds on the failed run). What the tests check is unchanged. Root 7,991 and mobile 3,394 as on main.
+  - Owner’s list update: #216 is open (`cf51057`). Docs review 1: CHANGES NEEDED (8064556579): the reps question
+    said more than this file supports, one open logger point was dropped (delete to empty, then a tick, keeps the
+    old figure with no note), and one line was already out of date. Back with the writer.
+  - **The lead’s recommendation on the reps ceiling, for the owner’s list:** the most reps in a set should be far
+    below 10,000. The lead suggests 200 (above any real set, including high-rep bodyweight work), with the same short
+    note the logger now shows for a weight it cannot save. A ceiling cannot catch every slip (99 for 9 still saves),
+    so whether a personal best far above the member’s usual should ask first is a second question for the owner.
+    Both are rules, so neither was changed. The 999 in the first-time run was typed on purpose by the tester to
+    see what happens.
+  - #205 (`40d1f07`), #206 (`7275872`) and #200 (`d519f82`) are up to date with main and green.
 - **25 Dec 11:11 UTC: main `448ed60` checked (root 7,991, mobile 3,394, typechecks clean, site build ok). Three lanes
   started.** #205 (`40d1f07`) and #206 (`7275872`) are up to date with main and green; #200 (`d519f82`) is up to date,
   its CI still running at 11:09 UTC.
