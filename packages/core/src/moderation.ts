@@ -50,11 +50,13 @@ const MILD = ["damn", "bloody", "crap", "piss", "pissed", "pissing", "arse", "ar
 // Strong: the whole text is stopped. Whole words, with their common endings.
 const STRONG = ["fuck", "fucker", "fucked", "fucking", "fuckin", "motherfucker", "cunt", "bitch", "slut", "slag", "whore", "nonce", "paedo", "pedo", "rape", "rapist", "porn", "nude", "nudes", "nigger", "nigga", "faggot", "fag", "retard", "retarded", "spastic", "spaz", "paki", "chink", "tranny", "kike", "gyppo", "pikey"];
 const PHRASES = [
-  /\bkill (?:yourself|urself|your self)\b/, /\bkys\b/, /\b(?:go|just) die\b/, /\bi(?:'|’)?(?:ll| will| am going to|m gonna) (?:kill|hurt|batter|stab|find) (?:you|u|ya)\b/,
-  /\b(?:nobody|no one) likes (?:you|u)\b/, /\b(?:you|u|you're|ur|you are) (?:are )?(?:so )?(?:a )?(?:fat|ugly|worthless|disgusting|pathetic)\b/, /\bsend (?:me )?(?:nudes|pics)\b/, /\bfat (?:freak|pig|cow)\b/,
+  /\bkill (?:yourself|urself|your self)\b/, /\bkys\b/, /\b(?:go|just) die\b/, /\bi(?:'|’)?(?:ll| will| am going to| am gonna|m going to|m gonna) (?:kill|hurt|batter|stab|find) (?:you|u|ya)\b/,
+  /\b(?:nobody|no one) likes (?:you|u)\b/, /\b(?:you|u|you(?:'|’)?re|ur|you are) (?:are )?(?:so )?(?:a )?(?:fat|ugly|worthless|disgusting|pathetic)\b/, /\bsend (?:me )?(?:nudes|pics)\b/, /\bfat (?:freak|pig|cow)\b/,
 ];
+// PHRASES and SELF_HARM each catch its phrase however it is typed: "I’m" or "I'm", "im", "I am"; "going to" or
+// "gonna"; "don’t" or "don't", "dont", "don t", "do not"; "want to" or "wanna". Nothing wider than the phrase itself.
 const CONTACT = [/(?:https?:\/\/|www\.)\S+/i, /\b[a-z0-9-]+\.(?:com|co\.uk|net|org|gg|me|io|app|tv|ly)\b/i, /\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b/i, /(?:^|\s)@[a-z0-9_.]{3,}/i, /(?:\+?\d[\s().-]*){9,}/, /\b(?:snap(?:chat)?|insta(?:gram)?|whats ?app|discord|telegram|tiktok)\s*(?:me|is|:|=|@)/i];
-const SELF_HARM = [/\b(?:kill|hurt|harm|cut|cutting|killing|hurting|harming) (?:myself|my self)\b/, /\bend (?:it all|my life)\b/, /\bsuicid(?:e|al)\b/, /\bself ?-?harm/, /\b(?:want|wanna|going) (?:to )?die\b/, /\bdon(?:'|’)?t want to (?:live|be here|be alive)\b/];
+const SELF_HARM = [/\b(?:kill|hurt|harm|cut|cutting|killing|hurting|harming) (?:myself|my self)\b/, /\bend (?:it all|my life)\b/, /\bsuicid(?:e|al)\b/, /\bself ?-?harm/, /\b(?:want|wanna|going|gonna) (?:to )?die\b/, /\b(?:don(?:'|’| )?t|do not) (?:want to|wanna) (?:live|be here|be alive)\b/];
 
 const SWAPS: Record<string, string> = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "8": "b", "@": "a", "$": "s", "!": "i", "*": "" };
 /** A word as it is meant: lower case, number and symbol swaps undone. */
