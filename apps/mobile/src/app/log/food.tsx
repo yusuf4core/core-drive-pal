@@ -5,21 +5,25 @@ import { isBodyResponse } from "@4core/core/body-response";
 import { mealIdeasShown } from "@4core/core/diet";
 import { userProfileFromRow } from "@4core/core/game-replay";
 import { mealIdeas } from "@4core/core/meal-ideas";
-import { UK_FOODS, nutrientsForItem, searchLocalFoods, type FoodItem } from "@4core/core/foods";
+import { describeFromSearch, openedFrom, quickAddStartName } from "@4core/core/ai-logging";
+import { stackBesideFigure } from "@4core/core/display";
+import { UK_FOODS, addLateResults, nutrientsForItem, rankFoodsByName, searchLocalFoods, type FoodItem } from "@4core/core/foods";
 import { spaceUnits } from "@4core/core/portion";
 import { clockTime, draftFromEntry, entryPortion, draftFromFood, draftToEntry, draftsFromEntries, mealTotals, quickAddDraft, quickAddErrors, recentEntries, slotLabel, slotOf } from "@4core/core/fuel";
 import type { LogEntry, MealType, SavedMeal } from "@4core/core/log";
+import { onlineManager } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { Search, Trash2 } from "lucide-react-native";
-import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
-import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentRef } from "react";
+import { ActivityIndicator, Pressable, TextInput, useWindowDimensions, View } from "react-native";
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import { DietIdeasLink } from "@/components/diet/DietIdeasLink";
 import { LogDayTag, PastDayMealHint } from "@/components/fuel/DaySelector";
 import { MealChips } from "@/components/fuel/MealChips";
 import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
 import { useFoodLoggedToast } from "@/components/fuel/useKeepStreakLine";
+import { useAiGate } from "@/data/coach";
 import { useFoodLog, useFuelActions, useSavedFoods, useSavedMeals } from "@/data/fuel";
 import { useProfile } from "@/data/queries";
 import { useLogDay, useLoggedTo, useWriteDay, writeAllowed } from "@/lib/fuel-day";
@@ -34,9 +38,12 @@ type Tab = "search" | "quick" | "saved";
 type Hit = { food: FoodItem; shared: boolean; entry?: LogEntry };
 
 export default function FoodSheet() {
-  const params = useLocalSearchParams<{ meal?: MealType; q?: string; tab?: Tab }>();
+  // from: "describe" when Describe a meal opened it for a food it could not find (describeFromSearch).
+  const params = useLocalSearchParams<{ meal?: MealType; q?: string; tab?: Tab; from?: string }>();
   const [tab, setTab] = useState<Tab>(params.tab ?? "search");
   const [meal, setMeal] = useState<MealType>(params.meal ?? "snacks");
+  // The words searched for, carried into Quick add's name when the search found nothing ("Add it yourself").
+  const [quickName, setQuickName] = useState("");
   const label = slotLabel(slotOf(meal));
   // The day it logs to: today, or yesterday when opened from Fuel on yesterday (FEATURES.fuelPastDay).
   const day = useLogDay();
@@ -46,16 +53,18 @@ export default function FoodSheet() {
       <SegmentedControl options={[{ value: "search", label: tx("screens:log.food.search") }, { value: "quick", label: tx("screens:log.food.quickAdd") }, { value: "saved", label: tx("screens:log.food.saved") }]} value={tab} onChange={setTab} />
       <MealChips value={meal} onChange={setMeal} />
       <PastDayMealHint day={day} today={localDateKey()} />
-      {tab === "search" ? <SearchTab meal={meal} initial={params.q ?? ""} day={day} /> : tab === "quick" ? <QuickAddTab meal={meal} /> : <SavedTab meal={meal} day={day} />}
+      {tab === "search" ? <SearchTab meal={meal} initial={params.q ?? ""} day={day} from={openedFrom(params.from) === "describe" ? "describe" : null} onQuickAdd={(name) => { setQuickName(name); setTab("quick"); }} /> : tab === "quick" ? <QuickAddTab meal={meal} initialName={quickName} /> : <SavedTab meal={meal} day={day} />}
     </SheetScreen>
   );
 }
 
 // ---------------------------------------------------------------- Search: our saved and recent foods first, then our catalogue, then Open Food Facts
 
-function SearchTab({ meal, initial, day }: { meal: MealType; initial: string; day: string }) {
+function SearchTab({ meal, initial, day, from, onQuickAdd }: { meal: MealType; initial: string; day: string; from: "describe" | null; onQuickAdd: (name: string) => void }) {
   const c = useColours();
   const [query, setQuery] = useState(initial);
+  // Back from Describe a meal, the search becomes one for the food it could not find (describedSearchParams).
+  useEffect(() => setQuery(initial), [initial]);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const navigation = useNavigation();
   // iOS drops a focus request while a form sheet is still sliding in, so autoFocus alone never shows the
@@ -72,7 +81,8 @@ function SearchTab({ meal, initial, day }: { meal: MealType; initial: string; da
   }, [initial, navigation]);
   const food = useFoodLog();
   const savedFoods = useSavedFoods();
-  const [remote, setRemote] = useState<{ q: string; items: FoodItem[]; state: "idle" | "loading" | "done" | "offline" }>({ q: "", items: [], state: "idle" });
+  // reached: our catalogue answered (Describe a meal needs the same back end, so it is offered only then).
+  const [remote, setRemote] = useState<{ q: string; items: FoodItem[]; state: "idle" | "loading" | "done" | "offline"; reached: boolean }>({ q: "", items: [], state: "idle", reached: false });
   const q = query.trim().toLowerCase();
 
   const recents = useMemo(() => recentEntries(food.data ?? [], 30), [food.data]);
@@ -81,30 +91,35 @@ function SearchTab({ meal, initial, day }: { meal: MealType; initial: string; da
     const hits: Hit[] = [];
     for (const e of recents) if (!q || match(`${e.name} ${e.brand ?? ""}`)) hits.push({ entry: e, shared: false, food: { id: e.foodId ?? e.id, name: e.name, ...(e.brand ? { brand: e.brand } : {}), servingLabel: e.servingLabel, servingGrams: 100, per100g: e.nutrients } });
     for (const f of savedFoods.data ?? []) if (!q || match(`${f.name} ${f.brand ?? ""} ${f.barcode ?? ""}`)) hits.push({ food: f, shared: false });
-    return hits.slice(0, q ? 12 : 8);
+    return q ? rankFoodsByName(q, hits.map((h) => ({ ...h, name: h.food.name }))).slice(0, 12) : hits.slice(0, 8);
   }, [q, recents, savedFoods.data]);
 
   useEffect(() => {
     if (!q) return;
     const ctrl = new AbortController();
-    setRemote({ q, items: [], state: "loading" });
+    setRemote({ q, items: [], state: "loading", reached: false });
     const t = setTimeout(async () => {
       const names = new Set(local.map((h) => h.food.name.toLowerCase()));
       const fresh = (list: FoodItem[]) => list.filter((f) => !names.has(f.name.toLowerCase()) && (names.add(f.name.toLowerCase()), true));
+      // Names that answer the search come first (rankFoodsByName): a wider page of the catalogue is read so a brand
+      // match ("Greggs" for "egg") does not crowd out the foods themselves, then the best 12 are kept.
       let catalogue: FoodItem[];
+      let reached = true;
       try {
-        catalogue = await searchCatalogue(db, q, 12);
+        catalogue = rankFoodsByName(q, await searchCatalogue(db, q, 40)).slice(0, 12);
       } catch {
         catalogue = searchLocalFoods(q).slice(0, 12);
+        reached = false;
       }
       if (ctrl.signal.aborted) return;
       const ours = fresh(catalogue);
-      setRemote({ q, items: ours, state: "loading" });
+      setRemote({ q, items: ours, state: "loading", reached });
       try {
         const off = await searchOff(q, { signal: ctrl.signal, timeoutMs: 6000 });
-        if (!ctrl.signal.aborted) setRemote({ q, items: [...ours, ...fresh(off)].slice(0, 30), state: "done" });
+        // Open Food Facts answers later: its rows go under ours, never above a row already on screen (addLateResults).
+        if (!ctrl.signal.aborted) setRemote({ q, items: addLateResults(q, ours, fresh(off)).slice(0, 30), state: "done", reached });
       } catch {
-        if (!ctrl.signal.aborted) setRemote({ q, items: ours, state: "offline" });
+        if (!ctrl.signal.aborted) setRemote({ q, items: ours, state: "offline", reached });
       }
     }, 350);
     return () => {
@@ -119,6 +134,9 @@ function SearchTab({ meal, initial, day }: { meal: MealType; initial: string; da
   const ideas = useMemo(() => (response && mealIdeasShown(response) && profile ? mealIdeas(response, userProfileFromRow(profile).diet) : null), [response, profile]);
   const staples = UK_FOODS.slice(0, 12).map((f): Hit => ({ food: f, shared: true }));
   const results: Hit[] = q ? (remote.q === q ? remote.items.map((f) => ({ food: f, shared: !f.id.startsWith("saved:") })) : []) : staples;
+  const ai = useAiGate();
+  const online = useSyncExternalStore(onlineManager.subscribe.bind(onlineManager), () => onlineManager.isOnline());
+  const offerDescribe = !!q && describeFromSearch({ query: q, results: results.length + local.length, searching: remote.state === "loading", describeOn: FEATURES.describeMeal, online: online && remote.reached, from });
 
   return (
     <View style={{ gap: space.md }}>
@@ -144,7 +162,21 @@ function SearchTab({ meal, initial, day }: { meal: MealType; initial: string; da
         <SectionLabel right={q ? <Chip label={remote.state === "offline" ? tx("screens:log.food.ourFoodsOnly") : tx("screens:log.food.openFoodFactsUk")} /> : undefined}>{q ? tx("screens:log.food.results") : tx("screens:log.food.ukStaples")}</SectionLabel>
         {results.map((h) => <FoodHit key={`r-${h.food.id}`} hit={h} onPress={() => open(h)} />)}
         {q && remote.state === "loading" ? <ActivityIndicator color={c.accentText} style={{ paddingVertical: space.md }} /> : null}
-        {q && remote.state !== "loading" && results.length === 0 && local.length === 0 ? <Text tone="muted">{tx("screens:log.food.noMatchesTryABroader")}</Text> : null}
+        {q && remote.state !== "loading" && results.length === 0 && local.length === 0 ? (
+          offerDescribe ? (
+            // A few words that match no one food read as a meal: Describe a meal finds each food in it, words carried over.
+            <View style={{ gap: space.sm }}>
+              <Text tone="muted">{tx("fuel:foodSearch.describeInstead")}</Text>
+              <Button label={tx("fuel:foodSearch.describeButton")} variant="secondary" onPress={() => ai(`/log/describe?kind=meal&meal=${meal}&from=search&text=${encodeURIComponent(query.trim())}`)} />
+            </View>
+          ) : from === "describe" ? (
+            // Opened from Describe a meal for a food it could not find: said plainly, with the way to add it yourself.
+            <View style={{ gap: space.sm }}>
+              <Text tone="muted">{tx("fuel:foodSearch.notInDatabase")}</Text>
+              <Button label={tx("screens:log.food.quickAdd")} variant="secondary" onPress={() => onQuickAdd(quickAddStartName(query))} />
+            </View>
+          ) : <Text tone="muted">{tx("screens:log.food.noMatchesTryABroader")}</Text>
+        ) : null}
         {remote.state === "offline" ? <Text variant="caption" tone="muted">{tx("screens:log.food.openFoodFactsDidNot")}</Text> : null}
       </View>
     </View>
@@ -156,15 +188,17 @@ function FoodHit({ hit, onPress }: { hit: Hit; onPress: () => void }) {
   const c = useColours();
   const n = hit.entry ? hit.entry.nutrients : nutrientsForItem(hit.food, "serving", 1);
   const portion = hit.entry ? entryPortion(hit.entry) : spaceUnits(hit.food.servingLabel);
+  // At accessibility text sizes the figures go under the name, so the name keeps the full width (stackBesideFigure).
+  const stacked = stackBesideFigure(useWindowDimensions().fontScale);
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={tx("screens:log.food.gramsProtein", { name: hit.food.name, portion, energy: fmt.energy(n.kcal), protein: n.protein })} style={({ pressed }) => [{ minHeight: 56, flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.sm, paddingHorizontal: space.md, borderRadius: radius.inner, backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text variant="bodyStrong" numberOfLines={2}>{hit.food.name}</Text>
-        <Text variant="caption" tone="muted" numberOfLines={1}>{hit.food.brand ? `${hit.food.brand} · ` : ""}{portion}</Text>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={tx("screens:log.food.gramsProtein", { name: hit.food.name, portion, energy: fmt.energy(n.kcal), protein: n.protein })} style={({ pressed }) => [{ minHeight: 56, flexDirection: stacked ? "column" : "row", alignItems: stacked ? "stretch" : "center", gap: stacked ? space.xs : space.md, paddingVertical: space.sm, paddingHorizontal: space.md, borderRadius: radius.inner, backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
+      <View style={stacked ? undefined : { flex: 1, minWidth: 0 }}>
+        <Text variant="bodyStrong" numberOfLines={stacked ? undefined : 2}>{hit.food.name}</Text>
+        <Text variant="caption" tone="muted" numberOfLines={stacked ? undefined : 1}>{hit.food.brand ? `${hit.food.brand} · ` : ""}{portion}</Text>
       </View>
-      <View style={{ alignItems: "flex-end" }}>
+      <View style={stacked ? { flexDirection: "row", flexWrap: "wrap", columnGap: space.md } : { alignItems: "flex-end" }}>
         <Text variant="data" style={{ fontSize: 14 }}>{fmt.energy(n.kcal)}</Text>
-        <Text variant="data" tone="accent" style={{ fontSize: 14 }}>{n.protein} g P</Text>
+        <Text variant="data" tone="accent" style={{ fontSize: 14 }}>{tx("fuel:foodSearch.protein", { grams: n.protein })}</Text>
       </View>
     </Pressable>
   );
@@ -172,12 +206,12 @@ function FoodHit({ hit, onPress }: { hit: Hit; onPress: () => void }) {
 
 // ---------------------------------------------------------------- Quick add: calories, optional macros and name, no food needed
 
-function QuickAddTab({ meal }: { meal: MealType }) {
+function QuickAddTab({ meal, initialName = "" }: { meal: MealType; initialName?: string }) {
   const writeDay = useWriteDay();
   const loggedTo = useLoggedTo();
   const actions = useFuelActions();
   const loggedToast = useFoodLoggedToast();
-  const [form, setForm] = useState({ name: "", kcal: "", protein: "", carbs: "", fat: "" });
+  const [form, setForm] = useState({ name: initialName, kcal: "", protein: "", carbs: "", fat: "" });
   // The submit count: 0 until the first try, then raised on each, so the same error is said again.
   const [tried, setTried] = useState(0);
   const fmt = useFormat();
