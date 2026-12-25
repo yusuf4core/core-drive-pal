@@ -566,6 +566,50 @@ export function liftErrorIn(error: string | undefined, unit: WeightUnit = "kg", 
   return unit !== "kg" ? tx("train:muscleMap.enterAWeightIn", { unit }) : error;
 }
 
+/** What was typed for each exercise chip while the best lifts form is open, by lift and exercise (liftChipSwap). */
+export type LiftChipMemory = Readonly<Record<string, { weight: string; reps: string }>>;
+
+/**
+ * A lift's row after its exercise chip changes, in Progress and Train settings. The number in the box means something
+ * different on each chip (the barbell total, one dumbbell, the stack, the sled's plates, added weight, the machine's
+ * help), so nothing typed for one chip is ever carried to another. Instead each chip remembers its own: the row being
+ * left is kept in `memory`, and the chip chosen shows what was typed for it earlier while the form is open, or empty
+ * boxes the first time, as on main. Save takes only the chosen chip's row (knownLiftsFromForm); an empty one is left
+ * out, so the lift saved before is kept. Onboarding does not use this: it clears the boxes, as on main.
+ */
+export function liftChipSwap(memory: LiftChipMemory, lift: StandardLift, row: KnownLiftForm[StandardLift], exerciseId: string): { memory: LiftChipMemory; row: { weight: string; reps: string; exerciseId: string } } {
+  const first = (LIFT_SWAPS as Partial<Record<StandardLift, readonly LiftSwap[]>>)[lift]?.[0]?.exerciseId ?? "";
+  const leaving = row?.exerciseId ?? first;
+  const kept: LiftChipMemory = { ...memory, [`${lift}:${leaving}`]: { weight: row?.weight ?? "", reps: row?.reps ?? "" } };
+  const back = kept[`${lift}:${exerciseId}`];
+  return { memory: kept, row: { weight: back?.weight ?? "", reps: back?.reps ?? "", exerciseId } };
+}
+
+/**
+ * Whether the best lifts form has anything to save: a weight or reps typed on a selected chip. Numbers typed on a chip
+ * that is not selected are not sent (liftChipSwap keeps them aside), so with every selected row empty Save would send
+ * nothing, and it stays off rather than saying the map was updated.
+ */
+export function liftFormHasSomething(form: KnownLiftForm): boolean {
+  return ONBOARDING_LIFTS.some((lift) => !!(form[lift]?.weight.trim() || form[lift]?.reps.trim()));
+}
+
+/**
+ * Whether the best lifts form holds changes not saved: a weight, reps or exercise that differs from what it opened
+ * with. An empty row and a missing one are the same; so are the main lift chosen and none chosen (`firstChoice`).
+ */
+export function liftFormChanged(saved: KnownLiftForm, now: KnownLiftForm): boolean {
+  const lifts = new Set([...Object.keys(saved), ...Object.keys(now)] as StandardLift[]);
+  const exercise = (lift: StandardLift, row: KnownLiftForm[StandardLift]) => row?.exerciseId ?? (LIFT_SWAPS as Partial<Record<StandardLift, readonly LiftSwap[]>>)[lift]?.[0]?.exerciseId ?? "";
+  for (const lift of lifts) {
+    const a = saved[lift];
+    const b = now[lift];
+    if ((a?.weight ?? "") !== (b?.weight ?? "") || (a?.reps ?? "") !== (b?.reps ?? "")) return true;
+    if (exercise(lift, a) !== exercise(lift, b)) return true;
+  }
+  return false;
+}
+
 /**
  * The best-lifts mistakes still shown after the form changes (Progress and Train settings; onboarding keeps main's
  * clear-all). A lift's mistake goes once that lift's own row changes (its weight, reps or exercise), as a field's error

@@ -24,9 +24,13 @@ const read = (path: string) => readFileSync(join(root, path), "utf8");
  * water quick adds say “glass” and “bottle” (follow-ups 21), carried into FuelDayLayout too; and the water total comes
  * from dayHydrationMl in core and the hint says “entry”, not “glass” (follow-ups 22), carried into FuelDayLayout too; and the water percentage is
  * waterPercent in core and Glass and Bottle keep their toast clear of them (fuel and body follow-ups), carried into
- * FuelDayLayout too.
+ * FuelDayLayout too; and the Removed message keeps clear of the entries and Glass and Bottle, and Custom carries Glass
+ * and Bottle's edges to the water sheet (fuel, describe and badges follow-ups), carried into FuelDayLayout too; and in round
+ * 2 the Removed message keeps clear of the chips on screen and the total and its bar (a View round them), carried into
+ * FuelDayLayout too; and in round 3 each entry has its own View, so the chip being removed is left out of what the
+ * message keeps clear of, carried into FuelDayLayout too.
  */
-const FUEL_ON_MAIN = "a1f3b40711aa0992aa640988b6ff50f8bcb420f04f0513197c8b61ab24571827";
+const FUEL_ON_MAIN = "0e53b92c67f8df8fd8870c9733bd852f4730446c7bc4011e8291738c772ffbb9";
 
 function body(source: string, opening: string): string {
   const i = source.indexOf(opening);
@@ -196,7 +200,7 @@ describe("Fuel with the day selector flag on", () => {
     expect(data).toMatch(/updateFood: \(entry: LogEntry\) => \{\s*if \(!ok\(entry\.date\)\) return false;/);
     expect(data).toMatch(/logFood: \(entries: LogEntry\[\], ownFoods: OwnFood\[\] = \[\], logged\?: string\) => \{\s*const days = \[\.\.\.new Set\(entries\.map\(\(e\) => e\.date\)\)\];\s*if \(!ok\(\.\.\.days\)\) return false;/);
     expect(data).toMatch(/removeFood: \(entry: LogEntry\) => \{\s*if \(!ok\(entry\.date\)\) return false;/);
-    expect(data).toMatch(/removeWater: \(row: WaterRow\) => \{\s*if \(!ok\(row\.logged_on\)\) return false;/);
+    expect(data).toMatch(/removeWater: \(row: WaterRow, clearOf\?: ClearOfRows\) => \{\s*if \(!ok\(row\.logged_on\)\) return false;/);
     expect(data).toMatch(/addWater: \(ml: number, day\?: string, clearOf\?: \{ top: number; bottom: number \}\) => \{\s*if \(day !== undefined && !ok\(day\)\) return false;/);
     expect(data).toContain("const ok = (...days: string[]) => days.every((d) => writeAllowed(d));");
     // The confirm sheet checks a new entry before writing, so it can offer the new yesterday.
@@ -327,7 +331,7 @@ describe("Fuel with the day selector flag on", () => {
     expect(read("src/app/log/copy.tsx")).toContain('openConfirm({ drafts: draftsFromEntries(m.entries, "copy"), meal: slot, date: day })');
     // The past-day water sheet writes to its day, checked at the moment of writing.
     const water = read("src/app/log/water.tsx");
-    expect(water).toContain("actions.addWater(amount, to);");
+    expect(water).toContain("actions.addWater(amount, to, clearOf);");
     expect(water).toContain("if (writeAllowed(day, add)) add(day);");
     // + Log writes only to today, so its streak line is never about another day: water with no day, every confirm today.
     const plus = read("src/app/log/index.tsx");

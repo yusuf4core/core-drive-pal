@@ -2,6 +2,7 @@
 // day from today back to the limit in packages/core/src/fuel-past-day.ts: today as before; yesterday with the same
 // Add, edit and delete; older days to look at only. This file only lays out what it is given, so the preview
 // (app/dev/fuel-past-day.tsx) shows every state with made-up data. The screen that feeds it is FuelDayScreen.tsx.
+import { useHeaderHeight } from "expo-router/react-navigation";
 import { t } from "@/lib/i18n";
 import { canFluidMl, dayHydrationMl, ENERGY_FILLS } from "@4core/core/cores";
 import { caffeineState } from "@4core/core/data";
@@ -24,6 +25,7 @@ import { EmptyState } from "@/ui/EmptyState";
 import { useReduceMotion } from "@/lib/motion";
 import { useFormat } from "@/lib/units";
 import { Card, Chip, duration, ease, ListItem, ListItems, radius, space, Text, touch, useColours, edgesInWindow } from "@/ui";
+import { chipsAfterRemoval, clearOfRows, type ClearOfRows } from "@4core/core/display";
 
 export type DayTargets = { kcal: number; protein: number; carbs: number; fat: number; waterMl: number };
 export type DayWater = { id: string; amount_ml: number; logged_at: string };
@@ -64,8 +66,10 @@ export type FuelDayLayoutProps<W extends DayWater> = {
     remove: (e: LogEntry) => void;
     /** `clearOf`: the Glass and Bottle row's window edges, which the toast keeps clear of. */
     addWater: (ml: number, clearOf?: { top: number; bottom: number }) => void;
-    customWater: () => void;
-    removeWater: (w: W) => void;
+    /** `clearOf`: the Glass and Bottle row, for the toast after the water sheet closes. */
+    customWater: (clearOf?: { top: number; bottom: number }) => void;
+    /** `clearOf`: the water chips on screen and the total, which the Removed message keeps clear of. */
+    removeWater: (w: W, clearOf?: ClearOfRows) => void;
     /** A tap on a row or glass on a day that can only be looked at: says why nothing happens. */
     readOnlyTap: (line: string) => void;
     retry: () => void;
@@ -100,6 +104,13 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
   const waterPct = targets ? Math.min(100, (hydrationTotal / targets.waterMl) * 100) : 0;
   // Glass and Bottle: their toast goes above them, so a quick second tap lands on a button, not the toast.
   const waterRow = useRef<ComponentRef<typeof View> | null>(null);
+  // Each entry's own view, so the Removed message measures the entries as they will be once the tapped one is gone
+  // (chipsAfterRemoval): the chip being removed is not a chip to keep clear of.
+  const waterChipViews = useRef(new Map<string, ComponentRef<typeof View>>());
+  const waterChipRef = (id: string) => (v: ComponentRef<typeof View> | null) => { if (v) waterChipViews.current.set(id, v); else waterChipViews.current.delete(id); };
+  const waterChipsAfter = (id: string) => chipsAfterRemoval([...waterChipViews.current].map(([key, v]) => ({ key, edges: edgesInWindow(v) })), id);
+  const waterTotal = useRef<ComponentRef<typeof View> | null>(null);
+  const headerHeight = useHeaderHeight();
   const drinks = entries.filter((e) => e.kind === "4core" || e.nutrients.caffeine > 0 || e.unit === "ml");
   const caffeine = entries.reduce((n, e) => n + e.nutrients.caffeine, 0);
   const macros = targets
@@ -213,14 +224,16 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
               </View>
               <Text variant="label" tone="accent">{t("screens:tabs.fuel.ofTarget", { waterPct: fmt.waterPercent(hydrationTotal, targets?.waterMl ?? 0) })}</Text>
             </View>
-            <Text variant="title" accessibilityLabel={fmt.waterOfSpoken(hydrationTotal, targets?.waterMl ?? 0)}>{fmt.waterTotalOf(hydrationTotal, targets?.waterMl ?? 0)} <Text variant="caption" tone="muted">/ {fmt.liquidTotal(targets?.waterMl ?? 0)}</Text></Text>
-            {waterReason ? <Text variant="caption" tone="muted">{waterReason}</Text> : null}
-            <Bar pct={waterPct} colour={c.core.hydration} />
+            <View ref={waterTotal} style={{ gap: space.md }}>
+              <Text variant="title" accessibilityLabel={fmt.waterOfSpoken(hydrationTotal, targets?.waterMl ?? 0)}>{fmt.waterTotalOf(hydrationTotal, targets?.waterMl ?? 0)} <Text variant="caption" tone="muted">/ {fmt.liquidTotal(targets?.waterMl ?? 0)}</Text></Text>
+              {waterReason ? <Text variant="caption" tone="muted">{waterReason}</Text> : null}
+              <Bar pct={waterPct} colour={c.core.hydration} />
+            </View>
             {editable ? (
               <View ref={waterRow} style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
                 <WaterButton label={waterQuickLabel("glass", fmt.liquid(250), fmt.waterSpoken(250)).label} a11y={waterQuickLabel("glass", fmt.liquid(250), fmt.waterSpoken(250)).spoken} onPress={() => on.addWater(250, edgesInWindow(waterRow.current))} />
                 <WaterButton label={waterQuickLabel("bottle", fmt.liquid(500), fmt.waterSpoken(500)).label} a11y={waterQuickLabel("bottle", fmt.liquid(500), fmt.waterSpoken(500)).spoken} onPress={() => on.addWater(500, edgesInWindow(waterRow.current))} />
-                <WaterButton label={t("screens:tabs.fuel.custom")} a11y={t("screens:tabs.fuel.customWaterAmount")} onPress={on.customWater} />
+                <WaterButton label={t("screens:tabs.fuel.custom")} a11y={t("screens:tabs.fuel.customWaterAmount")} onPress={() => on.customWater(edgesInWindow(waterRow.current))} />
               </View>
             ) : null}
             {canMl > 0 ? <Text variant="caption" tone="muted" accessibilityLabel={t("screens:tabs.fuel.includesFrom4coreCans", { amount: fmt.waterSpoken(canMl) })}>{t("screens:tabs.fuel.includesFrom4coreCans", { amount: fmt.water(canMl) })}</Text> : null}
@@ -249,7 +262,7 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
                     const spoken = glassLater(w) ? fmt.waterSpoken(w.amount_ml) : t("screens:tabs.fuel.glass", { amount: fmt.waterSpoken(w.amount_ml), time });
                     // On a day that can only be looked at a glass is plain text, not a chip that looks tappable.
                     return editable ? (
-                      <Chip key={w.id} label={label} accessibilityLabel={spoken} accessibilityHint={t("screens:tabs.fuel.removesThisEntry")} onPress={() => on.removeWater(w)} />
+                      <View key={w.id} ref={waterChipRef(w.id)}><Chip label={label} accessibilityLabel={spoken} accessibilityHint={t("screens:tabs.fuel.removesThisEntry")} onPress={() => on.removeWater(w, clearOfRows([edgesInWindow(waterRow.current), waterChipsAfter(w.id)], { keep: edgesInWindow(waterTotal.current), under: headerHeight }))} /></View>
                     ) : (
                       <ReadOnly key={w.id} onTap={readOnlyTap}>
                         <Text variant="caption" tone="muted" accessibilityLabel={spoken}>{label}</Text>

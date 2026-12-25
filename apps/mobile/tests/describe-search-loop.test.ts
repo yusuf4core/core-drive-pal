@@ -62,7 +62,8 @@ describe("Describe a meal and food search", () => {
     expect(describeSrc).toContain("const view = readDescribeReply(r);");
     expect(describeSrc).toContain("if (!view.support) show();");
     expect(describeSrc).toContain("{support ? <SupportReply support={support} /> : null}");
-    expect(describeSrc).toContain("const subtitle = describeSubtitle(kind, left);");
+    // While a support reply shows, no line about logging a meal (fuel, describe and badges follow-ups).
+    expect(describeSrc).toContain("const subtitle = describeSubtitle(kind, left, support !== null);");
     // No answer's `left` reaches state without the check.
     expect(describeSrc).not.toMatch(/setLeft\(r\.left\)/);
     expect(describeSrc).not.toContain("aiUsesLeftText(");
