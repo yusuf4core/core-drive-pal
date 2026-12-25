@@ -73,7 +73,10 @@ describe("plan editor under-18 wiring", () => {
     expect(edit).toContain("setSlotMin((m) => (fitCard ? h : Math.max(m, h)));");
     expect(edit).toContain("backgroundColor: c.dangerBg, minHeight: slotMin }}");
     // Ready to save is only as tall as its words (round 9), and so is the place around it (round 10): no empty band.
-    expect(edit).toContain('const fitCard = card === "ready";');
+    expect(edit).toContain('const fitCard = card === "ready" && settled;');
+    // It closes only once the place is scrolled out of sight, never under the member's finger.
+    expect(edit).toContain('if (card === "ready" && !settled && y > slotBottom.current) setSettled(true);');
+    expect(edit).toContain('onScroll={(e) => onScroll(e.nativeEvent.contentOffset.y)}');
     expect(edit).toContain("<View ref={reasonsRef} accessible style={{ minHeight: fitCard ? 0 : slotMin }}");
     expect(edit).toContain("<Card style={{ gap: space.xs }}>");
     // Let go only by a Save that goes ahead: after both checks, before the save call.

@@ -69,9 +69,19 @@ export default function PlanEditorScreen() {
   const warnings = checks?.warnings ?? [];
   const card = checks ? topCard(checks, tried, held !== null) : null;
   const showReasons = card === "reasons";
-  // Ready to save takes its own height, with no empty band under it (UX look, round 9): the place shrinks once, with
-  // the member's own change that made the plan fit. Before you save keeps the tallest the place has been.
-  const fitCard = card === "ready";
+  // Ready to save takes its own height, with no empty band under it (UX look, round 9). Not under the member's finger:
+  // the place keeps its height until it has been scrolled out of sight (`settled`), then closes once, where the rows in
+  // view stay put (maintainVisibleContentPosition), so nothing jumps and nothing needs animating. Before you save keeps
+  // the tallest the place has been.
+  const [settled, setSettled] = useState(false);
+  const slotBottom = useRef(0);
+  useEffect(() => {
+    if (card !== "ready") setSettled(false);
+  }, [card]);
+  const fitCard = card === "ready" && settled;
+  const onScroll = (y: number) => {
+    if (card === "ready" && !settled && y > slotBottom.current) setSettled(true);
+  };
   const ready = card === "ready" && held && checks ? readyToSave(held, checks) : null;
   // What Before you save lists is kept while it shows, so Ready to save knows what was fixed.
   const listed = checks ? `${checks.errors.join("\n")}|${checks.youthTimeErrors.join("\n")}` : "";
@@ -160,7 +170,7 @@ export default function PlanEditorScreen() {
       />
       {/* The rows the member can see stay where they are when something above them comes or goes (Before you save
           closing once the day is fixed), instead of jumping up under their finger. */}
-      <KeyboardScroll ref={scrollRef} scrollEnabled={scroll} maintainVisibleContentPosition={{ minIndexForVisible: 0 }} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.huge + insets.bottom }}>
+      <KeyboardScroll ref={scrollRef} scrollEnabled={scroll} maintainVisibleContentPosition={{ minIndexForVisible: 0 }} onScroll={(e) => onScroll(e.nativeEvent.contentOffset.y)} scrollEventThrottle={100} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.huge + insets.bottom }}>
         <PlanExtrasHint />
         <TextField label={tx("screens:plan.edit.planName")} value={prog.name} onChangeText={(name) => updateDraft((p) => ({ ...p, name: name.slice(0, 60) }))} maxLength={60} />
         {/* Under 18: one quiet line, so a session’s minutes against 60 are no surprise. Never from 18. */}
@@ -168,7 +178,7 @@ export default function PlanEditorScreen() {
 
         {card ? (
           // One place for both lines, at least as tall as it has been since it first showed (topCard).
-          <View ref={reasonsRef} accessible style={{ minHeight: fitCard ? 0 : slotMin }} onLayout={(e) => { const h = e.nativeEvent.layout.height; setSlotMin((m) => (fitCard ? h : Math.max(m, h))); if (!scrollWhenShown.current || !showReasons) return; scrollWhenShown.current = false; toReasons(); }}>
+          <View ref={reasonsRef} accessible style={{ minHeight: fitCard ? 0 : slotMin }} onLayout={(e) => { const h = e.nativeEvent.layout.height; slotBottom.current = e.nativeEvent.layout.y + h; setSlotMin((m) => (fitCard ? h : Math.max(m, h))); if (!scrollWhenShown.current || !showReasons) return; scrollWhenShown.current = false; toReasons(); }}>
             {showReasons ? (
               <Card style={{ gap: space.xs, backgroundColor: c.dangerBg, minHeight: slotMin }}>
                 <Text variant="bodyStrong" tone="danger">{tx("screens:plan.edit.beforeYouSave")}</Text>
