@@ -6,7 +6,7 @@ keeps a list of its own; it points here. Entries below keep the date they were w
 the latest. Things already done have been taken out (the coach’s OpenAI key, Firebase and the FCM key, the Sentry
 token, the EAS project and its settings, the applied migrations).
 
-## Yusuf: 10 minutes (07:37 UTC, 25 December)
+## Yusuf: 10 minutes (11:36 UTC, 25 December)
 
 Things only you can do or decide. Each is one step. Read the summary first; the rest of this section is detail.
 
@@ -31,14 +31,14 @@ then merge. They do not conflict with each other.
    to CLAUDE.md under Rules. It has no pull request yet: it opens once #206 is on main.
 4. **#200 (under-18 60-minute limit in the plan editor and the coach’s Apply): reviewed and passed, ready for you.**
    Code, UX and a first-time member re-run all passed at `17d4d27`; every commit since is a merge of main (head
-   `cd4c2e9`). It waits for you because it touches the coach function; only `coach` deploys, no migration.
-5. **Fourteen design and product questions** (one line each in item 5 below; fuller notes for (a) to (i) in
+   `a0de541`). It waits for you because it touches the coach function; only `coach` deploys, no migration.
+5. **Eighteen design and product questions** (one line each in item 5 below; fuller notes for (a) to (i) in
    [DESIGN_PROPOSALS.md](https://github.com/yusuf4core/core-drive-pal/blob/main/docs/review/DESIGN_PROPOSALS.md),
-   section 12). Approve, Change or Drop each. New this morning: (k) what “days a week” means on the adaptive card,
-   (l) a scoring question about tiny personal bests, (m) two stray taps while a screen slides in, (n) pound steps for
-   members on pounds.
-6. **Questions still open from earlier:** the training-day macros, the five test project secrets, and the open
-   items of the 24 December list below.
+   section 12). Approve, Change or Drop each. New since 07:37 UTC: (o) a lower ceiling for reps in a set, the most
+   pressing (one mistyped count can leave a false personal best for good), (p) whether + and − end typing, (q) the
+   glass size for members on fluid ounces, (r) whether a personal best far above the usual asks first.
+6. **Questions still open from earlier:** the training-day macros, the five test project secrets, onboarding’s two
+   wordings (item 6 below), and the open items of the 24 December list below.
 
 ### 1. #205, native fixes batch 2
 
@@ -55,8 +55,9 @@ then merge. They do not conflict with each other.
   through Swift Package Manager, and this app builds iPhone with CocoaPods. Everything the app’s Plus code uses is
   the same in 11.1.1. Proved by a local iPhone simulator compile and by the cloud iPhone build. `FEATURES.plus` stays
   off, so no member is affected either way.
-- **Now (07:30 UTC):** head `d6dfb3f`: up to date with main, mergeable, CI passes. The lead brought it up to date
-  again after each merge to main; its native files are still identical to the checked builds’ (`b062d76`).
+- **Now (11:35 UTC):** head `ee514ec`: up to date with main (`d75f3e3`), mergeable, CI passes. The lead brought it up
+  to date again after each merge to main; its native files are still identical to the checked builds’ (`b062d76`).
+- **Earlier (07:30 UTC):** head `d6dfb3f`, up to date with main at the time, mergeable, CI passing.
 - **Earlier (03:20 UTC):** brought up to date with main by a normal merge commit, head `29e8b9f`
   ([comment](https://github.com/yusuf4core/core-drive-pal/pull/205#issuecomment-8054263803)). The one conflicted
   file (the run screen) is byte-for-byte as reviewed, and no native file changed in the merge (app config, EAS config,
@@ -76,7 +77,7 @@ then merge. They do not conflict with each other.
   project. #206 makes the test read only once the connection is gone, and makes the removal safe if the function is
   stopped part-way (a mark first; the member’s next call finishes it). Code review PASS at `82bdfad`
   ([comment](https://github.com/yusuf4core/core-drive-pal/pull/206#issuecomment-8045717063)). No migration, no new
-  secret. Bundles that change: `connections`, `export-data`, `delete-account`. **Now (07:30 UTC):** head `54756b6`: up
+  secret. Bundles that change: `connections`, `export-data`, `delete-account`. **Now (11:35 UTC):** head `d063845`: up
   to date with main (normal merge commits), mergeable, CI passes.
 - **Live now:** the database as of the go-live at 14:53 UTC on 24 December (main `1762845`, 71 migrations), and the
   functions from main `fa770c6`, deployed at 17:28 UTC on 24 December (functions only). Nothing has gone live since.
@@ -145,7 +146,7 @@ then merge. They do not conflict with each other.
   took the fallback for the “Ready to save” card: its slot keeps its height, so nothing moves under the finger, and
   the blank space under the card (about 120 pt) stays for now (design question (d)). A first-time member re-run at
   `17d4d27` passed too ([comment](https://github.com/yusuf4core/core-drive-pal/pull/200#issuecomment-8054674947)),
-  so it is ready for you. **Now (07:30 UTC):** head `cd4c2e9`: up to date with main (normal merge commits),
+  so it is ready for you. **Now (11:35 UTC):** head `a0de541`: up to date with main (normal merge commits),
   mergeable, CI passes.
 - **Two follow-ups, queued:** the blank space under “Ready to save” (your design question (d)); and “Add a session”:
   when the member is scrolled down, the new session is added above, out of view, with nothing on screen changing, so
@@ -155,7 +156,7 @@ then merge. They do not conflict with each other.
 
 ### 5. Design questions
 
-Fourteen questions, (a) to (n), one line each; the fuller notes for (a) to (i) are in DESIGN_PROPOSALS.md, section 12.
+Eighteen questions, (a) to (r), one line each; the fuller notes for (a) to (i) are in DESIGN_PROPOSALS.md, section 12.
 No screenshots of the new ones are in the repository: screenshots on request.
 
 - **(a) Train after saving a plan.** Monday cannot be found, because “This week” shows only from today, and a day
@@ -164,8 +165,8 @@ No screenshots of the new ones are in the repository: screenshots on request.
   applies only to exercises the member adds. Letting members change the plan’s rest is BIG.
 - **(c) The weight and reps row at the largest font size on Android** stays about its default size (never cut off).
   Doing better means a different layout of that row at large text.
-- **(d) The “Ready to save” card in the plan editor** leaves blank space under it. A tidy fix means something like a
-  pinned bar for the save state.
+- **(d) The “Ready to save” card in the plan editor** leaves blank space under it (about 120 pt, #200). Accept it, or
+  redesign the slot: a tidy fix means something like a pinned bar for the save state.
 - **(e) “Subscription, 4Core Plus” and a “Coming soon” screen show on Profile with the Plus flag off.** Hide them
   while the flag is off, or keep them.
 - **(f) The Android widget’s theme after a switch with 4Core closed.** Patch the widget library, or build our own
@@ -183,17 +184,30 @@ No screenshots of the new ones are in the repository: screenshots on request.
 - **(l) Scoring, yours because scoring changes are forward-only.** Typing last week’s figure into a set that holds a
   different weight can gain 0.02 kg and count as a personal best (439 of 1,121 weights tried; 514 on main). Closing it
   needs a new scoring version that ignores gains under 0.05 kg. Re-typing the figure a set already shows no longer
-  gains anything once #209 merges. A new scoring version, or leave it? (List only.)
+  gains anything, since #209 merged. A new scoring version, or leave it? (List only.)
 - **(m) Two stray taps while a screen slides in, on main.** The header picture tapped twice opens Profile twice (two
   Backs to reach Today). A Back tap while Profile slides in can fall through to Today’s Coach button and open the AI
-  consent sheet (nobody agreed to anything; seen on the simulator by a builder and a reviewer). A small PR for both,
-  #212, opened at 07:19 UTC and passed its code review
-  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/212#issuecomment-8059621790)); its on-screen check is
-  still to come. It wants a look on a real phone too, which only you can give. (List only.)
+  consent sheet (nobody agreed to anything; seen on the simulator by a builder and a reviewer). **Now:** fixed by
+  #212, merged at 08:08 UTC after code, UX and first-time member checks. Twice in that run the picture ignored the
+  first tap on a tab that had only just come to the front (not seen again in five tries). A look on a real phone,
+  which only you can give, is still wanted. (List only.)
 - **(n) Pound steps.** Progression steps are worked out in kilos (2.5 or 5 kg), so a member on pounds sees “Up 5 kg
   after 10 reps” beside a pound field, or would see 11 lb. A clean pound step (5 or 10 lb) changes the suggested
   weights slightly, so it is a training rule. Pound steps for members on pounds, or kilo steps shown in pounds? (List
   only.)
+- **(o) A ceiling for reps, the most pressing of these.** A set accepts up to 10,000 reps. In a first-time member run,
+  999 reps saved with no note, and the summary showed “New personal best 105 kg × 999” and a volume of 108,862 kg.
+  Scoring keeps what it awards, so one mistyped rep count can leave a false personal best for good. The ceiling is
+  a rule, so it was not changed. The lead suggests 200 reps a set, with the same short note the logger now shows for
+  a weight it cannot save. What should the most reps in a set be? (List only.)
+- **(p) Should + or − end typing?** With the weight or reps field open, tapping + or − leaves the keypad up, and
+  digits typed after it are added to the stepped number. End typing on + and −, or keep it? (List only.)
+- **(q) The glass for members on fluid ounces.** A glass is stored as 250 ml and shown as 8 fl oz, so the water rows
+  do not add up to the total. The reviewer’s fix makes a glass exactly 8 fl oz (237 ml) for them, which changes what
+  is stored. 237 ml, or keep 250 ml? (List only.)
+- **(r) A personal best far above the member’s usual.** A ceiling cannot catch every slip (99 for 9 still saves).
+  Should a personal best far above the member’s usual ask first, before it is saved? It is a rule, so nothing was
+  changed. Yes or no? (List only.)
 
 ### 6. Questions still open from earlier (asked once, no need to answer again if you already have)
 
@@ -208,17 +222,23 @@ No screenshots of the new ones are in the repository: screenshots on request.
 - **The privacy page says “up to 10 AI uses a day”.** That is no longer true with Plus. The copy reviewer suggests:
   “The coach, describing a meal or workout, and meal photos share one daily limit. The app shows how many you have
   left.” It is true with Plus on or off. Yes, or other words.
+- **Onboarding’s two wordings.** #214 changed the best-lifts message for 0 and gave the Assisted hint plainer words
+  everywhere but onboarding, which keeps main’s words because onboarding changes are yours. Use the same words in
+  onboarding too, or keep them as they are?
 - **Crashes the native layer catches itself** skip the crash-report filter (they carry the native message and a
   random install id). Open since #203’s review; say whether to fix it.
+- **Give the site build test its own time limit:** one line in a test file under `apps/site` (it takes up to 2.2 s
+  against the default 5 s). Say yes and the lead will do it.
 - Everything else in the 24 December list below.
 
 ### Usage
 
 - **EAS builds this December: 34.** One more than planned for the second native batch: its first Android build
   failed at Gradle configuration, and a second was made with the fix.
-- **EAS builds overnight:** none.
-- **EAS cloud simulator minutes:** about 295 on 24 December, and about 107 so far on 25 December. Both high, flagged.
-- **Meshy credits used:** 0 (balance 935 of 935, checked at 07:17 UTC).
+- **EAS builds on 25 December:** none.
+- **EAS cloud simulator minutes:** about 295 on 24 December, and about 159 on 25 December (to 11:06 UTC). Both high,
+  flagged.
+- **Meshy credits used:** 0 (balance 935 of 935).
 - **EAS update:** none published.
 
 ### Merged since 24 December, 16:51 UTC
@@ -246,6 +266,41 @@ Times and main heads from GitHub.
   the same screen twice); Train’s plan line counts the plan’s sessions; the finish-early alert’s words; the
   Plus-never-in-push test now covers widgets, notification words and native strings, 06:16 UTC (`5e8c148`).
   JavaScript only, no deploy. Main checked after it: root tests 7,881, mobile 3,355, typechecks clean, site build ok.
+- #213, this list’s previous update, 07:41 UTC (`aeb82fa`).
+- #212, header buttons and + Log answer one press per tap, and only while their screen is in front (design question
+  (m)), 08:08 UTC (`45e1323`). JavaScript only, no deploy.
+- #209, typed weights and reps in the workout logger: what you type is what is saved, and a short note says what the
+  set keeps when it is not, 08:55 UTC (`b5d8561`). JavaScript only, no deploy. Main checked after it: root tests
+  7,931, mobile 3,373, typechecks clean, site build ok.
+- #214, one water total on + Log and Fuel; Glass, Bottle and Custom drawn alike; one weight-range sentence; body
+  trend lines that say their real span; waist in inches for members on feet and inches; one name for the estimated
+  1RM; the Back chevron on Chats, 10:38 UTC (`e8be289`). JavaScript only, no deploy.
+- #215, the logger’s note drawn over the top of the set list, so nothing moves under the finger, with the figure the
+  set holds first, 11:04 UTC (`448ed60`). JavaScript only, no deploy. Main checked after it, by the lead: root tests
+  7,991, mobile 3,394, both typechecks clean, site build ok. GitHub’s check on main at `448ed60` failed at its first
+  try: one exhaustive test (a pounds check on progress photo comparisons) ran past its 5-second limit on a slow
+  runner; 7,990 of 7,991 passed. Nothing in the code it tests is wrong: the same test took 0.4 s and 3.9 s on the two
+  runs before, so it was close to the limit. The lead reran the check and it passed at 11:17 UTC, so main is green
+  at `448ed60` (nothing merged in between). The tests-only change that gives the exhaustive tests their own time
+  limits merged as #217 at 11:28 UTC (main `d75f3e3`).
+- #217, explicit time limits for the exhaustive tests (five test files under `packages/core/tests`, limits only),
+  11:28 UTC (`d75f3e3`). Tests only, nothing a member sees, no deploy. The same tests run, with their own limits.
+  GitHub’s check on main at `d75f3e3` passed at 11:31 UTC. Main checked after it, by the lead: root tests 7,991,
+  mobile 3,394, both typechecks clean, site build ok.
+
+### End-of-day first-time run on main (25 December)
+
+- **No stoppers.** A first-time member finished all ten tasks on main (`448ed60`) as an adult; a 17 year old went
+  through sign-up, Squad and Profile.
+- **Top finding:** Today does not say what to do today or tie Fuel to Train. That is what the Today brief proposal
+  already on main does (flag `todayBrief`, off until you approve it): “#119 Today as the coach’s daily brief” in
+  this file, and section 2 of DESIGN_PROPOSALS.md.
+- **Onboarding, yours:** a required question sits below the fold while Continue stays grey with no hint; jargon
+  (“split”, “Upper / lower”, “Hybrid”, “small surplus”), and a 17 year old who chose home dumbbells was still asked
+  for barbell lifts.
+- **Small fixes being built now:** describe a meal and food search; logger follow-ups.
+- **Design questions from the run** (a Goal row, the + Log sheet’s about 15 choices, the summary’s buttons) come in
+  the next update.
 
 ### Corrections to what this file said
 
@@ -270,60 +325,54 @@ Times and main heads from GitHub.
 - **On-screen checks now prove which code ran.** Every on-screen check restarts the local dev server from the commit
   it judges and proves which code ran, after a builder found a check that had run older code. The merge gates were
   not affected: reviewers and first-time testers serve a fixed commit.
+- **The author on agent commits.** Commits made by agents on this machine carry the machine’s default git author (a
+  name and a local address), and the repository is public. Most recent commits on main are the same, so this is not
+  new. The lead changed nothing: git settings are yours, and history is never rewritten. Should agent commits use a
+  no-reply address from now on? If yes, set it yourself, or say so and the lead sets it for agent worktrees only.
+- **A computer-use permission prompt** was raised on this Mac by a tester (to switch the simulator keyboard). It was
+  left unanswered and nothing was done with it. You can dismiss it.
 - **The local “4Core Novice (iPhone 17)” simulator** has a development build of a branch installed, not of main. A
   reviewer also hid its developer tools button, and left a scratch copy of the code with a generated iOS folder.
 
 ### On the test project
 
-What testers changed on the seeded test members (test project only, never live):
-
-- **Test member 2 has the Play fair pledge accepted.** It covered the app during the #207 check. It cannot be unset.
-- **Short test workouts and a note** were saved on test member 2 during the #198, #205 and #207 checks. One workout
-  may have been left in progress; the #207 reviewer was asked to discard it.
-- **Settings** changed during the #207 check were put back, by the tester’s account.
-- **One more finished workout and a personal best** were saved on test member 2 during the #209 check.
-- Twice a tester typed a test member’s password into the wrong field (test project only; the first time, a fragment
-  showed in the tester’s own tool output, in no file, screenshot or comment). The test members can be made again on
-  the test project if you want.
+- **The three test members were removed by mistake and made again (25 December).** At about 09:45 UTC a reviewer
+  ran the hosted seeding command, meaning to make members on this machine. It removed the three seeded test members
+  on the test project (not the live project; no real member was touched). The ops agent made them again within the
+  hour: three members, three friendships, about four weeks of seeded logs, all on metric (test member 2 is no longer
+  on pounds). It also replaced the shared sign-in file on this machine. A rule was added to the agents’ brief so it
+  cannot happen again: local checks use the local seeding command only, and only the ops agent remakes the hosted
+  members.
+- **What testers had changed on the old members went with them:** test member 2’s Play fair pledge, its short test
+  workouts and note, the personal best from the #209 check, and a changed rest setting.
+- Earlier, twice a tester typed a test member’s password into the wrong field (test project only; the first time, a
+  fragment showed in the tester’s own tool output, in no file, screenshot or comment). Those members are gone; the
+  new ones were made after it.
 
 ### Follow-up rounds queued (the lead does these without you)
 
-- **In review, not merged: #209, “Logger: a typed weight is the weight saved”** (JavaScript only). On main, a weight
-  typed and ticked with the keyboard up saved the old weight, Android Back lost it, and typed text carried to the next
-  set. What happened overnight: two reviews passed an earlier version; then the first-time member run and an on-screen
-  look found the weight field could look frozen and, with the app controlling the cursor, save a wrong weight when
-  typed fast. The lead cut the field back to the simplest safe form: the app no longer controls the cursor or rewrites
-  typing, and a number that cannot be saved is meant to send the set back to the weight it held when the field was
-  tapped. That version (head `64d0b7c`) passed its builder’s on-screen tries
-  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/209#issuecomment-8058930657)) and a code review
-  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/209#issuecomment-8059052665)). The on-screen look on
-  both phones has now been done and did not pass yet
-  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/209#issuecomment-8059739981)). On iPhone every try at a
-  person’s typing speed was clean (12 of 12), and each tick saved what the row showed. It found one bug on Android:
-  after moving between the two fields, a number that could not be saved sent the set back to a weight from an earlier
-  tap, not the one it had. That is being fixed. On iPhone, keys pressed within about a third of a second of the tap
-  were lost (225 gave 5); the reviewer thinks the keypad may still be sliding in. That is being compared with main at
-  the same timings, to see whether it is the phone or the app. Still to come after the fix: the on-screen look again
-  and the first-time member run; the lead merges it only if both pass. One known behaviour: when the weight field is
-  tapped within about 150 ms of another field taking focus, the phone may not select the number, so typed keys are
-  added to it; main also adds the keys there, and in one very quick case main saved a wrong weight (500 kg) where this
-  version kept the weight the set held (the builder’s comparison, on iPhone). Its own follow-ups: the set options hint
-  (design question (j)); plan screens that still write “150 s rest”; and three small points from the on-screen look
-  (typing after + or − adds to the number; on Android the text is selected after the maximum note, which the builder
-  is looking at now; Delete to empty, then a tick, keeps the old figure with no note).
-- **In review (code review passed): #212, stray taps while a screen slides in** (design question (m)); opened at 07:19 UTC.
-- **Units leftovers** (the screens that showed kilos are fixed by #210): the kilo progression hints (“Up 5 kg after
-  10 reps”) over pound fields wait for your answer to (n);
-  three wordings for the weight-range rule, and no unit on the kilo version; one idea under three names (est. 1RM,
-  Estimated 1RM, e1RM); weights that cannot be loaded (a best set of 176.4 lb); two different weekly trends on Body
-  metrics; waist in cm beside height in feet and inches.
-- **Water:** + Log and Fuel show different water totals (+ Log leaves out the 4Core can); water sums off by one from
-  rounding; on + Log, Glass looks chosen and Bottle does not.
+- **#209, #212, #214 and #215 have merged** (see “Merged since 24 December, 16:51 UTC”). Their leftovers are below.
+- **From #209 and #215 (the logger):** the set options hint (design question (j)); plan screens that still write
+  “150 s rest”; on iPhone with the keypad up the note can sit level with the floating Next key, hiding the end of
+  its text; the field shows 132.555 while the note says 132.55 (the row and the summary are right); on plate
+  exercises the tick moves down between the warm-up and set 1 (as on main before); keys typed on a hardware keyboard
+  straight after moving from another field are added to the old number (the platform; the note says what the set
+  holds); Delete to empty, then a tick, keeps the old figure with no note. The reps ceiling and + and − wait for your
+  answers to (o) and (p).
+- **From #214 (all as on main before it):** the weekly check-in can read as contradictory (“down about 1.2 lb a
+  week”, then a goal that “needs a gain”); the water message after a tap covers Glass and Bottle on Fuel, so a quick
+  second tap is lost; “95% of target” beside 96 of 100 fl oz; the Waist tab shows the home scales note; on best
+  lifts the 0 error clears when another lift is tapped; New exercise keeps Dumbbell when Assisted is chosen; the
+  check-in caption on Today. The glass size waits for your answer to (q).
+- **Units leftovers** (#210 and #214 fixed the rest): the kilo progression hints (“Up 5 kg after 10 reps”) over pound
+  fields wait for your answer to (n); weights that cannot be loaded (a best set of 176.4 lb).
+- **From #212:** Chats opened by a link from Train has a Back labelled “Squad” that goes to Train.
 - **Plan wording:** “about 57 min a session” beside a 30-minute run; the Edit or switch plan list still shows the
   chosen days (that file is #200’s, so it waits for #200).
 - **Waiting for #200 to merge:** the coach reply’s screen reader label, two plan editor lines, and “Add a session”
   landing out of view (first among the follow-ups once #200 is in).
-- **A tap just after coming back to Profile is ignored:** being measured against main.
+- **A tap just after coming back to Profile is ignored:** measured. Main loses a tap in about the first 300 ms of the
+  slide back, before it reaches the app: the platform, not 4Core.
 - **Logger wording** (the after-rest line, the rest in seconds in the logger and the Discard question are fixed in
   #209): a warm-up set stays in the middle of the list; “List view” twice; “Start set” and the tick beside it.
 - **The eating-help lines and the coach’s change cards:** left as main has them by #200’s builder, for a product
@@ -336,9 +385,9 @@ What testers changed on the seeded test members (test project only, never live):
   Android.
 - **Plan editor and coach (from #200’s rounds):** one prompt line against jargon (“volume”) for the real model;
   Return in the editor closes the keyboard.
-- **Small, from this morning’s runs:** the finish question counts 21 of 22 while the header says 2 sets; best lifts
-  with 0 lb says “Enter a weight in lb.”; “the help” on the new exercise hint is not explained there; with the
-  keyboard up, the first tap only closes it.
+- **Small, from this morning’s runs:** the finish question counts 21 of 22 while the header says 2 sets; with the
+  keyboard up, the first tap only closes it. (#214 fixed the best-lifts 0 message and “the help” on the new exercise
+  hint, outside onboarding: see item 6.)
 - **First-time member findings:** jargon with no help (RIR, Hinge, Zone 2, “benchmark”); no time per exercise; the
   Coach button reads as Help; onboarding’s “About 40 min each” against Train’s 56; “Edit or switch plan” below the
   fold; the coach change card shows no before and after; no Rest alerts switch in Profile > Notifications.
