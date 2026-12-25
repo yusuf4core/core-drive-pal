@@ -456,7 +456,8 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
     setNoteCue((last) => ({ text, id: (last?.id ?? 0) + 1 }));
   };
   return (
-    <View style={{ gap: space.md }}>
+    // Drawn above the set list that follows, so the note over its top is seen (zIndex moves nothing).
+    <View style={{ gap: space.md, zIndex: 1 }}>
       <Text variant="label" tone="accent">
         {listParts([
           liveSetHeading(e.exerciseId, s.setType, Number(setLabel(e, index)) || 1, working),
@@ -475,17 +476,6 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
           </View>
         ) : null}
         <Stepper share={labels.weight ? STEPPER.repsShare : 1} maxSize={labels.weight ? weightSize : undefined} owner={`${s.id}:reps`} label={labels.reps} value={s.reps} saved={s.reps} step={rStep} decimals={0} max={SET_MAX_REPS} current={repsNow} onChange={(v) => apply((x) => updateSet(x, s.id, { reps: Math.round(v) }))} onRefuse={(why, figure, held) => refuse(why, count, figure, held)} chain={field(labels.weight ? 1 : 0)} />
-        {/* The note takes no layout space: it is drawn just above the fields row, growing upward over the set's heading
-            and the lines above it (nothing there can be tapped), on the card's own colour, and lets every tap through.
-            Below the fields the gap is shorter than one caption line, so a note there covered Start set, and at large
-            text sizes its label; above, it never covers the fields, the plate line, Start set, the tick or the timer.
-            Nothing in the flow changes height or moves when it comes or goes, on any set at any text size, so the tick
-            is never pushed. It wraps at the member's own text size; it is spoken once by SpokenCue. */}
-        {note ? (
-          <View pointerEvents="none" style={{ position: "absolute", bottom: "100%", start: 0, end: 0, marginBottom: space.md, backgroundColor: c.surface }}>
-            <Text variant="caption" tone="muted" align="center">{note}</Text>
-          </View>
-        ) : null}
       </View>
       {plates ? (
         <Text variant="caption" tone="muted" align="center">
@@ -513,6 +503,18 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
           </Pressable>
         </View>
       )}
+      {/* The note takes no layout space: it is drawn just under Start set and the tick (or the clock and Done), over
+          the top of the set list, on the card's own colour, and lets every tap through. Nothing in the flow changes
+          height or moves when it comes or goes, on any set at any text size, so the tick is never pushed. Under the
+          fields the gap is shorter than one line, so a note there hid Start set; above them, at the largest text sizes
+          the keyboard scrolls it under the top bar. Here it never covers the fields, the plate line, Start set, the
+          tick or the clock, and it stays clear of the keyboard. It wraps at the member's own text size; it is spoken
+          once by SpokenCue. */}
+      {note ? (
+        <View pointerEvents="none" style={{ position: "absolute", top: "100%", start: 0, end: 0, paddingVertical: space.xs, backgroundColor: c.surface }}>
+          <Text variant="caption" tone="muted" align="center">{note}</Text>
+        </View>
+      ) : null}
     </View>
   );
 }

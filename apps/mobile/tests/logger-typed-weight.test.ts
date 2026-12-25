@@ -75,20 +75,26 @@ describe("the logger saves what the member types", () => {
   test("the note never moves what the member is about to tap: it is drawn out of the flow and lets taps through", () => {
     // A note that took layout space pushed Start set and the tick down when it came (a set ticked with the field
     // focused mounted the next set's controls without a line for it). Reserving a line for it instead left a blank
-    // band on every set without plates. So the note takes no space at all: absolutely placed just above the fields
-    // row (below it the gap is shorter than a caption line, so it covered Start set), on the card's own colour, with
-    // pointer events off, and wrapping at the member's own text size.
+    // band on every set without plates. So the note takes no space at all: absolutely placed just under Start set and
+    // the tick (or the clock and Done), over the top of the set list, on the card's own colour, with pointer events
+    // off, and wrapping at the member's own text size. Under the fields the gap is shorter than a line (it hid Start
+    // set); above them, at the largest sizes the keyboard scrolled it under the top bar.
     const controls = logger.slice(logger.indexOf("function SetControls("), logger.indexOf("function Stepper("));
-    const row = controls.slice(controls.indexOf(`<View style={{ flexDirection: "row", gap: STEPPER.rowGap }}>`), controls.indexOf("<SpokenCue"));
-    const overlay = row.slice(row.indexOf("{note ? ("), row.indexOf(") : null}", row.indexOf("{note ? (")));
-    expect(overlay).toContain(`<View pointerEvents="none" style={{ position: "absolute", bottom: "100%", start: 0, end: 0, marginBottom: space.md, backgroundColor: c.surface }}>`);
+    const overlay = controls.slice(controls.indexOf("{note ? ("), controls.indexOf(") : null}", controls.indexOf("{note ? (")));
+    expect(overlay).toContain(`<View pointerEvents="none" style={{ position: "absolute", top: "100%", start: 0, end: 0, paddingVertical: space.xs, backgroundColor: c.surface }}>`);
     expect(overlay).toContain(`<Text variant="caption" tone="muted" align="center">{note}</Text>`);
     expect(overlay).not.toMatch(/numberOfLines|adjustsFontSizeToFit|minimumFontScale/);
-    // The note sits inside the fields row (out of the flow), before the row closes; nothing else in the flow knows it.
-    expect(row.indexOf("{note ? (")).toBeLessThan(row.indexOf("      </View>\n      {plates ? ("));
-    // In the flow, the controls are main's at rest: the label, the fields row, the plate line only when there are
-    // plates (no reserved or empty line), then the spoken cue. Nothing about focus, typing or a timer.
-    expect(row).toContain(`{plates ? (\n        <Text variant="caption" tone="muted" align="center">\n          {leftover ? tx("screens:logger.index.short", { plates: platesText, leftover, unit }) : platesText}\n        </Text>\n      ) : null}`);
+    // The controls are drawn above the set list that follows them, so the note over its top is seen.
+    expect(controls).toContain(`<View style={{ gap: space.md, zIndex: 1 }}>`);
+    // The note is the last child of the controls, after the buttons; nothing in the flow knows it.
+    expect(controls.indexOf("{note ? (")).toBeGreaterThan(controls.indexOf("completeWithoutTimingLabel(e.exerciseId)"));
+    expect(controls.slice(controls.indexOf(") : null}", controls.indexOf("{note ? ("))).trimStart()).toMatch(/^\) : null\}\s*<\/View>\s*\);\s*\}/);
+    // In the flow, the controls are main's: the label, the fields row, the plate line only when there are plates (no
+    // reserved or empty line), the spoken cue, then the clock and Done or Start set and the tick. Nothing about focus
+    // or typing.
+    const row = controls.slice(controls.indexOf(`<View style={{ flexDirection: "row", gap: STEPPER.rowGap }}>`), controls.indexOf("<SpokenCue"));
+    expect(row).not.toContain("note");
+    expect(row).toContain(`      </View>\n      {plates ? (\n        <Text variant="caption" tone="muted" align="center">\n          {leftover ? tx("screens:logger.index.short", { plates: platesText, leftover, unit }) : platesText}\n        </Text>\n      ) : null}`);
     expect(controls).not.toMatch(/note \|\| plates|plates \|\| typing|: " "\}|opacity: note|typingNow|setTyping|typingIn|onTyping/);
     expect(stepper).not.toContain("onTyping");
   });
