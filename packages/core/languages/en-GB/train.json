@@ -460,7 +460,7 @@
     "yourBodyweightLessTheHelp": "Your bodyweight less the help is taken as the load you pull.",
     "howMuchTheMachineHelpsIn": "How much the machine helps, in {{unit}}",
     "onlySelectedIsSaved_one": "Only the selected exercise is saved. Tap {{exercise}} to see its numbers.",
-    "onlySelectedIsSaved_other": "Only the selected exercise is saved. Your other numbers are on their chips.",
+    "onlySelectedIsSaved_other": "Only the selected exercise is saved. Tap another exercise to see its numbers.",
     "yourBodyweightMinusThatHelp": "Your bodyweight minus that help is the load you pull.",
     "addYourWeightToEstimate": "Add your weight to estimate your pull-up from this.",
     "aPullUpWithAbout": "a pull-up with about {{weight}} added",

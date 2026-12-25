@@ -338,11 +338,18 @@ export function chipsAfterRemoval(chips: Array<{ key: string; edges?: Edges | nu
 /**
  * The water entries as they will be once one is added, for the Added message: the new chip goes after the last one,
  * on its line or on a new line below it as tall as the last chip, `rowGap` apart. So the entries stay within the top of
- * the row and one line below the lowest chip. With none measured, undefined (the first entry has no row to measure yet).
+ * the row and one line below the lowest chip. With none measured, the first entry's place: `first` is an unseen copy of
+ * the entries' block (its hint and one chip) whose bottom edge is where the card's content ends now, and the new block
+ * opens below it, `blockGap` apart, as tall as the copy. With neither measured, undefined.
  */
-export function chipsAfterAdding(chips: Array<Edges | null | undefined>, rowGap: number): Edges | undefined {
+export function chipsAfterAdding(chips: Array<Edges | null | undefined>, rowGap: number, first?: { block?: Edges | null; blockGap: number }): Edges | undefined {
   const measured = chips.filter((e): e is Edges => !!e && Number.isFinite(e.top) && Number.isFinite(e.bottom) && e.bottom > e.top);
-  if (!measured.length) return undefined;
+  if (!measured.length) {
+    const b = first?.block;
+    if (!b || !Number.isFinite(b.top) || !Number.isFinite(b.bottom) || !(b.bottom > b.top)) return undefined;
+    const top = b.bottom + Math.max(0, first?.blockGap ?? 0);
+    return { top, bottom: top + (b.bottom - b.top) };
+  }
   const last = measured.reduce((a, b) => (b.bottom > a.bottom || (b.bottom === a.bottom && b.top < a.top) ? b : a));
   return { top: Math.min(...measured.map((e) => e.top)), bottom: last.bottom + Math.max(0, rowGap) + (last.bottom - last.top) };
 }
@@ -374,6 +381,30 @@ export function clearOfFromParams(top: unknown, bottom: unknown): Edges | undefi
   const t = typeof top === "string" && top.trim() !== "" ? Number(top) : NaN;
   const b = typeof bottom === "string" && bottom.trim() !== "" ? Number(bottom) : NaN;
   return Number.isFinite(t) && Number.isFinite(b) && b > t ? { top: t, bottom: b } : undefined;
+}
+
+/**
+ * A clearOfRows carried to a sheet as one route value, so Custom's Added message (shown once the water sheet closes)
+ * keeps clear of the same chips and total as Glass and Bottle. Whole points: rows as "top,bottom" joined by ";", then
+ * "|" and the kept figure (or nothing), then "|" and the bar's edge (or nothing). None when there is nothing to keep
+ * clear of.
+ */
+export function clearOfRowsParams(c: ClearOfRows | null | undefined): { clearRows: string } | Record<string, never> {
+  if (!c || !c.rows.length) return {};
+  const pair = (e: Edges) => `${Math.round(e.top)},${Math.round(e.bottom)}`;
+  return { clearRows: [c.rows.map(pair).join(";"), c.keep ? pair(c.keep) : "", c.under !== undefined ? String(Math.round(c.under)) : ""].join("|") };
+}
+
+/** The clearOfRows from clearOfRowsParams. Anything malformed is left out; with no row left, undefined. */
+export function clearOfRowsFromParams(value: unknown): ClearOfRows | undefined {
+  if (typeof value !== "string" || value === "") return undefined;
+  const [rowsPart = "", keepPart = "", underPart = ""] = value.split("|");
+  const edges = (s: string): Edges | undefined => {
+    const [t, b] = s.split(",").map((n) => (n.trim() === "" ? NaN : Number(n)));
+    return Number.isFinite(t) && Number.isFinite(b) && b! > t! ? { top: t!, bottom: b! } : undefined;
+  };
+  const under = underPart.trim() === "" ? NaN : Number(underPart);
+  return clearOfRows(rowsPart.split(";").map(edges), { keep: edges(keepPart) ?? null, ...(Number.isFinite(under) ? { under } : {}) });
 }
 
 /** The route values for clearOfFromParams, or none when there is nothing to keep clear of. */

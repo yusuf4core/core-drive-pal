@@ -26,7 +26,7 @@ describe("a quick second tap on Glass or Bottle lands", () => {
 
   test("one tap is one write: the water action is called once per press, as before", () => {
     const src = read("app/(tabs)/fuel/index.tsx");
-    expect(src).toMatch(/const addWater = \(ml: number\) => actions\.addWater\(ml, undefined, clearOfRows\(\[edgesInWindow\(waterRow\.current\), chipsAfterAdding\(/);
+    expect(src).toContain("const addWater = (ml: number) => actions.addWater(ml, undefined, clearOfAdded());");
     expect(src).toContain("onPress={() => addWater(250)}");
     expect(src).toContain("onPress={() => addWater(500)}");
     expect(read("data/fuel.ts")).toContain('toast(t("screens:data.fuel.addedWater", { amount: fmt.water(row.amount_ml) }), "default", { ...(clearOf ? { clearOf } : {}), action:');

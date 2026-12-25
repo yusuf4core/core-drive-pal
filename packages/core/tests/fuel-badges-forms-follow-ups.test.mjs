@@ -1,7 +1,7 @@
 // Follow-ups from the reviews and first-time member runs of #218 and #225: the Added water message keeps clear of the
 // entries, best lifts says what is saved, and the badges read true aloud and in the celebration.
 import { describe, expect, it } from "bun:test";
-import { chipsAfterAdding, clearOfRows, TOAST_HEIGHT, toastBottomClearOf } from "../src/display.ts";
+import { chipsAfterAdding, clearOfRows, clearOfRowsFromParams, clearOfRowsParams, TOAST_HEIGHT, toastBottomClearOf } from "../src/display.ts";
 import { liftChipSwap, liftNumbersAsideLine } from "../src/muscle-map.ts";
 import { badgeSections, celebratedBadge } from "../src/badge-list.ts";
 import { celebrationText } from "../src/celebrations.ts";
@@ -54,6 +54,49 @@ describe("the Added water message keeps clear of the entries and the total", () 
     const clearOf = clearOfRows([{ top: 510, bottom: 560 }, chipsAfterAdding([{ top: 600, bottom: 644 }, { top: 652, bottom: 696 }], 8)], { keep: { top: 420, bottom: 500 }, under: 116 });
     expect(at(clearOf)).toBe(at(clearOf));
   });
+
+  // Round 2: Custom's message shows once the water sheet closes, so its clearOf travels as a route value.
+  it("Custom: carried through the water sheet's route, the message lands where Glass's does", () => {
+    const total = { top: 420, bottom: 500 };
+    const buttons = { top: 510, bottom: 610 };
+    const chips = [{ top: 640, bottom: 684 }, { top: 692, bottom: 736 }];
+    const glass = clearOfRows([buttons, chipsAfterAdding(chips, 8)], { keep: total, under: 116 });
+    const { clearRows } = clearOfRowsParams(glass);
+    expect(typeof clearRows).toBe("string");
+    const custom = clearOfRowsFromParams(clearRows);
+    expect(custom).toEqual(glass);
+    expect(at(custom)).toBe(at(glass));
+    for (const e of [total, buttons, ...chips]) expect(covers(at(custom), e)).toBe(false);
+    // Custom on round 1 carried the buttons' edges only, and sat over the chips.
+    expect(covers(at(buttons), chips[1])).toBe(true);
+  });
+
+  it("Custom: half points round, and nothing measured or a malformed value carries nothing", () => {
+    expect(clearOfRowsFromParams(clearOfRowsParams(clearOfRows([{ top: 10.4, bottom: 20.6 }], { under: 99.5 })).clearRows)).toEqual({ top: 10, bottom: 21, rows: [{ top: 10, bottom: 21 }], under: 100 });
+    expect(clearOfRowsParams(undefined)).toEqual({});
+    for (const bad of [undefined, "", "x", "5,3", "|1,2|", 7]) expect(clearOfRowsFromParams(bad)).toBeUndefined();
+    // A bad kept figure or edge is dropped; the rows still count.
+    expect(clearOfRowsFromParams("1,2;x|9,3|bar")).toEqual({ top: 1, bottom: 2, rows: [{ top: 1, bottom: 2 }] });
+  });
+
+  it("the first glass of the day keeps clear of where the first entry will appear", () => {
+    // The unseen copy of the entries' block ends where the card's content ends (560); the first entry opens below it.
+    const block = { top: 500, bottom: 560 };
+    const first = chipsAfterAdding([], 8, { block, blockGap: 12 });
+    expect(first).toEqual({ top: 572, bottom: 632 });
+    // Chips on screen win over the copy.
+    expect(chipsAfterAdding([{ top: 300, bottom: 344 }], 8, { block, blockGap: 12 })).toEqual({ top: 300, bottom: 396 });
+    expect(chipsAfterAdding([], 8, { block: undefined, blockGap: 12 })).toBeUndefined();
+    // With the buttons just above the usual place and the new entry landing in it, the message moves above both.
+    const buttons = { top: 600, bottom: 680 };
+    const entry = chipsAfterAdding([], 8, { block: { top: 620, bottom: 680 }, blockGap: 12 });
+    const bottom = at(clearOfRows([buttons, entry], { keep: { top: 500, bottom: 590 }, under: 116 }));
+    expect(covers(bottom, entry)).toBe(false);
+    expect(covers(bottom, buttons)).toBe(false);
+    // Without the first entry's place, the usual place (692 to 744) looked clear and the new entry landed under it.
+    expect(at(clearOfRows([buttons], { keep: { top: 500, bottom: 590 }, under: 116 }))).toBe(usual);
+    expect(covers(usual, entry)).toBe(true);
+  });
 });
 
 describe("best lifts says what is saved", () => {
@@ -77,7 +120,7 @@ describe("best lifts says what is saved", () => {
   it("never counts the selected chip, and says the plural when two other chips hold numbers", () => {
     let m = liftChipSwap({}, "squat", { weight: "100", reps: "5" }, "hack-squat");
     m = liftChipSwap(m.memory, "squat", { ...m.row, weight: "120", reps: "8" }, "leg-press");
-    expect(liftNumbersAsideLine(m.memory, "squat", m.row)).toBe("Only the selected exercise is saved. Your other numbers are on their chips.");
+    expect(liftNumbersAsideLine(m.memory, "squat", m.row)).toBe("Only the selected exercise is saved. Tap another exercise to see its numbers.");
     // Back on Squat: its own remembered numbers do not count, only Hack squat's.
     const squat = liftChipSwap(m.memory, "squat", { ...m.row, weight: "", reps: "" }, "back-squat");
     expect(liftNumbersAsideLine(squat.memory, "squat", squat.row)).toBe("Only the selected exercise is saved. Tap Hack squat to see its numbers.");

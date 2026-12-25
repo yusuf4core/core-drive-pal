@@ -1,0 +1,53 @@
+// One rule for where the Added water message sits, for every way of adding (Glass, Bottle and Custom) on Fuel and on an
+// earlier day: clear of the water buttons, the entries as they will be with the new one, and the total.
+import { chipsAfterAdding, clearOfFromParams, clearOfParams, clearOfRows, clearOfRowsFromParams, clearOfRowsParams, type ClearOfRows } from "@4core/core/display";
+import type { ComponentRef, RefObject } from "react";
+import { View } from "react-native";
+import { t } from "@/lib/i18n";
+import { Chip, edgesInWindow, space, Text } from "@/ui";
+
+type Ref = RefObject<ComponentRef<typeof View> | null>;
+
+/**
+ * The clearOf for the Added message: `row` the water buttons, `chips` the entries' own views, `firstEntry` the unseen
+ * copy of the entries' block (shown only while there are none, so the first entry's place is kept clear too), `total`
+ * the total and its bar, `under` the bar's bottom edge. With nothing measured, the buttons' edges.
+ */
+export function waterAddedClearOf(v: { row: Ref; chips: Iterable<ComponentRef<typeof View>>; firstEntry: Ref; total: Ref; under: number }): ClearOfRows | ReturnType<typeof edgesInWindow> {
+  const entries = chipsAfterAdding([...v.chips].map(edgesInWindow), space.sm, { block: edgesInWindow(v.firstEntry.current), blockGap: space.md });
+  return clearOfRows([edgesInWindow(v.row.current), entries], { keep: edgesInWindow(v.total.current), under: v.under }) ?? edgesInWindow(v.row.current);
+}
+
+/**
+ * The route values that carry the Added message's clearOf to the water sheet (Custom), whose message shows once it
+ * closes: the whole set of rows when there is one, else the plain edges.
+ */
+export function waterSheetParams(c: ClearOfRows | ReturnType<typeof edgesInWindow> | null | undefined) {
+  if (c && "rows" in c) return clearOfRowsParams(c);
+  return clearOfParams(c);
+}
+
+/** What waterSheetParams carried: the rows when they came, else the plain edges, else nothing. */
+export function waterSheetClearOf(params: { clearRows?: unknown; clearTop?: unknown; clearBottom?: unknown }) {
+  return clearOfRowsFromParams(params.clearRows) ?? clearOfFromParams(params.clearTop, params.clearBottom);
+}
+
+/**
+ * An unseen copy of the water entries' block (the hint and one chip), pinned to the end of the water card's content
+ * (the card's padding, `inset`), while the day has no entries. It takes no space, no touch and nothing is read aloud:
+ * it is only measured, so the first Added message keeps clear of where the first entry will appear.
+ */
+export function FirstWaterEntry({ refTo, label, hint, inset }: { refTo: Ref; label: string; hint: boolean; inset: number }) {
+  return (
+    <View
+      ref={refTo}
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{ position: "absolute", start: inset, end: inset, bottom: inset, opacity: 0, gap: space.sm }}
+    >
+      {hint ? <Text variant="caption" tone="muted">{t("screens:tabs.fuel.tapAnEntryToRemove")}</Text> : null}
+      <View style={{ flexDirection: "row" }}><Chip label={label} /></View>
+    </View>
+  );
+}
