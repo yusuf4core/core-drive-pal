@@ -6,7 +6,7 @@
 // - "below": under Start set and the tick (or the clock and Done), over the top of the set list.
 // When the whole note fits in neither (the largest text with the keypad up), it shows less: over the ceiling, the
 // figure and a short limit (“Kept 32.5 kg. Max 500 kg.”: refusedLimitText); else, or when that does not fit either,
-// the figure sentence alone (“Kept 1,000 reps.”: refusedFigureText). A screen reader always hears the whole note.
+// the figure sentence alone (“Kept 1000 reps.”: refusedFigureText). A screen reader always hears the whole note.
 //
 // What can be seen (noteArea): from the bottom of whatever is pinned over the top of the scrolling area (the logger's
 // Focus view and List view row, the music panel) to the top of whatever covers its bottom: the keyboard with, from
