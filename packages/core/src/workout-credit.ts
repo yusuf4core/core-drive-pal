@@ -73,6 +73,15 @@ export function performanceLine(credit: Pick<WorkoutCredit, "closes" | "share" |
     : { title: t("train:workoutCredit.performanceNotClosed"), detail: t(saving ? "train:workoutCredit.savingLogAtLeastHalfYour" : "train:workoutCredit.logAtLeastHalfYour") };
 }
 
+/**
+ * The finish confirmation's message from its lines: the usual line, then the line about sets started and not ticked
+ * when there is one. A blank line between them on screen; and a space before it, so a screen reader, which is given the
+ * text without its line breaks, reads “planned. Set 2” with a pause, never “planned.Set 2”.
+ */
+export function finishAlertMessage(lines: ReadonlyArray<string | null | undefined>): string {
+  return lines.filter((l): l is string => typeof l === "string" && l.length > 0).join(" \n\n");
+}
+
 /** Finishing with sets left: "19 sets left. Finish anyway?". Null when nothing is left. */
 export function finishAnywayTitle(setsLeft: number): string | null {
   const n = Math.max(0, Math.floor(setsLeft));

@@ -28,7 +28,8 @@ describe("2. an exercise opened from Up next shows its set and fields", () => {
     expect(focusView).toContain("if (exKey === null || opened.current !== exKey) return;\n    opened.current = null;");
     expect(focusView).toContain("const y = openedExerciseScroll({ cardTop: top.top, visibleTop: area.top, cardY: cardY.current, gap: space.lg });");
     expect(focusView).toContain("if (y !== null) bounds?.scroll.current?.scrollTo({ y, animated: false });");
-    expect(focusView.match(/scrollTo\(/g)?.length).toBe(1);
+    // Two scrolls in all: this one, and the one that keeps Start set clear of the rest bar as it arrives (batch 7).
+    expect(focusView.match(/scrollTo\(/g)?.length).toBe(2);
     expect(focusView).toContain("}, [exKey, bounds]);");
   });
 
@@ -76,7 +77,7 @@ describe("3. a dot never starts or ends a line", () => {
 
 describe("4. the set rows stay put when a set starts", () => {
   test("the clock takes the tick's place beside Done, never a line under it", () => {
-    const row = controls.slice(controls.indexOf('<View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>'), controls.indexOf("{note ? ("));
+    const row = controls.slice(controls.indexOf('<View ref={bounds?.startRow} collapsable={false} style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>'), controls.indexOf("{note ? ("));
     expect(row).toContain('<Text variant="title" maxFontSizeMultiplier={SET_CLOCK_MAX_SCALE}');
     expect(row).toContain('fontVariant: ["tabular-nums"]');
     expect(row).toContain('accessibilityRole="timer"');
