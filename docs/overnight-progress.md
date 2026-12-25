@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 17:27 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 17:30 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,22 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 17:30 UTC: main `4c638ec` checked (root 8,264, mobile 3,449, typechecks clean, site build ok). #219 has
+  passed code and UX confirmation on the one-button change.**
+  - **#219, UX confirmation 2 PASS at `21425e2` (8072285350)**, on screen with the on-screen keypad: Start set
+    becomes “Done” in place with a large clock under it and the row reading “In progress”; Done exactly where
+    Start set was (the same positions on the hack squat, and on the deadlift warm-up and set 1); a double tap under
+    about 0.4 s left the set running; at 518 ms, 700 ms and about 1 s Done finished it; no press reached a row.
+    Judged a good, small change, not one for the owner. **The middle form of the note does show on this phone**, at
+    the first accessibility text size with the keypad up: “Kept 132.5 kg. Max 500 kg.”, whole, on one line (reps
+    there and the larger sizes show the figure alone). + removed the note at once; the header count matched Up
+    next. Optional, not taken: a light haptic on a swallowed press.
+  - Four tiny fixes from the two confirmations are with the builder (no simulator): a clock set back mid-set must
+    not make Done wait; no middle form when the kept figure is the ceiling itself; a doc comment back in place;
+    screenshots 03, 10 and 17 removed. Then a quick code check and the first-time run (iPhone and Android).
+  - Owner’s list update 5 (#224, `6d788e1`) now records #223’s merge; it goes to the docs reviewer.
+  - #205 (`6a724d5`), #206 (`d134714`), #200 (`5a8d395`) and #219 are up to date with `4c638ec`; their checks and
+    GitHub’s check on main were running at this entry.
 - **25 Dec 17:27 UTC: #223 MERGED (main is `4c638ec`): Squad states, a badge on time, a visible segment in dark, a
   clearer goal change.** JavaScript only, no deploy. The “First friend” celebration shows when the request is
   accepted or on the next visit to Squad or Today, never on Profile; the Badges list is true whenever it or Profile
