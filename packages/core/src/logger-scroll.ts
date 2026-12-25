@@ -23,3 +23,27 @@ export function openedExerciseScroll(o: { cardTop: number; visibleTop: number; c
 export function openedExerciseScrollWhen(keyboardUp: boolean): "now" | "keyboardClosed" {
   return keyboardUp ? "keyboardClosed" : "now";
 }
+
+/**
+ * Where the logger scrolls when the rest bar comes up over the set's Start set button (and the tick beside it). At a
+ * large text size the bar is tall enough to sit over the button the member presses next, so a quick press after Done
+ * landed on −15 s or +15 s instead. The list already leaves the bar's height free at its end, so it scrolls up just
+ * far enough for the buttons to sit `gap` above the bar; nothing else moves, and the bar keeps its place.
+ *
+ * All positions are on screen now, in points: `buttonsTop` and `buttonsBottom` the row with Start set, `restTop` the
+ * bar's top, `visibleTop` the top of what can be seen (under the Focus view and List view row). `offset` is how far the
+ * list is scrolled now. The buttons never rise above `visibleTop` (plus `gap`): on a screen too short for both, they
+ * rise as far as that allows. Null to stay put, when they are already clear of the bar.
+ */
+export function clearOfRestBar(o: { buttonsTop: number; buttonsBottom: number; restTop: number; visibleTop: number; offset: number; gap: number }): number | null {
+  const over = o.buttonsBottom + o.gap - o.restTop;
+  if (!(over > 0)) return null;
+  const room = o.buttonsTop - (o.visibleTop + o.gap);
+  const lift = Math.min(over, room);
+  return lift > 0 ? Math.max(0, o.offset) + lift : null;
+}
+
+/** The list's scroll offset, from a view in it: its place in the list (`y`), its top on screen and the list's top. */
+export function scrollOffsetOf(o: { y: number; top: number; listTop: number }): number {
+  return Math.max(0, o.listTop + o.y - o.top);
+}
