@@ -20,7 +20,8 @@ describe("follow-ups 11", () => {
 
   test("the live logger words blocks of minutes through core", () => {
     const src = read("app/logger/index.tsx");
-    expect(src).toContain("{keepDotWithNext(liveExerciseLine(e, view))}");
+    // Logger leftovers: each part wraps whole, with its dot in the gap before it (DotLine), never at a line start.
+    expect(src).toContain("<DotLine parts={liveExerciseParts(e, view)} />");
     expect(src).toContain("liveSetHeading(e.exerciseId, s.setType,");
     expect(src).toContain("set: liveSetName(e.exerciseId, s.setType,");
     // Logger follow-ups 3: Up next counts working sets, as the preview does (upNextCounts in core).
