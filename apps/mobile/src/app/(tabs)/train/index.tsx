@@ -6,9 +6,8 @@ import { dayLabelToWeekday } from "@4core/core/programmes";
 import { spokenDuration } from "@4core/core/run-cues";
 import { loadLabel } from "@4core/core/simple";
 import { historyRows, planReasoning, planWeek, trainWeek, weekItemDetail, type WeekItem } from "@4core/core/train";
-import { formatSetsDone, isMinutesOnly, liveSetsDone, targetText } from "@4core/core/workout-session";
+import { formatSetsDone, isMinutesOnly, liveSetsDone, setsByAmount } from "@4core/core/workout-session";
 import type { Split } from "@4core/core/training-plan";
-import { exerciseById } from "@4core/core/exercises";
 import { isOwnDay } from "@4core/core/own-sessions";
 import { router, useLocalSearchParams } from "expo-router";
 import { Activity, BookOpen, Check, Dumbbell, Flag, Footprints, LayoutTemplate, Play, Timer, Trophy, Users } from "lucide-react-native";
@@ -366,7 +365,7 @@ function TodayCard({ next }: { next: NonNullable<ReturnType<typeof nextUpSession
           {day.exercises.slice(0, 3).map((e, i) => (
             <View key={i} style={{ flexDirection: "row", justifyContent: "space-between", gap: space.md }}>
               <Text style={{ color: immersive.body, flexShrink: 1 }}>{e.name}</Text>
-              <Text variant="data" style={{ color: immersive.dim, fontSize: 14 }}>{e.sets} × {exerciseById(e.id)?.unit ? targetText(e.reps, e.id, e.name) : e.reps}</Text>
+              <Text variant="data" style={{ color: immersive.dim, fontSize: 14 }}>{setsByAmount(e.sets, e.reps, e.id, e.name)}</Text>
             </View>
           ))}
           {day.exercises.length > 3 ? <Text variant="caption" style={{ color: immersive.muted }}>{t("screens:tabs.train.moreCount", { count: day.exercises.length - 3 })}</Text> : null}

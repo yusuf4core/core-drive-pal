@@ -9,7 +9,7 @@
 //   the form (its button) is kept clear above it (`useFloatingReturnRoom`, `keyboardRoom` in core).
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode, type Ref, type RefObject } from "react";
 import { findNodeHandle, Platform, StyleSheet, TextInput, useWindowDimensions, View, type TextInputProps } from "react-native";
-import { KeyboardAwareScrollView, KeyboardEvents, KeyboardToolbar, useKeyboardState, type KeyboardAwareScrollViewProps, type KeyboardAwareScrollViewRef, type KeyboardEventData } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView, KeyboardController, KeyboardEvents, KeyboardToolbar, useKeyboardState, type KeyboardAwareScrollViewProps, type KeyboardAwareScrollViewRef, type KeyboardEventData } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FLOATING_RETURN_ROOM, hasFloatingReturn, keyboardMaxGap, keyboardRoom, type KeyboardRoom } from "@4core/core/display";
 import { palette, space } from "./tokens";
@@ -165,6 +165,25 @@ function returnKeyOf(field: unknown): string | null | undefined {
  * insets until a follow-up moves them.
  */
 export const SCREEN_KEYBOARD_MODE = "layout" as const satisfies KeyboardAwareScrollViewProps["mode"];
+
+/** Whether the keyboard is up now (or opening or closing), read at the moment of asking rather than on render. */
+export function keyboardIsUp(): boolean {
+  return KeyboardController.isVisible();
+}
+
+/**
+ * Runs `then` once the keyboard has finished closing, closing it first (it may already be on its way, as when the
+ * focused field goes). Waits for the keyboard's own did-hide event, never a guessed time. Returns a cancel.
+ */
+export function afterKeyboardCloses(then: () => void): () => void {
+  let live = true;
+  void KeyboardController.dismiss().then(() => {
+    if (live) then();
+  });
+  return () => {
+    live = false;
+  };
+}
 
 /** Whether the keyboard is up (or on its way up). */
 export function useKeyboardOpen(): boolean {

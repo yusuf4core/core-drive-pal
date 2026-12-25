@@ -342,6 +342,8 @@
     "targetRep": "{{reps}} rep",
     "targetReps": "{{reps}} reps",
     "rangeReps": "{{lo}} to {{hi}} reps",
+    "rangeCompact": "{{lo}} to {{hi}}",
+    "setsTimes": "{{sets}} × {{amount}}",
     "rangeAimFor": "{{lo}} to {{hi}} reps, aim for {{aim}}",
     "rangeAimForEither": "{{lo}} to {{hi}} reps, aim for {{from}} or {{to}}",
     "rangeAimForSpread": "{{lo}} to {{hi}} reps, aim for {{from}} to {{to}}",
