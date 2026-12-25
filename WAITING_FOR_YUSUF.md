@@ -6,7 +6,7 @@ keeps a list of its own; it points here. Entries below keep the date they were w
 the latest. Things already done have been taken out (the coach’s OpenAI key, Firebase and the FCM key, the Sentry
 token, the EAS project and its settings, the applied migrations).
 
-## Yusuf: 10 minutes (11:20 UTC, 25 December)
+## Yusuf: 10 minutes (11:25 UTC, 25 December)
 
 Things only you can do or decide. Each is one step. Read the summary first; the rest of this section is detail.
 
@@ -196,10 +196,11 @@ No screenshots of the new ones are in the repository: screenshots on request.
   weights slightly, so it is a training rule. Pound steps for members on pounds, or kilo steps shown in pounds? (List
   only.)
 - **(o) A ceiling for reps, the most pressing of these.** A set accepts up to 10,000 reps. In a first-time member run,
-  999 reps typed by mistake saved with no note, and the summary showed “New personal best 105 kg × 999” and a volume
-  of 108,862 kg. Scoring keeps what it awards, so one mistyped rep count can leave a false personal best for good.
-  The lead recommends a much lower ceiling, with the same short note the logger now shows for a weight it cannot
-  save. It is a rule, so it was not changed: what should the most reps in a set be (100 or 200, say)? (List only.)
+  999 reps saved with no note, and the summary showed “New personal best 105 kg × 999” and a volume of 108,862 kg.
+  Scoring keeps what it awards, so one mistyped rep count can leave a false personal best for good. The ceiling is
+  a rule, so it was not changed. The lead suggests 200 reps a set, with the same short note the logger now shows for
+  a weight it cannot save. A ceiling cannot catch every slip (99 for 9 still saves), so a second question: should a
+  personal best far above the member’s usual ask first? Your answers: a number, and yes or no. (List only.)
 - **(p) Should + or − end typing?** With the weight or reps field open, tapping + or − leaves the keypad up, and
   digits typed after it are added to the stepped number. End typing on + and −, or keep it? (List only.)
 - **(q) The glass for members on fluid ounces.** A glass is stored as 250 ml and shown as 8 fl oz, so the water rows
@@ -269,15 +270,15 @@ Times and main heads from GitHub.
   7,931, mobile 3,373, typechecks clean, site build ok.
 - #214, one water total on + Log and Fuel; Glass, Bottle and Custom drawn alike; one weight-range sentence; body
   trend lines that say their real span; waist in inches for members on feet and inches; one name for the estimated
-  1RM; Back on Chats, 10:38 UTC (`e8be289`). JavaScript only, no deploy.
+  1RM; the Back chevron on Chats, 10:38 UTC (`e8be289`). JavaScript only, no deploy.
 - #215, the logger’s note drawn over the top of the set list, so nothing moves under the finger, with the figure the
   set holds first, 11:04 UTC (`448ed60`). JavaScript only, no deploy. Main checked after it, by the lead: root tests
   7,991, mobile 3,394, both typechecks clean, site build ok. GitHub’s check on main at `448ed60` failed at its first
   try: one exhaustive test (a pounds check on progress photo comparisons) ran past its 5-second limit on a slow
   runner; 7,990 of 7,991 passed. Nothing in the code it tests is wrong: the same test took 0.4 s and 3.9 s on the two
   runs before, so it was close to the limit. The lead reran the check and it passed at 11:17 UTC, so main is green
-  at `448ed60` (nothing merged in between). A tests-only change is being built to give the exhaustive tests their
-  own time limits.
+  at `448ed60` (nothing merged in between). A tests-only change that gives the exhaustive tests their own time
+  limits is open as #217.
 
 ### Corrections to what this file said
 
@@ -318,9 +319,9 @@ Times and main heads from GitHub.
   members.
 - **What testers had changed on the old members went with them:** test member 2’s Play fair pledge, its short test
   workouts and note, the personal best from the #209 check, and a changed rest setting.
-- Earlier, twice a tester typed a test member’s password into the wrong field (test project only; the first time, a fragment
-  showed in the tester’s own tool output, in no file, screenshot or comment). Those members are gone; the new ones
-  were made after it.
+- Earlier, twice a tester typed a test member’s password into the wrong field (test project only; the first time, a
+  fragment showed in the tester’s own tool output, in no file, screenshot or comment). Those members are gone; the
+  new ones were made after it.
 
 ### Follow-up rounds queued (the lead does these without you)
 
@@ -330,10 +331,11 @@ Times and main heads from GitHub.
   its text; the field shows 132.555 while the note says 132.55 (the row and the summary are right); on plate
   exercises the tick moves down between the warm-up and set 1 (as on main before); keys typed on a hardware keyboard
   straight after moving from another field are added to the old number (the platform; the note says what the set
-  holds). The reps ceiling and + and − wait for your answers to (o) and (p).
+  holds); Delete to empty, then a tick, keeps the old figure with no note. The reps ceiling and + and − wait for your
+  answers to (o) and (p).
 - **From #214 (all as on main before it):** the weekly check-in can read as contradictory (“down about 1.2 lb a
-  week”, then a goal that “needs a gain”); the water note covers Glass and Bottle on Fuel, so a quick second tap is
-  lost; “95% of target” beside 96 of 100 fl oz; the Waist tab shows the home scales note; on best lifts the 0 error
+  week”, then a goal that “needs a gain”); the water message after a tap covers Glass and Bottle on Fuel, so a quick
+  second tap is lost; “95% of target” beside 96 of 100 fl oz; the Waist tab shows the home scales note; on best lifts the 0 error
   clears when another lift is tapped; New exercise keeps Dumbbell when Assisted is chosen; the check-in caption on
   Today. The glass size waits for your answer to (q).
 - **Units leftovers** (#210 and #214 fixed the rest): the kilo progression hints (“Up 5 kg after 10 reps”) over pound
@@ -357,9 +359,9 @@ Times and main heads from GitHub.
   Android.
 - **Plan editor and coach (from #200’s rounds):** one prompt line against jargon (“volume”) for the real model;
   Return in the editor closes the keyboard.
-- **Small, from this morning’s runs:** the finish question counts 21 of 22 while the header says 2 sets; best lifts
-  with 0 lb says “Enter a weight in lb.”; “the help” on the new exercise hint is not explained there; with the
-  keyboard up, the first tap only closes it.
+- **Small, from this morning’s runs:** the finish question counts 21 of 22 while the header says 2 sets; with the
+  keyboard up, the first tap only closes it. (#214 fixed the best-lifts 0 message and “the help” on the new exercise
+  hint, outside onboarding: see item 6.)
 - **First-time member findings:** jargon with no help (RIR, Hinge, Zone 2, “benchmark”); no time per exercise; the
   Coach button reads as Help; onboarding’s “About 40 min each” against Train’s 56; “Edit or switch plan” below the
   fold; the coach change card shows no before and after; no Rest alerts switch in Profile > Notifications.
