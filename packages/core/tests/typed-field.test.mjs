@@ -279,32 +279,32 @@ describe("what a text saves (savedFrom)", () => {
   });
 
   it("text that saves nothing says what the set kept, in the field's own words", () => {
-    expect(refusedText("max", "lb", 180)).toBe("That’s the most one set holds. Kept 180 lb.");
-    expect(refusedText("max", "lb", 1102.3)).toBe("That’s the most one set holds. Kept 1,102.3 lb.");
-    expect(refusedText("max", "kg", 82.37)).toBe("That’s the most one set holds. Kept 82.37 kg.");
-    expect(refusedText("number", "kg", 100.25)).toBe("Numbers only here. Kept 100.25 kg.");
-    expect(refusedText("max", "reps", 10)).toBe("That’s the most one set holds. Kept 10 reps.");
-    expect(refusedText("max", "reps", 1)).toBe("That’s the most one set holds. Kept 1 rep.");
-    expect(refusedText("number", "seconds", 45)).toBe("Numbers only here. Kept 45 sec.");
-    expect(refusedText("max", "metres", 800)).toBe("That’s the most one set holds. Kept 800 m.");
-    expect(refusedText("max", "minutes", 30)).toBe("That’s the most one set holds. Kept 30 min.");
-    expect(refusedText("max", "rounds", 6)).toBe("That’s the most one set holds. Kept 6 rounds.");
-    expect(refusedText("max", "calories", 15)).toBe("That’s the most one set holds. Kept 15 cal.");
+    expect(refusedText("max", "lb", 180)).toBe("Kept 180 lb. That’s the most one set holds.");
+    expect(refusedText("max", "lb", 1102.3)).toBe("Kept 1,102.3 lb. That’s the most one set holds.");
+    expect(refusedText("max", "kg", 82.37)).toBe("Kept 82.37 kg. That’s the most one set holds.");
+    expect(refusedText("number", "kg", 100.25)).toBe("Kept 100.25 kg. Numbers only here.");
+    expect(refusedText("max", "reps", 10)).toBe("Kept 10 reps. That’s the most one set holds.");
+    expect(refusedText("max", "reps", 1)).toBe("Kept 1 rep. That’s the most one set holds.");
+    expect(refusedText("number", "seconds", 45)).toBe("Kept 45 sec. Numbers only here.");
+    expect(refusedText("max", "metres", 800)).toBe("Kept 800 m. That’s the most one set holds.");
+    expect(refusedText("max", "minutes", 30)).toBe("Kept 30 min. That’s the most one set holds.");
+    expect(refusedText("max", "rounds", 6)).toBe("Kept 6 rounds. That’s the most one set holds.");
+    expect(refusedText("max", "calories", 15)).toBe("Kept 15 cal. That’s the most one set holds.");
   });
 
   it("every note says what the set holds: “Saved” for a new figure, “Kept” when it is the one held at the tap", () => {
     // Extra decimals and a point in a whole number save what is left. A new figure is “Saved”.
-    expect(refusedText("decimals", "lb", 110.2, 100)).toBe("Pounds go to one decimal place. Saved 110.2 lb.");
-    expect(refusedText("decimals", "kg", 82.37, 80)).toBe("Kilos go to two decimal places. Saved 82.37 kg.");
-    expect(refusedText("decimals", "lb", 1102.3, 0)).toBe("Pounds go to one decimal place. Saved 1,102.3 lb.");
-    expect(refusedText("whole", "reps", 10, 8)).toBe("Reps are whole numbers. Saved 10 reps.");
-    expect(refusedText("whole", "seconds", 30, 45)).toBe("Seconds are whole numbers. Saved 30 sec.");
-    expect(refusedText("whole", "metres", 800, 400)).toBe("Metres are whole numbers. Saved 800 m.");
+    expect(refusedText("decimals", "lb", 110.2, 100)).toBe("Saved 110.2 lb. Pounds go to one decimal place.");
+    expect(refusedText("decimals", "kg", 82.37, 80)).toBe("Saved 82.37 kg. Kilos go to two decimal places.");
+    expect(refusedText("decimals", "lb", 1102.3, 0)).toBe("Saved 1,102.3 lb. Pounds go to one decimal place.");
+    expect(refusedText("whole", "reps", 10, 8)).toBe("Saved 10 reps. Reps are whole numbers.");
+    expect(refusedText("whole", "seconds", 30, 45)).toBe("Saved 30 sec. Seconds are whole numbers.");
+    expect(refusedText("whole", "metres", 800, 400)).toBe("Saved 800 m. Metres are whole numbers.");
     // The same figure the set already had is “Kept”.
-    expect(refusedText("decimals", "lb", 231.5, 231.5)).toBe("Pounds go to one decimal place. Kept 231.5 lb.");
-    expect(refusedText("whole", "reps", 1, 1)).toBe("Reps are whole numbers. Kept 1 rep.");
+    expect(refusedText("decimals", "lb", 231.5, 231.5)).toBe("Kept 231.5 lb. Pounds go to one decimal place.");
+    expect(refusedText("whole", "reps", 1, 1)).toBe("Kept 1 rep. Reps are whole numbers.");
     // Too much or not a number always goes back to the held figure, so it is always “Kept”.
-    expect(refusedText("max", "lb", 180, 180)).toBe("That’s the most one set holds. Kept 180 lb.");
+    expect(refusedText("max", "lb", 180, 180)).toBe("Kept 180 lb. That’s the most one set holds.");
   });
 
   it("the tester's case: 231.5 with 225 typed on the end says the set kept 231.5", () => {
@@ -313,13 +313,13 @@ describe("what a text saves (savedFrom)", () => {
     const next = report("s1:weight", "231.5225", 1, 1102.3, 231.5);
     expect(next.commit).toBe(231.5);
     expect(next.restored).toBe(false);
-    expect(refusedText(next.why, "lb", noteFigure(next, 231.5, false), 231.5)).toBe("Pounds go to one decimal place. Kept 231.5 lb.");
+    expect(refusedText(next.why, "lb", noteFigure(next, 231.5, false), 231.5)).toBe("Kept 231.5 lb. Pounds go to one decimal place.");
     // 110.25 over a set that held 100 saves 110.2, and says so.
     const typed = report("s1:weight", "110.25", 1, 1102.3, 100);
-    expect(refusedText(typed.why, "lb", noteFigure(typed, 100, false), 100)).toBe("Pounds go to one decimal place. Saved 110.2 lb.");
+    expect(refusedText(typed.why, "lb", noteFigure(typed, 100, false), 100)).toBe("Saved 110.2 lb. Pounds go to one decimal place.");
     // 2000 goes back to the held figure.
     const big = report("s1:weight", "2000", 1, 1102.3, 225);
-    expect(refusedText(big.why, "lb", noteFigure(big, 225, false), 225)).toBe("That’s the most one set holds. Kept 225 lb.");
+    expect(refusedText(big.why, "lb", noteFigure(big, 225, false), 225)).toBe("Kept 225 lb. That’s the most one set holds.");
   });
 
   it("an empty weight showing its placeholder ends its note with no figure; a figure typed into it does", () => {
@@ -329,7 +329,7 @@ describe("what a text saves (savedFrom)", () => {
     const fine = report("s1:weight", "60.25", 2, 500, 0);
     expect(noteFigure(fine, 0, true)).toBe(60.25);
     const extra = report("s1:weight", "60.255", 2, 500, 0);
-    expect(refusedText(extra.why, "kg", noteFigure(extra, 0, true), 0)).toBe("Kilos go to two decimal places. Saved 60.25 kg.");
+    expect(refusedText(extra.why, "kg", noteFigure(extra, 0, true), 0)).toBe("Saved 60.25 kg. Kilos go to two decimal places.");
     // Without a placeholder, 0 is a real figure.
     expect(noteFigure(big, 0, false)).toBe(0);
   });

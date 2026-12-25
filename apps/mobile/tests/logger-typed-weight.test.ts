@@ -18,7 +18,7 @@ describe("the logger saves what the member types", () => {
     expect(stepper).toContain("keep(next.typed);");
     expect(stepper).toContain("if (next.restored && onRestore) onRestore();");
     expect(stepper).toContain("else onChange(next.commit);");
-    // Every note ends with what the set now holds, “Kept” or “Saved” (refusedText in core).
+    // Every note starts with what the set now holds, “Kept” or “Saved” (refusedText in core).
     expect(stepper).toContain("if (next.why) onRefuse?.(next.why, noteFigure(next, held.current, !!placeholder), held.current);");
   });
 
@@ -72,20 +72,25 @@ describe("the logger saves what the member types", () => {
     expect(logger).not.toContain(`refuse(why, "reps")`);
   });
 
-  test("the note never moves what the member is about to tap: its line is always there while a set's controls are", () => {
-    // One rule: the line is drawn on every render of a set's controls, as tall as the taller of the plate line and one
-    // caption line. Nothing about focus, typing, mount order or a timer decides whether it is there (a set ticked
-    // with the field focused mounted the next set's controls without it, and the note then pushed the tick down).
+  test("the note never moves what the member is about to tap: it is drawn out of the flow and lets taps through", () => {
+    // A note that took layout space pushed Start set and the tick down when it came (a set ticked with the field
+    // focused mounted the next set's controls without a line for it). Reserving a line for it instead left a blank
+    // band on every set without plates. So the note takes no space at all: absolutely placed just above the fields
+    // row (below it the gap is shorter than a caption line, so it covered Start set), on the card's own colour, with
+    // pointer events off, and wrapping at the member's own text size.
     const controls = logger.slice(logger.indexOf("function SetControls("), logger.indexOf("function Stepper("));
-    const line = controls.slice(controls.indexOf("<SpokenCue") - 1200, controls.indexOf("<SpokenCue"));
-    expect(line).toContain(`<View style={{ flexDirection: "row", alignItems: "flex-start" }}>`);
-    expect(line).not.toMatch(/\?\s*\(\s*\n?\s*<View style=\{\{ flexDirection: "row", alignItems: "flex-start" \}\}>/);
-    expect(controls).not.toMatch(/note \|\| plates|plates \|\| typing|useState\(false\)|typingNow|setTyping|typingIn|onTyping/);
+    const row = controls.slice(controls.indexOf(`<View style={{ flexDirection: "row", gap: STEPPER.rowGap }}>`), controls.indexOf("<SpokenCue"));
+    const overlay = row.slice(row.indexOf("{note ? ("), row.indexOf(") : null}", row.indexOf("{note ? (")));
+    expect(overlay).toContain(`<View pointerEvents="none" style={{ position: "absolute", bottom: "100%", start: 0, end: 0, marginBottom: space.md, backgroundColor: c.surface }}>`);
+    expect(overlay).toContain(`<Text variant="caption" tone="muted" align="center">{note}</Text>`);
+    expect(overlay).not.toMatch(/numberOfLines|adjustsFontSizeToFit|minimumFontScale/);
+    // The note sits inside the fields row (out of the flow), before the row closes; nothing else in the flow knows it.
+    expect(row.indexOf("{note ? (")).toBeLessThan(row.indexOf("      </View>\n      {plates ? ("));
+    // In the flow, the controls are main's at rest: the label, the fields row, the plate line only when there are
+    // plates (no reserved or empty line), then the spoken cue. Nothing about focus, typing or a timer.
+    expect(row).toContain(`{plates ? (\n        <Text variant="caption" tone="muted" align="center">\n          {leftover ? tx("screens:logger.index.short", { plates: platesText, leftover, unit }) : platesText}\n        </Text>\n      ) : null}`);
+    expect(controls).not.toMatch(/note \|\| plates|plates \|\| typing|: " "\}|opacity: note|typingNow|setTyping|typingIn|onTyping/);
     expect(stepper).not.toContain("onTyping");
-    expect(logger).toContain(`style={{ width: "100%", opacity: note ? 0 : 1 }}`);
-    expect(logger).toContain(`{plates ? (leftover ? tx("screens:logger.index.short", { plates: platesText, leftover, unit }) : platesText) : " "}`);
-    // The note keeps to one line, so a long one at a large text size never makes the line taller than it was.
-    expect(logger).toContain(`{note ? <Text variant="caption" tone="muted" align="center" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ width: "100%", marginStart: "-100%" }}>{note}</Text> : null}`);
   });
 
   test("a weight under the empty bar says so, never “just the bar”", () => {

@@ -102,9 +102,9 @@ function refusedWhy(why: Refused, field: WeightUnit | SetCount): string {
 
 /**
  * The line that says why, for a weight in `unit`, or for the set's second number by what it counts (reps, seconds,
- * metres, minutes, rounds or calories: setCountKind), ending with the figure the set now holds (`figure`, in the
+ * metres, minutes, rounds or calories: setCountKind), led by the figure the set now holds (`figure`, in the
  * field's unit; null when the field shows no figure, as an empty weight with its placeholder). Every note means “your
- * typing was not saved as typed”, so each says what was: “Kept 231.5 lb.” when the set still holds the figure it had
+ * typing was not saved as typed”, so each starts with what was (read first): “Kept 231.5 lb.” when the set still holds the figure it had
  * when the field was last tapped (`held`), “Saved 110.2 lb.” when it now holds a new one (extra decimals ignored).
  */
 export function refusedText(why: Refused, field: WeightUnit | SetCount, figure: number | null = null, held: number | null = figure): string {
