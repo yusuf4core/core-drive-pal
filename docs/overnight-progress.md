@@ -3,6 +3,53 @@
 Kept by the lead planner (Fable 5.2). Updated after every step. If a session stops, the next one resumes from here:
 read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 
+## Morning summary, 25 December 2026 (written 25 Dec 05:23 UTC)
+
+Short version of the night. The full log, newest first, is under “Latest summary” below. The one list of everything
+that needs the owner is `WAITING_FOR_YUSUF.md` on main (current to 03:30 UTC on 25 December; its top six items are
+the same as “Waiting for the owner” here).
+
+- **Main is `38dbd88`, healthy** (checked after every merge: root tests 7,843, mobile 3,334, typechecks clean, site
+  build ok). Nothing was deployed: live deploys have been held since 20:08 UTC on 24 December.
+- **Merged by the lead overnight (3 app PRs and the list), all JavaScript only, no deploy needed:**
+  - #207: the Android crash in the logger’s Workout options (an iPhone-only menu), the settings pickers that showed
+    3 of 8 choices on Android, pounds shown as pounds on the summary, and a weight row that no longer cuts the
+    number off on iPhone.
+  - #210: pounds on the screens that still showed kilos (progress photo comparisons, the weekly check-in, the
+    estimated 1RM lines, the library’s best set, body weight range messages, the volume badge, hints).
+  - #208: the owner’s list and `docs/review/DESIGN_PROPOSALS.md` (section 12: the new design questions).
+- **Waiting for the owner, in order (all up to date with main, CI green, mergeable at 05:22 UTC):**
+  1. **Merge #205** (native fixes batch 2). Checked on iPhone and Android cloud simulators. It also mends main’s iPhone
+     build, broken since #118 (the purchases package pin): no iPhone build from main works until it merges.
+  2. **Merge #206** (Strava deauthorise leftovers), then say “deploy” or “hold” for the held deploy (the test project
+     first, then live, the database before the functions, including the two 4Core Plus migrations).
+  3. **The Strava follow-up’s three decisions** (it passed its sixth review; its PR opens once #206 is on main): ship
+     on its four assumptions or take the simpler long-stop design; what Strava’s API Agreement requires for a
+     genuine revoke that is never acted on; one line for CLAUDE.md.
+  4. **Merge #200** (under-18 60-minute limit in the plan editor and the coach’s Apply): passed code review, UX review
+     and a first-time member re-run after twelve rounds. Only the `coach` function deploys with it.
+  5. **The design questions** in the list (ten), plus two new this morning: which number “days a week” should mean on
+     the adaptive card when a plan has more sessions than the member chose; and a scoring question: typing last
+     week’s figure into a set that holds a different weight can gain 0.02 kg and count as a personal best (closing
+     it needs a new scoring version that ignores gains under 0.05 kg).
+  GitHub only merges a branch that is up to date with main; the lead brings these up to date after every merge. If
+  one shows “Update branch”, press it, wait for the check, then merge. They do not conflict with each other.
+- **In review now (the lead merges these if every gate passes; JavaScript only):**
+  - #209: a typed weight is the weight saved (on main, typing a weight and ticking with the keyboard up saved the old
+    one). The data bug is fixed and verified on both phones; the last rounds are about how the field feels (tap
+    selects the number, a refused key says why, “Rest over” stands still).
+  - #211: small follow-ups (water buttons say Glass and Bottle, Train’s plan line counts the plan’s sessions, the
+    finish-early alert, and a guard for a double tap that stacked the same screen twice and made Back look dead).
+- **Usage:** EAS builds this December 34 (none overnight). EAS cloud simulator minutes about 295 on 24 December and
+  about 95 so far on 25 December: both high, flagged. Meshy 0 used (935 left); the animation-lead is still held on
+  purpose because the Meshy session’s next step waits on the owner. No EAS update published.
+- **What slowed things:** one local simulator and one local stack serve every on-screen check, so reviews queue; two
+  PRs (#200, #209) took many small rounds on how one control behaves under the finger; the Strava follow-up took six
+  reviews before its rule held.
+- **Corrections to my own reports overnight:** #205 was called ready before it had been brought up to date with main
+  (fixed); “Add a session showing no change” was blamed on #200’s round 11 but has been in that PR since round 6;
+  #207’s merge time was 02:52 UTC, not 03:05.
+
 ## Morning summary, 24 December 2026 (written 24 Dec 07:18 UTC)
 
 Short version. The full log, newest first, is under “Latest summary” below. The one list of everything that needs
@@ -128,7 +175,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 04:37 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 05:23 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -306,6 +353,23 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 05:23 UTC: HOURLY CHECK AND MORNING SUMMARY.** The morning summary for 25 December is at the top of this
+  file. Meshy session idle, no render; animation-lead held. No new PRs without reviews. #205 `812f3f7`, #206
+  `ba804d8` and #200 `960d61f` are mergeable, clean and green.
+  - **#209:** the first-time member run at `462a9eb` was CHANGES NEEDED (8056255732: the fix held, but the field looked
+    frozen: a tap did not select the number, so keys were refused silently). Round 4 `47ec392` (tap selects the
+    number; a refused key says why; “Rest over” stands still), code PASS with three should-fixes (8056646446), round
+    5 `9424a1a` (the selection holds until the phone reports it back, no 400 ms window; the note names the field; the
+    note never moves the row: Start set’s position measured the same before, during and after in six cases; root
+    7,897, mobile 3,345). The code and UX confirmations are running; then the first-time tester re-runs it.
+  - **#211** (`claude/follow-ups-21`): code review CHANGES NEEDED at `aefe1e6` (8056602714: the adaptive-training change
+    was a rule change and came out; the first-week line was wrong after a week-start switch), fixed at `33d01d8`,
+    code confirmation PASS (8056823651). UX check PASS at `aefe1e6` (8056751335; every item small; water row on one
+    line on both phones; about 6 cloud minutes; the Android sign-in was refused by the automatic safety check on a
+    scripted second try, so the signed-in Fuel tab was not seen on Android). It reproduced the Units and formats Back
+    bug: a second tap during the push animation stacks the same screen twice. The builder is adding a small shared
+    double-push guard and more padding on the water buttons at large text; then a code and a UX confirmation.
+  - For the follow-up list: + Log shows less water than Fuel for the same day (it leaves out 4Core cans).
 - **25 Dec 04:37 UTC: #210 MERGED (main is `38dbd88`); MAIN CHECKED: ALL PASS.** Units leftovers: a member on pounds now
   sees pounds on progress photo comparisons, the weekly check-in, the e1RM lines, the library’s best set, the body
   weight range messages, the volume badge and the best-lifts and custom exercise hints. Display only; no deploy.
