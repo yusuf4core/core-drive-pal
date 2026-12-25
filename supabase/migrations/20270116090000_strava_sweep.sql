@@ -12,22 +12,22 @@
 --    read, so two runs never ask Strava about one connection at once. Null with a mark: due now.
 alter table public.health_connections add column deauthorise_after timestamptz;
 
--- 1b. The refresh mark. Strava invalidates a refresh token once it has handed out a new one, so if that answer never
---     reaches us (a timeout, a body we cannot read), our save of it fails, or the run stops first, the stored token is
---     dead at Strava exactly as a revoked grant's is. Before every refresh the connections function sets
---     refresh_unsure_at (if clear), refresh_attempt (this send) and refresh_sent_at (when), and the sign-in return sets
---     all three before it sends a code to Strava (a new grant may end the one we hold). The mark is unset only if
---     every refresh of ours that sent the stored token has finished with its answer acted on, so only the function
---     clears it, and only on a saved pair no other send can undo or on a refusal of the token's first send. Nothing
---     else clears it: there is no trigger, a sign-in sets it, and every new row starts with it set (the default), so
---     code that does not know the mark (the function on main before its deploy) can never leave a token unmarked.
---     While it is set, a refusal never counts towards a removal (liveToken in
+-- 1b. The refresh mark. A call of ours (a refresh, or a sign-in's code exchange) may make Strava stop accepting the
+--     stored refresh token, so if its answer never reaches us (a timeout, a body we cannot read), our save of it fails,
+--     or the run stops first, the stored token is dead at Strava exactly as a revoked grant's is. Before every refresh
+--     the connections function sets refresh_unsure_at (if clear), refresh_attempt (this send) and refresh_sent_at
+--     (when), and the sign-in return sets all three before it sends a code to Strava. The mark is unset only if every
+--     such call of ours has finished with its answer acted on, so only the function clears it: on a saved pair whose
+--     send was the first since the last clear, or whose latest earlier mark is at least 15 minutes old, or on a
+--     refusal of the token's first send. Nothing else clears it: there is no trigger, a sign-in sets it, and every new
+--     row starts with it set (the default), so code that does not know the mark (the function on main before its
+--     deploy) can never leave a token unmarked. While it is set, a refusal never counts towards a removal (liveToken in
 --     packages/core/src/strava-deauthorise.ts). Server only, like the rest of the table.
 --
 --     Adding the column with its default also marks every token stored before this migration, with no send time
 --     (unknown): old code refreshed them with no mark, so one could already be a token we lost. Its next refresh
---     either works and rotates the token (and clears it), works with the same token (cleared at a later refresh at
---     least 15 minutes after this one), or is refused as unsure, never a removal.
+--     records a send time but cannot clear it; a working refresh at least 15 minutes after that one clears it. A
+--     refusal meanwhile is unsure, never a removal.
 alter table public.health_tokens add column refresh_unsure_at timestamptz default now();
 alter table public.health_tokens add column refresh_attempt uuid;
 alter table public.health_tokens add column refresh_sent_at timestamptz;

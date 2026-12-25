@@ -271,10 +271,13 @@ async function fakeStrava(fake: NonNullable<Fake>, kind: "refresh" | "read", tok
 /**
  * The fake Strava's code exchange, for test accounts. "rotating-lost" stands for the case the token mark guards: Strava
  * issues a new grant, so the member's current fake refresh token stops working at once, and the answer never reaches
- * us. Any other fake code is refused, as Strava refuses a used or unknown code.
+ * us. "rotating-lost-slow" first waits 4 s, so a refresh of ours can start and finish while the exchange is on its
+ * way, and the exchange then ends whatever token is current. Any other fake code is refused, as Strava refuses a used
+ * or unknown code.
  */
 async function fakeExchange(fake: NonNullable<Fake>, code: string): Promise<StravaTokens> {
   if (code.startsWith("rotating-lost")) {
+    if (code.startsWith("rotating-lost-slow")) await new Promise((r) => setTimeout(r, 4_000));
     const dropped = await fake.admin.from("oauth_states").delete().like("state", "fake-strava:%").eq("user_id", fake.userId);
     if (dropped.error) throw new StravaTokenError(0);
     await fake.admin.from("oauth_states").insert({ state: `fake-strava:rotating-${crypto.randomUUID()}`, user_id: fake.userId, provider: "strava" });

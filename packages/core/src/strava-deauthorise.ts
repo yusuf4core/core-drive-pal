@@ -14,18 +14,19 @@
 //    time asked by the hourly sweep with freshly read tokens, and only while the removal brake allows it.
 // 5. A check that passes is looked at once more by the sweep before the mark is cleared, and while it waits more events
 //    for that member do nothing (the cool-down).
-// 6. A refusal counts only if we cannot have used the refresh token up ourselves. Strava invalidates a refresh token
-//    once it has handed out a new one; if that answer never reaches us, or our save of it fails, or the run stops
-//    first, the stored token is dead at Strava exactly as a revoked grant's is. So every refresh marks the token as
-//    sent before it goes (the token row's refresh_unsure_at). The invariant: the stored refresh token is unmarked only
-//    if every call of ours that could change whether Strava accepts it (a refresh that sent it, or a sign-in's code
-//    exchange for the same member) has finished with its answer read and acted on. So a refresh marks the token before
-//    it goes, the sign-in return marks it before it sends the code (and sends nothing if it cannot), and only a saved
-//    new pair that no other send of ours can still undo (mayClear), or Strava's refusal of the token's first send since
-//    the mark was last cleared, clears it; nothing else does, not a sign-in and not a database trigger. The other calls
-//    to Strava (reads with an access token, the app's webhook subscription) cannot change it, and the deauthorise on a
-//    member's disconnect ends their grant on purpose, on a path that deletes the data, tokens and connection. A refusal while it is
-//    marked is "refused_unsure": never a removal; the member is asked to reconnect, and the sweep stops asking.
+// 6. A refusal counts only if we cannot have used the refresh token up ourselves. A call of ours (a refresh, or a
+//    sign-in's code exchange) may make Strava stop accepting the stored refresh token; if its answer never reaches us,
+//    or our save of it fails, or the run stops first, the stored token is dead at Strava exactly as a revoked grant's
+//    is. The invariant: the stored refresh token is unmarked only if every call of ours that could change whether
+//    Strava accepts it has finished with its answer read and acted on. So every such call marks the token row first
+//    (refresh_unsure_at, a fresh refresh_attempt, and refresh_sent_at, the time), and nothing is sent if the mark cannot
+//    be written. Only two writes clear it, each only while its own send is still the latest mark: a saved new pair, and
+//    Strava's refusal of a first send, and the saved pair only if its send was the first since the mark was last
+//    cleared or the latest earlier mark is at least 15 minutes old (mayClear). Nothing else clears it: not a sign-in,
+//    not a database trigger. The other calls to Strava (reads with an access token, the app's webhook subscription)
+//    cannot change it, and the deauthorise on a member's disconnect ends their grant on purpose, on a path that deletes
+//    the data, tokens and connection. A refusal while it is marked is "refused_unsure": never a removal; the member is
+//    asked to reconnect, and the sweep stops asking.
 //
 // The connection carries the state in last_error, and deauthorise_after says from when the sweep may look at it.
 
@@ -333,30 +334,30 @@ export const REFRESH_SETTLE_MS = 3_000;
  */
 export const UNSURE_SETTLE_MS = 10_000;
 /**
- * A send of ours marked at least this long ago has finished at the service, whatever became of its answer: far longer
- * than a refresh call (8 s) or a whole function run may last. Used only to clear the mark after a working refresh that
- * kept the same refresh token: earlier sends that old cannot still be on their way to rotate it.
+ * A call of ours marked at least this long ago has finished at the service, whatever became of its answer: far longer
+ * than any call to the service (8 s, STRAVA_CALL_TIMEOUT_MS) or a whole function run may last. The one assumption about
+ * the service that the mark relies on: it never acts on a request this long after it was sent.
  */
 export const SEND_SETTLED_MS = 15 * 60_000;
 
 const sameTokens = (a: HeldTokens, b: HeldTokens) => a.accessToken === b.accessToken && a.refreshToken === b.refreshToken;
 
 /**
- * Whether no send of ours before this one can still be outstanding: true for the first send (the mark was clear), or
- * when the latest earlier send was marked at least SEND_SETTLED_MS before `now`. An earlier send of unknown time (the
- * migration's mark, or one left by code that does not record it) never counts as settled.
+ * Whether no call of ours before this send can still be outstanding: true for the first send (the mark was clear), or
+ * when the latest earlier mark of any kind (a refresh's send, the sign-in return's mark before its code exchange, a
+ * sign-in's saved tokens, taint, replaceSpent: every one writes its time) is at least SEND_SETTLED_MS before `now`. A
+ * mark of unknown time (the migration's default, or one left by code that does not record it) never counts as settled.
  */
 export function sendSettled(sent: Sent, now: number): boolean {
   return sent.kind === "first" || (sent.previousAt !== null && sent.previousAt <= now - SEND_SETTLED_MS);
 }
 
 /**
- * Whether a working refresh may clear the mark as its new pair is saved (swap then also needs this send to be the
- * latest marked). A rotated refresh token was issued in answer to this send, and the service invalidates the old one at
- * once (Strava's documented rule), so an earlier send of the old token can only be refused. A refresh token that stayed
- * the same could still be rotated by an earlier send on its way, so it is cleared only once those have settled.
+ * Whether a working refresh may clear the mark as its new pair is saved (swap then also needs this send to still be the
+ * latest marked). Exactly sendSettled: whether the refresh token rotated or not makes no difference, because a call of
+ * ours other than an earlier refresh (a code exchange) may still end the new token too.
  */
-export const mayClear = (sent: Sent, rotated: boolean, now: number): boolean => rotated || sendSettled(sent, now);
+export const mayClear = (sent: Sent, now: number): boolean => sendSettled(sent, now);
 
 /**
  * A working access token for a connection. Every path that refreshes (syncs, activity events, disconnect and the
@@ -392,7 +393,7 @@ export async function liveToken(store: TokenStore, now: number, refused?: string
       if (!r.tokens?.accessToken) return { kind: "unreachable" };
       const next: HeldTokens = { ...r.tokens, refreshToken: r.tokens.refreshToken ?? held.refreshToken };
       const rotated = next.refreshToken !== held.refreshToken;
-      if (await store.swap(held, next, mayClear(sent, rotated, now) ? sent.attempt : null)) return { kind: "ok", accessToken: next.accessToken };
+      if (await store.swap(held, next, mayClear(sent, now) ? sent.attempt : null)) return { kind: "ok", accessToken: next.accessToken };
       // Someone else wrote the row meanwhile (another refresher, or a reconnect). If this send rotated the token and
       // the row still holds the spent one, ours is the only working pair: it replaces it.
       if (rotated && (await store.replaceSpent(held.refreshToken, next))) return { kind: "ok", accessToken: next.accessToken };

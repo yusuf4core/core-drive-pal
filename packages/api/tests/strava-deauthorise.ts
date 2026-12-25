@@ -708,6 +708,46 @@ export async function stravaDeauthoriseChecks(url: string, publishable: string, 
       check("Strava code exchange lost after Strava dropped our refresh token: a forged event and two sweeps remove nothing", !!s.conn && s.conn.last_error !== DEAUTHORISED && s.strava === 5 && s.own === 1 && !!s.tokens, s);
     }
 
+    // 31. The fifth review's R16. The member connects again; while the code exchange is on its way, a refresh of ours
+    // starts (a forged event's check), is answered first and rotates the token. Its saved pair must not clear the mark
+    // the sign-in return wrote. Then the exchange ends that new token and the sign-in return fails: the dead token is
+    // still marked, so a forged event and two sweeps remove nothing.
+    {
+      const m = await member("exchange-window");
+      const owner = athlete();
+      const r0 = await rotating(m, "slow");
+      await seed(m, owner, { access: `live-old-${run}`, refresh: r0, expiresAt: hourAgo() });
+      const wasUnsure = await unsure(m);
+      const st = `fn-cb-${crypto.randomUUID()}`;
+      const s0 = await admin.from("oauth_states").insert({ state: st, user_id: m, provider: "strava" });
+      if (s0.error) throw new Error(s0.error.message);
+      const q = new URLSearchParams({ state: st, code: `rotating-lost-slow-${crypto.randomUUID()}`, scope: "read,activity:read_all" });
+      const cb = functionsFetch(`${url}/functions/v1/connections/callback/strava?${q}`, { redirect: "manual" });
+      await Bun.sleep(1_000); // the mark is written, and the exchange is waiting
+      await deauthorise(owner); // its check refreshes r0; the fake waits 1 s, then rotates it
+      const refreshed = await settle(m, (s) => s.tokens?.refresh_token !== r0, 10_000);
+      const markedMidway = await unsure(m);
+      const back = await cb;
+      const after = await state(m);
+      const dead = !(await isCurrent(m, after.tokens?.refresh_token));
+      const marked = await unsure(m);
+      check("Strava refresh during the code exchange: rotated and saved, but the sign-in return's mark stays; the exchange then ends that token and it is still marked",
+        !wasUnsure && refreshed.tokens?.refresh_token !== r0 && markedMidway && back.status === 302 && (back.headers.get("location") ?? "").includes("result=error") && after.tokens?.refresh_token === refreshed.tokens?.refresh_token && dead && marked,
+        { wasUnsure, refreshed: refreshed.tokens, markedMidway, status: back.status, after, dead, marked });
+      await admin.from("health_tokens").update({ expires_at: hourAgo() }).eq("user_id", m).eq("provider", "strava");
+      await admin.from("health_connections").update({ last_error: null, deauthorise_after: null }).eq("user_id", m).eq("provider", "strava");
+      await deauthorise(owner);
+      await settle(m, (s) => s.conn?.status === "needs_reconnect" || checked(s), 20_000);
+      if (sweepSecret) {
+        for (let i = 0; i < 2; i++) {
+          await due(m);
+          await sweepFor(m);
+        }
+      }
+      const s = await state(m);
+      check("Strava refresh during the code exchange: a forged event and two sweeps later remove nothing", !!s.conn && s.conn.last_error !== DEAUTHORISED && s.strava === 5 && s.own === 1 && !!s.tokens, s);
+    }
+
     // 30. The queue of missed activity events holds at most MISSED_PER_MEMBER a member, even with events at once.
     {
       const m = await member("queue-cap");

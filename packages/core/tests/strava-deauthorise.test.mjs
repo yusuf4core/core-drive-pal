@@ -116,6 +116,9 @@ function world({ tokens = { accessToken: "a1", refreshToken: "r1", expiresAt: NO
     set clock(t) {
       clock = t;
     },
+    get now() {
+      return clock;
+    },
     /** What Strava holds as the current refresh token. */
     get current() {
       return current;
@@ -400,9 +403,13 @@ describe("Strava tokens: a refresh token we may have used up ourselves is never 
     expect(await liveToken(w.store, NOW)).toEqual({ kind: "refused_unsure" });
   });
 
-  test("a run that stopped after marking: if Strava never saw the token, the next refresh works and clears the mark", async () => {
+  test("a run that stopped after marking: if Strava never saw the token, a refresh at least 15 minutes later works and clears the mark", async () => {
+    const soon = world({ tokens: expired });
+    soon.mark = { latest: "stopped-run", at: NOW - 60_000 };
+    expect((await liveToken(soon.store, NOW)).kind).toBe("ok");
+    expect(soon.mark).not.toBeNull();
     const w = world({ tokens: expired });
-    w.mark = { latest: "stopped-run" };
+    w.mark = { latest: "stopped-run", at: NOW - SEND_SETTLED_MS };
     expect((await liveToken(w.store, NOW)).kind).toBe("ok");
     expect(w.mark).toBeNull();
   });
@@ -500,9 +507,15 @@ describe("Strava tokens: the mark is clear only if no send of ours can still cha
     expect(w.calls.replaced).toBe(1);
     expect(w.stored.refreshToken).toBe(w.current);
     expect(w.mark).not.toBeNull();
-    // Later the access token runs out: the refresh works (and, rotating, clears the mark). Nothing is ever refused.
+    // A refresh within 15 minutes of that mark works but keeps it, rotated or not.
     w.stored = { ...w.stored, expiresAt: NOW - 1 };
-    expect((await liveToken(w.store, NOW)).kind).toBe("ok");
+    expect((await liveToken(w.store, NOW + 60_000)).kind).toBe("ok");
+    expect(w.mark).not.toBeNull();
+    // Hours later the access token runs out again: the refresh works and clears the mark. Nothing is ever refused.
+    const later = NOW + 6 * 3_600_000;
+    w.clock = later;
+    w.stored = { ...w.stored, expiresAt: later - 1 };
+    expect((await liveToken(w.store, later)).kind).toBe("ok");
     expect(w.mark).toBeNull();
   });
 
@@ -585,10 +598,72 @@ describe("Strava tokens: the mark is clear only if no send of ours can still cha
     expect(sendSettled(recent, NOW)).toBe(false);
     expect(sendSettled(unknown, NOW)).toBe(false);
     expect(sendSettled(settled, NOW)).toBe(true);
-    for (const s of [first, recent, unknown, settled]) expect(mayClear(s, true, NOW)).toBe(true);
-    expect(mayClear(recent, false, NOW)).toBe(false);
-    expect(mayClear(unknown, false, NOW)).toBe(false);
+    // mayClear is exactly sendSettled: whether the token rotated is not an argument any more.
+    for (const s of [first, recent, unknown, settled]) expect(mayClear(s, NOW)).toBe(sendSettled(s, NOW));
+    expect(mayClear.length).toBe(2);
     expect(SEND_SETTLED_MS).toBeGreaterThanOrEqual(CLAIM_LEASE_MS);
+    // Every call that can change the token ends long before the window does.
+    expect(SEND_SETTLED_MS).toBeGreaterThan(100 * STRAVA_CALL_TIMEOUT_MS);
+  });
+
+  // Every combination: first send or not, rotated or not, how old the latest earlier mark is, and what kind it was.
+  // A working refresh clears the mark if and only if it was the first send since the last clear, or the latest earlier
+  // mark (of any kind) is at least SEND_SETTLED_MS old.
+  const kinds = {
+    "a refresh's send that never reached Strava": async (w) => void (await w.store.sending(await w.store.load())),
+    "the sign-in return's mark before its code exchange": async (w) => {
+      w.mark = { latest: "exchange", at: w.now };
+    },
+    "a sign-in's saved tokens": async (w) => {
+      w.stored = { accessToken: "a-signin", refreshToken: w.current, expiresAt: NOW - 1 };
+      w.mark = { latest: "signin", at: w.now };
+    },
+    "taint": async (w) => w.store.taint(),
+    "replaceSpent": async (w) => void (await w.store.replaceSpent(w.stored.refreshToken, { ...w.stored })),
+  };
+  const ages = [1_000, SEND_SETTLED_MS - 1_000, SEND_SETTLED_MS, 6 * 3_600_000];
+  for (const rotate of [true, false]) {
+    test(`first send since the last clear (${rotate ? "rotated" : "same token"}): clears`, async () => {
+      const w = world({ tokens: expired, rotate });
+      expect((await liveToken(w.store, NOW)).kind).toBe("ok");
+      expect(w.mark).toBeNull();
+    });
+    test(`the migration's mark of unknown time (${rotate ? "rotated" : "same token"}): kept`, async () => {
+      const w = world({ tokens: expired, rotate });
+      w.mark = { latest: "migration" };
+      expect((await liveToken(w.store, NOW)).kind).toBe("ok");
+      expect(w.mark).not.toBeNull();
+    });
+    for (const [kind, make] of Object.entries(kinds)) {
+      for (const age of ages) {
+        const clears = age >= SEND_SETTLED_MS;
+        test(`after ${kind}, ${age / 1000} s earlier (${rotate ? "rotated" : "same token"}): ${clears ? "clears" : "kept"}`, async () => {
+          const w = world({ tokens: expired, rotate });
+          w.clock = NOW - age;
+          await make(w);
+          expect(w.mark).not.toBeNull();
+          w.clock = NOW;
+          expect((await liveToken(w.store, NOW)).kind).toBe("ok");
+          if (clears) expect(w.mark).toBeNull();
+          else expect(w.mark).not.toBeNull();
+        });
+      }
+    }
+  }
+
+  test("the fifth review's race: a refresh that starts during the code exchange never clears the exchange's mark", async () => {
+    const w = world({ tokens: expired });
+    // The sign-in return marks before it sends the code; the exchange is still on its way.
+    w.mark = { latest: "exchange", at: NOW };
+    // A refresh of ours starts a second later, is answered first, and rotates the token: saved, but the mark stays.
+    expect((await liveToken(w.store, NOW + 1_000)).kind).toBe("ok");
+    expect(w.stored.refreshToken).toBe(w.current);
+    expect(w.mark).not.toBeNull();
+    // The exchange then ends the new token, and the sign-in return fails: the dead token is still marked, so its
+    // refusal is only unsure.
+    w.rotateAtStravaOnly();
+    w.stored = { ...w.stored, expiresAt: NOW - 1 };
+    expect(await liveToken(w.store, NOW + 2_000)).toEqual({ kind: "refused_unsure" });
   });
 
   test("a reconnect or any other write never clears the mark, so a later refusal of the same dead token is only unsure", async () => {

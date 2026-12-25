@@ -259,6 +259,20 @@ describe("Strava disconnect: the edge function", () => {
     }
     // Only the connections function writes the columns (the migration only adds them, with the mark as the default).
     expect([...new Set(writes.map((w) => w.file))]).toEqual(["supabase/functions/connections/index.ts"]);
+    // The simpler guard, which needs no pattern for the shape of a write (an insert's value list, a tuple set, a
+    // dropped default): no file in the back end may even mention the columns, comments included, except the
+    // connections function and the one migration that adds them; and in that migration the only lines that name them,
+    // comments aside, are the three that add them, the mark's with its default. A later migration that must touch them
+    // has to change this test on purpose.
+    const column = /refresh_(unsure_at|attempt|sent_at)/i;
+    const mentions = files.filter((f) => column.test(readFileSync(f, "utf8"))).map((f) => f.slice(root.length)).sort();
+    expect(mentions).toEqual(["supabase/functions/connections/index.ts", "supabase/migrations/20270116090000_strava_sweep.sql"]);
+    const sweepLines = uncommented(sql).split("\n").filter((l) => column.test(l)).map((l) => l.trim());
+    expect(sweepLines).toEqual([
+      "alter table public.health_tokens add column refresh_unsure_at timestamptz default now();",
+      "alter table public.health_tokens add column refresh_attempt uuid;",
+      "alter table public.health_tokens add column refresh_sent_at timestamptz;",
+    ]);
     // refresh_unsure_at is only ever set to the time of a send (`at`) or cleared (null): no constant, no other value.
     const unsureValues = writes.filter((w) => w.column === "unsure_at").map((w) => w.value.toLowerCase());
     expect([...new Set(unsureValues)].sort()).toEqual(["at", "null"]);
