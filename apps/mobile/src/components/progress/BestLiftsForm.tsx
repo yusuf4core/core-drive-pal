@@ -2,7 +2,7 @@
 // instead (the swap buttons). Used in onboarding and in Progress. Rules, conversions and checks are in packages/core
 // (LIFT_SWAPS, swapEstimateLine, knownLiftsFromForm).
 import { t as tx } from "@/lib/i18n";
-import { KNOWN_LIFT_HINT, LIFT_SWAPS, liftErrorIn, liftSwapHint, MAX_REPS_FOR_1RM, revisedSwapWords, ONBOARDING_LIFTS, swapEstimateLine, type KnownLiftForm, type OnboardingLift } from "@4core/core/muscle-map";
+import { KNOWN_LIFT_HINT, LIFT_SWAPS, liftChipSwap, liftErrorIn, liftSwapHint, MAX_REPS_FOR_1RM, revisedSwapWords, ONBOARDING_LIFTS, swapEstimateLine, type KnownLiftForm, type LiftChipMemory, type OnboardingLift } from "@4core/core/muscle-map";
 import { LIFT_LABELS, type StandardLift } from "@4core/core/strength-standards";
 import { ScrollView, View } from "react-native";
 import { useUnits } from "@/lib/prefs";
@@ -22,8 +22,9 @@ type Props = {
   repsErrors?: Partial<Record<StandardLift, string>>;
   /**
    * Follow-ups 22's words: a 0 typed reads “Enter a weight above 0.”, and the assisted pull-up says “How much the
-   * machine helps” (revisedSwapWords). Progress and Train settings only: onboarding leaves it out and keeps main's
-   * words until the owner approves a change to onboarding.
+   * machine helps” (revisedSwapWords), and each exercise chip remembers what was typed for it while the form is open
+   * (liftChipSwap): nothing typed for one chip is carried to another. Progress and Train settings only: onboarding leaves it out and keeps main's words and its
+   * clearing until the owner approves a change to onboarding.
    */
   revised?: boolean;
 };
@@ -45,11 +46,21 @@ export function BestLiftsForm({ value, onChange, errors = {}, bodyweightKg = 0, 
     }
     onChange({ ...value, [lift]: { ...rowOf(lift), [field]: clean } });
   };
-  // A different exercise means a different weight: the boxes clear.
+  // What was typed for each chip while the form is open (Progress and Train settings).
+  const [chips, setChips] = useState<LiftChipMemory>({});
+  // Another exercise: Progress and Train settings show what was typed for that chip earlier, or empty boxes, and never
+  // carry a number from one chip to another (liftChipSwap); onboarding clears the boxes, as on main.
   const swapTo = (lift: StandardLift, exerciseId: string) => {
     if ((rowOf(lift).exerciseId ?? LIFT_SWAPS[lift as OnboardingLift][0]!.exerciseId) === exerciseId) return;
-    setTyped((t) => ({ ...t, [lift]: "" }));
-    onChange({ ...value, [lift]: { weight: "", reps: "", exerciseId } });
+    if (!revised) {
+      setTyped((t) => ({ ...t, [lift]: "" }));
+      return onChange({ ...value, [lift]: { weight: "", reps: "", exerciseId } });
+    }
+    const next = liftChipSwap(chips, lift, value[lift], exerciseId);
+    setChips(next.memory);
+    // In lb the box shows the chip's remembered weight, from its kg.
+    setTyped((t) => Object.fromEntries(Object.entries(t).filter(([k]) => k !== lift)));
+    onChange({ ...value, [lift]: next.row });
   };
   return (
     <View style={{ gap: space.lg }}>

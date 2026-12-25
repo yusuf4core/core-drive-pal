@@ -11,7 +11,7 @@ export type BadgeRow = {
   id: string;
   name: string;
   family: BadgeFamily;
-  /** How to earn it, shown on every row: the goal for a locked one, what it was for once earned. */
+  /** The line on every row: the goal for a locked one; once earned, what the member did (badgeDoneLine). */
   how: string;
   earned: boolean;
   count: number;
@@ -43,10 +43,20 @@ export function badgeHow(def: Pick<BadgeDef, "id" | "how">, unit: WeightUnit = "
   return t("game:badgeList.liftTotalVolume", { weight: weightWithUnit(formatNumber(Math.ceil(inWeightUnit(VOLUME_BADGE.kg, unit) - 1e-9)), unit) });
 }
 
+/**
+ * The line for an earned badge: what the member did (“You added your first friend”). Every badge in the catalogue has
+ * one; how it is earned stands in only for a badge without. The volume badge says its weight in the member's unit.
+ * The celebration and the earned row both use it; a locked row keeps the instruction.
+ */
+export function badgeDoneLine(def: Pick<BadgeDef, "id" | "how" | "done">, unit: WeightUnit = "kg"): string {
+  if (def.id === VOLUME_BADGE.id && unit !== "kg") return t("game:badgeList.liftedTotalVolume", { weight: weightWithUnit(formatNumber(Math.ceil(inWeightUnit(VOLUME_BADGE.kg, unit) - 1e-9)), unit) });
+  return def.done ?? badgeHow(def, unit);
+}
+
 function row(def: BadgeDef, earned: EarnedBadge | undefined, unit: WeightUnit): BadgeRow {
   const count = earned ? Math.max(1, Math.floor(earned.count)) : 0;
   const countLabel = count >= 2 ? t("game:badgeList.count", { count }) : null;
-  const how = badgeHow(def, unit);
+  const how = count > 0 ? badgeDoneLine(def, unit) : badgeHow(def, unit);
   return {
     id: def.id,
     name: def.name,

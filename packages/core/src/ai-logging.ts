@@ -191,8 +191,12 @@ export function readDescribeReply(r: { left?: unknown; support?: unknown; messag
   return { left, support: kind ? { kind, message } : null, note: kind ? null : message };
 }
 
-/** The line under the title: uses left once known, else what this step does. Never a raw key. */
-export function describeSubtitle(kind: DescribeKind, left: number | null): string {
+/**
+ * The line under the title: uses left once known, else what this step does. Never a raw key. While a support reply
+ * shows (`support`), none: the screen is about the member, not a meal to log, so it says nothing about logging.
+ */
+export function describeSubtitle(kind: DescribeKind, left: number | null, support = false): string {
+  if (support) return "";
   if (left !== null) return aiUsesLeftText(left, kind);
   return kind === "workout" ? t("coach:describe.workoutSubtitle") : kind === "photo" ? t("coach:photo.subtitle") : t("coach:describe.mealSubtitle");
 }
@@ -339,4 +343,14 @@ export function describedStrengthEntry(items: readonly WorkoutMatch[], at: { id:
     finishedAt: at.now,
     plannedSets: sets,
   };
+}
+
+/**
+ * Whether leaving Describe's results asks first (“Leave without logging these foods?”): only with foods found and
+ * none logged yet, as a use has been spent on them. `onTop`: the results are the screen on show. The foods are logged
+ * only from the confirm sheet above them, which closes every sheet at once as it saves: the results are not on show
+ * then, so logging never asks.
+ */
+export function describeAsksBeforeLeaving(x: { found: number; onTop: boolean }): boolean {
+  return x.found > 0 && x.onTop;
 }

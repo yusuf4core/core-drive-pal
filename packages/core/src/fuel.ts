@@ -656,6 +656,16 @@ export function waterTargetLine(waterTrainingMl: number, amount: string): string
 }
 
 /**
+ * Whether today's 4 Cores are still loading: until the profile, food and water are read, and the plan and this
+ * week's workouts too. Those two decide whether today is a training day, which raises the water and calorie targets,
+ * so a figure shown before them can jump once they arrive (Hydration 67%, then 70%). Each flag is that read's
+ * “nothing yet” (a query's isPending).
+ */
+export function liveCoresLoading(pending: { profile: boolean; food: boolean; water: boolean; plan: boolean; workouts: boolean }): boolean {
+  return pending.profile || pending.food || pending.water || pending.plan || pending.workouts;
+}
+
+/**
  * The day's 4 Cores worked out from what was logged, so Today moves the moment food or water is added.
  * Readiness comes from sleep quality (1 to 5) when given, else from a watch (resting heart rate and HRV, see
  * readinessFromVitals in activity-sources.ts), else a neutral 60.

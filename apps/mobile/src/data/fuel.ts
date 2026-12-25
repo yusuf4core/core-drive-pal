@@ -27,7 +27,8 @@ import {
 import { waterTotalMl } from "@4core/core/cores";
 import { localDateKey } from "@4core/core/data";
 import type { FoodItem } from "@4core/core/foods";
-import { liveCores, previousDay, type LiveCores } from "@4core/core/fuel";
+import { liveCores, liveCoresLoading, previousDay, type LiveCores } from "@4core/core/fuel";
+import type { ClearOfRows } from "@4core/core/display";
 import { offersUndo } from "@4core/core/keep-streak";
 import { fuelKeys, fuelTakeBacks } from "./fuel-optimistic";
 import { saveOrSay } from "@/lib/save-or-say";
@@ -165,7 +166,8 @@ export function useTodayCores() {
   const liquidUnit = useUnits().liquid;
   const cores = coresFrom({ profile: profile.data, food: food.data, water: water.data, plan: plan.data, workouts: workouts.data, sleep: sleep.data, daily: daily.data, watchReadiness: watch.data, burnBack: settings.data?.burn_back, liquidUnit }, day);
   const refetch = () => Promise.allSettled([profile.refetch(), food.refetch(), water.refetch(), plan.refetch(), workouts.refetch(), sleep.refetch(), daily.refetch(), watch.refetch()]);
-  return { cores, loading: profile.isPending || food.isPending || water.isPending, refetch };
+  // Loading until the plan and week's workouts are known too: they set today's targets, so no figure jumps (liveCoresLoading).
+  return { cores, loading: liveCoresLoading({ profile: profile.isPending, food: food.isPending, water: water.isPending, plan: plan.isPending, workouts: workouts.isPending }), refetch };
 }
 
 /** The most rows listRecentFoodLogs returns (its default), so Fuel past day knows when the recent list was cut short. */
@@ -496,11 +498,12 @@ export function useFuelActions() {
       toast(t("screens:data.fuel.addedWater", { amount: fmt.water(row.amount_ml) }), "default", { ...(clearOf ? { clearOf } : {}), action: { label: t("screens:data.fuel.undo"), onPress: () => ok(row.logged_on) && saveOrSay(deleteWaterM.mutateAsync, { uid, row }, say(t("screens:data.fuel.undoThat"))) } });
       return true;
     },
-    removeWater: (row: WaterRow) => {
+    /** `clearOf`: the water chips on screen and the total, which its toast keeps clear of (toastBottomAmongRows), so the next entry tapped is removed, never undone. */
+    removeWater: (row: WaterRow, clearOf?: ClearOfRows) => {
       if (!ok(row.logged_on)) return false;
       saveOrSay(deleteWaterM.mutateAsync, { uid, row }, say(t("screens:data.fuel.removeThat")));
       haptic.warning();
-      toast(removedFromDay(row.logged_on, fmt.water(row.amount_ml)) ?? t("screens:data.fuel.removedWater", { amount: fmt.water(row.amount_ml) }), "default", { action: { label: t("screens:data.fuel.undo"), onPress: () => ok(row.logged_on) && saveOrSay(addWaterM.mutateAsync, { uid, row }, say(t("screens:data.fuel.restoreThat"))) } });
+      toast(removedFromDay(row.logged_on, fmt.water(row.amount_ml)) ?? t("screens:data.fuel.removedWater", { amount: fmt.water(row.amount_ml) }), "default", { ...(clearOf ? { clearOf } : {}), action: { label: t("screens:data.fuel.undo"), onPress: () => ok(row.logged_on) && saveOrSay(addWaterM.mutateAsync, { uid, row }, say(t("screens:data.fuel.restoreThat"))) } });
       return true;
     },
     /** Saves a food as the member's own (such as a manual entry for an unknown barcode) and returns its FoodItem. */

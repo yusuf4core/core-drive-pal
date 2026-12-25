@@ -126,10 +126,16 @@ export function mayCelebrate(x: { route: string; liveWorkout: boolean; summary: 
 
 const streakBody = (days: CelebratedStreak): string => tx(`game:celebrations.streakBody.d${days}`);
 
+/** An earned badge says what the member did where it can (“You added your first friend.”), else how it is earned. */
+const doneBody = (b: { how: string; done?: string }): string => {
+  const line = b.done ?? b.how;
+  return line ? `${line}.` : "";
+};
+
 export type CelebrationLook = { eyebrow: string; title: string; body: string; confetti: boolean; tier: LeagueTier | null };
 
 /** The words for one, and whether it gets confetti. */
-export function celebrationText(x: Celebration, badge: (code: string) => { name: string; how: string } | undefined): CelebrationLook {
+export function celebrationText(x: Celebration, badge: (code: string) => { name: string; how: string; done?: string } | undefined): CelebrationLook {
   switch (x.kind) {
     case "league":
       return { eyebrow: tx("game:celebrations.lastWeekSLeague"), ...leagueResultText(x.result), confetti: x.result.outcome === "promoted", tier: resultTier(x.result) };
@@ -140,7 +146,7 @@ export function celebrationText(x: Celebration, badge: (code: string) => { name:
     case "badges": {
       const found = x.codes.map((code) => badge(code) ?? { name: code, how: "" });
       return found.length === 1
-        ? { eyebrow: tx("game:celebrations.newBadge"), title: found[0]!.name, body: found[0]!.how ? `${found[0]!.how}.` : "", confetti: true, tier: null }
+        ? { eyebrow: tx("game:celebrations.newBadge"), title: found[0]!.name, body: doneBody(found[0]!), confetti: true, tier: null }
         : { eyebrow: tx("game:celebrations.newBadges"), title: tx("game:celebrations.newBadges2", { found: found.length }), body: found.map((b) => b.name).join("\n"), confetti: true, tier: null };
     }
   }
