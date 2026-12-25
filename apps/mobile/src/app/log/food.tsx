@@ -6,6 +6,7 @@ import { mealIdeasShown } from "@4core/core/diet";
 import { userProfileFromRow } from "@4core/core/game-replay";
 import { mealIdeas } from "@4core/core/meal-ideas";
 import { describeFromSearch } from "@4core/core/ai-logging";
+import { stackBesideFigure } from "@4core/core/display";
 import { UK_FOODS, nutrientsForItem, rankFoodsByName, searchLocalFoods, type FoodItem } from "@4core/core/foods";
 import { spaceUnits } from "@4core/core/portion";
 import { clockTime, draftFromEntry, entryPortion, draftFromFood, draftToEntry, draftsFromEntries, mealTotals, quickAddDraft, quickAddErrors, recentEntries, slotLabel, slotOf } from "@4core/core/fuel";
@@ -14,7 +15,7 @@ import { randomUUID } from "expo-crypto";
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { Search, Trash2 } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
-import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, TextInput, useWindowDimensions, View } from "react-native";
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import { DietIdeasLink } from "@/components/diet/DietIdeasLink";
 import { LogDayTag, PastDayMealHint } from "@/components/fuel/DaySelector";
@@ -170,13 +171,15 @@ function FoodHit({ hit, onPress }: { hit: Hit; onPress: () => void }) {
   const c = useColours();
   const n = hit.entry ? hit.entry.nutrients : nutrientsForItem(hit.food, "serving", 1);
   const portion = hit.entry ? entryPortion(hit.entry) : spaceUnits(hit.food.servingLabel);
+  // At accessibility text sizes the figures go under the name, so the name keeps the full width (stackBesideFigure).
+  const stacked = stackBesideFigure(useWindowDimensions().fontScale);
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={tx("screens:log.food.gramsProtein", { name: hit.food.name, portion, energy: fmt.energy(n.kcal), protein: n.protein })} style={({ pressed }) => [{ minHeight: 56, flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.sm, paddingHorizontal: space.md, borderRadius: radius.inner, backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text variant="bodyStrong" numberOfLines={2}>{hit.food.name}</Text>
-        <Text variant="caption" tone="muted" numberOfLines={1}>{hit.food.brand ? `${hit.food.brand} · ` : ""}{portion}</Text>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={tx("screens:log.food.gramsProtein", { name: hit.food.name, portion, energy: fmt.energy(n.kcal), protein: n.protein })} style={({ pressed }) => [{ minHeight: 56, flexDirection: stacked ? "column" : "row", alignItems: stacked ? "stretch" : "center", gap: stacked ? space.xs : space.md, paddingVertical: space.sm, paddingHorizontal: space.md, borderRadius: radius.inner, backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
+      <View style={stacked ? undefined : { flex: 1, minWidth: 0 }}>
+        <Text variant="bodyStrong" numberOfLines={stacked ? undefined : 2}>{hit.food.name}</Text>
+        <Text variant="caption" tone="muted" numberOfLines={stacked ? undefined : 1}>{hit.food.brand ? `${hit.food.brand} · ` : ""}{portion}</Text>
       </View>
-      <View style={{ alignItems: "flex-end" }}>
+      <View style={stacked ? { flexDirection: "row", flexWrap: "wrap", columnGap: space.md } : { alignItems: "flex-end" }}>
         <Text variant="data" style={{ fontSize: 14 }}>{fmt.energy(n.kcal)}</Text>
         <Text variant="data" tone="accent" style={{ fontSize: 14 }}>{tx("fuel:foodSearch.protein", { grams: n.protein })}</Text>
       </View>
