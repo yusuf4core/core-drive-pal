@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 16:51 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 17:13 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,28 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 17:13 UTC: #219’s fast-tap fix proved on screen: 0 failures in 100 timed runs. Back with both reviewers.**
+  Main `cda1603` green on GitHub and here; #205, #206 and #200 up to date and green.
+  - The new builder took the simulator at 16:46 UTC and released it within the hour, using no tool that asks for
+    access. At `d1d0af3`: root 8,169, mobile 3,440, typechecks clean. Bundle proved by a double tap on Start set
+    leaving the set running.
+  - **Timed taps after the fix**, press to press, 10 runs in every cell, on the hack squat (no plates) and the
+    deadlift (a plate line): at about 0.1 s and the 0.15 s double tap the second press is swallowed by the
+    half-second guard and a later Done finishes the set; at about 0.5, 1.0 and 1.5 s Done lands on Done. No press
+    reached a row behind; no set was left “In progress” without its controls. Positions identical before, during
+    and after: Start set and Done in the same place on the warm-up and on set 1 with the plate line.
+  - Also seen: + clears the note at once; the header and Up next both leave out the warm-up (“2 sets done”, “2 of 5
+    sets done”); the running set in light and dark at default and the largest text (the button stays, the clock
+    below it, nothing overlaps); a 20-second set recorded 00:20.
+  - Not seen: the middle form of the note (“Kept … Max …”) never showed on this phone: at the largest sizes with
+    the keypad up only the figure fits, and without the keypad the whole note fits; its choice is covered by tests
+    only (the UX reviewer is asked to try the sizes in between). Screenshots 03 and 10 are still from an earlier
+    round.
+  - Brought up to date with main (`21425e2`); code confirmation 3 and UX confirmation 2 started (the one-button
+    change is put to the UX reviewer plainly as a behaviour change, with the question whether it is small). The
+    first-time run follows.
+  - On iPhone too, an exercise opened from Up next stays scrolled to the bottom (the earlier Android finding): for
+    the list.
 - **25 Dec 16:51 UTC: main `cda1603` checked (root 8,223, mobile 3,428, typechecks clean, site build ok). #223 has
   passed code and UX review and is in its first-time run.**
   - **#223, round 3 (`a7ef00c`, code in `a9d715c`):** Plan answers always shows the plain goal lines (onboarding
