@@ -1155,7 +1155,7 @@
       "setsAWeek_other": "{{count}} sets a week on average over the last 4 weeks.",
       "aboutSetsAWeek_one": "About {{count}} set a week on average over the last 4 weeks.",
       "aboutSetsAWeek_other": "About {{count}} sets a week on average over the last 4 weeks.",
-      "liftLine": "Est. 1RM {{kg}} kg, {{ratio}} x bodyweight. {{source}}.",
+      "liftLine": "Est. 1RM {{weight}}, {{ratio}} x bodyweight. {{source}}.",
       "liftLineNoMax": "{{source}}."
     },
     "photosAdd": {

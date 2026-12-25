@@ -9,6 +9,7 @@ import { formatNumber, t } from "./i18n.ts";
 import { dayNumber } from "./days.ts";
 import { SAFE_MIN_KCAL } from "./body-response.ts";
 import type { ProfileGoalType, Sex } from "./goals.ts";
+import { inWeightUnit, weightWithUnit, type WeightUnit } from "./units.ts";
 
 export const CHECKIN_WEEKS = 2;
 export const CHECKIN_MIN_LOGGED_DAYS = 5;
@@ -59,6 +60,8 @@ export type CheckInInput = {
   targetPerWeekKg?: number | null;
   /** Hide numbers on: the reason says what happens without figures. */
   hideNumbers?: boolean;
+  /** The member's weight unit, for the words only. Every sum here stays in kg. */
+  weightUnit?: WeightUnit;
 };
 
 export type CheckIn =
@@ -94,6 +97,14 @@ export function checkInNeedsCounts(c: { loggedDays: readonly [number, number]; w
 export function checkInNotReadyLine(c: { reason: string; loggedDays: readonly [number, number]; weighIns: readonly [number, number] }): string {
   const met = c.loggedDays.every((n) => n >= CHECKIN_MIN_LOGGED_DAYS) && c.weighIns.every((n) => n >= CHECKIN_MIN_WEIGH_INS);
   return met ? c.reason : t("screens:body.checkInNeeds", checkInNeedsCounts(c));
+}
+
+/**
+ * A weekly weight change as the reason reads it ("0.4 kg", "0.9 lb"): body weight to 0.1 in the member's unit. Display
+ * only. Which words show (down, up or steady) is still decided on the kg figure, so both units say the same thing.
+ */
+export function weeklyWeight(kgWeek: number, unit: WeightUnit = "kg"): string {
+  return weightWithUnit(formatNumber(Math.abs(inWeightUnit(kgWeek, unit)), { maximumFractionDigits: 1 }), unit);
 }
 
 /** This week’s check-in: not enough data yet, on track, or a suggested change with the reason. */
@@ -157,8 +168,8 @@ export function weeklyCheckIn(i: CheckInInput): CheckIn {
 
   const weekOf = checkInWeek(i.today);
   const base = { weekOf, estimateKcal: estimate, currentKcal: i.currentKcal, suggestedKcal: i.currentKcal + change, change, kgPerWeek };
-  const rate = (kgWeek: number) => t(kgWeek <= -0.05 ? "plan:checkIn.trendDown" : kgWeek >= 0.05 ? "plan:checkIn.trendUp" : "plan:checkIn.trendSteady", { kg: formatNumber(Math.abs(kgWeek), { maximumFractionDigits: 1 }) });
-  const need = t(needKg <= -0.05 ? "plan:checkIn.paceDown" : needKg >= 0.05 ? "plan:checkIn.paceUp" : "plan:checkIn.paceSteady", { kg: formatNumber(Math.abs(needKg), { maximumFractionDigits: 1 }) });
+  const rate = (kgWeek: number) => t(kgWeek <= -0.05 ? "plan:checkIn.trendDown" : kgWeek >= 0.05 ? "plan:checkIn.trendUp" : "plan:checkIn.trendSteady", { weight: weeklyWeight(kgWeek, i.weightUnit) });
+  const need = t(needKg <= -0.05 ? "plan:checkIn.paceDown" : needKg >= 0.05 ? "plan:checkIn.paceUp" : "plan:checkIn.paceSteady", { weight: weeklyWeight(needKg, i.weightUnit) });
   const words = { trend: rate(kgPerWeek), need, estimate: formatNumber(estimate) };
   if (change === 0) {
     // Off pace, but the calories already allow for the right pace: the gap is in what is eaten, not the target.
@@ -170,6 +181,16 @@ export function weeklyCheckIn(i: CheckInInput): CheckIn {
     ? t(change > 0 ? "plan:checkIn.raiseNoNumbers" : "plan:checkIn.lowerNoNumbers", { why })
     : t(change > 0 ? "plan:checkIn.raise" : "plan:checkIn.lower", { ...words, kcal: formatNumber(Math.abs(change)), why });
   return { status: "change", ...base, reason };
+}
+
+/**
+ * This week’s check-in twice: `shown` in the member’s weight unit, for the screen, and `saved` in kilos, for the answer
+ * (plan_checkins.reason, which the coach reads beside body lines in kilos). Only the reason’s words differ.
+ */
+export function checkInToShowAndSave(i: CheckInInput): { shown: CheckIn; saved: CheckIn } {
+  const { weightUnit, ...kilos } = i;
+  const saved = weeklyCheckIn(kilos);
+  return { saved, shown: !weightUnit || weightUnit === "kg" ? saved : weeklyCheckIn(i) };
 }
 
 /** Whether to show this week’s check-in: not yet answered this week. */
