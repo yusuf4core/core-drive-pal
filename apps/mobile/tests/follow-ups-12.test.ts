@@ -59,7 +59,8 @@ describe("follow-ups 12", () => {
   });
 
   test("a new goal's toast names food targets", () => {
-    expect(read("app/settings/plan-answers.tsx")).toContain("toast(planRebuiltToast(edit.goal !== undefined && edit.goal !== saved.data?.goal));");
+    // Plan answers now says what the plan is (planRebuiltLine, with the goal and days the rebuild returned).
+    expect(read("app/settings/plan-answers.tsx")).toContain("toast(planRebuiltLine({ goal: r.goal, days: r.plan.plan.days_per_week, goalChanged: edit.goal !== undefined && edit.goal !== saved.data?.goal }));");
     expect(read("app/plan/answer.tsx")).toContain('toast(step === "goal" ? planRebuiltToast(true) : t("screens:plan.answer.yourPlanIsRebuiltWith"));');
   });
 });

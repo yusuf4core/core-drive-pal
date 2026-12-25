@@ -170,6 +170,20 @@ export function avatarColour(username: string): (typeof AVATAR_COLOURS)[number] 
   return AVATAR_COLOURS[n % AVATAR_COLOURS.length]!;
 }
 
+/**
+ * The Feed with no posts: with no friends yet, the way to add some (the screen's own words); with friends who have not
+ * posted, a line that says so and how to post your own. Names no one.
+ */
+export function feedEmpty(friends: number): { kind: "noFriends" } | { kind: "friendsQuiet"; title: string; body: string } {
+  if (friends <= 0) return { kind: "noFriends" };
+  return { kind: "friendsQuiet", title: t("squad:feedEmpty.nothingPostedYet"), body: t("squad:feedEmpty.friendsHaveNotPosted") };
+}
+
+/** A league with only the member in it so far: say that others join as they earn XP, not “1 of 1”. Null otherwise. */
+export function leagueAloneLine(size: number): string | null {
+  return size <= 1 ? t("squad:league.firstIn") : null;
+}
+
 /** Everyone's weekly XP, best first. A tie shares the order of their names. */
 export function friendsTable<T extends { firstName: string; weeklyXp: number }>(people: readonly T[]): Array<T & Place> {
   const sorted = [...people].sort((a, b) => b.weeklyXp - a.weeklyXp || a.firstName.localeCompare(b.firstName));

@@ -409,6 +409,13 @@
     "delete2This": "Delete this {{kindName}}?",
     "suspendForDaysFallback": "this account"
   },
+  "feedEmpty": {
+    "nothingPostedYet": "Nothing posted yet",
+    "friendsHaveNotPosted": "Your friends haven’t posted a workout yet. Finish one and tap Post to Squad to share yours here."
+  },
+  "league": {
+    "firstIn": "You’re first in this week. Others join as they earn XP."
+  },
   "username": {
     "useAtLeast3Characters": "Use at least 3 characters.",
     "use20CharactersOrFewer": "Use 20 characters or fewer.",

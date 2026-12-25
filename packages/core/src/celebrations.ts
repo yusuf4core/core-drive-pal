@@ -97,8 +97,21 @@ export function queueUp(queue: readonly Celebration[], items: readonly Celebrati
   return out.sort((a, b) => ORDER[a.kind] - ORDER[b.kind]);
 }
 
-/** Screens where a celebration may come up: nowhere that the member is in the middle of something. */
-const CALM = new Set(["(tabs)", "profile"]);
+/**
+ * Screens where a celebration may come up: the four tabs, nowhere that the member is in the middle of something.
+ * Not Profile: it is also the settings screen, and a full screen there took the tap meant for a settings row.
+ */
+const CALM = new Set(["(tabs)"]);
+
+/**
+ * Whether to ask the server again for new badges, from the route's segments. Most badges come with a log, which
+ * changes the game state and asks by itself. A friend badge is given by the database when a request is accepted,
+ * perhaps on the friend's phone, so nothing here would know until the next log. Landing on Today or Squad asks, so a
+ * badge earned meanwhile shows there, at the next calm moment, not minutes later on another screen.
+ */
+export function recheckBadgesAt(segments: readonly string[]): boolean {
+  return segments[0] === "(tabs)" && (segments[1] === "(today)" || segments[1] === "squad");
+}
 
 /**
  * Whether one may show now. Never in a live workout, and never over the finish screen: a badge that came in a few

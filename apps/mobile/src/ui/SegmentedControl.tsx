@@ -6,7 +6,8 @@ import { useReduceMotion } from "@/lib/motion";
 import { duration, EASE_OUT_CSS } from "./motion";
 import { radioRole, tabListRole, tabRole } from "./roles";
 import { Text } from "./Text";
-import { useColours } from "./theme";
+import { segmentPill } from "./segment-pill";
+import { useColours, useScheme } from "./theme";
 import { radius, space, touch } from "./tokens";
 
 type Props<T extends string> = {
@@ -25,7 +26,8 @@ type Props<T extends string> = {
 /**
  * Segments with one selection pill that slides to the chosen segment (180 ms, on the UI thread). With Reduce Motion
  * the pill moves at once. A selection tick on each change. A choice’s pill uses the selected-chip tokens (accentSoft,
- * an accentMark edge and accentText), so the chosen value stands out in dark mode too; tabs keep the plain surface.
+ * an accentMark edge and accentText), so the chosen value stands out in dark mode too; tabs keep the plain surface in
+ * light and a lighter grey in dark (segment-pill.ts).
  */
 export function SegmentedControl<T extends string>({ options, value, onChange, role = "tabs", accessibilityLabel }: Props<T>) {
   const c = useColours();
@@ -37,8 +39,8 @@ export function SegmentedControl<T extends string>({ options, value, onChange, r
   const index = options.findIndex((o) => o.value === value);
   const segment = width > 0 ? (width - pad * 2 - gap * (count - 1)) / count : 0;
   const choice = role === "choice";
-  const pill = choice ? { backgroundColor: c.accentSoft, borderWidth: 1, borderColor: c.accentMark } : { backgroundColor: c.surface };
-  const chosenText = choice ? c.accentText : c.text;
+  // A lighter pill in dark, so the chosen tab stands out from the track (segment-pill.ts).
+  const { pill, chosenText } = segmentPill(c, useScheme(), choice);
   return (
     <View
       accessibilityRole={choice ? "radiogroup" : tabListRole()}

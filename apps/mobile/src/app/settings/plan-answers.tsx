@@ -3,23 +3,24 @@
 import { t } from "@/lib/i18n";
 import { currentPlanAnswers, rebuildPlanWithAnswers, YouthTargetError } from "@4core/api";
 import { ageOn } from "@4core/core/game-replay";
-import { effectiveSessionMinutes, EQUIPMENT_OPTIONS, fineTuneSessionLengths, GOAL_OPTIONS, planRuns, type OnboardingAnswers } from "@4core/core/onboarding-flow";
+import { effectiveSessionMinutes, EQUIPMENT_OPTIONS, fineTuneSessionLengths, GOAL_OPTIONS, GOAL_OPTIONS_PLAIN, planRuns, type OnboardingAnswers } from "@4core/core/onboarding-flow";
 import { INJURIES, INJURY_LABELS, RUNNING_LEVEL_LABELS, RUNNING_LEVELS, type Injury } from "@4core/core/plan-engine";
 import { sessionLengthLabel } from "@4core/core/getting-started";
 import { plannedStrengthMinutes } from "@4core/core/session-length";
-import { planRebuiltToast } from "@4core/core/train";
+import { planRebuiltLine } from "@4core/core/train";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
 import { PlanAnswerGoals } from "@/components/PlanAnswerGoals";
-import { Alert } from "react-native";
+import { Alert, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { queryKeys, useActivePlan } from "@/data/queries";
 import { libraryKeys } from "@/data/library";
 import { useAuth } from "@/lib/auth";
 import { haptic } from "@/lib/haptics";
 import { db } from "@/lib/supabase";
 import { FEATURES } from "@/lib/features";
-import { Button, ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours, useToast } from "@/ui";
+import { Button, ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours, useFooterInForm, useToast } from "@/ui";
 import { pickFrom } from "./training";
 
 type Editable = Pick<OnboardingAnswers, "goal" | "trainingDays" | "sessionMinutes" | "sessionMinutesChosen" | "equipment" | "injuryAnswer" | "injuries" | "runningLevel">;
@@ -28,6 +29,8 @@ const DAYS = [2, 3, 4, 5, 6] as const;
 export default function PlanAnswersScreen() {
   const c = useColours();
   const toast = useToast();
+  const insets = useSafeAreaInsets();
+  const inline = useFooterInForm();
   const client = useQueryClient();
   const uid = useAuth().session?.user.id ?? "-";
   const saved = useQuery({ queryKey: ["plan-answers", uid], queryFn: () => currentPlanAnswers(db) });
@@ -70,7 +73,8 @@ export default function PlanAnswersScreen() {
       void client.invalidateQueries({ queryKey: ["plan-answers", uid] });
       setEdit({});
       haptic.success();
-      toast(planRebuiltToast(edit.goal !== undefined && edit.goal !== saved.data?.goal));
+      // What the plan is now, from what the rebuild returned (planRebuiltLine in core).
+      toast(planRebuiltLine({ goal: r.goal, days: r.plan.plan.days_per_week, goalChanged: edit.goal !== undefined && edit.goal !== saved.data?.goal }));
     } catch (error) {
       // Not reachable today (no answer here writes a target), but if the database ever refuses an under 18's target,
       // say so in core's words rather than blame the connection.
@@ -80,12 +84,23 @@ export default function PlanAnswersScreen() {
     }
   };
 
+  // Rebuild my plan and its line stay pinned under the list, so they are in reach without scrolling. At accessibility
+  // text sizes they join the end of the list instead, as on other forms (useFooterInForm).
+  const action = a ? (
+    <>
+      <Button label={busy ? t("screens:settings.planAnswers.rebuildingYourPlan") : t("screens:settings.planAnswers.rebuildMyPlan")} disabled={!changed || busy} loading={busy} onPress={() => void rebuild()} />
+      <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>
+        {changed ? t("screens:settings.planAnswers.yourWorkoutsXpAndLevels") : t("screens:settings.planAnswers.changeAnAnswerThenRebuild")}
+      </Text>
+    </>
+  ) : null;
   return (
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
     <Screen header={<Header title={t("screens:settings.planAnswers.planAnswers")} left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label={t("screens:settings.planAnswers.back")} onPress={() => router.back()} />} />}>
       {saved.isError ? <Text tone="muted">{t("screens:settings.planAnswers.couldNotLoadYourAnswers")}</Text> : null}
       {a ? (
         <>
-          <PlanAnswerGoals options={GOAL_OPTIONS} goal={a.goal} age={age} onPick={(goal) => set({ goal })} />
+          <PlanAnswerGoals options={FEATURES.onboardingPlainWords ? GOAL_OPTIONS_PLAIN : GOAL_OPTIONS}goal={a.goal} age={age} onPick={(goal) => set({ goal })} />
           <ListGroup title={t("screens:settings.planAnswers.yourWeek")}>
             <ListRow label={t("screens:settings.planAnswers.daysAWeek")} value={`${a.trainingDays}`} onPress={() => pickFrom(t("screens:settings.planAnswers.daysAWeek"), DAYS, (d) => t("screens:settings.planAnswers.days", { d }), (d) => set({ trainingDays: d }))} />
             <ListRow label={t("screens:settings.planAnswers.sessionLength")} value={sessionLengthLabel(planned, minutes)} onPress={() => pickFrom(t("screens:settings.planAnswers.sessionLength"), lengths, (m) => t("screens:settings.planAnswers.min", { m }), (m) => set({ sessionMinutes: m, sessionMinutesChosen: true }))} />
@@ -102,12 +117,11 @@ export default function PlanAnswersScreen() {
           <ListGroup title={t("screens:settings.planAnswers.injuriesToWorkAround")}>
             {INJURIES.map((i) => <ListRow key={i} label={INJURY_LABELS[i]} toggle={{ value: a.injuries.includes(i), onChange: () => toggleInjury(i) }} />)}
           </ListGroup>
-          <Button label={busy ? t("screens:settings.planAnswers.rebuildingYourPlan") : t("screens:settings.planAnswers.rebuildMyPlan")} disabled={!changed || busy} loading={busy} onPress={() => void rebuild()} />
-          <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>
-            {changed ? t("screens:settings.planAnswers.yourWorkoutsXpAndLevels") : t("screens:settings.planAnswers.changeAnAnswerThenRebuild")}
-          </Text>
+          {inline ? action : null}
         </>
       ) : null}
     </Screen>
+    {action && !inline ? <View style={{ gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: Math.max(insets.bottom, space.lg), borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.bg }}>{action}</View> : null}
+    </View>
   );
 }
