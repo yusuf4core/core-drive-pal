@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 18:01 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 18:13 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,36 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 18:13 UTC: #225’s reviews: two real defects, one from the lead’s own instruction. Not merged; back with the
+  builder. A natural phrasing the safety filter still misses, for the owner.**
+  - **#225, code review CHANGES NEEDED (8073033463):** (1) the lead asked for best lifts to keep the typed weight when
+    a lift’s exercise chip changes. The number means something different on each chip (the barbell total, one
+    dumbbell, the stack, the sled’s plates, added weight, the machine’s help), so 80 kg x 5 kept from Bench press
+    to Flat dumbbell press read as a bench of about 215 kg, and a member who tapped a chip to look and then saved
+    would store it. The muscle map and saved lifts would be wrong (XP and badges come from logged sets, not from
+    these). Replaced: each chip remembers what was typed for it while the sheet is open; going back restores it;
+    nothing carries from one chip to another. (2) On Describe’s results, Search on a missing food changed the
+    search screen underneath before asking “Leave without logging these foods?”: it now asks first and changes
+    nothing on Stay. Also: the Removed message could still cover chips when the water area does not fit.
+  - **#225, UX review CHANGES NEEDED (8073131203)**, on screen: the Removed message jumped above Glass and Bottle and
+    sat over the water total on the first removal, then went back to the bottom on the next (two places for one
+    action), and at the largest text still sat over the chips with Undo on one; earned badges mix done lines and
+    instructions; the best-lifts defect again (200 kg typed for Leg press saved as a 200 kg back squat). Asked of
+    the builder: one predictable place for the Removed message, never over a chip or the total; a done line for
+    every badge; “the Gold league”. Passed on screen: the Custom amount message, Describe’s support reply reading
+    as help, the match chip under “You said …”, the placeholder, the leave question on Describe’s results, the
+    feed line, Today’s Hydration steady after sign-in.
+  - Confirmed by the code review, for the owner’s list: eight badges are awarded by nothing in production
+    (`consistency-14`, `explorer-programmes`, `explorer-all-prog`, `explorer-coach`, `explorer-wearable`,
+    `fuel-perfect`, `social-challenge`, `social-crew`); they are in the catalogue and the Badges list, in no replay
+    rule and no database insert. Also: after the next function deploy game-sync writes the three reworded badge
+    lines to the `badges` table (text only; the app does not read that column).
+  - **For the owner and the safeguarding lead, seen by the UX reviewer on main’s rule:** the eating-support check
+    catches “have not eaten for three days” but not the same sentence with a word between (“… eaten anything for
+    three days”), in either the contraction or the spelled-out form: it went on to food matching. This is one of
+    the wider wordings the lead took out of #221 as a question of meaning; it is the most natural of them and the
+    lead recommends allowing “anything”, “any food” and “a meal” there. Not changed.
+  - #205, #206 and #200: up to date with `c490b3f`.
 - **25 Dec 18:01 UTC: main `c490b3f` checked and green (root 8,335, mobile 3,461, typechecks clean, site build ok;
   GitHub’s check passed). #225 open and in review; a logger leftovers batch started.**
   - #205 (`477ab0d`), #206 (`ce04043`) and #200 (`0ec72dc`) are up to date with main; their checks were running at
