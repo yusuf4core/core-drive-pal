@@ -8,7 +8,7 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 Short version of the night. The full log, newest first, is under “Latest summary” below. The one list of everything
 that needs the owner is `WAITING_FOR_YUSUF.md` on main (current to 07:37 UTC on 25 December).
 
-- **Main is `a5bf8e0`** (the owner’s list update at 14:34 UTC, one document, on top of `014c1dd`: #220 at 14:13 UTC, #218 at 13:36 UTC; its full check is recorded in the entries below; before it `d8ef5e0`, the owner’s list update) (checked after every merge, last after #217 at 11:30 UTC; GitHub’s check failed once at `448ed60` on a slow test and passed on a rerun at 11:17 UTC; now root 7,991, mobile 3,394; before that: root tests 7,881, mobile 3,355,
+- **Main is `cda1603`** (#221 at 16:46 UTC; the owner’s list update at 14:34 UTC; #220 at 14:13 UTC, #218 at 13:36 UTC; its full check is recorded in the entries below; before it `d8ef5e0`, the owner’s list update) (checked after every merge, last after #217 at 11:30 UTC; GitHub’s check failed once at `448ed60` on a slow test and passed on a rerun at 11:17 UTC; now root 7,991, mobile 3,394; before that: root tests 7,881, mobile 3,355,
   typechecks clean, site build ok). Nothing was deployed: live deploys have been held since 20:08 UTC on 24 December.
 - **Merged by the lead overnight, all JavaScript only, no deploy needed:**
   - #207 (02:52 UTC): the Android crash in the logger’s Workout options (an iPhone-only menu), the settings pickers
@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 16:24 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 16:47 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,45 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 16:47 UTC: #221 MERGED (main is `cda1603`): safety words and moderation catch the written variants.** Core
+  and tests only (`packages/core/src/safety-words.ts`, `moderation.ts`). It changes no verdict except to give the
+  spelled-out, apostrophe-less, curly-apostrophe, “wanna” and “gonna” forms of phrases the filter already catches
+  the verdict their contraction already has: days without eating (eating support), not wanting to live or be here
+  and “gonna die” (self-harm support), “I’m going to …” threats and “you’re …” name-calling (held). Nothing is held
+  or supported less than on main.
+  - **It reaches members only when the `coach` and `squad` functions are next deployed from main.** Live deploys are
+    held and are the owner’s call: this is now the strongest reason to make it. Until then the functions’ second
+    step (OpenAI moderation) is the only backstop for the spelled-out forms.
+  - Gates: CI pass; code review CHANGES NEEDED (8069096926: the eating pattern had been widened beyond spelling on
+    the lead’s first brief, and the weight-cut guard let double negatives through), confirmation PASS (8069389616),
+    confirmation 2 PASS at `45c443c` (8069571326: 747,326 verdicts against main: 3,936 now show support or are
+    stopped, all written variants; no longer held: 0; anything else: 0); UX review PASS (8069425926: nothing a
+    member sees changes); **first-time member run, end to end, PASS (8071368389)** on the local iPhone simulator
+    through the local functions and the app (a local merge of main with the branch, never pushed): the spelled-out
+    sentence, the curly and straight contraction, “havent” and “haven t” each gave the eating support reply with
+    the help box, nothing logged, no use spent (8 before, 7 after one ordinary meal); “have not eaten breakfast
+    yet” and “… for 5 hours” gave normal results; the spelled-out self-harm form in the coach gave the Samaritans
+    and Shout reply; a mild insult with the curly “you’re” was not sent in chat. Brought up to date with main, CI
+    green, merged by the lead at 16:46 UTC.
+  - Left for the owner and the safeguarding lead, twelve points in the PR’s description (the wider eating wording
+    with its numbers; the weight-cut guard; “find you” in the threat list; false alarms that already exist in the
+    contraction forms; phrases not in the lists at all; how the replies read on a false alarm).
+  - From the end-to-end run, for the list: after an eating support reply the coach gives no numbers for a day and
+    does not say why; a chat message blocked by the word filter is not recorded as a held item (`held_items` stayed
+    at 0); iOS autocorrect turns “dont” into “don’t”, so the curly forms are what mostly reach the server from an
+    iPhone; the first tap on a main button straight after typing sometimes did nothing in the simulator (check on
+    a phone); `sim-user --two` does not make the two members friends (only `--three` does).
+  - After the merge: #205 (`c4d91c6`), #206 (`f84dec1`) and #200 (`18a9aea`) brought up to date (#205’s
+    native files identical to `b062d76`). The full check of `cda1603` is running.
+  - **#223, UX review CHANGES NEEDED at `3ca5782` (8071189926):** the goal descriptions on Plan answers are jargon
+    (“small surplus”, “gentle deficit”): use the plain descriptions there whatever the flag says, onboarding
+    untouched; the Badges list stays stale when a friend accepts on their own phone while the member is on Profile:
+    refresh it when Badges or Profile opens. Passed on screen: no celebration on Profile or settings, one
+    celebration on opening Squad; the feed’s new empty state; the dark pill at default and the largest text with
+    Increase Contrast; the pinned button; the toasts for a goal change and a Starter plan; onboarding’s goal step
+    as on main. Round 3 is with the builder, with the Starter-plan fault (a goal picked after being skipped stays
+    Starter) if it only needs the existing rule.
+  - #219’s new builder is next on the simulator.
 - **25 Dec 16:24 UTC: AN HOUR LOST. A builder waited on a permission prompt with the simulator locked; stopped by the
   lead, cleaned up, and the work restarted.** Hourly check: the Meshy session is idle (last active 13:16 UTC 24
   Dec), no render: the animation work stays held. No new PR without reviews. Main `a5bf8e0` green; #205, #206 and
