@@ -72,3 +72,15 @@ describe("Describe a meal and food search", () => {
     expect(describeSrc).toContain('toast(describeRefusalText(code, kind, code ? memberMessage(e, "") : null), "error");');
   });
 });
+
+describe("Body metrics: a chart waits for a second reading", () => {
+  test("the metric's own note (tape for waist) shows only with a chart; one reading shows the one-more line", () => {
+    const body = read("app/body/index.tsx");
+    expect(body).toContain("const chart = trendChartView(trend.points.length);");
+    expect(body).toContain('{chart.kind === "wait" ? <Text tone="muted">{chart.line}</Text> : null}');
+    expect(body).toContain('{chart.kind === "chart" ? <Text variant="caption" tone="muted">{metricNote(shown)}</Text> : null}');
+    expect(body.match(/metricNote\(shown\)/g)?.length).toBe(1);
+    // Today's Body card is weight only: the scales note, with its chart only.
+    expect(read("components/today/BodyCards.tsx")).toContain('{trend.points.length > 1 ? <Text variant="caption" tone="muted">{SCALES_VARY()}</Text> : null}');
+  });
+});

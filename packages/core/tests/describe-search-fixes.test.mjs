@@ -5,7 +5,7 @@ import { describe, expect, it } from "bun:test";
 import { addLateResults, foodNameRank, headWord, rankFoodsByName, sameWord, searchLocalFoods, searchWords, UK_FOODS } from "../src/foods.ts";
 import { aiUsesLeftText, describeFromSearch, describeKeepsRefusal, describeRefusalText, describeSearchStep, describedSearchParams, describeSubtitle, describeUnavailableText, openedFrom, quickAddStartName, readDescribeReply } from "../src/ai-logging.ts";
 import { t } from "../src/i18n.ts";
-import { TREND_CHART_MIN, trendChartView } from "../src/body-metrics.ts";
+import { metricNote, TREND_CHART_MIN, trendChartView } from "../src/body-metrics.ts";
 import { AI_DAILY_CAP, capReachedText, usesLeftText } from "../src/coach.ts";
 
 const names = (items) => items.map((f) => f.name);
@@ -336,5 +336,18 @@ describe("a body chart waits for a second reading", () => {
     expect(trendChartView(1)).toEqual({ kind: "wait", line: "Add one more reading to see your trend." });
     expect(trendChartView(2)).toEqual({ kind: "chart" });
     expect(trendChartView(40)).toEqual({ kind: "chart" });
+  });
+
+  it("the Waist tab: the tape note only with a chart, the one-more line with one reading", () => {
+    // As the Body metrics screen draws it: the wait line, else the chart with metricNote under it.
+    const screen = (metric, readings) => {
+      const view = trendChartView(readings);
+      return view.kind === "wait" ? [view.line] : view.kind === "chart" ? ["chart", metricNote(metric)] : [];
+    };
+    expect(screen("waist", 1)).toEqual(["Add one more reading to see your trend."]);
+    expect(screen("waist", 2)).toEqual(["chart", t("plan:bodyMetrics.tapeVaries")]);
+    expect(screen("waist", 0)).toEqual([]);
+    expect(screen("weight", 2)).toEqual(["chart", t("plan:bodyMetrics.scalesVary")]);
+    expect(screen("weight", 1)).not.toContain(t("plan:bodyMetrics.scalesVary"));
   });
 });

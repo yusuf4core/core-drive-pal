@@ -1,5 +1,5 @@
 import { t } from "@/lib/i18n";
-import { bmi, metricsFor, MUSCLE_NOTE, SCALES_VARY, series, trendChartView, type MetricId } from "@4core/core/body-metrics";
+import { bmi, metricNote, metricsFor, MUSCLE_NOTE, series, trendChartView, type MetricId } from "@4core/core/body-metrics";
 import { bodyTrendLine, waistUnitFor } from "@4core/core/body-units";
 import { formatDate, formatNumber } from "@4core/core/i18n";
 import { formatWeight } from "@4core/core/units";
@@ -71,7 +71,7 @@ export default function BodyMetricsScreen() {
             accessibilityLabel={[t("screens:body.chartLabel", { metric: LABEL[shown](), value: trend.latest ? format(shown, trend.latest.value) : "" }), changeText ? t("screens:body.chartTrend", { trend: changeText.replace(/\u00a0/g, " ") }) : null].filter(Boolean).join(" ")}
           />
         ) : null}
-        {chart.kind === "chart" ? <Text variant="caption" tone="muted">{SCALES_VARY()}</Text> : null}
+        {chart.kind === "chart" ? <Text variant="caption" tone="muted">{metricNote(shown)}</Text> : null}
         {shown === "muscle" || shown === "waist" ? <Text variant="caption" tone="muted">{MUSCLE_NOTE()}</Text> : null}
         <Button label={t("screens:body.addReading")} onPress={() => router.push("/body/add")} />
       </Card>
