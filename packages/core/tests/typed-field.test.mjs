@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { cursorMoved, fieldSelection, fieldValue, readTyped, report, stepBy, steppedTo, stepWeightKg, typedWeightKg } from "../src/typed-field.ts";
+import { cursorMoved, fieldSelection, fieldValue, HOLD_MS, readTyped, refusedText, report, stepBy, steppedTo, stepWeightKg, tappedInto, typedWeightKg, whyRefused } from "../src/typed-field.ts";
 import { liftDecimals, liftWeightValue, weightToKg, weightValue } from "../src/units.ts";
 import { findSet, liveEntry, startWorkout, tickSet, updateSet, focusSet, SET_MAX_KG, SET_MAX_REPS } from "../src/workout-session.ts";
 
@@ -97,7 +97,7 @@ describe("a typed weight is the weight saved", () => {
     expect(liftWeightValue(setOf(w, s1).weightKg, "lb")).toBe(185);
   });
 
-  it("typed then + : steps from the typed weight, and the field shows the result with the cursor at its end", () => {
+  it("typed then + : steps from the typed weight, and the field shows the result, all of it selected", () => {
     const w0 = start();
     const s1 = id(w0, 0, 0);
     const { w } = typeWeight(w0, s1, "235", "lb");
@@ -105,9 +105,9 @@ describe("a typed weight is the weight saved", () => {
     const plus = step.w;
     expect(liftWeightValue(setOf(plus, s1).weightKg, "lb")).toBe(240);
     expect(shown(plus, step.typed, s1, "lb")).toBe("240");
-    expect(fieldSelection(step.typed, `${s1}:weight`)).toEqual({ start: 3, end: 3 });
-    // Then Delete and 5, at the end: 24, then 245.
-    const after = reportAll(plus, s1, ["24", "245"], "lb", step.typed);
+    expect(fieldSelection(step.typed, `${s1}:weight`)).toEqual({ start: 0, end: 3 });
+    // Then 2, 4, 5 typed over the selection: 2, 24, 245.
+    const after = reportAll(plus, s1, ["2", "24", "245"], "lb", step.typed);
     expect(liftWeightValue(setOf(after.w, s1).weightKg, "lb")).toBe(245);
     agrees(after.w, after.draft, s1, "lb");
   });
@@ -315,9 +315,9 @@ describe("+ and − while typing show the number at the field's precision (fix r
     const plus = plusWeight(w, s1, 1, 5, "lb");
     expect(shown(plus.w, plus.typed, s1, "lb")).toBe("137.3");
     expect(String(liftWeightValue(setOf(plus.w, s1).weightKg, "lb"))).toBe("137.3");
-    expect(fieldSelection(plus.typed, `${s1}:weight`)).toEqual({ start: 5, end: 5 });
+    expect(fieldSelection(plus.typed, `${s1}:weight`)).toEqual({ start: 0, end: 5 });
     agrees(plus.w, plus.typed, s1, "lb");
-    // Delete then 5: "137." then "137.5", taken, not refused back.
+    // The cursor put at the end after the hold, then Delete then 5: "137." then "137.5", taken, not refused back.
     const after = reportAll(plus.w, s1, ["137.", "137.5"], "lb", plus.typed);
     expect(shown(after.w, after.draft, s1, "lb")).toBe("137.5");
     expect(liftWeightValue(setOf(after.w, s1).weightKg, "lb")).toBe(137.5);
@@ -430,5 +430,90 @@ describe("a run of + or − stays on the step (fix round 3)", () => {
         }
       }
     }
+  });
+});
+
+describe("a number box a newcomer can type into (fix round 4)", () => {
+  const owner = "s:weight";
+
+  it("tapped into, the whole number is selected, and typing 225 over 235 replaces it", () => {
+    let w = start();
+    const s1 = id(w, 0, 0);
+    w = updateSet(w, s1, { weightKg: weightToKg(235, "lb") });
+    const open = tappedInto(`${s1}:weight`, savedText(w, s1, "lb"), 1, 1000);
+    expect(fieldSelection(open, `${s1}:weight`)).toEqual({ start: 0, end: 3 });
+    // The phone replaces the selection with each key: 2, 22, 225. Each is an ordinary accepted report.
+    const typed = reportAll(w, s1, ["2", "22", "225"], "lb", open);
+    expect(shown(typed.w, typed.draft, s1, "lb")).toBe("225");
+    expect(liftWeightValue(setOf(typed.w, s1).weightKg, "lb")).toBe(225);
+    expect(fieldSelection(typed.draft, `${s1}:weight`)).toBeUndefined();
+  });
+
+  it("an empty weight (Pick) tapped into selects nothing to replace, and typing goes in", () => {
+    const open = tappedInto(owner, "", 1, 0);
+    expect(fieldSelection(open, owner)).toEqual({ start: 0, end: 0 });
+    expect(open.value).toBeNull();
+    expect(report(open, owner, "6", 1, 1000, "").commit).toBe(6);
+  });
+
+  it("the phone placing the cursor as the field opens cannot undo the selection; the member's later tap can", () => {
+    const open = tappedInto(owner, "235", 1, 1000);
+    // The phone reports the selection asked for: kept.
+    expect(cursorMoved(open, { start: 0, end: 3 }, 1010)).toBe(open);
+    // The focusing tap puts the cursor at the end, 50 ms later: kept, so React Native selects all again.
+    const held = cursorMoved(open, { start: 3, end: 3 }, 1050);
+    expect(fieldSelection(held, owner)).toEqual({ start: 0, end: 3 });
+    // A second tap inside, well after: let go, so the cursor stays where the member tapped.
+    const tapped = cursorMoved(held, { start: 1, end: 1 }, 1000 + HOLD_MS + 600);
+    expect(fieldSelection(tapped, owner)).toBeUndefined();
+    // Then 8 typed there, between 2 and 3: ordinary editing, "2835" is accepted.
+    expect(report(tapped, owner, "2835", 1, 10000, "235").commit).toBe(2835);
+    // Let go at once when nothing is given (the old way).
+    expect(fieldSelection(cursorMoved(open), owner)).toBeUndefined();
+    expect(cursorMoved(null, { start: 0, end: 0 }, 0)).toBeNull();
+  });
+
+  it("+ or − while typing selects the new number, so the next key replaces it, as a tap does", () => {
+    const step = stepBy(owner, 226.5, -1, 5, 1102.3, 1, 2000);
+    expect(step.typed.text).toBe("221.5");
+    expect(fieldSelection(step.typed, owner)).toEqual({ start: 0, end: 5 });
+    const typed = report(step.typed, owner, "2", 1, 1102.3, "221.5", 2100);
+    expect(typed.commit).toBe(2);
+    expect(typed.why).toBeNull();
+  });
+
+  it("a refused key still puts the cursor at the end, and a key over a selection is never taken for a refusal", () => {
+    const open = tappedInto(owner, "110.2", 1, 0);
+    // 9 over the selection: "9", accepted.
+    expect(report(open, owner, "9", 1, 1102.3, "110.2").why).toBeNull();
+    // With the cursor at the end instead: "110.25" is refused, back to 110.2 with the cursor at its end.
+    const refused = report({ ...open, select: null }, owner, "110.25", 1, 1102.3, "110.2", 500);
+    expect(refused.commit).toBeNull();
+    expect(refused.why).toBe("decimals");
+    expect(fieldSelection(refused.typed, owner)).toEqual({ start: 5, end: 5 });
+  });
+
+  it("says why a key is refused: too precise, a point in reps, more than a set holds, not a number", () => {
+    expect(report(null, owner, "110.25", 1, 1102.3, "110.2").why).toBe("decimals");
+    expect(report(null, owner, "82.375", 2, 500, "82.37").why).toBe("decimals");
+    expect(report(null, "s:reps", "8.", 0, 10000, "8").why).toBe("whole");
+    expect(report(null, owner, "1103", 1, 1102.3, "110").why).toBe("max");
+    expect(report(null, owner, "5001", 2, 500, "500").why).toBe("max");
+    expect(report(null, owner, "1234567", 2, 1e9, "123456").why).toBe("max");
+    expect(report(null, owner, "12a", 1, 1102.3, "12").why).toBe("number");
+    expect(report(null, owner, "1 2", 1, 1102.3, "12").why).toBe("number");
+    expect(report(null, owner, "1.2.3", 2, 500, "1.2").why).toBe("number");
+    expect(whyRefused("110,25", 1)).toBe("decimals");
+    // Accepted reports have no reason.
+    expect(report(null, owner, "110.2", 1, 1102.3, "110").why).toBeNull();
+  });
+
+  it("the words for each reason come from the language file", () => {
+    expect(refusedText("decimals", "lb")).toBe("Pounds go to one decimal place.");
+    expect(refusedText("decimals", "kg")).toBe("Kilos go to two decimal places.");
+    expect(refusedText("whole", "reps")).toBe("Reps are whole numbers.");
+    expect(refusedText("max", "lb")).toBe("That’s the most one set holds.");
+    expect(refusedText("max", "reps")).toBe("That’s the most one set holds.");
+    expect(refusedText("number", "kg")).toBe("Numbers only here.");
   });
 });

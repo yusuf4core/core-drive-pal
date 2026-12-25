@@ -7,14 +7,33 @@
 // 2. The text in the field is never replaced under the member's cursor while they type. The field is given back
 //    exactly the text it last reported. The one exception is a refused keystroke (a digit too many, or over the most a
 //    set holds): the field goes back to the text before it, and the cursor is put at the end of that text in the same
-//    update, so one Delete then removes one visible character.
+//    update, so one Delete then removes one visible character. The member is told why (`why`), once.
+// 3. A number box selects its whole number when it is tapped into, and again after + or −, so the next key replaces
+//    it (a key typed over the selection is an ordinary report of the new text). A tap inside a field already being
+//    typed into puts the cursor where it lands.
+//
+// Rules 2 and 3 set the selection with the text (`select`). A selection set this way holds for HOLD_MS, so the
+// phone's own placing of the cursor as the field opens cannot undo it; after that the member's next move of the
+// cursor (a tap, an arrow) lets it go, and so does any accepted key.
 //
 // The typed text belongs to one set and one field (`owner`), so it never shows on another set or exercise.
 
+import { t as tx } from "./i18n.ts";
 import { liftDecimals, liftWeightValue, weightToKg, type WeightUnit } from "./units.ts";
 
-/** The field while it is being typed into. `restore` counts refused keystrokes since the last accepted one. */
-export type Typed = { owner: string; text: string; value: number | null; restore: number };
+/** A selection in the field's text: start and end, as React Native's TextInput takes them. */
+export type Selection = { start: number; end: number };
+/**
+ * The field while it is being typed into. `select` is the selection set with the text (null: leave it where the
+ * member put it), asked for at `at` (ms).
+ */
+export type Typed = { owner: string; text: string; value: number | null; select: Selection | null; at: number };
+/** Why a keystroke was refused: too many decimals, a point in a whole number, more than a set holds, not a number. */
+export type Refused = "decimals" | "whole" | "max" | "number";
+/** How long the line saying why a key was refused stays (from the last refused key). */
+export const REFUSED_NOTE_MS = 2500;
+/** How long a selection set with the text holds against the phone placing the cursor itself (the tap that focuses). */
+export const HOLD_MS = 400;
 
 /**
  * The text read as a number, or null to refuse it. `decimals` is the most digits allowed after the point: 1 for
@@ -34,19 +53,45 @@ export function readTyped(raw: string, decimals: number, max: number): { text: s
   return { text, value };
 }
 
+/** Why readTyped refused `raw`: the first rule it breaks (seven digits count as more than a set holds). */
+export function whyRefused(raw: string, decimals: number): Refused {
+  const normal = raw.replace(",", ".");
+  const m = /^(\d*)(?:\.(\d*))?$/.exec(normal);
+  if (!m) return "number";
+  if (decimals === 0 && normal.includes(".")) return "whole";
+  if ((m[2] ?? "").length > decimals) return "decimals";
+  return "max";
+}
+
 /**
- * A report from the field: the text it now holds. Gives what the field holds next and the number to save (null for
- * none). Accepted: the field keeps exactly the reported text, and its number is saved, even when it equals the saved
- * one (the save is the same either way, and a render's copy of the saved number may be older than the last report).
- * Refused: the field goes back to the text before (`shownBefore`, what it showed), with `restore` counted up.
+ * A report from the field: the text it now holds. Gives what the field holds next, the number to save (null for none)
+ * and why it was refused (null when it was not). Accepted: the field keeps exactly the reported text, and its number
+ * is saved, even when it equals the saved one (the save is the same either way, and a render's copy of the saved
+ * number may be older than the last report). A key typed over the selected number is accepted the same way: the text
+ * is the new number. Refused: the field goes back to the text before (`shownBefore`, what it showed), with the cursor
+ * at its end.
  */
-export function report(prev: Typed | null, owner: string, raw: string, decimals: number, max: number, shownBefore: string): { typed: Typed; commit: number | null } {
+export function report(prev: Typed | null, owner: string, raw: string, decimals: number, max: number, shownBefore: string, now = 0): { typed: Typed; commit: number | null; why: Refused | null } {
   const read = readTyped(raw, decimals, max);
-  if (read) return { typed: { owner, text: read.text, value: read.value, restore: 0 }, commit: read.value };
+  if (read) return { typed: { owner, text: read.text, value: read.value, select: null, at: now }, commit: read.value, why: null };
   const mine = prev && prev.owner === owner ? prev : null;
   const back = mine ? mine.text : shownBefore;
   const before = readTyped(back, decimals, Number.POSITIVE_INFINITY);
-  return { typed: { owner, text: back, value: before ? before.value : null, restore: (mine?.restore ?? 0) + 1 }, commit: null };
+  return { typed: { owner, text: back, value: before ? before.value : null, select: { start: back.length, end: back.length }, at: now }, commit: null, why: whyRefused(raw, decimals) };
+}
+
+/** The line that says why a key was refused, for a weight in `unit` or for reps. */
+export function refusedText(why: Refused, field: WeightUnit | "reps"): string {
+  if (why === "decimals") return tx(field === "lb" ? "screens:logger.index.refusedLbDecimals" : "screens:logger.index.refusedKgDecimals");
+  if (why === "whole") return tx("screens:logger.index.refusedWhole");
+  if (why === "max") return tx("screens:logger.index.refusedMax");
+  return tx("screens:logger.index.refusedNumber");
+}
+
+/** The field as it is tapped into: its whole number selected, so the next key replaces it. */
+export function tappedInto(owner: string, text: string, decimals: number, now = 0): Typed {
+  const read = readTyped(text, decimals, Number.POSITIVE_INFINITY);
+  return { owner, text, value: read ? read.value : null, select: { start: 0, end: text.length }, at: now };
 }
 
 const roundTo = (n: number, decimals: number) => {
@@ -55,20 +100,21 @@ const roundTo = (n: number, decimals: number) => {
 };
 
 /**
- * The field after + or −, showing `value` at the field's precision (`decimals`), with the cursor at its end: the text
- * changed under the cursor, so the cursor is set.
+ * The field after + or −, showing `value` at the field's precision (`decimals`), all of it selected, so the next key
+ * replaces it, as when the field is tapped into.
  */
-export function steppedTo(owner: string, value: number, decimals: number): { typed: Typed; commit: number } {
+export function steppedTo(owner: string, value: number, decimals: number, now = 0): { typed: Typed; commit: number } {
   const shown = roundTo(value, decimals);
-  return { typed: { owner, text: String(shown), value: shown, restore: 1 }, commit: shown };
+  const text = String(shown);
+  return { typed: { owner, text, value: shown, select: { start: 0, end: text.length }, at: now }, commit: shown };
 }
 
 /**
  * + or − on a number kept in the field's own unit (reps): stepped from `value`, kept between 0 and `max`, written at
  * the field's precision. A weight steps in kilos instead (stepWeightKg), so + then − gives back the same kilos.
  */
-export function stepBy(owner: string, value: number, dir: -1 | 1, step: number, max: number, decimals: number): { typed: Typed; commit: number } {
-  return steppedTo(owner, Math.min(max, Math.max(0, roundTo(value + dir * step, decimals))), decimals);
+export function stepBy(owner: string, value: number, dir: -1 | 1, step: number, max: number, decimals: number, now = 0): { typed: Typed; commit: number } {
+  return steppedTo(owner, Math.min(max, Math.max(0, roundTo(value + dir * step, decimals))), decimals, now);
 }
 
 /**
@@ -100,15 +146,22 @@ export function fieldValue(typed: Typed | null, owner: string, savedText: string
 }
 
 /**
- * The cursor to set with the text, or undefined to leave it where the member put it. Only after a refused keystroke:
- * the end of the text the field went back to.
+ * The selection to set with the text, or undefined to leave it where the member put it: the whole number as the field
+ * is tapped into or after + or −, the end of the text after a refused keystroke.
  */
-export function fieldSelection(typed: Typed | null, owner: string): { start: number; end: number } | undefined {
-  if (!typed || typed.owner !== owner || typed.restore === 0) return undefined;
-  return { start: typed.text.length, end: typed.text.length };
+export function fieldSelection(typed: Typed | null, owner: string): Selection | undefined {
+  if (!typed || typed.owner !== owner || !typed.select) return undefined;
+  return typed.select;
 }
 
-/** After the cursor moved (by the member, or as the field settled): stop setting it. */
-export function cursorMoved(typed: Typed | null): Typed | null {
-  return typed && typed.restore > 0 ? { ...typed, restore: 0 } : typed;
+/**
+ * The phone says the selection is now `to` (none given: let go at once). Reporting the selection asked for changes
+ * nothing. Anything else within HOLD_MS of asking is the phone placing the cursor itself, so the selection is kept and
+ * React Native sets it again; after that it is the member moving the cursor, and the selection is let go.
+ */
+export function cursorMoved(typed: Typed | null, to?: Selection, now = 0): Typed | null {
+  if (!typed || !typed.select) return typed;
+  if (to && to.start === typed.select.start && to.end === typed.select.end) return typed;
+  if (to && now - typed.at < HOLD_MS) return typed;
+  return { ...typed, select: null };
 }
