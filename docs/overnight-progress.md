@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 20:14 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 20:22 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,11 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 20:22 UTC: hourly check.** The Meshy session was active until 20:03 UTC (it pushed to its own PR #65 then) and
+  now waits for an answer from the owner in that session: left alone; the animation-lead is not started. No new PR
+  without reviews. Main `82f83e8` checked and green (root 8,419, mobile 3,487, typechecks clean, site build ok;
+  GitHub’s check passed); #205 (`c8d9027`), #206 (`bc78359`) and #200 (`f460979`) up to date and green. The sixth
+  small batch’s builder has had the simulator since 20:13 UTC (no lock held over 40 minutes).
 - **25 Dec 20:14 UTC: OWNER’S LIST UPDATED ON MAIN (#228 merged at 20:13 UTC, main is `82f83e8`).** `WAITING_FOR_YUSUF.md`
   only: #225 and #227 merged and every fix PR opened on 25 December merged (fourteen); the three waiting PRs’ heads;
   the follow-ups brought up to date (what #225 and #227 fixed came out, each removal checked by the docs reviewer
