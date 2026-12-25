@@ -8,7 +8,7 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 Short version of the night. The full log, newest first, is under “Latest summary” below. The one list of everything
 that needs the owner is `WAITING_FOR_YUSUF.md` on main (current to 07:37 UTC on 25 December).
 
-- **Main is `569b732`** (#227 at 19:44 UTC; the owner’s list update at 18:31 UTC; #219 at 17:58 UTC; the owner’s list update at 17:37 UTC; #223 at 17:27 UTC; #221 at 16:46 UTC; the owner’s list update at 14:34 UTC; #220 at 14:13 UTC, #218 at 13:36 UTC; its full check is recorded in the entries below; before it `d8ef5e0`, the owner’s list update) (checked after every merge, last after #217 at 11:30 UTC; GitHub’s check failed once at `448ed60` on a slow test and passed on a rerun at 11:17 UTC; now root 7,991, mobile 3,394; before that: root tests 7,881, mobile 3,355,
+- **Main is `25c2101`** (#225 at 20:00 UTC; #227 at 19:44 UTC; the owner’s list update at 18:31 UTC; #219 at 17:58 UTC; the owner’s list update at 17:37 UTC; #223 at 17:27 UTC; #221 at 16:46 UTC; the owner’s list update at 14:34 UTC; #220 at 14:13 UTC, #218 at 13:36 UTC; its full check is recorded in the entries below; before it `d8ef5e0`, the owner’s list update) (checked after every merge, last after #217 at 11:30 UTC; GitHub’s check failed once at `448ed60` on a slow test and passed on a rerun at 11:17 UTC; now root 7,991, mobile 3,394; before that: root tests 7,881, mobile 3,355,
   typechecks clean, site build ok). Nothing was deployed: live deploys have been held since 20:08 UTC on 24 December.
 - **Merged by the lead overnight, all JavaScript only, no deploy needed:**
   - #207 (02:52 UTC): the Android crash in the logger’s Workout options (an iPhone-only menu), the settings pickers
@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 19:44 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 20:01 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,39 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 20:01 UTC: #225 MERGED (main is `25c2101`): Fuel, Describe a meal, best lifts and badges follow-ups. EVERY FIX
+  PR OPENED TODAY IS MERGED.** JavaScript only, no deploy. The water “Removed … / Undo” message lands in one
+  predictable place, clear of the chips left and the water total (placed against where the remaining chips will
+  sit); the message after a Custom amount lifts clear of Glass and Bottle; Describe a meal reads as help while a
+  support reply shows, keeps “You said …” whole at the largest text, and asks once before leaving found foods
+  unlogged (and before Search changes anything); Quick add’s Energy box reads “For example, 450”; best lifts keeps
+  each chip’s own numbers, saves only the selected chip, asks once before closing unsaved and keeps Save off while
+  nothing is typed; every badge has a done line and the Gold and Diamond league lines say when they are earned;
+  the feed’s empty line mentions History; Today waits for the plan and workouts before showing the Hydration
+  figure. Onboarding, rules, scoring and the safety wording untouched.
+  - Gates: CI pass; code review CHANGES NEEDED (8073033463: the lead’s instruction to keep the typed weight across
+    chips could save one exercise’s weight as another’s; a leave question that acted before asking), confirmation
+    PASS (8073698172), confirmation 2 PASS at `9fc9407` (8074374610); UX review CHANGES NEEDED (8073131203),
+    confirmation CHANGES NEEDED (8073927177: the Removed message counted the chip being removed), confirmation 2
+    PASS (8074549505); **first-time member run PASS on iPhone and Android (8075121866).** Brought up to date with
+    main, CI green, merged by the lead at 20:00 UTC. About 10 cloud minutes; cloud minutes on 25 December: about
+    239.
+  - Not tested: Android with 3-button navigation (the command the tester needed to switch it was refused, and it
+    was not worked around); Describe a meal on Android; a fresh badge celebration.
+  - From the run, for the list. From this PR, small: saving best lifts drops, without a word, numbers typed on a chip
+    that is not the selected one; switching to an empty chip turns Save off, which can read for a moment as “my
+    numbers are gone”. There before: badge rows that look wrong on seeded members (Gold league locked while in
+    Gold league: the badge is for moving up at a week’s close; First friend locked with two friends: the seed makes
+    friends without the badge; “Challenge winner” with the line “Finish a weekly challenge”); Android’s Hydration
+    read 59% then 70% after sign-in (the can counted late); fl oz totals drift by about 2; with the keyboard up
+    the first tap only closes it; no sense check on a 308 dumbbell; at the largest text the Dinner chip is cut off
+    on Add to Dinner. And again the filter: the sentence with “anything” between the verb and “for” missed the
+    support reply locally (on the owner’s list with the lead’s recommendation).
+  - After the merge: #205 (`e27e17b`), #206 (`0e72b2e`) and #200 (`11a0f69`) brought up to date (#205’s
+    native files identical to `b062d76`). The full check of `25c2101` is running.
+  - **Merged by the lead on 25 December, fix PRs: #209, #210, #211, #212, #214, #215, #217, #218, #219, #220, #221,
+    #223, #225, #227; and the owner’s list six times (#208, #213, #216, #222, #224, #226).** Open and waiting for
+    the owner: #205, #206, #200. No agent of the lead’s is running.
 - **25 Dec 19:44 UTC: #227 MERGED (main is `569b732`): logger leftovers.** JavaScript only, no deploy. What a member
   types is saved exactly as on main. A rep range reads one way everywhere (“3 × 6 to 10” on Train, the cardio
   preview lines, the timer screen); an exercise opened from Up next lands on its card with the fields in view,
