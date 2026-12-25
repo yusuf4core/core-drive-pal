@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 11:56 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 12:07 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,33 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 12:07 UTC: #220 OPEN AND IN REVIEW; #219 passed code review; three agents take turns on the simulator.**
+  GitHub’s check on main at `d8ef5e0` passed; #205, #206 and #200 are up to date and green.
+  - **#219 “Logger follow-ups 3”:** code review PASS at `63009ed` (8065380467): what is saved is identical to main
+    (604 comparisons over typed texts in kg, lb and reps, no difference), the typed-field rule intact, ceilings and
+    scoring untouched, trial merges with #200, #205, #206 and #218 clean. Notes, not blocking: the note’s placement
+    ignores the rest bar when no on-screen keyboard is up; barbell warm-ups are one caption line taller at rest
+    than on main, on purpose (other exercises identical); the field can be up to 1 pt taller between 1.15 and 1.5
+    times text; the preview says “6 to 10 reps” while the logger heading and Up next still say “6-10 reps”; a
+    stale test comment and a doc comment. They go to the builder with the UX review’s findings. UX reviewer
+    queued for the simulator (asked to type on the on-screen keypad, in kilos, at small text, with Reduce Motion).
+  - **#218:** the builder has finished round 2’s code and is queued for the simulator.
+  - **#220 “Describe a meal and food search”** (`e6d0f60` after the lead brought it up to date; the code is
+    `9a969d1`; JavaScript only): Describe’s own line when it cannot answer (“We couldn’t read that meal just now.
+    Try again, or search for it instead.”), refusals the coach function explains kept in their own words; “What we
+    found” only when something matched; search ranks by name (starts with the word, then whole words singular or
+    plural, then part words, then brand only), so “egg” finds eggs first; a search of two or more words that finds
+    nothing points to Describe a meal with the words filled in, through the same consent gate; rows say “g
+    protein”, stacked under the name at the largest sizes; body metrics shows no chart until two readings.
+    - Not as the lead suggested: the uses line reads “9 coach messages left today”, because a test forbids “AI
+      uses” in language files and the app already says “coach messages”; the coach screen still says “9 messages
+      left today” (#200 owns it). The UX reviewer is asked to judge the wording.
+    - Left out: the Open Food Facts line (in `screens.json`, which #200 owns: after #200); the + button covering
+      rows (did not reproduce: there is clear space at the end of Today and Fuel on main); “Write something
+      first.” with text in the box (did not reproduce; an empty refusal from the server now shows the meal’s own
+      line). Builder’s counts: root 8,006, mobile 3,394. Code and UX reviews started.
+  - Two leftover local function servers from earlier runs still hold the default ports (agents use an offset or
+    the stack’s own runtime). Not killed: an agent in the queue may be using them.
 - **25 Dec 11:56 UTC: main `d8ef5e0` checked (root 7,991, mobile 3,394, typechecks clean, site build ok). #218 back
   with its builder; #219 open and in review.**
   - **#218 “Fuel and body follow-ups”:** code review PASS at `071f418` (8065061351: no rule or number change, plan
