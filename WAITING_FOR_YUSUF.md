@@ -6,7 +6,7 @@ keeps a list of its own; it points here. Entries below keep the date they were w
 the latest. Things already done have been taken out (the coach’s OpenAI key, Firebase and the FCM key, the Sentry
 token, the EAS project and its settings, the applied migrations).
 
-## Yusuf: 10 minutes (11:25 UTC, 25 December)
+## Yusuf: 10 minutes (11:26 UTC, 25 December)
 
 Things only you can do or decide. Each is one step. Read the summary first; the rest of this section is detail.
 
@@ -32,11 +32,11 @@ then merge. They do not conflict with each other.
 4. **#200 (under-18 60-minute limit in the plan editor and the coach’s Apply): reviewed and passed, ready for you.**
    Code, UX and a first-time member re-run all passed at `17d4d27`; every commit since is a merge of main (head
    `d519f82`). It waits for you because it touches the coach function; only `coach` deploys, no migration.
-5. **Seventeen design and product questions** (one line each in item 5 below; fuller notes for (a) to (i) in
+5. **Eighteen design and product questions** (one line each in item 5 below; fuller notes for (a) to (i) in
    [DESIGN_PROPOSALS.md](https://github.com/yusuf4core/core-drive-pal/blob/main/docs/review/DESIGN_PROPOSALS.md),
    section 12). Approve, Change or Drop each. New since 07:37 UTC: (o) a lower ceiling for reps in a set, the most
    pressing (one mistyped count can leave a false personal best for good), (p) whether + and − end typing, (q) the
-   glass size for members on fluid ounces.
+   glass size for members on fluid ounces, (r) whether a personal best far above the usual asks first.
 6. **Questions still open from earlier:** the training-day macros, the five test project secrets, onboarding’s two
    wordings (item 6 below), and the open items of the 24 December list below.
 
@@ -156,7 +156,7 @@ then merge. They do not conflict with each other.
 
 ### 5. Design questions
 
-Seventeen questions, (a) to (q), one line each; the fuller notes for (a) to (i) are in DESIGN_PROPOSALS.md, section 12.
+Eighteen questions, (a) to (r), one line each; the fuller notes for (a) to (i) are in DESIGN_PROPOSALS.md, section 12.
 No screenshots of the new ones are in the repository: screenshots on request.
 
 - **(a) Train after saving a plan.** Monday cannot be found, because “This week” shows only from today, and a day
@@ -199,13 +199,15 @@ No screenshots of the new ones are in the repository: screenshots on request.
   999 reps saved with no note, and the summary showed “New personal best 105 kg × 999” and a volume of 108,862 kg.
   Scoring keeps what it awards, so one mistyped rep count can leave a false personal best for good. The ceiling is
   a rule, so it was not changed. The lead suggests 200 reps a set, with the same short note the logger now shows for
-  a weight it cannot save. A ceiling cannot catch every slip (99 for 9 still saves), so a second question: should a
-  personal best far above the member’s usual ask first? Your answers: a number, and yes or no. (List only.)
+  a weight it cannot save. What should the most reps in a set be? (List only.)
 - **(p) Should + or − end typing?** With the weight or reps field open, tapping + or − leaves the keypad up, and
   digits typed after it are added to the stepped number. End typing on + and −, or keep it? (List only.)
 - **(q) The glass for members on fluid ounces.** A glass is stored as 250 ml and shown as 8 fl oz, so the water rows
   do not add up to the total. The reviewer’s fix makes a glass exactly 8 fl oz (237 ml) for them, which changes what
   is stored. 237 ml, or keep 250 ml? (List only.)
+- **(r) A personal best far above the member’s usual.** A ceiling cannot catch every slip (99 for 9 still saves).
+  Should a personal best far above the member’s usual ask first, before it is saved? It is a rule, so nothing was
+  changed. Yes or no? (List only.)
 
 ### 6. Questions still open from earlier (asked once, no need to answer again if you already have)
 
@@ -335,9 +337,9 @@ Times and main heads from GitHub.
   answers to (o) and (p).
 - **From #214 (all as on main before it):** the weekly check-in can read as contradictory (“down about 1.2 lb a
   week”, then a goal that “needs a gain”); the water message after a tap covers Glass and Bottle on Fuel, so a quick
-  second tap is lost; “95% of target” beside 96 of 100 fl oz; the Waist tab shows the home scales note; on best lifts the 0 error
-  clears when another lift is tapped; New exercise keeps Dumbbell when Assisted is chosen; the check-in caption on
-  Today. The glass size waits for your answer to (q).
+  second tap is lost; “95% of target” beside 96 of 100 fl oz; the Waist tab shows the home scales note; on best
+  lifts the 0 error clears when another lift is tapped; New exercise keeps Dumbbell when Assisted is chosen; the
+  check-in caption on Today. The glass size waits for your answer to (q).
 - **Units leftovers** (#210 and #214 fixed the rest): the kilo progression hints (“Up 5 kg after 10 reps”) over pound
   fields wait for your answer to (n); weights that cannot be loaded (a best set of 176.4 lb).
 - **From #212:** Chats opened by a link from Train has a Back labelled “Squad” that goes to Train.
