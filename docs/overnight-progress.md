@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 14:13 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 14:23 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,34 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 14:23 UTC: hourly check. Main `014c1dd` checked and green (root 8,103, mobile 3,428, typechecks clean,
+  site build ok; GitHub’s check passed). #219’s first-time run found one thing to settle.** The Meshy session is
+  idle (last active 13:16 UTC 24 Dec), no render: the animation work stays held. No new PR without reviews. #205
+  (`c35132e`), #206 (`9b7d648`), #200 (`2e86e96`) and #219 (`c6d7577`) are up to date and green.
+  - **#219, first-time run on iPhone and Android at `99d31c7`: CHANGES NEEDED (8068529315).** The rule held on both
+    phones: with the note showing nothing moved and every tap landed (iPhone: 26 of 29 control taps as aimed, about
+    30 keypad taps all landed; fields and Start set at the same positions before, during and after, at default and
+    the largest text; Start set and the tick in the same place on the deadlift warm-up and set 1 across 14 taps;
+    Android: 11 of 11 at a person’s pace, same positions; light and dark, kg and lb, a rest running). The blocker
+    is not the note: on the deadlift, Skip rest, Start set, then Done about a second apart went wrong 2 times in 4
+    on iPhone: the Done tap landed on the warm-up row behind, the controls vanished, set 1 stayed “In progress”;
+    tapping the set’s row brought them back. Never at about 2 seconds apart, never on an exercise without a plate
+    line. Not known yet whether #219 causes it or main has it: the builder is running timed taps on both, then
+    fixing the cause.
+    - Also asked of the builder: a middle form of the short note that says why when it can (“Kept 32.5 kg. Max 500
+      kg.”: the UX confirmation and this run both found the figure alone leaves a member typing 600 again); the
+      note goes as soon as + or − changes the figure (on Android it outlived it by a second or two); the header’s
+      set count to match Up next.
+    - For the list, on main before: “Down 2.5 kg after last session felt hard.” for a pound member; the pounds
+      ceiling reads “A set holds up to 1,102.3 lb.” (for the owner’s reps and ceiling question); the plate line’s
+      “2.1 lb short”; the floating Next key over set 1’s tick with the keypad up; at the largest text the rest bar
+      covers Start set while a rest runs; on Android an exercise opened from Up next stays scrolled to the bottom.
+      Not tested on Android: the on-screen keypad (the cloud emulator types through the tool’s own input).
+    - About 8 cloud minutes. Cloud minutes on 25 December: about 197 (high, flagged).
+  - The fourth builder (Squad states, the late badge, the dark segment, the goal change) has the simulator at last
+    (14:18 UTC, after about 100 minutes in the queue). The safety filter builder is working (core and tests only).
+  - Started: owner’s list update 4 (the two safety gaps at the top, #218 and #220 merged, the end-of-day run’s
+    design questions).
 - **25 Dec 14:13 UTC: #220 MERGED (main is `014c1dd`): Describe a meal and food search.** JavaScript only, no deploy.
   **It closes the first safety gap in the code: Describe a meal now shows the support reply it is sent** (the
   server’s message and the “Help is out there” box with the Beat or Samaritans lines, as the coach shows it; never
