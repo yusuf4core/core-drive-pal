@@ -38,7 +38,8 @@ export default function ExerciseScreen() {
   // custom.data: a member's own exercise is in the registry once it loads.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const ex = useMemo(() => exerciseById(id ?? ""), [id, custom.data]);
-  const stats = useMemo(() => (ex ? exerciseStats(ex, history.data ?? [], age) : null), [ex, history.data, age]);
+  const unit = fmt.units.weight;
+  const stats = useMemo(() => (ex ? exerciseStats(ex, history.data ?? [], age, unit) : null), [ex, history.data, age, unit]);
 
   if (!ex) {
     return (

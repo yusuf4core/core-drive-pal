@@ -5,6 +5,7 @@ import { bestLifts, type MapSet } from "./muscle-map.ts";
 import { showsOneRepMax } from "./exercise-library.ts";
 import type { Sex } from "./goals.ts";
 import type { StandardLift } from "./strength-standards.ts";
+import { inWeightUnit, weightWithUnit, type WeightUnit } from "./units.ts";
 
 export const POSES = ["front", "side", "back"] as const;
 export type Pose = (typeof POSES)[number];
@@ -54,22 +55,30 @@ const COMPARE_LIFTS: StandardLift[] = ["squat", "bench", "deadlift"];
 
 export type CompareRow = { label: string; before: string; after: string; change: string; line: string };
 
-/** One line for a row: both values, or the one there is and which side has none. */
-function compareLine(before: number | null, after: number | null): string {
-  if (before !== null && after !== null) return t("train:progressPhotos.to", { kg: kg(before), kg2: kg(after) });
-  if (after !== null) return t("train:progressPhotos.noEarlierEntry", { kg: kg(after) });
-  return before !== null ? t("train:progressPhotos.noLaterEntry", { kg: kg(before) }) : t("train:progressPhotos.notLogged");
+/**
+ * The words for a comparison, in the member's weight unit. Bodyweight and estimated maxes both read to 0.1 (body
+ * weight's own precision, and a lift's in pounds). Kilos read exactly as before. Display only: the rows come from the
+ * stored kg.
+ */
+function compareWords(unit: WeightUnit) {
+  const kg = (n: number) => weightWithUnit(Math.round(inWeightUnit(n, unit) * 10) / 10, unit);
+  /** One line for a row: both values, or the one there is and which side has none. */
+  const line = (before: number | null, after: number | null): string => {
+    if (before !== null && after !== null) return t("train:progressPhotos.to", { kg: kg(before), kg2: kg(after) });
+    if (after !== null) return t("train:progressPhotos.noEarlierEntry", { kg: kg(after) });
+    return before !== null ? t("train:progressPhotos.noLaterEntry", { kg: kg(before) }) : t("train:progressPhotos.notLogged");
+  };
+  const change = (a: number | null, b: number | null) => {
+    if (a === null || b === null) return "";
+    const d = Math.round((inWeightUnit(b, unit) - inWeightUnit(a, unit)) * 10) / 10;
+    return d === 0 ? t("train:progressPhotos.noChange") : t("train:progressPhotos.signedWeight", { sign: d > 0 ? "+" : "−", weight: weightWithUnit(Math.abs(d), unit) });
+  };
+  return { kg, line, change };
 }
 
-const kg = (n: number) => t("train:progressPhotos.kg", { value: Math.round(n * 10) / 10 });
-const change = (a: number | null, b: number | null) => {
-  if (a === null || b === null) return "";
-  const d = Math.round((b - a) * 10) / 10;
-  return d === 0 ? t("train:progressPhotos.noChange") : t("train:progressPhotos.kg2", { value: d > 0 ? "+" : "−", d: Math.abs(d) });
-};
-
 /** Numbers under a comparison: bodyweight, then estimated 1RM for squat, bench and deadlift as of each date. */
-export function compareRows(before: PhotoDay, after: PhotoDay, sets: MapSet[], who: { sex: Sex; age: number; bodyweightKg: number }): CompareRow[] {
+export function compareRows(before: PhotoDay, after: PhotoDay, sets: MapSet[], who: { sex: Sex; age: number; bodyweightKg: number }, unit: WeightUnit = "kg"): CompareRow[] {
+  const { kg, line: compareLine, change } = compareWords(unit);
   const rows: CompareRow[] = [];
   if (before.bodyweightKg !== null || after.bodyweightKg !== null) {
     rows.push({

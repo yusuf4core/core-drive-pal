@@ -15,6 +15,7 @@ import type { Sex } from "./goals.ts";
 import { exerciseMuscleWeights, MUSCLE_REGIONS, REGION_LABELS, type MuscleRegion, type MuscleWeight } from "./muscle-regions.ts";
 import { est1RM, MAX_REPS_FOR_1RM, type WorkoutEntry } from "./programmes.ts";
 import type { ScheduledSession } from "./week-schedule.ts";
+import { inWeightUnit, METRIC, weightWithUnit, type WeightUnit } from "./units.ts";
 import { isEstimatedLift, LIFT_LABELS, LEVEL_LABELS, levelForRatio, nextLevel, standardFor, STRENGTH_LEVELS, type StandardLift, type StrengthLevel, type StrengthStandards, type Thresholds } from "./strength-standards.ts";
 
 export const VOLUME_REGIONS: readonly MuscleRegion[] = ["abs", "obliques", "forearm", "calves"];
@@ -489,7 +490,7 @@ export const LIFT_SWAPS: Record<OnboardingLift, readonly LiftSwap[]> = {
   "pull-up": [
     { exerciseId: "neutral-pullup", get label() { return tx("train:muscleMap.pullUp"); }, get hint() { return tx("train:muscleMap.addedWeight0ForBodyweight"); }, estimate: null, convert: null },
     { exerciseId: "lat-pulldown", get label() { return tx("train:muscleMap.latPulldown"); }, get hint() { return tx("train:muscleMap.theWeightOnTheStack"); }, get estimate() { return tx("train:muscleMap.aPulldownOfAbout90"); }, convert: { per: "pulldown", share: 0.9 } },
-    { exerciseId: "assisted-pullup", get label() { return tx("train:muscleMap.assistedPullUp"); }, get hint() { return tx("train:muscleMap.theHelpInKg"); }, get estimate() { return tx("train:muscleMap.yourBodyweightLessTheHelp"); }, convert: { per: "assist" } },
+    { exerciseId: "assisted-pullup", get label() { return tx("train:muscleMap.assistedPullUp"); }, get hint() { return tx("train:muscleMap.theHelpIn", { unit: METRIC.weight }); }, get estimate() { return tx("train:muscleMap.yourBodyweightLessTheHelp"); }, convert: { per: "assist" } },
   ],
 };
 
@@ -516,8 +517,12 @@ export function swapLoad(lift: StandardLift, exerciseId: string, weightKg: numbe
   return Math.max(1, bodyweightKg - weightKg);
 }
 
-/** “Estimate from your leg press: squat about 102.5 kg for 5.” Null for the lift itself or when it cannot be worked out. */
-export function swapEstimateLine(lift: StandardLift, exerciseId: string | null | undefined, weightKg: number, reps: number, bodyweightKg: number): string | null {
+/**
+ * “Estimate from your leg press: squat about 102.5 kg for 5.” Null for the lift itself or when it cannot be worked out.
+ * In pounds the estimate reads to the nearest 5 lb (kilos keep their 2.5 kg) and the added weight in whole pounds.
+ * Display only: the estimate is worked out in kg.
+ */
+export function swapEstimateLine(lift: StandardLift, exerciseId: string | null | undefined, weightKg: number, reps: number, bodyweightKg: number, unit: WeightUnit = "kg"): string | null {
   const swap = swapFor(lift, exerciseId);
   // No weight, no estimate: only an assisted pull-up can have 0 kg (no help on the day).
   if (!swap || !(reps >= 1) || !(weightKg > 0 || (weightKg === 0 && swap.exerciseId === "assisted-pullup"))) return null;
@@ -526,10 +531,25 @@ export function swapEstimateLine(lift: StandardLift, exerciseId: string | null |
   const name = LIFT_LABELS[lift].toLowerCase();
   if (lift === "pull-up") {
     const added = Math.round(load - bodyweightKg);
-    const what = added > 0 ? tx("train:muscleMap.aPullUpWithAbout", { added }) : added >= 0 ? tx("train:muscleMap.aBodyweightPullUp") : tx("train:muscleMap.aPullUpWithSome");
+    const shown = unit === "kg" ? added : Math.max(1, Math.round(inWeightUnit(load - bodyweightKg, unit)));
+    const what = added > 0 ? tx("train:muscleMap.aPullUpWithAbout", { weight: weightWithUnit(shown, unit) }) : added >= 0 ? tx("train:muscleMap.aBodyweightPullUp") : tx("train:muscleMap.aPullUpWithSome");
     return tx("train:muscleMap.estimateFromYourRep", { count: reps, label: swap.label.toLowerCase(), what });
   }
-  return tx("train:muscleMap.estimateFromYourAboutKg", { label: swap.label.toLowerCase(), name, value: Math.round(load / 2.5) * 2.5, reps });
+  const value = unit === "kg" ? Math.round(load / 2.5) * 2.5 : Math.round(inWeightUnit(load, unit) / 5) * 5;
+  return tx("train:muscleMap.estimateFromYourAbout", { label: swap.label.toLowerCase(), name, weight: weightWithUnit(value, unit), reps });
+}
+
+/** The hint under a swap's weight box, in the member's unit: only the assisted pull-up's names one. */
+export function liftSwapHint(swap: Pick<LiftSwap, "exerciseId" | "hint">, unit: WeightUnit = "kg"): string | null {
+  return swap.exerciseId === "assisted-pullup" ? tx("train:muscleMap.theHelpIn", { unit }) : swap.hint;
+}
+
+/**
+ * A best-lifts weight mistake as the member reads it. knownLiftsFromForm says “Enter a weight in kg.” (its answers are
+ * in kg); in pounds the form asks for pounds. Any other mistake is unchanged.
+ */
+export function liftErrorIn(error: string | undefined, unit: WeightUnit = "kg"): string | undefined {
+  return unit !== "kg" && error === tx("train:muscleMap.enterAWeightIn", { unit: METRIC.weight }) ? tx("train:muscleMap.enterAWeightIn", { unit }) : error;
 }
 
 /**
@@ -550,7 +570,7 @@ export function knownLiftsFromForm(form: KnownLiftForm): { lifts: Array<{ lift: 
     // A bodyweight pull-up is 0 added, and an assisted one may have no help on the day.
     const zeroOk = (lift === "pull-up" && !swap) || swap?.exerciseId === "assisted-pullup";
     const minWeight = zeroOk ? 0 : 1;
-    if (!w || !Number.isFinite(weightKg) || weightKg < minWeight || weightKg > 500) errors[lift] = lift === "pull-up" && !swap ? tx("train:muscleMap.enterTheAddedWeightOr") : tx("train:muscleMap.enterAWeightInKg");
+    if (!w || !Number.isFinite(weightKg) || weightKg < minWeight || weightKg > 500) errors[lift] = lift === "pull-up" && !swap ? tx("train:muscleMap.enterTheAddedWeightOr") : tx("train:muscleMap.enterAWeightIn", { unit: METRIC.weight });
     else if (!r || !Number.isInteger(reps) || reps < 1 || reps > MAX_REPS_FOR_1RM) errors[lift] = tx("train:muscleMap.enter1ToReps", { MAX_REPS_FOR_1RM });
     else lifts.push({ lift, weightKg: Math.round(weightKg * 4) / 4, reps, ...(swap ? { exerciseId: swap.exerciseId } : {}) });
   }

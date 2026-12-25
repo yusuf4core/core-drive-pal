@@ -108,8 +108,9 @@ export function useNutritionCheckIn(): { checkIn: CheckIn | null; due: boolean; 
       today,
       targetPerWeekKg: target.ok ? target.perWeekKg : null,
       hideNumbers: prefs.hideNumbers,
+      weightUnit: prefs.units.weight,
     });
-  }, [profile, entries.data, intake.data, changes.data, prefs.hideNumbers, today]);
+  }, [profile, entries.data, intake.data, changes.data, prefs.hideNumbers, prefs.units.weight, today]);
 
   const answered = (checkIns.data ?? []).filter((c) => c.kind === "nutrition").map((c) => c.weekOf);
   const due = checkIn !== null && checkIn.status !== "not-enough" && checkInDue(answered, today);
