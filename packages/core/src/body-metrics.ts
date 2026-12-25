@@ -148,8 +148,16 @@ export function trendChange(points: readonly TrendPoint[], today: string, days =
   return { change: Math.round(change * 10) / 10, perWeek: Math.round((change / span) * 7 * 100) / 100 };
 }
 
-/** Shown with every chart. */
+/** Shown with the charts of readings that come from scales: weight, body fat and skeletal muscle. */
 export const SCALES_VARY = () => t("plan:bodyMetrics.scalesVary");
+
+/** Shown with the waist chart: a waist comes from a tape measure, not scales. */
+export const TAPE_VARIES = () => t("plan:bodyMetrics.tapeVaries");
+
+/** The note under a metric's chart: the tape note for waist, the scales note for every reading scales give. */
+export function metricNote(metric: MetricId): string {
+  return metric === "waist" ? TAPE_VARIES() : SCALES_VARY();
+}
 
 /** Why skeletal muscle and waist sit next to weight. */
 export const MUSCLE_NOTE = () => t("plan:bodyMetrics.muscleNote");

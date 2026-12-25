@@ -1,7 +1,7 @@
 import { t } from "@/lib/i18n";
-import { logButtonClearance, TOAST_LIFT, TOAST_TAP_SHIELD_MS, toastAfterWaitShows, toastDuration, toastEndsOnRouteChange, toastStacked, type LogButtonSide } from "@4core/core/display";
+import { logButtonClearance, TOAST_HEIGHT, TOAST_LIFT, TOAST_TAP_SHIELD_MS, toastBottomClearOf, toastAfterWaitShows, toastDuration, toastEndsOnRouteChange, toastStacked, type LogButtonSide } from "@4core/core/display";
 import { spokenVolumes } from "@4core/core/water-units";
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { AccessibilityInfo, Keyboard, Platform, Pressable, useWindowDimensions, View } from "react-native";
 import { FullWindowOverlay } from "react-native-screens";
 import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated";
@@ -14,8 +14,10 @@ import { radius, space } from "./tokens";
 type Tone = "default" | "error";
 type Action = { label: string; onPress: () => void };
 /** afterSheet: shown as a sheet closes, so an action gets longer (toastDuration in core). */
-type Options = { action?: Action; durationMs?: number; afterSheet?: boolean };
-type ToastState = { id: number; message: string; tone: Tone; action?: Action } | null;
+type Clear = { top: number; bottom: number };
+/** clearOf: the window edges of the buttons that showed it; the toast keeps clear of them (toastBottomClearOf in core). */
+type Options = { action?: Action; durationMs?: number; afterSheet?: boolean; clearOf?: Clear };
+type ToastState = { id: number; message: string; tone: Tone; action?: Action; clearOf?: Clear } | null;
 type Show = (message: string, tone?: Tone, options?: Options) => void;
 
 const ToastContext = createContext<Show>(() => {});
@@ -59,12 +61,14 @@ export function ToastProvider({ children, logButtonSide = "right", route }: { ch
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Where the toast was drawn, and a short hold on taps there once it goes.
   const frame = useRef<{ x: number; width: number; height: number } | null>(null);
-  const [shield, setShield] = useState<{ x: number; width: number; height: number } | null>(null);
+  // How far up the toast is drawn now, so the tap hold after it stays where it was (a toast lifted clear of buttons).
+  const placed = useRef(0);
+  const [shield, setShield] = useState<{ x: number; width: number; height: number; bottom: number } | null>(null);
   const shieldTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hide = useCallback(() => {
     setToast(null);
     if (!frame.current) return;
-    setShield(frame.current);
+    setShield({ ...frame.current, bottom: placed.current });
     if (shieldTimer.current) clearTimeout(shieldTimer.current);
     shieldTimer.current = setTimeout(() => setShield(null), TOAST_TAP_SHIELD_MS);
   }, []);
@@ -73,7 +77,9 @@ export function ToastProvider({ children, logButtonSide = "right", route }: { ch
     if (shieldTimer.current) clearTimeout(shieldTimer.current);
   }, []);
   // At accessibility text sizes Undo goes under the words, and the pill becomes a rounded card that grows with them.
-  const { fontScale } = useWindowDimensions();
+  const { fontScale, height: windowHeight } = useWindowDimensions();
+  // The toast's own height, measured once drawn, so one asked to keep clear of buttons goes just above them.
+  const [toastHeight, setToastHeight] = useState(TOAST_HEIGHT);
   const stacked = toastStacked(fontScale);
   const reader = useScreenReader();
   const readerRef = useRef(reader);
@@ -81,7 +87,7 @@ export function ToastProvider({ children, logButtonSide = "right", route }: { ch
 
   const show = useCallback<Show>((message, tone = "default", options = {}) => {
     if (timer.current) clearTimeout(timer.current);
-    setToast({ id: Date.now(), message, tone, ...(options.action ? { action: options.action } : {}) });
+    setToast({ id: Date.now(), message, tone, ...(options.action ? { action: options.action } : {}), ...(options.clearOf ? { clearOf: options.clearOf } : {}) });
     const ms = toastDuration({ action: !!options.action, screenReader: readerRef.current, afterSheet: options.afterSheet === true, ...(options.durationMs ? { requested: options.durationMs } : {}) });
     timer.current = ms === null ? null : setTimeout(hide, ms);
     // iOS does not read a live region out, so say it. Android's live region on the toast does.
@@ -114,13 +120,25 @@ export function ToastProvider({ children, logButtonSide = "right", route }: { ch
     hide();
   };
 
+  // The bottom edge of the view the toast is drawn in, measured in the window as the buttons are, so both are in one
+  // frame. On iOS it is the window; on Android it can end above it (3-button navigation). Until measured, the window.
+  const host = useRef<ComponentRef<typeof View> | null>(null);
+  const [hostBottom, setHostBottom] = useState<number | null>(null);
+  const measureHost = useCallback(() => {
+    host.current?.measureInWindow((_x, y, _w, h) => { if (h > 0) setHostBottom(y + h); });
+  }, []);
+  const usual = keyboard > 0 ? keyboard + space.md : insets.bottom + TOAST_LIFT;
+  const bottom = toast ? toastBottomClearOf({ containerBottom: hostBottom ?? windowHeight, bottom: usual, toastHeight, clearOf: toast.clearOf ?? null, topLimit: insets.top, gap: space.sm }) : (shield?.bottom ?? usual);
+  if (toast) placed.current = bottom;
+
   return (
     <ToastContext.Provider value={show}>
       <RouteContext.Provider value={routeNow}>
       <ShownContext.Provider value={{ toast, act, dismiss }}>
       {children}
       <Overlay>
-        <View pointerEvents="box-none" style={{ position: "absolute", left: clear.left, right: clear.right, bottom: keyboard > 0 ? keyboard + space.md : insets.bottom + TOAST_LIFT, alignItems: "center" }}>
+        <View ref={host} pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" onLayout={measureHost} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+        <View pointerEvents="box-none" style={{ position: "absolute", left: clear.left, right: clear.right, bottom, alignItems: "center" }}>
           {toast ? (
             <Animated.View
               key={toast.id}
@@ -131,7 +149,7 @@ export function ToastProvider({ children, logButtonSide = "right", route }: { ch
               onAccessibilityEscape={dismiss}
               // A tap on the message is the toast's own: it never falls through to the screen behind.
               onStartShouldSetResponder={() => true}
-              onLayout={(e) => { const { x, width, height } = e.nativeEvent.layout; frame.current = { x, width, height }; }}
+              onLayout={(e) => { const { x, width, height } = e.nativeEvent.layout; frame.current = { x, width, height }; if (height > 0) setToastHeight(height); }}
               style={
                 stacked
                   ? { alignItems: "stretch", gap: space.xs, backgroundColor: toast.tone === "error" ? c.danger : c.text, borderRadius: radius.inner, paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: toast.action ? space.xs : space.md, width: "100%" }
@@ -195,6 +213,16 @@ export function ToastInSheet() {
 }
 
 export const useToast = () => useContext(ToastContext);
+
+/**
+ * A view's top and bottom edges in the window, read now, for a toast's `clearOf`: the buttons a toast must keep clear
+ * of. The new architecture measures at once; if it ever answers later, the toast simply shows in its usual place.
+ */
+export function edgesInWindow(view: ComponentRef<typeof View> | null): Clear | undefined {
+  let edges: Clear | undefined;
+  view?.measureInWindow((_x, y, _w, h) => { if (h > 0) edges = { top: y, bottom: y + h }; });
+  return edges;
+}
 
 /**
  * For a message that comes after a wait, such as a pull to refresh that fails: call it as the wait begins, and the

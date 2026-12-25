@@ -95,7 +95,7 @@ export function FuelDayScreen() {
           copyYesterday: copyFromDayBefore,
           edit: (e: LogEntry) => writeAllowed(e.date) && openConfirm({ drafts: [draftFromEntry(e, e.source)], meal: e.meal, date: e.date, editing: e }),
           remove: (e) => actions.removeFood(e),
-          addWater: (ml) => actions.addWater(ml, isToday ? undefined : day),
+          addWater: (ml, clearOf) => actions.addWater(ml, isToday ? undefined : day, clearOf),
           customWater: () => writeAllowed(day) && router.push({ pathname: "/log/water", params: dated }),
           removeWater: (w) => actions.removeWater(w),
           readOnlyTap: (line) => {
