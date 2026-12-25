@@ -71,7 +71,7 @@ export default function BodyMetricsScreen() {
             accessibilityLabel={[t("screens:body.chartLabel", { metric: LABEL[shown](), value: trend.latest ? format(shown, trend.latest.value) : "" }), changeText ? t("screens:body.chartTrend", { trend: changeText.replace(/\u00a0/g, " ") }) : null].filter(Boolean).join(" ")}
           />
         ) : null}
-        <Text variant="caption" tone="muted">{SCALES_VARY()}</Text>
+        {chart.kind === "chart" ? <Text variant="caption" tone="muted">{SCALES_VARY()}</Text> : null}
         {shown === "muscle" || shown === "waist" ? <Text variant="caption" tone="muted">{MUSCLE_NOTE()}</Text> : null}
         <Button label={t("screens:body.addReading")} onPress={() => router.push("/body/add")} />
       </Card>

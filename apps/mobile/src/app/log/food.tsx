@@ -5,16 +5,17 @@ import { isBodyResponse } from "@4core/core/body-response";
 import { mealIdeasShown } from "@4core/core/diet";
 import { userProfileFromRow } from "@4core/core/game-replay";
 import { mealIdeas } from "@4core/core/meal-ideas";
-import { describeFromSearch } from "@4core/core/ai-logging";
+import { describeFromSearch, openedFrom } from "@4core/core/ai-logging";
 import { stackBesideFigure } from "@4core/core/display";
-import { UK_FOODS, nutrientsForItem, rankFoodsByName, searchLocalFoods, type FoodItem } from "@4core/core/foods";
+import { UK_FOODS, addLateResults, nutrientsForItem, rankFoodsByName, searchLocalFoods, type FoodItem } from "@4core/core/foods";
 import { spaceUnits } from "@4core/core/portion";
 import { clockTime, draftFromEntry, entryPortion, draftFromFood, draftToEntry, draftsFromEntries, mealTotals, quickAddDraft, quickAddErrors, recentEntries, slotLabel, slotOf } from "@4core/core/fuel";
 import type { LogEntry, MealType, SavedMeal } from "@4core/core/log";
+import { onlineManager } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { Search, Trash2 } from "lucide-react-native";
-import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentRef } from "react";
 import { ActivityIndicator, Pressable, TextInput, useWindowDimensions, View } from "react-native";
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import { DietIdeasLink } from "@/components/diet/DietIdeasLink";
@@ -37,7 +38,8 @@ type Tab = "search" | "quick" | "saved";
 type Hit = { food: FoodItem; shared: boolean; entry?: LogEntry };
 
 export default function FoodSheet() {
-  const params = useLocalSearchParams<{ meal?: MealType; q?: string; tab?: Tab }>();
+  // from: "describe" when Describe a meal opened it for a food it could not find (describeFromSearch).
+  const params = useLocalSearchParams<{ meal?: MealType; q?: string; tab?: Tab; from?: string }>();
   const [tab, setTab] = useState<Tab>(params.tab ?? "search");
   const [meal, setMeal] = useState<MealType>(params.meal ?? "snacks");
   const label = slotLabel(slotOf(meal));
@@ -49,14 +51,14 @@ export default function FoodSheet() {
       <SegmentedControl options={[{ value: "search", label: tx("screens:log.food.search") }, { value: "quick", label: tx("screens:log.food.quickAdd") }, { value: "saved", label: tx("screens:log.food.saved") }]} value={tab} onChange={setTab} />
       <MealChips value={meal} onChange={setMeal} />
       <PastDayMealHint day={day} today={localDateKey()} />
-      {tab === "search" ? <SearchTab meal={meal} initial={params.q ?? ""} day={day} /> : tab === "quick" ? <QuickAddTab meal={meal} /> : <SavedTab meal={meal} day={day} />}
+      {tab === "search" ? <SearchTab meal={meal} initial={params.q ?? ""} day={day} from={openedFrom(params.from) === "describe" ? "describe" : null} onQuickAdd={() => setTab("quick")} /> : tab === "quick" ? <QuickAddTab meal={meal} /> : <SavedTab meal={meal} day={day} />}
     </SheetScreen>
   );
 }
 
 // ---------------------------------------------------------------- Search: our saved and recent foods first, then our catalogue, then Open Food Facts
 
-function SearchTab({ meal, initial, day }: { meal: MealType; initial: string; day: string }) {
+function SearchTab({ meal, initial, day, from, onQuickAdd }: { meal: MealType; initial: string; day: string; from: "describe" | null; onQuickAdd: () => void }) {
   const c = useColours();
   const [query, setQuery] = useState(initial);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
@@ -75,7 +77,8 @@ function SearchTab({ meal, initial, day }: { meal: MealType; initial: string; da
   }, [initial, navigation]);
   const food = useFoodLog();
   const savedFoods = useSavedFoods();
-  const [remote, setRemote] = useState<{ q: string; items: FoodItem[]; state: "idle" | "loading" | "done" | "offline" }>({ q: "", items: [], state: "idle" });
+  // reached: our catalogue answered (Describe a meal needs the same back end, so it is offered only then).
+  const [remote, setRemote] = useState<{ q: string; items: FoodItem[]; state: "idle" | "loading" | "done" | "offline"; reached: boolean }>({ q: "", items: [], state: "idle", reached: false });
   const q = query.trim().toLowerCase();
 
   const recents = useMemo(() => recentEntries(food.data ?? [], 30), [food.data]);
@@ -90,26 +93,29 @@ function SearchTab({ meal, initial, day }: { meal: MealType; initial: string; da
   useEffect(() => {
     if (!q) return;
     const ctrl = new AbortController();
-    setRemote({ q, items: [], state: "loading" });
+    setRemote({ q, items: [], state: "loading", reached: false });
     const t = setTimeout(async () => {
       const names = new Set(local.map((h) => h.food.name.toLowerCase()));
       const fresh = (list: FoodItem[]) => list.filter((f) => !names.has(f.name.toLowerCase()) && (names.add(f.name.toLowerCase()), true));
       // Names that answer the search come first (rankFoodsByName): a wider page of the catalogue is read so a brand
       // match ("Greggs" for "egg") does not crowd out the foods themselves, then the best 12 are kept.
       let catalogue: FoodItem[];
+      let reached = true;
       try {
         catalogue = rankFoodsByName(q, await searchCatalogue(db, q, 40)).slice(0, 12);
       } catch {
         catalogue = searchLocalFoods(q).slice(0, 12);
+        reached = false;
       }
       if (ctrl.signal.aborted) return;
       const ours = fresh(catalogue);
-      setRemote({ q, items: ours, state: "loading" });
+      setRemote({ q, items: ours, state: "loading", reached });
       try {
         const off = await searchOff(q, { signal: ctrl.signal, timeoutMs: 6000 });
-        if (!ctrl.signal.aborted) setRemote({ q, items: rankFoodsByName(q, [...ours, ...fresh(off)]).slice(0, 30), state: "done" });
+        // Open Food Facts answers later: its rows go under ours, never above a row already on screen (addLateResults).
+        if (!ctrl.signal.aborted) setRemote({ q, items: addLateResults(q, ours, fresh(off)).slice(0, 30), state: "done", reached });
       } catch {
-        if (!ctrl.signal.aborted) setRemote({ q, items: ours, state: "offline" });
+        if (!ctrl.signal.aborted) setRemote({ q, items: ours, state: "offline", reached });
       }
     }, 350);
     return () => {
@@ -125,7 +131,8 @@ function SearchTab({ meal, initial, day }: { meal: MealType; initial: string; da
   const staples = UK_FOODS.slice(0, 12).map((f): Hit => ({ food: f, shared: true }));
   const results: Hit[] = q ? (remote.q === q ? remote.items.map((f) => ({ food: f, shared: !f.id.startsWith("saved:") })) : []) : staples;
   const ai = useAiGate();
-  const offerDescribe = !!q && describeFromSearch({ query: q, results: results.length + local.length, searching: remote.state === "loading", describeOn: FEATURES.describeMeal });
+  const online = useSyncExternalStore(onlineManager.subscribe.bind(onlineManager), () => onlineManager.isOnline());
+  const offerDescribe = !!q && describeFromSearch({ query: q, results: results.length + local.length, searching: remote.state === "loading", describeOn: FEATURES.describeMeal, online: online && remote.reached, from });
 
   return (
     <View style={{ gap: space.md }}>
@@ -156,7 +163,13 @@ function SearchTab({ meal, initial, day }: { meal: MealType; initial: string; da
             // A few words that match no one food read as a meal: Describe a meal finds each food in it, words carried over.
             <View style={{ gap: space.sm }}>
               <Text tone="muted">{tx("fuel:foodSearch.describeInstead")}</Text>
-              <Button label={tx("fuel:foodSearch.describeButton")} variant="secondary" onPress={() => ai(`/log/describe?kind=meal&meal=${meal}&text=${encodeURIComponent(query.trim())}`)} />
+              <Button label={tx("fuel:foodSearch.describeButton")} variant="secondary" onPress={() => ai(`/log/describe?kind=meal&meal=${meal}&from=search&text=${encodeURIComponent(query.trim())}`)} />
+            </View>
+          ) : from === "describe" ? (
+            // Opened from Describe a meal for a food it could not find: said plainly, with the way to add it yourself.
+            <View style={{ gap: space.sm }}>
+              <Text tone="muted">{tx("fuel:foodSearch.notInDatabase")}</Text>
+              <Button label={tx("screens:log.food.quickAdd")} variant="secondary" onPress={onQuickAdd} />
             </View>
           ) : <Text tone="muted">{tx("screens:log.food.noMatchesTryABroader")}</Text>
         ) : null}

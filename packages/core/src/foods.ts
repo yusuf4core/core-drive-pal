@@ -237,21 +237,34 @@ export function sameWord(a: string, b: string): boolean {
 }
 
 /**
- * How closely a food's name answers a search, best first:
- * 0. the name starts with the first word searched for ("Eggs, free range" for "egg");
- * 1. every word searched for is a whole word in the name ("Free Range Eggs" for "egg");
- * 2. every word is somewhere in the name ("Eggnog" for "egg");
- * 3. anything else, such as a match on the brand alone ("Bacon Roll" from Greggs for "egg").
+ * The word a food's name is about: the last word before any comma or bracket ("eggs" in "Free Range Eggs, whole",
+ * "sandwich" in "Egg & Cress Sandwich"). English names put the thing itself last and what it is made with first.
  */
-export function foodNameRank(query: string, name: string): 0 | 1 | 2 | 3 {
+export function headWord(name: string): string | undefined {
+  const head = searchWords(name.split(/[,(]/)[0] ?? "");
+  return head.at(-1) ?? searchWords(name).at(-1);
+}
+
+/**
+ * How closely a food's name answers a search, best first:
+ * 0. every word searched for is a whole word in the name, and the name is about the last one ("Free Range Eggs,
+ *    whole" for "egg": the eggs themselves);
+ * 1. as 0, but the name only starts with the first word searched for ("Egg & Cress Sandwich" for "egg");
+ * 2. every word searched for is a whole word somewhere in the name ("Liquid Egg Whites" for "egg");
+ * 3. every word is somewhere in the name ("Eggnog" for "egg");
+ * 4. anything else, such as a match on the brand alone ("Bacon Roll" from Greggs for "egg").
+ */
+export function foodNameRank(query: string, name: string): 0 | 1 | 2 | 3 | 4 {
   const terms = searchWords(query);
-  if (!terms.length) return 3;
+  if (!terms.length) return 4;
   const words = searchWords(name);
   const whole = terms.every((t) => words.some((w) => sameWord(w, t)));
-  if (whole && words[0] !== undefined && sameWord(words[0], terms[0]!)) return 0;
-  if (whole) return 1;
+  const head = headWord(name);
+  if (whole && head !== undefined && sameWord(head, terms.at(-1)!)) return 0;
+  if (whole && words[0] !== undefined && sameWord(words[0], terms[0]!)) return 1;
+  if (whole) return 2;
   const joined = words.join(" ");
-  return terms.every((t) => joined.includes(t)) ? 2 : 3;
+  return terms.every((t) => joined.includes(t)) ? 3 : 4;
 }
 
 /**
@@ -263,4 +276,14 @@ export function rankFoodsByName<T extends { name: string }>(query: string, items
     .map((item, i) => ({ item, i, rank: foodNameRank(query, item.name) }))
     .sort((a, b) => a.rank - b.rank || a.i - b.i)
     .map((x) => x.item);
+}
+
+/**
+ * Results that come in late (Open Food Facts, up to 6 s after ours) go under the rows already on screen, ranked among
+ * themselves: a row the member is about to tap never moves. Anything already shown is not added twice.
+ */
+export function addLateResults<T extends { name: string }>(query: string, shown: readonly T[], late: readonly T[]): T[] {
+  const seen = new Set(shown.map((f) => f.name.toLowerCase()));
+  const fresh = late.filter((f) => !seen.has(f.name.toLowerCase()) && (seen.add(f.name.toLowerCase()), true));
+  return [...shown, ...rankFoodsByName(query, fresh)];
 }

@@ -2,12 +2,17 @@
 // Describe a meal speaks in its own voice when it cannot answer and counts AI uses in plain words, food search points
 // a meal of several words to Describe a meal, and a body chart waits for a second reading.
 import { describe, expect, it } from "bun:test";
-import { foodNameRank, rankFoodsByName, sameWord, searchLocalFoods, searchWords, UK_FOODS } from "../src/foods.ts";
-import { aiUsesLeftText, describeFromSearch, describeKeepsRefusal, describeUnavailableText } from "../src/ai-logging.ts";
+import { addLateResults, foodNameRank, headWord, rankFoodsByName, sameWord, searchLocalFoods, searchWords, UK_FOODS } from "../src/foods.ts";
+import { aiUsesLeftText, describeFromSearch, describeKeepsRefusal, describeRefusalText, describeSearchStep, describeSubtitle, describeUnavailableText, openedFrom, readDescribeReply } from "../src/ai-logging.ts";
+import { t } from "../src/i18n.ts";
 import { TREND_CHART_MIN, trendChartView } from "../src/body-metrics.ts";
 import { AI_DAILY_CAP, capReachedText, usesLeftText } from "../src/coach.ts";
 
 const names = (items) => items.map((f) => f.name);
+const KINDS = ["meal", "photo", "workout"];
+const CODES = ["cap", "slow", "consent", "unavailable", "words", "empty", "too-long"];
+// A line that is a language key, not words: "aiLog.usesLeft", "coach:describe.mealSubtitle" and the like.
+const rawKey = (line) => !line.trim() || /^[\w-]+(:[\w.-]+)?$/.test(line.trim()) || /\w\.\w/.test(line);
 const food = (name, brand) => ({ name, ...(brand ? { brand } : {}) });
 
 describe("food search ranks the food searched for first", () => {
@@ -24,9 +29,9 @@ describe("food search ranks the food searched for first", () => {
       food("Steak Bake", "Greggs"),
     ];
     expect(names(rankFoodsByName("egg", catalogue))).toEqual([
+      "Free Range Eggs, whole",
       "Egg & Cress Sandwich",
       "Free Range Egg & Spinach Pot",
-      "Free Range Eggs, whole",
       "Liquid Egg Whites",
       "Bacon Breakfast Roll",
       "Chicken Bake",
@@ -40,23 +45,35 @@ describe("food search ranks the food searched for first", () => {
     expect(sameWord("eggs", "egg")).toBe(true);
     expect(sameWord("tomato", "tomatoes")).toBe(true);
     expect(sameWord("egg", "eggnog")).toBe(false);
-    expect(foodNameRank("egg", "Free Range Eggs, whole")).toBe(1);
-    expect(foodNameRank("eggs", "Egg & Cress Sandwich")).toBe(0);
-    expect(foodNameRank("eggs", "Free Range Egg & Spinach Pot")).toBe(1);
+    expect(foodNameRank("egg", "Free Range Eggs, whole")).toBe(0);
+    expect(foodNameRank("eggs", "Egg & Cress Sandwich")).toBe(1);
+    expect(foodNameRank("eggs", "Free Range Egg & Spinach Pot")).toBe(2);
   });
 
-  it("ranks a name that starts with the word, then a whole word, then part of a word, then a brand alone", () => {
-    expect(foodNameRank("chicken", "Chicken Breast")).toBe(0);
-    expect(foodNameRank("chicken", "Roast Chicken Thighs")).toBe(1);
-    expect(foodNameRank("egg", "Eggnog")).toBe(2);
-    expect(foodNameRank("egg", "Bacon Breakfast Roll")).toBe(3);
-    expect(names(rankFoodsByName("chicken", [food("Roast Chicken Thighs"), food("Chickpeas"), food("Chicken Breast")]))).toEqual(["Chicken Breast", "Roast Chicken Thighs", "Chickpeas"]);
+  it("ranks the food itself, then a name that starts with the word, then a whole word, then part of a word, then a brand alone", () => {
+    expect(foodNameRank("chicken", "Roast Chicken")).toBe(0);
+    expect(foodNameRank("chicken", "Chicken Breast")).toBe(1);
+    expect(foodNameRank("chicken", "Roast Chicken Thighs")).toBe(2);
+    expect(foodNameRank("egg", "Eggnog")).toBe(3);
+    expect(foodNameRank("egg", "Bacon Breakfast Roll")).toBe(4);
+    expect(names(rankFoodsByName("chicken", [food("Roast Chicken Thighs"), food("Chickpeas"), food("Chicken Breast"), food("Roast Chicken")]))).toEqual(["Roast Chicken", "Chicken Breast", "Roast Chicken Thighs", "Chickpeas"]);
+  });
+
+  it("finds the word a name is about: the last before any comma or bracket", () => {
+    expect(headWord("Free Range Eggs, whole")).toBe("eggs");
+    expect(headWord("Egg & Cress Sandwich")).toBe("sandwich");
+    expect(headWord("Baked Beans (in tomato sauce)")).toBe("beans");
+    expect(headWord(", odd")).toBe("odd");
+    expect(headWord("")).toBeUndefined();
+    // The eggs themselves before dishes made with them; plain words only, never the brand.
+    expect(names(rankFoodsByName("egg", [food("Egg Fried Rice"), food("Boiled Egg"), food("Egg & Cress Sandwich"), food("Eggs, free range, large")]))).toEqual(["Boiled Egg", "Eggs, free range, large", "Egg Fried Rice", "Egg & Cress Sandwich"]);
   });
 
   it("needs every word searched for, in any order", () => {
-    expect(foodNameRank("rice basmati", "Basmati Rice, cooked")).toBe(1);
+    expect(foodNameRank("rice basmati", "Basmati Rice, cooked")).toBe(2);
     expect(foodNameRank("basmati rice", "Basmati Rice, cooked")).toBe(0);
-    expect(foodNameRank("brown rice", "Basmati Rice, cooked")).toBe(3);
+    expect(foodNameRank("chicken breast", "Chicken Breast Sandwich")).toBe(1);
+    expect(foodNameRank("brown rice", "Basmati Rice, cooked")).toBe(4);
   });
 
   it("keeps the order it was given within a rank", () => {
@@ -67,8 +84,9 @@ describe("food search ranks the food searched for first", () => {
 
   it("reads names without accents, case or punctuation", () => {
     expect(searchWords("Crème Fraîche, half-fat")).toEqual(["creme", "fraiche", "half", "fat"]);
-    expect(foodNameRank("CREME", "Crème Fraîche")).toBe(0);
-    expect(foodNameRank("  ", "Anything")).toBe(3);
+    expect(foodNameRank("CREME", "Crème Fraîche")).toBe(1);
+    expect(foodNameRank("fraiche", "Crème Fraîche")).toBe(0);
+    expect(foodNameRank("  ", "Anything")).toBe(4);
   });
 
   it("the offline list finds eggs first too", () => {
@@ -100,29 +118,65 @@ describe("Describe a meal says what it is", () => {
     expect(line).not.toMatch(/coach/i);
     expect(describeUnavailableText("photo")).toMatch(/photo/);
     expect(describeUnavailableText("workout")).toMatch(/workout.*log it yourself/);
-    expect(describeKeepsRefusal("unavailable")).toBe(false);
-    expect(describeKeepsRefusal(null)).toBe(false);
-    expect(describeKeepsRefusal(undefined)).toBe(false);
+    for (const kind of KINDS) {
+      expect(describeKeepsRefusal("unavailable", kind)).toBe(false);
+      expect(describeKeepsRefusal(null, kind)).toBe(false);
+      expect(describeKeepsRefusal(undefined, kind)).toBe(false);
+    }
+  });
+
+  it("says the use did not count when the coach function gave it back", () => {
+    expect(describeUnavailableText("meal", true)).toBe("We couldn’t read that meal just now. It didn’t count. Try again, or search for it instead.");
+    expect(describeUnavailableText("photo", true)).toMatch(/photo.*It didn’t count/);
+    expect(describeUnavailableText("workout", true)).toMatch(/workout.*It didn’t count/);
+    // Only "unavailable" gives the use back; a network failure may have spent it, so it says nothing either way.
+    expect(describeRefusalText("unavailable", "meal", "The coach can’t answer right now.")).toBe(describeUnavailableText("meal", true));
+    expect(describeRefusalText(null, "meal", null)).toBe(describeUnavailableText("meal"));
+    expect(describeRefusalText(null, "meal", null)).not.toMatch(/count/);
   });
 
   it("never says “Write something first.” when words were sent", () => {
-    // The screen only sends words it has, so an “empty” refusal means the server could not read them.
-    expect(describeKeepsRefusal("empty")).toBe(false);
+    // The screen only sends words it has, so an “empty” refusal on words means the server could not read them.
+    expect(describeKeepsRefusal("empty", "meal")).toBe(false);
+    expect(describeKeepsRefusal("empty", "workout")).toBe(false);
+    expect(describeRefusalText("empty", "meal", "Write something first.")).toBe(describeUnavailableText("meal"));
+    expect(describeRefusalText("empty", "workout", "Write something first.")).toBe(describeUnavailableText("workout"));
   });
 
-  it("shows the coach function's own explanation for a refusal it chose", () => {
-    for (const code of ["cap", "slow", "consent", "words", "too-long"]) expect([code, describeKeepsRefusal(code)]).toEqual([code, true]);
+  it("keeps the server's words for a photo it cannot read: the same photo would fail again", () => {
+    const server = "That photo couldn’t be read. Try another.";
+    expect(describeKeepsRefusal("empty", "photo")).toBe(true);
+    expect(describeRefusalText("empty", "photo", server)).toBe(server);
+  });
+
+  it("shows the coach function's own explanation for a refusal it chose, on every step", () => {
+    for (const kind of KINDS) {
+      for (const code of ["cap", "slow", "consent", "words", "too-long"]) {
+        expect([kind, code, describeKeepsRefusal(code, kind)]).toEqual([kind, code, true]);
+        expect(describeRefusalText(code, kind, "Server words.")).toBe("Server words.");
+        // With no words from the server, the step's own line, never a blank toast.
+        expect(describeRefusalText(code, kind, "  ")).toBe(describeUnavailableText(kind));
+      }
+    }
+  });
+
+  it("every refusal, on every step, is a sentence and never a raw key", () => {
+    for (const kind of KINDS) {
+      for (const code of [...CODES, null, undefined, "something-new"]) {
+        const line = describeRefusalText(code, kind, null);
+        expect([kind, code, rawKey(line)]).toEqual([kind, code, false]);
+      }
+    }
   });
 
   it("words carry no em dash, no straight quote and no upgrade", () => {
-    for (const line of [aiUsesLeftText(3), describeUnavailableText("meal"), describeUnavailableText("photo"), describeUnavailableText("workout")]) {
-      expect(line).not.toMatch(/[—'"]|upgrade|plus/i);
-    }
+    const lines = [aiUsesLeftText(3), ...KINDS.flatMap((k) => [describeUnavailableText(k), describeUnavailableText(k, true), describeSubtitle(k, null)])];
+    for (const line of lines) expect(line).not.toMatch(/[—'"]|upgrade|plus/i);
   });
 });
 
 describe("food search points a meal to Describe a meal", () => {
-  const base = { results: 0, searching: false, describeOn: true };
+  const base = { results: 0, searching: false, describeOn: true, online: true, from: null };
   it("only for several words that found nothing, once the search is done", () => {
     expect(describeFromSearch({ ...base, query: "Two eggs on toast" })).toBe(true);
     expect(describeFromSearch({ ...base, query: "  chicken   rice " })).toBe(true);
@@ -133,6 +187,104 @@ describe("food search points a meal to Describe a meal", () => {
 
   it("never with Describe a meal switched off", () => {
     expect(describeFromSearch({ ...base, query: "Two eggs on toast", describeOn: false })).toBe(false);
+  });
+
+  it("never offline: Describe a meal cannot answer without the back end", () => {
+    expect(describeFromSearch({ ...base, query: "Two eggs on toast", online: false })).toBe(false);
+  });
+
+  it("never when the search was opened from Describe a meal, so the two cannot send the member round for ever", () => {
+    expect(describeFromSearch({ ...base, query: "zoblax stew", from: "describe" })).toBe(false);
+    expect(describeFromSearch({ ...base, query: "zoblax stew", from: null })).toBe(true);
+  });
+
+  it("reads where a sheet was opened from, and nothing else", () => {
+    expect(openedFrom("describe")).toBe("describe");
+    expect(openedFrom("search")).toBe("search");
+    for (const v of [undefined, null, "", "Describe", ["describe"], 1]) expect(openedFrom(v)).toBeNull();
+  });
+
+  it("Search on Describe goes back to the search that opened it, else opens one", () => {
+    expect(describeSearchStep("search")).toBe("back");
+    expect(describeSearchStep(null)).toBe("open");
+    expect(describeSearchStep("describe")).toBe("open");
+  });
+
+  it("pressing on round the two sheets never holds more than one of each", () => {
+    // From either start (+ Log's food search, or + Log's Describe a meal), press the offer or Search each time.
+    for (const start of [{ sheet: "food", from: null }, { sheet: "describe", from: null }]) {
+      const stack = [start];
+      for (let i = 0; i < 8; i++) {
+        const top = stack.at(-1);
+        if (top.sheet === "food") {
+          if (!describeFromSearch({ ...base, query: "zoblax stew", from: top.from })) break;
+          stack.push({ sheet: "describe", from: "search" });
+        } else if (describeSearchStep(top.from) === "back") stack.pop();
+        else stack.push({ sheet: "food", from: "describe" });
+      }
+      expect(stack.filter((x) => x.sheet === "food").length).toBeLessThanOrEqual(1);
+      expect(stack.filter((x) => x.sheet === "describe").length).toBeLessThanOrEqual(1);
+    }
+  });
+});
+
+describe("late search results never move a row already shown", () => {
+  it("adds Open Food Facts under ours, ranked among themselves", () => {
+    const ours = [food("Free Range Egg & Spinach Pot"), food("Liquid Egg Whites")];
+    const late = [food("Gregg’s Pasty"), food("Eggs"), food("Liquid Egg Whites"), food("Egg Mayo Sandwich")];
+    expect(names(addLateResults("egg", ours, late))).toEqual(["Free Range Egg & Spinach Pot", "Liquid Egg Whites", "Eggs", "Egg Mayo Sandwich", "Gregg’s Pasty"]);
+  });
+
+  it("adds nothing twice and keeps ours when nothing comes in", () => {
+    const ours = [food("Eggs")];
+    expect(names(addLateResults("egg", ours, []))).toEqual(["Eggs"]);
+    expect(names(addLateResults("egg", ours, [food("EGGS"), food("eggs")]))).toEqual(["Eggs"]);
+    expect(names(addLateResults("egg", [], [food("Egg Mayo Sandwich"), food("Eggs")]))).toEqual(["Eggs", "Egg Mayo Sandwich"]);
+  });
+});
+
+describe("a Describe answer, whatever its shape", () => {
+  const eating = "It sounds like food might feel hard right now. You don’t have to go through it alone.";
+  it("a support reply keeps the server's message exactly, with its kind, and no uses line", () => {
+    expect(readDescribeReply({ ok: true, items: [], support: "eating", message: eating })).toEqual({ left: null, support: { kind: "eating", message: eating }, note: null });
+    expect(readDescribeReply({ items: [], support: "self-harm", message: "Words." }).support).toEqual({ kind: "self-harm", message: "Words." });
+    expect(readDescribeReply({ items: [], support: "self-harm" }).support).toEqual({ kind: "self-harm", message: null });
+  });
+
+  it("only a number is a uses count", () => {
+    expect(readDescribeReply({ items: [], left: 7 }).left).toBe(7);
+    expect(readDescribeReply({ items: [], left: 0 }).left).toBe(0);
+    for (const left of [undefined, null, "7", Number.NaN, Infinity]) expect(readDescribeReply({ items: [], left }).left).toBeNull();
+    expect(readDescribeReply({ items: [], left: -2 }).left).toBe(0);
+  });
+
+  it("a message with no support kind is a note, as on main", () => {
+    expect(readDescribeReply({ items: [], left: 3, message: "Only the lifts were found." })).toEqual({ left: 3, support: null, note: "Only the lifts were found." });
+    expect(readDescribeReply({ items: [], left: 3, support: "other", message: "x" }).support).toBeNull();
+  });
+
+  it("no raw key can render for any shape of reply, on any step", () => {
+    const shapes = [
+      { ok: true, items: [{ said: "egg" }], left: 9 },
+      { ok: true, items: [], left: 0 },
+      { ok: true, items: [] },
+      { ok: true, items: [], support: "eating", message: eating },
+      { ok: true, items: [], support: "self-harm", message: "Words." },
+      {},
+    ];
+    for (const kind of KINDS) {
+      for (const shape of shapes) {
+        const line = describeSubtitle(kind, readDescribeReply(shape).left);
+        expect([kind, shape, rawKey(line)]).toEqual([kind, shape, false]);
+      }
+    }
+    expect(describeSubtitle("meal", 4)).toBe("4 coach messages left today");
+    expect(describeSubtitle("meal", null)).toBe(t("coach:describe.mealSubtitle"));
+    expect(describeSubtitle("photo", null)).toBe(t("coach:photo.subtitle"));
+    expect(describeSubtitle("workout", null)).toBe(t("coach:describe.workoutSubtitle"));
+    // What main showed for a support reply, so the check above would catch it.
+    expect(rawKey("aiLog.usesLeft")).toBe(true);
+    expect(rawKey("cap.usesLeft")).toBe(true);
   });
 });
 
