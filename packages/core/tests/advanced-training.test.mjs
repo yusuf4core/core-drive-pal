@@ -44,12 +44,12 @@ describe("e1RM trend", () => {
   it("compares the best of the last 4 weeks with the 4 before", () => {
     const t = e1rmTrend([w("2026-12-10", 90, 5), w("2026-11-05", 85, 5), w("2026-12-01", 80, 8)], "bench-press", "2026-12-13");
     expect(t).toEqual({ kg: 105, changeKg: 6 });
-    expect(e1rmLine(t)).toBe("e1RM 105 kg, up 6 kg on the 4 weeks before");
+    expect(e1rmLine(t)).toBe("Est. 1RM 105 kg, up 6 kg on the 4 weeks before");
   });
   it("ignores warm-ups, sets not done, sets over 10 reps and anything older than 8 weeks", () => {
     expect(e1rmTrend([w("2026-12-10", 100, 5, { setType: "warmup" }), w("2026-12-10", 100, 5, { done: false }), w("2026-12-10", 60, 15), w("2026-09-01", 100, 5)], "bench-press", "2026-12-13")).toBeNull();
-    expect(e1rmLine({ kg: 100, changeKg: null })).toBe("e1RM 100 kg");
-    expect(e1rmLine({ kg: 100, changeKg: -5 })).toBe("e1RM 100 kg, down 5 kg on the 4 weeks before");
+    expect(e1rmLine({ kg: 100, changeKg: null })).toBe("Est. 1RM 100 kg");
+    expect(e1rmLine({ kg: 100, changeKg: -5 })).toBe("Est. 1RM 100 kg, down 5 kg on the 4 weeks before");
   });
 });
 

@@ -151,7 +151,7 @@ describe("the weekly check-in", () => {
         expect(r.reason).not.toContain("lb");
       }
     }
-    expect(run({ weighIns: scales(0.5), goal: "build", intake: intake(2300) }).reason).toContain("up 0.5 kg a week");
+    expect(run({ weighIns: scales(0.5), goal: "build", intake: intake(2300) }).reason).toContain("up about 0.5 kg a week");
   });
 
   test("pounds: the trend and the pace in pounds, the sums unchanged", () => {
@@ -168,7 +168,7 @@ describe("the weekly check-in", () => {
       }
     }
     const up = run({ weighIns: scales(0.5), goal: "build", intake: intake(2300), weightUnit: "lb" });
-    expect(up.reason).toContain(`up ${formatNumber(kgToLb(0.5), { maximumFractionDigits: 1 })} lb a week`);
+    expect(up.reason).toContain(`up about ${formatNumber(kgToLb(0.5), { maximumFractionDigits: 1 })} lb a week`);
     expect(weeklyWeight(-0.45, "lb")).toBe("1 lb");
   });
 
@@ -189,15 +189,15 @@ describe("the weekly check-in", () => {
       }
     }
     const up = checkInToShowAndSave({ weighIns: scales(0.5), intake: intake(2300), currentKcal: 2500, adjustedSoFar: 0, goal: "build", sex: "male", age: 30, today: TODAY, weightUnit: "lb" });
-    expect(up.saved.reason).toContain("up 0.5 kg a week");
-    expect(up.shown.reason).toContain("up 1.1 lb a week");
+    expect(up.saved.reason).toContain("up about 0.5 kg a week");
+    expect(up.shown.reason).toContain("up about 1.1 lb a week");
     expect(weeklyWeight(0.1, "lb")).toBe("0.2 lb");
   });
 });
 
 describe("the advanced e1RM line", () => {
-  // Main's words, written out.
-  const old = (kg, c) => `e1RM ${kg} kg${c === null ? "" : c === 0 ? ", the same as the 4 weeks before" : `, ${c > 0 ? "up" : "down"} ${Math.abs(c)} kg on the 4 weeks before`}`;
+  // Main's words, written out, with the name “Est. 1RM” (follow-ups 22).
+  const old = (kg, c) => `Est. 1RM ${kg} kg${c === null ? "" : c === 0 ? ", the same as the 4 weeks before" : `, ${c > 0 ? "up" : "down"} ${Math.abs(c)} kg on the 4 weeks before`}`;
 
   test("kilos: exactly as before, over a range", () => {
     for (const kg of range(1, 400, 3)) {
@@ -207,10 +207,10 @@ describe("the advanced e1RM line", () => {
   });
 
   test("pounds: whole pounds, and the change adds up", () => {
-    expect(e1rmLine({ kg: 100, changeKg: null }, "lb")).toBe("e1RM 220 lb");
-    expect(e1rmLine({ kg: 105, changeKg: 6 }, "lb")).toBe(`e1RM 231 lb, up ${231 - Math.round(kgToLb(99))} lb on the 4 weeks before`);
-    expect(e1rmLine({ kg: 100, changeKg: -5 }, "lb")).toBe("e1RM 220 lb, down 11 lb on the 4 weeks before");
-    expect(e1rmLine({ kg: 100, changeKg: 0 }, "lb")).toBe("e1RM 220 lb, the same as the 4 weeks before");
+    expect(e1rmLine({ kg: 100, changeKg: null }, "lb")).toBe("Est. 1RM 220 lb");
+    expect(e1rmLine({ kg: 105, changeKg: 6 }, "lb")).toBe(`Est. 1RM 231 lb, up ${231 - Math.round(kgToLb(99))} lb on the 4 weeks before`);
+    expect(e1rmLine({ kg: 100, changeKg: -5 }, "lb")).toBe("Est. 1RM 220 lb, down 11 lb on the 4 weeks before");
+    expect(e1rmLine({ kg: 100, changeKg: 0 }, "lb")).toBe("Est. 1RM 220 lb, the same as the 4 weeks before");
     for (const kg of range(20, 300, 1)) {
       for (const c of range(-10, 10, 1)) {
         const line = e1rmLine({ kg, changeKg: c }, "lb");
@@ -274,20 +274,25 @@ describe("the volume badge", () => {
 describe("body weight ranges", () => {
   const entry = (weightKg) => ({ date: "2026-12-21", weightKg });
 
-  test("kilos: checkEntry's and checkTarget's own words", () => {
+  test("kilos: the same decisions as checkEntry and checkTarget, the range named with its unit (follow-ups 22)", () => {
     for (const kg of [10, 29.9, 30, 80, 300, 300.1, 400, Number.NaN, null]) {
       const check = checkEntry(entry(kg), 30);
-      expect(entryErrorsIn(entry(kg), check, "kg")).toEqual(check.ok ? {} : check.errors);
+      const out = entryErrorsIn(entry(kg), check, "kg");
+      expect(Object.keys(out)).toEqual(check.ok ? [] : Object.keys(check.errors));
+      if (out.weight && check.errors.weight === `Between ${METRIC_RANGES.weight[0]} and ${METRIC_RANGES.weight[1]}.`) expect(out.weight).toBe("Enter a weight from 30 kg to 300 kg.");
       const target = checkTarget({ goal: "maintain", targetKg: kg, targetDate: null, currentKg: 80, heightCm: 180, age: 30, today: "2026-12-21" });
-      expect(targetCheckIn(target, "kg")).toBe(target);
+      const shown = targetCheckIn(target, "kg");
+      expect(shown.ok).toBe(target.ok);
+      if (!target.ok) expect(shown).toMatchObject({ reason: target.reason, message: target.reason === "out-of-range" ? "Enter a weight from 30 kg to 300 kg." : target.message });
     }
+    // checkEntry's own words are unchanged.
     expect(checkEntry(entry(20), 30).errors.weight).toBe(`Between ${METRIC_RANGES.weight[0]} and ${METRIC_RANGES.weight[1]}.`);
   });
 
   test("pounds: an out-of-range weight names the range in pounds; the check is unchanged", () => {
-    expect(weightRangeLine("lb")).toBe("Between 67 lb and 661 lb.");
+    expect(weightRangeLine("lb")).toBe("Enter a weight from 67 lb to 661 lb.");
     const low = entry(Math.round(weightToKg(60, "lb") * 10) / 10);
-    expect(entryErrorsIn(low, checkEntry(low, 30), "lb")).toEqual({ weight: "Between 67 lb and 661 lb." });
+    expect(entryErrorsIn(low, checkEntry(low, 30), "lb")).toEqual({ weight: "Enter a weight from 67 lb to 661 lb." });
     // Nothing typed is not a range mistake, and other metrics keep their words.
     const none = { date: "2026-12-21", weightKg: null };
     expect(entryErrorsIn(none, checkEntry(none, 30), "lb")).toEqual(checkEntry(none, 30).errors);
@@ -295,7 +300,7 @@ describe("body weight ranges", () => {
     expect(entryErrorsIn(fat, checkEntry(fat, 30), "lb")).toEqual(checkEntry(fat, 30).errors);
     expect(entryErrorsIn(entry(80), checkEntry(entry(80), 30), "lb")).toEqual({});
     const out = targetCheckIn(checkTarget({ goal: "maintain", targetKg: 400, targetDate: null, currentKg: 80, heightCm: 180, age: 30, today: "2026-12-21" }), "lb");
-    expect(out).toMatchObject({ ok: false, reason: "out-of-range", message: "Between 67 lb and 661 lb." });
+    expect(out).toMatchObject({ ok: false, reason: "out-of-range", message: "Enter a weight from 67 lb to 661 lb." });
     // The safety refusals carry no figure, so they read the same in pounds.
     const low2 = checkTarget({ goal: "lose", targetKg: 45, targetDate: null, currentKg: 80, heightCm: 180, age: 30, today: "2026-12-21" });
     expect(targetCheckIn(low2, "lb")).toBe(low2);
@@ -340,13 +345,13 @@ describe("the best lifts form", () => {
 describe("custom exercise hints", () => {
   test("kilos: exactly as before", () => {
     expect(CUSTOM_KINDS.find((k) => k.id === "weight_reps").hint).toBe("Log kg and reps");
-    expect(CUSTOM_KINDS.find((k) => k.id === "assisted").hint).toBe("Log the help in kg, and reps");
+    expect(CUSTOM_KINDS.find((k) => k.id === "assisted").hint).toBe("Log reps, and how much the machine helps, in kg. Your bodyweight minus that help is the load.");
     for (const k of CUSTOM_KINDS) expect(customKindHint(k.id, "kg")).toBe(k.hint);
   });
 
   test("pounds: the unit the member logs in", () => {
     expect(customKindHint("weight_reps", "lb")).toBe("Log lb and reps");
-    expect(customKindHint("assisted", "lb")).toBe("Log the help in lb, and reps");
+    expect(customKindHint("assisted", "lb")).toBe("Log reps, and how much the machine helps, in lb. Your bodyweight minus that help is the load.");
     expect(customKindHint("time", "lb")).toBe(CUSTOM_KINDS.find((k) => k.id === "time").hint);
   });
 });

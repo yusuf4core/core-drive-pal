@@ -21,9 +21,10 @@ const read = (path: string) => readFileSync(join(root, path), "utf8");
  * pull to refresh (usePullRefresh) since 238e8c6. If main changes Fuel again, check ClassicFuelScreen is main's
  * FuelScreen body, carry main's change into FuelDayScreen where it applies, then pin the new hash. Since then: the meal
  * menu goes through ui/OptionSheet.tsx (every pick and a Cancel on Android), carried into FuelDayScreen too; and the
- * water quick adds say “glass” and “bottle” (follow-ups 21), carried into FuelDayLayout too.
+ * water quick adds say “glass” and “bottle” (follow-ups 21), carried into FuelDayLayout too; and the water total comes
+ * from dayHydrationMl in core and the hint says “entry”, not “glass” (follow-ups 22), carried into FuelDayLayout too.
  */
-const FUEL_ON_MAIN = "adc9eaa8996404b593f56093c893dd2c547843bfac52ffb690e1eee047c689c2";
+const FUEL_ON_MAIN = "470ac4a0426d4961793da0e14c0bb23fa7c5fffd8b654936d564fb6afd06e2a9";
 
 function body(source: string, opening: string): string {
   const i = source.indexOf(opening);

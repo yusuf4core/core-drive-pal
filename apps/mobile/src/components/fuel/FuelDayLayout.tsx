@@ -3,7 +3,7 @@
 // Add, edit and delete; older days to look at only. This file only lays out what it is given, so the preview
 // (app/dev/fuel-past-day.tsx) shows every state with made-up data. The screen that feeds it is FuelDayScreen.tsx.
 import { t } from "@/lib/i18n";
-import { canFluidMl, ENERGY_FILLS } from "@4core/core/cores";
+import { canFluidMl, dayHydrationMl, ENERGY_FILLS } from "@4core/core/cores";
 import { caffeineState } from "@4core/core/data";
 import { addedLater, dayLine, dayLoad, dayTitle, dayView, emptyLine, laterLast, mealsHeading } from "@4core/core/fuel-past-day";
 import { fuelDay, slotEntries, previousDay, waterQuickLabel, waterTargetLine, type SlotSummary } from "@4core/core/fuel";
@@ -92,9 +92,8 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
   const stackTargets = useWindowDimensions().fontScale >= 1.35;
 
   const summary = useMemo(() => fuelDay(entries, day), [entries, day]);
-  const waterMl = water.reduce((n, w) => n + w.amount_ml, 0);
   const canMl = canFluidMl(entries);
-  const hydrationTotal = waterMl + canMl;
+  const hydrationTotal = dayHydrationMl(water, entries);
   // Why today's target is above the rest-day one, as on main. It speaks about today, so an earlier day has none.
   const waterReason = isToday ? waterTargetLine(waterTrainingMl, fmt.liquid(waterTrainingMl)) : null;
   const waterPct = targets ? Math.min(100, (hydrationTotal / targets.waterMl) * 100) : 0;
@@ -238,7 +237,7 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
             ) : null}
             {water.length ? (
               <View style={{ gap: space.sm }}>
-                {editable ? <Text variant="caption" tone="muted">{t("screens:tabs.fuel.tapAGlassToRemove")}</Text> : null}
+                {editable ? <Text variant="caption" tone="muted">{t("screens:tabs.fuel.tapAnEntryToRemove")}</Text> : null}
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
                   {laterLast(water, glassLater).map((w) => {
                     const time = new Date(w.logged_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
@@ -247,7 +246,7 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
                     const spoken = glassLater(w) ? fmt.waterSpoken(w.amount_ml) : t("screens:tabs.fuel.glass", { amount: fmt.waterSpoken(w.amount_ml), time });
                     // On a day that can only be looked at a glass is plain text, not a chip that looks tappable.
                     return editable ? (
-                      <Chip key={w.id} label={label} accessibilityLabel={spoken} accessibilityHint={t("screens:tabs.fuel.removesThisGlass")} onPress={() => on.removeWater(w)} />
+                      <Chip key={w.id} label={label} accessibilityLabel={spoken} accessibilityHint={t("screens:tabs.fuel.removesThisEntry")} onPress={() => on.removeWater(w)} />
                     ) : (
                       <ReadOnly key={w.id} onTap={readOnlyTap}>
                         <Text variant="caption" tone="muted" accessibilityLabel={spoken}>{label}</Text>

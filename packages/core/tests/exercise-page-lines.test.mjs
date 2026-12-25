@@ -60,7 +60,7 @@ describe("history lines", () => {
 
   it("keeps what adults and under 18s saw on loaded lifts", () => {
     const bench = exerciseById("bench-press");
-    expect(historyLines(bench, 30)).toEqual({ empty: "Not done yet. Your best set and estimated 1RM show here once you log it.", best: "Best set" });
+    expect(historyLines(bench, 30)).toEqual({ empty: "Not done yet. Your best set and estimated one-rep max show here once you log it.", best: "Best set" });
     expect(historyLines(bench, 16)).toEqual({ empty: "Not done yet. Your best set shows here once you log it.", best: "Best set" });
     // An unknown age counts as under 18.
     expect(historyLines(bench, 0).empty).not.toMatch(/1RM/);

@@ -539,6 +539,16 @@ export function swapEstimateLine(lift: StandardLift, exerciseId: string | null |
   return tx("train:muscleMap.estimateFromYourAbout", { label: swap.label.toLowerCase(), name, weight: weightWithUnit(value, unit), reps });
 }
 
+/**
+ * The assisted pull-up's hint and estimate in plainer words (follow-ups 22): “How much the machine helps, in lb” and
+ * “Your bodyweight minus that help is the load you pull.” Progress and Train settings only: onboarding keeps main's
+ * words (liftSwapHint and the swap's own estimate) until the owner approves a change there. Other swaps as they are.
+ */
+export function revisedSwapWords(swap: Pick<LiftSwap, "exerciseId" | "hint" | "estimate">, unit: WeightUnit = "kg"): { hint: string | null; estimate: string | null } {
+  if (swap.exerciseId !== "assisted-pullup") return { hint: liftSwapHint(swap, unit), estimate: swap.estimate };
+  return { hint: tx("train:muscleMap.howMuchTheMachineHelpsIn", { unit }), estimate: tx("train:muscleMap.yourBodyweightMinusThatHelp") };
+}
+
 /** The hint under a swap's weight box, in the member's unit: only the assisted pull-up's names one. */
 export function liftSwapHint(swap: Pick<LiftSwap, "exerciseId" | "hint">, unit: WeightUnit = "kg"): string | null {
   return swap.exerciseId === "assisted-pullup" ? tx("train:muscleMap.theHelpIn", { unit }) : swap.hint;
@@ -546,10 +556,14 @@ export function liftSwapHint(swap: Pick<LiftSwap, "exerciseId" | "hint">, unit: 
 
 /**
  * A best-lifts weight mistake as the member reads it. knownLiftsFromForm says “Enter a weight in kg.” (its answers are
- * in kg); in pounds the form asks for pounds. Any other mistake is unchanged.
+ * in kg); in pounds the form asks for pounds. A weight of 0 or less was typed, so it says “Enter a weight above 0.”
+ * instead, in either unit. `weight` is the row's weight as the form holds it (kg). Any other mistake is unchanged.
  */
-export function liftErrorIn(error: string | undefined, unit: WeightUnit = "kg"): string | undefined {
-  return unit !== "kg" && error === tx("train:muscleMap.enterAWeightIn", { unit: METRIC.weight }) ? tx("train:muscleMap.enterAWeightIn", { unit }) : error;
+export function liftErrorIn(error: string | undefined, unit: WeightUnit = "kg", weight?: string): string | undefined {
+  if (error !== tx("train:muscleMap.enterAWeightIn", { unit: METRIC.weight })) return error;
+  const typed = weight?.trim() ? Number(weight.replace(",", ".")) : Number.NaN;
+  if (Number.isFinite(typed) && typed <= 0) return tx("train:muscleMap.enterAWeightAbove0");
+  return unit !== "kg" ? tx("train:muscleMap.enterAWeightIn", { unit }) : error;
 }
 
 /**

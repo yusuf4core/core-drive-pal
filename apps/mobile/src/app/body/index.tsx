@@ -1,8 +1,9 @@
 import { t } from "@/lib/i18n";
 import { bmi, metricsFor, MUSCLE_NOTE, SCALES_VARY, series, type MetricId } from "@4core/core/body-metrics";
+import { bodyTrendLine, waistUnitFor } from "@4core/core/body-units";
 import { formatDate, formatNumber } from "@4core/core/i18n";
 import { formatWeight } from "@4core/core/units";
-import { checkInNotReadyLine } from "@4core/core/nutrition-checkin";
+import { CHECKIN_WEEKS, checkInNotReadyLine } from "@4core/core/nutrition-checkin";
 import { bodyFromAppsLine } from "@4core/core/health-app-names";
 import { healthAppPhone } from "@/lib/health-connect";
 import { router } from "expo-router";
@@ -43,9 +44,12 @@ export default function BodyMetricsScreen() {
   const weight = latest("weight");
   const index = bmi(profile?.height_cm ? Number(profile.height_cm) : null, weight, age);
   const target = profile?.target_weight_kg != null ? Number(profile.target_weight_kg) : null;
-  const unit = useUnits().weight;
+  const units = useUnits();
+  const unit = units.weight;
+  const heightUnit = units.height;
 
-  const changeText = trend.change ? (Math.abs(trend.change.perWeek) < 0.05 ? t("screens:body.steady") : t("screens:body.perWeek", { change: `${trend.change.perWeek > 0 ? "+" : "-"}${format(shown, Math.abs(trend.change.perWeek), 2)}` })) : null;
+  // The smoothed trend, down or up in words, to 0.1, over the weeks it was worked out on: the check-in says its own.
+  const changeText = trend.change ? bodyTrendLine(shown, trend.change.perWeek, { weight: unit, waist: waistUnitFor(heightUnit) }, trend.spanDays) : null;
 
   return (
     <Screen header={<Header title={t("screens:body.title")} left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label={t("screens:body.back")} onPress={() => router.back()} />} />}>
@@ -61,7 +65,7 @@ export default function BodyMetricsScreen() {
           <TrendChart
             points={trend.points}
             format={(v) => format(shown, v, 1)}
-            accessibilityLabel={t("screens:body.chartLabel", { metric: LABEL[shown](), value: trend.latest ? format(shown, trend.latest.value) : "", trend: changeText ?? "" })}
+            accessibilityLabel={[t("screens:body.chartLabel", { metric: LABEL[shown](), value: trend.latest ? format(shown, trend.latest.value) : "" }), changeText ? t("screens:body.chartTrend", { trend: changeText.replace(/\u00a0/g, " ") }) : null].filter(Boolean).join(" ")}
           />
         ) : null}
         <Text variant="caption" tone="muted">{SCALES_VARY()}</Text>
@@ -87,7 +91,8 @@ export default function BodyMetricsScreen() {
 
       {checkIn ? (
         <ListGroup title={t("screens:body.checkIn")}>
-          <View style={{ padding: space.lg }}>
+          <View style={{ padding: space.lg, gap: space.sm }}>
+            {checkIn.status !== "not-enough" ? <Text variant="caption" tone="muted">{t("screens:body.checkInBasis", { count: CHECKIN_WEEKS })}</Text> : null}
             <Text tone="muted">
               {checkIn.status === "not-enough"
                 ? checkInNotReadyLine(checkIn)
