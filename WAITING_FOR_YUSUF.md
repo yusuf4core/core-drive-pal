@@ -6,7 +6,7 @@ keeps a list of its own; it points here. Entries below keep the date they were w
 the latest. Things already done have been taken out (the coach’s OpenAI key, Firebase and the FCM key, the Sentry
 token, the EAS project and its settings, the applied migrations).
 
-## Yusuf: 10 minutes (03:00 UTC, 25 December)
+## Yusuf: 10 minutes (03:20 UTC, 25 December)
 
 Things only you can do or decide. Each is one step. Read the summary first; the rest of this section is detail.
 
@@ -16,18 +16,18 @@ In order of importance. None of these needs Chrome or a console.
 
 1. **Merge #205 (native fixes batch 2).** Reviewed and checked on iPhone and Android cloud simulators. It waits for
    you because it changes native config. It also carries the purchases package pin (11.1.1) that mends main’s iPhone
-   build, broken since #118: no iPhone build from main works until #205 merges. **Before you merge:** GitHub shows it
-   in conflict with main at 03:00 UTC, so ask the lead to bring it up to date first. After merging: nothing to deploy.
+   build, broken since #118: no iPhone build from main works until #205 merges. It is up to date with main and GitHub
+   shows it mergeable. After merging: nothing to deploy.
 2. **Merge #206 (Strava deauthorise leftovers; touches `supabase/`), then say “deploy” or “hold”.** “Deploy” means
    the lead runs the held deploy from main: the test project first (all suites), then live, the database before the
    functions, including the two 4Core Plus migrations. Live deploys have been held since 20:08 UTC on 24 December.
 3. **Strava follow-up: three decisions.** (a) Ship the rule on its four assumptions, or take the simpler long-stop
    design. (b) Confirm what Strava’s API Agreement requires when a genuine revoke is never acted on. (c) Add one line
    to CLAUDE.md under Rules. It has no pull request yet: it opens once #206 is on main.
-4. **#200 (under-18 60-minute limit in the plan editor and the coach’s Apply): not ready yet.** Its last small round
-   (round 12) was pushed at 03:00 UTC and is being confirmed. It waits for you because it touches the coach function; only `coach`
-   deploys, no migration.
-5. **Nine design questions** (one line each in item 5 below, fuller notes in
+4. **#200 (under-18 60-minute limit in the plan editor and the coach’s Apply): reviewed and passed.** A first-time
+   member re-run is confirming it; then it is ready for you. It waits for you because it touches the coach function;
+   only `coach` deploys, no migration.
+5. **Ten design questions** (one line each in item 5 below; fuller notes for (a) to (i) in
    [DESIGN_PROPOSALS.md](https://github.com/yusuf4core/core-drive-pal/blob/main/docs/review/DESIGN_PROPOSALS.md),
    section 12). Approve, Change or Drop each.
 6. **Questions still open from earlier:** the training-day macros, the five test project secrets, and the open
@@ -48,8 +48,11 @@ In order of importance. None of these needs Chrome or a console.
   through Swift Package Manager, and this app builds iPhone with CocoaPods. Everything the app’s Plus code uses is
   the same in 11.1.1. Proved by a local iPhone simulator compile and by the cloud iPhone build. `FEATURES.plus` stays
   off, so no member is affected either way.
-- **Now (03:00 UTC):** GitHub shows #205 in conflict with main. It needs bringing up to date with main before it
-  can merge; the lead says which checks that join needs.
+- **Now (03:20 UTC):** brought up to date with main by a normal merge commit, head `29e8b9f`
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/205#issuecomment-8054263803)). The one conflicted
+  file (the run screen) is byte-for-byte as reviewed, and no native file changed in the merge (app config, EAS config,
+  native modules, lockfile and every `package.json` identical to the reviewed head), so the two finished builds still
+  match. Root tests 7,893 and mobile 3,381 pass, typechecks clean, CI passes; GitHub shows it mergeable and clean.
 - **After merging:** nothing to deploy. A new build per platform is needed before any update can reach phones (the
   native fingerprint changes).
 - **The Android widget after a light or dark switch with 4Core closed** keeps the old theme until 4Core opens, the
@@ -124,14 +127,16 @@ In order of importance. None of these needs Chrome or a console.
 - **What it does:** on a day with both lifting and timed work, the plan editor and the coach’s Apply add the two
   together, so a 16 or 17 year old’s session cannot be taken past 60 minutes. Adults keep their limits; one thing
   changes for them too: a benchmark added in the editor starts at one go, as a coach swap does.
-- **Now (03:00 UTC):** round 12 was pushed at 03:00 UTC (head `17d4d27`); its code and UX confirmations had not
-  posted when this was written. At round 11 (`ab4a077`) the code confirmation was PASS
-  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/200#issuecomment-8053671395)) and the UX
-  confirmation was CHANGES NEEDED
-  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/200#issuecomment-8053817459)): the new scrolling
-  fix had side effects, one of them for adults. The lead’s decision for round 12: go back to round 9’s card slot
-  (nothing moves; the gap under the “Ready to save” card returns, design question (d)) and keep every other passed
-  change. It is ready for you only when both confirmations pass at the new head.
+- **Now (03:20 UTC):** both reviews passed at its final head `17d4d27`: code confirmation
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/200#issuecomment-8054338894)) and UX confirmation
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/200#issuecomment-8054398565)); CI passes. Round 12
+  took the fallback for the “Ready to save” card: its slot keeps its height, so nothing moves under the finger, and
+  the blank space under the card (about 120 pt) stays for now (design question (d)). A short first-time member
+  re-run at `17d4d27` is running; then it is ready for you.
+- **Two follow-ups, queued:** the blank space under “Ready to save” (your design question (d)); and “Add a session”:
+  when the member is scrolled down, the new session is added above, out of view, with nothing on screen changing, so
+  a member is likely to tap again. That second one comes with this PR’s scroll behaviour and affects adults too. The
+  lead fixes it first among the follow-ups (the new session scrolls into view).
 - **After merging:** only the `coach` function deploys, no migration.
 
 ### 5. Design questions
@@ -155,6 +160,8 @@ repository: screenshots on request.
   are on by default), and the primer does not say so.
 - **(h) Connected apps:** move it into the main settings group (BIG).
 - **(i) A warm-up set starts the full rest** (150 s on the plans seen).
+- **(j) A hint for the set options,** which open only by a long press with nothing to say so (from #209; no fuller
+  note).
 
 Also open, with no fuller note: “the eating flag with change cards”, which #200’s builder left for a product decision
 (it behaves as on main). The log does not say more; see the progress file (24 December, 21:52 UTC).
@@ -180,7 +187,8 @@ Also open, with no fuller note: “the eating flag with change cards”, which #
 
 - **EAS builds this December: 34.** One more than planned for the second native batch: its first Android build
   failed at Gradle configuration, and a second was made with the fix.
-- **EAS cloud simulator minutes:** about 295 on 24 December, and about 38 so far on 25 December. That is high, and is
+- **EAS cloud simulator minutes:** about 295 on 24 December, and about 38 so far on 25 December, plus one session of
+  up to 12 minutes running at 03:20 UTC. That is high, and is
   flagged.
 - **Meshy credits used:** 0.
 - **EAS update:** none published.
@@ -238,15 +246,17 @@ What testers changed on the seeded test members (test project only, never live):
 
 ### Follow-up rounds queued (the lead does these without you)
 
-- **A typed weight is never lost** (being built now, JavaScript only): a typed weight can be saved wrong when the set
-  is ticked while the field is focused (235 typed, 231.5 lb saved on iPhone); on Android typing then Back loses it;
-  switching exercise mid-edit carries the number across. With it: typed pounds no longer snap to a quarter pound,
-  and small logger wording (below).
+- **In review: #209, “Logger: a typed weight is the weight saved”** (JavaScript only): a weight typed and ticked with
+  the keyboard up saved the old weight, Android Back lost it, and typed text carried to the next set. Code review
+  PASS ([comment](https://github.com/yusuf4core/core-drive-pal/pull/209#issuecomment-8054313404)); the on-screen check
+  on Android and iPhone is running; the lead merges it if that and a first-time member run pass. Its own follow-ups:
+  the set options hint (design question (j)), and plan screens that still write “150 s rest”.
+- **“Add a session” out of view** (from #200, first among the follow-ups): see item 4 above.
 - **Units leftovers:** the kilo progression hint (“Up 5 kg after 10 reps”) over pound fields; screens that still show
   kg to members on pounds (photo comparisons, the weekly check-in trend, the e1RM line, the muscle region line, the
   assisted best set).
 - **Logger wording:** the line that keeps counting up after a rest ends (“Resting 03:06”); “150 s” in the logger
-  against “2 min 30 s” in Settings; the Discard question; set options open only by long press, with no hint; a
+  against “2 min 30 s” in Settings; the Discard question; a
   warm-up set stays in the middle of the list; “List view” twice; “Start set” and the tick beside it; “Performance
   closes at half your planned sets.”
 - **#205’s native should-fixes, for the next native batch:** Android dialog buttons in capitals (“45 S”); an empty
@@ -255,7 +265,7 @@ What testers changed on the seeded test members (test project only, never live):
 - **Android not yet seen:** the on-screen keyboard, TalkBack and the largest text on Android; the Squad and coach
   menus; a rest over 2:45, a kill mid-rest, Android 13, a locked phone, the 2 x 2 widget, the midnight change; #200 on
   Android.
-- **Plan editor and coach (from #200’s rounds):** “Add a session” can land out of view; the coach reply’s screen
+- **Plan editor and coach (from #200’s rounds):** the coach reply’s screen
   reader label runs paragraphs together; one prompt line against jargon (“volume”) for the real model; Return in the
   editor closes the keyboard; saving an already active plan says it is now active; Cancel on a blank plan lands on
   “Nothing to edit”.
@@ -460,8 +470,8 @@ then checked by a code reviewer, and the ones that needed it were looked at on t
 Two of those looks found something, and both are fixed.
 
 **Now (25 Dec, 03:00 UTC):** #116, #118, #193, #198, #201 and #203 have merged since (times at the top). Still
-open: #197 (parked, item 22 at the top) and #200 (summary item 4), and two new ones, #205 and #206 (summary items 1
-and 2). The table below is kept as it was written.
+open: #197 (parked, item 22 at the top) and #200 (summary item 4), and three new ones, #205 and #206 (summary items 1
+and 2) and #209 (in review, under “Follow-up rounds queued” at the top). The table below is kept as it was written.
 
 The rows for #116, #118, #193, #197, #198, #200, #201 and #203 were written at 16:51 UTC on 24 December. The rows of the
 PRs that merged on 24 December are gone: #95 (14:13 UTC), #109 (14:31), #122 (14:55), #146 (14:59), #158 (15:01),
