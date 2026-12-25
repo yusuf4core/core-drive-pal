@@ -90,3 +90,42 @@ describe("Profile's rows go through the gate", () => {
     expect(hook).not.toContain("useRef");
   });
 });
+
+// A tap that lands on a tab while another screen slides in over it (aimed at that screen's Back) must open nothing:
+// least of all the coach's consent sheet. Every item on the tab headers, and + Log, opens only while its screen is in
+// front, once per push.
+describe("tab header items and + Log open only while their screen is in front", () => {
+  test("the shared hook runs the press only after the focus and gap check", () => {
+    const hook = read("lib/use-one-push.ts");
+    expect(hook).toContain("export function useOnePress(): (open: () => void) => void {");
+    expect(hook).toMatch(/if \(!mayPush\(gate, now, navigation\.isFocused\(\)\)\) return;\s*pushed\(gate, now\);\s*open\(\);/);
+    expect(hook).toContain("return useCallback((href: Href) => once(() => router.push(href)), [once]);");
+  });
+
+  test("the coach button: never the consent sheet from a stray tap", () => {
+    const coach = read("components/CoachButton.tsx");
+    expect(coach).toContain("const once = useOnePress();");
+    expect(coach).toContain('onPress={() => once(() => open("/coach"))}');
+    expect(coach.match(/open\(/g)?.length).toBe(1);
+  });
+
+  test("the avatar, the streak and Squad's chats", () => {
+    const avatar = read("components/AvatarButton.tsx");
+    expect(avatar).toContain("const go = useOnePush();");
+    expect(avatar).toContain('onPress={() => go("/profile")}');
+    expect(avatar).not.toContain("router.push(");
+    const stack = read("components/TabStack.tsx");
+    expect(stack).toContain('onPress={() => go("/streak")}');
+    expect(stack).not.toContain("router.push(");
+    const squad = read("app/(tabs)/squad/index.tsx");
+    expect(squad).toContain('<Pressable onPress={() => go("/squad/chats")}');
+    expect(squad).not.toContain('router.push("/squad/chats")');
+  });
+
+  test("+ Log", () => {
+    const tabs = read("app/(tabs)/_layout.tsx");
+    expect(tabs).toContain("const once = useOnePress();");
+    expect(tabs).toContain("onPress={() => once(onPress)}");
+    expect(tabs.match(/onPress=\{onPress\}/g)).toBeNull();
+  });
+});

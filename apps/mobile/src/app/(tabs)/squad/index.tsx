@@ -19,6 +19,7 @@ import { FriendsTab } from "@/components/squad/FriendsTab";
 import { LeagueTab } from "@/components/squad/LeagueTab";
 import { SquadOff } from "@/components/squad/SquadOff";
 import { useInboxSquadSection } from "@/lib/squad-section";
+import { useOnePush } from "@/lib/use-one-push";
 import { Button, Card, radius, Screen, SegmentedControl, space, useColours, Text } from "@/ui";
 import { locale } from "@4core/core/i18n";
 import { usePullRefresh } from "@/lib/pull-refresh";
@@ -93,8 +94,9 @@ export default function SquadScreen() {
 function ChatsButton() {
   const c = useColours();
   const badge = useUnreadBadge();
+  const go = useOnePush();
   return (
-    <Pressable onPress={() => router.push("/squad/chats")} accessibilityRole="button" accessibilityLabel={badge ? t("screens:tabs.squad.chatsUnread", { badge }) : t("screens:tabs.squad.chats")} hitSlop={6} style={({ pressed }) => ({ width: 36, height: 36, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>
+    <Pressable onPress={() => go("/squad/chats")} accessibilityRole="button" accessibilityLabel={badge ? t("screens:tabs.squad.chatsUnread", { badge }) : t("screens:tabs.squad.chats")} hitSlop={6} style={({ pressed }) => ({ width: 36, height: 36, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>
       {/* Two bubbles: conversations. The coach button beside it is one bubble with a question mark. */}
       <MessagesSquare size={22} color={c.text} />
       {badge ? (
