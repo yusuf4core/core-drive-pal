@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 14:49 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 15:04 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,33 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 15:04 UTC: #221 passed its safety code confirmation (8069389616); the fast-tap fault in the logger is on
+  main, and #219 fixes it.**
+  - **#221 (`d44030d`):** the days-without-eating check is back to main’s one phrase in its written forms (“haven’t”
+    with either apostrophe, “havent”, “haven t”, “have not”; “ate” for “eaten”; the same amounts; any subject, as
+    the contraction always was). The weight-cut guard lists its negatives as whole words. `moderation.ts` as
+    reviewed. **The reviewer’s comparison against main, 747,340 verdicts: 3,936 now show support or are stopped,
+    all written variants with exactly the old form’s verdict (2,104 eating, 864 self-harm, 968 threats and
+    name-calling); 1,702 are no longer held, each a listed negative before the stop-water phrase; anything else:
+    0.** Counts: root 8,171, mobile 3,412. The description carries twelve points left for the owner and the
+    safeguarding lead. Still to come before it merges: the UX check that no screen changes, and the end-to-end run
+    (a first-time-member run on the local iPhone simulator against the local functions, serving a local merge of
+    main with this branch so #220’s screen fix and this filter fix are both present): started, queued for the stack.
+  - **#219, the fast Start set then Done fault: main has it.** Starting a set swaps the Start set row for a taller
+    block with the clock above Done, so Done sits lower, about where the first set row was; a quick tap aimed at
+    Done hits that row, which focuses its set, so the controls go and the started set stays “In progress”. Not
+    plate-specific. Timed in the simulator on main: fails at about 0.1 s between taps (3 of 3 on the deadlift, 3 of
+    3 on the hack squat), not at 0.5 s or more; on the phone the tester met it at about 1 s. **Fix on #219
+    (`623aadd`):** one button in one place: Start set becomes Done where it stands, the clock shows below it
+    (`startOrDone` in core). After the fix 0 failures in 23 timed runs (fewer than the 10 a gap the lead asked
+    for). **The lead accepted it as a small change on one condition, sent back:** a double tap on Start set must
+    not finish the set (the button ignores a second press for about half a second, with no change in how it
+    looks). Also in that round: the middle form of the short note (“Kept 32.5 kg. Max 500 kg.”), the note goes at
+    once on + or −, the header counts working sets like Up next. Counts: root 8,165, mobile 3,440. The builder
+    holds the simulator (since 14:26 UTC) for the full timed tables and the on-screen checks.
+  - While that builder held the lock, something else opened and cancelled a menu on the simulator; it stopped and
+    reported. Told to carry on, and to stop and report again if it recurs. Not known who or what it was.
+  - #223’s UX review waits for the simulator. #205, #206 and #200 are up to date with `a5bf8e0`.
 - **25 Dec 14:49 UTC: #221’s safety review: CHANGES NEEDED (8069096926). The eating pattern had been widened beyond
   spelling, on the lead’s own first brief; it is being cut back.** The reviewer compared 747,286 verdicts against
   main (373,643 texts at ages 16 and 30).
