@@ -12,7 +12,7 @@ describe("plain words and Advanced mode", () => {
     expect(targetHint({ ...bench, targetRpe: 8 }, "advanced")).toBe("2 RIR · RPE 8");
     expect(targetHintSpoken({ ...bench, targetRpe: 9 })).toBe("Stop with 1 rep left.");
     expect(targetHintSpoken({ ...bench, targetRpe: 9 }, "advanced")).toBe("Keep 1 rep in reserve, RPE 9.");
-    expect(targetSummary({ ...bench, reps: "6-8", sets: 3, restSec: 150, targetRpe: 8 })).toBe("3 sets · 6-8 reps · 150 s rest · Stop with 2 reps left");
+    expect(targetSummary({ ...bench, reps: "6-8", sets: 3, restSec: 150, targetRpe: 8 })).toBe("3 sets · 6-8 reps · 2 min 30 s rest · Stop with 2 reps left");
   });
   it("plain words never use the advanced terms", () => {
     for (let rpe = 1; rpe <= 10; rpe++) expect(targetHint({ ...bench, targetRpe: rpe })).not.toMatch(/RIR|RPE|1RM/);

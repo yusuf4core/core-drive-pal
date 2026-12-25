@@ -123,7 +123,8 @@ describe("prefill and progression", () => {
     const d = sessionDetail(day, ctx());
     expect(d).toMatchObject({ title: "Upper A", estMinutes: 58, totalSets: 5 });
     expect(d.exercises[0]).toMatchObject({ name: "Barbell bench press", sets: 3, reps: "6-10", restSec: 150, targetRir: 2 });
-    expect(restText(150)).toBe("150 s rest");
+    expect(restText(150)).toBe("2 min 30 s rest");
+    expect(restText(45)).toBe("45 s rest");
     expect(restText(120)).toBe("2 min rest");
   });
 });

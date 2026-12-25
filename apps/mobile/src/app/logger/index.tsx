@@ -70,7 +70,8 @@ import { useCelebrations } from "@/lib/celebrations";
 import { useTrainingView } from "@/lib/advanced-mode";
 import { haptic } from "@/lib/haptics";
 import { currentPrefs, usePrefs, useUnits } from "@/lib/prefs";
-import { formatTonnage, liftWeightValue, plateLeftoverText, platesPerSide, weightToKg, weightValue } from "@4core/core/units";
+import { formatTonnage, liftDecimals, liftWeightValue, plateLeftoverText, platesPerSide, weightToKg, weightValue } from "@4core/core/units";
+import { fieldText, toCommit, typeInto, type Typed } from "@4core/core/typed-field";
 import { clearFinished, updateFinished, updateLive, useLiveState, type Finished } from "@/lib/live-workout";
 import { Button, Card, checkboxRole, fixed, tabListRole, tabRole, IconButton, immersive, ListItem, ListItems, touch, radius, space, useColours, Text, KeyboardScroll, NumberPadToolbar, useFieldChain, type Chained } from "@/ui";
 import { askText, showOptions } from "@/ui/OptionSheet";
@@ -278,7 +279,8 @@ function FocusView({ w, now, onFinish }: { w: LiveWorkout; now: number; onFinish
             <Button label={tx("screens:logger.index.finishWorkout")} icon={<Check size={18} color={c.onAccent} />} onPress={onFinish} />
           </View>
         ) : set && !set.done ? (
-          <SetControls w={w} e={ex} s={set} now={now} />
+          // Keyed by the set: moving to another set or exercise starts its fields afresh.
+          <SetControls key={set.id} w={w} e={ex} s={set} now={now} />
         ) : null}
         <View style={{ gap: space.xs }}>
           {ex.sets.map((s, i) => <SetRow key={s.id} w={w} e={ex} s={s} index={i} now={now} />)}
@@ -409,14 +411,14 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
       </Text>
       <View style={{ flexDirection: "row", gap: STEPPER.rowGap }}>
         {labels.weight ? (
-          <Stepper share={STEPPER.weightShare} onSize={setWeightSize} label={labels.weight} value={shownWeight} shownText={String(liftWeightValue(s.weightKg, unit))} step={wStep} decimals placeholder={e.pickWeight && s.weightKg <= 0 ? tx("screens:logger.index.pick") : undefined} onChange={(v) => apply((x) => updateSet(x, s.id, { weightKg: weightToKg(v, unit) }))} chain={field(0)} />
+          <Stepper share={STEPPER.weightShare} onSize={setWeightSize} owner={`${s.id}:weight`} label={labels.weight} value={shownWeight} saved={liftWeightValue(s.weightKg, unit)} step={wStep} decimals={liftDecimals(unit)} placeholder={e.pickWeight && s.weightKg <= 0 ? tx("screens:logger.index.pick") : undefined} onChange={(v) => apply((x) => updateSet(x, s.id, { weightKg: weightToKg(v, unit) }))} chain={field(0)} />
         ) : labels.bodyweight ? (
           <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.md }}>
             <Text variant="caption" tone="muted">{tx("screens:logger.index.load")}</Text>
             <Text variant="bodyStrong">{labels.bodyweight}</Text>
           </View>
         ) : null}
-        <Stepper share={labels.weight ? STEPPER.repsShare : 1} maxSize={labels.weight ? weightSize : undefined} label={labels.reps} value={s.reps} step={rStep} onChange={(v) => apply((x) => updateSet(x, s.id, { reps: Math.round(v) }))} chain={field(labels.weight ? 1 : 0)} />
+        <Stepper share={labels.weight ? STEPPER.repsShare : 1} maxSize={labels.weight ? weightSize : undefined} owner={`${s.id}:reps`} label={labels.reps} value={s.reps} saved={s.reps} step={rStep} decimals={0} onChange={(v) => apply((x) => updateSet(x, s.id, { reps: Math.round(v) }))} chain={field(labels.weight ? 1 : 0)} />
       </View>
       {plates ? (
         <Text variant="caption" tone="muted" align="center">
@@ -447,12 +449,25 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
   );
 }
 
-/** `shownText` is the value as the set rows show it (liftWeightValue in core); + and - step from the exact `value`. */
-function Stepper({ label, value, shownText, step, decimals = false, placeholder, onChange, chain, share = 1, maxSize, onSize }: { label: string; value: number; shownText?: string; step: number; decimals?: boolean; placeholder?: string | undefined; onChange: (v: number) => void; chain?: Chained; share?: number; maxSize?: number | undefined; onSize?: (size: number) => void }) {
+/**
+ * One number of a set. `saved` is the value as the set rows show it (liftWeightValue in core for a weight); + and −
+ * step from the exact `value`. `owner` names the set and field the typed text belongs to.
+ * The rule (typed-field.ts in core): each keystroke that makes a number is saved at once, so the tick, Start set,
+ * + and −, Finish, Back or the app going away always find what the field shows. Nothing waits for the field to lose
+ * focus, and text typed into one set never shows on another.
+ */
+function Stepper({ owner, label, value, saved, step, decimals, placeholder, onChange, chain, share = 1, maxSize, onSize }: { owner: string; label: string; value: number; saved: number; step: number; decimals: number; placeholder?: string | undefined; onChange: (v: number) => void; chain?: Chained; share?: number; maxSize?: number | undefined; onSize?: (size: number) => void }) {
   const c = useColours();
-  const [text, setText] = useState<string | null>(null);
+  const [typed, setTyped] = useState<Typed | null>(null);
   // An empty weight shows the placeholder, never a made-up number.
-  const shown = text ?? (placeholder ? "" : (shownText ?? String(value)));
+  const shown = fieldText(typed, owner, saved, placeholder ? "" : String(saved));
+  const type = (raw: string) => {
+    const next = typeInto(owner, raw, decimals);
+    if (!next) return;
+    setTyped(next);
+    const commit = toCommit(next, saved);
+    if (commit !== null) onChange(commit);
+  };
   // An iOS field does not grow with its text. The row gives the weight room for 5 characters at 24 pt (STEPPER in
   // fit-digits.ts); only a longer number gets a smaller size, so it still shows in full.
   const [room, setRoom] = useState(0);
@@ -460,16 +475,9 @@ function Stepper({ label, value, shownText, step, decimals = false, placeholder,
   const fitted = fitDigitsSize(shown || placeholder || "", room, 24, fontScale, 1.5);
   const fontSize = maxSize === undefined ? fitted : Math.min(fitted, maxSize);
   useEffect(() => { onSize?.(fontSize); }, [fontSize, onSize]);
-  const commit = (raw: string) => {
-    // Left as shown: the exact value stays, so a rounded figure (121.3 for 121.25 lb) never changes what is saved.
-    if (raw === (shownText ?? String(value))) return setText(null);
-    const n = Number(raw.replace(",", "."));
-    if (Number.isFinite(n) && n >= 0) onChange(decimals ? Math.round(n * 4) / 4 : Math.round(n));
-    setText(null);
-  };
   const btn = (dir: -1 | 1) => (
     <Pressable
-      onPress={() => { haptic.selection(); onChange(Math.max(0, Math.round((value + dir * step) * 100) / 100)); }}
+      onPress={() => { haptic.selection(); setTyped(null); onChange(Math.max(0, Math.round((value + dir * step) * 100) / 100)); }}
       accessibilityRole="button"
       accessibilityLabel={(dir < 0 ? tx("screens:logger.index.byDecrease", { label, step }) : tx("screens:logger.index.byIncrease", { label, step }))}
       // 32 pt drawn, 44 pt to touch.
@@ -488,9 +496,10 @@ function Stepper({ label, value, shownText, step, decimals = false, placeholder,
         {btn(-1)}
         <TextInput
           value={shown}
-          onChangeText={setText}
-          onEndEditing={(e) => commit(e.nativeEvent.text)}
-          keyboardType={decimals ? "decimal-pad" : "number-pad"}
+          onChangeText={type}
+          // Already saved key by key: leaving the field only tidies the text (“110.” shows as 110).
+          onEndEditing={() => setTyped(null)}
+          keyboardType={decimals > 0 ? "decimal-pad" : "number-pad"}
           returnKeyType="done"
           {...chain}
           selectTextOnFocus

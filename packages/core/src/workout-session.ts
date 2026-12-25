@@ -21,6 +21,7 @@ import { missedStreak, muscleMapTrim, REDUCE_AFTER_MISSES, REDUCE_SHARE, type Li
 import { estimateSessionMinutes, doubleProgression, exerciseTier } from "./training-plan.ts";
 import { workoutCredit, workingSetsDone, type WorkoutCredit } from "./workout-credit.ts";
 import { liftWeightValue, type WeightUnit } from "./units.ts";
+import { restLengthText } from "./preferences.ts";
 import { formatTrackedWeight, isAssistedExercise, showsRepsInput, showsWeightInput, UNIT_LABELS, UNIT_WORDS, unitAmount, unitStep, type SetUnit, type TrackingType } from "./tracking.ts";
 
 export const AUTO_FINISH_AFTER_MS = 30 * 60_000;
@@ -500,7 +501,8 @@ export function sessionDetail(day: ProgrammeDay, ctx: PrefillContext): SessionDe
 /** "2 min rest", "90 s rest". */
 export function restText(sec: number): string {
   if (sec <= 0) return tx("train:workoutSession.noRest");
-  return sec % 60 === 0 ? tx("train:workoutSession.minRest", { value: sec / 60 }) : tx("train:workoutSession.sRest", { sec });
+  // Written as Settings writes it: "2 min 30 s rest", never "150 s rest".
+  return tx("train:workoutSession.lengthRest", { length: restLengthText(sec) });
 }
 
 // ---------------------------------------------------------------- Starting
