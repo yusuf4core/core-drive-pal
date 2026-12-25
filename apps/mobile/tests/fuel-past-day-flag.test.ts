@@ -22,9 +22,11 @@ const read = (path: string) => readFileSync(join(root, path), "utf8");
  * FuelScreen body, carry main's change into FuelDayScreen where it applies, then pin the new hash. Since then: the meal
  * menu goes through ui/OptionSheet.tsx (every pick and a Cancel on Android), carried into FuelDayScreen too; and the
  * water quick adds say “glass” and “bottle” (follow-ups 21), carried into FuelDayLayout too; and the water total comes
- * from dayHydrationMl in core and the hint says “entry”, not “glass” (follow-ups 22), carried into FuelDayLayout too.
+ * from dayHydrationMl in core and the hint says “entry”, not “glass” (follow-ups 22), carried into FuelDayLayout too; and the water percentage is
+ * waterPercent in core and Glass and Bottle keep their toast clear of them (fuel and body follow-ups), carried into
+ * FuelDayLayout too.
  */
-const FUEL_ON_MAIN = "470ac4a0426d4961793da0e14c0bb23fa7c5fffd8b654936d564fb6afd06e2a9";
+const FUEL_ON_MAIN = "a1f3b40711aa0992aa640988b6ff50f8bcb420f04f0513197c8b61ab24571827";
 
 function body(source: string, opening: string): string {
   const i = source.indexOf(opening);
@@ -164,7 +166,7 @@ describe("Fuel with the day selector flag on", () => {
   });
 
   test("water added on an earlier day keeps that day", () => {
-    expect(read("src/components/fuel/FuelDayScreen.tsx")).toContain("addWater: (ml) => actions.addWater(ml, isToday ? undefined : day),");
+    expect(read("src/components/fuel/FuelDayScreen.tsx")).toContain("addWater: (ml, clearOf) => actions.addWater(ml, isToday ? undefined : day, clearOf),");
     expect(read("src/data/fuel.ts")).toContain("logged_on: day ?? localDateKey(),");
   });
 
@@ -173,7 +175,7 @@ describe("Fuel with the day selector flag on", () => {
     expect(layout).toContain("const editable = view.editable;");
     expect(layout).toContain("{editable ? <FoodRow entry={e} onEdit={() => on.edit(e)} onDelete={() => on.remove(e)} noTime={entryLater(e)} /> : <ReadOnly");
     expect(layout).toContain("return editable ? (");
-    expect(layout).toMatch(/\{editable \? \(\s*<View style=\{\{ flexDirection: "row", flexWrap: "wrap", gap: space\.sm \}\}>\s*<WaterButton/);
+    expect(layout).toMatch(/\{editable \? \(\s*<View ref=\{waterRow\} style=\{\{ flexDirection: "row", flexWrap: "wrap", gap: space\.sm \}\}>\s*<WaterButton/);
     expect(layout).toContain("{view.editTargets ? (");
   });
 
@@ -195,7 +197,7 @@ describe("Fuel with the day selector flag on", () => {
     expect(data).toMatch(/logFood: \(entries: LogEntry\[\], ownFoods: OwnFood\[\] = \[\], logged\?: string\) => \{\s*const days = \[\.\.\.new Set\(entries\.map\(\(e\) => e\.date\)\)\];\s*if \(!ok\(\.\.\.days\)\) return false;/);
     expect(data).toMatch(/removeFood: \(entry: LogEntry\) => \{\s*if \(!ok\(entry\.date\)\) return false;/);
     expect(data).toMatch(/removeWater: \(row: WaterRow\) => \{\s*if \(!ok\(row\.logged_on\)\) return false;/);
-    expect(data).toMatch(/addWater: \(ml: number, day\?: string\) => \{\s*if \(day !== undefined && !ok\(day\)\) return false;/);
+    expect(data).toMatch(/addWater: \(ml: number, day\?: string, clearOf\?: \{ top: number; bottom: number \}\) => \{\s*if \(day !== undefined && !ok\(day\)\) return false;/);
     expect(data).toContain("const ok = (...days: string[]) => days.every((d) => writeAllowed(d));");
     // The confirm sheet checks a new entry before writing, so it can offer the new yesterday.
     const confirm = read("src/app/log/confirm.tsx");

@@ -93,6 +93,19 @@ export const MUSCLE_LABEL: Record<PlanMuscle, string> = translatedLabels(
   "train:train.muscles",
 );
 
+/**
+ * The plan line: “4 days a week, about 57 min a session.” The figure is the strength sessions' average, the same one
+ * the length note under it, Getting started and onboarding use (sessionLengthNote, sessionLengthLabel). On a plan that
+ * also has runs, rides or walks it would sit beside a 30-minute run as if every session took about 57, so there it
+ * says which sessions it means: “5 days a week, about 57 min a strength session.” A plan of strength sessions only
+ * reads as before. Display only.
+ */
+export function planDaysLine(plan: Pick<Programme, "daysPerWeek" | "days">, avgMinutes: number | null = sessionMinutesExact(plan.days.filter((d) => !isCardioDay(d)))): string {
+  const count = planDays(plan);
+  if (!avgMinutes) return t("train:train.dayAWeekNone", { count });
+  return plan.days.some((d) => isCardioDay(d)) ? t("train:train.dayAWeekAboutMinStrength", { count, avgMinutes }) : t("train:train.dayAWeekAboutMinA", { count, avgMinutes });
+}
+
 /** "Why this plan": the split and why, weekly sets per muscle, the training rules and the research behind them. */
 export function planReasoning(plan: Pick<Programme, "name" | "daysPerWeek" | "deloadEvery" | "days" | "summary">, opts: { split?: Split | null; details?: PlanDetails | null; age: number; chosenMinutes?: number | null; band?: [number, number] | null }): PlanReasoning {
   const split = SPLITS.find((s) => s.id === opts.split) ?? null;
@@ -108,7 +121,7 @@ export function planReasoning(plan: Pick<Programme, "name" | "daysPerWeek" | "de
     splitWhy: split?.explanation ?? t("train:train.balancesYourAvailableDaysAnd"),
     // Counted from the sessions on the plan, as This week counts them (trainWeek), so “4 days a week” never sits
     // beside “2 of 5 done” when a cardio day was added to a 4-day plan, or a saved plan's day count is out of date.
-    days: (avgMinutes ? t("train:train.dayAWeekAboutMinA", { count: planDays(plan), avgMinutes }) : t("train:train.dayAWeekNone", { count: planDays(plan) })),
+    days: planDaysLine(plan, avgMinutes),
     lengthNote: sessionLengthNote(plan.days, chosen, plan.summary === "Lighter week: fewer sets, same weights", true),
     muscles: PLAN_MUSCLES.filter((m) => (sets[m] ?? 0) > 0).map((m) => ({ muscle: m, label: MUSCLE_LABEL[m], sets: Math.round((sets[m] ?? 0) * 10) / 10 })),
     targetBand: band,
