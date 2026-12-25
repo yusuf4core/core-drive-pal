@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 18:54 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 19:22 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,29 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 19:22 UTC: hourly check. THE MESHY SESSION IS WORKING AGAIN (active at 19:22 UTC, for the first time since
+  13:16 UTC on 24 December): left alone, as the standing instruction says. The animation-lead is not started.**
+  No new PR without reviews. Main `ff73ef2` green; #205, #206 and #200 up to date and green.
+  - **#225, round 3 (`9fc9407`):** the Removed message is placed against where the remaining chips will sit once the
+    tapped one is gone (seen on screen: two removals in a row at one scroll landed in the same, usual place); best
+    lifts’ Save is off while nothing is typed (main saved nothing and still said “Saved”). Counts: root 8,377,
+    mobile 3,471. **Code confirmation 2 PASS (8074374610):** 50,000 layouts with a removal in each: the message
+    never covered a remaining chip or the total except where no gap exists; nothing main allowed in best lifts is
+    lost. A note for a follow-up: fine-tune’s “Save and rebuild” stays on with nothing typed and silently does
+    nothing (as on main). The UX confirmation has the simulator (since 19:21 UTC); then the first-time run.
+  - **#227, first-time run on iPhone and Android: CHANGES NEEDED (8074177227)** for one case: on iPhone, opening an
+    exercise from Up next with the keypad up, after scrolling down to it, leaves the list scrolled down with the
+    fields hidden above (fine without the keypad, and on Android). Everything else passed: 25 Start set to Done
+    pairs on iPhone and 9 on Android landed or were swallowed, none on a row; the rows do not move when a set
+    starts; unticking while another set runs keeps Done and the clock; the note sits on the set label only and is
+    helpful; no “6-10” seen (Train’s line and the timer screen not reached). Also to settle: at the first
+    accessibility size typing a refused figure shifted the card 6 pt (nothing should move). Round 2 is with the
+    builder, which had the simulator from 19:10 to about 19:20 UTC and has pushed (`d40fa09`); its report is
+    awaited. About 10 cloud minutes; cloud minutes on 25 December: about 222.
+  - For the list from that run, there before: at the largest text the rest bar slides up over Start set after Done,
+    so a quick second tap changes the rest time; a tap where Skip rest is about to appear opens the Up next
+    exercise underneath (only at tool speed); the session preview breaks “aim for” from its number at the largest
+    text.
 - **25 Dec 18:54 UTC: #227 has passed code and UX review and is in its first-time run; #225 has one blocker left.**
   #205, #206 and #200 up to date with `ff73ef2` and green.
   - **#227, UX review PASS at `7553f12` (8073730564)**, main and the branch side by side, light and dark, default,
