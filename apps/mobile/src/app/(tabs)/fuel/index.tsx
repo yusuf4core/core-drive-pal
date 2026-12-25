@@ -22,7 +22,7 @@ import { useCalorieChanges } from "@/data/weight";
 import { useProfile } from "@/data/queries";
 import { openConfirm } from "@/lib/log-draft";
 import { Card, Chip, ListItem, ListItems, radius, Screen, space, Text, touch, useColours, useToast, edgesInWindow } from "@/ui";
-import { clearOfParams, clearOfRows } from "@4core/core/display";
+import { chipsAfterRemoval, clearOfParams, clearOfRows } from "@4core/core/display";
 import { showOptions } from "@/ui/OptionSheet";
 import { useFormat } from "@/lib/units";
 
@@ -67,10 +67,14 @@ function ClassicFuelScreen() {
   const addWater = (ml: number) => actions.addWater(ml, undefined, edgesInWindow(waterRow.current));
   // The water entries: the Removed message keeps clear of every chip on screen and of the total and its bar, so the next
   // tap removes, never undoes, and the new total shows (toastBottomAmongRows).
-  const waterChips = useRef<ComponentRef<typeof View> | null>(null);
+  // Each entry's own view, so the Removed message measures the entries as they will be once the tapped one is gone
+  // (chipsAfterRemoval): the chip being removed is not a chip to keep clear of.
+  const waterChipViews = useRef(new Map<string, ComponentRef<typeof View>>());
+  const waterChipRef = (id: string) => (v: ComponentRef<typeof View> | null) => { if (v) waterChipViews.current.set(id, v); else waterChipViews.current.delete(id); };
+  const waterChipsAfter = (id: string) => chipsAfterRemoval([...waterChipViews.current].map(([key, v]) => ({ key, edges: edgesInWindow(v) })), id);
   const waterTotal = useRef<ComponentRef<typeof View> | null>(null);
   const headerHeight = useHeaderHeight();
-  const removeWater = (w: Parameters<typeof actions.removeWater>[0]) => actions.removeWater(w, clearOfRows([edgesInWindow(waterRow.current), edgesInWindow(waterChips.current)], { keep: edgesInWindow(waterTotal.current), under: headerHeight }));
+  const removeWater = (w: Parameters<typeof actions.removeWater>[0]) => actions.removeWater(w, clearOfRows([edgesInWindow(waterRow.current), waterChipsAfter(w.id)], { keep: edgesInWindow(waterTotal.current), under: headerHeight }));
   const drinks = todayEntries.filter((e) => e.kind === "4core" || e.nutrients.caffeine > 0 || e.unit === "ml");
   const caffeine = todayEntries.reduce((n, e) => n + e.nutrients.caffeine, 0);
   const macros = targets
@@ -224,9 +228,9 @@ function ClassicFuelScreen() {
         {(water.data ?? []).length ? (
           <View style={{ gap: space.sm }}>
             <Text variant="caption" tone="muted">{t("screens:tabs.fuel.tapAnEntryToRemove")}</Text>
-            <View ref={waterChips} style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
               {(water.data ?? []).map((w) => (
-                <Chip key={w.id} label={t("screens:tabs.fuel.glass", { amount: fmt.water(w.amount_ml), time: new Date(w.logged_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) })} accessibilityLabel={t("screens:tabs.fuel.glass", { amount: fmt.waterSpoken(w.amount_ml), time: new Date(w.logged_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) })} accessibilityHint={t("screens:tabs.fuel.removesThisEntry")} onPress={() => removeWater(w)} />
+                <View key={w.id} ref={waterChipRef(w.id)}><Chip label={t("screens:tabs.fuel.glass", { amount: fmt.water(w.amount_ml), time: new Date(w.logged_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) })} accessibilityLabel={t("screens:tabs.fuel.glass", { amount: fmt.waterSpoken(w.amount_ml), time: new Date(w.logged_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) })} accessibilityHint={t("screens:tabs.fuel.removesThisEntry")} onPress={() => removeWater(w)} /></View>
               ))}
             </View>
           </View>

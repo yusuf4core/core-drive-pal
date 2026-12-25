@@ -323,6 +323,19 @@ export function toastBottomAmongRows(p: { containerBottom: number; bottom: numbe
 }
 
 /**
+ * The water entries as they will be once one is removed, for the Removed message: the chip tapped is gone when the
+ * message shows, so it is not a chip to keep clear of. `chips` are every entry's edges in the window, keyed by entry,
+ * in any order. In a wrapping row the chips after a removed one only move up or along, so the entries left stay within
+ * the top of the row and the lowest bottom of the chips left. With none left (or none measured), undefined.
+ */
+export function chipsAfterRemoval(chips: Array<{ key: string; edges?: Edges | null }>, removedKey: string): Edges | undefined {
+  const measured = chips.filter((c): c is { key: string; edges: Edges } => !!c.edges && Number.isFinite(c.edges.top) && Number.isFinite(c.edges.bottom) && c.edges.bottom > c.edges.top);
+  const left = measured.filter((c) => c.key !== removedKey);
+  if (!left.length) return undefined;
+  return { top: Math.min(...measured.map((c) => c.edges.top)), bottom: Math.max(...left.map((c) => c.edges.bottom)) };
+}
+
+/**
  * The `clearOf` for chips in several rows, such as Fuel's Glass and Bottle and the water entries under them, with the
  * figure they change (`keep`, the water total and its bar) and the bar's bottom edge (`under`): see
  * toastBottomAmongRows. Rows not measured are left out; with none measured, undefined (the toast shows in its usual

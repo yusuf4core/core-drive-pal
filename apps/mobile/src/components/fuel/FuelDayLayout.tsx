@@ -25,7 +25,7 @@ import { EmptyState } from "@/ui/EmptyState";
 import { useReduceMotion } from "@/lib/motion";
 import { useFormat } from "@/lib/units";
 import { Card, Chip, duration, ease, ListItem, ListItems, radius, space, Text, touch, useColours, edgesInWindow } from "@/ui";
-import { clearOfRows, type ClearOfRows } from "@4core/core/display";
+import { chipsAfterRemoval, clearOfRows, type ClearOfRows } from "@4core/core/display";
 
 export type DayTargets = { kcal: number; protein: number; carbs: number; fat: number; waterMl: number };
 export type DayWater = { id: string; amount_ml: number; logged_at: string };
@@ -104,7 +104,11 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
   const waterPct = targets ? Math.min(100, (hydrationTotal / targets.waterMl) * 100) : 0;
   // Glass and Bottle: their toast goes above them, so a quick second tap lands on a button, not the toast.
   const waterRow = useRef<ComponentRef<typeof View> | null>(null);
-  const waterChips = useRef<ComponentRef<typeof View> | null>(null);
+  // Each entry's own view, so the Removed message measures the entries as they will be once the tapped one is gone
+  // (chipsAfterRemoval): the chip being removed is not a chip to keep clear of.
+  const waterChipViews = useRef(new Map<string, ComponentRef<typeof View>>());
+  const waterChipRef = (id: string) => (v: ComponentRef<typeof View> | null) => { if (v) waterChipViews.current.set(id, v); else waterChipViews.current.delete(id); };
+  const waterChipsAfter = (id: string) => chipsAfterRemoval([...waterChipViews.current].map(([key, v]) => ({ key, edges: edgesInWindow(v) })), id);
   const waterTotal = useRef<ComponentRef<typeof View> | null>(null);
   const headerHeight = useHeaderHeight();
   const drinks = entries.filter((e) => e.kind === "4core" || e.nutrients.caffeine > 0 || e.unit === "ml");
@@ -250,7 +254,7 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
             {water.length ? (
               <View style={{ gap: space.sm }}>
                 {editable ? <Text variant="caption" tone="muted">{t("screens:tabs.fuel.tapAnEntryToRemove")}</Text> : null}
-                <View ref={waterChips} style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
                   {laterLast(water, glassLater).map((w) => {
                     const time = new Date(w.logged_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
                     const label = glassLater(w) ? fmt.water(w.amount_ml) : t("screens:tabs.fuel.glass", { amount: fmt.water(w.amount_ml), time });
@@ -258,7 +262,7 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
                     const spoken = glassLater(w) ? fmt.waterSpoken(w.amount_ml) : t("screens:tabs.fuel.glass", { amount: fmt.waterSpoken(w.amount_ml), time });
                     // On a day that can only be looked at a glass is plain text, not a chip that looks tappable.
                     return editable ? (
-                      <Chip key={w.id} label={label} accessibilityLabel={spoken} accessibilityHint={t("screens:tabs.fuel.removesThisEntry")} onPress={() => on.removeWater(w, clearOfRows([edgesInWindow(waterRow.current), edgesInWindow(waterChips.current)], { keep: edgesInWindow(waterTotal.current), under: headerHeight }))} />
+                      <View key={w.id} ref={waterChipRef(w.id)}><Chip label={label} accessibilityLabel={spoken} accessibilityHint={t("screens:tabs.fuel.removesThisEntry")} onPress={() => on.removeWater(w, clearOfRows([edgesInWindow(waterRow.current), waterChipsAfter(w.id)], { keep: edgesInWindow(waterTotal.current), under: headerHeight }))} /></View>
                     ) : (
                       <ReadOnly key={w.id} onTap={readOnlyTap}>
                         <Text variant="caption" tone="muted" accessibilityLabel={spoken}>{label}</Text>

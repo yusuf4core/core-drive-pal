@@ -586,6 +586,15 @@ export function liftChipSwap(memory: LiftChipMemory, lift: StandardLift, row: Kn
 }
 
 /**
+ * Whether the best lifts form has anything to save: a weight or reps typed on a selected chip. Numbers typed on a chip
+ * that is not selected are not sent (liftChipSwap keeps them aside), so with every selected row empty Save would send
+ * nothing, and it stays off rather than saying the map was updated.
+ */
+export function liftFormHasSomething(form: KnownLiftForm): boolean {
+  return ONBOARDING_LIFTS.some((lift) => !!(form[lift]?.weight.trim() || form[lift]?.reps.trim()));
+}
+
+/**
  * Whether the best lifts form holds changes not saved: a weight, reps or exercise that differs from what it opened
  * with. An empty row and a missing one are the same; so are the main lift chosen and none chosen (`firstChoice`).
  */

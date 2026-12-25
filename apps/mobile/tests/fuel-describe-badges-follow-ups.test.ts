@@ -9,9 +9,18 @@ const read = (path: string) => readFileSync(join(import.meta.dir, "..", "src", p
 describe("1 and 2. water messages keep clear of what was tapped", () => {
   test("Removing an entry keeps the message clear of the entries and Glass and Bottle, on both Fuel screens", () => {
     expect(read("data/fuel.ts")).toContain('"default", { ...(clearOf ? { clearOf } : {}), action: { label: t("screens:data.fuel.undo"), onPress: () => ok(row.logged_on) && saveOrSay(addWaterM.mutateAsync');
-    const rows = "clearOfRows([edgesInWindow(waterRow.current), edgesInWindow(waterChips.current)], { keep: edgesInWindow(waterTotal.current), under: headerHeight })";
-    expect(read("app/(tabs)/fuel/index.tsx")).toContain(`actions.removeWater(w, ${rows})`);
-    expect(read("components/fuel/FuelDayLayout.tsx")).toContain(`on.removeWater(w, ${rows})`);
+    // The entries are measured as they will be once the tapped one is gone (chipsAfterRemoval leaves out w.id).
+    const rows = "clearOfRows([edgesInWindow(waterRow.current), waterChipsAfter(w.id)], { keep: edgesInWindow(waterTotal.current), under: headerHeight })";
+    const after = "const waterChipsAfter = (id: string) => chipsAfterRemoval([...waterChipViews.current].map(([key, v]) => ({ key, edges: edgesInWindow(v) })), id);";
+    for (const [file, call] of [["app/(tabs)/fuel/index.tsx", "actions.removeWater(w, "], ["components/fuel/FuelDayLayout.tsx", "on.removeWater(w, "]] as const) {
+      const src = read(file);
+      expect(src).toContain(`${call}${rows})`);
+      expect(src).toContain(after);
+      // Each entry registers its own view under its id, so the removed one can be left out.
+      expect(src).toContain("<View key={w.id} ref={waterChipRef(w.id)}><Chip ");
+      // The whole chips area (with the tapped chip in it) is no longer what the message keeps clear of.
+      expect(src).not.toContain("edgesInWindow(waterChips.current)");
+    }
     // The total and its bar are one measured view on both screens.
     expect(read("app/(tabs)/fuel/index.tsx")).toContain("<View ref={waterTotal} style={{ gap: space.md }}>");
     expect(read("components/fuel/FuelDayLayout.tsx")).toContain("<View ref={waterTotal} style={{ gap: space.md }}>");
@@ -75,6 +84,9 @@ describe("7. best lifts", () => {
     // A save that worked closes without asking.
     expect(route).toMatch(/saved\.current = true;\s*setLeaving\(true\);\s*router\.back\(\);/);
     const sheet = read("components/progress/BestLiftsSheet.tsx");
+    // Save stays off while every selected chip is empty, so it never says Saved for nothing.
+    expect(sheet).toContain("const nothingToSave = !liftFormHasSomething(value);");
+    expect(sheet).toContain("disabled={nothingToSave}");
     expect(sheet).not.toContain("usePreventRemove");
     expect(sheet).not.toContain("Alert");
   });

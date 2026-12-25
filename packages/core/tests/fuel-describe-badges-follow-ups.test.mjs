@@ -3,9 +3,9 @@
 import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { clearOfFromParams, clearOfParams, clearOfRows, TOAST_HEIGHT, toastBottomClearOf } from "../src/display.ts";
+import { chipsAfterRemoval, clearOfFromParams, clearOfParams, clearOfRows, TOAST_HEIGHT, toastBottomClearOf } from "../src/display.ts";
 import { describeAsksBeforeLeaving, describeSubtitle } from "../src/ai-logging.ts";
-import { knownLiftsFromForm, LIFT_SWAPS, liftChipSwap, liftFormChanged } from "../src/muscle-map.ts";
+import { knownLiftsFromForm, LIFT_SWAPS, liftChipSwap, liftFormChanged, liftFormHasSomething } from "../src/muscle-map.ts";
 import { badgeDoneLine, badgeSections } from "../src/badge-list.ts";
 import { celebrationText } from "../src/celebrations.ts";
 import { BADGES } from "../src/game.ts";
@@ -63,6 +63,43 @@ describe("1 and 2. the water messages keep clear of what was tapped", () => {
     // Glass and Bottle partly under the bar, the entries running off the bottom, the total scrolled away.
     const bottom = removed([{ top: 50, bottom: 200 }, { top: 220, bottom: 1400 }], { top: -200, bottom: 40 }, 116);
     expect(span(bottom)[0]).toBe(116 + 8);
+  });
+
+  it("chipsAfterRemoval leaves the tapped chip out, keeps the row's top, and is undefined with none left", () => {
+    const chips = [
+      { key: "a", edges: { top: 300, bottom: 344 } },
+      { key: "b", edges: { top: 300, bottom: 344 } },
+      { key: "c", edges: { top: 360, bottom: 404 } },
+    ];
+    // The last chip alone on its line: the line goes with it.
+    expect(chipsAfterRemoval(chips, "c")).toEqual({ top: 300, bottom: 344 });
+    // The first chip: the next one moves into its place, so the top stays.
+    expect(chipsAfterRemoval(chips, "a")).toEqual({ top: 300, bottom: 404 });
+    // Order does not matter, and chips not measured are left out.
+    expect(chipsAfterRemoval([chips[2], { key: "x", edges: undefined }, chips[0]], "c")).toEqual({ top: 300, bottom: 344 });
+    expect(chipsAfterRemoval([chips[0]], "a")).toBeUndefined();
+    expect(chipsAfterRemoval([], "a")).toBeUndefined();
+  });
+
+  it("largest text, chips ending just above the usual place: removing the last chip, then the next, both use the usual place", () => {
+    // The toast's usual place covers 692 to 744. Glass and Bottle and the total are scrolled away; each entry has its
+    // own line, the last one reaching into the usual place.
+    const line = (i) => ({ key: `w${i}`, edges: { top: 130 + i * 80, bottom: 130 + i * 80 + 68 } });
+    const chips = [0, 1, 2, 3, 4, 5, 6, 7].map(line); // the last line is 690 to 758
+    const glass = { top: -400, bottom: -330 };
+    const total = { top: -600, bottom: -450 };
+    // Counting the chip being removed (round 2) sent the message to the top under the bar.
+    const whole = { top: 130, bottom: 758 };
+    expect(span(removed([glass, whole], total))[0]).toBe(116 + 8);
+    // Without it, the usual place is clear.
+    const first = removed([glass, chipsAfterRemoval(chips, "w7")], total);
+    expect(first).toBe(usual);
+    // The next removal at the same scroll lands in the same place.
+    const second = removed([glass, chipsAfterRemoval(chips.slice(0, 7), "w6")], total);
+    expect(second).toBe(first);
+    // Removing a chip higher up leaves the last line in place (the chips after it only move up), so with no gap on
+    // screen it still goes to the top under the bar.
+    expect(span(removed([glass, chipsAfterRemoval(chips, "w2")], total))[0]).toBe(116 + 8);
   });
 
   it("with no bar edge given it keeps under the top limit", () => {
@@ -126,6 +163,17 @@ describe("7. best lifts: each chip remembers its own numbers", () => {
     const next = liftChipSwap(state.memory, "bench", state.row, exerciseId);
     return { memory: next.memory, row: next.row };
   };
+
+  it("Save has something to save only when a selected chip has a number typed", () => {
+    expect(liftFormHasSomething({})).toBe(false);
+    expect(liftFormHasSomething({ bench: { weight: " ", reps: "" } })).toBe(false);
+    // Numbers typed on another chip are kept aside, not in the form row: switching to an empty chip leaves nothing.
+    const away = liftChipSwap({}, "squat", { weight: "200", reps: "5", exerciseId: LIFT_SWAPS.squat[2].exerciseId }, LIFT_SWAPS.squat[0].exerciseId);
+    expect(liftFormHasSomething({ squat: away.row })).toBe(false);
+    expect(knownLiftsFromForm({ squat: away.row }).lifts).toEqual([]);
+    expect(liftFormHasSomething({ squat: { weight: "100", reps: "" } })).toBe(true);
+    expect(liftFormHasSomething({ deadlift: { weight: "", reps: "5" } })).toBe(true);
+  });
 
   it("nothing typed for one chip is carried to another, and going back restores it", () => {
     let s = { memory: {}, row: { weight: "80", reps: "5" } };

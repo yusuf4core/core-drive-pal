@@ -27,9 +27,10 @@ const read = (path: string) => readFileSync(join(root, path), "utf8");
  * FuelDayLayout too; and the Removed message keeps clear of the entries and Glass and Bottle, and Custom carries Glass
  * and Bottle's edges to the water sheet (fuel, describe and badges follow-ups), carried into FuelDayLayout too; and in round
  * 2 the Removed message keeps clear of the chips on screen and the total and its bar (a View round them), carried into
- * FuelDayLayout too.
+ * FuelDayLayout too; and in round 3 each entry has its own View, so the chip being removed is left out of what the
+ * message keeps clear of, carried into FuelDayLayout too.
  */
-const FUEL_ON_MAIN = "0db7b6af2a20753696fd43d12867981ddbb0b3bcbaaf11f56a16445fc86bca54";
+const FUEL_ON_MAIN = "0e53b92c67f8df8fd8870c9733bd852f4730446c7bc4011e8291738c772ffbb9";
 
 function body(source: string, opening: string): string {
   const i = source.indexOf(opening);
