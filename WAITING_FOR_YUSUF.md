@@ -6,7 +6,7 @@ keeps a list of its own; it points here. Entries below keep the date they were w
 the latest. Things already done have been taken out (the coach’s OpenAI key, Firebase and the FCM key, the Sentry
 token, the EAS project and its settings, the applied migrations).
 
-## Yusuf: 10 minutes (17:25 UTC, 25 December)
+## Yusuf: 10 minutes (17:29 UTC, 25 December)
 
 Things only you can do or decide. Each is one step. Read the summary first; the rest of this section is detail.
 
@@ -71,7 +71,7 @@ then merge. They do not conflict with each other.
    to CLAUDE.md under Rules. It has no pull request yet: it opens once #206 is on main.
 4. **#200 (under-18 60-minute limit in the plan editor and the coach’s Apply): reviewed and passed, ready for you.**
    Code, UX and a first-time member re-run all passed at `17d4d27`; every commit since is a merge of main (head
-   `18a9aea`). It waits for you because it touches the coach function; only `coach` deploys, no migration. Once it
+   `5a8d395`). It waits for you because it touches the coach function; only `coach` deploys, no migration. Once it
    is in, the lead fixes the help lines to call and text (above).
 5. **Twenty-three design and product questions** (one line each in item 5 below; fuller notes for (a) to (i) in
    [DESIGN_PROPOSALS.md](https://github.com/yusuf4core/core-drive-pal/blob/main/docs/review/DESIGN_PROPOSALS.md),
@@ -99,8 +99,8 @@ then merge. They do not conflict with each other.
   through Swift Package Manager, and this app builds iPhone with CocoaPods. Everything the app’s Plus code uses is
   the same in 11.1.1. Proved by a local iPhone simulator compile and by the cloud iPhone build. `FEATURES.plus` stays
   off, so no member is affected either way.
-- **Now (17:22 UTC):** head `c4d91c6`: up to date with main (`cda1603`), mergeable, CI passes. The lead brought it up
-  to date again after each merge to main; its native files are still identical to the checked builds’ (`b062d76`).
+- **Now (17:28 UTC):** head `6a724d5`: up to date with main (`4c638ec`), check running. The lead brought it up to
+  date again after each merge to main; its native files are still identical to the checked builds’ (`b062d76`).
 - **Earlier (07:30 UTC):** head `d6dfb3f`, up to date with main at the time, mergeable, CI passing.
 - **Earlier (03:20 UTC):** brought up to date with main by a normal merge commit, head `29e8b9f`
   ([comment](https://github.com/yusuf4core/core-drive-pal/pull/205#issuecomment-8054263803)). The one conflicted
@@ -121,8 +121,8 @@ then merge. They do not conflict with each other.
   project. #206 makes the test read only once the connection is gone, and makes the removal safe if the function is
   stopped part-way (a mark first; the member’s next call finishes it). Code review PASS at `82bdfad`
   ([comment](https://github.com/yusuf4core/core-drive-pal/pull/206#issuecomment-8045717063)). No migration, no new
-  secret. Bundles that change: `connections`, `export-data`, `delete-account`. **Now (17:22 UTC):** head `f84dec1`: up
-  to date with main (normal merge commits), mergeable, CI passes.
+  secret. Bundles that change: `connections`, `export-data`, `delete-account`. **Now (17:28 UTC):** head `d134714`: up
+  to date with main (normal merge commits), check running.
 - **Live now:** the database as of the go-live at 14:53 UTC on 24 December (main `1762845`, 71 migrations), and the
   functions from main `fa770c6`, deployed at 17:28 UTC on 24 December (functions only). Nothing has gone live since.
 - **The test project now:** functions from main `027e390` (deployed there at 19:58 UTC on 24 December), so it and
@@ -191,8 +191,8 @@ then merge. They do not conflict with each other.
   took the fallback for the “Ready to save” card: its slot keeps its height, so nothing moves under the finger, and
   the blank space under the card (about 120 pt) stays for now (design question (d)). A first-time member re-run at
   `17d4d27` passed too ([comment](https://github.com/yusuf4core/core-drive-pal/pull/200#issuecomment-8054674947)),
-  so it is ready for you. **Now (17:22 UTC):** head `18a9aea`: up to date with main (normal merge commits),
-  mergeable, CI passes.
+  so it is ready for you. **Now (17:28 UTC):** head `5a8d395`: up to date with main (normal merge commits),
+  check running.
 - **Two follow-ups, queued:** the blank space under “Ready to save” (your design question (d)); and “Add a session”:
   when the member is scrolled down, the new session is added above, out of view, with nothing on screen changing, so
   a member is likely to tap again. That second one comes with this PR’s scroll behaviour and affects adults too. The
@@ -309,8 +309,7 @@ New since 11:36 UTC. Each is yours: it changes navigation, a main screen, onboar
 - **EAS builds this December: 34.** One more than planned for the second native batch: its first Android build
   failed at Gradle configuration, and a second was made with the fix.
 - **EAS builds on 25 December:** none.
-- **EAS cloud simulator minutes:** about 295 on 24 December, and about 197 on 25 December before #223’s short Android
-  look. Both high, flagged.
+- **EAS cloud simulator minutes:** about 295 on 24 December, and about 203 on 25 December. Both high, flagged.
 - **Meshy credits used:** 0 (balance 935 of 935).
 - **EAS update:** none published.
 
@@ -374,6 +373,9 @@ Times and main heads from GitHub.
   (`cda1603`). Core and tests only; it reaches members with the next `coach` and `squad` deploy. Main checked after
   it, by the lead: root tests 8,223, mobile 3,428, both typechecks clean, site build ok. GitHub’s check on main
   passed.
+- #223, Squad states, a badge on time, a visible segment in dark, a clearer goal change (and a goal picked after
+  being skipped now leaves the Starter plan), 17:27 UTC (`4c638ec`). JavaScript only, no deploy. The lead’s check of
+  `4c638ec` and GitHub’s check on main were both running at 17:28 UTC.
 
 ### End-of-day first-time run on main (25 December)
 
@@ -450,11 +452,9 @@ Times and main heads from GitHub.
 - **In progress now (JavaScript only, the lead merges each if every gate passes):** #219, the logger: the fast Start
   set then Done fault turned out to be on main (starting a set moved Done lower, so a quick tap hit the row behind).
   It is fixed by keeping one button in one place, with a half-second guard so a double tap does not finish the set:
-  0 failures in 100 timed runs. It passed code review; the UX confirmation and a first-time run are to come. #223
-  (Squad states, the badge on time, the dark segment, the goal change, and a goal picked after being skipped now
-  leaving the Starter plan) passed code and UX review and is in its first-time run.
-- **#209, #212, #214, #215, #218, #220 and #221 have merged** (see “Merged since 24 December, 16:51 UTC”). Their
-  leftovers are below; what #218 and #220 fixed has come out.
+  0 failures in 100 timed runs. It passed code review; the UX confirmation and a first-time run are to come.
+- **#209, #212, #214, #215, #218, #220, #221 and #223 have merged** (see “Merged since 24 December, 16:51 UTC”).
+  Their leftovers are below; what #218, #220 and #223 fixed has come out.
 - **From #209 and #215 (the logger; #219 deals with some of these):** the set options hint (design question (j)); plan
   screens that still write “150 s rest”; on iPhone with the keypad up the note can sit level with the floating Next
   key, hiding the end of its text; the field shows 132.555 while the note says 132.55 (the row and the summary are
@@ -470,8 +470,16 @@ Times and main heads from GitHub.
   figure; the “·” starting a wrapped line. From #219’s later reviews: if the phone’s clock is set back while a set
   runs, Done waits (the row’s own tick still finishes it); the middle note reads oddly when the kept figure is the
   ceiling itself (“Kept 1,102.3 lb. Max 1,102.3 lb.”).
-- **Squad and the goal change, from #223’s reviews (on main too):** a member who skipped both goal and days and then
-  picks only the days gets that many days under a plan still named Starter (Getting started does the same).
+- **Squad, badges and the goal change, from #223’s reviews and run:** a member who skipped both goal and days and
+  then picks only the days gets that many days under a plan still named Starter (Getting started does the same); the
+  empty feed says “Finish one”, but a past workout can also be posted from History (from #223). There before:
+  picking a goal changes session length (about 57, then 45, then 42 min) with no explanation; Badges shows Gold
+  league as locked while the member is in Gold league, and “Group streak” carries “Reach Gold league or higher”; the
+  First friend celebration’s line “Add your first friend.” reads as an instruction; Train shows “0 of 1 done since
+  your plan began” with one day listed on a 4-day plan, crowding the + button at the largest text; “PRs”, “Volume”
+  and “=1” are jargon; on Android at the largest text the line spacing is very loose, Today’s greeting cuts off to
+  “Good .” under a pill, and tab labels show only for the selected tab. Not reached in that run: the league-of-one
+  line, and the accepting member’s own celebration.
 - **Safety and the coach, from #221’s runs:** iOS autocorrect turns “dont” into “don’t”, so the curly forms are what
   mostly reach the server from an iPhone; the first tap on a main button straight after typing sometimes did nothing
   in the simulator (to check on a phone); the two-member test seed does not make the two members friends (only the
