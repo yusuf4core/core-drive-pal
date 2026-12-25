@@ -30,7 +30,7 @@
   },
   "foodSearch": {
     "protein": "{{grams}} g protein",
-    "describeInstead": "Nothing matched all of those words. For a whole meal, describe it and we’ll find each food.",
+    "describeInstead": "No single food matches that. Describe the meal and we’ll find each food in it.",
     "describeButton": "Describe a meal"
   },
   "cores": {
