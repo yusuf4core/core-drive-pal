@@ -6,6 +6,21 @@ export const GEIST_BOLD_ADVANCE = { digit: 0.7, point: 0.24 } as const;
 /** Room left for the caret and rounding, in points. */
 const SLACK = 4;
 
+/**
+ * The logger's weight and reps boxes. The weight gets more of the row (4 to 3) because it is the longer number, and
+ * each box spends little on its − and +: 32 pt buttons (hitSlop 6 keeps a 44 pt touch area), 4 pt gaps and 4 pt side
+ * padding. So a 5-character weight (999.9) keeps 24 pt at the default text size on a 375 pt wide phone.
+ */
+export const STEPPER = { weightShare: 4, repsShare: 3, button: 32, hitSlop: 6, gap: 4, padX: 4, rowGap: 12 } as const;
+
+/** The width of the weight and reps fields, between − and +, for a row `rowWidth` points wide. */
+export function stepperFieldWidths(rowWidth: number): { weight: number; reps: number } {
+  const boxes = rowWidth - STEPPER.rowGap;
+  const shares = STEPPER.weightShare + STEPPER.repsShare;
+  const fixed = 2 * STEPPER.padX + 2 * STEPPER.button + 2 * STEPPER.gap;
+  return { weight: (boxes * STEPPER.weightShare) / shares - fixed, reps: (boxes * STEPPER.repsShare) / shares - fixed };
+}
+
 /** Width of `text` in em, at its widest. */
 export function digitsWidthEm(text: string): number {
   let em = 0;

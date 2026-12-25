@@ -3,7 +3,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { digitsWidthEm, fitDigitsSize, GEIST_BOLD_ADVANCE } from "../src/ui/fit-digits";
+import { digitsWidthEm, fitDigitsSize, GEIST_BOLD_ADVANCE, STEPPER, stepperFieldWidths } from "../src/ui/fit-digits";
 
 /** Advance widths in em for `chars`, from a TrueType file (cmap format 4 and hmtx). */
 function advances(file: string, chars: string): Record<string, number> {
@@ -67,12 +67,64 @@ describe("fitting a number into the logger's fields", () => {
     expect(fitDigitsSize("1102.3", 10, 24, 1.5) * 1.5).toBe(12);
   });
 
-  test("the logger's stepper uses it, takes the room between its buttons, and keeps its 40 pt buttons", () => {
+  // The rows the weight and reps sit in: the card's content width (16 pt screen margins, 20 pt card padding) on a
+  // 375 pt iPhone (SE, mini: the narrowest iPhone the app runs on), an iPhone 17 and a 360 dp Android phone.
+  const rows = { "375 pt iPhone": 375 - 72, "iPhone 17": 402 - 72, "360 dp Android": 360 - 72 };
+  const weights = ["55.1", "115.7", "231.5", "292.1", "999.9", "132.5", "1000", "1102.3", "132.25"];
+  const LABEL = 13 * 1.5; // the caption above each number, capped at 1.5x as the number is
+
+  test("every weight up to 5 characters keeps 24 pt at the default text size", () => {
+    for (const row of Object.values(rows)) {
+      const { weight } = stepperFieldWidths(row);
+      for (const w of weights.filter((x) => x.length <= 5)) expect(fitDigitsSize(w, weight, 24, 1, 1.5)).toBe(24);
+    }
+  });
+
+  test("6 characters shrink a little at the default text size, never under 19 pt", () => {
+    for (const row of Object.values(rows)) {
+      for (const w of ["1102.3", "132.25", "9999.9"]) expect(fitDigitsSize(w, stepperFieldWidths(row).weight, 24, 1, 1.5)).toBeGreaterThanOrEqual(19);
+    }
+    expect(fitDigitsSize("132.25", stepperFieldWidths(rows["iPhone 17"]).weight, 24)).toBe(24);
+  });
+
+  test("reps keep 24 pt beside a normal weight", () => {
+    for (const row of Object.values(rows)) expect(fitDigitsSize("12", stepperFieldWidths(row).reps, 24, 1, 1.5)).toBe(24);
+  });
+
+  test("at every text size the weight is never smaller than the reps or its label, and always fits", () => {
+    for (const row of Object.values(rows)) {
+      const field = stepperFieldWidths(row);
+      for (const fontScale of [1, 1.35, 1.5, 2, 3.1]) {
+        const scale = Math.min(fontScale, 1.5);
+        for (const w of weights) {
+          const weight = fitDigitsSize(w, field.weight, 24, fontScale, 1.5);
+          // The logger caps reps at the weight's size (maxSize), so they shrink together.
+          const reps = Math.min(fitDigitsSize("12", field.reps, 24, fontScale, 1.5), weight);
+          expect(reps).toBeLessThanOrEqual(weight);
+          expect(weight * scale).toBeGreaterThanOrEqual(LABEL);
+          expect(digitsWidthEm(w) * weight * scale).toBeLessThanOrEqual(field.weight - 4);
+        }
+      }
+    }
+  });
+
+  test("the − and + keep a 44 pt touch area", () => {
+    expect(STEPPER.button + 2 * STEPPER.hitSlop).toBeGreaterThanOrEqual(44);
+  });
+
+  test("the logger's stepper uses the row shares, caps reps at the weight's size and its label at 1.5x", () => {
     const logger = readFileSync(join(import.meta.dir, "../src/app/logger/index.tsx"), "utf8");
     const stepper = logger.slice(logger.indexOf("function Stepper("), logger.indexOf("const SET_ROW_MIN"));
     expect(stepper).toContain('fitDigitsSize(shown || placeholder || "", room, 24, fontScale, 1.5)');
+    expect(stepper).toContain("Math.min(fitted, maxSize)");
     expect(stepper).toContain("flex: 1, minWidth: 0, textAlign: \"center\", fontFamily: \"Geist_700Bold\", fontSize,");
-    expect(stepper).toContain("width: 40, height: 40");
-    expect(stepper).toContain("hitSlop={6}");
+    expect(stepper).toContain("width: STEPPER.button, height: STEPPER.button");
+    expect(stepper).toContain("hitSlop={STEPPER.hitSlop}");
+    expect(stepper).toContain("flex: share,");
+    expect(stepper).toContain("paddingHorizontal: STEPPER.padX");
+    expect(stepper).toContain('variant="caption" tone="muted" maxFontSizeMultiplier={1.5}');
+    expect(logger).toContain("<Stepper share={STEPPER.weightShare} onSize={setWeightSize}");
+    expect(logger).toContain("<Stepper share={labels.weight ? STEPPER.repsShare : 1} maxSize={labels.weight ? weightSize : undefined}");
+    expect(logger).toContain('flexDirection: "row", gap: STEPPER.rowGap');
   });
 });

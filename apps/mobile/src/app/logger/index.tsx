@@ -74,7 +74,7 @@ import { formatTonnage, liftWeightValue, plateLeftoverText, platesPerSide, weigh
 import { clearFinished, updateFinished, updateLive, useLiveState, type Finished } from "@/lib/live-workout";
 import { Button, Card, checkboxRole, fixed, tabListRole, tabRole, IconButton, immersive, ListItem, ListItems, touch, radius, space, useColours, Text, KeyboardScroll, NumberPadToolbar, useFieldChain, type Chained } from "@/ui";
 import { askText, showOptions } from "@/ui/OptionSheet";
-import { fitDigitsSize } from "@/ui/fit-digits";
+import { fitDigitsSize, STEPPER } from "@/ui/fit-digits";
 
 const DARK = { bg: immersive.bg, surface: immersive.surface, text: immersive.text, muted: immersive.muted, accent: immersive.accent };
 
@@ -397,6 +397,8 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
   const index = e.sets.findIndex((x) => x.id === s.id);
   const working = e.sets.filter((x) => x.setType !== "warmup").length;
   const resting = !w.rest && w.restFrom ? restElapsedSec(w, now) : null;
+  // Reps are never drawn larger than the weight beside them: if the weight has to shrink, they shrink together.
+  const [weightSize, setWeightSize] = useState<number | undefined>(undefined);
   return (
     <View style={{ gap: space.md }}>
       <Text variant="label" tone="accent">
@@ -405,16 +407,16 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
           resting !== null && tx(w.restFrom?.endedAt !== undefined ? "screens:logger.index.restedFor" : "screens:logger.index.restingFor", { clock: formatClock(resting) }),
         ])}
       </Text>
-      <View style={{ flexDirection: "row", gap: space.md }}>
+      <View style={{ flexDirection: "row", gap: STEPPER.rowGap }}>
         {labels.weight ? (
-          <Stepper label={labels.weight} value={shownWeight} shownText={String(liftWeightValue(s.weightKg, unit))} step={wStep} decimals placeholder={e.pickWeight && s.weightKg <= 0 ? tx("screens:logger.index.pick") : undefined} onChange={(v) => apply((x) => updateSet(x, s.id, { weightKg: weightToKg(v, unit) }))} chain={field(0)} />
+          <Stepper share={STEPPER.weightShare} onSize={setWeightSize} label={labels.weight} value={shownWeight} shownText={String(liftWeightValue(s.weightKg, unit))} step={wStep} decimals placeholder={e.pickWeight && s.weightKg <= 0 ? tx("screens:logger.index.pick") : undefined} onChange={(v) => apply((x) => updateSet(x, s.id, { weightKg: weightToKg(v, unit) }))} chain={field(0)} />
         ) : labels.bodyweight ? (
           <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.md }}>
             <Text variant="caption" tone="muted">{tx("screens:logger.index.load")}</Text>
             <Text variant="bodyStrong">{labels.bodyweight}</Text>
           </View>
         ) : null}
-        <Stepper label={labels.reps} value={s.reps} step={rStep} onChange={(v) => apply((x) => updateSet(x, s.id, { reps: Math.round(v) }))} chain={field(labels.weight ? 1 : 0)} />
+        <Stepper share={labels.weight ? STEPPER.repsShare : 1} maxSize={labels.weight ? weightSize : undefined} label={labels.reps} value={s.reps} step={rStep} onChange={(v) => apply((x) => updateSet(x, s.id, { reps: Math.round(v) }))} chain={field(labels.weight ? 1 : 0)} />
       </View>
       {plates ? (
         <Text variant="caption" tone="muted" align="center">
@@ -446,15 +448,18 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
 }
 
 /** `shownText` is the value as the set rows show it (liftWeightValue in core); + and - step from the exact `value`. */
-function Stepper({ label, value, shownText, step, decimals = false, placeholder, onChange, chain }: { label: string; value: number; shownText?: string; step: number; decimals?: boolean; placeholder?: string | undefined; onChange: (v: number) => void; chain?: Chained }) {
+function Stepper({ label, value, shownText, step, decimals = false, placeholder, onChange, chain, share = 1, maxSize, onSize }: { label: string; value: number; shownText?: string; step: number; decimals?: boolean; placeholder?: string | undefined; onChange: (v: number) => void; chain?: Chained; share?: number; maxSize?: number | undefined; onSize?: (size: number) => void }) {
   const c = useColours();
   const [text, setText] = useState<string | null>(null);
   // An empty weight shows the placeholder, never a made-up number.
   const shown = text ?? (placeholder ? "" : (shownText ?? String(value)));
-  // An iOS field does not grow with its text, so a long number (1102.3) gets a smaller size to show in full (fit-digits.ts).
+  // An iOS field does not grow with its text. The row gives the weight room for 5 characters at 24 pt (STEPPER in
+  // fit-digits.ts); only a longer number gets a smaller size, so it still shows in full.
   const [room, setRoom] = useState(0);
   const { fontScale } = useWindowDimensions();
-  const fontSize = fitDigitsSize(shown || placeholder || "", room, 24, fontScale, 1.5);
+  const fitted = fitDigitsSize(shown || placeholder || "", room, 24, fontScale, 1.5);
+  const fontSize = maxSize === undefined ? fitted : Math.min(fitted, maxSize);
+  useEffect(() => { onSize?.(fontSize); }, [fontSize, onSize]);
   const commit = (raw: string) => {
     // Left as shown: the exact value stays, so a rounded figure (121.3 for 121.25 lb) never changes what is saved.
     if (raw === (shownText ?? String(value))) return setText(null);
@@ -467,16 +472,18 @@ function Stepper({ label, value, shownText, step, decimals = false, placeholder,
       onPress={() => { haptic.selection(); onChange(Math.max(0, Math.round((value + dir * step) * 100) / 100)); }}
       accessibilityRole="button"
       accessibilityLabel={(dir < 0 ? tx("screens:logger.index.byDecrease", { label, step }) : tx("screens:logger.index.byIncrease", { label, step }))}
-      hitSlop={6}
-      style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: c.surface, opacity: pressed ? 0.7 : 1 })}
+      // 32 pt drawn, 44 pt to touch.
+      hitSlop={STEPPER.hitSlop}
+      style={({ pressed }) => ({ width: STEPPER.button, height: STEPPER.button, borderRadius: STEPPER.button / 2, alignItems: "center", justifyContent: "center", backgroundColor: c.surface, opacity: pressed ? 0.7 : 1 })}
     >
       {dir < 0 ? <Minus size={18} color={c.text} /> : <Plus size={18} color={c.text} />}
     </Pressable>
   );
   return (
-    <View style={{ flex: 1, backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.sm, gap: space.xs, alignItems: "center" }}>
-      <Text variant="caption" tone="muted" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{label}</Text>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs, alignSelf: "stretch", justifyContent: "center" }}>
+    <View style={{ flex: share, backgroundColor: c.surface2, borderRadius: radius.inner, paddingVertical: space.sm, paddingHorizontal: STEPPER.padX, gap: space.xs, alignItems: "center" }}>
+      {/* Grows with the text size as far as the number below it does (1.5x), so it is never the larger of the two. */}
+      <Text variant="caption" tone="muted" maxFontSizeMultiplier={1.5} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{label}</Text>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: STEPPER.gap, alignSelf: "stretch", justifyContent: "center" }}>
         {btn(-1)}
         <TextInput
           value={shown}
