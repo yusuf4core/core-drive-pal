@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 11:21 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 11:29 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,26 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 11:29 UTC: #217 MERGED (main is `d75f3e3`): time limits for the exhaustive tests.** Tests only, five files
+  under `packages/core/tests`, one line each: three tests get 60 seconds, one 30 seconds, and the under-18 plan
+  tests’ shared limit goes from 120 to 300 seconds. What the tests check is unchanged.
+  - Gates: CI pass; code review PASS at `92e7ab9` (8064682946: limits only, one proved to take effect, every test
+    over a second on the last seven main runs now has its own limit); UX review PASS (8064631576: nothing a member
+    sees changes). No first-time run: there is no screen. Merged by the lead at 11:28 UTC.
+  - The lead’s mistake, caught before review: the lead asked the builder to add a limit to the site build test,
+    which is under `apps/site`, and anything there waits for the owner. The line was taken back out with a new
+    commit, so the merged PR touches nothing under `apps/site`. That test (up to 2.2 seconds against the default 5)
+    is the only one over a second still on the default: a one-line change for the owner to allow.
+  - #205 (`ee514ec`), #206 (`d063845`) and #200 (`a0de541`) brought up to date with main; #205’s native files are
+    identical to `b062d76`. The full check of `d75f3e3` on this machine is running.
+  - Owner’s list, #216: docs review passed at `e04bc5c` after two rounds (8064556579, 8064607499, pass 8064688543):
+    the reps question became two, (o) the most reps in a set and (r) whether a personal best far above the usual
+    asks first; eighteen questions now. One last refresh for #217’s merge, then it merges.
+  - For the owner, from the code reviewer: commits made by agents on this machine carry the machine’s default git
+    author (a name and a local address), and the repository is public. Most recent commits on main are the same, so
+    this is not new. The lead changed nothing (git settings are the owner’s, and history is never rewritten): a
+    question for the owner’s list.
+  - The follow-ups builder has finished its code and waits for the simulator behind the end-of-day first-time run.
 - **25 Dec 11:21 UTC: GITHUB’S CHECK ON MAIN FAILED ONCE AT `448ed60`, THEN PASSED ON A RERUN (11:17 UTC). Nothing was
   merged in between.** Found by the docs writer. One exhaustive test (“progress photo comparisons > pounds: the
   change is always the difference of the two figures shown”, about 73,000 pairs) ran past Bun’s default 5 second
