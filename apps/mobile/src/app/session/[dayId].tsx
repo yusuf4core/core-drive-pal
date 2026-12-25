@@ -11,7 +11,7 @@ import { isOwnDay } from "@4core/core/own-sessions";
 import { loadLabel } from "@4core/core/simple";
 import { weekItemDetail } from "@4core/core/train";
 import { sessionDayText, weekSchedule } from "@4core/core/week-schedule";
-import { exerciseTitle, restText, sessionDetail, setText, targetHint, targetHintSpoken, targetSummary, targetText } from "@4core/core/workout-session";
+import { exerciseTitle, keepDotWithNext, restText, sessionDetail, setText, targetHint, targetHintSpoken, targetSummary, targetText, targetWithAim } from "@4core/core/workout-session";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Play } from "lucide-react-native";
 import { useMemo, useState } from "react";
@@ -145,7 +145,7 @@ export default function SessionScreen() {
           </Card>
         ) : (
           detail?.exercises.map((e, i) => {
-            const spoken = tx("screens:session.dayId.setOf", { count: e.sets, name: e.name, targetText: targetText(e.reps, e.exerciseId, e.name), restText: restText(e.restSec), targetHintSpoken: targetHintSpoken({ id: e.exerciseId, name: e.name, targetRpe: e.targetRpe }, view) });
+            const spoken = tx("screens:session.dayId.setOf", { count: e.sets, name: e.name, targetText: targetWithAim(e.reps, e.exerciseId, e.name, Array.from(e.plannedSets, (s) => s.reps)), restText: restText(e.restSec), targetHintSpoken: targetHintSpoken({ id: e.exerciseId, name: e.name, targetRpe: e.targetRpe }, view) });
             // The name opens the exercise page (how to do it), and a move with a note shows it before the targets.
             const page = exercisePageFor(e.exerciseId, e.name);
             return (
@@ -157,7 +157,7 @@ export default function SessionScreen() {
                   </View>
                   <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                     <Text variant="subheading">{exerciseTitle(e.exerciseId, e.name, e.reps)}</Text>
-                    <Text variant="caption" tone="muted">{targetSummary({ id: e.exerciseId, name: e.name, reps: e.reps, sets: e.sets, restSec: e.restSec, targetRpe: e.targetRpe }, view)}</Text>
+                    <Text variant="caption" tone="muted">{keepDotWithNext(targetSummary({ id: e.exerciseId, name: e.name, reps: e.reps, sets: e.sets, restSec: e.restSec, targetRpe: e.targetRpe }, view, Array.from(e.plannedSets, (s) => s.reps)))}</Text>
                   </View>
                   {page ? <ChevronRight size={18} color={c.textMuted} /> : null}
                 </Pressable>
