@@ -128,7 +128,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 03:19 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 03:22 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -306,6 +306,15 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 03:22 UTC: HOURLY CHECK; A BUILDER STARTED ON THE UNITS LEFTOVERS (THE JAVASCRIPT LANE WAS FREE).** Meshy
+  session idle since 13:16 UTC on 24 December, no render; animation-lead still held on purpose. No new PRs without
+  reviews (#208 and #209 are in review). The JavaScript lane was free, so a builder is on a new display-only PR from
+  main (`claude/units-leftovers`): the screens that still show kilos to a member on pounds (progress photo
+  comparisons, the weekly check-in trend, the e1RM line, the muscle region line, the assisted best set, and anything
+  else a search finds), with stored values, scoring and the body-metrics safety rules untouched. It stays off the
+  logger file (#209 is open on it) and the plan editor (#200); the kilo progression hints over pound fields wait
+  for a rule decision about pound steps. Still running: the #200 first-time member re-run, the #209 UX check, the
+  #208 docs review.
 - **25 Dec 03:19 UTC: #200 PASSED BOTH REVIEWS AT ITS FINAL HEAD (`17d4d27`), A FIRST-TIME MEMBER RE-RUN IS CONFIRMING; #205
   BROUGHT UP TO DATE WITH MAIN (`29e8b9f`); #209 (TYPED WEIGHT) OPEN, CODE PASS; THE OWNER’S LIST IS PR #208, IN REVIEW.**
   - Correction to the entry below: GitHub records #207’s merge at 02:52 UTC, not 03:05.
