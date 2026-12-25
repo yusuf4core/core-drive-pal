@@ -62,7 +62,7 @@ describe("plan editor under-18 wiring", () => {
     expect(edit).toContain("if (!scrollWhenShown.current || !showReasons) return; scrollWhenShown.current = false; toReasons(); }}>");
     expect(edit).toContain("<KeyboardScroll ref={scrollRef} ");
     expect(edit).toContain("useAnnounce(stopped?.words, { attempt: stopped?.n, field: reasonsRef })");
-    expect(edit).toContain("<View ref={reasonsRef} accessible style={{ minHeight: slotMinHeight(card, settled, slotMin) }} onLayout=");
+    expect(edit).toContain("<View ref={reasonsRef} accessible style={{ minHeight: slotMin }} onLayout=");
     expect(edit).toContain("{spoken}");
   });
 
@@ -70,14 +70,10 @@ describe("plan editor under-18 wiring", () => {
     expect(edit).toContain("const card = checks ? topCard(checks, tried, held !== null) : null;");
     expect(edit).toContain("const ready = card === \"ready\" && held && checks ? readyToSave(held, checks) : null;");
     // Both lines are in one view, which keeps the tallest height it has had (UX: the form moved up 118 pt).
-    expect(edit).toContain("setSlotMin((m) => nextSlotMin(m, h, fitCard));");
-    expect(edit).toContain("backgroundColor: c.dangerBg, minHeight: slotMin }}");
-    // Ready to save is only as tall as its words (round 9), and so is the place around it (round 10): no empty band.
-    expect(edit).toContain("const fitCard = fitted(card, settled);");
-    // It closes only once the place is scrolled out of sight, never under the member's finger.
-    expect(edit).toContain("if (settlesNow(card, settled, y, slotBottom.current)) setSettled(true);");
-    expect(edit).toContain('onScroll={(e) => onScroll(e.nativeEvent.contentOffset.y)}');
-    expect(edit).toContain("<View ref={reasonsRef} accessible style={{ minHeight: slotMinHeight(card, settled, slotMin) }}");
+    expect(edit).toContain("setSlotMin((m) => Math.max(m, h));");
+    expect(edit.match(/minHeight: slotMin/g)?.length).toBe(2);
+    // The place keeps its height; Ready to save is only as tall as its words (round 9).
+    expect(edit).toContain("<View ref={reasonsRef} accessible style={{ minHeight: slotMin }}");
     expect(edit).toContain("<Card style={{ gap: space.xs }}>");
     // Let go only by a Save that goes ahead: after both checks, before the save call.
     const submit = edit.slice(edit.indexOf("const submit = () => {"), edit.indexOf("const cancel = () => {"));
@@ -108,19 +104,10 @@ describe("plan editor under-18 wiring", () => {
     // Only Save sets it; the reset above is the only other place it changes.
     expect(edit.match(/setTried\(true\)/g)?.length).toBe(1);
     expect(edit.match(/setTried\(/g)?.length).toBe(2);
-    // When the card closes, the rows in view stay put (UX re-check: they jumped about 340 pt). From round 11 the scroll
-    // view holds the first day from FIRST_DAY_INDEX, so the place growing while in view moves nothing below it either.
-    expect(edit).toContain("<KeyboardScroll ref={scrollRef} scrollEnabled={scroll} maintainVisibleContentPosition={{ minIndexForVisible: FIRST_DAY_INDEX }}");
+    // When the card closes, the rows in view stay put (UX re-check: they jumped about 340 pt).
+    expect(edit).toContain("<KeyboardScroll ref={scrollRef} scrollEnabled={scroll} maintainVisibleContentPosition={{ minIndexForVisible: 0 }}");
     // The keyboard scroll view sets its own event rate (code confirmation, round 10).
     expect(edit).not.toContain("scrollEventThrottle");
-    // Everything above the days is one view that is never flattened, so the first day is child FIRST_DAY_INDEX.
-    const body = edit.slice(edit.indexOf("<KeyboardScroll ref={scrollRef}"), edit.indexOf("{prog.days.map("));
-    const open = "paddingBottom: space.huge + insets.bottom }}>";
-    const top = body.slice(body.indexOf(open) + open.length);
-    expect(top).toContain('<View collapsable={false} style={{ gap: space.lg }} onLayout={(e) => { slotBottom.current = e.nativeEvent.layout.y + e.nativeEvent.layout.height; }}>');
-    // The first child is that view, and it closes right before the days.
-    expect(top.replace(/\{\/\*[\s\S]*?\*\/\}/g, "").trimStart().startsWith("<View collapsable={false}")).toBe(true);
-    expect(top.trimEnd().endsWith("</View>")).toBe(true);
   });
 
   it("sets every stepper's bounds from stepperBounds, with no number of its own", () => {

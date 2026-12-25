@@ -17,7 +17,6 @@ import { useWeekSetting } from "@/lib/prefs";
 import { useReduceMotion } from "@/lib/motion";
 import { haptic } from "@/lib/haptics";
 import { draftToken, endDraft, updateDraft, useDraft } from "@/lib/plan-draft";
-import { FIRST_DAY_INDEX, fitted, nextSlotMin, settlesNow, slotMinHeight } from "@/lib/ready-slot";
 import { Button, Card, Chip, EmptyState, space, Text, TextField, useColours, useToast, KeyboardScroll, type KeyboardScrollRef } from "@/ui";
 import { useAnnounce } from "@/ui/announce";
 import { SpokenCue, type Cue } from "@/ui/spoken-cue";
@@ -70,18 +69,6 @@ export default function PlanEditorScreen() {
   const warnings = checks?.warnings ?? [];
   const card = checks ? topCard(checks, tried, held !== null) : null;
   const showReasons = card === "reasons";
-  // Ready to save takes its own height, with no empty band under it (UX look, round 9). It closes to it only once the
-  // place has been scrolled out of sight (`settled`). Whenever the place changes height, in view or not, the rows below
-  // stay where they are on screen (lib/ready-slot.ts), so nothing moves under the member's finger and nothing animates.
-  const [settled, setSettled] = useState(false);
-  const slotBottom = useRef(0);
-  useEffect(() => {
-    if (card !== "ready") setSettled(false);
-  }, [card]);
-  const fitCard = fitted(card, settled);
-  const onScroll = (y: number) => {
-    if (settlesNow(card, settled, y, slotBottom.current)) setSettled(true);
-  };
   const ready = card === "ready" && held && checks ? readyToSave(held, checks) : null;
   // What Before you save lists is kept while it shows, so Ready to save knows what was fixed.
   const listed = checks ? `${checks.errors.join("\n")}|${checks.youthTimeErrors.join("\n")}` : "";
@@ -168,30 +155,25 @@ export default function PlanEditorScreen() {
           unstable_headerRightItems: () => [{ type: "button", label: tx("screens:plan.edit.save"), variant: "prominent", tintColor: c.accent, disabled: save.isPending, onPress: submit }],
         }}
       />
-      {/* The rows the member can see stay where they are when something above them comes, goes or changes height
-          (Before you save or Ready to save), instead of moving under their finger: the scroll view holds the first day
-          in view from FIRST_DAY_INDEX, so the offset takes up the change in the same frame. The keyboard scroll view
-          sets its own scroll event rate. */}
-      <KeyboardScroll ref={scrollRef} scrollEnabled={scroll} maintainVisibleContentPosition={{ minIndexForVisible: FIRST_DAY_INDEX }} onScroll={(e) => onScroll(e.nativeEvent.contentOffset.y)} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.huge + insets.bottom }}>
-        {/* Everything above the days is one view (never flattened), so the days start at FIRST_DAY_INDEX. */}
-        <View collapsable={false} style={{ gap: space.lg }} onLayout={(e) => { slotBottom.current = e.nativeEvent.layout.y + e.nativeEvent.layout.height; }}>
+      {/* The rows the member can see stay where they are when something above them comes or goes (Before you save
+          closing once the day is fixed), instead of jumping up under their finger. */}
+      <KeyboardScroll ref={scrollRef} scrollEnabled={scroll} maintainVisibleContentPosition={{ minIndexForVisible: 0 }} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.huge + insets.bottom }}>
         <PlanExtrasHint />
         <TextField label={tx("screens:plan.edit.planName")} value={prog.name} onChangeText={(name) => updateDraft((p) => ({ ...p, name: name.slice(0, 60) }))} maxLength={60} />
         {/* Under 18: one quiet line, so a session’s minutes against 60 are no surprise. Never from 18. */}
         {youthLine ? <Text variant="caption" tone="muted">{youthLine}</Text> : null}
 
         {card ? (
-          // One place for both lines, at least as tall as it has been since it first showed (topCard). It is last in
-          // the view above the days, so that view's bottom is its bottom (`slotBottom`).
-          <View ref={reasonsRef} accessible style={{ minHeight: slotMinHeight(card, settled, slotMin) }} onLayout={(e) => { const h = e.nativeEvent.layout.height; setSlotMin((m) => nextSlotMin(m, h, fitCard)); if (!scrollWhenShown.current || !showReasons) return; scrollWhenShown.current = false; toReasons(); }}>
+          // One place for both lines, at least as tall as it has been since it first showed (topCard).
+          <View ref={reasonsRef} accessible style={{ minHeight: slotMin }} onLayout={(e) => { const h = e.nativeEvent.layout.height; setSlotMin((m) => Math.max(m, h)); if (!scrollWhenShown.current || !showReasons) return; scrollWhenShown.current = false; toReasons(); }}>
             {showReasons ? (
               <Card style={{ gap: space.xs, backgroundColor: c.dangerBg, minHeight: slotMin }}>
                 <Text variant="bodyStrong" tone="danger">{tx("screens:plan.edit.beforeYouSave")}</Text>
                 {errors.map((e) => <Text key={e} tone="danger">{e}</Text>)}
               </Card>
             ) : ready ? (
-              // As tall as its words, with no empty box under them (first-time member run, round 9), and the place
-              // around it too (fitCard).
+              // As tall as its words, with no empty box under them (first-time member run, round 9); the place keeps
+              // its height around it, so nothing under the member’s finger moves.
               <Card style={{ gap: space.xs }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
                   <Check size={18} color={c.accentText} />
@@ -202,7 +184,6 @@ export default function PlanEditorScreen() {
             ) : null}
           </View>
         ) : null}
-        </View>
 
         {prog.days.map((day) => (
           <DayCard key={day.id} day={day} checks={checks} extras={{ programme: prog, opened, age, scroll: scrollRef }} onFits={sayFits} onDragging={(d) => setScroll(!d)} canRemove={prog.days.length > 1} />
