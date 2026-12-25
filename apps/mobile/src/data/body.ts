@@ -6,7 +6,7 @@ import { checkTarget, series, trendChange, trendLine, type BodyEntry, type Metri
 import { localDateKey } from "@4core/core/data";
 import { previousDay } from "@4core/core/fuel";
 import { ageOn, userProfileFromRow } from "@4core/core/game-replay";
-import { checkInDue, checkInWeek, weeklyCheckIn, type CheckIn } from "@4core/core/nutrition-checkin";
+import { checkInDue, checkInToShowAndSave, checkInWeek, type CheckIn } from "@4core/core/nutrition-checkin";
 import { profileDayTargets } from "@4core/core/plan-nutrition";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
@@ -90,13 +90,14 @@ export function useNutritionCheckIn(): { checkIn: CheckIn | null; due: boolean; 
   const intake = useQuery({ queryKey: bodyKeys.intake(uid ?? "-"), queryFn: () => dailyIntake(db, previousDay(localDateKey(), 15)), enabled: uid !== null });
   const today = localDateKey();
 
-  const checkIn = useMemo(() => {
+  // Shown in the member's unit; saved in kilos, as the coach reads the saved words beside body lines in kilos.
+  const pair = useMemo(() => {
     if (!profile?.sex || !entries.data || !intake.data || !changes.data) return null;
     const p = userProfileFromRow(profile);
     const age = ageOn(profile.date_of_birth, Date.now());
     const weighIns = series(entries.data, "weight").map((w) => ({ date: w.date, kg: w.value }));
     const target = checkTarget({ goal: p.goal, targetKg: profile.target_weight_kg === null ? null : Number(profile.target_weight_kg), targetDate: profile.target_date, currentKg: weighIns.at(-1)?.kg ?? null, heightCm: p.heightCm || null, age, today });
-    return weeklyCheckIn({
+    return checkInToShowAndSave({
       weighIns,
       intake: intake.data,
       // A rest day’s target, as the check-in compares whole weeks.
@@ -108,15 +109,18 @@ export function useNutritionCheckIn(): { checkIn: CheckIn | null; due: boolean; 
       today,
       targetPerWeekKg: target.ok ? target.perWeekKg : null,
       hideNumbers: prefs.hideNumbers,
+      weightUnit: prefs.units.weight,
     });
-  }, [profile, entries.data, intake.data, changes.data, prefs.hideNumbers, today]);
+  }, [profile, entries.data, intake.data, changes.data, prefs.hideNumbers, prefs.units.weight, today]);
+  const checkIn = pair?.shown ?? null;
+  const saved = pair?.saved ?? null;
 
   const answered = (checkIns.data ?? []).filter((c) => c.kind === "nutrition").map((c) => c.weekOf);
   const due = checkIn !== null && checkIn.status !== "not-enough" && checkInDue(answered, today);
   const mutation = useMutation({
     mutationFn: async (decision: "applied" | "kept") => {
-      if (!checkIn || checkIn.status === "not-enough") return;
-      await answerNutritionCheckIn(db, checkIn, decision, today);
+      if (!saved || saved.status === "not-enough") return;
+      await answerNutritionCheckIn(db, saved, decision, today);
     },
     onSuccess: () => uid ? Promise.all([bodyKeys.checkIns(uid), bodyKeys.changes(uid), queryKeys.profile(uid)].map((queryKey) => client.invalidateQueries({ queryKey }))) : undefined,
   });
