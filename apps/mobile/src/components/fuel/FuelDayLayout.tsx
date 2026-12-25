@@ -282,7 +282,7 @@ function ReadOnly({ onTap, children }: { onTap: () => void; children: ReactNode 
 function WaterButton({ label, a11y, onPress }: { label: string; a11y: string; onPress: () => void }) {
   const c = useColours();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={a11y} style={({ pressed }) => [{ minHeight: 44, paddingHorizontal: space.lg, borderRadius: radius.pill, justifyContent: "center", backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={a11y} style={({ pressed }) => [{ minHeight: 44, paddingHorizontal: space.lg, paddingVertical: space.xs, borderRadius: radius.inner, justifyContent: "center", backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
       <Text variant="label">{label}</Text>
     </Pressable>
   );

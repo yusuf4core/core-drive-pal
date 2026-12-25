@@ -212,7 +212,7 @@ function Pill({ label, onPress, primary = false, onSheet = false, testID, access
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
-      style={({ pressed }) => [{ minHeight: 44, paddingHorizontal: space.lg, borderRadius: radius.pill, justifyContent: "center", backgroundColor: primary ? c.accent : onSheet ? c.surface2 : c.surface }, pressed && { opacity: 0.75 }]}
+      style={({ pressed }) => [{ minHeight: 44, paddingHorizontal: space.lg, paddingVertical: space.xs, borderRadius: radius.inner, justifyContent: "center", backgroundColor: primary ? c.accent : onSheet ? c.surface2 : c.surface }, pressed && { opacity: 0.75 }]}
     >
       <Text variant="label" style={{ color: primary ? c.onAccent : c.text }}>{label}</Text>
     </Pressable>
