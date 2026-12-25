@@ -261,6 +261,16 @@ export function toastClearPadding(padding: number, screenSafeBottom: number, tab
   return Math.max(padding, Math.ceil(screenSafeBottom + TOAST_LIFT + TOAST_HEIGHT + gap - tabSafeBottom));
 }
 
+type Edges = { top: number; bottom: number };
+
+/**
+ * A `clearOf` for a toast that must keep clear of several rows of chips and of a figure they change (clearOfRows):
+ * `rows` the chips (Fuel's Glass and Bottle, and the water entries), `keep` what the toast must never hide (the water
+ * total and its bar), `under` the bottom edge of the screen's bar, in the window. `top` and `bottom` span the rows, so
+ * code that knows only plain edges still keeps clear of them.
+ */
+export type ClearOfRows = Edges & { rows: Edges[]; keep?: Edges; under?: number };
+
 /**
  * Where a toast sits (its distance from the bottom of the view it is drawn in) when it must keep clear of the buttons
  * that showed it, such as Fuel's Glass and Bottle, so a quick second tap lands on the button, not the toast. `bottom`
@@ -268,16 +278,95 @@ export function toastClearPadding(padding: number, screenSafeBottom: number, tab
  * of the toast's own view, measured in the window the same way. On iOS that view is the whole window; on Android it
  * can end above the window's bottom (3-button navigation), and measuring it keeps the two in one frame, so the toast
  * still lands above the buttons. If the toast there would cover them it goes just above them, `gap` clear; if they are
- * so near the top that it would not fit above them, it stays where it is.
+ * so near the top that it would not fit above them, it stays where it is. A `clearOf` from clearOfRows follows
+ * toastBottomAmongRows instead.
  */
-export function toastBottomClearOf(p: { containerBottom: number; bottom: number; toastHeight: number; clearOf?: { top: number; bottom: number } | null; topLimit?: number; gap?: number }): number {
+export function toastBottomClearOf(p: { containerBottom: number; bottom: number; toastHeight: number; clearOf?: (Edges & Partial<Omit<ClearOfRows, keyof Edges>>) | null; topLimit?: number; gap?: number }): number {
   const { containerBottom: h, bottom, toastHeight, clearOf } = p;
+  if (clearOf?.rows && h > 0) return toastBottomAmongRows({ ...p, clearOf: clearOf as ClearOfRows });
   if (!clearOf || !(h > 0) || !(clearOf.bottom > clearOf.top)) return bottom;
   const toastTop = h - bottom - toastHeight;
   const toastBottom = h - bottom;
   if (clearOf.bottom <= toastTop || clearOf.top >= toastBottom) return bottom;
   const above = h - clearOf.top + (p.gap ?? 8);
   return h - above - toastHeight < (p.topLimit ?? 0) ? bottom : above;
+}
+
+/**
+ * Where the Removed water message sits, so the next chip tapped is removed, never undone, and the total stays in view.
+ * Only the part of each row that is on screen counts (between the bar, `under`, and the bottom). The usual place is
+ * kept when it covers no chip and not the total. Otherwise the nearest place to the usual one (never lower) that
+ * covers neither, `gap` clear: just above or just below a row or the total. With no such place under the bar, it sits
+ * at the top, just under the bar. The same layout always gives the same place.
+ */
+export function toastBottomAmongRows(p: { containerBottom: number; bottom: number; toastHeight: number; clearOf: ClearOfRows; topLimit?: number; gap?: number }): number {
+  const { containerBottom: h, bottom: usual, toastHeight: th, clearOf } = p;
+  const gap = p.gap ?? 8;
+  const top = Math.max(clearOf.under ?? 0, p.topLimit ?? 0);
+  const onScreen = (e: Edges | undefined): Edges | null => {
+    if (!e || !Number.isFinite(e.top) || !Number.isFinite(e.bottom)) return null;
+    const cut = { top: Math.max(e.top, top), bottom: Math.min(e.bottom, h) };
+    return cut.bottom > cut.top ? cut : null;
+  };
+  const chips = clearOf.rows.map(onScreen).filter((e): e is Edges => e !== null);
+  const keep = onScreen(clearOf.keep);
+  const blocked = keep ? [...chips, keep] : chips;
+  // A toast whose bottom edge is at `edge` (window y) covers none of them.
+  const clear = (edge: number) => blocked.every((b) => b.bottom <= edge - th || b.top >= edge);
+  const usualEdge = h - usual;
+  if (!chips.length || clear(usualEdge)) return usual;
+  const places = blocked
+    .flatMap((b) => [b.top - gap, b.bottom + gap + th])
+    .filter((edge) => edge <= usualEdge && edge - th >= top + gap && clear(edge));
+  if (places.length) return h - Math.max(...places);
+  return h - (top + gap + th);
+}
+
+/**
+ * The water entries as they will be once one is removed, for the Removed message: the chip tapped is gone when the
+ * message shows, so it is not a chip to keep clear of. `chips` are every entry's edges in the window, keyed by entry,
+ * in any order. In a wrapping row the chips after a removed one only move up or along, so the entries left stay within
+ * the top of the row and the lowest bottom of the chips left. With none left (or none measured), undefined.
+ */
+export function chipsAfterRemoval(chips: Array<{ key: string; edges?: Edges | null }>, removedKey: string): Edges | undefined {
+  const measured = chips.filter((c): c is { key: string; edges: Edges } => !!c.edges && Number.isFinite(c.edges.top) && Number.isFinite(c.edges.bottom) && c.edges.bottom > c.edges.top);
+  const left = measured.filter((c) => c.key !== removedKey);
+  if (!left.length) return undefined;
+  return { top: Math.min(...measured.map((c) => c.edges.top)), bottom: Math.max(...left.map((c) => c.edges.bottom)) };
+}
+
+/**
+ * The `clearOf` for chips in several rows, such as Fuel's Glass and Bottle and the water entries under them, with the
+ * figure they change (`keep`, the water total and its bar) and the bar's bottom edge (`under`): see
+ * toastBottomAmongRows. Rows not measured are left out; with none measured, undefined (the toast shows in its usual
+ * place).
+ */
+export function clearOfRows(rows: Array<Edges | null | undefined>, more: { keep?: Edges | null; under?: number } = {}): ClearOfRows | undefined {
+  const measured = rows.filter((r): r is Edges => !!r && Number.isFinite(r.top) && Number.isFinite(r.bottom) && r.bottom > r.top);
+  if (!measured.length) return undefined;
+  const keep = more.keep && Number.isFinite(more.keep.top) && Number.isFinite(more.keep.bottom) && more.keep.bottom > more.keep.top ? { top: more.keep.top, bottom: more.keep.bottom } : undefined;
+  return {
+    top: Math.min(...measured.map((r) => r.top)),
+    bottom: Math.max(...measured.map((r) => r.bottom)),
+    rows: measured.map((r) => ({ top: r.top, bottom: r.bottom })),
+    ...(keep ? { keep } : {}),
+    ...(more.under !== undefined && Number.isFinite(more.under) ? { under: more.under } : {}),
+  };
+}
+
+/**
+ * A `clearOf` carried to a sheet as two route values (Fuel's Custom opens the water sheet, whose toast shows once it
+ * closes, over Fuel's Glass and Bottle). Anything that is not two numbers, top above bottom, is no `clearOf`.
+ */
+export function clearOfFromParams(top: unknown, bottom: unknown): Edges | undefined {
+  const t = typeof top === "string" && top.trim() !== "" ? Number(top) : NaN;
+  const b = typeof bottom === "string" && bottom.trim() !== "" ? Number(bottom) : NaN;
+  return Number.isFinite(t) && Number.isFinite(b) && b > t ? { top: t, bottom: b } : undefined;
+}
+
+/** The route values for clearOfFromParams, or none when there is nothing to keep clear of. */
+export function clearOfParams(edges: Edges | null | undefined): { clearTop: string; clearBottom: string } | Record<string, never> {
+  return edges && edges.bottom > edges.top ? { clearTop: String(Math.round(edges.top)), clearBottom: String(Math.round(edges.bottom)) } : {};
 }
 
 // ---------------------------------------------------------------- Macro boxes

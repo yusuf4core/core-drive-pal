@@ -3,6 +3,7 @@
 // checked again at the moment it is made (writeAllowed in lib/fuel-day.ts).
 import { t } from "@/lib/i18n";
 import { localDateKey, longDate } from "@4core/core/data";
+import { clearOfParams } from "@4core/core/display";
 import { dayMealMenu, showDayHint, stepDay } from "@4core/core/fuel-past-day";
 import { draftFromEntry, draftsFromEntries, previousDay, slotEntries, type SlotSummary } from "@4core/core/fuel";
 import { goalLabel, type GoalType } from "@4core/core/goals";
@@ -96,8 +97,8 @@ export function FuelDayScreen() {
           edit: (e: LogEntry) => writeAllowed(e.date) && openConfirm({ drafts: [draftFromEntry(e, e.source)], meal: e.meal, date: e.date, editing: e }),
           remove: (e) => actions.removeFood(e),
           addWater: (ml, clearOf) => actions.addWater(ml, isToday ? undefined : day, clearOf),
-          customWater: () => writeAllowed(day) && router.push({ pathname: "/log/water", params: dated }),
-          removeWater: (w) => actions.removeWater(w),
+          customWater: (clearOf) => writeAllowed(day) && router.push({ pathname: "/log/water", params: { ...dated, ...clearOfParams(clearOf) } }),
+          removeWater: (w, clearOf) => actions.removeWater(w, clearOf),
           readOnlyTap: (line) => {
             const now = Date.now();
             if (now - lastToast.current < READ_ONLY_TOAST_MS) return;

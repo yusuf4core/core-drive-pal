@@ -240,9 +240,10 @@ function QuickAddTab({ meal, initialName = "" }: { meal: MealType; initialName?:
     if (writeAllowed(date, log)) log(date);
   };
   const numeric = { keyboardType: "decimal-pad" as const, returnKeyType: "next" as const };
+  // Energy's example reads as an example (“For example, 450”, as the app’s other examples), so an empty box never looks filled in while Add is off.
   return (
     <View style={{ gap: space.md }}>
-      <TextField label={tx("screens:log.food.energy", { energyUnit: fmt.energyUnit })} value={form.kcal} onChangeText={set("kcal")} {...numeric} error={tried ? errors.kcal : null} attempt={tried} quiet={first !== 0} autoFocus placeholder={fmt.units.energy === "kj" ? "1900" : "450"} />
+      <TextField label={tx("screens:log.food.energy", { energyUnit: fmt.energyUnit })} value={form.kcal} onChangeText={set("kcal")} {...numeric} error={tried ? errors.kcal : null} attempt={tried} quiet={first !== 0} autoFocus placeholder={tx("fuel:quickAdd.energyExample", { value: fmt.units.energy === "kj" ? "1900" : "450" })} />
       <View style={{ flexDirection: "row", gap: space.sm }}>
         <View style={{ flex: 1 }}><TextField label={tx("screens:log.food.proteinG")} value={form.protein} onChangeText={set("protein")} {...numeric} placeholder={tx("screens:log.food.optional")} /></View>
         <View style={{ flex: 1 }}><TextField label={tx("screens:log.food.carbsG")} value={form.carbs} onChangeText={set("carbs")} {...numeric} placeholder={tx("screens:log.food.optional")} /></View>
