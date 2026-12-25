@@ -131,6 +131,16 @@ export function refusedText(why: Refused, field: WeightUnit | SetCount, figure: 
 }
 
 /**
+ * The note's first sentence alone, the one with the figure (“Kept 1,000 reps.”, “Saved 132.55 kg.”): what the logger
+ * shows when the whole note has no room (the largest text with the keypad up). The same words as refusedText, without
+ * the reason. Null when the note has no figure (it is then only the reason, already short).
+ */
+export function refusedFigureText(field: WeightUnit | SetCount, figure: number | null, held: number | null = figure): string | null {
+  if (figure === null) return null;
+  return tx(figure === held ? "screens:logger.index.refusedKept" : "screens:logger.index.refusedSaved", { why: "", figure: keptText(figure, field) }).trim();
+}
+
+/**
  * The figure a note ends with, from a report that needed one: what the set holds now (the held figure when the text
  * saves nothing). None when that is an empty weight showing its placeholder.
  */

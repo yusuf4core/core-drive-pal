@@ -1,12 +1,11 @@
-// Where the logger's note goes (the line that says why a typed figure was not saved as typed). It is an overlay: it
-// takes no layout space, lets every tap through and moves nothing. It has two places, both off the fields being typed
-// in and off the buttons:
+// Where the logger's note goes (the line that says why a typed figure was not saved as typed), and how much of it
+// shows. It is an overlay: it takes no layout space, lets every tap through and moves nothing, ever (the fields, + and
+// −, Start set and the tick stay exactly where the member's thumb expects them). It has two places, both off the
+// fields being typed in and off the buttons:
 // - "above": over the set's label line and the exercise heading, its bottom just above the fields;
 // - "below": under Start set and the tick (or the clock and Done), over the top of the set list.
-// Above is first: it covers neither the fields nor a set row, so never the row being typed in. It goes below when above
-// would not show it whole. The note leads with the figure (“Kept 1,000 reps.”), so when neither place shows it whole
-// it goes below as long as its first line shows there: placed above, the part cut off would be that start. Before
-// that, if scrolling the list back a little makes room above, it does (notePlan).
+// When the whole note fits in neither (the largest text with the keypad up), it shows its first sentence alone, the
+// one with the figure (“Kept 1,000 reps.”: refusedFigureText in core). A screen reader always hears the whole note.
 //
 // What can be seen (noteArea): from the bottom of whatever is pinned over the top of the scrolling area (the logger's
 // Focus view and List view row, the music panel) to the top of whatever covers its bottom: the keyboard with, from
@@ -43,45 +42,30 @@ export function noteArea(o: {
   return { top, bottom };
 }
 
+/**
+ * Where the note goes and whether it shows its short form. In order: the whole note above if it shows whole there;
+ * else the whole note below if it shows whole there; else the short form above if it shows whole there; else the short
+ * form below if it shows whole there; else the short form wherever more of it shows (above on a tie, as it covers no
+ * set row).
+ */
 export function notePlace(o: {
-  /** The note's height, at the member's text size. */
+  /** The whole note's height, at the member's text size. */
   height: number;
+  /** The short form's height (the figure sentence alone); the whole note's when it has no short form. */
+  shortHeight: number;
   /** The top of the fields row. */
   fieldsTop: number;
   /** The bottom of the buttons (Start set and the tick, or Done). */
   buttonsBottom: number;
   /** What can be seen (noteArea). */
   area: NoteArea;
-  /** The height of the note's first line, which holds the figure (0 when not known). */
-  firstLine?: number;
-}): NotePlace {
+}): { place: NotePlace; short: boolean } {
   const roomAbove = o.fieldsTop - NOTE_GAP - o.area.top;
   const roomBelow = o.area.bottom - (o.buttonsBottom + NOTE_GAP);
-  if (roomAbove >= o.height) return "above";
-  if (roomBelow >= o.height) return "below";
-  // Neither shows it whole. Below, its start shows, and the start is the figure: below if at least that line fits.
-  // Above, the top is what is cut off, so only if below shows nothing of it and above shows more.
-  if (roomBelow >= Math.max(1, o.firstLine ?? 0)) return "below";
-  return roomAbove > roomBelow ? "above" : "below";
-}
-
-/**
- * Where the note goes, and how far to scroll the list back first (0 when not at all). When neither place shows it
- * whole (the largest text with the keypad up: the Focus view row over the top, the keypad over the buttons), the list
- * is scrolled back just enough for it to fit above, as long as the list was scrolled at least that far and the fields
- * stay clear of the keyboard: then it reads whole, figure first, and covers neither the fields nor the buttons.
- * Otherwise as notePlace.
- */
-export function notePlan(o: Parameters<typeof notePlace>[0] & {
-  /** The bottom of the fields row. */
-  fieldsBottom: number;
-  /** How far the list is scrolled down now. */
-  scrolled: number;
-}): { place: NotePlace; scrollBy: number } {
-  const roomAbove = o.fieldsTop - NOTE_GAP - o.area.top;
-  const roomBelow = o.area.bottom - (o.buttonsBottom + NOTE_GAP);
-  if (roomAbove >= o.height || roomBelow >= o.height) return { place: notePlace(o), scrollBy: 0 };
-  const need = Math.ceil(o.height - roomAbove);
-  if (need <= o.scrolled && o.fieldsBottom + need <= o.area.bottom) return { place: "above", scrollBy: need };
-  return { place: notePlace(o), scrollBy: 0 };
+  if (roomAbove >= o.height) return { place: "above", short: false };
+  if (roomBelow >= o.height) return { place: "below", short: false };
+  if (roomAbove >= o.shortHeight) return { place: "above", short: true };
+  if (roomBelow >= o.shortHeight) return { place: "below", short: true };
+  const shown = (room: number) => Math.max(0, Math.min(room, o.shortHeight));
+  return { place: shown(roomAbove) >= shown(roomBelow) ? "above" : "below", short: true };
 }

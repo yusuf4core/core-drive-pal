@@ -79,13 +79,12 @@ import { useTrainingView } from "@/lib/advanced-mode";
 import { haptic } from "@/lib/haptics";
 import { currentPrefs, usePrefs, useUnits } from "@/lib/prefs";
 import { belowTheBar, formatTonnage, liftDecimals, liftWeightValue, plateLeftoverText, platesPerSide, weightValue } from "@4core/core/units";
-import { fieldValue, noteFigure, refusedNoteMs, refusedText, report, stepBy, steppedTo, stepWeightKg, typedWeightKg, type Refused, type Typed } from "@4core/core/typed-field";
+import { fieldValue, noteFigure, refusedFigureText, refusedNoteMs, refusedText, report, stepBy, steppedTo, stepWeightKg, typedWeightKg, type Refused, type Typed } from "@4core/core/typed-field";
 import { clearFinished, getLive, updateFinished, updateLive, useLiveState, type Finished } from "@/lib/live-workout";
 import { Button, Card, checkboxRole, fixed, tabListRole, tabRole, IconButton, immersive, ListItem, ListItems, touch, radius, space, useColours, Text, KeyboardScroll, NumberPadToolbar, useFieldChain, useNumberPadCover, type Chained, type KeyboardScrollRef } from "@/ui";
 import { askText, showOptions } from "@/ui/OptionSheet";
 import { fitDigitsSize, STEPPER, stepperFieldHeight } from "@/ui/fit-digits";
-import { noteArea, notePlan, NOTE_GAP, type NotePlace } from "@4core/core/logger-note";
-import { useReduceMotion } from "@/lib/motion";
+import { noteArea, notePlace, NOTE_GAP, type NotePlace } from "@4core/core/logger-note";
 
 const DARK = { bg: immersive.bg, surface: immersive.surface, text: immersive.text, muted: immersive.muted, accent: immersive.accent };
 
@@ -123,7 +122,7 @@ function useNow(): number {
 const apply = (change: (w: LiveWorkout) => LiveWorkout) => updateLive(change);
 
 /** What bounds the note on screen: the scrolling area, the row pinned over its top and the rest bar (noteArea in core). */
-type NoteBounds = { scroll: RefObject<KeyboardScrollRef | null>; pinned: RefObject<ComponentRef<typeof View> | null>; restBar: RefObject<ComponentRef<typeof View> | null>; scrolled: RefObject<number> };
+type NoteBounds = { scroll: RefObject<KeyboardScrollRef | null>; pinned: RefObject<ComponentRef<typeof View> | null>; restBar: RefObject<ComponentRef<typeof View> | null> };
 const LoggerScroll = createContext<NoteBounds | null>(null);
 
 /**
@@ -188,8 +187,7 @@ function Logger({ w }: { w: LiveWorkout }) {
   const scroll = useRef<KeyboardScrollRef | null>(null);
   const pinned = useRef<ComponentRef<typeof View> | null>(null);
   const restBar = useRef<ComponentRef<typeof View> | null>(null);
-  const scrolled = useRef(0);
-  const bounds = useRef<NoteBounds>({ scroll, pinned, restBar, scrolled }).current;
+  const bounds = useRef<NoteBounds>({ scroll, pinned, restBar }).current;
 
   const confirmDiscard = () =>
     Alert.alert(tx("screens:logger.index.discardWorkout"), tx("screens:logger.index.yourUnfinishedSetsAndNotes"), [
@@ -279,7 +277,7 @@ function Logger({ w }: { w: LiveWorkout }) {
       </View>
 
       <LoggerScroll.Provider value={bounds}>
-      <KeyboardScroll ref={scroll} onScroll={(e) => { scrolled.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={16} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: (w.rest ? restHeight + space.lg : 40) + insets.bottom }}>
+      <KeyboardScroll ref={scroll} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: (w.rest ? restHeight + space.lg : 40) + insets.bottom }}>
         {/* Training together: everyone in the session, in the theme's colours, above the sets. */}
         <LoggerTogether workoutId={w.id} exercise={focused(w).exercise?.name ?? null} sets={workingSetsDone(w.exercises)} weight={lastWeight === null ? null : fmt.weight(lastWeight)} restEndsAt={w.rest?.endsAt ?? null} />
         {w.view === "focus" ? <FocusView w={w} now={now} onFinish={confirmFinish} /> : w.exercises.map((e) => <ExerciseBlock key={e.key} w={w} e={e} now={now} />)}
@@ -485,6 +483,7 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
   // note under the buttons for a few seconds (one timer, replaced by a new note, cleared on unmount); a burst of such
   // keys says it once, and a screen reader hears it once.
   const [note, setNote] = useState<string | null>(null);
+  const [noteShort, setNoteShort] = useState<string | null>(null);
   const [noteCue, setNoteCue] = useState<Cue | null>(null);
   const noteShown = useRef<string | null>(null);
   const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -507,14 +506,14 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
   coverNow.current = cover;
   const { height: windowHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  // The note's last measured height: it is placed again whenever the layout, the keyboard or the rest bar changes while
-  // it shows (a text size change reflows everything under it).
-  const noteHeight = useRef(0);
-  // Its first line, which holds the figure: when neither place shows the note whole, it goes where that line shows.
-  const firstLine = useRef(0);
-  const reduceMotion = useReduceMotion();
-  const placeNote = async (height: number) => {
-    noteHeight.current = height;
+  // The heights of the whole note's text and of its short form's (the figure sentence alone), each laid out unseen at
+  // the note's width. It is placed again whenever the layout, the keyboard or the rest bar changes while it shows (a
+  // text size change reflows everything under it).
+  const noteSizes = useRef({ whole: 0, short: 0 });
+  const [short, setShort] = useState(false);
+  const placeNote = async () => {
+    const { whole, short: shortText } = noteSizes.current;
+    if (whole <= 0) return;
     const view = bounds?.scroll.current as unknown as { getNativeScrollRef?: () => unknown } | null;
     const [scrollArea, pinnedArea, restArea, fields, all] = await Promise.all([
       inWindow(view?.getNativeScrollRef?.() ?? view),
@@ -526,26 +525,29 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
     if (!fields || !all) return setPlace("below");
     const { keyboard, band } = coverNow.current;
     const area = noteArea({ scrollTop: scrollArea?.top ?? insets.top, pinnedBottom: pinnedArea?.bottom ?? null, windowHeight, keyboardHeight: keyboard, returnBand: band, bottomInset: insets.bottom, restTop: restArea?.top ?? null });
-    // The note's padding sits above its first line. When neither place shows it whole, the list is scrolled back just
-    // enough for it to fit above, if it can be (notePlan in core).
-    const plan = notePlan({ height, fieldsTop: fields.top, fieldsBottom: fields.bottom, buttonsBottom: all.bottom, area, firstLine: firstLine.current + space.sm, scrolled: bounds?.scrolled.current ?? 0 });
-    if (plan.scrollBy > 0) bounds?.scroll.current?.scrollTo({ y: Math.max(0, (bounds.scrolled.current ?? 0) - plan.scrollBy), animated: !reduceMotion });
-    setPlace(plan.place);
+    // The box around the text: its padding and hairline outline (the short form's padding is slimmer, so one line of
+    // the largest text fits over the set's label). Nothing moves: only the note's place and form change.
+    const frame = (pad: number) => 2 * pad + 2 * StyleSheet.hairlineWidth;
+    const fit = notePlace({ height: whole + frame(space.sm), shortHeight: (shortText > 0 ? shortText : whole) + frame(space.xs), fieldsTop: fields.top, buttonsBottom: all.bottom, area });
+    setShort(fit.short);
+    setPlace(fit.place);
   };
   const restRunning = Boolean(w.rest);
   useEffect(() => {
-    if (note && noteHeight.current > 0) void placeNote(noteHeight.current);
+    if (note && noteSizes.current.whole > 0) void placeNote();
     // Placed again when the keyboard, the window, the rest bar or the set's own layout changes while the note shows.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cover.keyboard, cover.band, windowHeight, fontScale, restRunning, boxHeight, fieldsY]);
+  }, [note, noteShort, cover.keyboard, cover.band, windowHeight, fontScale, restRunning, boxHeight, fieldsY]);
   // The ceiling in the field's own unit, so a note over it can name it (refusedText in core).
   const refuse = (why: Refused, field: "lb" | "kg" | SetCount, figure: number | null, held: number, max: number) => {
     const text = refusedText(why, field, figure, held, max);
     if (noteTimer.current) clearTimeout(noteTimer.current);
-    noteTimer.current = setTimeout(() => { noteShown.current = null; noteHeight.current = 0; setNote(null); setPlace(null); }, refusedNoteMs(fontScale));
+    noteTimer.current = setTimeout(() => { noteShown.current = null; noteSizes.current = { whole: 0, short: 0 }; setNote(null); setNoteShort(null); setShort(false); setPlace(null); }, refusedNoteMs(fontScale));
     if (noteShown.current === text) return;
     noteShown.current = text;
     setNote(text);
+    // The figure sentence alone, for when the whole note has no room (refusedFigureText in core).
+    setNoteShort(refusedFigureText(field, figure, held));
     setNoteCue((last) => ({ text, id: (last?.id ?? 0) + 1 }));
   };
   return (
@@ -613,24 +615,40 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
           fields, over the set's label and the exercise heading, so it covers no set row and never the row being typed
           in; under the buttons, over the top of the set list, when above would not show it whole (what can be seen
           starts under the Focus view and List view row, and ends at the keyboard and its floating Return key, or at
-          the rest bar). It is placed again when the layout, the keyboard or the rest bar changes while it shows.
-          Under the fields the gap is shorter than one line, so a note there would hide Start set. It wraps at the
-          member's own text size; it is spoken once by SpokenCue. It has its own shape, the set rows' corners and
-          outline, inset a little from their edges, so it reads as a message laid over the screen. */}
+          the rest bar). When the whole note fits in neither, it shows its first sentence alone, the one with the
+          figure (“Kept 1,000 reps.”). Nothing scrolls or moves for it. It is placed again when the layout, the
+          keyboard or the rest bar changes while it shows. Under the fields the gap is shorter than one line, so a
+          note there would hide Start set. It wraps at the member's own text size; it is spoken once, whole, by
+          SpokenCue, and read whole by a screen reader. It has its own shape, the set rows' corners and outline, so it
+          reads as a message laid over the screen. */}
       {note ? (
         <View
           pointerEvents="none"
-          onLayout={(e) => void placeNote(e.nativeEvent.layout.height)}
           style={[
-            { position: "absolute", paddingVertical: space.sm, paddingHorizontal: space.sm, borderRadius: radius.inner, borderWidth: StyleSheet.hairlineWidth, borderColor: c.border, backgroundColor: c.surface, opacity: place ? 1 : 0 },
+            { position: "absolute", paddingVertical: short ? space.xs : space.sm, paddingHorizontal: space.sm, borderRadius: radius.inner, borderWidth: StyleSheet.hairlineWidth, borderColor: c.border, backgroundColor: c.surface, opacity: place ? 1 : 0 },
             // Above, it spans the set's label line edge to edge, so no letter of the label shows beside it.
             place === "above" ? { start: 0, end: 0, bottom: boxHeight - fieldsY + NOTE_GAP } : { start: space.xs, end: space.xs, top: "100%", marginTop: NOTE_GAP },
           ]}
         >
-          <Text variant="caption" tone="muted" align="center" onTextLayout={(e) => {
-            firstLine.current = e.nativeEvent.lines[0]?.height ?? 0;
-            if (noteHeight.current > 0) void placeNote(noteHeight.current);
-          }}>{note}</Text>
+          <Text variant="caption" tone="muted" align="center" accessibilityLabel={note}>{short && noteShort ? noteShort : note}</Text>
+          {/* The whole note and its short form laid out unseen and unheard at one width (the narrower, below), to
+              measure each one's height (notePlace in core). */}
+          {[note, noteShort ?? note].map((text, i) => (
+            <Text
+              key={i}
+              variant="caption"
+              align="center"
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              onLayout={(e) => {
+                noteSizes.current = { ...noteSizes.current, [i === 0 ? "whole" : "short"]: e.nativeEvent.layout.height };
+                void placeNote();
+              }}
+              style={{ position: "absolute", opacity: 0, top: 0, start: place === "above" ? space.sm + space.xs : space.sm, end: place === "above" ? space.sm + space.xs : space.sm }}
+            >
+              {text}
+            </Text>
+          ))}
         </View>
       ) : null}
     </View>

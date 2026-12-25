@@ -66,7 +66,7 @@ describe("the logger saves what the member types", () => {
     expect(logger).toContain("if (noteShown.current === text) return;");
     // One timer: a new note clears the old one first, unmounting clears it, and how long it holds comes from the
     // phone's text size (refusedNoteMs in core: 4 seconds from 1.35 times the default, where the note wraps).
-    expect(logger).toContain("if (noteTimer.current) clearTimeout(noteTimer.current);\n    noteTimer.current = setTimeout(() => { noteShown.current = null; noteHeight.current = 0; setNote(null); setPlace(null); }, refusedNoteMs(fontScale));");
+    expect(logger).toContain("if (noteTimer.current) clearTimeout(noteTimer.current);\n    noteTimer.current = setTimeout(() => { noteShown.current = null; noteSizes.current = { whole: 0, short: 0 }; setNote(null); setNoteShort(null); setShort(false); setPlace(null); }, refusedNoteMs(fontScale));");
     expect(logger).toContain("useEffect(() => () => {\n    if (noteTimer.current) clearTimeout(noteTimer.current);\n  }, []);");
     expect(logger).toContain("const { fontScale } = useWindowDimensions();");
     expect(logger.match(/noteTimer\.current = setTimeout/g)?.length).toBe(1);
@@ -93,11 +93,11 @@ describe("the logger saves what the member types", () => {
     // frame before that; opacity is only that, never a fade).
     expect(overlay).toContain(`pointerEvents="none"`);
     // Round 2: above, it spans the label line edge to edge (start and end 0), so no letter of the label pokes out.
-    expect(overlay).toContain(`{ position: "absolute", paddingVertical: space.sm, paddingHorizontal: space.sm, borderRadius: radius.inner, borderWidth: StyleSheet.hairlineWidth, borderColor: c.border, backgroundColor: c.surface, opacity: place ? 1 : 0 }`);
+    expect(overlay).toContain(`{ position: "absolute", paddingVertical: short ? space.xs : space.sm, paddingHorizontal: space.sm, borderRadius: radius.inner, borderWidth: StyleSheet.hairlineWidth, borderColor: c.border, backgroundColor: c.surface, opacity: place ? 1 : 0 }`);
     expect(overlay).toContain(`place === "above" ? { start: 0, end: 0, bottom: boxHeight - fieldsY + NOTE_GAP } : { start: space.xs, end: space.xs, top: "100%", marginTop: NOTE_GAP }`);
     expect(overlay).not.toMatch(/Animated|withTiming|FadeIn/);
-    expect(overlay).toContain(`<Text variant="caption" tone="muted" align="center" onTextLayout={(e) => {`);
-    expect(overlay).toContain(`}}>{note}</Text>`);
+    // A screen reader always reads the whole note, even when the short form shows.
+    expect(overlay).toContain(`<Text variant="caption" tone="muted" align="center" accessibilityLabel={note}>{short && noteShort ? noteShort : note}</Text>`);
     expect(overlay).not.toMatch(/numberOfLines|adjustsFontSizeToFit|minimumFontScale/);
     // The controls are drawn above what is around them, so the note over it is seen.
     expect(controls).toContain(`style={{ gap: space.md, zIndex: 1 }}>`);
@@ -173,9 +173,9 @@ describe("logger follow-ups 3", () => {
     expect(logger).toMatch(/\) : barbell \? \(\s*<Text variant="caption" align="center" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">/);
   });
 
-  test("the note is placed by notePlan in core, takes no layout space and lets taps through", () => {
-    expect(logger).toContain("const plan = notePlan({");
-    expect(logger).toContain("setPlace(plan.place);");
+  test("the note is placed by notePlace in core, takes no layout space and lets taps through", () => {
+    expect(logger).toContain("const fit = notePlace({");
+    expect(logger).toContain("setShort(fit.short);\n    setPlace(fit.place);");
     expect(logger).toContain('pointerEvents="none"');
     expect(logger).toContain('position: "absolute"');
     expect(logger).toContain("opacity: place ? 1 : 0");
@@ -190,12 +190,19 @@ describe("logger follow-ups 3", () => {
   });
 
   test("round 2: placed again when the layout, keyboard or rest bar changes while it shows", () => {
-    expect(logger).toContain("if (note && noteHeight.current > 0) void placeNote(noteHeight.current);");
-    expect(logger).toContain("}, [cover.keyboard, cover.band, windowHeight, fontScale, restRunning, boxHeight, fieldsY]);");
+    expect(logger).toContain("if (note && noteSizes.current.whole > 0) void placeNote();");
+    expect(logger).toContain("}, [note, noteShort, cover.keyboard, cover.band, windowHeight, fontScale, restRunning, boxHeight, fieldsY]);");
   });
 
-  test("round 2: when neither place shows it whole, the list scrolls back just enough, without motion under Reduce Motion", () => {
-    expect(logger).toContain("if (plan.scrollBy > 0) bounds?.scroll.current?.scrollTo({ y: Math.max(0, (bounds.scrolled.current ?? 0) - plan.scrollBy), animated: !reduceMotion });");
-    expect(logger).toContain("onScroll={(e) => { scrolled.current = e.nativeEvent.contentOffset.y; }}");
+  test("round 3: nothing scrolls or moves for the note; when the whole note fits nowhere, its figure sentence shows", () => {
+    expect(logger).not.toContain("notePlan");
+    expect(logger).not.toContain("scrollTo(");
+    expect(logger).not.toContain("onScroll=");
+    expect(logger).toContain("setNoteShort(refusedFigureText(field, figure, held));");
+    // Both forms are measured unseen and unheard.
+    expect(logger).toContain("{[note, noteShort ?? note].map((text, i) => (");
+    expect(logger).toMatch(/key=\{i\}\s+variant="caption"\s+align="center"\s+accessibilityElementsHidden\s+importantForAccessibility="no-hide-descendants"/);
+    // What is spoken is the whole note.
+    expect(logger).toContain("setNoteCue((last) => ({ text, id: (last?.id ?? 0) + 1 }));");
   });
 });

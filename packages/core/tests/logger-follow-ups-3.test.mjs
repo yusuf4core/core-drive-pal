@@ -1,15 +1,16 @@
 // Logger follow-ups 3.
 // 1. A note over the ceiling named the kept figure as if it were the most: “Kept 1,000 reps. That’s the most one set
 //    holds.”, while a set holds 10,000. It now names the real ceiling unless the figure is the ceiling.
-// 3. Where the note goes: above the fields when it fits, else under the buttons, always where it can be read whole.
+// 3. Where the note goes: above the fields when it fits, else under the buttons; when the whole note fits in neither,
+//    its first sentence alone (the figure). Nothing moves for it.
 // 8. The session preview said “6-10 reps” over a Targets box of “6 reps”. Both are true (the plan's range, and today's
 //    aim at the bottom of it); the line now says so.
 import { describe, expect, it } from "bun:test";
-import { noteFigure, refusedText, report } from "../src/typed-field.ts";
+import { noteFigure, refusedFigureText, refusedText, report } from "../src/typed-field.ts";
 import { liftWeightValue } from "../src/units.ts";
 import { keepDotWithNext, liveExerciseLine, SET_MAX_KG, SET_MAX_REPS, targetSummary, targetText, targetWithAim, upNextCounts } from "../src/workout-session.ts";
 import { upNextLine } from "../src/cardio-entry.ts";
-import { NOTE_GAP, noteArea, notePlace, notePlan } from "../src/logger-note.ts";
+import { NOTE_GAP, noteArea, notePlace } from "../src/logger-note.ts";
 
 const LB_MAX = liftWeightValue(SET_MAX_KG, "lb");
 
@@ -63,25 +64,46 @@ describe("the note over the ceiling names the real ceiling", () => {
 
 describe("where the note goes", () => {
   const area = { top: 200, bottom: 700 };
-  const base = { height: 40, fieldsTop: 400, buttonsBottom: 520, area };
+  // Room above: fieldsTop − gap − area.top = 396 − 200 = 196. Room below: area.bottom − (buttonsBottom + gap) = 176.
+  const base = { height: 40, shortHeight: 20, fieldsTop: 400, buttonsBottom: 520, area };
+  const whole = (place) => ({ place, short: false });
+  const short = (place) => ({ place, short: true });
 
-  it("above the fields when it fits there", () => {
-    expect(notePlace(base)).toBe("above");
-    expect(notePlace({ ...base, area: { ...area, top: 400 - NOTE_GAP - 40 } })).toBe("above");
+  it("1. the whole note above the fields when it shows whole there", () => {
+    expect(notePlace(base)).toEqual(whole("above"));
+    expect(notePlace({ ...base, area: { ...area, top: 400 - NOTE_GAP - 40 } })).toEqual(whole("above"));
   });
 
-  it("under the buttons when above would run off the top", () => {
-    expect(notePlace({ ...base, area: { ...area, top: 380 } })).toBe("below");
+  it("2. else the whole note under the buttons when it shows whole there", () => {
+    expect(notePlace({ ...base, area: { ...area, top: 380 } })).toEqual(whole("below"));
+    expect(notePlace({ ...base, area: { top: 380, bottom: 520 + NOTE_GAP + 40 } })).toEqual(whole("below"));
   });
 
-  it("when neither fits whole, below if its first line (the figure) shows there", () => {
-    expect(notePlace({ ...base, height: 200, area: { top: 300, bottom: 560 }, firstLine: 24 })).toBe("below");
-    expect(notePlace({ ...base, height: 200, area: { top: 380, bottom: 600 }, firstLine: 24 })).toBe("below");
+  it("3. else the short form above when it shows whole there", () => {
+    // Room above 26, below 16: neither takes the whole 40; above takes the short 20.
+    expect(notePlace({ ...base, area: { top: 370, bottom: 540 } })).toEqual(short("above"));
+    // Even when below has more room: whole-or-short above comes first.
+    expect(notePlace({ ...base, area: { top: 374, bottom: 555 } })).toEqual(short("above"));
   });
 
-  it("when below shows not even the first line, above if more of it shows there", () => {
-    expect(notePlace({ ...base, height: 200, area: { top: 300, bottom: 540 }, firstLine: 24 })).toBe("above");
-    expect(notePlace({ ...base, height: 200, area: { top: 390, bottom: 545 }, firstLine: 24 })).toBe("below");
+  it("4. else the short form under the buttons when it shows whole there", () => {
+    // Room above 6, below 31.
+    expect(notePlace({ ...base, area: { top: 390, bottom: 555 } })).toEqual(short("below"));
+  });
+
+  it("5. else the short form wherever more of it shows (above on a tie)", () => {
+    // Room above 16, below 6: more above.
+    expect(notePlace({ ...base, area: { top: 380, bottom: 530 } })).toEqual(short("above"));
+    // Room above 6, below 16: more below.
+    expect(notePlace({ ...base, area: { top: 390, bottom: 540 } })).toEqual(short("below"));
+    // Room above 10, below 10.
+    expect(notePlace({ ...base, area: { top: 386, bottom: 534 } })).toEqual(short("above"));
+    // No room either side at all.
+    expect(notePlace({ ...base, area: { top: 420, bottom: 500 } })).toEqual(short("above"));
+  });
+
+  it("a note with no short form (no figure) is its own short form", () => {
+    expect(notePlace({ ...base, shortHeight: 40, area: { top: 370, bottom: 540 } })).toEqual(short("above"));
   });
 
   it("what can be seen ends above the keyboard and the floating Return key's band", () => {
@@ -106,43 +128,54 @@ describe("where the note goes", () => {
   it("the reviewer's case: largest text, keypad up, the Focus and List row over the top: never above with the figure hidden", () => {
     // Measured from the top of the scrolling area, a 3-line note fitted above; its first line was under the row.
     const at = { scrollTop: 160, windowHeight: 874, keyboardHeight: 336, returnBand: 64, bottomInset: 34, restTop: null };
-    const note = { height: 110, fieldsTop: 280, buttonsBottom: 420, firstLine: 34 };
-    expect(notePlace({ ...note, area: noteArea({ ...at, pinnedBottom: null }) })).toBe("above");
-    expect(notePlace({ ...note, area: noteArea({ ...at, pinnedBottom: 230 }) })).toBe("below");
+    const note = { height: 110, shortHeight: 44, fieldsTop: 280, buttonsBottom: 420 };
+    expect(notePlace({ ...note, area: noteArea({ ...at, pinnedBottom: null }) })).toEqual(whole("above"));
+    // Under the row, 46 points above: the short form, whole, above.
+    expect(notePlace({ ...note, area: noteArea({ ...at, pinnedBottom: 230 }) })).toEqual(short("above"));
   });
 
-  it("no rest bar ahead: with a hardware keyboard and a rest running, below is not judged to fit under the rest bar", () => {
+  it("a hardware keyboard with a rest running: below is judged against the rest bar", () => {
     const at = { scrollTop: 160, pinnedBottom: 230, windowHeight: 874, keyboardHeight: 0, returnBand: 0, bottomInset: 34 };
-    const note = { height: 80, fieldsTop: 280, buttonsBottom: 600, firstLine: 30 };
-    expect(notePlace({ ...note, area: noteArea({ ...at, restTop: null }) })).toBe("below");
-    // The rest bar starts at 640: only 36 points under the buttons, so not whole, though its first line shows.
-    expect(notePlace({ ...note, area: noteArea({ ...at, restTop: 640 }) })).toBe("below");
-    // The rest bar starts at 620: not even the first line shows below; above shows more.
-    expect(notePlace({ ...note, area: noteArea({ ...at, restTop: 620 }) })).toBe("above");
+    const note = { height: 80, shortHeight: 30, fieldsTop: 280, buttonsBottom: 600 };
+    expect(notePlace({ ...note, area: noteArea({ ...at, restTop: null }) })).toEqual(whole("below"));
+    // The rest bar starts at 640: only 36 points under the buttons, so the short form, above (46 points there).
+    expect(notePlace({ ...note, area: noteArea({ ...at, restTop: 640 }) })).toEqual(short("above"));
   });
 
-  it("measured on screen (largest text, keypad up): the list scrolls back just enough for the note to read whole above", () => {
-    // The figures the logger measured: the note 89 high, 46 points above the fields under the Focus view row, the
-    // buttons under the keypad's floating key, the list scrolled 300 down.
+  it("measured on screen (largest text, keypad up, hack squat): the short form, above, and nothing scrolls", () => {
+    // The figures the logger measured: the whole note 89 high, its one line 36.5 (45 in the short form's slimmer
+    // frame); 46 points above the fields under the Focus view row; the buttons under the keypad's floating key.
     const area = { top: 228.3, bottom: 460 };
-    const at = { height: 89, fieldsTop: 278.3, fieldsBottom: 376, buttonsBottom: 530.7, area, firstLine: 44 };
-    expect(notePlace(at)).toBe("above");
-    expect(notePlan({ ...at, scrolled: 300 })).toEqual({ place: "above", scrollBy: 43 });
-    // Not scrolled that far: it cannot make room, and notePlace decides.
-    expect(notePlan({ ...at, scrolled: 20 })).toEqual({ place: notePlace(at), scrollBy: 0 });
-    // Scrolling would push the field being typed in under the keyboard: no scroll.
-    expect(notePlan({ ...at, fieldsBottom: 440, scrolled: 300 }).scrollBy).toBe(0);
-  });
-
-  it("never scrolls when a place already shows the note whole", () => {
-    expect(notePlan({ ...base, fieldsBottom: 470, scrolled: 500 })).toEqual({ place: "above", scrollBy: 0 });
-    expect(notePlan({ ...base, area: { ...area, top: 380 }, fieldsBottom: 470, scrolled: 500 })).toEqual({ place: "below", scrollBy: 0 });
+    const at = { height: 89, shortHeight: 45, fieldsTop: 278.3, buttonsBottom: 530.7, area };
+    expect(notePlace(at)).toEqual(short("above"));
+    // A short form taller than the room: still above, where some of it shows; below shows none.
+    expect(notePlace({ ...at, shortHeight: 53 })).toEqual(short("above"));
   });
 
   it("the tester's case: a plate lift with the clock running, keypad up, goes above", () => {
     // The buttons end 30 points above the key's band, too little for a two-line note: it went under the key.
     const a = noteArea({ scrollTop: 200, pinnedBottom: null, windowHeight: 874, keyboardHeight: 336, returnBand: 64, bottomInset: 34, restTop: null });
-    expect(notePlace({ height: 52, fieldsTop: 300, buttonsBottom: a.bottom - 30, area: a })).toBe("above");
+    expect(notePlace({ height: 52, shortHeight: 26, fieldsTop: 300, buttonsBottom: a.bottom - 30, area: a })).toEqual(whole("above"));
+  });
+});
+
+describe("the short form is the note's figure sentence, in the same words", () => {
+  it("kept and saved, in the field's unit", () => {
+    expect(refusedFigureText("reps", 1000, 1000)).toBe("Kept 1,000 reps.");
+    expect(refusedFigureText("kg", 132.55, 130)).toBe("Saved 132.55 kg.");
+    expect(refusedFigureText("lb", 231.5, 231.5)).toBe("Kept 231.5 lb.");
+    expect(refusedFigureText("seconds", 45)).toBe("Kept 45 sec.");
+  });
+
+  it("is where the whole note starts", () => {
+    for (const [why, field, figure, held, max] of [["max", "reps", 1000, 1000, SET_MAX_REPS], ["decimals", "kg", 132.55, 130, SET_MAX_KG], ["number", "lb", 180, 180, LB_MAX], ["whole", "reps", 8, 10, SET_MAX_REPS]]) {
+      const shortForm = refusedFigureText(field, figure, held);
+      expect(refusedText(why, field, figure, held, max).startsWith(`${shortForm} `)).toBe(true);
+    }
+  });
+
+  it("none when the note has no figure (it is only the reason)", () => {
+    expect(refusedFigureText("kg", null, 0)).toBeNull();
   });
 });
 
