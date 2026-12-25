@@ -65,7 +65,7 @@ export default function BodyMetricsScreen() {
           <TrendChart
             points={trend.points}
             format={(v) => format(shown, v, 1)}
-            accessibilityLabel={[t("screens:body.chartLabel", { metric: LABEL[shown](), value: trend.latest ? format(shown, trend.latest.value) : "" }), changeText ? t("screens:body.chartTrend", { trend: changeText }) : null].filter(Boolean).join(" ")}
+            accessibilityLabel={[t("screens:body.chartLabel", { metric: LABEL[shown](), value: trend.latest ? format(shown, trend.latest.value) : "" }), changeText ? t("screens:body.chartTrend", { trend: changeText.replace(/\u00a0/g, " ") }) : null].filter(Boolean).join(" ")}
           />
         ) : null}
         <Text variant="caption" tone="muted">{SCALES_VARY()}</Text>

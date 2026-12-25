@@ -165,19 +165,22 @@ describe("6. the estimated one-rep max has a thousands separator", () => {
   });
 });
 
+// The full trend line keeps its words together with no-break spaces; these checks read it with plain spaces.
+const plainTrend = (...a) => bodyTrendLine(...a).replace(/\u00a0/g, " ");
+
 describe("7. the Body trend and the check-in say what each measures", () => {
   const units = { weight: "lb", waist: "cm" };
 
   it("the trend card: a trend, down or up in words, to 0.1", () => {
-    expect(bodyTrendLine("weight", -0.372, units, 28)).toBe("Trend: down 0.8 lb a week over the last 4 weeks");
-    expect(bodyTrendLine("weight", 0.2, { ...units, weight: "kg" }, 28)).toBe("Trend: up 0.2 kg a week over the last 4 weeks");
-    expect(bodyTrendLine("weight", 0.04, units, 28)).toBe("Trend: steady over the last 4 weeks");
-    expect(bodyTrendLine("bodyFat", -0.31, units, 14)).toBe("Trend: down 0.3% a week over the last 2 weeks");
-    expect(bodyTrendLine("waist", -0.5, units, 7)).toBe("Trend: down 0.5 cm a week over the last week");
-    expect(bodyTrendLine("waist", -0.5, { ...units, waist: "in" }, 21)).toBe("Trend: down 0.2 in a week over the last 3 weeks");
+    expect(plainTrend("weight", -0.372, units, 28)).toBe("Trend: down 0.8 lb a week over the last 4 weeks");
+    expect(plainTrend("weight", 0.2, { ...units, weight: "kg" }, 28)).toBe("Trend: up 0.2 kg a week over the last 4 weeks");
+    expect(plainTrend("weight", 0.04, units, 28)).toBe("Trend: steady over the last 4 weeks");
+    expect(plainTrend("bodyFat", -0.31, units, 14)).toBe("Trend: down 0.3% a week over the last 2 weeks");
+    expect(plainTrend("waist", -0.5, units, 7)).toBe("Trend: down 0.5 cm a week over the last week");
+    expect(plainTrend("waist", -0.5, { ...units, waist: "in" }, 21)).toBe("Trend: down 0.2 in a week over the last 3 weeks");
     // Too small to show at 0.1 in inches: steady, never “down 0 in”.
-    expect(bodyTrendLine("waist", -0.1, { ...units, waist: "in" }, 7)).toBe("Trend: steady over the last week");
-    for (const v of [-2.345, -0.06, 0.06, 1.99]) expect(bodyTrendLine("weight", v, units, 28)).not.toMatch(/-|\+/);
+    expect(plainTrend("waist", -0.1, { ...units, waist: "in" }, 7)).toBe("Trend: steady over the last week");
+    for (const v of [-2.345, -0.06, 0.06, 1.99]) expect(plainTrend("weight", v, units, 28)).not.toMatch(/-|\+/);
   });
 
   it("names the span trendChange really used: readings 7, 14 and 28 days apart", () => {
@@ -187,7 +190,7 @@ describe("7. the Body trend and the check-in say what each measures", () => {
     const line = (days) => {
       const points = pointsOver(days);
       const change = trendChange(points, TODAY);
-      return bodyTrendLine("weight", change.perWeek, { weight: "kg", waist: "cm" }, trendSpanDays(points, TODAY));
+      return plainTrend("weight", change.perWeek, { weight: "kg", waist: "cm" }, trendSpanDays(points, TODAY));
     };
     expect(trendSpanDays(pointsOver(7), TODAY)).toBe(7);
     expect(line(7)).toMatch(/^Trend: down [\d.]+ kg a week over the last week$/);
@@ -204,9 +207,9 @@ describe("7. the Body trend and the check-in say what each measures", () => {
     // Whole weeks only when the span is a whole number of weeks; “4 weeks” only at 28 days.
     for (let d = 7; d <= 28; d++) {
       expect(trendSpan(d)).toEqual(d % 7 === 0 ? { in: "weeks", count: d / 7 } : { in: "days", count: d });
-      const words = bodyTrendLine("weight", -0.5, { weight: "kg", waist: "cm" }, d);
+      const words = plainTrend("weight", -0.5, { weight: "kg", waist: "cm" }, d);
       expect(words.endsWith("over the last 4 weeks")).toBe(d === 28);
-      expect(bodyTrendLine("weight", 0, { weight: "kg", waist: "cm" }, d)).toBe(d === 7 ? "Trend: steady over the last week" : d % 7 === 0 ? `Trend: steady over the last ${d / 7} weeks` : `Trend: steady over the last ${d} days`);
+      expect(plainTrend("weight", 0, { weight: "kg", waist: "cm" }, d)).toBe(d === 7 ? "Trend: steady over the last week" : d % 7 === 0 ? `Trend: steady over the last ${d / 7} weeks` : `Trend: steady over the last ${d} days`);
     }
     // Never under trendChange's own 7 days.
     expect(trendSpan(0)).toEqual({ in: "weeks", count: 1 });
@@ -321,7 +324,42 @@ describe("the second screen check's wording", () => {
   });
 });
 
+describe("fix round 2: Today's short trend, and no-break spaces in the full line", () => {
+  const kg = { weight: "kg", waist: "cm" };
+  const lb = { weight: "lb", waist: "in" };
+
+  it("Today's short form: the same figure and words, with no span, in each unit", () => {
+    expect(bodyTrendLine("weight", -0.372, lb, 13, { short: true })).toBe("Trend: down 0.8 lb a week");
+    expect(bodyTrendLine("weight", 0.23, lb, 28, { short: true })).toBe("Trend: up 0.5 lb a week");
+    expect(bodyTrendLine("weight", 0.01, lb, 7, { short: true })).toBe("Trend: steady");
+    expect(bodyTrendLine("weight", -0.8, kg, 13, { short: true })).toBe("Trend: down 0.8 kg a week");
+    expect(bodyTrendLine("weight", 0.5, kg, 28, { short: true })).toBe("Trend: up 0.5 kg a week");
+    expect(bodyTrendLine("weight", -0.04, kg, 14, { short: true })).toBe("Trend: steady");
+    // Every span gives the same short line, and the figure is the full line's own.
+    for (const unit of [kg, lb]) for (const v of [-2.2, -0.6, 0, 0.3, 1.4]) for (let d = 7; d <= 28; d++) {
+      const short = bodyTrendLine("weight", v, unit, d, { short: true });
+      expect(short).toBe(bodyTrendLine("weight", v, unit, 7, { short: true }));
+      expect(short).not.toMatch(/over the last|\u00a0/);
+      expect(plainTrend("weight", v, unit, d).startsWith(short.replace(/ a week$/, ""))).toBe(true);
+    }
+  });
+
+  it("the longest realistic short line is no longer than main's line was long, give or take 11 characters", () => {
+    // Main's Today line: “-0.82 lb a week”. The short form at 2.2 kg (4.9 lb) a week, far past a safe pace.
+    const longest = Math.max(...[kg, lb].flatMap((u) => [-2.2, 2.2].map((v) => bodyTrendLine("weight", v, u, 28, { short: true }).length)));
+    expect(longest).toBeLessThanOrEqual("-0.82 lb a week".length + 11);
+  });
+
+  it("the full line keeps the figure with its unit and the count with its word", () => {
+    expect(bodyTrendLine("weight", -0.372, lb, 13)).toBe("Trend: down 0.8\u00a0lb a week over the last 13\u00a0days");
+    expect(bodyTrendLine("weight", 0.2, kg, 28)).toBe("Trend: up 0.2\u00a0kg a week over the last 4\u00a0weeks");
+    expect(bodyTrendLine("waist", -0.5, lb, 7)).toBe("Trend: down 0.2\u00a0in a week over the last\u00a0week");
+    expect(bodyTrendLine("bodyFat", -0.31, kg, 14)).toBe("Trend: down 0.3% a week over the last 2\u00a0weeks");
+    expect(bodyTrendLine("weight", 0, kg, 10)).toBe("Trend: steady over the last 10\u00a0days");
+  });
+});
+
 // formatWeight is the trend card's own formatter, so the trend reads as the weight above it.
 it("the trend uses the weight formatter", () => {
-  expect(bodyTrendLine("weight", -1, { weight: "kg", waist: "cm" }, 28)).toContain(formatWeight(1, "kg", 1));
+  expect(plainTrend("weight", -1, { weight: "kg", waist: "cm" }, 28)).toContain(formatWeight(1, "kg", 1));
 });

@@ -47,10 +47,13 @@ export function trendSpan(spanDays: number): { in: "weeks" | "days"; count: numb
 }
 
 const TREND_KEYS = {
-  down: { weeks: "screens:body.trendDownWeeks", days: "screens:body.trendDownDays" },
-  up: { weeks: "screens:body.trendUpWeeks", days: "screens:body.trendUpDays" },
-  steady: { weeks: "screens:body.trendSteadyWeeks", days: "screens:body.trendSteadyDays" },
+  down: { weeks: "screens:body.trendDownWeeks", days: "screens:body.trendDownDays", short: "screens:body.trendDownShort" },
+  up: { weeks: "screens:body.trendUpWeeks", days: "screens:body.trendUpDays", short: "screens:body.trendUpShort" },
+  steady: { weeks: "screens:body.trendSteadyWeeks", days: "screens:body.trendSteadyDays", short: "screens:body.trendSteadyShort" },
 } as const;
+
+/** A no-break space: keeps a figure and its unit, and a count and its “days” or “weeks”, on one line. */
+export const NO_BREAK = "\u00a0";
 
 /**
  * The Body trend line, on Today's Body card, the Body metrics card, the chart's label and every metric's tab:
@@ -59,15 +62,20 @@ const TREND_KEYS = {
  * was really worked out over (trendSpanDays), so “4 weeks” only when the readings cover 4 weeks. “Trend” says it is the
  * line on the chart, not the weigh-ins the check-in compares. Down or up in words, never a bare minus, to 0.1 in the
  * member's unit, as the weekly check-in writes its own figure. A change too small to show at 0.1 reads as steady.
- * Display only.
+ * The full line holds a figure and its unit, and the span's count and its word, together with no-break spaces (in the
+ * language file and here), so a unit word never sits alone on a line.
+ *
+ * `short`: Today's Body card, a glance screen that keeps main's one line: “Trend: down 0.8 lb a week”, “Trend: up
+ * 0.5 lb a week” or “Trend: steady”, with the same figure and words and no span. Display only.
  */
-export function bodyTrendLine(metric: MetricId, perWeek: number, units: { weight: WeightUnit; waist: WaistUnit }, spanDays: number): string {
+export function bodyTrendLine(metric: MetricId, perWeek: number, units: { weight: WeightUnit; waist: WaistUnit }, spanDays: number, options: { short?: boolean } = {}): string {
   const span = trendSpan(spanDays);
+  const form = options.short ? "short" : span.in;
   const size = Math.abs(perWeek);
   const shown = metric === "weight" ? Math.abs(inWeightUnit(perWeek, units.weight)) : metric === "waist" && units.waist === "in" ? size / CM_PER_IN : size;
-  if (!Number.isFinite(perWeek) || size < STEADY_A_WEEK || Math.round(shown * 10) === 0) return t(TREND_KEYS.steady[span.in], { count: span.count });
+  if (!Number.isFinite(perWeek) || size < STEADY_A_WEEK || Math.round(shown * 10) === 0) return t(TREND_KEYS.steady[form], { count: span.count });
   const change = metric === "weight" ? formatWeight(size, units.weight, 1) : metric === "waist" ? formatWaist(size, units.waist, 1) : t("screens:body.percent", { value: formatNumber(size, { maximumFractionDigits: 1 }) });
-  return t(TREND_KEYS[perWeek < 0 ? "down" : "up"][span.in], { change, count: span.count });
+  return t(TREND_KEYS[perWeek < 0 ? "down" : "up"][form], { change: options.short ? change : change.replace(/ /g, NO_BREAK), count: span.count });
 }
 
 // ---------------------------------------------------------------- Waist

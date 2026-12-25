@@ -87,9 +87,16 @@ test("+ Log's Custom button reads as Fuel's", () => {
   expect(read("app/log/index.tsx")).toContain('accessibilityLabel={t("screens:tabs.fuel.customWaterAmount")} testID="water-custom"');
 });
 
-test("the trend names the weeks it was worked out on", () => {
+test("the trend names the weeks it was worked out on, and Today shows the short form", () => {
   expect(read("data/body.ts")).toContain("spanDays: trendSpanDays(points, today)");
-  for (const file of ["app/body/index.tsx", "components/today/BodyCards.tsx"]) expect(read(file)).toContain("trend.spanDays)");
+  // Body metrics: the full line with its span; the chart's label reads it with plain spaces.
+  const body = read("app/body/index.tsx");
+  expect(body).toContain("trend.spanDays)");
+  expect(body).toContain('t("screens:body.chartTrend", { trend: changeText.replace(/\\u00a0/g, " ") })');
+  // Today: one line, as on main, with no span and no check-in caption.
+  const today = read("components/today/BodyCards.tsx");
+  expect(today).toContain("trend.spanDays, { short: true })");
+  expect(today).not.toContain("checkInBasis");
 });
 
 test("Chats never says Squad on its back button", () => {
