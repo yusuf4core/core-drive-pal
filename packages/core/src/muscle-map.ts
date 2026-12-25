@@ -546,10 +546,14 @@ export function liftSwapHint(swap: Pick<LiftSwap, "exerciseId" | "hint">, unit: 
 
 /**
  * A best-lifts weight mistake as the member reads it. knownLiftsFromForm says “Enter a weight in kg.” (its answers are
- * in kg); in pounds the form asks for pounds. Any other mistake is unchanged.
+ * in kg); in pounds the form asks for pounds. A weight of 0 or less was typed, so it says “Enter a weight above 0.”
+ * instead, in either unit. `weight` is the row's weight as the form holds it (kg). Any other mistake is unchanged.
  */
-export function liftErrorIn(error: string | undefined, unit: WeightUnit = "kg"): string | undefined {
-  return unit !== "kg" && error === tx("train:muscleMap.enterAWeightIn", { unit: METRIC.weight }) ? tx("train:muscleMap.enterAWeightIn", { unit }) : error;
+export function liftErrorIn(error: string | undefined, unit: WeightUnit = "kg", weight?: string): string | undefined {
+  if (error !== tx("train:muscleMap.enterAWeightIn", { unit: METRIC.weight })) return error;
+  const typed = weight?.trim() ? Number(weight.replace(",", ".")) : Number.NaN;
+  if (Number.isFinite(typed) && typed <= 0) return tx("train:muscleMap.enterAWeightAbove0");
+  return unit !== "kg" ? tx("train:muscleMap.enterAWeightIn", { unit }) : error;
 }
 
 /**

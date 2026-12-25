@@ -277,7 +277,7 @@
   },
   "exerciseProgress": {
     "heaviestWeight": "Heaviest weight",
-    "estimated1rm": "Estimated 1RM",
+    "estimated1rm": "Est. 1RM",
     "bestSetVolume": "Best set volume",
     "totalVolume": "Total volume",
     "reps": "Reps"
@@ -387,7 +387,7 @@
     "bodyweight": "Bodyweight",
     "logReps": "Log reps",
     "assisted": "Assisted",
-    "logTheHelpIn": "Log the help in {{unit}}, and reps",
+    "logTheHelpIn": "Log reps and the help in {{unit}}. Your bodyweight less the help is the load.",
     "time": "Time",
     "logSeconds": "Log seconds",
     "distance": "Distance",
@@ -460,6 +460,7 @@
     "estimateFromYourAbout": "Estimate from your {{label}}: {{name}} about {{weight}} for {{reps}}.",
     "enterTheAddedWeightOr": "Enter the added weight, or 0.",
     "enterAWeightIn": "Enter a weight in {{unit}}.",
+    "enterAWeightAbove0": "Enter a weight above 0.",
     "enter1ToReps": "Enter 1 to {{MAX_REPS_FOR_1RM}} reps.",
     "volumeBasisNote": "Based on your training, not a strength test",
     "notEnoughData": "Log 2 weeks of training to see this",

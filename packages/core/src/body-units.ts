@@ -1,32 +1,92 @@
-// Body metrics words for a member on pounds. Display only: checkEntry and checkTarget (body-metrics.ts) still check the
-// stored kg against the same limits, and their kilo words stay exactly as they are. A separate file, so nothing an edge
+// Body metrics words in the member's units. Display only: checkEntry and checkTarget (body-metrics.ts) still check the
+// stored kg and cm against the same limits, and nothing they decide changes. A separate file, so nothing an edge
 // function bundles changes. Pure.
-import { t } from "./i18n.ts";
+import { formatNumber, t } from "./i18n.ts";
 import { METRIC_RANGES, type BodyEntry, type EntryCheck, type MetricId, type TargetCheck } from "./body-metrics.ts";
-import { formatWeightRange, type WeightUnit } from "./units.ts";
+import { CM_PER_IN, formatWeight, formatWeightRange, inWeightUnit, type HeightUnit, type WeightUnit } from "./units.ts";
 
-/** “Between 67 lb and 661 lb.”: the weight range, rounded inwards so both figures are accepted. */
+/**
+ * “Enter a weight from 30 kg to 300 kg.” or “Enter a weight from 67 lb to 661 lb.”: the body weight range, in one
+ * sentence wherever a weight is typed (Add reading, Target, Log weight). In pounds it is rounded inwards so both
+ * figures are accepted.
+ */
 export function weightRangeLine(unit: WeightUnit): string {
   const [lo, hi] = formatWeightRange(METRIC_RANGES.weight[0], METRIC_RANGES.weight[1], unit);
-  return t("plan:bodyMetrics.between", { lo, hi });
+  return t("common:units.weightRange", { lo, hi });
 }
 
 /** A body weight outside the range checkEntry and checkTarget allow. */
 const weightOutOfRange = (kg: number | null | undefined) =>
   kg !== null && kg !== undefined && !Number.isNaN(kg) && !(Number.isFinite(kg) && kg >= METRIC_RANGES.weight[0] && kg <= METRIC_RANGES.weight[1]);
 
+// ---------------------------------------------------------------- The trend a week
+
+/** Under this a week (kg, % or cm) the trend reads as steady, as on main. */
+const STEADY_A_WEEK = 0.05;
+
 /**
- * checkEntry's mistakes as the member reads them. In pounds, a weight out of range names the range in pounds (in kilos
- * checkEntry says “Between 30 and 300.”, the numbers the field takes). Everything else is checkEntry's own words.
+ * The Body card's trend line: “Down 0.8 lb a week over the last 4 weeks”, “Up 0.3% a week over the last 4 weeks” or
+ * “Steady over the last 4 weeks”. `perWeek` is trendChange's (the smoothed trend over up to 28 days), in kg, % or cm.
+ * Down or up in words, never a bare minus, to 0.1 in the member's unit, as the weekly check-in writes its own figure.
+ * A change too small to show at 0.1 reads as steady. Display only.
  */
-export function entryErrorsIn(entry: BodyEntry, check: EntryCheck, unit: WeightUnit): Partial<Record<MetricId, string>> {
-  if (check.ok) return {};
-  if (unit === "kg" || !check.errors.weight || !weightOutOfRange(entry.weightKg)) return check.errors;
-  return { ...check.errors, weight: weightRangeLine(unit) };
+export function bodyTrendLine(metric: MetricId, perWeek: number, units: { weight: WeightUnit; waist: WaistUnit }): string {
+  const size = Math.abs(perWeek);
+  const shown = metric === "weight" ? Math.abs(inWeightUnit(perWeek, units.weight)) : metric === "waist" && units.waist === "in" ? size / CM_PER_IN : size;
+  if (!Number.isFinite(perWeek) || size < STEADY_A_WEEK || Math.round(shown * 10) === 0) return t("screens:body.trendSteady");
+  const change = metric === "weight" ? formatWeight(size, units.weight, 1) : metric === "waist" ? formatWaist(size, units.waist, 1) : t("screens:body.percent", { value: formatNumber(size, { maximumFractionDigits: 1 }) });
+  return t(perWeek < 0 ? "screens:body.trendDown" : "screens:body.trendUp", { change });
 }
 
-/** checkTarget's answer as the member reads it: in pounds, an out-of-range target names the range in pounds. */
+// ---------------------------------------------------------------- Waist
+
+/** Waist is written in inches for a member whose height is in feet and inches, in cm otherwise. Stored in cm. */
+export type WaistUnit = "cm" | "in";
+
+/** The app has no length setting apart from height's, so waist follows it. */
+export const waistUnitFor = (height: HeightUnit): WaistUnit => (height === "ft-in" ? "in" : "cm");
+
+const tenth = (n: number) => Math.round(n * 10) / 10;
+
+/** A stored waist (cm) in the member's unit, to 0.1: 81.3 cm is 32 in. */
+export const waistValue = (cm: number, unit: WaistUnit) => (unit === "in" ? tenth(cm / CM_PER_IN) : cm);
+
+/** A typed waist back to cm, to 0.1, as checkEntry stores it: 32 in is 81.3 cm. */
+export const waistToCm = (value: number, unit: WaistUnit) => (unit === "in" ? tenth(value * CM_PER_IN) : value);
+
+/** “81.3 cm” or “32 in”. A change (a trend a week) goes through the same rule. */
+export function formatWaist(cm: number, unit: WaistUnit, dp = 1): string {
+  const v = unit === "in" ? cm / CM_PER_IN : cm;
+  const value = formatNumber(v, { maximumFractionDigits: dp });
+  return unit === "in" ? t("common:units.inches", { num: value }) : t("screens:body.cm", { value });
+}
+
+/** “Enter a waist from 16 in to 78 in.”: checkEntry's waist range in inches, rounded inwards so both are accepted. */
+export function waistRangeLine(): string {
+  const [loCm, hiCm] = METRIC_RANGES.waist;
+  const lo = Math.ceil(loCm / CM_PER_IN - 1e-9);
+  const hi = Math.floor(hiCm / CM_PER_IN + 1e-9);
+  return t("common:units.waistRange", { lo: t("common:units.inches", { num: formatNumber(lo) }), hi: t("common:units.inches", { num: formatNumber(hi) }) });
+}
+
+const waistOutOfRange = (cm: number | null | undefined) =>
+  cm !== null && cm !== undefined && !Number.isNaN(cm) && !(Number.isFinite(cm) && cm >= METRIC_RANGES.waist[0] && cm <= METRIC_RANGES.waist[1]);
+
+/**
+ * checkEntry's mistakes as the member reads them. A weight out of range names the range with its unit, in kilos or
+ * pounds (weightRangeLine). With waist in inches, a waist out of range names the range in inches; in cm it reads as
+ * checkEntry says it. Everything else is checkEntry's own words.
+ */
+export function entryErrorsIn(entry: BodyEntry, check: EntryCheck, unit: WeightUnit, waistUnit: WaistUnit = "cm"): Partial<Record<MetricId, string>> {
+  if (check.ok) return {};
+  const errors = { ...check.errors };
+  if (errors.weight && weightOutOfRange(entry.weightKg)) errors.weight = weightRangeLine(unit);
+  if (waistUnit === "in" && errors.waist && waistOutOfRange(entry.waistCm)) errors.waist = waistRangeLine();
+  return errors;
+}
+
+/** checkTarget's answer as the member reads it: an out-of-range target names the range with its unit. */
 export function targetCheckIn(check: TargetCheck, unit: WeightUnit): TargetCheck {
-  if (check.ok || unit === "kg" || check.reason !== "out-of-range") return check;
+  if (check.ok || check.reason !== "out-of-range") return check;
   return { ...check, message: weightRangeLine(unit) };
 }

@@ -1,11 +1,12 @@
 import { t } from "@/lib/i18n";
 import { SCALES_VARY } from "@4core/core/body-metrics";
+import { bodyTrendLine, waistUnitFor } from "@4core/core/body-units";
 import { router } from "expo-router";
 import { View } from "react-native";
 import { useMetricFormat } from "@/components/body/format";
 import { TrendChart } from "@/components/body/TrendChart";
 import { useMetricTrend, useNutritionCheckIn, usePlanChangeSuggestion } from "@/data/body";
-import { usePrefs } from "@/lib/prefs";
+import { usePrefs, useUnits } from "@/lib/prefs";
 import { Button, Card, space, Text, useToast } from "@/ui";
 
 /** Latest weight and its trend on Today. Hidden with Show on Today off, or with no readings yet. */
@@ -13,8 +14,9 @@ export function BodyCard() {
   const prefs = usePrefs();
   const trend = useMetricTrend("weight");
   const format = useMetricFormat();
+  const units = useUnits();
   if (!prefs.bodyOnToday || !trend.latest) return null;
-  const change = trend.change ? (Math.abs(trend.change.perWeek) < 0.05 ? t("screens:body.steady") : t("screens:body.perWeek", { change: `${trend.change.perWeek > 0 ? "+" : "-"}${format("weight", Math.abs(trend.change.perWeek), 2)}` })) : null;
+  const change = trend.change ? bodyTrendLine("weight", trend.change.perWeek, { weight: units.weight, waist: waistUnitFor(units.height) }) : null;
   return (
     <Card onPress={() => router.push("/body")} accessibilityLabel={[t("screens:body.today.title"), format("weight", trend.latest.value), change].filter(Boolean).join(", ")}>
       <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: space.md }}>

@@ -1,0 +1,66 @@
+// Follow-ups 22: the app's side of packages/core/tests/follow-ups-22.test.mjs. One water total wherever water is
+// shown, Glass and Bottle as equal choices, one weight-range sentence, the Body trend and waist through core, the best
+// lifts form's 0, and a Chats back button that never names the wrong tab.
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const read = (p: string) => readFileSync(join(import.meta.dir, "../src", p), "utf8");
+
+describe("one water total for the day", () => {
+  test.each(["app/log/index.tsx", "app/(tabs)/fuel/index.tsx", "components/fuel/FuelDayLayout.tsx", "app/log/water.tsx"])("%s counts glasses and cans through core", (file) => {
+    const src = read(file);
+    expect(src).toContain("dayHydrationMl(");
+    // No total summed on the screen any more.
+    expect(src).not.toMatch(/reduce\(\(n, w\) => n \+ w\.amount_ml/);
+  });
+});
+
+describe("Glass and Bottle are equal choices", () => {
+  test("+ Log draws neither as the primary button", () => {
+    const src = read("app/log/index.tsx");
+    const row = src.slice(src.indexOf('testID="water-250"') - 400, src.indexOf('testID="water-custom"'));
+    expect(row).not.toMatch(/\bprimary\b/);
+  });
+
+  test.each(["app/(tabs)/fuel/index.tsx", "components/fuel/FuelDayLayout.tsx"])("%s says entry, not glass", (file) => {
+    const src = read(file);
+    expect(src).toContain("screens:tabs.fuel.tapAnEntryToRemove");
+    expect(src).toContain("screens:tabs.fuel.removesThisEntry");
+    expect(src).not.toContain("tapAGlassToRemove");
+  });
+});
+
+describe("one weight-range sentence", () => {
+  test("Log weight uses weightRangeLine", () => {
+    const src = read("app/log/weight.tsx");
+    expect(src).toContain("weightRangeLine(unit)");
+    expect(src).not.toContain("enterAWeightFromTo");
+  });
+});
+
+describe("Body metrics through core", () => {
+  test.each(["app/body/index.tsx", "components/today/BodyCards.tsx"])("%s writes the trend with bodyTrendLine", (file) => {
+    const src = read(file);
+    expect(src).toContain("bodyTrendLine(");
+    expect(src).not.toContain("screens:body.perWeek");
+  });
+
+  test("waist follows the height setting, stored in cm", () => {
+    const add = read("app/body/add.tsx");
+    expect(add).toContain("waistUnitFor(units.height)");
+    expect(add).toContain("waistToCm(waistText, waistUnit)");
+    expect(add).toContain("entryErrorsIn(entry, check, unit, waistUnit)");
+    expect(read("components/body/format.ts")).toContain("formatWaist(v, waistUnit, dp)");
+  });
+});
+
+test("the best lifts form passes what was typed, so a 0 is named", () => {
+  expect(read("components/progress/BestLiftsForm.tsx")).toContain("liftErrorIn(errors[lift], unit, row.weight)");
+});
+
+test("Chats never says Squad on its back button", () => {
+  const line = read("app/_layout.tsx").split("\n").find((l) => l.includes('name="squad/chats"'))!;
+  expect(line).not.toContain('"Squad"');
+  expect(line).toContain('headerBackButtonDisplayMode: "minimal"');
+});

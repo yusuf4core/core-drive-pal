@@ -59,6 +59,17 @@ export function canFluidMl(log: Pick<LogEntry, "kind" | "qty">[]): number {
   return log.filter((entry) => entry.kind === "4core").reduce((total, entry) => total + entry.qty * CAN_FLUID_ML, 0);
 }
 
+/**
+ * The day's water as the Hydration core counts it: every glass logged plus the water in that day's 4Core cans, in
+ * millilitres. `log` is that day's food entries only. Summed before any rounding, so the total a member sees is this
+ * amount converted once (formatWater): + Log, Fuel and the water sheet all show this one figure. Each glass is still
+ * shown rounded from its own amount, so in fl oz a list of glasses can add up to one less or more than the total
+ * (two 250 ml glasses read 8 fl oz each, and 500 ml reads 17 fl oz).
+ */
+export function dayHydrationMl(water: ReadonlyArray<{ amount_ml: number }>, log: Pick<LogEntry, "kind" | "qty">[]): number {
+  return water.reduce((total, w) => total + (Number.isFinite(w.amount_ml) ? w.amount_ml : 0), 0) + canFluidMl(log);
+}
+
 export function formatSleep(hours: number): string {
   const mins = Math.max(0, Math.round(hours * 60));
   return t("fuel:cores.sleep", { hours: Math.floor(mins / 60), minutes: mins % 60 });
