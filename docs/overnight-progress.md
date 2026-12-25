@@ -128,7 +128,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 01:39 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 01:55 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -306,6 +306,35 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 01:55 UTC: STRAVA FOLLOW-UP PASSED ITS SIXTH REVIEW (READY TO BECOME A PR ONCE #206 IS ON MAIN); #200 ROUND 10
+  CODE PASS; #207 ROUND 3 CODE PASS, UNSEEN ON SCREEN.**
+  - **Strava follow-up, review 6 at `2b600ce`: PASS** (review file `review6-strava-webhook-auth-and-sweep.md` in the
+    scratchpad; root 7,902, mobile 3,289, functions 434 of 434, rls 658 of 658, delete-account 6 of 6; three new races
+    and R1 to R16 pass; 20 concurrent “first” marks give exactly one winner; the rotated shortcut put back fails 14
+    core tests). The deploy window is closed by the rule (carried-over rows cannot clear until 15 minutes after the
+    new code’s own first mark). The description now lists four assumptions outside the code (Strava changes the
+    accepted token only in answer to our calls or the member’s revoke; never acts more than 15 minutes late; function
+    clocks agree within minutes; `connections` is never rolled back or deployed from a stale checkout without first
+    marking every Strava token row), the deploy steps 1 to 7, and a “For the owner to decide” section. No new commit
+    (words only, in the description). It touches `supabase/`: it waits for the owner. The PR is opened once #206 is
+    on main, with the six reviews and answers posted.
+  - **For the owner’s list from this:** (a) accept the four assumptions and ship, or take the long-stop design (events
+    never remove anything; data goes on disconnect or after N days unreconnected with an in-app notice); (b) what
+    Strava’s API Agreement requires for genuine revokes with no upper bound; (c) one line for CLAUDE.md under Rules,
+    which the builder rightly left for the owner: never deploy the `connections` function from a checkout without
+    the Strava sweep change; to roll it back, first add a migration that marks every Strava token row.
+  - **#200 round 10, code confirmation at `6220bb4`: PASS** (comment 8052657885; grid counts identical; the floor sweep
+    disagrees in 0 states, was 104; old behaviour put back fails 4 tests; root 7,941, mobile 3,306, functions 263 of
+    263 run by the reviewer; CI pass). Note for later: `scrollEventThrottle` on the editor does nothing. The UX
+    confirmation is running; if it passes, #200 is ready for the owner.
+  - **#207 round 3 at `c5b15fc`** (comment 8052619646; builder root 7,810, mobile 3,326): the weight box gets 4 parts of
+    the row to reps’ 3, − and + drawn at 32 pt with a 44 pt touch area, reps never larger than the weight. The
+    builder could not get the simulator in 45 minutes, so nothing was seen on screen. Code confirmation PASS (comment
+    8052691897; the font fit uses the measured width; only the logger uses the component; CI pass). The UX reviewer
+    is looking on iPhone and Android (one cloud session capped at 10 minutes) and will say pass, one small fix, or
+    split the row sizing into its own PR (then the row goes back to how main draws it and the crash fix, pickers
+    and units fix merge now). Known trade-off: on Android at the largest text, numbers are smaller than on main.
+  - EAS builds 34. Meshy 0. Nothing merged or deployed.
 - **25 Dec 01:39 UTC: #200 ROUND 10 PUSHED (`6220bb4`), BOTH CONFIRMATIONS RUNNING; STRAVA ROUND 6 PUSHED (`2b600ce`),
   REVIEW 6 RUNNING.**
   - **#200 round 10 at `6220bb4`** (comment 8052374081; builder root 7,941, mobile 3,306, typechecks clean, functions
