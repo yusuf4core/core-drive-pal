@@ -71,6 +71,10 @@ you build, not only at the end: `expo:expo-native-ui`, `expo:expo-design-system`
   `docs/screenshots/<feature>/` and shown in the PR. For the simulator, use the iOS Simulator tool and call `attach`
   without a device so you get one no other session is using. Run Metro on your own port. Never stop another
   session’s Metro, simulator or build.
+- Check on screen the code you are about to push, not an older bundle. Metro started with `CI=1` does not watch
+  files: an edit made after Metro starts is not in the app. After your last edit, restart Metro from that code,
+  reload the app, and confirm one behaviour only the new code has. Say in your report how you confirmed it. An
+  on-screen check that may have run an older bundle does not count: say so plainly.
 
 ## Done means
 

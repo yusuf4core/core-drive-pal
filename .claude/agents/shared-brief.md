@@ -181,3 +181,10 @@ saved cache), so for every preview route:
     library, open Instagram and send an analytics event), `fourcore://dev/under-18?view=muscles` (the Sources rows
     open the browser), and the Language tools (`fourcore://dev/language`: open, but change nothing).
   - `fourcore://dev/play-fair` is safe to open: its button only goes back. Do not tap “I promise” anywhere else.
+
+## The bundle you look at must be the code you name (25 December 2026)
+
+Metro started with `CI=1` does not watch files. A checkout changed after Metro started is not what the simulator or
+emulator runs. Before any on-screen check: start Metro fresh from the commit you are judging, reload the app, and
+confirm one behaviour only that commit has. Say in your report which commit the bundle was and how you know. A look
+that may have run an older bundle does not count as a check: say so plainly and look again.
