@@ -8,7 +8,7 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 Short version of the night. The full log, newest first, is under “Latest summary” below. The one list of everything
 that needs the owner is `WAITING_FOR_YUSUF.md` on main (current to 07:37 UTC on 25 December).
 
-- **Main is `ff73ef2`** (the owner’s list update at 18:31 UTC; #219 at 17:58 UTC; the owner’s list update at 17:37 UTC; #223 at 17:27 UTC; #221 at 16:46 UTC; the owner’s list update at 14:34 UTC; #220 at 14:13 UTC, #218 at 13:36 UTC; its full check is recorded in the entries below; before it `d8ef5e0`, the owner’s list update) (checked after every merge, last after #217 at 11:30 UTC; GitHub’s check failed once at `448ed60` on a slow test and passed on a rerun at 11:17 UTC; now root 7,991, mobile 3,394; before that: root tests 7,881, mobile 3,355,
+- **Main is `569b732`** (#227 at 19:44 UTC; the owner’s list update at 18:31 UTC; #219 at 17:58 UTC; the owner’s list update at 17:37 UTC; #223 at 17:27 UTC; #221 at 16:46 UTC; the owner’s list update at 14:34 UTC; #220 at 14:13 UTC, #218 at 13:36 UTC; its full check is recorded in the entries below; before it `d8ef5e0`, the owner’s list update) (checked after every merge, last after #217 at 11:30 UTC; GitHub’s check failed once at `448ed60` on a slow test and passed on a rerun at 11:17 UTC; now root 7,991, mobile 3,394; before that: root tests 7,881, mobile 3,355,
   typechecks clean, site build ok). Nothing was deployed: live deploys have been held since 20:08 UTC on 24 December.
 - **Merged by the lead overnight, all JavaScript only, no deploy needed:**
   - #207 (02:52 UTC): the Android crash in the logger’s Workout options (an iPhone-only menu), the settings pickers
@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 19:28 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 19:44 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,31 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 19:44 UTC: #227 MERGED (main is `569b732`): logger leftovers.** JavaScript only, no deploy. What a member
+  types is saved exactly as on main. A rep range reads one way everywhere (“3 × 6 to 10” on Train, the cardio
+  preview lines, the timer screen); an exercise opened from Up next lands on its card with the fields in view,
+  with the keypad up too (the jump waits for the keyboard to finish closing); a dot never starts a wrapped line;
+  when a set starts the rows below no longer move (the clock sits beside Done; the running row’s “In progress” line
+  in Focus view is gone); a swallowed Done press gives a light haptic; unticking a done set while another set runs
+  leaves Done and the clock with the running set; the note about typing sits on the set label only and stays while
+  the field still shows the refused figure.
+  - Gates: CI pass; code review PASS (8073548708: `tickSet` changes only where focus goes over 20,000 generated
+    sequences; no number changed across 23,932 planned exercises) and confirmation PASS at `d40fa09` (8074590453);
+    UX review PASS (8073730564: main and the branch side by side; the new running-set layout judged better for a
+    first-time member, not a big design change); first-time member run 1 CHANGES NEEDED for the Up next case on
+    iPhone with the keypad up (8074177227), **run 2 PASS at `d40fa09` (8074798851)**: 6 of 6 landings with the
+    keypad up on iPhone at three text sizes and 1 of 1 on Android, nothing moving when typing afterwards; 8 of 8
+    Start set to Done pairs on iPhone and 4 of 4 on Android; the 6 pt shift withdrawn by the tester after
+    measuring again (a reading taken while the screen was still scrolling). Brought up to date with main, CI green,
+    merged by the lead at 19:44 UTC. About 17 cloud minutes over the two runs; cloud minutes on 25 December: about
+    229.
+  - Not reached in any run: Train’s “3 × 6 to 10” line on a training day and the timer screen (tests cover them).
+    Still on the list, there before: the rest bar over Start set at the largest text; a valid figure lost when a
+    refused one follows it; the unticked set left behind when the last set finishes; the plan editor’s “6-10” and
+    “150 s rest” (#200’s files).
+  - After the merge: #205 (`9c88f14`), #206 (`8cac4ff`) and #200 (`213b131`) brought up to date (#205’s
+    native files identical to `b062d76`). The full check of `569b732` is running.
+  - #225’s first-time run has the simulators.
 - **25 Dec 19:28 UTC: #225 and #227 have both passed code and UX review; each is in a first-time run, its last gate.**
   - **#225 (`9fc9407`): UX confirmation 2 PASS (8074549505)**, on screen: the reviewer’s failing case at the largest
     text (8 entries, the last chip at the edge of the usual place): removing the last chip, then the new last chip,
