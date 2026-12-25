@@ -11,7 +11,7 @@
 //
 // The typed text belongs to one set and one field (`owner`), so it never shows on another set or exercise.
 
-import { KG_PER_LB, liftWeightValue, weightToKg, type WeightUnit } from "./units.ts";
+import { liftDecimals, liftWeightValue, weightToKg, type WeightUnit } from "./units.ts";
 
 /** The field while it is being typed into. `restore` counts refused keystrokes since the last accepted one. */
 export type Typed = { owner: string; text: string; value: number | null; restore: number };
@@ -72,13 +72,14 @@ export function stepBy(owner: string, value: number, dir: -1 | 1, step: number, 
 }
 
 /**
- * + or − on a weight: one step (in the member's unit) from the kilos stored, to 0.01 kg as a set keeps them, between 0
- * and `maxKg`. Stepping in kilos means + then − gives back exactly the kilos stored (a step in pounds is never a whole
- * number of hundredths of a kilo, so the rounding never lands on a tie). The field then shows liftWeightValue of it.
+ * + or − on a weight: one step from the figure the set shows, stored as a typed figure is (typedWeightKg), between 0
+ * and `maxKg`. Stepping the figure, not the kilos, keeps a run of presses on the step: from 45 lb, + reads 50, 55, …
+ * 105, never 105.1 (adding 2.268 kg a press and rounding to 0.01 kg let the error build up). + then − gives back
+ * exactly the kilos the set held when it opened (`heldKg`). In kilos the figure is the weight, so nothing changes there.
  */
-export function stepWeightKg(storedKg: number, unit: WeightUnit, dir: -1 | 1, step: number, maxKg: number): number {
-  const stepKg = unit === "lb" ? step * KG_PER_LB : step;
-  return Math.min(maxKg, Math.max(0, Math.round((storedKg + dir * stepKg) * 100) / 100));
+export function stepWeightKg(storedKg: number, unit: WeightUnit, dir: -1 | 1, step: number, maxKg: number, heldKg: number | null = null): number {
+  const figure = Math.min(liftWeightValue(maxKg, unit), Math.max(0, roundTo(liftWeightValue(storedKg, unit) + dir * step, liftDecimals(unit))));
+  return Math.min(maxKg, Math.round(typedWeightKg(figure, unit, storedKg, heldKg) * 100) / 100);
 }
 
 /**

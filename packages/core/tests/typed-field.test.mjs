@@ -42,8 +42,8 @@ function reportAll(w, setId, texts, unit, typed = null) {
  * + or − as the app runs it: the weight steps in kilos (stepWeightKg), and while typing the field shows what the set
  * now shows, at the field's precision (steppedTo).
  */
-function plusWeight(w, setId, dir, step, unit) {
-  const next = updateSet(w, setId, { weightKg: stepWeightKg(setOf(w, setId).weightKg, unit, dir, step, SET_MAX_KG) });
+function plusWeight(w, setId, dir, step, unit, held = null) {
+  const next = updateSet(w, setId, { weightKg: stepWeightKg(setOf(w, setId).weightKg, unit, dir, step, SET_MAX_KG, held) });
   const field = steppedTo(`${setId}:weight`, liftWeightValue(setOf(next, setId).weightKg, unit), liftDecimals(unit));
   return { w: next, typed: field.typed };
 }
@@ -115,7 +115,7 @@ describe("a typed weight is the weight saved", () => {
   it("+ and − never go past the most a set holds, or below 0", () => {
     expect(stepBy("a", 9998, 1, 5, SET_MAX_REPS, 0).commit).toBe(10000);
     expect(stepBy("a", 2, -1, 5, SET_MAX_REPS, 0).commit).toBe(0);
-    expect(stepWeightKg(499, "lb", 1, 5, SET_MAX_KG)).toBe(500);
+    expect(liftWeightValue(stepWeightKg(499, "lb", 1, 5, SET_MAX_KG), "lb")).toBe(1102.3);
     expect(stepWeightKg(1, "lb", -1, 5, SET_MAX_KG)).toBe(0);
     expect(stepWeightKg(499, "kg", 1, 2.5, SET_MAX_KG)).toBe(500);
   });
@@ -330,7 +330,7 @@ describe("+ and − while typing show the number at the field's precision (fix r
         const up = stepWeightKg(kg, unit, 1, step, SET_MAX_KG);
         const field = steppedTo("s:weight", liftWeightValue(up, unit), liftDecimals(unit));
         if (readTyped(field.typed.text, liftDecimals(unit), Number.POSITIVE_INFINITY) === null) throw new Error(`${unit} ${kg}: ${field.typed.text}`);
-        const down = stepWeightKg(up, unit, -1, step, SET_MAX_KG);
+        const down = stepWeightKg(up, unit, -1, step, SET_MAX_KG, kg);
         if (down !== kg) throw new Error(`${unit} ${step}: ${kg} + then − gave ${down}`);
       }
     }
@@ -369,6 +369,66 @@ describe("typing back the figure a set shows keeps its kilos (fix round 2)", () 
       const other = Math.round((lb + 0.1) * 10) / 10;
       if (typedWeightKg(other, "lb", kg) !== weightToKg(other, "lb")) throw new Error(`${other} lb over ${kg} kg is not its own conversion`);
       if (typedWeightKg(kg, "kg", kg) !== kg) throw new Error(`${kg} kg typed back changed`);
+    }
+  });
+});
+
+describe("a run of + or − stays on the step (fix round 3)", () => {
+  // As main stepped kilos: from the kilos, one step, to 0.01 kg.
+  const mainKg = (kg, dir, step) => Math.min(SET_MAX_KG, Math.max(0, Math.round((kg + dir * step) * 100) / 100));
+  const stored = (kg) => Math.round(kg * 100) / 100; // as updateSet keeps it
+
+  it("from 45 lb, + reads 50, 55, … 100, 105, 110, never 105.1; from 135, the 10th press reads 185", () => {
+    let kg = stored(weightToKg(45, "lb"));
+    const held = kg;
+    const seen = [];
+    for (let n = 1; n <= 19; n++) {
+      kg = stepWeightKg(kg, "lb", 1, 5, SET_MAX_KG, held);
+      seen.push(liftWeightValue(kg, "lb"));
+    }
+    expect(seen).toEqual(Array.from({ length: 19 }, (_, i) => 50 + i * 5));
+    kg = stored(weightToKg(135, "lb"));
+    for (let n = 1; n <= 10; n++) kg = stepWeightKg(kg, "lb", 1, 5, SET_MAX_KG);
+    expect(liftWeightValue(kg, "lb")).toBe(185);
+  });
+
+  it("every whole and half pound from 0 to 1,000, 40 presses of + and of −, 5 and 2.5 lb: each figure is the start plus n steps", () => {
+    const top = liftWeightValue(SET_MAX_KG, "lb");
+    for (const step of [5, 2.5]) {
+      for (let halves = 0; halves <= 2000; halves++) {
+        const start = halves / 2;
+        for (const dir of [1, -1]) {
+          let kg = stored(weightToKg(start, "lb"));
+          const held = kg;
+          for (let n = 1; n <= 40; n++) {
+            kg = stepWeightKg(kg, "lb", dir, step, SET_MAX_KG, held);
+            const want = Math.min(top, Math.max(0, Math.round((start + dir * n * step) * 10) / 10));
+            if (liftWeightValue(kg, "lb") !== want) throw new Error(`${start} lb, ${dir > 0 ? "+" : "−"}${step} × ${n}: ${liftWeightValue(kg, "lb")}, not ${want}`);
+          }
+        }
+      }
+    }
+  });
+
+  it("+ then − from any stored 0.01 kg gives back the identical kilos, in pounds and kilos", () => {
+    for (const [unit, step] of [["lb", 5], ["lb", 2.5], ["kg", 2.5], ["kg", 1.25], ["kg", 5]]) {
+      for (let hundredths = 0; hundredths <= 49000; hundredths++) {
+        const kg = hundredths / 100;
+        const up = stepWeightKg(kg, unit, 1, step, SET_MAX_KG, kg);
+        const back = stepWeightKg(up, unit, -1, step, SET_MAX_KG, kg);
+        if (back !== kg) throw new Error(`${unit} ${step}: ${kg} kg, + then − gave ${back}`);
+      }
+    }
+  });
+
+  it("kilo members step exactly as on main, for every 0.01 kg from 0 to 500", () => {
+    for (const step of [1.25, 2.5, 5]) {
+      for (let hundredths = 0; hundredths <= 50000; hundredths++) {
+        const kg = hundredths / 100;
+        for (const dir of [1, -1]) {
+          if (stepWeightKg(kg, "kg", dir, step, SET_MAX_KG, kg) !== mainKg(kg, dir, step)) throw new Error(`kg ${kg} ${dir} ${step}`);
+        }
+      }
     }
   });
 });

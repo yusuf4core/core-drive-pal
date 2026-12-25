@@ -410,7 +410,7 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
   const typeWeight = (v: number) => apply((x) => updateSet(x, s.id, { weightKg: typedWeightKg(v, unit, kgNow(x), heldKg) }));
   // + and −: a step from the kilos stored; gives back what the set now shows, for the field.
   const stepWeight = (dir: -1 | 1) => {
-    const next = apply((x) => updateSet(x, s.id, { weightKg: stepWeightKg(kgNow(x), unit, dir, wStep, SET_MAX_KG) }));
+    const next = apply((x) => updateSet(x, s.id, { weightKg: stepWeightKg(kgNow(x), unit, dir, wStep, SET_MAX_KG, heldKg) }));
     return liftWeightValue(next ? kgNow(next) : s.weightKg, unit);
   };
   // Reps are never drawn larger than the weight beside them: if the weight has to shrink, they shrink together.

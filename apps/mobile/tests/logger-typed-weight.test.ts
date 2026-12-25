@@ -61,7 +61,7 @@ describe("the logger saves what the member types", () => {
     expect(stepper).toContain("const next = onStep ? steppedTo(owner, onStep(dir), decimals) : stepBy(owner, value, dir, step, max, decimals);");
     expect(stepper).toContain("keep(editing.current ? next.typed : null);");
     expect(stepper).toContain("if (!onStep) onChange(next.commit);");
-    expect(logger).toContain("weightKg: stepWeightKg(kgNow(x), unit, dir, wStep, SET_MAX_KG)");
+    expect(logger).toContain("weightKg: stepWeightKg(kgNow(x), unit, dir, wStep, SET_MAX_KG, heldKg)");
     expect(logger).toContain("return liftWeightValue(next ? kgNow(next) : s.weightKg, unit);");
     expect(logger).toContain("onChange={typeWeight} onStep={stepWeight}");
   });
