@@ -33,7 +33,8 @@ export default function CoreSheet() {
   const today = useTodayCores();
   if (!isCore(id)) return null;
   const core = CORES[id];
-  const pct = clampCorePct(today.cores?.[id] ?? 0);
+  // Hydration as Fuel's water card and Today's tile write it (waterPercent in core), true to the figures below it.
+  const pct = id === "hydration" ? (today.cores?.hydrationShown ?? 0) : clampCorePct(today.cores?.[id] ?? 0);
   const live = today.cores;
   return (
     <SheetScreen fit title={core.name} footer={<Button label={core.action} onPress={core.go} />}>

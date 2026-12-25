@@ -345,13 +345,13 @@ describe("the best lifts form", () => {
 describe("custom exercise hints", () => {
   test("kilos: exactly as before", () => {
     expect(CUSTOM_KINDS.find((k) => k.id === "weight_reps").hint).toBe("Log kg and reps");
-    expect(CUSTOM_KINDS.find((k) => k.id === "assisted").hint).toBe("Log reps, and how much the machine helps, in kg. Your bodyweight minus that help is the load.");
+    expect(CUSTOM_KINDS.find((k) => k.id === "assisted").hint).toBe("Log reps, and how much the machine or band helps, in kg. Your bodyweight minus that help is the load.");
     for (const k of CUSTOM_KINDS) expect(customKindHint(k.id, "kg")).toBe(k.hint);
   });
 
   test("pounds: the unit the member logs in", () => {
     expect(customKindHint("weight_reps", "lb")).toBe("Log lb and reps");
-    expect(customKindHint("assisted", "lb")).toBe("Log reps, and how much the machine helps, in lb. Your bodyweight minus that help is the load.");
+    expect(customKindHint("assisted", "lb")).toBe("Log reps, and how much the machine or band helps, in lb. Your bodyweight minus that help is the load.");
     expect(customKindHint("time", "lb")).toBe(CUSTOM_KINDS.find((k) => k.id === "time").hint);
   });
 });

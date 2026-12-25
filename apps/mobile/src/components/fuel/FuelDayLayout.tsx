@@ -11,7 +11,7 @@ import type { LogEntry } from "@4core/core/log";
 import { fmtGrams, fmtInt } from "@4core/core/simple";
 import { locale } from "@4core/core/i18n";
 import { Droplet, Ellipsis, Plus } from "lucide-react-native";
-import { useMemo, type ComponentType, type ReactNode } from "react";
+import { useMemo, useRef, type ComponentRef, type ComponentType, type ReactNode } from "react";
 import { Pressable, useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { DaySelector } from "@/components/fuel/DaySelector";
@@ -23,7 +23,7 @@ import { MealsSkeleton } from "@/components/Skeletons";
 import { EmptyState } from "@/ui/EmptyState";
 import { useReduceMotion } from "@/lib/motion";
 import { useFormat } from "@/lib/units";
-import { Card, Chip, duration, ease, ListItem, ListItems, radius, space, Text, touch, useColours } from "@/ui";
+import { Card, Chip, duration, ease, ListItem, ListItems, radius, space, Text, touch, useColours, edgesInWindow } from "@/ui";
 
 export type DayTargets = { kcal: number; protein: number; carbs: number; fat: number; waterMl: number };
 export type DayWater = { id: string; amount_ml: number; logged_at: string };
@@ -62,7 +62,8 @@ export type FuelDayLayoutProps<W extends DayWater> = {
     copyYesterday: (s: SlotSummary) => void;
     edit: (e: LogEntry) => void;
     remove: (e: LogEntry) => void;
-    addWater: (ml: number) => void;
+    /** `clearOf`: the Glass and Bottle row's window edges, which the toast keeps clear of. */
+    addWater: (ml: number, clearOf?: { top: number; bottom: number }) => void;
     customWater: () => void;
     removeWater: (w: W) => void;
     /** A tap on a row or glass on a day that can only be looked at: says why nothing happens. */
@@ -97,6 +98,8 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
   // Why today's target is above the rest-day one, as on main. It speaks about today, so an earlier day has none.
   const waterReason = isToday ? waterTargetLine(waterTrainingMl, fmt.liquid(waterTrainingMl)) : null;
   const waterPct = targets ? Math.min(100, (hydrationTotal / targets.waterMl) * 100) : 0;
+  // Glass and Bottle: their toast goes above them, so a quick second tap lands on a button, not the toast.
+  const waterRow = useRef<ComponentRef<typeof View> | null>(null);
   const drinks = entries.filter((e) => e.kind === "4core" || e.nutrients.caffeine > 0 || e.unit === "ml");
   const caffeine = entries.reduce((n, e) => n + e.nutrients.caffeine, 0);
   const macros = targets
@@ -208,15 +211,15 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
                 <Droplet size={18} color={c.core.hydration} />
                 <Text variant="heading">{t("screens:tabs.fuel.water")}</Text>
               </View>
-              <Text variant="label" tone="accent">{t("screens:tabs.fuel.ofTarget", { waterPct: Math.floor(waterPct) })}</Text>
+              <Text variant="label" tone="accent">{t("screens:tabs.fuel.ofTarget", { waterPct: fmt.waterPercent(hydrationTotal, targets?.waterMl ?? 0) })}</Text>
             </View>
             <Text variant="title" accessibilityLabel={fmt.waterOfSpoken(hydrationTotal, targets?.waterMl ?? 0)}>{fmt.waterTotalOf(hydrationTotal, targets?.waterMl ?? 0)} <Text variant="caption" tone="muted">/ {fmt.liquidTotal(targets?.waterMl ?? 0)}</Text></Text>
             {waterReason ? <Text variant="caption" tone="muted">{waterReason}</Text> : null}
             <Bar pct={waterPct} colour={c.core.hydration} />
             {editable ? (
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-                <WaterButton label={waterQuickLabel("glass", fmt.liquid(250), fmt.waterSpoken(250)).label} a11y={waterQuickLabel("glass", fmt.liquid(250), fmt.waterSpoken(250)).spoken} onPress={() => on.addWater(250)} />
-                <WaterButton label={waterQuickLabel("bottle", fmt.liquid(500), fmt.waterSpoken(500)).label} a11y={waterQuickLabel("bottle", fmt.liquid(500), fmt.waterSpoken(500)).spoken} onPress={() => on.addWater(500)} />
+              <View ref={waterRow} style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+                <WaterButton label={waterQuickLabel("glass", fmt.liquid(250), fmt.waterSpoken(250)).label} a11y={waterQuickLabel("glass", fmt.liquid(250), fmt.waterSpoken(250)).spoken} onPress={() => on.addWater(250, edgesInWindow(waterRow.current))} />
+                <WaterButton label={waterQuickLabel("bottle", fmt.liquid(500), fmt.waterSpoken(500)).label} a11y={waterQuickLabel("bottle", fmt.liquid(500), fmt.waterSpoken(500)).spoken} onPress={() => on.addWater(500, edgesInWindow(waterRow.current))} />
                 <WaterButton label={t("screens:tabs.fuel.custom")} a11y={t("screens:tabs.fuel.customWaterAmount")} onPress={on.customWater} />
               </View>
             ) : null}

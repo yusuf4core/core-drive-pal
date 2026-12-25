@@ -54,6 +54,8 @@ function ClassicTodayScreen() {
     hydration: cores?.hydration ?? 0,
     recovery: cores?.recovery ?? 0,
   };
+  // The tiles' words: Hydration as Fuel's water card writes it (waterPercent in core). The rings keep the cores' progress.
+  const shown: Record<CoreKey, number> = { ...values, hydration: cores?.hydrationShown ?? 0 };
   const empty = !today.loading && values.energy + values.performance + values.hydration + values.recovery === 0;
   const next = plan.data ? nextUpSession(plan.data.programme, workouts.data ?? [], new Date(), plan.data.plan.created_at, weekSetting) : null;
 
@@ -75,13 +77,13 @@ function ClassicTodayScreen() {
               key={key}
               onPress={() => router.push({ pathname: "/core/[id]", params: { id: key } })}
               accessibilityRole="button"
-              accessibilityLabel={t("screens:tabs.today.percent", { name, value: Math.round(values[key]) })}
+              accessibilityLabel={t("screens:tabs.today.percent", { name, value: Math.round(shown[key]) })}
               accessibilityHint={t("screens:tabs.today.showsWhatFillsIt")}
               style={{ width: columns === 1 ? "100%" : "50%", flexDirection: "row", alignItems: "center", gap: space.sm, paddingVertical: space.xs }}
             >
               <CoreIcon core={key} size={30} />
               <View style={{ flex: 1, minWidth: 0 }}>
-                {today.loading ? <Bone width={52} height={22} style={{ marginVertical: 2 }} /> : <CountUp value={values[key]} format="percent" style={{ fontSize: 20, lineHeight: 26 }} />}
+                {today.loading ? <Bone width={52} height={22} style={{ marginVertical: 2 }} /> : <CountUp value={shown[key]} format="percent" style={{ fontSize: 20, lineHeight: 26 }} />}
                 <Text variant="caption" tone="muted" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{name}</Text>
               </View>
             </PressableScale>

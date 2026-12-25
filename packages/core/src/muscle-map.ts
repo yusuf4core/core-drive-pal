@@ -567,6 +567,22 @@ export function liftErrorIn(error: string | undefined, unit: WeightUnit = "kg", 
 }
 
 /**
+ * The best-lifts mistakes still shown after the form changes (Progress and Train settings; onboarding keeps main's
+ * clear-all). A lift's mistake goes once that lift's own row changes (its weight, reps or exercise), as a field's error
+ * goes when it is edited. Every other lift's mistake stays, so a tap on another lift's chip never hides a 0 that is
+ * still in its box. Save checks the whole form again.
+ */
+export function liftErrorsAfterChange<E extends string>(before: KnownLiftForm, after: KnownLiftForm, errors: Partial<Record<StandardLift, E>>): Partial<Record<StandardLift, E>> {
+  const same = (a: KnownLiftForm[StandardLift], b: KnownLiftForm[StandardLift]) =>
+    (a?.weight ?? "") === (b?.weight ?? "") && (a?.reps ?? "") === (b?.reps ?? "") && (a?.exerciseId ?? "") === (b?.exerciseId ?? "");
+  const kept: Partial<Record<StandardLift, E>> = {};
+  for (const [lift, error] of Object.entries(errors) as Array<[StandardLift, E | undefined]>) {
+    if (error !== undefined && same(before[lift], after[lift])) kept[lift] = error;
+  }
+  return kept;
+}
+
+/**
  * Turns the form into lifts to save. Empty rows are skipped. Reps run from 1 to 10, weights up to 500 kg; a row
  * with only one of the two filled, or out of range, comes back as an error for that lift.
  */
