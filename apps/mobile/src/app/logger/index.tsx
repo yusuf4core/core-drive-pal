@@ -66,7 +66,7 @@ import { router, Stack } from "expo-router";
 import { Check, ChevronDown, Minus, MoreHorizontal, Play, Plus, Share2, Trophy } from "lucide-react-native";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
-import { AccessibilityInfo, Alert, Pressable, ScrollView, TextInput, useWindowDimensions, View } from "react-native";
+import { AccessibilityInfo, Alert, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PerformanceRing, useCountUp, useSummaryPlays } from "@/components/celebrate/FinishMoments";
 import { SpokenCue, type Cue } from "@/ui/spoken-cue";
@@ -77,7 +77,7 @@ import { useTrainingView } from "@/lib/advanced-mode";
 import { haptic } from "@/lib/haptics";
 import { currentPrefs, usePrefs, useUnits } from "@/lib/prefs";
 import { belowTheBar, formatTonnage, liftDecimals, liftWeightValue, plateLeftoverText, platesPerSide, weightValue } from "@4core/core/units";
-import { fieldValue, noteFigure, REFUSED_NOTE_MS, refusedText, report, stepBy, steppedTo, stepWeightKg, typedWeightKg, type Refused, type Typed } from "@4core/core/typed-field";
+import { fieldValue, noteFigure, refusedNoteMs, refusedText, report, stepBy, steppedTo, stepWeightKg, typedWeightKg, type Refused, type Typed } from "@4core/core/typed-field";
 import { clearFinished, getLive, updateFinished, updateLive, useLiveState, type Finished } from "@/lib/live-workout";
 import { Button, Card, checkboxRole, fixed, tabListRole, tabRole, IconButton, immersive, ListItem, ListItems, touch, radius, space, useColours, Text, KeyboardScroll, NumberPadToolbar, useFieldChain, type Chained } from "@/ui";
 import { askText, showOptions } from "@/ui/OptionSheet";
@@ -437,11 +437,14 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
   // Reps are never drawn larger than the weight beside them: if the weight has to shrink, they shrink together.
   const [weightSize, setWeightSize] = useState<number | undefined>(undefined);
   // Text that is not saved as typed (extra decimals, over the most a set holds, not a number) says why, once, in the
-  // plate line's place for a couple of seconds; a burst of such keys says it once, and a screen reader hears it once.
+  // note under the buttons for a few seconds (one timer, replaced by a new note, cleared on unmount); a burst of such
+  // keys says it once, and a screen reader hears it once.
   const [note, setNote] = useState<string | null>(null);
   const [noteCue, setNoteCue] = useState<Cue | null>(null);
   const noteShown = useRef<string | null>(null);
   const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // At a large text size the note wraps, so it stays longer (refusedNoteMs in core).
+  const { fontScale } = useWindowDimensions();
   const count = setCountKind(e.exerciseId, e.name);
   useEffect(() => () => {
     if (noteTimer.current) clearTimeout(noteTimer.current);
@@ -449,7 +452,7 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
   const refuse = (why: Refused, field: "lb" | "kg" | SetCount, figure: number | null, held: number) => {
     const text = refusedText(why, field, figure, held);
     if (noteTimer.current) clearTimeout(noteTimer.current);
-    noteTimer.current = setTimeout(() => { noteShown.current = null; setNote(null); }, REFUSED_NOTE_MS);
+    noteTimer.current = setTimeout(() => { noteShown.current = null; setNote(null); }, refusedNoteMs(fontScale));
     if (noteShown.current === text) return;
     noteShown.current = text;
     setNote(text);
@@ -509,9 +512,10 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
           fields the gap is shorter than one line, so a note there hid Start set; above them, at the largest text sizes
           the keyboard scrolls it under the top bar. Here it never covers the fields, the plate line, Start set, the
           tick or the clock, and it stays clear of the keyboard. It wraps at the member's own text size; it is spoken
-          once by SpokenCue. */}
+          once by SpokenCue. It has its own shape, the set rows' corners and outline, inset a little from their edges,
+          so it reads as a message laid over the list rather than a cut through the first row. */}
       {note ? (
-        <View pointerEvents="none" style={{ position: "absolute", top: "100%", start: 0, end: 0, paddingVertical: space.xs, backgroundColor: c.surface }}>
+        <View pointerEvents="none" style={{ position: "absolute", top: "100%", start: space.xs, end: space.xs, paddingVertical: space.sm, paddingHorizontal: space.sm, borderRadius: radius.inner, borderWidth: StyleSheet.hairlineWidth, borderColor: c.border, backgroundColor: c.surface }}>
           <Text variant="caption" tone="muted" align="center">{note}</Text>
         </View>
       ) : null}

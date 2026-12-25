@@ -36,6 +36,17 @@ export type Typed = { owner: string; text: string };
 export type Refused = "decimals" | "whole" | "max" | "number";
 /** How long the line saying why stays (from the last report that needed it). */
 export const REFUSED_NOTE_MS = 2500;
+/** How long it stays once the member's text is large enough to wrap it onto a second line. */
+export const REFUSED_NOTE_LONG_MS = 4000;
+/** The phone's text size (font scale) from which the note is held longer: 1.35 times the default or more. */
+export const LONG_NOTE_FONT_SCALE = 1.35;
+/**
+ * How long the note stays, from the phone's font scale: 2.5 seconds reads one line, 4 seconds two. Wrapping itself is
+ * not measured (that needs a layout pass after the timer starts); a large text size is what wraps it.
+ */
+export function refusedNoteMs(fontScale: number): number {
+  return fontScale >= LONG_NOTE_FONT_SCALE ? REFUSED_NOTE_LONG_MS : REFUSED_NOTE_MS;
+}
 
 /**
  * What a field's text saves. `decimals` is the most digits the unit shows after the point: 1 for pounds, 2 for kilos

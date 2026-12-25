@@ -588,3 +588,16 @@ describe("a run of + or − stays on the step (fix round 3)", () => {
     }
   });
 });
+
+describe("how long the note stays", () => {
+  it("holds 2.5 seconds at ordinary text sizes and 4 seconds from 1.35 times the default", () => {
+    expect(typedField.refusedNoteMs(1)).toBe(2500);
+    expect(typedField.refusedNoteMs(0.82)).toBe(2500);
+    expect(typedField.refusedNoteMs(1.235)).toBe(2500);
+    expect(typedField.refusedNoteMs(1.34)).toBe(2500);
+    expect(typedField.refusedNoteMs(1.35)).toBe(4000);
+    expect(typedField.refusedNoteMs(1.53)).toBe(4000);
+    expect(typedField.refusedNoteMs(3.12)).toBe(4000);
+    expect(typedField.REFUSED_NOTE_LONG_MS).toBeGreaterThan(typedField.REFUSED_NOTE_MS);
+  });
+});

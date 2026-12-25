@@ -61,10 +61,16 @@ describe("the logger saves what the member types", () => {
     expect(logger).not.toMatch(/onBlur=/);
   });
 
-  test("a text not saved as typed says why, once, in the plate line's place, and once to a screen reader", () => {
+  test("a text not saved as typed says why, once, under the buttons, and once to a screen reader", () => {
     expect(logger).toContain("const text = refusedText(why, field, figure, held);");
     expect(logger).toContain("if (noteShown.current === text) return;");
-    expect(logger).toContain("noteTimer.current = setTimeout(() => { noteShown.current = null; setNote(null); }, REFUSED_NOTE_MS);");
+    // One timer: a new note clears the old one first, unmounting clears it, and how long it holds comes from the
+    // phone's text size (refusedNoteMs in core: 4 seconds from 1.35 times the default, where the note wraps).
+    expect(logger).toContain("if (noteTimer.current) clearTimeout(noteTimer.current);\n    noteTimer.current = setTimeout(() => { noteShown.current = null; setNote(null); }, refusedNoteMs(fontScale));");
+    expect(logger).toContain("useEffect(() => () => {\n    if (noteTimer.current) clearTimeout(noteTimer.current);\n  }, []);");
+    expect(logger).toContain("const { fontScale } = useWindowDimensions();");
+    expect(logger.match(/noteTimer\.current = setTimeout/g)?.length).toBe(1);
+    expect(logger).not.toContain("REFUSED_NOTE_MS");
     expect(logger).toContain("<SpokenCue cue={noteCue} />");
     expect(logger).toContain("onRefuse={(why, figure, held) => refuse(why, unit, figure, held)}");
     expect(logger).toContain("onRefuse={(why, figure, held) => refuse(why, count, figure, held)}");
@@ -81,7 +87,10 @@ describe("the logger saves what the member types", () => {
     // set); above them, at the largest sizes the keyboard scrolled it under the top bar.
     const controls = logger.slice(logger.indexOf("function SetControls("), logger.indexOf("function Stepper("));
     const overlay = controls.slice(controls.indexOf("{note ? ("), controls.indexOf(") : null}", controls.indexOf("{note ? (")));
-    expect(overlay).toContain(`<View pointerEvents="none" style={{ position: "absolute", top: "100%", start: 0, end: 0, paddingVertical: space.xs, backgroundColor: c.surface }}>`);
+    // Its own shape, from theme tokens: the set rows' corners (radius.inner) and outline colour (c.border) in a
+    // hairline, padding inside, and inset from the rows' edges, so it reads as a message over the list, not a cut.
+    expect(overlay).toContain(`<View pointerEvents="none" style={{ position: "absolute", top: "100%", start: space.xs, end: space.xs, paddingVertical: space.sm, paddingHorizontal: space.sm, borderRadius: radius.inner, borderWidth: StyleSheet.hairlineWidth, borderColor: c.border, backgroundColor: c.surface }}>`);
+    expect(overlay).not.toMatch(/Animated|opacity|withTiming|FadeIn/);
     expect(overlay).toContain(`<Text variant="caption" tone="muted" align="center">{note}</Text>`);
     expect(overlay).not.toMatch(/numberOfLines|adjustsFontSizeToFit|minimumFontScale/);
     // The controls are drawn above the set list that follows them, so the note over its top is seen.
